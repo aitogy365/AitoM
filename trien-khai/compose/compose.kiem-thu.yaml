@@ -124,6 +124,8 @@ services:
       ASPNETCORE_ENVIRONMENT: "KiemThu"
       # Không ghi từng câu SQL (worker hỏi 2 giây/lần → log phình); chỉ cảnh báo trở lên.
       Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      # Khóa mã hóa bí mật TOTP (base64 32 byte) – sinh trên VPS vào .env, không đưa vào kho mã. Thiếu khóa → MFA "chưa cấu hình".
+      Security__MfaKey: ${APP_MFA_KEY}
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m

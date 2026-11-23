@@ -24,6 +24,18 @@ builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptio
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 builder.Services.AddAitoUserAuth();
 builder.Services.AddAitoRateLimits(builder.Configuration);
+// Đứng sau Nginx: lấy IP thật của client từ X-Forwarded-For CHỈ khi yêu cầu đến từ mạng Docker nội bộ
+// (không tin header do client tự đặt) – để giới hạn đăng nhập theo IP đúng người, cookie Secure/HTTPS đúng.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                       | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var net in (builder.Configuration["ReverseProxy:TrustedNetworks"] ?? "172.16.0.0/12").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(net));
+});
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o =>
     o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
@@ -32,6 +44,7 @@ var app = builder.Build();
 if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.Use(async (ctx, next) =>
 {

@@ -60,7 +60,7 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
     /// Đưa các mẫu ACCEPTED của một lô sang ClickHouse rồi đếm lại. Lần đầu chèn cả lô với token = batch_id
     /// (gửi lại trùng token bị ClickHouse bỏ qua); nếu vẫn thiếu, chỉ chèn ĐÚNG các mẫu còn thiếu (token riêng).
     /// </summary>
-    public async Task<long> PersistBatchAsync(Guid batchId, CancellationToken ct)
+    public async Task<long> PersistBatchAsync(Guid batchId, CancellationToken ct, bool repair = false)
     {
         var rows = await BuildRowsAsync(batchId, ct);
         if (rows.Count == 0) return 0;
@@ -68,11 +68,17 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
         var missing = rows.Where(r => !present.Contains(r.SampleId)).ToList();
         if (missing.Count == 0) return 0;
 
-        // Token tất định: lần đầu = batch_id; lần bổ sung = SHA-256 của danh sách mẫu thiếu (cùng tập thiếu → cùng token).
-        var token = present.Count == 0
-            ? $"batch:{batchId}"
-            : $"batch:{batchId}:bu:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes(string.Join(',', missing.Select(m => m.SampleId).Order()))))[..32];
+        // Mã chống trùng chèn:
+        //  - lần đầu của lô: "batch:{id}" → gửi lại/worker trùng bị ClickHouse bỏ qua (ICD02-T05);
+        //  - bổ sung khi ClickHouse thiếu một phần: theo tập mẫu thiếu;
+        //  - sửa từ ĐỐI SOÁT (dữ liệu đã từng có rồi mất): mã mới cho mỗi lần sửa – nếu dùng lại "batch:{id}",
+        //    ClickHouse sẽ lặng lẽ bỏ qua và dữ liệu KHÔNG được khôi phục (lỗi phát hiện trên CI 23/11/2026).
+        //  Không gây trùng vì tập "missing" luôn được tính lại ngay trước khi chèn.
+        var missingHash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(string.Join(',', missing.Select(m => m.SampleId).Order()))))[..32];
+        var token = repair ? $"repair:{batchId}:{missingHash}:{clock.GetUtcNow().UtcTicks}"
+                  : present.Count == 0 ? $"batch:{batchId}"
+                  : $"batch:{batchId}:bu:{missingHash}";
         await ch.InsertJsonEachRowAsync("raw_reading", missing.Select(r => r.Json), token, ct);
 
         var after = await PresentSampleIdsAsync(batchId, ct);
@@ -95,7 +101,7 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
             var expected = await db.IngestSamples.CountAsync(s => s.BatchId == b && s.Status == ReadingStatuses.Accepted, ct);
             var actual = (await PresentSampleIdsAsync(b, ct)).Count;
             if (actual >= expected) continue;
-            inserted += await PersistBatchAsync(b, ct);
+            inserted += await PersistBatchAsync(b, ct, repair: true);
             repaired++;
         }
         db.ReconciliationRuns.Add(new ReconciliationRun

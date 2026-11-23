@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="KiemTraDotnet.Tests/KiemTraDotnet.Tests.csproj" />
+  <Project Path="KiemTraDotnet/KiemTraDotnet.csproj" />
+</Solution>

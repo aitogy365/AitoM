@@ -1,0 +1,58 @@
+# ===== AitoMonitoring – .gitignore =====
+# Nguyên tắc: không đưa bí mật, dữ liệu thật hay tệp sinh ra khi biên dịch vào kho (NFR-SEC-06).
+
+# --- Thư mục tài liệu làm việc hiện có (QĐ-ENV-R01 §3 A3: giữ nguyên, không tái cấu trúc).
+#     Chứa báo cáo khảo sát có thông tin hạ tầng và tệp nhị phân nhà sản xuất -> không đưa vào kho.
+#     Tài liệu đã phê duyệt dùng cho phát triển sẽ được chọn đưa vào tai-lieu/ khi Chủ dự án duyệt.
+/Documents/
+
+# --- Bí mật và chứng chỉ
+.env
+.env.*
+!.env.mau
+!**/.env.mau
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.jks
+secrets/
+Secrets/
+**/appsettings.*.local.json
+**/appsettings.Production.json
+
+# --- Dữ liệu cục bộ, sao lưu, nhật ký
+du-lieu/
+data/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+logs/
+*.log
+
+# --- .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.nupkg
+
+# --- Node / giao diện
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# --- Công cụ biên tập / hệ điều hành
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

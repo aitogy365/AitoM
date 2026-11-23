@@ -1,4 +1,4 @@
-# Kiểm tra môi trường phát triển AitoMonitoring (CHỈ ĐỌC – không cài, không sửa).
+﻿# Kiểm tra môi trường phát triển AitoMonitoring (CHỈ ĐỌC – không cài, không sửa).
 # Đối chiếu phiên bản với ENV-R01-A1. Thoát mã 1 nếu có mục bắt buộc chưa đạt.
 $ErrorActionPreference = 'SilentlyContinue'
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')

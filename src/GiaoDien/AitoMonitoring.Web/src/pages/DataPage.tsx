@@ -59,7 +59,14 @@ function Observations({ project }: { project: Project }) {
   const [layer, setLayer] = useState<'raw' | 'eng'>('raw')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api.dataMeasurements(project.projectId).then(l => { setList(l); setSel(l.find(m => m.acceptedSamples > 0)?.measurementId ?? l[0]?.measurementId ?? null) }, setError) }, [project.projectId])
+  useEffect(() => {
+    api.dataMeasurements(project.projectId).then(l => {
+      setList(l)
+      let wanted: string | null = null
+      try { wanted = localStorage.getItem('aito.menu07.measurement'); localStorage.removeItem('aito.menu07.measurement') } catch { /* bỏ qua */ }
+      setSel(l.find(m => m.measurementId === wanted)?.measurementId ?? l.find(m => m.acceptedSamples > 0)?.measurementId ?? l[0]?.measurementId ?? null)
+    }, setError)
+  }, [project.projectId])
   const range = useMemo(() => { const to = new Date(); return { from: new Date(to.getTime() - days * 86400000).toISOString(), to: to.toISOString() } }, [days, sel]) // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(async () => {
     if (!sel) return

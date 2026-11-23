@@ -57,7 +57,7 @@ export function OneTimeSecret({ email, secret, onClose, title, warn }: { email: 
 }
 
 /** Hỏi lý do (bắt buộc) trước thao tác có audit. */
-export function ReasonDialog({ title, onSubmit, onClose }: { title: string; onSubmit: (reason: string) => Promise<void>; onClose: () => void }) {
+export function ReasonDialog({ title, onSubmit, onClose, children }: { title: string; onSubmit: (reason: string) => Promise<void>; onClose: () => void; children?: ReactNode }) {
   const t = useT()
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)
@@ -70,6 +70,7 @@ export function ReasonDialog({ title, onSubmit, onClose }: { title: string; onSu
         setBusy(true); setError(null)
         try { await onSubmit(reason.trim()); onClose() } catch (err) { setError(err) } finally { setBusy(false) }
       }}>
+        {children}
         <label>{t('reason')}<input autoFocus value={reason} maxLength={500} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions">

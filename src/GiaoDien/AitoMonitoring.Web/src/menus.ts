@@ -7,7 +7,7 @@ export interface MenuItem { id: string; label: Key; ready: boolean }
 const all: MenuItem[] = [
   { id: 'tong-quan', label: 'm01', ready: true },
   { id: 'ban-do', label: 'm02', ready: false },
-  { id: 'diem-quan-trac', label: 'm03', ready: false },
+  { id: 'diem-quan-trac', label: 'm03', ready: true },
   { id: 'khach-hang-du-an', label: 'm04', ready: true },
   { id: 'tram-thiet-bi', label: 'm05', ready: true },
   { id: 'ho-so-thiet-bi', label: 'm06', ready: true },

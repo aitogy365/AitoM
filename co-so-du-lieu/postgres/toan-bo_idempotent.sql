@@ -1620,3 +1620,49 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    ALTER TABLE auth.account ADD mfa_enabled_at timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    ALTER TABLE auth.account ADD mfa_last_step bigint NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    ALTER TABLE auth.account ADD mfa_pending_secret_protected bytea;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    ALTER TABLE auth.account ADD mfa_recovery_hashes text[] NOT NULL DEFAULT ARRAY[]::text[];
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    ALTER TABLE auth.account ADD mfa_secret_protected bytea;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123140146_G4_001_XacThucHaiLop', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

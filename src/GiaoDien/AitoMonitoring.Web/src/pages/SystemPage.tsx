@@ -24,6 +24,7 @@ type Pending =
   | { kind: 'grant'; account: Account }
   | { kind: 'revoke'; account: Account; projectId: string; label: string }
   | { kind: 'disable' | 'enable'; account: Account }
+  | { kind: 'mfa'; account: Account }
 
 function Accounts({ me }: { me: Me }) {
   const t = useT()
@@ -71,12 +72,14 @@ function Accounts({ me }: { me: Me }) {
               <dt>{t('role')}</dt><dd>{sel.role === 'AITOGY_ADMIN' ? t('roleAdmin') : `${t('roleViewer')} – ${sel.customerName}`}</dd>
               <dt>{t('language')}</dt><dd>{sel.preferredLanguage.toUpperCase()}</dd>
               <dt>{t('status')}</dt><dd><StatusTag status={sel.status} /></dd>
+              <dt>{t('mfaTitle')}</dt><dd><span className={'tag ' + (sel.mfaEnabled ? 'ok' : 'off')}>{sel.mfaEnabled ? t('mfaOn') : t('mfaOff')}</span></dd>
             </dl>
             <div className="actions left">
               <button onClick={async () => {
                 if (!confirm(t('confirmReset'))) return
                 try { setSecret(await api.resetPassword(sel.accountId)) } catch (e) { setError(e) }
               }}>{t('resetPassword')}</button>
+              {sel.accountId !== me.accountId && sel.mfaEnabled && <button title={t('mfaResetHint')} onClick={() => setPending({ kind: 'mfa', account: sel })}>{t('mfaReset')}</button>}
               {sel.accountId !== me.accountId && (sel.status === 'active'
                 ? <button className="danger" onClick={() => setPending({ kind: 'disable', account: sel })}>{t('disable')}</button>
                 : <button onClick={() => setPending({ kind: 'enable', account: sel })}>{t('enable')}</button>)}
@@ -102,6 +105,8 @@ function Accounts({ me }: { me: Me }) {
       {(pending?.kind === 'disable' || pending?.kind === 'enable') && <ReasonDialog
         title={`${t(pending.kind)}: ${pending.account.email}`} onClose={() => setPending(null)}
         onSubmit={async r => { await (pending.kind === 'disable' ? api.disable : api.enable)(pending.account.accountId, r); await load() }} />}
+      {pending?.kind === 'mfa' && <ReasonDialog title={`${t('mfaReset')}: ${pending.account.email}`} onClose={() => setPending(null)}
+        onSubmit={async r => { await api.mfaReset(pending.account.accountId, r); await load() }} />}
       {secret && <OneTimeSecret email={secret.email} secret={secret.temporaryPassword} onClose={() => setSecret(null)} />}
     </>
   )

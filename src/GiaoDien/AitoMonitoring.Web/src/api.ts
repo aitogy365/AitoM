@@ -5,12 +5,12 @@ export type Role = 'AITOGY_ADMIN' | 'CUSTOMER_VIEWER'
 export type Lang = 'vi' | 'en'
 
 export interface Project { projectId: string; customerId: string; code: string; name: string; timezone: string; capabilities: string[] }
-export interface Me { accountId: string; email: string; displayName: string; role: Role; customerId: string | null; preferredLanguage: Lang; projects: Project[] }
+export interface Me { accountId: string; email: string; displayName: string; role: Role; customerId: string | null; preferredLanguage: Lang; projects: Project[]; mfaEnabled: boolean; mfaEnrollmentRequired: boolean; mfaRecoveryCodesLeft: number }
 export interface Customer { customerId: string; code: string; name: string; status: string; projectCount: number }
 export interface Grant { projectId: string; projectCode: string; projectName: string; effectiveFrom: string }
 export interface Account {
   accountId: string; email: string; displayName: string; role: Role; customerId: string | null; customerName: string | null
-  preferredLanguage: Lang; status: string; createdAt: string; grants: Grant[]
+  preferredLanguage: Lang; status: string; createdAt: string; grants: Grant[]; mfaEnabled: boolean
 }
 export interface Station { stationId: string; projectId: string; code: string; name: string; status: string }
 export interface Channel { channelId: string; channelCode: string; signalKind: string | null }
@@ -84,7 +84,12 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 }
 
 export const api = {
-  login: (email: string, password: string) => call<void>('POST', '/api/v1/auth/login', { email, password }),
+  login: (email: string, password: string, code?: string) => call<void>('POST', '/api/v1/auth/login', { email, password, code: code || null }),
+  mfaSetup: () => call<{ secretBase32: string; otpAuthUri: string; issuer: string }>('POST', '/api/v1/me/mfa/setup'),
+  mfaEnable: (code: string) => call<{ recoveryCodes: string[]; note: string }>('POST', '/api/v1/me/mfa/enable', { code }),
+  mfaRecovery: (code: string) => call<{ recoveryCodes: string[]; note: string }>('POST', '/api/v1/me/mfa/recovery-codes', { code }),
+  mfaDisable: (password: string, code: string) => call<void>('POST', '/api/v1/me/mfa/disable', { password, code }),
+  mfaReset: (accountId: string, reason: string) => call<void>('POST', `/api/v1/accounts/${accountId}/mfa/reset`, { reason }),
   logout: () => call<void>('POST', '/api/v1/auth/logout'),
   me: () => call<Me>('GET', '/api/v1/me'),
   projects: () => call<Project[]>('GET', '/api/v1/projects'),

@@ -9,6 +9,7 @@ import { SystemPage } from './pages/SystemPage'
 import { StationsDevices } from './pages/StationsDevices'
 import { DataPage } from './pages/DataPage'
 import { PointsPage } from './pages/PointsPage'
+import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 import { DeviceLibrary, EngineeringPage } from './pages/Engineering'
 
 const LANG_KEY = 'aito.lang'
@@ -54,7 +55,9 @@ export default function App() {
         ? (error ? <div className="center"><ErrorBox error={error} /></div> : <div className="center muted">…</div>)
         : me === null
           ? <Login lang={lang} setLang={setLang} onDone={load} />
-          : <Shell me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} />}
+          : me.mfaEnrollmentRequired
+            ? <MfaRequiredScreen me={me} onDone={() => { void load() }} onLogout={async () => { await api.logout().catch(() => undefined); setMe(null) }} />
+            : <Shell me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
     </LangContext.Provider>
   )
 }
@@ -75,17 +78,24 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [needCode, setNeedCode] = useState(false)
+  const [code, setCode] = useState('')
   return (
     <div className="login-wrap">
       <form className="login card" onSubmit={async e => {
         e.preventDefault(); setBusy(true); setError(null)
-        try { await api.login(email, password); setPassword(''); await onDone() }
-        catch (err) { setError(err instanceof ApiError && (err.status === 401 || err.status === 429) ? t('loginFailed') : err) }
+        try { await api.login(email, password, needCode ? code.trim() : undefined); setPassword(''); setCode(''); await onDone() }
+        catch (err) {
+          if (err instanceof ApiError && err.code === 'MFA_REQUIRED') { setNeedCode(true); setError(null) }
+          else setError(err instanceof ApiError && (err.status === 401 || err.status === 429) ? t('loginFailed') : err)
+        }
         finally { setBusy(false) }
       }}>
         <div className="brand-row"><img src="/favicon.svg" alt="" width={32} height={32} /><h1>{t('appName')}</h1><LangSwitch lang={lang} setLang={setLang} /></div>
         <label>{t('email')}<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>{t('password')}<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        {needCode && <label>{t('mfaCode')}<input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={11} value={code} onChange={e => setCode(e.target.value)} />
+          <span className="muted small">{t('mfaCodeHint')}</span></label>}
         <ErrorBox error={error} />
         <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
       </form>
@@ -93,11 +103,12 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
   )
 }
 
-function Shell({ me, lang, setLang, onLogout }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
+function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void; onRefresh: () => void }) {
   const t = useT()
   const menus = menusFor(me.role)
   const [route, go] = useHashRoute()
   const [pwOpen, setPwOpen] = useState(false)
+  const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const current = menus.find(m => m.id === route) ?? menus[0]
 
@@ -132,12 +143,14 @@ function Shell({ me, lang, setLang, onLogout }: { me: Me; lang: Lang; setLang: (
           <div className="spacer" />
           <LangSwitch lang={lang} setLang={setLang} />
           <span className="who"><b>{me.displayName}</b><span className="muted small">{me.role === 'AITOGY_ADMIN' ? t('roleAdmin') : t('roleViewer')}</span></span>
+          <button type="button" onClick={() => setSecOpen(true)}>{t('security')}{!me.mfaEnabled && ' !'}</button>
           <button type="button" onClick={() => setPwOpen(true)}>{t('changePassword')}</button>
           <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }}>{t('logout')}</button>
         </header>
         <main className="content">{page}</main>
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
+      {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}
     </div>
   )
 }

@@ -82,6 +82,9 @@ public sealed class AitoApiFactory(string connectionString, IReadOnlyDictionary<
         builder.UseSetting("ConnectionStrings:Postgres", connectionString);
         builder.UseSetting("RateLimit:LoginPerMinute", "10000");
         builder.UseSetting("RateLimit:IngestionPerMinute", "10000");
+        // MFA: khóa HƯ CẤU chỉ cho kiểm thử; mặc định không bắt buộc để các ca khác dùng admin gieo sẵn. Ca MFA truyền RequireAdminMfa=true.
+        builder.UseSetting("Security:MfaKey", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
+        builder.UseSetting("Security:RequireAdminMfa", "false");
         foreach (var (k, v) in settings ?? new Dictionary<string, string>()) builder.UseSetting(k, v);
     }
 }

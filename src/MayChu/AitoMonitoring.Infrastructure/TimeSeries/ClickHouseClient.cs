@@ -60,7 +60,7 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
     public async Task<string> QueryAsync(string sql, IReadOnlyDictionary<string, string> parameters, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(options.Url)) throw new ClickHouseException("ClickHouse chưa được cấu hình.");
-        var settings = new Dictionary<string, string>(parameters) { ["readonly"] = "2", ["max_execution_time"] = "20" };
+        var settings = new Dictionary<string, string>(parameters) { ["readonly"] = "2", ["max_execution_time"] = "20", ["date_time_output_format"] = "iso" };
         using var req = Request(sql, settings, null);
         return await SendAsync(req, ct);
     }

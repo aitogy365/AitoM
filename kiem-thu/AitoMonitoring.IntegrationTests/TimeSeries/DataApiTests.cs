@@ -70,7 +70,9 @@ public sealed class DataApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         ReadingsDto? res = null;
         for (var i = 0; i < 60; i++)
         {
-            res = await admin.GetFromJsonAsync<ReadingsDto>(q);
+            var resp = await admin.GetAsync(q);
+            Assert.True(resp.IsSuccessStatusCode, $"{(int)resp.StatusCode}: {await resp.Content.ReadAsStringAsync()}");
+            res = await resp.Content.ReadFromJsonAsync<ReadingsDto>();
             if (res!.Rows.Count(r => r.SourceSampleId.StartsWith(tag, StringComparison.Ordinal)) == 3) break;
             await Task.Delay(500);
         }

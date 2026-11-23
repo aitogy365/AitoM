@@ -83,8 +83,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     source_doc = table.Column<string>(type: "text", nullable: false),
                     source_date = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     horizontal_datum = table.Column<string>(type: "text", nullable: true),
-                    wgs84lon = table.Column<double>(type: "double precision", nullable: true),
-                    wgs84lat = table.Column<double>(type: "double precision", nullable: true),
+                    wgs84_lon = table.Column<double>(type: "double precision", nullable: true),
+                    wgs84_lat = table.Column<double>(type: "double precision", nullable: true),
                     transform_note = table.Column<string>(type: "text", nullable: true),
                     transform_revision = table.Column<string>(type: "text", nullable: true),
                     effective_from = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -192,10 +192,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                 columns: new[] { "project_id", "object_kind", "object_id" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_geometry_version_project_id_wgs84lon_wgs84lat",
+                name: "ix_geometry_version_project_id_wgs84_lon_wgs84_lat",
                 schema: "geo",
                 table: "geometry_version",
-                columns: new[] { "project_id", "wgs84lon", "wgs84lat" });
+                columns: new[] { "project_id", "wgs84_lon", "wgs84_lat" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_import_batch_project_id_created_at",

@@ -1670,7 +1670,7 @@ START TRANSACTION;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
         IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'geo') THEN
             CREATE SCHEMA geo;
         END IF;
@@ -1679,7 +1679,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE TABLE geo.depth_position (
         depth_id uuid NOT NULL,
         project_id uuid NOT NULL,
@@ -1712,7 +1712,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE TABLE geo.geometry_version (
         geometry_id uuid NOT NULL,
         project_id uuid NOT NULL,
@@ -1730,8 +1730,8 @@ BEGIN
         source_doc text NOT NULL,
         source_date timestamp with time zone,
         horizontal_datum text,
-        wgs84lon double precision,
-        wgs84lat double precision,
+        wgs84_lon double precision,
+        wgs84_lat double precision,
         transform_note text,
         transform_revision text,
         effective_from timestamp with time zone NOT NULL,
@@ -1759,7 +1759,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE TABLE geo.import_batch (
         batch_id uuid NOT NULL,
         project_id uuid NOT NULL,
@@ -1785,7 +1785,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE TABLE geo.local_crs (
         code text NOT NULL,
         name text NOT NULL,
@@ -1805,42 +1805,42 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE INDEX ix_depth_position_point_id_measured_depth_m ON geo.depth_position (point_id, measured_depth_m);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE INDEX ix_depth_position_sensor_id ON geo.depth_position (sensor_id);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE INDEX ix_geometry_version_project_id_object_kind_object_id ON geo.geometry_version (project_id, object_kind, object_id);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
-    CREATE INDEX ix_geometry_version_project_id_wgs84lon_wgs84lat ON geo.geometry_version (project_id, wgs84lon, wgs84lat);
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_geometry_version_project_id_wgs84_lon_wgs84_lat ON geo.geometry_version (project_id, wgs84_lon, wgs84_lat);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     CREATE INDEX ix_import_batch_project_id_created_at ON geo.import_batch (project_id, created_at);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
 
     ALTER TABLE geo.geometry_version ADD CONSTRAINT ex_geometry_approved_no_overlap EXCLUDE USING gist (
       object_kind WITH =, object_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
@@ -1851,7 +1851,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
 
     ALTER TABLE geo.geometry_version ADD COLUMN geom geometry(Point, 4326)
       GENERATED ALWAYS AS (CASE WHEN wgs84_lon IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint(wgs84_lon, wgs84_lat), 4326) END) STORED;
@@ -1861,7 +1861,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
 
     DO $$ BEGIN
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
@@ -1874,9 +1874,9 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123142912_GIS_001_NenDuLieuKhongGian', '10.0.15');
+    VALUES ('20261123143917_GIS_001_NenDuLieuKhongGian', '10.0.15');
     END IF;
 END $EF$;
 COMMIT;

@@ -1203,11 +1203,11 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.Property<double?>("Wgs84Lat")
                         .HasColumnType("double precision")
-                        .HasColumnName("wgs84lat");
+                        .HasColumnName("wgs84_lat");
 
                     b.Property<double?>("Wgs84Lon")
                         .HasColumnType("double precision")
-                        .HasColumnName("wgs84lon");
+                        .HasColumnName("wgs84_lon");
 
                     b.HasKey("GeometryId")
                         .HasName("pk_geometry_version");
@@ -1216,7 +1216,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_geometry_version_project_id_object_kind_object_id");
 
                     b.HasIndex("ProjectId", "Wgs84Lon", "Wgs84Lat")
-                        .HasDatabaseName("ix_geometry_version_project_id_wgs84lon_wgs84lat");
+                        .HasDatabaseName("ix_geometry_version_project_id_wgs84_lon_wgs84_lat");
 
                     b.ToTable("geometry_version", "geo", t =>
                         {

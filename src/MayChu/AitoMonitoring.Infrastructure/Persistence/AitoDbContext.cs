@@ -343,6 +343,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
                 t.HasCheckConstraint("ck_geometry_wgs84", "(wgs84_lon IS NULL) = (wgs84_lat IS NULL) AND (wgs84_lon IS NULL OR (wgs84_lon BETWEEN -180 AND 180 AND wgs84_lat BETWEEN -90 AND 90))");
             });
             e.HasKey(x => x.GeometryId);
+            e.Property(x => x.Wgs84Lon).HasColumnName("wgs84_lon");
+            e.Property(x => x.Wgs84Lat).HasColumnName("wgs84_lat");
             e.HasIndex(x => new { x.ProjectId, x.ObjectKind, x.ObjectId });
             e.HasIndex(x => new { x.ProjectId, x.Wgs84Lon, x.Wgs84Lat });
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);

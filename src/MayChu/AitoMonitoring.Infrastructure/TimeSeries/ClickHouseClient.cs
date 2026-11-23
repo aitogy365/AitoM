@@ -56,6 +56,15 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
         return (await SendAsync(req, ct)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
+    /// <summary>Truy vấn đọc có tham số (param_x → {x:Type} trong SQL) – không ghép chuỗi giá trị vào SQL. Chế độ readonly=2 (chỉ đọc, vẫn đặt được giới hạn thời gian).</summary>
+    public async Task<string> QueryAsync(string sql, IReadOnlyDictionary<string, string> parameters, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(options.Url)) throw new ClickHouseException("ClickHouse chưa được cấu hình.");
+        var settings = new Dictionary<string, string>(parameters) { ["readonly"] = "2", ["max_execution_time"] = "20", ["date_time_output_format"] = "iso" };
+        using var req = Request(sql, settings, null);
+        return await SendAsync(req, ct);
+    }
+
     /// <summary>INSERT … FORMAT JSONEachRow với mã chống trùng chèn (insert_deduplication_token).</summary>
     public Task InsertJsonEachRowAsync(string table, IEnumerable<object> rows, string dedupToken, CancellationToken ct)
     {

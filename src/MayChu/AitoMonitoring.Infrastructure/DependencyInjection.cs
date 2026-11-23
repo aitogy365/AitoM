@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<TimeSeries.ClickHouseSchema>();
         services.AddScoped<TimeSeries.RawPersistenceService>();
+    services.AddScoped<TimeSeries.DataQueryService>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();
         return services;

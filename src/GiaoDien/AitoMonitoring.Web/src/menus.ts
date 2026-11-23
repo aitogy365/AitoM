@@ -11,7 +11,7 @@ const all: MenuItem[] = [
   { id: 'khach-hang-du-an', label: 'm04', ready: true },
   { id: 'tram-thiet-bi', label: 'm05', ready: true },
   { id: 'ho-so-thiet-bi', label: 'm06', ready: false },
-  { id: 'du-lieu', label: 'm07', ready: false },
+  { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'ky-thuat', label: 'm08', ready: false },
   { id: 'phan-tich', label: 'm09', ready: false },
   { id: 'mo-hinh-so', label: 'm10', ready: false },

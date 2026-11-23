@@ -192,6 +192,39 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("collector", "core");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CollectorHealth", b =>
+                {
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.Property<string>("CollectorVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("collector_version");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<DateTimeOffset>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<JsonDocument>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.HasKey("SourceIdentityId")
+                        .HasName("pk_collector_health");
+
+                    b.ToTable("collector_health", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Customer", b =>
                 {
                     b.Property<Guid>("CustomerId")
@@ -231,6 +264,14 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("datalogger_id");
 
+                    b.Property<string>("ClockTimezone")
+                        .HasColumnType("text")
+                        .HasColumnName("clock_timezone");
+
+                    b.Property<JsonDocument>("ConnectionConfig")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("connection_config");
+
                     b.Property<string>("FirmwareVersion")
                         .HasColumnType("text")
                         .HasColumnName("firmware_version");
@@ -245,6 +286,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("model_code");
 
+                    b.Property<string>("ProfileCode")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_code");
+
                     b.Property<string>("SerialNumber")
                         .IsRequired()
                         .HasColumnType("text")
@@ -255,14 +300,192 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.Property<string>("Transport")
+                        .HasColumnType("text")
+                        .HasColumnName("transport");
+
                     b.HasKey("DataloggerId")
                         .HasName("pk_datalogger");
+
+                    b.HasIndex("ProfileCode")
+                        .HasDatabaseName("ix_datalogger_profile_code");
 
                     b.HasIndex("Manufacturer", "ModelCode", "SerialNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_datalogger_manufacturer_model_code_serial_number");
 
-                    b.ToTable("datalogger", "core");
+                    b.ToTable("datalogger", "core", t =>
+                        {
+                            t.HasCheckConstraint("ck_datalogger_transport", "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.DeviceProfile", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("approval_status");
+
+                    b.Property<string>("ClockPolicy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clock_policy");
+
+                    b.Property<string>("InterfaceType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("interface_type");
+
+                    b.Property<string>("Manufacturer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("manufacturer");
+
+                    b.Property<int?>("MinCycleSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_cycle_seconds");
+
+                    b.Property<string>("ModelCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model_code");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("SourceDoc")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_doc");
+
+                    b.Property<string>("SpecVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("spec_version");
+
+                    b.HasKey("Code")
+                        .HasName("ak_device_profiles_code");
+
+                    b.ToTable("device_profile", "core", t =>
+                        {
+                            t.HasCheckConstraint("ck_device_profile_approval", "approval_status IN ('APPROVED','BLOCKED_VENDOR_SPEC','DRAFT')");
+
+                            t.HasCheckConstraint("ck_device_profile_clock", "clock_policy IN ('SOURCE_CLOCK','EDGE_ASSIGNED')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "SENECA_Z8AI_R02",
+                            ApprovalStatus = "APPROVED",
+                            ClockPolicy = "EDGE_ASSIGNED",
+                            InterfaceType = "MODBUS_RTU",
+                            Manufacturer = "Seneca",
+                            ModelCode = "Z-8AI",
+                            Notes = "Không có đồng hồ mẫu: thời gian = lúc collector đọc (EDGE_ASSIGNED). Chỉ đọc; ghi cấu hình là bảo trì có phê duyệt.",
+                            SourceDoc = "AitoMonitoring_SENECA_Z8AI_SRS-ICD_ThuatToan_R02_TCP_4G; BIEN_BAN_CHOT_SENECA_R02; Seneca MI00259-3-EN",
+                            SpecVersion = "R02"
+                        },
+                        new
+                        {
+                            Code = "HUASI_DCT20S_R02",
+                            ApprovalStatus = "APPROVED",
+                            ClockPolicy = "SOURCE_CLOCK",
+                            InterfaceType = "TCP_PUSH",
+                            Manufacturer = "Huasi",
+                            MinCycleSeconds = 300,
+                            ModelCode = "DCT20S",
+                            Notes = "Chu kỳ dây rung >= 300 s theo thư hãng (DCT-M01). Lệnh lịch sử D0/D2/D3 khóa đến khi có bản tin hãng (DCT-M02).",
+                            SourceDoc = "AitoMonitoring_HUASI_DCT20S_SRS-ICD_ThuatToan_R02; Huasi DCT20S V2.3.2",
+                            SpecVersion = "R02"
+                        },
+                        new
+                        {
+                            Code = "HUASI_C2000_R02",
+                            ApprovalStatus = "BLOCKED_VENDOR_SPEC",
+                            ClockPolicy = "SOURCE_CLOCK",
+                            InterfaceType = "SFTP_FILE",
+                            Manufacturer = "Huasi",
+                            ModelCode = "C2000",
+                            Notes = "Chưa có CSV thật của hãng (C2K-M01) và hệ trục X/Y/Z (C2K-M02): chỉ nhận và lưu tệp, không phân tích.",
+                            SourceDoc = "AitoMonitoring_HUASI_C2000_SRS-ICD_ThuatToan_R02",
+                            SpecVersion = "R02"
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_VWRTU_R03",
+                            ApprovalStatus = "APPROVED",
+                            ClockPolicy = "SOURCE_CLOCK",
+                            InterfaceType = "TCP_PUSH",
+                            Manufacturer = "Geositer",
+                            ModelCode = "VW-RTU",
+                            Notes = "SL651 ASCII 30/32/33/37H; TT yyMMddHHmm theo đồng hồ thiết bị – múi giờ phải xác minh tại thiết bị (GEO-R03-SRS-10).",
+                            SourceDoc = "AitoMonitoring_GEOSITER_R03_SRS_ICD; Vibrating Wire RTU Parsing (EN)",
+                            SpecVersion = "R03"
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_OGMIX2026_R03",
+                            ApprovalStatus = "BLOCKED_VENDOR_SPEC",
+                            ClockPolicy = "SOURCE_CLOCK",
+                            InterfaceType = "TCP_PUSH",
+                            Manufacturer = "Geositer",
+                            ModelCode = "OG-MIX2026",
+                            Notes = "Thiếu phụ lục opcode/checksum/mẫu hex (GEO-R03-ICD-11).",
+                            SourceDoc = "AitoMonitoring_GEOSITER_R03_SRS_ICD; OG-MIX2026 Q&A",
+                            SpecVersion = "R03"
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeDiagnostic", b =>
+                {
+                    b.Property<Guid>("DiagnosticId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("diagnostic_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<JsonDocument>("Detail")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<string>("DeviceSerial")
+                        .HasColumnType("text")
+                        .HasColumnName("device_serial");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.HasKey("DiagnosticId")
+                        .HasName("pk_edge_diagnostic");
+
+                    b.HasIndex("SourceIdentityId", "OccurredAt")
+                        .HasDatabaseName("ix_edge_diagnostic_source_identity_id_occurred_at");
+
+                    b.ToTable("edge_diagnostic", "ops");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.IngestBatchJournal", b =>
@@ -896,6 +1119,89 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("quantity_definition", "core");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.RawArtifact", b =>
+                {
+                    b.Property<Guid>("ArtifactId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("artifact_id");
+
+                    b.Property<string>("Adapter")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("adapter");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("captured_at");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("DeviceSerial")
+                        .HasColumnType("text")
+                        .HasColumnName("device_serial");
+
+                    b.Property<string>("ParseNote")
+                        .HasColumnType("text")
+                        .HasColumnName("parse_note");
+
+                    b.Property<string>("ParseStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("parse_status");
+
+                    b.Property<string>("ParserVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("parser_version");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sha256");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.HasKey("ArtifactId")
+                        .HasName("pk_raw_artifact");
+
+                    b.HasIndex("ProjectId", "ReceivedAt")
+                        .HasDatabaseName("ix_raw_artifact_project_id_received_at");
+
+                    b.HasIndex("SourceIdentityId", "Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ix_raw_artifact_source_identity_id_sha256");
+
+                    b.ToTable("raw_artifact", "ingest", t =>
+                        {
+                            t.HasCheckConstraint("ck_raw_artifact_sha", "sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_raw_artifact_status", "parse_status IN ('PARSED','QUARANTINED','REJECTED','PENDING_PROFILE')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ReconciliationRun", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -1442,6 +1748,57 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.UnregisteredDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<Guid?>("LastArtifactId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_artifact_id");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Manufacturer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("manufacturer");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<long>("SeenCount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seen_count");
+
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("serial_number");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_unregistered_device");
+
+                    b.HasIndex("SourceIdentityId", "Manufacturer", "SerialNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_unregistered_device_source_identity_id_manufacturer_serial_");
+
+                    b.ToTable("unregistered_device", "ingest");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Account", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.Customer", null)
@@ -1459,6 +1816,35 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_collector_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CollectorHealth", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_collector_health_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Datalogger", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.DeviceProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_datalogger_device_profiles_profile_code");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeDiagnostic", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_edge_diagnostic_source_identity_source_identity_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.IngestBatchJournal", b =>
@@ -1621,6 +2007,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_quantity_definition_unit_canonical_unit");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.RawArtifact", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_raw_artifact_project_project_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_raw_artifact_source_identity_source_identity_id");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SignalSource", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
@@ -1695,6 +2098,16 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_station_device_assignment_station_station_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.UnregisteredDevice", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_unregistered_device_source_identity_source_identity_id");
                 });
 #pragma warning restore 612, 618
         }

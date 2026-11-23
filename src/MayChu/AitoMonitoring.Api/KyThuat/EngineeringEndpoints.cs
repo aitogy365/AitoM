@@ -295,10 +295,15 @@ public static class EngineeringEndpoints
         else if (profile.Status != "VERIFIED") errors.Add($"Hồ sơ {profile.Code} chưa được xác minh");
         else if (!profile.AllowedMethods.Contains(r.Method)) errors.Add($"Phương pháp {r.Method} không thuộc hồ sơ {profile.Code} (REQ-ENG-008)");
 
-        async Task<(Guid Project, string Dim)?> Meas(Guid id) => await (from m in db.Measurements.AsNoTracking()
-                                                                        join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
-                                                                        where m.MeasurementId == id select new { m.ProjectId, q.Dimension })
-            .Select(x => ((Guid, string)?)new ValueTuple<Guid, string>(x.ProjectId, x.Dimension)).SingleOrDefaultAsync(ct);
+        async Task<(Guid Project, string Dim)?> Meas(Guid id)
+        {
+            // Lấy bản ghi rồi dựng tuple trong bộ nhớ – EF Core không dịch được ValueTuple nullable trong phép chiếu.
+            var x = await (from m in db.Measurements.AsNoTracking()
+                           join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
+                           where m.MeasurementId == id
+                           select new { m.ProjectId, q.Dimension }).SingleOrDefaultAsync(ct);
+            return x is null ? null : (x.ProjectId, x.Dimension);
+        }
         var output = await Meas(r.OutputMeasurementId);
         if (output is null || output.Value.Project != projectId) errors.Add("Phép đo đầu ra không thuộc dự án");
         else if (OutputDimension.TryGetValue(r.Parameters.Output, out var dim) && output.Value.Dim != dim)

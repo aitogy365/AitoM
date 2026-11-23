@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Batch durable receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiptId",
+    "batchId",
+    "status",
+    "acceptedCount",
+    "rejectedCount",
+    "pendingCount",
+    "readings"
+  ],
+  "properties": {
+    "receiptId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "batchId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "enum": [
+        "DURABLE_ACCEPTED",
+        "PARTIAL_ACCEPTED",
+        "ALREADY_ACCEPTED",
+        "REJECTED"
+      ]
+    },
+    "acceptedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rejectedCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pendingCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sourceSampleId",
+          "status"
+        ],
+        "properties": {
+          "sourceSampleId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACCEPTED",
+              "DUPLICATE",
+              "REJECTED",
+              "QUARANTINED",
+              "CONFLICT"
+            ]
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

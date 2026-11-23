@@ -1,0 +1,59 @@
+# AitoMonitoring – kiểm thử tự động cho mỗi lần đẩy mã/PR (ICD-08 §7: bằng chứng test; G0-GAP INF-02).
+# PostgreSQL 18.7 + PostGIS 3.7.0 ghim CÙNG digest với VPS kiểm thử. Không dùng bí mật thật: mật khẩu chỉ cho container tạm.
+name: kiem-thu
+
+on:
+  push:
+    branches: [main, "g*/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgis:
+        image: postgis/postgis@sha256:32d4f36c5ac6f109f99f0292d5cabb2a224e066f300046078fa71a9660e3c5bd
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-chi-dung-cho-container-tam
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      AITO_TEST_PG: "Host=localhost;Port=5432;Database=ci;Username=ci;Password=ci-chi-dung-cho-container-tam"
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore AitoMonitoring.slnx
+      - name: Build (cảnh báo = lỗi)
+        run: dotnet build AitoMonitoring.slnx -c Release --no-restore
+      - name: Kiểm tra migration khớp mô hình (không có thay đổi chưa sinh migration)
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-ef migrations has-pending-model-changes \
+            --project src/MayChu/AitoMonitoring.Infrastructure --startup-project src/MayChu/AitoMonitoring.Api \
+            --context AitoDbContext --configuration Release --no-build
+      - name: Kiểm thử đơn vị + tích hợp (PostgreSQL thật)
+        run: >
+          dotnet test AitoMonitoring.slnx -c Release --no-build
+          --logger "trx;LogFilePrefix=ket-qua" --results-directory ket-qua-kiem-thu
+      - name: Lưu bằng chứng kiểm thử
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ket-qua-kiem-thu-${{ github.sha }}
+          path: ket-qua-kiem-thu/
+          retention-days: 90

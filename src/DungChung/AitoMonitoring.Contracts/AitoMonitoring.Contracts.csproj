@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hợp đồng dữ liệu dùng chung (ICD-R01). Tệp Schemas/*.json chép NGUYÊN VĂN từ gói ICD-R01 của chủ dự án – không sửa tay. -->
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Schemas\canonical-reading-batch.schema.json" LogicalName="canonical-reading-batch.schema.json" />
+    <EmbeddedResource Include="Schemas\batch-receipt.schema.json" LogicalName="batch-receipt.schema.json" />
+    <None Include="Schemas\fixture_canonical_batch_FICTIONAL.json" />
+  </ItemGroup>
+</Project>

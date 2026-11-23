@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/kiem-thu/">
+    <Project Path="kiem-thu/AitoMonitoring.IntegrationTests/AitoMonitoring.IntegrationTests.csproj" />
+    <Project Path="kiem-thu/AitoMonitoring.UnitTests/AitoMonitoring.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/DungChung/">
+    <Project Path="src/DungChung/AitoMonitoring.Contracts/AitoMonitoring.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/MayChu/">
+    <Project Path="src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj" />
+    <Project Path="src/MayChu/AitoMonitoring.Domain/AitoMonitoring.Domain.csproj" />
+    <Project Path="src/MayChu/AitoMonitoring.Infrastructure/AitoMonitoring.Infrastructure.csproj" />
+  </Folder>
+</Solution>

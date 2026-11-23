@@ -56,3 +56,6 @@ coverage/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Kết quả kiểm thử cục bộ
+ket-qua-kiem-thu/

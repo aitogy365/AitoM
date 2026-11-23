@@ -1,0 +1,29 @@
+using System.Text.Json;
+using AitoMonitoring.Api.Ingestion;
+using AitoMonitoring.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
+    ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
+builder.Services.AddAitoInfrastructure(builder.Configuration);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o =>
+    o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.Use(async (ctx, next) =>
+{
+    // ICD-06 §1: mỗi phản hồi có correlationId trong header.
+    ctx.Response.Headers["X-Correlation-Id"] = ctx.TraceIdentifier;
+    await next();
+});
+
+app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
+app.MapIngestionEndpoints();
+
+app.Run();
+
+/// <summary>Cho WebApplicationFactory trong kiểm thử tích hợp.</summary>
+public partial class Program;

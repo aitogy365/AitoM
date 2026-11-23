@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, ApiError, type Lang, type Me } from './api'
+import { LangContext, useT } from './i18n'
+import { menusFor } from './menus'
+import { ErrorBox, Modal } from './ui'
+import { Overview } from './pages/Overview'
+import { CustomersProjects } from './pages/CustomersProjects'
+import { SystemPage } from './pages/SystemPage'
+
+const LANG_KEY = 'aito.lang'
+function storedLang(): Lang {
+  try { return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'vi' } catch { return 'vi' }
+}
+
+function useHashRoute(): [string, (r: string) => void] {
+  const read = () => window.location.hash.replace(/^#\/?/, '') || 'tong-quan'
+  const [route, setRoute] = useState(read)
+  useEffect(() => {
+    const on = () => setRoute(read())
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return [route, (r: string) => { window.location.hash = '/' + r }]
+}
+
+export default function App() {
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
+  const [lang, setLang] = useState<Lang>(storedLang)
+  const [error, setError] = useState<unknown>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const m = await api.me()
+      setMe(m); setLang(m.preferredLanguage)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setMe(null)
+      else setError(e)
+    }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    try { localStorage.setItem(LANG_KEY, lang) } catch { /* trình duyệt chặn lưu trữ – bỏ qua */ }
+  }, [lang])
+
+  return (
+    <LangContext.Provider value={lang}>
+      {me === undefined
+        ? (error ? <div className="center"><ErrorBox error={error} /></div> : <div className="center muted">…</div>)
+        : me === null
+          ? <Login lang={lang} setLang={setLang} onDone={load} />
+          : <Shell me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} />}
+    </LangContext.Provider>
+  )
+}
+
+function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  return (
+    <div className="lang" role="group" aria-label="language">
+      {(['vi', 'en'] as const).map(l => (
+        <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+      ))}
+    </div>
+  )
+}
+
+function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => void; onDone: () => Promise<void> }) {
+  const t = useT()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <div className="login-wrap">
+      <form className="login card" onSubmit={async e => {
+        e.preventDefault(); setBusy(true); setError(null)
+        try { await api.login(email, password); setPassword(''); await onDone() }
+        catch (err) { setError(err instanceof ApiError && (err.status === 401 || err.status === 429) ? t('loginFailed') : err) }
+        finally { setBusy(false) }
+      }}>
+        <div className="brand-row"><img src="/favicon.svg" alt="" width={32} height={32} /><h1>{t('appName')}</h1><LangSwitch lang={lang} setLang={setLang} /></div>
+        <label>{t('email')}<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>{t('password')}<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <ErrorBox error={error} />
+        <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
+      </form>
+    </div>
+  )
+}
+
+function Shell({ me, lang, setLang, onLogout }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void }) {
+  const t = useT()
+  const menus = menusFor(me.role)
+  const [route, go] = useHashRoute()
+  const [pwOpen, setPwOpen] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
+  const current = menus.find(m => m.id === route) ?? menus[0]
+
+  let page
+  if (current.id === 'tong-quan') page = <Overview />
+  else if (current.id === 'khach-hang-du-an' && me.role === 'AITOGY_ADMIN') page = <CustomersProjects />
+  else if (current.id === 'he-thong' && me.role === 'AITOGY_ADMIN') page = <SystemPage me={me} />
+  else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
+
+  return (
+    <div className={'shell' + (navOpen ? ' nav-open' : '')}>
+      <aside className="sidebar">
+        <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span>{t('appName')}</span></div>
+        <nav>
+          {menus.map((m, i) => (
+            <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
+              onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined}>
+              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}
+            </a>
+          ))}
+        </nav>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}>☰</button>
+          <h2 className="page-title">{t(current.label)}</h2>
+          <div className="spacer" />
+          <LangSwitch lang={lang} setLang={setLang} />
+          <span className="who"><b>{me.displayName}</b><span className="muted small">{me.role === 'AITOGY_ADMIN' ? t('roleAdmin') : t('roleViewer')}</span></span>
+          <button type="button" onClick={() => setPwOpen(true)}>{t('changePassword')}</button>
+          <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }}>{t('logout')}</button>
+        </header>
+        <main className="content">{page}</main>
+      </div>
+      {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
+    </div>
+  )
+}
+
+function ChangePassword({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  const [cur, setCur] = useState(''), [nw, setNw] = useState(''), [rep, setRep] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  const [done, setDone] = useState(false)
+  return (
+    <Modal title={t('changePassword')} onClose={onClose}>
+      {done ? <><div className="alert ok">{t('passwordChanged')}</div><div className="actions"><button className="primary" onClick={onClose}>{t('close')}</button></div></> :
+        <form onSubmit={async e => {
+          e.preventDefault(); setError(null)
+          if (nw !== rep) { setError(t('passwordMismatch')); return }
+          try { await api.changePassword(cur, nw); setDone(true) } catch (err) { setError(err) }
+        }}>
+          <label>{t('currentPassword')}<input type="password" autoComplete="current-password" required value={cur} onChange={e => setCur(e.target.value)} /></label>
+          <label>{t('newPassword')}<input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={nw} onChange={e => setNw(e.target.value)} /></label>
+          <label>{t('confirmPassword')}<input type="password" autoComplete="new-password" required value={rep} onChange={e => setRep(e.target.value)} /></label>
+          <p className="muted small">{t('passwordRule')}</p>
+          <ErrorBox error={error} />
+          <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+        </form>}
+    </Modal>
+  )
+}

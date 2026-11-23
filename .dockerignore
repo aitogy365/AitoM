@@ -3,6 +3,7 @@ Documents/
 **/bin/
 **/obj/
 **/node_modules/
+**/dist/
 .git/
 .github/
 ket-qua-kiem-thu/

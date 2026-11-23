@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, type Account, type Customer, type IssuedPassword, type Lang, type Me, type Project, type Role } from '../api'
+import { useT } from '../i18n'
+import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+
+/** Menu 17 – Hệ thống: 3 tab (REQ-SYS-002). Hiện triển khai tab Tài khoản & Quyền (REQ-SYS-005/006/007). */
+export function SystemPage({ me }: { me: Me }) {
+  const t = useT()
+  const [tab, setTab] = useState<'tl' | 'tk' | 'nk'>('tk')
+  return (
+    <>
+      <div className="tabs">
+        <button className={tab === 'tl' ? 'on' : ''} onClick={() => setTab('tl')}>{t('tabSettings')}</button>
+        <button className={tab === 'tk' ? 'on' : ''} onClick={() => setTab('tk')}>{t('tabAccounts')}</button>
+        <button className={tab === 'nk' ? 'on' : ''} onClick={() => setTab('nk')}>{t('tabAudit')}</button>
+      </div>
+      {tab === 'tk' ? <Accounts me={me} /> : <section className="card"><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>}
+    </>
+  )
+}
+
+type Pending =
+  | { kind: 'create' }
+  | { kind: 'grant'; account: Account }
+  | { kind: 'revoke'; account: Account; projectId: string; label: string }
+  | { kind: 'disable' | 'enable'; account: Account }
+
+function Accounts({ me }: { me: Me }) {
+  const t = useT()
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
+  const [error, setError] = useState<unknown>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [secret, setSecret] = useState<IssuedPassword | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const [a, c, p] = await Promise.all([api.accounts(), api.customers(), api.projects()])
+      setAccounts(a); setCustomers(c); setProjects(p); setError(null)
+    } catch (e) { setError(e) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  const sel = accounts.find(a => a.accountId === selected)
+
+  return (
+    <>
+      <ErrorBox error={error} />
+      <div className="split">
+        <section className="card list">
+          <div className="toolbar"><span className="muted small">{t('roleHelp')}</span>
+            <button className="primary" onClick={() => setPending({ kind: 'create' })}>{t('newAccount')}</button></div>
+          <ul className="items">
+            {accounts.map(a => (
+              <li key={a.accountId} className={selected === a.accountId ? 'on' : ''} onClick={() => setSelected(a.accountId)}>
+                <span>{a.displayName}{a.accountId === me.accountId && <span className="muted"> ({t('you')})</span>}</span>
+                <span className="muted small">{a.email}</span>
+                <span className="small">{a.role === 'AITOGY_ADMIN' ? <span className="tag admin">{t('roleAdmin')}</span> : <span className="tag">{a.customerName}</span>}
+                  {a.status !== 'active' && <> <StatusTag status={a.status} /></>}</span>
+              </li>))}
+          </ul>
+        </section>
+
+        <section className="card detail">
+          {!sel ? <p className="muted">{t('selectItem')}</p> : <>
+            <h3>{sel.displayName}</h3>
+            <dl>
+              <dt>{t('email')}</dt><dd>{sel.email}</dd>
+              <dt>{t('role')}</dt><dd>{sel.role === 'AITOGY_ADMIN' ? t('roleAdmin') : `${t('roleViewer')} – ${sel.customerName}`}</dd>
+              <dt>{t('language')}</dt><dd>{sel.preferredLanguage.toUpperCase()}</dd>
+              <dt>{t('status')}</dt><dd><StatusTag status={sel.status} /></dd>
+            </dl>
+            <div className="actions left">
+              <button onClick={async () => {
+                if (!confirm(t('confirmReset'))) return
+                try { setSecret(await api.resetPassword(sel.accountId)) } catch (e) { setError(e) }
+              }}>{t('resetPassword')}</button>
+              {sel.accountId !== me.accountId && (sel.status === 'active'
+                ? <button className="danger" onClick={() => setPending({ kind: 'disable', account: sel })}>{t('disable')}</button>
+                : <button onClick={() => setPending({ kind: 'enable', account: sel })}>{t('enable')}</button>)}
+            </div>
+
+            <h4>{t('grantedProjects')}</h4>
+            {sel.role === 'AITOGY_ADMIN' ? <p className="muted">{t('fullAccess')}</p> : <>
+              {sel.grants.length === 0 ? <p className="muted">{t('none')}</p> :
+                <table className="grid"><thead><tr><th>{t('code')}</th><th>{t('name')}</th><th></th></tr></thead>
+                  <tbody>{sel.grants.map(g => <tr key={g.projectId}><td className="mono">{g.projectCode}</td><td>{g.projectName}</td>
+                    <td className="right"><button className="small danger" onClick={() => setPending({ kind: 'revoke', account: sel, projectId: g.projectId, label: g.projectCode })}>{t('revoke')}</button></td></tr>)}</tbody></table>}
+              {sel.status === 'active' && <button onClick={() => setPending({ kind: 'grant', account: sel })}>{t('grantProject')}</button>}
+            </>}
+          </>}
+        </section>
+      </div>
+
+      {pending?.kind === 'create' && <CreateAccount customers={customers} onClose={() => setPending(null)}
+        onCreated={async issued => { setSecret(issued); await load(); setSelected(issued.accountId) }} />}
+      {pending?.kind === 'grant' && <GrantDialog account={pending.account} projects={projects} onClose={() => setPending(null)} onDone={load} />}
+      {pending?.kind === 'revoke' && <ReasonDialog title={`${t('revoke')}: ${pending.label}`} onClose={() => setPending(null)}
+        onSubmit={async r => { await api.revoke(pending.account.accountId, pending.projectId, r); await load() }} />}
+      {(pending?.kind === 'disable' || pending?.kind === 'enable') && <ReasonDialog
+        title={`${t(pending.kind)}: ${pending.account.email}`} onClose={() => setPending(null)}
+        onSubmit={async r => { await (pending.kind === 'disable' ? api.disable : api.enable)(pending.account.accountId, r); await load() }} />}
+      {secret && <OneTimeSecret email={secret.email} secret={secret.temporaryPassword} onClose={() => setSecret(null)} />}
+    </>
+  )
+}
+
+function CreateAccount({ customers, onClose, onCreated }: { customers: Customer[]; onClose: () => void; onCreated: (p: IssuedPassword) => Promise<void> }) {
+  const t = useT()
+  const [email, setEmail] = useState(''), [name, setName] = useState('')
+  const [role, setRole] = useState<Role>('CUSTOMER_VIEWER')
+  const [customerId, setCustomerId] = useState(customers[0]?.customerId ?? '')
+  const [lang, setLang] = useState<Lang>('vi')
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={t('newAccount')} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        try {
+          const issued = await api.createAccount(email, name, role, role === 'CUSTOMER_VIEWER' ? customerId : null, lang)
+          onClose(); await onCreated(issued)
+        } catch (err) { setError(err) }
+      }}>
+        <label>{t('email')}<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>{t('displayName')}<input required maxLength={128} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>{t('role')}
+          <select value={role} onChange={e => setRole(e.target.value as Role)}>
+            <option value="CUSTOMER_VIEWER">{t('roleViewer')}</option>
+            <option value="AITOGY_ADMIN">{t('roleAdmin')}</option>
+          </select>
+        </label>
+        {role === 'CUSTOMER_VIEWER' && <label>{t('customer')}
+          <select required value={customerId} onChange={e => setCustomerId(e.target.value)}>
+            {customers.map(c => <option key={c.customerId} value={c.customerId}>{c.code} – {c.name}</option>)}
+          </select></label>}
+        <label>{t('language')}
+          <select value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+        </label>
+        <p className="muted small">{t('roleHelp')}</p>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('create')}</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function GrantDialog({ account, projects, onClose, onDone }: { account: Account; projects: Project[]; onClose: () => void; onDone: () => Promise<void> }) {
+  const t = useT()
+  // Chỉ dự án của chính khách hàng của tài khoản, chưa được cấp (server cũng kiểm tra).
+  const options = projects.filter(p => p.customerId === account.customerId && !account.grants.some(g => g.projectId === p.projectId))
+  const [projectId, setProjectId] = useState(options[0]?.projectId ?? '')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={`${t('grantProject')}: ${account.email}`} onClose={onClose}>
+      {options.length === 0 ? <><p className="muted">{t('noProjectsForCustomer')}</p><div className="actions"><button onClick={onClose}>{t('close')}</button></div></> :
+        <form onSubmit={async e => {
+          e.preventDefault(); setError(null)
+          if (!reason.trim()) { setError(t('reasonRequired')); return }
+          try { await api.grant(account.accountId, projectId, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) }
+        }}>
+          <label>{t('projects')}
+            <select value={projectId} onChange={e => setProjectId(e.target.value)}>
+              {options.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}
+            </select></label>
+          <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <ErrorBox error={error} />
+          <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('grant')}</button></div>
+        </form>}
+    </Modal>
+  )
+}

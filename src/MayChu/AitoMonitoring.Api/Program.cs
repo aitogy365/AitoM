@@ -53,6 +53,14 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+// Giao diện web tĩnh (wwwroot do Dockerfile build từ src/GiaoDien). Tệp có băm trong tên → cache lâu; index.html luôn kiểm tra lại.
+app.UseDefaultFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl =
+        ctx.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+});
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -61,6 +69,7 @@ app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
 app.MapIngestionEndpoints();
 app.MapUserEndpoints();
 app.MapConfigEndpoints();
+app.MapOrgEndpoints();
 
 await app.RunAsync();
 return 0;

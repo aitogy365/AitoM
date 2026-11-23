@@ -50,14 +50,15 @@ public sealed class EngineeringQueries(ClickHouseClient ch)
 
     /// <summary>
     /// Kết quả hiện hành = bản computed_at mới nhất cho mỗi measured_at. Dùng argMax trên TUPLE: argMax(Nullable) bỏ qua NULL và sẽ
-    /// trả nhầm giá trị cũ khi lần tính mới là "không tính được".
+    /// trả nhầm giá trị cũ khi lần tính mới là "không tính được". Bí danh last_computed tránh trùng tên cột (ClickHouse cho bí danh
+    /// có hiệu lực ngay trong cùng SELECT → argMax(…, computed_at) sẽ thành tổng hợp lồng).
     /// </summary>
     public Task<List<EngineeringRow>> CurrentAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, int limit, CancellationToken ct) =>
         Rows<EngineeringRow>($"""
-            SELECT measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, computed_at, versions
+            SELECT measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, last_computed AS computed_at, versions
             FROM (
               SELECT measured_at, argMax(tuple(value, unit, quality, reason, toString(run_id), method), computed_at) AS t,
-                     max(computed_at) AS computed_at, toInt32(uniqExact(run_id)) AS versions
+                     max(computed_at) AS last_computed, toInt32(uniqExact(run_id)) AS versions
               FROM {ch.Database}.engineering_result
               WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
               GROUP BY measured_at)

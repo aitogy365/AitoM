@@ -92,8 +92,12 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"))).StatusCode);
     }
 
-    private async Task<List<EngineeringReadingDto>> Read(HttpClient c, Guid measurement) =>
-        (await c.GetFromJsonAsync<EngineeringReadingsDto>($"/api/v1/projects/{fx.Seed.Project}/data/engineering?measurementId={measurement}&from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z"))!.Rows.ToList();
+    private async Task<List<EngineeringReadingDto>> Read(HttpClient c, Guid measurement)
+    {
+        var r = await c.GetAsync($"/api/v1/projects/{fx.Seed.Project}/data/engineering?measurementId={measurement}&from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z");
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return (await r.Content.ReadFromJsonAsync<EngineeringReadingsDto>())!.Rows.ToList();
+    }
 
     private async Task WaitRawAsync(DateTimeOffset at)
     {

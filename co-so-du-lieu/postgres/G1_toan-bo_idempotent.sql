@@ -1037,3 +1037,28 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123104625_G1_005_KhoaDangNhap') THEN
+    ALTER TABLE auth.account ADD failed_login_count integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123104625_G1_005_KhoaDangNhap') THEN
+    ALTER TABLE auth.account ADD lockout_until timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123104625_G1_005_KhoaDangNhap') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123104625_G1_005_KhoaDangNhap', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

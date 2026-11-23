@@ -59,7 +59,8 @@ public static class IngestionEndpoints
                 _ => Problem(http, 400, IngestionErrorCodes.ContractInvalid, "Yêu cầu không hợp lệ."),
             };
         })
-        .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
+        .RequireRateLimiting(RateLimits.Ingestion);
 
         g.MapGet("/batches/{batchId:guid}", async (HttpContext http, Guid batchId, IngestionService svc, CancellationToken ct) =>
         {

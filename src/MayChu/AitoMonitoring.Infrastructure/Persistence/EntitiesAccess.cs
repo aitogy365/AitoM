@@ -21,6 +21,10 @@ public sealed class Account
     public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Tăng khi đổi mật khẩu/khóa tài khoản để vô hiệu cookie cũ.</summary>
     public int SecurityStamp { get; set; } = 1;
+    /// <summary>Số lần đăng nhập sai liên tiếp (G1-5 chống dò mật khẩu).</summary>
+    public int FailedLoginCount { get; set; }
+    /// <summary>Khóa tạm đến thời điểm này (UTC); rỗng = không khóa.</summary>
+    public DateTimeOffset? LockoutUntil { get; set; }
 }
 
 /// <summary>

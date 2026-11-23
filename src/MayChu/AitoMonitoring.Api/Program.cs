@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AitoMonitoring.Api;
 using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
@@ -10,6 +11,7 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 builder.Services.AddAitoUserAuth();
+builder.Services.AddAitoRateLimits(builder.Configuration);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o =>
     o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
@@ -26,12 +28,14 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
 app.MapIngestionEndpoints();
 app.MapUserEndpoints();
+app.MapConfigEndpoints();
 
 await app.RunAsync();
 return 0;

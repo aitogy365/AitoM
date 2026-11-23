@@ -34,7 +34,7 @@ public static class UserEndpoints
             if (acc is null) return ApiProblem.Of(http, 401, "LOGIN_FAILED", "Email hoặc mật khẩu không đúng.");
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc));
             return Results.NoContent();
-        });
+        }).RequireRateLimiting(RateLimits.Login);
         pub.MapPost("/logout", async (HttpContext http) => { await http.SignOutAsync(UserAuth.Scheme); return Results.NoContent(); });
 
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();

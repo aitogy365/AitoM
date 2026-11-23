@@ -72,12 +72,18 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 }
 
-public sealed class AitoApiFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class AitoApiFactory(string connectionString, IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     // UseSetting có hiệu lực NGAY khi Program.cs đọc builder.Configuration (minimal hosting);
     // ConfigureAppConfiguration áp dụng quá muộn so với lúc đăng ký dịch vụ.
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    // Mặc định nới giới hạn đăng nhập để các ca kiểm thử khác không bị 429 ngẫu nhiên; ca riêng truyền ngưỡng thấp.
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Postgres", connectionString);
+        builder.UseSetting("RateLimit:LoginPerMinute", "10000");
+        builder.UseSetting("RateLimit:IngestionPerMinute", "10000");
+        foreach (var (k, v) in settings ?? new Dictionary<string, string>()) builder.UseSetting(k, v);
+    }
 }
 
 /// <summary>Dữ liệu gieo HƯ CẤU (không phải thiết bị/hệ số thật).</summary>

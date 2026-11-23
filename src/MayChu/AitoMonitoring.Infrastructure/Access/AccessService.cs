@@ -23,13 +23,44 @@ public sealed class AccessService(AitoDbContext db, TimeProvider clock)
 
     public static string HashPassword(Account a, string password) => Hasher.HashPassword(a, password);
 
-    /// <summary>Xác thực email/mật khẩu. Luôn chạy phép băm để không lộ "email có tồn tại" qua thời gian phản hồi.</summary>
+    /// <summary>Số lần sai liên tiếp trước khi khóa tạm và thời gian khóa (tham số G1-5, cấu hình được).</summary>
+    public const int MaxFailedLogins = 5;
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Xác thực email/mật khẩu. Luôn chạy phép băm để không lộ "email có tồn tại" qua thời gian phản hồi.
+    /// Sai {MaxFailedLogins} lần liên tiếp → khóa tạm; khi đang khóa trả cùng kết quả "sai" (không lộ trạng thái khóa).
+    /// </summary>
     public async Task<Account?> VerifyPasswordAsync(string email, string password, CancellationToken ct)
     {
-        var acc = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Email == NormalizeEmail(email), ct);
+        var acc = await db.Accounts.SingleOrDefaultAsync(a => a.Email == NormalizeEmail(email), ct);
         var result = Hasher.VerifyHashedPassword(acc ?? new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer },
             acc?.PasswordHash ?? DummyHash, password);
-        return acc is { Status: "active" } && result != PasswordVerificationResult.Failed ? acc : null;
+        if (acc is null || acc.Status != "active") return null;
+
+        var now = clock.GetUtcNow();
+        if (acc.LockoutUntil is { } until && until > now) return null;
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            acc.FailedLoginCount++;
+            if (acc.FailedLoginCount >= MaxFailedLogins)
+            {
+                acc.LockoutUntil = now + LockoutDuration;
+                acc.FailedLoginCount = 0;
+                Audit("he-thong", "account.lockout", "account", acc.AccountId, null, new { until = acc.LockoutUntil }, "login");
+            }
+            await db.SaveChangesAsync(ct);
+            return null;
+        }
+
+        if (acc.FailedLoginCount != 0 || acc.LockoutUntil is not null)
+        {
+            acc.FailedLoginCount = 0;
+            acc.LockoutUntil = null;
+            await db.SaveChangesAsync(ct);
+        }
+        return acc;
     }
 
     public Task<Account?> FindActiveAsync(Guid accountId, CancellationToken ct) =>

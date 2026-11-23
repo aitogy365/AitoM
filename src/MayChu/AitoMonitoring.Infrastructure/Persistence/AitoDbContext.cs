@@ -28,6 +28,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<IngestSample> IngestSamples => Set<IngestSample>();
     public DbSet<IngestSampleConflict> IngestSampleConflicts => Set<IngestSampleConflict>();
     public DbSet<IngestOutbox> IngestOutbox => Set<IngestOutbox>();
+    public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,6 +71,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         });
         ConfigureDevices(b);
         ConfigureAccess(b);
+        b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
         {
             e.ToTable("measurement", "core");

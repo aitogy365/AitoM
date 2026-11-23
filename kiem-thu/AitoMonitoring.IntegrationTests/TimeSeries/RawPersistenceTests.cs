@@ -1,0 +1,139 @@
+using System.Net.Http.Headers;
+using System.Text;
+using AitoMonitoring.Domain.Ingestion;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>Cần PostgreSQL THẬT và ClickHouse THẬT (AITO_TEST_PG + AITO_TEST_CH). Không có → bỏ qua (không tính đạt).</summary>
+public sealed class ClickHouseFactAttribute : FactAttribute
+{
+    public ClickHouseFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PostgresFixture.EnvVar))
+            || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AITO_TEST_CH")))
+            Skip = "Bỏ qua: cần AITO_TEST_PG và AITO_TEST_CH (PostgreSQL + ClickHouse thật – chạy trên CI).";
+    }
+}
+
+/// <summary>
+/// G1-6: outbox → ClickHouse raw_reading và đối soát – ICD-02 §5–6, ICD-04 §7. Dữ liệu HƯ CẤU.
+/// Mỗi lớp kiểm thử dùng CSDL ClickHouse riêng, xóa khi kết thúc.
+/// </summary>
+public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private ClickHouseClient _ch = null!;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default",
+            Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        _ch = new ClickHouseClient(new HttpClient(), _opts);
+        await new ClickHouseSchema(_ch).EnsureAsync(CancellationToken.None);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_ch is not null) await _ch.ExecuteAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private RawPersistenceService Svc(ClickHouseClient? ch = null) =>
+        new(fx.CreateDb(), ch ?? _ch, TimeProvider.System, RetryPolicy.Default);
+
+    private async Task<Guid> IngestAsync(string sampleA, string sampleB)
+    {
+        var c = fx.Factory.CreateClient();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var batch = Guid.NewGuid();
+        // Mẫu A hợp lệ; mẫu B sai đơn vị → QUARANTINED, KHÔNG được chuyển sang raw.
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{batch}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}",
+         "sentAt":"2026-11-23T07:00:00Z","readings":[
+          {"sourceSampleId":"{{sampleA}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}",
+           "measuredAt":"2026-11-23T06:59:00.123Z","rawValue":{"kind":"number","number":1824.6},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"},
+          {"sourceSampleId":"{{sampleB}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}",
+           "measuredAt":"2026-11-23T06:59:00.123Z","rawValue":{"kind":"number","number":1},"sourceUnit":"kPa","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+        """;
+        var r = await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"));
+        Assert.Equal(System.Net.HttpStatusCode.Accepted, r.StatusCode);
+        return batch;
+    }
+
+    private Task<long> CountAsync(Guid batch) =>
+        _ch.ScalarLongAsync($"SELECT count() FROM {_opts.Database}.raw_reading WHERE batch_id = toUUID('{batch}')", CancellationToken.None);
+
+    [ClickHouseFact] // ICD02-T01: sau journal commit, worker đưa mẫu ACCEPTED sang ClickHouse; QUARANTINED không đi
+    public async Task OutboxDuaMauDaNhanSangClickHouse_KiemChungSoLuong()
+    {
+        var batch = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var r = await Svc().RunOnceAsync(100, CancellationToken.None);
+        Assert.True(r.Done >= 1);
+        Assert.Equal(1, await CountAsync(batch));
+
+        var row = await _ch.ColumnAsync($"SELECT concat(toString(project_id),'|',toString(raw_number),'|',source_unit,'|',toString(measured_at)) FROM {_opts.Database}.raw_reading WHERE batch_id = toUUID('{batch}')", CancellationToken.None);
+        Assert.Equal($"{fx.Seed.Project}|1824.6|Hz|2026-11-23 06:59:00.123", row.Single());
+
+        await using var db = fx.CreateDb();
+        Assert.Equal("DONE", (await db.IngestOutbox.SingleAsync(o => o.BatchId == batch)).Status);
+    }
+
+    [ClickHouseFact] // ICD02-T05: replay 3 lần không nhân bản raw
+    public async Task Replay3Lan_KhongNhanBan()
+    {
+        var batch = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        await Svc().RunOnceAsync(100, CancellationToken.None);
+        for (var i = 0; i < 3; i++)
+        {
+            await using var db = fx.CreateDb();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE ingest.outbox SET status='PENDING', next_attempt_at=now() WHERE batch_id={batch}");
+            await Svc().RunOnceAsync(100, CancellationToken.None);
+            await Svc().PersistBatchAsync(batch, CancellationToken.None); // gọi thẳng cũng không nhân bản
+        }
+        Assert.Equal(1, await CountAsync(batch));
+    }
+
+    [ClickHouseFact] // ICD02-T02: ClickHouse không sẵn sàng → lô chờ, thử lại sau, không mất
+    public async Task ClickHouseKhongSanSang_JobCho_ThuLaiThanhCong()
+    {
+        var batch = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var broken = new ClickHouseClient(new HttpClient { Timeout = TimeSpan.FromSeconds(3) },
+            new ClickHouseOptions { Url = "http://127.0.0.1:1", Database = _opts.Database });
+        var r = await Svc(broken).RunOnceAsync(100, CancellationToken.None);
+        Assert.True(r.Retried >= 1);
+
+        await using (var db = fx.CreateDb())
+        {
+            var job = await db.IngestOutbox.SingleAsync(o => o.BatchId == batch);
+            Assert.Equal("PENDING", job.Status);
+            Assert.True(job.NextAttemptAt > DateTimeOffset.UtcNow);
+            Assert.Equal(1, job.Attempts);
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE ingest.outbox SET next_attempt_at=now() WHERE batch_id={batch}");
+        }
+        await Svc().RunOnceAsync(100, CancellationToken.None);
+        Assert.Equal(1, await CountAsync(batch));
+    }
+
+    [ClickHouseFact] // ICD02-T04, ICD04 §7: ClickHouse thiếu mẫu → đối soát chỉ bổ sung mẫu thiếu
+    public async Task DoiSoat_BoSungMauThieu()
+    {
+        var batch = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        await Svc().RunOnceAsync(100, CancellationToken.None);
+        await _ch.ExecuteAsync($"ALTER TABLE {_opts.Database}.raw_reading DELETE WHERE batch_id = toUUID('{batch}') SETTINGS mutations_sync = 2", CancellationToken.None);
+        Assert.Equal(0, await CountAsync(batch));
+
+        var rc = await Svc().ReconcileAsync(TimeSpan.FromHours(1), CancellationToken.None);
+        Assert.True(rc.BatchesRepaired >= 1);
+        Assert.Equal(1, await CountAsync(batch));
+        await using var db = fx.CreateDb();
+        Assert.True(await db.ReconciliationRuns.AnyAsync(x => x.BatchesRepaired >= 1));
+    }
+}

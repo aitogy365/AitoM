@@ -144,3 +144,14 @@ public sealed class IngestOutbox
     public DateTimeOffset? LeasedUntil { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>Lịch sử đối soát PostgreSQL ↔ ClickHouse (ICD-02 §6; ICD-04 §7).</summary>
+public sealed class ReconciliationRun
+{
+    public Guid RunId { get; set; }
+    public DateTimeOffset StartedAt { get; set; }
+    public DateTimeOffset FinishedAt { get; set; }
+    public int BatchesChecked { get; set; }
+    public int BatchesRepaired { get; set; }
+    public long SamplesInserted { get; set; }
+}

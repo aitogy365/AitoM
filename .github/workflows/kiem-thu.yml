@@ -27,7 +27,22 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ci -d ci"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      clickhouse:
+        # ClickHouse 26.8.44.3 LTS – cùng digest với VPS kiểm thử
+        image: clickhouse/clickhouse-server@sha256:4df95084ff95ba95fbe0c512f199b214a738f913fa9e23d2b5e379fffdfa62fc
+        env:
+          CLICKHOUSE_USER: ci
+          CLICKHOUSE_PASSWORD: ci-chi-dung-cho-container-tam
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        ports: ["8123:8123"]
+        options: >-
+          --ulimit nofile=262144:262144
+          --health-cmd "wget -qO- http://127.0.0.1:8123/ping || exit 1"
+          --health-interval 5s --health-timeout 5s --health-retries 30
     env:
+      AITO_TEST_CH: "http://localhost:8123"
+      AITO_TEST_CH_USER: "ci"
+      AITO_TEST_CH_PASSWORD: "ci-chi-dung-cho-container-tam"
       AITO_TEST_PG: "Host=localhost;Port=5432;Database=ci;Username=ci;Password=ci-chi-dung-cho-container-tam"
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"

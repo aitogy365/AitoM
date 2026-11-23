@@ -1011,3 +1011,29 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123103325_G1_004_DoiSoatClickHouse') THEN
+    CREATE TABLE ingest.reconciliation_run (
+        run_id uuid NOT NULL,
+        started_at timestamp with time zone NOT NULL,
+        finished_at timestamp with time zone NOT NULL,
+        batches_checked integer NOT NULL,
+        batches_repaired integer NOT NULL,
+        samples_inserted bigint NOT NULL,
+        CONSTRAINT pk_reconciliation_run PRIMARY KEY (run_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123103325_G1_004_DoiSoatClickHouse') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123103325_G1_004_DoiSoatClickHouse', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

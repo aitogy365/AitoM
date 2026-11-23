@@ -1,0 +1,142 @@
+using System.Text.Json;
+using AitoMonitoring.Contracts.Ingestion;
+using AitoMonitoring.Domain.Ingestion;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Infrastructure.TimeSeries;
+
+public sealed record OutboxRunResult(int Claimed, int Done, int Retried, int Failed);
+public sealed record ReconcileResult(int BatchesChecked, int BatchesRepaired, long SamplesInserted);
+
+/// <summary>
+/// Chuyển mẫu ĐÃ NHẬN (ACCEPTED) từ nhật ký PostgreSQL sang ClickHouse raw_reading – ICD-02 §5–6:
+/// không có giao dịch phân tán; outbox + mã chống trùng chèn + đối soát. Mẫu QUARANTINED không chuyển.
+/// Job chỉ DONE khi đếm lại trong ClickHouse đủ số mẫu (RAW_PERSISTED có kiểm chứng).
+/// </summary>
+public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch, TimeProvider clock, RetryPolicy retry)
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+    public static readonly TimeSpan Lease = TimeSpan.FromMinutes(2);
+
+    /// <summary>Nhận tối đa <paramref name="max"/> job đến hạn (FOR UPDATE SKIP LOCKED – nhiều worker không giẫm nhau).</summary>
+    public async Task<OutboxRunResult> RunOnceAsync(int max, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var jobs = await db.IngestOutbox.FromSqlInterpolated($@"
+            UPDATE ingest.outbox SET leased_until = {now + Lease}, attempts = attempts + 1
+            WHERE job_id IN (
+              SELECT job_id FROM ingest.outbox
+              WHERE status = 'PENDING' AND action = 'RAW_PERSIST' AND next_attempt_at <= {now}
+                AND (leased_until IS NULL OR leased_until < {now})
+              ORDER BY next_attempt_at LIMIT {max} FOR UPDATE SKIP LOCKED)
+            RETURNING *").AsNoTracking().ToListAsync(ct);
+
+        int done = 0, retried = 0, failed = 0;
+        foreach (var job in jobs)
+        {
+            try
+            {
+                await PersistBatchAsync(job.BatchId, ct);
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE ingest.outbox SET status = 'DONE', leased_until = NULL WHERE job_id = {job.JobId}", ct);
+                done++;
+            }
+            catch (Exception ex) when (ex is ClickHouseException or OutboxVerificationException)
+            {
+                var exhausted = retry.Exhausted(job.Attempts);
+                var next = clock.GetUtcNow() + retry.NextDelay(job.Attempts, Random.Shared.NextDouble());
+                // FAILED vẫn còn bằng chứng trong journal và có thể đưa lại PENDING qua thao tác vận hành (ICD-08 §5).
+                await db.Database.ExecuteSqlInterpolatedAsync($@"
+                    UPDATE ingest.outbox SET status = {(exhausted ? "FAILED" : "PENDING")}, next_attempt_at = {next}, leased_until = NULL
+                    WHERE job_id = {job.JobId}", ct);
+                if (exhausted) failed++; else retried++;
+            }
+        }
+        return new OutboxRunResult(jobs.Count, done, retried, failed);
+    }
+
+    /// <summary>
+    /// Đưa các mẫu ACCEPTED của một lô sang ClickHouse rồi đếm lại. Lần đầu chèn cả lô với token = batch_id
+    /// (gửi lại trùng token bị ClickHouse bỏ qua); nếu vẫn thiếu, chỉ chèn ĐÚNG các mẫu còn thiếu (token riêng).
+    /// </summary>
+    public async Task<long> PersistBatchAsync(Guid batchId, CancellationToken ct)
+    {
+        var rows = await BuildRowsAsync(batchId, ct);
+        if (rows.Count == 0) return 0;
+        var present = await PresentSampleIdsAsync(batchId, ct);
+        var missing = rows.Where(r => !present.Contains(r.SampleId)).ToList();
+        if (missing.Count == 0) return 0;
+
+        // Token tất định: lần đầu = batch_id; lần bổ sung = SHA-256 của danh sách mẫu thiếu (cùng tập thiếu → cùng token).
+        var token = present.Count == 0
+            ? $"batch:{batchId}"
+            : $"batch:{batchId}:bu:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(string.Join(',', missing.Select(m => m.SampleId).Order()))))[..32];
+        await ch.InsertJsonEachRowAsync("raw_reading", missing.Select(r => r.Json), token, ct);
+
+        var after = await PresentSampleIdsAsync(batchId, ct);
+        if (rows.Any(r => !after.Contains(r.SampleId)))
+            throw new OutboxVerificationException($"Lô {batchId}: ClickHouse thiếu {rows.Count(r => !after.Contains(r.SampleId))} mẫu sau khi chèn.");
+        return missing.Count;
+    }
+
+    /// <summary>Đối soát các lô DONE trong cửa sổ thời gian: số mẫu ACCEPTED (PG) ↔ số mẫu trong ClickHouse; thiếu → bổ sung.</summary>
+    public async Task<ReconcileResult> ReconcileAsync(TimeSpan window, CancellationToken ct)
+    {
+        var since = clock.GetUtcNow() - window;
+        var batches = await (from o in db.IngestOutbox.AsNoTracking()
+                             join j in db.IngestBatchJournals.AsNoTracking() on o.BatchId equals j.BatchId
+                             where o.Status == "DONE" && j.AcceptedAt >= since
+                             select o.BatchId).Distinct().ToListAsync(ct);
+        int repaired = 0; long inserted = 0;
+        foreach (var b in batches)
+        {
+            var expected = await db.IngestSamples.CountAsync(s => s.BatchId == b && s.Status == ReadingStatuses.Accepted, ct);
+            var actual = (await PresentSampleIdsAsync(b, ct)).Count;
+            if (actual >= expected) continue;
+            inserted += await PersistBatchAsync(b, ct);
+            repaired++;
+        }
+        db.ReconciliationRuns.Add(new ReconciliationRun
+        {
+            RunId = Guid.CreateVersion7(), StartedAt = since, FinishedAt = clock.GetUtcNow(),
+            BatchesChecked = batches.Count, BatchesRepaired = repaired, SamplesInserted = inserted,
+        });
+        await db.SaveChangesAsync(ct);
+        return new ReconcileResult(batches.Count, repaired, inserted);
+    }
+
+    private async Task<HashSet<Guid>> PresentSampleIdsAsync(Guid batchId, CancellationToken ct) =>
+        (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}')", ct))
+        .Select(Guid.Parse).ToHashSet();
+
+    private sealed record Row(Guid SampleId, object Json);
+
+    private async Task<List<Row>> BuildRowsAsync(Guid batchId, CancellationToken ct)
+    {
+        var journal = await db.IngestBatchJournals.AsNoTracking().SingleAsync(j => j.BatchId == batchId, ct);
+        var batch = journal.Payload.Deserialize<CanonicalReadingBatch>(Web)!;
+        var samples = await db.IngestSamples.AsNoTracking()
+            .Where(s => s.BatchId == batchId && s.Status == ReadingStatuses.Accepted).ToListAsync(ct);
+        var byKey = batch.Readings.GroupBy(r => (r.SourceSampleId, r.SignalSourceId, r.MeasurementId)).ToDictionary(g => g.Key, g => g.First());
+
+        return samples.Select(s =>
+        {
+            var r = byKey[(s.SourceSampleId, s.SignalSourceId, s.MeasurementId)];
+            return new Row(s.SampleId, new Dictionary<string, object?>
+            {
+                ["project_id"] = s.ProjectId, ["sample_id"] = s.SampleId, ["source_identity_id"] = s.SourceIdentityId,
+                ["signal_source_id"] = s.SignalSourceId, ["measurement_id"] = s.MeasurementId, ["source_sample_id"] = s.SourceSampleId,
+                ["measured_at"] = s.MeasuredAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture),
+                ["raw_kind"] = r.RawValue.Kind, ["raw_number"] = r.RawValue.Number, ["raw_text"] = r.RawValue.Text, ["raw_bool"] = r.RawValue.Boolean,
+                ["source_unit"] = r.SourceUnit, ["source_timestamp_quality"] = r.SourceTimestampQuality, ["quality_source"] = r.QualitySource,
+                ["payload_hash"] = s.PayloadHash.Trim(), ["batch_id"] = batchId, ["schema_version"] = journal.SchemaVersion,
+                ["mapping_revision"] = s.MappingRevision,
+                ["server_received_at"] = s.ServerReceivedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture),
+            });
+        }).ToList();
+    }
+}
+
+public sealed class OutboxVerificationException(string message) : Exception(message);

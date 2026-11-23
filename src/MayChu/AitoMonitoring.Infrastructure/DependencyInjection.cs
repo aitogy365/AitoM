@@ -23,6 +23,16 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IngestionService>();
         services.AddScoped<Access.AccessService>();
+
+        // ClickHouse (G1-6). Tắt khi chưa cấu hình ClickHouse:Url – tiếp nhận vẫn chạy, outbox chờ (ICD-02 §6).
+        var chOptions = config.GetSection("ClickHouse").Get<TimeSeries.ClickHouseOptions>() ?? new TimeSeries.ClickHouseOptions();
+        services.AddSingleton(chOptions);
+        services.AddSingleton(RetryPolicy.Default);
+        services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<TimeSeries.ClickHouseSchema>();
+        services.AddScoped<TimeSeries.RawPersistenceService>();
+        if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
+            services.AddHostedService<TimeSeries.RawPersistenceWorker>();
         return services;
     }
 }

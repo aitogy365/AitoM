@@ -888,6 +888,39 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("quantity_definition", "core");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ReconciliationRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("BatchesChecked")
+                        .HasColumnType("integer")
+                        .HasColumnName("batches_checked");
+
+                    b.Property<int>("BatchesRepaired")
+                        .HasColumnType("integer")
+                        .HasColumnName("batches_repaired");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<long>("SamplesInserted")
+                        .HasColumnType("bigint")
+                        .HasColumnName("samples_inserted");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.HasKey("RunId")
+                        .HasName("pk_reconciliation_run");
+
+                    b.ToTable("reconciliation_run", "ingest");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SignalSource", b =>
                 {
                     b.Property<Guid>("SignalSourceId")

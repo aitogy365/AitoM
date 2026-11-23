@@ -1,0 +1,236 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.KyThuat;
+using AitoMonitoring.Domain.Engineering;
+using AitoMonitoring.Infrastructure.Engineering;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>
+/// G3 – Engineering Engine đầu-cuối với PostgreSQL + ClickHouse THẬT. Hệ số/serial HƯ CẤU (không phải chứng chỉ thật):
+/// dùng G = 0.00356 mm/digit, R0 = 3000 (số trong tài liệu Geositer) để đối chiếu đáp số 3.916 mm theo công thức.
+/// </summary>
+public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+    private static readonly double Hz4100 = Math.Sqrt(4100 * 1000.0); // R1 = 4100 digit
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", // gọi engine trực tiếp để kiểm thử tất định
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> User(Account a)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(a.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return r.StatusCode == HttpStatusCode.NoContent ? default : await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+    private static string U() => Guid.NewGuid().ToString("N")[..6];
+
+    private async Task<Guid> Measurement(HttpClient a, string quantity, string dim, string unit)
+    {
+        var q = await a.SendAsync(W(HttpMethod.Post, "/api/v1/quantities", new CreateQuantityRequest(quantity, dim, unit)));
+        Assert.True(q.IsSuccessStatusCode || q.StatusCode == HttpStatusCode.Conflict);
+        return (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/measurements", new CreateMeasurementRequest("OUT-" + U(), quantity, null))))).GetProperty("id").GetGuid();
+    }
+
+    private async Task<Guid> Sensor(HttpClient a)
+    {
+        var id = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/sensors", new CreateSensorRequest("Geositer", "VW Crack Meter", "JM-HU-CAU-" + U()))))).GetProperty("id").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/sensors/{id}/profile", new SetSensorProfileRequest("GEOSITER_VW_CRACK", "Gán hồ sơ thử"))));
+        return id;
+    }
+
+    private async Task Ingest(DateTimeOffset at, double hz)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"2026-11-23T07:00:00Z","readings":[
+          {"sourceSampleId":"eng-{{Guid.NewGuid():N}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}","measuredAt":"{{at:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{hz.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+        """;
+        Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"))).StatusCode);
+    }
+
+    private async Task<List<EngineeringReadingDto>> Read(HttpClient c, Guid measurement)
+    {
+        var r = await c.GetAsync($"/api/v1/projects/{fx.Seed.Project}/data/engineering?measurementId={measurement}&from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z");
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return (await r.Content.ReadFromJsonAsync<EngineeringReadingsDto>())!.Rows.ToList();
+    }
+
+    private async Task WaitRawAsync(DateTimeOffset at)
+    {
+        var dq = _api!.Services.CreateScope().ServiceProvider.GetRequiredService<EngineeringQueries>();
+        for (var i = 0; i < 60; i++)
+        {
+            if ((await dq.InputsByTimeAsync(fx.Seed.Project, fx.Seed.Measurement, at, at, 10, default)).Count > 0) return;
+            await Task.Delay(500);
+        }
+        Assert.Fail("Raw chưa vào ClickHouse");
+    }
+
+    [ClickHouseFact]
+    public async Task DauCuoi_KheNut_TinhDung_TinhLai_GiuPhienCu()
+    {
+        var a = await User(fx.Seed.Admin);
+        var sensor = await Sensor(a);
+        var output = await Measurement(a, "do-mo-khe-hu-cau", "length", "mm");
+        var at = new DateTimeOffset(2026, 11, 20, 5, 0, 0, TimeSpan.Zero);
+        await Ingest(at, Hz4100);
+
+        // Hiệu chuẩn + zero (DRAFT → duyệt)
+        var cal = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-1",
+            new() { ["G"] = 0.00356 }, "mm", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "chứng chỉ hư cấu", Convert.ToBase64String("PDF-HU-CAU"u8.ToArray()), "cc.pdf"))))).GetProperty("calibrationId").GetGuid();
+        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(3000, null,
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "Số đọc sau lắp đặt", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), null))))).GetProperty("zeroId").GetGuid();
+
+        // Công thức: chưa duyệt hiệu chuẩn → kết quả UNAVAILABLE, không có số (ICD05-T01)
+        var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
+            EngineeringMethods.GeositerCrack, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false),
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), null))))).GetProperty("formulaId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
+        await WaitRawAsync(at);
+        var r0 = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddHours(-1), at.AddHours(1), "Thử trước khi duyệt hiệu chuẩn"))));
+        Assert.Equal(0, r0.GetProperty("resultCount").GetInt32());
+        var noCal = Assert.Single(await Read(a, output));
+        Assert.Equal((null, ResultQuality.Unavailable, "NO_APPROVED_CALIBRATION"), (noCal.Value, noCal.Quality, noCal.Reason));
+
+        // Duyệt hiệu chuẩn + zero → tính lại: 3.916 mm VALID
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal}/approve")));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve")));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddHours(-1), at.AddHours(1), "Sau khi duyệt hiệu chuẩn"))));
+        var v1 = Assert.Single(await Read(a, output));
+        Assert.Equal(3.916, v1.Value!.Value, 9);
+        Assert.Equal(("mm", ResultQuality.Valid, 2), (v1.Unit, v1.Quality, v1.Versions));
+
+        // Chứng chỉ mới từ 01/11 (hệ số khác) → bản cũ tự đóng tại 01/11; tính lại → giá trị mới, phiên cũ vẫn lưu (ICD05-T11, SE-T18)
+        var cal2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-2",
+            new() { ["G"] = 0.004 }, "mm", new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), null, null, null))))).GetProperty("calibrationId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal2}/approve")));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddHours(-1), at.AddHours(1), "Chứng chỉ hiệu chuẩn lại"))));
+        var v2 = Assert.Single(await Read(a, output));
+        Assert.Equal(1100 * 0.004, v2.Value!.Value, 9);
+        Assert.Equal(3, v2.Versions);
+        var cals = (await a.GetFromJsonAsync<List<CalibrationDto>>($"/api/v1/sensors/{sensor}/calibrations"))!;
+        Assert.Equal(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), cals.Single(c => c.CalibrationId == cal).EffectiveTo);
+        Assert.Equal(10, (await a.GetByteArrayAsync($"/api/v1/calibrations/{cal}/certificate")).Length);
+
+        // Chứng chỉ có hiệu lực TRƯỚC bản đang mở → chồng lấn → 409 (SE-T19)
+        var cal3 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-3",
+            new() { ["G"] = 0.005 }, "mm", new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero), null, null, null))))).GetProperty("calibrationId").GetGuid();
+        Assert.Equal(HttpStatusCode.Conflict, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal3}/approve"))).StatusCode);
+
+        // AUTO: mẫu mới được tính tự động một lần (watermark), lần sau không tính lại
+        var at2 = at.AddMinutes(5);
+        await Ingest(at2, Hz4100);
+        await WaitRawAsync(at2);
+        await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var eng = scope.ServiceProvider.GetRequiredService<EngineeringService>();
+            Assert.True(await eng.RunAutoAsync(default) >= 1);
+            Assert.Equal(0, await eng.RunAutoAsync(default));
+        }
+        Assert.Equal(2, (await Read(a, output)).Count);
+
+        // Viewer xem được kết quả dự án được cấp nhưng không tạo/duyệt; khách hàng khác 404
+        var viewer = await User(fx.Seed.Viewer);
+        Assert.Equal(2, (await Read(viewer, output)).Count);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at, at2, "x")))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.GetAsync($"/api/v1/projects/{fx.Seed.Project}/formulas")).StatusCode);
+        var outsider = await User(fx.Seed.Outsider);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/api/v1/projects/{fx.Seed.Project}/data/engineering?measurementId={output}")).StatusCode);
+    }
+
+    [ClickHouseFact] // REQ-ENG-008 / REQ-ENG-009: công thức sai nhóm hoặc thiếu cao độ đầu đo bị từ chối khi tạo
+    public async Task CongThucKhongHopLe_TuChoi()
+    {
+        var a = await User(fx.Seed.Admin);
+        var sensor = await Sensor(a); // hồ sơ khe nứt
+        var pressure = await Measurement(a, "ap-luc-hu-cau", "pressure", "kPa");
+        var r1 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(pressure, sensor, EngineeringMethods.BgkLinear,
+            fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Pressure, false), DateTimeOffset.UtcNow, null)));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r1.StatusCode);
+        Assert.Contains("không thuộc hồ sơ", await r1.Content.ReadAsStringAsync());
+        var level = await Measurement(a, "muc-nuoc-hu-cau", "length", "m");
+        var r2 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(level, sensor, EngineeringMethods.BgkLinear,
+            fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.WaterLevel, false, 0.10197), DateTimeOffset.UtcNow, null)));
+        Assert.Contains("cao độ đầu đo", await r2.Content.ReadAsStringAsync());
+        var r3 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(pressure, sensor, EngineeringMethods.GeositerCrack,
+            fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, true), DateTimeOffset.UtcNow, null)));
+        Assert.Contains("thứ nguyên length", await r3.Content.ReadAsStringAsync());
+        Assert.Contains("phép đo nhiệt độ", await r3.Content.ReadAsStringAsync());
+    }
+
+    [ClickHouseFact] // QĐ-G3-04: khi có ≥ 2 tài khoản AITOGY, người nhập không tự duyệt
+    public async Task TachNhiemVu_NguoiNhapKhongTuDuyet()
+    {
+        var a = await User(fx.Seed.Admin);
+        var email = $"qt2-{U()}@hu-cau.test";
+        var issued = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/accounts", new CreateAccountRequest(email, "Quản trị 2", "AITOGY_ADMIN", null, "vi"))));
+        try { await SeparationBody(a, email, issued); }
+        finally
+        {
+            // Trả lại trạng thái 1 tài khoản AITOGY hoạt động cho các ca khác trong lớp (thứ tự chạy không cố định).
+            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/accounts/{issued.GetProperty("accountId").GetGuid()}/disable", new ReasonRequest("Kết thúc kiểm thử"))));
+        }
+    }
+
+    private async Task SeparationBody(HttpClient a, string email, JsonElement issued)
+    {
+        var sensor = await Sensor(a);
+        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5000, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow, null))))).GetProperty("zeroId").GetGuid();
+        var self = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve"));
+        Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
+        Assert.Contains("SEPARATION_OF_DUTIES", await self.Content.ReadAsStringAsync());
+        var b = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(email, issued.GetProperty("temporaryPassword").GetString()!)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve"))).StatusCode);
+        // Đã duyệt thì không duyệt/từ chối lại; từ chối cần lý do
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/reject", new DecisionRequest("x")))).StatusCode);
+        var zero2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5001, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow.AddDays(1), null))))).GetProperty("zeroId").GetGuid();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest(" ")))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest("Sai số đọc")))).StatusCode);
+    }
+}

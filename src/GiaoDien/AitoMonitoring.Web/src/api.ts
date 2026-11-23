@@ -35,6 +35,18 @@ export interface DataLog { from: string; to: string; postgresAccepted: number; c
   batches: { batchId: string; sourceName: string; acceptedAt: string; sampleCount: number; status: string }[]
   quarantined: { measuredAt: string; serverReceivedAt: string; measurementCode: string; sourceSampleId: string; reasonCode: string | null }[]
   artifacts: { artifactId: string; receivedAt: string; adapter: string; deviceSerial: string | null; sizeBytes: number; parseStatus: string; parseNote: string | null }[] }
+export interface MethodInfo { code: string; sensorGroup: string; description: string; requiredCoefficients: string[]; optionalCoefficients: string[]; outputs: string[]; source: string }
+export interface SensorProfile { code: string; manufacturer: string; modelCode: string; sensorGroup: string; allowedMethods: string[]; sourceDoc: string; verificationLevel: number; status: string; notes: string | null }
+export interface Sensor { sensorId: string; manufacturer: string; modelCode: string; serialNumber: string; status: string; sensorProfileCode: string | null; pointId: string | null; pointCode: string | null; projectId: string | null }
+export interface Approvable { status: string; createdBy: string; approvedBy: string | null; note: string | null; effectiveFrom: string; effectiveTo: string | null }
+export interface CalibrationV extends Approvable { calibrationId: string; sensorId: string; certificateNo: string; coefficients: Record<string, number>; outputUnit: string; approvedAt: string | null; certificateFileName: string | null; certificateSha256: string | null }
+export interface ZeroV extends Approvable { zeroId: string; sensorId: string; r0Digit: number; t0Celsius: number | null; readAt: string; method: string; approvedAt: string | null }
+export interface BaselineV extends Approvable { baselineId: string; measurementId: string; value: number; unit: string; periodFrom: string; periodTo: string; method: string }
+export interface FormulaParams { output: string; temperatureCorrection: boolean; waterFactorMPerKPa?: number | null; sensorElevationM?: number | null; relativeLevel?: boolean }
+export interface FormulaV extends Approvable { formulaId: string; outputMeasurementId: string; outputCode: string; sensorId: string; sensorSerial: string; method: string; frequencyMeasurementId: string; temperatureMeasurementId: string | null; parameters: FormulaParams; revision: number; approvedAt: string | null }
+export interface CalcRun { runId: string; formulaId: string; kind: string; fromTime: string | null; toTime: string | null; startedAt: string; finishedAt: string | null; status: string; inputCount: number; resultCount: number; unavailableCount: number; engineVersion: string; requestedBy: string | null; reason: string | null; error: string | null }
+export interface EngReading { measuredAt: string; value: number | null; unit: string; quality: string; reason: string | null; runId: string; method: string; computedAt: string; versions: number }
+export interface EngReadings { measurementId: string; timezone: string; from: string; to: string; rows: EngReading[] }
 export interface IssuedPassword { accountId: string; email: string; temporaryPassword: string; note: string }
 
 export class ApiError extends Error {
@@ -86,6 +98,31 @@ export const api = {
   revoke: (accountId: string, projectId: string, reason: string) => call<void>('POST', '/api/v1/project-grants/revoke', { accountId, projectId, reason }),
   changePassword: (currentPassword: string, newPassword: string) => call<void>('POST', '/api/v1/me/password', { currentPassword, newPassword }),
   setLanguage: (language: Lang) => call<void>('PUT', '/api/v1/me/language', { language }),
+  // G3 – Menu 06 / 08
+  methods: () => call<MethodInfo[]>('GET', '/api/v1/methods'),
+  sensorProfiles: () => call<SensorProfile[]>('GET', '/api/v1/sensor-profiles'),
+  sensors: () => call<Sensor[]>('GET', '/api/v1/sensors'),
+  createSensor: (manufacturer: string, modelCode: string, serialNumber: string) => call<{ id: string }>('POST', '/api/v1/sensors', { manufacturer, modelCode, serialNumber }),
+  setSensorProfile: (id: string, profileCode: string | null, reason: string) => call<void>('PUT', `/api/v1/sensors/${id}/profile`, { profileCode, reason }),
+  calibrations: (sensorId: string) => call<CalibrationV[]>('GET', `/api/v1/sensors/${sensorId}/calibrations`),
+  createCalibration: (sensorId: string, body: { certificateNo: string; coefficients: Record<string, number>; outputUnit: string; effectiveFrom: string; note: string | null; certificateBase64: string | null; certificateFileName: string | null }) =>
+    call<CalibrationV>('POST', `/api/v1/sensors/${sensorId}/calibrations`, body),
+  certificateUrl: (id: string) => `/api/v1/calibrations/${id}/certificate`,
+  zeros: (sensorId: string) => call<ZeroV[]>('GET', `/api/v1/sensors/${sensorId}/zeros`),
+  createZero: (sensorId: string, body: { r0Digit: number; t0Celsius: number | null; readAt: string; method: string; effectiveFrom: string; note: string | null }) =>
+    call<ZeroV>('POST', `/api/v1/sensors/${sensorId}/zeros`, body),
+  baselines: (measurementId: string) => call<BaselineV[]>('GET', `/api/v1/measurements/${measurementId}/baselines`),
+  createBaseline: (measurementId: string, body: { value: number; unit: string; periodFrom: string; periodTo: string; method: string; effectiveFrom: string; note: string | null }) =>
+    call<BaselineV>('POST', `/api/v1/measurements/${measurementId}/baselines`, body),
+  decide: (kind: 'calibrations' | 'zeros' | 'baselines' | 'formulas', id: string, approve: boolean, reason?: string) =>
+    call<void>('POST', `/api/v1/${kind}/${id}/${approve ? 'approve' : 'reject'}`, approve ? undefined : { reason }),
+  formulas: (p: string) => call<FormulaV[]>('GET', `/api/v1/projects/${p}/formulas`),
+  createFormula: (p: string, body: { outputMeasurementId: string; sensorId: string; method: string; frequencyMeasurementId: string; temperatureMeasurementId: string | null; parameters: FormulaParams; effectiveFrom: string; note: string | null }) =>
+    call<{ formulaId: string }>('POST', `/api/v1/projects/${p}/formulas`, body),
+  recalculate: (id: string, from: string, to: string, reason: string) => call<CalcRun>('POST', `/api/v1/formulas/${id}/recalculate`, { from, to, reason }),
+  runs: (p: string) => call<CalcRun[]>('GET', `/api/v1/projects/${p}/calculation-runs`),
+  engineering: (p: string, m: string, from: string, to: string) =>
+    call<EngReadings>('GET', `/api/v1/projects/${p}/data/engineering?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=2000`),
   // Menu 07
   dataMeasurements: (p: string) => call<DataMeasurement[]>('GET', `/api/v1/projects/${p}/data/measurements`),
   readings: (p: string, m: string, from: string, to: string) =>

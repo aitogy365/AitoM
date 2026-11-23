@@ -34,6 +34,13 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<CollectorHealth> CollectorHealth => Set<CollectorHealth>();
     public DbSet<EdgeDiagnostic> EdgeDiagnostics => Set<EdgeDiagnostic>();
     public DbSet<UnregisteredDevice> UnregisteredDevices => Set<UnregisteredDevice>();
+    public DbSet<SensorProfile> SensorProfiles => Set<SensorProfile>();
+    public DbSet<CalibrationVersion> CalibrationVersions => Set<CalibrationVersion>();
+    public DbSet<ZeroReadingVersion> ZeroReadings => Set<ZeroReadingVersion>();
+    public DbSet<BaselineVersion> Baselines => Set<BaselineVersion>();
+    public DbSet<FormulaVersion> Formulas => Set<FormulaVersion>();
+    public DbSet<CalculationRun> CalculationRuns => Set<CalculationRun>();
+    public DbSet<FormulaWatermark> FormulaWatermarks => Set<FormulaWatermark>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -243,6 +250,76 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("physical_sensor", "core");
             e.HasKey(x => x.SensorId);
             e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique(); // ICD01-T04
+            e.HasOne<SensorProfile>().WithMany().HasForeignKey(x => x.SensorProfileCode).OnDelete(DeleteBehavior.Restrict);
+        });
+        // ---------- G3 – lõi tính toán kỹ thuật (schema eng) ----------
+        const string approvalCheck = "status IN ('DRAFT','APPROVED','REJECTED')";
+        const string intervalCheck = "effective_to IS NULL OR effective_to > effective_from";
+        b.Entity<SensorProfile>(e =>
+        {
+            e.ToTable("sensor_profile", "eng", t =>
+            {
+                t.HasCheckConstraint("ck_sensor_profile_status", "status IN ('DRAFT','VERIFIED','REJECTED')");
+                t.HasCheckConstraint("ck_sensor_profile_level", "verification_level BETWEEN 1 AND 4");
+            });
+            e.HasKey(x => x.Code);
+            e.HasData(SensorProfileSeed.All);
+        });
+        b.Entity<CalibrationVersion>(e =>
+        {
+            e.ToTable("calibration_version", "eng", t => { t.HasCheckConstraint("ck_calibration_status", approvalCheck); t.HasCheckConstraint("ck_calibration_interval", intervalCheck); });
+            e.HasKey(x => x.CalibrationId);
+            e.Property(x => x.Coefficients).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.SensorId, x.EffectiveFrom });
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ZeroReadingVersion>(e =>
+        {
+            e.ToTable("zero_reading", "eng", t => { t.HasCheckConstraint("ck_zero_status", approvalCheck); t.HasCheckConstraint("ck_zero_interval", intervalCheck); });
+            e.HasKey(x => x.ZeroId);
+            e.HasIndex(x => new { x.SensorId, x.EffectiveFrom });
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<BaselineVersion>(e =>
+        {
+            e.ToTable("baseline_version", "eng", t =>
+            {
+                t.HasCheckConstraint("ck_baseline_status", approvalCheck); t.HasCheckConstraint("ck_baseline_interval", intervalCheck);
+                t.HasCheckConstraint("ck_baseline_period", "period_to > period_from");
+            });
+            e.HasKey(x => x.BaselineId);
+            e.HasIndex(x => new { x.MeasurementId, x.EffectiveFrom });
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<FormulaVersion>(e =>
+        {
+            e.ToTable("formula_version", "eng", t => { t.HasCheckConstraint("ck_formula_status", approvalCheck); t.HasCheckConstraint("ck_formula_interval", intervalCheck); });
+            e.HasKey(x => x.FormulaId);
+            e.Property(x => x.Parameters).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.OutputMeasurementId, x.EffectiveFrom });
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.OutputMeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.FrequencyMeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.TemperatureMeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CalculationRun>(e =>
+        {
+            e.ToTable("calculation_run", "eng", t =>
+            {
+                t.HasCheckConstraint("ck_run_kind", "kind IN ('AUTO','RECALC')");
+                t.HasCheckConstraint("ck_run_status", "status IN ('RUNNING','DONE','FAILED')");
+            });
+            e.HasKey(x => x.RunId);
+            e.HasIndex(x => new { x.ProjectId, x.StartedAt });
+            e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<FormulaWatermark>(e =>
+        {
+            e.ToTable("formula_watermark", "eng");
+            e.HasKey(x => x.FormulaId);
+            e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<MeasurementElement>(e =>
         {

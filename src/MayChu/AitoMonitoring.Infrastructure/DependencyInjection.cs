@@ -32,9 +32,15 @@ public static class DependencyInjection
         services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<TimeSeries.ClickHouseSchema>();
         services.AddScoped<TimeSeries.RawPersistenceService>();
-    services.AddScoped<TimeSeries.DataQueryService>();
+        services.AddScoped<TimeSeries.DataQueryService>();
+        services.AddScoped<TimeSeries.EngineeringQueries>();
+        services.AddScoped<Engineering.EngineeringService>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
+        {
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();
+            // G3: tính tự động kết quả kỹ thuật (tắt riêng bằng Engineering:WorkerEnabled=false)
+            if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();
+        }
         return services;
     }
 }

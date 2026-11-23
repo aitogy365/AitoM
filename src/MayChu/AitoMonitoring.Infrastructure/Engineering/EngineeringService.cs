@@ -1,0 +1,158 @@
+using System.Globalization;
+using System.Text.Json;
+using AitoMonitoring.Domain.Engineering;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AitoMonitoring.Infrastructure.Engineering;
+
+/// <summary>
+/// Engineering Calculation Engine (ICD-R01-05) – nguồn kết quả kỹ thuật DUY NHẤT. Với mỗi công thức ĐÃ DUYỆT: lấy raw tần số (+ nhiệt độ cùng thời điểm),
+/// chọn hiệu chuẩn và zero ĐÃ DUYỆT có hiệu lực TẠI measured_at (REQ-ENG-012), tính bằng thư viện phương pháp có nguồn, ghi kết quả bất biến theo lần tính.
+/// Không có hiệu chuẩn/zero → kết quả UNAVAILABLE có lý do, không phát hành số (ICD05-T01). Raw không bao giờ bị sửa (REQ-ENG-005).
+/// </summary>
+public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, TimeProvider clock, ILogger<EngineeringService> log)
+{
+    public const string EngineVersion = "G3-1.0.0";
+    public const int AutoBatch = 5000;
+    public const int MaxRecalcSamples = 100_000;
+    public static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(5);
+    public static readonly JsonSerializerOptions ParamJson = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Một lượt AUTO cho mọi công thức đã duyệt. Trả số kết quả đã ghi.</summary>
+    public async Task<int> RunAutoAsync(CancellationToken ct)
+    {
+        var formulas = await db.Formulas.AsNoTracking().Where(f => f.Status == ApprovalStatuses.Approved && f.SupersededAt == null).ToListAsync(ct);
+        var total = 0;
+        foreach (var f in formulas)
+        {
+            var wm = await db.FormulaWatermarks.SingleOrDefaultAsync(w => w.FormulaId == f.FormulaId, ct);
+            var after = wm?.LastPersistedAt ?? DateTimeOffset.UnixEpoch;
+            var settled = clock.GetUtcNow() - SettleDelay;
+            var rows = await q.InputsAfterAsync(f.ProjectId, f.FrequencyMeasurementId, after, settled, AutoBatch, ct);
+            if (rows.Count == 0) continue;
+            var run = await ExecuteAsync(f, rows, "AUTO", null, null, null, null, ct);
+            var newMark = new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.PersistedAt), DateTimeKind.Utc));
+            if (wm is null) db.FormulaWatermarks.Add(new FormulaWatermark { FormulaId = f.FormulaId, LastPersistedAt = newMark });
+            else wm.LastPersistedAt = newMark;
+            await db.SaveChangesAsync(ct);
+            total += run.ResultCount;
+        }
+        return total;
+    }
+
+    /// <summary>Tính lại có lý do (REQ-ENG-013): tạo run mới, kết quả cũ giữ nguyên; bản mới thành hiện hành.</summary>
+    public async Task<CalculationRun> RecalculateAsync(Guid formulaId, DateTimeOffset from, DateTimeOffset to, string reason, string actor, CancellationToken ct)
+    {
+        var f = await db.Formulas.AsNoTracking().SingleAsync(x => x.FormulaId == formulaId, ct);
+        var rows = await q.InputsByTimeAsync(f.ProjectId, f.FrequencyMeasurementId, from, to, MaxRecalcSamples + 1, ct);
+        if (rows.Count > MaxRecalcSamples) throw new InvalidOperationException($"Khoảng tính lại vượt {MaxRecalcSamples} mẫu – thu hẹp khoảng thời gian.");
+        return await ExecuteAsync(f, rows.Where(r => r.MeasuredAt < to.UtcDateTime).ToList(), "RECALC", from, to, reason, actor, ct);
+    }
+
+    private async Task<CalculationRun> ExecuteAsync(FormulaVersion f, List<EngineInputRow> rows, string kind, DateTimeOffset? from, DateTimeOffset? to,
+        string? reason, string? actor, CancellationToken ct)
+    {
+        var run = new CalculationRun
+        {
+            RunId = Guid.CreateVersion7(), FormulaId = f.FormulaId, ProjectId = f.ProjectId, Kind = kind, FromTime = from, ToTime = to,
+            StartedAt = clock.GetUtcNow(), Status = "RUNNING", EngineVersion = EngineVersion, RequestedBy = actor, Reason = reason, InputCount = rows.Count,
+        };
+        db.CalculationRuns.Add(run);
+        await db.SaveChangesAsync(ct);
+        try
+        {
+            var results = await ComputeAsync(f, rows, run.RunId, ct);
+            if (results.Count > 0)
+                await q.InsertResultsAsync(results.Select(r => r.Row), $"eng:{run.RunId}", ct);
+            run.ResultCount = results.Count(r => r.HasValue);
+            run.UnavailableCount = results.Count(r => !r.HasValue);
+            run.Status = "DONE";
+        }
+        catch (Exception ex) when (ex is ClickHouseException or JsonException)
+        {
+            run.Status = "FAILED"; run.Error = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message;
+            log.LogError(ex, "Tính toán công thức {Formula} thất bại", f.FormulaId);
+        }
+        run.FinishedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+        if (run.Status == "FAILED") throw new ClickHouseException(run.Error ?? "Tính toán thất bại");
+        return run;
+    }
+
+    private sealed record Out(object Row, bool HasValue);
+
+    private async Task<List<Out>> ComputeAsync(FormulaVersion f, List<EngineInputRow> rows, Guid runId, CancellationToken ct)
+    {
+        var cals = await db.CalibrationVersions.AsNoTracking().Where(c => c.SensorId == f.SensorId && c.Status == ApprovalStatuses.Approved && c.SupersededAt == null).ToListAsync(ct);
+        var zeros = await db.ZeroReadings.AsNoTracking().Where(z => z.SensorId == f.SensorId && z.Status == ApprovalStatuses.Approved && z.SupersededAt == null).ToListAsync(ct);
+        var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Code, ct);
+        var outUnit = await (from m in db.Measurements.AsNoTracking()
+                             join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId
+                             where m.MeasurementId == f.OutputMeasurementId
+                             select qd.CanonicalUnit).SingleAsync(ct);
+        var p = JsonSerializer.Deserialize<FormulaParameters>(f.Parameters.RootElement.GetRawText(), ParamJson)!;
+
+        var temps = new Dictionary<DateTime, EngineInputRow>();
+        if (f.TemperatureMeasurementId is { } tm && rows.Count > 0)
+        {
+            var tmin = new DateTimeOffset(DateTime.SpecifyKind(rows.Min(r => r.MeasuredAt), DateTimeKind.Utc));
+            var tmax = new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.MeasuredAt), DateTimeKind.Utc));
+            foreach (var t in await q.InputsByTimeAsync(f.ProjectId, tm, tmin, tmax, MaxRecalcSamples, ct)) temps.TryAdd(t.MeasuredAt, t);
+        }
+
+        var now = clock.GetUtcNow();
+        var outList = new List<Out>(rows.Count);
+        foreach (var r in rows)
+        {
+            var at = new DateTimeOffset(DateTime.SpecifyKind(r.MeasuredAt, DateTimeKind.Utc));
+            if (at < f.EffectiveFrom || (f.EffectiveTo is { } fe && at >= fe)) continue; // ngoài hiệu lực công thức
+            var cal = cals.FirstOrDefault(c => c.EffectiveFrom <= at && (c.EffectiveTo is null || at < c.EffectiveTo));
+            var zero = zeros.FirstOrDefault(z => z.EffectiveFrom <= at && (z.EffectiveTo is null || at < z.EffectiveTo));
+            temps.TryGetValue(r.MeasuredAt, out var tr);
+            var inputIds = tr is null ? new[] { r.SampleId } : [r.SampleId, tr.SampleId];
+
+            MethodResult res;
+            if (cal is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_CALIBRATION");
+            else if (zero is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_ZERO");
+            else
+            {
+                var calibration = new Calibration(cal.Coefficients.Deserialize<Dictionary<string, double>>()!, cal.OutputUnit);
+                var zr = new ZeroReading(zero.R0Digit, zero.T0Celsius);
+                var errs = EngineeringMethods.Validate(f.Method, calibration, zr, p);
+                if (errs.Count > 0) res = new(null, outUnit, ResultQuality.Unavailable, "CONFIG_INVALID: " + string.Join("; ", errs));
+                else
+                {
+                    double? toKpa = units.TryGetValue(cal.OutputUnit, out var cu) && cu.Dimension == "pressure" && units.TryGetValue("kPa", out var kpa)
+                        ? cu.ToSiFactor / kpa.ToSiFactor : null;
+                    var input = new MethodInput(r.RawKind == "number" ? r.RawNumber : null,
+                        tr is { RawKind: "number" } ? tr.RawNumber : null, r.QualitySource, tr?.QualitySource);
+                    res = Convert(EngineeringMethods.Compute(f.Method, calibration, zr, p, input, toKpa), outUnit, units);
+                }
+            }
+            outList.Add(new Out(new
+            {
+                project_id = f.ProjectId, measurement_id = f.OutputMeasurementId, measured_at = Ts(at), run_id = runId, formula_id = f.FormulaId,
+                calibration_id = cal?.CalibrationId, zero_id = zero?.ZeroId, method = f.Method, value = res.Value, unit = res.Unit,
+                quality = res.Quality, reason = res.Reason, qa_rule_version = EngineeringMethods.QaRuleVersion, input_sample_ids = inputIds,
+                engine_version = EngineVersion, computed_at = Ts(now),
+            }, res.Value is not null));
+        }
+        return outList;
+    }
+
+    /// <summary>Đổi sang đơn vị của phép đo đầu ra bằng danh mục đơn vị – chỉ cùng thứ nguyên, không có offset (REQ-ENG-002; ICD05-T08).</summary>
+    private static MethodResult Convert(MethodResult r, string outUnit, Dictionary<string, Unit> units)
+    {
+        if (r.Value is null || r.Unit == outUnit) return r with { Unit = r.Value is null ? outUnit : r.Unit };
+        if (!units.TryGetValue(r.Unit, out var from) || !units.TryGetValue(outUnit, out var to))
+            return new(null, outUnit, ResultQuality.Unavailable, $"UNIT_NOT_REGISTERED {r.Unit}->{outUnit}");
+        if (from.Dimension != to.Dimension) return new(null, outUnit, ResultQuality.Unavailable, $"UNIT_DIMENSION_MISMATCH {r.Unit}->{outUnit}");
+        if (from.ToSiOffset != 0 || to.ToSiOffset != 0) return new(null, outUnit, ResultQuality.Unavailable, "UNIT_CONVERSION_UNSUPPORTED");
+        return r with { Value = r.Value.Value * from.ToSiFactor / to.ToSiFactor, Unit = outUnit };
+    }
+
+    private static string Ts(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+}

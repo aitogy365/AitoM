@@ -23,6 +23,9 @@ public static class AdapterFactory
                 "HuasiDCT20S" => new Core.Adapters.Huasi.Dct20sAdapter(Endpoint(a, "Listen")),
                 // Geositer VW RTU (SL651): cổng nghe riêng; chỉ nhận trạm có địa chỉ đã đăng ký.
                 "GeositerVWRTU" => new Core.Adapters.Geositer.VwRtuAdapter(Endpoint(a, "Listen")),
+                // Huasi C2000: thư mục nhận tệp (SFTP đổ vào); chỉ lưu nguyên, không phân tích (hồ sơ đang khóa).
+                "HuasiC2000Landing" => new Core.Adapters.Huasi.C2000LandingAdapter(a["Directory"] is { Length: > 0 } dir ? dir
+                    : throw new InvalidOperationException($"Adapters:{a.Key}:Directory chưa khai báo")),
                 _ => throw new InvalidOperationException($"Adapter '{type}' chưa được hỗ trợ trong phiên bản này."),
             });
         }

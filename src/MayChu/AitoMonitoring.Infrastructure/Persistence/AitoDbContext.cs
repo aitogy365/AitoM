@@ -214,19 +214,17 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("account", "auth", t =>
             {
                 t.HasCheckConstraint("ck_account_role", "role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')");
-                t.HasCheckConstraint("ck_account_sysadmin_role", "NOT is_system_admin OR role = 'AITOGY_ADMIN'");
+                t.HasCheckConstraint("ck_account_customer_role", "(role = 'CUSTOMER_VIEWER') = (customer_id IS NOT NULL)");
                 t.HasCheckConstraint("ck_account_email_lower", "email = lower(email)");
             });
             e.HasKey(x => x.AccountId);
             e.HasIndex(x => x.Email).IsUnique();
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<ProjectGrant>(e =>
         {
             e.ToTable("project_grant", "auth", t =>
-            {
-                t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from");
-                t.HasCheckConstraint("ck_grant_has_read", "'project:read' = ANY (capabilities)");
-            });
+                t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from"));
             e.HasKey(x => x.GrantId);
             e.HasIndex(x => new { x.AccountId, x.ProjectId });
             e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);

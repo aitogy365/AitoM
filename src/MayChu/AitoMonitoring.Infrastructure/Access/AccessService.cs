@@ -39,35 +39,38 @@ public sealed class AccessService(AitoDbContext db, TimeProvider clock)
     {
         var acc = await FindActiveAsync(accountId, ct);
         if (acc is null) return null;
+        if (acc.Role == Roles.AitogyAdmin) return new AccessScope(acc.AccountId, acc.Role, new HashSet<Guid>());
         var now = clock.GetUtcNow();
-        var grants = await db.ProjectGrants.AsNoTracking()
-            .Where(g => g.AccountId == accountId && g.SupersededAt == null && g.EffectiveFrom <= now && (g.EffectiveTo == null || g.EffectiveTo > now))
-            .ToListAsync(ct);
-        var projects = grants.GroupBy(g => g.ProjectId)
-            .ToDictionary(g => g.Key, g => (IReadOnlySet<string>)g.SelectMany(x => x.Capabilities).ToHashSet());
-        return new AccessScope(acc.AccountId, acc.Role, acc.IsSystemAdmin, projects);
+        // Chỉ dự án đang được cấp VÀ thuộc đúng khách hàng của tài khoản (phòng thủ hai lớp cùng trigger CSDL).
+        var projects = await (from g in db.ProjectGrants.AsNoTracking()
+                              join p in db.Projects.AsNoTracking() on g.ProjectId equals p.ProjectId
+                              where g.AccountId == accountId && g.SupersededAt == null && g.EffectiveFrom <= now
+                                    && (g.EffectiveTo == null || g.EffectiveTo > now) && p.CustomerId == acc.CustomerId
+                              select g.ProjectId).Distinct().ToListAsync(ct);
+        return new AccessScope(acc.AccountId, acc.Role, projects.ToHashSet());
     }
 
-    /// <summary>Cấp (hoặc thay) quyền một tài khoản trên một dự án. Bản cũ được đóng hiệu lực tại thời điểm hiện tại.</summary>
+    /// <summary>Cấp quyền xem + tải một dự án cho tài khoản khách hàng (chỉ dự án của chính khách hàng đó).</summary>
     public async Task<(ProjectGrant? Grant, IReadOnlyList<string> Errors)> GrantAsync(
-        AccessScope actor, Guid accountId, Guid projectId, IReadOnlyCollection<string> caps, string reason, string correlationId, CancellationToken ct)
+        AccessScope actor, Guid accountId, Guid projectId, string reason, string correlationId, CancellationToken ct)
     {
         var target = await FindActiveAsync(accountId, ct);
         if (target is null) return (null, ["Tài khoản không tồn tại hoặc không hoạt động"]);
-        if (!await db.Projects.AnyAsync(p => p.ProjectId == projectId, ct)) return (null, ["Dự án không tồn tại"]);
-        var errors = Capabilities.Validate(target.Role, caps);
-        if (errors.Count > 0) return (null, errors);
+        if (target.Role != Roles.CustomerViewer) return (null, ["Chỉ cấp quyền dự án cho tài khoản khách hàng; tài khoản AITOGY đã có toàn quyền"]);
+        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.ProjectId == projectId, ct);
+        if (project is null) return (null, ["Dự án không tồn tại"]);
+        if (project.CustomerId != target.CustomerId) return (null, ["Dự án không thuộc khách hàng của tài khoản này"]);
 
         var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await CloseOpenGrantsAsync(accountId, projectId, now, ct);
         var grant = new ProjectGrant
         {
-            GrantId = Guid.CreateVersion7(), AccountId = accountId, ProjectId = projectId, Capabilities = caps.Distinct().Order().ToArray(),
+            GrantId = Guid.CreateVersion7(), AccountId = accountId, ProjectId = projectId,
             EffectiveFrom = now, RecordedAt = now, GrantedBy = actor.AccountId.ToString(), ChangeReason = reason,
         };
         db.ProjectGrants.Add(grant);
-        Audit(actor.AccountId.ToString(), "grant.set", "project_grant", grant.GrantId, projectId, new { accountId, capabilities = grant.Capabilities, reason }, correlationId);
+        Audit(actor.AccountId.ToString(), "grant.set", "project_grant", grant.GrantId, projectId, new { accountId, reason }, correlationId);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return (grant, []);

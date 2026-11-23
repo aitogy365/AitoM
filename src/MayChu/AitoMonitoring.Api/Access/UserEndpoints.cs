@@ -8,7 +8,7 @@ namespace AitoMonitoring.Api.Access;
 
 public sealed record LoginRequest(string Email, string Password);
 public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities);
-public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, bool IsSystemAdmin, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects);
+public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects);
 public sealed record PointDto(Guid PointId, Guid ProjectId, string Code, string Name, string PointType, string Status);
 public sealed record CreatePointRequest(string Code, string Name, string PointType, string? StructureElement);
 public sealed record StationDto(Guid StationId, Guid ProjectId, string Code, string Name, string Status);
@@ -16,7 +16,7 @@ public sealed record CreateStationRequest(string Code, string Name);
 public sealed record IssueCredentialRequest(string DisplayName);
 public sealed record IssuedCredentialDto(Guid SourceIdentityId, string Token, string Note);
 public sealed record RevokeRequest(string Reason);
-public sealed record GrantRequest(Guid AccountId, Guid ProjectId, IReadOnlyList<string> Capabilities, string Reason);
+public sealed record GrantRequest(Guid AccountId, Guid ProjectId, string Reason);
 public sealed record RevokeGrantRequest(Guid AccountId, Guid ProjectId, string Reason);
 
 /// <summary>
@@ -44,7 +44,7 @@ public static class UserEndpoints
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
             var acc = await db.Accounts.AsNoTracking().SingleAsync(a => a.AccountId == scope.AccountId, ct);
-            return Results.Ok(new MeDto(acc.AccountId, acc.Email, acc.DisplayName, acc.Role, acc.IsSystemAdmin, acc.PreferredLanguage,
+            return Results.Ok(new MeDto(acc.AccountId, acc.Email, acc.DisplayName, acc.Role, acc.CustomerId, acc.PreferredLanguage,
                 await ProjectsAsync(db, scope, ct)));
         });
 
@@ -128,23 +128,23 @@ public static class UserEndpoints
             return Results.NoContent();
         });
 
-        // Cấp/thu hồi quyền dự án: chỉ quản trị hệ thống (grant:write không cấp theo dự án – Capabilities.Validate).
+        // Cấp/thu hồi quyền xem dự án cho tài khoản khách hàng: chỉ tài khoản AITOGY.
         g.MapPost("/project-grants", async (HttpContext http, GrantRequest req, AccessService svc, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
-            if (!scope.IsSystemAdmin) return ApiProblem.Forbidden(http);
-            var (grant, errors) = await svc.GrantAsync(scope, req.AccountId, req.ProjectId, req.Capabilities, req.Reason, http.TraceIdentifier, ct);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var (grant, errors) = await svc.GrantAsync(scope, req.AccountId, req.ProjectId, req.Reason, http.TraceIdentifier, ct);
             return grant is null
                 ? ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cấp quyền không hợp lệ.", errors)
-                : Results.Created($"/api/v1/project-grants/{grant.GrantId}", new { grant.GrantId, grant.AccountId, grant.ProjectId, grant.Capabilities, grant.EffectiveFrom });
+                : Results.Created($"/api/v1/project-grants/{grant.GrantId}", new { grant.GrantId, grant.AccountId, grant.ProjectId, grant.EffectiveFrom });
         });
 
         g.MapPost("/project-grants/revoke", async (HttpContext http, RevokeGrantRequest req, AccessService svc, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
-            if (!scope.IsSystemAdmin) return ApiProblem.Forbidden(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
             return await svc.RevokeGrantAsync(scope, req.AccountId, req.ProjectId, req.Reason, http.TraceIdentifier, ct)
                 ? Results.NoContent() : ApiProblem.NotFound(http);
         });
@@ -155,14 +155,13 @@ public static class UserEndpoints
     private static async Task<List<ProjectDto>> ProjectsAsync(AitoDbContext db, AccessScope scope, CancellationToken ct)
     {
         var q = db.Projects.AsNoTracking();
-        if (!scope.IsSystemAdmin)
+        if (!scope.IsAitogy)
         {
-            var ids = scope.Projects.Keys.ToList();
+            var ids = scope.ViewerProjects.ToList();
             q = q.Where(p => ids.Contains(p.ProjectId));
         }
         var list = await q.OrderBy(p => p.Code).ToListAsync(ct);
         return list.Select(p => new ProjectDto(p.ProjectId, p.CustomerId, p.Code, p.Name, p.Timezone,
-            scope.IsSystemAdmin ? Capabilities.All.Order().ToList()
-                                : scope.Projects[p.ProjectId].Order().ToList())).ToList();
+            scope.CapabilitiesFor(p.ProjectId).Order().ToList())).ToList();
     }
 }

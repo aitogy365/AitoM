@@ -843,7 +843,7 @@ START TRANSACTION;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
         IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'auth') THEN
             CREATE SCHEMA auth;
         END IF;
@@ -852,7 +852,7 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
         IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'ops') THEN
             CREATE SCHEMA ops;
         END IF;
@@ -861,29 +861,30 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE TABLE auth.account (
         account_id uuid NOT NULL,
         email text NOT NULL,
         display_name text NOT NULL,
         password_hash text NOT NULL,
         role text NOT NULL,
-        is_system_admin boolean NOT NULL,
+        customer_id uuid,
         preferred_language text NOT NULL,
         status text NOT NULL,
         created_at timestamp with time zone NOT NULL,
         security_stamp integer NOT NULL,
         CONSTRAINT pk_account PRIMARY KEY (account_id),
+        CONSTRAINT ck_account_customer_role CHECK ((role = 'CUSTOMER_VIEWER') = (customer_id IS NOT NULL)),
         CONSTRAINT ck_account_email_lower CHECK (email = lower(email)),
         CONSTRAINT ck_account_role CHECK (role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')),
-        CONSTRAINT ck_account_sysadmin_role CHECK (NOT is_system_admin OR role = 'AITOGY_ADMIN')
+        CONSTRAINT fk_account_customer_customer_id FOREIGN KEY (customer_id) REFERENCES core.customer (customer_id) ON DELETE RESTRICT
     );
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE TABLE ops.audit_event (
         audit_id uuid NOT NULL,
         at timestamp with time zone NOT NULL,
@@ -901,12 +902,11 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE TABLE auth.project_grant (
         grant_id uuid NOT NULL,
         account_id uuid NOT NULL,
         project_id uuid NOT NULL,
-        capabilities text[] NOT NULL,
         effective_from timestamp with time zone NOT NULL,
         effective_to timestamp with time zone,
         recorded_at timestamp with time zone NOT NULL,
@@ -914,7 +914,6 @@ BEGIN
         granted_by text NOT NULL,
         change_reason text NOT NULL,
         CONSTRAINT pk_project_grant PRIMARY KEY (grant_id),
-        CONSTRAINT ck_grant_has_read CHECK ('project:read' = ANY (capabilities)),
         CONSTRAINT ck_grant_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
         CONSTRAINT fk_project_grant_account_account_id FOREIGN KEY (account_id) REFERENCES auth.account (account_id) ON DELETE RESTRICT,
         CONSTRAINT fk_project_grant_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
@@ -924,35 +923,42 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE INDEX ix_account_customer_id ON auth.account (customer_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE UNIQUE INDEX ix_account_email ON auth.account (email);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE INDEX ix_audit_event_project_id_at ON ops.audit_event (project_id, at);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE INDEX ix_project_grant_account_id_project_id ON auth.project_grant (account_id, project_id);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     CREATE INDEX ix_project_grant_project_id ON auth.project_grant (project_id);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
 
     ALTER TABLE auth.project_grant
       ADD CONSTRAINT ex_project_grant_no_overlap EXCLUDE USING gist (
@@ -963,7 +969,29 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
+
+    CREATE OR REPLACE FUNCTION auth.kiem_cap_quyen() RETURNS trigger LANGUAGE plpgsql AS $$
+    DECLARE v_role text; v_acc_customer uuid; v_proj_customer uuid;
+    BEGIN
+      SELECT role, customer_id INTO v_role, v_acc_customer FROM auth.account WHERE account_id = NEW.account_id;
+      SELECT customer_id INTO v_proj_customer FROM core.project WHERE project_id = NEW.project_id;
+      IF v_role IS DISTINCT FROM 'CUSTOMER_VIEWER' THEN
+        RAISE EXCEPTION 'Chi cap quyen du an cho tai khoan khach hang' USING ERRCODE = 'check_violation';
+      END IF;
+      IF v_acc_customer IS DISTINCT FROM v_proj_customer THEN
+        RAISE EXCEPTION 'Du an khong thuoc khach hang cua tai khoan' USING ERRCODE = 'check_violation';
+      END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER tg_project_grant_kiem BEFORE INSERT OR UPDATE OF account_id, project_id ON auth.project_grant
+      FOR EACH ROW EXECUTE FUNCTION auth.kiem_cap_quyen();
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
 
     CREATE OR REPLACE FUNCTION ops.chan_sua_kiem_toan() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
@@ -976,9 +1004,9 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123095905_G1_003_TaiKhoanPhanQuyen', '10.0.15');
+    VALUES ('20261123102008_G1_003_TaiKhoanPhanQuyen', '10.0.15');
     END IF;
 END $EF$;
 COMMIT;

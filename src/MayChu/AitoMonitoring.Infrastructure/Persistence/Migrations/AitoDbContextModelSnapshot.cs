@@ -36,6 +36,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -45,10 +49,6 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("email");
-
-                    b.Property<bool>("IsSystemAdmin")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_system_admin");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -77,17 +77,20 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.HasKey("AccountId")
                         .HasName("pk_account");
 
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_account_customer_id");
+
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("ix_account_email");
 
                     b.ToTable("account", "auth", t =>
                         {
+                            t.HasCheckConstraint("ck_account_customer_role", "(role = 'CUSTOMER_VIEWER') = (customer_id IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_account_email_lower", "email = lower(email)");
 
                             t.HasCheckConstraint("ck_account_role", "role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')");
-
-                            t.HasCheckConstraint("ck_account_sysadmin_role", "NOT is_system_admin OR role = 'AITOGY_ADMIN'");
                         });
                 });
 
@@ -805,11 +808,6 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
-                    b.PrimitiveCollection<string[]>("Capabilities")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("capabilities");
-
                     b.Property<string>("ChangeReason")
                         .IsRequired()
                         .HasColumnType("text")
@@ -851,8 +849,6 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("project_grant", "auth", t =>
                         {
-                            t.HasCheckConstraint("ck_grant_has_read", "'project:read' = ANY (capabilities)");
-
                             t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from");
                         });
                 });
@@ -1403,6 +1399,15 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                             ToSiFactor = 0.001,
                             ToSiOffset = 0.0
                         });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Account", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_account_customer_customer_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Collector", b =>

@@ -14,8 +14,8 @@ public sealed class Account
     public required string PasswordHash { get; set; }
     /// <summary>AITOGY_ADMIN / CUSTOMER_VIEWER.</summary>
     public required string Role { get; set; }
-    /// <summary>Quản trị hệ thống: toàn quyền mọi dự án. Chỉ hợp lệ với AITOGY_ADMIN.</summary>
-    public bool IsSystemAdmin { get; set; }
+    /// <summary>Khách hàng sở hữu tài khoản – bắt buộc với CUSTOMER_VIEWER, rỗng với AITOGY_ADMIN.</summary>
+    public Guid? CustomerId { get; set; }
     public string PreferredLanguage { get; set; } = "vi";
     public string Status { get; set; } = "active";
     public DateTimeOffset CreatedAt { get; set; }
@@ -23,13 +23,15 @@ public sealed class Account
     public int SecurityStamp { get; set; } = 1;
 }
 
-/// <summary>Cấp quyền theo dự án có hiệu lực thời gian; thu hồi = đóng hiệu lực (DMD-34; ICD-06 §3).</summary>
+/// <summary>
+/// Cấp quyền XEM + TẢI một dự án cho tài khoản khách hàng, có hiệu lực thời gian; thu hồi = đóng hiệu lực (DMD-34).
+/// Chỉ cho CUSTOMER_VIEWER và chỉ dự án của chính khách hàng đó (trigger CSDL). Không có danh sách quyền hẹp.
+/// </summary>
 public sealed class ProjectGrant
 {
     public Guid GrantId { get; set; }
     public Guid AccountId { get; set; }
     public Guid ProjectId { get; set; }
-    public required string[] Capabilities { get; set; }
     public DateTimeOffset EffectiveFrom { get; set; }
     public DateTimeOffset? EffectiveTo { get; set; }
     public DateTimeOffset RecordedAt { get; set; }

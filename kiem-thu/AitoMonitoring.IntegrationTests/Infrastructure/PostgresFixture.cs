@@ -84,6 +84,8 @@ public sealed class AitoApiFactory(string connectionString) : WebApplicationFact
 public sealed class SeedData
 {
     public Guid Customer { get; } = Guid.CreateVersion7();
+    public Guid Customer2 { get; } = Guid.CreateVersion7();
+    public Guid Customer2Project { get; } = Guid.CreateVersion7();
     public Guid Project { get; } = Guid.CreateVersion7();
     public Guid OtherProject { get; } = Guid.CreateVersion7();
     public Guid Identity { get; } = Guid.CreateVersion7();
@@ -97,21 +99,20 @@ public sealed class SeedData
 
     // Tài khoản HƯ CẤU cho kiểm thử quyền (G1-4). Mật khẩu chỉ dùng trong CSDL tạm của kiểm thử.
     public const string Password = "mat-khau-kiem-thu-hu-cau";
-    public Account Admin { get; } = Acc("quantri@hu-cau.test", Roles.AitogyAdmin, sysAdmin: true);
-    public Account Viewer { get; } = Acc("khach@hu-cau.test", Roles.CustomerViewer);
-    public Account FieldStaff { get; } = Acc("hientruong@hu-cau.test", Roles.AitogyAdmin);
-    public Account Outsider { get; } = Acc("ngoai@hu-cau.test", Roles.CustomerViewer);
+    public Account Admin { get; } = Acc("quantri@hu-cau.test", Roles.AitogyAdmin, null);
+    public Account Viewer { get; private set; } = null!;
+    public Account Outsider { get; private set; } = null!;
 
-    private static Account Acc(string email, string role, bool sysAdmin = false)
+    private static Account Acc(string email, string role, Guid? customer)
     {
-        var a = new Account { AccountId = Guid.CreateVersion7(), Email = email, DisplayName = email, Role = role, IsSystemAdmin = sysAdmin, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
+        var a = new Account { AccountId = Guid.CreateVersion7(), Email = email, DisplayName = email, Role = role, CustomerId = customer, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
         a.PasswordHash = AccessService.HashPassword(a, Password);
         return a;
     }
 
-    private ProjectGrant Grant(Account a, Guid project, params string[] caps) => new()
+    private static ProjectGrant Grant(Account a, Guid project) => new()
     {
-        GrantId = Guid.CreateVersion7(), AccountId = a.AccountId, ProjectId = project, Capabilities = caps,
+        GrantId = Guid.CreateVersion7(), AccountId = a.AccountId, ProjectId = project,
         EffectiveFrom = DateTimeOffset.UtcNow.AddMinutes(-1), RecordedAt = DateTimeOffset.UtcNow, GrantedBy = "kiem-thu", ChangeReason = "gieo",
     };
 
@@ -131,10 +132,14 @@ public sealed class SeedData
             EffectiveFrom = MappingFrom, RecordedAt = DateTimeOffset.UtcNow, Revision = 1,
             ChangeReason = "Gieo kiểm thử", ChangedBy = "kiem-thu",
         });
-        db.Accounts.AddRange(Admin, Viewer, FieldStaff, Outsider);
-        db.ProjectGrants.AddRange(
-            Grant(Viewer, Project, Capabilities.ProjectRead, Capabilities.DataDownload),
-            Grant(FieldStaff, Project, Capabilities.ProjectRead, Capabilities.FieldWrite, Capabilities.WorkOrderRead));
+        db.Customers.Add(new Customer { CustomerId = Customer2, Code = "KH-HU-CAU-2", Name = "Khách hàng hư cấu 2" });
+        db.Projects.Add(new Project { ProjectId = Customer2Project, CustomerId = Customer2, Code = "DA-KH2", Name = "Dự án khách hàng 2", Timezone = "Asia/Ho_Chi_Minh" });
+        Viewer = Acc("khach@hu-cau.test", Roles.CustomerViewer, Customer);
+        Outsider = Acc("khach2@hu-cau.test", Roles.CustomerViewer, Customer2);
+        await db.SaveChangesAsync();
+        db.Accounts.AddRange(Admin, Viewer, Outsider);
+        await db.SaveChangesAsync();
+        db.ProjectGrants.Add(Grant(Viewer, Project));
         await db.SaveChangesAsync();
     }
 }

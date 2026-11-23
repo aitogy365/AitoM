@@ -93,17 +93,46 @@ public sealed class AccessApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
     }
 
-    [PostgresFact] // ICD06-T10 / HN-08: nhân viên hiện trường không tự nâng quyền, không cấu hình, không cấp danh tính máy
-    public async Task NhanVienHienTruong_KhongCoQuyenQuanTri()
+    [PostgresFact] // Quyết định HN-08: AITOGY toàn quyền mọi dự án, không cần cấp quyền dự án
+    public async Task Aitogy_ThayVaCauHinhMoiDuAn()
     {
-        var c = await LoginAs(fx.Seed.FieldStaff);
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants",
-            new GrantRequest(fx.Seed.FieldStaff.AccountId, fx.Seed.Project, [Capabilities.ProjectRead, Capabilities.ConfigWrite], "tự nâng")))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.SendAsync(Write(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/points",
-            new CreatePointRequest("F-01", "x", "piezometer", null)))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.SendAsync(Write(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/source-identities",
-            new IssueCredentialRequest("x")))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/projects/{fx.Seed.OtherProject}/stations")).StatusCode);
+        var c = await LoginAs(fx.Seed.Admin);
+        var projects = await c.GetFromJsonAsync<List<ProjectDto>>("/api/v1/projects");
+        Assert.Contains(fx.Seed.Customer2Project, projects!.Select(p => p.ProjectId));
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/v1/projects/{fx.Seed.Customer2Project}/stations")).StatusCode);
+    }
+
+    [PostgresFact] // Quyết định HN-08: không cấp quyền dự án cho tài khoản AITOGY (đã toàn quyền, không có quyền hẹp)
+    public async Task CapQuyenDuAnChoTaiKhoanAitogy_422()
+    {
+        var admin = await LoginAs(fx.Seed.Admin);
+        var r = await admin.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants", new GrantRequest(fx.Seed.Admin.AccountId, fx.Seed.Project, "thử")));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+    }
+
+    [PostgresFact] // MIA-19/QA-12: không cấp được dự án của khách hàng khác – kiểm ở API VÀ ở CSDL (trigger)
+    public async Task CapQuyenDuAnKhachHangKhac_BiChanHaiLop()
+    {
+        var admin = await LoginAs(fx.Seed.Admin);
+        var r = await admin.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants", new GrantRequest(fx.Seed.Outsider.AccountId, fx.Seed.Project, "sai khách hàng")));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+
+        await using var db = fx.CreateDb();
+        db.ProjectGrants.Add(new ProjectGrant
+        {
+            GrantId = Guid.CreateVersion7(), AccountId = fx.Seed.Outsider.AccountId, ProjectId = fx.Seed.Project,
+            EffectiveFrom = DateTimeOffset.UtcNow, RecordedAt = DateTimeOffset.UtcNow, GrantedBy = "kiem-thu", ChangeReason = "vượt API",
+        });
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.Contains("khong thuoc khach hang", ex.InnerException?.Message ?? "", StringComparison.Ordinal);
+    }
+
+    [PostgresFact] // Khách hàng 2 không thấy dự án khách hàng 1
+    public async Task KhachHangKhac_KhongThayDuAn()
+    {
+        var c = await LoginAs(fx.Seed.Outsider);
+        Assert.Empty((await c.GetFromJsonAsync<List<ProjectDto>>("/api/v1/projects"))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/projects/{fx.Seed.Project}/points")).StatusCode);
     }
 
     [PostgresFact] // ICD06-T11: token danh tính máy không dùng được cho API người dùng
@@ -134,13 +163,13 @@ public sealed class AccessApiTests(PostgresFixture fx) : IClassFixture<PostgresF
     [PostgresFact] // ICD06-T05 (mức API): thu hồi quyền giữa phiên có hiệu lực ngay, không cần đăng nhập lại
     public async Task ThuHoiQuyenGiuaPhien_HieuLucNgay()
     {
-        var tmp = new Account { AccountId = Guid.CreateVersion7(), Email = $"tam-{Guid.NewGuid():N}@hu-cau.test", DisplayName = "tạm", Role = Roles.CustomerViewer, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
+        var tmp = new Account { AccountId = Guid.CreateVersion7(), Email = $"tam-{Guid.NewGuid():N}@hu-cau.test", DisplayName = "tạm", Role = Roles.CustomerViewer, CustomerId = fx.Seed.Customer, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
         tmp.PasswordHash = AitoMonitoring.Infrastructure.Access.AccessService.HashPassword(tmp, SeedData.Password);
         await using (var db = fx.CreateDb()) { db.Accounts.Add(tmp); await db.SaveChangesAsync(); }
 
         var admin = await LoginAs(fx.Seed.Admin);
         Assert.Equal(HttpStatusCode.Created, (await admin.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants",
-            new GrantRequest(tmp.AccountId, fx.Seed.Project, [Capabilities.ProjectRead], "cấp thử")))).StatusCode);
+            new GrantRequest(tmp.AccountId, fx.Seed.Project, "cấp thử")))).StatusCode);
 
         var user = await LoginAs(tmp);
         Assert.Equal(HttpStatusCode.OK, (await user.GetAsync($"/api/v1/projects/{fx.Seed.Project}/points")).StatusCode);
@@ -148,15 +177,6 @@ public sealed class AccessApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants/revoke",
             new RevokeGrantRequest(tmp.AccountId, fx.Seed.Project, "thu hồi thử")))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await user.GetAsync($"/api/v1/projects/{fx.Seed.Project}/points")).StatusCode);
-    }
-
-    [PostgresFact] // Viewer không thể được cấp quyền ghi (MIA-04)
-    public async Task CapQuyenGhiChoViewer_422()
-    {
-        var admin = await LoginAs(fx.Seed.Admin);
-        var r = await admin.SendAsync(Write(HttpMethod.Post, "/api/v1/project-grants",
-            new GrantRequest(fx.Seed.Outsider.AccountId, fx.Seed.Project, [Capabilities.ProjectRead, Capabilities.ConfigWrite], "sai")));
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
     }
 
     [PostgresFact] // REQ-STA-013: cấp danh tính máy → token dùng được cho tiếp nhận; thu hồi → 401

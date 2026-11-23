@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MayChu\AitoMonitoring.Api\AitoMonitoring.Api.csproj" />
+    <ProjectReference Include="..\..\src\Edge\AitoMonitoring.Collector.Core\AitoMonitoring.Collector.Core.csproj" />
   </ItemGroup>
 </Project>

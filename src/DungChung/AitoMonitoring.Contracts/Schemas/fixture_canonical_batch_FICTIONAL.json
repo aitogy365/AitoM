@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "b9a37e20-41d8-4440-8b1c-fd4149717a10",
+  "sourceIdentityId": "8cbe4204-a07e-4937-abd9-9fcfcb025728",
+  "projectId": "12b134c5-97ea-444e-b6be-bd64ab18a50a",
+  "sentAt": "2026-11-23T07:00:00Z",
+  "readings": [
+    {
+      "sourceSampleId": "sim-sample-001",
+      "signalSourceId": "aa9a37fb-f115-4ac2-aea5-b66fa99b8898",
+      "measurementId": "651dd273-aaba-4fda-b743-29a8034e3a53",
+      "measuredAt": "2026-11-23T06:59:00Z",
+      "rawValue": {
+        "kind": "number",
+        "number": 1824.6
+      },
+      "sourceUnit": "Hz",
+      "sourceTimestampQuality": "SOURCE_CLOCK"
+    }
+  ]
+}

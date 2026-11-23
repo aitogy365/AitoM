@@ -1,0 +1,243 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Infrastructure.Persistence;
+
+public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<SourceIdentity> SourceIdentities => Set<SourceIdentity>();
+    public DbSet<SignalSource> SignalSources => Set<SignalSource>();
+    public DbSet<QuantityDefinition> QuantityDefinitions => Set<QuantityDefinition>();
+    public DbSet<Measurement> Measurements => Set<Measurement>();
+    public DbSet<SourceMappingVersion> SourceMappingVersions => Set<SourceMappingVersion>();
+    public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<MonitoringPoint> MonitoringPoints => Set<MonitoringPoint>();
+    public DbSet<Station> Stations => Set<Station>();
+    public DbSet<Datalogger> Dataloggers => Set<Datalogger>();
+    public DbSet<Collector> Collectors => Set<Collector>();
+    public DbSet<StationDeviceAssignment> StationDeviceAssignments => Set<StationDeviceAssignment>();
+    public DbSet<PhysicalChannel> PhysicalChannels => Set<PhysicalChannel>();
+    public DbSet<PhysicalSensor> PhysicalSensors => Set<PhysicalSensor>();
+    public DbSet<MeasurementElement> MeasurementElements => Set<MeasurementElement>();
+    public DbSet<InstallationVersion> InstallationVersions => Set<InstallationVersion>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<ProjectGrant> ProjectGrants => Set<ProjectGrant>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<IngestBatchJournal> IngestBatchJournals => Set<IngestBatchJournal>();
+    public DbSet<IngestSample> IngestSamples => Set<IngestSample>();
+    public DbSet<IngestSampleConflict> IngestSampleConflicts => Set<IngestSampleConflict>();
+    public DbSet<IngestOutbox> IngestOutbox => Set<IngestOutbox>();
+    public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.HasPostgresExtension("postgis");
+        b.HasPostgresExtension("btree_gist");
+
+        b.Entity<Customer>(e =>
+        {
+            e.ToTable("customer", "core");
+            e.HasKey(x => x.CustomerId);
+            e.HasIndex(x => x.Code).IsUnique();
+        });
+        b.Entity<Project>(e =>
+        {
+            e.ToTable("project", "core");
+            e.HasKey(x => x.ProjectId);
+            e.HasIndex(x => new { x.CustomerId, x.Code }).IsUnique();
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SourceIdentity>(e =>
+        {
+            e.ToTable("source_identity", "core");
+            e.HasKey(x => x.SourceIdentityId);
+            e.HasIndex(x => x.SecretHash).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SignalSource>(e =>
+        {
+            e.ToTable("signal_source", "core", t => t.HasCheckConstraint("ck_signal_source_kind", "kind IN ('VIA_CHANNEL','DIRECT')"));
+            e.HasKey(x => x.SignalSourceId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<QuantityDefinition>(e =>
+        {
+            e.ToTable("quantity_definition", "core");
+            e.HasKey(x => x.QuantityId);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.HasOne<Unit>().WithMany().HasForeignKey(x => x.CanonicalUnit).OnDelete(DeleteBehavior.Restrict);
+        });
+        ConfigureDevices(b);
+        ConfigureAccess(b);
+        b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
+        b.Entity<Measurement>(e =>
+        {
+            e.ToTable("measurement", "core");
+            e.HasKey(x => x.MeasurementId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<QuantityDefinition>().WithMany().HasForeignKey(x => x.QuantityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SourceMappingVersion>(e =>
+        {
+            e.ToTable("source_mapping_version", "core", t =>
+                t.HasCheckConstraint("ck_source_mapping_interval", "effective_to IS NULL OR effective_to > effective_from"));
+            e.HasKey(x => x.MappingVersionId);
+            e.HasIndex(x => new { x.SignalSourceId, x.EffectiveFrom });
+            e.HasOne<SignalSource>().WithMany().HasForeignKey(x => x.SignalSourceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalChannel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Restrict);
+            // Ràng buộc loại trừ chồng lấn (R-01/QA-06) được tạo bằng SQL trong migration (EF không mô hình hóa EXCLUDE).
+        });
+
+        b.Entity<IngestBatchJournal>(e =>
+        {
+            e.ToTable("batch_journal", "ingest");
+            e.HasKey(x => x.BatchId);
+            e.HasIndex(x => new { x.SourceIdentityId, x.AcceptedAt });
+            e.Property(x => x.PayloadHash).HasMaxLength(64).IsFixedLength();
+            e.Property(x => x.Payload).HasColumnType("jsonb");
+            e.Property(x => x.Receipt).HasColumnType("jsonb");
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<IngestSample>(e =>
+        {
+            e.ToTable("sample_ledger", "ingest", t => t.HasCheckConstraint("ck_sample_status", "status IN ('ACCEPTED','QUARANTINED')"));
+            e.HasKey(x => x.SampleId);
+            e.HasIndex(x => new { x.SourceIdentityId, x.SourceSampleId, x.SignalSourceId, x.MeasurementId })
+                .IsUnique().HasDatabaseName("ux_sample_identity");
+            e.HasIndex(x => new { x.ProjectId, x.MeasuredAt });
+            e.Property(x => x.PayloadHash).HasMaxLength(64).IsFixedLength();
+            e.HasOne<IngestBatchJournal>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<IngestSampleConflict>(e =>
+        {
+            e.ToTable("sample_conflict", "ingest");
+            e.HasKey(x => x.ConflictId);
+            e.HasOne<IngestBatchJournal>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<IngestOutbox>(e =>
+        {
+            e.ToTable("outbox", "ingest");
+            e.HasKey(x => x.JobId);
+            e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            e.HasOne<IngestBatchJournal>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureDevices(ModelBuilder b)
+    {
+        b.Entity<Unit>(e =>
+        {
+            e.ToTable("unit", "core");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).UseCollation("C"); // phân biệt hoa/thường: m ≠ M (SANFR §20)
+            e.HasData(UnitSeed.All);
+        });
+        b.Entity<MonitoringPoint>(e =>
+        {
+            e.ToTable("monitoring_point", "core");
+            e.HasKey(x => x.PointId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Station>(e =>
+        {
+            e.ToTable("station", "core");
+            e.HasKey(x => x.StationId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Datalogger>(e =>
+        {
+            e.ToTable("datalogger", "core");
+            e.HasKey(x => x.DataloggerId);
+            e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique();
+        });
+        b.Entity<Collector>(e =>
+        {
+            e.ToTable("collector", "core");
+            e.HasKey(x => x.CollectorId);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<StationDeviceAssignment>(e =>
+        {
+            e.ToTable("station_device_assignment", "core", t =>
+            {
+                t.HasCheckConstraint("ck_sda_kind", "device_kind IN ('DATALOGGER','COLLECTOR')");
+                t.HasCheckConstraint("ck_sda_interval", "effective_to IS NULL OR effective_to > effective_from");
+            });
+            e.HasKey(x => x.AssignmentId);
+            e.HasIndex(x => new { x.DeviceId, x.EffectiveFrom });
+            e.HasOne<Station>().WithMany().HasForeignKey(x => x.StationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<PhysicalChannel>(e =>
+        {
+            e.ToTable("physical_channel", "core");
+            e.HasKey(x => x.ChannelId);
+            e.HasIndex(x => new { x.DataloggerId, x.ChannelCode }).IsUnique();
+            e.HasOne<Datalogger>().WithMany().HasForeignKey(x => x.DataloggerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<PhysicalSensor>(e =>
+        {
+            e.ToTable("physical_sensor", "core");
+            e.HasKey(x => x.SensorId);
+            e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique(); // ICD01-T04
+        });
+        b.Entity<MeasurementElement>(e =>
+        {
+            e.ToTable("measurement_element", "core");
+            e.HasKey(x => x.ElementId);
+            e.HasIndex(x => new { x.SensorId, x.ElementCode }).IsUnique();
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<InstallationVersion>(e =>
+        {
+            e.ToTable("installation_version", "core", t =>
+                t.HasCheckConstraint("ck_installation_interval", "effective_to IS NULL OR effective_to > effective_from"));
+            e.HasKey(x => x.InstallationVersionId);
+            e.HasIndex(x => new { x.PointId, x.EffectiveFrom });
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MeasurementElement>().WithMany().HasForeignKey(x => x.ElementId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureAccess(ModelBuilder b)
+    {
+        b.Entity<Account>(e =>
+        {
+            e.ToTable("account", "auth", t =>
+            {
+                t.HasCheckConstraint("ck_account_role", "role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')");
+                t.HasCheckConstraint("ck_account_customer_role", "(role = 'CUSTOMER_VIEWER') = (customer_id IS NOT NULL)");
+                t.HasCheckConstraint("ck_account_email_lower", "email = lower(email)");
+            });
+            e.HasKey(x => x.AccountId);
+            e.HasIndex(x => x.Email).IsUnique();
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ProjectGrant>(e =>
+        {
+            e.ToTable("project_grant", "auth", t =>
+                t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from"));
+            e.HasKey(x => x.GrantId);
+            e.HasIndex(x => new { x.AccountId, x.ProjectId });
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<AuditEvent>(e =>
+        {
+            e.ToTable("audit_event", "ops");
+            e.HasKey(x => x.AuditId);
+            e.HasIndex(x => new { x.ProjectId, x.At });
+            e.Property(x => x.Detail).HasColumnType("jsonb");
+        });
+    }
+}

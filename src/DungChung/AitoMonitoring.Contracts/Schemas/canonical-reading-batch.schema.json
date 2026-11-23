@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aitomonitoring.example/v1/canonical-reading-batch.schema.json",
+  "title": "AitoMonitoring canonical ingest batch v1.0.0 (design proposal)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "batchId",
+    "sourceIdentityId",
+    "projectId",
+    "sentAt",
+    "readings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "batchId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sourceIdentityId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sentAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "readings": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/reading"
+      }
+    }
+  },
+  "$defs": {
+    "rawValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "number"
+          ],
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "number": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "text"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "boolean"
+          ],
+          "properties": {
+            "kind": {
+              "const": "boolean"
+            },
+            "boolean": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceSampleId",
+        "signalSourceId",
+        "measurementId",
+        "measuredAt",
+        "rawValue",
+        "sourceUnit",
+        "sourceTimestampQuality"
+      ],
+      "properties": {
+        "sourceSampleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "signalSourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "measurementId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "measuredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rawValue": {
+          "$ref": "#/$defs/rawValue"
+        },
+        "sourceUnit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "sourceTimestampQuality": {
+          "enum": [
+            "SOURCE_CLOCK",
+            "EDGE_ASSIGNED",
+            "MANUAL_RECORDED",
+            "UNKNOWN"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "channelId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "dataloggerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sensorId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "measurementElementId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mappingRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "qualitySource": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

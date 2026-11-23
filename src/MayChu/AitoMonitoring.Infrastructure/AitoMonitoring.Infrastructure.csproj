@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AitoMonitoring.Domain\AitoMonitoring.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Schema ClickHouse có phiên bản (co-so-du-lieu/clickhouse/NNN_*.sql) nhúng để áp tự động, idempotent -->
+    <EmbeddedResource Include="..\..\..\co-so-du-lieu\clickhouse\*.sql" LogicalName="clickhouse/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

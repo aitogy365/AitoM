@@ -1,0 +1,7 @@
+<!-- Giới hạn mỗi truy vấn (kiểm thử 4 GB RAM). -->
+<clickhouse>
+    <profiles><default>
+        <max_memory_usage>805306368</max_memory_usage> <!-- 768 MiB -->
+        <max_threads>2</max_threads>
+    </default></profiles>
+</clickhouse>

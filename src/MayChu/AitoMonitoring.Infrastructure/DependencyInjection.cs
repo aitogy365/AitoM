@@ -1,0 +1,38 @@
+using AitoMonitoring.Domain.Ingestion;
+using AitoMonitoring.Infrastructure.Ingestion;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Đăng ký CSDL và dịch vụ tiếp nhận. Chuỗi kết nối lấy từ cấu hình "ConnectionStrings:Postgres" (không để trong kho mã).</summary>
+    public static IServiceCollection AddAitoInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        var cs = config.GetConnectionString("Postgres")
+                 ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Postgres (đặt qua biến môi trường, không ghi vào kho mã).");
+        services.AddDbContext<AitoDbContext>(o => o
+            .UseNpgsql(cs, npg => npg.MigrationsHistoryTable("__ef_migrations_history", "core"))
+            .UseSnakeCaseNamingConvention());
+
+        var toleranceMinutes = config.GetValue<int?>("Ingestion:FutureClockToleranceMinutes");
+        services.AddSingleton(toleranceMinutes is { } m ? new IngestionPolicy(TimeSpan.FromMinutes(m)) : IngestionPolicy.Default);
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IngestionService>();
+        services.AddScoped<Access.AccessService>();
+
+        // ClickHouse (G1-6). Tắt khi chưa cấu hình ClickHouse:Url – tiếp nhận vẫn chạy, outbox chờ (ICD-02 §6).
+        var chOptions = config.GetSection("ClickHouse").Get<TimeSeries.ClickHouseOptions>() ?? new TimeSeries.ClickHouseOptions();
+        services.AddSingleton(chOptions);
+        services.AddSingleton(RetryPolicy.Default);
+        services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<TimeSeries.ClickHouseSchema>();
+        services.AddScoped<TimeSeries.RawPersistenceService>();
+        if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
+            services.AddHostedService<TimeSeries.RawPersistenceWorker>();
+        return services;
+    }
+}

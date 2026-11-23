@@ -68,6 +68,33 @@ services:
       timeout: 5s
       retries: 3
 
+  clickhouse:
+    # ClickHouse 26.8.44.3 LTS (tag chính thức v26.8.44.3-lts, 22/11/2026) – PDP §30.5
+    # Tạm chạy trên VPS 4 GB: giới hạn 1,5 GB container / 1,2 GB server. Chỉ gắn 127.0.0.1 (OI-24).
+    image: clickhouse/clickhouse-server@sha256:4df95084ff95ba95fbe0c512f199b214a738f913fa9e23d2b5e379fffdfa62fc
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "0"
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - ch_du_lieu:/var/lib/clickhouse
+      - ./clickhouse/config.d/aito-kiem-thu.xml:/etc/clickhouse-server/config.d/aito-kiem-thu.xml:ro
+      - ./clickhouse/users.d/aito-gioi-han.xml:/etc/clickhouse-server/users.d/aito-gioi-han.xml:ro
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pg_du_lieu:
   mqtt_du_lieu:
+  ch_du_lieu:

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MayChu\AitoMonitoring.Infrastructure\AitoMonitoring.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Fixture HƯ CẤU nguyên văn từ gói ICD-R01 -->
+    <None Include="..\..\src\DungChung\AitoMonitoring.Contracts\Schemas\fixture_canonical_batch_FICTIONAL.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

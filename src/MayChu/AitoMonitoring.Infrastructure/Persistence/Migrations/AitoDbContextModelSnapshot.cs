@@ -25,6 +25,124 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Account", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<bool>("IsSystemAdmin")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system_admin");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("preferred_language");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<int>("SecurityStamp")
+                        .HasColumnType("integer")
+                        .HasColumnName("security_stamp");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("AccountId")
+                        .HasName("pk_account");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_account_email");
+
+                    b.ToTable("account", "auth", t =>
+                        {
+                            t.HasCheckConstraint("ck_account_email_lower", "email = lower(email)");
+
+                            t.HasCheckConstraint("ck_account_role", "role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')");
+
+                            t.HasCheckConstraint("ck_account_sysadmin_role", "NOT is_system_admin OR role = 'AITOGY_ADMIN'");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AuditEvent", b =>
+                {
+                    b.Property<Guid>("AuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("audit_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<JsonDocument>("Detail")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("target_kind");
+
+                    b.HasKey("AuditId")
+                        .HasName("pk_audit_event");
+
+                    b.HasIndex("ProjectId", "At")
+                        .HasDatabaseName("ix_audit_event_project_id_at");
+
+                    b.ToTable("audit_event", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Collector", b =>
                 {
                     b.Property<Guid>("CollectorId")
@@ -674,6 +792,69 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_project_customer_id_code");
 
                     b.ToTable("project", "core");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ProjectGrant", b =>
+                {
+                    b.Property<Guid>("GrantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.PrimitiveCollection<string[]>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("capabilities");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<string>("GrantedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("granted_by");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.HasKey("GrantId")
+                        .HasName("pk_project_grant");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_project_grant_project_id");
+
+                    b.HasIndex("AccountId", "ProjectId")
+                        .HasDatabaseName("ix_project_grant_account_id_project_id");
+
+                    b.ToTable("project_grant", "auth", t =>
+                        {
+                            t.HasCheckConstraint("ck_grant_has_read", "'project:read' = ANY (capabilities)");
+
+                            t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from");
+                        });
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.QuantityDefinition", b =>
@@ -1365,6 +1546,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_project_customer_customer_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ProjectGrant", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_grant_account_account_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_grant_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.QuantityDefinition", b =>

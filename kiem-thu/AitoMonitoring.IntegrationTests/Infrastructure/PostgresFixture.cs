@@ -1,3 +1,5 @@
+using AitoMonitoring.Domain.Access;
+using AitoMonitoring.Infrastructure.Access;
 using AitoMonitoring.Infrastructure.Ingestion;
 using AitoMonitoring.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -93,6 +95,26 @@ public sealed class SeedData
     public string RevokedToken { get; } = $"tok-thu-hoi-{Guid.NewGuid():N}";
     public static readonly DateTimeOffset MappingFrom = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+    // Tài khoản HƯ CẤU cho kiểm thử quyền (G1-4). Mật khẩu chỉ dùng trong CSDL tạm của kiểm thử.
+    public const string Password = "mat-khau-kiem-thu-hu-cau";
+    public Account Admin { get; } = Acc("quantri@hu-cau.test", Roles.AitogyAdmin, sysAdmin: true);
+    public Account Viewer { get; } = Acc("khach@hu-cau.test", Roles.CustomerViewer);
+    public Account FieldStaff { get; } = Acc("hientruong@hu-cau.test", Roles.AitogyAdmin);
+    public Account Outsider { get; } = Acc("ngoai@hu-cau.test", Roles.CustomerViewer);
+
+    private static Account Acc(string email, string role, bool sysAdmin = false)
+    {
+        var a = new Account { AccountId = Guid.CreateVersion7(), Email = email, DisplayName = email, Role = role, IsSystemAdmin = sysAdmin, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
+        a.PasswordHash = AccessService.HashPassword(a, Password);
+        return a;
+    }
+
+    private ProjectGrant Grant(Account a, Guid project, params string[] caps) => new()
+    {
+        GrantId = Guid.CreateVersion7(), AccountId = a.AccountId, ProjectId = project, Capabilities = caps,
+        EffectiveFrom = DateTimeOffset.UtcNow.AddMinutes(-1), RecordedAt = DateTimeOffset.UtcNow, GrantedBy = "kiem-thu", ChangeReason = "gieo",
+    };
+
     public async Task ApplyAsync(AitoDbContext db)
     {
         db.Customers.Add(new Customer { CustomerId = Customer, Code = "KH-HU-CAU", Name = "Khách hàng hư cấu" });
@@ -109,6 +131,10 @@ public sealed class SeedData
             EffectiveFrom = MappingFrom, RecordedAt = DateTimeOffset.UtcNow, Revision = 1,
             ChangeReason = "Gieo kiểm thử", ChangedBy = "kiem-thu",
         });
+        db.Accounts.AddRange(Admin, Viewer, FieldStaff, Outsider);
+        db.ProjectGrants.AddRange(
+            Grant(Viewer, Project, Capabilities.ProjectRead, Capabilities.DataDownload),
+            Grant(FieldStaff, Project, Capabilities.ProjectRead, Capabilities.FieldWrite, Capabilities.WorkOrderRead));
         await db.SaveChangesAsync();
     }
 }

@@ -21,6 +21,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<PhysicalSensor> PhysicalSensors => Set<PhysicalSensor>();
     public DbSet<MeasurementElement> MeasurementElements => Set<MeasurementElement>();
     public DbSet<InstallationVersion> InstallationVersions => Set<InstallationVersion>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<ProjectGrant> ProjectGrants => Set<ProjectGrant>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<IngestBatchJournal> IngestBatchJournals => Set<IngestBatchJournal>();
     public DbSet<IngestSample> IngestSamples => Set<IngestSample>();
     public DbSet<IngestSampleConflict> IngestSampleConflicts => Set<IngestSampleConflict>();
@@ -66,6 +69,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasOne<Unit>().WithMany().HasForeignKey(x => x.CanonicalUnit).OnDelete(DeleteBehavior.Restrict);
         });
         ConfigureDevices(b);
+        ConfigureAccess(b);
         b.Entity<Measurement>(e =>
         {
             e.ToTable("measurement", "core");
@@ -200,6 +204,40 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<MeasurementElement>().WithMany().HasForeignKey(x => x.ElementId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureAccess(ModelBuilder b)
+    {
+        b.Entity<Account>(e =>
+        {
+            e.ToTable("account", "auth", t =>
+            {
+                t.HasCheckConstraint("ck_account_role", "role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')");
+                t.HasCheckConstraint("ck_account_sysadmin_role", "NOT is_system_admin OR role = 'AITOGY_ADMIN'");
+                t.HasCheckConstraint("ck_account_email_lower", "email = lower(email)");
+            });
+            e.HasKey(x => x.AccountId);
+            e.HasIndex(x => x.Email).IsUnique();
+        });
+        b.Entity<ProjectGrant>(e =>
+        {
+            e.ToTable("project_grant", "auth", t =>
+            {
+                t.HasCheckConstraint("ck_grant_interval", "effective_to IS NULL OR effective_to > effective_from");
+                t.HasCheckConstraint("ck_grant_has_read", "'project:read' = ANY (capabilities)");
+            });
+            e.HasKey(x => x.GrantId);
+            e.HasIndex(x => new { x.AccountId, x.ProjectId });
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<AuditEvent>(e =>
+        {
+            e.ToTable("audit_event", "ops");
+            e.HasKey(x => x.AuditId);
+            e.HasIndex(x => new { x.ProjectId, x.At });
+            e.Property(x => x.Detail).HasColumnType("jsonb");
         });
     }
 }

@@ -839,3 +839,147 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'auth') THEN
+            CREATE SCHEMA auth;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'ops') THEN
+            CREATE SCHEMA ops;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE TABLE auth.account (
+        account_id uuid NOT NULL,
+        email text NOT NULL,
+        display_name text NOT NULL,
+        password_hash text NOT NULL,
+        role text NOT NULL,
+        is_system_admin boolean NOT NULL,
+        preferred_language text NOT NULL,
+        status text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        security_stamp integer NOT NULL,
+        CONSTRAINT pk_account PRIMARY KEY (account_id),
+        CONSTRAINT ck_account_email_lower CHECK (email = lower(email)),
+        CONSTRAINT ck_account_role CHECK (role IN ('AITOGY_ADMIN','CUSTOMER_VIEWER')),
+        CONSTRAINT ck_account_sysadmin_role CHECK (NOT is_system_admin OR role = 'AITOGY_ADMIN')
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE TABLE ops.audit_event (
+        audit_id uuid NOT NULL,
+        at timestamp with time zone NOT NULL,
+        actor text NOT NULL,
+        action text NOT NULL,
+        target_kind text NOT NULL,
+        target_id uuid,
+        project_id uuid,
+        detail jsonb,
+        correlation_id text NOT NULL,
+        CONSTRAINT pk_audit_event PRIMARY KEY (audit_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE TABLE auth.project_grant (
+        grant_id uuid NOT NULL,
+        account_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        capabilities text[] NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        granted_by text NOT NULL,
+        change_reason text NOT NULL,
+        CONSTRAINT pk_project_grant PRIMARY KEY (grant_id),
+        CONSTRAINT ck_grant_has_read CHECK ('project:read' = ANY (capabilities)),
+        CONSTRAINT ck_grant_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT fk_project_grant_account_account_id FOREIGN KEY (account_id) REFERENCES auth.account (account_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_project_grant_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE UNIQUE INDEX ix_account_email ON auth.account (email);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE INDEX ix_audit_event_project_id_at ON ops.audit_event (project_id, at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE INDEX ix_project_grant_account_id_project_id ON auth.project_grant (account_id, project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    CREATE INDEX ix_project_grant_project_id ON auth.project_grant (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+
+    ALTER TABLE auth.project_grant
+      ADD CONSTRAINT ex_project_grant_no_overlap EXCLUDE USING gist (
+        account_id WITH =, project_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&
+      ) WHERE (superseded_at IS NULL);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+
+    CREATE OR REPLACE FUNCTION ops.chan_sua_kiem_toan() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'Nhat ky kiem toan chi ghi them' USING ERRCODE = 'integrity_constraint_violation';
+    END $$;
+    CREATE TRIGGER tg_audit_chi_ghi_them BEFORE UPDATE OR DELETE ON ops.audit_event
+      FOR EACH ROW EXECUTE FUNCTION ops.chan_sua_kiem_toan();
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123095905_G1_003_TaiKhoanPhanQuyen') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123095905_G1_003_TaiKhoanPhanQuyen', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

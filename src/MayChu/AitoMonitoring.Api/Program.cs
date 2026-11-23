@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
@@ -8,10 +9,14 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
+builder.Services.AddAitoUserAuth();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o =>
     o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 var app = builder.Build();
+
+if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
+    return await BootstrapAdmin.RunAsync(app.Services, args);
 
 app.UseExceptionHandler();
 app.Use(async (ctx, next) =>
@@ -21,10 +26,15 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
 app.MapIngestionEndpoints();
+app.MapUserEndpoints();
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 /// <summary>Cho WebApplicationFactory trong kiểm thử tích hợp.</summary>
 public partial class Program;

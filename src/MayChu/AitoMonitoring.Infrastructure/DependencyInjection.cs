@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton(toleranceMinutes is { } m ? new IngestionPolicy(TimeSpan.FromMinutes(m)) : IngestionPolicy.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IngestionService>();
+        services.AddScoped<Access.AccessService>();
         return services;
     }
 }

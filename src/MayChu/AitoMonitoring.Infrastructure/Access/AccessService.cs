@@ -1,0 +1,131 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using AitoMonitoring.Domain.Access;
+using AitoMonitoring.Infrastructure.Ingestion;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Infrastructure.Access;
+
+public sealed record IssuedCredential(Guid SourceIdentityId, string Token);
+
+/// <summary>
+/// Tài khoản, phạm vi quyền, cấp/thu hồi quyền dự án và danh tính máy (ICD-06 §3–4, §6; HN-08; HN-10).
+/// Phạm vi luôn đọc lại từ CSDL ở mỗi yêu cầu → thu hồi có hiệu lực ngay (ICD06-T05).
+/// </summary>
+public sealed class AccessService(AitoDbContext db, TimeProvider clock)
+{
+    private static readonly PasswordHasher<Account> Hasher = new();
+    private static readonly string DummyHash = Hasher.HashPassword(new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer }, "khong-dung");
+
+    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    public static string HashPassword(Account a, string password) => Hasher.HashPassword(a, password);
+
+    /// <summary>Xác thực email/mật khẩu. Luôn chạy phép băm để không lộ "email có tồn tại" qua thời gian phản hồi.</summary>
+    public async Task<Account?> VerifyPasswordAsync(string email, string password, CancellationToken ct)
+    {
+        var acc = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Email == NormalizeEmail(email), ct);
+        var result = Hasher.VerifyHashedPassword(acc ?? new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer },
+            acc?.PasswordHash ?? DummyHash, password);
+        return acc is { Status: "active" } && result != PasswordVerificationResult.Failed ? acc : null;
+    }
+
+    public Task<Account?> FindActiveAsync(Guid accountId, CancellationToken ct) =>
+        db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountId == accountId && a.Status == "active", ct);
+
+    public async Task<AccessScope?> GetScopeAsync(Guid accountId, CancellationToken ct)
+    {
+        var acc = await FindActiveAsync(accountId, ct);
+        if (acc is null) return null;
+        var now = clock.GetUtcNow();
+        var grants = await db.ProjectGrants.AsNoTracking()
+            .Where(g => g.AccountId == accountId && g.SupersededAt == null && g.EffectiveFrom <= now && (g.EffectiveTo == null || g.EffectiveTo > now))
+            .ToListAsync(ct);
+        var projects = grants.GroupBy(g => g.ProjectId)
+            .ToDictionary(g => g.Key, g => (IReadOnlySet<string>)g.SelectMany(x => x.Capabilities).ToHashSet());
+        return new AccessScope(acc.AccountId, acc.Role, acc.IsSystemAdmin, projects);
+    }
+
+    /// <summary>Cấp (hoặc thay) quyền một tài khoản trên một dự án. Bản cũ được đóng hiệu lực tại thời điểm hiện tại.</summary>
+    public async Task<(ProjectGrant? Grant, IReadOnlyList<string> Errors)> GrantAsync(
+        AccessScope actor, Guid accountId, Guid projectId, IReadOnlyCollection<string> caps, string reason, string correlationId, CancellationToken ct)
+    {
+        var target = await FindActiveAsync(accountId, ct);
+        if (target is null) return (null, ["Tài khoản không tồn tại hoặc không hoạt động"]);
+        if (!await db.Projects.AnyAsync(p => p.ProjectId == projectId, ct)) return (null, ["Dự án không tồn tại"]);
+        var errors = Capabilities.Validate(target.Role, caps);
+        if (errors.Count > 0) return (null, errors);
+
+        var now = clock.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await CloseOpenGrantsAsync(accountId, projectId, now, ct);
+        var grant = new ProjectGrant
+        {
+            GrantId = Guid.CreateVersion7(), AccountId = accountId, ProjectId = projectId, Capabilities = caps.Distinct().Order().ToArray(),
+            EffectiveFrom = now, RecordedAt = now, GrantedBy = actor.AccountId.ToString(), ChangeReason = reason,
+        };
+        db.ProjectGrants.Add(grant);
+        Audit(actor.AccountId.ToString(), "grant.set", "project_grant", grant.GrantId, projectId, new { accountId, capabilities = grant.Capabilities, reason }, correlationId);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return (grant, []);
+    }
+
+    public async Task<bool> RevokeGrantAsync(AccessScope actor, Guid accountId, Guid projectId, string reason, string correlationId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var closed = await CloseOpenGrantsAsync(accountId, projectId, now, ct);
+        if (closed == 0) return false;
+        Audit(actor.AccountId.ToString(), "grant.revoke", "project_grant", null, projectId, new { accountId, reason }, correlationId);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
+    private async Task<int> CloseOpenGrantsAsync(Guid accountId, Guid projectId, DateTimeOffset now, CancellationToken ct)
+    {
+        var open = await db.ProjectGrants
+            .Where(g => g.AccountId == accountId && g.ProjectId == projectId && g.SupersededAt == null && (g.EffectiveTo == null || g.EffectiveTo > now))
+            .ToListAsync(ct);
+        foreach (var g in open) g.EffectiveTo = g.EffectiveFrom < now ? now : g.EffectiveFrom.AddTicks(1);
+        await db.SaveChangesAsync(ct);
+        return open.Count;
+    }
+
+    /// <summary>Cấp danh tính máy cho collector. Token chỉ trả về MỘT lần; CSDL chỉ lưu bản băm.</summary>
+    public async Task<IssuedCredential> IssueCredentialAsync(AccessScope actor, Guid projectId, string displayName, string correlationId, CancellationToken ct)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var identity = new SourceIdentity
+        {
+            SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = displayName, SecretHash = IngestionService.HashToken(token),
+        };
+        db.SourceIdentities.Add(identity);
+        Audit(actor.AccountId.ToString(), "credential.issue", "source_identity", identity.SourceIdentityId, projectId, new { displayName }, correlationId);
+        await db.SaveChangesAsync(ct);
+        return new IssuedCredential(identity.SourceIdentityId, token);
+    }
+
+    public async Task<SourceIdentity?> FindCredentialAsync(Guid sourceIdentityId, CancellationToken ct) =>
+        await db.SourceIdentities.AsNoTracking().SingleOrDefaultAsync(s => s.SourceIdentityId == sourceIdentityId, ct);
+
+    public async Task RevokeCredentialAsync(AccessScope actor, Guid sourceIdentityId, string reason, string correlationId, CancellationToken ct)
+    {
+        var s = await db.SourceIdentities.SingleAsync(x => x.SourceIdentityId == sourceIdentityId, ct);
+        s.Status = "revoked";
+        s.RevokedAt = clock.GetUtcNow();
+        Audit(actor.AccountId.ToString(), "credential.revoke", "source_identity", s.SourceIdentityId, s.ProjectId, new { reason }, correlationId);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public void Audit(string actor, string action, string targetKind, Guid? targetId, Guid? projectId, object? detail, string correlationId) =>
+        db.AuditEvents.Add(new AuditEvent
+        {
+            AuditId = Guid.CreateVersion7(), At = clock.GetUtcNow(), Actor = actor, Action = action, TargetKind = targetKind,
+            TargetId = targetId, ProjectId = projectId, CorrelationId = correlationId,
+            Detail = detail is null ? null : JsonSerializer.SerializeToDocument(detail),
+        });
+}

@@ -1,0 +1,53 @@
+using System.Text.Json;
+
+namespace AitoMonitoring.Infrastructure.Persistence;
+
+// G1-4 – Tài khoản, quyền theo dự án, kiểm toán (ICD-06 §3–4, §6; ICD-08 §3; SRS Ch.19; HN-08, HN-10).
+
+public sealed class Account
+{
+    public Guid AccountId { get; set; }
+    /// <summary>Email chuẩn hóa chữ thường – định danh đăng nhập, duy nhất.</summary>
+    public required string Email { get; set; }
+    public required string DisplayName { get; set; }
+    /// <summary>Băm mật khẩu bằng PasswordHasher của ASP.NET Core (PBKDF2); không lưu mật khẩu thô.</summary>
+    public required string PasswordHash { get; set; }
+    /// <summary>AITOGY_ADMIN / CUSTOMER_VIEWER.</summary>
+    public required string Role { get; set; }
+    /// <summary>Quản trị hệ thống: toàn quyền mọi dự án. Chỉ hợp lệ với AITOGY_ADMIN.</summary>
+    public bool IsSystemAdmin { get; set; }
+    public string PreferredLanguage { get; set; } = "vi";
+    public string Status { get; set; } = "active";
+    public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>Tăng khi đổi mật khẩu/khóa tài khoản để vô hiệu cookie cũ.</summary>
+    public int SecurityStamp { get; set; } = 1;
+}
+
+/// <summary>Cấp quyền theo dự án có hiệu lực thời gian; thu hồi = đóng hiệu lực (DMD-34; ICD-06 §3).</summary>
+public sealed class ProjectGrant
+{
+    public Guid GrantId { get; set; }
+    public Guid AccountId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string[] Capabilities { get; set; }
+    public DateTimeOffset EffectiveFrom { get; set; }
+    public DateTimeOffset? EffectiveTo { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+    public DateTimeOffset? SupersededAt { get; set; }
+    public required string GrantedBy { get; set; }
+    public required string ChangeReason { get; set; }
+}
+
+/// <summary>Nhật ký kiểm toán chỉ ghi thêm (ICD-08 §3; DMD-36). before/after đã loại bí mật.</summary>
+public sealed class AuditEvent
+{
+    public Guid AuditId { get; set; }
+    public DateTimeOffset At { get; set; }
+    public required string Actor { get; set; }
+    public required string Action { get; set; }
+    public required string TargetKind { get; set; }
+    public Guid? TargetId { get; set; }
+    public Guid? ProjectId { get; set; }
+    public JsonDocument? Detail { get; set; }
+    public required string CorrelationId { get; set; }
+}

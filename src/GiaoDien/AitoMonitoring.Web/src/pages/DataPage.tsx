@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type DataLog, type DataMeasurement, type Me, type Project, type Readings } from '../api'
+import { api, type DataLog, type DataMeasurement, type EngReadings, type Me, type Project, type Readings } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox } from '../ui'
 
@@ -55,6 +55,8 @@ function Observations({ project }: { project: Project }) {
   const [sel, setSel] = useState<string | null>(null)
   const [days, setDays] = useState(7)
   const [data, setData] = useState<Readings | null>(null)
+  const [eng, setEng] = useState<EngReadings | null>(null)
+  const [layer, setLayer] = useState<'raw' | 'eng'>('raw')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { api.dataMeasurements(project.projectId).then(l => { setList(l); setSel(l.find(m => m.acceptedSamples > 0)?.measurementId ?? l[0]?.measurementId ?? null) }, setError) }, [project.projectId])
@@ -62,8 +64,11 @@ function Observations({ project }: { project: Project }) {
   const load = useCallback(async () => {
     if (!sel) return
     setBusy(true); setError(null)
-    try { setData(await api.readings(project.projectId, sel, range.from, range.to)) } catch (e) { setError(e); setData(null) } finally { setBusy(false) }
-  }, [project.projectId, sel, range])
+    try {
+      if (layer === 'raw') { setEng(null); setData(await api.readings(project.projectId, sel, range.from, range.to)) }
+      else { setData(null); setEng(await api.engineering(project.projectId, sel, range.from, range.to)) }
+    } catch (e) { setError(e); setData(null); setEng(null) } finally { setBusy(false) }
+  }, [project.projectId, sel, range, layer])
   useEffect(() => { void load() }, [load])
   const m = list?.find(x => x.measurementId === sel)
 
@@ -85,11 +90,22 @@ function Observations({ project }: { project: Project }) {
           <div className="toolbar">
             <h3 className="grow">{m.pointCode ? `${m.pointCode} · ` : ''}{m.code}</h3>
             <div className="lang" role="group">{RANGES.map(([label, d]) => <button key={label} type="button" className={d === days ? 'on' : ''} onClick={() => setDays(d)}>{label}</button>)}</div>
-            <a className="button" href={api.readingsCsvUrl(project.projectId, m.measurementId, range.from, range.to)}>{t('exportCsv')}</a>
+            <div className="lang" role="group"><button type="button" className={layer === 'raw' ? 'on' : ''} onClick={() => setLayer('raw')}>{t('layerRaw')}</button>
+              <button type="button" className={layer === 'eng' ? 'on' : ''} onClick={() => setLayer('eng')}>{t('layerEng')}</button></div>
+            {layer === 'raw' && <a className="button" href={api.readingsCsvUrl(project.projectId, m.measurementId, range.from, range.to)}>{t('exportCsv')}</a>}
           </div>
-          <p className="muted small">{t('rawNote')}</p>
+          <p className="muted small">{layer === 'raw' ? t('rawNote') : t('engNote')}</p>
           <ErrorBox error={error} />
           {busy && <p className="muted">{t('loading')}</p>}
+          {eng && (eng.rows.length === 0 ? <p className="muted">{t('noData')}</p> :
+            <div className="scroll"><table className="grid">
+              <thead><tr><th>{t('measuredAt')}</th><th className="right">{t('value')}</th><th>{t('unit')}</th><th>{t('quality')}</th><th>{t('reason')}</th><th>{t('method')}</th><th className="right">{t('versions')}</th></tr></thead>
+              <tbody>{eng.rows.map(r => <tr key={r.measuredAt}>
+                <td className="mono">{fmt(r.measuredAt, tz)}</td>
+                <td className="mono right">{r.value !== null ? Number(r.value.toPrecision(10)) : <span className="tag off">{t('unavailable')}</span>}</td>
+                <td>{r.unit}</td><td><span className={'tag ' + (r.quality === 'VALID' ? 'ok' : r.quality === 'SUSPECT' ? '' : 'off')}>{r.quality}</span></td>
+                <td className="small">{r.reason ?? ''}</td><td className="mono small">{r.method}</td><td className="right">{r.versions}</td>
+              </tr>)}</tbody></table></div>)}
           {data && <>
             <p className="small">{t('shown')}: {data.rows.length} / {data.total}{data.truncated && <span className="tag off"> {t('truncated')}</span>}</p>
             {data.rows.length === 0 ? <p className="muted">{t('noData')}</p> :

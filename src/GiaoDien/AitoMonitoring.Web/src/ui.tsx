@@ -39,18 +39,18 @@ export function StatusTag({ status }: { status: string }) {
 }
 
 /** Hiển thị mật khẩu tạm một lần, có nút sao chép. */
-export function OneTimeSecret({ email, secret, onClose }: { email: string; secret: string; onClose: () => void }) {
+export function OneTimeSecret({ email, secret, onClose, title, warn }: { email: string; secret: string; onClose: () => void; title?: string; warn?: string }) {
   const t = useT()
   const [copied, setCopied] = useState(false)
   return (
-    <Modal title={t('tempPasswordTitle')} onClose={onClose}>
+    <Modal title={title ?? t('tempPasswordTitle')} onClose={onClose}>
       <p className="muted">{email}</p>
       <div className="secret"><code>{secret}</code>
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(secret).then(() => setCopied(true)) }}>
           {copied ? t('copied') : t('copy')}
         </button>
       </div>
-      <div className="alert warn">{t('tempPasswordWarn')}</div>
+      <div className="alert warn">{warn ?? t('tempPasswordWarn')}</div>
       <div className="actions"><button type="button" className="primary" onClick={onClose}>{t('close')}</button></div>
     </Modal>
   )

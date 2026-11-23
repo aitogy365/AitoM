@@ -1,0 +1,41 @@
+# Hướng dẫn cài đặt và vận hành aito-collector
+
+Collector thu dữ liệu từ datalogger, **lưu bền tại chỗ** rồi gửi về AitoMonitoring qua HTTPS. Mất mạng vẫn thu và lưu; có mạng lại thì gửi bù đúng thứ tự, không trùng.
+
+## 1. Khai báo trên AitoMonitoring (Menu 05 – Trạm & Thiết bị)
+1. **Trạm**: thêm trạm cho dự án.
+2. **Thiết bị**: "Khai báo thiết bị" → chọn hồ sơ (Seneca Z-8AI / Huasi DCT20S / Geositer VW-RTU / Huasi C2000) → nhập **số serial**:
+   - Seneca: số serial ghi trên nhãn (MachineID không dùng làm serial).
+   - Huasi DCT20S: mã SN 14 ký tự bắt đầu "HS".
+   - Geositer VW RTU: **địa chỉ trạm 10 ký tự** cài trong RTU (vd. 0000000001).
+   - Huasi C2000: tên thư mục mà thiết bị đổ tệp vào.
+3. Gán thiết bị vào trạm; thêm **kênh** (mã kênh đúng số kênh trên thiết bị: 1, 2, 3…).
+4. **Kết nối**: chỉ điền giá trị đã xác minh tại hiện trường.
+   - Seneca RS485: `port` (vd. /dev/ttyUSB0 hoặc COM3), `baudRate`, `parity` (None/Even/Odd), `stopBits` (1/2), `unitId`, `pollSeconds`, `timeoutMs`.
+   - Seneca qua Z-KEY: `host`, `tcpPort`, `unitId`, `pollSeconds`, `timeoutMs` (chỉ trong LAN/VPN).
+   - DCT20S / Geositer: điền **múi giờ đồng hồ thiết bị** sau khi kiểm tra trên thiết bị. Để trống thì dữ liệu sẽ **chờ**, không bị đoán giờ.
+5. **Collector**: "Cấp token collector" → token hiện **một lần** → lưu ngay vào tệp token (mục 2).
+6. **Kênh & Tín hiệu**: "Nối kênh → phép đo" cho từng kênh (dây rung: một nguồn tần số Hz và một nguồn nhiệt độ °C).
+
+## 2. Cài trên máy trạm Linux
+```bash
+sudo useradd --system --home /opt/aito-collector aito-collector
+sudo mkdir -p /opt/aito-collector /etc/aito-collector /var/lib/aito-collector
+# chép bản build: dotnet publish src/Edge/AitoMonitoring.Collector -c Release -r linux-x64 --self-contained -o /opt/aito-collector
+sudo cp appsettings.mau.json /opt/aito-collector/appsettings.json      # bật/tắt adapter cần dùng
+sudo sh -c 'cat > /etc/aito-collector/token'                           # dán token, Enter, Ctrl+D
+sudo chown -R aito-collector: /var/lib/aito-collector /etc/aito-collector && sudo chmod 600 /etc/aito-collector/token
+sudo usermod -aG dialout aito-collector                                # quyền cổng USB-RS485
+sudo cp aito-collector.service /etc/systemd/system/ && sudo systemctl enable --now aito-collector
+journalctl -u aito-collector -f                                         # xem nhật ký
+```
+Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collector.exe" start= auto`; tệp token chỉ cho tài khoản dịch vụ đọc.
+
+## 3. Kiểm tra
+- Menu 05 → Thiết bị → Collector → **Sức khỏe**: heartbeat, số mẫu chờ gửi, lần xác nhận cuối, chẩn đoán, thiết bị chưa đăng ký.
+- `UNREGISTERED_DEVICE`: serial gửi tới chưa khai báo. `CLOCK_TIMEZONE_UNVERIFIED`: chưa điền múi giờ thiết bị. `UNMAPPED_CHANNEL`: kênh chưa nối phép đo. `CONFIG_INVALID`: thiếu tham số kết nối.
+
+## 4. An toàn
+- Không mở cổng Modbus 502 hay cổng cấu hình thiết bị ra Internet. Bộ thu DCT20S/Geositer chỉ mở cổng trên VPS khi có thiết bị thật cần thử, và chỉ nhận serial đã đăng ký.
+- Collector **không gửi lệnh ghi/reset** tới thiết bị. Lấy bù lịch sử từ thiết bị (DCT20S D0/D2/D3, Geositer 38H) đang khóa chờ tài liệu hãng.
+- Thu hồi token ngay khi máy trạm bị mất hoặc thay thế.

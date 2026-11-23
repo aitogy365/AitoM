@@ -9,7 +9,7 @@ const all: MenuItem[] = [
   { id: 'ban-do', label: 'm02', ready: false },
   { id: 'diem-quan-trac', label: 'm03', ready: false },
   { id: 'khach-hang-du-an', label: 'm04', ready: true },
-  { id: 'tram-thiet-bi', label: 'm05', ready: false },
+  { id: 'tram-thiet-bi', label: 'm05', ready: true },
   { id: 'ho-so-thiet-bi', label: 'm06', ready: false },
   { id: 'du-lieu', label: 'm07', ready: false },
   { id: 'ky-thuat', label: 'm08', ready: false },

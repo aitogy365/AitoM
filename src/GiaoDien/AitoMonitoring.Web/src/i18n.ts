@@ -38,6 +38,21 @@ const vi = {
   tempPasswordWarn: 'Mật khẩu chỉ hiển thị MỘT lần. Gửi cho người dùng qua kênh riêng và yêu cầu đổi sau lần đăng nhập đầu.',
   confirmReset: 'Đặt lại mật khẩu sẽ đăng xuất mọi phiên của tài khoản này. Tiếp tục?',
   noProjectsForCustomer: 'Khách hàng này chưa có dự án nào để cấp.', you: 'bạn',
+  // Menu 05
+  project: 'Dự án', selectProject: 'Chọn dự án', tabStations: 'Trạm', tabDevices: 'Thiết bị', tabSignals: 'Kênh & Tín hiệu',
+  newStation: 'Thêm trạm', newDevice: 'Khai báo thiết bị', assignDevice: 'Gán vào trạm', devicesInStation: 'Thiết bị tại trạm',
+  manufacturer: 'Hãng', model: 'Model', serial: 'Số serial', firmware: 'Firmware', profile: 'Hồ sơ thiết bị', transport: 'Tuyến truyền',
+  clockTimezone: 'Múi giờ đồng hồ thiết bị', clockTzHint: 'Chỉ điền khi đã xác minh tại thiết bị. Để trống: dữ liệu theo giờ thiết bị sẽ chờ, không tự đoán.',
+  connection: 'Kết nối', connectionHint: 'Chỉ điền giá trị đã xác minh tại hiện trường. Không nhập mật khẩu ở đây.',
+  channels: 'Kênh', addChannel: 'Thêm kênh', channelCode: 'Mã kênh', signalKind: 'Loại tín hiệu', unassigned: 'Chưa gán trạm',
+  collectors: 'Collector (danh tính máy)', issueToken: 'Cấp token collector', revokeToken: 'Thu hồi', tokenTitle: 'Token collector',
+  tokenWarn: 'Token chỉ hiển thị MỘT lần. Lưu vào tệp token của collector (chỉ tài khoản chạy dịch vụ đọc được); không gửi qua chat/email.',
+  lastHeartbeat: 'Heartbeat gần nhất', health: 'Sức khỏe', diagnostics: 'Chẩn đoán gần đây', unregisteredDevices: 'Thiết bị gửi tới nhưng chưa đăng ký',
+  approval: 'Phê duyệt', approved: 'Đã duyệt', blocked: 'Khóa – chờ tài liệu hãng',
+  linkChannel: 'Nối kênh → phép đo', measurement: 'Phép đo', newMeasurement: 'Phép đo mới', quantity: 'Đại lượng', newQuantity: 'Đại lượng mới',
+  dimension: 'Thứ nguyên', unit: 'Đơn vị gốc', effectiveFrom: 'Hiệu lực từ', effectiveTo: 'Đến', revision: 'Phiên bản', collector: 'Collector', channel: 'Kênh', device: 'Thiết bị',
+  signalsHint: 'Một kênh có thể có nhiều nguồn (vd. dây rung: tần số Hz và nhiệt độ °C); mỗi nguồn nối một phép đo theo thời gian hiệu lực.',
+  noProject: 'Chưa có dự án. Tạo dự án ở Menu 04 trước.', mustSelect: 'Chọn đủ các mục.', none2: '—',
 } as const
 
 export type Key = keyof typeof vi
@@ -75,6 +90,20 @@ const en: Dict = {
   tempPasswordWarn: 'This password is shown ONCE. Send it to the user over a private channel and ask them to change it after first sign-in.',
   confirmReset: 'Resetting the password signs out every session of this account. Continue?',
   noProjectsForCustomer: 'This customer has no projects to grant yet.', you: 'you',
+  project: 'Project', selectProject: 'Select project', tabStations: 'Stations', tabDevices: 'Devices', tabSignals: 'Channels & Signals',
+  newStation: 'Add station', newDevice: 'Register device', assignDevice: 'Assign to station', devicesInStation: 'Devices at station',
+  manufacturer: 'Manufacturer', model: 'Model', serial: 'Serial number', firmware: 'Firmware', profile: 'Device profile', transport: 'Transport',
+  clockTimezone: 'Device clock time zone', clockTzHint: 'Fill in only after verifying on the device. Empty: device-clock data waits, never guessed.',
+  connection: 'Connection', connectionHint: 'Enter only values verified on site. Do not enter passwords here.',
+  channels: 'Channels', addChannel: 'Add channel', channelCode: 'Channel code', signalKind: 'Signal kind', unassigned: 'Not assigned to a station',
+  collectors: 'Collectors (machine identities)', issueToken: 'Issue collector token', revokeToken: 'Revoke', tokenTitle: 'Collector token',
+  tokenWarn: 'The token is shown ONCE. Store it in the collector token file (readable only by the service account); never send by chat/email.',
+  lastHeartbeat: 'Last heartbeat', health: 'Health', diagnostics: 'Recent diagnostics', unregisteredDevices: 'Devices sending but not registered',
+  approval: 'Approval', approved: 'Approved', blocked: 'Blocked – awaiting vendor docs',
+  linkChannel: 'Link channel → measurement', measurement: 'Measurement', newMeasurement: 'New measurement', quantity: 'Quantity', newQuantity: 'New quantity',
+  dimension: 'Dimension', unit: 'Canonical unit', effectiveFrom: 'Effective from', effectiveTo: 'To', revision: 'Revision', collector: 'Collector', channel: 'Channel', device: 'Device',
+  signalsHint: 'A channel may carry several sources (e.g. vibrating wire: frequency Hz and temperature °C); each source links one measurement over time.',
+  noProject: 'No projects yet. Create one in menu 04 first.', mustSelect: 'Select all fields.', none2: '—',
 }
 
 const dicts: Record<Lang, Dict> = { vi, en }

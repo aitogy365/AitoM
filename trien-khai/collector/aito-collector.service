@@ -1,0 +1,24 @@
+# Dịch vụ systemd cho aito-collector (máy trạm Linux). Cài: xem trien-khai/collector/HUONG-DAN.md
+[Unit]
+Description=AitoMonitoring collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=aito-collector
+Group=aito-collector
+WorkingDirectory=/opt/aito-collector
+ExecStart=/opt/aito-collector/aito-collector
+Environment=DOTNET_ENVIRONMENT=Production
+Restart=always
+RestartSec=10
+# Hạn chế quyền: chỉ ghi được thư mục spool
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/aito-collector
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

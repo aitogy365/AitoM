@@ -110,3 +110,14 @@ ul.plain { margin: 0 0 8px; padding-left: 18px; }
   .content { padding: 12px 16px; }
   .who { display: none; }
 }
+
+/* Menu 05 */
+label.inline { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+label.inline select { width: auto; min-width: 260px; margin: 0; }
+.grow { flex: 1; margin: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.subcard { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 8px 0 12px; }
+.card.spaced { margin-top: 16px; }
+.items li.sep { cursor: default; border-top: 1px solid var(--line); border-radius: 0; margin-top: 6px; }
+.pre { background: var(--bg); padding: 8px; border-radius: 6px; max-height: 240px; overflow: auto; font-size: 12px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }

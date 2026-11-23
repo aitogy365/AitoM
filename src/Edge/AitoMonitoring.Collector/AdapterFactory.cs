@@ -21,6 +21,8 @@ public static class AdapterFactory
                 "SenecaZ8AI" => new Core.Adapters.Seneca.SenecaZ8AiAdapter(),
                 // Huasi DCT20S: cổng nghe riêng; chỉ nhận thiết bị có SN đã đăng ký (QĐ-G2-03).
                 "HuasiDCT20S" => new Core.Adapters.Huasi.Dct20sAdapter(Endpoint(a, "Listen")),
+                // Geositer VW RTU (SL651): cổng nghe riêng; chỉ nhận trạm có địa chỉ đã đăng ký.
+                "GeositerVWRTU" => new Core.Adapters.Geositer.VwRtuAdapter(Endpoint(a, "Listen")),
                 _ => throw new InvalidOperationException($"Adapter '{type}' chưa được hỗ trợ trong phiên bản này."),
             });
         }

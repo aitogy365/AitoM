@@ -1,9 +1,7 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using AitoMonitoring.Contracts.Edge;
-using Microsoft.Extensions.Logging;
 
 namespace AitoMonitoring.Collector.Core.Adapters.Huasi;
 
@@ -158,60 +156,13 @@ public sealed class Dct20sAdapter(IPEndPoint listen, int maxConnections = 200, i
     public const string ParserVersion = "1.0.0";
     public const string Manufacturer = "Huasi";
     public string Name => "huasi-dct20s";
-    private int _connections;
 
-    public async Task RunAsync(AdapterContext ctx, CancellationToken ct)
-    {
-        var listener = new TcpListener(listen);
-        listener.Start();
-        ctx.SetStatus("listen", listen.ToString());
-        try
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                var client = await listener.AcceptTcpClientAsync(ct);
-                if (Interlocked.Increment(ref _connections) > maxConnections) { Interlocked.Decrement(ref _connections); client.Dispose(); continue; }
-                _ = Task.Run(async () =>
-                {
-                    try { await HandleAsync(ctx, client, ct); }
-                    catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException) { }
-                    catch (Exception ex) { ctx.Log.LogError(ex, "Phiên DCT20S lỗi"); }
-                    finally { client.Dispose(); Interlocked.Decrement(ref _connections); ctx.SetStatus("connections", _connections); }
-                }, ct);
-                ctx.SetStatus("connections", _connections);
-            }
-        }
-        finally { listener.Stop(); }
-    }
-
-    private async Task HandleAsync(AdapterContext ctx, TcpClient client, CancellationToken ct)
-    {
-        var remote = client.Client.RemoteEndPoint?.ToString();
-        var stream = client.GetStream();
-        var session = new Dct20sSession(ctx, remote);
-        var buf = new byte[2048];
-        var started = ctx.Clock.GetUtcNow();
-        while (!ct.IsCancellationRequested)
-        {
-            var timeout = session.Serial is null ? firstFrameTimeoutSeconds : idleTimeoutSeconds;
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(timeout));
-            int n;
-            try { n = await stream.ReadAsync(buf, cts.Token); }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-            {
-                await session.FlushAsync(ct); // nhàn rỗi: khung không đuôi kết thúc tại đây
-                if (session.Serial is null || ctx.Clock.GetUtcNow() - started > TimeSpan.FromDays(7)) return;
-                continue;
-            }
-            if (n == 0) { await session.FlushAsync(ct); return; }
-            if (!await session.FeedAsync(buf.AsMemory(0, n), ct)) return; // thiết bị chưa đăng ký/không hợp lệ → đóng
-        }
-    }
+    public Task RunAsync(AdapterContext ctx, CancellationToken ct) =>
+        new TcpPushListener(listen, remote => new Dct20sSession(ctx, remote), maxConnections, firstFrameTimeoutSeconds, idleTimeoutSeconds).RunAsync(ctx, ct);
 }
 
 /// <summary>Trạng thái một phiên TCP: WAITING_SN → AUTHORIZED; ghi bền mọi khung + rác; tạo mẫu khi thiết bị đã đăng ký.</summary>
-public sealed class Dct20sSession(AdapterContext ctx, string? remote)
+public sealed class Dct20sSession(AdapterContext ctx, string? remote) : IPushSession
 {
     private readonly Dct20sFramer _framer = new();
     public string? Serial { get; private set; }

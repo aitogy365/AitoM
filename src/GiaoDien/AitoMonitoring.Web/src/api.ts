@@ -47,6 +47,10 @@ export interface FormulaV extends Approvable { formulaId: string; outputMeasurem
 export interface CalcRun { runId: string; formulaId: string; kind: string; fromTime: string | null; toTime: string | null; startedAt: string; finishedAt: string | null; status: string; inputCount: number; resultCount: number; unavailableCount: number; engineVersion: string; requestedBy: string | null; reason: string | null; error: string | null }
 export interface EngReading { measuredAt: string; value: number | null; unit: string; quality: string; reason: string | null; runId: string; method: string; computedAt: string; versions: number }
 export interface EngReadings { measurementId: string; timezone: string; from: string; to: string; rows: EngReading[] }
+export interface PointSummary { pointId: string; code: string; name: string; pointType: string; structureElement: string | null; status: string; currentSensors: number; measurements: number; lastMeasuredAt: string | null }
+export interface InstallationRow { installationVersionId: string; sensorId: string; sensorSerial: string; sensorModel: string; sensorProfileCode: string | null; elementId: string | null; elementCode: string | null; effectiveFrom: string; effectiveTo: string | null; changeReason: string; current: boolean; certificateNo: string | null }
+export interface PointMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; unit: string; acceptedSamples: number; lastMeasuredAt: string | null; hasApprovedFormula: boolean }
+export interface PointDetail { point: PointSummary; installations: InstallationRow[]; measurements: PointMeasurement[] }
 export interface IssuedPassword { accountId: string; email: string; temporaryPassword: string; note: string }
 
 export class ApiError extends Error {
@@ -98,6 +102,16 @@ export const api = {
   revoke: (accountId: string, projectId: string, reason: string) => call<void>('POST', '/api/v1/project-grants/revoke', { accountId, projectId, reason }),
   changePassword: (currentPassword: string, newPassword: string) => call<void>('POST', '/api/v1/me/password', { currentPassword, newPassword }),
   setLanguage: (language: Lang) => call<void>('PUT', '/api/v1/me/language', { language }),
+  // Menu 03
+  pointSummary: (p: string) => call<PointSummary[]>('GET', `/api/v1/projects/${p}/points/summary`),
+  point: (id: string) => call<PointDetail>('GET', `/api/v1/points/${id}`),
+  createPoint: (p: string, code: string, name: string, pointType: string, structureElement: string | null) =>
+    call<{ pointId: string }>('POST', `/api/v1/projects/${p}/points`, { code, name, pointType, structureElement }),
+  updatePoint: (id: string, body: { name: string; pointType: string; structureElement: string | null; status: string; reason: string }) => call<void>('PUT', `/api/v1/points/${id}`, body),
+  install: (sensorId: string, pointId: string, effectiveFrom: string, reason: string) =>
+    call<{ id: string }>('POST', `/api/v1/sensors/${sensorId}/installations`, { pointId, elementId: null, effectiveFrom, reason }),
+  endInstallation: (id: string, effectiveTo: string, reason: string) => call<void>('POST', `/api/v1/installations/${id}/end`, { effectiveTo, reason }),
+  setMeasurementPoint: (measurementId: string, pointId: string | null, reason: string) => call<void>('PUT', `/api/v1/measurements/${measurementId}/point`, { pointId, reason }),
   // G3 – Menu 06 / 08
   methods: () => call<MethodInfo[]>('GET', '/api/v1/methods'),
   sensorProfiles: () => call<SensorProfile[]>('GET', '/api/v1/sensor-profiles'),

@@ -1,0 +1,13 @@
+# Không đưa vào ngữ cảnh build: tài liệu nội bộ, bí mật, kết quả build/kiểm thử
+Documents/
+**/bin/
+**/obj/
+**/node_modules/
+.git/
+.github/
+ket-qua-kiem-thu/
+**/*.env
+**/.env*
+!**/*.env.mau
+**/*.pem
+**/*.key

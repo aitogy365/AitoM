@@ -8,8 +8,14 @@
 
 name: aitomonitoring-kiem-thu
 
+# Xoay vòng log Docker cho mọi dịch vụ – tránh đầy đĩa VPS (42 GB).
+x-ghi-log: &ghi-log
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
 services:
   nginx:
+    logging: *ghi-log
     # nginx 1.30.7 (stable-alpine) – kiểm tra 23/11/2026
     image: nginx@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
     restart: unless-stopped
@@ -27,6 +33,7 @@ services:
       retries: 3
 
   certbot:
+    logging: *ghi-log
     # certbot 5.10.0 – chỉ chạy theo lệnh (profile cong-cu), không chạy thường trực
     image: certbot/certbot@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
     profiles: ["cong-cu"]
@@ -35,6 +42,7 @@ services:
       - ./certbot/conf:/etc/letsencrypt
 
   postgis:
+    logging: *ghi-log
     # PostgreSQL 18.7 + PostGIS 3.7.0 – kiểm tra 23/11/2026
     image: postgis/postgis@sha256:32d4f36c5ac6f109f99f0292d5cabb2a224e066f300046078fa71a9660e3c5bd
     restart: unless-stopped
@@ -54,6 +62,7 @@ services:
       retries: 5
 
   mosquitto:
+    logging: *ghi-log
     # Eclipse Mosquitto 2.0.23 (openssl) – nhánh 2.0 tạm chọn, chờ OI-09
     image: eclipse-mosquitto@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
     restart: unless-stopped
@@ -69,6 +78,7 @@ services:
       retries: 3
 
   clickhouse:
+    logging: *ghi-log
     # ClickHouse 26.8.44.3 LTS (tag chính thức v26.8.44.3-lts, 22/11/2026) – PDP §30.5
     # Tạm chạy trên VPS 4 GB: giới hạn 1,5 GB container / 1,2 GB server. Chỉ gắn 127.0.0.1 (OI-24).
     image: clickhouse/clickhouse-server@sha256:4df95084ff95ba95fbe0c512f199b214a738f913fa9e23d2b5e379fffdfa62fc
@@ -85,12 +95,41 @@ services:
       - ch_du_lieu:/var/lib/clickhouse
       - ./clickhouse/config.d/aito-kiem-thu.xml:/etc/clickhouse-server/config.d/aito-kiem-thu.xml:ro
       - ./clickhouse/users.d/aito-gioi-han.xml:/etc/clickhouse-server/users.d/aito-gioi-han.xml:ro
+      # Tài khoản ứng dụng: sinh trên VPS, chỉ chứa băm SHA-256, chỉ CSDL aitomonitoring (OI-28). Không có trong kho mã.
+      - ./clickhouse/users.d/aito-app.xml:/etc/clickhouse-server/users.d/aito-app.xml:ro
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
     mem_limit: 1536m
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
       interval: 30s
+      timeout: 5s
+      retries: 5
+
+  api:
+    logging: *ghi-log
+    # Ứng dụng AitoMonitoring (G1). Image build trên VPS từ commit main (thẻ = commit). CHỈ gắn 127.0.0.1 –
+    # KHÔNG đưa ra tên miền thật khi chưa có quyết định (QĐ-ENV-R02 §3; QĐ-12).
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      ASPNETCORE_ENVIRONMENT: "KiemThu"
+      # Không ghi từng câu SQL (worker hỏi 2 giây/lần → log phình); chỉ cảnh báo trở lên.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "dotnet", "AitoMonitoring.Api.dll", "kiem-tra-suc-khoe"]
+      interval: 60s
       timeout: 5s
       retries: 5
 

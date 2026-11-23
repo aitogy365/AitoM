@@ -4,6 +4,18 @@ using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
+// Healthcheck cho container: image runtime không có wget/curl → ứng dụng tự gọi /health (thoát 0 = khỏe).
+if (args.Length > 0 && args[0] == "kiem-tra-suc-khoe")
+{
+    try
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+        var r = await http.GetAsync("http://127.0.0.1:8080/health");
+        return r.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (Exception) { return 1; }
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>

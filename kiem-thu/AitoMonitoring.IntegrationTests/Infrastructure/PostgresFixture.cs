@@ -3,7 +3,6 @@ using AitoMonitoring.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace AitoMonitoring.IntegrationTests.Infrastructure;
@@ -73,11 +72,10 @@ public sealed class PostgresFixture : IAsyncLifetime
 
 public sealed class AitoApiFactory(string connectionString) : WebApplicationFactory<Program>
 {
+    // UseSetting có hiệu lực NGAY khi Program.cs đọc builder.Configuration (minimal hosting);
+    // ConfigureAppConfiguration áp dụng quá muộn so với lúc đăng ký dịch vụ.
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:Postgres"] = connectionString,
-        }));
+        builder.UseSetting("ConnectionStrings:Postgres", connectionString);
 }
 
 /// <summary>Dữ liệu gieo HƯ CẤU (không phải thiết bị/hệ số thật).</summary>

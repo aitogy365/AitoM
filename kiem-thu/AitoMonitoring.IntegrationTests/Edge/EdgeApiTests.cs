@@ -70,7 +70,7 @@ public sealed class EdgeApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
             db.Dataloggers.Add(new Datalogger { DataloggerId = logger, Manufacturer = "Huasi", ModelCode = "DCT20S", SerialNumber = serial, ProfileCode = "HUASI_DCT20S_R02", Transport = "TCP_PUSH", ClockTimezone = "Asia/Ho_Chi_Minh" });
             db.Dataloggers.Add(new Datalogger { DataloggerId = foreignLogger, Manufacturer = "Huasi", ModelCode = "DCT20S", SerialNumber = serial + "-KHAC" });
             db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "1", SignalKind = "VW" });
-            db.SignalSources.Add(new SignalSource { SignalSourceId = src, ProjectId = fx.Seed.Project, SourceIdentityId = fx.Seed.Identity, Kind = "CHANNEL" });
+            db.SignalSources.Add(new SignalSource { SignalSourceId = src, ProjectId = fx.Seed.Project, SourceIdentityId = fx.Seed.Identity, Kind = "VIA_CHANNEL" });
             await db.SaveChangesAsync();
             db.SourceMappingVersions.Add(new SourceMappingVersion
             {

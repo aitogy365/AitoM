@@ -85,6 +85,8 @@ services:
       - ch_du_lieu:/var/lib/clickhouse
       - ./clickhouse/config.d/aito-kiem-thu.xml:/etc/clickhouse-server/config.d/aito-kiem-thu.xml:ro
       - ./clickhouse/users.d/aito-gioi-han.xml:/etc/clickhouse-server/users.d/aito-gioi-han.xml:ro
+      # Tài khoản ứng dụng: sinh trên VPS, chỉ chứa băm SHA-256, chỉ CSDL aitomonitoring (OI-28). Không có trong kho mã.
+      - ./clickhouse/users.d/aito-app.xml:/etc/clickhouse-server/users.d/aito-app.xml:ro
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
     mem_limit: 1536m

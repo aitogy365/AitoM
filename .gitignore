@@ -59,3 +59,6 @@ Desktop.ini
 
 # Kết quả kiểm thử cục bộ
 ket-qua-kiem-thu/
+
+# Tài khoản ClickHouse của ứng dụng sinh trên VPS (chứa băm mật khẩu) – không đưa vào kho
+trien-khai/clickhouse/users.d/aito-app.xml

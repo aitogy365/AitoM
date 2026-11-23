@@ -94,6 +94,30 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    # Ứng dụng AitoMonitoring (G1). Image build trên VPS từ commit main (thẻ = commit). CHỈ gắn 127.0.0.1 –
+    # KHÔNG đưa ra tên miền thật khi chưa có quyết định (QĐ-ENV-R02 §3; QĐ-12).
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      ASPNETCORE_ENVIRONMENT: "KiemThu"
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "dotnet", "AitoMonitoring.Api.dll", "kiem-tra-suc-khoe"]
+      interval: 60s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pg_du_lieu:
   mqtt_du_lieu:

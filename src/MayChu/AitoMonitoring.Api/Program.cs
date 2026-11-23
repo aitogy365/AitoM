@@ -72,6 +72,7 @@ app.MapUserEndpoints();
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();
 app.MapEdgeEndpoints();
+app.MapStationEndpoints();
 
 await app.RunAsync();
 return 0;

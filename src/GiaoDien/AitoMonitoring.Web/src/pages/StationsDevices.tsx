@@ -1,0 +1,389 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { api, type CollectorHealth, type Datalogger, type DeviceProfile, type IssuedCredential, type Json, type MeasurementDef,
+  type Project, type Quantity, type SignalLink, type SourceIdentity, type Station, type UnitDef } from '../api'
+import { useT } from '../i18n'
+import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+
+/**
+ * Menu 05 – Trạm & Thiết bị (SRS Ch.04): 3 tab Trạm / Thiết bị / Kênh & Tín hiệu (SRS-16). Chỉ AITOGY.
+ * Kết nối thiết bị: chỉ giá trị đã xác minh tại hiện trường; không có giá trị mặc định cho baud/parity/slave/host (ICD-03 §4).
+ */
+const PROJECT_KEY = 'aito.menu05.project'
+const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+const toIso = (local: string) => new Date(local).toISOString()
+
+export function StationsDevices() {
+  const t = useT()
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [project, setProject] = useState<string>(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [tab, setTab] = useState<'tr' | 'tb' | 'kt'>('tr')
+  const [error, setError] = useState<unknown>(null)
+  const [data, setData] = useState<{ stations: Station[]; loggers: Datalogger[]; profiles: DeviceProfile[]; identities: SourceIdentity[]; links: SignalLink[]; measurements: MeasurementDef[] } | null>(null)
+
+  useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
+
+  const load = useCallback(async () => {
+    if (!project) return
+    try {
+      const [stations, loggers, profiles, identities, links, measurements] = await Promise.all([api.stations(project), api.dataloggers(), api.deviceProfiles(),
+        api.sourceIdentities(project), api.signalLinks(project), api.measurements(project)])
+      setData({ stations, loggers, profiles, identities, links, measurements }); setError(null)
+    } catch (e) { setError(e) }
+  }, [project])
+  useEffect(() => { setData(null); void load() }, [load])
+
+  if (projects?.length === 0) return <section className="card"><p className="muted">{t('noProject')}</p></section>
+  return (
+    <>
+      <div className="toolbar">
+        <label className="inline">{t('project')}
+          <select value={project} onChange={e => setProject(e.target.value)}>
+            {projects?.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}
+          </select></label>
+      </div>
+      <div className="tabs">
+        <button className={tab === 'tr' ? 'on' : ''} onClick={() => setTab('tr')}>{t('tabStations')}</button>
+        <button className={tab === 'tb' ? 'on' : ''} onClick={() => setTab('tb')}>{t('tabDevices')}</button>
+        <button className={tab === 'kt' ? 'on' : ''} onClick={() => setTab('kt')}>{t('tabSignals')}</button>
+      </div>
+      <ErrorBox error={error} />
+      {!data ? (!error && <p className="muted">{t('loading')}</p>) :
+        tab === 'tr' ? <StationsTab project={project} d={data} reload={load} /> :
+        tab === 'tb' ? <DevicesTab project={project} d={data} reload={load} /> :
+        <SignalsTab project={project} d={data} reload={load} />}
+    </>
+  )
+}
+
+type D = { stations: Station[]; loggers: Datalogger[]; profiles: DeviceProfile[]; identities: SourceIdentity[]; links: SignalLink[]; measurements: MeasurementDef[] }
+
+// ------------------------------------------------------------------ Trạm
+function StationsTab({ project, d, reload }: { project: string; d: D; reload: () => Promise<void> }) {
+  const t = useT()
+  const [sel, setSel] = useState<string | null>(d.stations[0]?.stationId ?? null)
+  const [dialog, setDialog] = useState<'new' | 'assign' | null>(null)
+  const st = d.stations.find(s => s.stationId === sel)
+  return (
+    <div className="split">
+      <section className="card list">
+        <div className="toolbar"><span /><button className="primary" onClick={() => setDialog('new')}>{t('newStation')}</button></div>
+        <ul className="items">
+          {d.stations.length === 0 && <li className="muted">{t('none')}</li>}
+          {d.stations.map(s => <li key={s.stationId} className={sel === s.stationId ? 'on' : ''} onClick={() => setSel(s.stationId)}>
+            <span className="mono">{s.code}</span><span>{s.name}</span>
+            <span className="muted small">{d.loggers.filter(l => l.stationId === s.stationId).length} {t('device').toLowerCase()}</span></li>)}
+        </ul>
+      </section>
+      <section className="card detail">
+        {!st ? <p className="muted">{t('selectItem')}</p> : <>
+          <h3>{st.name}</h3>
+          <dl><dt>{t('code')}</dt><dd className="mono">{st.code}</dd><dt>{t('status')}</dt><dd><StatusTag status={st.status} /></dd></dl>
+          <h4>{t('devicesInStation')}</h4>
+          <table className="grid"><thead><tr><th>{t('manufacturer')}</th><th>{t('model')}</th><th>{t('serial')}</th><th>{t('transport')}</th></tr></thead>
+            <tbody>{d.loggers.filter(l => l.stationId === st.stationId).map(l => <tr key={l.dataloggerId}><td>{l.manufacturer}</td><td>{l.modelCode}</td><td className="mono">{l.serialNumber}</td><td>{l.transport ?? t('none2')}</td></tr>)}</tbody></table>
+          <button onClick={() => setDialog('assign')}>{t('assignDevice')}</button>
+        </>}
+      </section>
+      {dialog === 'new' && <SimpleForm title={t('newStation')} fields={[['code', t('code')], ['name', t('name')]]} onClose={() => setDialog(null)}
+        onSubmit={async v => { const s = await api.createStation(project, v.code, v.name); await reload(); setSel(s.stationId) }} />}
+      {dialog === 'assign' && st && <AssignDialog station={st} loggers={d.loggers} onClose={() => setDialog(null)} onDone={reload} />}
+    </div>
+  )
+}
+
+function AssignDialog({ station, loggers, onClose, onDone }: { station: Station; loggers: Datalogger[]; onClose: () => void; onDone: () => Promise<void> }) {
+  const t = useT()
+  const options = loggers.filter(l => l.stationId !== station.stationId)
+  const [id, setId] = useState(options[0]?.dataloggerId ?? '')
+  const [from, setFrom] = useState(nowLocal())
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={`${t('assignDevice')}: ${station.code}`} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        if (!id || !reason.trim()) { setError(t('mustSelect')); return }
+        try { await api.assignDevice(station.stationId, id, toIso(from), reason.trim()); onClose(); await onDone() } catch (err) { setError(err) }
+      }}>
+        <label>{t('device')}<select value={id} onChange={e => setId(e.target.value)}>
+          {options.map(l => <option key={l.dataloggerId} value={l.dataloggerId}>{l.manufacturer} {l.modelCode} – {l.serialNumber}{l.stationCode ? ` (${l.stationCode})` : ''}</option>)}
+        </select></label>
+        <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ------------------------------------------------------------------ Thiết bị
+function DevicesTab({ project, d, reload }: { project: string; d: D; reload: () => Promise<void> }) {
+  const t = useT()
+  const mine = d.loggers.filter(l => l.projectId === project)
+  const free = d.loggers.filter(l => !l.stationId)
+  const [sel, setSel] = useState<string | null>(mine[0]?.dataloggerId ?? free[0]?.dataloggerId ?? null)
+  const [dialog, setDialog] = useState<'new' | 'channel' | null>(null)
+  const l = d.loggers.find(x => x.dataloggerId === sel)
+  const item = (x: Datalogger) => <li key={x.dataloggerId} className={sel === x.dataloggerId ? 'on' : ''} onClick={() => setSel(x.dataloggerId)}>
+    <span className="mono">{x.serialNumber}</span><span>{x.manufacturer} {x.modelCode}</span><span className="muted small">{x.stationCode ?? t('unassigned')}</span></li>
+  return (
+    <>
+      <div className="split">
+        <section className="card list">
+          <div className="toolbar"><span /><button className="primary" onClick={() => setDialog('new')}>{t('newDevice')}</button></div>
+          <ul className="items">
+            {mine.length + free.length === 0 && <li className="muted">{t('none')}</li>}
+            {mine.map(item)}
+            {free.length > 0 && <li className="muted small sep">{t('unassigned')}</li>}
+            {free.map(item)}
+          </ul>
+        </section>
+        <section className="card detail">
+          {!l ? <p className="muted">{t('selectItem')}</p> : <>
+            <h3>{l.manufacturer} {l.modelCode} <span className="mono">{l.serialNumber}</span></h3>
+            <dl><dt>{t('tabStations')}</dt><dd>{l.stationCode ?? t('unassigned')}</dd><dt>{t('firmware')}</dt><dd>{l.firmwareVersion ?? t('none2')}</dd></dl>
+            <ConnectionForm key={l.dataloggerId} logger={l} profiles={d.profiles} onSaved={reload} />
+            <h4>{t('channels')}</h4>
+            {l.channels.length === 0 ? <p className="muted">{t('none')}</p> :
+              <table className="grid"><thead><tr><th>{t('channelCode')}</th><th>{t('signalKind')}</th></tr></thead>
+                <tbody>{l.channels.map(c => <tr key={c.channelId}><td className="mono">{c.channelCode}</td><td>{c.signalKind ?? t('none2')}</td></tr>)}</tbody></table>}
+            <button onClick={() => setDialog('channel')}>{t('addChannel')}</button>
+          </>}
+        </section>
+      </div>
+      <Collectors project={project} identities={d.identities} reload={reload} />
+      {dialog === 'new' && <NewDevice profiles={d.profiles} onClose={() => setDialog(null)} onCreated={async id => { await reload(); setSel(id) }} />}
+      {dialog === 'channel' && l && <SimpleForm title={`${t('addChannel')}: ${l.serialNumber}`} fields={[['code', t('channelCode')], ['kind', t('signalKind'), true]]}
+        onClose={() => setDialog(null)} onSubmit={async v => { await api.createChannel(l.dataloggerId, v.code, v.kind || null); await reload() }} />}
+    </>
+  )
+}
+
+function NewDevice({ profiles, onClose, onCreated }: { profiles: DeviceProfile[]; onClose: () => void; onCreated: (id: string) => Promise<void> }) {
+  const t = useT()
+  const [profile, setProfile] = useState(profiles[0]?.code ?? '')
+  const p = profiles.find(x => x.code === profile)
+  const [serial, setSerial] = useState(''), [fw, setFw] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={t('newDevice')} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        if (!p) return
+        try { const r = await api.createDatalogger(p.manufacturer, p.modelCode, serial.trim(), fw.trim() || null); onClose(); await onCreated(r.id) } catch (err) { setError(err) }
+      }}>
+        <label>{t('profile')}<select value={profile} onChange={e => setProfile(e.target.value)}>
+          {profiles.map(x => <option key={x.code} value={x.code}>{x.manufacturer} {x.modelCode} ({x.specVersion}){x.approvalStatus !== 'APPROVED' ? ' – ' + t('blocked') : ''}</option>)}
+        </select></label>
+        {p?.notes && <p className="muted small">{p.notes}</p>}
+        <label>{t('serial')}<input required maxLength={64} value={serial} onChange={e => setSerial(e.target.value)} /></label>
+        <label>{t('firmware')}<input maxLength={64} value={fw} onChange={e => setFw(e.target.value)} /></label>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('create')}</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Trường kết nối theo tuyến truyền – đúng các tham số adapter cần (không giá trị mặc định). */
+const FIELDS: Record<string, [string, 'text' | 'number'][]> = {
+  RS485: [['port', 'text'], ['baudRate', 'number'], ['parity', 'text'], ['stopBits', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
+  MODBUS_TCP: [['host', 'text'], ['tcpPort', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
+}
+const TRANSPORTS: Record<string, string[]> = { MODBUS_RTU: ['RS485', 'MODBUS_TCP'], TCP_PUSH: ['TCP_PUSH'], SFTP_FILE: ['SFTP_FILE'], HTTP_PUSH: ['HTTP_PUSH'], MQTT: ['MQTT'] }
+
+function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; profiles: DeviceProfile[]; onSaved: () => Promise<void> }) {
+  const t = useT()
+  const matching = profiles.filter(p => p.manufacturer.toLowerCase() === logger.manufacturer.toLowerCase() && p.modelCode.toLowerCase() === logger.modelCode.toLowerCase())
+  const [profile, setProfile] = useState(logger.profileCode ?? matching[0]?.code ?? '')
+  const p = profiles.find(x => x.code === profile)
+  const transports = p ? TRANSPORTS[p.interfaceType] ?? [] : []
+  const [transport, setTransport] = useState(logger.transport ?? transports[0] ?? '')
+  const [tz, setTz] = useState(logger.clockTimezone ?? '')
+  const [conn, setConn] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(logger.connectionConfig ?? {}).map(([k, v]) => [k, String(v ?? '')])))
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  const [saved, setSaved] = useState(false)
+  const fields = FIELDS[transport] ?? []
+  return (
+    <form className="subcard" onSubmit={async e => {
+      e.preventDefault(); setError(null); setSaved(false)
+      const cfg: Json = {}
+      for (const [k, type] of fields) { const v = (conn[k] ?? '').trim(); if (v !== '') cfg[k] = type === 'number' ? Number(v) : v }
+      try {
+        await api.setConnection(logger.dataloggerId, { profileCode: profile || null, transport: transport || null, connectionConfig: fields.length ? cfg : null, clockTimezone: tz.trim() || null, reason: reason.trim() })
+        setSaved(true); setReason(''); await onSaved()
+      } catch (err) { setError(err) }
+    }}>
+      <h4>{t('connection')}</h4>
+      <div className="grid2">
+        <label>{t('profile')}<select value={profile} onChange={e => setProfile(e.target.value)}>
+          <option value="">{t('none2')}</option>
+          {matching.map(x => <option key={x.code} value={x.code}>{x.code}</option>)}
+        </select></label>
+        <label>{t('transport')}<select value={transport} onChange={e => setTransport(e.target.value)}>
+          <option value="">{t('none2')}</option>{transports.map(x => <option key={x}>{x}</option>)}</select></label>
+      </div>
+      {p && <p className="small"><span className={'tag ' + (p.approvalStatus === 'APPROVED' ? 'ok' : 'off')}>{p.approvalStatus === 'APPROVED' ? t('approved') : t('blocked')}</span>
+        {p.minCycleSeconds ? <span className="muted"> · min {p.minCycleSeconds} s</span> : null} <span className="muted"> · {p.sourceDoc}</span></p>}
+      {fields.length > 0 && <div className="grid2">{fields.map(([k, type]) =>
+        <label key={k}>{k}<input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} /></label>)}</div>}
+      {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
+      {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
+      <p className="muted small">{t('connectionHint')}</p>
+      <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+      <ErrorBox error={error} />
+      {saved && <div className="alert ok">✓</div>}
+      <div className="actions left"><button type="submit" className="primary">{t('save')}</button></div>
+    </form>
+  )
+}
+
+function Collectors({ project, identities, reload }: { project: string; identities: SourceIdentity[]; reload: () => Promise<void> }) {
+  const t = useT()
+  const [issued, setIssued] = useState<IssuedCredential | null>(null)
+  const [dialog, setDialog] = useState<'issue' | { revoke: SourceIdentity } | null>(null)
+  const [health, setHealth] = useState<CollectorHealth | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <section className="card spaced">
+      <div className="toolbar"><h4 className="grow">{t('collectors')}</h4><button className="primary" onClick={() => setDialog('issue')}>{t('issueToken')}</button></div>
+      <ErrorBox error={error} />
+      {identities.length === 0 ? <p className="muted">{t('none')}</p> :
+        <table className="grid"><thead><tr><th>{t('name')}</th><th>{t('status')}</th><th>{t('lastHeartbeat')}</th><th></th></tr></thead>
+          <tbody>{identities.map(i => <tr key={i.sourceIdentityId}>
+            <td>{i.displayName}<div className="mono small muted">{i.sourceIdentityId}</div></td>
+            <td><StatusTag status={i.status} /></td>
+            <td>{i.lastHeartbeatAt ? new Date(i.lastHeartbeatAt).toLocaleString() : t('none2')}</td>
+            <td className="right">
+              <button className="small" onClick={async () => { try { setHealth(await api.collectorHealth(i.sourceIdentityId)) } catch (e) { setError(e) } }}>{t('health')}</button>{' '}
+              {i.status === 'active' && <button className="small danger" onClick={() => setDialog({ revoke: i })}>{t('revokeToken')}</button>}
+            </td></tr>)}</tbody></table>}
+      {dialog === 'issue' && <SimpleForm title={t('issueToken')} fields={[['name', t('name')]]} onClose={() => setDialog(null)}
+        onSubmit={async v => { setIssued(await api.issueCredential(project, v.name)); await reload() }} />}
+      {dialog && typeof dialog === 'object' && <ReasonDialog title={`${t('revokeToken')}: ${dialog.revoke.displayName}`} onClose={() => setDialog(null)}
+        onSubmit={async r => { await api.revokeCredential(dialog.revoke.sourceIdentityId, r); await reload() }} />}
+      {issued && <OneTimeSecret title={t('tokenTitle')} warn={t('tokenWarn')} email={issued.sourceIdentityId} secret={issued.token} onClose={() => setIssued(null)} />}
+      {health && <Modal title={t('health')} onClose={() => setHealth(null)}>
+        <dl><dt>{t('lastHeartbeat')}</dt><dd>{health.receivedAt ? new Date(health.receivedAt).toLocaleString() : t('none2')}</dd><dt>Version</dt><dd>{health.collectorVersion ?? t('none2')}</dd></dl>
+        {health.snapshot && <pre className="pre">{JSON.stringify(health.snapshot, null, 2)}</pre>}
+        <h4>{t('unregisteredDevices')}</h4>
+        {health.unregisteredDevices.length === 0 ? <p className="muted">{t('none')}</p> : <ul className="plain">{health.unregisteredDevices.map(u => <li key={u.manufacturer + u.serialNumber}>{u.manufacturer} <span className="mono">{u.serialNumber}</span> ×{u.seenCount}</li>)}</ul>}
+        <h4>{t('diagnostics')}</h4>
+        {health.recentDiagnostics.length === 0 ? <p className="muted">{t('none')}</p> : <ul className="plain">{health.recentDiagnostics.slice(0, 20).map((x, i) => <li key={i}><span className="mono small">{new Date(x.occurredAt).toLocaleString()}</span> {x.code} {x.deviceSerial ?? ''}</li>)}</ul>}
+      </Modal>}
+    </section>
+  )
+}
+
+// ------------------------------------------------------------------ Kênh & Tín hiệu
+function SignalsTab({ project, d, reload }: { project: string; d: D; reload: () => Promise<void> }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const idName = useMemo(() => new Map(d.identities.map(i => [i.sourceIdentityId, i.displayName])), [d.identities])
+  return (
+    <section className="card">
+      <div className="toolbar"><span className="muted small grow">{t('signalsHint')}</span><button className="primary" onClick={() => setOpen(true)}>{t('linkChannel')}</button></div>
+      {d.links.length === 0 ? <p className="muted">{t('none')}</p> :
+        <table className="grid"><thead><tr><th>{t('device')}</th><th>{t('channel')}</th><th>{t('measurement')}</th><th>{t('collector')}</th><th>{t('effectiveFrom')}</th><th>{t('effectiveTo')}</th><th>{t('revision')}</th></tr></thead>
+          <tbody>{d.links.map((l, i) => <tr key={l.signalSourceId + i}>
+            <td className="mono">{l.dataloggerSerial ?? t('none2')}</td><td className="mono">{l.channelCode ?? t('none2')}</td><td className="mono">{l.measurementCode ?? t('none2')}</td>
+            <td>{idName.get(l.sourceIdentityId) ?? l.sourceIdentityId}</td>
+            <td>{l.effectiveFrom ? new Date(l.effectiveFrom).toLocaleString() : t('none2')}</td><td>{l.effectiveTo ? new Date(l.effectiveTo).toLocaleString() : ''}</td><td>{l.revision ?? ''}</td>
+          </tr>)}</tbody></table>}
+      {open && <LinkDialog project={project} d={d} onClose={() => setOpen(false)} onDone={reload} />}
+    </section>
+  )
+}
+
+function LinkDialog({ project, d, onClose, onDone }: { project: string; d: D; onClose: () => void; onDone: () => Promise<void> }) {
+  const t = useT()
+  const loggers = d.loggers.filter(l => l.projectId === project && l.channels.length > 0)
+  const ids = d.identities.filter(i => i.status === 'active')
+  const [identity, setIdentity] = useState(ids[0]?.sourceIdentityId ?? '')
+  const [logger, setLogger] = useState(loggers[0]?.dataloggerId ?? '')
+  const channels = loggers.find(l => l.dataloggerId === logger)?.channels ?? []
+  const [channel, setChannel] = useState(channels[0]?.channelId ?? '')
+  const [measurements, setMeasurements] = useState(d.measurements)
+  const [measurement, setMeasurement] = useState(d.measurements[0]?.measurementId ?? '')
+  const [newMeas, setNewMeas] = useState<null | { code: string; quantity: string }>(null)
+  const [quantities, setQuantities] = useState<Quantity[]>([])
+  const [units, setUnits] = useState<UnitDef[]>([])
+  const [newQty, setNewQty] = useState<null | { code: string; unit: string }>(null)
+  const [from, setFrom] = useState(nowLocal())
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  useEffect(() => { Promise.all([api.quantities(), api.units()]).then(([q, u]) => { setQuantities(q); setUnits(u) }, setError) }, [])
+  useEffect(() => { setChannel(channels[0]?.channelId ?? '') }, [logger]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <Modal title={t('linkChannel')} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        try {
+          let mId = measurement
+          if (newMeas) {
+            let qCode = newMeas.quantity
+            if (newQty) {
+              const u = units.find(x => x.code === newQty.unit)
+              if (!u) throw new Error(t('mustSelect'))
+              qCode = (await api.createQuantity(newQty.code.trim(), u.dimension, u.code)).code
+            }
+            mId = (await api.createMeasurement(project, newMeas.code.trim(), qCode)).id
+            setMeasurements([...measurements]) // làm mới sau khi đóng
+          }
+          if (!identity || !channel || !mId || !reason.trim()) { setError(t('mustSelect')); return }
+          await api.createSignalLink(project, { sourceIdentityId: identity, channelId: channel, measurementId: mId, effectiveFrom: toIso(from), reason: reason.trim() })
+          onClose(); await onDone()
+        } catch (err) { setError(err) }
+      }}>
+        <label>{t('collector')}<select value={identity} onChange={e => setIdentity(e.target.value)}>{ids.map(i => <option key={i.sourceIdentityId} value={i.sourceIdentityId}>{i.displayName}</option>)}</select></label>
+        <div className="grid2">
+          <label>{t('device')}<select value={logger} onChange={e => setLogger(e.target.value)}>{loggers.map(l => <option key={l.dataloggerId} value={l.dataloggerId}>{l.serialNumber} ({l.modelCode})</option>)}</select></label>
+          <label>{t('channel')}<select value={channel} onChange={e => setChannel(e.target.value)}>{channels.map(c => <option key={c.channelId} value={c.channelId}>{c.channelCode}</option>)}</select></label>
+        </div>
+        {!newMeas ? <>
+          <label>{t('measurement')}<select value={measurement} onChange={e => setMeasurement(e.target.value)}>
+            {measurements.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code} [{m.dimension}, {m.canonicalUnit}]</option>)}</select></label>
+          <button type="button" className="small" onClick={() => setNewMeas({ code: '', quantity: quantities[0]?.code ?? '' })}>+ {t('newMeasurement')}</button>
+        </> : <div className="subcard">
+          <label>{t('newMeasurement')} – {t('code')}<input required maxLength={128} value={newMeas.code} onChange={e => setNewMeas({ ...newMeas, code: e.target.value })} /></label>
+          {!newQty ? <>
+            <label>{t('quantity')}<select value={newMeas.quantity} onChange={e => setNewMeas({ ...newMeas, quantity: e.target.value })}>
+              {quantities.map(q => <option key={q.code} value={q.code}>{q.code} [{q.dimension}, {q.canonicalUnit}]</option>)}</select></label>
+            <button type="button" className="small" onClick={() => setNewQty({ code: '', unit: units[0]?.code ?? '' })}>+ {t('newQuantity')}</button>
+          </> : <div className="grid2">
+            <label>{t('newQuantity')} – {t('code')}<input required maxLength={64} value={newQty.code} onChange={e => setNewQty({ ...newQty, code: e.target.value })} /></label>
+            <label>{t('unit')}<select value={newQty.unit} onChange={e => setNewQty({ ...newQty, unit: e.target.value })}>
+              {units.map(u => <option key={u.code} value={u.code}>{u.code} ({u.dimension})</option>)}</select></label>
+          </div>}
+        </div>}
+        <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ------------------------------------------------------------------ tiện ích
+function SimpleForm({ title, fields, onClose, onSubmit }: { title: string; fields: [string, string, boolean?][]; onClose: () => void; onSubmit: (v: Record<string, string>) => Promise<void> }) {
+  const t = useT()
+  const [v, setV] = useState<Record<string, string>>({})
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        try { await onSubmit(Object.fromEntries(fields.map(([k]) => [k, (v[k] ?? '').trim()]))); onClose() } catch (err) { setError(err) }
+      }}>
+        {fields.map(([k, label, optional]) => <label key={k}>{label}<input required={!optional} maxLength={256} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} /></label>)}
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+      </form>
+    </Modal>
+  )
+}

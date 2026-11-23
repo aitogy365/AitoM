@@ -28,6 +28,13 @@ export interface UnitDef { code: string; dimension: string; nameVi: string; name
 export interface MeasurementDef { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
+export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null }
+export interface Reading { sampleId: string; sourceSampleId: string; measuredAt: string; serverReceivedAt: string; kind: string; number: number | null; text: string | null; boolean: boolean | null; unit: string; timestampQuality: string; qualitySource: string | null; mappingRevision: number | null }
+export interface Readings { measurementId: string; timezone: string; resolution: string; from: string; to: string; total: number; truncated: boolean; rows: Reading[] }
+export interface DataLog { from: string; to: string; postgresAccepted: number; clickHouseRows: number | null; clickHouseError: string | null
+  batches: { batchId: string; sourceName: string; acceptedAt: string; sampleCount: number; status: string }[]
+  quarantined: { measuredAt: string; serverReceivedAt: string; measurementCode: string; sourceSampleId: string; reasonCode: string | null }[]
+  artifacts: { artifactId: string; receivedAt: string; adapter: string; deviceSerial: string | null; sizeBytes: number; parseStatus: string; parseNote: string | null }[] }
 export interface IssuedPassword { accountId: string; email: string; temporaryPassword: string; note: string }
 
 export class ApiError extends Error {
@@ -79,6 +86,14 @@ export const api = {
   revoke: (accountId: string, projectId: string, reason: string) => call<void>('POST', '/api/v1/project-grants/revoke', { accountId, projectId, reason }),
   changePassword: (currentPassword: string, newPassword: string) => call<void>('POST', '/api/v1/me/password', { currentPassword, newPassword }),
   setLanguage: (language: Lang) => call<void>('PUT', '/api/v1/me/language', { language }),
+  // Menu 07
+  dataMeasurements: (p: string) => call<DataMeasurement[]>('GET', `/api/v1/projects/${p}/data/measurements`),
+  readings: (p: string, m: string, from: string, to: string) =>
+    call<Readings>('GET', `/api/v1/projects/${p}/data/readings?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=2000`),
+  readingsCsvUrl: (p: string, m: string, from: string, to: string) =>
+    `/api/v1/projects/${p}/data/readings.csv?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  dataLog: (p: string, from: string, to: string) => call<DataLog>('GET', `/api/v1/projects/${p}/data/log?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  rawArtifactUrl: (id: string) => `/api/v1/raw-artifacts/${id}`,
   // Menu 05
   stations: (p: string) => call<Station[]>('GET', `/api/v1/projects/${p}/stations`),
   createStation: (p: string, code: string, name: string) => call<Station>('POST', `/api/v1/projects/${p}/stations`, { code, name }),

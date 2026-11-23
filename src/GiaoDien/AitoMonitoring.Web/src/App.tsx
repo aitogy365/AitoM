@@ -7,6 +7,7 @@ import { Overview } from './pages/Overview'
 import { CustomersProjects } from './pages/CustomersProjects'
 import { SystemPage } from './pages/SystemPage'
 import { StationsDevices } from './pages/StationsDevices'
+import { DataPage } from './pages/DataPage'
 
 const LANG_KEY = 'aito.lang'
 function storedLang(): Lang {
@@ -103,6 +104,7 @@ function Shell({ me, lang, setLang, onLogout }: { me: Me; lang: Lang; setLang: (
   else if (current.id === 'khach-hang-du-an' && me.role === 'AITOGY_ADMIN') page = <CustomersProjects />
   else if (current.id === 'he-thong' && me.role === 'AITOGY_ADMIN') page = <SystemPage me={me} />
   else if (current.id === 'tram-thiet-bi' && me.role === 'AITOGY_ADMIN') page = <StationsDevices />
+  else if (current.id === 'du-lieu') page = <DataPage me={me} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (

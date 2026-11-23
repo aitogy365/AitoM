@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace AitoMonitoring.Infrastructure.Persistence;
 
 // =====================================================================================
@@ -51,6 +53,14 @@ public sealed class Datalogger
     public required string SerialNumber { get; set; }
     public string? FirmwareVersion { get; set; }
     public string Status { get; set; } = "active";
+    /// <summary>G2: hồ sơ thiết bị (DeviceProfile.Code) – null khi chưa chọn.</summary>
+    public string? ProfileCode { get; set; }
+    /// <summary>G2: tuyến truyền RS485 / MODBUS_TCP / TCP_PUSH / SFTP_FILE / HTTP_PUSH / MQTT.</summary>
+    public string? Transport { get; set; }
+    /// <summary>G2: tham số kết nối KHÔNG bí mật (slave id, host:port, baud…) – chỉ giá trị đã xác minh tại hiện trường.</summary>
+    public JsonDocument? ConnectionConfig { get; set; }
+    /// <summary>G2: múi giờ IANA của đồng hồ thiết bị khi đã xác minh; null = chưa xác minh → collector KHÔNG gửi mẫu dùng đồng hồ nguồn.</summary>
+    public string? ClockTimezone { get; set; }
 }
 
 /// <summary>Collector/gateway – edge node, gắn danh tính máy riêng (REQ-STA-004; ICD-03).</summary>

@@ -29,6 +29,11 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<IngestSampleConflict> IngestSampleConflicts => Set<IngestSampleConflict>();
     public DbSet<IngestOutbox> IngestOutbox => Set<IngestOutbox>();
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
+    public DbSet<DeviceProfile> DeviceProfiles => Set<DeviceProfile>();
+    public DbSet<RawArtifact> RawArtifacts => Set<RawArtifact>();
+    public DbSet<CollectorHealth> CollectorHealth => Set<CollectorHealth>();
+    public DbSet<EdgeDiagnostic> EdgeDiagnostics => Set<EdgeDiagnostic>();
+    public DbSet<UnregisteredDevice> UnregisteredDevices => Set<UnregisteredDevice>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -158,6 +163,55 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("datalogger", "core");
             e.HasKey(x => x.DataloggerId);
             e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique();
+            e.Property(x => x.ConnectionConfig).HasColumnType("jsonb");
+            e.HasOne<DeviceProfile>().WithMany().HasForeignKey(x => x.ProfileCode).HasPrincipalKey(p => p.Code).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("ck_datalogger_transport",
+                "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')"));
+        });
+        b.Entity<DeviceProfile>(e =>
+        {
+            e.ToTable("device_profile", "core", t =>
+            {
+                t.HasCheckConstraint("ck_device_profile_approval", "approval_status IN ('APPROVED','BLOCKED_VENDOR_SPEC','DRAFT')");
+                t.HasCheckConstraint("ck_device_profile_clock", "clock_policy IN ('SOURCE_CLOCK','EDGE_ASSIGNED')");
+            });
+            e.HasKey(x => x.Code);
+            e.HasData(DeviceProfileSeed.All);
+        });
+        b.Entity<RawArtifact>(e =>
+        {
+            e.ToTable("raw_artifact", "ingest", t =>
+            {
+                t.HasCheckConstraint("ck_raw_artifact_sha", "sha256 ~ '^[0-9a-f]{64}$'");
+                t.HasCheckConstraint("ck_raw_artifact_status", "parse_status IN ('PARSED','QUARANTINED','REJECTED','PENDING_PROFILE')");
+            });
+            e.HasKey(x => x.ArtifactId);
+            e.HasIndex(x => new { x.SourceIdentityId, x.Sha256 }).IsUnique();
+            e.HasIndex(x => new { x.ProjectId, x.ReceivedAt });
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CollectorHealth>(e =>
+        {
+            e.ToTable("collector_health", "ops");
+            e.HasKey(x => x.SourceIdentityId);
+            e.Property(x => x.Snapshot).HasColumnType("jsonb");
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<EdgeDiagnostic>(e =>
+        {
+            e.ToTable("edge_diagnostic", "ops");
+            e.HasKey(x => x.DiagnosticId);
+            e.HasIndex(x => new { x.SourceIdentityId, x.OccurredAt });
+            e.Property(x => x.Detail).HasColumnType("jsonb");
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<UnregisteredDevice>(e =>
+        {
+            e.ToTable("unregistered_device", "ingest");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.SourceIdentityId, x.Manufacturer, x.SerialNumber }).IsUnique();
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<Collector>(e =>
         {

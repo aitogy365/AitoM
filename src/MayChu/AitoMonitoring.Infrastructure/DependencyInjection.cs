@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IngestionService>();
         services.AddScoped<Access.AccessService>();
+        services.AddScoped<Edge.EdgeService>();
 
         // ClickHouse (G1-6). Tắt khi chưa cấu hình ClickHouse:Url – tiếp nhận vẫn chạy, outbox chờ (ICD-02 §6).
         var chOptions = config.GetSection("ClickHouse").Get<TimeSeries.ClickHouseOptions>() ?? new TimeSeries.ClickHouseOptions();

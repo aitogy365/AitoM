@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AitoMonitoring.Api;
 using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.Edge;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
@@ -70,6 +71,7 @@ app.MapIngestionEndpoints();
 app.MapUserEndpoints();
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();
+app.MapEdgeEndpoints();
 
 await app.RunAsync();
 return 0;

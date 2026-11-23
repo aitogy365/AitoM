@@ -175,7 +175,7 @@ public sealed class SpoolStore : IDisposable
         await _lock.WaitAsync(ct);
         try
         {
-            using var r = Cmd("SELECT batch_id, payload, attempts FROM batch WHERE state='PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= $now) ORDER BY created_at, batch_id LIMIT 1",
+            using var r = Cmd("SELECT batch_id, payload, attempts FROM batch WHERE state='PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= $now) ORDER BY created_at, rowid LIMIT 1",
                 null, ("$now", Iso(_clock.GetUtcNow()))).ExecuteReader();
             return r.Read() ? new SpoolBatch(Guid.Parse(r.GetString(0)), r.GetString(1), r.GetInt32(2)) : null;
         }

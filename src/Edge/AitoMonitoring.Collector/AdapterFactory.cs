@@ -19,9 +19,15 @@ public static class AdapterFactory
             {
                 // Seneca Z-8AI: tham số kết nối lấy từ cấu hình thiết bị trên máy chủ (Menu 05), không đặt ở đây.
                 "SenecaZ8AI" => new Core.Adapters.Seneca.SenecaZ8AiAdapter(),
+                // Huasi DCT20S: cổng nghe riêng; chỉ nhận thiết bị có SN đã đăng ký (QĐ-G2-03).
+                "HuasiDCT20S" => new Core.Adapters.Huasi.Dct20sAdapter(Endpoint(a, "Listen")),
                 _ => throw new InvalidOperationException($"Adapter '{type}' chưa được hỗ trợ trong phiên bản này."),
             });
         }
         return list;
     }
+
+    private static System.Net.IPEndPoint Endpoint(IConfigurationSection a, string key) =>
+        System.Net.IPEndPoint.TryParse(a[key] ?? "", out var ep) ? ep
+            : throw new InvalidOperationException($"Adapters:{a.Key}:{key} phải là địa chỉ IP:cổng, ví dụ 0.0.0.0:5020");
 }

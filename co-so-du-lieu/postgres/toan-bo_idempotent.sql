@@ -1290,3 +1290,333 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'eng') THEN
+            CREATE SCHEMA eng;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    ALTER TABLE core.physical_sensor ADD sensor_profile_code text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.baseline_version (
+        baseline_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        value double precision NOT NULL,
+        unit text NOT NULL,
+        period_from timestamp with time zone NOT NULL,
+        period_to timestamp with time zone NOT NULL,
+        method text NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        CONSTRAINT pk_baseline_version PRIMARY KEY (baseline_id),
+        CONSTRAINT ck_baseline_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_baseline_period CHECK (period_to > period_from),
+        CONSTRAINT ck_baseline_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT fk_baseline_version_measurements_measurement_id FOREIGN KEY (measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.calibration_version (
+        calibration_id uuid NOT NULL,
+        sensor_id uuid NOT NULL,
+        certificate_no text NOT NULL,
+        coefficients jsonb NOT NULL,
+        output_unit text NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        certificate_file bytea,
+        certificate_file_name text,
+        certificate_sha256 text,
+        CONSTRAINT pk_calibration_version PRIMARY KEY (calibration_id),
+        CONSTRAINT ck_calibration_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_calibration_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT fk_calibration_version_physical_sensor_sensor_id FOREIGN KEY (sensor_id) REFERENCES core.physical_sensor (sensor_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.formula_version (
+        formula_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        output_measurement_id uuid NOT NULL,
+        sensor_id uuid NOT NULL,
+        method text NOT NULL,
+        frequency_measurement_id uuid NOT NULL,
+        temperature_measurement_id uuid,
+        parameters jsonb NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        revision integer NOT NULL,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        CONSTRAINT pk_formula_version PRIMARY KEY (formula_id),
+        CONSTRAINT ck_formula_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_formula_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT fk_formula_version_measurements_frequency_measurement_id FOREIGN KEY (frequency_measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_formula_version_measurements_output_measurement_id FOREIGN KEY (output_measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_formula_version_measurements_temperature_measurement_id FOREIGN KEY (temperature_measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_formula_version_physical_sensor_sensor_id FOREIGN KEY (sensor_id) REFERENCES core.physical_sensor (sensor_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_formula_version_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.sensor_profile (
+        code text NOT NULL,
+        manufacturer text NOT NULL,
+        model_code text NOT NULL,
+        sensor_group text NOT NULL,
+        allowed_methods text[] NOT NULL,
+        source_doc text NOT NULL,
+        verification_level integer NOT NULL,
+        status text NOT NULL,
+        notes text,
+        CONSTRAINT pk_sensor_profile PRIMARY KEY (code),
+        CONSTRAINT ck_sensor_profile_level CHECK (verification_level BETWEEN 1 AND 4),
+        CONSTRAINT ck_sensor_profile_status CHECK (status IN ('DRAFT','VERIFIED','REJECTED'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.zero_reading (
+        zero_id uuid NOT NULL,
+        sensor_id uuid NOT NULL,
+        r0digit double precision NOT NULL,
+        t0celsius double precision,
+        read_at timestamp with time zone NOT NULL,
+        method text NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        CONSTRAINT pk_zero_reading PRIMARY KEY (zero_id),
+        CONSTRAINT ck_zero_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_zero_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT fk_zero_reading_physical_sensor_sensor_id FOREIGN KEY (sensor_id) REFERENCES core.physical_sensor (sensor_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.calculation_run (
+        run_id uuid NOT NULL,
+        formula_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        kind text NOT NULL,
+        from_time timestamp with time zone,
+        to_time timestamp with time zone,
+        started_at timestamp with time zone NOT NULL,
+        finished_at timestamp with time zone,
+        status text NOT NULL,
+        input_count integer NOT NULL,
+        result_count integer NOT NULL,
+        unavailable_count integer NOT NULL,
+        engine_version text NOT NULL,
+        requested_by text,
+        reason text,
+        error text,
+        CONSTRAINT pk_calculation_run PRIMARY KEY (run_id),
+        CONSTRAINT ck_run_kind CHECK (kind IN ('AUTO','RECALC')),
+        CONSTRAINT ck_run_status CHECK (status IN ('RUNNING','DONE','FAILED')),
+        CONSTRAINT fk_calculation_run_formula_version_formula_id FOREIGN KEY (formula_id) REFERENCES eng.formula_version (formula_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE TABLE eng.formula_watermark (
+        formula_id uuid NOT NULL,
+        last_persisted_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_formula_watermark PRIMARY KEY (formula_id),
+        CONSTRAINT fk_formula_watermark_formula_version_formula_id FOREIGN KEY (formula_id) REFERENCES eng.formula_version (formula_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('BGK_4500SV', ARRAY['VW_BGK_LINEAR','VW_BGK_POLY2']::text[], 'BGK', '4500SV/SVR', 'Áp kế/đo mực nước dây rung có thông hơi. Hệ số G/K hoặc A/B/K theo Inspection Certificate của từng serial; C tính lại từ zero hiện trường.', 'VW-PZ', 'BGK-4500SV/SVR Vibrating Wire Water Level Meter – Installation and Operation Manual Rev. A 2025 (thư mục DAQ/Geositer)', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_VW_CRACK', ARRAY['VW_GEOSITER_CRACK_LINEAR']::text[], 'Geositer', 'VW Crack Meter', 'D = (R1−R0)·G + (T1−T0)·K. Ví dụ số trong tài liệu hãng sai số học (12.446 thay vì 3.916 mm) – G3-R07, đã hỏi hãng.', 'VW-JM', 'Geositer Vibrating Wire Crack Meter manual §5.1', 'VERIFIED', 2);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_physical_sensor_sensor_profile_code ON core.physical_sensor (sensor_profile_code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_baseline_version_measurement_id_effective_from ON eng.baseline_version (measurement_id, effective_from);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_calculation_run_formula_id ON eng.calculation_run (formula_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_calculation_run_project_id_started_at ON eng.calculation_run (project_id, started_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_calibration_version_sensor_id_effective_from ON eng.calibration_version (sensor_id, effective_from);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_formula_version_frequency_measurement_id ON eng.formula_version (frequency_measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_formula_version_output_measurement_id_effective_from ON eng.formula_version (output_measurement_id, effective_from);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_formula_version_project_id ON eng.formula_version (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_formula_version_sensor_id ON eng.formula_version (sensor_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_formula_version_temperature_measurement_id ON eng.formula_version (temperature_measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    CREATE INDEX ix_zero_reading_sensor_id_effective_from ON eng.zero_reading (sensor_id, effective_from);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    ALTER TABLE core.physical_sensor ADD CONSTRAINT fk_physical_sensor_sensor_profile_sensor_profile_code FOREIGN KEY (sensor_profile_code) REFERENCES eng.sensor_profile (code) ON DELETE RESTRICT;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+
+    ALTER TABLE eng.calibration_version ADD CONSTRAINT ex_calibration_approved_no_overlap EXCLUDE USING gist (
+      sensor_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    ALTER TABLE eng.zero_reading ADD CONSTRAINT ex_zero_approved_no_overlap EXCLUDE USING gist (
+      sensor_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    ALTER TABLE eng.baseline_version ADD CONSTRAINT ex_baseline_approved_no_overlap EXCLUDE USING gist (
+      measurement_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    ALTER TABLE eng.formula_version ADD CONSTRAINT ex_formula_approved_no_overlap EXCLUDE USING gist (
+      output_measurement_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA eng TO aito_app;
+        GRANT SELECT ON eng.sensor_profile TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON eng.calibration_version, eng.zero_reading, eng.baseline_version, eng.formula_version,
+          eng.calculation_run, eng.formula_watermark TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123133306_G3_001_LoiTinhToanKyThuat', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

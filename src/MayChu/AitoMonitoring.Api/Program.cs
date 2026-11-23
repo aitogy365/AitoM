@@ -6,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
+builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(o =>
     o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);

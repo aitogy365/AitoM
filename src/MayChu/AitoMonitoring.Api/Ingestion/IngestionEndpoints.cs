@@ -22,7 +22,7 @@ public static class IngestionEndpoints
         {
             Infrastructure.Persistence.SourceIdentity? identity;
             try { identity = await svc.AuthenticateAsync(BearerToken(http), ct); }
-            catch (Exception ex) when (ex is Npgsql.NpgsqlException or TimeoutException)
+            catch (Exception ex) when (Infrastructure.Persistence.StoreFailures.IsUnavailable(ex))
             {
                 // Không xác thực được vì kho không sẵn sàng → 503, không phải 500 và không xác nhận giả (ICD08-T02).
                 return Problem(http, 503, IngestionErrorCodes.DurableStoreUnavailable, "Kho bền chưa sẵn sàng; chưa có xác nhận – gửi lại cùng batchId.");

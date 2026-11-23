@@ -76,7 +76,7 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
             {
                 db.ChangeTracker.Clear();
             }
-            catch (Exception ex) when (ex is NpgsqlException or DbUpdateException or TimeoutException)
+            catch (Exception ex) when (StoreFailures.IsUnavailable(ex))
             {
                 db.ChangeTracker.Clear();
                 return new(IngestionResultKind.Unavailable);

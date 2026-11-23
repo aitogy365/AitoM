@@ -71,14 +71,19 @@ public sealed class GeoService(AitoDbContext db, IConfiguration config)
         if (sourceCrs.StartsWith("EPSG:", StringComparison.Ordinal) && int.TryParse(sourceCrs.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var srid))
         {
             if (!CatalogSrids.Contains(srid)) return Fail("CRS_NOT_IN_CATALOG", $"{sourceCrs} không thuộc danh mục CRS Việt Nam – Lào");
-            await using var cmd = await CommandAsync(ct, """
+            bool geographic; string proj4;
+            // Đọc xong và đóng reader trước khi chạy lệnh SQL khác trên cùng kết nối.
+            await using (var cmd = await CommandAsync(ct, """
                 SELECT substring(srtext from 'DATUM\["([^"]+)"'), srtext LIKE 'GEOGCS%', proj4text FROM spatial_ref_sys WHERE auth_name = 'EPSG' AND srid = @s
-                """, ("s", srid));
-            await using var r = await cmd.ExecuteReaderAsync(ct);
-            if (!await r.ReadAsync(ct)) return Fail("CRS_UNKNOWN", $"PROJ không có định nghĩa {sourceCrs}");
-            datum = r.IsDBNull(0) ? null : r.GetString(0);
-            var geographic = r.GetBoolean(1);
-            var (ok, reason) = DatumShiftAvailable(datum, r.IsDBNull(2) ? "" : r.GetString(2));
+                """, ("s", srid)))
+            await using (var r = await cmd.ExecuteReaderAsync(ct))
+            {
+                if (!await r.ReadAsync(ct)) return Fail("CRS_UNKNOWN", $"PROJ không có định nghĩa {sourceCrs}");
+                datum = r.IsDBNull(0) ? null : r.GetString(0);
+                geographic = r.GetBoolean(1);
+                proj4 = r.IsDBNull(2) ? "" : r.GetString(2);
+            }
+            var (ok, reason) = DatumShiftAvailable(datum, proj4);
             if (!ok) return new(null, null, datum, reason!, null, "NO_DATUM_TRANSFORM");
             if (geographic && (Math.Abs(east) > 180 || Math.Abs(north) > 90)) return Fail("INVALID_COORDINATE", "Hệ địa lý: kinh độ (E) trong ±180, vĩ độ (N) trong ±90");
             if (srid == 4326) return await Finish(east, north, datum, "Nguồn đã là WGS84 (EPSG:4326) – không chuyển", ct);
@@ -96,17 +101,19 @@ public sealed class GeoService(AitoDbContext db, IConfiguration config)
         }
         else return Fail("CRS_UNKNOWN", "CRS nguồn phải có dạng EPSG:<mã> hoặc LOCAL:<mã>");
 
+        double lon, lat;
         try
         {
             await using var cmd = await CommandAsync(ct, $"SELECT ST_X(g), ST_Y(g) FROM (SELECT {fromExpr} AS g) t", ("e", east), ("n", north), ("src", fromArg));
             await using var r = await cmd.ExecuteReaderAsync(ct);
             await r.ReadAsync(ct);
-            return await Finish(r.GetDouble(0), r.GetDouble(1), datum, what, ct);
+            (lon, lat) = (r.GetDouble(0), r.GetDouble(1));
         }
         catch (Npgsql.PostgresException ex)
         {
             return Fail("TRANSFORM_FAILED", "PROJ không chuyển được: " + ex.MessageText);
         }
+        return await Finish(lon, lat, datum, what, ct);
     }
 
     private async Task<TransformResult> Finish(double lon, double lat, string? datum, string what, CancellationToken ct)

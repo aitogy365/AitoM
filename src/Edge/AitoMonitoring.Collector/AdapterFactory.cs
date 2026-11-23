@@ -14,7 +14,13 @@ public static class AdapterFactory
         foreach (var a in section.GetChildren())
         {
             var type = a["Type"] ?? throw new InvalidOperationException($"Adapters:{a.Key} thiếu Type");
-            throw new InvalidOperationException($"Adapter '{type}' chưa được hỗ trợ trong phiên bản này.");
+            if (a.GetValue("Enabled", true) is false) continue;
+            list.Add(type switch
+            {
+                // Seneca Z-8AI: tham số kết nối lấy từ cấu hình thiết bị trên máy chủ (Menu 05), không đặt ở đây.
+                "SenecaZ8AI" => new Core.Adapters.Seneca.SenecaZ8AiAdapter(),
+                _ => throw new InvalidOperationException($"Adapter '{type}' chưa được hỗ trợ trong phiên bản này."),
+            });
         }
         return list;
     }

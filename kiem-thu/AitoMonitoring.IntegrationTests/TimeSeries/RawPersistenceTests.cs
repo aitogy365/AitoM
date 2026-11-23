@@ -43,7 +43,7 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
 
     public async Task DisposeAsync()
     {
-        if (_ch is not null) await _ch.ExecuteAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+        if (_ch is not null) await _ch.ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
     }
 
     private RawPersistenceService Svc(ClickHouseClient? ch = null) =>

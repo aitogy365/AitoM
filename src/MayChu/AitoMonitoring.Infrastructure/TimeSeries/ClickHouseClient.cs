@@ -33,6 +33,16 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
         await SendAsync(req, ct);
     }
 
+    /// <summary>
+    /// Lệnh cấp máy chủ (CREATE/DROP DATABASE) – KHÔNG gửi tham số database, vì CSDL có thể chưa tồn tại
+    /// (lỗi phát hiện trên CI 23/11/2026: ClickHouse trả 404 UNKNOWN_DATABASE).
+    /// </summary>
+    public async Task ExecuteServerAsync(string sql, CancellationToken ct)
+    {
+        using var req = Request(sql, null, null, withDatabase: false);
+        await SendAsync(req, ct);
+    }
+
     public async Task<long> ScalarLongAsync(string sql, CancellationToken ct)
     {
         using var req = Request(sql, null, null);
@@ -60,11 +70,12 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
             }, sb.ToString());
     }
 
-    private HttpRequestMessage Request(string sql, IReadOnlyDictionary<string, string>? settings, string? body)
+    private HttpRequestMessage Request(string sql, IReadOnlyDictionary<string, string>? settings, string? body, bool withDatabase = true)
     {
-        var qs = new StringBuilder("?database=").Append(Uri.EscapeDataString(options.Database));
+        var qs = new StringBuilder("?");
+        if (withDatabase) qs.Append("database=").Append(Uri.EscapeDataString(options.Database));
         if (settings is not null)
-            foreach (var (k, v) in settings) qs.Append('&').Append(k).Append('=').Append(Uri.EscapeDataString(v));
+            foreach (var (k, v) in settings) qs.Append(qs.Length > 1 ? "&" : "").Append(k).Append('=').Append(Uri.EscapeDataString(v));
         HttpRequestMessage req;
         if (body is null)
         {
@@ -72,7 +83,7 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
         }
         else
         {
-            qs.Append("&query=").Append(Uri.EscapeDataString(sql));
+            qs.Append(qs.Length > 1 ? "&" : "").Append("query=").Append(Uri.EscapeDataString(sql));
             req = new HttpRequestMessage(HttpMethod.Post, options.Url!.TrimEnd('/') + "/" + qs) { Content = new StringContent(body, Encoding.UTF8) };
         }
         req.Content.Headers.ContentType = new MediaTypeHeaderValue("text/plain");

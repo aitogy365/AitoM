@@ -10,7 +10,7 @@ public sealed class ClickHouseSchema(ClickHouseClient ch)
 {
     public async Task EnsureAsync(CancellationToken ct)
     {
-        await ch.ExecuteAsync($"CREATE DATABASE IF NOT EXISTS {ch.Database}", ct);
+        await ch.ExecuteServerAsync($"CREATE DATABASE IF NOT EXISTS {ch.Database}", ct);
         await ch.ExecuteAsync($"CREATE TABLE IF NOT EXISTS {ch.Database}.schema_version (version String, applied_at DateTime64(3,'UTC') DEFAULT now64(3)) ENGINE = MergeTree ORDER BY version", ct);
         var applied = (await ch.ColumnAsync($"SELECT version FROM {ch.Database}.schema_version", ct)).ToHashSet();
 

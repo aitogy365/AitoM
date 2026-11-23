@@ -107,6 +107,8 @@ public sealed class PhysicalSensor
     public required string ModelCode { get; set; }
     public required string SerialNumber { get; set; }
     public string Status { get; set; } = "registered";
+    /// <summary>G3: hồ sơ model cảm biến (eng.sensor_profile) – null khi chưa chọn.</summary>
+    public string? SensorProfileCode { get; set; }
 }
 
 /// <summary>Phần tử đo của cảm biến (đầu đo theo chiều sâu…) – REQ-PNT-004.</summary>

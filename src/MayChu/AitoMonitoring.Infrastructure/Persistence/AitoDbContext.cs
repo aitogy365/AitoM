@@ -41,6 +41,10 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<FormulaVersion> Formulas => Set<FormulaVersion>();
     public DbSet<CalculationRun> CalculationRuns => Set<CalculationRun>();
     public DbSet<FormulaWatermark> FormulaWatermarks => Set<FormulaWatermark>();
+    public DbSet<LocalCrs> LocalCrs => Set<LocalCrs>();
+    public DbSet<GeometryVersion> GeometryVersions => Set<GeometryVersion>();
+    public DbSet<DepthPosition> DepthPositions => Set<DepthPosition>();
+    public DbSet<GeoImportBatch> GeoImportBatches => Set<GeoImportBatch>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -320,6 +324,53 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("formula_watermark", "eng");
             e.HasKey(x => x.FormulaId);
             e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // ---------- GIS-W1 (schema geo) ----------
+        b.Entity<LocalCrs>(e =>
+        {
+            e.ToTable("local_crs", "geo", t => t.HasCheckConstraint("ck_local_crs_status", approvalCheck));
+            e.HasKey(x => x.Code);
+        });
+        b.Entity<GeometryVersion>(e =>
+        {
+            e.ToTable("geometry_version", "geo", t =>
+            {
+                t.HasCheckConstraint("ck_geometry_status", approvalCheck);
+                t.HasCheckConstraint("ck_geometry_interval", intervalCheck);
+                t.HasCheckConstraint("ck_geometry_object_kind", "object_kind IN ('PROJECT','STATION','POINT')");
+                t.HasCheckConstraint("ck_geometry_kind", "kind IN ('DESIGN','AS_BUILT')");
+                t.HasCheckConstraint("ck_geometry_elevation_type", "elevation_type IS NULL OR elevation_type IN ('ENGINEERING','ELLIPSOIDAL')");
+                t.HasCheckConstraint("ck_geometry_wgs84", "(wgs84_lon IS NULL) = (wgs84_lat IS NULL) AND (wgs84_lon IS NULL OR (wgs84_lon BETWEEN -180 AND 180 AND wgs84_lat BETWEEN -90 AND 90))");
+            });
+            e.HasKey(x => x.GeometryId);
+            e.HasIndex(x => new { x.ProjectId, x.ObjectKind, x.ObjectId });
+            e.HasIndex(x => new { x.ProjectId, x.Wgs84Lon, x.Wgs84Lat });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<DepthPosition>(e =>
+        {
+            e.ToTable("depth_position", "geo", t =>
+            {
+                t.HasCheckConstraint("ck_depth_status", approvalCheck);
+                t.HasCheckConstraint("ck_depth_interval", intervalCheck);
+                t.HasCheckConstraint("ck_depth_md", "measured_depth_m >= 0");
+            });
+            e.HasKey(x => x.DepthId);
+            e.HasIndex(x => new { x.PointId, x.MeasuredDepthM });
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<GeoImportBatch>(e =>
+        {
+            e.ToTable("import_batch", "geo", t =>
+            {
+                t.HasCheckConstraint("ck_import_status", "status IN ('PREVIEW','CONFIRMED','DISCARDED')");
+                t.HasCheckConstraint("ck_import_format", "format IN ('CSV','GEOJSON')");
+            });
+            e.HasKey(x => x.BatchId);
+            e.Property(x => x.Preview).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<MeasurementElement>(e =>
         {

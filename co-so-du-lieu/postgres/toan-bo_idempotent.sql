@@ -1666,3 +1666,218 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'geo') THEN
+            CREATE SCHEMA geo;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE TABLE geo.depth_position (
+        depth_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        point_id uuid NOT NULL,
+        sensor_id uuid NOT NULL,
+        element_id uuid,
+        measured_depth_m double precision NOT NULL,
+        tip_elevation_m double precision,
+        vertical_datum text,
+        inclined boolean NOT NULL,
+        source_doc text NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        CONSTRAINT pk_depth_position PRIMARY KEY (depth_id),
+        CONSTRAINT ck_depth_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_depth_md CHECK (measured_depth_m >= 0),
+        CONSTRAINT ck_depth_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT fk_depth_position_monitoring_point_point_id FOREIGN KEY (point_id) REFERENCES core.monitoring_point (point_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_depth_position_physical_sensor_sensor_id FOREIGN KEY (sensor_id) REFERENCES core.physical_sensor (sensor_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE TABLE geo.geometry_version (
+        geometry_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        object_kind text NOT NULL,
+        object_id uuid NOT NULL,
+        kind text NOT NULL,
+        source_crs text NOT NULL,
+        source_east double precision NOT NULL,
+        source_north double precision NOT NULL,
+        elevation double precision,
+        elevation_type text,
+        vertical_datum text,
+        accuracy_m double precision,
+        method text NOT NULL,
+        source_doc text NOT NULL,
+        source_date timestamp with time zone,
+        horizontal_datum text,
+        wgs84lon double precision,
+        wgs84lat double precision,
+        transform_note text,
+        transform_revision text,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        revision integer NOT NULL,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        import_batch_id uuid,
+        CONSTRAINT pk_geometry_version PRIMARY KEY (geometry_id),
+        CONSTRAINT ck_geometry_elevation_type CHECK (elevation_type IS NULL OR elevation_type IN ('ENGINEERING','ELLIPSOIDAL')),
+        CONSTRAINT ck_geometry_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_geometry_kind CHECK (kind IN ('DESIGN','AS_BUILT')),
+        CONSTRAINT ck_geometry_object_kind CHECK (object_kind IN ('PROJECT','STATION','POINT')),
+        CONSTRAINT ck_geometry_status CHECK (status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT ck_geometry_wgs84 CHECK ((wgs84_lon IS NULL) = (wgs84_lat IS NULL) AND (wgs84_lon IS NULL OR (wgs84_lon BETWEEN -180 AND 180 AND wgs84_lat BETWEEN -90 AND 90))),
+        CONSTRAINT fk_geometry_version_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE TABLE geo.import_batch (
+        batch_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        format text NOT NULL,
+        file_name text NOT NULL,
+        content bytea NOT NULL,
+        sha256 text NOT NULL,
+        status text NOT NULL,
+        preview jsonb NOT NULL,
+        row_count integer NOT NULL,
+        error_count integer NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        confirmed_by text,
+        confirmed_at timestamp with time zone,
+        CONSTRAINT pk_import_batch PRIMARY KEY (batch_id),
+        CONSTRAINT ck_import_format CHECK (format IN ('CSV','GEOJSON')),
+        CONSTRAINT ck_import_status CHECK (status IN ('PREVIEW','CONFIRMED','DISCARDED')),
+        CONSTRAINT fk_import_batch_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE TABLE geo.local_crs (
+        code text NOT NULL,
+        name text NOT NULL,
+        proj_definition text NOT NULL,
+        source_doc text NOT NULL,
+        verification_note text,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        CONSTRAINT pk_local_crs PRIMARY KEY (code),
+        CONSTRAINT ck_local_crs_status CHECK (status IN ('DRAFT','APPROVED','REJECTED'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_depth_position_point_id_measured_depth_m ON geo.depth_position (point_id, measured_depth_m);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_depth_position_sensor_id ON geo.depth_position (sensor_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_geometry_version_project_id_object_kind_object_id ON geo.geometry_version (project_id, object_kind, object_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_geometry_version_project_id_wgs84lon_wgs84lat ON geo.geometry_version (project_id, wgs84lon, wgs84lat);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    CREATE INDEX ix_import_batch_project_id_created_at ON geo.import_batch (project_id, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+
+    ALTER TABLE geo.geometry_version ADD CONSTRAINT ex_geometry_approved_no_overlap EXCLUDE USING gist (
+      object_kind WITH =, object_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    ALTER TABLE geo.depth_position ADD CONSTRAINT ex_depth_approved_no_overlap EXCLUDE USING gist (
+      sensor_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+
+    ALTER TABLE geo.geometry_version ADD COLUMN geom geometry(Point, 4326)
+      GENERATED ALWAYS AS (CASE WHEN wgs84_lon IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint(wgs84_lon, wgs84_lat), 4326) END) STORED;
+    CREATE INDEX ix_geometry_version_geom ON geo.geometry_version USING gist (geom);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA geo TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON geo.local_crs, geo.geometry_version, geo.depth_position, geo.import_batch TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123142912_GIS_001_NenDuLieuKhongGian') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261123142912_GIS_001_NenDuLieuKhongGian', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

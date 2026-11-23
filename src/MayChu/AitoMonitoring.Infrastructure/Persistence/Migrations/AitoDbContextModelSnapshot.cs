@@ -605,6 +605,107 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.DepthPosition", b =>
+                {
+                    b.Property<Guid>("DepthId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("depth_id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("approved_by");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<Guid?>("ElementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("element_id");
+
+                    b.Property<bool>("Inclined")
+                        .HasColumnType("boolean")
+                        .HasColumnName("inclined");
+
+                    b.Property<double>("MeasuredDepthM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("measured_depth_m");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sensor_id");
+
+                    b.Property<string>("SourceDoc")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_doc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<double?>("TipElevationM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("tip_elevation_m");
+
+                    b.Property<string>("VerticalDatum")
+                        .HasColumnType("text")
+                        .HasColumnName("vertical_datum");
+
+                    b.HasKey("DepthId")
+                        .HasName("pk_depth_position");
+
+                    b.HasIndex("SensorId")
+                        .HasDatabaseName("ix_depth_position_sensor_id");
+
+                    b.HasIndex("PointId", "MeasuredDepthM")
+                        .HasDatabaseName("ix_depth_position_point_id_measured_depth_m");
+
+                    b.ToTable("depth_position", "geo", t =>
+                        {
+                            t.HasCheckConstraint("ck_depth_interval", "effective_to IS NULL OR effective_to > effective_from");
+
+                            t.HasCheckConstraint("ck_depth_md", "measured_depth_m >= 0");
+
+                            t.HasCheckConstraint("ck_depth_status", "status IN ('DRAFT','APPROVED','REJECTED')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.DeviceProfile", b =>
                 {
                     b.Property<string>("Code")
@@ -892,6 +993,245 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasName("pk_formula_watermark");
 
                     b.ToTable("formula_watermark", "eng");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>
+                {
+                    b.Property<Guid>("BatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<string>("ConfirmedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("confirmed_by");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("ErrorCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("error_count");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("format");
+
+                    b.Property<JsonDocument>("Preview")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("preview");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_count");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sha256");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("BatchId")
+                        .HasName("pk_import_batch");
+
+                    b.HasIndex("ProjectId", "CreatedAt")
+                        .HasDatabaseName("ix_import_batch_project_id_created_at");
+
+                    b.ToTable("import_batch", "geo", t =>
+                        {
+                            t.HasCheckConstraint("ck_import_format", "format IN ('CSV','GEOJSON')");
+
+                            t.HasCheckConstraint("ck_import_status", "status IN ('PREVIEW','CONFIRMED','DISCARDED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeometryVersion", b =>
+                {
+                    b.Property<Guid>("GeometryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("geometry_id");
+
+                    b.Property<double?>("AccuracyM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("accuracy_m");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("approved_by");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<double?>("Elevation")
+                        .HasColumnType("double precision")
+                        .HasColumnName("elevation");
+
+                    b.Property<string>("ElevationType")
+                        .HasColumnType("text")
+                        .HasColumnName("elevation_type");
+
+                    b.Property<string>("HorizontalDatum")
+                        .HasColumnType("text")
+                        .HasColumnName("horizontal_datum");
+
+                    b.Property<Guid?>("ImportBatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_batch_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("object_id");
+
+                    b.Property<string>("ObjectKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("object_kind");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("SourceCrs")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_crs");
+
+                    b.Property<DateTimeOffset?>("SourceDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_date");
+
+                    b.Property<string>("SourceDoc")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_doc");
+
+                    b.Property<double>("SourceEast")
+                        .HasColumnType("double precision")
+                        .HasColumnName("source_east");
+
+                    b.Property<double>("SourceNorth")
+                        .HasColumnType("double precision")
+                        .HasColumnName("source_north");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<string>("TransformNote")
+                        .HasColumnType("text")
+                        .HasColumnName("transform_note");
+
+                    b.Property<string>("TransformRevision")
+                        .HasColumnType("text")
+                        .HasColumnName("transform_revision");
+
+                    b.Property<string>("VerticalDatum")
+                        .HasColumnType("text")
+                        .HasColumnName("vertical_datum");
+
+                    b.Property<double?>("Wgs84Lat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("wgs84lat");
+
+                    b.Property<double?>("Wgs84Lon")
+                        .HasColumnType("double precision")
+                        .HasColumnName("wgs84lon");
+
+                    b.HasKey("GeometryId")
+                        .HasName("pk_geometry_version");
+
+                    b.HasIndex("ProjectId", "ObjectKind", "ObjectId")
+                        .HasDatabaseName("ix_geometry_version_project_id_object_kind_object_id");
+
+                    b.HasIndex("ProjectId", "Wgs84Lon", "Wgs84Lat")
+                        .HasDatabaseName("ix_geometry_version_project_id_wgs84lon_wgs84lat");
+
+                    b.ToTable("geometry_version", "geo", t =>
+                        {
+                            t.HasCheckConstraint("ck_geometry_elevation_type", "elevation_type IS NULL OR elevation_type IN ('ENGINEERING','ELLIPSOIDAL')");
+
+                            t.HasCheckConstraint("ck_geometry_interval", "effective_to IS NULL OR effective_to > effective_from");
+
+                            t.HasCheckConstraint("ck_geometry_kind", "kind IN ('DESIGN','AS_BUILT')");
+
+                            t.HasCheckConstraint("ck_geometry_object_kind", "object_kind IN ('PROJECT','STATION','POINT')");
+
+                            t.HasCheckConstraint("ck_geometry_status", "status IN ('DRAFT','APPROVED','REJECTED')");
+
+                            t.HasCheckConstraint("ck_geometry_wgs84", "(wgs84_lon IS NULL) = (wgs84_lat IS NULL) AND (wgs84_lon IS NULL OR (wgs84_lon BETWEEN -180 AND 180 AND wgs84_lat BETWEEN -90 AND 90))");
+                        });
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.IngestBatchJournal", b =>
@@ -1212,6 +1552,62 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("installation_version", "core", t =>
                         {
                             t.HasCheckConstraint("ck_installation_interval", "effective_to IS NULL OR effective_to > effective_from");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.LocalCrs", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("approved_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ProjDefinition")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("proj_definition");
+
+                    b.Property<string>("SourceDoc")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_doc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("VerificationNote")
+                        .HasColumnType("text")
+                        .HasColumnName("verification_note");
+
+                    b.HasKey("Code")
+                        .HasName("pk_local_crs");
+
+                    b.ToTable("local_crs", "geo", t =>
+                        {
+                            t.HasCheckConstraint("ck_local_crs_status", "status IN ('DRAFT','APPROVED','REJECTED')");
                         });
                 });
 
@@ -2441,6 +2837,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_datalogger_device_profiles_profile_code");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.DepthPosition", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_depth_position_monitoring_point_point_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.PhysicalSensor", null)
+                        .WithMany()
+                        .HasForeignKey("SensorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_depth_position_physical_sensor_sensor_id");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeDiagnostic", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
@@ -2496,6 +2909,26 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_formula_watermark_formula_version_formula_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_import_batch_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeometryVersion", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_geometry_version_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.IngestBatchJournal", b =>

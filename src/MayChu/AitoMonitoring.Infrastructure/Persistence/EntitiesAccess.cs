@@ -25,6 +25,15 @@ public sealed class Account
     public int FailedLoginCount { get; set; }
     /// <summary>Khóa tạm đến thời điểm này (UTC); rỗng = không khóa.</summary>
     public DateTimeOffset? LockoutUntil { get; set; }
+    /// <summary>G4 MFA: khóa TOTP đã MÃ HÓA (AES-GCM, khóa ngoài CSDL – Security:MfaKey); null = chưa bật.</summary>
+    public byte[]? MfaSecretProtected { get; set; }
+    /// <summary>Khóa đang chờ xác nhận khi đăng ký (chưa có hiệu lực).</summary>
+    public byte[]? MfaPendingSecretProtected { get; set; }
+    public DateTimeOffset? MfaEnabledAt { get; set; }
+    /// <summary>Bước TOTP đã dùng gần nhất – chặn dùng lại mã.</summary>
+    public long MfaLastStep { get; set; }
+    /// <summary>Băm SHA-256 của mã khôi phục còn dùng được (mỗi mã một lần).</summary>
+    public string[] MfaRecoveryHashes { get; set; } = [];
 }
 
 /// <summary>

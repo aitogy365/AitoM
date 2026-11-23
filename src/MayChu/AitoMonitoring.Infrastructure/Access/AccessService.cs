@@ -31,7 +31,9 @@ public sealed class AccessService(AitoDbContext db, TimeProvider clock)
     /// Xác thực email/mật khẩu. Luôn chạy phép băm để không lộ "email có tồn tại" qua thời gian phản hồi.
     /// Sai {MaxFailedLogins} lần liên tiếp → khóa tạm; khi đang khóa trả cùng kết quả "sai" (không lộ trạng thái khóa).
     /// </summary>
-    public async Task<Account?> VerifyPasswordAsync(string email, string password, CancellationToken ct)
+    /// <param name="resetFailuresOnSuccess">false khi còn bước MFA phía sau: chỉ xóa bộ đếm sai khi qua ĐỦ hai lớp
+    /// (nếu không, kẻ biết mật khẩu thử mã MFA vô hạn vì bộ đếm bị xóa trước mỗi lần thử).</param>
+    public async Task<Account?> VerifyPasswordAsync(string email, string password, CancellationToken ct, bool resetFailuresOnSuccess = true)
     {
         var acc = await db.Accounts.SingleOrDefaultAsync(a => a.Email == NormalizeEmail(email), ct);
         var result = Hasher.VerifyHashedPassword(acc ?? new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer },
@@ -54,13 +56,34 @@ public sealed class AccessService(AitoDbContext db, TimeProvider clock)
             return null;
         }
 
-        if (acc.FailedLoginCount != 0 || acc.LockoutUntil is not null)
+        if (resetFailuresOnSuccess && (acc.FailedLoginCount != 0 || acc.LockoutUntil is not null))
         {
             acc.FailedLoginCount = 0;
             acc.LockoutUntil = null;
             await db.SaveChangesAsync(ct);
         }
         return acc;
+    }
+
+    /// <summary>Đăng nhập thành công đủ các lớp: xóa bộ đếm sai.</summary>
+    public async Task ResetFailuresAsync(Account acc, CancellationToken ct)
+    {
+        if (acc.FailedLoginCount == 0 && acc.LockoutUntil is null) return;
+        acc.FailedLoginCount = 0; acc.LockoutUntil = null;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Mã MFA sai: tính như một lần đăng nhập sai (cùng ngưỡng khóa tạm).</summary>
+    public async Task RegisterFailureAsync(Account acc, CancellationToken ct)
+    {
+        acc.FailedLoginCount++;
+        if (acc.FailedLoginCount >= MaxFailedLogins)
+        {
+            acc.LockoutUntil = clock.GetUtcNow() + LockoutDuration;
+            acc.FailedLoginCount = 0;
+            Audit("he-thong", "account.lockout", "account", acc.AccountId, null, new { until = acc.LockoutUntil, reason = "mfa" }, "login");
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     public Task<Account?> FindActiveAsync(Guid accountId, CancellationToken ct) =>

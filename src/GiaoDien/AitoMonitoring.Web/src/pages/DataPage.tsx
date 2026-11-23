@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type DataLog, type DataMeasurement, type EngReadings, type Me, type Project, type Readings } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox } from '../ui'
+// ECharts chỉ tải khi cần (tách gói) – trang đăng nhập/menu khác không phải tải thư viện biểu đồ.
+const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
 
 /**
  * Menu 07 – Dữ liệu (SRS Ch.08): tab Quan trắc (mọi người dùng có quyền dự án) và Chất lượng & Nhật ký (AITOGY).
@@ -104,6 +106,10 @@ function Observations({ project }: { project: Project }) {
           <p className="muted small">{layer === 'raw' ? t('rawNote') : t('engNote')}</p>
           <ErrorBox error={error} />
           {busy && <p className="muted">{t('loading')}</p>}
+          {eng && eng.rows.length > 0 && <>
+            <Suspense fallback={<div className="chart" />}><TimeChart points={eng.rows.map(r => ({ t: r.measuredAt, v: r.value }))} unit={eng.rows[0].unit} tz={tz} label={m.code} /></Suspense>
+            <GapNote n={eng.rows.filter(r => r.value === null).length} />
+          </>}
           {eng && (eng.rows.length === 0 ? <p className="muted">{t('noData')}</p> :
             <div className="scroll"><table className="grid">
               <thead><tr><th>{t('measuredAt')}</th><th className="right">{t('value')}</th><th>{t('unit')}</th><th>{t('quality')}</th><th>{t('reason')}</th><th>{t('method')}</th><th className="right">{t('versions')}</th></tr></thead>
@@ -113,6 +119,10 @@ function Observations({ project }: { project: Project }) {
                 <td>{r.unit}</td><td><span className={'tag ' + (r.quality === 'VALID' ? 'ok' : r.quality === 'SUSPECT' ? '' : 'off')}>{r.quality}</span></td>
                 <td className="small">{r.reason ?? ''}</td><td className="mono small">{r.method}</td><td className="right">{r.versions}</td>
               </tr>)}</tbody></table></div>)}
+          {data && data.rows.length > 0 && <>
+            <Suspense fallback={<div className="chart" />}><TimeChart points={data.rows.map(r => ({ t: r.measuredAt, v: r.number }))} unit={data.rows[0].unit} tz={tz} label={m.code} /></Suspense>
+            <GapNote n={data.rows.filter(r => r.number === null).length} />
+          </>}
           {data && <>
             <p className="small">{t('shown')}: {data.rows.length} / {data.total}{data.truncated && <span className="tag off"> {t('truncated')}</span>}</p>
             {data.rows.length === 0 ? <p className="muted">{t('noData')}</p> :
@@ -180,4 +190,10 @@ function QualityLog({ project }: { project: Project }) {
       </>}
     </>
   )
+}
+
+/** Số điểm không vẽ (lỗi đo / không tính được) – để khoảng hở trên biểu đồ, không thay bằng 0. */
+function GapNote({ n }: { n: number }) {
+  const t = useT()
+  return n === 0 ? null : <p className="muted small">{t('chartGaps').replace('{n}', String(n))}</p>
 }

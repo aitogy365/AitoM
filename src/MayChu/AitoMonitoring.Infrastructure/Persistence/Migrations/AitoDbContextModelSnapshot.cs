@@ -58,6 +58,27 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_until");
 
+                    b.Property<DateTimeOffset?>("MfaEnabledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("mfa_enabled_at");
+
+                    b.Property<long>("MfaLastStep")
+                        .HasColumnType("bigint")
+                        .HasColumnName("mfa_last_step");
+
+                    b.Property<byte[]>("MfaPendingSecretProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("mfa_pending_secret_protected");
+
+                    b.PrimitiveCollection<string[]>("MfaRecoveryHashes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("mfa_recovery_hashes");
+
+                    b.Property<byte[]>("MfaSecretProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("mfa_secret_protected");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text")

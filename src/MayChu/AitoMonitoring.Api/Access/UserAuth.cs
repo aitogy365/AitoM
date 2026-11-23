@@ -18,6 +18,8 @@ public static class UserAuth
     public const string CsrfHeader = "X-Aito-Csrf";
     public const string ClaimAccount = "aito:account";
     public const string ClaimStamp = "aito:stamp";
+    /// <summary>"ok" = đã qua MFA trong phiên này; "none" = tài khoản chưa bật MFA.</summary>
+    public const string ClaimMfa = "aito:mfa";
 
     public static IServiceCollection AddAitoUserAuth(this IServiceCollection services)
     {
@@ -53,6 +55,7 @@ public static class UserAuth
         new Claim(ClaimAccount, a.AccountId.ToString()),
         new Claim(ClaimStamp, a.SecurityStamp.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new Claim(ClaimTypes.Role, a.Role),
+        new Claim(ClaimMfa, a.MfaEnabledAt is null ? "none" : "ok"),
     ], Scheme));
 
     public static Guid AccountId(this ClaimsPrincipal p) => Guid.Parse(p.FindFirstValue(ClaimAccount)!);

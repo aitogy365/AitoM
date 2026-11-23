@@ -46,6 +46,8 @@ var app = builder.Build();
 
 if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == ResetMfaCli.Command)
+    return await ResetMfaCli.RunAsync(app.Services, args);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
@@ -67,6 +69,7 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAdminMfaEnforcement();
 
 app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
 app.MapIngestionEndpoints();
@@ -78,6 +81,7 @@ app.MapStationEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();
+app.MapMfaEndpoints();
 
 await app.RunAsync();
 return 0;

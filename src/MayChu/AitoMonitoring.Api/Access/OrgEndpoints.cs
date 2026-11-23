@@ -12,7 +12,7 @@ public sealed record CreateCustomerRequest(string Code, string Name);
 public sealed record CreateProjectRequest(Guid CustomerId, string Code, string Name, string Timezone);
 public sealed record GrantDto(Guid ProjectId, string ProjectCode, string ProjectName, DateTimeOffset EffectiveFrom);
 public sealed record AccountDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string? CustomerName,
-    string PreferredLanguage, string Status, DateTimeOffset CreatedAt, IReadOnlyList<GrantDto> Grants);
+    string PreferredLanguage, string Status, DateTimeOffset CreatedAt, IReadOnlyList<GrantDto> Grants, bool MfaEnabled = false);
 public sealed record CreateAccountRequest(string Email, string DisplayName, string Role, Guid? CustomerId, string? PreferredLanguage);
 public sealed record IssuedPasswordDto(Guid AccountId, string Email, string TemporaryPassword, string Note);
 public sealed record ReasonRequest(string Reason);
@@ -101,7 +101,7 @@ public static class OrgEndpoints
                                 select new { gr.AccountId, Dto = new GrantDto(p.ProjectId, p.Code, p.Name, gr.EffectiveFrom) }).ToListAsync(ct);
             return Results.Ok(accounts.Select(a => new AccountDto(a.AccountId, a.Email, a.DisplayName, a.Role, a.CustomerId,
                 a.CustomerId is { } cid && customers.TryGetValue(cid, out var cn) ? cn : null, a.PreferredLanguage, a.Status, a.CreatedAt,
-                grants.Where(x => x.AccountId == a.AccountId).Select(x => x.Dto).OrderBy(x => x.ProjectCode).ToList())));
+                grants.Where(x => x.AccountId == a.AccountId).Select(x => x.Dto).OrderBy(x => x.ProjectCode).ToList(), a.MfaEnabledAt is not null)));
         });
 
         g.MapPost("/accounts", async (HttpContext http, CreateAccountRequest req, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>

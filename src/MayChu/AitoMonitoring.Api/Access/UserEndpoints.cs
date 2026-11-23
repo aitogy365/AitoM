@@ -6,9 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Api.Access;
 
-public sealed record LoginRequest(string Email, string Password);
+public sealed record LoginRequest(string Email, string Password, string? Code = null);
 public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities);
-public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects);
+public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects,
+    bool MfaEnabled = false, bool MfaEnrollmentRequired = false, int MfaRecoveryCodesLeft = 0);
 public sealed record PointDto(Guid PointId, Guid ProjectId, string Code, string Name, string PointType, string Status);
 public sealed record CreatePointRequest(string Code, string Name, string PointType, string? StructureElement);
 public sealed record StationDto(Guid StationId, Guid ProjectId, string Code, string Name, string Status);
@@ -28,10 +29,23 @@ public static class UserEndpoints
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)
     {
         var pub = app.MapGroup("/api/v1/auth").RequireCsrfHeaderOnWrites();
-        pub.MapPost("/login", async (HttpContext http, LoginRequest req, AccessService svc, CancellationToken ct) =>
+        pub.MapPost("/login", async (HttpContext http, LoginRequest req, AccessService svc, MfaService mfa, AitoDbContext db, CancellationToken ct) =>
         {
-            var acc = await svc.VerifyPasswordAsync(req.Email, req.Password, ct);
+            var acc = await svc.VerifyPasswordAsync(req.Email, req.Password, ct, resetFailuresOnSuccess: false);
             if (acc is null) return ApiProblem.Of(http, 401, "LOGIN_FAILED", "Email hoặc mật khẩu không đúng.");
+            if (acc.MfaEnabledAt is not null)
+            {
+                // Tài khoản đã bật MFA: KHÔNG cấp phiên khi thiếu/sai mã; thiếu khóa cấu hình → không bỏ qua bước này.
+                if (!mfa.Configured) return ApiProblem.Of(http, 503, "MFA_NOT_CONFIGURED", "Máy chủ chưa cấu hình MFA – liên hệ quản trị.");
+                if (string.IsNullOrWhiteSpace(req.Code)) return ApiProblem.Of(http, 401, "MFA_REQUIRED", "Nhập mã xác thực 6 số (hoặc mã khôi phục).");
+                if (!mfa.VerifyLogin(acc, req.Code))
+                {
+                    await svc.RegisterFailureAsync(acc, ct);
+                    return ApiProblem.Of(http, 401, "LOGIN_FAILED", "Email, mật khẩu hoặc mã xác thực không đúng.");
+                }
+                await db.SaveChangesAsync(ct);
+            }
+            await svc.ResetFailuresAsync(acc, ct); // chỉ khi đã qua đủ các lớp
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc));
             return Results.NoContent();
         }).RequireRateLimiting(RateLimits.Login);
@@ -44,8 +58,10 @@ public static class UserEndpoints
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
             var acc = await db.Accounts.AsNoTracking().SingleAsync(a => a.AccountId == scope.AccountId, ct);
+            var mfa = http.RequestServices.GetRequiredService<MfaService>();
             return Results.Ok(new MeDto(acc.AccountId, acc.Email, acc.DisplayName, acc.Role, acc.CustomerId, acc.PreferredLanguage,
-                await ProjectsAsync(db, scope, ct)));
+                await ProjectsAsync(db, scope, ct), acc.MfaEnabledAt is not null,
+                acc.MfaEnabledAt is null && acc.Role == Roles.AitogyAdmin && mfa.RequireAdminMfa, acc.MfaRecoveryHashes.Length));
         });
 
         g.MapGet("/projects", async (HttpContext http, AitoDbContext db, CancellationToken ct) =>

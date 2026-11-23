@@ -29,7 +29,9 @@ public class IngestionEvaluatorTests
             new MappingVersion(Source, MeasA, new ValidityInterval(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Switch), 1),
             new MappingVersion(Source, MeasB, new ValidityInterval(Switch, null), 2),
         ],
-        existing ?? new Dictionary<SampleIdentity, string>());
+        existing ?? new Dictionary<SampleIdentity, string>(),
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["Hz"] = "frequency", ["kPa"] = "pressure" },
+        new Dictionary<Guid, string> { [MeasA] = "frequency", [MeasB] = "frequency" });
 
     private static IReadOnlyList<ReadingOutcome> Eval(CanonicalReadingBatch b, IngestionLookup l, params string[] hashes) =>
         IngestionEvaluator.Evaluate(b, b.Readings.Select((r, i) => new HashedReading(r, hashes.Length > i ? hashes[i] : $"h{i}")).ToList(),
@@ -131,4 +133,26 @@ public class IngestionEvaluatorTests
         var outcomes = statuses.Select(s => new ReadingOutcome(R("x", Now), default, "h", s, null, null, null)).ToList();
         Assert.Equal(expected, IngestionEvaluator.Summarize(outcomes).Status);
     }
+
+    private static CanonicalReading RU(string id, string unit, Guid? channel = null) =>
+        R("u-" + id, new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero)) with { SourceUnit = unit, ChannelId = channel };
+
+    [Fact] // ICD04-T07: đơn vị không rõ → cách ly, không giả chuyển đổi
+    public void DonViKhongCoTrongDanhMuc_BiCachLy() =>
+        Assert.Equal(IngestionErrorCodes.UnitNotRegistered, Eval(Batch(RU("1", "Hertz")), Lookup()).Single().Code);
+
+    [Fact] // SANFR §20: phân biệt hoa/thường (m ≠ M, hz ≠ Hz)
+    public void DonViSaiHoaThuong_BiCachLy() =>
+        Assert.Equal(IngestionErrorCodes.UnitNotRegistered, Eval(Batch(RU("2", "hz")), Lookup()).Single().Code);
+
+    [Fact] // ICD01-T11 / ICD05-T08: khác thứ nguyên
+    public void DonViKhacThuNguyen_BiCachLy()
+    {
+        var o = Eval(Batch(RU("3", "kPa")), Lookup()).Single();
+        Assert.Equal((ReadingStatuses.Quarantined, IngestionErrorCodes.UnitDimensionMismatch), (o.Status, o.Code));
+    }
+
+    [Fact] // ICD-01 §3: kênh client tự khai không khớp ánh xạ
+    public void KenhKhaiBaoKhongKhopAnhXa_BiCachLy() =>
+        Assert.Equal(IngestionErrorCodes.SourceNotMapped, Eval(Batch(RU("4", "Hz", Guid.NewGuid())), Lookup()).Single().Code);
 }

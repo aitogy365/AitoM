@@ -1,0 +1,125 @@
+namespace AitoMonitoring.Infrastructure.Persistence;
+
+// =====================================================================================
+// G1-3 – Thực thể thiết bị, điểm quan trắc, lắp đặt và danh mục đơn vị.
+// Căn cứ: ICD-R01-01 §2–5 (canonical entities, hai nhánh quan hệ, bất biến), SRS-R01 Ch.04–06, DMD-R01 §7–8.
+// Các bảng có hiệu lực theo thời gian dùng 4 cột: effective_from, effective_to, recorded_at, superseded_at (QA-06).
+// Hình học (PostGIS geometry) của Point/Station để lại phần GIS (G4) – cần chốt thư viện NetTopologySuite.
+// =====================================================================================
+
+/// <summary>Đơn vị đo có thứ nguyên – không dùng chuỗi đơn vị tự do (SANFR §20; ICD-01 §5).</summary>
+public sealed class Unit
+{
+    /// <summary>Ký hiệu chuẩn, phân biệt hoa/thường (vd. Hz, kPa, °C).</summary>
+    public required string Code { get; set; }
+    public required string Dimension { get; set; }
+    public required string NameVi { get; set; }
+    public required string NameEn { get; set; }
+    /// <summary>Giá trị SI = giá trị × factor + offset (truy nguyên chuyển đổi – PDP §10).</summary>
+    public double ToSiFactor { get; set; } = 1;
+    public double ToSiOffset { get; set; }
+}
+
+/// <summary>Điểm quan trắc thuộc Project, độc lập Station (QĐ-ICD-01; MIA-R02-A1). ID giữ nguyên khi thay cảm biến.</summary>
+public sealed class MonitoringPoint
+{
+    public Guid PointId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public required string PointType { get; set; }
+    public string? StructureElement { get; set; }
+    public string Status { get; set; } = "active";
+}
+
+/// <summary>Trạm – đơn vị tổ chức thu thập, không sở hữu Point (REQ-ORG-004).</summary>
+public sealed class Station
+{
+    public Guid StationId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public string Status { get; set; } = "active";
+}
+
+/// <summary>Datalogger vật lý (REQ-STA-003). Danh tính = (hãng, model, serial).</summary>
+public sealed class Datalogger
+{
+    public Guid DataloggerId { get; set; }
+    public required string Manufacturer { get; set; }
+    public required string ModelCode { get; set; }
+    public required string SerialNumber { get; set; }
+    public string? FirmwareVersion { get; set; }
+    public string Status { get; set; } = "active";
+}
+
+/// <summary>Collector/gateway – edge node, gắn danh tính máy riêng (REQ-STA-004; ICD-03).</summary>
+public sealed class Collector
+{
+    public Guid CollectorId { get; set; }
+    public Guid SourceIdentityId { get; set; }
+    public required string Code { get; set; }
+    public string? SoftwareVersion { get; set; }
+    public string Status { get; set; } = "active";
+}
+
+/// <summary>Thiết bị (datalogger/collector) thuộc trạm theo thời gian (ICD-01 §5: chuyển trạm phải có assignment mới).</summary>
+public sealed class StationDeviceAssignment
+{
+    public Guid AssignmentId { get; set; }
+    public Guid StationId { get; set; }
+    /// <summary>DATALOGGER / COLLECTOR.</summary>
+    public required string DeviceKind { get; set; }
+    public Guid DeviceId { get; set; }
+    public DateTimeOffset EffectiveFrom { get; set; }
+    public DateTimeOffset? EffectiveTo { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+    public DateTimeOffset? SupersededAt { get; set; }
+    public int Revision { get; set; } = 1;
+    public required string ChangeReason { get; set; }
+    public required string ChangedBy { get; set; }
+}
+
+/// <summary>Kênh phần cứng – chỉ tồn tại khi thiết bị thật có kênh (REQ-STA-005).</summary>
+public sealed class PhysicalChannel
+{
+    public Guid ChannelId { get; set; }
+    public Guid DataloggerId { get; set; }
+    public required string ChannelCode { get; set; }
+    public string? SignalKind { get; set; }
+}
+
+/// <summary>Cảm biến vật lý (REQ-PNT-003). sensor_id KHÔNG tái sử dụng cho serial mới (ICD-01 §5).</summary>
+public sealed class PhysicalSensor
+{
+    public Guid SensorId { get; set; }
+    public required string Manufacturer { get; set; }
+    public required string ModelCode { get; set; }
+    public required string SerialNumber { get; set; }
+    public string Status { get; set; } = "registered";
+}
+
+/// <summary>Phần tử đo của cảm biến (đầu đo theo chiều sâu…) – REQ-PNT-004.</summary>
+public sealed class MeasurementElement
+{
+    public Guid ElementId { get; set; }
+    public Guid SensorId { get; set; }
+    public required string ElementCode { get; set; }
+}
+
+/// <summary>Lắp đặt cảm biến/phần tử tại điểm theo thời gian (REQ-PNT-006; ICD01-T01).</summary>
+public sealed class InstallationVersion
+{
+    public Guid InstallationVersionId { get; set; }
+    public Guid PointId { get; set; }
+    public Guid SensorId { get; set; }
+    public Guid? ElementId { get; set; }
+    public DateTimeOffset EffectiveFrom { get; set; }
+    public DateTimeOffset? EffectiveTo { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+    public DateTimeOffset? SupersededAt { get; set; }
+    public int Revision { get; set; } = 1;
+    public required string ChangeReason { get; set; }
+    public required string ChangedBy { get; set; }
+    public Guid? SourceDocId { get; set; }
+}

@@ -49,4 +49,8 @@ public static class IngestionErrorCodes
     public const string ValidationError = "VALIDATION_ERROR";
     public const string ProjectAccessDenied = "PROJECT_ACCESS_DENIED";
     public const string ResourceNotFound = "RESOURCE_NOT_FOUND";
+    /// <summary>Đơn vị nguồn không có trong danh mục – cách ly, không tự chuyển đổi (ICD-04 §2; ICD04-T07). Mã bổ sung G1-3.</summary>
+    public const string UnitNotRegistered = "UNIT_NOT_REGISTERED";
+    /// <summary>Đơn vị khác thứ nguyên với đại lượng của ánh xạ (ICD-01 §5; ICD01-T11). Mã bổ sung G1-3.</summary>
+    public const string UnitDimensionMismatch = "UNIT_DIMENSION_MISMATCH";
 }

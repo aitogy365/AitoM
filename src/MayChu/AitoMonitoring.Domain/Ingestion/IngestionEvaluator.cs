@@ -7,13 +7,17 @@ namespace AitoMonitoring.Domain.Ingestion;
 public sealed record RegisteredSignalSource(Guid SignalSourceId, Guid SourceIdentityId, Guid ProjectId);
 
 /// <summary>Phiên bản ánh xạ nguồn → đại lượng đang được ghi nhận (superseded_at rỗng).</summary>
-public sealed record MappingVersion(Guid SignalSourceId, Guid MeasurementId, ValidityInterval Validity, int Revision);
+public sealed record MappingVersion(Guid SignalSourceId, Guid MeasurementId, ValidityInterval Validity, int Revision, Guid? ChannelId = null);
 
 /// <summary>Dữ liệu tra cứu đã nạp sẵn cho một lô – giữ bộ quyết định thuần, kiểm thử được.</summary>
 public sealed record IngestionLookup(
     IReadOnlyDictionary<Guid, RegisteredSignalSource> SignalSources,
     IReadOnlyList<MappingVersion> Mappings,
-    IReadOnlyDictionary<SampleIdentity, string> ExistingSampleHashes);
+    IReadOnlyDictionary<SampleIdentity, string> ExistingSampleHashes,
+    /// <summary>Danh mục đơn vị: mã (phân biệt hoa/thường) → thứ nguyên.</summary>
+    IReadOnlyDictionary<string, string> UnitDimensions,
+    /// <summary>Thứ nguyên đại lượng của từng measurement.</summary>
+    IReadOnlyDictionary<Guid, string> MeasurementDimensions);
 
 /// <summary>Một giá trị đo kèm hash nội dung đã tính.</summary>
 public sealed record HashedReading(CanonicalReading Reading, string PayloadHash);
@@ -42,7 +46,7 @@ public sealed record IngestionPolicy(TimeSpan FutureClockTolerance)
 
 /// <summary>
 /// Bộ quyết định trạng thái từng giá trị đo – ICD-04 §2–4, ICD-02 §6.
-/// Thứ tự: phạm vi nguồn → đồng hồ → chống trùng/xung đột → ánh xạ as-of measuredAt.
+/// Thứ tự: phạm vi nguồn → đồng hồ → chống trùng/xung đột → ánh xạ as-of measuredAt → kênh → đơn vị/thứ nguyên.
 /// Không loại bỏ âm thầm: mọi giá trị đều có trạng thái và mã lý do.
 /// </summary>
 public static class IngestionEvaluator
@@ -95,6 +99,28 @@ public static class IngestionEvaluator
             {
                 outcomes.Add(Outcome(reading, identity, hash, ReadingStatuses.Quarantined, IngestionErrorCodes.SourceNotMapped,
                     mapping?.MeasurementId, mapping?.Revision));
+                continue;
+            }
+
+            // 5. Kênh nguồn tự khai (nếu có) phải khớp kênh của ánh xạ (ICD-01 §3: kênh có điều kiện, không tin client).
+            if (reading.ChannelId is { } ch && ch != mapping.ChannelId)
+            {
+                outcomes.Add(Outcome(reading, identity, hash, ReadingStatuses.Quarantined, IngestionErrorCodes.SourceNotMapped,
+                    mapping.MeasurementId, mapping.Revision));
+                continue;
+            }
+
+            // 6. Đơn vị phải có trong danh mục và cùng thứ nguyên với đại lượng (ICD-04 §2; ICD-01 §5). Không tự chuyển đổi.
+            if (!lookup.UnitDimensions.TryGetValue(reading.SourceUnit, out var unitDim))
+            {
+                outcomes.Add(Outcome(reading, identity, hash, ReadingStatuses.Quarantined, IngestionErrorCodes.UnitNotRegistered,
+                    mapping.MeasurementId, mapping.Revision));
+                continue;
+            }
+            if (!lookup.MeasurementDimensions.TryGetValue(mapping.MeasurementId, out var measDim) || measDim != unitDim)
+            {
+                outcomes.Add(Outcome(reading, identity, hash, ReadingStatuses.Quarantined, IngestionErrorCodes.UnitDimensionMismatch,
+                    mapping.MeasurementId, mapping.Revision));
                 continue;
             }
 

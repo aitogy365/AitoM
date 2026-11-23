@@ -11,6 +11,16 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<QuantityDefinition> QuantityDefinitions => Set<QuantityDefinition>();
     public DbSet<Measurement> Measurements => Set<Measurement>();
     public DbSet<SourceMappingVersion> SourceMappingVersions => Set<SourceMappingVersion>();
+    public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<MonitoringPoint> MonitoringPoints => Set<MonitoringPoint>();
+    public DbSet<Station> Stations => Set<Station>();
+    public DbSet<Datalogger> Dataloggers => Set<Datalogger>();
+    public DbSet<Collector> Collectors => Set<Collector>();
+    public DbSet<StationDeviceAssignment> StationDeviceAssignments => Set<StationDeviceAssignment>();
+    public DbSet<PhysicalChannel> PhysicalChannels => Set<PhysicalChannel>();
+    public DbSet<PhysicalSensor> PhysicalSensors => Set<PhysicalSensor>();
+    public DbSet<MeasurementElement> MeasurementElements => Set<MeasurementElement>();
+    public DbSet<InstallationVersion> InstallationVersions => Set<InstallationVersion>();
     public DbSet<IngestBatchJournal> IngestBatchJournals => Set<IngestBatchJournal>();
     public DbSet<IngestSample> IngestSamples => Set<IngestSample>();
     public DbSet<IngestSampleConflict> IngestSampleConflicts => Set<IngestSampleConflict>();
@@ -53,7 +63,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("quantity_definition", "core");
             e.HasKey(x => x.QuantityId);
             e.HasIndex(x => x.Code).IsUnique();
+            e.HasOne<Unit>().WithMany().HasForeignKey(x => x.CanonicalUnit).OnDelete(DeleteBehavior.Restrict);
         });
+        ConfigureDevices(b);
         b.Entity<Measurement>(e =>
         {
             e.ToTable("measurement", "core");
@@ -61,6 +73,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<QuantityDefinition>().WithMany().HasForeignKey(x => x.QuantityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<SourceMappingVersion>(e =>
         {
@@ -70,6 +83,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.SignalSourceId, x.EffectiveFrom });
             e.HasOne<SignalSource>().WithMany().HasForeignKey(x => x.SignalSourceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalChannel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Restrict);
             // Ràng buộc loại trừ chồng lấn (R-01/QA-06) được tạo bằng SQL trong migration (EF không mô hình hóa EXCLUDE).
         });
 
@@ -106,6 +121,85 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasKey(x => x.JobId);
             e.HasIndex(x => new { x.Status, x.NextAttemptAt });
             e.HasOne<IngestBatchJournal>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureDevices(ModelBuilder b)
+    {
+        b.Entity<Unit>(e =>
+        {
+            e.ToTable("unit", "core");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).UseCollation("C"); // phân biệt hoa/thường: m ≠ M (SANFR §20)
+            e.HasData(UnitSeed.All);
+        });
+        b.Entity<MonitoringPoint>(e =>
+        {
+            e.ToTable("monitoring_point", "core");
+            e.HasKey(x => x.PointId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Station>(e =>
+        {
+            e.ToTable("station", "core");
+            e.HasKey(x => x.StationId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<Datalogger>(e =>
+        {
+            e.ToTable("datalogger", "core");
+            e.HasKey(x => x.DataloggerId);
+            e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique();
+        });
+        b.Entity<Collector>(e =>
+        {
+            e.ToTable("collector", "core");
+            e.HasKey(x => x.CollectorId);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<StationDeviceAssignment>(e =>
+        {
+            e.ToTable("station_device_assignment", "core", t =>
+            {
+                t.HasCheckConstraint("ck_sda_kind", "device_kind IN ('DATALOGGER','COLLECTOR')");
+                t.HasCheckConstraint("ck_sda_interval", "effective_to IS NULL OR effective_to > effective_from");
+            });
+            e.HasKey(x => x.AssignmentId);
+            e.HasIndex(x => new { x.DeviceId, x.EffectiveFrom });
+            e.HasOne<Station>().WithMany().HasForeignKey(x => x.StationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<PhysicalChannel>(e =>
+        {
+            e.ToTable("physical_channel", "core");
+            e.HasKey(x => x.ChannelId);
+            e.HasIndex(x => new { x.DataloggerId, x.ChannelCode }).IsUnique();
+            e.HasOne<Datalogger>().WithMany().HasForeignKey(x => x.DataloggerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<PhysicalSensor>(e =>
+        {
+            e.ToTable("physical_sensor", "core");
+            e.HasKey(x => x.SensorId);
+            e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique(); // ICD01-T04
+        });
+        b.Entity<MeasurementElement>(e =>
+        {
+            e.ToTable("measurement_element", "core");
+            e.HasKey(x => x.ElementId);
+            e.HasIndex(x => new { x.SensorId, x.ElementCode }).IsUnique();
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<InstallationVersion>(e =>
+        {
+            e.ToTable("installation_version", "core", t =>
+                t.HasCheckConstraint("ck_installation_interval", "effective_to IS NULL OR effective_to > effective_from"));
+            e.HasKey(x => x.InstallationVersionId);
+            e.HasIndex(x => new { x.PointId, x.EffectiveFrom });
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MeasurementElement>().WithMany().HasForeignKey(x => x.ElementId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

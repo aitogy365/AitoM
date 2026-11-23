@@ -198,8 +198,19 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
         var mappings = (await db.SourceMappingVersions.AsNoTracking()
                 .Where(m => sourceIds.Contains(m.SignalSourceId) && m.SupersededAt == null)
                 .ToListAsync(ct))
-            .Select(m => new MappingVersion(m.SignalSourceId, m.MeasurementId, new ValidityInterval(m.EffectiveFrom, m.EffectiveTo), m.Revision))
+            .Select(m => new MappingVersion(m.SignalSourceId, m.MeasurementId, new ValidityInterval(m.EffectiveFrom, m.EffectiveTo), m.Revision, m.ChannelId))
             .ToList();
+
+        var measurementIds = mappings.Select(m => m.MeasurementId).Distinct().ToList();
+        var measurementDims = await (from me in db.Measurements.AsNoTracking()
+                                     join q in db.QuantityDefinitions.AsNoTracking() on me.QuantityId equals q.QuantityId
+                                     where measurementIds.Contains(me.MeasurementId)
+                                     select new { me.MeasurementId, q.Dimension })
+            .ToDictionaryAsync(x => x.MeasurementId, x => x.Dimension, ct);
+
+        var unitCodes = batch.Readings.Select(r => r.SourceUnit).Distinct().ToList();
+        var unitDims = await db.Units.AsNoTracking().Where(u => unitCodes.Contains(u.Code))
+            .ToDictionaryAsync(u => u.Code, u => u.Dimension, StringComparer.Ordinal, ct);
 
         var sampleIds = batch.Readings.Select(r => r.SourceSampleId).Distinct().ToList();
         var existing = await db.IngestSamples.AsNoTracking()
@@ -209,7 +220,8 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
 
         return new IngestionLookup(sources, mappings,
             existing.ToDictionary(s => new SampleIdentity(identity.SourceIdentityId, s.SourceSampleId, s.SignalSourceId, s.MeasurementId),
-                s => s.PayloadHash.Trim()));
+                s => s.PayloadHash.Trim()),
+            unitDims, measurementDims);
     }
 
     private static bool IsUniqueViolation(DbUpdateException ex) =>

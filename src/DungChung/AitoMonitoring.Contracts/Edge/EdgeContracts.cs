@@ -85,8 +85,14 @@ public static class EdgeDiagnosticCodes
     public const string DeviceException = "DEVICE_EXCEPTION";
     public const string SpoolFull = "SPOOL_FULL";
     public const string ConfigInvalid = "CONFIG_INVALID";
+    /// <summary>Cùng định danh mẫu nhưng giá trị khác – không ghi đè (ICD-04 §3).</summary>
+    public const string SampleConflict = "SAMPLE_CONFLICT";
+    public const string AmbiguousMapping = "AMBIGUOUS_MAPPING";
+    /// <summary>Lô bị máy chủ từ chối vĩnh viễn (422/409/413) – cần người xem.</summary>
+    public const string BatchRejected = "BATCH_REJECTED";
     public static readonly string[] All =
-        [UnregisteredDevice, FrameInvalid, ClockTimezoneUnverified, UnmappedChannel, ProfileBlocked, DeviceTimeout, DeviceException, SpoolFull, ConfigInvalid];
+        [UnregisteredDevice, FrameInvalid, ClockTimezoneUnverified, UnmappedChannel, ProfileBlocked, DeviceTimeout, DeviceException, SpoolFull,
+         ConfigInvalid, SampleConflict, AmbiguousMapping, BatchRejected];
 }
 
 public static class Transports

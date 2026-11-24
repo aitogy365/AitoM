@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor } from './menus'
+import { setAutoTranslate } from './autoTranslate'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
@@ -46,6 +47,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang
+    setAutoTranslate(lang) // dịch các trang mới viết cố định tiếng Việt
     try { localStorage.setItem(LANG_KEY, lang) } catch { /* trình duyệt chặn lưu trữ – bỏ qua */ }
   }, [lang])
 
@@ -57,7 +59,7 @@ export default function App() {
           ? <Login lang={lang} setLang={setLang} onDone={load} />
           : me.mfaEnrollmentRequired
             ? <MfaRequiredScreen me={me} onDone={() => { void load() }} onLogout={async () => { await api.logout().catch(() => undefined); setMe(null) }} />
-            : <Shell me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
+            : <Shell key={lang} me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
     </LangContext.Provider>
   )
 }

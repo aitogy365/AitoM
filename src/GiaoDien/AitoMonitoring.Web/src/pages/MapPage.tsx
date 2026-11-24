@@ -22,7 +22,7 @@ import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, Ne
 
 maplibregl.setWorkerUrl(workerUrl)
 let protocolAdded = false
-function ensureProtocol() {
+export function ensureProtocol() {
   if (protocolAdded) return
   maplibregl.addProtocol('pmtiles', new Protocol().tile)
   protocolAdded = true
@@ -31,7 +31,7 @@ function ensureProtocol() {
 const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 
 // ------------------------------------------------------------------ kiểu dữ liệu API GIS-W1/W2
-interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }
+export interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }
 interface Layer { layerId: string; group: string; name: string; available: boolean; defaultOn: boolean; note: string | null; extra: { total: number; located: number; unlocated: number } | null }
 interface FeatureProps {
   objectKind: 'POINT' | 'STATION'; pointId: string | null; stationId: string | null; code: string; name: string
@@ -116,7 +116,7 @@ function ageText(sec: number | null | undefined, d: Dict) {
   return m < 60 ? `${Math.max(1, Math.round(m))} ${d.min} ${d.ago}` : m < 2880 ? `${Math.round(m / 60)} ${d.hour} ${d.ago}` : `${Math.round(m / 1440)} ${d.day} ${d.ago}`
 }
 
-function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleSpecification {
+export function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleSpecification {
   const origin = window.location.origin
   const bg: LayerSpecification = { id: 'nen-trong', type: 'background', paint: { 'background-color': dark ? '#1b252c' : '#eef1f3' } }
   if (!b?.available || !b.tilesUrl) return { version: 8, sources: {}, layers: [bg], ...(b?.glyphsUrl ? { glyphs: origin + b.glyphsUrl } : {}) }

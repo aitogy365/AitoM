@@ -17,6 +17,15 @@ const STATUS: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Bình thường')], TRE: ['warn', msg('Trễ số liệu')], CHUA_CO_SO_LIEU: ['', msg('Chưa có số liệu')], CHUA_NOI: ['', msg('Chưa nối thiết bị')],
 }
 
+/** Xuất đúng số liệu đang hiển thị (giá trị kỹ thuật nếu cảm biến đã quy đổi), giờ theo múi giờ dự án. */
+function downloadCsv(series: Series[], tz: string, code: string) {
+  const esc = (v: string) => /[",\n;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  const lines = ['sensor,measured_at,value,unit,quality']
+  for (const s of series) for (const p of s.points) lines.push([s.label, fmt(p.t, tz), p.v == null ? '' : String(p.v), s.unit, p.q].map(esc).join(','))
+  const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a'); a.href = url; a.download = `${code}-du-lieu.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 const num = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 })
 function fmt(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
@@ -64,7 +73,8 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
 
   useEffect(() => {
     Promise.all([api.dataMeasurements(project.projectId), api.overview(project.projectId).catch(() => null), api.alarmStates(project.projectId).catch(() => [] as AlarmStateItem[])])
-      .then(([l, o, a]) => {
+      .then(([l0, o, a]) => {
+        const l = l0.filter(m => m.role !== 'INPUT') // theo cảm biến: số đọc thô đầu vào của công thức ẩn phía sau
         setList(l); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
@@ -116,7 +126,7 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
           {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
         <div className="lang" role="group">{RANGES.map(([l, d]) => <button key={d} type="button" className={d === days ? 'on' : ''} onClick={() => setDays(d)}>{tx(l)}</button>)}</div>
         <span className="grow" />
-        {primary && <a className="button" href={api.readingsCsvUrl(project.projectId, primary.measurementId, range.from.toISOString(), range.to.toISOString())}>{tx('Xuất CSV')}</a>}
+        {series && series.some(s => s.points.length > 0) && <button type="button" onClick={() => downloadCsv(series, tz, project.code)}>{tx('Xuất CSV')}</button>}
         <button type="button" className="primary" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
       </div>
 

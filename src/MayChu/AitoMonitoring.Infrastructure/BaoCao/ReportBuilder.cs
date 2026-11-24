@@ -54,6 +54,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         // Phạm vi: điểm của CHÍNH dự án (không tin danh sách từ trình duyệt – ICD §4)
         var pts = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).ToListAsync(ct);
         var selected = r.PointIds is { Count: > 0 } ids ? pts.Where(p => ids.Contains(p.PointId)).Select(p => p.PointId).ToHashSet() : null;
+        var roles = await Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
         var engOut = (await db.Formulas.AsNoTracking().Where(f => f.ProjectId == projectId && f.Status == ApprovalStatuses.Approved && f.SupersededAt == null)
             .Select(f => f.OutputMeasurementId).ToListAsync(ct)).ToHashSet();
         var meas = (await (from m in db.Measurements.AsNoTracking()
@@ -64,6 +65,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                            orderby q.Code, p.Code, m.Code
                            select new { m.MeasurementId, m.Code, m.PointId, PointCode = p.Code, PointName = p.Name, Q = q.Code, q.CanonicalUnit }).ToListAsync(ct))
             .Where(x => selected is null || (x.PointId is { } pid && selected.Contains(pid)))
+            .Where(x => roles.Visible(x.MeasurementId)) // theo cảm biến: không in số đọc thô đầu vào của công thức (Hz, mA…)
             .Select(x => new Meas(x.MeasurementId, x.Code, x.PointCode, x.PointName, x.Q, x.CanonicalUnit, engOut.Contains(x.MeasurementId))).ToList();
 
         var warnings = new List<string>();

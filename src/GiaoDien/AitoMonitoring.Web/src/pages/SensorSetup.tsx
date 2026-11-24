@@ -1,0 +1,363 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { api, type InstallBody, type LibMethod, type LibSensorType, type PreviewRow, type Project, type SetupChannel, type SetupDatalogger, type SetupLibraryData,
+  type SetupSensor, type SignalInputBody } from '../api'
+import { msg, tx, type MsgRef } from '../lang/tx'
+import { ErrorBox, Modal, OneTimeSecret } from '../ui'
+
+const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
+const PROJECT_KEY = 'aito.project'
+
+/** Số nhập kiểu Việt Nam: chấp nhận dấu phẩy thập phân; ô trống = null. */
+const num = (s: string): number | null => { const t = s.trim().replace(',', '.'); if (!t) return null; const v = Number(t); return Number.isFinite(v) ? v : NaN }
+const fmt = (v: number | null | undefined, d = 4) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: d })
+const chNum = (c: string) => { const n = Number(c); return Number.isFinite(n) ? n : 9999 }
+/** Tên kế tiếp: PZ-01 → PZ-02 (giữ số chữ số). */
+const nextName = (s: string) => s.replace(/(\d+)(?!.*\d)/, d => String(Number(d) + 1).padStart(d.length, '0'))
+
+const KIND: Record<string, MsgRef> = { VW: msg('kênh dây rung'), AI: msg('kênh analog') }
+const DIM_LABEL: Record<string, MsgRef> = { frequency: msg('Tần số'), temperature: msg('Nhiệt độ'), current: msg('Dòng'), voltage: msg('Điện áp') }
+
+/**
+ * Cài đặt › Thiết lập (QĐ 24/11/2026): Datalogger → kênh → Lắp cảm biến. Mỗi kênh khai báo HOÀN TẤT một lần Lưu
+ * (loại, serial, dải đo, hệ số theo tờ Calibration, zero, tọa độ, đủ 3 ngưỡng). Kênh trống là bình thường – không báo.
+ */
+export function SensorSetup({ go }: { go: (r: string) => void }) {
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [lib, setLib] = useState<SetupLibraryData | null>(null)
+  const [data, setData] = useState<SetupDatalogger[] | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [addLogger, setAddLogger] = useState(false)
+  const [token, setToken] = useState<string | null>(null)
+  const [form, setForm] = useState<FormState | null>(null)
+  const [error, setError] = useState<unknown>(null)
+
+  useEffect(() => {
+    api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError)
+    api.setupLibrary().then(setLib, setError)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
+  const load = useCallback(async () => {
+    if (!project) return
+    try { const d = await api.setup(project); setData(d); setError(null); setOpen(o => o && d.some(x => x.dataloggerId === o) ? o : d[0]?.dataloggerId ?? null) } catch (e) { setError(e) }
+  }, [project])
+  useEffect(() => { setData(null); void load() }, [load])
+
+  const all = useMemo(() => (data ?? []).flatMap(d => d.sensors), [data])
+  if (projects?.length === 0) return <section className="card">
+    <h3>{tx('Bước 1 – Tạo dự án')}</h3><p>{tx('Chưa có dự án nào.')}</p><button className="primary" onClick={() => go('cai-dat/du-an')}>{tx('Tạo dự án')}</button></section>
+
+  return (
+    <>
+      <div className="toolbar">
+        {projects && projects.length > 1 && <select value={project} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
+          {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
+        <button type="button" className="small" onClick={() => go('cai-dat/du-an')}>{tx('+ Dự án mới')}</button>
+        <span className="grow" />
+        {project && lib && <button className="primary" onClick={() => setAddLogger(true)}>{tx('+ Thêm datalogger')}</button>}
+      </div>
+      <ErrorBox error={error} />
+      {data?.length === 0 && <section className="card">
+        <h3>{tx('Bắt đầu thiết lập dự án')}</h3>
+        <ol>
+          <li><b>{tx('+ Thêm datalogger')}</b> {tx('– chọn loại, nhập serial và tên; hệ thống tự tạo đủ kênh.')}</li>
+          <li>{tx('Bấm')} <b>{tx('Lắp cảm biến')}</b> {tx('ở từng kênh có cảm biến – điền một biểu mẫu, Lưu là xong kênh đó.')}</li>
+          <li>{tx('Xong datalogger này thì thêm datalogger tiếp theo.')}</li>
+        </ol>
+      </section>}
+      {data?.map((d, i) => <LoggerCard key={d.dataloggerId} d={d} index={i + 1} open={open === d.dataloggerId} onToggle={() => setOpen(open === d.dataloggerId ? null : d.dataloggerId)}
+        onInstall={ch => lib && setForm(newForm('install', lib, d, ch))}
+        onEdit={(s, mode) => setForm(editForm(mode, d, s))}
+        onRemove={async s => {
+          if (!window.confirm(tx('Gỡ cảm biến {a}? Kênh sẽ thành Trống, số liệu đã có vẫn giữ nguyên.', { a: s.name }))) return
+          try { await api.removeSensor(project, s.pointId); await load() } catch (e) { setError(e) }
+        }} />)}
+      {addLogger && lib && <AddLogger lib={lib} project={project} onClose={() => setAddLogger(false)}
+        onDone={async (id, tok) => { setAddLogger(false); setToken(tok); await load(); setOpen(id) }} />}
+      {token && <OneTimeSecret email={tx('Máy thu thập của dự án')} secret={token} title={tx('Mã kết nối máy thu thập (chỉ hiện một lần)')}
+        warn={tx('Dán mã này vào máy thu thập tại hiện trường. Không gửi qua tin nhắn.')} onClose={() => setToken(null)} />}
+      {form && lib && <SensorForm key={form.key} lib={lib} project={project} f={form} all={all} logger={data?.find(x => x.dataloggerId === form.logger) ?? null}
+        onClose={() => setForm(null)}
+        onSaved={async next => { await load(); setForm(next) }} />}
+    </>
+  )
+}
+
+// ======================================================================= Datalogger và bảng kênh
+function LoggerCard({ d, index, open, onToggle, onInstall, onEdit, onRemove }: { d: SetupDatalogger; index: number; open: boolean; onToggle: () => void
+  onInstall: (ch: SetupChannel) => void; onEdit: (s: SetupSensor, mode: Mode) => void; onRemove: (s: SetupSensor) => void }) {
+  // Một dòng cho mỗi cảm biến (gộp các kênh của nó) + một dòng cho mỗi kênh trống
+  const rows = useMemo(() => {
+    const out: ({ k: 'sensor'; s: SetupSensor; first: number } | { k: 'free'; ch: SetupChannel; first: number })[] = []
+    for (const s of d.sensors) out.push({ k: 'sensor', s, first: Math.min(...s.signals.map(g => chNum(g.channelCode))) })
+    for (const ch of d.channels) if (!ch.pointId) out.push({ k: 'free', ch, first: chNum(ch.code) })
+    return out.sort((a, b) => a.first - b.first)
+  }, [d])
+  return (
+    <section className="card spaced">
+      <div className="toolbar logger-head" role="button" tabIndex={0} onClick={onToggle} onKeyDown={e => e.key === 'Enter' && onToggle()}>
+        <h3 className="grow">{open ? '▾' : '▸'} {tx('Datalogger {a}', { a: index })} · {d.typeName} · <span className="mono">{d.serial}</span>{d.station ? ` · ${d.station}` : ''}</h3>
+        <span className="muted small">{tx('{a} kênh · {b} cảm biến', { a: d.channels.length, b: d.sensors.length })}</span>
+        {!d.ready && <span className="tag warn small">{tx('Loại này chưa đọc được số liệu')}</span>}
+      </div>
+      {open && <div className="scroll"><table className="grid setup-grid">
+        <thead><tr><th>{tx('Kênh')}</th><th>{tx('Cảm biến')}</th><th>{tx('Loại · Serial')}</th><th className="right">{tx('Số đọc thô')}</th><th className="right">{tx('Giá trị')}</th><th></th></tr></thead>
+        <tbody>{rows.map(r => r.k === 'sensor' ? <SensorRow key={r.s.pointId} s={r.s} onEdit={onEdit} onRemove={onRemove} /> : <FreeRow key={r.ch.channelId} ch={r.ch} onInstall={onInstall} />)}</tbody>
+      </table></div>}
+    </section>
+  )
+}
+
+function SensorRow({ s, onEdit, onRemove }: { s: SetupSensor; onEdit: (s: SetupSensor, mode: Mode) => void; onRemove: (s: SetupSensor) => void }) {
+  const multi = s.signals.length > 1
+  return <tr>
+    <td className="mono">{s.signals.map(g => g.channelCode).join(', ')}</td>
+    <td><b>{s.name}</b></td>
+    <td>{s.typeName} · <span className="mono">{s.serial}</span><div className="muted small">{tx('Dải đo')} {fmt(s.rangeMin)}…{fmt(s.rangeMax)} {s.unit}</div></td>
+    <td className="right mono small">{s.signals.map(g => <div key={g.code}>{multi ? `${g.label}: ` : ''}{fmt(g.raw)} {g.rawUnit ?? ''}{g.temperature != null ? ` · ${fmt(g.temperature, 1)} °C` : ''}</div>)}</td>
+    <td className="right mono">{s.signals.map(g => <div key={g.code} title={g.reason ?? ''}>{multi ? `${g.label}: ` : ''}<b>{fmt(g.value)}</b> {g.unit}
+      {g.quality && g.quality !== 'VALID' && <span className="tag warn small"> {g.quality}</span>}</div>)}</td>
+    <td className="nowrap"><button className="small" onClick={() => onEdit(s, 'edit')}>{tx('Sửa')}</button>{' '}
+      <details className="inline-menu"><summary className="small">⋯</summary><div>
+        <button className="small" onClick={() => onEdit(s, 'replace')}>{tx('Thay cảm biến')}</button>
+        <button className="small" onClick={() => onEdit(s, 'move')}>{tx('Chuyển kênh')}</button>
+        <button className="small danger" onClick={() => onRemove(s)}>{tx('Gỡ')}</button>
+      </div></details></td>
+  </tr>
+}
+
+function FreeRow({ ch, onInstall }: { ch: SetupChannel; onInstall: (ch: SetupChannel) => void }) {
+  const raw = ch.raw.filter(r => r.value != null)
+  return <tr className="free">
+    <td className="mono">{ch.code}</td>
+    <td className="muted">{ch.legacy ? tx('Đang dùng (khai báo cũ)') : tx('Trống')}</td>
+    <td className="muted small">{tx(KIND[ch.kind ?? ''] ?? msg('Trống'))}</td>
+    <td className="right mono small muted">{raw.map(r => <div key={r.measurementId}>{tx(DIM_LABEL[r.dimension] ?? msg('Khác'))}: {fmt(r.value)} {r.unit}</div>)}</td>
+    <td />
+    <td>{!ch.legacy && <button className="small primary" onClick={() => onInstall(ch)}>{tx('Lắp cảm biến')}</button>}</td>
+  </tr>
+}
+
+// ======================================================================= Thêm datalogger
+function AddLogger({ lib, project, onClose, onDone }: { lib: SetupLibraryData; project: string; onClose: () => void; onDone: (id: string, token: string | null) => Promise<void> }) {
+  const ready = lib.dataloggerTypes.filter(t => t.ready)
+  const [type, setType] = useState(ready[0]?.profileCode ?? '')
+  const t = lib.dataloggerTypes.find(x => x.profileCode === type)
+  const [serial, setSerial] = useState('')
+  const [name, setName] = useState('')
+  const [channels, setChannels] = useState(String(t?.defaultChannels ?? 8))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  return <Modal title={tx('Thêm datalogger')} onClose={onClose}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try { const r = await api.addDatalogger(project, { profileCode: type, serial: serial.trim(), stationName: name.trim(), channels: num(channels) }); await onDone(r.dataloggerId, r.collectorToken) }
+      catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <label>{tx('Loại datalogger')}<select value={type} onChange={e => { setType(e.target.value); setChannels(String(lib.dataloggerTypes.find(x => x.profileCode === e.target.value)?.defaultChannels ?? 8)) }}>
+        {lib.dataloggerTypes.map(x => <option key={x.profileCode} value={x.profileCode} disabled={!x.ready}>{x.nameVi}{x.ready ? '' : ` – ${tx('chưa sẵn sàng')}`}</option>)}</select></label>
+      <label>{tx('Serial (ghi trên tem thiết bị)')}<input value={serial} onChange={e => setSerial(e.target.value)} required maxLength={64} /></label>
+      <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} /></label>
+      <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={channels} onChange={e => setChannels(e.target.value)} required /></label>
+      <p className="muted small">{tx('Hệ thống tự tạo đủ kênh. Kênh không lắp cảm biến để Trống – bình thường.')}</p>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !t?.ready}>{tx('Thêm')}</button></div>
+    </form>
+  </Modal>
+}
+
+// ======================================================================= Biểu mẫu cảm biến (lắp / sửa / thay / chuyển)
+type Mode = 'install' | 'edit' | 'replace' | 'move'
+interface SigForm { code: string; label: string; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
+interface FormState { key: number; mode: Mode; logger: string; pointId: string | null; name: string; type: string; quantity: string; unit: string; method: string; serial: string
+  lo: string; hi: string; lat: string; lon: string; elev: string; sigs: SigForm[] }
+
+let formKey = 0
+const s2 = (v: number | null | undefined) => v == null ? '' : String(v)
+
+function blankSigs(t: LibSensorType, d: SetupDatalogger, start: SetupChannel | null): SigForm[] {
+  const free = d.channels.filter(c => !c.pointId && !c.legacy).sort((a, b) => chNum(a.code) - chNum(b.code))
+  const from = start ? free.findIndex(c => c.channelId === start.channelId) : 0
+  const pickFrom = [...free.slice(Math.max(0, from)), ...free.slice(0, Math.max(0, from))]
+  return t.signals.map((s, i) => ({ code: s.code, label: s.labelVi, channelId: pickFrom[i]?.channelId ?? '', coef: {}, r0: '', t0: '', dir: '>', y: '', o: '', r: '' }))
+}
+
+function newForm(mode: Mode, lib: SetupLibraryData, d: SetupDatalogger, ch: SetupChannel, prev?: FormState): FormState {
+  const fit = lib.sensorTypes.filter(t => t.signals.every(s => s.kind === 'VW' ? ch.kind === 'VW' : ch.kind === 'AI'))
+  const t = (prev && fit.find(x => x.code === prev.type)) ?? fit[0] ?? lib.sensorTypes[0]
+  const q = (prev && t.quantities.find(x => x.code === prev.quantity)) ?? t.quantities[0]
+  return {
+    key: ++formKey, mode, logger: d.dataloggerId, pointId: null, name: prev ? nextName(prev.name) : '', type: t.code, quantity: q.code, unit: prev?.unit && q.units.includes(prev.unit) ? prev.unit : q.units[0],
+    method: prev?.method && t.methods.some(m => m.code === prev.method) ? prev.method : t.methods[0].code, serial: '', lo: prev?.lo ?? s2(q.ranges[0]?.[0]), hi: prev?.hi ?? s2(q.ranges[0]?.[1]),
+    lat: prev?.lat ?? '', lon: prev?.lon ?? '', elev: '',
+    sigs: blankSigs(t, d, ch).map((g, i) => prev ? { ...g, dir: prev.sigs[i]?.dir ?? '>', y: prev.sigs[i]?.y ?? '', o: prev.sigs[i]?.o ?? '', r: prev.sigs[i]?.r ?? '' } : g),
+  }
+}
+
+function editForm(mode: Mode, d: SetupDatalogger, s: SetupSensor): FormState {
+  return {
+    key: ++formKey, mode, logger: d.dataloggerId, pointId: s.pointId, name: s.name, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
+    serial: mode === 'replace' ? '' : s.serial, lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation),
+    sigs: s.signals.map(g => ({
+      code: g.code, label: g.label, channelId: g.channelId, coef: mode === 'replace' ? {} : Object.fromEntries(Object.entries(g.coefficients).map(([k, v]) => [k, String(v)])),
+      r0: mode === 'replace' ? '' : s2(g.zeroR0), t0: mode === 'replace' ? '' : s2(g.zeroT0), dir: g.direction ?? '>', y: s2(g.yellow), o: s2(g.orange), r: s2(g.red),
+    })),
+  }
+}
+
+function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { lib: SetupLibraryData; project: string; f: FormState; all: SetupSensor[]; logger: SetupDatalogger | null
+  onClose: () => void; onSaved: (next: FormState | null) => Promise<void> }) {
+  const [f, setF] = useState(init)
+  const [preview, setPreview] = useState<PreviewRow[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const set = (p: Partial<FormState>) => { setF(x => ({ ...x, ...p })); setPreview(null) }
+  const setSig = (i: number, p: Partial<SigForm>) => { setF(x => ({ ...x, sigs: x.sigs.map((g, j) => j === i ? { ...g, ...p } : g) })); setPreview(null) }
+  const type = lib.sensorTypes.find(t => t.code === f.type)!
+  const q = type.quantities.find(x => x.code === f.quantity) ?? type.quantities[0]
+  const method: LibMethod = type.methods.find(m => m.code === f.method) ?? type.methods[0]
+  const fixed = f.mode !== 'install'          // loại, đơn vị, dải đo, công thức cố định sau khi lắp (đổi loại = gỡ rồi lắp mới)
+  const showCoef = f.mode !== 'move'
+  const showThreshold = f.mode === 'install' || f.mode === 'edit'
+  const showLocation = f.mode === 'install' || f.mode === 'edit'
+  const allTypesForChannel = useMemo(() => {
+    if (!logger || f.mode !== 'install') return lib.sensorTypes
+    return lib.sensorTypes.filter(t => t.signals.every(s => s.kind === 'VW' ? logger.channels.some(c => c.kind === 'VW') : logger.channels.some(c => c.kind === 'AI')))
+  }, [lib, logger, f.mode])
+  const freeChannels = (kind: string, own: string) => (logger?.channels ?? []).filter(c => (c.channelId === own || (!c.pointId && !c.legacy) || (f.pointId && c.pointId === f.pointId))
+    && (kind === 'VW' ? c.kind === 'VW' : c.kind === 'AI')).sort((a, b) => chNum(a.code) - chNum(b.code))
+
+  const body = (): InstallBody => ({
+    name: f.name.trim(), sensorType: f.type, quantity: f.quantity, unit: f.unit, method: f.method, serial: f.serial.trim(), rangeMin: num(f.lo), rangeMax: num(f.hi),
+    lat: num(f.lat), lon: num(f.lon), elevation: num(f.elev),
+    signals: f.sigs.map((g): SignalInputBody => ({
+      code: g.code, channelId: g.channelId || null,
+      coefficients: Object.fromEntries(method.fields.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
+      zeroR0: method.requiresZero ? num(g.r0) : null, zeroT0: method.requiresZero ? num(g.t0) : null, direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r),
+    })),
+  })
+
+  const save = async (andNext: boolean) => {
+    setBusy(true); setError(null)
+    try {
+      const b = body()
+      if (f.mode === 'install') await api.installSensor(project, f.logger, b)
+      else if (f.mode === 'edit') await api.updateSensor(project, f.pointId!, { lat: b.lat, lon: b.lon, elevation: b.elevation, signals: b.signals })
+      else if (f.mode === 'replace') await api.replaceSensor(project, f.pointId!, { serial: b.serial, signals: b.signals })
+      else await api.moveSensor(project, f.pointId!, { signals: b.signals.map(s => ({ code: s.code, channelId: s.channelId })) })
+      let next: FormState | null = null
+      if (andNext && logger) {
+        const used = new Set(f.sigs.map(g => g.channelId))
+        const nextCh = logger.channels.filter(c => !c.pointId && !c.legacy && !used.has(c.channelId) && chNum(c.code) > Math.max(...f.sigs.map(g => chNum(logger.channels.find(x => x.channelId === g.channelId)?.code ?? '0'))))
+          .sort((a, b) => chNum(a.code) - chNum(b.code))[0]
+        if (nextCh) next = newForm('install', lib, { ...logger, channels: logger.channels.map(c => used.has(c.channelId) ? { ...c, pointId: 'x' } : c) }, nextCh, f)
+      }
+      await onSaved(next)
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+
+  const title = f.mode === 'install' ? tx('Lắp cảm biến') : f.mode === 'edit' ? tx('Sửa cảm biến {a}', { a: f.name }) : f.mode === 'replace' ? tx('Thay cảm biến {a}', { a: f.name }) : tx('Chuyển kênh – {a}', { a: f.name })
+  const others = all.filter(s => s.pointId !== f.pointId && s.lat != null && s.lon != null).map(s => ({ name: s.name, lat: s.lat!, lon: s.lon! }))
+  const unitOf = (u: string) => u.replace('{u}', f.unit)
+
+  return <Modal title={title} onClose={onClose} wide>
+    <form className="sensor-form" onSubmit={e => { e.preventDefault(); void save(false) }}>
+      {f.mode !== 'move' && <fieldset><legend>{tx('Cảm biến')}</legend><div className="grid3">
+        {f.mode === 'install' && <label>{tx('Tên cảm biến')}<input value={f.name} onChange={e => set({ name: e.target.value })} required maxLength={40} placeholder="PZ-01" /></label>}
+        <label>{tx('Loại cảm biến')}<select value={f.type} disabled={fixed} onChange={e => {
+          const t = lib.sensorTypes.find(x => x.code === e.target.value)!; const qq = t.quantities[0]
+          set({ type: t.code, quantity: qq.code, unit: qq.units[0], method: t.methods[0].code, lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]),
+            sigs: logger ? blankSigs(t, logger, logger.channels.find(c => c.channelId === f.sigs[0]?.channelId) ?? null) : f.sigs })
+        }}>{allTypesForChannel.map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</select></label>
+        {(f.mode === 'install' || f.mode === 'replace') && <label>{f.mode === 'replace' ? tx('Serial cảm biến MỚI') : tx('Serial')}
+          <input value={f.serial} onChange={e => set({ serial: e.target.value })} required maxLength={64} /></label>}
+        {f.mode === 'edit' && <label>{tx('Serial')}<input value={f.serial} disabled /></label>}
+        {type.quantities.length > 1 && <label>{tx('Đại lượng')}<select value={f.quantity} disabled={fixed} onChange={e => {
+          const qq = type.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0], lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]) })
+        }}>{type.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
+        <label>{tx('Đơn vị kỹ thuật')}<select value={f.unit} disabled={fixed} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
+        <label>{tx('Dải đo')}<span className="row-line">
+          <select value="" disabled={fixed} onChange={e => { const r = q.ranges[Number(e.target.value)]; if (r) set({ lo: s2(r[0]), hi: s2(r[1]) }) }} aria-label={tx('Dải đo có sẵn')}>
+            <option value="">{tx('Chọn…')}</option>{q.ranges.map((r, i) => <option key={i} value={i}>{r[0]}…{r[1]} {f.unit}</option>)}</select>
+          <input className="num" value={f.lo} disabled={fixed} onChange={e => set({ lo: e.target.value })} required aria-label={tx('Nhỏ nhất')} />…
+          <input className="num" value={f.hi} disabled={fixed} onChange={e => set({ hi: e.target.value })} required aria-label={tx('Lớn nhất')} /></span></label>
+        <label>{tx('Công thức quy đổi')}<select value={f.method} disabled={fixed} onChange={e => set({ method: e.target.value })}>
+          {type.methods.map(m => <option key={m.code} value={m.code}>{m.name}</option>)}</select></label>
+      </div><p className="muted small mono">{method.formula}</p></fieldset>}
+
+      {f.sigs.map((g, i) => {
+        const kind = type.signals.find(s => s.code === g.code)?.kind ?? 'AI'
+        return <fieldset key={g.code}><legend>{type.signals.length > 1 ? g.label : tx('Đấu nối, hệ số, ngưỡng')}</legend><div className="grid3">
+          {(f.mode === 'install' || f.mode === 'move') && <label>{tx('Kênh')}<select value={g.channelId} onChange={e => setSig(i, { channelId: e.target.value })} required>
+            <option value="">{tx('Chọn kênh…')}</option>
+            {freeChannels(kind, g.channelId).map(c => <option key={c.channelId} value={c.channelId}>{tx('Kênh {a}', { a: c.code })}</option>)}</select></label>}
+          {showCoef && method.fields.map(x => <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit)}</span>
+            <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} required={x.required} /></label>)}
+          {showCoef && method.requiresZero && <>
+            <label>{tx('Số đọc zero R₀ (digit)')} *<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} required /></label>
+            <label>{tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label>
+            <label>&nbsp;<button type="button" className="small" disabled={!g.channelId} onClick={async () => {
+              try { const x = await api.channelLatest(project, g.channelId); if (x.digit == null) { setError(tx('Kênh chưa có số đọc.')); return }
+                setSig(i, { r0: String(Math.round(x.digit * 1000) / 1000), t0: x.temperature == null ? g.t0 : String(Math.round(x.temperature * 100) / 100) }) } catch (e) { setError(e) }
+            }}>{tx('Lấy số đọc hiện tại')}</button></label></>}
+          {showThreshold && <>
+            <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
+              <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>
+            <label className="lv-y">{tx('Vàng')} *<input className="num" value={g.y} onChange={e => setSig(i, { y: e.target.value })} required /></label>
+            <label className="lv-o">{tx('Cam')} *<input className="num" value={g.o} onChange={e => setSig(i, { o: e.target.value })} required /></label>
+            <label className="lv-r">{tx('Đỏ')} *<input className="num" value={g.r} onChange={e => setSig(i, { r: e.target.value })} required /></label></>}
+        </div></fieldset>
+      })}
+
+      {showLocation && <fieldset><legend>{tx('Vị trí')}</legend><div className="grid3">
+        <label>{tx('Vĩ độ')} *<input className="num" value={f.lat} onChange={e => set({ lat: e.target.value })} required placeholder="21.0285" /></label>
+        <label>{tx('Kinh độ')} *<input className="num" value={f.lon} onChange={e => set({ lon: e.target.value })} required placeholder="105.8542" /></label>
+        <label>{tx('Cao độ (m)')}<input className="num" value={f.elev} onChange={e => set({ elev: e.target.value })} /></label>
+      </div>
+        <Suspense fallback={<div className="pick-map" />}><PickMap lat={num(f.lat)} lon={num(f.lon)} others={others}
+          onPick={(la, lo) => set({ lat: String(la), lon: String(lo) })} /></Suspense></fieldset>}
+
+      {(f.mode === 'install' || f.mode === 'edit' || f.mode === 'replace') && <fieldset><legend>{tx('Kiểm tra')}</legend>
+        <button type="button" className="small" disabled={busy} onClick={async () => {
+          setError(null); try { setPreview(await api.previewSensor(project, body())) } catch (e) { setError(e) } }}>{tx('Tính thử với số đọc hiện tại')}</button>
+        {preview && <table className="grid small"><tbody>{preview.map(p => <tr key={p.code}>
+          {type.signals.length > 1 && <td>{type.signals.find(s => s.code === p.code)?.labelVi}</td>}
+          <td className="mono">{p.raw == null ? tx('Chưa có số đọc') : `${fmt(p.raw)} ${p.rawUnit ?? ''}${p.digit != null ? ` (${fmt(p.digit, 1)} digit)` : ''}${p.temperature != null ? ` · ${fmt(p.temperature, 1)} °C` : ''}`}</td>
+          <td>→</td>
+          <td className="mono"><b>{fmt(p.value)}</b> {p.unit}</td>
+          <td>{p.value == null ? <span className="muted small">{p.reason}</span>
+            : p.inRange === false ? <span className="tag warn">{tx('Ngoài dải đo – kiểm tra hệ số / zero')}</span> : <span className="tag ok">{tx('Trong dải đo')}</span>}</td>
+        </tr>)}</tbody></table>}
+      </fieldset>}
+
+      <ErrorBox error={error} />
+      <div className="actions">
+        <button type="button" onClick={onClose}>{tx('Hủy')}</button>
+        {f.mode === 'install' && <button type="button" disabled={busy} onClick={() => void save(true)}>{tx('Lưu và sang kênh tiếp →')}</button>}
+        <button className="primary" disabled={busy}>{f.mode === 'move' ? tx('Chuyển') : f.mode === 'replace' ? tx('Thay') : tx('Lưu')}</button>
+      </div>
+    </form>
+  </Modal>
+}
+
+// ======================================================================= Thư viện (chỉ xem – lập sẵn bằng lập trình)
+export function SetupLibraryView() {
+  const [lib, setLib] = useState<SetupLibraryData | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  useEffect(() => { api.setupLibrary().then(setLib, setError) }, [])
+  return <>
+    <ErrorBox error={error} />
+    <p className="muted small">{tx('Thư viện do AITOGY lập sẵn bằng lập trình. Khi thiết lập chỉ cần chọn đúng loại; cần thêm loại mới thì báo bộ phận kỹ thuật.')}</p>
+    {lib && <>
+      <section className="card"><h3>{tx('Loại datalogger')}</h3><table className="grid small">
+        <thead><tr><th>{tx('Loại')}</th><th>{tx('Số kênh')}</th><th>{tx('Loại kênh')}</th><th>{tx('Trạng thái')}</th></tr></thead>
+        <tbody>{lib.dataloggerTypes.map(d => <tr key={d.profileCode}><td>{d.nameVi}</td><td>{d.defaultChannels}</td><td>{tx(KIND[d.channelKind] ?? msg('Khác'))}</td>
+          <td>{d.ready ? <span className="tag ok">{tx('Sẵn sàng')}</span> : <span className="tag warn">{d.notReadyReason}</span>}</td></tr>)}</tbody></table></section>
+      <section className="card spaced"><h3>{tx('Loại cảm biến')}</h3><table className="grid small">
+        <thead><tr><th>{tx('Loại')}</th><th>{tx('Tín hiệu')}</th><th>{tx('Đại lượng · đơn vị')}</th><th>{tx('Công thức')}</th></tr></thead>
+        <tbody>{lib.sensorTypes.map(t => <tr key={t.code}><td>{t.nameVi}</td><td>{t.signals.map(s => s.labelVi).join(', ')}</td>
+          <td>{t.quantities.map(q => `${q.labelVi} (${q.units.join(', ')})`).join('; ')}</td>
+          <td>{t.methods.map(m => <div key={m.code}>{m.name}<div className="muted mono small">{m.formula}</div></div>)}</td></tr>)}</tbody></table></section>
+    </>}
+  </>
+}

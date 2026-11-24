@@ -267,3 +267,21 @@ ul.timeline li::before { content: ''; position: absolute; left: -6px; top: 12px;
 .warn-text { color: var(--warn); font-size: 12px; }
 button.expander { display: block; width: 100%; text-align: left; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; }
 input.wide { width: 100%; }
+
+/* Thiết lập theo cảm biến */
+.modal.wide { width: min(980px, calc(100vw - 32px)); }
+.sensor-form fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; padding: 8px 12px 12px; }
+.sensor-form legend { font-weight: 600; padding: 0 4px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; align-items: end; }
+input.num { width: 100%; font-variant-numeric: tabular-nums; }
+.row-line input.num { width: 80px; }
+.pick-map { height: 260px; border-radius: var(--radius); border: 1px solid var(--line); margin-top: 8px; }
+.logger-head { cursor: pointer; margin: 0; }
+.logger-head h3 { margin: 0; }
+.setup-grid tr.free td { color: var(--muted); }
+.inline-menu { display: inline-block; position: relative; }
+.inline-menu summary { list-style: none; cursor: pointer; display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.inline-menu > div { position: absolute; right: 0; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
+.lv-y input { border-left: 4px solid #d4b000; } .lv-o input { border-left: 4px solid #e08a3a; } .lv-r input { border-left: 4px solid #c62828; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 860px) { .grid3 { grid-template-columns: 1fr 1fr; } }

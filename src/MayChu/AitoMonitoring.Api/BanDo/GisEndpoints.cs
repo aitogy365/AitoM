@@ -173,7 +173,12 @@ public static class GisEndpoints
                               where m.PointId == pointId
                               orderby m.Code
                               select new { m.MeasurementId, m.Code, Quantity = qd.Code, Unit = qd.CanonicalUnit }).ToListAsync(ct);
-            var last = await LastSamples(db, meas.Select(m => m.MeasurementId).ToList(), at, ct);
+            // Theo cảm biến (QĐ 24/11/2026): không liệt kê số đọc thô đầu vào; giá trị kỹ thuật lấy mốc thời gian theo số đọc đầu vào của nó.
+            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            meas = meas.Where(m => roles.Visible(m.MeasurementId)).ToList();
+            var src = meas.ToDictionary(m => m.MeasurementId, m => roles.PrimaryOf.TryGetValue(m.MeasurementId, out var pr) ? pr : m.MeasurementId);
+            var bySrc = await LastSamples(db, src.Values.Distinct().ToList(), at, ct);
+            var last = src.Where(kv => bySrc.ContainsKey(kv.Value)).ToDictionary(kv => kv.Key, kv => bySrc[kv.Value]);
             var lastAll = last.Values.OrderByDescending(v => v.MeasuredAt).FirstOrDefault();
             return Results.Ok(new
             {

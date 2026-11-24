@@ -20,11 +20,11 @@ export function ErrorBox({ error }: { error: unknown }) {
   return <div className="alert err">{String(error)}</div>
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return (
-    <dialog ref={ref} className="modal" onClose={onClose} onCancel={onClose}>
+    <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onClose={onClose} onCancel={onClose}>
       <header><h3>{title}</h3><button type="button" className="icon" aria-label="close" onClick={onClose}>×</button></header>
       <div className="modal-body">{children}</div>
     </dialog>

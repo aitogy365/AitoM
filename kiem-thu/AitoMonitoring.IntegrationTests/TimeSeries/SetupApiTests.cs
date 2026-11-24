@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.ThietLap;
+using AitoMonitoring.Domain.Alarms;
 using AitoMonitoring.Infrastructure.Engineering;
 using AitoMonitoring.Infrastructure.Persistence;
 using AitoMonitoring.Infrastructure.Setup;
@@ -232,6 +233,10 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal("Z8-LATE-K5", old.GetProperty("code").GetString());
         var t0 = DateTimeOffset.UtcNow; // sau lúc kênh được nối (thiết lập nhanh), trước lúc khai báo cảm biến
         await Ingest(ch5, "current", t0, 8, "mA");
+        // Ngưỡng cũ đặt theo mA trên chuỗi thô
+        var rawId = old.GetProperty("measurementId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/alarm-rules", new AitoMonitoring.Api.CanhBao.CreateRuleRequest(rawId,
+            [new("YELLOW", 1, "Vàng", "ABSOLUTE", [new(">", 15)]), new("RED", 2, "Đỏ", "ABSOLUTE", [new(">", 18)])], null, null, null, null))));
 
         // Đặt tên cảm biến trùng tên chuỗi thô cũ: được phép, chuỗi thô đổi tên chuẩn, mã định danh giữ nguyên
         Guid ptId;
@@ -248,5 +253,29 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(ptId, lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
         Assert.Equal(2.5, sig.GetProperty("value").GetDouble(), 6); // 8 mA trên dải 0–10 m, số đọc TRƯỚC lúc khai báo
         Assert.Equal("m", sig.GetProperty("unit").GetString());
+
+        // Ngưỡng cũ theo mA đã thay bằng ngưỡng của cảm biến
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            Assert.False(await db.ThresholdRules.AnyAsync(r => r.MeasurementId == rawId && r.Status == AlarmRuleStatuses.Active));
+            Assert.True(await db.ThresholdRules.AnyAsync(r => r.MeasurementId == sig.GetProperty("outputMeasurementId").GetGuid() && r.Status == AlarmRuleStatuses.Active));
+        }
+        // Hiển thị theo cảm biến: Tổng quan hiện giá trị kỹ thuật, không liệt kê số đọc thô đầu vào
+        var ov = await Ok(await a.GetAsync($"/api/v1/projects/{p}/overview"));
+        var os = ov.GetProperty("sensors").EnumerateArray().ToList();
+        Assert.DoesNotContain(os, x => x.GetProperty("measurementId").GetGuid() == rawId);
+        var mine = os.Single(x => x.GetProperty("code").GetString() == "Z8-LATE-K5");
+        Assert.Equal((2.5, "m", "5"), (mine.GetProperty("value").GetDouble(), mine.GetProperty("unit").GetString(), mine.GetProperty("channel").GetString()));
+        // Dữ liệu: phân vai; giá trị kỹ thuật mang thống kê của số đọc đầu vào
+        var dm = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/data/measurements"))).EnumerateArray().ToList();
+        Assert.Equal("INPUT", dm.Single(x => x.GetProperty("measurementId").GetGuid() == rawId).GetProperty("role").GetString());
+        var outRow = dm.Single(x => x.GetProperty("code").GetString() == "Z8-LATE-K5");
+        Assert.Equal("OUTPUT", outRow.GetProperty("role").GetString());
+        Assert.True(outRow.GetProperty("acceptedSamples").GetInt64() >= 1);
+        // Bản đồ: thẻ điểm không liệt kê số đọc thô đầu vào
+        var pm = await Ok(await a.GetAsync($"/api/v1/projects/{p}/map/points/{ptId}"));
+        Assert.Equal(["Z8-LATE-K5"], pm.GetProperty("measurements").EnumerateArray().Select(x => x.GetProperty("code").GetString()));
+        Assert.Equal(21.0285, pm.GetProperty("location").GetProperty("coordinates")[1].GetDouble(), 6);
     }
 }

@@ -109,7 +109,14 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var ch = await db.PhysicalChannels.SingleAsync(x => x.ChannelId == input.ChannelId, ct);
             plans.Add((sig, input, ch, await ActiveMapsAsync(ch.ChannelId, c.Now, ct)));
         }
-        var eff0 = plans.SelectMany(p => p.Old).Select(o => o.Map.EffectiveFrom).Append(c.Now).Min();
+        // Hiệu lực từ lần ĐẦU chuỗi thô được nối (kể cả các lần nối kênh trước) → lõi tính tính lại toàn bộ số liệu cũ (3a).
+        var reusedIds = plans.SelectMany(p => p.Old).Select(o => o.Meas.MeasurementId).Distinct().ToList();
+        var firstMap = reusedIds.Count == 0 ? (DateTimeOffset?)null : await db.SourceMappingVersions.AsNoTracking()
+            .Where(m => reusedIds.Contains(m.MeasurementId) && m.SupersededAt == null).MinAsync(m => (DateTimeOffset?)m.EffectiveFrom, ct);
+        var eff0 = firstMap is { } fm && fm < c.Now ? fm : c.Now;
+        // Ngưỡng cũ đặt trên số đọc thô (vd. theo mA) thay bằng ngưỡng của cảm biến – không cảnh báo theo tín hiệu thô nữa.
+        foreach (var rule in await db.ThresholdRules.Where(x => reusedIds.Contains(x.MeasurementId) && x.Status == AlarmRuleStatuses.Active && x.EffectiveTo == null).ToListAsync(ct))
+        { rule.EffectiveTo = c.Now; rule.Status = AlarmRuleStatuses.Revoked; rule.RevokedReason = "Thay bằng ngưỡng của cảm biến (thiết lập theo cảm biến)"; }
 
         var sensor = new PhysicalSensor
         {

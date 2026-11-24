@@ -45,6 +45,8 @@ public static class AnalysisEndpoints
                               join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
                               where m.ProjectId == projectId && m.PointId != null
                               select new { q.Code, q.Dimension, q.CanonicalUnit, PointId = m.PointId!.Value, m.MeasurementId }).ToListAsync(ct);
+            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            rows = rows.Where(x => roles.Visible(x.MeasurementId)).ToList(); // bản đồ phân tích chọn theo giá trị kỹ thuật, không theo Hz/mA đầu vào
             var loc = (await located.ToListAsync(ct)).ToHashSet();
             return Results.Ok(rows.GroupBy(r => (r.Code, r.Dimension, r.CanonicalUnit)).OrderBy(x => x.Key.Code).Select(x => new
             {

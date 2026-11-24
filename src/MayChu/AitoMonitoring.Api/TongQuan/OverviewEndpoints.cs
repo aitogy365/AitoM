@@ -81,20 +81,29 @@ public static class OverviewEndpoints
                                where mv.SupersededAt == null && (mv.EffectiveTo == null || mv.EffectiveTo > now)
                                select new { mv.MeasurementId, c.ChannelCode, d.DataloggerId, d.SerialNumber }).ToListAsync(ct);
             var linkOf = links.GroupBy(l => l.MeasurementId).ToDictionary(g => g.Key, g => g.First());
-            List<LatestRaw> latest;
-            try { latest = await values.LatestRawAsync(projectId, meas.Select(m => m.MeasurementId).ToList(), now, now, ct); }
-            catch (Exception) { latest = []; } // ClickHouse tạm lỗi: vẫn trả danh sách, không có giá trị
-            var last = latest.ToDictionary(l => l.MeasurementId);
+            // Hiển thị theo cảm biến (QĐ 24/11/2026): ẩn số đọc thô đầu vào; cảm biến có công thức hiện GIÁ TRỊ KỸ THUẬT.
+            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            meas = meas.Where(m => roles.Visible(m.MeasurementId)).ToList();
+            Dictionary<Guid, (double? V, DateTime At)> last = [];
+            try
+            {
+                foreach (var r in await values.LatestRawAsync(projectId, meas.Where(m => !roles.Outputs.Contains(m.MeasurementId)).Select(m => m.MeasurementId).ToList(), now, now, ct))
+                    last[r.MeasurementId] = (r.RawNumber, r.MeasuredAt);
+                foreach (var e in await values.LatestEngineeringAsync(projectId, meas.Where(m => roles.Outputs.Contains(m.MeasurementId)).Select(m => m.MeasurementId).ToList(), now, now, ct))
+                    last[e.MeasurementId] = (e.Value, e.MeasuredAt);
+            }
+            catch (Exception) { last = []; } // ClickHouse tạm lỗi: vẫn trả danh sách, không có giá trị
 
             var sensors = meas.Select(m =>
             {
-                linkOf.TryGetValue(m.MeasurementId, out var l);
-                last.TryGetValue(m.MeasurementId, out var v);
+                var linkId = roles.PrimaryOf.TryGetValue(m.MeasurementId, out var prim) ? prim : m.MeasurementId;
+                linkOf.TryGetValue(linkId, out var l);
+                var has = last.TryGetValue(m.MeasurementId, out var v);
                 var late = TimeSpan.FromSeconds(3 * (l is not null && pollOf.TryGetValue(l.DataloggerId, out var p) ? p : 300));
-                var status = v is null ? "CHUA_CO_SO_LIEU" : now - new DateTimeOffset(v.MeasuredAt, TimeSpan.Zero) > late ? "TRE" : "OK";
-                if (l is null && v is null) status = "CHUA_NOI";
-                return new OverviewSensor(m.MeasurementId, m.Code, m.Point, m.CanonicalUnit, l?.SerialNumber, l?.ChannelCode, v?.RawNumber,
-                    v is null ? null : new DateTimeOffset(v.MeasuredAt, TimeSpan.Zero), status);
+                var status = !has ? "CHUA_CO_SO_LIEU" : now - new DateTimeOffset(v.At, TimeSpan.Zero) > late ? "TRE" : "OK";
+                if (l is null && !has) status = "CHUA_NOI";
+                return new OverviewSensor(m.MeasurementId, m.Code, m.Point, m.CanonicalUnit, l?.SerialNumber, l?.ChannelCode, has ? v.V : null,
+                    has ? new DateTimeOffset(v.At, TimeSpan.Zero) : null, status);
             }).OrderBy(s => s.Status == "OK").ThenBy(s => s.Device).ThenBy(s => s.Channel).ThenBy(s => s.Code).ToList();
 
             return Results.Ok(new OverviewDto(projectId, project.Code, project.Name, project.Timezone, now,

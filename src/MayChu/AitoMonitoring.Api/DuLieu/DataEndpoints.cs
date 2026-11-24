@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.Data;
 
 public sealed record DataMeasurementDto(Guid MeasurementId, string Code, string QuantityCode, string Dimension, string CanonicalUnit,
-    Guid? PointId, string? PointCode, string? PointName, long AcceptedSamples, long QuarantinedSamples, DateTimeOffset? LastMeasuredAt);
+    Guid? PointId, string? PointCode, string? PointName, long AcceptedSamples, long QuarantinedSamples, DateTimeOffset? LastMeasuredAt, string Role = "RAW");
 public sealed record ReadingDto(Guid SampleId, string SourceSampleId, DateTimeOffset MeasuredAt, DateTimeOffset ServerReceivedAt, string Kind,
     double? Number, string? Text, bool? Boolean, string Unit, string TimestampQuality, string? QualitySource, int? MappingRevision);
 public sealed record ReadingsDto(Guid MeasurementId, string Timezone, string Resolution, DateTimeOffset From, DateTimeOffset To, long Total, bool Truncated,
@@ -52,11 +52,14 @@ public static class DataEndpoints
                               where m.ProjectId == projectId
                               orderby p.Code, m.Code
                               select new { m, q, p }).ToListAsync(ct);
+            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             return Results.Ok(list.Select(x =>
             {
-                stats.TryGetValue(x.m.MeasurementId, out var s);
+                // Giá trị kỹ thuật không có mẫu tiếp nhận riêng → thống kê theo số đọc thô đầu vào của công thức.
+                var sid = roles.PrimaryOf.TryGetValue(x.m.MeasurementId, out var prim) ? prim : x.m.MeasurementId;
+                stats.TryGetValue(sid, out var s);
                 return new DataMeasurementDto(x.m.MeasurementId, x.m.Code, x.q.Code, x.q.Dimension, x.q.CanonicalUnit, x.m.PointId, x.p?.Code, x.p?.Name,
-                    s?.Acc ?? 0, s?.Qua ?? 0, s?.Last);
+                    s?.Acc ?? 0, s?.Qua ?? 0, s?.Last, roles.RoleOf(x.m.MeasurementId));
             }));
         });
 

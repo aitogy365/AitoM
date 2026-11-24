@@ -66,7 +66,7 @@ export interface MntWorkOrder { workOrderId: string; projectId: string; code: st
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
-export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null }
+export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null; role?: 'OUTPUT' | 'INPUT' | 'RAW' }
 export interface Reading { sampleId: string; sourceSampleId: string; measuredAt: string; serverReceivedAt: string; kind: string; number: number | null; text: string | null; boolean: boolean | null; unit: string; timestampQuality: string; qualitySource: string | null; mappingRevision: number | null }
 export interface Readings { measurementId: string; timezone: string; resolution: string; from: string; to: string; total: number; truncated: boolean; rows: Reading[] }
 export interface DataLog { from: string; to: string; postgresAccepted: number; clickHouseRows: number | null; clickHouseError: string | null
@@ -148,7 +148,44 @@ export const http = {
   post: <T,>(url: string, body?: unknown) => call<T>('POST', url, body),
 }
 
+
+// ---------- Thiết lập theo cảm biến (QĐ 24/11/2026)
+export interface LibMethodField { name: string; required: boolean; unit: string }
+export interface LibMethod { code: string; name: string; formula: string; requiresZero: boolean; temperatureCoefficient: string; fields: LibMethodField[] }
+export interface LibSensorType { code: string; nameVi: string; group: string; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean }[]
+  quantities: { code: string; labelVi: string; units: string[]; ranges: number[][] }[]; methods: LibMethod[] }
+export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
+export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[] }
+export interface SetupChannelRaw { measurementId: string; code: string; dimension: string; value: number | null; unit: string | null; at: string | null; sensorId: string | null }
+export interface SetupChannel { channelId: string; code: string; kind: string | null; raw: SetupChannelRaw[]; pointId: string | null; signalCode: string | null; legacy: boolean }
+export interface SetupSignal { code: string; label: string; channelId: string; channelCode: string; outputMeasurementId: string; outputCode: string; value: number | null; unit: string
+  quality: string | null; reason: string | null; at: string | null; raw: number | null; rawUnit: string | null; temperature: number | null
+  coefficients: Record<string, number>; zeroR0: number | null; zeroT0: number | null; direction: string | null; yellow: number | null; orange: number | null; red: number | null }
+export interface SetupSensor { pointId: string; sensorId: string; name: string; type: string; typeName: string; serial: string; quantity: string; method: string
+  rangeMin: number | null; rangeMax: number | null; unit: string; lat: number | null; lon: number | null; elevation: number | null; signals: SetupSignal[] }
+export interface SetupDatalogger { dataloggerId: string; profileCode: string | null; typeName: string; manufacturer: string; model: string; serial: string; station: string | null
+  ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[] }
+export interface SignalInputBody { code: string; channelId?: string | null; coefficients?: Record<string, number>; zeroR0?: number | null; zeroT0?: number | null
+  direction?: string; yellow?: number | null; orange?: number | null; red?: number | null }
+export interface InstallBody { name: string; sensorType: string; quantity: string; unit: string; method: string; serial: string; rangeMin: number | null; rangeMax: number | null
+  lat: number | null; lon: number | null; elevation: number | null; signals: SignalInputBody[] }
+export interface PreviewRow { code: string; raw: number | null; rawUnit: string | null; temperature: number | null; digit: number | null; value: number | null; unit: string
+  quality: string; reason: string | null; inRange: boolean | null; at: string | null }
+
 export const api = {
+  setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
+  setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
+  addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null }) =>
+    call<{ dataloggerId: string; station: string; channels: number; collectorToken: string | null }>('POST', `/api/v1/projects/${p}/setup/dataloggers`, body),
+  installSensor: (p: string, d: string, body: InstallBody) => call<{ pointId: string }>('POST', `/api/v1/projects/${p}/setup/dataloggers/${d}/sensors`, body),
+  previewSensor: (p: string, body: InstallBody) => call<PreviewRow[]>('POST', `/api/v1/projects/${p}/setup/preview`, body),
+  channelLatest: (p: string, ch: string) => call<{ readings: { dimension: string; value: number | null; at: string | null }[]; digit: number | null; temperature: number | null }>(
+    'GET', `/api/v1/projects/${p}/setup/channels/${ch}/latest`),
+  updateSensor: (p: string, pt: string, body: { lat: number | null; lon: number | null; elevation: number | null; signals: SignalInputBody[] }) =>
+    call<{ saved: boolean; recalculated: boolean }>('PUT', `/api/v1/projects/${p}/setup/sensors/${pt}`, body),
+  replaceSensor: (p: string, pt: string, body: { serial: string; signals: SignalInputBody[] }) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/replace`, body),
+  moveSensor: (p: string, pt: string, body: { signals: SignalInputBody[] }) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/move`, body),
+  removeSensor: (p: string, pt: string) => call<void>('DELETE', `/api/v1/projects/${p}/setup/sensors/${pt}`),
   geoCrs: (p: string) => call<CrsInfo[]>('GET', `/api/v1/projects/${p}/map/crs`),
   geometries: (p: string) => call<GeometryV[]>('GET', `/api/v1/projects/${p}/geometries`),
   createGeometry: (p: string, body: NewGeometry) => call<GeometryV>('POST', `/api/v1/projects/${p}/geometries`, body),

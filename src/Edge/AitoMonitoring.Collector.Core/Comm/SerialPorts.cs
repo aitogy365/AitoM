@@ -161,6 +161,9 @@ public sealed class SerialPortManager(TimeProvider clock)
     {
         if (OperatingSystem.IsWindows() && !SerialPort.GetPortNames().Contains(s.Port, StringComparer.OrdinalIgnoreCase))
             throw new SerialCommException(CommCodes.PortNotFound, $"Không có cổng {s.Port} trên máy (các cổng hiện có: {string.Join(", ", SerialPort.GetPortNames())})");
+        // Linux: mở đường dẫn không tồn tại báo "không có quyền" → kiểm tồn tại trước để không nhầm thành PORT_IN_USE.
+        if (!OperatingSystem.IsWindows() && !File.Exists(s.Port))
+            throw new SerialCommException(CommCodes.PortNotFound, $"Không có cổng {s.Port} trên máy");
         var sp = new SerialPort(s.Port, s.BaudRate, s.Parity, s.DataBits, s.StopBits) { ReadTimeout = 500, WriteTimeout = 500, Handshake = Handshake.None };
         try { sp.Open(); return sp; }
         catch (UnauthorizedAccessException ex) { sp.Dispose(); throw new SerialCommException(CommCodes.PortInUse, $"Cổng {s.Port} đang bị phần mềm khác sử dụng hoặc không có quyền", ex); }

@@ -1,0 +1,46 @@
+using System.Text.Json.Serialization;
+using AitoMonitoring.Domain.Reporting;
+
+namespace AitoMonitoring.Infrastructure.BaoCao;
+
+public static class ReportSections
+{
+    public const string General = "THONG_TIN_CHUNG", Summary = "TONG_HOP", Charts = "BIEU_DO", Comments = "NHAN_XET", Alarms = "CANH_BAO",
+        Devices = "THIET_BI", Detail = "SO_LIEU_CHI_TIET", Appendix = "PHU_LUC";
+    public static readonly string[] Default = [General, Summary, Charts, Comments, Alarms];
+    public static readonly string[] Optional = [Devices, Detail, Appendix];
+    public static readonly Dictionary<string, string> Titles = new()
+    {
+        [General] = "Thông tin chung", [Summary] = "Tổng hợp kết quả quan trắc", [Charts] = "Biểu đồ quan trắc", [Comments] = "Nhận xét và đánh giá",
+        [Alarms] = "Cảnh báo và sự kiện", [Devices] = "Tình trạng thiết bị", [Detail] = "Bảng số liệu chi tiết", [Appendix] = "Phụ lục",
+    };
+}
+
+public static class SectionStatus
+{
+    public const string HasData = "CO_DU_LIEU", NoData = "KHONG_CO_DU_LIEU", Partial = "KHONG_DAY_DU", Unavailable = "KHONG_TRUY_CAP";
+}
+
+/// <summary>Yêu cầu lập báo cáo (ICD ReportRequest). Phạm vi: toàn bộ điểm (PointIds rỗng) hoặc danh sách điểm.</summary>
+public sealed record ReportRequest(string Template, string PeriodType, DateOnly Anchor, DateOnly? To, List<Guid>? PointIds, List<string> Sections,
+    string Level, bool ComparePrevious, DateTimeOffset? Cutoff);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(ParagraphBlock), "p")]
+[JsonDerivedType(typeof(KeyValueBlock), "kv")]
+[JsonDerivedType(typeof(TableBlock), "table")]
+[JsonDerivedType(typeof(ChartBlock), "chart")]
+public abstract record Block;
+/// <summary>Kind: normal | note (chú thích trung thực) | expert (cần chuyên gia đánh giá).</summary>
+public sealed record ParagraphBlock(string Text, string Kind = "normal") : Block;
+public sealed record KeyValueBlock(List<KeyValuePair<string, string>> Rows) : Block;
+/// <summary>Ô: string hoặc số (double) – null là THIẾU, không phải 0 (REP-B5-010). Numeric = chỉ số cột kiểu số.</summary>
+public sealed record TableBlock(string? Title, List<string> Columns, List<object?[]> Rows, List<int> Numeric, string? Note = null) : Block;
+public sealed record ChartPoint(DateTimeOffset T, double? V);
+/// <summary>Chuỗi đã rút gọn giữ min/max theo ô thời gian; V=null đánh dấu ngắt (khoảng thiếu) – không nối qua.</summary>
+public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, List<ChartPoint> Points, string? Note = null) : Block;
+
+public sealed record ReportSection(string Id, string Title, string Status, List<Block> Blocks);
+
+public sealed record ReportDocument(string Template, string TemplateTitle, string ProjectCode, string ProjectName, string? CustomerName, ResolvedPeriod Period,
+    DateTimeOffset GeneratedAt, string Level, List<ReportSection> Sections, List<string> Warnings);

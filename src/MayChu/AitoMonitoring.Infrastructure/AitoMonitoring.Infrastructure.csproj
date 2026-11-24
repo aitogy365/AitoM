@@ -5,6 +5,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
     <PackageReference Include="Microsoft.Extensions.Http" />
@@ -19,5 +22,8 @@
   <ItemGroup>
     <!-- Schema ClickHouse có phiên bản (co-so-du-lieu/clickhouse/NNN_*.sql) nhúng để áp tự động, idempotent -->
     <EmbeddedResource Include="..\..\..\co-so-du-lieu\clickhouse\*.sql" LogicalName="clickhouse/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="BaoCao\Phong\*.ttf" LogicalName="Phong.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

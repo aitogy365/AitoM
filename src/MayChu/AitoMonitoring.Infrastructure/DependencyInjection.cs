@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();
+        services.AddScoped<BaoCao.ReportBuilder>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
         {
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();

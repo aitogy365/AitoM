@@ -171,7 +171,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(21.0285, sensors[0].GetProperty("lat").GetDouble(), 6);
 
         // Số đọc thô → giá trị kỹ thuật (12 mA → 350 kPa; trục B 16 mA → +7,5°)
-        var t1 = DateTimeOffset.UtcNow.AddSeconds(-30);
+        var t1 = DateTimeOffset.UtcNow; // sau lúc nối kênh
         await Ingest(Ch(lg, "1"), "current", t1, 12, "mA");
         await Ingest(Ch(lg, "4"), "current", t1, 16, "mA");
         await RunEngine();
@@ -204,7 +204,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
         pzv = lg.GetProperty("sensors")[0];
         Assert.Equal(("SN-P1-NEW", "PZ-01", 550d), (pzv.GetProperty("serial").GetString(), pzv.GetProperty("name").GetString(), pzv.GetProperty("signals")[0].GetProperty("red").GetDouble()));
-        var t2 = DateTimeOffset.UtcNow.AddSeconds(-5);
+        var t2 = DateTimeOffset.UtcNow; // sau lúc thay serial
         await Ingest(Ch(lg, "2"), "current", t2, 20, "mA");
         await RunEngine();
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
@@ -230,7 +230,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var ch5 = Ch(lg, "5");
         var old = lg.GetProperty("channels")[4].GetProperty("raw")[0];
         Assert.Equal("Z8-LATE-K5", old.GetProperty("code").GetString());
-        var t0 = DateTimeOffset.UtcNow.AddSeconds(-20);
+        var t0 = DateTimeOffset.UtcNow; // sau lúc kênh được nối (thiết lập nhanh), trước lúc khai báo cảm biến
         await Ingest(ch5, "current", t0, 8, "mA");
 
         // Đặt tên cảm biến trùng tên chuỗi thô cũ: được phép, chuỗi thô đổi tên chuẩn, mã định danh giữ nguyên

@@ -59,11 +59,30 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                 table: "calibration_version",
                 type: "uuid",
                 nullable: true);
+            // Cảm biến nhiều tín hiệu (trục A/B, điểm P1…): mỗi tín hiệu một bộ hệ số/zero cùng lúc → chống chồng lấn theo (serial, tín hiệu).
+            // Chỉ đổi ràng buộc, không đụng dữ liệu; dữ liệu cũ element_id = NULL nên điều kiện cũ vẫn giữ nguyên.
+            migrationBuilder.Sql(@"
+ALTER TABLE eng.calibration_version DROP CONSTRAINT IF EXISTS ex_calibration_approved_no_overlap;
+ALTER TABLE eng.calibration_version ADD CONSTRAINT ex_calibration_approved_no_overlap EXCLUDE USING gist (
+  sensor_id WITH =, (COALESCE(element_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&)
+  WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+ALTER TABLE eng.zero_reading DROP CONSTRAINT IF EXISTS ex_zero_approved_no_overlap;
+ALTER TABLE eng.zero_reading ADD CONSTRAINT ex_zero_approved_no_overlap EXCLUDE USING gist (
+  sensor_id WITH =, (COALESCE(element_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&)
+  WHERE (status = 'APPROVED' AND superseded_at IS NULL);");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(@"
+ALTER TABLE eng.calibration_version DROP CONSTRAINT IF EXISTS ex_calibration_approved_no_overlap;
+ALTER TABLE eng.calibration_version ADD CONSTRAINT ex_calibration_approved_no_overlap EXCLUDE USING gist (
+  sensor_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+ALTER TABLE eng.zero_reading DROP CONSTRAINT IF EXISTS ex_zero_approved_no_overlap;
+ALTER TABLE eng.zero_reading ADD CONSTRAINT ex_zero_approved_no_overlap EXCLUDE USING gist (
+  sensor_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&) WHERE (status = 'APPROVED' AND superseded_at IS NULL);");
+
             migrationBuilder.DropColumn(
                 name: "element_id",
                 schema: "eng",

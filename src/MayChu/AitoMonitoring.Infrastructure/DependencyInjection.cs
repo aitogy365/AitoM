@@ -38,11 +38,14 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Geo.GeoService>();
+        services.AddScoped<Alarms.AlarmService>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
         {
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();
             // G3: tính tự động kết quả kỹ thuật (tắt riêng bằng Engineering:WorkerEnabled=false)
             if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();
+            // ALM-R01: đánh giá vượt ngưỡng (tắt riêng bằng Alarms:WorkerEnabled=false)
+            if (config.GetValue("Alarms:WorkerEnabled", true)) services.AddHostedService<Alarms.AlarmWorker>();
         }
         return services;
     }

@@ -85,7 +85,7 @@ public static class GisEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/map/features", async (HttpContext http, Guid projectId, string? bbox, DateTimeOffset? asOf, string? layers, int? limit,
-            AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
             var at = (asOf ?? clock.GetUtcNow()).ToUniversalTime();
@@ -102,7 +102,8 @@ public static class GisEndpoints
             var truncated = geoms.Count > take;
             if (truncated) geoms.RemoveAt(geoms.Count - 1);
             var info = await ObjectInfo(db, projectId, geoms.Select(x => x.ObjectId).ToList(), at, ct);
-            var features = geoms.Where(x => info.ContainsKey(x.ObjectId)).Select(x => Feature(x, info[x.ObjectId], at)).ToList();
+            var alarmBy = await AlarmByPoint(projectId, at, db, alarms, clock, ct);
+            var features = geoms.Where(x => info.ContainsKey(x.ObjectId)).Select(x => Feature(x, info[x.ObjectId], at, alarmBy.GetValueOrDefault(x.ObjectId))).ToList();
             return Results.Ok(new { type = "FeatureCollection", projectId, asOf = at, truncated, limit = take, features });
         });
 
@@ -151,7 +152,7 @@ public static class GisEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/map/points/{pointId:guid}", async (HttpContext http, Guid projectId, Guid pointId, DateTimeOffset? asOf,
-            AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
             var p = await db.MonitoringPoints.AsNoTracking().SingleOrDefaultAsync(x => x.PointId == pointId && x.ProjectId == projectId, ct);
@@ -189,7 +190,7 @@ public static class GisEndpoints
                     measuredAt = last.TryGetValue(m.MeasurementId, out var l) ? l.MeasuredAt : (DateTimeOffset?)null,
                     receivedAt = last.TryGetValue(m.MeasurementId, out var l2) ? l2.ReceivedAt : (DateTimeOffset?)null,
                 }),
-                status = Status(lastAll?.MeasuredAt, at),
+                status = Status(lastAll?.MeasuredAt, at, (await AlarmByPoint(projectId, at, db, alarms, clock, ct)).GetValueOrDefault(pointId)),
             });
         });
 
@@ -601,9 +602,20 @@ public static class GisEndpoints
     }
 
     /// <summary>Bốn trục trạng thái độc lập (R02-08, GISR05-SRS-019). Không có chính sách độ mới duyệt → không kết luận STALE/OK (QĐ-GIS04-08).</summary>
-    private static object Status(DateTimeOffset? measuredAt, DateTimeOffset at) => new
+    /// <summary>Trạng thái cảnh báo theo điểm (ALM-SRS-40). Chỉ có ý nghĩa cho thời điểm hiện tại; xem lại quá khứ → HISTORICAL_NOT_EVALUATED.</summary>
+    private static async Task<Dictionary<Guid, (string State, string? Level, string? Label, string Reason)>> AlarmByPoint(Guid projectId, DateTimeOffset at, AitoDbContext db,
+        AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, TimeProvider clock, CancellationToken ct)
     {
-        alarm = new { state = "NOT_AVAILABLE", reason = "Hệ cảnh báo (Menu 15) chưa triển khai" },
+        var now = clock.GetUtcNow();
+        if ((now - at).Duration() > TimeSpan.FromMinutes(5)) return [];
+        var states = await AitoMonitoring.Api.CanhBao.AlarmEndpoints.StatesAsync(projectId, db, alarms, clock, ct);
+        return states.Where(s => s.PointId is not null).GroupBy(s => s.PointId!.Value).ToDictionary(g => g.Key, g => AitoMonitoring.Api.CanhBao.AlarmEndpoints.Combine(g));
+    }
+
+    private static object Status(DateTimeOffset? measuredAt, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default) => new
+    {
+        alarm = alarm.State is null ? new { state = "NOT_CONFIGURED", level = (string?)null, label = (string?)null, reason = "Chưa cấu hình ngưỡng (hoặc xem thời điểm quá khứ)" }
+            : new { state = alarm.State, level = alarm.Level, label = alarm.Label, reason = alarm.Reason ?? "" },
         quality = new { state = "NOT_EVALUATED", reason = "Lõi Analytics/QA chưa triển khai" },
         connectivity = new { state = "UNKNOWN", reason = "Chưa liên kết trạng thái kết nối theo điểm" },
         freshness = measuredAt is null
@@ -611,7 +623,7 @@ public static class GisEndpoints
             : new { state = "POLICY_NOT_SET", ageSeconds = (long?)(long)(at - measuredAt.Value).TotalSeconds, reason = "Chưa duyệt ngưỡng độ mới theo lịch đo (QĐ-GIS04-08)" },
     };
 
-    private static object Feature(GeometryVersion x, ObjInfo o, DateTimeOffset at) => new
+    private static object Feature(GeometryVersion x, ObjInfo o, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default) => new
     {
         type = "Feature",
         id = x.ObjectId,
@@ -624,7 +636,7 @@ public static class GisEndpoints
             sourceCrs = x.SourceCrs, horizontalDatum = x.HorizontalDatum, verticalDatum = x.VerticalDatum, elevation = x.Elevation, elevationType = x.ElevationType,
             evidenceId = x.SourceDoc, surveyMethod = x.Method, accuracyM = x.AccuracyM, transformRevision = x.TransformRevision,
             sensorCount = o.Sensors, measuredAt = o.MeasuredAt, receivedAt = o.ReceivedAt,
-            alarmLevel = (string?)null, dataQuality = "NOT_EVALUATED", connectivity = "UNKNOWN",
+            alarmLevel = alarm.Level, alarmState = alarm.State ?? "NOT_CONFIGURED", alarmLabel = alarm.Label, dataQuality = "NOT_EVALUATED", connectivity = "UNKNOWN",
             freshness = o.MeasuredAt is null ? "NO_DATA" : "POLICY_NOT_SET",
             ageSeconds = o.MeasuredAt is null ? (long?)null : (long)(at - o.MeasuredAt.Value).TotalSeconds,
         },

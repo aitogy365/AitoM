@@ -1,0 +1,206 @@
+using System.Text.Json.Serialization;
+
+namespace AitoMonitoring.Domain.Alarms;
+
+// =====================================================================================
+// CẢNH BÁO VƯỢT NGƯỠNG R01 (ALM-SRS-01…54). Máy tính ngưỡng DUY NHẤT phía máy chủ (ALM-SRS-02).
+// Chỉ đánh giá vượt ngưỡng + vòng đời sự kiện; KHÔNG có kế hoạch ứng phó/TARP/phân công (ALM-SRS-01/08/54).
+// Không có số ngưỡng mặc định (ALM-SRS-15). Thiếu quy tắc → NOT_CONFIGURED, không bao giờ NORMAL (ALM-SRS-07/27).
+// =====================================================================================
+
+public static class AlarmStates
+{
+    public const string Normal = "NORMAL";
+    public const string Active = "ACTIVE";
+    public const string NotConfigured = "NOT_CONFIGURED";
+    public const string InsufficientData = "INSUFFICIENT_DATA";
+}
+
+public static class ThresholdKinds
+{
+    public const string Absolute = "ABSOLUTE";
+    /// <summary>Thay đổi so với baseline đã duyệt (cùng đơn vị) – ALM-SRS-12.</summary>
+    public const string BaselineDelta = "BASELINE_DELTA";
+    /// <summary>Tốc độ thay đổi theo giờ giữa hai số đo hợp lệ liên tiếp cùng phiên hiệu chuẩn/zero – ALM-SRS-12/24.</summary>
+    public const string Rate = "RATE";
+    public static readonly string[] All = [Absolute, BaselineDelta, Rate];
+}
+
+public sealed record ThresholdCondition(string Comparator, double Limit);
+
+/// <summary>
+/// Một cấp vượt ngưỡng (ALM-ICD-07/08/09/10). Conditions là "bất kỳ điều kiện nào thỏa" – ngưỡng hai phía = hai điều kiện (&lt; thấp, &gt; cao).
+/// Thứ tự ưu tiên theo Rank (lớn hơn = nghiêm trọng hơn), KHÔNG theo màu (ALM-SRS-30).
+/// </summary>
+public sealed record ThresholdLevel(
+    string Code, int Rank, string LabelVi, string Kind, IReadOnlyList<ThresholdCondition> Conditions,
+    int ConsecutiveValidCount = 1, bool Immediate = false,
+    ThresholdCondition? Clear = null, int ConsecutiveClearCount = 1);
+
+public sealed record AlarmInput(
+    string ReadingKey, int ResultVersion, DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, double? Value, string? Unit,
+    string Quality, bool TimestampTrusted, Guid? CalibrationId, Guid? ZeroId);
+
+public sealed record Verdict(string State, int Rank, string? Level, double? Compared, double? Limit, string? Comparator, double? Exceedance, string Reason);
+
+public static class ThresholdEngine
+{
+    public static readonly string[] Comparators = [">", ">=", "<", "<="];
+
+    public static bool Compare(string c, double x, double limit) => c switch
+    {
+        ">" => x > limit, ">=" => x >= limit, "<" => x < limit, "<=" => x <= limit,
+        _ => throw new ArgumentException($"Phép so sánh không hợp lệ: {c}"),
+    };
+
+    private static bool Upper(string c) => c is ">" or ">=";
+
+    /// <summary>Kiểm tra cấu hình trước khi cho hiệu lực (ALM-SRS-10/11/14, ALM-TC-001/002/008). Trả danh sách lỗi tiếng Việt.</summary>
+    public static List<string> Validate(string unit, IReadOnlyList<ThresholdLevel> levels)
+    {
+        var e = new List<string>();
+        if (string.IsNullOrWhiteSpace(unit)) e.Add("Thiếu đơn vị ngưỡng.");
+        if (levels.Count == 0) { e.Add("Cần ít nhất một cấp vượt ngưỡng."); return e; }
+        if (levels.Select(l => l.Rank).Distinct().Count() != levels.Count || levels.Any(l => l.Rank < 1)) e.Add("Thứ tự ưu tiên (rank) phải ≥ 1 và không trùng.");
+        if (levels.Select(l => l.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count() != levels.Count) e.Add("Mã cấp không được trùng.");
+        foreach (var l in levels)
+        {
+            if (string.IsNullOrWhiteSpace(l.Code)) e.Add("Thiếu mã cấp.");
+            if (!ThresholdKinds.All.Contains(l.Kind)) e.Add($"Cấp {l.Code}: loại ngưỡng phải là ABSOLUTE / BASELINE_DELTA / RATE.");
+            if (l.Conditions.Count is 0 or > 2) e.Add($"Cấp {l.Code}: cần 1 điều kiện (một phía) hoặc 2 điều kiện (hai phía).");
+            foreach (var c in l.Conditions)
+            {
+                if (!Comparators.Contains(c.Comparator)) e.Add($"Cấp {l.Code}: phép so sánh '{c.Comparator}' không hợp lệ (>, >=, <, <=).");
+                if (!double.IsFinite(c.Limit)) e.Add($"Cấp {l.Code}: giá trị ngưỡng không hợp lệ.");
+            }
+            if (l.Conditions.Count == 2)
+            {
+                var up = l.Conditions.Where(c => Upper(c.Comparator)).ToList(); var lo = l.Conditions.Where(c => !Upper(c.Comparator)).ToList();
+                if (up.Count != 1 || lo.Count != 1) e.Add($"Cấp {l.Code}: ngưỡng hai phía cần một điều kiện dưới (<, <=) và một điều kiện trên (>, >=).");
+                else if (lo[0].Limit >= up[0].Limit) e.Add($"Cấp {l.Code}: ngưỡng dưới phải nhỏ hơn ngưỡng trên (không dùng miền đảo).");
+            }
+            if (l.ConsecutiveValidCount < 1 || l.ConsecutiveValidCount > 1000) e.Add($"Cấp {l.Code}: số mẫu xác nhận 1–1000.");
+            if (l.ConsecutiveClearCount < 1 || l.ConsecutiveClearCount > 1000) e.Add($"Cấp {l.Code}: số mẫu hồi phục 1–1000.");
+            if (l.Clear is { } cl && (!Comparators.Contains(cl.Comparator) || !double.IsFinite(cl.Limit))) e.Add($"Cấp {l.Code}: điều kiện hồi phục không hợp lệ.");
+        }
+        // Cấp nghiêm trọng hơn phải "xa" hơn theo đúng chiều (ALM-TC-002): phía trên tăng dần, phía dưới giảm dần.
+        var ordered = levels.OrderBy(l => l.Rank).ToList();
+        for (var i = 1; i < ordered.Count; i++)
+        {
+            var a = ordered[i - 1]; var b = ordered[i];
+            if (a.Kind != b.Kind) continue;
+            var au = a.Conditions.FirstOrDefault(c => Upper(c.Comparator)); var bu = b.Conditions.FirstOrDefault(c => Upper(c.Comparator));
+            var al = a.Conditions.FirstOrDefault(c => !Upper(c.Comparator)); var bl = b.Conditions.FirstOrDefault(c => !Upper(c.Comparator));
+            if (au is not null && bu is not null && bu.Limit < au.Limit) e.Add($"Cấp {b.Code} (nghiêm trọng hơn) có ngưỡng trên nhỏ hơn cấp {a.Code} – cấu hình đảo chiều.");
+            if (al is not null && bl is not null && bl.Limit > al.Limit) e.Add($"Cấp {b.Code} (nghiêm trọng hơn) có ngưỡng dưới lớn hơn cấp {a.Code} – cấu hình đảo chiều.");
+        }
+        return e;
+    }
+
+    /// <summary>
+    /// Đánh giá MỘT số đo theo quy tắc đang hiệu lực (ALM-SRS-25…30). Không tự nâng SUSPECT/INVALID thành VALID; sai đơn vị/đồng hồ → INSUFFICIENT_DATA.
+    /// baseline: giá trị baseline đã duyệt cùng đơn vị (cho BASELINE_DELTA); previous: số đo hợp lệ trước đó (cho RATE).
+    /// </summary>
+    public static Verdict Evaluate(AlarmInput x, string ruleUnit, IReadOnlyList<ThresholdLevel> levels, double? baseline = null, AlarmInput? previous = null)
+    {
+        if (levels.Count == 0) return new(AlarmStates.NotConfigured, 0, null, null, null, null, null, "Chưa cấu hình ngưỡng");
+        if (x.Quality != "VALID") return Insufficient($"Chất lượng số đo {x.Quality} – không đủ căn cứ kết luận");
+        if (!x.TimestampTrusted) return Insufficient("Đồng hồ nguồn không đáng tin");
+        if (x.Value is not { } v || !double.IsFinite(v)) return Insufficient("Không có giá trị số hợp lệ");
+        if (string.IsNullOrWhiteSpace(x.Unit)) return Insufficient("Số đo không có đơn vị");
+        if (!string.Equals(x.Unit, ruleUnit, StringComparison.Ordinal)) return Insufficient($"Đơn vị số đo {x.Unit} khác đơn vị ngưỡng {ruleUnit}");
+
+        Verdict? top = null;
+        string? insufficient = null;
+        foreach (var l in levels.OrderByDescending(l => l.Rank))
+        {
+            double? cmp = l.Kind switch
+            {
+                ThresholdKinds.Absolute => v,
+                ThresholdKinds.BaselineDelta => baseline is { } b ? v - b : null,
+                ThresholdKinds.Rate => Rate(x, previous),
+                _ => null,
+            };
+            if (cmp is not { } c) { insufficient ??= l.Kind == ThresholdKinds.Rate ? "Chưa đủ hai số đo hợp lệ cùng phiên hiệu chuẩn/zero để tính tốc độ" : "Chưa có baseline đã duyệt"; continue; }
+            foreach (var cond in l.Conditions)
+                if (Compare(cond.Comparator, c, cond.Limit))
+                {
+                    top = new(AlarmStates.Active, l.Rank, l.Code, c, cond.Limit, cond.Comparator, Math.Abs(c - cond.Limit), $"Vượt cấp {l.Code}");
+                    break;
+                }
+            if (top is not null) break;
+        }
+        if (top is not null) return top;
+        if (insufficient is not null && levels.All(l => l.Kind != ThresholdKinds.Absolute)) return Insufficient(insufficient);
+        return new(AlarmStates.Normal, 0, null, v, null, null, null, "Không vượt ngưỡng (không đồng nghĩa công trình an toàn)");
+    }
+
+    /// <summary>Tốc độ /giờ; không tính khi Δt ≤ 0 hoặc khác phiên hiệu chuẩn/zero (ALM-TC-027/028).</summary>
+    public static double? Rate(AlarmInput x, AlarmInput? prev)
+    {
+        if (prev?.Value is not { } pv || x.Value is not { } v) return null;
+        if (prev.CalibrationId != x.CalibrationId || prev.ZeroId != x.ZeroId) return null;
+        var h = (x.MeasuredAt - prev.MeasuredAt).TotalHours;
+        return h <= 0 ? null : (v - pv) / h;
+    }
+
+    /// <summary>Điều kiện hồi phục của cấp đang mở: có Clear (vùng trễ) thì phải thỏa Clear; không có thì chỉ cần không còn vượt cấp đó.</summary>
+    public static bool ClearSatisfied(ThresholdLevel open, Verdict v) =>
+        v.State == AlarmStates.Normal || (v.State == AlarmStates.Active && v.Rank < open.Rank)
+            ? open.Clear is null || (v.Compared is { } c && Compare(open.Clear.Comparator, c, open.Clear.Limit))
+            : false;
+
+    private static Verdict Insufficient(string reason) => new(AlarmStates.InsufficientData, 0, null, null, null, null, null, reason);
+}
+
+/// <summary>Trạng thái theo dõi của một (quy tắc, phép đo): cấp đang mở và bộ đếm xác nhận/hồi phục. Lưu bền để khởi động lại không mất (ALM-SRS-50).</summary>
+public sealed class EpisodeState
+{
+    [JsonPropertyName("open")] public int OpenRank { get; set; }
+    /// <summary>Số mẫu hợp lệ liên tiếp đạt ≥ cấp k (theo rank).</summary>
+    [JsonPropertyName("counts")] public Dictionary<int, int> Counts { get; set; } = [];
+    [JsonPropertyName("clear")] public int ClearCount { get; set; }
+}
+
+public sealed record Transition(int FromRank, int ToRank);
+
+public static class EpisodeTracker
+{
+    /// <summary>
+    /// Áp một kết quả đánh giá (số đo trực tiếp, không phải gửi bù) vào trạng thái. Trả chuyển cấp nếu có.
+    /// - INSUFFICIENT_DATA: ngắt chuỗi xác nhận, KHÔNG tự đóng sự kiện (ALM-SRS-36, ALM-TC-035).
+    /// - Lên cấp: cần N mẫu hợp lệ liên tiếp ≥ cấp đó, trừ cấp Immediate (ALM-SRS-31/32).
+    /// - Xuống cấp/hồi phục: cần điều kiện hồi phục (vùng trễ) đủ số mẫu (ALM-SRS-33/34).
+    /// </summary>
+    public static Transition? Step(EpisodeState s, Verdict v, IReadOnlyList<ThresholdLevel> levels)
+    {
+        if (v.State is AlarmStates.InsufficientData or AlarmStates.NotConfigured) { s.Counts.Clear(); s.ClearCount = 0; return null; }
+        var rank = v.State == AlarmStates.Active ? v.Rank : 0;
+        foreach (var l in levels)
+            s.Counts[l.Rank] = rank >= l.Rank ? s.Counts.GetValueOrDefault(l.Rank) + 1 : 0;
+
+        if (rank > s.OpenRank)
+        {
+            s.ClearCount = 0;
+            var target = levels.Where(l => l.Rank > s.OpenRank && l.Rank <= rank && (l.Immediate || s.Counts[l.Rank] >= l.ConsecutiveValidCount))
+                .Select(l => l.Rank).DefaultIfEmpty(0).Max();
+            if (target <= s.OpenRank) return null;
+            var t = new Transition(s.OpenRank, target);
+            s.OpenRank = target;
+            return t;
+        }
+        if (rank < s.OpenRank)
+        {
+            var open = levels.Single(l => l.Rank == s.OpenRank);
+            if (!ThresholdEngine.ClearSatisfied(open, v)) { s.ClearCount = 0; return null; }
+            s.ClearCount++;
+            if (s.ClearCount < open.ConsecutiveClearCount) return null;
+            s.ClearCount = 0;
+            var t = new Transition(s.OpenRank, rank);
+            s.OpenRank = rank;
+            return t;
+        }
+        s.ClearCount = 0;
+        return null;
+    }
+}

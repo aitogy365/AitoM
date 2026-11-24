@@ -45,6 +45,13 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<GeometryVersion> GeometryVersions => Set<GeometryVersion>();
     public DbSet<DepthPosition> DepthPositions => Set<DepthPosition>();
     public DbSet<GeoImportBatch> GeoImportBatches => Set<GeoImportBatch>();
+    public DbSet<ThresholdRule> ThresholdRules => Set<ThresholdRule>();
+    public DbSet<AlarmMeasurementState> AlarmStates => Set<AlarmMeasurementState>();
+    public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
+    public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
+    public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
+    public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
+    public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -291,6 +298,48 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.SensorId, x.EffectiveFrom });
             e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
         });
+        // ---------------- Cảnh báo vượt ngưỡng R01 (schema alm)
+        b.Entity<ThresholdRule>(e =>
+        {
+            e.ToTable("threshold_rule", "alm", t =>
+            {
+                t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED')");
+                t.HasCheckConstraint("ck_rule_interval", "effective_to IS NULL OR effective_to > effective_from");
+            });
+            e.HasKey(x => x.RuleId);
+            e.HasIndex(x => new { x.RuleKey, x.Revision }).IsUnique();
+            e.HasIndex(x => new { x.ProjectId, x.MeasurementId });
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<AlarmMeasurementState>(e => { e.ToTable("measurement_state", "alm"); e.HasKey(x => x.MeasurementId); });
+        b.Entity<AlarmEvaluation>(e =>
+        {
+            e.ToTable("evaluation", "alm");
+            e.HasKey(x => x.EvaluationId);
+            e.HasIndex(x => new { x.RuleId, x.ReadingKey, x.ResultVersion }).IsUnique(); // gửi lặp không đánh giá hai lần (ALM-SRS-23)
+            e.HasIndex(x => new { x.MeasurementId, x.MeasuredAt });
+        });
+        b.Entity<AlarmEpisode>(e =>
+        {
+            e.ToTable("episode", "alm", t => t.HasCheckConstraint("ck_episode_status", "status IN ('ACTIVE','CLEARED')"));
+            e.HasKey(x => x.EpisodeId);
+            e.HasIndex(x => x.MeasurementId).IsUnique().HasFilter("status = 'ACTIVE'").HasDatabaseName("ux_episode_one_active"); // đa tiến trình không tạo hai episode (ALM-TC-040)
+            e.HasIndex(x => new { x.ProjectId, x.Status, x.LastMeasuredAt });
+        });
+        b.Entity<AlarmTransition>(e =>
+        {
+            e.ToTable("transition", "alm");
+            e.HasKey(x => x.TransitionId);
+            e.HasIndex(x => new { x.EpisodeId, x.Seq }).IsUnique();
+        });
+        b.Entity<AlarmReadReceipt>(e => { e.ToTable("read_receipt", "alm"); e.HasKey(x => new { x.EpisodeId, x.AccountId }); });
+        b.Entity<AlarmNotification>(e =>
+        {
+            e.ToTable("notification", "alm");
+            e.HasKey(x => x.NotificationId);
+            e.HasIndex(x => new { x.TransitionId, x.Channel }).IsUnique(); // không gửi trùng (ALM-SRS-45)
+        });
+
         b.Entity<BaselineVersion>(e =>
         {
             e.ToTable("baseline_version", "eng", t =>

@@ -1,0 +1,171 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.CanhBao;
+using AitoMonitoring.Domain.Alarms;
+using AitoMonitoring.Infrastructure.Alarms;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>
+/// ALM-R01 đầu-cuối với PostgreSQL + ClickHouse THẬT: số đo qua tiếp nhận → raw_reading → đánh giá ngưỡng → sự kiện/chuyển cấp/thông báo → Menu Cảnh báo/Bản đồ.
+/// Ngưỡng 100/200 Hz là DỮ LIỆU THỬ, không phải ngưỡng vận hành (ALM-SRS-15). Mô phỏng – không thay nghiệm thu bằng số liệu thật (ALM-SRS-53).
+/// </summary>
+public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", // gọi trực tiếp để tất định
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> User(Account a)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(a.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return r.StatusCode == HttpStatusCode.NoContent ? default : await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private async Task Ingest(DateTimeOffset at, double hz, string? id = null)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"{{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ}}","readings":[
+          {"sourceSampleId":"{{id ?? "alm-" + Guid.NewGuid().ToString("N")}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}","measuredAt":"{{at:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{hz.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+        """;
+        Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"))).StatusCode);
+    }
+
+    /// <summary>Chờ số đo vào ClickHouse rồi chạy một lượt đánh giá.</summary>
+    private async Task<int> Evaluate(DateTimeOffset at)
+    {
+        using var scope = _api!.Services.CreateScope();
+        var dq = scope.ServiceProvider.GetRequiredService<EngineeringQueries>();
+        for (var i = 0; i < 60 && (await dq.InputsByTimeAsync(fx.Seed.Project, fx.Seed.Measurement, at, at, 10, default)).Count == 0; i++) await Task.Delay(500);
+        await Task.Delay(2500); // vượt mốc an toàn 2 s của bộ đánh giá
+        return await scope.ServiceProvider.GetRequiredService<AlarmService>().RunAsync(default);
+    }
+
+    private async Task<MeasurementAlarmState> State(HttpClient a) =>
+        (await a.GetFromJsonAsync<List<MeasurementAlarmState>>($"/api/v1/projects/{fx.Seed.Project}/alarm-states"))!.Single(s => s.MeasurementId == fx.Seed.Measurement);
+
+    [ClickHouseFact]
+    public async Task DauCuoi_VuotNguong_LenCap_DaXem_GuiBu_HoiPhuc()
+    {
+        var a = await User(fx.Seed.Admin);
+        // ALM-TC-012: chưa có ngưỡng → NOT_CONFIGURED (không phải Bình thường)
+        Assert.Equal(AlarmStates.NotConfigured, (await State(a)).State);
+
+        // ALM-TC-002: cấu hình đảo chiều bị từ chối; ALM-TC-047: khách hàng không tạo được ngưỡng
+        ThresholdLevel[] bad = [new("YELLOW", 1, "Vàng", ThresholdKinds.Absolute, [new(">", 200)]), new("RED", 2, "Đỏ", ThresholdKinds.Absolute, [new(">", 100)])];
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/alarm-rules",
+            new CreateRuleRequest(fx.Seed.Measurement, [.. bad], null, null, null, null)))).StatusCode);
+        ThresholdLevel[] lv = [new("YELLOW", 1, "Vàng", ThresholdKinds.Absolute, [new(">", 100)]), new("RED", 2, "Đỏ", ThresholdKinds.Absolute, [new(">", 200)])];
+        var v = await User(fx.Seed.Viewer);
+        Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/alarm-rules",
+            new CreateRuleRequest(fx.Seed.Measurement, [.. lv], null, null, null, null)))).StatusCode);
+        var now = DateTimeOffset.UtcNow;
+        var rule = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/alarm-rules",
+            new CreateRuleRequest(fx.Seed.Measurement, [.. lv], now.AddHours(-1), null, "TÀI LIỆU THỬ – KHÔNG VẬN HÀNH", null))));
+        Assert.Equal("ACTIVE", rule.GetProperty("status").GetString()); // AITOGY nhập = hiệu lực ngay
+
+        // Bình thường → Vàng → Đỏ
+        var t1 = now.AddMinutes(-4); await Ingest(t1, 50); await Evaluate(t1);
+        Assert.Equal(AlarmStates.Normal, (await State(a)).State);
+        var t2 = now.AddMinutes(-3); await Ingest(t2, 150, "alm-dup"); await Evaluate(t2);
+        var s2 = await State(a);
+        Assert.Equal(("ACTIVE", "YELLOW"), (s2.State, s2.Level));
+        // ALM-TC-019: gửi lại y hệt không tạo đánh giá/sự kiện mới
+        await Ingest(t2, 150, "alm-dup"); Assert.Equal(0, await Evaluate(t2));
+        var t3 = now.AddMinutes(-2); await Ingest(t3, 250); await Evaluate(t3);
+        var s3 = await State(a);
+        Assert.Equal(("ACTIVE", "RED"), (s3.State, s3.Level));
+        var ep = s3.EpisodeId!.Value;
+
+        // Bảng cảnh báo: khách hàng xem được dự án của mình, người ngoài không (ALM-TC-045/046)
+        var list = (await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!;
+        var al = Assert.Single(list, x => x.EpisodeId == ep);
+        Assert.Equal(("RED", 250.0, 200.0, "Hz", false), (al.Level, al.Value!.Value, al.Limit!.Value, al.Unit, al.Read));
+        Assert.NotEqual(al.LastMeasuredAt, al.LastReceivedAt); // ALM-TC-051: thời gian đo và nhận khác nhau
+        var o = await User(fx.Seed.Outsider);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.GetAsync($"/api/v1/projects/{fx.Seed.Project}/alarms")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.GetAsync($"/api/v1/alarms/{ep}")).StatusCode);
+
+        // ALM-TC-037: Đã xem không hạ cấp
+        Assert.Equal(1, (await (await v.GetAsync("/api/v1/alarms/unread-count")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("count").GetInt32());
+        await Ok(await v.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/read")));
+        Assert.Equal(0, (await (await v.GetAsync("/api/v1/alarms/unread-count")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("count").GetInt32());
+        Assert.Equal(("ACTIVE", "RED"), ((await State(a)).State, (await State(a)).Level));
+
+        // ALM-TC-025: gửi bù số đo cũ (vượt ngưỡng) chỉ ghi lịch sử, không đổi trạng thái hiện tại
+        var old = now.AddMinutes(-10); await Ingest(old, 999); await Evaluate(old);
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var h = await db.AlarmEvaluations.SingleAsync(e => e.MeasurementId == fx.Seed.Measurement && e.Value == 999);
+            Assert.True(h.HistoricalOnly);
+            Assert.Equal(3, await db.AlarmTransitions.CountAsync(t => t.EpisodeId == ep) + 1); // 0→1, 1→2 (chưa hồi phục)
+            Assert.Equal(2, await db.AlarmNotifications.CountAsync(n => n.EpisodeId == ep)); // mở + lên cấp, không trùng
+        }
+
+        // Hồi phục bằng số đo hợp lệ → CLEARED
+        var t4 = now.AddMinutes(-1); await Ingest(t4, 40); await Evaluate(t4);
+        Assert.Equal(AlarmStates.Normal, (await State(a)).State);
+        var detail = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
+        Assert.Equal("CLEARED", detail.GetProperty("alarm").GetProperty("status").GetString());
+        Assert.Equal(3, detail.GetProperty("transitions").GetArrayLength());
+        Assert.Contains(detail.GetProperty("evaluations").EnumerateArray(), e => e.GetProperty("historicalOnly").GetBoolean());
+
+        // Revision mới: bản cũ đóng hiệu lực (SUPERSEDED), lịch sử giữ nguyên (ALM-SRS-16); thu hồi cần lý do
+        var r2 = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/alarm-rules",
+            new CreateRuleRequest(fx.Seed.Measurement, [.. lv], DateTimeOffset.UtcNow, null, null, "chỉnh"))));
+        Assert.Equal(2, r2.GetProperty("revision").GetInt32());
+        var rules = (await a.GetFromJsonAsync<List<RuleDto>>($"/api/v1/projects/{fx.Seed.Project}/alarm-rules"))!;
+        Assert.Equal("SUPERSEDED", rules.Single(x => x.Revision == 1).Status);
+        var rid = r2.GetProperty("ruleId").GetGuid();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody(" ")))).StatusCode);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody("Kết thúc thử"))));
+        Assert.Equal(AlarmStates.NotConfigured, (await State(a)).State);
+    }
+}

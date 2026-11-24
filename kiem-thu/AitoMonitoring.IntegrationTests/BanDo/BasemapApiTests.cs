@@ -68,7 +68,7 @@ public sealed class BasemapApiTests(PostgresFixture fx) : IClassFixture<Postgres
             var part = await v.SendAsync(req);
             Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
             Assert.Equal(bytes[100..110], await part.Content.ReadAsByteArrayAsync());
-            Assert.Equal("private, max-age=86400", part.Headers.CacheControl?.ToString());
+            Assert.True(part.Headers.CacheControl is { Private: true, Public: false, MaxAge.TotalSeconds: 86400 }, part.Headers.CacheControl?.ToString());
             Assert.NotNull(part.Headers.ETag);
 
             // Phông: danh sách "A,B" → dùng phông đầu tiên có tệp

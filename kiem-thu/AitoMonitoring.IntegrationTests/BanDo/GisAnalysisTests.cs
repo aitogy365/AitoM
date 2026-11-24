@@ -177,6 +177,7 @@ public sealed class GisAnalysisTests(PostgresFixture fx) : IClassFixture<Postgre
         }
 
         var s1 = await Snap("2026-11-23T05:30:00Z");                       // gần nhất trước asOf = 05:00
+        Assert.True(s1.GetProperty("valueStatus").GetString() == "OK", s1.ToString());
         Assert.Equal(("OK", 1700.5), (s1.GetProperty("valueStatus").GetString(), s1.GetProperty("value").GetDouble()));
         Assert.Equal(new DateTimeOffset(2026, 11, 23, 5, 0, 0, TimeSpan.Zero), s1.GetProperty("measuredAtUtc").GetDateTimeOffset());
         Assert.Equal("MEASURED", s1.GetProperty("readings")[0].GetProperty("source").GetString());

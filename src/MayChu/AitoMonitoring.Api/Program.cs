@@ -85,6 +85,7 @@ app.MapPointEndpoints();
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();
+app.MapAnalysisEndpoints();
 
 await app.RunAsync();
 return 0;

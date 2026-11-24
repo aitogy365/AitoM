@@ -1,0 +1,102 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace AitoMonitoring.Infrastructure.TimeSeries;
+
+/// <summary>Số đo gốc gần nhất (measured_at ≤ asOf) của một phép đo.</summary>
+public sealed record LatestRaw(
+    [property: JsonPropertyName("measurement_id")] Guid MeasurementId,
+    [property: JsonPropertyName("measured_at")] DateTime MeasuredAt,
+    [property: JsonPropertyName("sample_id")] Guid SampleId,
+    [property: JsonPropertyName("raw_kind")] string RawKind,
+    [property: JsonPropertyName("raw_number")] double? RawNumber,
+    [property: JsonPropertyName("source_unit")] string SourceUnit,
+    [property: JsonPropertyName("quality_source")] string? QualitySource,
+    [property: JsonPropertyName("timestamp_quality")] string TimestampQuality,
+    [property: JsonPropertyName("server_received_at")] DateTime ServerReceivedAt);
+
+/// <summary>Kết quả kỹ thuật hiện hành gần nhất (measured_at ≤ asOf; bản tính mới nhất tại thời điểm đó).</summary>
+public sealed record LatestEngineering(
+    [property: JsonPropertyName("measurement_id")] Guid MeasurementId,
+    [property: JsonPropertyName("measured_at")] DateTime MeasuredAt,
+    [property: JsonPropertyName("value")] double? Value,
+    [property: JsonPropertyName("unit")] string Unit,
+    [property: JsonPropertyName("quality")] string Quality,
+    [property: JsonPropertyName("reason")] string? Reason,
+    [property: JsonPropertyName("run_id")] Guid RunId,
+    [property: JsonPropertyName("method")] string Method,
+    [property: JsonPropertyName("calibration_id")] Guid? CalibrationId,
+    [property: JsonPropertyName("computed_at")] DateTime ComputedAt);
+
+/// <summary>
+/// GIS-R04 A03 – chọn số đo thật gần nhất TRƯỚC mốc asOf theo measured_at (không theo thời điểm nhận), cho nhiều phép đo một lượt.
+/// Chỉ đọc bản đã có ở máy chủ trước dataCutoff (persisted/computed ≤ cutoff) để ảnh chụp tái lập được.
+/// Không nội suy, không điền thiếu: phép đo không có số → không có dòng (lớp gọi ghi NO_DATA). Phạm vi dự án do lớp gọi kiểm.
+/// </summary>
+public sealed class SpatialValueQueries(ClickHouseClient ch)
+{
+    /// <summary>Cửa sổ tìm ngược tối đa (giới hạn quét phân vùng). Không phải ngưỡng độ mới – độ mới chờ QĐ-GIS04-08.</summary>
+    public static readonly TimeSpan Lookback = TimeSpan.FromDays(400);
+    private const int MaxIds = 5000;
+    private static readonly JsonSerializerOptions Json = new();
+
+    public async Task<List<LatestRaw>> LatestRawAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
+    {
+        if (measurements.Count == 0) return [];
+        var rows = await Rows<LatestRaw>($"""
+            SELECT toString(measurement_id) AS measurement_id, measured_at, toString(sample_id) AS sample_id, raw_kind, raw_number, source_unit,
+                   quality_source, source_timestamp_quality AS timestamp_quality, server_received_at
+            FROM {ch.Database}.raw_reading
+            WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
+              AND measured_at <= {"{a:DateTime64(3, 'UTC')}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
+            ORDER BY measurement_id, measured_at DESC, server_received_at DESC, sample_id
+            LIMIT 1 BY measurement_id
+            FORMAT JSONEachRow
+            """, P(project, measurements, asOf, cutoff), ct);
+        return rows.Select(r => r with { MeasuredAt = Utc(r.MeasuredAt), ServerReceivedAt = Utc(r.ServerReceivedAt) }).ToList();
+    }
+
+    public async Task<List<LatestEngineering>> LatestEngineeringAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
+    {
+        if (measurements.Count == 0) return [];
+        // argMax trên TUPLE (xem EngineeringQueries.CurrentAsync – argMax(Nullable) bỏ qua NULL).
+        var rows = await Rows<LatestEngineering>($"""
+            SELECT measurement_id, measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, t.7 AS calibration_id,
+                   last_computed AS computed_at
+            FROM (
+              SELECT toString(measurement_id) AS measurement_id, measured_at,
+                     argMax(tuple(value, unit, quality, reason, toString(run_id), method, toString(calibration_id)), computed_at) AS t, max(computed_at) AS last_computed
+              FROM {ch.Database}.engineering_result
+              WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
+                AND measured_at <= {"{a:DateTime64(3, 'UTC')}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{c:DateTime64(3, 'UTC')}"}
+              GROUP BY measurement_id, measured_at)
+            ORDER BY measurement_id, measured_at DESC
+            LIMIT 1 BY measurement_id
+            FORMAT JSONEachRow
+            """, P(project, measurements, asOf, cutoff), ct);
+        return rows.Select(r => r with { MeasuredAt = Utc(r.MeasuredAt), ComputedAt = Utc(r.ComputedAt) }).ToList();
+    }
+
+    private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
+
+    private static Dictionary<string, string> P(Guid project, IReadOnlyCollection<Guid> ids, DateTimeOffset asOf, DateTimeOffset cutoff)
+    {
+        if (ids.Count > MaxIds) throw new ArgumentException($"Tối đa {MaxIds} phép đo mỗi truy vấn.", nameof(ids));
+        static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        return new()
+        {
+            ["param_p"] = project.ToString(),
+            ["param_ids"] = "[" + string.Join(",", ids.Select(i => $"'{i}'")) + "]",
+            ["param_a"] = T(asOf),
+            ["param_f"] = T(asOf - Lookback),
+            ["param_c"] = T(cutoff),
+        };
+    }
+
+    private async Task<List<T>> Rows<T>(string sql, Dictionary<string, string> p, CancellationToken ct)
+    {
+        var text = await ch.QueryAsync(sql, p, ct);
+        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<T>(l, Json)!).ToList();
+    }
+}

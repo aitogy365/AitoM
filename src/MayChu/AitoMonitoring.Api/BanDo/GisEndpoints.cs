@@ -562,7 +562,7 @@ public static class GisEndpoints
         : await db.MonitoringPoints.Where(p => p.ProjectId == projectId && p.Code == code).Select(p => (Guid?)p.PointId).SingleOrDefaultAsync(ct);
 
     // ==================================================================== truy vấn chung
-    private static IQueryable<GeometryVersion> Effective(AitoDbContext db, Guid projectId, DateTimeOffset at) =>
+    internal static IQueryable<GeometryVersion> Effective(AitoDbContext db, Guid projectId, DateTimeOffset at) =>
         db.GeometryVersions.AsNoTracking().Where(x => x.ProjectId == projectId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null
             && x.EffectiveFrom <= at && (x.EffectiveTo == null || x.EffectiveTo > at));
 
@@ -643,7 +643,7 @@ public static class GisEndpoints
         preview = b.Preview.RootElement.Clone(),
     };
 
-    private static double[]? ParseBbox(string s)
+    internal static double[]? ParseBbox(string s)
     {
         var parts = s.Split(',');
         if (parts.Length != 4) return null;
@@ -669,7 +669,7 @@ public static class GisEndpoints
         return admins >= 2 && createdBy == Actor(http) ? ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người nhập.") : null;
     }
 
-    private static async Task<IResult?> ReadScope(HttpContext http, Guid projectId)
+    internal static async Task<IResult?> ReadScope(HttpContext http, Guid projectId)
     {
         var scope = await http.ScopeAsync();
         return scope is null || !scope.CanRead(projectId) ? ApiProblem.NotFound(http) : null;
@@ -683,7 +683,7 @@ public static class GisEndpoints
     }
 
     private static string Actor(HttpContext http) => http.User.AccountId().ToString();
-    private static IResult Bad(HttpContext http, string msg, IEnumerable<string>? errors = null) => ApiProblem.Of(http, 422, "VALIDATION_ERROR", msg, errors);
+    internal static IResult Bad(HttpContext http, string msg, IEnumerable<string>? errors = null) => ApiProblem.Of(http, 422, "VALIDATION_ERROR", msg, errors);
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
     private static double? Num(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
     private static string? Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

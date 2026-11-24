@@ -54,7 +54,7 @@ export type ReportBlock =
   | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null }
 export interface ReportDoc { template: string; templateTitle: string; projectCode: string; projectName: string; customerName: string | null
   period: { type: string; startLocal: string; endLocalExclusive: string; startUtc: string; endUtc: string; cutoffUtc: string; complete: boolean; label: string; timeZone: string }
-  generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
+  dataAsOf: string; generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }

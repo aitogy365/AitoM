@@ -42,5 +42,7 @@ public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, L
 
 public sealed record ReportSection(string Id, string Title, string Status, List<Block> Blocks);
 
+/// <summary>DataAsOf: thời điểm chốt dữ liệu – chỉ dùng số liệu đã lưu trước mốc này (xuất dùng lại mốc của xem trước để cùng số liệu).
+/// Khác Period.CutoffUtc (cuối khoảng thời gian đo được tổng hợp = min(cuối kỳ, DataAsOf)).</summary>
 public sealed record ReportDocument(string Template, string TemplateTitle, string ProjectCode, string ProjectName, string? CustomerName, ResolvedPeriod Period,
-    DateTimeOffset GeneratedAt, string Level, List<ReportSection> Sections, List<string> Warnings);
+    DateTimeOffset DataAsOf, DateTimeOffset GeneratedAt, string Level, List<ReportSection> Sections, List<string> Warnings);

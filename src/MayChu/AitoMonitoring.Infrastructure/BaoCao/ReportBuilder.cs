@@ -73,11 +73,11 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         string? dataError = null;
         try
         {
-            sums = await SummaryAsync(projectId, meas, period.StartUtc, period.CutoffUtc, period.CutoffUtc, ct);
+            sums = await SummaryAsync(projectId, meas, period.StartUtc, period.CutoffUtc, pinned, ct);
             if (r.ComparePrevious)
             {
                 var len = period.EndUtc - period.StartUtc;
-                prev = await SummaryAsync(projectId, meas, period.StartUtc - len, period.StartUtc, period.CutoffUtc, ct);
+                prev = await SummaryAsync(projectId, meas, period.StartUtc - len, period.StartUtc, pinned, ct);
             }
         }
         catch (Exception e) when (e is ClickHouseException or HttpRequestException or TaskCanceledException)
@@ -99,7 +99,8 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                         new("Dự án", $"{project.Code} – {project.Name}"), new("Khách hàng", customer ?? "(chưa có thông tin)"),
                         new("Loại báo cáo", TemplateTitle), new("Kỳ báo cáo", period.Label),
                         new("Khoảng dữ liệu", $"{Fmt(period.StartUtc, tz)} → {Fmt(period.EndUtc, tz)} (cận cuối không bao gồm)"),
-                        new("Thời điểm chốt dữ liệu", $"{Fmt(period.CutoffUtc, tz)} ({project.Timezone})" + (period.Complete ? "" : " – kỳ chưa kết thúc")),
+                        new("Số liệu đến", $"{Fmt(period.CutoffUtc, tz)}" + (period.Complete ? " (hết kỳ)" : " – kỳ chưa kết thúc")),
+                        new("Thời điểm chốt dữ liệu", $"{Fmt(pinned, tz)} ({project.Timezone}) – chỉ dùng số liệu đã lưu trước mốc này"),
                         new("Phạm vi", selected is null ? $"Toàn bộ điểm quan trắc ({pts.Count} điểm, {meas.Count} cảm biến)" : $"{selected.Count} điểm được chọn ({meas.Count} cảm biến)"),
                         new("Mức trình bày", r.Level switch { "BRIEF" => "Ngắn gọn", "FULL" => "Đầy đủ", _ => "Tiêu chuẩn" }),
                         new("Lập lúc", Fmt(now, tz)),
@@ -138,7 +139,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                 {
                     if (dataError is not null) { outSections.Add(new(s, title, SectionStatus.Unavailable, [new ParagraphBlock(dataError, "note")])); break; }
                     var withData = meas.Where(m => sums.TryGetValue(m.Id, out var x) && x.Nv > 0).ToList();
-                    var series = withData.Count == 0 ? [] : await ChartAsync(projectId, withData, period, polls, ct);
+                    var series = withData.Count == 0 ? [] : await ChartAsync(projectId, withData, period, pinned, polls, ct);
                     var blocks = withData.Select(m => (Block)new ChartBlock($"{m.Code}{(m.PointCode is null ? "" : $" – {m.PointCode}")}", m.Unit, m.Code,
                         series.GetValueOrDefault(m.Id) ?? [], "Rút gọn giữ giá trị nhỏ nhất/lớn nhất mỗi khoảng; đường đứt = khoảng thiếu số liệu.")).ToList();
                     var none = meas.Except(withData).Select(m => m.Code).ToList();
@@ -163,7 +164,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     break;
                 }
                 case ReportSections.Alarms:
-                    outSections.Add(await AlarmSectionAsync(s, title, projectId, meas, period, tz, ct));
+                    outSections.Add(await AlarmSectionAsync(s, title, projectId, meas, period, pinned, tz, ct));
                     break;
                 case ReportSections.Devices:
                     outSections.Add(await DeviceSectionAsync(s, title, projectId, tz, ct));
@@ -171,7 +172,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                 case ReportSections.Detail:
                 {
                     if (dataError is not null) { outSections.Add(new(s, title, SectionStatus.Unavailable, [new ParagraphBlock(dataError, "note")])); break; }
-                    var rows = await DetailAsync(projectId, meas, period, ct);
+                    var rows = await DetailAsync(projectId, meas, period, pinned, ct);
                     var tblRows = rows.Select(x => { var m = meas.Single(y => y.Id == x.Mid); return new object?[] { m.Code, Fmt(Utc(x.T), tz), x.V, m.Unit, x.Q }; }).ToList();
                     outSections.Add(new(s, title, rows.Count == 0 ? SectionStatus.NoData : SectionStatus.HasData, [new TableBlock(null, ["Cảm biến", "Thời điểm đo", "Giá trị", "Đơn vị", "Chất lượng"],
                         tblRows, [2], $"Tối đa {DetailRowsPerSensor} số đo đầu kỳ mỗi cảm biến; dữ liệu đầy đủ tải ở mục Dữ liệu.")]));
@@ -187,7 +188,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     break;
             }
         }
-        return new ReportDocument(r.Template, TemplateTitle, project.Code, project.Name, customer, period, now, r.Level, outSections, warnings);
+        return new ReportDocument(r.Template, TemplateTitle, project.Code, project.Name, customer, period, pinned, now, r.Level, outSections, warnings);
     }
 
     private static object Completeness(Meas m, Sum? x, Dictionary<Guid, int> polls, Dictionary<Guid, DateTimeOffset> mapStart, ResolvedPeriod p)
@@ -199,7 +200,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         return expected <= 0 ? "Chưa xác định" : $"{Math.Min(100, (x?.Nt ?? 0) * 100.0 / expected).ToString("0.#", Vi)}%";
     }
 
-    private async Task<ReportSection> AlarmSectionAsync(string id, string title, Guid projectId, List<Meas> meas, ResolvedPeriod p, TimeZoneInfo tz, CancellationToken ct)
+    private async Task<ReportSection> AlarmSectionAsync(string id, string title, Guid projectId, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, TimeZoneInfo tz, CancellationToken ct)
     {
         try
         {
@@ -207,7 +208,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
             var rules = await db.ThresholdRules.AsNoTracking().CountAsync(x => x.ProjectId == projectId && ids.Contains(x.MeasurementId) && x.EffectiveFrom < p.CutoffUtc
                 && (x.EffectiveTo == null || x.EffectiveTo > p.StartUtc) && x.Status != AlarmRuleStatuses.Revoked, ct);
             var eps = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ProjectId == projectId && ids.Contains(e.MeasurementId) && e.OpenedAt < p.CutoffUtc
-                && e.DetectedAt <= p.CutoffUtc && (e.ClearedAt == null || e.ClearedAt >= p.StartUtc)).OrderBy(e => e.OpenedAt).ToListAsync(ct);
+                && e.DetectedAt <= asOf && (e.ClearedAt == null || e.ClearedAt >= p.StartUtc)).OrderBy(e => e.OpenedAt).ToListAsync(ct);
             var blocks = new List<Block>();
             if (rules == 0) blocks.Add(new ParagraphBlock("Các cảm biến trong phạm vi chưa cấu hình ngưỡng cảnh báo trong kỳ – không có căn cứ kết luận vượt/không vượt ngưỡng.", "note"));
             else if (eps.Count == 0) blocks.Add(new ParagraphBlock($"Không phát sinh cảnh báo vượt ngưỡng trong kỳ (đã truy vấn đầy đủ {rules} quy tắc ngưỡng)."));
@@ -284,7 +285,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         return res;
     }
 
-    private async Task<Dictionary<Guid, List<ChartPoint>>> ChartAsync(Guid project, List<Meas> meas, ResolvedPeriod p, Dictionary<Guid, int> polls, CancellationToken ct)
+    private async Task<Dictionary<Guid, List<ChartPoint>>> ChartAsync(Guid project, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, Dictionary<Guid, int> polls, CancellationToken ct)
     {
         var span = (p.CutoffUtc - p.StartUtc).TotalSeconds;
         var bucket = (int)Math.Max(60, Math.Ceiling(span / ChartBuckets));
@@ -296,7 +297,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                        argMin(measured_at, v) AS tmn, argMax(measured_at, v) AS tmx
                 FROM ({Base(grp.Key)}) WHERE q = 'VALID' AND v IS NOT NULL AND isFinite(v) GROUP BY mid, bt ORDER BY mid, bt FORMAT JSONEachRow
                 """;
-            foreach (var g in (await Rows<Bucket>(sql, P(project, grp, p.StartUtc, p.CutoffUtc, p.CutoffUtc), ct)).GroupBy(b => b.Mid))
+            foreach (var g in (await Rows<Bucket>(sql, P(project, grp, p.StartUtc, p.CutoffUtc, asOf), ct)).GroupBy(b => b.Mid))
             {
                 var gapAfter = TimeSpan.FromSeconds(Math.Max(2 * bucket, 3 * polls.GetValueOrDefault(g.Key, AlarmService.DefaultPollSeconds)));
                 var list = new List<ChartPoint>();
@@ -316,13 +317,13 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         return res;
     }
 
-    private async Task<List<DetailRow>> DetailAsync(Guid project, List<Meas> meas, ResolvedPeriod p, CancellationToken ct)
+    private async Task<List<DetailRow>> DetailAsync(Guid project, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, CancellationToken ct)
     {
         var res = new List<DetailRow>();
         foreach (var grp in meas.GroupBy(m => m.Eng))
         {
             var sql = $"SELECT toString(mid) AS mid, measured_at AS t, v, q FROM ({Base(grp.Key)}) ORDER BY mid, t LIMIT {DetailRowsPerSensor} BY mid FORMAT JSONEachRow";
-            res.AddRange(await Rows<DetailRow>(sql, P(project, grp, p.StartUtc, p.CutoffUtc, p.CutoffUtc), ct));
+            res.AddRange(await Rows<DetailRow>(sql, P(project, grp, p.StartUtc, p.CutoffUtc, asOf), ct));
         }
         var order = meas.Select((m, i) => (m.Id, i)).ToDictionary(x => x.Id, x => x.i);
         return res.OrderBy(x => order[x.Mid]).ThenBy(x => x.T).ToList();

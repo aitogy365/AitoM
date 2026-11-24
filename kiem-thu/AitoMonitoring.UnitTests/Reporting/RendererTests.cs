@@ -14,7 +14,7 @@ public sealed class RendererTests
         var p = ReportPeriod.Resolve(PeriodTypes.Month, new(2026, 11, 1), null, "Asia/Ho_Chi_Minh", now);
         var t0 = p.StartUtc;
         var pts = Enumerable.Range(0, 200).Select(i => new ChartPoint(t0.AddHours(i), i is >= 80 and < 90 ? null : 4 + Math.Sin(i / 10.0))).ToList();
-        return new ReportDocument(ReportBuilder.TemplateCode, ReportBuilder.TemplateTitle, "DEMO", "Dự án thử – Đập Nậm Pàng", "Khách hàng thử", p, now, "STANDARD",
+        return new ReportDocument(ReportBuilder.TemplateCode, ReportBuilder.TemplateTitle, "DEMO", "Dự án thử – Đập Nậm Pàng", "Khách hàng thử", p, now, now, "STANDARD",
         [
             new(ReportSections.General, "Thông tin chung", SectionStatus.HasData, [new KeyValueBlock([new("Dự án", "DEMO – Dự án thử"), new("Kỳ báo cáo", p.Label)])]),
             new(ReportSections.Summary, "Tổng hợp kết quả quan trắc", SectionStatus.Partial, [new TableBlock("DONG_DIEN (mA)", ["Điểm", "Cảm biến", "Số đo hợp lệ", "Đầu kỳ", "Cuối kỳ"],

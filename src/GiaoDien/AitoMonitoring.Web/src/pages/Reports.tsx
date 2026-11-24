@@ -58,7 +58,7 @@ export function ReportsPage() {
   const tpl = templates.find(t => t.code === template)
   const request = useMemo(() => ({
     template, periodType: ptype, anchor: ptype === 'CUSTOM' ? anchor : anchor, to: ptype === 'CUSTOM' ? to : null,
-    pointIds: scopeAll ? null : picked, sections, level, comparePrevious: compare, cutoff: doc?.period.cutoffUtc ?? null,
+    pointIds: scopeAll ? null : picked, sections, level, comparePrevious: compare, cutoff: doc?.dataAsOf ?? null,
   }), [template, ptype, anchor, to, scopeAll, picked, sections, level, compare, doc])
   const canNext = [!!template, ptype !== 'CUSTOM' || anchor <= to, sections.some(s => s !== 'THONG_TIN_CHUNG') && (scopeAll || picked.length > 0), !!doc, true][step]
 
@@ -131,7 +131,7 @@ export function ReportsPage() {
       {step === 3 && <section className="card report-preview">
         {busy && !doc && <p className="muted">Đang lập bản xem trước…</p>}
         {doc && <>
-          <div className="toolbar"><span className="muted small grow">Dữ liệu chốt đến {new Date(doc.period.cutoffUtc).toLocaleString()} {doc.period.complete ? '' : '· kỳ chưa kết thúc'}</span>
+          <div className="toolbar"><span className="muted small grow">Số liệu đến {new Date(doc.period.cutoffUtc).toLocaleString()}{doc.period.complete ? ' (hết kỳ)' : ' · kỳ chưa kết thúc'} · chốt dữ liệu lúc {new Date(doc.dataAsOf).toLocaleString()}</span>
             <button type="button" className="small" disabled={busy} onClick={() => { setDoc(null) }}>Làm mới dữ liệu</button></div>
           <nav className="toc small">{doc.sections.map((s, i) => <a key={s.id} href={`#bc-${s.id}`} onClick={e => { e.preventDefault(); document.getElementById(`bc-${s.id}`)?.scrollIntoView() }}>{i + 1}. {s.title}</a>)}</nav>
           <article className="page">

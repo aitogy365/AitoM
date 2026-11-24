@@ -92,7 +92,7 @@ public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         var summary = doc.GetProperty("sections").EnumerateArray().Single(s => s.GetProperty("id").GetString() == ReportSections.Summary);
         var row = summary.GetProperty("blocks")[0].GetProperty("rows").EnumerateArray().Single(r => r[1].GetString() != null && r[2].GetInt32() > 0);
         Assert.Equal((9, 100.0, 108.0, 8.0), (row[2].GetInt32(), row[3].GetDouble(), row[4].GetDouble(), row[5].GetDouble())); // 999 ngoài kỳ bị loại (cận cuối)
-        var cutoff = doc.GetProperty("period").GetProperty("cutoffUtc").GetDateTimeOffset();
+        var cutoff = doc.GetProperty("dataAsOf").GetDateTimeOffset();
 
         // B5 xuất 3 định dạng – cùng cutoff → cùng số liệu
         foreach (var fmt in new[] { "PDF", "DOCX", "XLSX" })

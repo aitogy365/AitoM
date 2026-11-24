@@ -190,3 +190,6 @@ select.auto { width: auto; }
   .map-card { bottom: 64px; }
   .map-legend { display: none; }
 }
+.map-panel.wide { width: min(520px, 100%); }
+.geo-list li { gap: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.inline-form { display: flex; gap: 6px; margin-top: 4px; }

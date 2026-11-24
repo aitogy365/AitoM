@@ -83,7 +83,32 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   return data as T
 }
 
+// GIS – quản lý vị trí (AITOGY). Dữ liệu trả về theo API GIS-W1 (BanDo/GisEndpoints.cs).
+export interface CrsInfo { code: string; name: string; datum: string | null; geographic: boolean; transformable: boolean; reason: string | null; kind: string }
+export interface GeometryV {
+  geometryId: string; objectKind: 'POINT' | 'STATION'; objectId: string; geometryStatus: 'DESIGN' | 'AS_BUILT'; sourceCrs: string; sourceEast: number; sourceNorth: number
+  elevation: number | null; elevationType: string | null; verticalDatum: string | null; accuracyM: number | null; surveyMethod: string; evidenceId: string
+  sourceDate: string | null; horizontalDatum: string | null; lon: number | null; lat: number | null; transformNote: string | null; transformRevision: string | null
+  effectiveFrom: string; effectiveTo: string | null; recordedAt: string; revision: number; status: 'DRAFT' | 'APPROVED' | 'REJECTED'
+  createdBy: string; approvedBy: string | null; approvedAt: string | null; note: string | null; importBatchId: string | null
+}
+export interface NewGeometry {
+  objectKind: 'POINT' | 'STATION'; objectId: string; kind: 'DESIGN' | 'AS_BUILT'; sourceCrs: string; east: number; north: number; elevation: number | null
+  elevationType: string | null; verticalDatum: string | null; accuracyM: number | null; method: string; sourceDoc: string; sourceDate: string | null; effectiveFrom: string; note: string | null
+}
+export interface ImportRow { line: number; code: string | null; objectKind: string; objectId: string | null; east: number; north: number; elevation: number | null; accuracyM: number | null; lon: number | null; lat: number | null; transformNote: string | null; status: 'OK' | 'ERROR'; errors: string[] }
+export interface ImportBatch { batchId: string; format: string; fileName: string; sha256: string; status: string; rowCount: number; errorCount: number; preview: { rows: ImportRow[] } }
+
 export const api = {
+  geoCrs: (p: string) => call<CrsInfo[]>('GET', `/api/v1/projects/${p}/map/crs`),
+  geometries: (p: string) => call<GeometryV[]>('GET', `/api/v1/projects/${p}/geometries`),
+  createGeometry: (p: string, body: NewGeometry) => call<GeometryV>('POST', `/api/v1/projects/${p}/geometries`, body),
+  decideGeometry: (id: string, approve: boolean, reason?: string) =>
+    call<void>('POST', `/api/v1/geometries/${id}/${approve ? 'approve' : 'reject'}`, approve ? undefined : { reason }),
+  geoImport: (p: string, body: { format: 'CSV' | 'GEOJSON'; fileName: string; contentBase64: string; sourceCrs: string | null; kind: string; method: string; sourceDoc: string; sourceDate: string | null; effectiveFrom: string }) =>
+    call<ImportBatch>('POST', `/api/v1/projects/${p}/map/imports`, body),
+  geoImportConfirm: (p: string, b: string) => call<{ batchId: string; created: number; errors: string[] }>('POST', `/api/v1/projects/${p}/map/imports/${b}/confirm`),
+  geoImportDiscard: (p: string, b: string) => call<void>('POST', `/api/v1/projects/${p}/map/imports/${b}/discard`),
   login: (email: string, password: string, code?: string) => call<void>('POST', '/api/v1/auth/login', { email, password, code: code || null }),
   mfaSetup: () => call<{ secretBase32: string; otpAuthUri: string; issuer: string }>('POST', '/api/v1/me/mfa/setup'),
   mfaEnable: (code: string) => call<{ recoveryCodes: string[]; note: string }>('POST', '/api/v1/me/mfa/enable', { code }),

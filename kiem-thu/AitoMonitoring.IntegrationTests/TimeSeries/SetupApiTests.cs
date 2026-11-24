@@ -376,7 +376,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal("k9", (await Ok(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/channels/{k9}")))).GetProperty("code").GetString());
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
         Assert.DoesNotContain(lg.GetProperty("channels").EnumerateArray(), c => c.GetProperty("code").GetString() == "k9");
-        Assert.Contains("lịch sử số liệu", await Bad(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/channels/{Ch(lg, "1")}"))));
+        Assert.Contains("lịch sử số liệu", await Bad(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/channels/{Ch(lg, "2")}")))); // kênh 2 đang có cảm biến TR-02
 
         // Không tự xóa tài khoản đang đăng nhập
         await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("ACCOUNT", fx.Seed.Admin.AccountId))));

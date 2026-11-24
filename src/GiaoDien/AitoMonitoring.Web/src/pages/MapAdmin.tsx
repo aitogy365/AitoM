@@ -18,7 +18,10 @@ const T = {
     notTransformable: 'Không chuyển được sang WGS84 – nếu duyệt sẽ nằm ở danh sách chưa định vị', byYou: 'bạn nhập',
     object: 'Đối tượng', point: 'Điểm', station: 'Trạm', choose: '— chọn —', kind: 'Loại vị trí', design: 'Thiết kế', asBuilt: 'Hoàn công',
     crs: 'Hệ tọa độ nguồn', crsHint: 'Chọn đúng hệ ghi trên hồ sơ. Hệ không chuyển được vẫn lưu nhưng không lên bản đồ.', crsBad: 'không chuyển được',
-    east: 'Đông (E) / kinh độ', north: 'Bắc (N) / vĩ độ', axisHint: 'Hồ sơ trắc địa VN thường ghi X = Bắc, Y = Đông. Nhập theo Đông/Bắc để không đảo trục. Hệ địa lý: Đông = kinh độ, Bắc = vĩ độ.',
+    east: 'Đông (E) / kinh độ', north: 'Bắc (N) / vĩ độ', lon: 'Kinh độ (°)', lat: 'Vĩ độ (°)', eM: 'Đông E (m)', nM: 'Bắc N (m)',
+    looksDeg: 'Hệ đã chọn đo bằng MÉT nhưng số nhập trông như ĐỘ kinh/vĩ. Nếu số là độ, chọn EPSG:4326 – WGS 84.',
+    looksM: 'Hệ đã chọn đo bằng ĐỘ nhưng số nhập quá lớn – có vẻ là tọa độ mét. Chọn đúng hệ phẳng (UTM/VN-2000) theo hồ sơ.',
+    looksSwap: 'Kinh độ VN–Lào khoảng 97–118°, vĩ độ khoảng 6–24°. Có thể đã đảo trục Đông/Bắc.', axisHint: 'Hồ sơ trắc địa VN thường ghi X = Bắc, Y = Đông. Nhập theo Đông/Bắc để không đảo trục. Hệ địa lý: Đông = kinh độ, Bắc = vĩ độ.',
     elev: 'Cao độ (m)', elevType: 'Loại cao độ', elevNone: '— không có —', eng: 'Kỹ thuật (theo mốc)', ell: 'Ellipsoid', datum: 'Mốc cao độ (vd. Hòn Dấu)',
     acc: 'Độ chính xác (m)', method: 'Phương pháp', doc: 'Tài liệu chứng cứ (số hồ sơ, biên bản…)', docDate: 'Ngày hồ sơ (bắt buộc với hoàn công)',
     from: 'Hiệu lực từ', note: 'Ghi chú', save: 'Lưu bản nháp', saved: 'Đã lưu bản nháp – cần duyệt ở tab "Chờ duyệt".',
@@ -33,7 +36,10 @@ const T = {
     notTransformable: 'Cannot transform to WGS84 – if approved it stays in the not-located list', byYou: 'entered by you',
     object: 'Object', point: 'Point', station: 'Station', choose: '— choose —', kind: 'Location type', design: 'Design', asBuilt: 'As-built',
     crs: 'Source CRS', crsHint: 'Choose the CRS stated on the record. Non-transformable CRSs are stored but not mapped.', crsBad: 'not transformable',
-    east: 'East (E) / longitude', north: 'North (N) / latitude', axisHint: 'Vietnamese survey records often write X = North, Y = East. Enter East/North to avoid swapped axes. Geographic CRS: East = longitude, North = latitude.',
+    east: 'East (E) / longitude', north: 'North (N) / latitude', lon: 'Longitude (°)', lat: 'Latitude (°)', eM: 'East E (m)', nM: 'North N (m)',
+    looksDeg: 'The chosen CRS is in METRES but the values look like DEGREES. If they are degrees, choose EPSG:4326 – WGS 84.',
+    looksM: 'The chosen CRS is in DEGREES but the values are too large – they look like metres. Choose the projected CRS (UTM/VN-2000) of the record.',
+    looksSwap: 'Longitude in VN–Laos is about 97–118°, latitude about 6–24°. East/North may be swapped.', axisHint: 'Vietnamese survey records often write X = North, Y = East. Enter East/North to avoid swapped axes. Geographic CRS: East = longitude, North = latitude.',
     elev: 'Elevation (m)', elevType: 'Elevation type', elevNone: '— none —', eng: 'Engineering (datum)', ell: 'Ellipsoidal', datum: 'Vertical datum (e.g. Hon Dau)',
     acc: 'Accuracy (m)', method: 'Method', doc: 'Evidence document (record no., minutes…)', docDate: 'Record date (required for as-built)',
     from: 'Effective from', note: 'Note', save: 'Save draft', saved: 'Draft saved – approve it in the "Pending" tab.',
@@ -173,6 +179,14 @@ function Manual({ d, projectId, objs, crs, preselect, onPreview, onSaved }: { d:
   const [saved, setSaved] = useState<GeometryV | null>(null)
   useEffect(() => { if (preselect) setObj(preselect) }, [preselect])
   const o = objs.find(x => x.id === obj)
+  const c = crs.find(x => x.code === src)
+  const ev2 = Number(e), nv = Number(n)
+  const filled = e.trim() !== '' && n.trim() !== '' && Number.isFinite(ev2) && Number.isFinite(nv)
+  // Gợi ý tức thời (máy chủ vẫn là nơi kiểm cuối – OUTSIDE_VALID_REGION)
+  const warn = !c || !filled ? null
+    : !c.geographic && Math.abs(ev2) <= 180 && Math.abs(nv) <= 90 ? d.looksDeg
+    : c.geographic && (Math.abs(ev2) > 180 || Math.abs(nv) > 90) ? d.looksM
+    : c.geographic && (ev2 < 97 || ev2 > 118 || nv < 6 || nv > 24) ? d.looksSwap : null
   return (
     <form onSubmit={async ev => {
       ev.preventDefault(); if (!o) return
@@ -196,9 +210,10 @@ function Manual({ d, projectId, objs, crs, preselect, onPreview, onSaved }: { d:
       <CrsSelect d={d} crs={crs} value={src} onChange={setSrc} />
       <p className="small alert warn">{d.axisHint}</p>
       <div className="grid2">
-        <label>{d.east}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={e} onChange={ev => setE(ev.target.value)} /></label>
-        <label>{d.north}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={n} onChange={ev => setN(ev.target.value)} /></label>
+        <label>{!c ? d.east : c.geographic ? d.lon : d.eM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={e} onChange={ev => setE(ev.target.value)} /></label>
+        <label>{!c ? d.north : c.geographic ? d.lat : d.nM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={n} onChange={ev => setN(ev.target.value)} /></label>
       </div>
+      {warn && <p className="small alert err">{warn}</p>}
       <div className="grid2">
         <label>{d.elev}<input inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={el} onChange={ev => setEl(ev.target.value)} /></label>
         <label>{d.elevType}<select value={elType} onChange={ev => setElType(ev.target.value)} required={el.trim() !== ''}>

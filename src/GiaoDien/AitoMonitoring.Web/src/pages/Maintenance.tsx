@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type MntTarget, type MntWorkOrder, type Project } from '../api'
 import { ErrorBox, Modal } from '../ui'
+import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
 const PROJECT_KEY = 'aito.project'
@@ -71,7 +72,8 @@ function Jobs({ project }: { project: string }) {
             <tbody>{data?.items.map(w => <tr key={w.workOrderId}><td className="mono">{w.code}</td><td>{w.targetLabel}{w.sourceKind === 'ALARM' && <span className="tag warn small"> {tx('từ cảnh báo')}</span>}</td>
               <td>{txOr(MNT_CAT[w.category], w.category)}</td><td>{fmt(w.dueAt)}{w.overdue && <span className="tag err small"> {tx('quá hạn')}</span>}</td><td>{txOr(PRI[w.priority], w.priority)}</td>
               <td><span className={'tag ' + ST[w.status][0]}>{tx(ST[w.status][1])}</span></td><td>{w.assignee ?? '—'}</td>
-              <td><button className="small" onClick={() => setOpen(w.workOrderId)}>{tx('Mở')}</button></td></tr>)}</tbody></table>}
+              <td className="nowrap"><button className="small" onClick={() => setOpen(w.workOrderId)}>{tx('Mở')}</button>{' '}
+                <DeleteButton kind="WORK_ORDER" id={w.workOrderId} label={`${w.code} · ${w.targetLabel}`} after={load} onError={setError} /></td></tr>)}</tbody></table>}
         {data && data.total > data.items.length && <p className="muted small">{tx('Hiển thị {a}/{b} – lọc để thu hẹp.', { a: data.items.length, b: data.total })}</p>}
         <p className="muted small">{tx('Quá hạn là thuộc tính của công việc – không làm số liệu thành không hợp lệ và không đóng cảnh báo.')}</p>
       </section>
@@ -242,9 +244,10 @@ function Plans({ project, onClose, onChanged }: { project: string; onClose: () =
   const t = targets.find(x => x.id === f.target)
   return (
     <Modal title={tx('Kế hoạch bảo trì định kỳ')} onClose={onClose}>
-      <table className="grid small"><thead><tr><th>{tx('Đối tượng')}</th><th>{tx('Loại')}</th><th>{tx('Chu kỳ')}</th><th>{tx('Nguồn chu kỳ')}</th><th>{tx('Hạn tiếp theo')}</th></tr></thead>
+      <table className="grid small"><thead><tr><th>{tx('Đối tượng')}</th><th>{tx('Loại')}</th><th>{tx('Chu kỳ')}</th><th>{tx('Nguồn chu kỳ')}</th><th>{tx('Hạn tiếp theo')}</th><th></th></tr></thead>
         <tbody>{plans.map(p => <tr key={p.planId}><td>{p.targetLabel}</td><td>{txOr(MNT_CAT[p.category], p.category)}</td><td>{tx('{a} ngày', { a: p.intervalDays })}</td><td>{p.intervalSource}</td>
-          <td>{p.nextDue}{p.overdue && <span className="tag err small"> {tx('quá hạn')}</span>}<div className="muted small">{p.dueRule}</div></td></tr>)}</tbody></table>
+          <td>{p.nextDue}{p.overdue && <span className="tag err small"> {tx('quá hạn')}</span>}<div className="muted small">{p.dueRule}</div></td>
+          <td><DeleteButton kind="MAINTENANCE_PLAN" id={p.planId} label={`${p.category} · ${p.targetLabel}`} after={async () => { await load(); await onChanged() }} onError={setError} /></td></tr>)}</tbody></table>
       <div className="actions left"><button onClick={async () => { try { const r = await api.generateFromPlans(project, 14); setMsg(tx('Đã tạo {a} công việc đến hạn trong 14 ngày (không tạo trùng).', { a: r.created })); await onChanged() } catch (e) { setError(e) } }}>{tx('Tạo công việc cho kế hoạch đến hạn (14 ngày)')}</button></div>
       {msg && <div className="alert ok">{msg}</div>}
       <form className="subcard" onSubmit={async e => {

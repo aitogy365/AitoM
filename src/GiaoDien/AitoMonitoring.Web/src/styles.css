@@ -285,3 +285,12 @@ input.num { width: 100%; font-variant-numeric: tabular-nums; }
 .lv-y input { border-left: 4px solid #d4b000; } .lv-o input { border-left: 4px solid #e08a3a; } .lv-r input { border-left: 4px solid #c62828; }
 .nowrap { white-space: nowrap; }
 @media (max-width: 860px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+
+/* Thông báo kèm Hoàn tác */
+.toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 32px); }
+.toast { display: flex; align-items: center; gap: 10px; background: var(--text); color: var(--surface); padding: 10px 14px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.toast.err { background: #c62828; color: #fff; }
+.toast button.small { background: transparent; color: inherit; border: 1px solid currentColor; }
+.toast button.icon { background: transparent; color: inherit; border: 0; }
+button.danger { color: #c62828; border-color: #e3b4b4; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }

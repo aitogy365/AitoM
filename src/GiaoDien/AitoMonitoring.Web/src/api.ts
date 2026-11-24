@@ -172,7 +172,24 @@ export interface InstallBody { name: string; sensorType: string; quantity: strin
 export interface PreviewRow { code: string; raw: number | null; rawUnit: string | null; temperature: number | null; digit: number | null; value: number | null; unit: string
   quality: string; reason: string | null; inRange: boolean | null; at: string | null }
 
+
+// ---------- Thùng rác & sửa (QĐ 24/11/2026)
+export type TrashKind = 'CUSTOMER' | 'PROJECT' | 'ACCOUNT' | 'DATALOGGER' | 'SENSOR' | 'WORK_ORDER' | 'MAINTENANCE_PLAN' | 'ANALYSIS_RUN'
+export interface TrashEntry { trashId: string; projectId: string | null; kind: TrashKind; objectId: string; label: string; deletedAt: string; deletedBy: string; purgeAfter: string; children: number }
+export interface HistoryEntry { at: string; actor: string; action: string; detail: Record<string, unknown> | null }
+
 export const api = {
+  trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),
+  trashList: (projectId?: string) => call<TrashEntry[]>('GET', `/api/v1/trash${projectId ? `?projectId=${projectId}` : ''}`),
+  restore: (trashId: string) => call<{ warnings: string[] }>('POST', `/api/v1/trash/${trashId}/restore`),
+  purge: (trashId: string, confirm: string) => call<{ backupFile: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
+  updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null }) =>
+    call<void>('PUT', `/api/v1/projects/${p}/setup/dataloggers/${d}`, body),
+  sensorHistory: (p: string, pt: string) => call<HistoryEntry[]>('GET', `/api/v1/projects/${p}/setup/sensors/${pt}/history`),
+  unmountSensor: (p: string, pt: string) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/remove`),
+  updateCustomer: (id: string, body: { code: string; name: string }) => call<void>('PUT', `/api/v1/customers/${id}`, body),
+  updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),
+  updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null }) =>
@@ -181,11 +198,11 @@ export const api = {
   previewSensor: (p: string, body: InstallBody) => call<PreviewRow[]>('POST', `/api/v1/projects/${p}/setup/preview`, body),
   channelLatest: (p: string, ch: string) => call<{ readings: { dimension: string; value: number | null; at: string | null }[]; digit: number | null; temperature: number | null }>(
     'GET', `/api/v1/projects/${p}/setup/channels/${ch}/latest`),
-  updateSensor: (p: string, pt: string, body: { lat: number | null; lon: number | null; elevation: number | null; signals: SignalInputBody[] }) =>
+  updateSensor: (p: string, pt: string, body: { lat: number | null; lon: number | null; elevation: number | null; signals: SignalInputBody[]; name?: string | null; serial?: string | null
+    sensorType?: string | null; quantity?: string | null; unit?: string | null; method?: string | null; rangeMin?: number | null; rangeMax?: number | null }) =>
     call<{ saved: boolean; recalculated: boolean }>('PUT', `/api/v1/projects/${p}/setup/sensors/${pt}`, body),
   replaceSensor: (p: string, pt: string, body: { serial: string; signals: SignalInputBody[] }) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/replace`, body),
   moveSensor: (p: string, pt: string, body: { signals: SignalInputBody[] }) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/move`, body),
-  removeSensor: (p: string, pt: string) => call<void>('DELETE', `/api/v1/projects/${p}/setup/sensors/${pt}`),
   geoCrs: (p: string) => call<CrsInfo[]>('GET', `/api/v1/projects/${p}/map/crs`),
   geometries: (p: string) => call<GeometryV[]>('GET', `/api/v1/projects/${p}/geometries`),
   createGeometry: (p: string, body: NewGeometry) => call<GeometryV>('POST', `/api/v1/projects/${p}/geometries`, body),

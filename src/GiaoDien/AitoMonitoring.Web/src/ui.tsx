@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from './api'
 import { useT } from './i18n'
+import { tx } from './lang/tx'
 
 // Thành phần dùng chung (REQ-ARC-007): hộp lỗi, hộp thoại, nhãn trạng thái.
 
@@ -20,12 +21,35 @@ export function ErrorBox({ error }: { error: unknown }) {
   return <div className="alert err">{String(error)}</div>
 }
 
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+/**
+ * Hộp thoại dùng chung. QĐ 24/11/2026: nút Back của trình duyệt đóng hộp thoại (mở = thêm một bước lịch sử), Esc đóng,
+ * đang nhập dở (dirty) thì hỏi trước khi bỏ.
+ */
+export function Modal({ title, onClose, children, wide, dirty }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; dirty?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
+  const dirtyRef = useRef(dirty); dirtyRef.current = dirty
+  const closeRef = useRef(onClose); closeRef.current = onClose
+  useEffect(() => {
+    ref.current?.showModal()
+    const mark = `m${Date.now()}${Math.random()}`
+    history.pushState({ ...(history.state ?? {}), aitoModal: mark }, '')
+    let open = true
+    const onPop = () => {
+      if (!open) return
+      if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) { history.pushState({ ...(history.state ?? {}), aitoModal: mark }, ''); return }
+      open = false; closeRef.current()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      // đóng bằng nút/lưu → bỏ bước lịch sử đã thêm (chỉ khi vẫn đang ở đúng bước đó, không quay ngược điều hướng khác)
+      if (open && history.state?.aitoModal === mark) { open = false; history.back() }
+    }
+  }, [])
+  const tryClose = () => { if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) return; closeRef.current() }
   return (
-    <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onClose={onClose} onCancel={onClose}>
-      <header><h3>{title}</h3><button type="button" className="icon" aria-label="close" onClick={onClose}>×</button></header>
+    <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onCancel={e => { e.preventDefault(); tryClose() }}>
+      <header><h3>{title}</h3><button type="button" className="icon" aria-label={tx('Đóng')} onClick={tryClose}>×</button></header>
       <div className="modal-body">{children}</div>
     </dialog>
   )

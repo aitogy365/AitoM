@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Account, type Customer, type Project } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, StatusTag } from '../ui'
+import { DeleteButton, EditDialog } from '../actions'
+import { tx } from '../lang/tx'
 
 /**
  * Menu 04 – Khách hàng & Dự án (REQ-ORG). Hai tab, danh sách trái / chi tiết phải.
@@ -17,6 +19,7 @@ export function CustomersProjects() {
   const [selected, setSelected] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [dialog, setDialog] = useState<'kh' | 'da' | null>(null)
+  const [editing, setEditing] = useState<'kh' | 'da' | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -64,6 +67,8 @@ export function CustomersProjects() {
           {!selKh && !selDa && <p className="muted">{t('selectItem')}</p>}
           {selKh && <>
             <h3>{selKh.name}</h3>
+            <div className="row-actions"><button type="button" className="small" onClick={() => setEditing('kh')}>{tx('Sửa')}</button>
+              <DeleteButton kind="CUSTOMER" id={selKh.customerId} label={`${selKh.code} – ${selKh.name}`} after={async () => { setSelected(null); await load() }} onError={setError} /></div>
             <dl>
               <dt>{t('code')}</dt><dd className="mono">{selKh.code}</dd>
               <dt>{t('status')}</dt><dd><StatusTag status={selKh.status} /></dd>
@@ -77,6 +82,8 @@ export function CustomersProjects() {
           </>}
           {selDa && <>
             <h3>{selDa.name}</h3>
+            <div className="row-actions"><button type="button" className="small" onClick={() => setEditing('da')}>{tx('Sửa')}</button>
+              <DeleteButton kind="PROJECT" id={selDa.projectId} label={`${selDa.code} – ${selDa.name}`} after={async () => { setSelected(null); await load() }} onError={setError} /></div>
             <dl>
               <dt>{t('code')}</dt><dd className="mono">{selDa.code}</dd>
               <dt>{t('customer')}</dt><dd>{custName.get(selDa.customerId)?.name}</dd>
@@ -94,6 +101,12 @@ export function CustomersProjects() {
         </section>
       </div>
 
+      {editing === 'kh' && selKh && <EditDialog title={tx('Sửa khách hàng')} onClose={() => setEditing(null)}
+        fields={[{ key: 'code', label: tx('Mã'), value: selKh.code }, { key: 'name', label: tx('Tên'), value: selKh.name }]}
+        onSave={async v => { await api.updateCustomer(selKh.customerId, { code: v.code.trim(), name: v.name.trim() }); await load() }} />}
+      {editing === 'da' && selDa && <EditDialog title={tx('Sửa dự án')} onClose={() => setEditing(null)}
+        fields={[{ key: 'code', label: tx('Mã'), value: selDa.code }, { key: 'name', label: tx('Tên'), value: selDa.name }, { key: 'tz', label: tx('Múi giờ (IANA)'), value: selDa.timezone }]}
+        onSave={async v => { await api.updateProject(selDa.projectId, { code: v.code.trim(), name: v.name.trim(), timezone: v.tz.trim() }); await load() }} />}
       {dialog === 'kh' && <CreateCustomer onClose={() => setDialog(null)} onCreated={async c => { await load(); setTab('kh'); setSelected(c.customerId) }} />}
       {dialog === 'da' && <CreateProject customers={customers} onClose={() => setDialog(null)}
         onCreated={async p => { await load(); setTab('da'); setSelected(p.projectId) }} />}

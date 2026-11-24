@@ -7,13 +7,14 @@ import { SystemPage } from './SystemPage'
 import { IngestLog } from './IngestLog'
 import { AnomalyReview } from './AnomalyReview'
 import { SensorSetup, SetupLibraryView } from './SensorSetup'
+import { TrashPage } from './TrashPage'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 // Tái cấu trúc theo cảm biến (QĐ 24/11/2026): "Thiết lập" (datalogger → kênh → lắp cảm biến) thay các thẻ Thiết bị, Điểm quan trắc,
 // Hệ số & công thức, Ngưỡng cảnh báo. Trạm & kênh chi tiết để ở "Nâng cao" cho trường hợp đặc biệt; đường dẫn cũ tự về Thiết lập.
 const TABS: [id: string, label: MsgRef][] = [
   ['', msg('Thiết lập')], ['canh-bao', msg('Cảnh báo')], ['bao-tri', msg('Bảo trì')], ['bat-thuong', msg('Duyệt bất thường')], ['du-an', msg('Dự án & khách hàng')],
-  ['thu-vien', msg('Thư viện')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['nang-cao', msg('Nâng cao')], ['tai-khoan', msg('Tài khoản & hệ thống')],
+  ['thu-vien', msg('Thư viện')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['nang-cao', msg('Nâng cao')], ['thung-rac', msg('Thùng rác')], ['tai-khoan', msg('Tài khoản & hệ thống')],
 ]
 
 /**
@@ -34,6 +35,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === 'thu-vien' && <SetupLibraryView />}
       {cur === 'bat-thuong' && <AnomalyReview />}
       {cur === 'nhat-ky' && <IngestLog />}
+      {cur === 'thung-rac' && <TrashPage />}
       {cur === 'tai-khoan' && <SystemPage me={me} />}
     </>
   )

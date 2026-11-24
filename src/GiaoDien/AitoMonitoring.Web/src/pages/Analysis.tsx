@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, type AnalysisRunData, type AnomalyCaseItem, type MeasurementDef, type Project } from '../api'
 import type { ASeries } from '../AnalysisChart'
 import { ErrorBox, Modal } from '../ui'
+import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -131,7 +132,8 @@ export function TrendTab({ project, m, code, from, to, admin }: { project: strin
             {s.stats && <p className="small">{tx('Trung vị {a} · MAD {b} · IQR {c} · nhỏ nhất {d} · lớn nhất {e} {f}', { a: n4(s.stats.median), b: n4(s.stats.mad), c: n4(s.stats.iqr), d: n4(s.stats.min), e: n4(s.stats.max), f: r.unit })}</p>}
             {s.mannKendall && <p className="muted small">{tx('Kiểm định xu thế Mann–Kendall:')} {s.mannKendall.status === 'EVALUATED' ? `Z = ${n4(s.mannKendall.z)}, p = ${n4(s.mannKendall.pValue)} (${s.mannKendall.reason})` : tx('chưa đánh giá – {a}', { a: s.mannKendall.reason })}</p>}
           </div>)}
-          <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: new Date(run.dataCutoff).toLocaleString(), d: run.methodVersion })}</p>
+          <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: new Date(run.dataCutoff).toLocaleString(), d: run.methodVersion })}
+            {admin && <> <DeleteButton kind="ANALYSIS_RUN" id={run.runId} label={tx('Phiên phân tích {a}', { a: run.runId.slice(0, 8) })} after={() => setRun(null)} onError={setError} /></>}</p>
         </>}
       </section>
       {run && run.cases.length > 0 && <section className="card">

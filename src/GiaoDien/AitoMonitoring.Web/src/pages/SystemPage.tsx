@@ -3,6 +3,7 @@ import { api, type Account, type Customer, type IssuedPassword, type Lang, type 
 import { useT } from '../i18n'
 import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
 import { tx } from '../lang/tx'
+import { DeleteButton, EditDialog } from '../actions'
 
 /** Menu 17 – Hệ thống: 3 tab (REQ-SYS-002). Hiện triển khai tab Tài khoản & Quyền (REQ-SYS-005/006/007). */
 export function SystemPage({ me }: { me: Me }) {
@@ -36,6 +37,7 @@ function Accounts({ me }: { me: Me }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [secret, setSecret] = useState<IssuedPassword | null>(null)
+  const [editing, setEditing] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -68,6 +70,11 @@ function Accounts({ me }: { me: Me }) {
         <section className="card detail">
           {!sel ? <p className="muted">{t('selectItem')}</p> : <>
             <h3>{sel.displayName}</h3>
+            <div className="row-actions"><button type="button" className="small" onClick={() => setEditing(true)}>{tx('Sửa')}</button>
+              {sel.accountId !== me.accountId && <DeleteButton kind="ACCOUNT" id={sel.accountId} label={`${sel.displayName} (${sel.email})`}
+                after={async () => { setSelected(null); await load() }} onError={setError} />}</div>
+            {editing && <EditDialog title={tx('Sửa tài khoản')} onClose={() => setEditing(false)} fields={[{ key: 'n', label: tx('Tên hiển thị'), value: sel.displayName }]}
+              onSave={async v => { await api.updateAccount(sel.accountId, { displayName: v.n.trim() }); await load() }} />}
             <dl>
               <dt>{t('email')}</dt><dd>{sel.email}</dd>
               <dt>{t('role')}</dt><dd>{sel.role === 'AITOGY_ADMIN' ? t('roleAdmin') : `${t('roleViewer')} – ${sel.customerName}`}</dd>

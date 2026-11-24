@@ -3,6 +3,7 @@ import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor } from './menus'
 import { setTxLang } from './lang/tx'
+import { UndoHost } from './actions'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
@@ -58,6 +59,7 @@ export default function App() {
           : me.mfaEnrollmentRequired
             ? <MfaRequiredScreen me={me} onDone={() => { void load() }} onLogout={async () => { await api.logout().catch(() => undefined); setMe(null) }} />
             : <Shell key={lang} me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
+      <UndoHost />
     </LangContext.Provider>
   )
 }

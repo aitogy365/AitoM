@@ -2000,3 +2000,565 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'alm') THEN
+            CREATE SCHEMA alm;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.episode (
+        episode_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        rule_id uuid NOT NULL,
+        status text NOT NULL,
+        level_rank integer NOT NULL,
+        level_code text NOT NULL,
+        level_label text NOT NULL,
+        opened_at timestamp with time zone NOT NULL,
+        opened_reading_key text NOT NULL,
+        detected_at timestamp with time zone NOT NULL,
+        last_value double precision,
+        last_limit double precision,
+        unit text NOT NULL,
+        last_measured_at timestamp with time zone NOT NULL,
+        last_received_at timestamp with time zone NOT NULL,
+        peak_value double precision,
+        cleared_at timestamp with time zone,
+        cleared_reading_key text,
+        transition_count integer NOT NULL,
+        CONSTRAINT pk_episode PRIMARY KEY (episode_id),
+        CONSTRAINT ck_episode_status CHECK (status IN ('ACTIVE','CLEARED'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.evaluation (
+        evaluation_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        rule_id uuid NOT NULL,
+        rule_revision integer NOT NULL,
+        reading_key text NOT NULL,
+        result_version integer NOT NULL,
+        source text NOT NULL,
+        measured_at timestamp with time zone NOT NULL,
+        received_at timestamp with time zone NOT NULL,
+        value double precision,
+        unit text,
+        quality text NOT NULL,
+        state text NOT NULL,
+        level text,
+        compared double precision,
+        "limit" double precision,
+        reason text NOT NULL,
+        historical_only boolean NOT NULL,
+        evaluated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_evaluation PRIMARY KEY (evaluation_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.measurement_state (
+        measurement_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        tracker jsonb NOT NULL,
+        open_episode_id uuid,
+        last_live_measured_at timestamp with time zone,
+        last_live_state text,
+        last_value double precision,
+        last_calibration_id uuid,
+        last_zero_id uuid,
+        watermark timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_measurement_state PRIMARY KEY (measurement_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.notification (
+        notification_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        episode_id uuid NOT NULL,
+        transition_id uuid NOT NULL,
+        channel text NOT NULL,
+        state text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_notification PRIMARY KEY (notification_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.read_receipt (
+        episode_id uuid NOT NULL,
+        account_id uuid NOT NULL,
+        read_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_read_receipt PRIMARY KEY (episode_id, account_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.threshold_rule (
+        rule_id uuid NOT NULL,
+        rule_key uuid NOT NULL,
+        revision integer NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        unit text NOT NULL,
+        phase text,
+        levels jsonb NOT NULL,
+        source_document text,
+        status text NOT NULL,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        note text,
+        revoked_reason text,
+        CONSTRAINT pk_threshold_rule PRIMARY KEY (rule_id),
+        CONSTRAINT ck_rule_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_rule_status CHECK (status IN ('ACTIVE','REVOKED','SUPERSEDED')),
+        CONSTRAINT fk_threshold_rule_measurements_measurement_id FOREIGN KEY (measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE TABLE alm.transition (
+        transition_id uuid NOT NULL,
+        episode_id uuid NOT NULL,
+        seq integer NOT NULL,
+        from_rank integer NOT NULL,
+        to_rank integer NOT NULL,
+        from_level text,
+        to_level text,
+        changed_at timestamp with time zone NOT NULL,
+        detected_at timestamp with time zone NOT NULL,
+        cause_reading_key text NOT NULL,
+        rule_id uuid NOT NULL,
+        rule_revision integer NOT NULL,
+        value double precision,
+        "limit" double precision,
+        CONSTRAINT pk_transition PRIMARY KEY (transition_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE INDEX ix_episode_project_id_status_last_measured_at ON alm.episode (project_id, status, last_measured_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE UNIQUE INDEX ux_episode_one_active ON alm.episode (measurement_id) WHERE status = 'ACTIVE';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE INDEX ix_evaluation_measurement_id_measured_at ON alm.evaluation (measurement_id, measured_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE UNIQUE INDEX ix_evaluation_rule_id_reading_key_result_version ON alm.evaluation (rule_id, reading_key, result_version);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE UNIQUE INDEX ix_notification_transition_id_channel ON alm.notification (transition_id, channel);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE INDEX ix_threshold_rule_measurement_id ON alm.threshold_rule (measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE INDEX ix_threshold_rule_project_id_measurement_id ON alm.threshold_rule (project_id, measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE UNIQUE INDEX ix_threshold_rule_rule_key_revision ON alm.threshold_rule (rule_key, revision);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    CREATE UNIQUE INDEX ix_transition_episode_id_seq ON alm.transition (episode_id, seq);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+
+    ALTER TABLE alm.threshold_rule
+      ADD CONSTRAINT ex_threshold_rule_no_overlap EXCLUDE USING gist (
+        measurement_id WITH =, (COALESCE(phase, '')) WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&
+      ) WHERE (status = 'ACTIVE');
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA alm TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON alm.threshold_rule, alm.measurement_state, alm.episode, alm.notification TO aito_app;
+        GRANT SELECT, INSERT ON alm.evaluation, alm.transition, alm.read_receipt TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124050534_ALM_001_CanhBaoVuotNguong', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'ana') THEN
+            CREATE SCHEMA ana;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE TABLE ana.analysis_run (
+        run_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        "from" timestamp with time zone NOT NULL,
+        "to" timestamp with time zone NOT NULL,
+        data_cutoff timestamp with time zone NOT NULL,
+        method_version text NOT NULL,
+        params jsonb NOT NULL,
+        input_fingerprint text NOT NULL,
+        status text NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        result jsonb NOT NULL,
+        CONSTRAINT pk_analysis_run PRIMARY KEY (run_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE TABLE ana.anomaly_case (
+        case_id uuid NOT NULL,
+        run_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        kind text NOT NULL,
+        onset_at timestamp with time zone NOT NULL,
+        end_at timestamp with time zone,
+        magnitude double precision,
+        method text NOT NULL,
+        confidence text NOT NULL,
+        detail jsonb NOT NULL,
+        CONSTRAINT pk_anomaly_case PRIMARY KEY (case_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE TABLE ana.anomaly_review (
+        review_id uuid NOT NULL,
+        case_id uuid NOT NULL,
+        classification text NOT NULL,
+        evidence jsonb NOT NULL,
+        reason text NOT NULL,
+        reviewed_by text NOT NULL,
+        reviewed_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_anomaly_review PRIMARY KEY (review_id),
+        CONSTRAINT ck_review_class CHECK (classification IN ('CAN_XAC_MINH','LOI_THIET_BI','DAO_DONG_BINH_THUONG','UNG_XU_THAT_GIAI_THICH_DUOC','UNG_XU_THAT_CHUA_GIAI_THICH_DUOC'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE INDEX ix_analysis_run_measurement_id_created_at ON ana.analysis_run (measurement_id, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE UNIQUE INDEX ix_analysis_run_project_id_input_fingerprint ON ana.analysis_run (project_id, input_fingerprint);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE INDEX ix_anomaly_case_project_id_onset_at ON ana.anomaly_case (project_id, onset_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE INDEX ix_anomaly_case_run_id ON ana.anomaly_case (run_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    CREATE INDEX ix_anomaly_review_case_id_reviewed_at ON ana.anomaly_review (case_id, reviewed_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA ana TO aito_app;
+        GRANT SELECT, INSERT ON ana.analysis_run, ana.anomaly_case, ana.anomaly_review TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124051751_ANA_001_PhanTichQA', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'mnt') THEN
+            CREATE SCHEMA mnt;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE TABLE mnt.evidence (
+        evidence_id uuid NOT NULL,
+        work_order_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        kind text NOT NULL,
+        file_name text NOT NULL,
+        content_type text NOT NULL,
+        size bigint NOT NULL,
+        sha256 text NOT NULL,
+        content bytea NOT NULL,
+        captured_at timestamp with time zone,
+        uploaded_at timestamp with time zone NOT NULL,
+        uploaded_by text NOT NULL,
+        note text,
+        CONSTRAINT pk_evidence PRIMARY KEY (evidence_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE TABLE mnt.plan (
+        plan_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        target_kind text NOT NULL,
+        target_id uuid,
+        target_label text NOT NULL,
+        category text NOT NULL,
+        interval_days integer NOT NULL,
+        interval_source text NOT NULL,
+        start_date date NOT NULL,
+        last_completed date,
+        assignee text,
+        enabled boolean NOT NULL,
+        version integer NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_plan PRIMARY KEY (plan_id),
+        CONSTRAINT ck_plan_interval CHECK (interval_days BETWEEN 1 AND 3660)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE TABLE mnt.work_order (
+        work_order_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        code text NOT NULL,
+        target_kind text NOT NULL,
+        target_id uuid,
+        target_label text NOT NULL,
+        target_serial text,
+        point_id uuid,
+        source_kind text,
+        source_id uuid,
+        plan_id uuid,
+        idempotency_key text NOT NULL,
+        category text NOT NULL,
+        priority text NOT NULL,
+        reason text NOT NULL,
+        due_at timestamp with time zone,
+        actual_from timestamp with time zone,
+        actual_to timestamp with time zone,
+        status text NOT NULL,
+        assignee text,
+        actions text,
+        result text,
+        cancel_reason text,
+        before jsonb,
+        after jsonb,
+        checklist jsonb,
+        impact jsonb,
+        return_to_service jsonb,
+        firmware_before text,
+        firmware_after text,
+        version integer NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_work_order PRIMARY KEY (work_order_id),
+        CONSTRAINT ck_wo_status CHECK (status IN ('CAN_THUC_HIEN','DANG_THUC_HIEN','HOAN_THANH','DA_HUY'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE INDEX ix_evidence_work_order_id ON mnt.evidence (work_order_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE INDEX ix_plan_project_id ON mnt.plan (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE UNIQUE INDEX ix_work_order_project_id_code ON mnt.work_order (project_id, code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE UNIQUE INDEX ix_work_order_project_id_idempotency_key ON mnt.work_order (project_id, idempotency_key);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE INDEX ix_work_order_project_id_status_due_at ON mnt.work_order (project_id, status, due_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    CREATE INDEX ix_work_order_target_id ON mnt.work_order (target_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA mnt TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON mnt.plan, mnt.work_order TO aito_app;
+        GRANT SELECT, INSERT ON mnt.evidence TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124054530_MNT_001_BaoTri', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

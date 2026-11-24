@@ -181,9 +181,18 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         {
             IngestionResultKind.DurableAccepted => new(GatewayResultKind.Accepted, [], readings.Count, gap, g.ConfigVersion),
             IngestionResultKind.AlreadyAccepted => new(GatewayResultKind.Duplicate, [], 0, gap, g.ConfigVersion),
+            // cùng messageId nhưng nội dung khác: vẫn là bản tin đã nhận (dedup theo messageId – FR-007), không ghi lại; ghi sự kiện để soát lỗi gateway
+            IngestionResultKind.Collision => await ReusedAsync(g, env.MessageId, ct),
             IngestionResultKind.Unavailable => new(GatewayResultKind.Unavailable, ["Kho dữ liệu tạm không sẵn sàng – gửi lại sau"]),
             _ => new(GatewayResultKind.Rejected, r.Violations ?? [r.Kind.ToString()]),
         };
+    }
+
+    private async Task<GatewayResult> ReusedAsync(Persistence.Gateway g, string messageId, CancellationToken ct)
+    {
+        Diag(g, "MESSAGE_ID_REUSED", null, new { messageId, note = "Cùng messageId, nội dung khác – giữ bản đã nhận" });
+        await db.SaveChangesAsync(ct);
+        return new(GatewayResultKind.Duplicate, [], 0, null, g.ConfigVersion);
     }
 
     // ======================================================================= heartbeat / trạng thái

@@ -266,11 +266,13 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
             fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.WaterLevel, false, WaterDensityKgM3: 1000, GravityMS2: 9.81, ElevationSource: ElevationSources.DepthPosition), t0, null))))).GetProperty("formulaId").GetGuid();
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
 
-        var at = new DateTimeOffset(2026, 11, 21, 5, 0, 0, TimeSpan.Zero);
+        // Ngoài cửa sổ 01/11–01/12 mà ca khe nứt đọc (cùng phép đo tần số đầu vào của dữ liệu gieo) → không ảnh hưởng chéo
+        var at = new DateTimeOffset(2026, 10, 15, 5, 0, 0, TimeSpan.Zero);
         await Ingest(at, Math.Sqrt(7000 * 1000.0));   // R1 = 7000 digit → P = −0,1·(7000−8000) = 100 kPa
         await WaitRawAsync(at);
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddMinutes(-1), at.AddMinutes(1), "Kiểm thử QĐ-SE-05"))));
-        var row = Assert.Single(await Read(a, level));
+        var rr = await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/data/engineering?measurementId={level}&from=2026-10-01T00:00:00Z&to=2026-11-01T00:00:00Z");
+        var row = Assert.Single((await rr.Content.ReadFromJsonAsync<EngineeringReadingsDto>())!.Rows);
         Assert.Equal(ResultQuality.Valid, row.Quality);
         Assert.Equal(80.5 + 100 * 1000 / (1000 * 9.81), row.Value!.Value, 6);   // H = z_tip + h
 

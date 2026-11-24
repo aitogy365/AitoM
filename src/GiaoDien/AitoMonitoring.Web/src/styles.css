@@ -193,3 +193,30 @@ select.auto { width: auto; }
 .map-panel.wide { width: min(520px, 100%); }
 .geo-list li { gap: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .inline-form { display: flex; gap: 6px; margin-top: 4px; }
+
+/* GIS-W3 phân tích */
+.map-modebar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.18); max-width: calc(100% - 24px); }
+.map-modebar select, .map-modebar input[type=datetime-local] { width: auto; padding: 4px 6px; }
+.map-modebar label.check { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 5px 10px; }
+.seg button.on { background: var(--brand); color: var(--brand-ink); }
+.timebar { display: flex; gap: 4px; align-items: center; }
+.timebar input[type=range] { width: 220px; padding: 0; }
+.value-legend { position: absolute; right: 60px; bottom: 76px; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 260px; box-shadow: 0 1px 6px rgba(0,0,0,.15); }
+.value-legend .ramp { width: 100%; height: 10px; display: block; margin: 4px 0 2px; }
+.ramp-ends { display: flex; justify-content: space-between; }
+.dot.nv { background: #c3cad1; } .dot.multi { background: #4a5560; }
+.map-density-note { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 3px 10px; z-index: 2; }
+.menu-item { display: block; width: 100%; text-align: left; border: none; padding: 7px 4px; }
+.menu-item:hover { background: var(--brand-soft); }
+.linklike { border: none; background: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.map-canvas canvas.crosshair { cursor: crosshair; }
+.map-legend { bottom: 76px; }
+@media (max-width: 860px) {
+  .map-modebar { bottom: 6px; left: 6px; right: 6px; transform: none; max-width: none; }
+  .timebar input[type=range] { width: 120px; }
+  .value-legend { display: none; }
+  .map-card { bottom: 120px; }
+}

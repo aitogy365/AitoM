@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { api, type CrsInfo, type GeometryV, type ImportBatch, type Me, type NewGeometry, type PointSummary, type Station } from '../api'
+import { api, http, type CrsInfo, type GeometryV, type ImportBatch, type Me, type NewGeometry, type PointSummary, type Station } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 
@@ -9,7 +9,7 @@ import { ErrorBox } from '../ui'
  * Không đặt sẵn hệ tọa độ (không đoán CRS). Người duyệt ≠ người nhập khi có ≥ 2 tài khoản AITOGY (máy chủ kiểm).
  */
 export interface PreviewPoint { lon: number; lat: number; label: string }
-export type ManageTab = 'duyet' | 'tay' | 'lo'
+export type ManageTab = 'duyet' | 'tay' | 'lo' | 'sau'
 
 const T = {
   vi: {
@@ -28,6 +28,9 @@ const T = {
     result: 'Kết quả chuyển', file: 'Tệp CSV hoặc GeoJSON (≤ 5 MB, UTF-8)', template: 'Tải tệp CSV mẫu', check: 'Kiểm tra tệp',
     csvHint: 'CSV: cột bắt buộc code, east, north; tùy chọn object_kind (POINT/STATION), elevation, elevation_type, vertical_datum, accuracy_m. Dấu chấm thập phân. Không dùng cột X/Y. GeoJSON: luôn WGS84 [kinh độ, vĩ độ].',
     rows: 'dòng', errors: 'lỗi', line: 'Dòng', code: 'Mã', status: 'Kết quả', confirm: 'Xác nhận tạo nháp cho các dòng OK', discard: 'Hủy lô',
+    depth: 'Chiều sâu', depthPending: 'Vị trí chiều sâu chờ duyệt', depthNew: 'Thêm vị trí chiều sâu', sensor: 'Cảm biến đang lắp tại điểm',
+    md: 'Chiều sâu dọc lỗ khoan MD (m)', tipElev: 'Cao độ đầu đo (m)', inclined: 'Lỗ khoan xiên (MD không phải độ sâu đứng)', noSensor: 'Điểm chưa có cảm biến đang lắp.',
+    depthHint: 'Sơ đồ theo cao độ chỉ vẽ khi MỌI đầu đo của điểm có cao độ + mốc cao độ đã duyệt (R02-07).',
     confirmed: 'Đã tạo bản nháp', showAll: 'Xem các dòng OK trên bản đồ', sod: 'Khi có từ 2 tài khoản AITOGY, người duyệt phải khác người nhập.',
   },
   en: {
@@ -46,6 +49,9 @@ const T = {
     result: 'Transformation result', file: 'CSV or GeoJSON file (≤ 5 MB, UTF-8)', template: 'Download CSV template', check: 'Check file',
     csvHint: 'CSV: required columns code, east, north; optional object_kind (POINT/STATION), elevation, elevation_type, vertical_datum, accuracy_m. Decimal point. No X/Y columns. GeoJSON: always WGS84 [lon, lat].',
     rows: 'rows', errors: 'errors', line: 'Line', code: 'Code', status: 'Result', confirm: 'Confirm – create drafts for OK rows', discard: 'Discard batch',
+    depth: 'Depth', depthPending: 'Depth positions pending', depthNew: 'Add depth position', sensor: 'Sensor installed at point',
+    md: 'Measured depth along hole MD (m)', tipElev: 'Tip elevation (m)', inclined: 'Inclined hole (MD is not vertical depth)', noSensor: 'No sensor currently installed at this point.',
+    depthHint: 'The elevation view is drawn only when EVERY tip at the point has an approved elevation + vertical datum (R02-07).',
     confirmed: 'Drafts created', showAll: 'Show OK rows on map', sod: 'With 2 or more AITOGY accounts, the approver must differ from the creator.',
   },
 }
@@ -79,12 +85,13 @@ export function LocationManager({ me, projectId, tab, setTab, preselect, onPrevi
     <>
       <header className="panel-head"><h3>{d.title}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
       <div className="tabs">
-        {(['duyet', 'tay', 'lo'] as const).map(k => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { onPreview([]); setTab(k) }}>
-          {k === 'duyet' ? d.pending : k === 'tay' ? d.manual : d.batch}</button>)}
+        {(['duyet', 'tay', 'lo', 'sau'] as const).map(k => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { onPreview([]); setTab(k) }}>
+          {k === 'duyet' ? d.pending : k === 'tay' ? d.manual : k === 'lo' ? d.batch : d.depth}</button>)}
       </div>
       <ErrorBox error={error} />
       {tab === 'duyet' && <Pending d={d} me={me} projectId={projectId} objs={objs} onPreview={onPreview} onChanged={onChanged} />}
       {tab === 'tay' && <Manual d={d} projectId={projectId} objs={objs} crs={crs} preselect={preselect} onPreview={onPreview} onSaved={() => { onChanged(); setTab('duyet') }} />}
+      {tab === 'sau' && <Depths d={d} me={me} projectId={projectId} objs={objs} preselect={preselect} onChanged={onChanged} />}
       {tab === 'lo' && <Batch d={d} projectId={projectId} crs={crs} onPreview={onPreview} onDone={() => { onChanged(); setTab('duyet') }} />}
     </>
   )
@@ -301,6 +308,88 @@ function Batch({ d, projectId, crs, onPreview, onDone }: { d: D; projectId: stri
           {result && <button type="button" className="primary" onClick={onDone}>{d.pending} →</button>}
         </div>
       </>}
+    </>
+  )
+}
+
+// ------------------------------------------------------------------ vị trí chiều sâu (GIS-R03 SRS-028…033, R02-07)
+interface DepthRow { depthId: string; pointId: string; sensorId: string; elementId: string | null; measuredDepthM: number; tipElevationM: number | null; verticalDatum: string | null
+  inclined: boolean; sourceDoc: string; effectiveFrom: string; status: string; createdBy: string; note: string | null }
+
+function Depths({ d, me, projectId, objs, preselect, onChanged }: { d: D; me: Me; projectId: string; objs: Obj[]; preselect: string | null; onChanged: () => void }) {
+  const [rows, setRows] = useState<DepthRow[] | null>(null)
+  const [point, setPoint] = useState(preselect && objs.some(o => o.id === preselect && o.kind === 'POINT') ? preselect : '')
+  const [sensors, setSensors] = useState<{ sensorId: string; label: string; elementId: string | null }[] | null>(null)
+  const [sensor, setSensor] = useState('')
+  const [md, setMd] = useState(''), [tip, setTip] = useState(''), [datum, setDatum] = useState(''), [incl, setIncl] = useState(false), [doc, setDoc] = useState(''), [note, setNote] = useState('')
+  const [from, setFrom] = useState(nowLocal)
+  const [rejecting, setRejecting] = useState<string | null>(null), [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [saved, setSaved] = useState(false)
+  const load = useCallback(() => http.get<DepthRow[]>(`/api/v1/projects/${projectId}/depths`).then(setRows, setError), [projectId])
+  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    setSensors(null); setSensor('')
+    if (!point) return
+    api.point(point).then(pd => setSensors(pd.installations.filter(i => i.current).map(i => ({
+      sensorId: i.sensorId, elementId: i.elementId, label: `${i.sensorSerial} · ${i.sensorModel}${i.elementCode ? ' · ' + i.elementCode : ''}` }))), setError)
+  }, [point])
+  const code = (id: string) => objs.find(o => o.id === id)?.code ?? id.slice(0, 8)
+  const pending = rows?.filter(r => r.status === 'DRAFT') ?? []
+  const act = async (id: string, approve: boolean) => {
+    setBusy(true); setError(null)
+    try { await http.post(`/api/v1/depths/${id}/${approve ? 'approve' : 'reject'}`, approve ? undefined : { reason: reason.trim() }); setRejecting(null); setReason(''); await load(); onChanged() }
+    catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <ErrorBox error={error} />
+      <h4>{d.depthPending}</h4>
+      {!rows ? <p className="muted">…</p> : pending.length === 0 ? <p className="muted small">{d.none}</p> : <ul className="items geo-list">
+        {pending.map(r => <li key={r.depthId} className="static">
+          <span><b className="mono">{code(r.pointId)}</b> · MD {r.measuredDepthM} m{r.tipElevationM != null && ` · ${r.tipElevationM} m (${r.verticalDatum})`}{r.inclined && ' · xiên'}</span>
+          <span className="small muted">{r.sourceDoc}{r.createdBy === me.accountId && ` · ${d.byYou}`}</span>
+          <div className="actions left">
+            <button type="button" className="small primary" disabled={busy} onClick={() => act(r.depthId, true)}>{d.approve}</button>
+            <button type="button" className="small danger" disabled={busy} onClick={() => { setRejecting(r.depthId); setReason('') }}>{d.reject}</button>
+          </div>
+          {rejecting === r.depthId && <form className="inline-form" onSubmit={e => { e.preventDefault(); if (reason.trim()) void act(r.depthId, false) }}>
+            <input autoFocus placeholder={d.reason} value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
+            <button type="submit" className="small danger" disabled={busy || !reason.trim()}>{d.reject}</button>
+          </form>}
+        </li>)}
+      </ul>}
+      <h4>{d.depthNew}</h4>
+      <p className="small muted">{d.depthHint}</p>
+      <form onSubmit={async e => {
+        e.preventDefault(); const s = sensors?.find(x => x.sensorId === sensor); if (!s) return
+        setBusy(true); setError(null); setSaved(false)
+        try {
+          await http.post(`/api/v1/projects/${projectId}/depths`, {
+            pointId: point, sensorId: s.sensorId, elementId: s.elementId, measuredDepthM: Number(md), tipElevationM: num(tip), verticalDatum: datum.trim() || null,
+            inclined: incl, sourceDoc: doc.trim(), effectiveFrom: toIso(from), note: note.trim() || null,
+          })
+          setSaved(true); setMd(''); setTip(''); await load(); onChanged()
+        } catch (err) { setError(err) } finally { setBusy(false) }
+      }}>
+        <label>{d.point}<select required value={point} onChange={e => setPoint(e.target.value)}>
+          <option value="">{d.choose}</option>{objs.filter(o => o.kind === 'POINT').map(o => <option key={o.id} value={o.id}>{o.code} – {o.name}</option>)}</select></label>
+        {point && sensors?.length === 0 && <p className="small alert warn">{d.noSensor}</p>}
+        {sensors && sensors.length > 0 && <label>{d.sensor}<select required value={sensor} onChange={e => setSensor(e.target.value)}>
+          <option value="">{d.choose}</option>{sensors.map(x => <option key={x.sensorId} value={x.sensorId}>{x.label}</option>)}</select></label>}
+        <div className="grid2">
+          <label>{d.md}<input required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" value={md} onChange={e => setMd(e.target.value)} /></label>
+          <label>{d.tipElev}<input inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={tip} onChange={e => setTip(e.target.value)} /></label>
+        </div>
+        <label>{d.datum}<input maxLength={100} required={tip.trim() !== ''} value={datum} onChange={e => setDatum(e.target.value)} /></label>
+        <label className="check"><input type="checkbox" checked={incl} onChange={e => setIncl(e.target.checked)} />{d.inclined}</label>
+        <label>{d.doc}<input required maxLength={500} value={doc} onChange={e => setDoc(e.target.value)} /></label>
+        <div className="grid2">
+          <label>{d.from}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label>{d.note}<input maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
+        </div>
+        {saved && <div className="alert ok small">{d.saved}</div>}
+        <div className="actions"><button type="submit" className="primary" disabled={busy || !sensor}>{d.save}</button></div>
+      </form>
     </>
   )
 }

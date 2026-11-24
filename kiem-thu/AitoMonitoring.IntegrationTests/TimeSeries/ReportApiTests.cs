@@ -1,0 +1,125 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.BaoCao;
+using AitoMonitoring.Infrastructure.BaoCao;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using DocumentFormat.OpenXml.Packaging;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>Reporting R01 đầu-cuối với PostgreSQL + ClickHouse THẬT. Số liệu GIẢ LẬP (tháng 9/2026, đã kết thúc).</summary>
+public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false",
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> User(Account a)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(a.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+
+    private static ReportRequest Req(List<string>? sections = null, DateTimeOffset? cutoff = null) => new(ReportBuilder.TemplateCode, "MONTH", new DateOnly(2026, 9, 15), null, null,
+        sections ?? [.. ReportSections.Default, ReportSections.Detail, ReportSections.Appendix], "STANDARD", false, cutoff);
+
+    [ClickHouseFact]
+    public async Task NamBuoc_XemTruoc_XuatBaDinhDang_CungSoLieu()
+    {
+        // 9 số đo 1 Hz tăng dần ngày 10/09/2026 (giờ VN) + 1 số đo ngoài kỳ (01/10 00:00 VN = 30/09 17:00 UTC – cận cuối loại trừ)
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var t0 = new DateTimeOffset(2026, 9, 10, 0, 0, 0, TimeSpan.Zero);
+        var rows = Enumerable.Range(0, 9).Select(i => (t0.AddHours(i), 100.0 + i)).Append((new DateTimeOffset(2026, 9, 30, 17, 0, 0, TimeSpan.Zero), 999.0));
+        var readings = string.Join(",", rows.Select(r =>
+            $$"""{"sourceSampleId":"bc-{{r.Item1.UtcTicks}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}","measuredAt":"{{r.Item1:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{r.Item2.ToString("R", CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}"""));
+        Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(
+            $$"""{"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"2026-10-01T00:00:00Z","readings":[{{readings}}]}""",
+            Encoding.UTF8, "application/json"))).StatusCode);
+        using (var scope = _api.Services.CreateScope())
+        {
+            var dq = scope.ServiceProvider.GetRequiredService<EngineeringQueries>();
+            for (var i = 0; i < 60 && (await dq.InputsByTimeAsync(fx.Seed.Project, fx.Seed.Measurement, t0.AddHours(8), t0.AddHours(8), 10, default)).Count == 0; i++) await Task.Delay(500);
+        }
+
+        var a = await User(fx.Seed.Admin);
+        var templates = await a.GetFromJsonAsync<JsonElement>("/api/v1/reports/templates");
+        Assert.Equal(ReportBuilder.TemplateCode, templates[0].GetProperty("code").GetString());
+
+        // B4 xem trước
+        var pr = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview", Req()));
+        Assert.True(pr.IsSuccessStatusCode, await pr.Content.ReadAsStringAsync());
+        var doc = await pr.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(doc.GetProperty("period").GetProperty("complete").GetBoolean());
+        var summary = doc.GetProperty("sections").EnumerateArray().Single(s => s.GetProperty("id").GetString() == ReportSections.Summary);
+        var row = summary.GetProperty("blocks")[0].GetProperty("rows").EnumerateArray().Single(r => r[1].GetString() != null && r[2].GetInt32() > 0);
+        Assert.Equal((9, 100.0, 108.0, 8.0), (row[2].GetInt32(), row[3].GetDouble(), row[4].GetDouble(), row[5].GetDouble())); // 999 ngoài kỳ bị loại (cận cuối)
+        var cutoff = doc.GetProperty("period").GetProperty("cutoffUtc").GetDateTimeOffset();
+
+        // B5 xuất 3 định dạng – cùng cutoff → cùng số liệu
+        foreach (var fmt in new[] { "PDF", "DOCX", "XLSX" })
+        {
+            var r = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(cutoff: cutoff), fmt, "../bao cao:thang 9", null, null, null)));
+            Assert.True(r.IsSuccessStatusCode, $"{fmt}: {await r.Content.ReadAsStringAsync()}");
+            var bytes = await r.Content.ReadAsByteArrayAsync();
+            var name = r.Content.Headers.ContentDisposition!.FileNameStar ?? r.Content.Headers.ContentDisposition.FileName!;
+            Assert.DoesNotContain("/", name); Assert.DoesNotContain("..", name); Assert.EndsWith("." + fmt.ToLowerInvariant(), name.Trim('"'));
+            if (fmt == "DOCX")
+            {
+                using var d = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+                var text = d.MainDocumentPart!.Document.Body!.InnerText;
+                Assert.Contains("108", text); Assert.DoesNotContain("999", text);
+            }
+            if (fmt == "XLSX") using (var x = SpreadsheetDocument.Open(new MemoryStream(bytes), false)) Assert.True(x.WorkbookPart!.Workbook.Sheets!.Count() >= 5);
+            if (fmt == "PDF") Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+        }
+
+        // Lỗi nhập, phạm vi, quyền
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview", Req([ReportSections.General])))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview",
+            Req() with { PeriodType = "CUSTOM", Anchor = new DateOnly(2026, 9, 20), To = new DateOnly(2026, 9, 1) }))).StatusCode);
+        var o = await User(fx.Seed.Outsider);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview", Req()))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(), "PDF", null, null, null, null)))).StatusCode);
+        var v = await User(fx.Seed.Viewer); // khách hàng được xem dự án → được lập báo cáo
+        Assert.True((await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(), "XLSX", null, null, null, null)))).IsSuccessStatusCode);
+    }
+}

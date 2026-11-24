@@ -11,10 +11,11 @@ const all: MenuItem[] = [
   { id: 'canh-bao', label: 'm15', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'phan-tich', label: 'm09', ready: true },
+  { id: 'bao-cao', label: 'm12', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
   { id: 'he-thong', label: 'm17', ready: true },
 ]
-const viewerOrder = ['tong-quan', 'ban-do', 'canh-bao', 'du-lieu', 'phan-tich']
+const viewerOrder = ['tong-quan', 'ban-do', 'canh-bao', 'du-lieu', 'phan-tich', 'bao-cao']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)

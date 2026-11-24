@@ -239,3 +239,14 @@ table.grid tr.warn td { background: var(--warn-soft); }
 tr.unread td { font-weight: 600; }
 .inline-tabs { margin-bottom: 0; border-bottom: none; }
 .scroll-y { max-height: 280px; overflow-y: auto; }
+/* Báo cáo – 5 bước */
+ol.steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; }
+ol.steps button { border-radius: 16px; padding: 6px 14px; }
+ol.steps li.on button { background: var(--brand); color: #fff; border-color: var(--brand); }
+ol.steps li.done button { border-color: var(--brand); color: var(--brand); }
+.report-preview .page { max-width: 820px; margin: 0 auto; padding: 24px 32px; border: 1px solid var(--line); background: var(--surface); }
+.report-preview .toc { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; }
+.report-preview .kv { display: grid; grid-template-columns: 220px 1fr; gap: 8px; }
+.scroll-x { overflow-x: auto; }
+th.num, td.num { text-align: right; }
+label.check.big { font-size: 15px; padding: 8px 0; }

@@ -46,6 +46,15 @@ export interface AnalysisRunData { runId: string; measurementId: string; measure
   result: { source: string; unit: string; truncated: boolean; expectedSeconds: number; pointCount: number; includedCount: number; completeness: number | null; expectedCount: number
     qualityCounts: Record<string, number>; flagCounts: Record<string, number>; segments: AnalysisSegment[]; gaps: { from: string; to: string; missing: number }[]; caseCount: number; note: string }
   cases: AnomalyCaseItem[] }
+export interface ReportTemplate { code: string; title: string; formats: string[]; sections: { id: string; title: string; required: boolean; default: boolean }[] }
+export type ReportBlock =
+  | { type: 'p'; text: string; kind: string }
+  | { type: 'kv'; rows: { key: string; value: string }[] }
+  | { type: 'table'; title: string | null; columns: string[]; rows: (string | number | null)[][]; numeric: number[]; note: string | null }
+  | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null }
+export interface ReportDoc { template: string; templateTitle: string; projectCode: string; projectName: string; customerName: string | null
+  period: { type: string; startLocal: string; endLocalExclusive: string; startUtc: string; endUtc: string; cutoffUtc: string; complete: boolean; label: string; timeZone: string }
+  generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
@@ -248,6 +257,8 @@ export const api = {
   runAnalysis: (p: string, body: { measurementId: string; from: string; to: string; hampelWindow: number; hampelK: number; stuckMinRun: number | null; includeSuspect: boolean; expectedSeconds: number | null; repeatability: number | null }) =>
     call<AnalysisRunData>('POST', `/api/v1/projects/${p}/analytics/runs`, body),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
+  reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
+  reportPreview: (p: string, body: object) => call<ReportDoc>('POST', `/api/v1/projects/${p}/reports/preview`, body),
   overview: (p: string) => call<OverviewData>('GET', `/api/v1/projects/${p}/overview`),
   quickZ8Ai: (p: string, body: { serialNumber: string; channels: number[]; port: string; baudRate: number; parity: string; stopBits: number; unitId: number; pollSeconds: number; reason: string | null }) =>
     call<QuickZ8AiResult>('POST', `/api/v1/projects/${p}/quick-setup/z8ai`, body),

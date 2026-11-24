@@ -126,6 +126,10 @@ services:
       Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
       # Khóa mã hóa bí mật TOTP (base64 32 byte) – sinh trên VPS vào .env, không đưa vào kho mã. Thiếu khóa → MFA "chưa cấu hình".
       Security__MfaKey: ${APP_MFA_KEY}
+      # Bản đồ nền tự lưu (QĐ-GIS-01): PMTiles VN+Lào + phông – gắn CHỈ ĐỌC từ máy chủ.
+      Gis__BanDoNen__ThuMuc: "/var/lib/aitomonitoring/ban-do-nen"
+    volumes:
+      - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m

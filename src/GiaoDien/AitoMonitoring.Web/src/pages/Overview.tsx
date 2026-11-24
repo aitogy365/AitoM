@@ -65,7 +65,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
           <div className={'tile ' + (d.sensorsLate ? 'bad' : '')}><b>{d.sensorsLate}</b><span>{tx('cảm biến trễ số liệu')}</span></div>
           <div className="tile"><b>{d.sensorsNoData}</b><span>{tx('chưa có số liệu')}</span></div>
           {(() => { const n = Object.values(al).filter(x => x.state === 'ACTIVE').length
-            return <div className={'tile ' + (n ? 'bad' : '')} role="link" onClick={() => go('canh-bao')}><b>{n}</b><span>{tx('cảm biến đang vượt ngưỡng')}</span></div> })()}
+            return <div className={'tile ' + (n ? 'bad' : '')} role="link" onClick={() => { if (admin) go('cai-dat/canh-bao') }}><b>{n}</b><span>{tx('cảm biến đang vượt ngưỡng')}</span></div> })()}
         </div>
 
         {active.length > 0 && <section className="card alarm-strip">
@@ -74,7 +74,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
             <span className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>{a.levelLabel}</span> <b className="mono">{a.measurementCode}</b>{a.pointCode && ` · ${a.pointCode}`}
             {' '}– {a.value?.toLocaleString(undefined, { maximumFractionDigits: 4 })} {a.unit} {tx('(ngưỡng {a})', { a: a.limit?.toLocaleString(undefined, { maximumFractionDigits: 4 }) })} · {ago(a.lastMeasuredAt, now)}
             {!a.read && <span className="tag warn small"> {tx('mới')}</span>}</li>)}</ul>
-          <div className="actions left"><button onClick={() => go('canh-bao')}>{tx('Xem tất cả cảnh báo')}</button></div>
+          {admin && <div className="actions left"><button onClick={() => go('cai-dat/canh-bao')}>{tx('Xem tất cả cảnh báo')}</button></div>}
         </section>}
 
         {d.devices.length === 0 && d.sensors.length === 0 && <section className="card">
@@ -102,7 +102,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
               <td>{ago(s.measuredAt, now)}</td>
               <td><span className={'tag ' + (SEN[s.status]?.[0] ?? '')}>{txOr(SEN[s.status]?.[1], s.status)}</span></td>
               <td>{(() => { const a = al[s.measurementId]; if (!a) return '—'
-                if (a.state === 'ACTIVE') return <a href="#/canh-bao" className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>{tx('Vượt {a}', { a: a.levelLabel })}</a>
+                if (a.state === 'ACTIVE') return <a href={admin ? '#/cai-dat/canh-bao' : '#/tong-quan'} className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>{tx('Vượt {a}', { a: a.levelLabel })}</a>
                 return <span className="muted small">{txOr(ALM[a.state], a.state)}</span> })()}</td></tr>)}</tbody></table>
           <div className="actions left"><button onClick={() => go('du-lieu')}>{tx('Xem đồ thị & lịch sử')}</button></div>
         </section>}

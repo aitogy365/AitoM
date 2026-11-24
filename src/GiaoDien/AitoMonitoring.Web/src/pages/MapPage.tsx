@@ -625,7 +625,7 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenPoint }: { f: Feature; d
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b> · <a href="#/canh-bao">{d.alarm}</a></div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality="NOT_EVALUATED" connectivity="UNKNOWN" freshness={x.freshness} ageSeconds={x.ageSeconds} />
       </>}
       <div className="actions left">

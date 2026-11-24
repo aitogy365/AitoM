@@ -354,6 +354,7 @@ export const EN = {
   'Quay lại': 'Back',
   'Tiếp theo': 'Next',
   'Ngưỡng cảnh báo': 'Alarm thresholds',
+  'Bảo trì': 'Maintenance',
   'Dự án & khách hàng': 'Projects & customers',
   'Điểm quan trắc': 'Monitoring points',
   'Hệ số & công thức': 'Coefficients & formulas',

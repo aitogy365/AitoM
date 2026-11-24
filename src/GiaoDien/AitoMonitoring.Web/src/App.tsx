@@ -6,8 +6,6 @@ import { setTxLang } from './lang/tx'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
-import { AlarmsPage } from './pages/Alarms'
-import { MaintenancePage } from './pages/Maintenance'
 import { DataHub } from './pages/DataHub'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
@@ -129,8 +127,6 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
-  else if (current.id === 'bao-tri' && me.role === 'AITOGY_ADMIN') page = <MaintenancePage />
-  else if (current.id === 'canh-bao') page = <AlarmsPage admin={me.role === 'AITOGY_ADMIN'} go={go} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (
@@ -141,7 +137,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           {menus.map((m, i) => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === 'canh-bao' && unread > 0 && <span className="badge">{unread}</span>}
+              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'tong-quan') && unread > 0 && <span className="badge">{unread}</span>}
             </a>
           ))}
         </nav>

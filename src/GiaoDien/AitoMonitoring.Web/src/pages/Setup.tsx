@@ -5,14 +5,15 @@ import { CustomersProjects } from './CustomersProjects'
 import { PointsPage } from './PointsPage'
 import { QuickZ8Ai, StationsDevices } from './StationsDevices'
 import { DeviceLibrary, EngineeringPage } from './Engineering'
-import { ThresholdSetup } from './Alarms'
+import { AlarmsPage, ThresholdSetup } from './Alarms'
+import { MaintenancePage } from './Maintenance'
 import { SystemPage } from './SystemPage'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 const PROJECT_KEY = 'aito.project'
 
 const TABS: [id: string, label: MsgRef][] = [
-  ['', msg('Thiết bị')], ['nguong', msg('Ngưỡng cảnh báo')], ['du-an', msg('Dự án & khách hàng')], ['diem', msg('Điểm quan trắc')], ['he-so', msg('Hệ số & công thức')],
+  ['', msg('Thiết bị')], ['canh-bao', msg('Cảnh báo')], ['nguong', msg('Ngưỡng cảnh báo')], ['bao-tri', msg('Bảo trì')], ['du-an', msg('Dự án & khách hàng')], ['diem', msg('Điểm quan trắc')], ['he-so', msg('Hệ số & công thức')],
   ['nang-cao', msg('Trạm & kênh (nâng cao)')], ['thu-vien', msg('Thư viện thiết bị')], ['tai-khoan', msg('Tài khoản & hệ thống')],
 ]
 
@@ -27,7 +28,9 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       <div className="tabs">{TABS.map(([id, label]) =>
         <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => go(id ? `cai-dat/${id}` : 'cai-dat')}>{tx(label)}</button>)}</div>
       {cur === '' && <Devices go={go} />}
+      {cur === 'canh-bao' && <AlarmsPage admin go={go} />}
       {cur === 'nguong' && <ThresholdSetup />}
+      {cur === 'bao-tri' && <MaintenancePage />}
       {cur === 'du-an' && <CustomersProjects />}
       {cur === 'diem' && <PointsPage me={me} />}
       {cur === 'he-so' && <EngineeringPage />}

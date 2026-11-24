@@ -78,6 +78,47 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal((ch1, "current", "mA"), (sig.ChannelId!.Value, sig.Dimension, sig.CanonicalUnit));
     }
 
+    [PostgresFact] // Thiết lập nhanh Z-8AI: một lần bấm tạo đủ phần bên trong; chạy lại không tạo trùng; collector nhận đúng cấu hình
+    public async Task ThietLapNhanh_Z8AI()
+    {
+        var a = await User(fx.Seed.Admin);
+        var pr = await a.SendAsync(W(HttpMethod.Post, "/api/v1/projects", new CreateProjectRequest(fx.Seed.Customer, "QS-" + U(), "Thử nhanh", "Asia/Ho_Chi_Minh")));
+        Assert.True(pr.IsSuccessStatusCode, await pr.Content.ReadAsStringAsync());
+        var p = (await pr.Content.ReadFromJsonAsync<ProjectDto>())!.ProjectId;
+        var serial = "Z8Q-" + U();
+        var req = new QuickZ8AiRequest(serial, [1, 2, 3, 5, 6], "com4", 38400, "None", 1, 1, 60, null);
+        var r1 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req));
+        Assert.True(r1.IsSuccessStatusCode, await r1.Content.ReadAsStringAsync());
+        var res = (await r1.Content.ReadFromJsonAsync<QuickZ8AiResult>())!;
+        Assert.Equal("TRAM-1", res.StationCode);
+        Assert.False(string.IsNullOrEmpty(res.NewToken)); // dự án mới chưa có collector → cấp token
+        Assert.Equal([1, 2, 3, 5, 6], res.Channels.Select(c => c.Channel));
+        Assert.All(res.Channels, c => Assert.Equal("Mới nối", c.Status));
+        Assert.Equal(5, res.Channels.Select(c => c.MeasurementCode).Distinct().Count()); // mỗi kênh một phép đo
+        var dl = (await a.GetFromJsonAsync<List<DataloggerDto>>("/api/v1/dataloggers"))!.Single(x => x.DataloggerId == res.DataloggerId);
+        Assert.Equal(8, dl.Channels.Count);
+        Assert.Equal(p, dl.ProjectId);
+
+        // Chạy lại (thêm kênh 4) → không tạo trùng, không cấp token mới, chỉ nối thêm kênh 4
+        var r2 = (await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req with { Channels = [1, 4] }))).Content.ReadFromJsonAsync<QuickZ8AiResult>())!;
+        Assert.Null(r2.NewToken);
+        Assert.Equal(("Đã nối từ trước", "Mới nối"), (r2.Channels[0].Status, r2.Channels[1].Status));
+        Assert.Equal(8, (await a.GetFromJsonAsync<List<DataloggerDto>>("/api/v1/dataloggers"))!.Single(x => x.DataloggerId == res.DataloggerId).Channels.Count);
+
+        // Collector dùng token vừa cấp nhận thiết bị + 6 nguồn
+        var m = fx.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        m.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", res.NewToken);
+        var cfg = (await m.GetFromJsonAsync<EdgeConfiguration>("/api/v1/edge/configuration"))!;
+        var dev = Assert.Single(cfg.Devices);
+        Assert.Equal((serial, "SENECA_Z8AI_R02", "RS485"), (dev.SerialNumber, dev.ProfileCode, dev.Transport));
+        Assert.Equal(6, cfg.Signals.Count);
+
+        // Thiếu thông tin → báo lỗi dễ hiểu
+        var bad = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req with { SerialNumber = "", Channels = [] }));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
+        Assert.Contains("serial", await bad.Content.ReadAsStringAsync());
+    }
+
     [PostgresFact] // Một phép đo chỉ nhận một kênh; nối nhầm → đổi phép đo (đóng bản cũ, mở bản mới) từ giao diện
     public async Task MotPhepDo_MotKenh_DoiPhepDo()
     {

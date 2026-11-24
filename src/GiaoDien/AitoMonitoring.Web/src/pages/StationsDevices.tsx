@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type CollectorHealth, type Datalogger, type DeviceProfile, type IssuedCredential, type Json, type MeasurementDef,
+import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type DeviceProfile, type IssuedCredential, type Json, type MeasurementDef,
   type Project, type Quantity, type SignalLink, type SourceIdentity, type Station, type UnitDef } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
@@ -17,6 +17,7 @@ export function StationsDevices() {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useState<string>(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
   const [tab, setTab] = useState<'tr' | 'tb' | 'kt'>('tr')
+  const [quick, setQuick] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [data, setData] = useState<{ stations: Station[]; loggers: Datalogger[]; profiles: DeviceProfile[]; identities: SourceIdentity[]; links: SignalLink[]; measurements: MeasurementDef[] } | null>(null)
 
@@ -41,7 +42,10 @@ export function StationsDevices() {
           <select value={project} onChange={e => setProject(e.target.value)}>
             {projects?.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}
           </select></label>
+        <span className="grow" />
+        {project && <button className="primary" onClick={() => setQuick(true)}>+ Thêm Z-8AI nhanh</button>}
       </div>
+      {quick && project && <QuickZ8Ai project={project} projectName={projects?.find(p => p.projectId === project)?.code ?? ''} onClose={() => setQuick(false)} onDone={load} />}
       <div className="tabs">
         <button className={tab === 'tr' ? 'on' : ''} onClick={() => setTab('tr')}>{t('tabStations')}</button>
         <button className={tab === 'tb' ? 'on' : ''} onClick={() => setTab('tb')}>{t('tabDevices')}</button>
@@ -509,6 +513,74 @@ function RemapDialog({ project, link, measurements, onClose, onDone }: { project
         <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ------------------------------------------------------------------ Thiết lập nhanh Z-8AI: người dùng chỉ nhập phần bên ngoài
+const BAUDS = ['1200', '2400', '4800', '9600', '14400', '19200', '38400', '57600', '115200']
+function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: string; projectName: string; onClose: () => void; onDone: () => Promise<void> }) {
+  const [serial, setSerial] = useState('')
+  const [chs, setChs] = useState<number[]>([])
+  const [port, setPort] = useState('COM4')
+  const [baud, setBaud] = useState('38400')
+  const [parity, setParity] = useState('None')
+  const [stop, setStop] = useState('1')
+  const [unit, setUnit] = useState('1')
+  const [poll, setPoll] = useState('60')
+  const [more, setMore] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const [done, setDone] = useState<QuickZ8AiResult | null>(null)
+  const [copied, setCopied] = useState(false)
+  const toggle = (n: number) => setChs(c => c.includes(n) ? c.filter(x => x !== n) : [...c, n].sort())
+
+  if (done) return (
+    <Modal title="Đã thiết lập Z-8AI" onClose={onClose}>
+      <ul className="plain">{done.steps.map(s => <li key={s}>✓ {s}</li>)}</ul>
+      <table className="grid small"><thead><tr><th>Kênh</th><th>Phép đo</th><th></th></tr></thead>
+        <tbody>{done.channels.map(c => <tr key={c.channel}><td>{c.channel}</td><td className="mono">{c.measurementCode}</td><td className="muted">{c.status}</td></tr>)}</tbody></table>
+      {done.newToken ? <div className="subcard">
+        <h4>Bước cuối – tại máy tính nối Z-8AI</h4>
+        <p>Chạy <span className="mono">aito-collector</span>, chương trình hỏi token thì dán token dưới đây và Enter. Token <b>chỉ hiện một lần</b>.</p>
+        <div className="toolbar"><input readOnly className="mono grow" value={done.newToken} onFocus={e => e.currentTarget.select()} />
+          <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(done.newToken!); setCopied(true) } catch { /* chọn và sao chép tay */ } }}>{copied ? 'Đã sao chép' : 'Sao chép'}</button></div>
+      </div> : <p className="muted small">Dùng collector đã có của dự án – máy trạm đang chạy sẽ tự nhận thiết bị trong vòng 5 phút (hoặc khởi động lại aito-collector).</p>}
+      <div className="actions"><button className="primary" onClick={async () => { onClose(); await onDone() }}>Xong</button></div>
+    </Modal>
+  )
+
+  return (
+    <Modal title={`Thêm Seneca Z-8AI – dự án ${projectName}`} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null); setBusy(true)
+        try {
+          setDone(await api.quickZ8Ai(project, { serialNumber: serial.trim(), channels: chs, port: port.trim(), baudRate: Number(baud), parity, stopBits: Number(stop),
+            unitId: Number(unit), pollSeconds: Number(poll), reason: null }))
+        } catch (err) { setError(err) } finally { setBusy(false) }
+      }}>
+        <label>Số serial (trên tem thiết bị)<input required autoFocus maxLength={64} value={serial} onChange={e => setSerial(e.target.value)} /></label>
+        <label>Kênh có cảm biến</label>
+        <div className="toolbar">{[1, 2, 3, 4, 5, 6, 7, 8].map(n =>
+          <label key={n} className="inline"><input type="checkbox" checked={chs.includes(n)} onChange={() => toggle(n)} /> {n}</label>)}</div>
+        <p className="muted small">Kênh không tích = chưa sử dụng (không báo lỗi).</p>
+        <div className="grid2">
+          <label>Cổng COM<input required value={port} onChange={e => setPort(e.target.value)} /></label>
+          <label>Địa chỉ slave<input type="number" min={1} max={247} required value={unit} onChange={e => setUnit(e.target.value)} /></label>
+        </div>
+        {!more ? <p className="small"><span className="muted">Truyền thông: {baud} baud, 8{parity[0]}{stop}, đọc mỗi {poll} giây. </span>
+          <button type="button" className="small" onClick={() => setMore(true)}>Đổi</button></p>
+          : <div className="grid2">
+            <label>Baud rate<select value={baud} onChange={e => setBaud(e.target.value)}>{BAUDS.map(b => <option key={b}>{b}</option>)}</select></label>
+            <label>Parity<select value={parity} onChange={e => setParity(e.target.value)}>{['None', 'Even', 'Odd'].map(b => <option key={b}>{b}</option>)}</select></label>
+            <label>Stop bits<select value={stop} onChange={e => setStop(e.target.value)}><option>1</option><option>2</option></select></label>
+            <label>Chu kỳ đọc (giây)<input type="number" min={1} value={poll} onChange={e => setPoll(e.target.value)} /></label>
+          </div>}
+        <p className="muted small">Thông số khác mặc định? Dò tại máy trạm: <span className="mono">aito-collector quet-rs485 --port {port || 'COMx'}</span></p>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>Hủy</button>
+          <button type="submit" className="primary" disabled={busy || chs.length === 0}>{busy ? '…' : 'Thiết lập'}</button></div>
       </form>
     </Modal>
   )

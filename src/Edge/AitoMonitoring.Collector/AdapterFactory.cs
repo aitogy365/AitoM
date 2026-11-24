@@ -11,6 +11,8 @@ public static class AdapterFactory
     public static IEnumerable<IDeviceAdapter> Create(IConfigurationSection section, IServiceProvider sp)
     {
         var list = new List<IDeviceAdapter>();
+        // Không khai báo adapter nào → bật Seneca Z-8AI (chỉ đọc thiết bị máy chủ giao cho collector này; không có thiết bị thì không làm gì).
+        if (!section.GetChildren().Any()) { list.Add(new Core.Adapters.Seneca.SenecaZ8AiAdapter()); return list; }
         foreach (var a in section.GetChildren())
         {
             var type = a["Type"] ?? throw new InvalidOperationException($"Adapters:{a.Key} thiếu Type");

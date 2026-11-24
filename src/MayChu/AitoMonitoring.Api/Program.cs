@@ -79,6 +79,7 @@ app.MapConfigEndpoints();
 app.MapOrgEndpoints();
 app.MapEdgeEndpoints();
 app.MapStationEndpoints();
+app.MapQuickSetupEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();

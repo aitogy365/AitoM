@@ -18,7 +18,8 @@ public sealed record SignalInput(string Code, Guid? ChannelId, Dictionary<string
 public sealed record InstallSensorRequest(string Name, string SensorType, string Quantity, string Unit, string Method, string Serial,
     double? RangeMin, double? RangeMax, double? Lat, double? Lon, double? Elevation, List<SignalInput> Signals);
 
-public sealed record UpdateSensorRequest(double? Lat, double? Lon, double? Elevation, List<SignalInput> Signals);
+public sealed record UpdateSensorRequest(double? Lat, double? Lon, double? Elevation, List<SignalInput> Signals, string? Name = null, string? Serial = null,
+    string? SensorType = null, string? Quantity = null, string? Unit = null, string? Method = null, double? RangeMin = null, double? RangeMax = null);
 public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signals);
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -198,11 +199,56 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var c = new Ctx(projectId, actor, clock.GetUtcNow());
         var cur = await CurrentAsync(projectId, pointId, c.Now, ct);
         var errors = new List<string>();
+        // Sửa được MỌI trường (QĐ 24/11/2026): ô để trống = giữ nguyên. Đổi loại chỉ trong cùng cấu trúc tín hiệu (khác cấu trúc → Xóa rồi Lắp mới).
+        var type = r.SensorType is { Length: > 0 } tc ? SetupLibrary.Sensor(tc) : cur.Type;
+        if (type is null) throw new SetupValidationException(["Loại cảm biến không có trong thư viện."]);
+        if (!type.Signals.Select(x => (x.Code, x.Kind)).SequenceEqual(cur.Type.Signals.Select(x => (x.Code, x.Kind))))
+            errors.Add("Loại mới khác cấu trúc tín hiệu (số kênh / dây rung – analog) – hãy Xóa cảm biến rồi Lắp mới.");
+        var q = r.Quantity is { Length: > 0 } qc ? type.Quantities.FirstOrDefault(x => x.Code == qc) : type.Quantities.FirstOrDefault(x => x.Code == cur.Quantity.Code) ?? type.Quantities[0];
+        var unit = r.Unit is { Length: > 0 } u ? u : cur.Unit;
+        var method = r.Method is { Length: > 0 } mc ? mc : cur.Method;
+        var lo = r.RangeMin ?? cur.Sensor.RangeMin; var hi = r.RangeMax ?? cur.Sensor.RangeMax;
+        if (q is null) errors.Add("Chọn đại lượng đo.");
+        else if (!q.Units.Contains(unit)) errors.Add("Đơn vị không thuộc đại lượng đã chọn.");
+        if (!type.Methods.Contains(method)) errors.Add("Công thức không thuộc loại cảm biến.");
+        if (lo is not { } l0 || hi is not { } h0 || !double.IsFinite(l0) || !double.IsFinite(h0) || l0 >= h0) errors.Add("Dải đo: nhỏ nhất < lớn nhất.");
+        var name = r.Name?.Trim() is { Length: > 0 } nn ? nn : cur.Name;
+        if (name.Length > 40) errors.Add("Tên tối đa 40 ký tự.");
+        if (name != cur.Name)
+        {
+            if (await db.MonitoringPoints.AnyAsync(x => x.ProjectId == projectId && x.Code == name && x.PointId != pointId, ct)) errors.Add($"Tên {name} đã có trong dự án.");
+            var newCodes = cur.Signals.Select(s => type.MultiSignal ? $"{name}-{s.Code}" : name).ToList();
+            var own = cur.Signals.SelectMany(s => new[] { s.Output.MeasurementId, s.Primary.MeasurementId }.Concat(s.Temperature is null ? [] : [s.Temperature.MeasurementId])).ToList();
+            if (await db.Measurements.AnyAsync(m => m.ProjectId == projectId && newCodes.Contains(m.Code) && !own.Contains(m.MeasurementId), ct))
+                errors.Add($"Tên {name} trùng một chuỗi số liệu đã có.");
+        }
+        var serial = r.Serial?.Trim() is { Length: > 0 } sn ? sn : cur.Sensor.SerialNumber;
+        if (serial.Length > 64) errors.Add("Serial tối đa 64 ký tự.");
+        else if (!string.Equals(serial, cur.Sensor.SerialNumber, StringComparison.OrdinalIgnoreCase) && await SerialTakenAsync(serial, ct))
+            errors.Add($"Serial {serial} đã thuộc một cảm biến khác.");
         if (SetupLibrary.CheckLatLon(r.Lat, r.Lon) is { } ge) errors.Add(ge);
-        CheckSignals(cur.Type, cur.Method, cur.Unit, r.Signals, errors, needChannel: false);
+        if (errors.Count == 0) CheckSignals(type, method, unit, r.Signals, errors, needChannel: false, rangeMin: lo, rangeMax: hi, q: q);
         if (errors.Count > 0) throw new SetupValidationException(errors);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var recalc = new List<Guid>();
+
+        // Tên, serial, loại, dải đo – đính chính trực tiếp (lịch sử nằm ở nhật ký thay đổi)
+        if (name != cur.Name)
+        {
+            var point = await db.MonitoringPoints.SingleAsync(x => x.PointId == pointId, ct);
+            point.Code = name; point.Name = name;
+            foreach (var s in cur.Signals)
+            {
+                var outCode = type.MultiSignal ? $"{name}-{s.Code}" : name;
+                foreach (var m in new[] { s.Output, s.Primary }.Concat(s.Temperature is null ? [] : [s.Temperature]))
+                    if (m == s.Output) m.Code = outCode;
+                    else if (m.Code.StartsWith((type.MultiSignal ? $"{cur.Name}-{s.Code}" : cur.Name) + "-", StringComparison.Ordinal))
+                        m.Code = outCode + m.Code[(type.MultiSignal ? $"{cur.Name}-{s.Code}" : cur.Name).Length..];
+            }
+        }
+        cur.Sensor.SerialNumber = serial; cur.Sensor.SensorTypeCode = type.Code; cur.Sensor.ModelCode = type.Code;
+        cur.Sensor.RangeMin = lo; cur.Sensor.RangeMax = hi; cur.Sensor.RangeUnit = unit;
+        await db.SaveChangesAsync(ct);
 
         // Tọa độ: đính chính bản hiện hành (cùng hiệu lực), bản cũ giữ trong lịch sử.
         var g = await db.GeometryVersions.Where(x => x.ObjectKind == "POINT" && x.ObjectId == pointId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null)
@@ -210,52 +256,108 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (g is null || g.Wgs84Lat != r.Lat || g.Wgs84Lon != r.Lon || g.Elevation != r.Elevation)
         {
             var from = g?.EffectiveFrom ?? c.Now;
-            if (g is not null) g.SupersededAt = c.Now;
+            if (g is not null) { g.SupersededAt = c.Now; await db.SaveChangesAsync(ct); }
             db.GeometryVersions.Add(Geometry(c, pointId, r.Lat!.Value, r.Lon!.Value, r.Elevation, from, g is null ? 1 : g.Revision + 1));
         }
+        var quantityChanged = q!.Dimension != (await db.QuantityDefinitions.AsNoTracking().SingleAsync(x => x.QuantityId == cur.Signals[0].Output.QuantityId, ct)).Dimension
+            || unit != cur.Unit;
         foreach (var s in cur.Signals)
         {
             var input = r.Signals.Single(x => (x.Code ?? "") == s.Code);
-            var coef = SetupLibrary.FullCoefficients(cur.Method, input.Coefficients ?? [], cur.Sensor.RangeMin!.Value, cur.Sensor.RangeMax!.Value);
+            var info = EngineeringMethods.Find(method)!;
+            var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo!.Value, hi!.Value);
+            if (quantityChanged) s.Output.QuantityId = (await QuantityAsync(q.Dimension, unit, q.Code, ct)).QuantityId;
             var cal = await db.CalibrationVersions.Where(x => x.SensorId == cur.Sensor.SensorId && x.ElementId == s.ElementId && x.Status == ApprovalStatuses.Approved
                 && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstAsync(ct);
             var zero = await db.ZeroReadings.Where(x => x.SensorId == cur.Sensor.SensorId && x.ElementId == s.ElementId && x.Status == ApprovalStatuses.Approved
                 && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
-            var calChanged = !SameCoef(cal.Coefficients, coef);
-            var zeroChanged = zero is not null && (zero.R0Digit != input.ZeroR0 || zero.T0Celsius != input.ZeroT0);
+            var calChanged = !SameCoef(cal.Coefficients, coef) || cal.OutputUnit != unit;
+            var zeroChanged = info.RequiresZero && (zero is null || zero.R0Digit != input.ZeroR0 || zero.T0Celsius != input.ZeroT0);
             if (calChanged)
             {
-                cal.SupersededAt = c.Now;
-                db.CalibrationVersions.Add(Cal(c, cur.Sensor.SensorId, s.ElementId, coef, cur.Unit, cal.EffectiveFrom));
+                cal.SupersededAt = c.Now; await db.SaveChangesAsync(ct);
+                db.CalibrationVersions.Add(Cal(c, cur.Sensor.SensorId, s.ElementId, coef, unit, cal.EffectiveFrom));
             }
             if (zeroChanged)
             {
-                zero!.SupersededAt = c.Now;
-                db.ZeroReadings.Add(Zero(c, cur.Sensor.SensorId, s.ElementId, input.ZeroR0!.Value, input.ZeroT0, zero.EffectiveFrom));
+                var from = zero?.EffectiveFrom ?? cal.EffectiveFrom;
+                if (zero is not null) { zero.SupersededAt = c.Now; await db.SaveChangesAsync(ct); }
+                db.ZeroReadings.Add(Zero(c, cur.Sensor.SensorId, s.ElementId, input.ZeroR0!.Value, input.ZeroT0, from));
             }
-            if (calChanged || zeroChanged)
+            var f = s.Formula;
+            var p = Params(method, q, coef);
+            if (method != f.Method || JsonSerializer.Serialize(p, EngineeringService.ParamJson) != f.Parameters.RootElement.GetRawText())
             {
-                // Tham số công thức phụ thuộc hệ số (bù nhiệt bật khi có hệ số nhiệt) → đính chính công thức cùng hiệu lực.
-                var f = s.Formula;
-                var p = Params(cur.Method, cur.Quantity, coef);
-                if (JsonSerializer.Serialize(p, EngineeringService.ParamJson) != f.Parameters.RootElement.GetRawText())
-                {
-                    f.SupersededAt = c.Now;
-                    var nf = Formula(c, cur.Sensor.SensorId, s.ElementId, cur.Method, cur.Quantity, coef, f.OutputMeasurementId, f.FrequencyMeasurementId,
-                        f.TemperatureMeasurementId, f.EffectiveFrom, f.Revision + 1);
-                    nf.EffectiveTo = f.EffectiveTo;
-                    db.Formulas.Add(nf); // công thức mới chưa có mốc → lõi tính AUTO tự tính toàn bộ khoảng hiệu lực
-                }
-                else recalc.Add(f.FormulaId);
+                // Đính chính công thức cùng hiệu lực; công thức mới chưa có mốc → lõi tính AUTO tự tính lại toàn bộ khoảng hiệu lực.
+                f.SupersededAt = c.Now; await db.SaveChangesAsync(ct);
+                var nf = Formula(c, cur.Sensor.SensorId, s.ElementId, method, q, coef, f.OutputMeasurementId, f.FrequencyMeasurementId,
+                    f.TemperatureMeasurementId, f.EffectiveFrom, f.Revision + 1);
+                nf.EffectiveTo = f.EffectiveTo;
+                db.Formulas.Add(nf);
             }
-            AddRule(c, s.Output.MeasurementId, cur.Unit, input, await ActiveRuleAsync(s.Output.MeasurementId, ct));
+            else if (calChanged || zeroChanged || quantityChanged) recalc.Add(f.FormulaId);
+            AddRule(c, s.Output.MeasurementId, unit, input, await ActiveRuleAsync(s.Output.MeasurementId, ct));
         }
         Audit(actor, "setup.sensor.update", "monitoring_point", pointId, projectId,
-            new { r.Lat, r.Lon, r.Elevation, signals = r.Signals.Select(s => new { s.Code, s.Coefficients, s.ZeroR0, s.ZeroT0, s.Direction, s.Yellow, s.Orange, s.Red }) });
+            new { name, serial, type = type.Code, quantity = q.Code, unit, method, rangeMin = lo, rangeMax = hi, r.Lat, r.Lon, r.Elevation,
+                  signals = r.Signals.Select(s => new { s.Code, s.Coefficients, s.ZeroR0, s.ZeroT0, s.Direction, s.Yellow, s.Orange, s.Red }) });
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return recalc;
     }
+
+    // ======================================================================= Sửa datalogger
+    public async Task UpdateDataloggerAsync(Guid projectId, Guid dataloggerId, string? serial, string? stationName, int? channels, string actor, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        if (!await LoggerInProjectAsync(projectId, dataloggerId, now, ct)) throw new SetupValidationException(["Datalogger không thuộc dự án."]);
+        var d = await db.Dataloggers.SingleAsync(x => x.DataloggerId == dataloggerId, ct);
+        var errors = new List<string>();
+        var sn = serial?.Trim();
+        if (sn is { Length: > 0 } && sn != d.SerialNumber)
+        {
+            if (sn.Length > 64) errors.Add("Serial tối đa 64 ký tự.");
+            else if (await db.Dataloggers.AnyAsync(x => x.Manufacturer == d.Manufacturer && x.ModelCode == d.ModelCode && x.SerialNumber == sn && x.DataloggerId != d.DataloggerId, ct))
+                errors.Add($"Đã có datalogger {d.ModelCode} serial {sn}.");
+        }
+        var chans = await db.PhysicalChannels.Where(x => x.DataloggerId == dataloggerId).ToListAsync(ct);
+        var removeList = new List<PhysicalChannel>();
+        if (channels is { } n)
+        {
+            if (n is < 1 or > 64) errors.Add("Số kênh 1–64.");
+            removeList = chans.Where(x => int.TryParse(x.ChannelCode, out var k) && k > n).ToList();
+            var ids = removeList.Select(x => (Guid?)x.ChannelId).ToList();
+            if (await db.SourceMappingVersions.AnyAsync(m => ids.Contains(m.ChannelId), ct))
+                errors.Add("Không bớt được kênh đã từng nối cảm biến/số liệu – gỡ hoặc chuyển cảm biến trước.");
+        }
+        if (stationName is not null && stationName.Trim().Length is 0 or > 80) errors.Add("Tên / trạm 1–80 ký tự.");
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+        var old = new { d.SerialNumber, channels = chans.Count };
+        if (sn is { Length: > 0 }) d.SerialNumber = sn;
+        if (stationName is not null)
+        {
+            var st = await (from a in db.StationDeviceAssignments join s in db.Stations on a.StationId equals s.StationId
+                            where a.DeviceId == dataloggerId && a.SupersededAt == null && (a.EffectiveTo == null || a.EffectiveTo > now) select s).FirstAsync(ct);
+            st.Name = stationName.Trim();
+        }
+        if (channels is { } nn)
+        {
+            foreach (var x in removeList) db.PhysicalChannels.Remove(x);
+            var type = SetupLibrary.Datalogger(d.ProfileCode);
+            var have = chans.Select(x => x.ChannelCode).ToHashSet();
+            for (var i = 1; i <= nn; i++)
+                if (!have.Contains(i.ToString()))
+                    db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = Guid.CreateVersion7(), DataloggerId = d.DataloggerId, ChannelCode = i.ToString(), SignalKind = type?.ChannelKind ?? chans.FirstOrDefault()?.SignalKind });
+        }
+        Audit(actor, "setup.datalogger.update", "datalogger", dataloggerId, projectId, new { old, serial = d.SerialNumber, stationName, channels });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Lịch sử thay đổi của một cảm biến (từ nhật ký kiểm toán) – để xem và "Quay về bản này".</summary>
+    public async Task<IReadOnlyList<(DateTimeOffset At, string Actor, string Action, JsonElement? Detail)>> HistoryAsync(Guid projectId, Guid pointId, CancellationToken ct) =>
+        (await db.AuditEvents.AsNoTracking().Where(a => a.ProjectId == projectId && a.TargetId == pointId && (a.Action.StartsWith("setup.sensor.") || a.Action.StartsWith("trash.")))
+            .OrderByDescending(a => a.At).Take(100).ToListAsync(ct))
+        .Select(a => (a.At, a.Actor, a.Action, a.Detail is null ? (JsonElement?)null : a.Detail.RootElement.Clone())).ToList();
 
     // ======================================================================= Thay cảm biến (giữ vị trí đo, ngưỡng, chuỗi số liệu – QĐ 1a)
     public async Task ReplaceAsync(Guid projectId, Guid pointId, ReplaceSensorRequest r, string actor, CancellationToken ct)
@@ -366,6 +468,130 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             }
         }
     }
+
+    // ======================================================================= Thùng rác: tách / gắn lại cảm biến
+    /// <summary>Ảnh chụp để khôi phục cảm biến về đúng trạng thái trước khi xóa.</summary>
+    public sealed record SensorTrashSnapshot(List<Guid> SensorIds, List<Guid> ClosedMaps, List<Guid> ReopenedLegacy, List<Guid> Detached, List<Guid> Formulas,
+        List<Guid> Rules, Guid? Installation);
+
+    /// <summary>
+    /// Xóa cảm biến (vào Thùng rác): đóng nối kênh/công thức/ngưỡng/lắp đặt như "Gỡ" để kênh thành Trống; chuỗi số đọc thô CÓ TRƯỚC khi khai báo
+    /// cảm biến (khai báo muộn) được trả lại kênh như cũ (không bị xóa theo cảm biến). Rồi ẩn vị trí, chuỗi số liệu, serial.
+    /// </summary>
+    public async Task<SensorTrashSnapshot> TrashSensorAsync(Guid projectId, Guid pointId, DateTimeOffset now, string actor, CancellationToken ct)
+    {
+        var cur = await TryCurrentAsync(projectId, pointId, now, ct, tracking: true);
+        var snap = new SensorTrashSnapshot([], [], [], [], [], [], null);
+        if (cur is not null)
+        {
+            foreach (var s in cur.Signals)
+            {
+                foreach (var m in s.Maps)
+                {
+                    m.EffectiveTo = now; snap.ClosedMaps.Add(m.MappingVersionId);
+                    await db.SaveChangesAsync(ct);
+                    var legacy = await db.SourceMappingVersions.AnyAsync(x => x.MeasurementId == m.MeasurementId && x.SensorId == null && x.SupersededAt == null, ct);
+                    if (!legacy) continue;
+                    var reopened = new SourceMappingVersion
+                    {
+                        MappingVersionId = Guid.CreateVersion7(), SignalSourceId = m.SignalSourceId, MeasurementId = m.MeasurementId, ChannelId = m.ChannelId,
+                        EffectiveFrom = now, RecordedAt = now, ChangeReason = "Xóa cảm biến – trả số đọc thô về kênh", ChangedBy = actor,
+                        Revision = await db.SourceMappingVersions.Where(x => x.SignalSourceId == m.SignalSourceId).MaxAsync(x => x.Revision, ct) + 1,
+                    };
+                    db.SourceMappingVersions.Add(reopened); snap.ReopenedLegacy.Add(reopened.MappingVersionId);
+                    var meas = await db.Measurements.SingleAsync(x => x.MeasurementId == m.MeasurementId, ct);
+                    meas.PointId = null; snap.Detached.Add(meas.MeasurementId);
+                }
+                s.Formula.EffectiveTo = now; snap.Formulas.Add(s.Formula.FormulaId);
+                if (await ActiveRuleAsync(s.Output.MeasurementId, ct) is { } rule)
+                { rule.EffectiveTo = now; rule.Status = AlarmRuleStatuses.Revoked; rule.RevokedReason = "Xóa cảm biến (Thùng rác)"; snap.Rules.Add(rule.RuleId); }
+            }
+            cur.Installation.EffectiveTo = now;
+            snap = snap with { Installation = cur.Installation.InstallationVersionId };
+        }
+        await db.SaveChangesAsync(ct);
+        var sensorIds = await db.InstallationVersions.Where(i => i.PointId == pointId).Select(i => i.SensorId).Distinct().ToListAsync(ct);
+        foreach (var sid in sensorIds)
+            if (!await db.InstallationVersions.AnyAsync(i => i.SensorId == sid && i.PointId != pointId, ct))
+            {
+                var ps = await db.PhysicalSensors.SingleOrDefaultAsync(x => x.SensorId == sid, ct);
+                if (ps is not null) { ps.DeletedAt = now; snap.SensorIds.Add(sid); }
+            }
+        foreach (var m in await db.Measurements.Where(x => x.PointId == pointId).ToListAsync(ct)) m.DeletedAt = now;
+        (await db.MonitoringPoints.SingleAsync(x => x.PointId == pointId, ct)).DeletedAt = now;
+        await db.SaveChangesAsync(ct);
+        return snap;
+    }
+
+    /// <summary>Khôi phục cảm biến từ Thùng rác: hiện lại; nếu kênh cũ còn trống thì nối lại kênh, công thức, ngưỡng từ bây giờ. Trả cảnh báo (nếu có).</summary>
+    public async Task<string?> RestoreSensorAsync(Guid projectId, Guid pointId, SensorTrashSnapshot snap, DateTimeOffset now, string actor, CancellationToken ct)
+    {
+        var point = await db.MonitoringPoints.IgnoreQueryFilters().SingleAsync(x => x.PointId == pointId, ct);
+        if (await db.MonitoringPoints.AnyAsync(x => x.ProjectId == projectId && x.Code == point.Code, ct))
+            throw new SetupValidationException([$"Đã có cảm biến khác tên {point.Code} – đổi tên cảm biến đó trước khi khôi phục."]);
+        var meas = await db.Measurements.IgnoreQueryFilters().Where(x => x.PointId == pointId && x.DeletedAt != null).ToListAsync(ct);
+        var codes = meas.Select(m => m.Code).ToList();
+        if (await db.Measurements.AnyAsync(x => x.ProjectId == projectId && codes.Contains(x.Code), ct))
+            throw new SetupValidationException(["Có chuỗi số liệu khác trùng tên – đổi tên trước khi khôi phục."]);
+        var sensors = await db.PhysicalSensors.IgnoreQueryFilters().Where(x => snap.SensorIds.Contains(x.SensorId)).ToListAsync(ct);
+        foreach (var s in sensors)
+            if (await db.PhysicalSensors.AnyAsync(x => x.SerialNumber.ToUpper() == s.SerialNumber.ToUpper(), ct))
+                throw new SetupValidationException([$"Serial {s.SerialNumber} đang thuộc cảm biến khác – không khôi phục được."]);
+        point.DeletedAt = null; foreach (var m in meas) m.DeletedAt = null; foreach (var s in sensors) s.DeletedAt = null;
+        await db.SaveChangesAsync(ct);
+        if (snap.Installation is null) return null;
+
+        var maps = await db.SourceMappingVersions.AsNoTracking().Where(x => snap.ClosedMaps.Contains(x.MappingVersionId)).ToListAsync(ct);
+        foreach (var m in maps)
+            if (await db.SourceMappingVersions.AnyAsync(x => x.ChannelId == m.ChannelId && x.SensorId != null && x.SupersededAt == null && x.EffectiveFrom <= now
+                    && (x.EffectiveTo == null || x.EffectiveTo > now), ct))
+                return "Kênh cũ đã có cảm biến khác – cảm biến được khôi phục ở trạng thái đã gỡ (lắp lại vào kênh khác).";
+        foreach (var m in await db.Measurements.Where(x => snap.Detached.Contains(x.MeasurementId)).ToListAsync(ct)) m.PointId = pointId;
+        // đóng mọi bản nối còn mở trên cùng nguồn (gồm bản trả số đọc thô về kênh) rồi mở lại bản có serial – an toàn với ràng buộc chống chồng lấn
+        var sources = maps.Select(m => m.SignalSourceId).Distinct().ToList();
+        foreach (var o in await db.SourceMappingVersions.Where(x => sources.Contains(x.SignalSourceId) && x.SupersededAt == null && x.EffectiveTo == null).ToListAsync(ct))
+            o.EffectiveTo = now;
+        await db.SaveChangesAsync(ct);
+        foreach (var m in maps)
+            db.SourceMappingVersions.Add(new SourceMappingVersion
+            {
+                MappingVersionId = Guid.CreateVersion7(), SignalSourceId = m.SignalSourceId, MeasurementId = m.MeasurementId, ChannelId = m.ChannelId, SensorId = m.SensorId,
+                EffectiveFrom = now, RecordedAt = now, ChangeReason = "Khôi phục cảm biến từ Thùng rác", ChangedBy = actor,
+                Revision = await db.SourceMappingVersions.Where(x => x.SignalSourceId == m.SignalSourceId).MaxAsync(x => x.Revision, ct) + 1,
+            });
+        foreach (var f in await db.Formulas.AsNoTracking().Where(x => snap.Formulas.Contains(x.FormulaId)).ToListAsync(ct))
+            db.Formulas.Add(new FormulaVersion
+            {
+                FormulaId = Guid.CreateVersion7(), ProjectId = f.ProjectId, OutputMeasurementId = f.OutputMeasurementId, SensorId = f.SensorId, ElementId = f.ElementId,
+                Method = f.Method, FrequencyMeasurementId = f.FrequencyMeasurementId, TemperatureMeasurementId = f.TemperatureMeasurementId,
+                Parameters = JsonDocument.Parse(f.Parameters.RootElement.GetRawText()), EffectiveFrom = now, RecordedAt = now, Revision = f.Revision + 1,
+                Status = ApprovalStatuses.Approved, CreatedBy = actor, ApprovedBy = actor, ApprovedAt = now, Note = "Khôi phục từ Thùng rác",
+            });
+        foreach (var r in await db.ThresholdRules.AsNoTracking().Where(x => snap.Rules.Contains(x.RuleId)).ToListAsync(ct))
+            db.ThresholdRules.Add(new ThresholdRule
+            {
+                RuleId = Guid.CreateVersion7(), RuleKey = r.RuleKey, Revision = r.Revision + 1, ProjectId = r.ProjectId, MeasurementId = r.MeasurementId, Unit = r.Unit,
+                Levels = JsonDocument.Parse(r.Levels.RootElement.GetRawText()), Status = AlarmRuleStatuses.Active, EffectiveFrom = now, CreatedBy = actor, CreatedAt = now,
+                ApprovedBy = actor, ApprovedAt = now, Note = "Khôi phục từ Thùng rác",
+            });
+        var inst = await db.InstallationVersions.AsNoTracking().SingleAsync(x => x.InstallationVersionId == snap.Installation, ct);
+        db.InstallationVersions.Add(new InstallationVersion
+        {
+            InstallationVersionId = Guid.CreateVersion7(), PointId = pointId, SensorId = inst.SensorId, EffectiveFrom = now, RecordedAt = now, Revision = inst.Revision + 1,
+            ChangeReason = "Khôi phục từ Thùng rác", ChangedBy = actor,
+        });
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    /// <summary>Cảm biến đang lắp trên các kênh của một datalogger (để xóa kèm datalogger).</summary>
+    public async Task<List<Guid>> PointsOnLoggerAsync(Guid dataloggerId, DateTimeOffset now, CancellationToken ct) =>
+        await (from m in db.SourceMappingVersions
+               join ch in db.PhysicalChannels on m.ChannelId equals ch.ChannelId
+               join i in db.InstallationVersions on m.SensorId equals i.SensorId
+               where ch.DataloggerId == dataloggerId && m.SensorId != null && m.SupersededAt == null && m.EffectiveFrom <= now && (m.EffectiveTo == null || m.EffectiveTo > now)
+                     && i.EffectiveFrom <= now && (i.EffectiveTo == null || i.EffectiveTo > now)
+               select i.PointId).Distinct().ToListAsync(ct);
 
     // ======================================================================= Đọc trạng thái thiết lập của dự án
     public sealed record ChannelRaw(Guid MeasurementId, string Code, string Dimension, double? Value, string? Unit, DateTimeOffset? At, Guid? SensorId);

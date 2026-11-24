@@ -58,6 +58,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
+    public DbSet<TrashItem> TrashItems => Set<TrashItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -100,6 +101,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         });
         ConfigureDevices(b);
         ConfigureAccess(b);
+        ConfigureTrash(b);
         b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
         {
@@ -500,6 +502,34 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<MeasurementElement>().WithMany().HasForeignKey(x => x.ElementId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    /// <summary>
+    /// Thùng rác (QĐ 24/11/2026): đối tượng đã xóa ẩn khỏi MỌI truy vấn bằng bộ lọc toàn cục; màn Thùng rác/khôi phục dùng IgnoreQueryFilters.
+    /// Chỉ mục duy nhất chỉ xét bản chưa xóa → đặt lại mã/tên/serial cũ sau khi xóa nhầm được.
+    /// </summary>
+    private static void ConfigureTrash(ModelBuilder b)
+    {
+        const string live = "deleted_at IS NULL";
+        b.Entity<Customer>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => x.Code).IsUnique().HasFilter(live); });
+        b.Entity<Project>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.CustomerId, x.Code }).IsUnique().HasFilter(live); });
+        b.Entity<Account>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => x.Email).IsUnique().HasFilter(live); });
+        b.Entity<Datalogger>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique().HasFilter(live); });
+        b.Entity<MonitoringPoint>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique().HasFilter(live); });
+        b.Entity<PhysicalSensor>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.Manufacturer, x.ModelCode, x.SerialNumber }).IsUnique().HasFilter(live); });
+        b.Entity<Measurement>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique().HasFilter(live); });
+        b.Entity<AnalysisRun>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.InputFingerprint }).IsUnique().HasFilter(live); });
+        b.Entity<MaintenancePlan>(e => e.HasQueryFilter(x => x.DeletedAt == null));
+        b.Entity<WorkOrder>(e => e.HasQueryFilter(x => x.DeletedAt == null));
+        b.Entity<TrashItem>(e =>
+        {
+            e.ToTable("trash_item", "ops", t => t.HasCheckConstraint("ck_trash_kind",
+                "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')"));
+            e.HasKey(x => x.TrashId);
+            e.Property(x => x.Snapshot).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.DeletedAt });
+            e.HasIndex(x => new { x.Kind, x.ObjectId });
         });
     }
 

@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();
+        services.AddScoped<Setup.TrashService>();
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();
@@ -49,6 +50,8 @@ public static class DependencyInjection
             if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();
             // ALM-R01: đánh giá vượt ngưỡng (tắt riêng bằng Alarms:WorkerEnabled=false)
             if (config.GetValue("Alarms:WorkerEnabled", true)) services.AddHostedService<Alarms.AlarmWorker>();
+            // Thùng rác: tự xóa vĩnh viễn sau 30 ngày (tắt bằng Trash:AutoPurge=false)
+            if (config.GetValue("Trash:AutoPurge", true)) services.AddHostedService<Setup.TrashWorker>();
         }
         return services;
     }

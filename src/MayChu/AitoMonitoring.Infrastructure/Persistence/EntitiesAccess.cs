@@ -6,6 +6,8 @@ namespace AitoMonitoring.Infrastructure.Persistence;
 
 public sealed class Account
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid AccountId { get; set; }
     /// <summary>Email chuẩn hóa chữ thường – định danh đăng nhập, duy nhất.</summary>
     public required string Email { get; set; }

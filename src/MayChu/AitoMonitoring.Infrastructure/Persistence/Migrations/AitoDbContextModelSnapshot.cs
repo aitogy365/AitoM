@@ -40,6 +40,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasColumnType("text")
@@ -111,7 +115,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique()
-                        .HasDatabaseName("ix_account_email");
+                        .HasDatabaseName("ix_account_email")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("account", "auth", t =>
                         {
@@ -536,6 +541,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_cutoff");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<DateTimeOffset>("From")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("from");
@@ -585,7 +594,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId", "InputFingerprint")
                         .IsUnique()
-                        .HasDatabaseName("ix_analysis_run_project_id_input_fingerprint");
+                        .HasDatabaseName("ix_analysis_run_project_id_input_fingerprint")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("analysis_run", "ana");
                 });
@@ -1107,6 +1117,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("code");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1122,7 +1136,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("ix_customer_code");
+                        .HasDatabaseName("ix_customer_code")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("customer", "core");
                 });
@@ -1141,6 +1156,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.Property<JsonDocument>("ConnectionConfig")
                         .HasColumnType("jsonb")
                         .HasColumnName("connection_config");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("FirmwareVersion")
                         .HasColumnType("text")
@@ -1182,7 +1201,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Manufacturer", "ModelCode", "SerialNumber")
                         .IsUnique()
-                        .HasDatabaseName("ix_datalogger_manufacturer_model_code_serial_number");
+                        .HasDatabaseName("ix_datalogger_manufacturer_model_code_serial_number")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("datalogger", "core", t =>
                         {
@@ -2295,6 +2315,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean")
                         .HasColumnName("enabled");
@@ -2363,6 +2387,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("code");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<Guid?>("PointId")
                         .HasColumnType("uuid")
                         .HasColumnName("point_id");
@@ -2386,7 +2414,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("ix_measurement_project_id_code");
+                        .HasDatabaseName("ix_measurement_project_id_code")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("measurement", "core");
                 });
@@ -2429,6 +2458,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("code");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2457,7 +2490,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("ix_monitoring_point_project_id_code");
+                        .HasDatabaseName("ix_monitoring_point_project_id_code")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("monitoring_point", "core");
                 });
@@ -2498,6 +2532,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("sensor_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("Manufacturer")
                         .IsRequired()
@@ -2547,7 +2585,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Manufacturer", "ModelCode", "SerialNumber")
                         .IsUnique()
-                        .HasDatabaseName("ix_physical_sensor_manufacturer_model_code_serial_number");
+                        .HasDatabaseName("ix_physical_sensor_manufacturer_model_code_serial_number")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("physical_sensor", "core");
                 });
@@ -2567,6 +2606,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -2588,7 +2631,8 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CustomerId", "Code")
                         .IsUnique()
-                        .HasDatabaseName("ix_project_customer_id_code");
+                        .HasDatabaseName("ix_project_customer_id_code")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("project", "core");
                 });
@@ -3418,6 +3462,83 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.TrashItem", b =>
+                {
+                    b.Property<Guid>("TrashId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("trash_id");
+
+                    b.Property<string>("BackupFile")
+                        .HasColumnType("text")
+                        .HasColumnName("backup_file");
+
+                    b.Property<DateTimeOffset>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("object_id");
+
+                    b.Property<Guid?>("ParentTrashId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_trash_id");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset?>("PurgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purged_at");
+
+                    b.Property<string>("PurgedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("purged_by");
+
+                    b.Property<DateTimeOffset?>("RestoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("restored_at");
+
+                    b.Property<string>("RestoredBy")
+                        .HasColumnType("text")
+                        .HasColumnName("restored_by");
+
+                    b.Property<JsonDocument>("Snapshot")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.HasKey("TrashId")
+                        .HasName("pk_trash_item");
+
+                    b.HasIndex("Kind", "ObjectId")
+                        .HasDatabaseName("ix_trash_item_kind_object_id");
+
+                    b.HasIndex("ProjectId", "DeletedAt")
+                        .HasDatabaseName("ix_trash_item_project_id_deleted_at");
+
+                    b.ToTable("trash_item", "ops", t =>
+                        {
+                            t.HasCheckConstraint("ck_trash_kind", "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Unit", b =>
                 {
                     b.Property<string>("Code")
@@ -3816,6 +3937,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
 
                     b.Property<DateTimeOffset?>("DueAt")
                         .HasColumnType("timestamp with time zone")

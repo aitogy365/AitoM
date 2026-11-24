@@ -103,7 +103,8 @@ public static class SetupEndpoints
             await Admin(http, db, projectId) is { } d ? d
             : await Run(http, async () => { await svc.MoveAsync(projectId, pointId, r, Actor(http), ct); return Results.NoContent(); }));
 
-        g.MapDelete("/projects/{projectId:guid}/setup/sensors/{pointId:guid}", async (HttpContext http, Guid projectId, Guid pointId, AitoDbContext db,
+        // Gỡ = tháo cảm biến khỏi kênh (giữ lịch sử); Xóa = vào Thùng rác (POST /trash hoặc DELETE bên dưới)
+        g.MapPost("/projects/{projectId:guid}/setup/sensors/{pointId:guid}/remove", async (HttpContext http, Guid projectId, Guid pointId, AitoDbContext db,
             SensorSetupService svc, CancellationToken ct) =>
             await Admin(http, db, projectId) is { } d ? d
             : await Run(http, async () => { await svc.RemoveAsync(projectId, pointId, Actor(http), ct); return Results.NoContent(); }));

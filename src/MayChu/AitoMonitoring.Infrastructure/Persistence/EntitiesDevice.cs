@@ -25,6 +25,8 @@ public sealed class Unit
 /// <summary>Điểm quan trắc thuộc Project, độc lập Station (QĐ-ICD-01; MIA-R02-A1). ID giữ nguyên khi thay cảm biến.</summary>
 public sealed class MonitoringPoint
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid PointId { get; set; }
     public Guid ProjectId { get; set; }
     public required string Code { get; set; }
@@ -47,6 +49,8 @@ public sealed class Station
 /// <summary>Datalogger vật lý (REQ-STA-003). Danh tính = (hãng, model, serial).</summary>
 public sealed class Datalogger
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid DataloggerId { get; set; }
     public required string Manufacturer { get; set; }
     public required string ModelCode { get; set; }
@@ -102,6 +106,8 @@ public sealed class PhysicalChannel
 /// <summary>Cảm biến vật lý (REQ-PNT-003). sensor_id KHÔNG tái sử dụng cho serial mới (ICD-01 §5).</summary>
 public sealed class PhysicalSensor
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid SensorId { get; set; }
     public required string Manufacturer { get; set; }
     public required string ModelCode { get; set; }

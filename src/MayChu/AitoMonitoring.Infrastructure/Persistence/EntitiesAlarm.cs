@@ -152,6 +152,8 @@ public sealed class AlarmNotification
 
 public sealed class AnalysisRun
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid RunId { get; set; }
     public Guid ProjectId { get; set; }
     public Guid MeasurementId { get; set; }
@@ -208,6 +210,8 @@ public static class WorkOrderStatuses
 
 public sealed class MaintenancePlan
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid PlanId { get; set; }
     public Guid ProjectId { get; set; }
     public required string TargetKind { get; set; }
@@ -228,6 +232,8 @@ public sealed class MaintenancePlan
 
 public sealed class WorkOrder
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid WorkOrderId { get; set; }
     public Guid ProjectId { get; set; }
     public required string Code { get; set; }

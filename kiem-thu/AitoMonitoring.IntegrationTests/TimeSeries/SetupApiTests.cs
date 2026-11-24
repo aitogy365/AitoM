@@ -26,6 +26,7 @@ namespace AitoMonitoring.IntegrationTests.TimeSeries;
 public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
 {
     private ClickHouseOptions _opts = null!;
+    private static readonly string BackupDir = Path.Combine(Path.GetTempPath(), "aito-sao-luu-" + Guid.NewGuid().ToString("N")[..8]);
     private AitoApiFactory? _api;
 
     public async Task InitializeAsync()
@@ -41,7 +42,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
         {
             ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
-            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false", ["Trash:BackupDir"] = BackupDir,
         });
     }
 
@@ -212,7 +213,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(700, lg.GetProperty("sensors")[0].GetProperty("signals")[0].GetProperty("value").GetDouble(), 6);
 
         // Gỡ đo nghiêng: kênh 3, 4 thành Trống; số liệu cũ vẫn còn
-        Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/sensors/{ngId}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/sensors/{ngId}/remove"))).StatusCode);
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
         Assert.Single(lg.GetProperty("sensors").EnumerateArray());
         Assert.All(lg.GetProperty("channels").EnumerateArray().Where(c => c.GetProperty("code").GetString() is "3" or "4"),
@@ -277,5 +278,120 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var pm = await Ok(await a.GetAsync($"/api/v1/projects/{p}/map/points/{ptId}"));
         Assert.Equal(["Z8-LATE-K5"], pm.GetProperty("measurements").EnumerateArray().Select(x => x.GetProperty("code").GetString()));
         Assert.Equal(21.0285, pm.GetProperty("location").GetProperty("coordinates")[1].GetDouble(), 6);
+    }
+
+    private async Task<long> ChCount(string table, Guid measurementId)
+    {
+        using var scope = _api!.Services.CreateScope();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        return await ch.ScalarLongAsync($"SELECT count() FROM {ch.Database}.{table} WHERE measurement_id = toUUID('{measurementId:D}')", default);
+    }
+
+    [ClickHouseFact]
+    public async Task ThemSuaXoa_ThungRac_KhoiPhuc_XoaVinhVien_SuaMoiTruong()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-TRASH", "Trạm thùng rác", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var url = $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors";
+
+        // Sửa mọi trường: tên, serial, dải đo (analog: hệ số suy từ dải đo → tính lại)
+        var s1 = (await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("TR-01", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-TR1", 0, 700, Sig("", Ch(lg, "1"))))))).GetProperty("pointId").GetGuid();
+        await Ingest(Ch(lg, "1"), "current", DateTimeOffset.UtcNow, 12, "mA");
+        await RunEngine();
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/sensors/{s1}", new
+        {
+            name = "TR-10", serial = "SN-TR10", rangeMin = 0, rangeMax = 1000, lat = 21.0285, lon = 105.8542, elevation = (double?)null, signals = new[] { Sig("", null) },
+        })));
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var v = lg.GetProperty("sensors")[0];
+        Assert.Equal(("TR-10", "SN-TR10", 1000d), (v.GetProperty("name").GetString(), v.GetProperty("serial").GetString(), v.GetProperty("rangeMax").GetDouble()));
+        Assert.Equal(500, v.GetProperty("signals")[0].GetProperty("value").GetDouble(), 6); // 12 mA trên dải mới 0–1000
+        var hist = await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/sensors/{s1}/history"));
+        Assert.Contains(hist.EnumerateArray(), h => h.GetProperty("action").GetString() == "setup.sensor.update");
+
+        // Sửa datalogger: thêm kênh, bớt kênh chưa dùng; không bớt được kênh đã dùng
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}", new UpdateDataloggerRequest("Z8-TRASH-B", "Trạm thùng rác 2", 10))));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal((10, "Z8-TRASH-B", "Trạm thùng rác 2"), (lg.GetProperty("channels").GetArrayLength(), lg.GetProperty("serial").GetString(), lg.GetProperty("station").GetString()));
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}", new UpdateDataloggerRequest(null, null, 8))));
+        await Bad(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}", new UpdateDataloggerRequest(null, null, 0))));
+
+        // Xóa cảm biến → Thùng rác: biến mất khỏi mọi màn hình, kênh trống, tên/serial dùng lại được
+        var outId = v.GetProperty("signals")[0].GetProperty("outputMeasurementId").GetGuid();
+        var tr = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("SENSOR", s1))));
+        var trashId = tr.GetProperty("trashId").GetGuid();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Empty(lg.GetProperty("sensors").EnumerateArray());
+        Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/projects/{p}/data/measurements"))).EnumerateArray(), m => m.GetProperty("measurementId").GetGuid() == outId);
+        Assert.Contains((await Ok(await a.GetAsync($"/api/v1/trash?projectId={p}"))).EnumerateArray(), t => t.GetProperty("trashId").GetGuid() == trashId);
+
+        // Khôi phục → nối lại kênh 1, có giá trị lại
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/restore")));
+        await Ingest(Ch(lg, "1"), "current", DateTimeOffset.UtcNow, 20, "mA");
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal(("TR-10", "1"), (lg.GetProperty("sensors")[0].GetProperty("name").GetString(), lg.GetProperty("sensors")[0].GetProperty("signals")[0].GetProperty("channelCode").GetString()));
+        Assert.Equal(1000, lg.GetProperty("sensors")[0].GetProperty("signals")[0].GetProperty("value").GetDouble(), 6);
+
+        // Xóa vĩnh viễn: phải gõ đúng tên; có tệp sao lưu; PostgreSQL + ClickHouse sạch
+        Assert.True(await ChCount("engineering_result", outId) > 0);
+        var tr2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("SENSOR", s1))))).GetProperty("trashId").GetGuid();
+        await Bad(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tr2}/purge", new PurgeRequest("sai tên"))));
+        var pg = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tr2}/purge", new PurgeRequest("TR-10"))));
+        var file = Path.Combine(BackupDir, pg.GetProperty("backupFile").GetString()!);
+        Assert.True(File.Exists(file));
+        await using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress))
+        {
+            var backup = await JsonDocument.ParseAsync(gz);
+            Assert.Equal("SENSOR", backup.RootElement.GetProperty("loai").GetString());
+            Assert.True(backup.RootElement.GetProperty("postgres")[0].GetProperty("tables").TryGetProperty("core.monitoring_point", out _));
+            Assert.Contains("SN-TR10", backup.RootElement.GetRawText());
+        }
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            Assert.False(await db.MonitoringPoints.IgnoreQueryFilters().AnyAsync(x => x.PointId == s1));
+            Assert.False(await db.Measurements.IgnoreQueryFilters().AnyAsync(x => x.MeasurementId == outId));
+            Assert.False(await db.PhysicalSensors.IgnoreQueryFilters().AnyAsync(x => x.SerialNumber == "SN-TR10"));
+        }
+        Assert.Equal(0, await ChCount("engineering_result", outId));
+        Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/trash?projectId={p}"))).EnumerateArray(), t => t.GetProperty("trashId").GetGuid() == tr2);
+
+        // Xóa datalogger kèm cảm biến → khôi phục cả hai
+        var s2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("TR-02", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-TR2", 0, 700, Sig("", Ch(lg, "2"))))))).GetProperty("pointId").GetGuid();
+        var trd = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("DATALOGGER", dlId))))).GetProperty("trashId").GetGuid();
+        Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray(), x => x.GetProperty("dataloggerId").GetGuid() == dlId);
+        Assert.Equal(1, (await Ok(await a.GetAsync($"/api/v1/trash?projectId={p}"))).EnumerateArray().Single(t => t.GetProperty("trashId").GetGuid() == trd).GetProperty("children").GetInt32());
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trd}/restore")));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal(s2, lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
+
+        // Không tự xóa tài khoản đang đăng nhập
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("ACCOUNT", fx.Seed.Admin.AccountId))));
+    }
+
+    [ClickHouseFact]
+    public async Task XoaCamBienKhaiBaoMuon_TraSoDocThoVeKenh_KhongXoaSoLieuCu()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", new QuickZ8AiRequest("Z8-OLD2", [3], "COM8", 9600, "None", 1, 1, 60, null))));
+        var lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
+        var ch3 = Ch(lg, "3");
+        var rawId = lg.GetProperty("channels")[2].GetProperty("raw")[0].GetProperty("measurementId").GetGuid();
+        await Ingest(ch3, "current", DateTimeOffset.UtcNow, 8, "mA");
+        var pt = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{lg.GetProperty("dataloggerId").GetGuid()}/sensors",
+            Install("OLD-3", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-OLD3", 0, 700, Sig("", ch3)))))).GetProperty("pointId").GetGuid();
+        var tid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("SENSOR", pt))))).GetProperty("trashId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tid}/purge", new PurgeRequest("OLD-3"))));
+        lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
+        var c3 = lg.GetProperty("channels")[2];
+        Assert.Equal(JsonValueKind.Null, c3.GetProperty("pointId").ValueKind);
+        Assert.Equal(rawId, c3.GetProperty("raw")[0].GetProperty("measurementId").GetGuid()); // số đọc thô có trước vẫn ở kênh
+        Assert.True(await ChCount("raw_reading", rawId) > 0);                                  // và không bị xóa theo cảm biến
     }
 }

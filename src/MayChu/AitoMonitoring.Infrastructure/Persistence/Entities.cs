@@ -10,6 +10,8 @@ namespace AitoMonitoring.Infrastructure.Persistence;
 
 public sealed class Customer
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid CustomerId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
@@ -18,6 +20,8 @@ public sealed class Customer
 
 public sealed class Project
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid ProjectId { get; set; }
     public Guid CustomerId { get; set; }
     public required string Code { get; set; }
@@ -58,6 +62,8 @@ public sealed class QuantityDefinition
 
 public sealed class Measurement
 {
+    /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     public Guid MeasurementId { get; set; }
     public Guid ProjectId { get; set; }
     public Guid? PointId { get; set; }

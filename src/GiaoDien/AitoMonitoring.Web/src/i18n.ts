@@ -41,6 +41,8 @@ const vi = {
   chartGaps: '{n} thời điểm không có số (lỗi đo hoặc không tính được) – để trống trên biểu đồ, không vẽ thành 0.',
   // MFA
   mfaTitle: 'Xác thực hai lớp', mfaCode: 'Mã xác thực (6 số) hoặc mã khôi phục', mfaCodeHint: 'Mở ứng dụng xác thực trên điện thoại và nhập mã đang hiển thị.',
+  trustDevice: 'Tin cậy máy tính này 30 ngày (không hỏi mã 6 số)', trustDeviceHint: 'Chỉ chọn trên máy riêng của bạn. Đổi mật khẩu hoặc bấm "Bỏ tin cậy máy này" sẽ hủy.',
+  forgetDevice: 'Bỏ tin cậy máy này', forgotDevice: 'Đã bỏ tin cậy – lần đăng nhập sau sẽ hỏi mã 6 số.',
   mfaRequiredTitle: 'Bắt buộc bật xác thực hai lớp', mfaRequiredText: 'Tài khoản AITOGY phải bật xác thực hai lớp trước khi sử dụng hệ thống.',
   mfaStep1: '1. Cài ứng dụng xác thực (Google Authenticator, Microsoft Authenticator…) trên điện thoại.',
   mfaStep2: '2. Quét mã QR (hoặc nhập khóa bên dưới).', mfaStep3: '3. Nhập mã 6 số ứng dụng hiển thị để xác nhận.',
@@ -137,6 +139,8 @@ const en: Dict = {
   noProjectsForCustomer: 'This customer has no projects to grant yet.', you: 'you',
   chartGaps: '{n} points have no number (acquisition failure or not computed) – left as gaps, never drawn as 0.',
   mfaTitle: 'Two-factor authentication', mfaCode: 'Authentication code (6 digits) or recovery code', mfaCodeHint: 'Open your authenticator app and enter the code shown.',
+  trustDevice: 'Trust this computer for 30 days (no 6-digit code)', trustDeviceHint: 'Only on your own computer. Changing your password or "Forget this computer" cancels it.',
+  forgetDevice: 'Forget this computer', forgotDevice: 'Computer forgotten – the next sign-in will ask for the 6-digit code.',
   mfaRequiredTitle: 'Two-factor authentication required', mfaRequiredText: 'AITOGY accounts must enable two-factor authentication before using the system.',
   mfaStep1: '1. Install an authenticator app (Google Authenticator, Microsoft Authenticator…) on your phone.',
   mfaStep2: '2. Scan the QR code (or enter the key below).', mfaStep3: '3. Enter the 6-digit code shown by the app to confirm.',

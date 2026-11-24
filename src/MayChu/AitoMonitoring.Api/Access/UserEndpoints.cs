@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Api.Access;
 
-public sealed record LoginRequest(string Email, string Password, string? Code = null);
+public sealed record LoginRequest(string Email, string Password, string? Code = null, bool TrustDevice = false);
 public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities);
 public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects,
     bool MfaEnabled = false, bool MfaEnrollmentRequired = false, int MfaRecoveryCodesLeft = 0);
@@ -37,19 +37,44 @@ public static class UserEndpoints
             {
                 // Tài khoản đã bật MFA: KHÔNG cấp phiên khi thiếu/sai mã; thiếu khóa cấu hình → không bỏ qua bước này.
                 if (!mfa.Configured) return ApiProblem.Of(http, 503, "MFA_NOT_CONFIGURED", "Máy chủ chưa cấu hình MFA – liên hệ quản trị.");
-                if (string.IsNullOrWhiteSpace(req.Code)) return ApiProblem.Of(http, 401, "MFA_REQUIRED", "Nhập mã xác thực 6 số (hoặc mã khôi phục).");
-                if (!mfa.VerifyLogin(acc, req.Code))
+                // Máy tính tin cậy (đã qua MFA trước đó, còn hạn, mật khẩu/MFA chưa đổi) → không hỏi mã 6 số.
+                if (mfa.VerifyTrustToken(acc, http.Request.Cookies[UserAuth.TrustCookie]))
                 {
-                    await svc.RegisterFailureAsync(acc, ct);
-                    return ApiProblem.Of(http, 401, "LOGIN_FAILED", "Email, mật khẩu hoặc mã xác thực không đúng.");
+                    svc.Audit(acc.AccountId.ToString(), "auth.login.trusted_device", "account", acc.AccountId, null, null, http.TraceIdentifier);
+                    await db.SaveChangesAsync(ct);
                 }
-                await db.SaveChangesAsync(ct);
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(req.Code)) return ApiProblem.Of(http, 401, "MFA_REQUIRED", "Nhập mã xác thực 6 số (hoặc mã khôi phục).");
+                    if (!mfa.VerifyLogin(acc, req.Code))
+                    {
+                        await svc.RegisterFailureAsync(acc, ct);
+                        return ApiProblem.Of(http, 401, "LOGIN_FAILED", "Email, mật khẩu hoặc mã xác thực không đúng.");
+                    }
+                    if (req.TrustDevice)
+                    {
+                        var (token, exp) = mfa.IssueTrustToken(acc);
+                        http.Response.Cookies.Append(UserAuth.TrustCookie, token, new CookieOptions
+                        {
+                            HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", Expires = exp, IsEssential = true,
+                        });
+                        svc.Audit(acc.AccountId.ToString(), "auth.trusted_device.issue", "account", acc.AccountId, null,
+                            new { expires = exp, userAgent = http.Request.Headers.UserAgent.ToString() is { Length: > 200 } ua ? ua[..200] : http.Request.Headers.UserAgent.ToString() }, http.TraceIdentifier);
+                    }
+                    await db.SaveChangesAsync(ct);
+                }
             }
             await svc.ResetFailuresAsync(acc, ct); // chỉ khi đã qua đủ các lớp
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc));
             return Results.NoContent();
         }).RequireRateLimiting(RateLimits.Login);
         pub.MapPost("/logout", async (HttpContext http) => { await http.SignOutAsync(UserAuth.Scheme); return Results.NoContent(); });
+        // Bỏ tin cậy trình duyệt hiện tại (lần đăng nhập sau lại hỏi mã 6 số). Đăng xuất KHÔNG tự bỏ tin cậy.
+        pub.MapPost("/trusted-device/forget", (HttpContext http) =>
+        {
+            http.Response.Cookies.Delete(UserAuth.TrustCookie, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/" });
+            return Results.NoContent();
+        });
 
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
 

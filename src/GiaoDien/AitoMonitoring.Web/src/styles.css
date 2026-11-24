@@ -256,3 +256,14 @@ ul.timeline li { padding: 6px 0 6px 12px; position: relative; }
 ul.timeline li::before { content: ''; position: absolute; left: -6px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
 .toolbar.wrap { flex-wrap: wrap; }
 .alarm-strip { border-left: 5px solid var(--err); }
+/* Dữ liệu – một màn hình làm việc */
+.data-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; }
+.data-split { grid-template-columns: minmax(260px, 320px) 1fr; }
+.group-head { margin: 10px 0 4px; font-weight: 600; color: var(--muted); text-transform: none; }
+.row-line { display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+.small-tiles .tile b { font-size: 20px; }
+.warn-text { color: var(--warn); font-size: 12px; }
+button.expander { display: block; width: 100%; text-align: left; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; }
+input.wide { width: 100%; }

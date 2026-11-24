@@ -7,12 +7,12 @@ import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const PROJECT_KEY = 'aito.project'
 const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90], [msg('1 năm'), 365]]
-const KIND: Record<string, MsgRef> = { OUTLIER: msg('Điểm lệch'), CHANGE: msg('Bước nhảy'), STUCK: msg('Kẹt số'), GAP: msg('Khoảng thiếu') }
-const CLS: Record<string, MsgRef> = {
+export const KIND: Record<string, MsgRef> = { OUTLIER: msg('Điểm lệch'), CHANGE: msg('Bước nhảy'), STUCK: msg('Kẹt số'), GAP: msg('Khoảng thiếu') }
+export const CLS: Record<string, MsgRef> = {
   CAN_XAC_MINH: msg('Cần xác minh'), LOI_THIET_BI: msg('Lỗi thiết bị/hệ thống'), DAO_DONG_BINH_THUONG: msg('Nhiễu/dao động bình thường'),
   UNG_XU_THAT_GIAI_THICH_DUOC: msg('Ứng xử thật – giải thích được'), UNG_XU_THAT_CHUA_GIAI_THICH_DUOC: msg('Ứng xử thật – chưa giải thích được'),
 }
-const n4 = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 })
+export const n4 = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 })
 
 /**
  * Phân tích (ANA-R01): hai thẻ dùng CHUNG một lựa chọn (dự án, cảm biến, khoảng thời gian) – ANA-SRS-051.
@@ -84,7 +84,7 @@ function ChartTab({ project, a, b, setB, meas, from, to, tz }: { project: string
   )
 }
 
-function TrendTab({ project, m, code, from, to, admin }: { project: string; m: string; code: string; from: Date; to: Date; admin: boolean }) {
+export function TrendTab({ project, m, code, from, to, admin }: { project: string; m: string; code: string; from: Date; to: Date; admin: boolean }) {
   const [win, setWin] = useState('7')
   const [k, setK] = useState('3')
   const [stuck, setStuck] = useState('')
@@ -148,7 +148,7 @@ function TrendTab({ project, m, code, from, to, admin }: { project: string; m: s
 }
 
 /** Kết luận nghi vấn theo bằng chứng (ALG-15): người dùng tích bằng chứng đã có; phân loại do hệ thống tính – không chọn tay nhãn "ứng xử thật". */
-function ReviewForm({ c, onClose, onDone }: { c: AnomalyCaseItem; onClose: () => void; onDone: () => Promise<void> }) {
+export function ReviewForm({ c, onClose, onDone }: { c: AnomalyCaseItem; onClose: () => void; onDone: () => Promise<void> }) {
   const [e, setE] = useState({ qaChecked: false, crossChecked: false, instrumentFaultVerified: false, normalEnvelopeVerified: false, physicalResponseVerified: false, causeDocumented: false, causeResearched: false })
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)

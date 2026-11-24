@@ -8,13 +8,15 @@ import { DeviceLibrary, EngineeringPage } from './Engineering'
 import { AlarmsPage, ThresholdSetup } from './Alarms'
 import { MaintenancePage } from './Maintenance'
 import { SystemPage } from './SystemPage'
+import { IngestLog } from './IngestLog'
+import { AnomalyReview } from './AnomalyReview'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 const PROJECT_KEY = 'aito.project'
 
 const TABS: [id: string, label: MsgRef][] = [
-  ['', msg('Thiết bị')], ['canh-bao', msg('Cảnh báo')], ['nguong', msg('Ngưỡng cảnh báo')], ['bao-tri', msg('Bảo trì')], ['du-an', msg('Dự án & khách hàng')], ['diem', msg('Điểm quan trắc')], ['he-so', msg('Hệ số & công thức')],
-  ['nang-cao', msg('Trạm & kênh (nâng cao)')], ['thu-vien', msg('Thư viện thiết bị')], ['tai-khoan', msg('Tài khoản & hệ thống')],
+  ['', msg('Thiết bị')], ['canh-bao', msg('Cảnh báo')], ['nguong', msg('Ngưỡng cảnh báo')], ['bao-tri', msg('Bảo trì')], ['bat-thuong', msg('Duyệt bất thường')], ['du-an', msg('Dự án & khách hàng')], ['diem', msg('Điểm quan trắc')], ['he-so', msg('Hệ số & công thức')],
+  ['nang-cao', msg('Trạm & kênh (nâng cao)')], ['thu-vien', msg('Thư viện thiết bị')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['tai-khoan', msg('Tài khoản & hệ thống')],
 ]
 
 /**
@@ -36,6 +38,8 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === 'he-so' && <EngineeringPage />}
       {cur === 'nang-cao' && <StationsDevices />}
       {cur === 'thu-vien' && <DeviceLibrary />}
+      {cur === 'bat-thuong' && <AnomalyReview />}
+      {cur === 'nhat-ky' && <IngestLog />}
       {cur === 'tai-khoan' && <SystemPage me={me} />}
     </>
   )

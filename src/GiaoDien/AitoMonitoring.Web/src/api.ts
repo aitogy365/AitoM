@@ -264,6 +264,7 @@ export const api = {
     'GET', `/api/v1/projects/${p}/analytics/series?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   runAnalysis: (p: string, body: { measurementId: string; from: string; to: string; hampelWindow: number; hampelK: number; stuckMinRun: number | null; includeSuspect: boolean; expectedSeconds: number | null; repeatability: number | null }) =>
     call<AnalysisRunData>('POST', `/api/v1/projects/${p}/analytics/runs`, body),
+  anomalyCases: (p: string, open: boolean) => call<AnomalyCaseItem[]>('GET', `/api/v1/projects/${p}/analytics/cases${open ? '?open=true' : ''}`),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
   reportPreview: (p: string, body: object) => call<ReportDoc>('POST', `/api/v1/projects/${p}/reports/preview`, body),

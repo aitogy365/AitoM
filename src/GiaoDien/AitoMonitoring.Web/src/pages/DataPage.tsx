@@ -144,7 +144,7 @@ function Observations({ project }: { project: Project }) {
   )
 }
 
-function QualityLog({ project }: { project: Project }) {
+export function QualityLog({ project }: { project: Project }) {
   const t = useT()
   const tz = project.timezone
   const [days, setDays] = useState(7)

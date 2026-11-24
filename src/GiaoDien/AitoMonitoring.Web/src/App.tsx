@@ -8,6 +8,7 @@ import { Setup } from './pages/Setup'
 import { AlarmsPage } from './pages/Alarms'
 import { AnalysisPage } from './pages/Analysis'
 import { ReportsPage } from './pages/Reports'
+import { MaintenancePage } from './pages/Maintenance'
 import { SystemPage } from './pages/SystemPage'
 import { DataPage } from './pages/DataPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
@@ -131,6 +132,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataPage me={me} />
   else if (current.id === 'bao-cao') page = <ReportsPage />
+  else if (current.id === 'bao-tri' && me.role === 'AITOGY_ADMIN') page = <MaintenancePage />
   else if (current.id === 'phan-tich') page = <AnalysisPage admin={me.role === 'AITOGY_ADMIN'} />
   else if (current.id === 'canh-bao') page = <AlarmsPage admin={me.role === 'AITOGY_ADMIN'} go={go} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>

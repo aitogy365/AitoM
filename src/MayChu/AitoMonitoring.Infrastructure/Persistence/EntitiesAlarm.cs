@@ -193,3 +193,91 @@ public sealed class AnomalyReview
     public required string ReviewedBy { get; set; }
     public DateTimeOffset ReviewedAt { get; set; }
 }
+
+// =====================================================================================
+// MENU 13 – BẢO TRÌ R01 – schema "mnt". Phiếu dùng ID nội bộ của đối tượng (cảm biến/bộ ghi/trạm), serial chỉ là thuộc tính (ICD §2).
+// Không ghi cấu hình phần cứng, mapping, hệ số, zero/baseline hay trạng thái cảnh báo (REQ-MNT-036). Không xóa cứng (REQ-MNT-034).
+// Nhật ký trước/sau dùng ops.audit_event chung (REQ-MNT-030).
+// =====================================================================================
+
+public static class WorkOrderStatuses
+{
+    public const string Todo = "CAN_THUC_HIEN", Doing = "DANG_THUC_HIEN", Done = "HOAN_THANH", Cancelled = "DA_HUY";
+    public static readonly string[] All = [Todo, Doing, Done, Cancelled];
+}
+
+public sealed class MaintenancePlan
+{
+    public Guid PlanId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string TargetKind { get; set; }
+    public Guid? TargetId { get; set; }
+    public required string TargetLabel { get; set; }
+    public required string Category { get; set; }
+    public int IntervalDays { get; set; }
+    /// <summary>Nguồn của chu kỳ (hướng dẫn hãng, tiêu chuẩn, yêu cầu dự án…) – bắt buộc, không mặc định 6 tháng (REQ-MNT-006).</summary>
+    public required string IntervalSource { get; set; }
+    public DateOnly StartDate { get; set; }
+    public DateOnly? LastCompleted { get; set; }
+    public string? Assignee { get; set; }
+    public bool Enabled { get; set; } = true;
+    public int Version { get; set; }
+    public required string CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+public sealed class WorkOrder
+{
+    public Guid WorkOrderId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Code { get; set; }
+    public required string TargetKind { get; set; }
+    public Guid? TargetId { get; set; }
+    public required string TargetLabel { get; set; }
+    public string? TargetSerial { get; set; }
+    public Guid? PointId { get; set; }
+    public string? SourceKind { get; set; }
+    public Guid? SourceId { get; set; }
+    public Guid? PlanId { get; set; }
+    public required string IdempotencyKey { get; set; }
+    public required string Category { get; set; }
+    public required string Priority { get; set; }
+    public required string Reason { get; set; }
+    public DateTimeOffset? DueAt { get; set; }
+    public DateTimeOffset? ActualFrom { get; set; }
+    public DateTimeOffset? ActualTo { get; set; }
+    public required string Status { get; set; }
+    public string? Assignee { get; set; }
+    public string? Actions { get; set; }
+    public string? Result { get; set; }
+    public string? CancelReason { get; set; }
+    /// <summary>Đo/kiểm tra trước–sau, checklist, đánh giá ảnh hưởng, trở lại vận hành, firmware – JSON có cấu trúc (xem MaintenanceModels).</summary>
+    public JsonDocument? Before { get; set; }
+    public JsonDocument? After { get; set; }
+    public JsonDocument? Checklist { get; set; }
+    public JsonDocument? Impact { get; set; }
+    public JsonDocument? ReturnToService { get; set; }
+    public string? FirmwareBefore { get; set; }
+    public string? FirmwareAfter { get; set; }
+    public int Version { get; set; }
+    public required string CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class MaintenanceEvidence
+{
+    public Guid EvidenceId { get; set; }
+    public Guid WorkOrderId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Kind { get; set; }
+    public required string FileName { get; set; }
+    public required string ContentType { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public required byte[] Content { get; set; }
+    public DateTimeOffset? CapturedAt { get; set; }
+    public DateTimeOffset UploadedAt { get; set; }
+    public required string UploadedBy { get; set; }
+    public string? Note { get; set; }
+}

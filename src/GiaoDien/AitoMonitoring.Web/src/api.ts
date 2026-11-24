@@ -55,6 +55,14 @@ export type ReportBlock =
 export interface ReportDoc { template: string; templateTitle: string; projectCode: string; projectName: string; customerName: string | null
   period: { type: string; startLocal: string; endLocalExclusive: string; startUtc: string; endUtc: string; cutoffUtc: string; complete: boolean; label: string; timeZone: string }
   dataAsOf: string; generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
+export interface MntTarget { kind: string; id: string; label: string; serial: string | null; point: string | null }
+export interface MntMeasure { at: string | null; item: string; value: number | null; unit: string | null; source: string | null; quality: string | null; note: string | null }
+export interface MntWorkOrder { workOrderId: string; projectId: string; code: string; targetKind: string; targetId: string | null; targetLabel: string; targetSerial: string | null
+  sourceKind: string | null; sourceId: string | null; planId: string | null; category: string; priority: string; reason: string; dueAt: string | null; actualFrom: string | null; actualTo: string | null
+  status: string; assignee: string | null; actions: string | null; result: string | null; cancelReason: string | null; firmwareBefore: string | null; firmwareAfter: string | null; version: number
+  createdAt: string; updatedAt: string; before: MntMeasure[] | null; after: MntMeasure[] | null; checklist: { code: string; label: string; response: string | null; remarks: string | null }[] | null
+  impact: { suspectFrom: string | null; suspectTo: string | null; downtimeFrom: string | null; downtimeTo: string | null; scope: string | null; zeroBaselineCalibration: string | null; needRecalculation: boolean; notes: string | null } | null
+  returnToService: { outcome: string; restrictions: string | null; checks: string[]; assessor: string | null; assessedAt: string | null } | null }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
@@ -259,6 +267,24 @@ export const api = {
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
   reportPreview: (p: string, body: object) => call<ReportDoc>('POST', `/api/v1/projects/${p}/reports/preview`, body),
+  mntTargets: (p: string) => call<MntTarget[]>('GET', `/api/v1/projects/${p}/maintenance/targets`),
+  workOrders: (p: string, f: { status: string; category: string; due: string; q: string }) => call<{ stats: { todo: number; doing: number; overdue: number; awaitingRts: number }; total: number
+    items: { workOrderId: string; code: string; targetKind: string; targetLabel: string; targetSerial: string | null; category: string; priority: string; dueAt: string | null; status: string; assignee: string | null; sourceKind: string | null; version: number; overdue: boolean }[] }>(
+    'GET', `/api/v1/projects/${p}/maintenance/work-orders?status=${f.status}&category=${f.category}&due=${f.due}&q=${encodeURIComponent(f.q)}`),
+  workOrder: (id: string) => call<{ workOrder: MntWorkOrder; evidence: { evidenceId: string; kind: string; fileName: string; size: number; uploadedAt: string }[]; audit: { at: string; action: string }[] }>('GET', `/api/v1/maintenance/work-orders/${id}`),
+  createWorkOrder: (p: string, body: object) => call<MntWorkOrder>('POST', `/api/v1/projects/${p}/maintenance/work-orders`, body),
+  updateWorkOrder: (id: string, body: object) => call<MntWorkOrder>('PUT', `/api/v1/maintenance/work-orders/${id}`, body),
+  transitionWorkOrder: (id: string, expectedVersion: number, to: string, reason: string | null) => call<MntWorkOrder>('POST', `/api/v1/maintenance/work-orders/${id}/transition`, { expectedVersion, to, reason }),
+  uploadEvidence: async (id: string, file: File, kind: string) => {
+    const form = new FormData(); form.append('file', file); form.append('kind', kind)
+    const res = await fetch(`/api/v1/maintenance/work-orders/${id}/evidence`, { method: 'POST', credentials: 'same-origin', headers: { 'X-Aito-Csrf': '1' }, body: form })
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? res.statusText, d?.violations ?? []) }
+  },
+  mntPlans: (p: string) => call<{ planId: string; targetLabel: string; category: string; intervalDays: number; intervalSource: string; nextDue: string; dueRule: string; overdue: boolean }[]>('GET', `/api/v1/projects/${p}/maintenance/plans`),
+  createPlan: (p: string, body: object) => call<{ planId: string }>('POST', `/api/v1/projects/${p}/maintenance/plans`, body),
+  generateFromPlans: (p: string, days: number) => call<{ created: number }>('POST', `/api/v1/projects/${p}/maintenance/plans/generate?days=${days}`),
+  mntHistory: (p: string, q: string) => call<{ at: string; kind: string; code?: string; category?: string; status?: string; targetLabel?: string; rts?: string | null; text?: string; cancel?: string | null; serial?: string; modelCode?: string; point?: string }[]>(
+    'GET', `/api/v1/projects/${p}/maintenance/history?q=${encodeURIComponent(q)}`),
   overview: (p: string) => call<OverviewData>('GET', `/api/v1/projects/${p}/overview`),
   quickZ8Ai: (p: string, body: { serialNumber: string; channels: number[]; port: string; baudRate: number; parity: string; stopBits: number; unitId: number; pollSeconds: number; reason: string | null }) =>
     call<QuickZ8AiResult>('POST', `/api/v1/projects/${p}/quick-setup/z8ai`, body),

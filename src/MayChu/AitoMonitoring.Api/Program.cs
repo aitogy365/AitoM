@@ -9,6 +9,7 @@ using AitoMonitoring.Api.TongQuan;
 using AitoMonitoring.Api.CanhBao;
 using AitoMonitoring.Api.PhanTich;
 using AitoMonitoring.Api.BaoCao;
+using AitoMonitoring.Api.BaoTri;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
@@ -88,6 +89,7 @@ app.MapOverviewEndpoints();
 app.MapAlarmEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapReportEndpoints();
+app.MapMaintenanceEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();

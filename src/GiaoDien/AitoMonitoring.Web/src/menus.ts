@@ -12,6 +12,7 @@ const all: MenuItem[] = [
   { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'phan-tich', label: 'm09', ready: true },
   { id: 'bao-cao', label: 'm12', ready: true },
+  { id: 'bao-tri', label: 'm13', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
   { id: 'he-thong', label: 'm17', ready: true },
 ]

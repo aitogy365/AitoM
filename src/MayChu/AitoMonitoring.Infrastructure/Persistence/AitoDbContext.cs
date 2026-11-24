@@ -55,6 +55,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
     public DbSet<AnomalyReview> AnomalyReviews => Set<AnomalyReview>();
+    public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -364,6 +367,31 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
                 "classification IN ('CAN_XAC_MINH','LOI_THIET_BI','DAO_DONG_BINH_THUONG','UNG_XU_THAT_GIAI_THICH_DUOC','UNG_XU_THAT_CHUA_GIAI_THICH_DUOC')"));
             e.HasKey(x => x.ReviewId);
             e.HasIndex(x => new { x.CaseId, x.ReviewedAt });
+        });
+
+        // ---------------- Menu 13 Bảo trì R01 (schema mnt)
+        b.Entity<MaintenancePlan>(e =>
+        {
+            e.ToTable("plan", "mnt", t => t.HasCheckConstraint("ck_plan_interval", "interval_days BETWEEN 1 AND 3660"));
+            e.HasKey(x => x.PlanId);
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.ProjectId);
+        });
+        b.Entity<WorkOrder>(e =>
+        {
+            e.ToTable("work_order", "mnt", t => t.HasCheckConstraint("ck_wo_status", "status IN ('CAN_THUC_HIEN','DANG_THUC_HIEN','HOAN_THANH','DA_HUY')"));
+            e.HasKey(x => x.WorkOrderId);
+            e.Property(x => x.Version).IsConcurrencyToken(); // hai người sửa cùng phiếu → xung đột rõ (REQ-MNT-033)
+            e.HasIndex(x => new { x.ProjectId, x.IdempotencyKey }).IsUnique(); // lặp thao tác/sự kiện không tạo phiếu trùng (REQ-MNT-032)
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique();
+            e.HasIndex(x => new { x.ProjectId, x.Status, x.DueAt });
+            e.HasIndex(x => x.TargetId);
+        });
+        b.Entity<MaintenanceEvidence>(e =>
+        {
+            e.ToTable("evidence", "mnt");
+            e.HasKey(x => x.EvidenceId);
+            e.HasIndex(x => x.WorkOrderId);
         });
 
         b.Entity<BaselineVersion>(e =>

@@ -525,7 +525,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         b.Entity<TrashItem>(e =>
         {
             e.ToTable("trash_item", "ops", t => t.HasCheckConstraint("ck_trash_kind",
-                "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')"));
+                "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')"));
             e.HasKey(x => x.TrashId);
             e.Property(x => x.Snapshot).HasColumnType("jsonb");
             e.HasIndex(x => new { x.ProjectId, x.DeletedAt });

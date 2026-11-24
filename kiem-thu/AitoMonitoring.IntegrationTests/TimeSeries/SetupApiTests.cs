@@ -393,5 +393,18 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(JsonValueKind.Null, c3.GetProperty("pointId").ValueKind);
         Assert.Equal(rawId, c3.GetProperty("raw")[0].GetProperty("measurementId").GetGuid()); // số đọc thô có trước vẫn ở kênh
         Assert.True(await ChCount("raw_reading", rawId) > 0);                                  // và không bị xóa theo cảm biến
+
+        // Xóa "kênh" (số đọc thô chưa thuộc cảm biến): Thùng rác → kênh trống; khôi phục → số đọc thô về lại; xóa vĩnh viễn → sạch cả ClickHouse
+        var tc = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3))));
+        Assert.Equal("Z-8AI Z8-OLD2 · kênh 3", tc.GetProperty("label").GetString());
+        lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
+        Assert.Equal(0, lg.GetProperty("channels")[2].GetProperty("raw").GetArrayLength());
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tc.GetProperty("trashId").GetGuid()}/restore")));
+        lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
+        Assert.Equal(rawId, lg.GetProperty("channels")[2].GetProperty("raw")[0].GetProperty("measurementId").GetGuid());
+        var tc2 = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tc2.GetProperty("trashId").GetGuid()}/purge", new PurgeRequest("Z-8AI Z8-OLD2 · kênh 3"))));
+        Assert.Equal(0, await ChCount("raw_reading", rawId));
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3)))); // kênh đã trống
     }
 }

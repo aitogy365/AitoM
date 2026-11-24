@@ -10,7 +10,7 @@ DECLARE
   v_rows jsonb;
   r record;
 BEGIN
-  IF p_kind NOT IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN') THEN
+  IF p_kind NOT IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN') THEN
     RAISE EXCEPTION 'Loại không hợp lệ: %', p_kind USING ERRCODE = 'check_violation';
   END IF;
   SET LOCAL session_replication_role = replica;
@@ -47,6 +47,11 @@ BEGIN
       WHERE mv.channel_id IN (SELECT id FROM xvv_channel) AND m.point_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id NOT IN (SELECT id FROM xvv_channel))
       ON CONFLICT DO NOTHING;
+  ELSIF p_kind = 'CHANNEL' THEN
+    -- số đọc thô (không thuộc cảm biến) đã bị xóa khỏi kênh này và không từng nối kênh khác
+    INSERT INTO xvv_meas SELECT DISTINCT m.measurement_id FROM core.source_mapping_version mv JOIN core.measurement m ON m.measurement_id = mv.measurement_id
+      WHERE mv.channel_id = p_id AND m.point_id IS NULL AND m.deleted_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id IS DISTINCT FROM p_id);
   ELSIF p_kind = 'WORK_ORDER' THEN
     INSERT INTO xvv_wo VALUES (p_id);
   ELSIF p_kind = 'MAINTENANCE_PLAN' THEN

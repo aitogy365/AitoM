@@ -174,7 +174,7 @@ export interface PreviewRow { code: string; raw: number | null; rawUnit: string 
 
 
 // ---------- Thùng rác & sửa (QĐ 24/11/2026)
-export type TrashKind = 'CUSTOMER' | 'PROJECT' | 'ACCOUNT' | 'DATALOGGER' | 'SENSOR' | 'WORK_ORDER' | 'MAINTENANCE_PLAN' | 'ANALYSIS_RUN'
+export type TrashKind = 'CUSTOMER' | 'PROJECT' | 'ACCOUNT' | 'DATALOGGER' | 'SENSOR' | 'CHANNEL' | 'WORK_ORDER' | 'MAINTENANCE_PLAN' | 'ANALYSIS_RUN'
 export interface TrashEntry { trashId: string; projectId: string | null; kind: TrashKind; objectId: string; label: string; deletedAt: string; deletedBy: string; purgeAfter: string; children: number }
 export interface HistoryEntry { at: string; actor: string; action: string; detail: Record<string, unknown> | null }
 

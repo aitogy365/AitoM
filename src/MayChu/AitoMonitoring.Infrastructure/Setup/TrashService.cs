@@ -80,6 +80,31 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                 item.Snapshot = JsonSerializer.SerializeToDocument(new { legacyMaps = legacy.Select(m => m.MappingVersionId).ToList(), hidden = mids });
                 return item;
             }
+            case TrashKinds.Channel:
+            {
+                // Xóa "kênh" = dọn số đọc thô trên kênh (chưa thuộc cảm biến nào); kênh vẫn là một ô của datalogger, thành Trống.
+                var chn = await db.PhysicalChannels.SingleOrDefaultAsync(x => x.ChannelId == id, ct) ?? throw Missing();
+                var d = await db.Dataloggers.SingleAsync(x => x.DataloggerId == chn.DataloggerId, ct);
+                var project = await (from a in db.StationDeviceAssignments join st in db.Stations on a.StationId equals st.StationId
+                                     where a.DeviceId == d.DataloggerId && a.SupersededAt == null && (a.EffectiveTo == null || a.EffectiveTo > now)
+                                     select (Guid?)st.ProjectId).FirstOrDefaultAsync(ct);
+                var maps = await db.SourceMappingVersions.Where(m => m.ChannelId == id && m.SupersededAt == null && m.EffectiveFrom <= now
+                    && (m.EffectiveTo == null || m.EffectiveTo > now)).ToListAsync(ct);
+                var sids = maps.Where(m => m.SensorId != null).Select(m => m.SensorId!.Value).Distinct().ToList();
+                // chỉ chặn khi kênh đang mang cảm biến khai theo thư viện (có dòng riêng để Xóa); cảm biến khai cũ thì dọn cùng kênh
+                if (sids.Count > 0 && await (from i in db.InstallationVersions join ps in db.PhysicalSensors on i.SensorId equals ps.SensorId
+                                             where sids.Contains(i.SensorId) && ps.SensorTypeCode != null && (i.EffectiveTo == null || i.EffectiveTo > now)
+                                             select i).AnyAsync(ct))
+                    throw new SetupValidationException(["Kênh đang có cảm biến – xóa cảm biến đó (chọn dòng cảm biến rồi Xóa)."]);
+                if (maps.Count == 0) throw new SetupValidationException(["Kênh đang trống – không có gì để xóa."]);
+                foreach (var m in maps) m.EffectiveTo = now;
+                var mids = maps.Select(m => m.MeasurementId).Distinct().ToList();
+                var hidden = new List<Guid>();
+                foreach (var m in await db.Measurements.Where(x => mids.Contains(x.MeasurementId) && x.PointId == null).ToListAsync(ct)) { m.DeletedAt = now; hidden.Add(m.MeasurementId); }
+                item = New(project, $"{d.ModelCode} {d.SerialNumber} · kênh {chn.ChannelCode}",
+                    new { legacyMaps = maps.Select(m => m.MappingVersionId).ToList(), hidden });
+                break;
+            }
             case TrashKinds.Project:
             {
                 var p = await db.Projects.SingleOrDefaultAsync(x => x.ProjectId == id, ct) ?? throw Missing();
@@ -168,12 +193,15 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                 if (await setup.RestoreSensorAsync(p.ProjectId, id, snap, now, actor, ct) is { } w) warnings.Add($"{item.Label}: {w}");
                 break;
             }
-            case TrashKinds.Datalogger:
+            case TrashKinds.Datalogger or TrashKinds.Channel:
             {
-                var d = await db.Dataloggers.IgnoreQueryFilters().SingleAsync(x => x.DataloggerId == id, ct);
-                if (await db.Dataloggers.AnyAsync(x => x.Manufacturer == d.Manufacturer && x.ModelCode == d.ModelCode && x.SerialNumber == d.SerialNumber, ct))
-                    throw new SetupValidationException([$"Đã có datalogger {d.ModelCode} serial {d.SerialNumber} khác – không khôi phục được."]);
-                d.DeletedAt = null;
+                if (item.Kind == TrashKinds.Datalogger)
+                {
+                    var d = await db.Dataloggers.IgnoreQueryFilters().SingleAsync(x => x.DataloggerId == id, ct);
+                    if (await db.Dataloggers.AnyAsync(x => x.Manufacturer == d.Manufacturer && x.ModelCode == d.ModelCode && x.SerialNumber == d.SerialNumber, ct))
+                        throw new SetupValidationException([$"Đã có datalogger {d.ModelCode} serial {d.SerialNumber} khác – không khôi phục được."]);
+                    d.DeletedAt = null;
+                }
                 var snap = item.Snapshot!.RootElement;
                 var hidden = snap.GetProperty("hidden").Deserialize<List<Guid>>()!;
                 foreach (var m in await db.Measurements.IgnoreQueryFilters().Where(x => hidden.Contains(x.MeasurementId)).ToListAsync(ct)) m.DeletedAt = null;

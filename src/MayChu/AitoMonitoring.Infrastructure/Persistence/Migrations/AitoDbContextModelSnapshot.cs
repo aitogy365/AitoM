@@ -3535,7 +3535,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("trash_item", "ops", t =>
                         {
-                            t.HasCheckConstraint("ck_trash_kind", "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
+                            t.HasCheckConstraint("ck_trash_kind", "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
                         });
                 });
 

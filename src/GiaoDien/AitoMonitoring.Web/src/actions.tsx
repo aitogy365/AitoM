@@ -75,3 +75,26 @@ export function EditDialog({ title, fields, onSave, onClose }: { title: string; 
     </form>
   </Modal>
 }
+
+// ======================================================================= Menu chuột phải (QĐ 24/11/2026: chọn dòng hoặc chuột phải → thao tác)
+export interface MenuItem { label: string; onClick: () => void | Promise<void>; danger?: boolean; hidden?: boolean }
+let openMenu: ((m: { x: number; y: number; items: MenuItem[] } | null) => void) | null = null
+
+/** Mở menu thao tác tại vị trí chuột (chuột phải) hoặc dưới phần tử (nút ⋯). */
+export function showMenu(x: number, y: number, items: MenuItem[]) { openMenu?.({ x, y, items: items.filter(i => !i.hidden) }) }
+
+export function ContextMenuHost() {
+  const [m, setM] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  useEffect(() => {
+    openMenu = setM
+    const close = () => setM(null)
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('mousedown', close); window.addEventListener('scroll', close, true); window.addEventListener('resize', close); window.addEventListener('keydown', key)
+    return () => { openMenu = null; window.removeEventListener('mousedown', close); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); window.removeEventListener('keydown', key) }
+  }, [])
+  if (!m) return null
+  const left = Math.min(m.x, window.innerWidth - 220), top = Math.min(m.y, window.innerHeight - m.items.length * 36 - 16)
+  return <div className="ctx-menu" role="menu" style={{ left, top }} onMouseDown={e => e.stopPropagation()}>
+    {m.items.map((i, k) => <button key={k} type="button" role="menuitem" className={i.danger ? 'danger' : ''} onClick={() => { setM(null); void i.onClick() }}>{i.label}</button>)}
+  </div>
+}

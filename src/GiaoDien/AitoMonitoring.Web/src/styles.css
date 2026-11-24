@@ -294,3 +294,12 @@ input.num { width: 100%; font-variant-numeric: tabular-nums; }
 .toast button.icon { background: transparent; color: inherit; border: 0; }
 button.danger { color: #c62828; border-color: #e3b4b4; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+
+/* Menu chuột phải + dòng đang chọn */
+.ctx-menu { position: fixed; z-index: 60; min-width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.2); padding: 4px; display: flex; flex-direction: column; }
+.ctx-menu button { text-align: left; border: 0; background: transparent; padding: 8px 12px; border-radius: 6px; }
+.ctx-menu button:hover, .ctx-menu button:focus { background: var(--bg); }
+.setup-grid tbody tr { cursor: pointer; }
+.setup-grid tbody tr.sel td { background: color-mix(in srgb, var(--accent, #2a78d6) 14%, transparent); }
+.setup-grid tbody tr:focus { outline: 2px solid var(--accent, #2a78d6); outline-offset: -2px; }
+.sel-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; }

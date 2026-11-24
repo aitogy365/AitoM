@@ -3,7 +3,7 @@ import { api, type InstallBody, type LibMethod, type LibSensorType, type Preview
   type SetupSensor, type SignalInputBody, type HistoryEntry } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal, OneTimeSecret } from '../ui'
-import { notify, trashWithUndo } from '../actions'
+import { notify, showMenu, trashWithUndo, type MenuItem } from '../actions'
 
 const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
 const PROJECT_KEY = 'aito.project'
@@ -77,6 +77,7 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
         }}
         onDelete={async s => { try { await trashWithUndo('SENSOR', s.pointId, s.name, load) } catch (e) { setError(e) } }}
         onHistory={s => setHistory({ s, d })}
+        onClearChannel={async ch => { try { await trashWithUndo('CHANNEL', ch.channelId, tx('{a} · kênh {b}', { a: `${d.model} ${d.serial}`, b: ch.code }), load) } catch (e) { setError(e) } }}
         onEditLogger={() => setEditLogger(d)}
         onDeleteLogger={async () => { try { await trashWithUndo('DATALOGGER', d.dataloggerId, `${d.model} · ${d.serial}`, load) } catch (e) { setError(e) } }} />)}
       {editLogger && <EditLogger d={editLogger} project={project} onClose={() => setEditLogger(null)} onDone={load} />}
@@ -97,64 +98,90 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
 }
 
 // ======================================================================= Datalogger và bảng kênh
-interface RowOps { onEdit: (s: SetupSensor, mode: Mode) => void; onUnmount: (s: SetupSensor) => void; onDelete: (s: SetupSensor) => void; onHistory: (s: SetupSensor) => void }
+interface RowOps { onEdit: (s: SetupSensor, mode: Mode) => void; onUnmount: (s: SetupSensor) => void; onDelete: (s: SetupSensor) => void; onHistory: (s: SetupSensor) => void
+  onClearChannel: (ch: SetupChannel) => void }
+type Row = { k: 'sensor'; key: string; s: SetupSensor; first: number } | { k: 'free'; key: string; ch: SetupChannel; first: number }
+
+/**
+ * Bảng kênh của một datalogger. QĐ 24/11/2026: bấm chọn dòng → thanh thao tác hiện ngay trên bảng; chuột phải (hoặc nút ⋯) → menu;
+ * phím Delete xóa dòng đang chọn, Enter mở Sửa / Lắp. Xóa kênh = dọn thứ đang có trên kênh (cảm biến hoặc số đọc thô) vào Thùng rác.
+ */
 function LoggerCard({ d, index, open, onToggle, onInstall, onEditLogger, onDeleteLogger, ...ops }: { d: SetupDatalogger; index: number; open: boolean; onToggle: () => void
   onInstall: (ch: SetupChannel) => void; onEditLogger: () => void; onDeleteLogger: () => void } & RowOps) {
-  // Một dòng cho mỗi cảm biến (gộp các kênh của nó) + một dòng cho mỗi kênh trống
+  const [sel, setSel] = useState<string | null>(null)
   const rows = useMemo(() => {
-    const out: ({ k: 'sensor'; s: SetupSensor; first: number } | { k: 'free'; ch: SetupChannel; first: number })[] = []
-    for (const s of d.sensors) out.push({ k: 'sensor', s, first: Math.min(...s.signals.map(g => chNum(g.channelCode))) })
-    for (const ch of d.channels) if (!ch.pointId) out.push({ k: 'free', ch, first: chNum(ch.code) })
+    const out: Row[] = []
+    for (const s of d.sensors) out.push({ k: 'sensor', key: s.pointId, s, first: Math.min(...s.signals.map(g => chNum(g.channelCode))) })
+    for (const ch of d.channels) if (!ch.pointId) out.push({ k: 'free', key: ch.channelId, ch, first: chNum(ch.code) })
     return out.sort((a, b) => a.first - b.first)
   }, [d])
+  const items = (r: Row): MenuItem[] => r.k === 'sensor'
+    ? [{ label: tx('Sửa'), onClick: () => ops.onEdit(r.s, 'edit') }, { label: tx('Lịch sử thay đổi'), onClick: () => ops.onHistory(r.s) },
+       { label: tx('Thay cảm biến'), onClick: () => ops.onEdit(r.s, 'replace') }, { label: tx('Chuyển kênh'), onClick: () => ops.onEdit(r.s, 'move') },
+       { label: tx('Gỡ khỏi kênh'), onClick: () => ops.onUnmount(r.s) }, { label: tx('Xóa cảm biến'), danger: true, onClick: () => ops.onDelete(r.s) }]
+    : [{ label: tx('Lắp cảm biến'), hidden: r.ch.legacy, onClick: () => onInstall(r.ch) },
+       { label: tx('Xóa số liệu trên kênh'), danger: true, hidden: r.ch.raw.length === 0, onClick: () => ops.onClearChannel(r.ch) }]
+  const primary = (r: Row) => r.k === 'sensor' ? ops.onEdit(r.s, 'edit') : !r.ch.legacy && onInstall(r.ch)
+  const remove = (r: Row) => r.k === 'sensor' ? ops.onDelete(r.s) : r.ch.raw.length > 0 && ops.onClearChannel(r.ch)
+  const selRow = rows.find(r => r.key === sel)
+  const headMenu = (x: number, y: number) => showMenu(x, y, [{ label: tx('Sửa datalogger'), onClick: onEditLogger }, { label: tx('Xóa datalogger'), danger: true, onClick: onDeleteLogger }])
   return (
     <section className="card spaced">
-      <div className="toolbar logger-head" role="button" tabIndex={0} onClick={onToggle} onKeyDown={e => e.key === 'Enter' && onToggle()}>
+      <div className="toolbar logger-head" role="button" tabIndex={0} onClick={onToggle} onKeyDown={e => e.key === 'Enter' && onToggle()}
+        onContextMenu={e => { e.preventDefault(); headMenu(e.clientX, e.clientY) }}>
         <h3 className="grow">{open ? '▾' : '▸'} {tx('Datalogger {a}', { a: index })} · {d.typeName} · <span className="mono">{d.serial}</span>{d.station ? ` · ${d.station}` : ''}</h3>
         <span className="muted small">{tx('{a} kênh · {b} cảm biến', { a: d.channels.length, b: d.sensors.length })}</span>
         {!d.ready && <span className="tag warn small">{tx('Loại này chưa đọc được số liệu')}</span>}
-        <span onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-          <button type="button" className="small" onClick={onEditLogger}>{tx('Sửa')}</button>{' '}
-          <button type="button" className="small danger" onClick={onDeleteLogger}>{tx('Xóa')}</button></span>
+        <button type="button" className="small" aria-label={tx('Thao tác')} onClick={e => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); headMenu(b.left, b.bottom) }}>⋯</button>
       </div>
-      {open && <div className="scroll"><table className="grid setup-grid">
-        <thead><tr><th>{tx('Kênh')}</th><th>{tx('Cảm biến')}</th><th>{tx('Loại · Serial')}</th><th className="right">{tx('Số đọc thô')}</th><th className="right">{tx('Giá trị')}</th><th></th></tr></thead>
-        <tbody>{rows.map(r => r.k === 'sensor' ? <SensorRow key={r.s.pointId} s={r.s} {...ops} /> : <FreeRow key={r.ch.channelId} ch={r.ch} onInstall={onInstall} />)}</tbody>
-      </table></div>}
+      {open && <>
+        <div className="sel-bar">{selRow
+          ? <><b>{selRow.k === 'sensor' ? `${selRow.s.name} (${tx('kênh')} ${selRow.s.signals.map(g => g.channelCode).join(', ')})` : tx('Kênh {a}', { a: selRow.ch.code })}</b>
+            {items(selRow).filter(i => !i.hidden).map((i, k) => <button key={k} type="button" className={'small' + (i.danger ? ' danger' : '')} onClick={() => void i.onClick()}>{i.label}</button>)}</>
+          : <span className="muted small">{tx('Bấm chọn một dòng (hoặc chuột phải) để thao tác: lắp, sửa, chuyển, gỡ, xóa. Phím Delete xóa dòng đang chọn.')}</span>}</div>
+        <div className="scroll"><table className="grid setup-grid">
+          <thead><tr><th>{tx('Kênh')}</th><th>{tx('Cảm biến')}</th><th>{tx('Loại · Serial')}</th><th className="right">{tx('Số đọc thô')}</th><th className="right">{tx('Giá trị')}</th><th></th></tr></thead>
+          <tbody>{rows.map(r => <tr key={r.key} tabIndex={0} className={(sel === r.key ? 'sel ' : '') + (r.k === 'free' ? 'free' : '')}
+            onClick={() => setSel(r.key)} onDoubleClick={() => primary(r)}
+            onContextMenu={e => { e.preventDefault(); setSel(r.key); showMenu(e.clientX, e.clientY, items(r)) }}
+            onKeyDown={e => {
+              if (e.key === 'Delete') { e.preventDefault(); setSel(r.key); remove(r) }
+              else if (e.key === 'Enter') { e.preventDefault(); primary(r) }
+              else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const tr = (e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling) as HTMLElement | null; tr?.focus(); tr?.click() }
+            }}>
+            {r.k === 'sensor' ? <SensorCells s={r.s} /> : <FreeCells ch={r.ch} />}
+            <td className="nowrap" onClick={e => e.stopPropagation()}>
+              {r.k === 'free' && !r.ch.legacy && <button className="small primary" onClick={() => onInstall(r.ch)}>{tx('Lắp cảm biến')}</button>}{' '}
+              <button type="button" className="small" aria-label={tx('Thao tác')} onClick={e => { setSel(r.key); const b = e.currentTarget.getBoundingClientRect(); showMenu(b.left, b.bottom, items(r)) }}>⋯</button>
+            </td>
+          </tr>)}</tbody>
+        </table></div>
+      </>}
     </section>
   )
 }
 
-function SensorRow({ s, onEdit, onUnmount, onDelete, onHistory }: { s: SetupSensor } & RowOps) {
+function SensorCells({ s }: { s: SetupSensor }) {
   const multi = s.signals.length > 1
-  return <tr>
+  return <>
     <td className="mono">{s.signals.map(g => g.channelCode).join(', ')}</td>
     <td><b>{s.name}</b></td>
     <td>{s.typeName} · <span className="mono">{s.serial}</span><div className="muted small">{tx('Dải đo')} {fmt(s.rangeMin)}…{fmt(s.rangeMax)} {s.unit}</div></td>
     <td className="right mono small">{s.signals.map(g => <div key={g.code}>{multi ? `${g.label}: ` : ''}{fmt(g.raw)} {g.rawUnit ?? ''}{g.temperature != null ? ` · ${fmt(g.temperature, 1)} °C` : ''}</div>)}</td>
     <td className="right mono">{s.signals.map(g => <div key={g.code} title={g.reason ?? ''}>{multi ? `${g.label}: ` : ''}<b>{fmt(g.value)}</b> {g.unit}
       {g.quality && g.quality !== 'VALID' && <span className="tag warn small"> {g.quality}</span>}</div>)}</td>
-    <td className="nowrap"><button className="small" onClick={() => onEdit(s, 'edit')}>{tx('Sửa')}</button>{' '}
-      <details className="inline-menu"><summary className="small">⋯</summary><div>
-        <button className="small" onClick={() => onHistory(s)}>{tx('Lịch sử thay đổi')}</button>
-        <button className="small" onClick={() => onEdit(s, 'replace')}>{tx('Thay cảm biến')}</button>
-        <button className="small" onClick={() => onEdit(s, 'move')}>{tx('Chuyển kênh')}</button>
-        <button className="small" onClick={() => onUnmount(s)}>{tx('Gỡ khỏi kênh')}</button>
-        <button className="small danger" onClick={() => onDelete(s)}>{tx('Xóa')}</button>
-      </div></details></td>
-  </tr>
+  </>
 }
 
-function FreeRow({ ch, onInstall }: { ch: SetupChannel; onInstall: (ch: SetupChannel) => void }) {
+function FreeCells({ ch }: { ch: SetupChannel }) {
   const raw = ch.raw.filter(r => r.value != null)
-  return <tr className="free">
+  return <>
     <td className="mono">{ch.code}</td>
-    <td className="muted">{ch.legacy ? tx('Đang dùng (khai báo cũ)') : tx('Trống')}</td>
+    <td className="muted">{ch.legacy ? tx('Đang dùng (khai báo cũ)') : ch.raw.length > 0 ? tx('Chưa lắp cảm biến – có số đọc thô') : tx('Trống')}</td>
     <td className="muted small">{tx(KIND[ch.kind ?? ''] ?? msg('Trống'))}</td>
     <td className="right mono small muted">{raw.map(r => <div key={r.measurementId}>{tx(DIM_LABEL[r.dimension] ?? msg('Khác'))}: {fmt(r.value)} {r.unit}</div>)}</td>
     <td />
-    <td>{!ch.legacy && <button className="small primary" onClick={() => onInstall(ch)}>{tx('Lắp cảm biến')}</button>}</td>
-  </tr>
+  </>
 }
 
 // ======================================================================= Thêm datalogger

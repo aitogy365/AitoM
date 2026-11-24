@@ -10,7 +10,7 @@ public sealed class TrashItem
 {
     public Guid TrashId { get; set; }
     public Guid? ProjectId { get; set; }
-    /// <summary>CUSTOMER / PROJECT / ACCOUNT / DATALOGGER / SENSOR / WORK_ORDER / MAINTENANCE_PLAN / ANALYSIS_RUN.</summary>
+    /// <summary>CUSTOMER / PROJECT / ACCOUNT / DATALOGGER / SENSOR / CHANNEL (số đọc thô trên một kênh) / WORK_ORDER / MAINTENANCE_PLAN / ANALYSIS_RUN.</summary>
     public required string Kind { get; set; }
     public Guid ObjectId { get; set; }
     public required string Label { get; set; }
@@ -30,6 +30,6 @@ public sealed class TrashItem
 public static class TrashKinds
 {
     public const string Customer = "CUSTOMER", Project = "PROJECT", Account = "ACCOUNT", Datalogger = "DATALOGGER", Sensor = "SENSOR",
-        WorkOrder = "WORK_ORDER", Plan = "MAINTENANCE_PLAN", AnalysisRun = "ANALYSIS_RUN";
-    public static readonly string[] All = [Customer, Project, Account, Datalogger, Sensor, WorkOrder, Plan, AnalysisRun];
+        WorkOrder = "WORK_ORDER", Plan = "MAINTENANCE_PLAN", AnalysisRun = "ANALYSIS_RUN", Channel = "CHANNEL";
+    public static readonly string[] All = [Customer, Project, Account, Datalogger, Sensor, Channel, WorkOrder, Plan, AnalysisRun];
 }

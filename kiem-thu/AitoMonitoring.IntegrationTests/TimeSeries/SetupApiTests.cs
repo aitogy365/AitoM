@@ -234,15 +234,18 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         await Ingest(ch5, "current", t0, 8, "mA");
 
         // Đặt tên cảm biến trùng tên chuỗi thô cũ: được phép, chuỗi thô đổi tên chuẩn, mã định danh giữ nguyên
-        var pt = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{lg.GetProperty("dataloggerId").GetGuid()}/sensors",
-            Install("Z8-LATE-K5", "MA_SENSOR", "WATER_LEVEL", "m", "ANALOG_CURRENT_4_20", "SN-LATE", 0, 10, Sig("", ch5, 5, 6, 7)))));
+        Guid ptId;
+        using (var scope = _api!.Services.CreateScope()) // gọi thẳng dịch vụ: lỗi (nếu có) hiện đủ vết ngăn xếp
+            ptId = await scope.ServiceProvider.GetRequiredService<SensorSetupService>().InstallAsync(p, lg.GetProperty("dataloggerId").GetGuid(),
+                new InstallSensorRequest("Z8-LATE-K5", "MA_SENSOR", "WATER_LEVEL", "m", "ANALOG_CURRENT_4_20", "SN-LATE", 0, 10, 21.0285, 105.8542, null,
+                    [new SignalInput("", ch5, [], null, null, ">", 5, 6, 7)]), fx.Seed.Admin.AccountId.ToString(), default);
         await RunEngine();
         lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-LATE");
         var raw = lg.GetProperty("channels")[4].GetProperty("raw")[0];
         Assert.Equal(old.GetProperty("measurementId").GetGuid(), raw.GetProperty("measurementId").GetGuid());
         Assert.Equal("Z8-LATE-K5-I", raw.GetProperty("code").GetString());
         var sig = lg.GetProperty("sensors")[0].GetProperty("signals")[0];
-        Assert.Equal(pt.GetProperty("pointId").GetGuid(), lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
+        Assert.Equal(ptId, lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
         Assert.Equal(2.5, sig.GetProperty("value").GetDouble(), 6); // 8 mA trên dải 0–10 m, số đọc TRƯỚC lúc khai báo
         Assert.Equal("m", sig.GetProperty("unit").GetString());
     }

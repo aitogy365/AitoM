@@ -210,6 +210,8 @@ export const api = {
   measurements: (p: string) => call<MeasurementDef[]>('GET', `/api/v1/projects/${p}/measurements`),
   createMeasurement: (p: string, code: string, quantityCode: string) => call<{ id: string }>('POST', `/api/v1/projects/${p}/measurements`, { code, quantityCode, pointId: null }),
   signalLinks: (p: string) => call<SignalLink[]>('GET', `/api/v1/projects/${p}/signal-links`),
+  remapSignal: (sourceId: string, body: { measurementId: string; channelId: string | null; sensorId: null; effectiveFrom: string; reason: string }) =>
+    call<{ id: string }>('POST', `/api/v1/signal-sources/${sourceId}/mappings`, body),
   createSignalLink: (p: string, body: { sourceIdentityId: string; channelId: string; measurementId: string; effectiveFrom: string; reason: string }) =>
     call<{ id: string }>('POST', `/api/v1/projects/${p}/signal-links`, body),
 }

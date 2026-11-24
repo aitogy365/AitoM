@@ -141,6 +141,8 @@ public static class StationEndpoints
                                      && (m.EffectiveTo == null || m.EffectiveTo > r.EffectiveFrom)
                                select m).AnyAsync(ct);
             if (clash) return ApiProblem.Of(http, 409, "TEMPORAL_OVERLAP", $"Kênh này đã có nguồn '{dim}' đang hiệu lực – đổi ánh xạ thay vì tạo nguồn mới.");
+            if (await MeasurementInUseAsync(db, r.MeasurementId, r.EffectiveFrom, null, ct) is { } used)
+                return ApiProblem.Of(http, 409, "MEASUREMENT_IN_USE", used);
 
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var scope = (await http.ScopeAsync())!;
@@ -161,6 +163,24 @@ public static class StationEndpoints
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// Một phép đo chỉ nhận số liệu từ MỘT kênh tại một thời điểm (hai cảm biến cùng ghi một chuỗi → xung đột mẫu, trộn số liệu).
+    /// Trả thông báo khi phép đo đã có ánh xạ đang hiệu lực từ nguồn khác <paramref name="exceptSource"/>.
+    /// </summary>
+    internal static async Task<string?> MeasurementInUseAsync(AitoDbContext db, Guid measurementId, DateTimeOffset from, Guid? exceptSource, CancellationToken ct)
+    {
+        var at = from.ToUniversalTime();
+        var other = await (from m in db.SourceMappingVersions.AsNoTracking()
+                           join c in db.PhysicalChannels.AsNoTracking() on m.ChannelId equals c.ChannelId into cj
+                           from c in cj.DefaultIfEmpty()
+                           join me in db.Measurements.AsNoTracking() on m.MeasurementId equals me.MeasurementId
+                           where m.MeasurementId == measurementId && m.SupersededAt == null && (m.EffectiveTo == null || m.EffectiveTo > at)
+                                 && (exceptSource == null || m.SignalSourceId != exceptSource)
+                           select new { me.Code, Channel = c == null ? null : c.ChannelCode }).FirstOrDefaultAsync(ct);
+        return other is null ? null
+            : $"Phép đo '{other.Code}' đang nhận số liệu từ kênh '{other.Channel ?? "?"}'. Mỗi phép đo chỉ một kênh tại một thời điểm – tạo phép đo mới cho kênh này.";
     }
 
     private static async Task<IResult?> Admin(HttpContext http)

@@ -78,6 +78,38 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal((ch1, "current", "mA"), (sig.ChannelId!.Value, sig.Dimension, sig.CanonicalUnit));
     }
 
+    [PostgresFact] // Một phép đo chỉ nhận một kênh; nối nhầm → đổi phép đo (đóng bản cũ, mở bản mới) từ giao diện
+    public async Task MotPhepDo_MotKenh_DoiPhepDo()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var station = (await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/stations", new CreateStationRequest("TR-" + U(), "Trạm thử")))).Content.ReadFromJsonAsync<StationDto>())!.StationId;
+        var logger = await Id(await a.SendAsync(W(HttpMethod.Post, "/api/v1/dataloggers", new CreateDataloggerRequest("Seneca", "Z-8AI", "Z8-" + U(), null))));
+        await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/stations/{station}/device-assignments", new AssignDeviceRequest("DATALOGGER", logger, DateTimeOffset.UtcNow.AddMinutes(-5), "Lắp thử"))));
+        var ch1 = await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/dataloggers/{logger}/channels", new CreateChannelRequest("1", null))));
+        var ch2 = await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/dataloggers/{logger}/channels", new CreateChannelRequest("2", null))));
+        var qcode = "dong-" + U();
+        await Id(await a.SendAsync(W(HttpMethod.Post, "/api/v1/quantities", new CreateQuantityRequest(qcode, "current", "mA"))));
+        var m1 = await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/measurements", new CreateMeasurementRequest("K1-" + U(), qcode, null))));
+        var m2 = await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/measurements", new CreateMeasurementRequest("K2-" + U(), qcode, null))));
+        var t0 = DateTimeOffset.UtcNow.AddMinutes(-2);
+        await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/signal-links", new CreateSignalLinkRequest(fx.Seed.Identity, ch1, m1, t0, "k1"))));
+        // kênh 2 vào CÙNG phép đo của kênh 1 → từ chối
+        var dup = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/signal-links", new CreateSignalLinkRequest(fx.Seed.Identity, ch2, m1, t0, "nhầm")));
+        Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
+        Assert.Contains("MEASUREMENT_IN_USE", await dup.Content.ReadAsStringAsync());
+        // đổi phép đo của nguồn kênh 1 sang m2 → bản cũ đóng tại thời điểm đổi
+        var src = (await a.GetFromJsonAsync<List<SignalLinkDto>>($"/api/v1/projects/{p}/signal-links"))!.Single(l => l.ChannelId == ch1).SignalSourceId;
+        var t1 = DateTimeOffset.UtcNow.AddSeconds(-5);
+        await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/signal-sources/{src}/mappings", new CreateMappingRequest(m2, ch1, null, t1, "đổi phép đo"))));
+        var rows = (await a.GetFromJsonAsync<List<SignalLinkDto>>($"/api/v1/projects/{p}/signal-links"))!.Where(l => l.SignalSourceId == src).ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, l => l.MeasurementId == m1 && l.EffectiveTo is not null);
+        Assert.Contains(rows, l => l.MeasurementId == m2 && l.EffectiveTo is null && l.Revision == 2);
+        // m1 đã rảnh từ t1 → kênh 2 nối vào m1 được
+        await Id(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/signal-links", new CreateSignalLinkRequest(fx.Seed.Identity, ch2, m1, t1.AddSeconds(1), "k2"))));
+    }
+
     [PostgresFact] // Kênh của thiết bị chưa gán vào trạm thuộc dự án → không nối được (chống chéo dự án)
     public async Task KenhNgoaiDuAn_KhongNoiDuoc()
     {

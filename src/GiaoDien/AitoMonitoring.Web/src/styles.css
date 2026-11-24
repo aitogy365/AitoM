@@ -220,3 +220,6 @@ select.auto { width: auto; }
   .value-legend { display: none; }
   .map-card { bottom: 120px; }
 }
+
+/* Menu 05: phép đo nhận từ nhiều kênh cùng lúc */
+table.grid tr.warn td { background: var(--warn-soft); }

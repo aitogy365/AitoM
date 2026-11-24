@@ -151,9 +151,12 @@ public static class ConfigEndpoints
         g.MapPost("/signal-sources/{id:guid}/mappings", async (HttpContext http, Guid id, CreateMappingRequest r, AitoDbContext db, AccessService svc, CancellationToken ct) =>
         {
             var src = await db.SignalSources.AsNoTracking().SingleOrDefaultAsync(s => s.SignalSourceId == id, ct);
+            if (src is not null && await StationEndpoints.MeasurementInUseAsync(db, r.MeasurementId, r.EffectiveFrom, id, ct) is { } used)
+                return ApiProblem.Of(http, 409, "MEASUREMENT_IN_USE", used);
             return await AitogyWrite(http, db, svc, ct, "mapping.create", src?.ProjectId, async () =>
             {
                 if (src is null) return (null, "Nguồn tín hiệu không tồn tại.");
+                if (!await db.Measurements.AnyAsync(x => x.MeasurementId == r.MeasurementId && x.ProjectId == src.ProjectId, ct)) return (null, "Phép đo không thuộc dự án của nguồn tín hiệu.");
                 var from = r.EffectiveFrom.ToUniversalTime();
                 var open = await db.SourceMappingVersions.Where(m => m.SignalSourceId == id && m.SupersededAt == null && m.EffectiveTo == null && m.EffectiveFrom < from).ToListAsync(ct);
                 foreach (var o in open) o.EffectiveTo = from; // đổi ánh xạ: đóng bản cũ tại thời điểm đổi (TC-07)

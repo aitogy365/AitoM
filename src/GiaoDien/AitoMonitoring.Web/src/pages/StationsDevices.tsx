@@ -299,18 +299,28 @@ function Collectors({ project, identities, reload }: { project: string; identiti
 function SignalsTab({ project, d, reload }: { project: string; d: D; reload: () => Promise<void> }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [remap, setRemap] = useState<SignalLink | null>(null)
   const idName = useMemo(() => new Map(d.identities.map(i => [i.sourceIdentityId, i.displayName])), [d.identities])
+  // Một phép đo đang nhận từ nhiều kênh cùng lúc → cảnh báo (số liệu các cảm biến bị trộn vào một chuỗi)
+  const shared = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const l of d.links) if (l.measurementId && !l.effectiveTo) n.set(l.measurementId, (n.get(l.measurementId) ?? 0) + 1)
+    return new Set([...n].filter(([, c]) => c > 1).map(([m]) => m))
+  }, [d.links])
   return (
     <section className="card">
       <div className="toolbar"><span className="muted small grow">{t('signalsHint')}</span><button className="primary" onClick={() => setOpen(true)}>{t('linkChannel')}</button></div>
       {d.links.length === 0 ? <p className="muted">{t('none')}</p> :
-        <table className="grid"><thead><tr><th>{t('device')}</th><th>{t('channel')}</th><th>{t('measurement')}</th><th>{t('collector')}</th><th>{t('effectiveFrom')}</th><th>{t('effectiveTo')}</th><th>{t('revision')}</th></tr></thead>
-          <tbody>{d.links.map((l, i) => <tr key={l.signalSourceId + i}>
+        <table className="grid"><thead><tr><th>{t('device')}</th><th>{t('channel')}</th><th>{t('measurement')}</th><th>{t('collector')}</th><th>{t('effectiveFrom')}</th><th>{t('effectiveTo')}</th><th>{t('revision')}</th><th></th></tr></thead>
+          <tbody>{d.links.map((l, i) => <tr key={l.signalSourceId + i} className={l.measurementId && shared.has(l.measurementId) && !l.effectiveTo ? 'warn' : undefined}>
             <td className="mono">{l.dataloggerSerial ?? t('none2')}</td><td className="mono">{l.channelCode ?? t('none2')}</td><td className="mono">{l.measurementCode ?? t('none2')}</td>
             <td>{idName.get(l.sourceIdentityId) ?? l.sourceIdentityId}</td>
             <td>{l.effectiveFrom ? new Date(l.effectiveFrom).toLocaleString() : t('none2')}</td><td>{l.effectiveTo ? new Date(l.effectiveTo).toLocaleString() : ''}</td><td>{l.revision ?? ''}</td>
+            <td>{!l.effectiveTo && <button className="small" onClick={() => setRemap(l)}>Đổi phép đo</button>}</td>
           </tr>)}</tbody></table>}
+      {shared.size > 0 && <div className="alert warn">Có phép đo đang nhận số liệu từ nhiều kênh cùng lúc (dòng tô màu). Mỗi cảm biến cần một phép đo riêng – bấm "Đổi phép đo" để tách.</div>}
       {open && <LinkDialog project={project} d={d} onClose={() => setOpen(false)} onDone={reload} />}
+      {remap && <RemapDialog project={project} link={remap} measurements={d.measurements} onClose={() => setRemap(null)} onDone={reload} />}
     </section>
   )
 }
@@ -460,5 +470,46 @@ function CommStatus({ logger }: { logger: Datalogger }) {
       </tbody></table>}
       <p className="muted small">Kiểm tra trực tiếp tại máy trạm (không cần máy chủ): <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>. Lịch sử và đồ thị: Menu 07.</p>
     </div>
+  )
+}
+
+/** Đổi phép đo của một nguồn tín hiệu: đóng ánh xạ cũ tại "Hiệu lực từ", mở ánh xạ mới (lịch sử giữ nguyên, có lý do). */
+function RemapDialog({ project, link, measurements, onClose, onDone }: { project: string; link: SignalLink; measurements: MeasurementDef[]; onClose: () => void; onDone: () => Promise<void> }) {
+  const t = useT()
+  const others = measurements.filter(m => m.measurementId !== link.measurementId)
+  const cur = measurements.find(m => m.measurementId === link.measurementId)
+  const [measurement, setMeasurement] = useState(others[0]?.measurementId ?? '')
+  const [newCode, setNewCode] = useState<string | null>(others.length === 0 ? '' : null)
+  const [from, setFrom] = useState(nowLocal())
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={`Đổi phép đo – kênh ${link.channelCode ?? ''} (${link.dataloggerSerial ?? ''})`} onClose={onClose}>
+      <form onSubmit={async e => {
+        e.preventDefault(); setError(null)
+        try {
+          let mId = measurement
+          if (newCode !== null) {
+            if (!cur) throw new Error(t('mustSelect'))
+            mId = (await api.createMeasurement(project, newCode.trim(), cur.quantityCode)).id
+          }
+          if (!mId || !reason.trim()) { setError(t('mustSelect')); return }
+          await api.remapSignal(link.signalSourceId, { measurementId: mId, channelId: link.channelId, sensorId: null, effectiveFrom: toIso(from), reason: reason.trim() })
+          onClose(); await onDone()
+        } catch (err) { setError(err) }
+      }}>
+        <p className="muted small">Hiện tại: <span className="mono">{link.measurementCode}</span>. Ánh xạ cũ được đóng tại thời điểm "Hiệu lực từ"; số liệu trước đó giữ nguyên.</p>
+        {newCode === null ? <>
+          <label>{t('measurement')}<select value={measurement} onChange={e => setMeasurement(e.target.value)}>
+            {others.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code} [{m.dimension}, {m.canonicalUnit}]</option>)}</select></label>
+          <button type="button" className="small" onClick={() => setNewCode('')}>+ {t('newMeasurement')}</button>
+        </> : <label>{t('newMeasurement')} – {t('code')} <span className="muted small">(cùng đại lượng {cur?.quantityCode})</span>
+          <input required maxLength={128} value={newCode} onChange={e => setNewCode(e.target.value)} /></label>}
+        <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <ErrorBox error={error} />
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
+      </form>
+    </Modal>
   )
 }

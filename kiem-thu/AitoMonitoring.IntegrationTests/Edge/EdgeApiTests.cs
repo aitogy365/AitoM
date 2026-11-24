@@ -192,7 +192,7 @@ public sealed class EdgeApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.SendAsync(Put(url, new DataloggerConnectionRequest("SENECA_Z8AI_R02", "RS485", secret.RootElement, null, "thử")))).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.SendAsync(Put(url, new DataloggerConnectionRequest("SENECA_Z8AI_R02", "SERIAL", ok.RootElement, null, "thử")))).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.SendAsync(Put(url, new DataloggerConnectionRequest("SENECA_Z8AI_R02", "RS485", ok.RootElement, "GMT+7", "thử")))).StatusCode);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.SendAsync(Put(url, new DataloggerConnectionRequest("SENECA_Z8AI_R02", "RS485", ok.RootElement, null, " ")))).StatusCode);
+        // QĐ 24/11: đổi kết nối không đổi kết quả đo → lý do tùy chọn (nhật ký vẫn ghi)
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(Put(url, new DataloggerConnectionRequest("SENECA_Z8AI_R02", "RS485", ok.RootElement, null, "Lắp tại trạm thử")))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await User(fx.Seed.Viewer)).SendAsync(Put(url, new DataloggerConnectionRequest(null, null, null, null, "x")))).StatusCode);
 

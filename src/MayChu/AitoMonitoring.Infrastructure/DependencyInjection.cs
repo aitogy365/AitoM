@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();
+        services.AddScoped<Setup.DiscoveryService>();
         services.AddScoped<Setup.TrashService>();
         services.AddScoped<Gateway.GatewayService>();
         // WECON P1/P2: MQTT qua Mosquitto nội bộ (Mqtt:Enabled=true); tắt thì HTTPS (P3/P4) vẫn đủ

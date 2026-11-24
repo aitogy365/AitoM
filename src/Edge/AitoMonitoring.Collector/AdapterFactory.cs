@@ -8,9 +8,11 @@ namespace AitoMonitoring.Collector;
 /// </summary>
 public static class AdapterFactory
 {
-    public static IEnumerable<IDeviceAdapter> Create(IConfigurationSection section, IServiceProvider sp)
+    public static IEnumerable<IDeviceAdapter> Create(IConfigurationSection section, IServiceProvider sp, bool discovery = true)
     {
         var list = new List<IDeviceAdapter>();
+        // Tự dò thiết bị RS485/Modbus trên cổng COM chưa dùng (chỉ đọc) – báo lên website "Phát hiện … – Thêm?". Tắt: Discovery:Enabled=false.
+        if (discovery) list.Add(new Core.Discovery.DiscoveryAdapter());
         // Không khai báo adapter nào → bật Seneca Z-8AI (chỉ đọc thiết bị máy chủ giao cho collector này; không có thiết bị thì không làm gì).
         if (!section.GetChildren().Any()) { list.Add(new Core.Adapters.Seneca.SenecaZ8AiAdapter()); return list; }
         foreach (var a in section.GetChildren())

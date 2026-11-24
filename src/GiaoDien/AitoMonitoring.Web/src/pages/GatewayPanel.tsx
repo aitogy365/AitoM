@@ -123,6 +123,17 @@ export function ConnectionFields({ project, value, onChange }: { project: string
     <label>{tx('Số liệu về website qua')}<select value={value.via} onChange={e => set({ via: e.target.value as ConnectionBody['via'], gatewayId: e.target.value === 'WECON' ? value.gatewayId ?? gws[0]?.gatewayId ?? null : null })}>
       <option value="COLLECTOR">{tx('Máy thu thập tại trạm (RS485 vào máy tính)')}</option>
       <option value="WECON" disabled={gws.length === 0}>{gws.length === 0 ? tx('Gateway WECON (thêm gateway trước)') : tx('Gateway WECON V-BOX H-AG')}</option></select></label>
+    {value.via === 'COLLECTOR' && <>
+      <div className="grid3">
+        <label>{tx('Cổng COM trên máy thu thập')}<input value={value.port ?? ''} onChange={e => set({ port: e.target.value })} placeholder="COM4" maxLength={40} /></label>
+        <label>{tx('Địa chỉ slave')}<input type="number" min={1} max={247} value={value.slaveId ?? 1} onChange={e => set({ slaveId: Number(e.target.value) })} /></label>
+        <label>Baud rate<select value={value.baudRate ?? 38400} onChange={e => set({ baudRate: Number(e.target.value) })}>
+          {[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
+        <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
+        <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+      </div>
+      <p className="muted small">{tx('Chưa biết cổng thì để trống: máy thu thập tự dò và báo ở khung "Phát hiện thiết bị", bấm Thêm là điền sẵn.')}</p>
+    </>}
     {value.via === 'WECON' && <div className="grid3">
       <label>{tx('Gateway')}<select value={value.gatewayId ?? ''} onChange={e => set({ gatewayId: e.target.value })} required>
         {gws.map(g => <option key={g.gatewayId} value={g.gatewayId}>{g.code} – {g.name}</option>)}</select></label>

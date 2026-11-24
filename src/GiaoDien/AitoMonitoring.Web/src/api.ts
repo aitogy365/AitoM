@@ -185,7 +185,12 @@ export interface GatewayConfigView { pollSeconds: number; publishSeconds: number
 export interface GatewayRow { gatewayId: string; code: string; name: string; model: string; stationCode: string; status: string; configVersion: number
   lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
   devices: { dataloggerId: string; serialNumber: string; connection: Record<string, unknown> | null }[]; health: Record<string, unknown> | null; mqttUser: string }
-export interface ConnectionBody { via: 'COLLECTOR' | 'WECON'; gatewayId?: string | null; port?: string; slaveId?: number; baudRate?: number; parity?: string; stopBits?: number }
+export interface ConnectionBody { via: 'COLLECTOR' | 'WECON'; gatewayId?: string | null; port?: string; slaveId?: number; baudRate?: number; parity?: string; stopBits?: number
+  sourceIdentityId?: string | null }
+/** Thiết bị máy thu thập tự dò thấy mà dự án chưa khai (QĐ 24/11 điểm 4). lost = datalogger đã khai đang mất cổng (gợi ý chuyển cổng). */
+export interface Discovery { sourceIdentityId: string; collectorName: string; port: string; baudRate: number; parity: string; stopBits: number; unitId: number
+  kind: string; profileCode: string | null; machineId: number; firmware: number | null; seenAt: string | null; reportedAt: string
+  lost: { dataloggerId: string; serial: string; port: string | null; code: string | null }[] }
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
@@ -210,6 +215,7 @@ export const api = {
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
+  discoveries: (p: string) => call<Discovery[]>('GET', `/api/v1/projects/${p}/setup/discoveries`),
   addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null; connection?: ConnectionBody | null }) =>
     call<{ dataloggerId: string; station: string; channels: number; collectorToken: string | null }>('POST', `/api/v1/projects/${p}/setup/dataloggers`, body),
   installSensor: (p: string, d: string, body: InstallBody) => call<{ pointId: string }>('POST', `/api/v1/projects/${p}/setup/dataloggers/${d}/sensors`, body),

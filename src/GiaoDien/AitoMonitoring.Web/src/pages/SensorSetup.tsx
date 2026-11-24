@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type InstallBody, type LibMethod, type LibSensorType, type PreviewRow, type Project, type SetupChannel, type SetupDatalogger, type SetupLibraryData,
-  type SetupSensor, type SignalInputBody, type HistoryEntry, type ConnectionBody } from '../api'
+  type SetupSensor, type SignalInputBody, type HistoryEntry, type ConnectionBody, type Discovery } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal, OneTimeSecret } from '../ui'
 import { notify, showMenu, trashWithUndo, type MenuItem } from '../actions'
@@ -29,7 +29,7 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
   const [lib, setLib] = useState<SetupLibraryData | null>(null)
   const [data, setData] = useState<SetupDatalogger[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [addLogger, setAddLogger] = useState(false)
+  const [addLogger, setAddLogger] = useState<Preset | null | false>(false)
   const [token, setToken] = useState<string | null>(null)
   const [form, setForm] = useState<FormState | null>(null)
   const [editLogger, setEditLogger] = useState<SetupDatalogger | null>(null)
@@ -58,9 +58,10 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
           {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
         <button type="button" className="small" onClick={() => go('cai-dat/du-an')}>{tx('+ Dự án mới')}</button>
         <span className="grow" />
-        {project && lib && <button className="primary" onClick={() => setAddLogger(true)}>{tx('+ Thêm datalogger')}</button>}
+        {project && lib && <button className="primary" onClick={() => setAddLogger(null)}>{tx('+ Thêm datalogger')}</button>}
       </div>
       <ErrorBox error={error} />
+      {project && lib && <DiscoveryPanel project={project} lib={lib} refresh={data} onAdd={setAddLogger} onChanged={load} />}
       {project && <GatewayPanel project={project} onChanged={load} />}
       {data?.length === 0 && <section className="card">
         <h3>{tx('Bắt đầu thiết lập dự án')}</h3>
@@ -97,7 +98,7 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
       {editLogger && <EditLogger d={editLogger} project={project} onClose={() => setEditLogger(null)} onDone={load} />}
       {history && lib && <HistoryDialog project={project} s={history.s} onClose={() => setHistory(null)}
         onRevert={det => { const f0 = editForm('edit', history.d, history.s); setHistory(null); setForm(applyDetail(f0, det, lib)) }} />}
-      {addLogger && lib && <AddLogger lib={lib} project={project} onClose={() => setAddLogger(false)}
+      {addLogger !== false && lib && <AddLogger lib={lib} project={project} preset={addLogger} onClose={() => setAddLogger(false)}
         onDone={async (id, tok, label) => {
           setAddLogger(false); setToken(tok); await load(); setOpen(id)
           notify(tx('Đã thêm datalogger {a}.', { a: label }), async () => { const t = await api.trash('DATALOGGER', id); await api.purge(t.trashId, t.label); await load() })
@@ -200,23 +201,85 @@ function FreeCells({ ch }: { ch: SetupChannel }) {
   </>
 }
 
+// ======================================================================= Phát hiện thiết bị (máy thu thập tự dò – QĐ 24/11 điểm 4)
+/** Điền sẵn hộp "Thêm datalogger" từ thiết bị vừa phát hiện. */
+interface Preset { profileCode: string; conn: ConnectionBody; note: string }
+const DISMISS_KEY = 'aito.setup.discovery.dismissed'
+const discKey = (x: Discovery) => `${x.sourceIdentityId}|${x.port}|${x.unitId}|${x.baudRate}|${x.parity}`
+const hex4 = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`
+const commOf = (x: Discovery): ConnectionBody => ({ via: 'COLLECTOR', port: x.port, slaveId: x.unitId, baudRate: x.baudRate, parity: x.parity.toUpperCase(), stopBits: x.stopBits,
+  sourceIdentityId: x.sourceIdentityId })
+const commText = (x: Discovery) => `${x.port} · ${x.baudRate} 8${x.parity[0]}${x.stopBits} · slave ${x.unitId}`
+
+/**
+ * Máy thu thập tự dò cổng COM (chỉ đọc) và báo thiết bị chưa khai → "Thêm" mở hộp Thêm datalogger đã điền sẵn loại + cổng/baud/slave.
+ * Datalogger đã khai đang mất cổng (rút cắm USB đổi tên cổng) → gợi ý "Chuyển sang cổng mới". "Bỏ qua" chỉ ẩn trên trình duyệt này.
+ */
+function DiscoveryPanel({ project, lib, refresh, onAdd, onChanged }: { project: string; lib: SetupLibraryData; refresh: unknown; onAdd: (p: Preset) => void; onChanged: () => Promise<void> }) {
+  const [list, setList] = useState<Discovery[]>([])
+  const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(DISMISS_KEY) ?? '[]') as string[] } catch { return [] } })
+  const [error, setError] = useState<unknown>(null)
+  const fetchList = useCallback(() => { api.discoveries(project).then(setList, () => setList([])) }, [project])
+  useEffect(() => { fetchList(); const t = window.setInterval(fetchList, 30000); return () => window.clearInterval(t) }, [fetchList, refresh])
+  const hide = (k: string) => { const h = [...hidden, k].slice(-200); setHidden(h); try { localStorage.setItem(DISMISS_KEY, JSON.stringify(h)) } catch { /* bỏ qua */ } }
+  const show = list.filter(x => !hidden.includes(discKey(x)))
+  if (show.length === 0) return null
+  return <section className="card">
+    <h3>{tx('Phát hiện thiết bị')}</h3>
+    <p className="muted small">{tx('Máy thu thập tự dò các cổng COM (chỉ đọc, không ghi vào thiết bị) và thấy thiết bị chưa có trong dự án.')}</p>
+    <ErrorBox error={error} />
+    <table><tbody>
+      {show.map(x => {
+        const type = x.profileCode ? lib.dataloggerTypes.find(t => t.profileCode === x.profileCode) : undefined
+        return <tr key={discKey(x)}>
+          <td><b>{type?.nameVi ?? tx('Thiết bị Modbus chưa nhận dạng')}</b>
+            <div className="muted small">{commText(x)} · {tx('máy thu thập {a}', { a: x.collectorName })} · MachineID {hex4(x.machineId)}{x.firmware != null ? ` · FW ${hex4(x.firmware)}` : ''}</div>
+            {x.lost.map(l => <div key={l.dataloggerId} className="small">{tx('Có thể là datalogger {a} đang mất kết nối ở {b}.', { a: l.serial, b: l.port ?? '—' })}</div>)}</td>
+          <td className="actions">
+            {x.lost.map(l => <button key={l.dataloggerId} className="primary" onClick={async () => {
+              try {
+                await api.updateDatalogger(project, l.dataloggerId, { serial: null, stationName: null, channels: null, connection: commOf(x) })
+                await onChanged(); fetchList(); notify(tx('Đã chuyển datalogger {a} sang {b}.', { a: l.serial, b: x.port }))
+              } catch (e) { setError(e) }
+            }}>{tx('Chuyển {a} sang {b}', { a: l.serial, b: x.port })}</button>)}
+            {type?.ready && <button className={x.lost.length ? '' : 'primary'} onClick={() => onAdd({ profileCode: type.profileCode, conn: commOf(x),
+              note: tx('Phát hiện tại {a} (máy thu thập {b}). Nhập serial ghi trên tem thiết bị.', { a: commText(x), b: x.collectorName }) })}>{tx('Thêm')}</button>}
+            {!type && <span className="muted small">{tx('Chưa có trong thư viện')}</span>}
+            <button type="button" onClick={() => hide(discKey(x))}>{tx('Bỏ qua')}</button>
+          </td>
+        </tr>
+      })}
+    </tbody></table>
+  </section>
+}
+
+/** Gửi phương thức kết nối khi có nội dung: gateway, hoặc máy thu thập có nhập cổng COM. Bỏ trống cổng = không đổi. */
+function connToSend(type: string | null, c: ConnectionBody): ConnectionBody | null {
+  if (type !== 'SENECA_Z8AI_R02') return null
+  if (c.via === 'WECON') return c
+  const port = c.port?.trim()
+  return port ? { ...c, port, slaveId: c.slaveId ?? 1, baudRate: c.baudRate ?? 38400, parity: c.parity ?? 'NONE', stopBits: c.stopBits ?? 1 } : null
+}
+
 // ======================================================================= Thêm datalogger
-function AddLogger({ lib, project, onClose, onDone }: { lib: SetupLibraryData; project: string; onClose: () => void; onDone: (id: string, token: string | null, label: string) => Promise<void> }) {
+function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibraryData; project: string; preset: Preset | null; onClose: () => void
+  onDone: (id: string, token: string | null, label: string) => Promise<void> }) {
   const ready = lib.dataloggerTypes.filter(t => t.ready)
-  const [type, setType] = useState(ready[0]?.profileCode ?? '')
+  const [type, setType] = useState(preset?.profileCode ?? ready[0]?.profileCode ?? '')
   const t = lib.dataloggerTypes.find(x => x.profileCode === type)
   const [serial, setSerial] = useState('')
   const [name, setName] = useState('')
   const [channels, setChannels] = useState(String(t?.defaultChannels ?? 8))
-  const [conn, setConn] = useState<ConnectionBody>({ via: 'COLLECTOR' })
+  const [conn, setConn] = useState<ConnectionBody>(preset?.conn ?? { via: 'COLLECTOR' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   return <Modal title={tx('Thêm datalogger')} onClose={onClose}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
-      try { const r = await api.addDatalogger(project, { profileCode: type, serial: serial.trim(), stationName: name.trim(), channels: num(channels), connection: type === 'SENECA_Z8AI_R02' && conn.via === 'WECON' ? conn : null }); await onDone(r.dataloggerId, r.collectorToken, `${t?.model ?? ''} · ${serial.trim()}`) }
+      try { const r = await api.addDatalogger(project, { profileCode: type, serial: serial.trim(), stationName: name.trim(), channels: num(channels), connection: connToSend(type, conn) }); await onDone(r.dataloggerId, r.collectorToken, `${t?.model ?? ''} · ${serial.trim()}`) }
       catch (x) { setError(x) } finally { setBusy(false) }
     }}>
+      {preset && <p className="small">{preset.note}</p>}
       <label>{tx('Loại datalogger')}<select value={type} onChange={e => { setType(e.target.value); setChannels(String(lib.dataloggerTypes.find(x => x.profileCode === e.target.value)?.defaultChannels ?? 8)) }}>
         {lib.dataloggerTypes.map(x => <option key={x.profileCode} value={x.profileCode} disabled={!x.ready}>{x.nameVi}{x.ready ? '' : ` – ${tx('chưa sẵn sàng')}`}</option>)}</select></label>
       <label>{tx('Serial (ghi trên tem thiết bị)')}<input value={serial} onChange={e => setSerial(e.target.value)} required maxLength={64} /></label>
@@ -456,14 +519,18 @@ function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; proje
   const conn0: ConnectionBody = d.transport === 'WECON' && d.connection
     ? { via: 'WECON', gatewayId: String(d.connection.gatewayId ?? ''), port: String(d.connection.port ?? 'COM2'), slaveId: Number(d.connection.slaveId ?? 1),
         baudRate: Number(d.connection.baudRate ?? 9600), parity: String(d.connection.parity ?? 'NONE'), stopBits: Number(d.connection.stopBits ?? 1) }
-    : { via: 'COLLECTOR' }
+    : d.connection?.port
+      ? { via: 'COLLECTOR', port: String(d.connection.port), slaveId: Number(d.connection.unitId ?? 1), baudRate: Number(d.connection.baudRate ?? 38400),
+          parity: String(d.connection.parity ?? 'None').toUpperCase(), stopBits: Number(d.connection.stopBits ?? 1),
+          sourceIdentityId: typeof d.connection.sourceIdentityId === 'string' ? d.connection.sourceIdentityId : null }
+      : { via: 'COLLECTOR' }
   const [conn, setConn] = useState<ConnectionBody>(conn0)
   const [v, setV] = useState(init)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const dirty = v.serial !== init.serial || v.station !== init.station || v.channels !== init.channels || JSON.stringify(conn) !== JSON.stringify(conn0)
   const send = (x: typeof init, c: ConnectionBody) => api.updateDatalogger(project, d.dataloggerId, { serial: x.serial.trim(), stationName: x.station.trim(), channels: num(x.channels),
-    connection: d.profileCode === 'SENECA_Z8AI_R02' && JSON.stringify(c) !== JSON.stringify(conn0) ? c : null })
+    connection: d.profileCode === 'SENECA_Z8AI_R02' && JSON.stringify(c) !== JSON.stringify(conn0) ? (connToSend(d.profileCode, c) ?? { via: c.via }) : null })
   return <Modal title={tx('Sửa datalogger')} onClose={onClose} dirty={dirty}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)

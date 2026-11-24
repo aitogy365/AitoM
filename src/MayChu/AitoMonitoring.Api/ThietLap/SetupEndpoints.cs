@@ -40,6 +40,10 @@ public static class SetupEndpoints
         g.MapGet("/projects/{projectId:guid}/setup", async (HttpContext http, Guid projectId, AitoDbContext db, SensorSetupService svc, CancellationToken ct) =>
             await Admin(http, db, projectId) is { } d ? d : Results.Ok(await svc.ProjectAsync(projectId, ct)));
 
+        // Thiết bị máy thu thập tự dò thấy mà dự án chưa khai (QĐ 24/11 điểm 4) – website hiện "Phát hiện … – Thêm?".
+        g.MapGet("/projects/{projectId:guid}/setup/discoveries", async (HttpContext http, Guid projectId, AitoDbContext db, DiscoveryService svc, CancellationToken ct) =>
+            await Admin(http, db, projectId) is { } d ? d : Results.Ok(await svc.ListAsync(projectId, ct)));
+
         g.MapPost("/projects/{projectId:guid}/setup/dataloggers", async (HttpContext http, Guid projectId, AddDataloggerRequest r, AitoDbContext db,
             SensorSetupService svc, AccessService access, CancellationToken ct) =>
         {

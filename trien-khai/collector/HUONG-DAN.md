@@ -35,6 +35,14 @@ Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collecto
 - Menu 05 → Thiết bị → Collector → **Sức khỏe**: heartbeat, số mẫu chờ gửi, lần xác nhận cuối, chẩn đoán, thiết bị chưa đăng ký.
 - `UNREGISTERED_DEVICE`: serial gửi tới chưa khai báo. `CLOCK_TIMEZONE_UNVERIFIED`: chưa điền múi giờ thiết bị. `UNMAPPED_CHANNEL`: kênh chưa nối phép đo. `CONFIG_INVALID`: thiếu tham số kết nối.
 
+## 3a. Tự dò thiết bị RS485 (QĐ đơn giản hóa 24/11 điểm 4)
+- Collector tự liệt kê cổng COM. Cổng mới cắm vào được dò ngay; mọi cổng được dò lại mỗi 10 phút. Mỗi lần dò chỉ đọc 40001–40002 (FC03), với baud 38400/9600/19200/57600/115200/4800, parity None/Even/Odd, slave 1–10.
+- **Không dò** cổng đã khai cho thiết bị và cổng collector đang mở. Cổng bị phần mềm khác giữ (vd. Easy Setup) thì bỏ qua, không tranh.
+- Kết quả gửi kèm heartbeat. Website hiện ở **Cài đặt › Thiết lập › Phát hiện thiết bị**:
+  - **Thêm**: mở hộp Thêm datalogger đã điền sẵn loại, cổng, baud và slave; chỉ cần nhập serial ghi trên tem.
+  - **Chuyển … sang COMx**: hiện khi datalogger đã khai đang mất cổng (rút cắm USB làm đổi tên cổng).
+- Tắt tự dò: `Discovery__Enabled=false`.
+
 ## 4. An toàn
 - Không mở cổng Modbus 502 hay cổng cấu hình thiết bị ra Internet. Bộ thu DCT20S/Geositer chỉ mở cổng trên VPS khi có thiết bị thật cần thử, và chỉ nhận serial đã đăng ký.
 - Collector **không gửi lệnh ghi/reset** tới thiết bị. Lấy bù lịch sử từ thiết bị (DCT20S D0/D2/D3, Geositer 38H) đang khóa chờ tài liệu hãng.

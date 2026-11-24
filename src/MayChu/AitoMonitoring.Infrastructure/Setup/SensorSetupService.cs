@@ -22,7 +22,12 @@ public sealed record UpdateSensorRequest(double? Lat, double? Lon, double? Eleva
     string? SensorType = null, string? Quantity = null, string? Unit = null, string? Method = null, double? RangeMin = null, double? RangeMax = null);
 public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signals);
 /// <summary>Phương thức kết nối datalogger: COLLECTOR (máy thu thập tại trạm) hoặc WECON (qua gateway: cổng, slave, baud, parity, stop bits).</summary>
-public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null);
+/// <summary>
+/// Phương thức kết nối. COLLECTOR: máy thu thập tại trạm đọc RS485 – Port/SlaveId/BaudRate/Parity/StopBits tùy chọn (bỏ trống = giữ như cũ);
+/// SourceIdentityId = máy thu thập nào đọc (thường lấy từ "Phát hiện thiết bị"). WECON: gateway WECON (GatewayId + cổng gateway…).
+/// </summary>
+public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null,
+    Guid? SourceIdentityId = null, int? PollSeconds = null);
 public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -75,7 +80,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             DataloggerId = Guid.CreateVersion7(), Manufacturer = type!.Manufacturer, ModelCode = type.Model, SerialNumber = serial, ProfileCode = type.ProfileCode,
             Transport = profile.InterfaceType == "MODBUS_RTU" ? Transports.Rs485 : profile.InterfaceType,
         };
-        if (connection is { Via: Connections.Wecon }) await ApplyConnectionAsync(projectId, d, connection, ct);
+        if (connection is { Via: Connections.Wecon } or { Via: Connections.Collector, Port: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
         db.Dataloggers.Add(d);
         var station = await db.Stations.FirstOrDefaultAsync(s => s.ProjectId == projectId && s.Name == stationName, ct);
         if (station is null)
@@ -369,6 +374,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (c.Via == Connections.Collector)
         {
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
+            if (c.Port is not null) await ApplyCollectorRs485Async(projectId, d, c, ct);
             return;
         }
         if (c.Via != Connections.Wecon) throw new SetupValidationException(["Phương thức kết nối: COLLECTOR hoặc WECON."]);
@@ -392,6 +398,50 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         d.ConnectionConfig = JsonSerializer.SerializeToDocument(new { via = Connections.Wecon, gatewayId = g!.GatewayId.ToString(), port = c.Port, slaveId = c.SlaveId,
             baudRate = c.BaudRate, parity = c.Parity, stopBits = c.StopBits, dataBits = 8 });
         g.ConfigVersion++; // gateway tải lại danh sách thiết bị
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex PortName = new(@"^(COM\d{1,3}|/dev/tty[A-Za-z0-9_]{1,32})$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Thông số RS485 cho máy thu thập tại trạm (cổng COM, baud, parity, stop bits, slave). Lưu vào connectionConfig theo đúng khóa
+    /// adapter Z-8AI đọc (port, baudRate, dataBits, parity, stopBits, unitId, pollSeconds, timeoutMs) + sourceIdentityId của máy thu thập
+    /// để cấu hình gửi xuống đúng máy ngay cả khi chưa lắp cảm biến nào.
+    /// </summary>
+    private async Task ApplyCollectorRs485Async(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
+    {
+        var errors = new List<string>();
+        var port = c.Port?.Trim() ?? "";
+        if (port.StartsWith("com", StringComparison.OrdinalIgnoreCase)) port = port.ToUpperInvariant();
+        if (!PortName.IsMatch(port)) errors.Add("Cổng COM dạng COM4 (Windows) hoặc /dev/ttyUSB0 (Linux).");
+        if (c.SlaveId is not (>= 1 and <= 247)) errors.Add("Địa chỉ slave 1–247.");
+        if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 14400 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
+        var parity = c.Parity?.Trim().ToUpperInvariant() switch { "NONE" or "N" => "None", "EVEN" or "E" => "Even", "ODD" or "O" => "Odd", _ => null };
+        if (parity is null) errors.Add("Parity: NONE / EVEN / ODD.");
+        if (c.StopBits is not (1 or 2)) errors.Add("Stop bits: 1 hoặc 2.");
+        if (c.PollSeconds is < 1 or > 86400) errors.Add("Chu kỳ đọc 1–86400 giây.");
+        Guid? identity = c.SourceIdentityId;
+        if (identity is { } sid && !await db.SourceIdentities.AnyAsync(x => x.SourceIdentityId == sid && x.ProjectId == projectId && x.Status == "active", ct))
+            errors.Add("Máy thu thập không thuộc dự án hoặc đã thu hồi.");
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+
+        // Cùng máy thu thập + cùng cổng + cùng slave = trùng thiết bị.
+        var old = d.ConnectionConfig?.RootElement;
+        identity ??= old is { } o0 && Guid.TryParse(Gateway.GatewayService.Str(o0, "sourceIdentityId"), out var g0) ? g0 : null;
+        var others = await db.Dataloggers.AsNoTracking().Where(x => x.Transport == Transports.Rs485 && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);
+        var clash = others.FirstOrDefault(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port"), port, StringComparison.OrdinalIgnoreCase)
+            && Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "unitId") == c.SlaveId
+            && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString());
+        if (clash is not null && await LoggerInProjectAsync(projectId, clash.DataloggerId, clock.GetUtcNow(), ct))
+            throw new SetupValidationException([$"Datalogger {clash.ModelCode} serial {clash.SerialNumber} đã dùng {port} slave {c.SlaveId}."]);
+
+        var poll = c.PollSeconds ?? (old is { } o1 ? Gateway.GatewayService.Int(o1, "pollSeconds") : null) ?? 60;
+        var timeout = (old is { } o2 ? Gateway.GatewayService.Int(o2, "timeoutMs") : null) ?? 500;
+        d.Transport = Transports.Rs485;
+        d.ConnectionConfig = JsonSerializer.SerializeToDocument(new
+        {
+            via = Connections.Collector, port, baudRate = c.BaudRate, dataBits = 8, parity, stopBits = c.StopBits, unitId = c.SlaveId,
+            pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(),
+        });
     }
 
     // ======================================================================= Thêm / xóa từng kênh
@@ -735,7 +785,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 .DistinctBy(s => s.PointId).Select(s => View(s, mine, raws, engs)).OrderBy(s => s.Signals.Min(g => int.TryParse(g.ChannelCode, out var n) ? n : 999)).ToList();
             result.Add(new DataloggerView(x.d.DataloggerId, x.d.ProfileCode, lib?.NameVi ?? $"{x.d.Manufacturer} {x.d.ModelCode}", x.d.Manufacturer, x.d.ModelCode,
                 x.d.SerialNumber, x.Name, lib?.Ready ?? false, chViews, sViews, x.d.Transport,
-                x.d.Transport == Connections.Wecon ? x.d.ConnectionConfig?.RootElement.Clone() : null)); // không trả cấu hình RS485 của collector (giữ như cũ)
+                x.d.ConnectionConfig?.RootElement.Clone())); // không chứa bí mật (kiểm khi ghi)
         }
         return result;
     }
@@ -1016,6 +1066,10 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (d.Transport == Connections.Wecon && d.ConnectionConfig is { } cc && Guid.TryParse(Gateway.GatewayService.Str(cc.RootElement, "gatewayId"), out var gid))
             return await db.Gateways.Where(g => g.GatewayId == gid).Select(g => (Guid?)g.SourceIdentityId).SingleOrDefaultAsync(ct)
                 ?? throw new SetupValidationException(["Gateway của datalogger không còn – sửa phương thức kết nối của datalogger."]);
+        // Máy thu thập đã gán rõ cho datalogger (connectionConfig.sourceIdentityId) – còn hoạt động thì dùng đúng máy đó.
+        if (d.ConnectionConfig is { } c2 && Guid.TryParse(Gateway.GatewayService.Str(c2.RootElement, "sourceIdentityId"), out var own)
+            && await db.SourceIdentities.AnyAsync(s => s.SourceIdentityId == own && s.ProjectId == projectId && s.Status == "active", ct))
+            return own;
         var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
         return await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId))
             .OrderByDescending(s => s.SourceIdentityId).Select(s => (Guid?)s.SourceIdentityId).FirstOrDefaultAsync(ct)

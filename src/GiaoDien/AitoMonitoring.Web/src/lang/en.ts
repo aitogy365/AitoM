@@ -641,6 +641,18 @@ export const EN = {
   'Xóa HẲN "{a}" cùng mọi số liệu đo của nó. Không khôi phục lại được trên hệ thống (chỉ còn tệp sao lưu).': 'PERMANENTLY delete "{a}" and all its measured data. It cannot be restored in the system (only the backup file remains).',
   'Kèm {a} đối tượng con cũng bị xóa hẳn.': '{a} child objects will also be permanently deleted.',
   'Gõ đúng tên để xác nhận:': 'Type the exact name to confirm:',
+  'Cổng COM trên máy thu thập': 'COM port on the collector',
+  'Chưa biết cổng thì để trống: máy thu thập tự dò và báo ở khung "Phát hiện thiết bị", bấm Thêm là điền sẵn.': 'Leave the port empty if unknown: the collector scans by itself and reports it under "Detected devices"; click Add to prefill.',
+  'Phát hiện thiết bị': 'Detected devices',
+  'Máy thu thập tự dò các cổng COM (chỉ đọc, không ghi vào thiết bị) và thấy thiết bị chưa có trong dự án.': 'The collector scanned its COM ports (read-only, nothing is written to the device) and found devices not yet in the project.',
+  'Thiết bị Modbus chưa nhận dạng': 'Unrecognised Modbus device',
+  'máy thu thập {a}': 'collector {a}',
+  'Có thể là datalogger {a} đang mất kết nối ở {b}.': 'May be datalogger {a}, currently disconnected on {b}.',
+  'Đã chuyển datalogger {a} sang {b}.': 'Moved datalogger {a} to {b}.',
+  'Chuyển {a} sang {b}': 'Move {a} to {b}',
+  'Phát hiện tại {a} (máy thu thập {b}). Nhập serial ghi trên tem thiết bị.': 'Detected at {a} (collector {b}). Enter the serial printed on the device label.',
+  'Chưa có trong thư viện': 'Not in the library',
+  'Bỏ qua': 'Dismiss',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

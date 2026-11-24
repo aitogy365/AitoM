@@ -32,7 +32,8 @@ builder.Services.AddHttpClient<IPlatformClient, PlatformClient>(c =>
     c.Timeout = TimeSpan.FromSeconds(60);
     c.DefaultRequestHeaders.UserAgent.ParseAdd($"aito-collector/{CollectorHost.Version}");
 }).AddTypedClient<IPlatformClient>((http, _) => new PlatformClient(http, () => File.ReadAllText(options.TokenFile).Trim()));
-builder.Services.AddSingleton<IEnumerable<IDeviceAdapter>>(sp => AdapterFactory.Create(builder.Configuration.GetSection("Adapters"), sp));
+builder.Services.AddSingleton<IEnumerable<IDeviceAdapter>>(sp => AdapterFactory.Create(builder.Configuration.GetSection("Adapters"), sp,
+    discovery: builder.Configuration.GetValue("Discovery:Enabled", true)));
 builder.Services.AddHostedService<CollectorHost>();
 
 await builder.Build().RunAsync();

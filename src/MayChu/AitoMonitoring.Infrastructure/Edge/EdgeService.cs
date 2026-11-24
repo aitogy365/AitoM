@@ -50,7 +50,22 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
             .Where(a => a.DeviceKind == "DATALOGGER" && stationIds.Contains(a.StationId) && a.SupersededAt == null
                         && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now))
             .Select(a => a.DeviceId).ToListAsync(ct);
-        var deviceIds = fromSignals.Union(fromStations).ToList();
+        // Datalogger RS485 khai rõ máy thu thập này (connectionConfig.sourceIdentityId – từ "Phát hiện thiết bị" hoặc sửa kết nối),
+        // chỉ khi đang gắn vào trạm của đúng dự án.
+        var idText = identity.SourceIdentityId.ToString();
+        var rs485 = await db.Dataloggers.AsNoTracking().Where(d => d.Transport == Transports.Rs485 && d.ConnectionConfig != null)
+            .Select(d => new { d.DataloggerId, d.ConnectionConfig }).ToListAsync(ct);
+        static string? Owner(JsonDocument c) => c.RootElement.TryGetProperty("sourceIdentityId", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var claimed = rs485.Where(d => Owner(d.ConnectionConfig!) == idText).Select(d => d.DataloggerId).ToList();
+        // Đã giao rõ cho máy thu thập KHÁC → máy này không đọc (tránh hai máy cùng hỏi một thiết bị trên RS485).
+        var otherOwner = rs485.Where(d => Owner(d.ConnectionConfig!) is { } o && o != idText).Select(d => d.DataloggerId).ToHashSet();
+        if (claimed.Count > 0)
+            claimed = await (from a in db.StationDeviceAssignments.AsNoTracking()
+                             join st in db.Stations.AsNoTracking() on a.StationId equals st.StationId
+                             where a.DeviceKind == "DATALOGGER" && claimed.Contains(a.DeviceId) && st.ProjectId == identity.ProjectId && a.SupersededAt == null
+                                   && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now)
+                             select a.DeviceId).ToListAsync(ct);
+        var deviceIds = fromSignals.Union(fromStations).Where(x => !otherOwner.Contains(x)).Union(claimed).ToList();
 
         var loggers = await db.Dataloggers.AsNoTracking().Where(d => deviceIds.Contains(d.DataloggerId)).OrderBy(d => d.SerialNumber).ToListAsync(ct);
         var channels = await db.PhysicalChannels.AsNoTracking().Where(c => deviceIds.Contains(c.DataloggerId)).OrderBy(c => c.ChannelCode).ToListAsync(ct);

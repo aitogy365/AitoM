@@ -99,6 +99,12 @@ export interface NewGeometry {
 export interface ImportRow { line: number; code: string | null; objectKind: string; objectId: string | null; east: number; north: number; elevation: number | null; accuracyM: number | null; lon: number | null; lat: number | null; transformNote: string | null; status: 'OK' | 'ERROR'; errors: string[] }
 export interface ImportBatch { batchId: string; format: string; fileName: string; sha256: string; status: string; rowCount: number; errorCount: number; preview: { rows: ImportRow[] } }
 
+/** Gọi API tổng quát (GET/POST) cho các màn hình có kiểu dữ liệu riêng (GIS phân tích). */
+export const http = {
+  get: <T,>(url: string) => call<T>('GET', url),
+  post: <T,>(url: string, body?: unknown) => call<T>('POST', url, body),
+}
+
 export const api = {
   geoCrs: (p: string) => call<CrsInfo[]>('GET', `/api/v1/projects/${p}/map/crs`),
   geometries: (p: string) => call<GeometryV[]>('GET', `/api/v1/projects/${p}/geometries`),

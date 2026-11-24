@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.RawPersistenceService>();
         services.AddScoped<TimeSeries.DataQueryService>();
         services.AddScoped<TimeSeries.EngineeringQueries>();
+        services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Geo.GeoService>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))

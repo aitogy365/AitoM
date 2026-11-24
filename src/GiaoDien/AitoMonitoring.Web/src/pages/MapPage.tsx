@@ -6,10 +6,12 @@ import { Protocol } from 'pmtiles'
 import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
 // Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { api, ApiError, type Lang, type Me, type Project } from '../api'
+import { api, ApiError, http, type Lang, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
+import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, NearbyBlock, NO_VALUE_COLOR, RecsPanel, SnapshotReadings, useAD, ValueLegend,
+  type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
 
 /**
  * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
@@ -144,12 +146,30 @@ export function MapPage({ me }: { me: Me }) {
   const [fc, setFc] = useState<FeatureCollection>(EMPTY)
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
-  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | null>(null)
+  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
+  // GIS-W3 – phân tích
+  const ad = useAD()
+  const [mode, setMode] = useState<Mode>('diem')
+  const [quantities, setQuantities] = useState<QuantityInfo[]>([])
+  const [quantity, setQuantity] = useState('')
+  const [asOf, setAsOf] = useState<string | null>(null)
+  const [flags, setFlags] = useState(false)
+  const [snap, setSnap] = useState<Snapshot | null>(null)
+  const [snapLoading, setSnapLoading] = useState(false)
+  const [scale, setScale] = useState<Scale | null>(null)
+  const [cmpA, setCmpA] = useState<string | null>(null)
+  const [cmpB, setCmpB] = useState<string | null>(null)
+  const [drawing, setDrawing] = useState(false)
+  const [verts, setVerts] = useState<[number, number][]>([])
+  const [density, setDensity] = useState(false)
+  const modeRef = useRef(mode); modeRef.current = mode
+  const drawRef = useRef(drawing); drawRef.current = drawing
+  const cmpRef = useRef<[string | null, string | null]>([cmpA, cmpB]); cmpRef.current = [cmpA, cmpB]
   const [manageTab, setManageTab] = useState<ManageTab>('duyet')
   const [preselect, setPreselect] = useState<string | null>(null)
   const [rev, setRev] = useState(0)
   const admin = me.role === 'AITOGY_ADMIN'
-  const [pop, setPop] = useState<'layers' | 'filter' | null>(null)
+  const [pop, setPop] = useState<'layers' | 'filter' | 'analysis' | null>(null)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -188,11 +208,19 @@ export function MapPage({ me }: { me: Me }) {
           'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24, 1000, 30] } })
       map.addLayer({ id: 'diem', type: 'circle', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['case', ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
+          'circle-color': ['case', ['has', 'vcolor'], ['get', 'vcolor'], ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
         paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
+      // Thống kê vùng (đa giác người dùng vẽ) và mật độ điểm (tắt mặc định – QĐ-GIS04-01)
+      map.addSource('vung', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'vung-nen', type: 'fill', source: 'vung', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': COLORS.selected, 'fill-opacity': 0.12 } })
+      map.addLayer({ id: 'vung-vien', type: 'line', source: 'vung', paint: { 'line-color': COLORS.selected, 'line-width': 2, 'line-dasharray': [2, 1] } })
+      map.addLayer({ id: 'vung-dinh', type: 'circle', source: 'vung', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': COLORS.selected } })
+      map.addSource('mat-do', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'mat-do', type: 'heatmap', source: 'mat-do', layout: { visibility: 'none' },
+        paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 12, 15, 40], 'heatmap-opacity': 0.65 } }, 'cum')
       // Xem trước bản NHÁP (chưa duyệt) – chỉ AITOGY, không phải vị trí chính thức
       map.addSource('xem-truoc', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'nhap', type: 'circle', source: 'xem-truoc',
@@ -204,7 +232,7 @@ export function MapPage({ me }: { me: Me }) {
         map.addLayer({ id: 'cum-so', type: 'symbol', source: 'doi-tuong', filter: ['has', 'point_count'],
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
         map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
-          layout: { 'text-field': ['get', 'code'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
+          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
           paint: { 'text-color': dark ? '#e3e9ee' : '#1d2733', 'text-halo-color': dark ? '#11181d' : '#ffffff', 'text-halo-width': 1.4 } })
       }
       map.on('click', 'cum', async (e: MapLayerMouseEvent) => {
@@ -214,11 +242,22 @@ export function MapPage({ me }: { me: Me }) {
         map.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates as [number, number], zoom: z })
       })
       map.on('click', 'diem', (e: MapLayerMouseEvent) => {
-        const fid = e.features?.[0]?.properties?.fid as string | undefined
+        if (drawRef.current) return
+        const props = e.features?.[0]?.properties
+        const fid = props?.fid as string | undefined
+        if (!fid) return
+        if (modeRef.current === 'sosanh' && props?.objectKind === 'POINT') {
+          // So sánh: chọn A rồi B ngay trên bản đồ (SRS-047)
+          const [a, b] = cmpRef.current
+          if (!a || (a && b)) { setCmpA(fid); setCmpB(null) } else if (fid !== a) setCmpB(fid)
+          setPanel('compare')
+          return
+        }
         const hit = fcRef.current.features.find(x => x.id === fid)
-        if (hit) { setSel(hit); setPanel(pp => pp === 'unlocated' ? null : pp) }
+        if (hit) { setSel(hit); setPanel(pp => pp === 'unlocated' || pp === 'recs' ? null : pp) }
       })
       map.on('click', (e: maplibregl.MapMouseEvent) => {
+        if (drawRef.current) { setVerts(v => [...v, [Number(e.lngLat.lng.toFixed(7)), Number(e.lngLat.lat.toFixed(7))]]); return }
         if (map.queryRenderedFeatures(e.point, { layers: ['diem', 'cum'] }).length === 0) { setSel(null); setPanel(pp => pp === 'detail' ? null : pp) }
       })
       for (const id of ['diem', 'cum']) {
@@ -257,6 +296,38 @@ export function MapPage({ me }: { me: Me }) {
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
     get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
   }, [project])
+
+  // ---------------------------------------------------------------- GIS-W3: đại lượng + ảnh chụp theo asOf
+  useEffect(() => {
+    if (!project) return
+    setQuantity(''); setSnap(null); setScale(null); setCmpA(null); setCmpB(null); setVerts([]); setDrawing(false)
+  }, [project])
+  useEffect(() => {
+    if (!project) return
+    get<QuantityInfo[]>(`/api/v1/projects/${project}/map/analysis/quantities`).then(setQuantities, () => setQuantities([]))
+  }, [project, rev])
+
+  useEffect(() => {
+    if (!project || !quantity || mode === 'sosanh') { setSnap(null); return }
+    let alive = true
+    const t = window.setTimeout(async () => {
+      setSnapLoading(true)
+      try {
+        const s = await http.post<Snapshot>(`/api/v1/projects/${project}/map/analysis/snapshot`, { asOfUtc: asOf, quantityCode: quantity, qualityPolicy: flags ? 'SHOW_WITH_FLAGS' : 'VALID_ONLY' })
+        if (!alive) return
+        setSnap(s); setError(null)
+        // Thang màu: khóa thì giữ nguyên để cùng giá trị → cùng màu giữa các thời điểm (QĐ-GIS04-06)
+        setScale(sc => sc?.locked ? sc : s.legend.min != null && s.legend.max != null ? { min: s.legend.min, max: s.legend.max, locked: mode === 'thoigian' } : sc)
+      } catch (e) { if (alive) setError(e) } finally { if (alive) setSnapLoading(false) }
+    }, 300)
+    return () => { alive = false; window.clearTimeout(t) }
+  }, [project, quantity, asOf, flags, mode, rev])
+
+  useEffect(() => { setScale(null) }, [quantity])
+  useEffect(() => {
+    if (mode !== 'sosanh') { setCmpA(null); setCmpB(null); setPanel(pp => pp === 'compare' ? null : pp) }
+    else { setSel(null); setPanel('compare') }
+  }, [mode])
 
   // Sau khi nhập/duyệt vị trí: tải lại lớp, danh sách chưa định vị và marker (không đóng panel).
   useEffect(() => {
@@ -305,14 +376,51 @@ export function MapPage({ me }: { me: Me }) {
     const src = mapRef.current?.getSource('doi-tuong') as GeoJSONSource | undefined
     if (!src) return
     const shown = fc.features.filter(f => filter === 'all' || f.properties.objectKind === 'STATION' || (filter === 'data') === (f.properties.freshness !== 'NO_DATA'))
-    src.setData({ type: 'FeatureCollection', features: shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } })) } as unknown as SourceData)
-  }, [fc, filter, ready])
+    let feats: { type: string; geometry: unknown; properties: Record<string, unknown> }[]
+    if (snap && mode !== 'sosanh') {
+      // Chế độ giá trị: dùng vị trí HIỆU LỰC TẠI asOf của ảnh chụp (SRS-016); trạm giữ từ lớp vị trí hiện tại.
+      const sc = scale ?? { min: 0, max: 1, locked: false }
+      const pts = snap.points.map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: x.coordinates }, properties: {
+        fid: x.pointId, objectKind: 'POINT', code: x.code, freshness: x.freshness,
+        vcolor: x.value != null ? colorFor(x.value, sc) : x.valueStatus === 'MULTIPLE_ELEMENTS' ? MULTI_COLOR : NO_VALUE_COLOR,
+        vlabel: x.value != null ? `${fmtNum(x.value)} ${x.unit}` : x.valueStatus === 'MULTIPLE_ELEMENTS' ? `${x.readings.length} ×` : '—',
+      } as Record<string, unknown> }))
+      feats = [...pts, ...shown.filter(f => f.properties.objectKind === 'STATION').map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))]
+    } else feats = shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))
+    src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
+    const md = mapRef.current?.getSource('mat-do') as GeoJSONSource | undefined
+    md?.setData({ type: 'FeatureCollection', features: feats.filter(f => f.properties.objectKind === 'POINT') } as unknown as SourceData)
+    // Nhãn giá trị hiện từ mức phóng 10 khi đang xem giá trị
+    if (mapRef.current?.getLayer('diem-ma')) mapRef.current.setLayerZoomRange('diem-ma', snap && mode !== 'sosanh' ? 10 : 12, 24)
+  }, [fc, filter, ready, snap, scale, mode])
 
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
-    map.setFilter('chon', ['==', ['get', 'fid'], sel?.id ?? ''])
-  }, [sel, ready])
+    map.setLayoutProperty('mat-do', 'visibility', density ? 'visible' : 'none')
+  }, [density, ready])
+
+  // Vùng đang vẽ / đã vẽ
+  useEffect(() => {
+    const src = mapRef.current?.getSource('vung') as GeoJSONSource | undefined
+    if (!src) return
+    const f: object[] = verts.map(v => ({ type: 'Feature', geometry: { type: 'Point', coordinates: v }, properties: {} }))
+    if (verts.length >= 3) f.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...verts, verts[0]]] }, properties: {} })
+    else if (verts.length === 2) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: verts }, properties: {} })
+    src.setData({ type: 'FeatureCollection', features: f } as unknown as SourceData)
+  }, [verts, ready])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (drawing) { map.doubleClickZoom.disable(); map.getCanvas().classList.add('crosshair') } else { map.doubleClickZoom.enable(); map.getCanvas().classList.remove('crosshair') }
+  }, [drawing])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const ids = mode === 'sosanh' ? [cmpA, cmpB].filter(Boolean) as string[] : sel ? [sel.id] : []
+    map.setFilter('chon', ['in', ['get', 'fid'], ['literal', ids]])
+  }, [sel, ready, mode, cmpA, cmpB])
 
   // Bật/tắt nền L01
   useEffect(() => {
@@ -355,6 +463,25 @@ export function MapPage({ me }: { me: Me }) {
     window.location.hash = '/du-lieu'
   }
 
+  const onRec = (r: RecItem) => {
+    if (r.targetMenu === '02') {
+      if (admin && r.objectKind === 'POINT') { setPreselect(r.objectId); setManageTab(r.reasonCode === 'GEOMETRY_PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') }
+      else if (admin && r.objectKind === 'DEPTH') { setManageTab('sau'); setPanel('manage') }
+      else setPanel('unlocated')
+    }
+    else if (r.targetMenu === '03') openPoint(r.objectId)
+    else if (r.targetMenu === '07') openData(r.objectId)
+    else if (r.targetMenu === '05') window.location.hash = '/tram-thiet-bi'
+    else if (r.targetMenu === '08') window.location.hash = '/ky-thuat'
+  }
+  const selectPointById = (id: string) => {
+    const f = fc.features.find(x => x.id === id)
+    if (!f) return
+    mapRef.current?.flyTo({ center: f.geometry.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
+    setSel(f); setPanel('detail')
+  }
+  const snapPoint = (id: string): SnapPoint | undefined => snap?.points.find(x => x.pointId === id)
+
   if (projects?.length === 0) return <section className="card"><p className="muted">{lang === 'vi' ? 'Chưa có dự án nào được cấp quyền.' : 'No projects granted.'}</p></section>
   const lay = (id: string) => layerList.find(l => l.layerId === id)
   const located = fc.features.length
@@ -384,6 +511,7 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
           <button type="button" className={panel === 'unlocated' ? 'on' : ''} onClick={() => { setPanel(x => x === 'unlocated' ? null : 'unlocated') }}>
             {d.unlocated}{unlocated ? ` (${unlocated.length})` : ''}</button>
+          <button type="button" aria-expanded={pop === 'analysis'} className={density || panel === 'area' || panel === 'recs' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
           {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div>
@@ -399,6 +527,12 @@ export function MapPage({ me }: { me: Me }) {
             </label>
           })}
         </div>}
+        {pop === 'analysis' && <div className="map-pop" role="dialog" aria-label={ad.analysis}>
+          <button type="button" className="menu-item" onClick={() => { setPop(null); setSel(null); setVerts([]); setDrawing(true); setPanel('area') }}>{ad.area}</button>
+          <button type="button" className="menu-item" onClick={() => { setPop(null); setPanel('recs') }}>{ad.recs}</button>
+          <label className="check"><input type="checkbox" checked={density} onChange={e => setDensity(e.target.checked)} />{ad.density}</label>
+          <label className="check muted"><input type="checkbox" disabled checked={false} onChange={() => undefined} />{ad.interp}</label>
+        </div>}
         {pop === 'filter' && <div className="map-pop" role="dialog" aria-label={d.filter}>
           {(['all', 'data', 'nodata'] as const).map(k => <label key={k} className="check">
             <input type="radio" name="loc" checked={filter === k} onChange={() => setFilter(k)} />{k === 'all' ? d.all : k === 'data' ? d.withData : d.noData}</label>)}
@@ -413,18 +547,37 @@ export function MapPage({ me }: { me: Me }) {
         {ready && lay('L06') && located === 0 && (unlocated?.length ?? 0) > 0 && <div className="alert small">{d.noLocated}</div>}
       </div>
 
+      {p && <AnalysisBar mode={mode} setMode={setMode} quantities={quantities} quantity={quantity} setQuantity={setQuantity} asOf={asOf} setAsOf={setAsOf} tz={p.timezone}
+        scale={scale} setLocked={b => setScale(sc => sc ? { ...sc, locked: b } : sc)} flags={flags} setFlags={setFlags} loading={snapLoading} />}
+      {snap && scale && mode !== 'sosanh' && <ValueLegend snap={snap} scale={scale} />}
+      {density && <div className="map-density-note small">{ad.density}</div>}
+
       <div className="map-legend small" aria-hidden="true">
         <span><i className="dot pt" />{d.points}</span><span><i className="dot nd" />{d.noData}</span>{show.L07 && <span><i className="dot st" />{d.stations}</span>}
       </div>
 
       {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
-      {sel && panel !== 'detail' && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
+      {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
         onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'
-          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPoint} onOpenData={openData} />
+          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPoint} onOpenData={openData}
+              snapPoint={snapPoint(sel.id)} onPick={selectPointById}
+              onCompare={() => { const id = sel.id; setMode('sosanh'); window.setTimeout(() => { setCmpA(id); setCmpB(null); setPanel('compare') }, 0) }} />
           : <StationPanel f={sel} d={d} tz={p.timezone} onClose={() => setPanel(null)} />}
+      </aside>}
+
+      {panel === 'compare' && project && p && <aside className="map-panel" aria-label={ad.compare}>
+        <ComparePanel projectId={project} a={cmpA} b={cmpB} quantity={quantity} asOf={asOf} tz={p.timezone}
+          onReset={() => { setCmpA(null); setCmpB(null) }} onClose={() => { setMode('diem'); setPanel(null) }} />
+      </aside>}
+      {panel === 'area' && project && <aside className="map-panel" aria-label={ad.area}>
+        <AreaPanel projectId={project} drawing={drawing} vertices={verts} quantity={quantity} asOf={asOf}
+          onDone={() => setDrawing(false)} onRedraw={() => { setVerts([]); setDrawing(true) }} onClose={() => { setDrawing(false); setVerts([]); setPanel(null) }} />
+      </aside>}
+      {panel === 'recs' && project && <aside className="map-panel" aria-label={ad.recs}>
+        <RecsPanel projectId={project} rev={rev} onAction={onRec} onClose={() => setPanel(null)} />
       </aside>}
 
       {panel === 'unlocated' && <aside className="map-panel" aria-label={d.unlocated}>
@@ -495,7 +648,8 @@ function GeometryBlock({ g, d, tz }: { g: GeometryV; d: Dict; tz: string }) {
   )
 }
 
-function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData }: { f: Feature; project: Project; d: Dict; admin: boolean; onClose: () => void; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void }) {
+function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, snapPoint, onPick, onCompare }: { f: Feature; project: Project; d: Dict; admin: boolean; onClose: () => void; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void
+  snapPoint?: SnapPoint; onPick: (id: string) => void; onCompare: () => void }) {
   const [tab, setTab] = useState<'tq' | 'sd'>('tq')
   const [data, setData] = useState<PointMap | null>(null)
   const [depth, setDepth] = useState<DepthView | null>(null)
@@ -519,6 +673,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData }: 
       {!data ? <p className="muted">…</p> : tab === 'tq' ? <>
         <p className="small muted">{data.point.pointType}{data.point.structureElement && ` · ${data.point.structureElement}`} · {data.sensors.length} {d.sensors}</p>
         {s && <Axes d={d} alarm={s.alarm.state} quality={s.quality.state} connectivity={s.connectivity.state} freshness={s.freshness.state} ageSeconds={s.freshness.ageSeconds ?? null} />}
+        {snapPoint && <SnapshotReadings point={snapPoint} tz={tz} />}
         <h4>{d.measurements}</h4>
         {data.measurements.length === 0 ? <p className="muted small">{d.none}</p> :
           <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th>{d.lastMeasured}</th><th /></tr></thead><tbody>
@@ -534,7 +689,9 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData }: 
         {admin && data.geometryHistory.length > 1 && <details><summary className="small">{d.history} ({data.geometryHistory.length})</summary>
           <ul className="plain small">{data.geometryHistory.map(g => <li key={g.geometryId}>r{g.revision} · {g.status} · {g.geometryStatus} · {fmt(g.effectiveFrom, tz).slice(0, 10)}{g.effectiveTo && ` → ${fmt(g.effectiveTo, tz).slice(0, 10)}`}</li>)}</ul>
         </details>}
-        <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openPoint}</button></div>
+        <NearbyBlock projectId={project.projectId} pointId={pid} onPick={onPick} />
+        <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openPoint}</button>
+          <button type="button" onClick={onCompare}>{isVi(d) ? 'So sánh với điểm khác' : 'Compare with another point'}</button></div>
       </> : <DepthPanel depth={depth} d={d} />}
     </>
   )

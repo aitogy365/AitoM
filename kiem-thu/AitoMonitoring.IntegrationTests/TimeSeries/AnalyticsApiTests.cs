@@ -114,7 +114,7 @@ public sealed class AnalyticsApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/analytics/runs", req with { HampelWindow = 4 }))).StatusCode);
 
         // Chuỗi vẽ biểu đồ có cờ + khoảng thiếu
-        var series = await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/analytics/series?measurementId={fx.Seed.Measurement}&from={t0:O}&to={t0.AddHours(4):O}"));
+        var series = await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/analytics/series?measurementId={fx.Seed.Measurement}&from={Uri.EscapeDataString(t0.ToString("O"))}&to={Uri.EscapeDataString(t0.AddHours(4).ToString("O"))}"));
         Assert.Equal(38, series.GetProperty("points").GetArrayLength());
 
         // Phân quyền: người ngoài không thấy phiên (IDOR); khách hàng không kết luận nghi vấn

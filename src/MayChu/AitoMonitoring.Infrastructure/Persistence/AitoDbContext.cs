@@ -52,6 +52,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
     public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
     public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
+    public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
+    public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
+    public DbSet<AnomalyReview> AnomalyReviews => Set<AnomalyReview>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -338,6 +341,29 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("notification", "alm");
             e.HasKey(x => x.NotificationId);
             e.HasIndex(x => new { x.TransitionId, x.Channel }).IsUnique(); // không gửi trùng (ALM-SRS-45)
+        });
+
+        // ---------------- Analytics & QA R01 (schema ana)
+        b.Entity<AnalysisRun>(e =>
+        {
+            e.ToTable("analysis_run", "ana");
+            e.HasKey(x => x.RunId);
+            e.HasIndex(x => new { x.ProjectId, x.InputFingerprint }).IsUnique(); // cùng đầu vào/tham số → cùng phiên (ANA-SRS-061)
+            e.HasIndex(x => new { x.MeasurementId, x.CreatedAt });
+        });
+        b.Entity<AnomalyCase>(e =>
+        {
+            e.ToTable("anomaly_case", "ana");
+            e.HasKey(x => x.CaseId);
+            e.HasIndex(x => x.RunId);
+            e.HasIndex(x => new { x.ProjectId, x.OnsetAt });
+        });
+        b.Entity<AnomalyReview>(e =>
+        {
+            e.ToTable("anomaly_review", "ana", t => t.HasCheckConstraint("ck_review_class",
+                "classification IN ('CAN_XAC_MINH','LOI_THIET_BI','DAO_DONG_BINH_THUONG','UNG_XU_THAT_GIAI_THICH_DUOC','UNG_XU_THAT_CHUA_GIAI_THICH_DUOC')"));
+            e.HasKey(x => x.ReviewId);
+            e.HasIndex(x => new { x.CaseId, x.ReviewedAt });
         });
 
         b.Entity<BaselineVersion>(e =>

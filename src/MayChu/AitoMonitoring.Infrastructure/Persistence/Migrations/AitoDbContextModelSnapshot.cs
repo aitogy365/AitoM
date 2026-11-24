@@ -516,6 +516,190 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("transition", "alm");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AnalysisRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("DataCutoff")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_cutoff");
+
+                    b.Property<DateTimeOffset>("From")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("from");
+
+                    b.Property<string>("InputFingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<string>("MethodVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method_version");
+
+                    b.Property<JsonDocument>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<JsonDocument>("Result")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("To")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("to");
+
+                    b.HasKey("RunId")
+                        .HasName("pk_analysis_run");
+
+                    b.HasIndex("MeasurementId", "CreatedAt")
+                        .HasDatabaseName("ix_analysis_run_measurement_id_created_at");
+
+                    b.HasIndex("ProjectId", "InputFingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("ix_analysis_run_project_id_input_fingerprint");
+
+                    b.ToTable("analysis_run", "ana");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AnomalyCase", b =>
+                {
+                    b.Property<Guid>("CaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<string>("Confidence")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("confidence");
+
+                    b.Property<JsonDocument>("Detail")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<DateTimeOffset?>("EndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<double?>("Magnitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("magnitude");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<DateTimeOffset>("OnsetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("onset_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.HasKey("CaseId")
+                        .HasName("pk_anomaly_case");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_anomaly_case_run_id");
+
+                    b.HasIndex("ProjectId", "OnsetAt")
+                        .HasDatabaseName("ix_anomaly_case_project_id_onset_at");
+
+                    b.ToTable("anomaly_case", "ana");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AnomalyReview", b =>
+                {
+                    b.Property<Guid>("ReviewId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("review_id");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("classification");
+
+                    b.Property<JsonDocument>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evidence");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("ReviewedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reviewed_by");
+
+                    b.HasKey("ReviewId")
+                        .HasName("pk_anomaly_review");
+
+                    b.HasIndex("CaseId", "ReviewedAt")
+                        .HasDatabaseName("ix_anomaly_review_case_id_reviewed_at");
+
+                    b.ToTable("anomaly_review", "ana", t =>
+                        {
+                            t.HasCheckConstraint("ck_review_class", "classification IN ('CAN_XAC_MINH','LOI_THIET_BI','DAO_DONG_BINH_THUONG','UNG_XU_THAT_GIAI_THICH_DUOC','UNG_XU_THAT_CHUA_GIAI_THICH_DUOC')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AuditEvent", b =>
                 {
                     b.Property<Guid>("AuditId")

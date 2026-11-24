@@ -144,3 +144,52 @@ public sealed class AlarmNotification
     public required string State { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+// =====================================================================================
+// ANALYTICS & QA R01 – schema "ana". Phiên phân tích BẤT BIẾN (ANA-ICD-014): cùng đầu vào + tham số + phiên bản → cùng fingerprint;
+// tính lại tạo phiên mới. Nghi vấn mặc định CAN_XAC_MINH; kết luận của kỹ sư ghi thêm (append-only), không sửa phiên.
+// =====================================================================================
+
+public sealed class AnalysisRun
+{
+    public Guid RunId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid MeasurementId { get; set; }
+    public DateTimeOffset From { get; set; }
+    public DateTimeOffset To { get; set; }
+    public DateTimeOffset DataCutoff { get; set; }
+    public required string MethodVersion { get; set; }
+    public required JsonDocument Params { get; set; }
+    public required string InputFingerprint { get; set; }
+    public required string Status { get; set; }
+    public required string CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public required JsonDocument Result { get; set; }
+}
+
+public sealed class AnomalyCase
+{
+    public Guid CaseId { get; set; }
+    public Guid RunId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid MeasurementId { get; set; }
+    /// <summary>OUTLIER / CHANGE / STUCK / GAP.</summary>
+    public required string Kind { get; set; }
+    public DateTimeOffset OnsetAt { get; set; }
+    public DateTimeOffset? EndAt { get; set; }
+    public double? Magnitude { get; set; }
+    public required string Method { get; set; }
+    public required string Confidence { get; set; }
+    public required JsonDocument Detail { get; set; }
+}
+
+public sealed class AnomalyReview
+{
+    public Guid ReviewId { get; set; }
+    public Guid CaseId { get; set; }
+    public required string Classification { get; set; }
+    public required JsonDocument Evidence { get; set; }
+    public required string Reason { get; set; }
+    public required string ReviewedBy { get; set; }
+    public DateTimeOffset ReviewedAt { get; set; }
+}

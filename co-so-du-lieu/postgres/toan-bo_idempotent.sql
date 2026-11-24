@@ -2562,3 +2562,78 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE eng.zero_reading ADD element_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE core.physical_sensor ADD range_max double precision;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE core.physical_sensor ADD range_min double precision;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE core.physical_sensor ADD range_unit text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE core.physical_sensor ADD sensor_type_code text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE eng.formula_version ADD element_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    ALTER TABLE eng.calibration_version ADD element_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+
+    ALTER TABLE eng.calibration_version DROP CONSTRAINT IF EXISTS ex_calibration_approved_no_overlap;
+    ALTER TABLE eng.calibration_version ADD CONSTRAINT ex_calibration_approved_no_overlap EXCLUDE USING gist (
+      sensor_id WITH =, (COALESCE(element_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&)
+      WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    ALTER TABLE eng.zero_reading DROP CONSTRAINT IF EXISTS ex_zero_approved_no_overlap;
+    ALTER TABLE eng.zero_reading ADD CONSTRAINT ex_zero_approved_no_overlap EXCLUDE USING gist (
+      sensor_id WITH =, (COALESCE(element_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&)
+      WHERE (status = 'APPROVED' AND superseded_at IS NULL);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124083100_SETUP_001', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

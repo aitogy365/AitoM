@@ -35,7 +35,10 @@ export function PointsPage({ me }: { me: Me }) {
   useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
   const load = useCallback(async () => {
     if (!project) return
-    try { const l = await api.pointSummary(project); setList(l); setSel(s => (s && l.some(x => x.pointId === s)) ? s : l[0]?.pointId ?? null) } catch (e) { setError(e) }
+    // Liên kết sâu từ Menu 02 (Bản đồ): điểm cần mở được gửi một lần qua localStorage.
+    let wanted: string | null = null
+    try { wanted = localStorage.getItem('aito.menu03.point'); localStorage.removeItem('aito.menu03.point') } catch { /* bỏ qua */ }
+    try { const l = await api.pointSummary(project); setList(l); setSel(s => (wanted && l.some(x => x.pointId === wanted)) ? wanted : (s && l.some(x => x.pointId === s)) ? s : l[0]?.pointId ?? null) } catch (e) { setError(e) }
   }, [project])
   useEffect(() => { setList(null); void load() }, [load])
   const p = projects?.find(x => x.projectId === project)

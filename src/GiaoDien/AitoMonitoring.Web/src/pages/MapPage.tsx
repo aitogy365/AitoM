@@ -1,0 +1,563 @@
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import * as maplibregl from 'maplibre-gl'
+import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { Protocol } from 'pmtiles'
+import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
+// Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { api, ApiError, type Lang, type Me, type Project } from '../api'
+import { LangContext } from '../i18n'
+import { ErrorBox } from '../ui'
+
+/**
+ * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
+ * Chỉ đối tượng có vị trí ĐÃ DUYỆT, hiệu lực hiện tại, chuyển được sang WGS84 mới thành marker (R02-04);
+ * mọi trường hợp khác nằm ở danh sách "Chưa định vị" kèm lý do. Bốn trục trạng thái tách riêng, không tô xanh giả (R02-08).
+ * Màu marker chỉ phân biệt loại đối tượng / có số đo – KHÔNG phải mức an toàn công trình.
+ */
+
+maplibregl.setWorkerUrl(workerUrl)
+let protocolAdded = false
+function ensureProtocol() {
+  if (protocolAdded) return
+  maplibregl.addProtocol('pmtiles', new Protocol().tile)
+  protocolAdded = true
+}
+
+const PROJECT_KEY = 'aito.menu02.project'
+
+// ------------------------------------------------------------------ kiểu dữ liệu API GIS-W1/W2
+interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }
+interface Layer { layerId: string; group: string; name: string; available: boolean; defaultOn: boolean; note: string | null; extra: { total: number; located: number; unlocated: number } | null }
+interface FeatureProps {
+  objectKind: 'POINT' | 'STATION'; pointId: string | null; stationId: string | null; code: string; name: string
+  geometryRevision: number; geometryStatus: string; sourceCrs: string; horizontalDatum: string | null; verticalDatum: string | null
+  elevation: number | null; elevationType: string | null; evidenceId: string; surveyMethod: string; accuracyM: number | null
+  sensorCount: number; measuredAt: string | null; receivedAt: string | null; freshness: string; ageSeconds: number | null
+}
+interface Feature { type: 'Feature'; id: string; geometry: { type: 'Point'; coordinates: [number, number] }; properties: FeatureProps }
+interface FeatureCollection { type: 'FeatureCollection'; truncated: boolean; limit: number; features: Feature[] }
+interface Unlocated { objectKind: string; objectId: string; code: string; name: string; reason: string; detail: string | null }
+interface SearchHit { objectKind: string; objectId: string; code: string; name: string; located: boolean; coordinates: [number, number] | null }
+interface Axis { state: string; reason: string; ageSeconds?: number | null }
+interface GeometryV { geometryId: string; geometryStatus: string; sourceCrs: string; sourceEast: number; sourceNorth: number; elevation: number | null; elevationType: string | null; verticalDatum: string | null; accuracyM: number | null; surveyMethod: string; evidenceId: string; sourceDate: string | null; horizontalDatum: string | null; lon: number | null; lat: number | null; transformNote: string | null; effectiveFrom: string; effectiveTo: string | null; revision: number; status: string; approvedAt: string | null }
+interface PointMap {
+  point: { pointId: string; code: string; name: string; pointType: string; structureElement: string | null; status: string }
+  location: { coordinates: [number, number] } | null; unlocatedReason: string | null; geometry: GeometryV | null; geometryHistory: GeometryV[]
+  sensors: { sensorId: string; serialNo: string; modelCode: string; elementCode: string | null }[]
+  measurements: { measurementId: string; code: string; quantity: string; unit: string; measuredAt: string | null; receivedAt: string | null }[]
+  status: { alarm: Axis; quality: Axis; connectivity: Axis; freshness: Axis }
+}
+interface DepthView { elevationVerified: boolean; items: { depthId: string; sensorId: string; serialNo: string; modelCode: string; elementCode: string | null; measuredDepthM: number; tipElevationM: number | null; verticalDatum: string | null; inclined: boolean; sourceDoc: string }[]; sensorsWithoutDepth: string[] }
+
+async function get<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => { throw new ApiError(0, 'NETWORK', 'network') })
+  const text = await res.text()
+  const data = text ? JSON.parse(text) : undefined
+  if (!res.ok) throw new ApiError(res.status, data?.code ?? `HTTP_${res.status}`, data?.detail ?? res.statusText, data?.violations ?? [], data?.correlationId)
+  return data as T
+}
+
+// ------------------------------------------------------------------ nhãn song ngữ (riêng Menu 02)
+const L = {
+  vi: {
+    project: 'Dự án', search: 'Tìm mã / tên điểm, trạm…', layers: 'Lớp bản đồ', filter: 'Lọc', fit: 'Về công trình', fullscreen: 'Toàn màn hình',
+    unlocated: 'Chưa định vị', all: 'Tất cả', withData: 'Có số đo', noData: 'Chưa có số đo', points: 'Điểm quan trắc', stations: 'Trạm/DAQ',
+    details: 'Xem chi tiết', openPoint: 'Mở Điểm quan trắc', openData: 'Xem dữ liệu', close: 'Đóng', sensors: 'cảm biến',
+    lastMeasured: 'Số đo gần nhất (thời điểm đo)', received: 'Máy chủ nhận', noMeasure: 'Chưa có số đo được chấp nhận',
+    alarm: 'Cảnh báo', quality: 'Chất lượng', connectivity: 'Kết nối', freshness: 'Độ mới',
+    location: 'Vị trí', design: 'Thiết kế', asBuilt: 'Hoàn công', sourceCrs: 'Hệ tọa độ nguồn', sourceXY: 'Tọa độ nguồn (Đông, Bắc)', wgs: 'WGS84 (kinh, vĩ)',
+    elevation: 'Cao độ', accuracy: 'Độ chính xác', method: 'Phương pháp', evidence: 'Chứng cứ', revision: 'Phiên bản', approvedAt: 'Duyệt lúc', history: 'Lịch sử vị trí',
+    measurements: 'Phép đo', depth: 'Theo chiều sâu', overview: 'Tổng quan', noDepth: 'Chưa có vị trí chiều sâu đã duyệt cho điểm này.',
+    depthMd: 'Hiển thị theo chiều sâu dọc lỗ khoan (MD). Chưa đủ cao độ + mốc cao độ đã duyệt cho mọi đầu đo nên không vẽ theo cao độ (R02-07).',
+    depthInclined: 'Lỗ khoan xiên: MD không phải độ sâu đứng.', depthElev: 'Vẽ theo cao độ đầu đo đã duyệt', withoutDepth: 'cảm biến đang lắp chưa có vị trí chiều sâu',
+    noBasemap: 'Chưa cài bản đồ nền tự lưu – chỉ hiển thị điểm đã định vị trên nền trống.', truncated: 'Quá nhiều đối tượng – phóng to để xem đủ trong khung nhìn.',
+    noLocated: 'Chưa có điểm nào có vị trí đã duyệt. Xem danh sách "Chưa định vị".', legend: 'Màu chỉ phân biệt loại đối tượng và có/chưa có số đo – không phải mức an toàn.',
+    reason: { NO_GEOMETRY: 'Chưa có hồ sơ vị trí', PENDING_APPROVAL: 'Vị trí đang chờ duyệt', NOT_EFFECTIVE_AT_ASOF: 'Không có vị trí hiệu lực tại thời điểm xem', NOT_TRANSFORMABLE: 'Không chuyển được sang WGS84 (thiếu tham số datum / hệ địa phương chưa duyệt)' } as Record<string, string>,
+    state: { NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng' } as Record<string, string>,
+    ago: 'trước', min: 'phút', hour: 'giờ', day: 'ngày', none: 'Không có', unavailable: 'chưa có', results: 'Kết quả', notLocatedHit: 'chưa định vị',
+    viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.',
+  },
+  en: {
+    project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
+    unlocated: 'Not located', all: 'All', withData: 'Has data', noData: 'No data yet', points: 'Monitoring points', stations: 'Stations/DAQ',
+    details: 'Details', openPoint: 'Open monitoring point', openData: 'View data', close: 'Close', sensors: 'sensors',
+    lastMeasured: 'Latest sample (measured at)', received: 'Server received', noMeasure: 'No accepted samples yet',
+    alarm: 'Alarm', quality: 'Quality', connectivity: 'Connectivity', freshness: 'Freshness',
+    location: 'Location', design: 'Design', asBuilt: 'As-built', sourceCrs: 'Source CRS', sourceXY: 'Source coordinates (E, N)', wgs: 'WGS84 (lon, lat)',
+    elevation: 'Elevation', accuracy: 'Accuracy', method: 'Method', evidence: 'Evidence', revision: 'Revision', approvedAt: 'Approved at', history: 'Location history',
+    measurements: 'Measurements', depth: 'Depth view', overview: 'Overview', noDepth: 'No approved depth positions for this point.',
+    depthMd: 'Shown by measured depth along hole (MD). Not every tip has an approved elevation + vertical datum, so no elevation view (R02-07).',
+    depthInclined: 'Inclined hole: MD is not vertical depth.', depthElev: 'Drawn by approved tip elevation', withoutDepth: 'installed sensors without a depth position',
+    noBasemap: 'Self-hosted basemap not installed – located points shown on a blank background.', truncated: 'Too many objects – zoom in to see all in view.',
+    noLocated: 'No point has an approved location yet. See the "Not located" list.', legend: 'Colour only distinguishes object type and data presence – not a safety level.',
+    reason: { NO_GEOMETRY: 'No location record', PENDING_APPROVAL: 'Location awaiting approval', NOT_EFFECTIVE_AT_ASOF: 'No location effective at the viewed time', NOT_TRANSFORMABLE: 'Cannot transform to WGS84 (missing datum parameters / local CRS not approved)' } as Record<string, string>,
+    state: { NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set' } as Record<string, string>,
+    ago: 'ago', min: 'min', hour: 'h', day: 'd', none: 'None', unavailable: 'not available', results: 'Results', notLocatedHit: 'not located',
+    viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.',
+  },
+}
+type Dict = typeof L.vi
+
+const COLORS = { point: '#0b5d7a', pointNoData: '#8a97a3', station: '#7a4fa0', cluster: '#3d6f84', selected: '#e08a00' }
+
+function fmt(iso: string | null | undefined, tz: string) {
+  if (!iso) return '—'
+  try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso)) } catch { return iso }
+}
+function ageText(sec: number | null | undefined, d: Dict) {
+  if (sec == null) return null
+  const m = sec / 60
+  return m < 60 ? `${Math.max(1, Math.round(m))} ${d.min} ${d.ago}` : m < 2880 ? `${Math.round(m / 60)} ${d.hour} ${d.ago}` : `${Math.round(m / 1440)} ${d.day} ${d.ago}`
+}
+
+function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleSpecification {
+  const origin = window.location.origin
+  const bg: LayerSpecification = { id: 'nen-trong', type: 'background', paint: { 'background-color': dark ? '#1b252c' : '#eef1f3' } }
+  if (!b?.available || !b.tilesUrl) return { version: 8, sources: {}, layers: [bg], ...(b?.glyphsUrl ? { glyphs: origin + b.glyphsUrl } : {}) }
+  const layers = (basemapLayers('nen', namedFlavor(dark ? 'dark' : 'light'), { lang }) as LayerSpecification[])
+    .filter(l => (b.glyphsUrl || l.type !== 'symbol'))
+    .filter(l => b.spriteUrl || !(l.type === 'symbol' && l.layout && 'icon-image' in l.layout))
+  return {
+    version: 8,
+    ...(b.glyphsUrl ? { glyphs: origin + b.glyphsUrl } : {}),
+    ...(b.spriteUrl ? { sprite: origin + b.spriteUrl } : {}),
+    sources: { nen: { type: 'vector', url: 'pmtiles://' + origin + b.tilesUrl, attribution: b.attribution } },
+    layers,
+  }
+}
+
+type SourceData = Parameters<GeoJSONSource['setData']>[0]
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', truncated: false, limit: 0, features: [] }
+
+export function MapPage({ me }: { me: Me }) {
+  const lang = useContext(LangContext)
+  const d = L[lang]
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [basemap, setBasemap] = useState<Basemap | null>(null)
+  const [layerList, setLayerList] = useState<Layer[]>([])
+  const [show, setShow] = useState({ L01: true, L06: true, L07: false })
+  const [filter, setFilter] = useState<'all' | 'data' | 'nodata'>('all')
+  const [fc, setFc] = useState<FeatureCollection>(EMPTY)
+  const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
+  const [sel, setSel] = useState<Feature | null>(null)
+  const [panel, setPanel] = useState<'detail' | 'unlocated' | null>(null)
+  const [pop, setPop] = useState<'layers' | 'filter' | null>(null)
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<SearchHit[] | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [ready, setReady] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const mapEl = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MlMap | null>(null)
+  const fcRef = useRef(fc)
+  fcRef.current = fc
+  const dark = useMemo(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false, [])
+  const p = projects?.find(x => x.projectId === project)
+
+  useEffect(() => {
+    api.projects().then(ps => { setProjects(ps); if (!ps.some(x => x.projectId === project) && ps[0]) setProject(ps[0].projectId) }, setError)
+    get<Basemap>('/api/v1/map/basemap').then(setBasemap, () => setBasemap({ available: false, tilesUrl: null, glyphsUrl: null, spriteUrl: null, attribution: '', note: null, sizeBytes: null, updatedAt: null }))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
+
+  // ---------------------------------------------------------------- tạo bản đồ (một lần khi đã biết bản đồ nền)
+  useEffect(() => {
+    if (!basemap || !mapEl.current || mapRef.current) return
+    ensureProtocol()
+    const map = new maplibregl.Map({
+      container: mapEl.current, style: buildStyle(basemap, lang, dark), center: [105.8, 17.5], zoom: 4.6, minZoom: 3, maxZoom: 20,
+      attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false,
+      // Giới hạn vùng nhìn quanh Việt Nam + Lào (khu vực đã xác nhận 23/11/2026)
+      maxBounds: [[95, 4], [116, 26]],
+    })
+    map.touchZoomRotate.disableRotation()
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
+    map.on('load', () => {
+      map.addSource('doi-tuong', { type: 'geojson', data: EMPTY as unknown as SourceData, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 })
+      map.addLayer({ id: 'cum', type: 'circle', source: 'doi-tuong', filter: ['has', 'point_count'],
+        paint: { 'circle-color': COLORS.cluster, 'circle-opacity': 0.85, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+          'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24, 1000, 30] } })
+      map.addLayer({ id: 'diem', type: 'circle', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['case', ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
+        } })
+      map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
+        paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
+      if (basemap.glyphsUrl) {
+        map.addLayer({ id: 'cum-so', type: 'symbol', source: 'doi-tuong', filter: ['has', 'point_count'],
+          layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
+        map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
+          layout: { 'text-field': ['get', 'code'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
+          paint: { 'text-color': dark ? '#e3e9ee' : '#1d2733', 'text-halo-color': dark ? '#11181d' : '#ffffff', 'text-halo-width': 1.4 } })
+      }
+      map.on('click', 'cum', async (e: MapLayerMouseEvent) => {
+        const f = e.features?.[0]
+        if (!f) return
+        const z = await (map.getSource('doi-tuong') as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id as number)
+        map.easeTo({ center: (f.geometry as unknown as { coordinates: [number, number] }).coordinates as [number, number], zoom: z })
+      })
+      map.on('click', 'diem', (e: MapLayerMouseEvent) => {
+        const fid = e.features?.[0]?.properties?.fid as string | undefined
+        const hit = fcRef.current.features.find(x => x.id === fid)
+        if (hit) { setSel(hit); setPanel(pp => pp === 'unlocated' ? null : pp) }
+      })
+      map.on('click', (e: maplibregl.MapMouseEvent) => {
+        if (map.queryRenderedFeatures(e.point, { layers: ['diem', 'cum'] }).length === 0) { setSel(null); setPanel(pp => pp === 'detail' ? null : pp) }
+      })
+      for (const id of ['diem', 'cum']) {
+        map.on('mouseenter', id, () => { map.getCanvas().classList.add('pointer') })
+        map.on('mouseleave', id, () => { map.getCanvas().classList.remove('pointer') })
+      }
+      setReady(true)
+    })
+    mapRef.current = map
+    return () => { map.remove(); mapRef.current = null; setReady(false) }
+  }, [basemap]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- tải dữ liệu dự án
+  const loadFeatures = useCallback(async (bbox?: string) => {
+    if (!project) return
+    const layers = ['L06', 'L07'].filter(l => show[l as 'L06' | 'L07']).join(',')
+    if (!layers) { setFc(EMPTY); return }
+    try {
+      const r = await get<FeatureCollection>(`/api/v1/projects/${project}/map/features?layers=${layers}&limit=5000${bbox ? '&bbox=' + bbox : ''}`)
+      setFc(r)
+      return r
+    } catch (e) { setError(e) }
+  }, [project, show])
+
+  const fitAll = useCallback((features: Feature[]) => {
+    const map = mapRef.current
+    if (!map || features.length === 0) return
+    const b = new maplibregl.LngLatBounds()
+    features.forEach(f => b.extend(f.geometry.coordinates))
+    map.fitBounds(b, { padding: 60, maxZoom: 16, duration: 600 })
+  }, [])
+
+  useEffect(() => {
+    if (!project) return
+    setSel(null); setPanel(null); setHits(null); setUnlocated(null); setError(null)
+    get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
+    get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
+  }, [project])
+
+  useEffect(() => {
+    if (!ready) return
+    void loadFeatures().then(r => { if (r) fitAll(r.features) })
+  }, [ready, loadFeatures, fitAll])
+
+  // Khi kết quả bị cắt (quá giới hạn), tải lại theo khung nhìn sau mỗi lần di chuyển.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || !fc.truncated) return
+    let timer = 0
+    const on = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const b = map.getBounds()
+        void loadFeatures([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => v.toFixed(6)).join(','))
+      }, 350)
+    }
+    map.on('moveend', on)
+    return () => { map.off('moveend', on); window.clearTimeout(timer) }
+  }, [ready, fc.truncated, loadFeatures])
+
+  // Đổ dữ liệu + lọc vào nguồn bản đồ
+  useEffect(() => {
+    const src = mapRef.current?.getSource('doi-tuong') as GeoJSONSource | undefined
+    if (!src) return
+    const shown = fc.features.filter(f => filter === 'all' || f.properties.objectKind === 'STATION' || (filter === 'data') === (f.properties.freshness !== 'NO_DATA'))
+    src.setData({ type: 'FeatureCollection', features: shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } })) } as unknown as SourceData)
+  }, [fc, filter, ready])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    map.setFilter('chon', ['==', ['get', 'fid'], sel?.id ?? ''])
+  }, [sel, ready])
+
+  // Bật/tắt nền L01
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    for (const l of map.getStyle().layers ?? []) {
+      if ('source' in l && l.source === 'nen') map.setLayoutProperty(l.id, 'visibility', show.L01 ? 'visible' : 'none')
+    }
+  }, [show.L01, ready])
+
+  useEffect(() => {
+    const on = () => { window.setTimeout(() => mapRef.current?.resize(), 50) }
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  useEffect(() => { window.setTimeout(() => mapRef.current?.resize(), 0) }, [panel])
+
+  const doSearch = async () => {
+    const term = q.trim()
+    if (!term || !project) { setHits(null); return }
+    try { setHits(await get<SearchHit[]>(`/api/v1/projects/${project}/map/search?q=${encodeURIComponent(term)}`)) } catch (e) { setError(e) }
+  }
+  const pickHit = (h: SearchHit) => {
+    setHits(null)
+    if (!h.located || !h.coordinates) { setPanel('unlocated'); setSel(null); return }
+    mapRef.current?.flyTo({ center: h.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
+    const f = fc.features.find(x => x.id === h.objectId)
+    if (f) setSel(f)
+  }
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void wrapRef.current?.requestFullscreen?.()
+  }
+  const openPoint = (pointId: string) => {
+    try { localStorage.setItem('aito.menu03.project', project); localStorage.setItem('aito.menu03.point', pointId) } catch { /* bỏ qua */ }
+    window.location.hash = '/diem-quan-trac'
+  }
+  const openData = (measurementId: string) => {
+    try { localStorage.setItem('aito.menu07.project', project); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
+    window.location.hash = '/du-lieu'
+  }
+
+  if (projects?.length === 0) return <section className="card"><p className="muted">{lang === 'vi' ? 'Chưa có dự án nào được cấp quyền.' : 'No projects granted.'}</p></section>
+  const lay = (id: string) => layerList.find(l => l.layerId === id)
+  const located = fc.features.length
+
+  return (
+    <div className="map-wrap" ref={wrapRef}>
+      <div className="map-canvas" ref={mapEl} aria-label={d.layers} />
+
+      {/* Thanh công cụ gọn (R02-03): dự án, tìm, lớp, lọc, về công trình, toàn màn hình */}
+      <div className="map-bar">
+        <select className="auto" aria-label={d.project} value={project} onChange={e => setProject(e.target.value)}>
+          {projects?.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}
+        </select>
+        <form className="map-search" onSubmit={e => { e.preventDefault(); void doSearch() }}>
+          <input type="search" placeholder={d.search} value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setHits(null) }} />
+          {hits && <ul className="map-hits" role="listbox" aria-label={d.results}>
+            {hits.length === 0 && <li className="muted">{d.none}</li>}
+            {hits.map(h => <li key={h.objectId} role="option" aria-selected={false} tabIndex={0} onClick={() => pickHit(h)} onKeyDown={e => { if (e.key === 'Enter') pickHit(h) }}>
+              <span className="mono">{h.code}</span> {h.name}
+              <span className="muted small"> · {h.objectKind === 'STATION' ? d.stations : d.points}{!h.located && ` · ${d.notLocatedHit}`}</span>
+            </li>)}
+          </ul>}
+        </form>
+        <div className="map-tools">
+          <button type="button" aria-expanded={pop === 'layers'} onClick={() => setPop(x => x === 'layers' ? null : 'layers')}>{d.layers}</button>
+          <button type="button" aria-expanded={pop === 'filter'} className={filter !== 'all' ? 'on' : ''} onClick={() => setPop(x => x === 'filter' ? null : 'filter')}>{d.filter}</button>
+          <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
+          <button type="button" className={panel === 'unlocated' ? 'on' : ''} onClick={() => { setPanel(x => x === 'unlocated' ? null : 'unlocated') }}>
+            {d.unlocated}{unlocated ? ` (${unlocated.length})` : ''}</button>
+          <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
+        </div>
+        {pop === 'layers' && <div className="map-pop" role="dialog" aria-label={d.layers}>
+          {layerList.map(l => {
+            const togg = l.layerId === 'L01' || l.layerId === 'L06' || l.layerId === 'L07'
+            return <label key={l.layerId} className={'check' + (l.available ? '' : ' muted')}>
+              <input type="checkbox" disabled={!l.available || !togg}
+                checked={togg ? l.available && show[l.layerId as 'L01' | 'L06' | 'L07'] : l.available && l.defaultOn}
+                onChange={e => setShow(s => ({ ...s, [l.layerId]: e.target.checked }))} />
+              <span><b>{l.layerId}</b> {l.name}{l.extra && ` · ${l.extra.located}/${l.extra.total}`}
+                {l.note && <span className="small muted block">{l.available ? l.note : `${d.unavailable}: ${l.note}`}</span>}</span>
+            </label>
+          })}
+        </div>}
+        {pop === 'filter' && <div className="map-pop" role="dialog" aria-label={d.filter}>
+          {(['all', 'data', 'nodata'] as const).map(k => <label key={k} className="check">
+            <input type="radio" name="loc" checked={filter === k} onChange={() => setFilter(k)} />{k === 'all' ? d.all : k === 'data' ? d.withData : d.noData}</label>)}
+          <p className="small muted">{d.legend}</p>
+        </div>}
+      </div>
+
+      <div className="map-notes">
+        <ErrorBox error={error} />
+        {basemap && !basemap.available && <div className="alert warn small">{d.noBasemap}</div>}
+        {fc.truncated && <div className="alert warn small">{d.truncated}</div>}
+        {ready && lay('L06') && located === 0 && (unlocated?.length ?? 0) > 0 && <div className="alert small">{d.noLocated}</div>}
+      </div>
+
+      <div className="map-legend small" aria-hidden="true">
+        <span><i className="dot pt" />{d.points}</span><span><i className="dot nd" />{d.noData}</span>{show.L07 && <span><i className="dot st" />{d.stations}</span>}
+      </div>
+
+      {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
+      {sel && panel !== 'detail' && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
+        onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
+
+      {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
+        {sel.properties.objectKind === 'POINT'
+          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPoint} onOpenData={openData} />
+          : <StationPanel f={sel} d={d} tz={p.timezone} onClose={() => setPanel(null)} />}
+      </aside>}
+
+      {panel === 'unlocated' && <aside className="map-panel" aria-label={d.unlocated}>
+        <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}>×</button></header>
+        <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
+        {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
+          <ul className="items">{unlocated.map(u => <li key={u.objectId} onClick={() => { if (u.objectKind === 'POINT') openPoint(u.objectId) }} className={u.objectKind === 'POINT' ? '' : 'static'}>
+            <span><span className="mono">{u.code}</span> {u.name} <span className="muted small">· {u.objectKind === 'STATION' ? d.stations : d.points}</span></span>
+            <span className="small">{d.reason[u.reason] ?? u.reason}</span>
+            {u.detail && u.reason === 'NOT_TRANSFORMABLE' && <span className="small muted">{u.detail}</span>}
+          </li>)}</ul>}
+        {me.role !== 'AITOGY_ADMIN' && <p className="small muted">{d.viewerHint}</p>}
+      </aside>}
+    </div>
+  )
+}
+
+function Axes({ d, alarm, quality, connectivity, freshness, ageSeconds }: { d: Dict; alarm: string; quality: string; connectivity: string; freshness: string; ageSeconds: number | null }) {
+  const age = ageText(ageSeconds, d)
+  return (
+    <div className="axes">
+      <span className="axis"><b>{d.alarm}</b>{d.state[alarm] ?? alarm}</span>
+      <span className="axis"><b>{d.quality}</b>{d.state[quality] ?? quality}</span>
+      <span className="axis"><b>{d.connectivity}</b>{d.state[connectivity] ?? connectivity}</span>
+      <span className="axis"><b>{d.freshness}</b>{freshness === 'NO_DATA' ? d.state.NO_DATA : `${age ?? '—'} · ${d.state[freshness] ?? freshness}`}</span>
+    </div>
+  )
+}
+
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenPoint }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenPoint: (id: string) => void }) {
+  const x = f.properties
+  return (
+    <div className="map-card card" role="dialog" aria-label={x.code}>
+      <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
+      <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
+      {x.objectKind === 'POINT' && <>
+        <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
+        <Axes d={d} alarm="NOT_AVAILABLE" quality="NOT_EVALUATED" connectivity="UNKNOWN" freshness={x.freshness} ageSeconds={x.ageSeconds} />
+      </>}
+      <div className="actions left">
+        <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
+        {x.pointId && <button type="button" onClick={() => onOpenPoint(x.pointId!)}>{d.openPoint}</button>}
+      </div>
+    </div>
+  )
+}
+
+function GeometryBlock({ g, d, tz }: { g: GeometryV; d: Dict; tz: string }) {
+  return (
+    <dl>
+      <dt>{d.location}</dt><dd>{g.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design}{g.sourceDate && ` · ${fmt(g.sourceDate, tz).slice(0, 10)}`}</dd>
+      <dt>{d.sourceCrs}</dt><dd>{g.sourceCrs}{g.horizontalDatum && ` · ${g.horizontalDatum}`}</dd>
+      <dt>{d.sourceXY}</dt><dd className="mono">{g.sourceEast}, {g.sourceNorth}</dd>
+      {g.lon != null && <><dt>{d.wgs}</dt><dd className="mono">{g.lon.toFixed(7)}, {g.lat?.toFixed(7)}</dd></>}
+      <dt>{d.elevation}</dt><dd>{g.elevation == null ? '—' : `${g.elevation} m · ${g.elevationType === 'ELLIPSOIDAL' ? 'ellipsoid' : g.verticalDatum ?? ''}`}</dd>
+      <dt>{d.accuracy}</dt><dd>{g.accuracyM == null ? '—' : `± ${g.accuracyM} m`}</dd>
+      <dt>{d.method}</dt><dd>{g.surveyMethod}</dd>
+      <dt>{d.evidence}</dt><dd>{g.evidenceId}</dd>
+      <dt>{d.revision}</dt><dd>{g.revision} · {g.status}{g.approvedAt && ` · ${d.approvedAt} ${fmt(g.approvedAt, tz)}`}</dd>
+      {g.transformNote && <><dt>PROJ</dt><dd className="small muted">{g.transformNote}</dd></>}
+    </dl>
+  )
+}
+
+function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData }: { f: Feature; project: Project; d: Dict; admin: boolean; onClose: () => void; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void }) {
+  const [tab, setTab] = useState<'tq' | 'sd'>('tq')
+  const [data, setData] = useState<PointMap | null>(null)
+  const [depth, setDepth] = useState<DepthView | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const tz = project.timezone
+  const pid = f.properties.pointId!
+  useEffect(() => {
+    get<PointMap>(`/api/v1/projects/${project.projectId}/map/points/${pid}`).then(setData, setError)
+    get<DepthView>(`/api/v1/projects/${project.projectId}/map/points/${pid}/depth`).then(setDepth, setError)
+  }, [project.projectId, pid])
+  const s = data?.status
+  return (
+    <>
+      <header className="panel-head"><h3><span className="mono">{f.properties.code}</span> {f.properties.name}</h3>
+        <button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
+      <div className="tabs">
+        <button type="button" className={tab === 'tq' ? 'on' : ''} onClick={() => setTab('tq')}>{d.overview}</button>
+        <button type="button" className={tab === 'sd' ? 'on' : ''} onClick={() => setTab('sd')}>{d.depth}{depth && depth.items.length > 0 ? ` (${depth.items.length})` : ''}</button>
+      </div>
+      <ErrorBox error={error} />
+      {!data ? <p className="muted">…</p> : tab === 'tq' ? <>
+        <p className="small muted">{data.point.pointType}{data.point.structureElement && ` · ${data.point.structureElement}`} · {data.sensors.length} {d.sensors}</p>
+        {s && <Axes d={d} alarm={s.alarm.state} quality={s.quality.state} connectivity={s.connectivity.state} freshness={s.freshness.state} ageSeconds={s.freshness.ageSeconds ?? null} />}
+        <h4>{d.measurements}</h4>
+        {data.measurements.length === 0 ? <p className="muted small">{d.none}</p> :
+          <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th>{d.lastMeasured}</th><th /></tr></thead><tbody>
+            {data.measurements.map(m => <tr key={m.measurementId}>
+              <td><span className="mono">{m.code}</span><div className="small muted">{m.quantity} · {m.unit}</div></td>
+              <td className="small">{m.measuredAt ? fmt(m.measuredAt, tz) : <span className="muted">{d.noMeasure}</span>}
+                {m.receivedAt && <div className="muted">{d.received} {fmt(m.receivedAt, tz)}</div>}</td>
+              <td><button type="button" className="small" onClick={() => onOpenData(m.measurementId)}>{d.openData}</button></td>
+            </tr>)}
+          </tbody></table>}
+        <h4>{d.location}</h4>
+        {data.geometry ? <GeometryBlock g={data.geometry} d={d} tz={tz} /> : <p className="muted small">{d.reason[data.unlocatedReason ?? ''] ?? data.unlocatedReason}</p>}
+        {admin && data.geometryHistory.length > 1 && <details><summary className="small">{d.history} ({data.geometryHistory.length})</summary>
+          <ul className="plain small">{data.geometryHistory.map(g => <li key={g.geometryId}>r{g.revision} · {g.status} · {g.geometryStatus} · {fmt(g.effectiveFrom, tz).slice(0, 10)}{g.effectiveTo && ` → ${fmt(g.effectiveTo, tz).slice(0, 10)}`}</li>)}</ul>
+        </details>}
+        <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openPoint}</button></div>
+      </> : <DepthPanel depth={depth} d={d} />}
+    </>
+  )
+}
+const isVi = (d: Dict) => d === L.vi
+
+function StationPanel({ f, d, tz, onClose }: { f: Feature; d: Dict; tz: string; onClose: () => void }) {
+  const x = f.properties
+  return (
+    <>
+      <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
+      <p className="small muted">{d.stations} · {isVi(d) ? 'mạng logic, không phải tuyến cáp thực' : 'logical network, not actual cable route'}</p>
+      <dl>
+        <dt>{d.location}</dt><dd>{x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design}</dd>
+        <dt>{d.sourceCrs}</dt><dd>{x.sourceCrs}{x.horizontalDatum && ` · ${x.horizontalDatum}`}</dd>
+        <dt>{d.wgs}</dt><dd className="mono">{f.geometry.coordinates[0].toFixed(7)}, {f.geometry.coordinates[1].toFixed(7)}</dd>
+        <dt>{d.accuracy}</dt><dd>{x.accuracyM == null ? '—' : `± ${x.accuracyM} m`}</dd>
+        <dt>{d.method}</dt><dd>{x.surveyMethod}</dd>
+        <dt>{d.evidence}</dt><dd>{x.evidenceId}</dd>
+        <dt>{d.revision}</dt><dd>{x.geometryRevision}</dd>
+        <dt>{d.received}</dt><dd>{fmt(x.receivedAt, tz)}</dd>
+      </dl>
+    </>
+  )
+}
+
+/** Depth View (R02-07): theo cao độ chỉ khi mọi đầu đo có cao độ + mốc đã duyệt; nếu không thì theo MD, có ghi chú. */
+function DepthPanel({ depth, d }: { depth: DepthView | null; d: Dict }) {
+  if (!depth) return <p className="muted">…</p>
+  if (depth.items.length === 0) return <>
+    <p className="muted">{d.noDepth}</p>
+    {depth.sensorsWithoutDepth.length > 0 && <p className="small muted">{depth.sensorsWithoutDepth.length} {d.withoutDepth}</p>}
+  </>
+  const byElev = depth.elevationVerified
+  const vals = depth.items.map(i => byElev ? i.tipElevationM! : i.measuredDepthM)
+  const lo = Math.min(...vals), hi = Math.max(...vals)
+  const span = Math.max(hi - lo, 1)
+  const H = Math.max(180, depth.items.length * 34 + 40), top = 20, bottom = H - 20
+  // MD: 0 ở trên, sâu dần xuống. Cao độ: cao ở trên.
+  const y = (v: number) => byElev ? top + (hi - v) / span * (bottom - top) : top + (v - Math.min(0, lo)) / (hi - Math.min(0, lo) || 1) * (bottom - top)
+  const inclined = depth.items.some(i => i.inclined)
+  return (
+    <>
+      <p className="small">{byElev ? `${d.depthElev} (${depth.items[0].verticalDatum})` : d.depthMd}</p>
+      {inclined && <p className="small alert warn">{d.depthInclined}</p>}
+      <svg className="depth-svg" viewBox={`0 0 320 ${H}`} role="img" aria-label={d.depth}>
+        <line x1={60} y1={top - 8} x2={60} y2={bottom + 8} stroke="currentColor" strokeOpacity={0.35} strokeWidth={8} strokeLinecap="round" />
+        {depth.items.map(i => {
+          const v = byElev ? i.tipElevationM! : i.measuredDepthM
+          const yy = y(v)
+          return <g key={i.depthId}>
+            <circle cx={60} cy={yy} r={7} fill={COLORS.point} stroke="#ffffff" strokeWidth={1.5} />
+            <text x={78} y={yy - 2} fontSize={12} fill="currentColor">{i.elementCode ?? i.serialNo}</text>
+            <text x={78} y={yy + 12} fontSize={11} fill="currentColor" fillOpacity={0.65}>
+              {byElev ? `${i.tipElevationM} m · MD ${i.measuredDepthM} m` : `MD ${i.measuredDepthM} m`} · {i.modelCode}</text>
+          </g>
+        })}
+      </svg>
+      <table className="grid small"><thead><tr><th>{isVi(d) ? 'Đầu đo' : 'Tip'}</th><th>MD (m)</th><th>{d.elevation}</th><th>{d.evidence}</th></tr></thead><tbody>
+        {depth.items.map(i => <tr key={i.depthId}><td className="mono">{i.elementCode ?? i.serialNo}</td><td>{i.measuredDepthM}</td>
+          <td>{i.tipElevationM == null ? '—' : `${i.tipElevationM} (${i.verticalDatum ?? '?'})`}</td><td>{i.sourceDoc}</td></tr>)}
+      </tbody></table>
+      {depth.sensorsWithoutDepth.length > 0 && <p className="small muted">{depth.sensorsWithoutDepth.length} {d.withoutDepth}</p>}
+    </>
+  )
+}

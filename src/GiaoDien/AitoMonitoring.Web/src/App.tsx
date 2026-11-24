@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { menusFor } from './menus'
@@ -11,6 +11,8 @@ import { DataPage } from './pages/DataPage'
 import { PointsPage } from './pages/PointsPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 import { DeviceLibrary, EngineeringPage } from './pages/Engineering'
+// Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
+const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
 
 const LANG_KEY = 'aito.lang'
 function storedLang(): Lang {
@@ -114,6 +116,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
 
   let page
   if (current.id === 'tong-quan') page = <Overview />
+  else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'khach-hang-du-an' && me.role === 'AITOGY_ADMIN') page = <CustomersProjects />
   else if (current.id === 'he-thong' && me.role === 'AITOGY_ADMIN') page = <SystemPage me={me} />
   else if (current.id === 'tram-thiet-bi' && me.role === 'AITOGY_ADMIN') page = <StationsDevices />
@@ -147,7 +150,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           <button type="button" onClick={() => setPwOpen(true)}>{t('changePassword')}</button>
           <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }}>{t('logout')}</button>
         </header>
-        <main className="content">{page}</main>
+        <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}

@@ -106,7 +106,9 @@ public sealed class DataApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync(q.Replace("from=2026-11-23", "from=2026-11-25"))).StatusCode);
 
         // Đối soát PG ↔ ClickHouse
-        var log = (await admin.GetFromJsonAsync<DataLogDto>($"/api/v1/projects/{p}/data/log?from=2026-11-23T00:00:00Z&to=2026-11-24T00:00:00Z"))!;
+        // Lô được ghi nhận theo đồng hồ thật (acceptedAt = lúc chạy) → khoảng nhật ký phải phủ tới hiện tại, không cố định ngày.
+        var logTo = DateTimeOffset.UtcNow.AddHours(1).ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+        var log = (await admin.GetFromJsonAsync<DataLogDto>($"/api/v1/projects/{p}/data/log?from=2026-11-23T00:00:00Z&to={logTo}"))!;
         Assert.Null(log.ClickHouseError);
         Assert.Equal(log.PostgresAccepted, log.ClickHouseRows);
         Assert.NotEmpty(log.Batches);

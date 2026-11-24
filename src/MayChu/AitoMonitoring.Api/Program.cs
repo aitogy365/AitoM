@@ -4,6 +4,7 @@ using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.Data;
 using AitoMonitoring.Api.Edge;
 using AitoMonitoring.Api.KyThuat;
+using AitoMonitoring.Api.BanDo;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
@@ -82,6 +83,8 @@ app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();
 app.MapMfaEndpoints();
+app.MapGisEndpoints();
+app.MapBasemapEndpoints();
 
 await app.RunAsync();
 return 0;

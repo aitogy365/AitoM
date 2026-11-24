@@ -146,7 +146,8 @@ select.auto { width: auto; }
 .content.content-map { padding: 0; }
 .map-wrap { position: relative; height: calc(100vh - 58px); min-height: 420px; overflow: hidden; background: var(--bg); }
 .map-wrap:fullscreen { height: 100vh; }
-.map-canvas { position: absolute; inset: 0; }
+/* Phải cụ thể hơn .maplibregl-map (CSS thư viện tải sau, đặt position: relative → khung cao 0 px) */
+.map-wrap > .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-canvas canvas.pointer { cursor: pointer; }
 .map-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; z-index: 3; }
 .map-bar > * { pointer-events: auto; }

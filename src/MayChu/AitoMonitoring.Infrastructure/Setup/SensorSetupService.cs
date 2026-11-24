@@ -625,10 +625,11 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     // ======================================================================= kênh / phép đo
     private async Task<List<ActiveMap>> ActiveMapsAsync(Guid channelId, DateTimeOffset now, CancellationToken ct, bool tracking = true)
     {
+        // AsNoTracking áp cho CẢ truy vấn (EF Core) → chỉ dùng khi không cần ghi; khi ghi, ánh xạ và phép đo phải được theo dõi.
         var maps = tracking ? db.SourceMappingVersions : db.SourceMappingVersions.AsNoTracking();
         var rows = await (from m in maps
                           join me in db.Measurements on m.MeasurementId equals me.MeasurementId
-                          join qd in db.QuantityDefinitions.AsNoTracking() on me.QuantityId equals qd.QuantityId
+                          join qd in db.QuantityDefinitions on me.QuantityId equals qd.QuantityId
                           where m.ChannelId == channelId && m.SupersededAt == null && m.EffectiveFrom <= now && (m.EffectiveTo == null || m.EffectiveTo > now)
                           select new { m, me, qd.Dimension }).ToListAsync(ct);
         return rows.Select(x => new ActiveMap(x.m, x.me, x.Dimension)).ToList();

@@ -670,6 +670,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     private async Task RemapAsync(Ctx c, SourceMappingVersion m, Guid channelId, Guid sensorId, CancellationToken ct)
     {
         m.EffectiveTo = c.Now;
+        await db.SaveChangesAsync(ct); // đóng bản cũ TRƯỚC khi chèn bản mới – ràng buộc chống chồng lấn hiệu lực theo nguồn không hoãn được
         var rev = await db.SourceMappingVersions.Where(x => x.SignalSourceId == m.SignalSourceId).MaxAsync(x => x.Revision, ct);
         db.SourceMappingVersions.Add(new SourceMappingVersion
         {

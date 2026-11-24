@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using AitoMonitoring.Domain.Engineering;
 using AitoMonitoring.Infrastructure.Persistence;
@@ -15,7 +17,7 @@ namespace AitoMonitoring.Infrastructure.Engineering;
 /// </summary>
 public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, TimeProvider clock, ILogger<EngineeringService> log)
 {
-    public const string EngineVersion = "G3-1.0.0";
+    public const string EngineVersion = "G3-1.1.0";
     public const int AutoBatch = 5000;
     public const int MaxRecalcSamples = 100_000;
     public static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(5);
@@ -89,19 +91,39 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         var cals = await db.CalibrationVersions.AsNoTracking().Where(c => c.SensorId == f.SensorId && c.Status == ApprovalStatuses.Approved && c.SupersededAt == null).ToListAsync(ct);
         var zeros = await db.ZeroReadings.AsNoTracking().Where(z => z.SensorId == f.SensorId && z.Status == ApprovalStatuses.Approved && z.SupersededAt == null).ToListAsync(ct);
         var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Code, ct);
-        var outUnit = await (from m in db.Measurements.AsNoTracking()
-                             join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId
-                             where m.MeasurementId == f.OutputMeasurementId
-                             select qd.CanonicalUnit).SingleAsync(ct);
+        async Task<string> UnitOf(Guid measurementId) => await (from m in db.Measurements.AsNoTracking()
+                                                                join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId
+                                                                where m.MeasurementId == measurementId
+                                                                select qd.CanonicalUnit).SingleAsync(ct);
+        var outUnit = await UnitOf(f.OutputMeasurementId);
         var p = JsonSerializer.Deserialize<FormulaParameters>(f.Parameters.RootElement.GetRawText(), ParamJson)!;
+        var info = EngineeringMethods.Find(f.Method);
 
-        var temps = new Dictionary<DateTime, EngineInputRow>();
-        if (f.TemperatureMeasurementId is { } tm && rows.Count > 0)
+        // Đầu vào chính: quy từ đơn vị chuẩn của phép đo về đơn vị gốc của phương pháp (Hz, mA, V, Ω) bằng danh mục đơn vị (SE-SRS-011/031).
+        var inUnit = await UnitOf(f.FrequencyMeasurementId);
+        var baseUnit = info?.InputKind switch { InputKinds.Current => "mA", InputKinds.Voltage => "V", InputKinds.Resistance => "Ω", _ => "Hz" };
+        double? inFactor = inUnit == baseUnit ? 1.0
+            : units.TryGetValue(inUnit, out var iu) && units.TryGetValue(baseUnit, out var bu) && iu.Dimension == bu.Dimension && iu.ToSiOffset == 0 && bu.ToSiOffset == 0
+                ? iu.ToSiFactor / bu.ToSiFactor : null;
+
+        var tmin = rows.Count > 0 ? new DateTimeOffset(DateTime.SpecifyKind(rows.Min(r => r.MeasuredAt), DateTimeKind.Utc)) : DateTimeOffset.MinValue;
+        var tmax = rows.Count > 0 ? new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.MeasuredAt), DateTimeKind.Utc)) : DateTimeOffset.MinValue;
+        async Task<Dictionary<DateTime, EngineInputRow>> SameTime(Guid? measurement)
         {
-            var tmin = new DateTimeOffset(DateTime.SpecifyKind(rows.Min(r => r.MeasuredAt), DateTimeKind.Utc));
-            var tmax = new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.MeasuredAt), DateTimeKind.Utc));
-            foreach (var t in await q.InputsByTimeAsync(f.ProjectId, tm, tmin, tmax, MaxRecalcSamples, ct)) temps.TryAdd(t.MeasuredAt, t);
+            var d = new Dictionary<DateTime, EngineInputRow>();
+            if (measurement is { } mid && rows.Count > 0)
+                foreach (var t in await q.InputsByTimeAsync(f.ProjectId, mid, tmin, tmax, MaxRecalcSamples, ct)) d.TryAdd(t.MeasuredAt, t);
+            return d;
         }
+        var temps = await SameTime(f.TemperatureMeasurementId);
+        var baros = await SameTime(p.BarometerMeasurementId);   // QĐ-SE-03: khí áp cùng thời điểm đo, không nội suy
+        var baroUnit = p.BarometerMeasurementId is { } bmid ? await UnitOf(bmid) : null;
+
+        // QĐ-SE-05: cao độ đầu đo từ vị trí chiều sâu ĐÃ DUYỆT của cảm biến (có mốc cao độ)
+        var depths = p.Output == OutputKinds.WaterLevel && p.ElevationSource == ElevationSources.DepthPosition
+            ? await db.DepthPositions.AsNoTracking().Where(x => x.SensorId == f.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null
+                && x.TipElevationM != null && x.VerticalDatum != null).ToListAsync(ct)
+            : [];
 
         var now = clock.GetUtcNow();
         var outList = new List<Out>(rows.Count);
@@ -112,24 +134,35 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
             var cal = cals.FirstOrDefault(c => c.EffectiveFrom <= at && (c.EffectiveTo is null || at < c.EffectiveTo));
             var zero = zeros.FirstOrDefault(z => z.EffectiveFrom <= at && (z.EffectiveTo is null || at < z.EffectiveTo));
             temps.TryGetValue(r.MeasuredAt, out var tr);
-            var inputIds = tr is null ? new[] { r.SampleId } : [r.SampleId, tr.SampleId];
+            baros.TryGetValue(r.MeasuredAt, out var br);
+            var inputIds = new[] { r.SampleId }.Concat(tr is null ? [] : [tr.SampleId]).Concat(br is null ? [] : [br.SampleId]).ToArray();
+            var needZero = info?.RequiresZero ?? true;
 
             MethodResult res;
-            if (cal is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_CALIBRATION");
-            else if (zero is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_ZERO");
+            string? fingerprint = null;
+            if (info is null) res = new(null, outUnit, ResultQuality.Unavailable, "METHOD_NOT_IN_REGISTRY");
+            else if (cal is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_CALIBRATION");
+            else if (needZero && zero is null) res = new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_ZERO");
+            else if (inFactor is null) res = new(null, outUnit, ResultQuality.Invalid, $"INPUT_UNIT_INCOMPATIBLE {inUnit}->{baseUnit}"); // SE-SRS-046
+            else if (p.BarometricMode == BarometricModes.UnventedDelta && zero?.BarometerUnit != baroUnit)
+                res = new(null, outUnit, ResultQuality.Invalid, $"BAROMETER_UNIT_MISMATCH S0={zero?.BarometerUnit} S1={baroUnit}");
             else
             {
                 var calibration = new Calibration(cal.Coefficients.Deserialize<Dictionary<string, double>>()!, cal.OutputUnit);
-                var zr = new ZeroReading(zero.R0Digit, zero.T0Celsius);
+                var zr = zero is null ? null : new ZeroReading(zero.R0Digit, zero.T0Celsius, zero.BarometerAtZero, zero.ZeroKind);
                 var errs = EngineeringMethods.Validate(f.Method, calibration, zr, p);
                 if (errs.Count > 0) res = new(null, outUnit, ResultQuality.Unavailable, "CONFIG_INVALID: " + string.Join("; ", errs));
                 else
                 {
                     double? toKpa = units.TryGetValue(cal.OutputUnit, out var cu) && cu.Dimension == "pressure" && units.TryGetValue("kPa", out var kpa)
                         ? cu.ToSiFactor / kpa.ToSiFactor : null;
-                    var input = new MethodInput(r.RawKind == "number" ? r.RawNumber : null,
-                        tr is { RawKind: "number" } ? tr.RawNumber : null, r.QualitySource, tr?.QualitySource);
-                    res = Convert(EngineeringMethods.Compute(f.Method, calibration, zr, p, input, toKpa), outUnit, units);
+                    var tip = depths.Where(x => x.EffectiveFrom <= at && (x.EffectiveTo is null || at < x.EffectiveTo)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefault()?.TipElevationM;
+                    var input = new MethodInput(r.RawKind == "number" ? r.RawNumber * inFactor : null,
+                        tr is { RawKind: "number" } ? tr.RawNumber : null, r.QualitySource, tr?.QualitySource,
+                        br is { RawKind: "number" } ? br.RawNumber : null, br?.QualitySource);
+                    res = Convert(EngineeringMethods.Compute(f.Method, calibration, zr, p, input, toKpa, tip), outUnit, units);
+                    // SE-SRS-037: dấu vân tay đầu vào + hệ số + zero + tham số + phiên bản → tái lập được
+                    fingerprint = Fingerprint(f, calibration, zr, input, tip);
                 }
             }
             outList.Add(new Out(new
@@ -138,6 +171,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
                 calibration_id = cal?.CalibrationId, zero_id = zero?.ZeroId, method = f.Method, value = res.Value, unit = res.Unit,
                 quality = res.Quality, reason = res.Reason, qa_rule_version = EngineeringMethods.QaRuleVersion, input_sample_ids = inputIds,
                 engine_version = EngineVersion, computed_at = Ts(now),
+                intermediate = res.Intermediate is { Count: > 0 } mid ? JsonSerializer.Serialize(mid) : null, input_fingerprint = fingerprint,
             }, res.Value is not null));
         }
         return outList;
@@ -152,6 +186,16 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         if (from.Dimension != to.Dimension) return new(null, outUnit, ResultQuality.Unavailable, $"UNIT_DIMENSION_MISMATCH {r.Unit}->{outUnit}");
         if (from.ToSiOffset != 0 || to.ToSiOffset != 0) return new(null, outUnit, ResultQuality.Unavailable, "UNIT_CONVERSION_UNSUPPORTED");
         return r with { Value = r.Value.Value * from.ToSiFactor / to.ToSiFactor, Unit = outUnit };
+    }
+
+    private static string Fingerprint(FormulaVersion f, Calibration cal, ZeroReading? zero, MethodInput input, double? tip)
+    {
+        var doc = JsonSerializer.Serialize(new
+        {
+            f.Method, version = EngineeringMethods.Find(f.Method)?.Version, coef = cal.Coefficients.OrderBy(k => k.Key, StringComparer.Ordinal).ToArray(), cal.OutputUnit,
+            zero, prm = f.Parameters.RootElement.GetRawText(), input.Primary, input.TemperatureC, input.Barometer, tip, EngineVersion,
+        });
+        return System.Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(doc)));
     }
 
     private static string Ts(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);

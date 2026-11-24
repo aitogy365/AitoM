@@ -274,12 +274,19 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("calibration_version", "eng", t => { t.HasCheckConstraint("ck_calibration_status", approvalCheck); t.HasCheckConstraint("ck_calibration_interval", intervalCheck); });
             e.HasKey(x => x.CalibrationId);
             e.Property(x => x.Coefficients).HasColumnType("jsonb");
+            e.Property(x => x.CoefficientUnits).HasColumnType("jsonb");
             e.HasIndex(x => new { x.SensorId, x.EffectiveFrom });
             e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<ZeroReadingVersion>(e =>
         {
-            e.ToTable("zero_reading", "eng", t => { t.HasCheckConstraint("ck_zero_status", approvalCheck); t.HasCheckConstraint("ck_zero_interval", intervalCheck); });
+            e.ToTable("zero_reading", "eng", t =>
+            {
+                t.HasCheckConstraint("ck_zero_status", approvalCheck); t.HasCheckConstraint("ck_zero_interval", intervalCheck);
+                t.HasCheckConstraint("ck_zero_kind", "zero_kind IN ('FACTORY','FIELD')");
+                t.HasCheckConstraint("ck_zero_barometer", "(barometer_at_zero IS NULL) = (barometer_unit IS NULL)");
+            });
+            e.Property(x => x.ZeroKind).HasDefaultValue("FIELD");
             e.HasKey(x => x.ZeroId);
             e.HasIndex(x => new { x.SensorId, x.EffectiveFrom });
             e.HasOne<PhysicalSensor>().WithMany().HasForeignKey(x => x.SensorId).OnDelete(DeleteBehavior.Restrict);

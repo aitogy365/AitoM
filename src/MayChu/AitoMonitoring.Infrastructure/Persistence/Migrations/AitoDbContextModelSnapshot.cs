@@ -381,6 +381,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("certificate_sha256");
 
+                    b.Property<JsonDocument>("CoefficientUnits")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("coefficient_units");
+
                     b.Property<JsonDocument>("Coefficients")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -2102,7 +2106,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         new
                         {
                             Code = "BGK_4500SV",
-                            AllowedMethods = new[] { "VW_BGK_LINEAR", "VW_BGK_POLY2" },
+                            AllowedMethods = new[] { "VW_BGK_LINEAR", "VW_BGK_POLY2", "VW_LINEAR", "VW_POLY2" },
                             Manufacturer = "BGK",
                             ModelCode = "4500SV/SVR",
                             Notes = "Áp kế/đo mực nước dây rung có thông hơi. Hệ số G/K hoặc A/B/K theo Inspection Certificate của từng serial; C tính lại từ zero hiện trường.",
@@ -2114,12 +2118,190 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         new
                         {
                             Code = "GEOSITER_VW_CRACK",
-                            AllowedMethods = new[] { "VW_GEOSITER_CRACK_LINEAR" },
+                            AllowedMethods = new[] { "VW_GEOSITER_CRACK_LINEAR", "VW_LINEAR", "VW_POLY2" },
                             Manufacturer = "Geositer",
                             ModelCode = "VW Crack Meter",
                             Notes = "D = (R1−R0)·G + (T1−T0)·K. Ví dụ số trong tài liệu hãng sai số học (12.446 thay vì 3.916 mm) – G3-R07, đã hỏi hãng.",
                             SensorGroup = "VW-JM",
                             SourceDoc = "Geositer Vibrating Wire Crack Meter manual §5.1",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOKON_4500",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Geokon",
+                            ModelCode = "4500 VW Piezometer",
+                            Notes = "Khí áp UNVENTED_DELTA cho loại kín; vented không trừ.",
+                            SensorGroup = "VW-PZ",
+                            SourceDoc = "SENSOR_ENGINE R01 F-002/003/004 (Geokon 4500 manual)",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOKON_4800",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Geokon",
+                            ModelCode = "4800 Earth Pressure Cell",
+                            Notes = "Áp lực tổng; không tự suy ra áp lực hữu hiệu.",
+                            SensorGroup = "VW-EP",
+                            SourceDoc = "SENSOR_ENGINE R01 F-005 (Geokon 4800 manual)",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOKON_4420",
+                            AllowedMethods = new[] { "VW_GEOKON_4420_KR", "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Geokon",
+                            ModelCode = "4420 Crackmeter",
+                            Notes = "M, B theo dải hành trình model.",
+                            SensorGroup = "VW-JM",
+                            SourceDoc = "SENSOR_ENGINE R01 F-009/010/011 (Geokon 4420 manual)",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOKON_4000",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_CONCRETE_STRAIN" },
+                            Manufacturer = "Geokon",
+                            ModelCode = "4000/4050 VW Strain Gauge",
+                            Notes = "Số đọc theo chế độ hãng → đặt DigitScale cho đúng; CF2 theo bê tông thực tế.",
+                            SensorGroup = "VW-SG",
+                            SourceDoc = "SENSOR_ENGINE R01 F-006/007 (Geokon 4000 manual)",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_GS_P01",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Geositer",
+                            ModelCode = "GS-P01 Piezometer",
+                            Notes = "Tuyến tính và đa thức loại trừ nhau (SE-ICD-021).",
+                            SensorGroup = "VW-PZ",
+                            SourceDoc = "SENSOR_ENGINE R01 F-012/013",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_EP",
+                            AllowedMethods = new[] { "VW_LINEAR_KB" },
+                            Manufacturer = "Geositer",
+                            ModelCode = "Earth Pressure Cell",
+                            Notes = "Nhãn K/b theo chứng chỉ; đơn vị b theo chứng chỉ.",
+                            SensorGroup = "VW-EP",
+                            SourceDoc = "SENSOR_ENGINE R01 F-014",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_VWJM01",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Geositer",
+                            ModelCode = "GS-VWJM01 Joint Meter",
+                            SensorGroup = "VW-JM",
+                            SourceDoc = "SENSOR_ENGINE R01 F-015",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_SG02",
+                            AllowedMethods = new[] { "VW_LINEAR" },
+                            Manufacturer = "Geositer",
+                            ModelCode = "GS-SG02 Embedment Strain Gauge",
+                            SensorGroup = "VW-SG",
+                            SourceDoc = "SENSOR_ENGINE R01 F-016",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "GEOSITER_RSM01",
+                            AllowedMethods = new[] { "VW_LINEAR_KB_REVERSED" },
+                            Manufacturer = "Geositer",
+                            ModelCode = "GS-RSM01 Rebar Strain Meter",
+                            Notes = "Lực dọc N = K(F0−Fi)+b(Ti−T0) – chiều ngược; ứng suất cần diện tích thực.",
+                            SensorGroup = "VW-RB",
+                            SourceDoc = "SENSOR_ENGINE R01 F-017",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "ENCARDIO_EDS20V",
+                            AllowedMethods = new[] { "VW_LINEAR" },
+                            Manufacturer = "Encardio Rite",
+                            ModelCode = "EDS-20V-E Strain Gauge",
+                            Notes = "GF theo Hz² → DigitScale = 1; theo digit → mặc định.",
+                            SensorGroup = "VW-SG",
+                            SourceDoc = "SENSOR_ENGINE R01 F-020",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "ENCARDIO_EPP30V",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Encardio Rite",
+                            ModelCode = "EPP-30V Piezometer",
+                            Notes = "Hệ số theo hồ sơ AITOGY thiết lập.",
+                            SensorGroup = "VW-PZ",
+                            SourceDoc = "SENSOR_ENGINE R01 F-022",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "ENCARDIO_ELC31V",
+                            AllowedMethods = new[] { "VW_LINEAR", "VW_POLY2" },
+                            Manufacturer = "Encardio Rite",
+                            ModelCode = "ELC-31V Load Cell",
+                            Notes = "Hệ số theo hồ sơ AITOGY thiết lập.",
+                            SensorGroup = "VW-LC",
+                            SourceDoc = "SENSOR_ENGINE R01 F-023",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "THERMISTOR_SH",
+                            AllowedMethods = new[] { "THERMISTOR_SH" },
+                            Manufacturer = "Nhiều hãng",
+                            ModelCode = "Thermistor (Steinhart-Hart)",
+                            Notes = "A/B/C đúng loại nhiệt điện trở; datalogger đã trả °C thì không dùng.",
+                            SensorGroup = "THERMISTOR",
+                            SourceDoc = "SENSOR_ENGINE R01 F-021",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "ANALOG_4_20MA",
+                            AllowedMethods = new[] { "ANALOG_CURRENT_4_20" },
+                            Manufacturer = "Nhiều hãng",
+                            ModelCode = "Transmitter 4–20 mA",
+                            Notes = "4 mA không mặc nhiên là 0 kỹ thuật; lỗi vòng theo NAMUR NE43 hoặc dải hãng.",
+                            SensorGroup = "ANALOG",
+                            SourceDoc = "SENSOR_ENGINE R01 F-024",
+                            Status = "VERIFIED",
+                            VerificationLevel = 2
+                        },
+                        new
+                        {
+                            Code = "ANALOG_VOLTAGE",
+                            AllowedMethods = new[] { "ANALOG_VOLTAGE" },
+                            Manufacturer = "Nhiều hãng",
+                            ModelCode = "Transmitter điện áp",
+                            Notes = "Kiểm chuỗi đơn vị mV/V.",
+                            SensorGroup = "ANALOG",
+                            SourceDoc = "SENSOR_ENGINE R01 F-025",
                             Status = "VERIFIED",
                             VerificationLevel = 2
                         });
@@ -2584,6 +2766,42 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Code = "µA",
+                            Dimension = "current",
+                            NameEn = "microampere",
+                            NameVi = "micrôampe",
+                            ToSiFactor = 9.9999999999999995E-07,
+                            ToSiOffset = 0.0
+                        },
+                        new
+                        {
+                            Code = "Ω",
+                            Dimension = "resistance",
+                            NameEn = "ohm",
+                            NameVi = "ôm",
+                            ToSiFactor = 1.0,
+                            ToSiOffset = 0.0
+                        },
+                        new
+                        {
+                            Code = "kΩ",
+                            Dimension = "resistance",
+                            NameEn = "kiloohm",
+                            NameVi = "kilôôm",
+                            ToSiFactor = 1000.0,
+                            ToSiOffset = 0.0
+                        },
+                        new
+                        {
+                            Code = "µε",
+                            Dimension = "strain",
+                            NameEn = "microstrain",
+                            NameVi = "micrô biến dạng",
+                            ToSiFactor = 9.9999999999999995E-07,
+                            ToSiOffset = 0.0
+                        },
+                        new
+                        {
                             Code = "rad",
                             Dimension = "angle",
                             NameEn = "radian",
@@ -2704,6 +2922,14 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("approved_by");
 
+                    b.Property<double?>("BarometerAtZero")
+                        .HasColumnType("double precision")
+                        .HasColumnName("barometer_at_zero");
+
+                    b.Property<string>("BarometerUnit")
+                        .HasColumnType("text")
+                        .HasColumnName("barometer_unit");
+
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2755,6 +2981,13 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("t0celsius");
 
+                    b.Property<string>("ZeroKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("FIELD")
+                        .HasColumnName("zero_kind");
+
                     b.HasKey("ZeroId")
                         .HasName("pk_zero_reading");
 
@@ -2763,7 +2996,11 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("zero_reading", "eng", t =>
                         {
+                            t.HasCheckConstraint("ck_zero_barometer", "(barometer_at_zero IS NULL) = (barometer_unit IS NULL)");
+
                             t.HasCheckConstraint("ck_zero_interval", "effective_to IS NULL OR effective_to > effective_from");
+
+                            t.HasCheckConstraint("ck_zero_kind", "zero_kind IN ('FACTORY','FIELD')");
 
                             t.HasCheckConstraint("ck_zero_status", "status IN ('DRAFT','APPROVED','REJECTED')");
                         });

@@ -1881,3 +1881,122 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.zero_reading ADD barometer_at_zero double precision;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.zero_reading ADD barometer_unit text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.zero_reading ADD zero_kind text NOT NULL DEFAULT 'FIELD';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.calibration_version ADD coefficient_units jsonb;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    UPDATE eng.sensor_profile SET allowed_methods = ARRAY['VW_BGK_LINEAR','VW_BGK_POLY2','VW_LINEAR','VW_POLY2']::text[]
+    WHERE code = 'BGK_4500SV';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    UPDATE eng.sensor_profile SET allowed_methods = ARRAY['VW_GEOSITER_CRACK_LINEAR','VW_LINEAR','VW_POLY2']::text[]
+    WHERE code = 'GEOSITER_VW_CRACK';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('ANALOG_4_20MA', ARRAY['ANALOG_CURRENT_4_20']::text[], 'Nhiều hãng', 'Transmitter 4–20 mA', '4 mA không mặc nhiên là 0 kỹ thuật; lỗi vòng theo NAMUR NE43 hoặc dải hãng.', 'ANALOG', 'SENSOR_ENGINE R01 F-024', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('ANALOG_VOLTAGE', ARRAY['ANALOG_VOLTAGE']::text[], 'Nhiều hãng', 'Transmitter điện áp', 'Kiểm chuỗi đơn vị mV/V.', 'ANALOG', 'SENSOR_ENGINE R01 F-025', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('ENCARDIO_EDS20V', ARRAY['VW_LINEAR']::text[], 'Encardio Rite', 'EDS-20V-E Strain Gauge', 'GF theo Hz² → DigitScale = 1; theo digit → mặc định.', 'VW-SG', 'SENSOR_ENGINE R01 F-020', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('ENCARDIO_ELC31V', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Encardio Rite', 'ELC-31V Load Cell', 'Hệ số theo hồ sơ AITOGY thiết lập.', 'VW-LC', 'SENSOR_ENGINE R01 F-023', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('ENCARDIO_EPP30V', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Encardio Rite', 'EPP-30V Piezometer', 'Hệ số theo hồ sơ AITOGY thiết lập.', 'VW-PZ', 'SENSOR_ENGINE R01 F-022', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOKON_4000', ARRAY['VW_LINEAR','VW_CONCRETE_STRAIN']::text[], 'Geokon', '4000/4050 VW Strain Gauge', 'Số đọc theo chế độ hãng → đặt DigitScale cho đúng; CF2 theo bê tông thực tế.', 'VW-SG', 'SENSOR_ENGINE R01 F-006/007 (Geokon 4000 manual)', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOKON_4420', ARRAY['VW_GEOKON_4420_KR','VW_LINEAR','VW_POLY2']::text[], 'Geokon', '4420 Crackmeter', 'M, B theo dải hành trình model.', 'VW-JM', 'SENSOR_ENGINE R01 F-009/010/011 (Geokon 4420 manual)', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOKON_4500', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Geokon', '4500 VW Piezometer', 'Khí áp UNVENTED_DELTA cho loại kín; vented không trừ.', 'VW-PZ', 'SENSOR_ENGINE R01 F-002/003/004 (Geokon 4500 manual)', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOKON_4800', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Geokon', '4800 Earth Pressure Cell', 'Áp lực tổng; không tự suy ra áp lực hữu hiệu.', 'VW-EP', 'SENSOR_ENGINE R01 F-005 (Geokon 4800 manual)', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_EP', ARRAY['VW_LINEAR_KB']::text[], 'Geositer', 'Earth Pressure Cell', 'Nhãn K/b theo chứng chỉ; đơn vị b theo chứng chỉ.', 'VW-EP', 'SENSOR_ENGINE R01 F-014', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_GS_P01', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Geositer', 'GS-P01 Piezometer', 'Tuyến tính và đa thức loại trừ nhau (SE-ICD-021).', 'VW-PZ', 'SENSOR_ENGINE R01 F-012/013', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_RSM01', ARRAY['VW_LINEAR_KB_REVERSED']::text[], 'Geositer', 'GS-RSM01 Rebar Strain Meter', 'Lực dọc N = K(F0−Fi)+b(Ti−T0) – chiều ngược; ứng suất cần diện tích thực.', 'VW-RB', 'SENSOR_ENGINE R01 F-017', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_SG02', ARRAY['VW_LINEAR']::text[], 'Geositer', 'GS-SG02 Embedment Strain Gauge', NULL, 'VW-SG', 'SENSOR_ENGINE R01 F-016', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('GEOSITER_VWJM01', ARRAY['VW_LINEAR','VW_POLY2']::text[], 'Geositer', 'GS-VWJM01 Joint Meter', NULL, 'VW-JM', 'SENSOR_ENGINE R01 F-015', 'VERIFIED', 2);
+    INSERT INTO eng.sensor_profile (code, allowed_methods, manufacturer, model_code, notes, sensor_group, source_doc, status, verification_level)
+    VALUES ('THERMISTOR_SH', ARRAY['THERMISTOR_SH']::text[], 'Nhiều hãng', 'Thermistor (Steinhart-Hart)', 'A/B/C đúng loại nhiệt điện trở; datalogger đã trả °C thì không dùng.', 'THERMISTOR', 'SENSOR_ENGINE R01 F-021', 'VERIFIED', 2);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    INSERT INTO core.unit (code, dimension, name_en, name_vi, to_si_factor, to_si_offset)
+    VALUES ('kΩ', 'resistance', 'kiloohm', 'kilôôm', 1000.0, 0.0);
+    INSERT INTO core.unit (code, dimension, name_en, name_vi, to_si_factor, to_si_offset)
+    VALUES ('µA', 'current', 'microampere', 'micrôampe', 9.9999999999999995E-07, 0.0);
+    INSERT INTO core.unit (code, dimension, name_en, name_vi, to_si_factor, to_si_offset)
+    VALUES ('µε', 'strain', 'microstrain', 'micrô biến dạng', 9.9999999999999995E-07, 0.0);
+    INSERT INTO core.unit (code, dimension, name_en, name_vi, to_si_factor, to_si_offset)
+    VALUES ('Ω', 'resistance', 'ohm', 'ôm', 1.0, 0.0);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.zero_reading ADD CONSTRAINT ck_zero_barometer CHECK ((barometer_at_zero IS NULL) = (barometer_unit IS NULL));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    ALTER TABLE eng.zero_reading ADD CONSTRAINT ck_zero_kind CHECK (zero_kind IN ('FACTORY','FIELD'));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124022449_G3_002_SoDangKyCongThuc', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

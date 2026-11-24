@@ -50,6 +50,8 @@ public sealed class CalibrationVersion
     public byte[]? CertificateFile { get; set; }
     public string? CertificateFileName { get; set; }
     public string? CertificateSha256 { get; set; }
+    /// <summary>QĐ-SE-02 / SE-SRS-019: đơn vị từng hệ số, vd. {"G":"kPa/digit","K":"kPa/°C"} (tùy chọn, ghi để truy vết).</summary>
+    public JsonDocument? CoefficientUnits { get; set; }
 }
 
 /// <summary>Số đọc zero/ban đầu (REQ-ENG-006) – có thời điểm, phương pháp, người duyệt; không tự lấy mẫu đầu tiên.</summary>
@@ -59,6 +61,11 @@ public sealed class ZeroReadingVersion
     public Guid SensorId { get; set; }
     public double R0Digit { get; set; }
     public double? T0Celsius { get; set; }
+    /// <summary>SE-ICD-005: FACTORY (số đọc nhà máy) hoặc FIELD (zero hiện trường sau lắp đặt).</summary>
+    public string ZeroKind { get; set; } = "FIELD";
+    /// <summary>QĐ-SE-03: khí áp S0 tại thời điểm lấy zero (đơn vị BarometerUnit) – cần cho chế độ UNVENTED_DELTA.</summary>
+    public double? BarometerAtZero { get; set; }
+    public string? BarometerUnit { get; set; }
     public DateTimeOffset ReadAt { get; set; }
     public required string Method { get; set; }
     public DateTimeOffset EffectiveFrom { get; set; }

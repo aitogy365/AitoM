@@ -17,12 +17,15 @@ public sealed record SensorDto(Guid SensorId, string Manufacturer, string ModelC
     Guid? PointId, string? PointCode, Guid? ProjectId);
 public sealed record SetSensorProfileRequest(string? ProfileCode, string Reason);
 public sealed record CreateCalibrationRequest(string CertificateNo, Dictionary<string, double> Coefficients, string OutputUnit, DateTimeOffset EffectiveFrom,
-    string? Note, string? CertificateBase64, string? CertificateFileName);
+    string? Note, string? CertificateBase64, string? CertificateFileName, Dictionary<string, string>? CoefficientUnits = null);
 public sealed record CalibrationDto(Guid CalibrationId, Guid SensorId, string CertificateNo, JsonElement Coefficients, string OutputUnit, DateTimeOffset EffectiveFrom,
-    DateTimeOffset? EffectiveTo, string Status, string CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt, string? Note, string? CertificateFileName, string? CertificateSha256);
-public sealed record CreateZeroRequest(double R0Digit, double? T0Celsius, DateTimeOffset ReadAt, string Method, DateTimeOffset EffectiveFrom, string? Note);
+    DateTimeOffset? EffectiveTo, string Status, string CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt, string? Note, string? CertificateFileName, string? CertificateSha256,
+    JsonElement? CoefficientUnits = null);
+public sealed record CreateZeroRequest(double R0Digit, double? T0Celsius, DateTimeOffset ReadAt, string Method, DateTimeOffset EffectiveFrom, string? Note,
+    string? ZeroKind = null, double? BarometerAtZero = null, string? BarometerUnit = null);
 public sealed record ZeroDto(Guid ZeroId, Guid SensorId, double R0Digit, double? T0Celsius, DateTimeOffset ReadAt, string Method, DateTimeOffset EffectiveFrom,
-    DateTimeOffset? EffectiveTo, string Status, string CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt, string? Note);
+    DateTimeOffset? EffectiveTo, string Status, string CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt, string? Note,
+    string ZeroKind = "FIELD", double? BarometerAtZero = null, string? BarometerUnit = null);
 public sealed record CreateBaselineRequest(double Value, string Unit, DateTimeOffset PeriodFrom, DateTimeOffset PeriodTo, string Method, DateTimeOffset EffectiveFrom, string? Note);
 public sealed record BaselineDto(Guid BaselineId, Guid MeasurementId, double Value, string Unit, DateTimeOffset PeriodFrom, DateTimeOffset PeriodTo, string Method,
     DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, string Status, string CreatedBy, string? ApprovedBy, string? Note);
@@ -46,7 +49,12 @@ public sealed record EngineeringReadingsDto(Guid MeasurementId, string Timezone,
 public static class EngineeringEndpoints
 {
     private static readonly Dictionary<string, string> OutputDimension = new()
-    { [OutputKinds.Pressure] = "pressure", [OutputKinds.WaterLevel] = "length", [OutputKinds.Displacement] = "length" };
+    {
+        [OutputKinds.Pressure] = "pressure", [OutputKinds.WaterLevel] = "length", [OutputKinds.Displacement] = "length",
+        [OutputKinds.Strain] = "strain", [OutputKinds.Force] = "force", [OutputKinds.Temperature] = "temperature",
+    };
+    private static readonly Dictionary<string, string> InputDimension = new()
+    { [InputKinds.Frequency] = "frequency", [InputKinds.Current] = "current", [InputKinds.Voltage] = "voltage", [InputKinds.Resistance] = "resistance" };
     public const int MaxCertificateBytes = 10 * 1024 * 1024;
 
     public static IEndpointRouteBuilder MapEngineeringEndpoints(this IEndpointRouteBuilder app)
@@ -101,6 +109,8 @@ public static class EngineeringEndpoints
             if (string.IsNullOrWhiteSpace(r.CertificateNo) || r.CertificateNo.Length > 128) errors.Add("Số chứng chỉ 1–128 ký tự");
             if (r.Coefficients is null || r.Coefficients.Count == 0 || r.Coefficients.Any(c => !double.IsFinite(c.Value) || c.Key.Length > 16)) errors.Add("Hệ số phải là số hữu hạn");
             if (!await db.Units.AnyAsync(u => u.Code == r.OutputUnit, ct)) errors.Add("Đơn vị đầu ra chưa có trong danh mục đơn vị");
+            if (r.CoefficientUnits is { } cu && (cu.Keys.Any(k => r.Coefficients?.ContainsKey(k) != true) || cu.Values.Any(v => string.IsNullOrWhiteSpace(v) || v.Length > 32)))
+                errors.Add("Đơn vị hệ số phải ứng với hệ số đã nhập (≤ 32 ký tự)");
             byte[]? file = null;
             if (r.CertificateBase64 is { Length: > 0 })
             {
@@ -112,6 +122,7 @@ public static class EngineeringEndpoints
             {
                 CalibrationId = Guid.CreateVersion7(), SensorId = id, CertificateNo = r.CertificateNo.Trim(), Coefficients = JsonSerializer.SerializeToDocument(r.Coefficients),
                 OutputUnit = r.OutputUnit, EffectiveFrom = r.EffectiveFrom.ToUniversalTime(), RecordedAt = clock.GetUtcNow(), Status = ApprovalStatuses.Draft,
+                CoefficientUnits = r.CoefficientUnits is { Count: > 0 } u ? JsonSerializer.SerializeToDocument(u) : null,
                 CreatedBy = Actor(http), Note = r.Note, CertificateFile = file, CertificateFileName = file is null ? null : Path.GetFileName(r.CertificateFileName ?? "chung-chi"),
                 CertificateSha256 = file is null ? null : System.Convert.ToHexStringLower(SHA256.HashData(file)),
             };
@@ -145,9 +156,16 @@ public static class EngineeringEndpoints
             if (!await db.PhysicalSensors.AnyAsync(s => s.SensorId == id, ct)) return ApiProblem.NotFound(http);
             if (!double.IsFinite(r.R0Digit) || r.R0Digit <= 0 || (r.T0Celsius is { } t0 && !double.IsFinite(t0)) || string.IsNullOrWhiteSpace(r.Method))
                 return Bad(http, "R0 (digit, > 0), T0 (°C) và phương pháp lấy zero là bắt buộc/hợp lệ.");
+            var kind = (r.ZeroKind ?? "FIELD").ToUpperInvariant();
+            if (kind is not ("FIELD" or "FACTORY")) return Bad(http, "Loại zero: FIELD (hiện trường) hoặc FACTORY (nhà máy).");
+            if ((r.BarometerAtZero is null) != string.IsNullOrWhiteSpace(r.BarometerUnit) || (r.BarometerAtZero is { } s0 && !double.IsFinite(s0)))
+                return Bad(http, "Khí áp tại zero cần cả giá trị và đơn vị.");
+            if (r.BarometerUnit is { Length: > 0 } bu && !await db.Units.AnyAsync(u => u.Code == bu && u.Dimension == "pressure", ct))
+                return Bad(http, "Đơn vị khí áp phải là đơn vị áp suất trong danh mục.");
             var z = new ZeroReadingVersion
             {
                 ZeroId = Guid.CreateVersion7(), SensorId = id, R0Digit = r.R0Digit, T0Celsius = r.T0Celsius, ReadAt = r.ReadAt.ToUniversalTime(), Method = r.Method.Trim(),
+                ZeroKind = kind, BarometerAtZero = r.BarometerAtZero, BarometerUnit = string.IsNullOrWhiteSpace(r.BarometerUnit) ? null : r.BarometerUnit.Trim(),
                 EffectiveFrom = r.EffectiveFrom.ToUniversalTime(), RecordedAt = clock.GetUtcNow(), Status = ApprovalStatuses.Draft, CreatedBy = Actor(http), Note = r.Note,
             };
             db.ZeroReadings.Add(z);
@@ -205,7 +223,7 @@ public static class EngineeringEndpoints
         {
             if (await Admin(http) is { } d) return d;
             if (!await db.Projects.AnyAsync(p => p.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
-            var errors = await ValidateFormulaAsync(db, projectId, r, ct);
+            var errors = await ValidateFormulaAsync(db, projectId, r, ct, isNew: true);
             if (errors.Count > 0) return Bad(http, "Công thức không hợp lệ.", errors);
             var f = new FormulaVersion
             {
@@ -283,11 +301,15 @@ public static class EngineeringEndpoints
     }
 
     // ------------------------------------------------------------------ kiểm tra công thức
-    private static async Task<List<string>> ValidateFormulaAsync(AitoDbContext db, Guid projectId, CreateFormulaRequest r, CancellationToken ct)
+    private static async Task<List<string>> ValidateFormulaAsync(AitoDbContext db, Guid projectId, CreateFormulaRequest r, CancellationToken ct, bool isNew = false)
     {
         var errors = new List<string>();
         var method = EngineeringMethods.Find(r.Method);
         if (method is null) { errors.Add("Phương pháp không có trong thư viện"); return errors; }
+        if (isNew && method.AliasOf is not null) errors.Add($"Mã {r.Method} là mã cũ – dùng {method.AliasOf} (QĐ-SE-02)");
+        if (isNew && r.Parameters.Output == OutputKinds.WaterLevel && !r.Parameters.RelativeLevel
+            && (r.Parameters.SensorElevationM is not null || r.Parameters.ElevationSource is not null && r.Parameters.ElevationSource != ElevationSources.DepthPosition))
+            errors.Add("Cao độ đầu đo lấy từ vị trí chiều sâu đã duyệt (ElevationSource = DEPTH_POSITION, QĐ-SE-05) – không nhập tay");
         var sensor = await db.PhysicalSensors.AsNoTracking().SingleOrDefaultAsync(s => s.SensorId == r.SensorId, ct);
         var profile = sensor?.SensorProfileCode is { } pc ? await db.SensorProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Code == pc, ct) : null;
         if (sensor is null) errors.Add("Cảm biến không tồn tại");
@@ -309,7 +331,13 @@ public static class EngineeringEndpoints
         else if (OutputDimension.TryGetValue(r.Parameters.Output, out var dim) && output.Value.Dim != dim)
             errors.Add($"Phép đo đầu ra phải có thứ nguyên {dim} cho đầu ra {r.Parameters.Output}");
         var freq = await Meas(r.FrequencyMeasurementId);
-        if (freq is null || freq.Value.Project != projectId || freq.Value.Dim != "frequency") errors.Add("Đầu vào tần số phải là phép đo thứ nguyên frequency của dự án");
+        var inDim = InputDimension[method.InputKind];
+        if (freq is null || freq.Value.Project != projectId || freq.Value.Dim != inDim) errors.Add($"Đầu vào chính phải là phép đo thứ nguyên {inDim} của dự án");
+        if (r.Parameters.BarometerMeasurementId is { } bid)
+        {
+            var b = await Meas(bid);
+            if (b is null || b.Value.Project != projectId || b.Value.Dim != "pressure") errors.Add("Phép đo khí áp phải là thứ nguyên pressure của dự án");
+        }
         if (r.TemperatureMeasurementId is { } tid)
         {
             var temp = await Meas(tid);
@@ -365,9 +393,9 @@ public static class EngineeringEndpoints
     private static IResult Bad(HttpContext http, string msg, IEnumerable<string>? errors = null) => ApiProblem.Of(http, 422, "VALIDATION_ERROR", msg, errors);
 
     private static CalibrationDto Cal(CalibrationVersion c) => new(c.CalibrationId, c.SensorId, c.CertificateNo, c.Coefficients.RootElement.Clone(), c.OutputUnit,
-        c.EffectiveFrom, c.EffectiveTo, c.Status, c.CreatedBy, c.ApprovedBy, c.ApprovedAt, c.Note, c.CertificateFileName, c.CertificateSha256);
+        c.EffectiveFrom, c.EffectiveTo, c.Status, c.CreatedBy, c.ApprovedBy, c.ApprovedAt, c.Note, c.CertificateFileName, c.CertificateSha256, c.CoefficientUnits?.RootElement.Clone());
     private static ZeroDto Zero(ZeroReadingVersion z) => new(z.ZeroId, z.SensorId, z.R0Digit, z.T0Celsius, z.ReadAt, z.Method, z.EffectiveFrom, z.EffectiveTo,
-        z.Status, z.CreatedBy, z.ApprovedBy, z.ApprovedAt, z.Note);
+        z.Status, z.CreatedBy, z.ApprovedBy, z.ApprovedAt, z.Note, z.ZeroKind, z.BarometerAtZero, z.BarometerUnit);
     private static BaselineDto Base(BaselineVersion b) => new(b.BaselineId, b.MeasurementId, b.Value, b.Unit, b.PeriodFrom, b.PeriodTo, b.Method, b.EffectiveFrom,
         b.EffectiveTo, b.Status, b.CreatedBy, b.ApprovedBy, b.Note);
     private static FormulaDto Form(FormulaVersion f, string outCode, string serial) => new(f.FormulaId, f.OutputMeasurementId, outCode, f.SensorId, serial, f.Method,

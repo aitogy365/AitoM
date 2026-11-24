@@ -127,7 +127,7 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
 
         // Công thức: chưa duyệt hiệu chuẩn → kết quả UNAVAILABLE, không có số (ICD05-T01)
         var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
-            EngineeringMethods.GeositerCrack, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false),
+            EngineeringMethods.VwLinear, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false),
             new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), null))))).GetProperty("formulaId").GetGuid();
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
         await WaitRawAsync(at);
@@ -232,5 +232,55 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         var zero2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5001, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow.AddDays(1), null))))).GetProperty("zeroId").GetGuid();
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest(" ")))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest("Sai số đọc")))).StatusCode);
+    }
+
+    [ClickHouseFact] // QĐ-SE-05/06: mực nước tuyệt đối H = z_tip + P/(ρg) với z_tip từ vị trí chiều sâu ĐÃ DUYỆT; lưu giá trị trung gian + dấu vân tay
+    public async Task MucNuoc_CaoDoTuViTriChieuSau_LuuVet()
+    {
+        var a = await User(fx.Seed.Admin);
+        var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var sensor = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/sensors", new CreateSensorRequest("Geokon", "4500", "PZ-HU-CAU-" + U()))))).GetProperty("id").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/sensors/{sensor}/profile", new SetSensorProfileRequest("GEOKON_4500", "Gán hồ sơ thử"))));
+        var point = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/points", new CreatePointRequest("PZ-" + U(), "Áp kế hư cấu", "PIEZOMETER", null))))).GetProperty("pointId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/installations", new { pointId = point, elementId = (Guid?)null, effectiveFrom = t0, reason = "Lắp đặt hư cấu" })));
+        var depth = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/depths", new
+        {
+            pointId = point, sensorId = sensor, elementId = (Guid?)null, measuredDepthM = 20.0, tipElevationM = 80.5, verticalDatum = "Hòn Dấu", inclined = false,
+            sourceDoc = "BIÊN BẢN HƯ CẤU", effectiveFrom = t0, note = (string?)null,
+        })))).GetProperty("depthId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/depths/{depth}/approve")));
+
+        var cal = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-PZ",
+            new() { ["G"] = -0.1 }, "kPa", t0, "AITOGY thiết lập (hư cấu)", null, null, new() { ["G"] = "kPa/digit" }))))).GetProperty("calibrationId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal}/approve")));
+        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(8000, null, t0, "Zero hiện trường", t0, null, "FIELD"))))).GetProperty("zeroId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve")));
+        var level = await Measurement(a, "cao-trinh-do-ap-hu-cau", "length", "m");
+
+        // Cao độ nhập tay cho công thức MỚI bị từ chối (QĐ-SE-05); mã cũ không dùng để tạo mới (QĐ-SE-02)
+        var manual = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(level, sensor, EngineeringMethods.VwLinear,
+            fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.WaterLevel, false, 0.10197, SensorElevationM: 80.5), t0, null)));
+        Assert.Contains("QĐ-SE-05", await manual.Content.ReadAsStringAsync());
+
+        var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(level, sensor, EngineeringMethods.VwLinear,
+            fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.WaterLevel, false, WaterDensityKgM3: 1000, GravityMS2: 9.81, ElevationSource: ElevationSources.DepthPosition), t0, null))))).GetProperty("formulaId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
+
+        var at = new DateTimeOffset(2026, 11, 21, 5, 0, 0, TimeSpan.Zero);
+        await Ingest(at, Math.Sqrt(7000 * 1000.0));   // R1 = 7000 digit → P = −0,1·(7000−8000) = 100 kPa
+        await WaitRawAsync(at);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddMinutes(-1), at.AddMinutes(1), "Kiểm thử QĐ-SE-05"))));
+        var row = Assert.Single(await Read(a, level));
+        Assert.Equal(ResultQuality.Valid, row.Quality);
+        Assert.Equal(80.5 + 100 * 1000 / (1000 * 9.81), row.Value!.Value, 6);   // H = z_tip + h
+
+        var ch = _api!.Services.GetRequiredService<ClickHouseClient>();
+        var text = await ch.QueryAsync($"SELECT intermediate, input_fingerprint FROM {ch.Database}.engineering_result WHERE measurement_id = {{m:UUID}} FORMAT JSONEachRow",
+            new Dictionary<string, string> { ["param_m"] = level.ToString() }, default);
+        var lineage = JsonDocument.Parse(text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Single()).RootElement;
+        var mid = JsonDocument.Parse(lineage.GetProperty("intermediate").GetString()!).RootElement;
+        Assert.Equal(80.5, mid.GetProperty("z_tip").GetDouble());
+        Assert.Equal(7000, mid.GetProperty("R1").GetDouble(), 6);
+        Assert.Matches("^[0-9a-f]{64}$", lineage.GetProperty("input_fingerprint").GetString()!);
     }
 }

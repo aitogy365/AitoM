@@ -26,7 +26,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
 {
     public const string Adapter = "WECON_HAG_R03";
     public const string Via = "WECON";
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }; // schema lô chuẩn: không gửi trường null
 
     /// <summary>Cấu hình mặc định (website sửa được): chu kỳ đo/gửi, 4 đường truyền theo ưu tiên, thử lại, chống dao động khi quay về đường chính.</summary>
     public static JsonObject DefaultConfig() => new()

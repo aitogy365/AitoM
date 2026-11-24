@@ -6,9 +6,9 @@ namespace AitoMonitoring.Infrastructure.TimeSeries;
 
 /// <summary>Số đo gốc gần nhất (measured_at ≤ asOf) của một phép đo.</summary>
 public sealed record LatestRaw(
-    [property: JsonPropertyName("measurement_id")] Guid MeasurementId,
+    [property: JsonPropertyName("mid")] Guid MeasurementId,
     [property: JsonPropertyName("measured_at")] DateTime MeasuredAt,
-    [property: JsonPropertyName("sample_id")] Guid SampleId,
+    [property: JsonPropertyName("sid")] Guid SampleId,
     [property: JsonPropertyName("raw_kind")] string RawKind,
     [property: JsonPropertyName("raw_number")] double? RawNumber,
     [property: JsonPropertyName("source_unit")] string SourceUnit,
@@ -18,7 +18,7 @@ public sealed record LatestRaw(
 
 /// <summary>Kết quả kỹ thuật hiện hành gần nhất (measured_at ≤ asOf; bản tính mới nhất tại thời điểm đó).</summary>
 public sealed record LatestEngineering(
-    [property: JsonPropertyName("measurement_id")] Guid MeasurementId,
+    [property: JsonPropertyName("mid")] Guid MeasurementId,
     [property: JsonPropertyName("measured_at")] DateTime MeasuredAt,
     [property: JsonPropertyName("value")] double? Value,
     [property: JsonPropertyName("unit")] string Unit,
@@ -45,7 +45,7 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
     {
         if (measurements.Count == 0) return [];
         var rows = await Rows<LatestRaw>($"""
-            SELECT toString(measurement_id) AS measurement_id, measured_at, toString(sample_id) AS sample_id, raw_kind, raw_number, source_unit,
+            SELECT toString(measurement_id) AS mid, measured_at, toString(sample_id) AS sid, raw_kind, raw_number, source_unit,
                    quality_source, source_timestamp_quality AS timestamp_quality, server_received_at
             FROM {ch.Database}.raw_reading
             WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
@@ -61,18 +61,19 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
     {
         if (measurements.Count == 0) return [];
         // argMax trên TUPLE (xem EngineeringQueries.CurrentAsync – argMax(Nullable) bỏ qua NULL).
+        // Bí danh 'mid' KHÁC tên cột: ClickHouse cho bí danh có hiệu lực ở WHERE → 'AS measurement_id' làm điều kiện IN so chuỗi với UUID.
         var rows = await Rows<LatestEngineering>($"""
-            SELECT measurement_id, measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, t.7 AS calibration_id,
+            SELECT mid, measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, t.7 AS calibration_id,
                    last_computed AS computed_at
             FROM (
-              SELECT toString(measurement_id) AS measurement_id, measured_at,
+              SELECT toString(measurement_id) AS mid, measured_at,
                      argMax(tuple(value, unit, quality, reason, toString(run_id), method, toString(calibration_id)), computed_at) AS t, max(computed_at) AS last_computed
               FROM {ch.Database}.engineering_result
               WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
                 AND measured_at <= {"{a:DateTime64(3, 'UTC')}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{c:DateTime64(3, 'UTC')}"}
-              GROUP BY measurement_id, measured_at)
-            ORDER BY measurement_id, measured_at DESC
-            LIMIT 1 BY measurement_id
+              GROUP BY mid, measured_at)
+            ORDER BY mid, measured_at DESC
+            LIMIT 1 BY mid
             FORMAT JSONEachRow
             """, P(project, measurements, asOf, cutoff), ct);
         return rows.Select(r => r with { MeasuredAt = Utc(r.MeasuredAt), ComputedAt = Utc(r.ComputedAt) }).ToList();

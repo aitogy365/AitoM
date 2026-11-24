@@ -194,7 +194,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.ConnectionConfig).HasColumnType("jsonb");
             e.HasOne<DeviceProfile>().WithMany().HasForeignKey(x => x.ProfileCode).HasPrincipalKey(p => p.Code).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("ck_datalogger_transport",
-                "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')"));
+                "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT','WECON')"));
         });
         b.Entity<DeviceProfile>(e =>
         {

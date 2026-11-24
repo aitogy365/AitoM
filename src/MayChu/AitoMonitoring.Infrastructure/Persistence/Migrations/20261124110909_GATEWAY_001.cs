@@ -17,6 +17,11 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                 schema: "ops",
                 table: "trash_item");
 
+            migrationBuilder.DropCheckConstraint(
+                name: "ck_datalogger_transport",
+                schema: "core",
+                table: "datalogger");
+
             migrationBuilder.CreateTable(
                 name: "gateway",
                 schema: "core",
@@ -81,6 +86,12 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                 table: "trash_item",
                 sql: "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','GATEWAY','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
 
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_datalogger_transport",
+                schema: "core",
+                table: "datalogger",
+                sql: "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT','WECON')");
+
             migrationBuilder.CreateIndex(
                 name: "ix_gateway_project_id_code",
                 schema: "core",
@@ -120,11 +131,22 @@ END $$;");
                 schema: "ops",
                 table: "trash_item");
 
+            migrationBuilder.DropCheckConstraint(
+                name: "ck_datalogger_transport",
+                schema: "core",
+                table: "datalogger");
+
             migrationBuilder.AddCheckConstraint(
                 name: "ck_trash_kind",
                 schema: "ops",
                 table: "trash_item",
                 sql: "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_datalogger_transport",
+                schema: "core",
+                table: "datalogger",
+                sql: "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')");
         }
     }
 }

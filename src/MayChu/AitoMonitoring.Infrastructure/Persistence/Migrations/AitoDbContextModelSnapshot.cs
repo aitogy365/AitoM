@@ -1206,7 +1206,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("datalogger", "core", t =>
                         {
-                            t.HasCheckConstraint("ck_datalogger_transport", "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')");
+                            t.HasCheckConstraint("ck_datalogger_transport", "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT','WECON')");
                         });
                 });
 

@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AitoDbContext))]
-    [Migration("20261124110213_GATEWAY_001")]
+    [Migration("20261124110909_GATEWAY_001")]
     partial class GATEWAY_001
     {
         /// <inheritdoc />
@@ -1209,7 +1209,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("datalogger", "core", t =>
                         {
-                            t.HasCheckConstraint("ck_datalogger_transport", "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT')");
+                            t.HasCheckConstraint("ck_datalogger_transport", "transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT','WECON')");
                         });
                 });
 

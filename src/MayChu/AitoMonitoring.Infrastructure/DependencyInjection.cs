@@ -39,6 +39,15 @@ public static class DependencyInjection
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();
         services.AddScoped<Setup.TrashService>();
+        services.AddScoped<Gateway.GatewayService>();
+        // WECON P1/P2: MQTT qua Mosquitto nội bộ (Mqtt:Enabled=true); tắt thì HTTPS (P3/P4) vẫn đủ
+        if (config.GetValue("Mqtt:Enabled", false))
+        {
+            services.AddSingleton<Gateway.MqttGatewayBridge>();
+            services.AddSingleton<Gateway.IGatewayMqtt>(sp => sp.GetRequiredService<Gateway.MqttGatewayBridge>());
+            services.AddHostedService(sp => sp.GetRequiredService<Gateway.MqttGatewayBridge>());
+        }
+        else services.AddSingleton<Gateway.IGatewayMqtt, Gateway.NoGatewayMqtt>();
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();

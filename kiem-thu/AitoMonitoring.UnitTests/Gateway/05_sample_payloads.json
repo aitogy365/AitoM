@@ -1,0 +1,68 @@
+{
+  "mqtt_ethernet": {
+    "schemaVersion": "1.0",
+    "messageType": "telemetry",
+    "projectId": "PROJECT01",
+    "stationId": "ST01",
+    "gatewayId": "VBOX001",
+    "gatewayModel": "WECON-H-AG",
+    "bootId": "20261124T083000Z",
+    "sequence": 12578,
+    "messageId": "VBOX001-20261124T083000Z-12578",
+    "timestamp": "2026-11-24T08:30:10Z",
+    "networkType": "ETHERNET",
+    "transportProtocol": "MQTT",
+    "devices": [
+      {
+        "deviceId": "Z8AI001",
+        "deviceType": "SENECA_Z8AI",
+        "slaveId": 1,
+        "communication": {
+          "status": "GOOD",
+          "errorCode": null
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "register": 40003,
+            "raw": 6375,
+            "quality": "GOOD"
+          }
+        ]
+      }
+    ]
+  },
+  "https_4g": {
+    "schemaVersion": "1.0",
+    "messageType": "telemetry",
+    "projectId": "PROJECT01",
+    "stationId": "ST01",
+    "gatewayId": "VBOX001",
+    "gatewayModel": "WECON-H-AG",
+    "bootId": "20261124T083000Z",
+    "sequence": 12579,
+    "messageId": "VBOX001-20261124T083000Z-12579",
+    "timestamp": "2026-11-24T08:30:20Z",
+    "networkType": "4G",
+    "transportProtocol": "HTTPS",
+    "devices": [
+      {
+        "deviceId": "Z8AI001",
+        "deviceType": "SENECA_Z8AI",
+        "slaveId": 1,
+        "communication": {
+          "status": "ERROR",
+          "errorCode": "MODBUS_TIMEOUT"
+        },
+        "channels": [
+          {
+            "channel": 1,
+            "register": 40003,
+            "raw": null,
+            "quality": "TIMEOUT"
+          }
+        ]
+      }
+    ]
+  }
+}

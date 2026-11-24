@@ -1,3 +1,4 @@
+using AitoMonitoring.Api.Gateway;
 using AitoMonitoring.Api.ThietLap;
 using System.Text.Json;
 using AitoMonitoring.Api;
@@ -88,6 +89,7 @@ app.MapStationEndpoints();
 app.MapQuickSetupEndpoints();
 app.MapSetupEndpoints();
 app.MapTrashEndpoints();
+app.MapGatewayEndpoints();
 app.MapOverviewEndpoints();
 app.MapAlarmEndpoints();
 app.MapAnalyticsEndpoints();

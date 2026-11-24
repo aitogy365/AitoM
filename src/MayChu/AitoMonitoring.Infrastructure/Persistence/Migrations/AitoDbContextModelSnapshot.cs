@@ -1604,6 +1604,125 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("formula_watermark", "eng");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Gateway", b =>
+                {
+                    b.Property<Guid>("GatewayId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("gateway_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<JsonDocument>("Config")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("config");
+
+                    b.Property<int>("ConfigVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("config_version");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("LastNetwork")
+                        .HasColumnType("text")
+                        .HasColumnName("last_network");
+
+                    b.Property<DateTimeOffset?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("LastTransport")
+                        .HasColumnType("text")
+                        .HasColumnName("last_transport");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.Property<string>("StationCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("station_code");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("GatewayId")
+                        .HasName("pk_gateway");
+
+                    b.HasIndex("SourceIdentityId")
+                        .HasDatabaseName("ix_gateway_source_identity_id");
+
+                    b.HasIndex("ProjectId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_gateway_project_id_code")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("gateway", "core", t =>
+                        {
+                            t.HasCheckConstraint("ck_gateway_status", "status IN ('active','disabled')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GatewaySequenceState", b =>
+                {
+                    b.Property<Guid>("GatewayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gateway_id");
+
+                    b.Property<string>("BootId")
+                        .HasColumnType("text")
+                        .HasColumnName("boot_id");
+
+                    b.Property<DateTimeOffset>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<long>("LastSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_sequence");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("GatewayId", "BootId")
+                        .HasName("pk_gateway_sequence");
+
+                    b.ToTable("gateway_sequence", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>
                 {
                     b.Property<Guid>("BatchId")
@@ -3535,7 +3654,7 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
 
                     b.ToTable("trash_item", "ops", t =>
                         {
-                            t.HasCheckConstraint("ck_trash_kind", "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
+                            t.HasCheckConstraint("ck_trash_kind", "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','GATEWAY','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')");
                         });
                 });
 
@@ -4299,6 +4418,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_formula_watermark_formula_version_formula_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Gateway", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gateway_project_project_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gateway_source_identity_source_identity_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>

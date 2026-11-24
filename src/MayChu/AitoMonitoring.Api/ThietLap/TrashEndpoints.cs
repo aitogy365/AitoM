@@ -9,7 +9,7 @@ namespace AitoMonitoring.Api.ThietLap;
 
 public sealed record TrashRequest(string Kind, Guid Id);
 public sealed record PurgeRequest(string Confirm);
-public sealed record UpdateDataloggerRequest(string? Serial, string? StationName, int? Channels);
+public sealed record UpdateDataloggerRequest(string? Serial, string? StationName, int? Channels, ConnectionInput? Connection = null);
 public sealed record UpdateCustomerRequest(string Code, string Name);
 public sealed record UpdateProjectRequest(string Code, string Name, string Timezone);
 public sealed record UpdateAccountRequest(string DisplayName);
@@ -54,7 +54,7 @@ public static class TrashEndpoints
             SensorSetupService svc, CancellationToken ct) =>
             await Admin(http) is { } d ? d : await Run(http, async () =>
             {
-                await svc.UpdateDataloggerAsync(projectId, dataloggerId, r.Serial, r.StationName, r.Channels, http.User.AccountId().ToString(), ct);
+                await svc.UpdateDataloggerAsync(projectId, dataloggerId, r.Serial, r.StationName, r.Channels, http.User.AccountId().ToString(), ct, r.Connection);
                 return Results.NoContent();
             }));
 

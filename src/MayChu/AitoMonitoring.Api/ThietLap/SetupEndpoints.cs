@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Api.ThietLap;
 
-public sealed record AddDataloggerRequest(string ProfileCode, string Serial, string StationName, int? Channels);
+public sealed record AddDataloggerRequest(string ProfileCode, string Serial, string StationName, int? Channels, ConnectionInput? Connection = null);
 
 /// <summary>
 /// Cài đặt › Thiết lập (QĐ 24/11/2026): Datalogger → kênh → Lắp cảm biến (một lần Lưu là hoàn tất). Chỉ AITOGY.
@@ -46,7 +46,7 @@ public static class SetupEndpoints
             if (await Admin(http, db, projectId) is { } d) return d;
             return await Run(http, async () =>
             {
-                var (logger, station, n) = await svc.AddDataloggerAsync(projectId, r.ProfileCode, r.Serial, r.StationName, r.Channels, Actor(http), ct);
+                var (logger, station, n) = await svc.AddDataloggerAsync(projectId, r.ProfileCode, r.Serial, r.StationName, r.Channels, Actor(http), ct, r.Connection);
                 // Datalogger cần máy thu thập (collector) của dự án để nối kênh – chưa có thì cấp mã kết nối (trả về MỘT lần).
                 string? token = null;
                 if (!await db.SourceIdentities.AnyAsync(s => s.ProjectId == projectId && s.Status == "active", ct))

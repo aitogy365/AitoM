@@ -1,0 +1,162 @@
+using System.Collections.Concurrent;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using MQTTnet;
+using MQTTnet.Client;
+using MQTTnet.Protocol;
+
+namespace AitoMonitoring.Infrastructure.Gateway;
+
+/// <summary>Cầu nối MQTT cho gateway (P1/P2). Bản "tắt" dùng khi chưa bật MQTT (Mqtt:Enabled=false) – HTTPS (P3/P4) vẫn chạy đủ.</summary>
+public interface IGatewayMqtt
+{
+    bool Enabled { get; }
+    /// <summary>Tạo/cập nhật tài khoản MQTT riêng của gateway (mật khẩu = mã kết nối) + quyền chủ đề chỉ trong không gian của chính nó.</summary>
+    Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct);
+    /// <summary>Gửi cấu hình (giữ lại – retained) xuống gateway: website điều khiển chu kỳ đo/gửi, thiết bị, đường truyền.</summary>
+    Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct);
+}
+
+public sealed class NoGatewayMqtt : IGatewayMqtt
+{
+    public bool Enabled => false;
+    public Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct) => Task.FromResult<string?>("MQTT chưa bật trên máy chủ – gateway dùng HTTPS (P3/P4).");
+    public Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct) => Task.CompletedTask;
+}
+
+/// <summary>
+/// MQTT (Mosquitto, mạng nội bộ Docker): nhận aitomonitoring/v1/{project}/{station}/{gateway}/telemetry|heartbeat|status (QoS 1)
+/// và chuyển vào GatewayService – CÙNG xử lý với HTTPS (một payload, một chống trùng, một lõi tính). Môi giới xác thực gateway bằng
+/// tài khoản riêng + ACL chỉ cho phép chủ đề của chính nó (dynamic-security); máy chủ vẫn đối chiếu gatewayId trong bản tin với chủ đề.
+/// </summary>
+public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguration cfg, ILogger<MqttGatewayBridge> log) : BackgroundService, IGatewayMqtt
+{
+    public bool Enabled => true;
+    private readonly MqttFactory _factory = new();
+    private IMqttClient? _client;
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonElement>> _pending = new();
+    private const string DynSec = "$CONTROL/dynamic-security/v1";
+
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        var host = cfg["Mqtt:Host"] ?? "mosquitto"; var port = cfg.GetValue("Mqtt:Port", 1883);
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                _client = _factory.CreateMqttClient();
+                _client.ApplicationMessageReceivedAsync += OnMessage;
+                var opts = new MqttClientOptionsBuilder().WithTcpServer(host, port).WithClientId($"aito-api-{Environment.MachineName}")
+                    .WithCredentials(cfg["Mqtt:Username"], cfg["Mqtt:Password"]).WithCleanSession(false).WithKeepAlivePeriod(TimeSpan.FromSeconds(30)).Build();
+                await _client.ConnectAsync(opts, ct);
+                await _client.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder()
+                    .WithTopicFilter("aitomonitoring/v1/+/+/+/telemetry", MqttQualityOfServiceLevel.AtLeastOnce)
+                    .WithTopicFilter("aitomonitoring/v1/+/+/+/heartbeat", MqttQualityOfServiceLevel.AtLeastOnce)
+                    .WithTopicFilter("aitomonitoring/v1/+/+/+/status", MqttQualityOfServiceLevel.AtLeastOnce)
+                    .WithTopicFilter($"{DynSec}/response", MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
+                log.LogInformation("MQTT gateway: đã kết nối {Host}:{Port}", host, port);
+                await PublishAllConfigsAsync(ct);
+                while (_client.IsConnected && !ct.IsCancellationRequested) await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning(ex, "MQTT gateway: mất kết nối, thử lại sau 15 s"); }
+            try { await Task.Delay(TimeSpan.FromSeconds(15), ct); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    private async Task OnMessage(MqttApplicationMessageReceivedEventArgs e)
+    {
+        var topic = e.ApplicationMessage.Topic;
+        var body = e.ApplicationMessage.PayloadSegment.ToArray();
+        if (topic == $"{DynSec}/response")
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                foreach (var r in doc.RootElement.GetProperty("responses").EnumerateArray())
+                    if (r.TryGetProperty("correlationData", out var c) && _pending.TryRemove(c.GetString()!, out var tcs)) tcs.TrySetResult(r.Clone());
+            }
+            catch (Exception ex) { log.LogWarning(ex, "MQTT dynsec: phản hồi không đọc được"); }
+            return;
+        }
+        var parts = topic.Split('/');
+        if (parts.Length != 6) return;
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+            var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
+            if (g is null || g.StationCode != parts[3]) { log.LogWarning("MQTT: chủ đề {Topic} không thuộc gateway đã đăng ký – bỏ qua (ghi nhật ký)", topic); return; }
+            using var doc = JsonDocument.Parse(body);
+            if (parts[5] == "telemetry")
+            {
+                var r = await svc.ProcessTelemetryAsync(g, doc.RootElement, "MQTT", CancellationToken.None);
+                if (r.Kind == GatewayResultKind.Unavailable) throw new InvalidOperationException("Kho dữ liệu tạm không sẵn sàng"); // không ACK → môi giới giao lại (QoS 1)
+            }
+            else await svc.ProcessHeartbeatAsync(g, doc.RootElement, "MQTT", CancellationToken.None);
+        }
+        catch (JsonException ex) { log.LogWarning(ex, "MQTT: bản tin không phải JSON trên {Topic}", topic); }
+    }
+
+    private async Task PublishAllConfigsAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+        foreach (var g in await db.Gateways.AsNoTracking().Where(x => x.Status == "active").ToListAsync(ct))
+        {
+            var p = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == g.ProjectId, ct);
+            await PublishConfigAsync(GatewayService.TopicBase(p.Code, g), await svc.BuildConfigAsync(g, ct), ct);
+        }
+    }
+
+    public async Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct)
+    {
+        if (_client is not { IsConnected: true }) return; // gateway tự tải qua HTTPS khi khởi động / định kỳ
+        await _client.PublishAsync(new MqttApplicationMessageBuilder().WithTopic($"{topicBase}/config").WithPayload(config.ToJsonString())
+            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).WithRetainFlag(true).Build(), ct);
+    }
+
+    public async Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct)
+    {
+        if (_client is not { IsConnected: true }) return "Máy chủ chưa kết nối được Mosquitto – tài khoản MQTT sẽ cần tạo lại (cấp lại mã kết nối).";
+        var role = username;
+        var acls = new JsonArray(
+            new JsonObject { ["acltype"] = "publishClientSend", ["topic"] = $"{topicBase}/telemetry", ["allow"] = true },
+            new JsonObject { ["acltype"] = "publishClientSend", ["topic"] = $"{topicBase}/heartbeat", ["allow"] = true },
+            new JsonObject { ["acltype"] = "publishClientSend", ["topic"] = $"{topicBase}/status", ["allow"] = true },
+            new JsonObject { ["acltype"] = "subscribeLiteral", ["topic"] = $"{topicBase}/config", ["allow"] = true },
+            new JsonObject { ["acltype"] = "publishClientReceive", ["topic"] = $"{topicBase}/config", ["allow"] = true });
+        // tạo mới; đã có thì cập nhật (lỗi "already exists" của lệnh tạo không phải lỗi thật)
+        await CommandAsync(new JsonObject { ["command"] = "createRole", ["rolename"] = role, ["acls"] = acls }, ct);
+        var create = await CommandAsync(new JsonObject { ["command"] = "createClient", ["username"] = username, ["password"] = password,
+            ["roles"] = new JsonArray(new JsonObject { ["rolename"] = role }) }, ct);
+        if (create is { } c && c.TryGetProperty("error", out var err) && err.GetString() is { } msg)
+        {
+            if (!msg.Contains("already exists", StringComparison.OrdinalIgnoreCase)) return $"Mosquitto: {msg}";
+            var set = await CommandAsync(new JsonObject { ["command"] = "setClientPassword", ["username"] = username, ["password"] = password }, ct);
+            if (set is { } s && s.TryGetProperty("error", out var e2) && e2.GetString() is { } m2) return $"Mosquitto: {m2}";
+        }
+        return create is null ? "Mosquitto không phản hồi lệnh tạo tài khoản." : null;
+    }
+
+    private async Task<JsonElement?> CommandAsync(JsonObject command, CancellationToken ct)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        command["correlationData"] = id;
+        var tcs = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pending[id] = tcs;
+        await _client!.PublishAsync(new MqttApplicationMessageBuilder().WithTopic(DynSec)
+            .WithPayload(new JsonObject { ["commands"] = new JsonArray(command) }.ToJsonString()).WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
+        var done = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(5), ct));
+        _pending.TryRemove(id, out _);
+        return done == tcs.Task ? tcs.Task.Result : null;
+    }
+}

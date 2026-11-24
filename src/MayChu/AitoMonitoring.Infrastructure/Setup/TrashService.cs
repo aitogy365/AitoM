@@ -105,6 +105,13 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                     new { legacyMaps = maps.Select(m => m.MappingVersionId).ToList(), hidden });
                 break;
             }
+            case TrashKinds.Gateway:
+            {
+                var gw = await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == id, ct) ?? throw Missing();
+                gw.DeletedAt = now; // mã kết nối của gateway không còn dùng được khi gateway bị xóa (xác thực tìm gateway đang hoạt động)
+                item = New(gw.ProjectId, $"Gateway {gw.Code}");
+                break;
+            }
             case TrashKinds.Project:
             {
                 var p = await db.Projects.SingleOrDefaultAsync(x => x.ProjectId == id, ct) ?? throw Missing();
@@ -245,6 +252,13 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                 break;
             }
             case TrashKinds.WorkOrder: (await db.WorkOrders.IgnoreQueryFilters().SingleAsync(x => x.WorkOrderId == id, ct)).DeletedAt = null; break;
+            case TrashKinds.Gateway:
+            {
+                var gw = await db.Gateways.IgnoreQueryFilters().SingleAsync(x => x.GatewayId == id, ct);
+                if (await db.Gateways.AnyAsync(x => x.ProjectId == gw.ProjectId && x.Code == gw.Code, ct)) throw new SetupValidationException([$"Đã có gateway {gw.Code} khác."]);
+                gw.DeletedAt = null;
+                break;
+            }
             case TrashKinds.Plan: (await db.MaintenancePlans.IgnoreQueryFilters().SingleAsync(x => x.PlanId == id, ct)).DeletedAt = null; break;
             case TrashKinds.AnalysisRun: (await db.AnalysisRuns.IgnoreQueryFilters().SingleAsync(x => x.RunId == id, ct)).DeletedAt = null; break;
         }
@@ -283,6 +297,21 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
             foreach (var t in order.Where(t => t.Kind != TrashKinds.Account || order.All(o => o.Kind != TrashKinds.Customer)))
             {
                 if (t.Kind == TrashKinds.Project && order.Any(o => o.Kind == TrashKinds.Customer)) continue; // hàm xóa khách hàng đã gồm dự án, tài khoản
+                if (t.Kind == TrashKinds.Gateway)
+                {
+                    // Gateway: xóa cấu hình + sổ số thứ tự, thu hồi mã kết nối. Số liệu đo của Z-8AI thuộc datalogger/cảm biến – xóa ở đó.
+                    var gw = await db.Gateways.IgnoreQueryFilters().SingleAsync(x => x.GatewayId == t.ObjectId, ct);
+                    var seqs = await db.GatewaySequences.Where(x => x.GatewayId == gw.GatewayId).ToListAsync(ct);
+                    pgParts.Add(JsonSerializer.Serialize(new { kind = "GATEWAY", tables = new { gateway = new[] { new { gw.GatewayId, gw.ProjectId, gw.Code, gw.Name, gw.Model,
+                        gw.StationCode, gw.SourceIdentityId, config = gw.Config.RootElement, gw.ConfigVersion } }, gateway_sequence = seqs.Select(x => new { x.BootId, x.LastSequence }) },
+                        measurements = Array.Empty<Guid>(), projects = Array.Empty<Guid>() }));
+                    db.GatewaySequences.RemoveRange(seqs);
+                    db.Gateways.Remove(gw);
+                    var ident = await db.SourceIdentities.SingleAsync(x => x.SourceIdentityId == gw.SourceIdentityId, ct);
+                    ident.Status = "revoked"; ident.RevokedAt = now;
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
                 await using var cmd = conn.CreateCommand();
                 cmd.Transaction = tx.GetDbTransaction();
                 cmd.CommandText = "SELECT ops.xoa_vinh_vien(@k, @id)::text";

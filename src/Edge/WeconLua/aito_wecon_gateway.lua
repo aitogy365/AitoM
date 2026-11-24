@@ -1,0 +1,279 @@
+--[[
+AitoMonitoring – WECON V-BOX H-AG gateway script (R03, 24/11/2026)
+Đọc SENECA Z-8AI qua RS485/Modbus RTU → gửi bản tin chung (schema 1.0) lên AitoMonitoring bằng 4 đường:
+  P1 Ethernet+MQTT/TLS · P2 4G+MQTT/TLS · P3 Ethernet+HTTPS · P4 4G+HTTPS   (thứ tự/bật-tắt do WEBSITE điều khiển)
+
+Chỉ dùng hàm có trong tài liệu WECON Lua Functions (cập nhật 18/08/2026): serial, mqtt, https, json, os.date/os.time.
+KHÔNG dùng io/file (firmware không hỗ trợ) → hàng đợi CHỈ trong RAM: mất mạng còn điện thì gửi bù theo thứ tự; mất điện thì mất phần chưa gửi (đã chấp nhận).
+Công thức cảm biến KHÔNG ở đây (FR-012): gateway gửi số chuẩn hóa N + thang đo từng kênh; website đổi ra mA/V và tính kỹ thuật.
+
+CÀI ĐẶT (V-NET):
+  1. Tạo "Timing script" chu kỳ 1 giây, dán toàn bộ file này. Hàm được gọi mỗi lượt: aito.main()
+  2. KHÔNG khai COM2 trong cửa sổ "Communication configuration" (tài liệu: cổng đã khai ở đó thì script không mở được).
+  3. Điền 3 dòng BOOT bên dưới (mã gateway, mã kết nối lấy ở website: Cài đặt › Thiết lập › Gateway, địa chỉ cấu hình).
+  Mọi thông số còn lại (thiết bị, slave, baud, chu kỳ đo/gửi, đường truyền, MQTT/HTTPS) TẢI TỪ WEBSITE.
+
+CẦN XÁC NHẬN TRÊN THIẾT BỊ THẬT (CAN_XAC_NHAN – tài liệu chưa nêu rõ):
+  C1 tên chế độ RS485 trong serial.open (mode) – thử "RS485", nếu báo lỗi thử 1/2 theo hướng dẫn firmware.
+  C2 serial:read trả về chuỗi byte (tài liệu ghi "true").
+  C3 MQTT ssl:// có tin cậy chứng chỉ Let's Encrypt mặc định không (bảng cart chưa có mô tả).
+  C4 https.request không chọn được giao diện → P3/P4 đi theo tuyến mặc định của thiết bị; kiểm bằng bật/tắt Ethernet/4G (T07/T08).
+  C5 os.date("!…") trả giờ UTC đúng (V-BOX đồng bộ giờ qua V-NET).
+]]
+
+aito = aito or {}
+local json = require("json")
+local https = require("https")
+
+-- ===================================================================== BOOT (điền tại hiện trường)
+local BOOT = {
+  gatewayId = "VBOX001",                                                        -- mã gateway trên website
+  token     = "DAN-MA-KET-NOI-O-DAY",                                           -- mã kết nối (chỉ hiện một lần khi tạo gateway)
+  configUrl = "https://monitoring.aitogy.vn/api/v1/gateway-ingestion/config",
+}
+
+-- ===================================================================== trạng thái (giữ qua các lượt gọi)
+local S = aito.state or {
+  cfg = nil, cfgVersion = 0, bootId = os.date("!%Y%m%dT%H%M%SZ"), seq = 0,
+  queue = {}, lastPoll = 0, lastPublish = 0, lastHeartbeat = 0, lastCfg = 0, snapshot = nil,
+  mqtt = {}, profileFail = {}, activeProfile = nil, preferredSince = nil, counters = { sent = 0, failed = 0, modbusErr = 0 },
+  ports = {},
+}
+aito.state = S
+
+local function now() return os.time() end
+local function utc() return os.date("!%Y-%m-%dT%H:%M:%SZ") end
+local function log(...) print("[AITO] " .. table.concat({ ... }, " ")) end
+
+-- ===================================================================== Modbus RTU (tự dựng khung: không có API Modbus master)
+local function crc16(s)
+  local crc = 0xFFFF
+  for i = 1, #s do
+    crc = crc ~ s:byte(i)
+    for _ = 1, 8 do
+      if (crc & 1) ~= 0 then crc = (crc >> 1) ~ 0xA001 else crc = crc >> 1 end
+    end
+  end
+  return string.char(crc & 0xFF, (crc >> 8) & 0xFF)   -- byte thấp trước
+end
+
+local function openPort(d)
+  local key = d.port .. "|" .. d.baudRate .. "|" .. d.parity .. "|" .. d.stopBits
+  if S.ports[key] then return S.ports[key] end
+  local p, err = serial.open({ name = d.port, mode = "RS485", baud_rate = d.baudRate, stop_bit = d.stopBits, data_len = 8,
+                               check_bit = d.parity, wait_timeout = S.cfg.modbusTimeoutMs or 500, recv_timeout = 50 })   -- C1
+  if not p then log("serial.open", d.port, tostring(err)); return nil end
+  S.ports[key] = p
+  return p
+end
+
+--- Đọc khối Holding Register (FC03). Trả bảng giá trị 16-bit (0..65535) hoặc nil, mã lỗi.
+local function readHolding(port, slave, offset, count)
+  local req = string.char(slave, 0x03, (offset >> 8) & 0xFF, offset & 0xFF, (count >> 8) & 0xFF, count & 0xFF)
+  req = req .. crc16(req)
+  port:flush(2)
+  port:write(req)
+  local want = 5 + 2 * count
+  local resp, tries = "", 0
+  while #resp < want and tries < 10 do
+    local chunk = port:read(want - #resp, S.cfg.modbusTimeoutMs or 500)    -- C2
+    if type(chunk) == "string" and #chunk > 0 then resp = resp .. chunk else tries = tries + 1 end
+  end
+  if #resp >= 5 and resp:byte(2) == 0x83 then return nil, "MODBUS_EXCEPTION_" .. resp:byte(3) end
+  if #resp < want then return nil, "MODBUS_TIMEOUT" end
+  if resp:byte(1) ~= slave or resp:byte(2) ~= 0x03 or resp:byte(3) ~= 2 * count then return nil, "MODBUS_FRAME" end
+  if crc16(resp:sub(1, want - 2)) ~= resp:sub(want - 1, want) then return nil, "MODBUS_CRC" end
+  local out = {}
+  for i = 0, count - 1 do out[#out + 1] = resp:byte(4 + 2 * i) * 256 + resp:byte(5 + 2 * i) end
+  return out
+end
+
+local function signed(v) if v >= 0x8000 then return v - 0x10000 end return v end
+
+--- Một lượt đọc mọi thiết bị: status + 8 kênh + thang đo + errors (block read). Lỗi → raw=nil + quality, KHÔNG thay bằng 0.
+local function poll()
+  local devices, ts = {}, utc()
+  for _, d in ipairs(S.cfg.devices or {}) do
+    local port = openPort(d)
+    local blocks, errCode = {}, nil
+    if not port then errCode = "PORT_OPEN_FAILED" else
+      for _, b in ipairs(d.blocks) do
+        local vals, err
+        for _ = 0, (S.cfg.modbusRetry or 2) do
+          vals, err = readHolding(port, d.slaveId, b.offset, b.count)
+          if vals then break end
+        end
+        if not vals then errCode = err; break end
+        blocks[b.name] = vals
+      end
+    end
+    local dev = { deviceId = d.deviceId, deviceType = d.deviceType, slaveId = d.slaveId, channels = {} }
+    if errCode then
+      S.counters.modbusErr = S.counters.modbusErr + 1
+      dev.communication = { status = "ERROR", errorCode = errCode }
+      local q = (errCode == "MODBUS_TIMEOUT") and "TIMEOUT" or "COMM_ERROR"
+      for ch = 1, 8 do dev.channels[ch] = { channel = ch, register = 40002 + ch, raw = json.null, quality = q } end
+    else
+      dev.communication = { status = "GOOD", errorCode = json.null }
+      dev.status = blocks.status[1]; dev.errors = blocks.errors[1]
+      local devErr = (dev.status & 0xE000) ~= 0 or dev.errors ~= 0
+      for ch = 1, 8 do
+        local base = 6 * (ch - 1)
+        local sc = blocks.scale
+        local n = signed(blocks.channels[ch])
+        local q = "GOOD"
+        if devErr then q = "DEVICE_ERROR" elseif math.abs(n) > 32000 then q = "OUT_OF_RANGE" end
+        dev.channels[ch] = { channel = ch, register = 40002 + ch, raw = n, quality = q,
+          scale = { ess = signed(sc[base + 1]), ees = signed(sc[base + 2]), nss = signed(sc[base + 3]), nes = signed(sc[base + 4]), flags = sc[base + 6] } }
+      end
+    end
+    devices[#devices + 1] = dev
+  end
+  S.snapshot = { timestamp = ts, devices = devices }
+end
+
+-- ===================================================================== bản tin & hàng đợi
+local function envelope(profile)
+  S.seq = S.seq + 1
+  return {
+    schemaVersion = "1.0", messageType = "telemetry", projectId = S.cfg.projectId, stationId = S.cfg.stationId, gatewayId = S.cfg.gatewayId,
+    gatewayModel = "WECON-H-AG", bootId = S.bootId, sequence = S.seq, messageId = S.cfg.gatewayId .. "-" .. S.bootId .. "-" .. S.seq,
+    timestamp = S.snapshot.timestamp, networkType = profile.network, transportProtocol = profile.protocol, devices = S.snapshot.devices,
+  }
+end
+
+local function enqueue()
+  if not S.snapshot then return end
+  local m = envelope({ network = "ETHERNET", protocol = "MQTT" })   -- network/protocol ghi lại theo đường thực gửi
+  table.insert(S.queue, m)
+  local max = S.cfg.queueMax or 500
+  while #S.queue > max do table.remove(S.queue, 1); S.counters.failed = S.counters.failed + 1 end  -- tràn RAM: bỏ cũ nhất (server ghi MISSING_SEQUENCE)
+end
+
+-- ===================================================================== đường truyền
+local NETWAY = { ETHERNET = 0, ["4G"] = 2 }
+
+local function mqttClient(profile)
+  local c = S.mqtt[profile.id]
+  if c and c:isconnected() then return c end
+  if c then pcall(function() c:close() end) end
+  local m = S.cfg.mqtt
+  c = mqtt.create(m.serverUrl, m.clientId .. "-" .. profile.id, 1)                         -- C3: ssl://
+  if not c then return nil end
+  c:on("message", function(topic, msg)
+    if topic == m.configTopic then
+      local ok, cfg = pcall(json.decode, msg)
+      if ok and type(cfg) == "table" and (cfg.configVersion or 0) ~= S.cfgVersion then S.cfg = cfg; S.cfgVersion = cfg.configVersion; S.ports = {}; log("cấu hình mới", S.cfgVersion) end
+    end
+  end)
+  c:on("offline", function(cause) log("MQTT", profile.id, "mất kết nối", tostring(cause)) end)
+  local ok, err = c:connect({ username = m.username, password = BOOT.token, netway = NETWAY[profile.network] or 0, keepalive = 60, cleansession = 1 })
+  if not ok then log("MQTT connect", profile.id, tostring(err)); return nil end
+  c:subscribe(m.configTopic, 1)
+  S.mqtt[profile.id] = c
+  return c
+end
+
+local function sendVia(profile, msg)
+  msg.networkType = profile.network; msg.transportProtocol = profile.protocol
+  if profile.protocol == "MQTT" then
+    local c = mqttClient(profile)
+    if not c then return false, "UNAVAILABLE" end
+    local ok = c:publish(S.cfg.mqtt.telemetryTopic, json.encode(msg), 1, 0, 5000)
+    return ok == true, ok and nil or "PUBLISH_FAILED"
+  else
+    -- C4: không chọn được giao diện; mã kết nối nằm trong thân (header tùy chỉnh chưa có tài liệu) – máy chủ bỏ mã trước khi lưu
+    msg.gatewayToken = BOOT.token
+    local body = json.encode(msg)
+    msg.gatewayToken = nil
+    local _, code = https.request(S.cfg.https.telemetryUrl, body)
+    if code == 200 or code == 202 then return true end
+    if code == 400 or code == 401 or code == 403 then return false, "NON_RETRYABLE_" .. tostring(code) end
+    return false, "HTTP_" .. tostring(code)
+  end
+end
+
+local function profilesByPriority()
+  local list = {}
+  for _, p in ipairs(S.cfg.profiles or {}) do if p.enabled then list[#list + 1] = p end end
+  table.sort(list, function(a, b) return a.priority < b.priority end)
+  return list
+end
+
+--- Gửi đầu hàng đợi theo ưu tiên; quay về đường ưu tiên cao hơn chỉ sau khi ổn định ≥ recoveryHoldSeconds (chống dao động).
+local function flush()
+  local profiles = profilesByPriority()
+  local budget = 20
+  while #S.queue > 0 and budget > 0 do
+    budget = budget - 1
+    local msg, sent = S.queue[1], false
+    for i, p in ipairs(profiles) do
+      local fail = S.profileFail[p.id]
+      local preferred = S.activeProfile == nil or i <= S.activeProfile
+      local cooling = fail and fail.until_ and now() < fail.until_
+      if not cooling and (preferred or (S.preferredSince and now() - S.preferredSince >= (S.cfg.recoveryHoldSeconds or 300))) then
+        for attempt = 1, (S.cfg.retryCount or 3) do
+          local ok, err = sendVia(p, msg)
+          if ok then sent = true; break end
+          if err and err:find("NON_RETRYABLE") then break end
+        end
+        if sent then
+          if S.activeProfile ~= i then log("đường truyền", p.id); S.activeProfile = i; S.preferredSince = now() end
+          S.profileFail[p.id] = nil
+          break
+        else
+          local f = S.profileFail[p.id] or { n = 0 }
+          f.n = f.n + 1
+          local back = S.cfg.backoffSeconds or { 2, 5, 10 }
+          f.until_ = now() + back[math.min(f.n, #back)]
+          S.profileFail[p.id] = f
+        end
+      end
+    end
+    if not sent then S.counters.failed = S.counters.failed + 1; return end   -- giữ nguyên messageId/timestamp, thử lại lượt sau
+    table.remove(S.queue, 1); S.counters.sent = S.counters.sent + 1
+  end
+end
+
+local function heartbeat()
+  local hb = { messageType = "heartbeat", gatewayId = S.cfg.gatewayId, bootId = S.bootId, sequence = S.seq, timestamp = utc(), configVersion = S.cfgVersion,
+               queueLength = #S.queue, activeProfile = S.activeProfile, counters = S.counters, networkType = "UNKNOWN" }
+  for _, p in ipairs(profilesByPriority()) do
+    if p.protocol == "MQTT" then
+      local c = mqttClient(p)
+      if c and c:publish(S.cfg.mqtt.heartbeatTopic, json.encode(hb), 1, 0, 5000) then return end
+    else
+      hb.gatewayToken = BOOT.token
+      local _, code = https.request(S.cfg.https.heartbeatUrl, json.encode(hb))
+      hb.gatewayToken = nil
+      if code == 200 then return end
+    end
+  end
+end
+
+local function loadConfig()
+  -- https.request(url, body) → thân phản hồi, mã HTTP, headers, status (theo ví dụ chính hãng; C6: xác nhận thân là chuỗi JSON)
+  local body, code = https.request(BOOT.configUrl, json.encode({ gatewayToken = BOOT.token }))
+  if code == 200 and type(body) == "string" then
+    local ok, cfg = pcall(json.decode, body)
+    if ok and type(cfg) == "table" and cfg.gatewayId == BOOT.gatewayId then
+      if cfg.configVersion ~= S.cfgVersion then S.cfg = cfg; S.cfgVersion = cfg.configVersion; S.ports = {}; log("tải cấu hình", S.cfgVersion) end
+      return true
+    end
+  end
+  log("chưa tải được cấu hình, mã", tostring(code))
+  return false
+end
+
+-- ===================================================================== vòng chính (V-NET gọi mỗi 1 giây)
+function aito.main()
+  local t = now()
+  if not S.cfg or t - S.lastCfg >= ((S.cfg and S.cfg.configCheckSeconds) or 60) then S.lastCfg = t; loadConfig() end
+  if not S.cfg then return end
+  if t - S.lastPoll >= (S.cfg.pollSeconds or 60) then S.lastPoll = t; poll() end
+  if t - S.lastPublish >= (S.cfg.publishSeconds or 60) then S.lastPublish = t; enqueue() end
+  flush()
+  if t - S.lastHeartbeat >= (S.cfg.heartbeatSeconds or 300) then S.lastHeartbeat = t; heartbeat() end
+end
+
+return aito

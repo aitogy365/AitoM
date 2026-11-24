@@ -1,0 +1,297 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AitoMonitoring.Contracts.Ingestion;
+using AitoMonitoring.Domain.Gateway;
+using AitoMonitoring.Infrastructure.Ingestion;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace AitoMonitoring.Infrastructure.Gateway;
+
+public enum GatewayResultKind { Accepted, Duplicate, Rejected, Forbidden, Unavailable }
+public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string> Errors, int Readings = 0, (long From, long To)? Missing = null, int ConfigVersion = 0);
+
+/// <summary>
+/// WECON H-AG R03 – Unified Ingestion phía máy chủ (SRS §10): MỘT xử lý cho bản tin từ MQTT (P1/P2) và HTTPS (P3/P4).
+/// Kiểm schema → xác thực bằng mã kết nối của gateway → đối chiếu gateway/dự án → lưu bản tin gốc (đã bỏ mã bí mật) → theo dõi số thứ tự
+/// (thiếu → sự kiện MISSING_SEQUENCE, không tạo số giả) → đổi Z-8AI ra mA/V bằng thang đo gửi kèm → chuyển thành lô chuẩn và đưa vào
+/// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
+/// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
+/// </summary>
+public sealed class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log)
+{
+    public const string Adapter = "WECON_HAG_R03";
+    public const string Via = "WECON";
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Cấu hình mặc định (website sửa được): chu kỳ đo/gửi, 4 đường truyền theo ưu tiên, thử lại, chống dao động khi quay về đường chính.</summary>
+    public static JsonObject DefaultConfig() => new()
+    {
+        ["pollSeconds"] = 60, ["publishSeconds"] = 60, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 600,
+        ["retryCount"] = 3, ["backoffSeconds"] = new JsonArray(2, 5, 10), ["recoveryHoldSeconds"] = 300, ["queueMax"] = 500,
+        ["modbusTimeoutMs"] = 500, ["modbusRetry"] = 2,
+        ["profiles"] = new JsonArray(
+            new JsonObject { ["id"] = "P1", ["network"] = "ETHERNET", ["protocol"] = "MQTT", ["priority"] = 1, ["enabled"] = true },
+            new JsonObject { ["id"] = "P2", ["network"] = "4G", ["protocol"] = "MQTT", ["priority"] = 2, ["enabled"] = true },
+            new JsonObject { ["id"] = "P3", ["network"] = "ETHERNET", ["protocol"] = "HTTPS", ["priority"] = 3, ["enabled"] = true },
+            new JsonObject { ["id"] = "P4", ["network"] = "4G", ["protocol"] = "HTTPS", ["priority"] = 4, ["enabled"] = true }),
+    };
+
+    public string PublicBaseUrl => (cfg["Gateway:PublicBaseUrl"] ?? "https://monitoring.aitogy.vn").TrimEnd('/');
+    public string MqttPublicUrl => cfg["Mqtt:PublicUrl"] ?? "ssl://monitoring.aitogy.vn:8883";
+    public static string MqttUser(Persistence.Gateway g) => $"gw-{g.GatewayId:N}";
+    public static string TopicBase(string projectCode, Persistence.Gateway g) => $"aitomonitoring/v1/{projectCode}/{g.StationCode}/{g.Code}";
+
+    // ======================================================================= cấu hình gửi cho gateway (website điều khiển)
+    public async Task<JsonObject> BuildConfigAsync(Persistence.Gateway g, CancellationToken ct)
+    {
+        var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
+        var cfgNode = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
+        var devices = new JsonArray();
+        foreach (var d in await LoggersAsync(g, ct))
+        {
+            var c = d.ConnectionConfig!.RootElement;
+            devices.Add(new JsonObject
+            {
+                ["deviceId"] = d.SerialNumber, ["deviceType"] = "SENECA_Z8AI", ["port"] = Str(c, "port") ?? "COM2", ["slaveId"] = Int(c, "slaveId") ?? 1,
+                ["baudRate"] = Int(c, "baudRate") ?? 9600, ["parity"] = Str(c, "parity") ?? "NONE", ["stopBits"] = Int(c, "stopBits") ?? 1, ["dataBits"] = 8,
+                // thanh ghi logic 4xxxx → địa chỉ PDU = logic − 40001 (T02: phải xác minh trên thiết bị thật, cấm sửa ±1 theo cảm tính)
+                ["blocks"] = new JsonArray(
+                    new JsonObject { ["name"] = "status", ["register"] = 40002, ["offset"] = 1, ["count"] = 1 },
+                    new JsonObject { ["name"] = "channels", ["register"] = 40003, ["offset"] = 2, ["count"] = 8 },
+                    new JsonObject { ["name"] = "scale", ["register"] = 40014, ["offset"] = 13, ["count"] = 48 },
+                    new JsonObject { ["name"] = "errors", ["register"] = 40063, ["offset"] = 62, ["count"] = 1 }),
+            });
+        }
+        var topic = TopicBase(project.Code, g);
+        cfgNode["schemaVersion"] = "1.0"; cfgNode["configVersion"] = g.ConfigVersion;
+        cfgNode["projectId"] = project.Code; cfgNode["stationId"] = g.StationCode; cfgNode["gatewayId"] = g.Code; cfgNode["gatewayModel"] = g.Model;
+        cfgNode["devices"] = devices;
+        cfgNode["https"] = new JsonObject
+        {
+            ["telemetryUrl"] = $"{PublicBaseUrl}/api/v1/gateway-ingestion/telemetry", ["heartbeatUrl"] = $"{PublicBaseUrl}/api/v1/gateway-ingestion/heartbeat",
+            ["configUrl"] = $"{PublicBaseUrl}/api/v1/gateway-ingestion/config",
+        };
+        cfgNode["mqtt"] = new JsonObject
+        {
+            ["serverUrl"] = MqttPublicUrl, ["clientId"] = $"{g.Code}-{g.GatewayId.ToString("N")[..8]}", ["username"] = MqttUser(g), ["qos"] = 1, ["retain"] = false,
+            ["telemetryTopic"] = $"{topic}/telemetry", ["heartbeatTopic"] = $"{topic}/heartbeat", ["statusTopic"] = $"{topic}/status", ["configTopic"] = $"{topic}/config",
+        };
+        return cfgNode;
+    }
+
+    public async Task<List<Datalogger>> LoggersAsync(Persistence.Gateway g, CancellationToken ct)
+    {
+        var all = await db.Dataloggers.AsNoTracking().Where(d => d.Transport == Via && d.ConnectionConfig != null).ToListAsync(ct);
+        return all.Where(d => Str(d.ConnectionConfig!.RootElement, "gatewayId") == g.GatewayId.ToString()).OrderBy(d => Int(d.ConnectionConfig!.RootElement, "slaveId")).ToList();
+    }
+
+    public Task<Persistence.Gateway?> ByIdentityAsync(Guid sourceIdentityId, CancellationToken ct) =>
+        db.Gateways.SingleOrDefaultAsync(g => g.SourceIdentityId == sourceIdentityId && g.Status == "active", ct);
+
+    public async Task<Persistence.Gateway?> ByTopicAsync(string projectCode, string gatewayCode, CancellationToken ct) =>
+        await (from g in db.Gateways join p in db.Projects on g.ProjectId equals p.ProjectId
+               where p.Code == projectCode && g.Code == gatewayCode && g.Status == "active" select g).SingleOrDefaultAsync(ct);
+
+    // ======================================================================= bản tin đo
+    public async Task<GatewayResult> ProcessTelemetryAsync(Persistence.Gateway g, JsonElement payload, string transport, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        var clean = GatewayEnvelopeParser.StripSecret(payload);
+        var (env, errors) = GatewayEnvelopeParser.Parse(payload);
+        var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
+        if (env is not null)
+        {
+            if (env.GatewayId != g.Code) errors = [$"gatewayId {env.GatewayId} không khớp gateway của mã kết nối ({g.Code})"];
+            else if (env.ProjectId != project.Code) errors = [$"projectId {env.ProjectId} không khớp dự án {project.Code}"];
+        }
+        var artifactNew = await StoreArtifactAsync(identity, g, clean, env, errors, now, ct);
+        if (errors.Count > 0)
+        {
+            Diag(g, "GATEWAY_MESSAGE_REJECTED", null, new { transport, errors });
+            await db.SaveChangesAsync(ct);
+            return new(env is null ? GatewayResultKind.Rejected : GatewayResultKind.Forbidden, errors);
+        }
+
+        // số thứ tự trong phiên khởi động: thiếu → sự kiện, không tạo dữ liệu giả
+        var st = await db.GatewaySequences.SingleOrDefaultAsync(x => x.GatewayId == g.GatewayId && x.BootId == env!.BootId, ct);
+        var gap = GatewaySequence.Gap(st?.LastSequence, env!.Sequence);
+        if (gap is { } m) Diag(g, "MISSING_SEQUENCE", null, new { env.BootId, from = m.From, to = m.To, count = m.To - m.From + 1 });
+        if (st is null) db.GatewaySequences.Add(new GatewaySequenceState { GatewayId = g.GatewayId, BootId = env.BootId, LastSequence = env.Sequence, LastMessageAt = env.Timestamp, UpdatedAt = now });
+        else if (env.Sequence > st.LastSequence) { st.LastSequence = env.Sequence; st.LastMessageAt = env.Timestamp; st.UpdatedAt = now; }
+
+        // thiết bị → datalogger theo slaveId; kênh GOOD → số đọc mA/V
+        var loggers = await LoggersAsync(g, ct);
+        var readings = new List<CanonicalReading>();
+        var health = new JsonObject();
+        foreach (var dev in env.Devices)
+        {
+            var d = loggers.FirstOrDefault(x => Int(x.ConnectionConfig!.RootElement, "slaveId") == dev.SlaveId)
+                    ?? loggers.FirstOrDefault(x => x.SerialNumber == dev.DeviceId);
+            if (d is null) { Diag(g, "UNREGISTERED_DEVICE", dev.DeviceId, new { dev.SlaveId, dev.DeviceType }); continue; }
+            health[$"wecon.{d.SerialNumber}.comm"] = dev.CommStatus == "GOOD"
+                ? new JsonObject { ["at"] = env.Timestamp.ToString("O"), ["transport"] = $"{env.NetworkType}+{env.TransportProtocol}" }
+                : new JsonObject { ["code"] = dev.ErrorCode ?? "COMM_ERROR", ["error"] = dev.ErrorCode ?? "Gateway báo lỗi đọc Z-8AI", ["at"] = env.Timestamp.ToString("O") };
+            var states = new JsonArray();
+            var suspect = (dev.Status is { } stt && (stt & 0xE000) != 0) || dev.Errors is > 0;
+            var channels = await db.PhysicalChannels.Where(c => c.DataloggerId == d.DataloggerId).ToListAsync(ct);
+            foreach (var c in dev.Channels)
+            {
+                var state = c.Quality;
+                (double? Value, string Unit, string Dimension, string? Note) conv = (null, "", "", null);
+                if (c.Quality == GwQualities.Good && c.Raw is { } raw)
+                {
+                    if (c.Scale is null) state = "NO_SCALE";
+                    else if (!c.Scale.Enabled) state = "DISABLED_IN_DEVICE";
+                    else { conv = Z8AiScale.Convert(raw, c.Scale); if (conv.Value is null) state = conv.Note!; }
+                }
+                states.Add(new JsonObject { ["channel"] = c.Channel, ["state"] = state, ["n"] = c.Raw, ["electrical"] = conv.Value, ["unit"] = conv.Unit });
+                if (conv.Value is not { } value) continue;
+                var ch = channels.FirstOrDefault(x => x.ChannelCode == c.Channel.ToString());
+                if (ch is null) continue; // kênh đã bị xóa khỏi datalogger – không nhận số
+                var map = await MappingAsync(g, d, ch, conv.Dimension, conv.Unit, env.Timestamp, now, ct);
+                var notes = new List<string>();
+                if (suspect) notes.Add($"DEV_STATUS_{dev.Status ?? 0:X4}_ERR_{dev.Errors ?? 0:X4}");
+                if (conv.Note is not null) notes.Add(conv.Note);
+                readings.Add(new CanonicalReading($"{env.MessageId}/{dev.DeviceId}/ch{c.Channel}", map.SignalSourceId, map.MeasurementId, env.Timestamp,
+                    new RawValue(RawValue.KindNumber, value), conv.Unit, SourceTimestampQualities.SourceClock, env.Sequence, ch.ChannelId, d.DataloggerId,
+                    MappingRevision: map.Revision, QualitySource: notes.Count == 0 ? null : string.Join(";", notes)));
+            }
+            health[$"wecon.{d.SerialNumber}.channels"] = states;
+        }
+        health["wecon.gateway"] = new JsonObject
+        {
+            ["code"] = g.Code, ["network"] = env.NetworkType, ["transport"] = env.TransportProtocol, ["bootId"] = env.BootId, ["sequence"] = env.Sequence,
+            ["messageAt"] = env.Timestamp.ToString("O"),
+        };
+        g.LastSeenAt = now; g.LastNetwork = env.NetworkType; g.LastTransport = env.TransportProtocol;
+        await MergeHealthAsync(identity, g, health, env.Timestamp, now, ct);
+        await db.SaveChangesAsync(ct);
+
+        if (readings.Count == 0) return new(artifactNew ? GatewayResultKind.Accepted : GatewayResultKind.Duplicate, [], 0, gap, g.ConfigVersion);
+        // batchId tất định theo messageId → gửi lại (QoS 1 / thử lại / đổi đường truyền) = cùng lô = không ghi lại (FR-007, T09)
+        var batch = new CanonicalReadingBatch("1.0.0", DeterministicId(g.GatewayId, env.MessageId), identity.SourceIdentityId, identity.ProjectId, env.Timestamp, readings);
+        var r = await ingestion.IngestAsync(identity, JsonSerializer.SerializeToElement(batch, Json), ct);
+        return r.Kind switch
+        {
+            IngestionResultKind.DurableAccepted => new(GatewayResultKind.Accepted, [], readings.Count, gap, g.ConfigVersion),
+            IngestionResultKind.AlreadyAccepted => new(GatewayResultKind.Duplicate, [], 0, gap, g.ConfigVersion),
+            IngestionResultKind.Unavailable => new(GatewayResultKind.Unavailable, ["Kho dữ liệu tạm không sẵn sàng – gửi lại sau"]),
+            _ => new(GatewayResultKind.Rejected, r.Violations ?? [r.Kind.ToString()]),
+        };
+    }
+
+    // ======================================================================= heartbeat / trạng thái
+    public async Task<int> ProcessHeartbeatAsync(Persistence.Gateway g, JsonElement payload, string transport, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        var node = JsonNode.Parse(GatewayEnvelopeParser.StripSecret(payload))!.AsObject();
+        node["receivedVia"] = transport; node["receivedAt"] = now.ToString("O");
+        var at = payload.TryGetProperty("timestamp", out var t) && t.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(t.GetString(), out var ts) ? ts : now;
+        g.LastSeenAt = now;
+        if (payload.TryGetProperty("networkType", out var n) && n.ValueKind == JsonValueKind.String) g.LastNetwork = n.GetString();
+        g.LastTransport = transport;
+        await MergeHealthAsync(identity, g, new JsonObject { ["wecon.gateway.heartbeat"] = node }, at, now, ct);
+        await db.SaveChangesAsync(ct);
+        return g.ConfigVersion;
+    }
+
+    // ======================================================================= tiện ích
+    private sealed record MapRef(Guid SignalSourceId, Guid MeasurementId, int Revision);
+
+    /// <summary>Ánh xạ hiện hành của (kênh, thứ nguyên); chưa có → tự tạo chuỗi số đọc thô (tự dò kênh có tín hiệu) với nguồn của gateway.</summary>
+    private async Task<MapRef> MappingAsync(Persistence.Gateway g, Datalogger d, PhysicalChannel ch, string dim, string unit, DateTimeOffset at, DateTimeOffset now, CancellationToken ct)
+    {
+        var m = await (from mv in db.SourceMappingVersions
+                       join me in db.Measurements on mv.MeasurementId equals me.MeasurementId
+                       join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
+                       join s in db.SignalSources on mv.SignalSourceId equals s.SignalSourceId
+                       where mv.ChannelId == ch.ChannelId && q.Dimension == dim && s.SourceIdentityId == g.SourceIdentityId && mv.SupersededAt == null
+                             && mv.EffectiveFrom <= at && (mv.EffectiveTo == null || mv.EffectiveTo > at)
+                       orderby mv.Revision descending
+                       select new MapRef(mv.SignalSourceId, mv.MeasurementId, mv.Revision)).FirstOrDefaultAsync(ct);
+        if (m is not null) return m;
+        // Kênh đang nối với nguồn khác (vd. vừa chuyển từ collector sang gateway) → đóng bản cũ để không nhận hai nơi
+        var busy = await db.SourceMappingVersions.Where(x => x.ChannelId == ch.ChannelId && x.SupersededAt == null && x.EffectiveTo == null).ToListAsync(ct);
+        var q0 = await db.QuantityDefinitions.Where(x => x.Dimension == dim && x.CanonicalUnit == unit).OrderBy(x => x.Code).FirstOrDefaultAsync(ct);
+        if (q0 is null) { q0 = new QuantityDefinition { QuantityId = Guid.CreateVersion7(), Code = $"{dim.ToUpperInvariant()}_{unit.ToUpperInvariant()}", Dimension = dim, CanonicalUnit = unit }; db.QuantityDefinitions.Add(q0); }
+        var reuse = busy.Count > 0 ? await db.Measurements.SingleOrDefaultAsync(x => x.MeasurementId == busy[0].MeasurementId && x.QuantityId == q0.QuantityId, ct) : null;
+        var from = at < now ? at.AddSeconds(-1) : now;
+        foreach (var b in busy) b.EffectiveTo = from > b.EffectiveFrom ? from : b.EffectiveFrom.AddMilliseconds(1);
+        await db.SaveChangesAsync(ct);
+        var meas = reuse;
+        if (meas is null)
+        {
+            var code = $"{d.SerialNumber}-K{ch.ChannelCode}";
+            for (var i = 2; await db.Measurements.AnyAsync(x => x.ProjectId == g.ProjectId && x.Code == code, ct); i++) code = $"{d.SerialNumber}-K{ch.ChannelCode}-{i}";
+            meas = new Measurement { MeasurementId = Guid.CreateVersion7(), ProjectId = g.ProjectId, QuantityId = q0.QuantityId, Code = code };
+            db.Measurements.Add(meas);
+        }
+        var src = new SignalSource { SignalSourceId = Guid.CreateVersion7(), ProjectId = g.ProjectId, SourceIdentityId = g.SourceIdentityId, Kind = "VIA_CHANNEL" };
+        db.SignalSources.Add(src);
+        await db.SaveChangesAsync(ct);
+        var sensorId = busy.FirstOrDefault(x => x.MeasurementId == meas.MeasurementId)?.SensorId;
+        var mv2 = new SourceMappingVersion
+        {
+            MappingVersionId = Guid.CreateVersion7(), SignalSourceId = src.SignalSourceId, MeasurementId = meas.MeasurementId, ChannelId = ch.ChannelId, SensorId = sensorId,
+            EffectiveFrom = from, RecordedAt = now, Revision = 1, ChangeReason = "Gateway WECON: kênh có tín hiệu – tự nối", ChangedBy = $"gateway:{g.Code}",
+        };
+        db.SourceMappingVersions.Add(mv2);
+        Diag(g, "CHANNEL_AUTO_MAPPED", d.SerialNumber, new { channel = ch.ChannelCode, measurement = meas.Code, dim, unit });
+        await db.SaveChangesAsync(ct);
+        return new MapRef(src.SignalSourceId, meas.MeasurementId, 1);
+    }
+
+    private async Task<bool> StoreArtifactAsync(SourceIdentity identity, Persistence.Gateway g, byte[] clean, GwEnvelope? env, IReadOnlyList<string> errors, DateTimeOffset now, CancellationToken ct)
+    {
+        var sha = Convert.ToHexStringLower(SHA256.HashData(clean));
+        if (await db.RawArtifacts.AnyAsync(a => a.SourceIdentityId == identity.SourceIdentityId && a.Sha256 == sha, ct)) return false;
+        db.RawArtifacts.Add(new RawArtifact
+        {
+            ArtifactId = Guid.CreateVersion7(), SourceIdentityId = identity.SourceIdentityId, ProjectId = identity.ProjectId, Sha256 = sha, SizeBytes = clean.Length,
+            ContentType = "application/json", Content = clean, Adapter = Adapter, ParserVersion = "1.0", DeviceSerial = g.Code,
+            CapturedAt = env?.Timestamp ?? now, ReceivedAt = now, ParseStatus = errors.Count == 0 ? "PARSED" : "REJECTED",
+            ParseNote = errors.Count == 0 ? $"{env!.MessageId} {env.NetworkType}+{env.TransportProtocol}" : string.Join("; ", errors).Length > 500 ? string.Join("; ", errors)[..500] : string.Join("; ", errors),
+        });
+        return true;
+    }
+
+    private async Task MergeHealthAsync(SourceIdentity identity, Persistence.Gateway g, JsonObject add, DateTimeOffset reportedAt, DateTimeOffset now, CancellationToken ct)
+    {
+        var h = await db.CollectorHealth.SingleOrDefaultAsync(x => x.SourceIdentityId == identity.SourceIdentityId, ct);
+        var node = h is null ? new JsonObject() : JsonNode.Parse(h.Snapshot.RootElement.GetRawText())!.AsObject();
+        foreach (var kv in add.ToList()) { add.Remove(kv.Key); node[kv.Key] = kv.Value; }
+        var doc = JsonSerializer.SerializeToDocument(node);
+        if (h is null) db.CollectorHealth.Add(new CollectorHealth { SourceIdentityId = identity.SourceIdentityId, ProjectId = g.ProjectId, ReportedAt = reportedAt, ReceivedAt = now, CollectorVersion = g.Model, Snapshot = doc });
+        else { h.ReportedAt = reportedAt; h.ReceivedAt = now; h.CollectorVersion = g.Model; h.Snapshot = doc; }
+    }
+
+    private void Diag(Persistence.Gateway g, string code, string? serial, object detail)
+    {
+        log.LogInformation("Gateway {Gateway}: {Code} {Serial}", g.Code, code, serial);
+        db.EdgeDiagnostics.Add(new EdgeDiagnostic
+    {
+        DiagnosticId = Guid.CreateVersion7(), SourceIdentityId = g.SourceIdentityId, ProjectId = g.ProjectId, OccurredAt = clock.GetUtcNow(), ReceivedAt = clock.GetUtcNow(),
+        Code = code, DeviceSerial = serial ?? g.Code, Detail = JsonSerializer.SerializeToDocument(detail),
+    });
+    }
+
+    /// <summary>Định danh lô tất định từ (gateway, messageId) – cùng messageId qua bất kỳ đường truyền nào = cùng lô.</summary>
+    public static Guid DeterministicId(Guid gatewayId, string messageId)
+    {
+        var h = SHA256.HashData(Encoding.UTF8.GetBytes($"{gatewayId:N}|{messageId}"));
+        var b = h[..16];
+        b[6] = (byte)((b[6] & 0x0F) | 0x50); b[8] = (byte)((b[8] & 0x3F) | 0x80); // dạng UUID v5
+        return new Guid(b, bigEndian: true);
+    }
+
+    public static string? Str(JsonElement c, string k) => c.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number ? v.GetRawText() : null : null;
+    public static int? Int(JsonElement c, string k) => c.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i
+        : v.ValueKind == JsonValueKind.String && int.TryParse(v.GetString(), out var j) ? j : null : null;
+}

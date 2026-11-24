@@ -21,6 +21,9 @@ public sealed record InstallSensorRequest(string Name, string SensorType, string
 public sealed record UpdateSensorRequest(double? Lat, double? Lon, double? Elevation, List<SignalInput> Signals, string? Name = null, string? Serial = null,
     string? SensorType = null, string? Quantity = null, string? Unit = null, string? Method = null, double? RangeMin = null, double? RangeMax = null);
 public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signals);
+/// <summary>Phương thức kết nối datalogger: COLLECTOR (máy thu thập tại trạm) hoặc WECON (qua gateway: cổng, slave, baud, parity, stop bits).</summary>
+public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null);
+public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
 public sealed record PreviewSignal(string Code, double? Raw, string? RawUnit, double? Temperature, double? Digit, double? Value, string Unit, string Quality,
@@ -49,7 +52,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
 
     // ======================================================================= Thêm datalogger
     public async Task<(Datalogger Logger, Station Station, int Channels)> AddDataloggerAsync(Guid projectId, string profileCode, string serial, string stationName,
-        int? channels, string actor, CancellationToken ct)
+        int? channels, string actor, CancellationToken ct, ConnectionInput? connection = null)
     {
         var errors = new List<string>();
         var type = SetupLibrary.Datalogger(profileCode);
@@ -72,6 +75,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             DataloggerId = Guid.CreateVersion7(), Manufacturer = type!.Manufacturer, ModelCode = type.Model, SerialNumber = serial, ProfileCode = type.ProfileCode,
             Transport = profile.InterfaceType == "MODBUS_RTU" ? Transports.Rs485 : profile.InterfaceType,
         };
+        if (connection is { Via: Connections.Wecon }) await ApplyConnectionAsync(projectId, d, connection, ct);
         db.Dataloggers.Add(d);
         var station = await db.Stations.FirstOrDefaultAsync(s => s.ProjectId == projectId && s.Name == stationName, ct);
         if (station is null)
@@ -135,7 +139,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         });
         await db.SaveChangesAsync(ct);
 
-        var identity = await IdentityAsync(projectId, ct);
+        var identity = await IdentityForLoggerAsync(projectId, dataloggerId, ct);
         foreach (var (sig, input, ch, old) in plans)
         {
             var element = await ElementAsync(sensor.SensorId, sig, ct);
@@ -307,7 +311,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     }
 
     // ======================================================================= Sửa datalogger
-    public async Task UpdateDataloggerAsync(Guid projectId, Guid dataloggerId, string? serial, string? stationName, int? channels, string actor, CancellationToken ct)
+    public async Task UpdateDataloggerAsync(Guid projectId, Guid dataloggerId, string? serial, string? stationName, int? channels, string actor, CancellationToken ct,
+        ConnectionInput? connection = null)
     {
         var now = clock.GetUtcNow();
         if (!await LoggerInProjectAsync(projectId, dataloggerId, now, ct)) throw new SetupValidationException(["Datalogger không thuộc dự án."]);
@@ -349,8 +354,44 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 if (!have.Contains(i.ToString()))
                     db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = Guid.CreateVersion7(), DataloggerId = d.DataloggerId, ChannelCode = i.ToString(), SignalKind = type?.ChannelKind ?? chans.FirstOrDefault()?.SignalKind });
         }
-        Audit(actor, "setup.datalogger.update", "datalogger", dataloggerId, projectId, new { old, serial = d.SerialNumber, stationName, channels });
+        if (connection is not null) await ApplyConnectionAsync(projectId, d, connection, ct);
+        Audit(actor, "setup.datalogger.update", "datalogger", dataloggerId, projectId, new { old, serial = d.SerialNumber, stationName, channels, connection });
         await db.SaveChangesAsync(ct);
+    }
+
+    // ======================================================================= Phương thức kết nối của datalogger
+    /// <summary>
+    /// Nối Z-8AI qua gateway WECON (cổng RS485 của gateway, địa chỉ slave, baud…). Cấu hình này website gửi xuống gateway (điều khiển từ xa);
+    /// "COLLECTOR" = trả về đọc bằng máy thu thập tại trạm (giữ cấu hình RS485 cũ nếu có).
+    /// </summary>
+    private async Task ApplyConnectionAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
+    {
+        if (c.Via == Connections.Collector)
+        {
+            if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
+            return;
+        }
+        if (c.Via != Connections.Wecon) throw new SetupValidationException(["Phương thức kết nối: COLLECTOR hoặc WECON."]);
+        var errors = new List<string>();
+        var g = c.GatewayId is { } gid ? await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gid && x.ProjectId == projectId, ct) : null;
+        if (g is null) errors.Add("Chọn gateway WECON của dự án.");
+        if (c.Port is not ("COM1" or "COM2" or "COM3")) errors.Add("Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
+        if (c.SlaveId is not (>= 1 and <= 247)) errors.Add("Địa chỉ slave 1–247.");
+        if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
+        if (c.Parity is not ("NONE" or "EVEN" or "ODD")) errors.Add("Parity: NONE / EVEN / ODD.");
+        if (c.StopBits is not (1 or 2)) errors.Add("Stop bits: 1 hoặc 2.");
+        if (errors.Count == 0)
+        {
+            var others = await db.Dataloggers.Where(x => x.Transport == Connections.Wecon && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);
+            if (others.Any(x => Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "gatewayId") == g!.GatewayId.ToString()
+                    && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port") == c.Port && Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "slaveId") == c.SlaveId))
+                errors.Add($"Gateway {g!.Code} đã có thiết bị slave {c.SlaveId} trên {c.Port}.");
+        }
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+        d.Transport = Connections.Wecon;
+        d.ConnectionConfig = JsonSerializer.SerializeToDocument(new { via = Connections.Wecon, gatewayId = g!.GatewayId.ToString(), port = c.Port, slaveId = c.SlaveId,
+            baudRate = c.BaudRate, parity = c.Parity, stopBits = c.StopBits, dataBits = 8 });
+        g.ConfigVersion++; // gateway tải lại danh sách thiết bị
     }
 
     // ======================================================================= Thêm / xóa từng kênh
@@ -967,9 +1008,18 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         return e.ElementId;
     }
 
-    private async Task<Guid> IdentityAsync(Guid projectId, CancellationToken ct) =>
-        await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active").OrderByDescending(s => s.SourceIdentityId).Select(s => (Guid?)s.SourceIdentityId)
-            .FirstOrDefaultAsync(ct) ?? throw new SetupValidationException(["Dự án chưa có máy thu thập (collector). Cấp mã kết nối cho dự án trước."]);
+    /// <summary>Danh tính máy nhận số liệu của datalogger: gateway WECON (nếu nối qua gateway) hoặc collector của dự án (không lấy danh tính của gateway).</summary>
+    private async Task<Guid> IdentityForLoggerAsync(Guid projectId, Guid dataloggerId, CancellationToken ct)
+    {
+        var d = await db.Dataloggers.AsNoTracking().SingleAsync(x => x.DataloggerId == dataloggerId, ct);
+        if (d.Transport == Connections.Wecon && d.ConnectionConfig is { } cc && Guid.TryParse(Gateway.GatewayService.Str(cc.RootElement, "gatewayId"), out var gid))
+            return await db.Gateways.Where(g => g.GatewayId == gid).Select(g => (Guid?)g.SourceIdentityId).SingleOrDefaultAsync(ct)
+                ?? throw new SetupValidationException(["Gateway của datalogger không còn – sửa phương thức kết nối của datalogger."]);
+        var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
+        return await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId))
+            .OrderByDescending(s => s.SourceIdentityId).Select(s => (Guid?)s.SourceIdentityId).FirstOrDefaultAsync(ct)
+            ?? throw new SetupValidationException(["Dự án chưa có máy thu thập (collector). Cấp mã kết nối cho dự án trước."]);
+    }
 
     private Task<bool> SerialTakenAsync(string serial, CancellationToken ct)
     {

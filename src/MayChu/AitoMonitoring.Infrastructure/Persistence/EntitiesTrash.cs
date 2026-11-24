@@ -30,6 +30,6 @@ public sealed class TrashItem
 public static class TrashKinds
 {
     public const string Customer = "CUSTOMER", Project = "PROJECT", Account = "ACCOUNT", Datalogger = "DATALOGGER", Sensor = "SENSOR",
-        WorkOrder = "WORK_ORDER", Plan = "MAINTENANCE_PLAN", AnalysisRun = "ANALYSIS_RUN", Channel = "CHANNEL";
-    public static readonly string[] All = [Customer, Project, Account, Datalogger, Sensor, Channel, WorkOrder, Plan, AnalysisRun];
+        WorkOrder = "WORK_ORDER", Plan = "MAINTENANCE_PLAN", AnalysisRun = "ANALYSIS_RUN", Channel = "CHANNEL", Gateway = "GATEWAY";
+    public static readonly string[] All = [Customer, Project, Account, Datalogger, Sensor, Channel, Gateway, WorkOrder, Plan, AnalysisRun];
 }

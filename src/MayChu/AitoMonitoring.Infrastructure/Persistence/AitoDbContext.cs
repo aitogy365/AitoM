@@ -59,6 +59,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
     public DbSet<TrashItem> TrashItems => Set<TrashItem>();
+    public DbSet<Gateway> Gateways => Set<Gateway>();
+    public DbSet<GatewaySequenceState> GatewaySequences => Set<GatewaySequenceState>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -522,10 +524,26 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         b.Entity<AnalysisRun>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.InputFingerprint }).IsUnique().HasFilter(live); });
         b.Entity<MaintenancePlan>(e => e.HasQueryFilter(x => x.DeletedAt == null));
         b.Entity<WorkOrder>(e => e.HasQueryFilter(x => x.DeletedAt == null));
+        b.Entity<Gateway>(e =>
+        {
+            e.ToTable("gateway", "core", t => t.HasCheckConstraint("ck_gateway_status", "status IN ('active','disabled')"));
+            e.HasKey(x => x.GatewayId);
+            e.Property(x => x.Config).HasColumnType("jsonb");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique().HasFilter(live);
+            e.HasIndex(x => x.SourceIdentityId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<GatewaySequenceState>(e =>
+        {
+            e.ToTable("gateway_sequence", "ops");
+            e.HasKey(x => new { x.GatewayId, x.BootId });
+        });
         b.Entity<TrashItem>(e =>
         {
             e.ToTable("trash_item", "ops", t => t.HasCheckConstraint("ck_trash_kind",
-                "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')"));
+                "kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','GATEWAY','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN')"));
             e.HasKey(x => x.TrashId);
             e.Property(x => x.Snapshot).HasColumnType("jsonb");
             e.HasIndex(x => new { x.ProjectId, x.DeletedAt });

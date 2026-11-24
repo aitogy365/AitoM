@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Account, type Customer, type IssuedPassword, type Lang, type Me, type Project, type Role } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+import { tx } from '../lang/tx'
 
 /** Menu 17 – Hệ thống: 3 tab (REQ-SYS-002). Hiện triển khai tab Tài khoản & Quyền (REQ-SYS-005/006/007). */
 export function SystemPage({ me }: { me: Me }) {
@@ -141,7 +142,7 @@ function CreateAccount({ customers, onClose, onCreated }: { customers: Customer[
             {customers.map(c => <option key={c.customerId} value={c.customerId}>{c.code} – {c.name}</option>)}
           </select></label>}
         <label>{t('language')}
-          <select value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+          <select value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="vi">{tx('Tiếng Việt')}</option><option value="en">English</option></select>
         </label>
         <p className="muted small">{t('roleHelp')}</p>
         <ErrorBox error={error} />

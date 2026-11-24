@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
 import { ErrorBox } from '../ui'
+import { msg, tx, type MsgRef } from '../lang/tx'
 
 const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
 const PROJECT_KEY = 'aito.project'
-const STEPS = ['Chọn mẫu', 'Chọn khoảng thời gian', 'Chọn nội dung', 'Xem trước', 'Xuất báo cáo']
-const PERIODS: [string, string][] = [['DAY', 'Ngày'], ['WEEK', 'Tuần'], ['MONTH', 'Tháng'], ['QUARTER', 'Quý'], ['YEAR', 'Năm'], ['CUSTOM', 'Tùy chọn']]
-const LEVELS: [string, string][] = [['BRIEF', 'Ngắn gọn'], ['STANDARD', 'Tiêu chuẩn'], ['FULL', 'Đầy đủ']]
-const STATUS: Record<string, string> = { KHONG_CO_DU_LIEU: 'Không có dữ liệu (đã kiểm tra)', KHONG_DAY_DU: 'Dữ liệu không đầy đủ', KHONG_TRUY_CAP: 'Không truy cập được nguồn dữ liệu' }
+const STEPS = [msg('Chọn mẫu'), msg('Chọn khoảng thời gian'), msg('Chọn nội dung'), msg('Xem trước'), msg('Xuất báo cáo')]
+const PERIODS: [string, MsgRef][] = [['DAY', msg('Ngày')], ['WEEK', msg('Tuần')], ['MONTH', msg('Tháng')], ['QUARTER', msg('Quý')], ['YEAR', msg('Năm')], ['CUSTOM', msg('Tùy chọn')]]
+const LEVELS: [string, MsgRef][] = [['BRIEF', msg('Ngắn gọn')], ['STANDARD', msg('Tiêu chuẩn')], ['FULL', msg('Đầy đủ')]]
+const STATUS: Record<string, MsgRef> = { KHONG_CO_DU_LIEU: msg('Không có dữ liệu (đã kiểm tra)'), KHONG_DAY_DU: msg('Dữ liệu không đầy đủ'), KHONG_TRUY_CAP: msg('Không truy cập được nguồn dữ liệu') }
 
 function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 const cell = (v: unknown) => v == null ? '' : typeof v === 'number' ? v.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : String(v)
@@ -76,63 +77,63 @@ export function ReportsPage() {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' },
         body: JSON.stringify({ request, format, fileName, a3, toc, pageNumbers: pageNo }),
       })
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? 'Tạo tệp không thành công') }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? tx('Tạo tệp không thành công')) }
       const blob = await res.blob()
-      if (blob.size === 0) throw new ApiError(500, 'RP-GENERATION', 'Tệp rỗng')
+      if (blob.size === 0) throw new ApiError(500, 'RP-GENERATION', tx('Tệp rỗng'))
       const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : `${fileName}.${format.toLowerCase()}`
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      setDone(`Đã tạo ${a.download} (${(blob.size / 1024).toFixed(0)} KB).`)
+      setDone(tx('Đã tạo {a} ({b} KB).', { a: a.download, b: (blob.size / 1024).toFixed(0) }))
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
   return (
     <>
       <div className="toolbar">
-        {projects && projects.length > 1 && <label className="inline">Dự án<select value={project} onChange={e => setProject(e.target.value)}>
+        {projects && projects.length > 1 && <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
           {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>}
       </div>
-      <ol className="steps">{STEPS.map((s, i) => <li key={s} className={i === step ? 'on' : i < step ? 'done' : ''}>
-        <button type="button" disabled={i > step && !(i === step + 1 && canNext)} onClick={() => setStep(i)}>{i + 1}. {s}</button></li>)}</ol>
+      <ol className="steps">{STEPS.map((s, i) => <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''}>
+        <button type="button" disabled={i > step && !(i === step + 1 && canNext)} onClick={() => setStep(i)}>{i + 1}. {tx(s)}</button></li>)}</ol>
       <ErrorBox error={error} />
 
       {step === 0 && <section className="card">
         {templates.map(t => <label key={t.code} className="check big"><input type="radio" checked={template === t.code} onChange={() => setTemplate(t.code)} /> <b>{t.title}</b>
-          <span className="muted small"> · xuất {t.formats.join(', ')}</span></label>)}
+          <span className="muted small"> {tx('· xuất {a}', { a: t.formats.join(', ') })}</span></label>)}
       </section>}
 
       {step === 1 && <section className="card">
-        <div className="toolbar">{PERIODS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={ptype === v} onChange={() => setPtype(v)} /> {l}</label>)}</div>
+        <div className="toolbar">{PERIODS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={ptype === v} onChange={() => setPtype(v)} /> {tx(l)}</label>)}</div>
         <div className="grid2">
-          <label>{ptype === 'CUSTOM' ? 'Từ ngày' : 'Ngày bất kỳ trong kỳ'}<input type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /></label>
-          {ptype === 'CUSTOM' && <label>Đến ngày (bao gồm)<input type="date" value={to} min={anchor} onChange={e => setTo(e.target.value)} /></label>}
+          <label>{ptype === 'CUSTOM' ? tx('Từ ngày') : tx('Ngày bất kỳ trong kỳ')}<input type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /></label>
+          {ptype === 'CUSTOM' && <label>{tx('Đến ngày (bao gồm)')}<input type="date" value={to} min={anchor} onChange={e => setTo(e.target.value)} /></label>}
         </div>
-        {ptype === 'CUSTOM' && anchor > to && <div className="alert err">Từ ngày không được sau Đến ngày.</div>}
-        <label className="check"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} /> So sánh với kỳ liền trước</label>
-        <p className="muted small">Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.</p>
+        {ptype === 'CUSTOM' && anchor > to && <div className="alert err">{tx('Từ ngày không được sau Đến ngày.')}</div>}
+        <label className="check"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} /> {tx('So sánh với kỳ liền trước')}</label>
+        <p className="muted small">{tx('Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.')}</p>
       </section>}
 
       {step === 2 && <section className="card">
-        <h4>Phạm vi</h4>
-        <label className="check"><input type="radio" checked={scopeAll} onChange={() => setScopeAll(true)} /> Toàn bộ điểm quan trắc của dự án</label>
-        <label className="check"><input type="radio" checked={!scopeAll} onChange={() => setScopeAll(false)} /> Chọn điểm</label>
+        <h4>{tx('Phạm vi')}</h4>
+        <label className="check"><input type="radio" checked={scopeAll} onChange={() => setScopeAll(true)} /> {tx('Toàn bộ điểm quan trắc của dự án')}</label>
+        <label className="check"><input type="radio" checked={!scopeAll} onChange={() => setScopeAll(false)} /> {tx('Chọn điểm')}</label>
         {!scopeAll && <div className="toolbar wrap">{points.map(p => <label key={p.pointId} className="inline check"><input type="checkbox" checked={picked.includes(p.pointId)}
           onChange={e => setPicked(e.target.checked ? [...picked, p.pointId] : picked.filter(x => x !== p.pointId))} /> {p.code}</label>)}
-          {points.length === 0 && <span className="muted">Dự án chưa có điểm quan trắc.</span>}</div>}
-        <h4>Nội dung</h4>
+          {points.length === 0 && <span className="muted">{tx('Dự án chưa có điểm quan trắc.')}</span>}</div>}
+        <h4>{tx('Nội dung')}</h4>
         {tpl?.sections.map(s => <label key={s.id} className="check"><input type="checkbox" disabled={s.required} checked={s.required || sections.includes(s.id)}
-          onChange={e => setSections(e.target.checked ? [...sections, s.id] : sections.filter(x => x !== s.id))} /> {s.title}{s.required && <span className="muted small"> (bắt buộc)</span>}{!s.default && <span className="muted small"> (tùy chọn)</span>}</label>)}
-        {!sections.some(s => s !== 'THONG_TIN_CHUNG') && <div className="alert warn">Chọn ít nhất một nội dung ngoài Thông tin chung.</div>}
-        <h4>Mức trình bày</h4>
-        <div className="toolbar">{LEVELS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={level === v} onChange={() => setLevel(v)} /> {l}</label>)}</div>
+          onChange={e => setSections(e.target.checked ? [...sections, s.id] : sections.filter(x => x !== s.id))} /> {s.title}{s.required && <span className="muted small"> {tx('(bắt buộc)')}</span>}{!s.default && <span className="muted small"> {tx('(tùy chọn)')}</span>}</label>)}
+        {!sections.some(s => s !== 'THONG_TIN_CHUNG') && <div className="alert warn">{tx('Chọn ít nhất một nội dung ngoài Thông tin chung.')}</div>}
+        <h4>{tx('Mức trình bày')}</h4>
+        <div className="toolbar">{LEVELS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={level === v} onChange={() => setLevel(v)} /> {tx(l)}</label>)}</div>
       </section>}
 
       {step === 3 && <section className="card report-preview">
-        {busy && !doc && <p className="muted">Đang lập bản xem trước…</p>}
+        {busy && !doc && <p className="muted">{tx('Đang lập bản xem trước…')}</p>}
         {doc && <>
-          <div className="toolbar"><span className="muted small grow">Số liệu đến {new Date(doc.period.cutoffUtc).toLocaleString()}{doc.period.complete ? ' (hết kỳ)' : ' · kỳ chưa kết thúc'} · chốt dữ liệu lúc {new Date(doc.dataAsOf).toLocaleString()}</span>
-            <button type="button" className="small" disabled={busy} onClick={() => { setDoc(null) }}>Làm mới dữ liệu</button></div>
+          <div className="toolbar"><span className="muted small grow">{tx('Số liệu đến')} {new Date(doc.period.cutoffUtc).toLocaleString()}{doc.period.complete ? tx(' (hết kỳ)') : tx(' · kỳ chưa kết thúc')} {tx('· chốt dữ liệu lúc')} {new Date(doc.dataAsOf).toLocaleString()}</span>
+            <button type="button" className="small" disabled={busy} onClick={() => { setDoc(null) }}>{tx('Làm mới dữ liệu')}</button></div>
           <nav className="toc small">{doc.sections.map((s, i) => <a key={s.id} href={`#bc-${s.id}`} onClick={e => { e.preventDefault(); document.getElementById(`bc-${s.id}`)?.scrollIntoView() }}>{i + 1}. {s.title}</a>)}</nav>
           <article className="page">
             <h2>{doc.templateTitle.toUpperCase()}</h2>
@@ -141,7 +142,7 @@ export function ReportsPage() {
             {doc.warnings.map(w => <div key={w} className="alert warn">{w}</div>)}
             {doc.sections.map((s, i) => <section key={s.id} id={`bc-${s.id}`}>
               <h3>{i + 1}. {s.title}</h3>
-              {STATUS[s.status] && <p className="muted small"><i>{STATUS[s.status]}</i></p>}
+              {STATUS[s.status] && <p className="muted small"><i>{tx(STATUS[s.status])}</i></p>}
               {s.blocks.map((b, j) => <Block key={j} b={b} tz={doc.period.timeZone} />)}
             </section>)}
           </article>
@@ -151,19 +152,19 @@ export function ReportsPage() {
       {step === 4 && <section className="card">
         <div className="toolbar">{['PDF', 'DOCX', 'XLSX'].filter(f => tpl?.formats.includes(f)).map(f => <label key={f} className="inline check">
           <input type="radio" checked={format === f} onChange={() => setFormat(f)} /> {f === 'DOCX' ? 'Word' : f === 'XLSX' ? 'Excel' : 'PDF'}</label>)}</div>
-        <label>Tên tệp<input value={fileName} maxLength={120} onChange={e => setFileName(e.target.value)} /></label>
-        {format !== 'XLSX' && <details><summary className="small">Tùy chọn trình bày</summary>
-          <div className="toolbar"><label className="inline check"><input type="checkbox" checked={a3} onChange={e => setA3(e.target.checked)} /> Khổ A3</label>
-            <label className="inline check"><input type="checkbox" checked={toc} onChange={e => setToc(e.target.checked)} /> Mục lục</label>
-            {format === 'PDF' && <label className="inline check"><input type="checkbox" checked={pageNo} onChange={e => setPageNo(e.target.checked)} /> Số trang</label>}</div></details>}
-        {!doc && <div className="alert warn">Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.</div>}
+        <label>{tx('Tên tệp')}<input value={fileName} maxLength={120} onChange={e => setFileName(e.target.value)} /></label>
+        {format !== 'XLSX' && <details><summary className="small">{tx('Tùy chọn trình bày')}</summary>
+          <div className="toolbar"><label className="inline check"><input type="checkbox" checked={a3} onChange={e => setA3(e.target.checked)} /> {tx('Khổ A3')}</label>
+            <label className="inline check"><input type="checkbox" checked={toc} onChange={e => setToc(e.target.checked)} /> {tx('Mục lục')}</label>
+            {format === 'PDF' && <label className="inline check"><input type="checkbox" checked={pageNo} onChange={e => setPageNo(e.target.checked)} /> {tx('Số trang')}</label>}</div></details>}
+        {!doc && <div className="alert warn">{tx('Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.')}</div>}
         {done && <div className="alert ok">✓ {done}</div>}
-        <div className="actions left"><button className="primary" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile()}>{busy ? 'Đang tạo tệp…' : 'Xuất báo cáo'}</button></div>
+        <div className="actions left"><button className="primary" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile()}>{busy ? tx('Đang tạo tệp…') : tx('Xuất báo cáo')}</button></div>
       </section>}
 
       <div className="actions">
-        {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>Quay lại</button>}
-        {step < 4 && <button type="button" className="primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Tiếp theo</button>}
+        {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('Quay lại')}</button>}
+        {step < 4 && <button type="button" className="primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{tx('Tiếp theo')}</button>}
       </div>
     </>
   )

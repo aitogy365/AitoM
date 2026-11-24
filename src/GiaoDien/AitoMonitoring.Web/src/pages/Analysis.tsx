@@ -2,14 +2,15 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, type AnalysisRunData, type AnomalyCaseItem, type MeasurementDef, type Project } from '../api'
 import type { ASeries } from '../AnalysisChart'
 import { ErrorBox, Modal } from '../ui'
+import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const PROJECT_KEY = 'aito.project'
-const RANGES: [string, number][] = [['24 giờ', 1], ['7 ngày', 7], ['30 ngày', 30], ['90 ngày', 90], ['1 năm', 365]]
-const KIND: Record<string, string> = { OUTLIER: 'Điểm lệch', CHANGE: 'Bước nhảy', STUCK: 'Kẹt số', GAP: 'Khoảng thiếu' }
-const CLS: Record<string, string> = {
-  CAN_XAC_MINH: 'Cần xác minh', LOI_THIET_BI: 'Lỗi thiết bị/hệ thống', DAO_DONG_BINH_THUONG: 'Nhiễu/dao động bình thường',
-  UNG_XU_THAT_GIAI_THICH_DUOC: 'Ứng xử thật – giải thích được', UNG_XU_THAT_CHUA_GIAI_THICH_DUOC: 'Ứng xử thật – chưa giải thích được',
+const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90], [msg('1 năm'), 365]]
+const KIND: Record<string, MsgRef> = { OUTLIER: msg('Điểm lệch'), CHANGE: msg('Bước nhảy'), STUCK: msg('Kẹt số'), GAP: msg('Khoảng thiếu') }
+const CLS: Record<string, MsgRef> = {
+  CAN_XAC_MINH: msg('Cần xác minh'), LOI_THIET_BI: msg('Lỗi thiết bị/hệ thống'), DAO_DONG_BINH_THUONG: msg('Nhiễu/dao động bình thường'),
+  UNG_XU_THAT_GIAI_THICH_DUOC: msg('Ứng xử thật – giải thích được'), UNG_XU_THAT_CHUA_GIAI_THICH_DUOC: msg('Ứng xử thật – chưa giải thích được'),
 }
 const n4 = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 })
 
@@ -38,17 +39,17 @@ export function AnalysisPage({ admin }: { admin: boolean }) {
   return (
     <>
       <div className="toolbar">
-        {projects && projects.length > 1 && <label className="inline">Dự án<select value={project} onChange={e => setProject(e.target.value)}>
+        {projects && projects.length > 1 && <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
           {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>}
-        <label className="inline">Cảm biến<select value={a} onChange={e => setA(e.target.value)}>{meas.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code}</option>)}</select></label>
-        <label className="inline">Khoảng<select value={days} onChange={e => setDays(Number(e.target.value))}>{RANGES.map(([l, d]) => <option key={d} value={d}>{l}</option>)}</select></label>
+        <label className="inline">{tx('Cảm biến')}<select value={a} onChange={e => setA(e.target.value)}>{meas.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code}</option>)}</select></label>
+        <label className="inline">{tx('Khoảng')}<select value={days} onChange={e => setDays(Number(e.target.value))}>{RANGES.map(([l, d]) => <option key={d} value={d}>{tx(l)}</option>)}</select></label>
       </div>
       <div className="tabs">
-        <button type="button" className={tab === 'bd' ? 'on' : ''} onClick={() => setTab('bd')}>Biểu đồ & So sánh</button>
-        <button type="button" className={tab === 'xt' ? 'on' : ''} onClick={() => setTab('xt')}>Xu thế & Bất thường</button>
+        <button type="button" className={tab === 'bd' ? 'on' : ''} onClick={() => setTab('bd')}>{tx('Biểu đồ & So sánh')}</button>
+        <button type="button" className={tab === 'xt' ? 'on' : ''} onClick={() => setTab('xt')}>{tx('Xu thế & Bất thường')}</button>
       </div>
       <ErrorBox error={error} />
-      {meas.length === 0 && <section className="card"><p className="muted">Dự án chưa có cảm biến.</p></section>}
+      {meas.length === 0 && <section className="card"><p className="muted">{tx('Dự án chưa có cảm biến.')}</p></section>}
       {a && tab === 'bd' && <ChartTab project={project} a={a} b={b} setB={setB} meas={meas} from={from} to={to} tz={tz} />}
       {a && tab === 'xt' && <TrendTab project={project} m={a} code={meas.find(x => x.measurementId === a)?.code ?? ''} from={from} to={to} admin={admin} />}
     </>
@@ -66,19 +67,19 @@ function ChartTab({ project, a, b, setB, meas, from, to, tz }: { project: string
       .then(list => {
         setSeries(list.map(({ id, s }) => ({ label: meas.find(m => m.measurementId === id)?.code ?? id, unit: s.unit, points: s.points, gaps: s.gaps })))
         const s0 = list[0]?.s
-        if (s0) setInfo(`${s0.points.length} số đo · ${s0.gaps.length} khoảng thiếu · ${s0.points.filter(p => !p.inc).length} điểm không đưa vào phân tích (nghi vấn/không hợp lệ/trùng/xung đột)${s0.truncated ? ' · đã cắt ở 20.000 điểm' : ''}`)
+        if (s0) setInfo(tx('{a} số đo · {b} khoảng thiếu · {c} điểm không đưa vào phân tích (nghi vấn/không hợp lệ/trùng/xung đột){d}', { a: s0.points.length, b: s0.gaps.length, c: s0.points.filter(p => !p.inc).length, d: s0.truncated ? tx(' · đã cắt ở 20.000 điểm') : '' }))
       }, setError)
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="card">
-      <div className="toolbar"><label className="inline">So sánh với<select value={b} onChange={e => setB(e.target.value)}>
-        <option value="">— không —</option>{meas.filter(m => m.measurementId !== a).map(m => <option key={m.measurementId} value={m.measurementId}>{m.code}</option>)}</select></label>
+      <div className="toolbar"><label className="inline">{tx('So sánh với')}<select value={b} onChange={e => setB(e.target.value)}>
+        <option value="">{tx('— không —')}</option>{meas.filter(m => m.measurementId !== a).map(m => <option key={m.measurementId} value={m.measurementId}>{m.code}</option>)}</select></label>
         <span className="muted small grow">{info}</span></div>
       <ErrorBox error={error} />
-      {!series ? !error && <p className="muted">Đang tải…</p>
-        : series.every(s => s.points.length === 0) ? <p className="muted">Không có số đo trong khoảng này.</p>
+      {!series ? !error && <p className="muted">{tx('Đang tải…')}</p>
+        : series.every(s => s.points.length === 0) ? <p className="muted">{tx('Không có số đo trong khoảng này.')}</p>
         : <Suspense fallback={<div className="chart" />}><AnalysisChart series={series} tz={tz} /></Suspense>}
-      <p className="muted small">Nền xám = khoảng thiếu số liệu (không vẽ thành 0). ◆ đỏ = điểm lệch/xung đột/không hợp lệ; ▲ vàng = nghi vấn. Kéo/cuộn để phóng to.</p>
+      <p className="muted small">{tx('Nền xám = khoảng thiếu số liệu (không vẽ thành 0). ◆ đỏ = điểm lệch/xung đột/không hợp lệ; ▲ vàng = nghi vấn. Kéo/cuộn để phóng to.')}</p>
     </section>
   )
 }
@@ -105,41 +106,41 @@ function TrendTab({ project, m, code, from, to, admin }: { project: string; m: s
     <>
       <section className="card">
         <div className="toolbar">
-          <button className="primary" disabled={busy} onClick={() => void go()}>{busy ? 'Đang phân tích…' : `Phân tích ${code}`}</button>
-          <details className="grow"><summary className="small">Tham số (nâng cao)</summary><div className="grid2">
-            <label>Cửa sổ điểm lệch (số lẻ)<input type="number" min={3} step={2} value={win} onChange={e => setWin(e.target.value)} /></label>
-            <label>Độ nhạy k (lớn hơn = ít báo hơn)<input type="number" step="0.5" min={0.5} value={k} onChange={e => setK(e.target.value)} /></label>
-            <label>Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)<input type="number" min={2} value={stuck} onChange={e => setStuck(e.target.value)} /></label>
-            <label>Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)<input type="number" step="any" min={0} value={rep} onChange={e => setRep(e.target.value)} /></label>
+          <button className="primary" disabled={busy} onClick={() => void go()}>{busy ? tx('Đang phân tích…') : tx('Phân tích {a}', { a: code })}</button>
+          <details className="grow"><summary className="small">{tx('Tham số (nâng cao)')}</summary><div className="grid2">
+            <label>{tx('Cửa sổ điểm lệch (số lẻ)')}<input type="number" min={3} step={2} value={win} onChange={e => setWin(e.target.value)} /></label>
+            <label>{tx('Độ nhạy k (lớn hơn = ít báo hơn)')}<input type="number" step="0.5" min={0.5} value={k} onChange={e => setK(e.target.value)} /></label>
+            <label>{tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')}<input type="number" min={2} value={stuck} onChange={e => setStuck(e.target.value)} /></label>
+            <label>{tx('Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)')}<input type="number" step="any" min={0} value={rep} onChange={e => setRep(e.target.value)} /></label>
           </div></details>
         </div>
         <ErrorBox error={error} />
-        {!r && !busy && <p className="muted small">Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).</p>}
+        {!r && !busy && <p className="muted small">{tx('Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).')}</p>}
         {r && <>
           <div className="tiles">
-            <div className="tile"><b>{r.pointCount}</b><span>số đo ({r.includedCount} đưa vào phân tích)</span></div>
-            <div className={'tile ' + (r.completeness != null && r.completeness < 0.95 ? 'bad' : 'good')}><b>{r.completeness == null ? '—' : `${(r.completeness * 100).toFixed(1)}%`}</b><span>đầy đủ theo chu kỳ {r.expectedSeconds} s</span></div>
-            <div className={'tile ' + (r.gaps.length ? 'bad' : '')}><b>{r.gaps.length}</b><span>khoảng thiếu số liệu</span></div>
-            <div className={'tile ' + (run.cases.length ? 'bad' : '')}><b>{run.cases.filter(c => c.classification === 'CAN_XAC_MINH').length}</b><span>mục cần xác minh</span></div>
+            <div className="tile"><b>{r.pointCount}</b><span>{tx('số đo ({a} đưa vào phân tích)', { a: r.includedCount })}</span></div>
+            <div className={'tile ' + (r.completeness != null && r.completeness < 0.95 ? 'bad' : 'good')}><b>{r.completeness == null ? '—' : `${(r.completeness * 100).toFixed(1)}%`}</b><span>{tx('đầy đủ theo chu kỳ {a} s', { a: r.expectedSeconds })}</span></div>
+            <div className={'tile ' + (r.gaps.length ? 'bad' : '')}><b>{r.gaps.length}</b><span>{tx('khoảng thiếu số liệu')}</span></div>
+            <div className={'tile ' + (run.cases.length ? 'bad' : '')}><b>{run.cases.filter(c => c.classification === 'CAN_XAC_MINH').length}</b><span>{tx('mục cần xác minh')}</span></div>
           </div>
           {r.segments.map((s, i) => <div key={i} className="subcard">
-            <h4>{r.segments.length > 1 ? `Đoạn ${i + 1} (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) · ` : ''}{new Date(s.startUtc).toLocaleString()} → {new Date(s.endUtc).toLocaleString()}</h4>
-            {s.trend && 'slopePerDay' in s.trend && <p><b>Xu thế: {n4(s.trend.slopePerDay)} {s.trend.unit}</b> <span className="muted small">(Theil–Sen, {s.trend.pairs} cặp, {s.trend.spanDays.toFixed(1)} ngày)</span>
+            <h4>{r.segments.length > 1 ? tx('Đoạn {a} (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) · ', { a: i + 1 }) : ''}{new Date(s.startUtc).toLocaleString()} → {new Date(s.endUtc).toLocaleString()}</h4>
+            {s.trend && 'slopePerDay' in s.trend && <p><b>{tx('Xu thế: {a} {b}', { a: n4(s.trend.slopePerDay), b: s.trend.unit })}</b> <span className="muted small">{tx('(Theil–Sen, {a} cặp, {b} ngày)', { a: s.trend.pairs, b: s.trend.spanDays.toFixed(1) })}</span>
               {s.trend.label && <span className="tag warn small">{s.trend.label}</span>}
-              {s.trend.exceedsRepeatability === false && <span className="tag small">Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế</span>}</p>}
-            {s.stats && <p className="small">Trung vị {n4(s.stats.median)} · MAD {n4(s.stats.mad)} · IQR {n4(s.stats.iqr)} · nhỏ nhất {n4(s.stats.min)} · lớn nhất {n4(s.stats.max)} {r.unit}</p>}
-            {s.mannKendall && <p className="muted small">Kiểm định xu thế Mann–Kendall: {s.mannKendall.status === 'EVALUATED' ? `Z = ${n4(s.mannKendall.z)}, p = ${n4(s.mannKendall.pValue)} (${s.mannKendall.reason})` : `chưa đánh giá – ${s.mannKendall.reason}`}</p>}
+              {s.trend.exceedsRepeatability === false && <span className="tag small">{tx('Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế')}</span>}</p>}
+            {s.stats && <p className="small">{tx('Trung vị {a} · MAD {b} · IQR {c} · nhỏ nhất {d} · lớn nhất {e} {f}', { a: n4(s.stats.median), b: n4(s.stats.mad), c: n4(s.stats.iqr), d: n4(s.stats.min), e: n4(s.stats.max), f: r.unit })}</p>}
+            {s.mannKendall && <p className="muted small">{tx('Kiểm định xu thế Mann–Kendall:')} {s.mannKendall.status === 'EVALUATED' ? `Z = ${n4(s.mannKendall.z)}, p = ${n4(s.mannKendall.pValue)} (${s.mannKendall.reason})` : tx('chưa đánh giá – {a}', { a: s.mannKendall.reason })}</p>}
           </div>)}
-          <p className="muted small">{r.note} Phiên {run.runId.slice(0, 8)} · số liệu tới {new Date(run.dataCutoff).toLocaleString()} · {run.methodVersion}</p>
+          <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: new Date(run.dataCutoff).toLocaleString(), d: run.methodVersion })}</p>
         </>}
       </section>
       {run && run.cases.length > 0 && <section className="card">
-        <h3>Mục cần xem xét</h3>
-        <table className="grid small"><thead><tr><th>Loại</th><th>Thời điểm</th><th>Mức thay đổi</th><th>Phương pháp</th><th>Kết luận</th><th></th></tr></thead>
-          <tbody>{run.cases.map(c => <tr key={c.caseId}><td>{KIND[c.kind] ?? c.kind}</td><td>{new Date(c.onsetAt).toLocaleString()}{c.endAt && ` → ${new Date(c.endAt).toLocaleString()}`}</td>
+        <h3>{tx('Mục cần xem xét')}</h3>
+        <table className="grid small"><thead><tr><th>{tx('Loại')}</th><th>{tx('Thời điểm')}</th><th>{tx('Mức thay đổi')}</th><th>{tx('Phương pháp')}</th><th>{tx('Kết luận')}</th><th></th></tr></thead>
+          <tbody>{run.cases.map(c => <tr key={c.caseId}><td>{txOr(KIND[c.kind], c.kind)}</td><td>{new Date(c.onsetAt).toLocaleString()}{c.endAt && ` → ${new Date(c.endAt).toLocaleString()}`}</td>
             <td className="mono">{n4(c.magnitude)}</td><td className="muted">{c.method}</td>
-            <td><span className={'tag ' + (c.classification === 'CAN_XAC_MINH' ? 'warn' : '')}>{CLS[c.classification] ?? c.classification}</span></td>
-            <td>{admin && <button className="small" onClick={() => setReview(c)}>Kết luận</button>}</td></tr>)}</tbody></table>
+            <td><span className={'tag ' + (c.classification === 'CAN_XAC_MINH' ? 'warn' : '')}>{txOr(CLS[c.classification], c.classification)}</span></td>
+            <td>{admin && <button className="small" onClick={() => setReview(c)}>{tx('Kết luận')}</button>}</td></tr>)}</tbody></table>
       </section>}
       {review && <ReviewForm c={review} onClose={() => setReview(null)} onDone={go} />}
     </>
@@ -152,18 +153,18 @@ function ReviewForm({ c, onClose, onDone }: { c: AnomalyCaseItem; onClose: () =>
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)
   const items: [keyof typeof e, string][] = [
-    ['qaChecked', 'Đã kiểm tra chất lượng số liệu (QA)'], ['crossChecked', 'Đã đối chiếu độc lập (cảm biến lân cận / đo tay / nhật ký)'],
-    ['instrumentFaultVerified', 'Xác nhận lỗi thiết bị/hệ thống'], ['normalEnvelopeVerified', 'Xác nhận nằm trong dao động bình thường'],
-    ['physicalResponseVerified', 'Xác nhận là ứng xử thật của công trình'], ['causeDocumented', 'Nguyên nhân đã có tài liệu'], ['causeResearched', 'Nguyên nhân đang nghiên cứu'],
+    ['qaChecked', tx('Đã kiểm tra chất lượng số liệu (QA)')], ['crossChecked', tx('Đã đối chiếu độc lập (cảm biến lân cận / đo tay / nhật ký)')],
+    ['instrumentFaultVerified', tx('Xác nhận lỗi thiết bị/hệ thống')], ['normalEnvelopeVerified', tx('Xác nhận nằm trong dao động bình thường')],
+    ['physicalResponseVerified', tx('Xác nhận là ứng xử thật của công trình')], ['causeDocumented', tx('Nguyên nhân đã có tài liệu')], ['causeResearched', tx('Nguyên nhân đang nghiên cứu')],
   ]
   return (
-    <Modal title={`Kết luận – ${KIND[c.kind] ?? c.kind} ${new Date(c.onsetAt).toLocaleString()}`} onClose={onClose}>
+    <Modal title={tx('Kết luận – {a} {b}', { a: txOr(KIND[c.kind], c.kind), b: new Date(c.onsetAt).toLocaleString() })} onClose={onClose}>
       <form onSubmit={async ev => { ev.preventDefault(); try { await api.reviewCase(c.caseId, e, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) } }}>
-        <p className="muted small">Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là "Cần xác minh".</p>
+        <p className="muted small">{tx('Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là "Cần xác minh".')}</p>
         {items.map(([k, l]) => <label key={k} className="check"><input type="checkbox" checked={e[k]} onChange={x => setE({ ...e, [k]: x.target.checked })} /> {l}</label>)}
-        <label>Căn cứ (bắt buộc)<input required maxLength={500} value={reason} onChange={x => setReason(x.target.value)} /></label>
+        <label>{tx('Căn cứ (bắt buộc)')}<input required maxLength={500} value={reason} onChange={x => setReason(x.target.value)} /></label>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>Hủy</button><button type="submit" className="primary">Lưu kết luận</button></div>
+        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="primary">{tx('Lưu kết luận')}</button></div>
       </form>
     </Modal>
   )

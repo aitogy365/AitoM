@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "build": "node scripts/kiem-chuyen-ngu.mjs && tsc -b && vite build",
+    "preview": "vite preview",
+    "kiem-chuyen-ngu": "node scripts/kiem-chuyen-ngu.mjs"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",

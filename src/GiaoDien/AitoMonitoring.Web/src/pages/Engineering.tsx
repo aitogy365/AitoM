@@ -123,7 +123,7 @@ function NewSensor({ profiles, onClose, onCreated }: { profiles: SensorProfile[]
       <form onSubmit={async e => {
         e.preventDefault(); setError(null)
         if (!p) return
-        try { const r = await api.createSensor(p.manufacturer, p.modelCode, serial.trim()); await api.setSensorProfile(r.id, p.code, 'Khai báo cảm biến'); onClose(); await onCreated(r.id) } catch (err) { setError(err) }
+        try { const r = await api.createSensor(p.manufacturer, p.modelCode, serial.trim()); await api.setSensorProfile(r.id, p.code, 'Khai báo cảm biến'); onClose(); await onCreated(r.id) } catch (err) { setError(err) } // i18n-bo-qua: lý do ghi nhật ký kiểm toán gửi máy chủ (dữ liệu, không hiển thị)
       }}>
         <label>{t('profile')}<select value={profile} onChange={e => setProfile(e.target.value)}>{profiles.map(x => <option key={x.code} value={x.code}>{x.manufacturer} {x.modelCode} ({x.sensorGroup})</option>)}</select></label>
         <label>{t('serial')}<input required maxLength={64} value={serial} onChange={e => setSerial(e.target.value)} /></label>
@@ -141,7 +141,7 @@ function SensorProfilePicker({ sensor, profiles, onSaved }: { sensor: Sensor; pr
   return (
     <div className="toolbar">
       <label className="inline">{t('profile')}<select value={code} onChange={e => setCode(e.target.value)}><option value="">—</option>{profiles.map(p => <option key={p.code}>{p.code}</option>)}</select></label>
-      {code !== (sensor.sensorProfileCode ?? '') && <button className="small primary" onClick={async () => { try { await api.setSensorProfile(sensor.sensorId, code || null, 'Đổi hồ sơ cảm biến'); await onSaved() } catch (e) { setError(e) } }}>{t('save')}</button>}
+      {code !== (sensor.sensorProfileCode ?? '') && <button className="small primary" onClick={async () => { try { await api.setSensorProfile(sensor.sensorId, code || null, 'Đổi hồ sơ cảm biến'); await onSaved() } catch (e) { setError(e) } }}>{t('save')}</button>} // i18n-bo-qua: lý do ghi nhật ký kiểm toán gửi máy chủ (dữ liệu, không hiển thị)
       <ErrorBox error={error} />
     </div>
   )

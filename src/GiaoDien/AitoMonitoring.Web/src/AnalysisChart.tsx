@@ -3,6 +3,7 @@ import { LineChart, ScatterChart } from 'echarts/charts'
 import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
+import { tx } from './lang/tx'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, CanvasRenderer])
 
@@ -42,10 +43,10 @@ export function AnalysisChart({ series, tz }: { series: ASeries[]; tz: string })
       out.push({ name: s.label, type: 'line', yAxisIndex, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: c.s[i % 2] }, itemStyle: { color: c.s[i % 2] }, data: line,
         markArea: { silent: true, itemStyle: { color: c.gap }, data: s.gaps.map(g => [{ xAxis: new Date(g.from).getTime() }, { xAxis: new Date(g.to).getTime() }]) } })
       const flagged = pts.filter(p => p.v != null && (p.flags.includes('OUTLIER_CANDIDATE') || p.flags.includes('CONFLICT') || p.q === 'INVALID'))
-      if (flagged.length) out.push({ name: `${s.label} – điểm lệch/xung đột/không hợp lệ`, type: 'scatter', yAxisIndex, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag },
+      if (flagged.length) out.push({ name: tx('{a} – điểm lệch/xung đột/không hợp lệ', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag },
         data: flagged.map(p => [new Date(p.t).getTime(), p.v]) })
       const susp = pts.filter(p => p.v != null && p.q === 'SUSPECT')
-      if (susp.length) out.push({ name: `${s.label} – nghi vấn (SUSPECT)`, type: 'scatter', yAxisIndex, symbol: 'triangle', symbolSize: 7, itemStyle: { color: c.susp },
+      if (susp.length) out.push({ name: tx('{a} – nghi vấn (SUSPECT)', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'triangle', symbolSize: 7, itemStyle: { color: c.susp },
         data: susp.map(p => [new Date(p.t).getTime(), p.v]) })
     })
     chart.setOption({

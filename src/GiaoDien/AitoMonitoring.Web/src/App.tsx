@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor } from './menus'
-import { setAutoTranslate } from './autoTranslate'
+import { setTxLang } from './lang/tx'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
@@ -32,6 +32,7 @@ function useHashRoute(): [string, (r: string) => void] {
 export default function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const [lang, setLang] = useState<Lang>(storedLang)
+  setTxLang(lang) // trước khi vẽ: mọi tx() trong lần vẽ này dùng đúng ngôn ngữ (Shell vẽ lại khi đổi – key = lang)
   const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(async () => {
@@ -47,7 +48,6 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    setAutoTranslate(lang) // dịch các trang mới viết cố định tiếng Việt
     try { localStorage.setItem(LANG_KEY, lang) } catch { /* trình duyệt chặn lưu trữ – bỏ qua */ }
   }, [lang])
 

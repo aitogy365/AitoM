@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Me, type MeasurementDef, type PointDetail, type PointSummary, type Project, type Sensor } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, ReasonDialog } from '../ui'
+import { tx } from '../lang/tx'
 
 /**
  * Menu 03 – Điểm quan trắc (SRS Ch.05): 4 tab Tổng quan / Cảm biến / Dữ liệu / Hồ sơ. Viewer chỉ xem; AITOGY sửa có lý do.
@@ -18,7 +19,7 @@ function fmt(iso: string | null | undefined, tz: string) {
 function age(iso: string | null | undefined) {
   if (!iso) return null
   const h = (Date.now() - new Date(iso).getTime()) / 3600000
-  return h < 1 ? `${Math.max(1, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`
+  return h < 1 ? tx('{a} phút', { a: Math.max(1, Math.round(h * 60)) }) : h < 48 ? tx('{a} giờ', { a: Math.round(h) }) : tx('{a} ngày', { a: Math.round(h / 24) })
 }
 
 export function PointsPage({ me }: { me: Me }) {

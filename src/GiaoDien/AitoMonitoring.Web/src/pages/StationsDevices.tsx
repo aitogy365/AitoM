@@ -3,6 +3,7 @@ import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type 
   type Project, type Quantity, type SignalLink, type SourceIdentity, type Station, type UnitDef } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
 /**
  * Menu 05 – Trạm & Thiết bị (SRS Ch.04): 3 tab Trạm / Thiết bị / Kênh & Tín hiệu (SRS-16). Chỉ AITOGY.
@@ -43,7 +44,7 @@ export function StationsDevices() {
             {projects?.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}
           </select></label>
         <span className="grow" />
-        {project && <button className="primary" onClick={() => setQuick(true)}>+ Thêm Z-8AI nhanh</button>}
+        {project && <button className="primary" onClick={() => setQuick(true)}>{tx('+ Thêm Z-8AI nhanh')}</button>}
       </div>
       {quick && project && <QuickZ8Ai project={project} projectName={projects?.find(p => p.projectId === project)?.code ?? ''} onClose={() => setQuick(false)} onDone={load} />}
       <div className="tabs">
@@ -202,9 +203,9 @@ const FIELDS: Record<string, FieldDef[]> = {
     ['parity', 'select', ['None', 'Even', 'Odd']], ['stopBits', 'select', ['1', '2']], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
   MODBUS_TCP: [['host', 'text'], ['tcpPort', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
 }
-const FIELD_LABEL: Record<string, string> = {
-  port: 'Cổng COM (vd. COM4)', baudRate: 'Baud rate', dataBits: 'Data bits', parity: 'Parity', stopBits: 'Stop bits', unitId: 'Địa chỉ thiết bị (slave ID)',
-  pollSeconds: 'Chu kỳ đọc (giây)', timeoutMs: 'Thời gian chờ phản hồi (ms)', host: 'Địa chỉ Z-KEY (LAN/VPN)', tcpPort: 'Cổng TCP',
+const FIELD_LABEL: Record<string, MsgRef> = {
+  port: msg('Cổng COM (vd. COM4)'), baudRate: msg('Baud rate'), dataBits: msg('Data bits'), parity: msg('Parity'), stopBits: msg('Stop bits'), unitId: msg('Địa chỉ thiết bị (slave ID)'),
+  pollSeconds: msg('Chu kỳ đọc (giây)'), timeoutMs: msg('Thời gian chờ phản hồi (ms)'), host: msg('Địa chỉ Z-KEY (LAN/VPN)'), tcpPort: msg('Cổng TCP'),
 }
 const TRANSPORTS: Record<string, string[]> = { MODBUS_RTU: ['RS485', 'MODBUS_TCP'], TCP_PUSH: ['TCP_PUSH'], SFTP_FILE: ['SFTP_FILE'], HTTP_PUSH: ['HTTP_PUSH'], MQTT: ['MQTT'] }
 
@@ -246,10 +247,10 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
       {p && <p className="small"><span className={'tag ' + (p.approvalStatus === 'APPROVED' ? 'ok' : 'off')}>{p.approvalStatus === 'APPROVED' ? t('approved') : t('blocked')}</span>
         {p.minCycleSeconds ? <span className="muted"> · min {p.minCycleSeconds} s</span> : null} <span className="muted"> · {p.sourceDoc}</span></p>}
       {fields.length > 0 && <div className="grid2">{fields.map(([k, type, opts, fixed]) =>
-        <label key={k}>{FIELD_LABEL[k] ?? k}{fixed ? <input value={fixed} disabled />
+        <label key={k}>{txOr(FIELD_LABEL[k], k)}{fixed ? <input value={fixed} disabled />
           : type === 'select' ? <select required value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })}><option value="">—</option>{opts!.map(o => <option key={o}>{o}</option>)}</select>
           : <input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} />}</label>)}</div>}
-      {transport === 'RS485' && <p className="muted small">Thông số phải đúng với thiết bị thật – dò bằng <span className="mono">aito-collector quet-rs485 --port COMx</span> trên máy trạm. Hệ thống chỉ ĐỌC (FC03), không ghi cấu hình vào thiết bị.</p>}
+      {transport === 'RS485' && <p className="muted small">{tx('Thông số phải đúng với thiết bị thật – dò bằng')} <span className="mono">aito-collector quet-rs485 --port COMx</span> {tx('trên máy trạm. Hệ thống chỉ ĐỌC (FC03), không ghi cấu hình vào thiết bị.')}</p>}
       {logger.transport && <CommStatus logger={logger} />}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
@@ -320,9 +321,9 @@ function SignalsTab({ project, d, reload }: { project: string; d: D; reload: () 
             <td className="mono">{l.dataloggerSerial ?? t('none2')}</td><td className="mono">{l.channelCode ?? t('none2')}</td><td className="mono">{l.measurementCode ?? t('none2')}</td>
             <td>{idName.get(l.sourceIdentityId) ?? l.sourceIdentityId}</td>
             <td>{l.effectiveFrom ? new Date(l.effectiveFrom).toLocaleString() : t('none2')}</td><td>{l.effectiveTo ? new Date(l.effectiveTo).toLocaleString() : ''}</td><td>{l.revision ?? ''}</td>
-            <td>{!l.effectiveTo && <button className="small" onClick={() => setRemap(l)}>Đổi phép đo</button>}</td>
+            <td>{!l.effectiveTo && <button className="small" onClick={() => setRemap(l)}>{tx('Đổi phép đo')}</button>}</td>
           </tr>)}</tbody></table>}
-      {shared.size > 0 && <div className="alert warn">Có phép đo đang nhận số liệu từ nhiều kênh cùng lúc (dòng tô màu). Mỗi cảm biến cần một phép đo riêng – bấm "Đổi phép đo" để tách.</div>}
+      {shared.size > 0 && <div className="alert warn">{tx('Có phép đo đang nhận số liệu từ nhiều kênh cùng lúc (dòng tô màu). Mỗi cảm biến cần một phép đo riêng – bấm "Đổi phép đo" để tách.')}</div>}
       {open && <LinkDialog project={project} d={d} onClose={() => setOpen(false)} onDone={reload} />}
       {remap && <RemapDialog project={project} link={remap} measurements={d.measurements} onClose={() => setRemap(null)} onDone={reload} />}
     </section>
@@ -420,15 +421,15 @@ function SimpleForm({ title, fields, onClose, onSubmit }: { title: string; field
 }
 
 // ------------------------------------------------------------------ trạng thái kết nối thiết bị (heartbeat collector)
-const COMM_VI: Record<string, string> = {
-  PORT_NOT_FOUND: 'Không có cổng COM trên máy trạm', PORT_IN_USE: 'Cổng đang bị phần mềm khác giữ', PORT_DISCONNECTED: 'Mất kết nối cổng (rút USB?)',
-  RECONNECT_WAIT: 'Đang chờ thử mở lại cổng', SETTINGS_CONFLICT: 'Xung đột tham số cổng (hai thiết bị cùng bus khác baud/parity)',
-  TIMEOUT: 'Thiết bị không phản hồi – kiểm baud/parity/slave/dây A-B/nguồn', PARTIAL_FRAME: 'Phản hồi thiếu byte (nhiễu/dây)', CRC_ERROR: 'Sai CRC (nhiễu/sai parity)',
-  WRONG_SLAVE: 'Sai địa chỉ slave', BAD_FRAME: 'Khung trả lời sai', MODBUS_EXCEPTION: 'Thiết bị báo lỗi Modbus', IO_ERROR: 'Lỗi I/O cổng', CONFIG_INVALID: 'Cấu hình kết nối chưa đủ/sai',
+const COMM_VI: Record<string, MsgRef> = {
+  PORT_NOT_FOUND: msg('Không có cổng COM trên máy trạm'), PORT_IN_USE: msg('Cổng đang bị phần mềm khác giữ'), PORT_DISCONNECTED: msg('Mất kết nối cổng (rút USB?)'),
+  RECONNECT_WAIT: msg('Đang chờ thử mở lại cổng'), SETTINGS_CONFLICT: msg('Xung đột tham số cổng (hai thiết bị cùng bus khác baud/parity)'),
+  TIMEOUT: msg('Thiết bị không phản hồi – kiểm baud/parity/slave/dây A-B/nguồn'), PARTIAL_FRAME: msg('Phản hồi thiếu byte (nhiễu/dây)'), CRC_ERROR: msg('Sai CRC (nhiễu/sai parity)'),
+  WRONG_SLAVE: msg('Sai địa chỉ slave'), BAD_FRAME: msg('Khung trả lời sai'), MODBUS_EXCEPTION: msg('Thiết bị báo lỗi Modbus'), IO_ERROR: msg('Lỗi I/O cổng'), CONFIG_INVALID: msg('Cấu hình kết nối chưa đủ/sai'),
 }
-const CH_VI: Record<string, string> = {
-  OK: 'Đang dùng – hợp lệ', DISABLED_IN_DEVICE: 'Tắt trong thiết bị', NOT_USED: 'Chưa sử dụng (chưa gán cảm biến)', INVALID_SCALE: 'Thang đo không hợp lệ',
-  OUT_OF_RANGE: 'Vượt dải đo', SIGNAL_LOSS: 'MẤT TÍN HIỆU', UNKNOWN_MAPPING: 'Chưa rõ',
+const CH_VI: Record<string, MsgRef> = {
+  OK: msg('Đang dùng – hợp lệ'), DISABLED_IN_DEVICE: msg('Tắt trong thiết bị'), NOT_USED: msg('Chưa sử dụng (chưa gán cảm biến)'), INVALID_SCALE: msg('Thang đo không hợp lệ'),
+  OUT_OF_RANGE: msg('Vượt dải đo'), SIGNAL_LOSS: msg('MẤT TÍN HIỆU'), UNKNOWN_MAPPING: msg('Chưa rõ'),
 }
 interface ChState { channel: number; state: string; type: string; n: number; electrical: number | null; unit: string }
 
@@ -455,24 +456,24 @@ function CommStatus({ logger }: { logger: Datalogger }) {
   const lastPoll = get('lastPollAt') as string | undefined, lastSample = get('lastSampleAt') as string | undefined
   return (
     <div className="subcard">
-      <div className="toolbar"><h4 className="grow">Trạng thái kết nối</h4>
-        <button type="button" className="small" disabled={busy} onClick={() => void check()}>{busy ? '…' : 'Kiểm tra kết nối'}</button></div>
+      <div className="toolbar"><h4 className="grow">{tx('Trạng thái kết nối')}</h4>
+        <button type="button" className="small" disabled={busy} onClick={() => void check()}>{busy ? '…' : tx('Kiểm tra kết nối')}</button></div>
       <ErrorBox error={error} />
-      {snap && !key && <p className="muted small">Chưa có heartbeat của collector cho thiết bị này. Kiểm tra collector đang chạy trên máy trạm và token còn hiệu lực.</p>}
+      {snap && !key && <p className="muted small">{tx('Chưa có heartbeat của collector cho thiết bị này. Kiểm tra collector đang chạy trên máy trạm và token còn hiệu lực.')}</p>}
       {comm && <dl>
-        <dt>Trạng thái</dt><dd>{comm.code ? <span className="tag off">{COMM_VI[comm.code] ?? comm.code}</span> : <span className="tag ok">Kết nối được</span>}</dd>
-        <dt>Tham số</dt><dd className="mono">{comm.settings} · slave {comm.unitId}</dd>
-        {comm.error && <><dt>Chi tiết</dt><dd className="small">{comm.error}</dd></>}
-        <dt>Đọc lần cuối</dt><dd>{lastPoll ? new Date(lastPoll).toLocaleString() : '—'}{comm.elapsedMs != null && ` · ${comm.elapsedMs} ms`}</dd>
-        <dt>Mẫu tốt cuối</dt><dd>{lastSample ? new Date(lastSample).toLocaleString() : '—'}</dd>
+        <dt>{tx('Trạng thái')}</dt><dd>{comm.code ? <span className="tag off">{txOr(COMM_VI[comm.code], comm.code)}</span> : <span className="tag ok">{tx('Kết nối được')}</span>}</dd>
+        <dt>{tx('Tham số')}</dt><dd className="mono">{comm.settings} · slave {comm.unitId}</dd>
+        {comm.error && <><dt>{tx('Chi tiết')}</dt><dd className="small">{comm.error}</dd></>}
+        <dt>{tx('Đọc lần cuối')}</dt><dd>{lastPoll ? new Date(lastPoll).toLocaleString() : '—'}{comm.elapsedMs != null && ` · ${comm.elapsedMs} ms`}</dd>
+        <dt>{tx('Mẫu tốt cuối')}</dt><dd>{lastSample ? new Date(lastSample).toLocaleString() : '—'}</dd>
         <dt>Heartbeat</dt><dd>{at ? new Date(at).toLocaleString() : '—'}</dd>
       </dl>}
-      {chs.length > 0 && <table className="grid small"><thead><tr><th>Kênh</th><th>Loại</th><th>N (gốc)</th><th>Giá trị điện</th><th>Tình trạng</th></tr></thead><tbody>
-        {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? 'Dòng' : 'Áp'}</td><td className="mono">{c.n}</td>
+      {chs.length > 0 && <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Loại')}</th><th>{tx('N (gốc)')}</th><th>{tx('Giá trị điện')}</th><th>{tx('Tình trạng')}</th></tr></thead><tbody>
+        {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? tx('Dòng') : tx('Áp')}</td><td className="mono">{c.n}</td>
           <td className="mono">{c.electrical == null ? '—' : `${c.electrical.toFixed(1)} ${c.unit}`}</td>
-          <td><span className={'tag ' + (c.state === 'OK' ? 'ok' : c.state === 'NOT_USED' || c.state === 'DISABLED_IN_DEVICE' ? '' : 'off')}>{CH_VI[c.state] ?? c.state}</span></td></tr>)}
+          <td><span className={'tag ' + (c.state === 'OK' ? 'ok' : c.state === 'NOT_USED' || c.state === 'DISABLED_IN_DEVICE' ? '' : 'off')}>{txOr(CH_VI[c.state], c.state)}</span></td></tr>)}
       </tbody></table>}
-      <p className="muted small">Kiểm tra trực tiếp tại máy trạm (không cần máy chủ): <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>. Lịch sử và đồ thị: Menu 07.</p>
+      <p className="muted small">{tx('Kiểm tra trực tiếp tại máy trạm (không cần máy chủ):')} <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>{tx('. Lịch sử và đồ thị: Menu 07.')}</p>
     </div>
   )
 }
@@ -488,7 +489,7 @@ function RemapDialog({ project, link, measurements, onClose, onDone }: { project
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)
   return (
-    <Modal title={`Đổi phép đo – kênh ${link.channelCode ?? ''} (${link.dataloggerSerial ?? ''})`} onClose={onClose}>
+    <Modal title={tx('Đổi phép đo – kênh {a} ({b})', { a: link.channelCode ?? '', b: link.dataloggerSerial ?? '' })} onClose={onClose}>
       <form onSubmit={async e => {
         e.preventDefault(); setError(null)
         try {
@@ -502,15 +503,15 @@ function RemapDialog({ project, link, measurements, onClose, onDone }: { project
           onClose(); await onDone()
         } catch (err) { setError(err) }
       }}>
-        <p className="muted small">Hiện tại: <span className="mono">{link.measurementCode}</span>. Ánh xạ cũ được đóng tại thời điểm "Hiệu lực từ"; số liệu trước đó giữ nguyên.</p>
+        <p className="muted small">{tx('Hiện tại:')} <span className="mono">{link.measurementCode}</span>{tx('. Ánh xạ cũ được đóng tại thời điểm "Hiệu lực từ"; số liệu trước đó giữ nguyên.')}</p>
         {newCode === null ? <>
           <label>{t('measurement')}<select value={measurement} onChange={e => setMeasurement(e.target.value)}>
             {others.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code} [{m.dimension}, {m.canonicalUnit}]</option>)}</select></label>
           <button type="button" className="small" onClick={() => setNewCode('')}>+ {t('newMeasurement')}</button>
-        </> : <label>{t('newMeasurement')} – {t('code')} <span className="muted small">(cùng đại lượng {cur?.quantityCode})</span>
+        </> : <label>{t('newMeasurement')} – {t('code')} <span className="muted small">{tx('(cùng đại lượng')} {cur?.quantityCode})</span>
           <input required maxLength={128} value={newCode} onChange={e => setNewCode(e.target.value)} /></label>}
         <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label>Lý do đổi (bắt buộc – thay đổi số liệu)<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{tx('Lý do đổi (bắt buộc – thay đổi số liệu)')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -537,22 +538,22 @@ export function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: 
   const toggle = (n: number) => setChs(c => c.includes(n) ? c.filter(x => x !== n) : [...c, n].sort())
 
   if (done) return (
-    <Modal title="Đã thiết lập Z-8AI" onClose={onClose}>
+    <Modal title={tx('Đã thiết lập Z-8AI')} onClose={onClose}>
       <ul className="plain">{done.steps.map(s => <li key={s}>✓ {s}</li>)}</ul>
-      <table className="grid small"><thead><tr><th>Kênh</th><th>Phép đo</th><th></th></tr></thead>
+      <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Phép đo')}</th><th></th></tr></thead>
         <tbody>{done.channels.map(c => <tr key={c.channel}><td>{c.channel}</td><td className="mono">{c.measurementCode}</td><td className="muted">{c.status}</td></tr>)}</tbody></table>
       {done.newToken ? <div className="subcard">
-        <h4>Bước cuối – tại máy tính nối Z-8AI</h4>
-        <p>Chạy <span className="mono">aito-collector</span>, chương trình hỏi token thì dán token dưới đây và Enter. Token <b>chỉ hiện một lần</b>.</p>
+        <h4>{tx('Bước cuối – tại máy tính nối Z-8AI')}</h4>
+        <p>{tx('Chạy')} <span className="mono">aito-collector</span>{tx(', chương trình hỏi token thì dán token dưới đây và Enter. Token')} <b>{tx('chỉ hiện một lần')}</b>.</p>
         <div className="toolbar"><input readOnly className="mono grow" value={done.newToken} onFocus={e => e.currentTarget.select()} />
-          <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(done.newToken!); setCopied(true) } catch { /* chọn và sao chép tay */ } }}>{copied ? 'Đã sao chép' : 'Sao chép'}</button></div>
-      </div> : <p className="muted small">Dùng collector đã có của dự án – máy trạm đang chạy sẽ tự nhận thiết bị trong vòng 5 phút (hoặc khởi động lại aito-collector).</p>}
+          <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(done.newToken!); setCopied(true) } catch { /* chọn và sao chép tay */ } }}>{copied ? tx('Đã sao chép') : tx('Sao chép')}</button></div>
+      </div> : <p className="muted small">{tx('Dùng collector đã có của dự án – máy trạm đang chạy sẽ tự nhận thiết bị trong vòng 5 phút (hoặc khởi động lại aito-collector).')}</p>}
       <div className="actions"><button className="primary" onClick={async () => { onClose(); await onDone() }}>Xong</button></div>
     </Modal>
   )
 
   return (
-    <Modal title={`Thêm Seneca Z-8AI – dự án ${projectName}`} onClose={onClose}>
+    <Modal title={tx('Thêm Seneca Z-8AI – dự án {a}', { a: projectName })} onClose={onClose}>
       <form onSubmit={async e => {
         e.preventDefault(); setError(null); setBusy(true)
         try {
@@ -560,27 +561,27 @@ export function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: 
             unitId: Number(unit), pollSeconds: Number(poll), reason: null }))
         } catch (err) { setError(err) } finally { setBusy(false) }
       }}>
-        <label>Số serial (trên tem thiết bị)<input required autoFocus maxLength={64} value={serial} onChange={e => setSerial(e.target.value)} /></label>
-        <label>Kênh có cảm biến</label>
+        <label>{tx('Số serial (trên tem thiết bị)')}<input required autoFocus maxLength={64} value={serial} onChange={e => setSerial(e.target.value)} /></label>
+        <label>{tx('Kênh có cảm biến')}</label>
         <div className="toolbar">{[1, 2, 3, 4, 5, 6, 7, 8].map(n =>
           <label key={n} className="inline"><input type="checkbox" checked={chs.includes(n)} onChange={() => toggle(n)} /> {n}</label>)}</div>
-        <p className="muted small">Kênh không tích = chưa sử dụng (không báo lỗi).</p>
+        <p className="muted small">{tx('Kênh không tích = chưa sử dụng (không báo lỗi).')}</p>
         <div className="grid2">
-          <label>Cổng COM<input required value={port} onChange={e => setPort(e.target.value)} /></label>
-          <label>Địa chỉ slave<input type="number" min={1} max={247} required value={unit} onChange={e => setUnit(e.target.value)} /></label>
+          <label>{tx('Cổng COM')}<input required value={port} onChange={e => setPort(e.target.value)} /></label>
+          <label>{tx('Địa chỉ slave')}<input type="number" min={1} max={247} required value={unit} onChange={e => setUnit(e.target.value)} /></label>
         </div>
-        {!more ? <p className="small"><span className="muted">Truyền thông: {baud} baud, 8{parity[0]}{stop}, đọc mỗi {poll} giây. </span>
-          <button type="button" className="small" onClick={() => setMore(true)}>Đổi</button></p>
+        {!more ? <p className="small"><span className="muted">{tx('Truyền thông: {a} baud, 8{b}{c}, đọc mỗi {d} giây.', { a: baud, b: parity[0], c: stop, d: poll })} </span>
+          <button type="button" className="small" onClick={() => setMore(true)}>{tx('Đổi')}</button></p>
           : <div className="grid2">
             <label>Baud rate<select value={baud} onChange={e => setBaud(e.target.value)}>{BAUDS.map(b => <option key={b}>{b}</option>)}</select></label>
             <label>Parity<select value={parity} onChange={e => setParity(e.target.value)}>{['None', 'Even', 'Odd'].map(b => <option key={b}>{b}</option>)}</select></label>
             <label>Stop bits<select value={stop} onChange={e => setStop(e.target.value)}><option>1</option><option>2</option></select></label>
-            <label>Chu kỳ đọc (giây)<input type="number" min={1} value={poll} onChange={e => setPoll(e.target.value)} /></label>
+            <label>{tx('Chu kỳ đọc (giây)')}<input type="number" min={1} value={poll} onChange={e => setPoll(e.target.value)} /></label>
           </div>}
-        <p className="muted small">Thông số khác mặc định? Dò tại máy trạm: <span className="mono">aito-collector quet-rs485 --port {port || 'COMx'}</span></p>
+        <p className="muted small">{tx('Thông số khác mặc định? Dò tại máy trạm:')} <span className="mono">aito-collector quet-rs485 --port {port || 'COMx'}</span></p>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>Hủy</button>
-          <button type="submit" className="primary" disabled={busy || chs.length === 0}>{busy ? '…' : 'Thiết lập'}</button></div>
+        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
+          <button type="submit" className="primary" disabled={busy || chs.length === 0}>{busy ? '…' : tx('Thiết lập')}</button></div>
       </form>
     </Modal>
   )

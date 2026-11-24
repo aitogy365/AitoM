@@ -5,6 +5,9 @@ using AitoMonitoring.Collector.Core.Upload;
 
 // aito-collector – thu nhận dữ liệu thiết bị, đệm bền, gửi về AitoMonitoring (ICD-R01-03).
 // Cấu hình: appsettings.json (+ biến môi trường AITO__...). Token máy đọc từ tệp riêng (Collector:TokenFile), không nằm trong cấu hình.
+// Công cụ kiểm tra RS485 tại chỗ (không cần máy chủ/token, chỉ đọc): cong-com | quet-rs485 | kiem-tra-rs485
+if (args.Length > 0 && Rs485Tools.Commands.Contains(args[0])) return await Rs485Tools.RunAsync(args);
+
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = "aito-collector");
 builder.Services.AddSystemd();
@@ -28,3 +31,4 @@ builder.Services.AddSingleton<IEnumerable<IDeviceAdapter>>(sp => AdapterFactory.
 builder.Services.AddHostedService<CollectorHost>();
 
 await builder.Build().RunAsync();
+return 0;

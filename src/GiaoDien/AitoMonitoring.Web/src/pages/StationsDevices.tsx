@@ -187,10 +187,20 @@ function NewDevice({ profiles, onClose, onCreated }: { profiles: DeviceProfile[]
   )
 }
 
-/** Trường kết nối theo tuyến truyền – đúng các tham số adapter cần (không giá trị mặc định). */
-const FIELDS: Record<string, [string, 'text' | 'number'][]> = {
-  RS485: [['port', 'text'], ['baudRate', 'number'], ['parity', 'text'], ['stopBits', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
+/**
+ * Trường kết nối theo tuyến truyền – đúng các tham số adapter cần (không giá trị mặc định cho cổng/baud/parity/stop/slave).
+ * RS485 (COMM-RS485-R01): tầng cổng nối tiếp (COM, baud, data bits, parity, stop bits) tách với giao thức (Modbus RTU: địa chỉ slave).
+ * Data bits của Modbus RTU cố định 8 theo chuẩn Modbus over Serial Line.
+ */
+type FieldDef = [key: string, type: 'text' | 'number' | 'select', options?: string[], fixed?: string]
+const FIELDS: Record<string, FieldDef[]> = {
+  RS485: [['port', 'text'], ['baudRate', 'select', ['1200', '2400', '4800', '9600', '14400', '19200', '38400', '57600', '115200']], ['dataBits', 'number', undefined, '8'],
+    ['parity', 'select', ['None', 'Even', 'Odd']], ['stopBits', 'select', ['1', '2']], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
   MODBUS_TCP: [['host', 'text'], ['tcpPort', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
+}
+const FIELD_LABEL: Record<string, string> = {
+  port: 'Cổng COM (vd. COM4)', baudRate: 'Baud rate', dataBits: 'Data bits', parity: 'Parity', stopBits: 'Stop bits', unitId: 'Địa chỉ thiết bị (slave ID)',
+  pollSeconds: 'Chu kỳ đọc (giây)', timeoutMs: 'Thời gian chờ phản hồi (ms)', host: 'Địa chỉ Z-KEY (LAN/VPN)', tcpPort: 'Cổng TCP',
 }
 const TRANSPORTS: Record<string, string[]> = { MODBUS_RTU: ['RS485', 'MODBUS_TCP'], TCP_PUSH: ['TCP_PUSH'], SFTP_FILE: ['SFTP_FILE'], HTTP_PUSH: ['HTTP_PUSH'], MQTT: ['MQTT'] }
 
@@ -211,7 +221,10 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
     <form className="subcard" onSubmit={async e => {
       e.preventDefault(); setError(null); setSaved(false)
       const cfg: Json = {}
-      for (const [k, type] of fields) { const v = (conn[k] ?? '').trim(); if (v !== '') cfg[k] = type === 'number' ? Number(v) : v }
+      for (const [k, type, opts, fixed] of fields) {
+        const v = (fixed ?? conn[k] ?? '').trim()
+        if (v !== '') cfg[k] = type === 'number' || (type === 'select' && opts?.every(o => /^\d+$/.test(o))) ? Number(v) : v
+      }
       try {
         await api.setConnection(logger.dataloggerId, { profileCode: profile || null, transport: transport || null, connectionConfig: fields.length ? cfg : null, clockTimezone: tz.trim() || null, reason: reason.trim() })
         setSaved(true); setReason(''); await onSaved()
@@ -228,8 +241,12 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
       </div>
       {p && <p className="small"><span className={'tag ' + (p.approvalStatus === 'APPROVED' ? 'ok' : 'off')}>{p.approvalStatus === 'APPROVED' ? t('approved') : t('blocked')}</span>
         {p.minCycleSeconds ? <span className="muted"> · min {p.minCycleSeconds} s</span> : null} <span className="muted"> · {p.sourceDoc}</span></p>}
-      {fields.length > 0 && <div className="grid2">{fields.map(([k, type]) =>
-        <label key={k}>{k}<input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} /></label>)}</div>}
+      {fields.length > 0 && <div className="grid2">{fields.map(([k, type, opts, fixed]) =>
+        <label key={k}>{FIELD_LABEL[k] ?? k}{fixed ? <input value={fixed} disabled />
+          : type === 'select' ? <select required value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })}><option value="">—</option>{opts!.map(o => <option key={o}>{o}</option>)}</select>
+          : <input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} />}</label>)}</div>}
+      {transport === 'RS485' && <p className="muted small">Thông số phải đúng với thiết bị thật – dò bằng <span className="mono">aito-collector quet-rs485 --port COMx</span> trên máy trạm. Hệ thống chỉ ĐỌC (FC03), không ghi cấu hình vào thiết bị.</p>}
+      {logger.transport && <CommStatus logger={logger} />}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
       <p className="muted small">{t('connectionHint')}</p>
@@ -385,5 +402,63 @@ function SimpleForm({ title, fields, onClose, onSubmit }: { title: string; field
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
     </Modal>
+  )
+}
+
+// ------------------------------------------------------------------ trạng thái kết nối thiết bị (heartbeat collector)
+const COMM_VI: Record<string, string> = {
+  PORT_NOT_FOUND: 'Không có cổng COM trên máy trạm', PORT_IN_USE: 'Cổng đang bị phần mềm khác giữ', PORT_DISCONNECTED: 'Mất kết nối cổng (rút USB?)',
+  RECONNECT_WAIT: 'Đang chờ thử mở lại cổng', SETTINGS_CONFLICT: 'Xung đột tham số cổng (hai thiết bị cùng bus khác baud/parity)',
+  TIMEOUT: 'Thiết bị không phản hồi – kiểm baud/parity/slave/dây A-B/nguồn', PARTIAL_FRAME: 'Phản hồi thiếu byte (nhiễu/dây)', CRC_ERROR: 'Sai CRC (nhiễu/sai parity)',
+  WRONG_SLAVE: 'Sai địa chỉ slave', BAD_FRAME: 'Khung trả lời sai', MODBUS_EXCEPTION: 'Thiết bị báo lỗi Modbus', IO_ERROR: 'Lỗi I/O cổng', CONFIG_INVALID: 'Cấu hình kết nối chưa đủ/sai',
+}
+const CH_VI: Record<string, string> = {
+  OK: 'Đang dùng – hợp lệ', DISABLED_IN_DEVICE: 'Tắt trong thiết bị', NOT_USED: 'Chưa sử dụng (chưa gán cảm biến)', INVALID_SCALE: 'Thang đo không hợp lệ',
+  OUT_OF_RANGE: 'Vượt dải đo', SIGNAL_LOSS: 'MẤT TÍN HIỆU', UNKNOWN_MAPPING: 'Chưa rõ',
+}
+interface ChState { channel: number; state: string; type: string; n: number; electrical: number | null; unit: string }
+
+function CommStatus({ logger }: { logger: Datalogger }) {
+  const [snap, setSnap] = useState<Record<string, unknown> | null>(null)
+  const [at, setAt] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  const check = async () => {
+    if (!logger.projectId) return
+    setBusy(true); setError(null)
+    try {
+      const ids = (await api.sourceIdentities(logger.projectId)).filter(i => !i.revokedAt)
+      const hs = await Promise.all(ids.map(i => api.collectorHealth(i.sourceIdentityId).catch(() => null)))
+      const h = hs.find(x => x?.snapshot && Object.keys(x.snapshot).some(k => k.includes(`.${logger.serialNumber}.`)))
+      setSnap(h?.snapshot as Record<string, unknown> ?? {}); setAt(h?.receivedAt ?? null)
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  useEffect(() => { void check() }, [logger.dataloggerId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const key = Object.keys(snap ?? {}).find(k => k.endsWith(`.${logger.serialNumber}.comm`))?.replace(/\.comm$/, '')
+  const get = (k: string) => key ? (snap as Record<string, unknown>)[`${key}.${k}`] : undefined
+  const comm = get('comm') as { settings?: string; unitId?: number; code?: string | null; error?: string | null; elapsedMs?: number | null } | undefined
+  const chs = (get('channels') as ChState[] | undefined) ?? []
+  const lastPoll = get('lastPollAt') as string | undefined, lastSample = get('lastSampleAt') as string | undefined
+  return (
+    <div className="subcard">
+      <div className="toolbar"><h4 className="grow">Trạng thái kết nối</h4>
+        <button type="button" className="small" disabled={busy} onClick={() => void check()}>{busy ? '…' : 'Kiểm tra kết nối'}</button></div>
+      <ErrorBox error={error} />
+      {snap && !key && <p className="muted small">Chưa có heartbeat của collector cho thiết bị này. Kiểm tra collector đang chạy trên máy trạm và token còn hiệu lực.</p>}
+      {comm && <dl>
+        <dt>Trạng thái</dt><dd>{comm.code ? <span className="tag off">{COMM_VI[comm.code] ?? comm.code}</span> : <span className="tag ok">Kết nối được</span>}</dd>
+        <dt>Tham số</dt><dd className="mono">{comm.settings} · slave {comm.unitId}</dd>
+        {comm.error && <><dt>Chi tiết</dt><dd className="small">{comm.error}</dd></>}
+        <dt>Đọc lần cuối</dt><dd>{lastPoll ? new Date(lastPoll).toLocaleString() : '—'}{comm.elapsedMs != null && ` · ${comm.elapsedMs} ms`}</dd>
+        <dt>Mẫu tốt cuối</dt><dd>{lastSample ? new Date(lastSample).toLocaleString() : '—'}</dd>
+        <dt>Heartbeat</dt><dd>{at ? new Date(at).toLocaleString() : '—'}</dd>
+      </dl>}
+      {chs.length > 0 && <table className="grid small"><thead><tr><th>Kênh</th><th>Loại</th><th>N (gốc)</th><th>Giá trị điện</th><th>Tình trạng</th></tr></thead><tbody>
+        {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? 'Dòng' : 'Áp'}</td><td className="mono">{c.n}</td>
+          <td className="mono">{c.electrical == null ? '—' : `${c.electrical.toFixed(1)} ${c.unit}`}</td>
+          <td><span className={'tag ' + (c.state === 'OK' ? 'ok' : c.state === 'NOT_USED' || c.state === 'DISABLED_IN_DEVICE' ? '' : 'off')}>{CH_VI[c.state] ?? c.state}</span></td></tr>)}
+      </tbody></table>}
+      <p className="muted small">Kiểm tra trực tiếp tại máy trạm (không cần máy chủ): <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>. Lịch sử và đồ thị: Menu 07.</p>
+    </div>
   )
 }

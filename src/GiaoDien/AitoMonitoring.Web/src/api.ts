@@ -37,6 +37,15 @@ export interface AlarmStateItem { measurementId: string; measurementCode: string
 export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null }
   transitions: { seq: number; fromLevel: string | null; toLevel: string | null; changedAt: string; detectedAt: string; value: number | null; limit: number | null; ruleRevision: number }[]
   evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[] }
+export interface AnalysisSegment { segmentId: string; startUtc: string; endUtc: string; count: number; included: number; excluded: number
+  stats: { n: number; median: number; mad: number; q1: number; q3: number; iqr: number; min: number; max: number } | null
+  trend: { slopePerDay: number; unit: string; pairs: number; spanDays: number; exceedsRepeatability: boolean | null; label: string | null } | { error: string } | null
+  mannKendall: { status: string; s: number | null; z: number | null; pValue: number | null; reason: string } | null }
+export interface AnomalyCaseItem { caseId: string; runId: string; measurementId: string; kind: string; onsetAt: string; endAt: string | null; magnitude: number | null; method: string; confidence: string; classification: string; reviewReason: string | null; reviewedAt: string | null }
+export interface AnalysisRunData { runId: string; measurementId: string; measurementCode: string; from: string; to: string; dataCutoff: string; methodVersion: string; status: string; createdAt: string; inputFingerprint: string
+  result: { source: string; unit: string; truncated: boolean; expectedSeconds: number; pointCount: number; includedCount: number; completeness: number | null; expectedCount: number
+    qualityCounts: Record<string, number>; flagCounts: Record<string, number>; segments: AnalysisSegment[]; gaps: { from: string; to: string; missing: number }[]; caseCount: number; note: string }
+  cases: AnomalyCaseItem[] }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
@@ -233,6 +242,12 @@ export const api = {
   createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null }) =>
     call<AlarmRule>('POST', `/api/v1/projects/${p}/alarm-rules`, body),
   revokeAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/revoke`, { reason }),
+  analyticsSeries: (p: string, m: string, from: string, to: string) => call<{ unit: string; source: string; expectedSeconds: number; truncated: boolean
+    points: { t: string; r: string; v: number | null; q: string; seg: string; flags: string[]; inc: boolean }[]; gaps: { from: string; to: string; missing: number }[] }>(
+    'GET', `/api/v1/projects/${p}/analytics/series?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  runAnalysis: (p: string, body: { measurementId: string; from: string; to: string; hampelWindow: number; hampelK: number; stuckMinRun: number | null; includeSuspect: boolean; expectedSeconds: number | null; repeatability: number | null }) =>
+    call<AnalysisRunData>('POST', `/api/v1/projects/${p}/analytics/runs`, body),
+  reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
   overview: (p: string) => call<OverviewData>('GET', `/api/v1/projects/${p}/overview`),
   quickZ8Ai: (p: string, body: { serialNumber: string; channels: number[]; port: string; baudRate: number; parity: string; stopBits: number; unitId: number; pollSeconds: number; reason: string | null }) =>
     call<QuickZ8AiResult>('POST', `/api/v1/projects/${p}/quick-setup/z8ai`, body),

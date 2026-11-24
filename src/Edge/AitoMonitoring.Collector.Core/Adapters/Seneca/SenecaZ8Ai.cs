@@ -78,7 +78,7 @@ public sealed record Z8AiSession(List<object> Trace, ushort[]? Identity, ushort[
 public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? transportFactory = null) : IDeviceAdapter
 {
     public const string ProfileCode = "SENECA_Z8AI_R02";
-    public const string ParserVersion = "1.1.0";
+    public const string ParserVersion = "1.2.0";
     public string Name => "seneca-z8ai";
 
     // Địa chỉ PDU (40001 → 0) theo MI00259-3-EN, bảng thanh ghi chốt R02.
@@ -120,7 +120,7 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
 
     /// <summary>
     /// Một phiên đọc chỉ-FC03: 40001–40002 (MachineID, Status) → 40062–40063 (FW, Errors) → 40012–40013 (Address/Parity, Baud/Delay)
-    /// → 40014–40061 (thang 8 kênh) → 40003–40010 (8 giá trị). Dừng ở lần đọc lỗi đầu tiên; lưu toàn bộ hỏi/đáp.
+    /// → 40014–40061 (thang 8 kênh, từng kênh 6 thanh ghi) → 40003–40010 (8 giá trị). Dừng ở lần đọc lỗi đầu tiên; lưu toàn bộ hỏi/đáp.
     /// </summary>
     public static async Task<Z8AiSession> ReadSessionAsync(IModbusTransport t, byte unitId, CancellationToken ct)
     {
@@ -138,7 +138,14 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
         var ident = await Read("identity_status_40001", RegIdentity, 2);
         var fw = await Read("firmware_errors_40062", RegFirmware, 2);
         var comm = await Read("address_baud_40012", RegComm, 2);
-        var scale = await Read("scale_40014_40061", RegScale, 48);
+        // Thang đo đọc THEO KÊNH (6 thanh ghi/lần): Z-8AI thật từ chối đọc 48 thanh ghi một lần (exception 2) – kiểm trên thiết bị 24/11/2026,
+        // giới hạn quan sát được 12 thanh ghi/lần đạt, 16 lỗi.
+        ushort[]? scale = new ushort[48];
+        for (var ch = 0; ch < 8 && scale is not null; ch++)
+        {
+            var part = await Read($"scale_ch{ch + 1}_{40014 + 6 * ch}", (ushort)(RegScale + 6 * ch), 6);
+            if (part is null) scale = null; else Array.Copy(part, 0, scale, 6 * ch, 6);
+        }
         var data = await Read("inputs_40003_40010", RegData, 8);
         return new(trace, ident, fw, comm, scale, data, code, error, elapsed);
     }

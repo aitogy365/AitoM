@@ -15,7 +15,7 @@ namespace AitoMonitoring.Collector;
 /// </summary>
 public static class Rs485Tools
 {
-    public static readonly string[] Commands = ["cong-com", "quet-rs485", "kiem-tra-rs485"];
+    public static readonly string[] Commands = ["cong-com", "quet-rs485", "kiem-tra-rs485", "doc-thanh-ghi"];
 
     public static async Task<int> RunAsync(string[] args)
     {
@@ -27,6 +27,7 @@ public static class Rs485Tools
             {
                 "cong-com" => ListPorts(),
                 "quet-rs485" => await ScanAsync(opt),
+                "doc-thanh-ghi" => await ReadRegistersAsync(opt),
                 _ => await TestAsync(opt),
             };
         }
@@ -126,6 +127,30 @@ public static class Rs485Tools
         }
         Console.WriteLine($"\nKết quả: {ok}/{rounds} lần đọc đủ. Không ghi thanh ghi nào vào thiết bị.");
         return ok == rounds ? 0 : 2;
+    }
+
+    /// <summary>Chẩn đoán: đọc Holding Registers (FC03) theo số 4xxxx, in hex + số nguyên có dấu. --step chia khối nhỏ. CHỈ ĐỌC.</summary>
+    private static async Task<int> ReadRegistersAsync(Dictionary<string, string> o)
+    {
+        var parity = SerialSettings.ParseParity(Req(o, "parity")) ?? throw new ArgumentException("parity None/Even/Odd");
+        var stop = SerialSettings.ParseStopBits(Req(o, "stop")) ?? throw new ArgumentException("stop 1/2");
+        var s = new SerialSettings(Req(o, "port"), int.Parse(Req(o, "baud"), CultureInfo.InvariantCulture), 8, parity, stop);
+        var unit = byte.Parse(Req(o, "unit"), CultureInfo.InvariantCulture);
+        var start = int.Parse(Req(o, "start"), CultureInfo.InvariantCulture);
+        var count = int.Parse(o.GetValueOrDefault("count", "1"), CultureInfo.InvariantCulture);
+        var step = int.Parse(o.GetValueOrDefault("step", count.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
+        if (start is < 40001 or > 49999 || count is < 1 or > 125 || step is < 1 or > 125) throw new ArgumentException("start 40001–49999, count/step 1–125");
+        await using var t = new ModbusRtuTransport(s, int.Parse(o.GetValueOrDefault("timeout", "500"), CultureInfo.InvariantCulture));
+        var bad = 0;
+        for (var a = start; a < start + count; a += step)
+        {
+            var n = Math.Min(step, start + count - a);
+            var r = await t.ReadHoldingAsync(unit, (ushort)(a - 40001), (ushort)n, CancellationToken.None);
+            if (!r.Ok) { bad++; Console.WriteLine($"{a}–{a + n - 1}: ✗ {Vi(r.Code)} {r.Error}"); continue; }
+            for (var i = 0; i < n; i++)
+                Console.WriteLine($"{a + i}: 0x{r.Registers![i]:X4}  {SenecaScale.ToInt16(r.Registers[i]),7}");
+        }
+        return bad == 0 ? 0 : 2;
     }
 
     // ---------------------------------------------------------------- tiện ích

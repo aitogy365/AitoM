@@ -22,6 +22,8 @@ public sealed class FakeZ8Ai : IModbusTransport
         var req = ModbusFrames.RtuReadHolding(unit, start, count);
         if (Timeout) return Task.FromResult(new ModbusRead(null, req, [], null, "Hết thời gian chờ (timeout)"));
         if (ExceptionOn is { } ex && start == 2) return Task.FromResult(new ModbusRead(null, req, [unit, 0x83, ex], ex, $"Modbus exception {ex}"));
+        // Như Z-8AI thật (kiểm 24/11/2026): đọc quá 12 thanh ghi một lần → exception 2
+        if (count > 12) return Task.FromResult(new ModbusRead(null, req, [unit, 0x83, 2], 2, "Modbus exception 2"));
         return Task.FromResult(new ModbusRead(Regs.AsSpan(start, count).ToArray(), req, [unit, 3], null, null));
     }
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -120,7 +122,7 @@ public sealed class SenecaZ8AiTests : IDisposable
 
         await e.UploadRawAsync(default);
         var raw = JsonDocument.Parse(Convert.FromBase64String(Assert.Single(p.Raws).ContentBase64)).RootElement;
-        Assert.Equal(5, raw.GetProperty("frames").GetArrayLength()); // đủ 5 lần hỏi/đáp làm bằng chứng
+        Assert.Equal(12, raw.GetProperty("frames").GetArrayLength()); // danh tính, FW, truyền thông, 8 khối thang đo (6 thanh ghi/kênh), dữ liệu
         Assert.Equal("PARSED", Assert.Single(p.Raws).ParseStatus);
     }
 

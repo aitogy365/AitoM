@@ -70,6 +70,7 @@ export function SecurityDialog({ me, onClose, onChanged }: { me: Me; onClose: ()
   const [mode, setMode] = useState<'view' | 'enroll' | 'regen' | 'disable'>('view')
   const [code, setCode] = useState(''), [pwd, setPwd] = useState('')
   const [codes, setCodes] = useState<string[] | null>(null)
+  const [forgot, setForgot] = useState(false)
   const [error, setError] = useState<unknown>(null)
   if (codes) return <RecoveryCodes codes={codes} onClose={() => { setCodes(null); onChanged(); onClose() }} />
   return (
@@ -79,8 +80,10 @@ export function SecurityDialog({ me, onClose, onChanged }: { me: Me; onClose: ()
       {mode === 'view' && <div className="actions left">
         {!me.mfaEnabled && <button className="primary" onClick={() => setMode('enroll')}>{t('mfaStart')}</button>}
         {me.mfaEnabled && <button onClick={() => setMode('regen')}>{t('mfaNewRecovery')}</button>}
+        {me.mfaEnabled && <button onClick={async () => { setError(null); try { await api.forgetDevice(); setForgot(true) } catch (err) { setError(err) } }}>{t('forgetDevice')}</button>}
         {me.mfaEnabled && me.role !== 'AITOGY_ADMIN' && <button className="danger" onClick={() => setMode('disable')}>{t('mfaDisable')}</button>}
       </div>}
+      {forgot && <div className="alert ok">{t('forgotDevice')}</div>}
       {mode === 'enroll' && <MfaEnroll onDone={() => { onChanged(); onClose() }} />}
       {mode === 'regen' && <form onSubmit={async e => { e.preventDefault(); setError(null); try { setCodes((await api.mfaRecovery(code.trim())).recoveryCodes) } catch (err) { setError(err) } }}>
         <label>{t('mfaCode')}<input required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} /></label>

@@ -82,11 +82,12 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
   const [error, setError] = useState<unknown>(null)
   const [needCode, setNeedCode] = useState(false)
   const [code, setCode] = useState('')
+  const [trust, setTrust] = useState(false)
   return (
     <div className="login-wrap">
       <form className="login card" onSubmit={async e => {
         e.preventDefault(); setBusy(true); setError(null)
-        try { await api.login(email, password, needCode ? code.trim() : undefined); setPassword(''); setCode(''); await onDone() }
+        try { await api.login(email, password, needCode ? code.trim() : undefined, needCode && trust); setPassword(''); setCode(''); await onDone() }
         catch (err) {
           if (err instanceof ApiError && err.code === 'MFA_REQUIRED') { setNeedCode(true); setError(null) }
           else setError(err instanceof ApiError && (err.status === 401 || err.status === 429) ? t('loginFailed') : err)
@@ -98,6 +99,8 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         <label>{t('password')}<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {needCode && <label>{t('mfaCode')}<input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={11} value={code} onChange={e => setCode(e.target.value)} />
           <span className="muted small">{t('mfaCodeHint')}</span></label>}
+        {needCode && <label className="check"><input type="checkbox" checked={trust} onChange={e => setTrust(e.target.checked)} />{t('trustDevice')}</label>}
+        {needCode && trust && <p className="muted small">{t('trustDeviceHint')}</p>}
         <ErrorBox error={error} />
         <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
       </form>

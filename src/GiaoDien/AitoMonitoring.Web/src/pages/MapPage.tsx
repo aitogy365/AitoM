@@ -9,6 +9,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { api, ApiError, type Lang, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
+import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
 
 /**
  * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
@@ -77,7 +78,7 @@ const L = {
     reason: { NO_GEOMETRY: 'Chưa có hồ sơ vị trí', PENDING_APPROVAL: 'Vị trí đang chờ duyệt', NOT_EFFECTIVE_AT_ASOF: 'Không có vị trí hiệu lực tại thời điểm xem', NOT_TRANSFORMABLE: 'Không chuyển được sang WGS84 (thiếu tham số datum / hệ địa phương chưa duyệt)' } as Record<string, string>,
     state: { NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng' } as Record<string, string>,
     ago: 'trước', min: 'phút', hour: 'giờ', day: 'ngày', none: 'Không có', unavailable: 'chưa có', results: 'Kết quả', notLocatedHit: 'chưa định vị',
-    viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.',
+    viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.', manage: 'Quản lý vị trí', addLoc: 'Bấm vào một mục để nhập vị trí.',
   },
   en: {
     project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
@@ -95,12 +96,12 @@ const L = {
     reason: { NO_GEOMETRY: 'No location record', PENDING_APPROVAL: 'Location awaiting approval', NOT_EFFECTIVE_AT_ASOF: 'No location effective at the viewed time', NOT_TRANSFORMABLE: 'Cannot transform to WGS84 (missing datum parameters / local CRS not approved)' } as Record<string, string>,
     state: { NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set' } as Record<string, string>,
     ago: 'ago', min: 'min', hour: 'h', day: 'd', none: 'None', unavailable: 'not available', results: 'Results', notLocatedHit: 'not located',
-    viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.',
+    viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.', manage: 'Manage locations', addLoc: 'Click an item to enter its location.',
   },
 }
 type Dict = typeof L.vi
 
-const COLORS = { point: '#0b5d7a', pointNoData: '#8a97a3', station: '#7a4fa0', cluster: '#3d6f84', selected: '#e08a00' }
+const COLORS = { point: '#0b5d7a', pointNoData: '#8a97a3', station: '#7a4fa0', cluster: '#3d6f84', selected: '#e08a00', draft: '#d9480f' }
 
 function fmt(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
@@ -143,7 +144,11 @@ export function MapPage({ me }: { me: Me }) {
   const [fc, setFc] = useState<FeatureCollection>(EMPTY)
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
-  const [panel, setPanel] = useState<'detail' | 'unlocated' | null>(null)
+  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | null>(null)
+  const [manageTab, setManageTab] = useState<ManageTab>('duyet')
+  const [preselect, setPreselect] = useState<string | null>(null)
+  const [rev, setRev] = useState(0)
+  const admin = me.role === 'AITOGY_ADMIN'
   const [pop, setPop] = useState<'layers' | 'filter' | null>(null)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
@@ -188,7 +193,14 @@ export function MapPage({ me }: { me: Me }) {
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
         paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
+      // Xem trước bản NHÁP (chưa duyệt) – chỉ AITOGY, không phải vị trí chính thức
+      map.addSource('xem-truoc', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'nhap', type: 'circle', source: 'xem-truoc',
+        paint: { 'circle-color': '#ffffff', 'circle-radius': 7, 'circle-stroke-color': COLORS.draft, 'circle-stroke-width': 3 } })
       if (basemap.glyphsUrl) {
+        map.addLayer({ id: 'nhap-nhan', type: 'symbol', source: 'xem-truoc',
+          layout: { 'text-field': ['concat', 'NHÁP ', ['get', 'label']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-allow-overlap': true },
+          paint: { 'text-color': COLORS.draft, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
         map.addLayer({ id: 'cum-so', type: 'symbol', source: 'doi-tuong', filter: ['has', 'point_count'],
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
         map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
@@ -245,6 +257,27 @@ export function MapPage({ me }: { me: Me }) {
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
     get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
   }, [project])
+
+  // Sau khi nhập/duyệt vị trí: tải lại lớp, danh sách chưa định vị và marker (không đóng panel).
+  useEffect(() => {
+    if (!project || rev === 0) return
+    get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
+    get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
+    void loadFeatures()
+  }, [rev]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showPreview = useCallback((pts: PreviewPoint[]) => {
+    const map = mapRef.current
+    const src = map?.getSource('xem-truoc') as GeoJSONSource | undefined
+    if (!map || !src) return
+    src.setData({ type: 'FeatureCollection', features: pts.map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [x.lon, x.lat] }, properties: { label: x.label } })) } as unknown as SourceData)
+    if (pts.length === 1) map.flyTo({ center: [pts[0].lon, pts[0].lat], zoom: Math.max(map.getZoom(), 15) })
+    else if (pts.length > 1) {
+      const b = new maplibregl.LngLatBounds()
+      pts.forEach(x => b.extend([x.lon, x.lat]))
+      map.fitBounds(b, { padding: 80, maxZoom: 16 })
+    }
+  }, [])
 
   useEffect(() => {
     if (!ready) return
@@ -351,6 +384,7 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
           <button type="button" className={panel === 'unlocated' ? 'on' : ''} onClick={() => { setPanel(x => x === 'unlocated' ? null : 'unlocated') }}>
             {d.unlocated}{unlocated ? ` (${unlocated.length})` : ''}</button>
+          {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div>
         {pop === 'layers' && <div className="map-pop" role="dialog" aria-label={d.layers}>
@@ -397,12 +431,18 @@ export function MapPage({ me }: { me: Me }) {
         <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}>×</button></header>
         <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
         {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
-          <ul className="items">{unlocated.map(u => <li key={u.objectId} onClick={() => { if (u.objectKind === 'POINT') openPoint(u.objectId) }} className={u.objectKind === 'POINT' ? '' : 'static'}>
+          <ul className="items">{unlocated.map(u => <li key={u.objectId} className={admin || u.objectKind === 'POINT' ? '' : 'static'}
+            onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPoint(u.objectId) }}>
             <span><span className="mono">{u.code}</span> {u.name} <span className="muted small">· {u.objectKind === 'STATION' ? d.stations : d.points}</span></span>
             <span className="small">{d.reason[u.reason] ?? u.reason}</span>
             {u.detail && u.reason === 'NOT_TRANSFORMABLE' && <span className="small muted">{u.detail}</span>}
           </li>)}</ul>}
-        {me.role !== 'AITOGY_ADMIN' && <p className="small muted">{d.viewerHint}</p>}
+        <p className="small muted">{admin ? d.addLoc : d.viewerHint}</p>
+      </aside>}
+
+      {panel === 'manage' && admin && project && <aside className="map-panel wide" aria-label={d.manage}>
+        <LocationManager me={me} projectId={project} tab={manageTab} setTab={setManageTab} preselect={preselect}
+          onPreview={showPreview} onChanged={() => setRev(r => r + 1)} onClose={() => { setPanel(null); showPreview([]) }} />
       </aside>}
     </div>
   )

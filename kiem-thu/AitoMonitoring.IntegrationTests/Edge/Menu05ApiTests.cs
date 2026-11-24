@@ -113,6 +113,13 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal((serial, "SENECA_Z8AI_R02", "RS485"), (dev.SerialNumber, dev.ProfileCode, dev.Transport));
         Assert.Equal(6, cfg.Signals.Count);
 
+        // Tổng quan: 1 thiết bị chưa có máy trạm báo về, 6 cảm biến chưa có số liệu – người xem không cần hiểu khái niệm nội bộ
+        var ov = (await a.GetFromJsonAsync<AitoMonitoring.Api.TongQuan.OverviewDto>($"/api/v1/projects/{p}/overview"))!;
+        Assert.Equal(("CHUA_KET_NOI", serial), (Assert.Single(ov.Devices).Status, ov.Devices[0].Serial));
+        Assert.Equal(6, ov.Sensors.Count);
+        Assert.All(ov.Sensors, x => Assert.Equal(("CHUA_CO_SO_LIEU", serial), (x.Status, x.Device)));
+        Assert.Equal((0, 1, 6), (ov.DevicesOk, ov.DevicesProblem, ov.SensorsNoData));
+
         // Thiếu thông tin → báo lỗi dễ hiểu
         var bad = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req with { SerialNumber = "", Channels = [] }));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);

@@ -9,7 +9,7 @@ const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.Time
  * Menu 07 – Dữ liệu (SRS Ch.08): tab Quan trắc (mọi người dùng có quyền dự án) và Chất lượng & Nhật ký (AITOGY).
  * Giờ hiển thị theo múi giờ dự án (REQ-DAT-003). Giá trị là lớp RAW – chưa tính toán kỹ thuật (G3). Lỗi đo ("M") không hiển thị thành 0.
  */
-const PROJECT_KEY = 'aito.menu07.project'
+const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 const RANGES: [string, number][] = [['24h', 1], ['7d', 7], ['30d', 30], ['90d', 90]]
 
 function fmt(iso: string | null | undefined, tz: string) {

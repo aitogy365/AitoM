@@ -216,7 +216,7 @@ function NewCalibration({ sensor, coefNames, coefHints, units, onClose, onDone }
 }
 
 // =================================================================== Menu 08
-const PROJECT_KEY = 'aito.menu08.project'
+const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 
 export function EngineeringPage() {
   const t = useT()

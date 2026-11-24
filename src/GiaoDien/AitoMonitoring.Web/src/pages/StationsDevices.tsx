@@ -8,7 +8,7 @@ import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
  * Menu 05 – Trạm & Thiết bị (SRS Ch.04): 3 tab Trạm / Thiết bị / Kênh & Tín hiệu (SRS-16). Chỉ AITOGY.
  * Kết nối thiết bị: chỉ giá trị đã xác minh tại hiện trường; không có giá trị mặc định cho baud/parity/slave/host (ICD-03 §4).
  */
-const PROJECT_KEY = 'aito.menu05.project'
+const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 const toIso = (local: string) => new Date(local).toISOString()
 
@@ -107,14 +107,14 @@ function AssignDialog({ station, loggers, onClose, onDone }: { station: Station;
     <Modal title={`${t('assignDevice')}: ${station.code}`} onClose={onClose}>
       <form onSubmit={async e => {
         e.preventDefault(); setError(null)
-        if (!id || !reason.trim()) { setError(t('mustSelect')); return }
+        if (!id) { setError(t('mustSelect')); return }
         try { await api.assignDevice(station.stationId, id, toIso(from), reason.trim()); onClose(); await onDone() } catch (err) { setError(err) }
       }}>
         <label>{t('device')}<select value={id} onChange={e => setId(e.target.value)}>
           {options.map(l => <option key={l.dataloggerId} value={l.dataloggerId}>{l.manufacturer} {l.modelCode} – {l.serialNumber}{l.stationCode ? ` (${l.stationCode})` : ''}</option>)}
         </select></label>
         <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -254,7 +254,7 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
       {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
       <p className="muted small">{t('connectionHint')}</p>
-      <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+      <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
       <ErrorBox error={error} />
       {saved && <div className="alert ok">✓</div>}
       <div className="actions left"><button type="submit" className="primary">{t('save')}</button></div>
@@ -365,7 +365,7 @@ function LinkDialog({ project, d, onClose, onDone }: { project: string; d: D; on
             mId = (await api.createMeasurement(project, newMeas.code.trim(), qCode)).id
             setMeasurements([...measurements]) // làm mới sau khi đóng
           }
-          if (!identity || !channel || !mId || !reason.trim()) { setError(t('mustSelect')); return }
+          if (!identity || !channel || !mId) { setError(t('mustSelect')); return }
           await api.createSignalLink(project, { sourceIdentityId: identity, channelId: channel, measurementId: mId, effectiveFrom: toIso(from), reason: reason.trim() })
           onClose(); await onDone()
         } catch (err) { setError(err) }
@@ -392,7 +392,7 @@ function LinkDialog({ project, d, onClose, onDone }: { project: string; d: D; on
           </div>}
         </div>}
         <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -510,7 +510,7 @@ function RemapDialog({ project, link, measurements, onClose, onDone }: { project
         </> : <label>{t('newMeasurement')} – {t('code')} <span className="muted small">(cùng đại lượng {cur?.quantityCode})</span>
           <input required maxLength={128} value={newCode} onChange={e => setNewCode(e.target.value)} /></label>}
         <label>{t('effectiveFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>Lý do đổi (bắt buộc – thay đổi số liệu)<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -520,7 +520,7 @@ function RemapDialog({ project, link, measurements, onClose, onDone }: { project
 
 // ------------------------------------------------------------------ Thiết lập nhanh Z-8AI: người dùng chỉ nhập phần bên ngoài
 const BAUDS = ['1200', '2400', '4800', '9600', '14400', '19200', '38400', '57600', '115200']
-function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: string; projectName: string; onClose: () => void; onDone: () => Promise<void> }) {
+export function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: string; projectName: string; onClose: () => void; onDone: () => Promise<void> }) {
   const [serial, setSerial] = useState('')
   const [chs, setChs] = useState<number[]>([])
   const [port, setPort] = useState('COM4')

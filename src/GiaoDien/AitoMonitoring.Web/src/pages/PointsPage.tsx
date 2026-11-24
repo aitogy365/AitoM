@@ -7,7 +7,7 @@ import { ErrorBox, Modal, ReasonDialog } from '../ui'
  * Menu 03 – Điểm quan trắc (SRS Ch.05): 4 tab Tổng quan / Cảm biến / Dữ liệu / Hồ sơ. Viewer chỉ xem; AITOGY sửa có lý do.
  * Tab Dữ liệu dẫn sang Menu 07 đúng phép đo (REQ-PNT-007, REQ-ARC-003) – không lưu chuỗi riêng tại điểm.
  */
-const PROJECT_KEY = 'aito.menu03.project'
+const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 const toIso = (local: string) => new Date(local).toISOString()
 
@@ -181,7 +181,7 @@ function EditPoint({ d, onClose, onDone }: { d: PointDetail; onClose: () => void
         <label>{t('pointType')}<input required value={type} onChange={e => setType(e.target.value)} /></label>
         <label>{t('structureElement')}<input value={el} onChange={e => setEl(e.target.value)} /></label>
         <label>{t('status')}<select value={status} onChange={e => setStatus(e.target.value)}>{['active', 'inactive', 'retired'].map(s => <option key={s}>{s}</option>)}</select></label>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -201,7 +201,7 @@ function InstallSensor({ pointId, onClose, onDone }: { pointId: string; onClose:
         <label>{t('selectSensor')}<select required value={sensor} onChange={e => setSensor(e.target.value)}>
           {sensors.map(s => <option key={s.sensorId} value={s.sensorId}>{s.serialNumber} – {s.manufacturer} {s.modelCode}{s.pointCode ? ` (${s.pointCode})` : ''}</option>)}</select></label>
         <label>{t('installedFrom')}<input type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>
@@ -232,7 +232,7 @@ function AttachMeasurement({ project, pointId, onClose, onDone }: { project: str
         <label>{t('measurement')}<select required value={m} onChange={e => setM(e.target.value)}>
           {meas.map(x => <option key={x.measurementId} value={x.measurementId}>{x.code} [{x.dimension}, {x.canonicalUnit}]{x.pointId ? ' *' : ''}</option>)}</select></label>
         <p className="muted small">{t('attachHint')}</p>
-        <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('save')}</button></div>
       </form>

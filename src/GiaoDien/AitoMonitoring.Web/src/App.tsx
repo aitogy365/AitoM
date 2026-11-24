@@ -1,16 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
-import { menusFor } from './menus'
+import { LEGACY, menusFor } from './menus'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
-import { CustomersProjects } from './pages/CustomersProjects'
+import { Setup } from './pages/Setup'
 import { SystemPage } from './pages/SystemPage'
-import { StationsDevices } from './pages/StationsDevices'
 import { DataPage } from './pages/DataPage'
-import { PointsPage } from './pages/PointsPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
-import { DeviceLibrary, EngineeringPage } from './pages/Engineering'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
 
@@ -115,18 +112,16 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const [pwOpen, setPwOpen] = useState(false)
   const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
-  const current = menus.find(m => m.id === route) ?? menus[0]
+  useEffect(() => { const to = LEGACY[route]; if (to) go(to) }, [route]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [top, sub] = route.split('/')
+  const current = menus.find(m => m.id === top) ?? menus[0]
 
   let page
-  if (current.id === 'tong-quan') page = <Overview />
+  if (current.id === 'tong-quan') page = <Overview admin={me.role === 'AITOGY_ADMIN'} go={go} />
   else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
-  else if (current.id === 'khach-hang-du-an' && me.role === 'AITOGY_ADMIN') page = <CustomersProjects />
   else if (current.id === 'he-thong' && me.role === 'AITOGY_ADMIN') page = <SystemPage me={me} />
-  else if (current.id === 'tram-thiet-bi' && me.role === 'AITOGY_ADMIN') page = <StationsDevices />
+  else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataPage me={me} />
-  else if (current.id === 'diem-quan-trac') page = <PointsPage me={me} />
-  else if (current.id === 'ho-so-thiet-bi' && me.role === 'AITOGY_ADMIN') page = <DeviceLibrary />
-  else if (current.id === 'ky-thuat' && me.role === 'AITOGY_ADMIN') page = <EngineeringPage />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (

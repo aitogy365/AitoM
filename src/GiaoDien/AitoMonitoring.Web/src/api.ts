@@ -26,6 +26,10 @@ export interface IssuedCredential { sourceIdentityId: string; token: string; not
 export interface Quantity { quantityId: string; code: string; dimension: string; canonicalUnit: string }
 export interface UnitDef { code: string; dimension: string; nameVi: string; nameEn: string }
 export interface MeasurementDef { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null }
+export interface OverviewData { projectId: string; projectCode: string; projectName: string; timezone: string; at: string
+  devicesOk: number; devicesProblem: number; sensorsOk: number; sensorsLate: number; sensorsNoData: number
+  devices: { dataloggerId: string; serial: string; model: string; station: string | null; status: string; detail: string | null; lastHeartbeat: string | null; responseMs: number | null; channels: unknown }[]
+  sensors: { measurementId: string; code: string; point: string | null; unit: string; device: string | null; channel: string | null; value: number | null; measuredAt: string | null; status: string }[] }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
@@ -213,6 +217,7 @@ export const api = {
   signalLinks: (p: string) => call<SignalLink[]>('GET', `/api/v1/projects/${p}/signal-links`),
   remapSignal: (sourceId: string, body: { measurementId: string; channelId: string | null; sensorId: null; effectiveFrom: string; reason: string }) =>
     call<{ id: string }>('POST', `/api/v1/signal-sources/${sourceId}/mappings`, body),
+  overview: (p: string) => call<OverviewData>('GET', `/api/v1/projects/${p}/overview`),
   quickZ8Ai: (p: string, body: { serialNumber: string; channels: number[]; port: string; baudRate: number; parity: string; stopBits: number; unitId: number; pollSeconds: number; reason: string | null }) =>
     call<QuickZ8AiResult>('POST', `/api/v1/projects/${p}/quick-setup/z8ai`, body),
   createSignalLink: (p: string, body: { sourceIdentityId: string; channelId: string; measurementId: string; effectiveFrom: string; reason: string }) =>

@@ -28,7 +28,7 @@ function ensureProtocol() {
   protocolAdded = true
 }
 
-const PROJECT_KEY = 'aito.menu02.project'
+const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 
 // ------------------------------------------------------------------ kiểu dữ liệu API GIS-W1/W2
 interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }

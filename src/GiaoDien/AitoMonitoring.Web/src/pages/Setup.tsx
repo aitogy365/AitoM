@@ -6,12 +6,13 @@ import { PointsPage } from './PointsPage'
 import { QuickZ8Ai, StationsDevices } from './StationsDevices'
 import { DeviceLibrary, EngineeringPage } from './Engineering'
 import { ThresholdSetup } from './Alarms'
+import { SystemPage } from './SystemPage'
 
 const PROJECT_KEY = 'aito.project'
 
 const TABS: [id: string, label: string][] = [
   ['', 'Thiết bị'], ['nguong', 'Ngưỡng cảnh báo'], ['du-an', 'Dự án & khách hàng'], ['diem', 'Điểm quan trắc'], ['he-so', 'Hệ số & công thức'],
-  ['nang-cao', 'Trạm & kênh (nâng cao)'], ['thu-vien', 'Thư viện thiết bị'],
+  ['nang-cao', 'Trạm & kênh (nâng cao)'], ['thu-vien', 'Thư viện thiết bị'], ['tai-khoan', 'Tài khoản & hệ thống'],
 ]
 
 /**
@@ -31,6 +32,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === 'he-so' && <EngineeringPage />}
       {cur === 'nang-cao' && <StationsDevices />}
       {cur === 'thu-vien' && <DeviceLibrary />}
+      {cur === 'tai-khoan' && <SystemPage me={me} />}
     </>
   )
 }

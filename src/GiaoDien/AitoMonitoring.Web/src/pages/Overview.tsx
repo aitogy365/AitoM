@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type AlarmStateItem, type OverviewData, type Project } from '../api'
+import { api, type AlarmItem, type AlarmStateItem, type OverviewData, type Project } from '../api'
 import { ErrorBox } from '../ui'
 
 const PROJECT_KEY = 'aito.project'
@@ -24,6 +24,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
   const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
   const [d, setD] = useState<OverviewData | null>(null)
   const [al, setAl] = useState<Record<string, AlarmStateItem>>({})
+  const [active, setActive] = useState<AlarmItem[]>([])
   const [error, setError] = useState<unknown>(null)
   const [now, setNow] = useState(Date.now())
 
@@ -32,8 +33,8 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
   const load = useCallback(async () => {
     if (!project) return
     try {
-      const [o, a] = await Promise.all([api.overview(project), api.alarmStates(project).catch(() => [] as AlarmStateItem[])])
-      setD(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x]))); setError(null); setNow(Date.now())
+      const [o, a, act] = await Promise.all([api.overview(project), api.alarmStates(project).catch(() => [] as AlarmStateItem[]), api.alarms(project, 'ACTIVE', false).catch(() => [] as AlarmItem[])])
+      setActive(act); setD(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x]))); setError(null); setNow(Date.now())
     } catch (e) { setError(e) }
   }, [project])
   useEffect(() => { setD(null); void load(); const t = setInterval(() => void load(), 30000); return () => clearInterval(t) }, [load])
@@ -65,6 +66,15 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
           {(() => { const n = Object.values(al).filter(x => x.state === 'ACTIVE').length
             return <div className={'tile ' + (n ? 'bad' : '')} role="link" onClick={() => go('canh-bao')}><b>{n}</b><span>cảm biến đang vượt ngưỡng</span></div> })()}
         </div>
+
+        {active.length > 0 && <section className="card alarm-strip">
+          <h3>⚠ Cảnh báo đang hoạt động ({active.length})</h3>
+          <ul className="plain">{active.slice(0, 8).map(a => <li key={a.episodeId}>
+            <span className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>{a.levelLabel}</span> <b className="mono">{a.measurementCode}</b>{a.pointCode && ` · ${a.pointCode}`}
+            {' '}– {a.value?.toLocaleString(undefined, { maximumFractionDigits: 4 })} {a.unit} (ngưỡng {a.limit?.toLocaleString(undefined, { maximumFractionDigits: 4 })}) · {ago(a.lastMeasuredAt, now)}
+            {!a.read && <span className="tag warn small"> mới</span>}</li>)}</ul>
+          <div className="actions left"><button onClick={() => go('canh-bao')}>Xem tất cả cảnh báo</button></div>
+        </section>}
 
         {d.devices.length === 0 && d.sensors.length === 0 && <section className="card">
           <p>Dự án chưa có thiết bị.</p>

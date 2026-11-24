@@ -16,6 +16,8 @@ public static class UserAuth
     public const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
     public const string CookieName = "aito.phien";
     public const string CsrfHeader = "X-Aito-Csrf";
+    /// <summary>Cookie "máy tính tin cậy" (thay bước mã 6 số trong N ngày) – __Host-: chỉ HTTPS, Path=/, không Domain.</summary>
+    public const string TrustCookie = "__Host-aito.tin-cay";
     public const string ClaimAccount = "aito:account";
     public const string ClaimStamp = "aito:stamp";
     /// <summary>"ok" = đã qua MFA trong phiên này; "none" = tài khoản chưa bật MFA.</summary>

@@ -5,6 +5,7 @@ using AitoMonitoring.Api.Data;
 using AitoMonitoring.Api.Edge;
 using AitoMonitoring.Api.KyThuat;
 using AitoMonitoring.Api.BanDo;
+using AitoMonitoring.Api.TongQuan;
 using AitoMonitoring.Api.Ingestion;
 using AitoMonitoring.Infrastructure;
 
@@ -80,6 +81,7 @@ app.MapOrgEndpoints();
 app.MapEdgeEndpoints();
 app.MapStationEndpoints();
 app.MapQuickSetupEndpoints();
+app.MapOverviewEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();

@@ -93,7 +93,6 @@ public static class EdgeEndpoints
             if (d is null) return ApiProblem.NotFound(http);
 
             var errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(req.Reason)) errors.Add("Cần lý do thay đổi");
             DeviceProfile? profile = null;
             if (req.ProfileCode is not null)
             {
@@ -120,7 +119,7 @@ public static class EdgeEndpoints
             d.ClockTimezone = req.ClockTimezone;
             d.ConnectionConfig = req.ConnectionConfig is { } c2 ? JsonDocument.Parse(c2.GetRawText()) : null;
             svc.Audit(scope.AccountId.ToString(), "datalogger.connection", "datalogger", d.DataloggerId, null,
-                new { before, after = new { d.ProfileCode, d.Transport, d.ClockTimezone, Connection = req.ConnectionConfig?.GetRawText() }, reason = req.Reason.Trim() },
+                new { before, after = new { d.ProfileCode, d.Transport, d.ClockTimezone, Connection = req.ConnectionConfig?.GetRawText() }, reason = Reasons.Or(req.Reason) },
                 http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();

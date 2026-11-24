@@ -1,0 +1,107 @@
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Infrastructure.Access;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Api.TongQuan;
+
+public sealed record OverviewDevice(Guid DataloggerId, string Serial, string Model, string? Station, string Status, string? Detail,
+    DateTimeOffset? LastHeartbeat, int? ResponseMs, JsonElement? Channels);
+public sealed record OverviewSensor(Guid MeasurementId, string Code, string? Point, string Unit, string? Device, string? Channel,
+    double? Value, DateTimeOffset? MeasuredAt, string Status);
+public sealed record OverviewDto(Guid ProjectId, string ProjectCode, string ProjectName, string Timezone, DateTimeOffset At,
+    int DevicesOk, int DevicesProblem, int SensorsOk, int SensorsLate, int SensorsNoData,
+    IReadOnlyList<OverviewDevice> Devices, IReadOnlyList<OverviewSensor> Sensors);
+
+/// <summary>
+/// Tổng quan một dự án (trang chủ): thiết bị đang chạy/lỗi (từ heartbeat collector) và từng cảm biến – giá trị mới nhất, trễ hay mất số liệu.
+/// Trạng thái tính tự động, người xem không phải hiểu khái niệm nội bộ (ánh xạ, nguồn tín hiệu…).
+/// "Trễ" = quá 3 chu kỳ đọc của thiết bị (mặc định 15 phút khi chưa biết chu kỳ).
+/// </summary>
+public static class OverviewEndpoints
+{
+    public static IEndpointRouteBuilder MapOverviewEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/v1/projects/{projectId:guid}/overview", async (HttpContext http, Guid projectId, AitoDbContext db, SpatialValueQueries values,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == projectId, ct);
+            var now = clock.GetUtcNow();
+
+            // Thiết bị đang gán vào trạm của dự án
+            var devices = await (from a in db.StationDeviceAssignments.AsNoTracking()
+                                 join s in db.Stations.AsNoTracking() on a.StationId equals s.StationId
+                                 join d in db.Dataloggers.AsNoTracking() on a.DeviceId equals d.DataloggerId
+                                 where s.ProjectId == projectId && a.DeviceKind == "DATALOGGER" && a.SupersededAt == null
+                                       && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now)
+                                 select new { d, Station = s.Code }).ToListAsync(ct);
+            var health = await db.CollectorHealth.AsNoTracking().Where(h => h.ProjectId == projectId).ToListAsync(ct);
+
+            var devOut = new List<OverviewDevice>();
+            var pollOf = new Dictionary<Guid, int>();
+            foreach (var x in devices)
+            {
+                var poll = x.d.ConnectionConfig?.RootElement.TryGetProperty("pollSeconds", out var ps) == true && ps.TryGetInt32(out var pv) ? pv : 300;
+                pollOf[x.d.DataloggerId] = poll;
+                JsonElement? comm = null, chans = null; DateTimeOffset? hb = null;
+                foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
+                {
+                    foreach (var p in h.Snapshot.RootElement.EnumerateObject())
+                    {
+                        if (p.Name.EndsWith($".{x.d.SerialNumber}.comm", StringComparison.Ordinal)) { comm = p.Value.Clone(); hb = h.ReceivedAt; }
+                        if (p.Name.EndsWith($".{x.d.SerialNumber}.channels", StringComparison.Ordinal)) chans = p.Value.Clone();
+                    }
+                    if (comm is not null) break;
+                }
+                string status, detail;
+                int? ms = null;
+                if (comm is null) (status, detail) = ("CHUA_KET_NOI", "Chưa có máy trạm nào báo về thiết bị này");
+                else if (now - hb!.Value > TimeSpan.FromMinutes(5)) (status, detail) = ("MAT_LIEN_LAC", "Máy trạm không báo về quá 5 phút (tắt máy / mất mạng?)");
+                else if (comm.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
+                    (status, detail) = ("LOI", comm.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!);
+                else (status, detail) = ("OK", "Đang đọc bình thường");
+                if (comm?.TryGetProperty("elapsedMs", out var el) == true && el.TryGetInt32(out var elv)) ms = elv;
+                devOut.Add(new OverviewDevice(x.d.DataloggerId, x.d.SerialNumber, $"{x.d.Manufacturer} {x.d.ModelCode}", x.Station, status, detail, hb, ms, chans));
+            }
+
+            // Cảm biến = phép đo của dự án; kèm kênh/thiết bị đang nối (nếu có)
+            var meas = await (from m in db.Measurements.AsNoTracking()
+                              join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
+                              join pt in db.MonitoringPoints.AsNoTracking() on m.PointId equals pt.PointId into pj
+                              from pt in pj.DefaultIfEmpty()
+                              where m.ProjectId == projectId
+                              select new { m.MeasurementId, m.Code, Point = pt == null ? null : pt.Code, q.CanonicalUnit }).ToListAsync(ct);
+            var links = await (from mv in db.SourceMappingVersions.AsNoTracking()
+                               join c in db.PhysicalChannels.AsNoTracking() on mv.ChannelId equals c.ChannelId
+                               join d in db.Dataloggers.AsNoTracking() on c.DataloggerId equals d.DataloggerId
+                               where mv.SupersededAt == null && (mv.EffectiveTo == null || mv.EffectiveTo > now)
+                               select new { mv.MeasurementId, c.ChannelCode, d.DataloggerId, d.SerialNumber }).ToListAsync(ct);
+            var linkOf = links.GroupBy(l => l.MeasurementId).ToDictionary(g => g.Key, g => g.First());
+            List<LatestRaw> latest;
+            try { latest = await values.LatestRawAsync(projectId, meas.Select(m => m.MeasurementId).ToList(), now, now, ct); }
+            catch (Exception) { latest = []; } // ClickHouse tạm lỗi: vẫn trả danh sách, không có giá trị
+            var last = latest.ToDictionary(l => l.MeasurementId);
+
+            var sensors = meas.Select(m =>
+            {
+                linkOf.TryGetValue(m.MeasurementId, out var l);
+                last.TryGetValue(m.MeasurementId, out var v);
+                var late = TimeSpan.FromSeconds(3 * (l is not null && pollOf.TryGetValue(l.DataloggerId, out var p) ? p : 300));
+                var status = v is null ? "CHUA_CO_SO_LIEU" : now - new DateTimeOffset(v.MeasuredAt, TimeSpan.Zero) > late ? "TRE" : "OK";
+                if (l is null && v is null) status = "CHUA_NOI";
+                return new OverviewSensor(m.MeasurementId, m.Code, m.Point, m.CanonicalUnit, l?.SerialNumber, l?.ChannelCode, v?.RawNumber,
+                    v is null ? null : new DateTimeOffset(v.MeasuredAt, TimeSpan.Zero), status);
+            }).OrderBy(s => s.Status == "OK").ThenBy(s => s.Device).ThenBy(s => s.Channel).ThenBy(s => s.Code).ToList();
+
+            return Results.Ok(new OverviewDto(projectId, project.Code, project.Name, project.Timezone, now,
+                devOut.Count(d => d.Status == "OK"), devOut.Count(d => d.Status != "OK"),
+                sensors.Count(s => s.Status == "OK"), sensors.Count(s => s.Status == "TRE"), sensors.Count(s => s.Status is "CHUA_CO_SO_LIEU" or "CHUA_NOI"),
+                devOut, sensors));
+        }).RequireAuthorization();
+        return app;
+    }
+}

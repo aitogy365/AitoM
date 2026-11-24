@@ -58,7 +58,7 @@ public static class ConfigEndpoints
                 var from = r.EffectiveFrom.ToUniversalTime();
                 foreach (var open in await db.StationDeviceAssignments.Where(a => a.DeviceKind == r.DeviceKind && a.DeviceId == r.DeviceId && a.SupersededAt == null && a.EffectiveTo == null && a.EffectiveFrom < from).ToListAsync(ct))
                     open.EffectiveTo = from; // chuyển trạm: đóng bản cũ tại thời điểm chuyển (ICD01-T02)
-                var a = new StationDeviceAssignment { AssignmentId = Guid.CreateVersion7(), StationId = stationId, DeviceKind = r.DeviceKind, DeviceId = r.DeviceId, EffectiveFrom = from, RecordedAt = DateTimeOffset.UtcNow, ChangeReason = r.Reason, ChangedBy = http.User.AccountId().ToString() };
+                var a = new StationDeviceAssignment { AssignmentId = Guid.CreateVersion7(), StationId = stationId, DeviceKind = r.DeviceKind, DeviceId = r.DeviceId, EffectiveFrom = from, RecordedAt = DateTimeOffset.UtcNow, ChangeReason = Reasons.Or(r.Reason), ChangedBy = http.User.AccountId().ToString() };
                 db.StationDeviceAssignments.Add(a);
                 return (a.AssignmentId, null);
             });
@@ -105,7 +105,7 @@ public static class ConfigEndpoints
                 var from = r.EffectiveFrom.ToUniversalTime();
                 foreach (var open in await db.InstallationVersions.Where(i => i.SensorId == sensorId && i.ElementId == r.ElementId && i.SupersededAt == null && i.EffectiveTo == null && i.EffectiveFrom < from).ToListAsync(ct))
                     open.EffectiveTo = from; // tháo khỏi vị trí cũ tại thời điểm lắp mới (TC-06)
-                var i = new InstallationVersion { InstallationVersionId = Guid.CreateVersion7(), PointId = r.PointId, SensorId = sensorId, ElementId = r.ElementId, EffectiveFrom = from, RecordedAt = DateTimeOffset.UtcNow, ChangeReason = r.Reason, ChangedBy = http.User.AccountId().ToString() };
+                var i = new InstallationVersion { InstallationVersionId = Guid.CreateVersion7(), PointId = r.PointId, SensorId = sensorId, ElementId = r.ElementId, EffectiveFrom = from, RecordedAt = DateTimeOffset.UtcNow, ChangeReason = Reasons.Or(r.Reason), ChangedBy = http.User.AccountId().ToString() };
                 db.InstallationVersions.Add(i);
                 return (i.InstallationVersionId, null);
             });
@@ -156,6 +156,7 @@ public static class ConfigEndpoints
             return await AitogyWrite(http, db, svc, ct, "mapping.create", src?.ProjectId, async () =>
             {
                 if (src is null) return (null, "Nguồn tín hiệu không tồn tại.");
+                if (string.IsNullOrWhiteSpace(r.Reason)) return (null, "Đổi phép đo làm thay đổi số liệu – cần lý do.");
                 if (!await db.Measurements.AnyAsync(x => x.MeasurementId == r.MeasurementId && x.ProjectId == src.ProjectId, ct)) return (null, "Phép đo không thuộc dự án của nguồn tín hiệu.");
                 var from = r.EffectiveFrom.ToUniversalTime();
                 var open = await db.SourceMappingVersions.Where(m => m.SignalSourceId == id && m.SupersededAt == null && m.EffectiveTo == null && m.EffectiveFrom < from).ToListAsync(ct);

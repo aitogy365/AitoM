@@ -44,7 +44,7 @@ public sealed record EngineeringReadingsDto(Guid MeasurementId, string Timezone,
 
 /// <summary>
 /// Menu 06 (Hồ sơ thiết bị: cảm biến, chứng chỉ) và Menu 08 (Kỹ thuật: công thức, hiệu chuẩn, zero &amp; baseline) – SRS Ch.06–07, ICD-R01-05 §8.
-/// Ghi/duyệt chỉ AITOGY; người duyệt ≠ người nhập khi có ≥ 2 tài khoản AITOGY (QĐ-G3-04). Kết quả kỹ thuật đọc theo quyền dự án (Viewer xem được).
+/// Ghi chỉ AITOGY; AITOGY nhập là tự duyệt, có hiệu lực ngay (QĐ đơn giản hóa 24/11/2026 thay QĐ-G3-04). Kết quả kỹ thuật đọc theo quyền dự án (Viewer xem được).
 /// </summary>
 public static class EngineeringEndpoints
 {
@@ -129,6 +129,7 @@ public static class EngineeringEndpoints
             db.CalibrationVersions.Add(c);
             svc.Audit(Actor(http), "calibration.create", "calibration_version", c.CalibrationId, null, new { c.CertificateNo, r.Coefficients, c.OutputUnit, c.EffectiveFrom }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
+            if (await AutoApprove(http, db, svc, clock, ct, "calibration", c, CloseCal(db, ct)) is { } fail) return fail;
             return Results.Created($"/api/v1/calibrations/{c.CalibrationId}", Cal(c));
         }).WithMetadata(new RequestSizeLimitAttribute(16 * 1024 * 1024));
 
@@ -141,8 +142,7 @@ public static class EngineeringEndpoints
 
         g.MapPost("/calibrations/{id:guid}/approve", (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide(http, db, svc, clock, ct, "calibration", async () => await db.CalibrationVersions.SingleOrDefaultAsync(x => x.CalibrationId == id, ct), true, null,
-                async c => (await db.CalibrationVersions.Where(x => x.SensorId == c.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < c.EffectiveFrom).ToListAsync(ct))
-                    .Select(o => (Action)(() => o.EffectiveTo = c.EffectiveFrom)).ToList()));
+                CloseCal(db, ct)));
         g.MapPost("/calibrations/{id:guid}/reject", (HttpContext http, Guid id, DecisionRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide<CalibrationVersion>(http, db, svc, clock, ct, "calibration", async () => await db.CalibrationVersions.SingleOrDefaultAsync(x => x.CalibrationId == id, ct), false, r.Reason, null));
 
@@ -171,12 +171,12 @@ public static class EngineeringEndpoints
             db.ZeroReadings.Add(z);
             svc.Audit(Actor(http), "zero.create", "zero_reading", z.ZeroId, null, new { z.R0Digit, z.T0Celsius, z.ReadAt, z.Method, z.EffectiveFrom }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
+            if (await AutoApprove(http, db, svc, clock, ct, "zero", z, CloseZero(db, ct)) is { } fail) return fail;
             return Results.Created($"/api/v1/zeros/{z.ZeroId}", Zero(z));
         });
         g.MapPost("/zeros/{id:guid}/approve", (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide(http, db, svc, clock, ct, "zero", async () => await db.ZeroReadings.SingleOrDefaultAsync(x => x.ZeroId == id, ct), true, null,
-                async z => (await db.ZeroReadings.Where(x => x.SensorId == z.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < z.EffectiveFrom).ToListAsync(ct))
-                    .Select(o => (Action)(() => o.EffectiveTo = z.EffectiveFrom)).ToList()));
+                CloseZero(db, ct)));
         g.MapPost("/zeros/{id:guid}/reject", (HttpContext http, Guid id, DecisionRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide<ZeroReadingVersion>(http, db, svc, clock, ct, "zero", async () => await db.ZeroReadings.SingleOrDefaultAsync(x => x.ZeroId == id, ct), false, r.Reason, null));
 
@@ -197,12 +197,12 @@ public static class EngineeringEndpoints
             db.Baselines.Add(b);
             svc.Audit(Actor(http), "baseline.create", "baseline_version", b.BaselineId, null, new { b.Value, b.Unit, b.PeriodFrom, b.PeriodTo, b.Method }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
+            if (await AutoApprove(http, db, svc, clock, ct, "baseline", b, CloseBase(db, ct)) is { } fail) return fail;
             return Results.Created($"/api/v1/baselines/{b.BaselineId}", Base(b));
         });
         g.MapPost("/baselines/{id:guid}/approve", (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide(http, db, svc, clock, ct, "baseline", async () => await db.Baselines.SingleOrDefaultAsync(x => x.BaselineId == id, ct), true, null,
-                async b => (await db.Baselines.Where(x => x.MeasurementId == b.MeasurementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < b.EffectiveFrom).ToListAsync(ct))
-                    .Select(o => (Action)(() => o.EffectiveTo = b.EffectiveFrom)).ToList()));
+                CloseBase(db, ct)));
         g.MapPost("/baselines/{id:guid}/reject", (HttpContext http, Guid id, DecisionRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide<BaselineVersion>(http, db, svc, clock, ct, "baseline", async () => await db.Baselines.SingleOrDefaultAsync(x => x.BaselineId == id, ct), false, r.Reason, null));
 
@@ -236,6 +236,7 @@ public static class EngineeringEndpoints
             db.Formulas.Add(f);
             svc.Audit(Actor(http), "formula.create", "formula_version", f.FormulaId, projectId, new { r.Method, r.OutputMeasurementId, r.SensorId, r.Parameters, f.EffectiveFrom }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
+            if (await AutoApprove(http, db, svc, clock, ct, "formula", f, CloseForm(db, ct)) is { } fail) return fail;
             return Results.Created($"/api/v1/formulas/{f.FormulaId}", new { f.FormulaId });
         });
 
@@ -250,8 +251,7 @@ public static class EngineeringEndpoints
                 if (errs.Count > 0 && await Admin(http) is null) return Bad(http, "Công thức không còn hợp lệ.", errs);
             }
             return await Decide(http, db, svc, clock, ct, "formula", async () => await db.Formulas.SingleOrDefaultAsync(x => x.FormulaId == id, ct), true, null,
-                async n => (await db.Formulas.Where(x => x.OutputMeasurementId == n.OutputMeasurementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < n.EffectiveFrom).ToListAsync(ct))
-                    .Select(o => (Action)(() => o.EffectiveTo = n.EffectiveFrom)).ToList());
+                CloseForm(db, ct));
         });
         g.MapPost("/formulas/{id:guid}/reject", (HttpContext http, Guid id, DecisionRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
             Decide<FormulaVersion>(http, db, svc, clock, ct, "formula", async () => await db.Formulas.SingleOrDefaultAsync(x => x.FormulaId == id, ct), false, r.Reason, null));
@@ -348,6 +348,25 @@ public static class EngineeringEndpoints
         return errors;
     }
 
+    // ------------------------------------------------------------------ tự duyệt (QĐ đơn giản hóa 24/11/2026)
+    /// <summary>AITOGY nhập là có hiệu lực ngay: duyệt luôn trong cùng yêu cầu (đóng bản cũ tại hiệu lực bản mới). Lịch sử phiên bản giữ nguyên.
+    /// Trả null nếu đạt; lỗi (vd. chồng lấn hiệu lực) thì bản vẫn ở DRAFT và trả lỗi.</summary>
+    private static async Task<IResult?> AutoApprove<T>(HttpContext http, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct, string kind,
+        T item, Func<T, Task<List<Action>>> closePrevious) where T : class
+    {
+        var r = await Decide(http, db, svc, clock, ct, kind, () => Task.FromResult<T?>(item), true, "Tự duyệt khi AITOGY nhập", closePrevious);
+        return r is Microsoft.AspNetCore.Http.HttpResults.NoContent ? null : r;
+    }
+
+    private static Func<CalibrationVersion, Task<List<Action>>> CloseCal(AitoDbContext db, CancellationToken ct) => async c => (await db.CalibrationVersions.Where(x => x.SensorId == c.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < c.EffectiveFrom).ToListAsync(ct))
+                    .Select(o => (Action)(() => o.EffectiveTo = c.EffectiveFrom)).ToList();
+    private static Func<ZeroReadingVersion, Task<List<Action>>> CloseZero(AitoDbContext db, CancellationToken ct) => async z => (await db.ZeroReadings.Where(x => x.SensorId == z.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < z.EffectiveFrom).ToListAsync(ct))
+                    .Select(o => (Action)(() => o.EffectiveTo = z.EffectiveFrom)).ToList();
+    private static Func<BaselineVersion, Task<List<Action>>> CloseBase(AitoDbContext db, CancellationToken ct) => async b => (await db.Baselines.Where(x => x.MeasurementId == b.MeasurementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < b.EffectiveFrom).ToListAsync(ct))
+                    .Select(o => (Action)(() => o.EffectiveTo = b.EffectiveFrom)).ToList();
+    private static Func<FormulaVersion, Task<List<Action>>> CloseForm(AitoDbContext db, CancellationToken ct) => async n => (await db.Formulas.Where(x => x.OutputMeasurementId == n.OutputMeasurementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null && x.EffectiveTo == null && x.EffectiveFrom < n.EffectiveFrom).ToListAsync(ct))
+                    .Select(o => (Action)(() => o.EffectiveTo = n.EffectiveFrom)).ToList();
+
     // ------------------------------------------------------------------ duyệt / từ chối chung
     private static async Task<IResult> Decide<T>(HttpContext http, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct, string kind,
         Func<Task<T?>> load, bool approve, string? reason, Func<T, Task<List<Action>>>? closePrevious) where T : class
@@ -356,15 +375,10 @@ public static class EngineeringEndpoints
         var item = await load();
         if (item is null) return ApiProblem.NotFound(http);
         dynamic x = item;
+        if (approve && (string)x.Status == ApprovalStatuses.Approved) return Results.NoContent(); // đã hiệu lực (tự duyệt) – duyệt lại không làm gì
         if ((string)x.Status != ApprovalStatuses.Draft) return Bad(http, "Chỉ quyết định được bản ở trạng thái DRAFT.");
         var actor = Actor(http);
-        if (approve)
-        {
-            var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
-            if (admins >= 2 && (string)x.CreatedBy == actor)
-                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người nhập (QĐ-G3-04).");
-        }
-        else if (string.IsNullOrWhiteSpace(reason)) return Bad(http, "Từ chối cần nêu lý do.");
+        if (!approve && string.IsNullOrWhiteSpace(reason)) return Bad(http, "Từ chối cần nêu lý do.");
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (approve && closePrevious is not null) foreach (var a in await closePrevious(item)) a(); // bản mở cũ đóng tại hiệu lực bản mới

@@ -119,12 +119,6 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         var at = new DateTimeOffset(2026, 11, 20, 5, 0, 0, TimeSpan.Zero);
         await Ingest(at, Hz4100);
 
-        // Hiệu chuẩn + zero (DRAFT → duyệt)
-        var cal = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-1",
-            new() { ["G"] = 0.00356 }, "mm", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "chứng chỉ hư cấu", Convert.ToBase64String("PDF-HU-CAU"u8.ToArray()), "cc.pdf"))))).GetProperty("calibrationId").GetGuid();
-        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(3000, null,
-            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "Số đọc sau lắp đặt", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), null))))).GetProperty("zeroId").GetGuid();
-
         // Công thức: chưa duyệt hiệu chuẩn → kết quả UNAVAILABLE, không có số (ICD05-T01)
         var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
             EngineeringMethods.VwLinear, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false),
@@ -136,9 +130,13 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         var noCal = Assert.Single(await Read(a, output));
         Assert.Equal((null, ResultQuality.Unavailable, "NO_APPROVED_CALIBRATION"), (noCal.Value, noCal.Quality, noCal.Reason));
 
-        // Duyệt hiệu chuẩn + zero → tính lại: 3.916 mm VALID
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal}/approve")));
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve")));
+        // Nhập hiệu chuẩn + zero (AITOGY nhập = tự duyệt, QĐ 24/11) → tính lại: 3.916 mm VALID
+        var cal = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-1",
+            new() { ["G"] = 0.00356 }, "mm", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "chứng chỉ hư cấu", Convert.ToBase64String("PDF-HU-CAU"u8.ToArray()), "cc.pdf"))))).GetProperty("calibrationId").GetGuid();
+        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(3000, null,
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), "Số đọc sau lắp đặt", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), null))))).GetProperty("zeroId").GetGuid();
+        Assert.Equal("APPROVED", (await a.GetFromJsonAsync<List<CalibrationDto>>($"/api/v1/sensors/{sensor}/calibrations"))!.Single(c => c.CalibrationId == cal).Status);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal}/approve"))); // duyệt lại: không lỗi (không còn bước bắt buộc)
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(at.AddHours(-1), at.AddHours(1), "Sau khi duyệt hiệu chuẩn"))));
         var v1 = Assert.Single(await Read(a, output));
         Assert.Equal(3.916, v1.Value!.Value, 9);
@@ -157,9 +155,8 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(10, (await a.GetByteArrayAsync($"/api/v1/calibrations/{cal}/certificate")).Length);
 
         // Chứng chỉ có hiệu lực TRƯỚC bản đang mở → chồng lấn → 409 (SE-T19)
-        var cal3 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-3",
-            new() { ["G"] = 0.005 }, "mm", new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero), null, null, null))))).GetProperty("calibrationId").GetGuid();
-        Assert.Equal(HttpStatusCode.Conflict, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/calibrations/{cal3}/approve"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-HU-CAU-3",
+            new() { ["G"] = 0.005 }, "mm", new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero), null, null, null)))).StatusCode);
 
         // AUTO: mẫu mới được tính tự động một lần (watermark), lần sau không tính lại
         var at2 = at.AddMinutes(5);
@@ -203,35 +200,21 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Contains("phép đo nhiệt độ", await r3.Content.ReadAsStringAsync());
     }
 
-    [ClickHouseFact] // QĐ-G3-04: khi có ≥ 2 tài khoản AITOGY, người nhập không tự duyệt
-    public async Task TachNhiemVu_NguoiNhapKhongTuDuyet()
+    [ClickHouseFact] // QĐ đơn giản hóa 24/11 (thay QĐ-G3-04): AITOGY nhập là có hiệu lực ngay; duyệt lại không lỗi; bản đã hiệu lực không từ chối được
+    public async Task TuDuyet_KhiAitogyNhap()
     {
         var a = await User(fx.Seed.Admin);
-        var email = $"qt2-{U()}@hu-cau.test";
-        var issued = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/accounts", new CreateAccountRequest(email, "Quản trị 2", "AITOGY_ADMIN", null, "vi"))));
-        try { await SeparationBody(a, email, issued); }
-        finally
-        {
-            // Trả lại trạng thái 1 tài khoản AITOGY hoạt động cho các ca khác trong lớp (thứ tự chạy không cố định).
-            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/accounts/{issued.GetProperty("accountId").GetGuid()}/disable", new ReasonRequest("Kết thúc kiểm thử"))));
-        }
-    }
-
-    private async Task SeparationBody(HttpClient a, string email, JsonElement issued)
-    {
         var sensor = await Sensor(a);
-        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5000, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow, null))))).GetProperty("zeroId").GetGuid();
-        var self = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve"));
-        Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
-        Assert.Contains("SEPARATION_OF_DUTIES", await self.Content.ReadAsStringAsync());
-        var b = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
-        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(email, issued.GetProperty("temporaryPassword").GetString()!)))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/approve"))).StatusCode);
-        // Đã duyệt thì không duyệt/từ chối lại; từ chối cần lý do
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero}/reject", new DecisionRequest("x")))).StatusCode);
-        var zero2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5001, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow.AddDays(1), null))))).GetProperty("zeroId").GetGuid();
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest(" ")))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await b.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{zero2}/reject", new DecisionRequest("Sai số đọc")))).StatusCode);
+        var zero = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5000, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow, null)))));
+        Assert.Equal("APPROVED", zero.GetProperty("status").GetString());
+        var id = zero.GetProperty("zeroId").GetGuid();
+        Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{id}/approve"))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/zeros/{id}/reject", new DecisionRequest("x")))).StatusCode);
+        // zero mới → bản cũ tự đóng tại hiệu lực bản mới
+        var z2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(5001, 25, DateTimeOffset.UtcNow, "thử", DateTimeOffset.UtcNow.AddDays(1), null))))).GetProperty("zeroId").GetGuid();
+        var zeros = (await a.GetFromJsonAsync<List<JsonElement>>($"/api/v1/sensors/{sensor}/zeros"))!;
+        Assert.NotEqual(JsonValueKind.Null, zeros.Single(z => z.GetProperty("zeroId").GetGuid() == id).GetProperty("effectiveTo").ValueKind);
+        Assert.Equal("APPROVED", zeros.Single(z => z.GetProperty("zeroId").GetGuid() == z2).GetProperty("status").GetString());
     }
 
     [ClickHouseFact] // QĐ-SE-05/06: mực nước tuyệt đối H = z_tip + P/(ρg) với z_tip từ vị trí chiều sâu ĐÃ DUYỆT; lưu giá trị trung gian + dấu vân tay

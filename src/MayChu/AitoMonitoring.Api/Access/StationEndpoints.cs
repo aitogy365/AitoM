@@ -113,7 +113,6 @@ public static class StationEndpoints
         {
             if (await Admin(http) is { } deny) return deny;
             var errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(r.Reason)) errors.Add("Cần lý do");
             var identity = await db.SourceIdentities.AsNoTracking().SingleOrDefaultAsync(s => s.SourceIdentityId == r.SourceIdentityId, ct);
             if (identity is null || identity.ProjectId != projectId || identity.Status != "active") errors.Add("Danh tính collector không thuộc dự án hoặc đã thu hồi");
             var measurement = await db.Measurements.AsNoTracking().SingleOrDefaultAsync(m => m.MeasurementId == r.MeasurementId, ct);
@@ -152,11 +151,11 @@ public static class StationEndpoints
             var map = new SourceMappingVersion
             {
                 MappingVersionId = Guid.CreateVersion7(), SignalSourceId = src.SignalSourceId, MeasurementId = r.MeasurementId, ChannelId = r.ChannelId,
-                EffectiveFrom = r.EffectiveFrom.ToUniversalTime(), RecordedAt = clock.GetUtcNow(), Revision = 1, ChangeReason = r.Reason.Trim(), ChangedBy = scope.AccountId.ToString(),
+                EffectiveFrom = r.EffectiveFrom.ToUniversalTime(), RecordedAt = clock.GetUtcNow(), Revision = 1, ChangeReason = Reasons.Or(r.Reason), ChangedBy = scope.AccountId.ToString(),
             };
             db.SourceMappingVersions.Add(map);
             svc.Audit(scope.AccountId.ToString(), "signal_link.create", "signal_source", src.SignalSourceId, projectId,
-                new { r.ChannelId, r.MeasurementId, r.EffectiveFrom, r.SourceIdentityId, reason = r.Reason.Trim() }, http.TraceIdentifier);
+                new { r.ChannelId, r.MeasurementId, r.EffectiveFrom, r.SourceIdentityId, reason = Reasons.Or(r.Reason) }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Results.Created($"/api/v1/signal-sources/{src.SignalSourceId}", new IdDto(src.SignalSourceId));

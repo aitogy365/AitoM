@@ -100,11 +100,11 @@ public static class PointEndpoints
             if (await Admin(http) is { } d) return d;
             var p = await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == id, ct);
             if (p is null) return ApiProblem.NotFound(http);
-            if (string.IsNullOrWhiteSpace(r.Name) || string.IsNullOrWhiteSpace(r.PointType) || !Statuses.Contains(r.Status) || string.IsNullOrWhiteSpace(r.Reason))
-                return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần tên, loại điểm, trạng thái (active/inactive/retired) và lý do.");
+            if (string.IsNullOrWhiteSpace(r.Name) || string.IsNullOrWhiteSpace(r.PointType) || !Statuses.Contains(r.Status))
+                return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần tên, loại điểm, trạng thái (active/inactive/retired).");
             var before = new { p.Name, p.PointType, p.StructureElement, p.Status };
             p.Name = r.Name.Trim(); p.PointType = r.PointType.Trim(); p.StructureElement = string.IsNullOrWhiteSpace(r.StructureElement) ? null : r.StructureElement.Trim(); p.Status = r.Status;
-            svc.Audit(Actor(http), "point.update", "monitoring_point", id, p.ProjectId, new { before, after = new { p.Name, p.PointType, p.StructureElement, p.Status }, reason = r.Reason.Trim() }, http.TraceIdentifier);
+            svc.Audit(Actor(http), "point.update", "monitoring_point", id, p.ProjectId, new { before, after = new { p.Name, p.PointType, p.StructureElement, p.Status }, reason = Reasons.Or(r.Reason) }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
@@ -116,12 +116,11 @@ public static class PointEndpoints
             var i = await db.InstallationVersions.SingleOrDefaultAsync(x => x.InstallationVersionId == id && x.SupersededAt == null, ct);
             if (i is null) return ApiProblem.NotFound(http);
             var to = r.EffectiveTo.ToUniversalTime();
-            if (string.IsNullOrWhiteSpace(r.Reason)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần lý do tháo.");
             if (i.EffectiveTo is not null) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Bản lắp đặt này đã kết thúc.");
             if (to <= i.EffectiveFrom) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Thời điểm tháo phải sau thời điểm lắp.");
             i.EffectiveTo = to;
             var projectId = await db.MonitoringPoints.Where(p => p.PointId == i.PointId).Select(p => p.ProjectId).SingleAsync(ct);
-            svc.Audit(Actor(http), "installation.end", "installation_version", id, projectId, new { effectiveTo = to, reason = r.Reason.Trim() }, http.TraceIdentifier);
+            svc.Audit(Actor(http), "installation.end", "installation_version", id, projectId, new { effectiveTo = to, reason = Reasons.Or(r.Reason) }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
@@ -132,12 +131,11 @@ public static class PointEndpoints
             if (await Admin(http) is { } d) return d;
             var m = await db.Measurements.SingleOrDefaultAsync(x => x.MeasurementId == id, ct);
             if (m is null) return ApiProblem.NotFound(http);
-            if (string.IsNullOrWhiteSpace(r.Reason)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần lý do.");
             if (r.PointId is { } pid && !await db.MonitoringPoints.AnyAsync(p => p.PointId == pid && p.ProjectId == m.ProjectId, ct))
                 return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Điểm quan trắc không thuộc dự án của phép đo.");
             var before = m.PointId;
             m.PointId = r.PointId;
-            svc.Audit(Actor(http), "measurement.point", "measurement", id, m.ProjectId, new { before, after = r.PointId, reason = r.Reason.Trim() }, http.TraceIdentifier);
+            svc.Audit(Actor(http), "measurement.point", "measurement", id, m.ProjectId, new { before, after = r.PointId, reason = Reasons.Or(r.Reason) }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });

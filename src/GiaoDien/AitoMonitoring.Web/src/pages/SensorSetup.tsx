@@ -77,6 +77,18 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
         }}
         onDelete={async s => { try { await trashWithUndo('SENSOR', s.pointId, s.name, load) } catch (e) { setError(e) } }}
         onHistory={s => setHistory({ s, d })}
+        onDeleteChannel={async ch => {
+          if (!window.confirm(tx('Xóa kênh {a} khỏi datalogger?', { a: ch.code }))) return
+          try {
+            await api.deleteChannel(project, ch.channelId); await load()
+            notify(tx('Đã xóa kênh {a}.', { a: ch.code }), async () => { await api.addChannel(project, d.dataloggerId, ch.code); await load() })
+          } catch (e) { setError(e) }
+        }}
+        onAddChannel={async () => {
+          const code = window.prompt(tx('Mã kênh mới (vd. 4):'))?.trim()
+          if (!code) return
+          try { await api.addChannel(project, d.dataloggerId, code); await load(); notify(tx('Đã thêm kênh {a}.', { a: code })) } catch (e) { setError(e) }
+        }}
         onClearChannel={async ch => { try { await trashWithUndo('CHANNEL', ch.channelId, tx('{a} · kênh {b}', { a: `${d.model} ${d.serial}`, b: ch.code }), load) } catch (e) { setError(e) } }}
         onEditLogger={() => setEditLogger(d)}
         onDeleteLogger={async () => { try { await trashWithUndo('DATALOGGER', d.dataloggerId, `${d.model} · ${d.serial}`, load) } catch (e) { setError(e) } }} />)}
@@ -99,7 +111,7 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
 
 // ======================================================================= Datalogger và bảng kênh
 interface RowOps { onEdit: (s: SetupSensor, mode: Mode) => void; onUnmount: (s: SetupSensor) => void; onDelete: (s: SetupSensor) => void; onHistory: (s: SetupSensor) => void
-  onClearChannel: (ch: SetupChannel) => void }
+  onClearChannel: (ch: SetupChannel) => void; onDeleteChannel: (ch: SetupChannel) => void; onAddChannel: () => void }
 type Row = { k: 'sensor'; key: string; s: SetupSensor; first: number } | { k: 'free'; key: string; ch: SetupChannel; first: number }
 
 /**
@@ -120,11 +132,13 @@ function LoggerCard({ d, index, open, onToggle, onInstall, onEditLogger, onDelet
        { label: tx('Thay cảm biến'), onClick: () => ops.onEdit(r.s, 'replace') }, { label: tx('Chuyển kênh'), onClick: () => ops.onEdit(r.s, 'move') },
        { label: tx('Gỡ khỏi kênh'), onClick: () => ops.onUnmount(r.s) }, { label: tx('Xóa cảm biến'), danger: true, onClick: () => ops.onDelete(r.s) }]
     : [{ label: tx('Lắp cảm biến'), hidden: r.ch.legacy, onClick: () => onInstall(r.ch) },
-       { label: tx('Xóa số liệu trên kênh'), danger: true, hidden: r.ch.raw.length === 0, onClick: () => ops.onClearChannel(r.ch) }]
+       { label: tx('Xóa số liệu trên kênh'), danger: true, hidden: r.ch.raw.length === 0, onClick: () => ops.onClearChannel(r.ch) },
+       { label: tx('Xóa kênh'), danger: true, onClick: () => ops.onDeleteChannel(r.ch) }]
   const primary = (r: Row) => r.k === 'sensor' ? ops.onEdit(r.s, 'edit') : !r.ch.legacy && onInstall(r.ch)
-  const remove = (r: Row) => r.k === 'sensor' ? ops.onDelete(r.s) : r.ch.raw.length > 0 && ops.onClearChannel(r.ch)
+  const remove = (r: Row) => r.k === 'sensor' ? ops.onDelete(r.s) : r.ch.raw.length > 0 ? ops.onClearChannel(r.ch) : ops.onDeleteChannel(r.ch)
   const selRow = rows.find(r => r.key === sel)
-  const headMenu = (x: number, y: number) => showMenu(x, y, [{ label: tx('Sửa datalogger'), onClick: onEditLogger }, { label: tx('Xóa datalogger'), danger: true, onClick: onDeleteLogger }])
+  const headMenu = (x: number, y: number) => showMenu(x, y, [{ label: tx('Sửa datalogger'), onClick: onEditLogger }, { label: tx('Thêm kênh'), onClick: ops.onAddChannel },
+    { label: tx('Xóa datalogger'), danger: true, onClick: onDeleteLogger }])
   return (
     <section className="card spaced">
       <div className="toolbar logger-head" role="button" tabIndex={0} onClick={onToggle} onKeyDown={e => e.key === 'Enter' && onToggle()}

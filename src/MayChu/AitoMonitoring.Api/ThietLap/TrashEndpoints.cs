@@ -13,6 +13,7 @@ public sealed record UpdateDataloggerRequest(string? Serial, string? StationName
 public sealed record UpdateCustomerRequest(string Code, string Name);
 public sealed record UpdateProjectRequest(string Code, string Name, string Timezone);
 public sealed record UpdateAccountRequest(string DisplayName);
+public sealed record AddChannelRequest(string Code);
 
 /// <summary>
 /// Thêm – sửa – xóa toàn dự án (QĐ 24/11/2026): Xóa vào Thùng rác (khôi phục 30 ngày), Xóa vĩnh viễn (AITOGY, gõ đúng tên để xác nhận, tự sao lưu),
@@ -56,6 +57,16 @@ public static class TrashEndpoints
                 await svc.UpdateDataloggerAsync(projectId, dataloggerId, r.Serial, r.StationName, r.Channels, http.User.AccountId().ToString(), ct);
                 return Results.NoContent();
             }));
+
+        g.MapDelete("/projects/{projectId:guid}/setup/channels/{channelId:guid}", async (HttpContext http, Guid projectId, Guid channelId, SensorSetupService svc,
+            CancellationToken ct) => await Admin(http) is { } d ? d : await Run(http, async () =>
+            {
+                var (code, _) = await svc.DeleteChannelAsync(projectId, channelId, http.User.AccountId().ToString(), ct);
+                return Results.Ok(new { code });
+            }));
+        g.MapPost("/projects/{projectId:guid}/setup/dataloggers/{dataloggerId:guid}/channels", async (HttpContext http, Guid projectId, Guid dataloggerId, AddChannelRequest r,
+            SensorSetupService svc, CancellationToken ct) => await Admin(http) is { } d ? d : await Run(http, async () =>
+                Results.Ok(new { channelId = await svc.AddChannelAsync(projectId, dataloggerId, r.Code, http.User.AccountId().ToString(), ct) })));
 
         g.MapGet("/projects/{projectId:guid}/setup/sensors/{pointId:guid}/history", async (HttpContext http, Guid projectId, Guid pointId, SensorSetupService svc,
             AitoDbContext db, CancellationToken ct) =>

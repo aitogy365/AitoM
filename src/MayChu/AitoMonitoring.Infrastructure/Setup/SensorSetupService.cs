@@ -353,6 +353,37 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         await db.SaveChangesAsync(ct);
     }
 
+    // ======================================================================= Thêm / xóa từng kênh
+    /// <summary>Xóa hẳn một kênh của datalogger (kênh khai thừa/nhầm). Chỉ khi kênh CHƯA TỪNG nối số liệu – có lịch sử thì xóa số liệu trên kênh trước.</summary>
+    public async Task<(string Code, string? Kind)> DeleteChannelAsync(Guid projectId, Guid channelId, string actor, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var ch = await db.PhysicalChannels.SingleOrDefaultAsync(x => x.ChannelId == channelId, ct) ?? throw new SetupValidationException(["Không tìm thấy kênh."]);
+        if (!await LoggerInProjectAsync(projectId, ch.DataloggerId, now, ct)) throw new SetupValidationException(["Kênh không thuộc datalogger của dự án."]);
+        if (await db.SourceMappingVersions.AnyAsync(m => m.ChannelId == channelId, ct))
+            throw new SetupValidationException([$"Kênh {ch.ChannelCode} còn lịch sử số liệu – chọn \"Xóa số liệu trên kênh\", rồi Xóa vĩnh viễn trong Thùng rác, sau đó mới xóa được kênh."]);
+        db.PhysicalChannels.Remove(ch);
+        Audit(actor, "setup.channel.delete", "physical_channel", channelId, projectId, new { ch.ChannelCode, ch.DataloggerId, ch.SignalKind });
+        await db.SaveChangesAsync(ct);
+        return (ch.ChannelCode, ch.SignalKind);
+    }
+
+    public async Task<Guid> AddChannelAsync(Guid projectId, Guid dataloggerId, string code, string actor, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        code = code?.Trim() ?? "";
+        if (code.Length is 0 or > 16) throw new SetupValidationException(["Mã kênh 1–16 ký tự (vd. 4)."]);
+        if (!await LoggerInProjectAsync(projectId, dataloggerId, now, ct)) throw new SetupValidationException(["Datalogger không thuộc dự án."]);
+        if (await db.PhysicalChannels.AnyAsync(x => x.DataloggerId == dataloggerId && x.ChannelCode == code, ct)) throw new SetupValidationException([$"Đã có kênh {code}."]);
+        var d = await db.Dataloggers.SingleAsync(x => x.DataloggerId == dataloggerId, ct);
+        var kind = SetupLibrary.Datalogger(d.ProfileCode)?.ChannelKind ?? await db.PhysicalChannels.Where(x => x.DataloggerId == dataloggerId).Select(x => x.SignalKind).FirstOrDefaultAsync(ct);
+        var ch = new PhysicalChannel { ChannelId = Guid.CreateVersion7(), DataloggerId = dataloggerId, ChannelCode = code, SignalKind = kind };
+        db.PhysicalChannels.Add(ch);
+        Audit(actor, "setup.channel.add", "physical_channel", ch.ChannelId, projectId, new { code, dataloggerId, kind });
+        await db.SaveChangesAsync(ct);
+        return ch.ChannelId;
+    }
+
     /// <summary>Lịch sử thay đổi của một cảm biến (từ nhật ký kiểm toán) – để xem và "Quay về bản này".</summary>
     public async Task<IReadOnlyList<(DateTimeOffset At, string Actor, string Action, JsonElement? Detail)>> HistoryAsync(Guid projectId, Guid pointId, CancellationToken ct) =>
         (await db.AuditEvents.AsNoTracking().Where(a => a.ProjectId == projectId && a.TargetId == pointId && (a.Action.StartsWith("setup.sensor.") || a.Action.StartsWith("trash.")))

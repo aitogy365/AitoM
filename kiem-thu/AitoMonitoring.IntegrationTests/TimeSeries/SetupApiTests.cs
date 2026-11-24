@@ -370,6 +370,14 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
         Assert.Equal(s2, lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
 
+        // Thêm kênh / xóa kênh trống; kênh còn lịch sử số liệu thì không xóa thẳng được
+        var k9 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/channels", new AddChannelRequest("k9"))))).GetProperty("channelId").GetGuid();
+        await Bad(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/channels", new AddChannelRequest("k9"))));
+        Assert.Equal("k9", (await Ok(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/channels/{k9}")))).GetProperty("code").GetString());
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.DoesNotContain(lg.GetProperty("channels").EnumerateArray(), c => c.GetProperty("code").GetString() == "k9");
+        Assert.Contains("lịch sử số liệu", await Bad(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/channels/{Ch(lg, "1")}"))));
+
         // Không tự xóa tài khoản đang đăng nhập
         await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("ACCOUNT", fx.Seed.Admin.AccountId))));
     }

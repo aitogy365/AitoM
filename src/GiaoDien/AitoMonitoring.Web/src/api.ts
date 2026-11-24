@@ -186,6 +186,8 @@ export const api = {
   updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null }) =>
     call<void>('PUT', `/api/v1/projects/${p}/setup/dataloggers/${d}`, body),
   sensorHistory: (p: string, pt: string) => call<HistoryEntry[]>('GET', `/api/v1/projects/${p}/setup/sensors/${pt}/history`),
+  deleteChannel: (p: string, ch: string) => call<{ code: string }>('DELETE', `/api/v1/projects/${p}/setup/channels/${ch}`),
+  addChannel: (p: string, d: string, code: string) => call<{ channelId: string }>('POST', `/api/v1/projects/${p}/setup/dataloggers/${d}/channels`, { code }),
   unmountSensor: (p: string, pt: string) => call<void>('POST', `/api/v1/projects/${p}/setup/sensors/${pt}/remove`),
   updateCustomer: (id: string, body: { code: string; name: string }) => call<void>('PUT', `/api/v1/customers/${id}`, body),
   updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),

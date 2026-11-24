@@ -3230,3 +3230,111 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    ALTER TABLE ops.trash_item DROP CONSTRAINT ck_trash_kind;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    ALTER TABLE core.datalogger DROP CONSTRAINT ck_datalogger_transport;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    CREATE TABLE core.gateway (
+        gateway_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        code text NOT NULL,
+        name text NOT NULL,
+        model text NOT NULL,
+        station_code text NOT NULL,
+        source_identity_id uuid NOT NULL,
+        config jsonb NOT NULL,
+        config_version integer NOT NULL,
+        status text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        created_by text NOT NULL,
+        last_seen_at timestamp with time zone,
+        last_network text,
+        last_transport text,
+        deleted_at timestamp with time zone,
+        CONSTRAINT pk_gateway PRIMARY KEY (gateway_id),
+        CONSTRAINT ck_gateway_status CHECK (status IN ('active','disabled')),
+        CONSTRAINT fk_gateway_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_gateway_source_identity_source_identity_id FOREIGN KEY (source_identity_id) REFERENCES core.source_identity (source_identity_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    CREATE TABLE ops.gateway_sequence (
+        gateway_id uuid NOT NULL,
+        boot_id text NOT NULL,
+        last_sequence bigint NOT NULL,
+        last_message_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_gateway_sequence PRIMARY KEY (gateway_id, boot_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    ALTER TABLE ops.trash_item ADD CONSTRAINT ck_trash_kind CHECK (kind IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','GATEWAY','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN'));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    ALTER TABLE core.datalogger ADD CONSTRAINT ck_datalogger_transport CHECK (transport IS NULL OR transport IN ('RS485','MODBUS_TCP','TCP_PUSH','SFTP_FILE','HTTP_PUSH','MQTT','WECON'));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    CREATE UNIQUE INDEX ix_gateway_project_id_code ON core.gateway (project_id, code) WHERE deleted_at IS NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    CREATE INDEX ix_gateway_source_identity_id ON core.gateway (source_identity_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE, DELETE ON core.gateway TO aito_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ops.gateway_sequence TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261124110909_GATEWAY_001', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

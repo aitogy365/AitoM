@@ -674,7 +674,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     public sealed record SensorView(Guid PointId, Guid SensorId, string Name, string Type, string TypeName, string Serial, string Quantity, string Method,
         double? RangeMin, double? RangeMax, string Unit, double? Lat, double? Lon, double? Elevation, IReadOnlyList<SignalView> Signals);
     public sealed record DataloggerView(Guid DataloggerId, string? ProfileCode, string TypeName, string Manufacturer, string Model, string Serial, string? Station,
-        bool Ready, IReadOnlyList<ChannelView> Channels, IReadOnlyList<SensorView> Sensors);
+        bool Ready, IReadOnlyList<ChannelView> Channels, IReadOnlyList<SensorView> Sensors, string? Transport = null, JsonElement? Connection = null);
 
     public async Task<IReadOnlyList<DataloggerView>> ProjectAsync(Guid projectId, CancellationToken ct)
     {
@@ -734,7 +734,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var sViews = sensors.Values.Where(s => s.Signals.Any(sg => sg.Maps.Any(m => mine.Any(ch => ch.ChannelId == m.ChannelId))))
                 .DistinctBy(s => s.PointId).Select(s => View(s, mine, raws, engs)).OrderBy(s => s.Signals.Min(g => int.TryParse(g.ChannelCode, out var n) ? n : 999)).ToList();
             result.Add(new DataloggerView(x.d.DataloggerId, x.d.ProfileCode, lib?.NameVi ?? $"{x.d.Manufacturer} {x.d.ModelCode}", x.d.Manufacturer, x.d.ModelCode,
-                x.d.SerialNumber, x.Name, lib?.Ready ?? false, chViews, sViews));
+                x.d.SerialNumber, x.Name, lib?.Ready ?? false, chViews, sViews, x.d.Transport,
+                x.d.Transport == Connections.Wecon ? x.d.ConnectionConfig?.RootElement.Clone() : null)); // không trả cấu hình RS485 của collector (giữ như cũ)
         }
         return result;
     }

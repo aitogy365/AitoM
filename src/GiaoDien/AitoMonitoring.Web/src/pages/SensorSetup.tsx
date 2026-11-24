@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type InstallBody, type LibMethod, type LibSensorType, type PreviewRow, type Project, type SetupChannel, type SetupDatalogger, type SetupLibraryData,
-  type SetupSensor, type SignalInputBody, type HistoryEntry } from '../api'
+  type SetupSensor, type SignalInputBody, type HistoryEntry, type ConnectionBody } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal, OneTimeSecret } from '../ui'
 import { notify, showMenu, trashWithUndo, type MenuItem } from '../actions'
+import { ConnectionFields, GatewayPanel } from './GatewayPanel'
 
 const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
 const PROJECT_KEY = 'aito.project'
@@ -60,6 +61,7 @@ export function SensorSetup({ go }: { go: (r: string) => void }) {
         {project && lib && <button className="primary" onClick={() => setAddLogger(true)}>{tx('+ Thêm datalogger')}</button>}
       </div>
       <ErrorBox error={error} />
+      {project && <GatewayPanel project={project} onChanged={load} />}
       {data?.length === 0 && <section className="card">
         <h3>{tx('Bắt đầu thiết lập dự án')}</h3>
         <ol>
@@ -206,12 +208,13 @@ function AddLogger({ lib, project, onClose, onDone }: { lib: SetupLibraryData; p
   const [serial, setSerial] = useState('')
   const [name, setName] = useState('')
   const [channels, setChannels] = useState(String(t?.defaultChannels ?? 8))
+  const [conn, setConn] = useState<ConnectionBody>({ via: 'COLLECTOR' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   return <Modal title={tx('Thêm datalogger')} onClose={onClose}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
-      try { const r = await api.addDatalogger(project, { profileCode: type, serial: serial.trim(), stationName: name.trim(), channels: num(channels) }); await onDone(r.dataloggerId, r.collectorToken, `${t?.model ?? ''} · ${serial.trim()}`) }
+      try { const r = await api.addDatalogger(project, { profileCode: type, serial: serial.trim(), stationName: name.trim(), channels: num(channels), connection: type === 'SENECA_Z8AI_R02' && conn.via === 'WECON' ? conn : null }); await onDone(r.dataloggerId, r.collectorToken, `${t?.model ?? ''} · ${serial.trim()}`) }
       catch (x) { setError(x) } finally { setBusy(false) }
     }}>
       <label>{tx('Loại datalogger')}<select value={type} onChange={e => { setType(e.target.value); setChannels(String(lib.dataloggerTypes.find(x => x.profileCode === e.target.value)?.defaultChannels ?? 8)) }}>
@@ -219,6 +222,7 @@ function AddLogger({ lib, project, onClose, onDone }: { lib: SetupLibraryData; p
       <label>{tx('Serial (ghi trên tem thiết bị)')}<input value={serial} onChange={e => setSerial(e.target.value)} required maxLength={64} /></label>
       <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} /></label>
       <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={channels} onChange={e => setChannels(e.target.value)} required /></label>
+      {type === 'SENECA_Z8AI_R02' && <ConnectionFields project={project} value={conn} onChange={setConn} />}
       <p className="muted small">{tx('Hệ thống tự tạo đủ kênh. Kênh không lắp cảm biến để Trống – bình thường.')}</p>
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !t?.ready}>{tx('Thêm')}</button></div>
@@ -449,21 +453,28 @@ function bodyOf(f: FormState, method: LibMethod): InstallBody {
 
 function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; project: string; onClose: () => void; onDone: () => Promise<void> }) {
   const init = { serial: d.serial, station: d.station ?? '', channels: String(d.channels.length) }
+  const conn0: ConnectionBody = d.transport === 'WECON' && d.connection
+    ? { via: 'WECON', gatewayId: String(d.connection.gatewayId ?? ''), port: String(d.connection.port ?? 'COM2'), slaveId: Number(d.connection.slaveId ?? 1),
+        baudRate: Number(d.connection.baudRate ?? 9600), parity: String(d.connection.parity ?? 'NONE'), stopBits: Number(d.connection.stopBits ?? 1) }
+    : { via: 'COLLECTOR' }
+  const [conn, setConn] = useState<ConnectionBody>(conn0)
   const [v, setV] = useState(init)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const dirty = v.serial !== init.serial || v.station !== init.station || v.channels !== init.channels
-  const send = (x: typeof init) => api.updateDatalogger(project, d.dataloggerId, { serial: x.serial.trim(), stationName: x.station.trim(), channels: num(x.channels) })
+  const dirty = v.serial !== init.serial || v.station !== init.station || v.channels !== init.channels || JSON.stringify(conn) !== JSON.stringify(conn0)
+  const send = (x: typeof init, c: ConnectionBody) => api.updateDatalogger(project, d.dataloggerId, { serial: x.serial.trim(), stationName: x.station.trim(), channels: num(x.channels),
+    connection: d.profileCode === 'SENECA_Z8AI_R02' && JSON.stringify(c) !== JSON.stringify(conn0) ? c : null })
   return <Modal title={tx('Sửa datalogger')} onClose={onClose} dirty={dirty}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
-      try { await send(v); await onDone(); onClose(); notify(tx('Đã lưu datalogger.'), async () => { await send(init); await onDone() }) }
+      try { await send(v, conn); await onDone(); onClose(); notify(tx('Đã lưu datalogger.'), async () => { await send(init, conn0); await onDone() }) }
       catch (x) { setError(x) } finally { setBusy(false) }
     }}>
       <label>{tx('Serial (sửa nếu nhập nhầm)')}<input value={v.serial} onChange={e => setV({ ...v, serial: e.target.value })} required maxLength={64} /></label>
       <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={v.station} onChange={e => setV({ ...v, station: e.target.value })} required maxLength={80} /></label>
       <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={v.channels} onChange={e => setV({ ...v, channels: e.target.value })} required /></label>
       <p className="muted small">{tx('Bớt kênh chỉ được với kênh chưa từng nối cảm biến/số liệu.')}</p>
+      {d.profileCode === 'SENECA_Z8AI_R02' && <ConnectionFields project={project} value={conn} onChange={setConn} />}
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !dirty}>{tx('Lưu')}</button></div>
     </form>

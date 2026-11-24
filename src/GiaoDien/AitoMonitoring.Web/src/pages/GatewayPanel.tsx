@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, type ConnectionBody, type GatewayRow, type GwProfile } from '../api'
+import { notify, showMenu, trashWithUndo } from '../actions'
+import { tx } from '../lang/tx'
+import { ErrorBox, Modal, OneTimeSecret } from '../ui'
+
+/**
+ * Cài đặt › Thiết lập › Gateway WECON V-BOX H-AG (R03). Gateway đọc Z-8AI qua RS485 và gửi lên bằng P1–P4.
+ * Website điều khiển chu kỳ đo/gửi và đường truyền (QĐ 6, 24/11/2026); gateway tự tải cấu hình (HTTPS) hoặc nhận qua MQTT.
+ */
+export function GatewayPanel({ project, onChanged }: { project: string; onChanged: () => Promise<void> }) {
+  const [rows, setRows] = useState<GatewayRow[] | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<GatewayRow | null>(null)
+  const [cfgText, setCfgText] = useState<{ g: GatewayRow; text: string } | null>(null)
+  const [events, setEvents] = useState<{ g: GatewayRow; list: { occurredAt: string; code: string; deviceSerial: string | null; detail: unknown }[] } | null>(null)
+  const [secret, setSecret] = useState<{ token: string; note: string | null } | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const load = useCallback(async () => { try { setRows(await api.gateways(project)); setError(null) } catch (e) { setError(e) } }, [project])
+  useEffect(() => { void load() }, [load])
+
+  const online = (g: GatewayRow) => g.lastSeenAt != null && Date.now() - new Date(g.lastSeenAt).getTime() < 3 * 1000 * Math.max(g.config.publishSeconds, g.config.heartbeatSeconds / 3)
+  const menu = (g: GatewayRow, x: number, y: number) => showMenu(x, y, [
+    { label: tx('Sửa chu kỳ & đường truyền'), onClick: () => setEditing(g) },
+    { label: tx('Cấu hình gửi xuống thiết bị'), onClick: async () => { try { setCfgText({ g, text: await api.gatewayConfigText(project, g.gatewayId) }) } catch (e) { setError(e) } } },
+    { label: tx('Sự kiện'), onClick: async () => { try { setEvents({ g, list: await api.gatewayEvents(project, g.gatewayId) }) } catch (e) { setError(e) } } },
+    { label: tx('Xóa gateway'), danger: true, onClick: async () => { try { await trashWithUndo('GATEWAY', g.gatewayId, `Gateway ${g.code}`, async () => { await load(); await onChanged() }) } catch (e) { setError(e) } } },
+  ])
+  return <section className="card spaced">
+    <div className="toolbar"><h3 className="grow">{tx('Gateway WECON')}</h3>
+      <button type="button" className="small" onClick={() => setAdding(true)}>{tx('+ Thêm gateway')}</button></div>
+    <ErrorBox error={error} />
+    {rows?.length === 0 && <p className="muted small">{tx('Chưa có gateway. Dùng khi Z-8AI gửi số liệu qua WECON V-BOX H-AG (Ethernet/4G, MQTT/HTTPS) thay cho máy tính tại trạm.')}</p>}
+    {rows && rows.length > 0 && <table className="grid setup-grid"><thead><tr><th>{tx('Gateway')}</th><th>{tx('Trạng thái')}</th><th>{tx('Đường đang dùng')}</th>
+      <th>{tx('Chu kỳ đo / gửi')}</th><th>{tx('Thiết bị')}</th><th></th></tr></thead>
+      <tbody>{rows.map(g => <tr key={g.gatewayId} onContextMenu={e => { e.preventDefault(); menu(g, e.clientX, e.clientY) }} onDoubleClick={() => setEditing(g)}>
+        <td><b className="mono">{g.code}</b> · {g.name}<div className="muted small">{tx('Trạm')} {g.stationCode} · {tx('cấu hình v{a}', { a: g.configVersion })}</div></td>
+        <td>{g.status !== 'active' ? <span className="tag">{tx('Tạm dừng')}</span> : online(g) ? <span className="tag ok">{tx('Trực tuyến')}</span>
+          : <span className="tag warn">{g.lastSeenAt ? tx('Mất liên lạc') : tx('Chưa kết nối')}</span>}
+          {g.lastSeenAt && <div className="muted small">{new Date(g.lastSeenAt).toLocaleString()}</div>}</td>
+        <td>{g.lastNetwork ? `${g.lastNetwork} + ${g.lastTransport}` : '—'}</td>
+        <td>{g.config.pollSeconds} s / {g.config.publishSeconds} s</td>
+        <td className="small">{g.devices.length === 0 ? <span className="muted">{tx('Chưa nối Z-8AI nào')}</span>
+          : g.devices.map(d => <div key={d.dataloggerId} className="mono">{d.serialNumber} · {String(d.connection?.port ?? '')} · slave {String(d.connection?.slaveId ?? '')}</div>)}</td>
+        <td><button type="button" className="small" aria-label={tx('Thao tác')} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); menu(g, b.left, b.bottom) }}>⋯</button></td>
+      </tr>)}</tbody></table>}
+    {adding && <AddGateway project={project} onClose={() => setAdding(false)} onDone={async (tok, note) => { setAdding(false); setSecret({ token: tok, note }); await load() }} />}
+    {secret && <OneTimeSecret email={tx('Mã kết nối gateway')} secret={secret.token} title={tx('Mã kết nối gateway (chỉ hiện một lần)')}
+      warn={tx('Dán vào dòng BOOT.token của script WECON. Mã này cũng là mật khẩu MQTT của gateway. Không gửi qua tin nhắn.') + (secret.note ? ' ' + secret.note : '')}
+      onClose={() => setSecret(null)} />}
+    {editing && <EditGateway project={project} g={editing} onClose={() => setEditing(null)} onDone={load} />}
+    {cfgText && <Modal title={tx('Cấu hình gửi xuống {a}', { a: cfgText.g.code })} onClose={() => setCfgText(null)} wide>
+      <p className="muted small">{tx('Gateway tự tải cấu hình này (HTTPS) và nhận bản mới qua MQTT. Chỉ cần điền BOOT trong script: mã gateway, mã kết nối, địa chỉ cấu hình.')}</p>
+      <pre className="code-box">{cfgText.text}</pre></Modal>}
+    {events && <Modal title={tx('Sự kiện – {a}', { a: events.g.code })} onClose={() => setEvents(null)} wide>
+      {events.list.length === 0 ? <p className="muted">{tx('Chưa có sự kiện.')}</p> : <table className="grid small"><tbody>{events.list.map((e, i) =>
+        <tr key={i}><td className="nowrap">{new Date(e.occurredAt).toLocaleString()}</td><td className="mono">{e.code}</td><td className="mono small">{e.deviceSerial}</td>
+          <td className="mono small">{JSON.stringify(e.detail)}</td></tr>)}</tbody></table>}</Modal>}
+  </section>
+}
+
+function AddGateway({ project, onClose, onDone }: { project: string; onClose: () => void; onDone: (token: string, note: string | null) => Promise<void> }) {
+  const [v, setV] = useState({ code: '', name: '', station: '' })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  return <Modal title={tx('Thêm gateway WECON')} onClose={onClose} dirty={!!(v.code || v.name)}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try { const r = await api.createGateway(project, { code: v.code.trim(), name: v.name.trim(), stationCode: v.station.trim() }); await onDone(r.token, r.mqttNote) }
+      catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <label>{tx('Mã gateway (vd. VBOX001)')}<input value={v.code} onChange={e => setV({ ...v, code: e.target.value })} required maxLength={32} pattern="[A-Za-z0-9_\-]+" /></label>
+      <label>{tx('Tên (vd. Gateway trạm đập)')}<input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} required maxLength={80} /></label>
+      <label>{tx('Mã trạm (vd. ST01)')}<input value={v.station} onChange={e => setV({ ...v, station: e.target.value })} required maxLength={32} pattern="[A-Za-z0-9_\-]+" /></label>
+      <p className="muted small">{tx('Hệ thống cấp mã kết nối riêng cho gateway (dùng cho cả HTTPS và MQTT), chỉ hiện một lần. Sau đó nối Z-8AI vào gateway ở bước Thêm/Sửa datalogger.')}</p>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy}>{tx('Thêm')}</button></div>
+    </form>
+  </Modal>
+}
+
+function EditGateway({ project, g, onClose, onDone }: { project: string; g: GatewayRow; onClose: () => void; onDone: () => Promise<void> }) {
+  const init = { poll: String(g.config.pollSeconds), pub: String(g.config.publishSeconds), hb: String(g.config.heartbeatSeconds), name: g.name, active: g.status === 'active' }
+  const [v, setV] = useState(init)
+  const [profiles, setProfiles] = useState<GwProfile[]>(g.config.profiles.map(p => ({ ...p })))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const send = (x: typeof init, ps: GwProfile[]) => api.updateGateway(project, g.gatewayId, { name: x.name.trim(), pollSeconds: Number(x.poll), publishSeconds: Number(x.pub),
+    heartbeatSeconds: Number(x.hb), profiles: ps.map(p => ({ id: p.id, enabled: p.enabled, priority: p.priority })), status: x.active ? 'active' : 'disabled' })
+  return <Modal title={tx('Gateway {a} – chu kỳ & đường truyền', { a: g.code })} onClose={onClose} dirty={JSON.stringify(v) !== JSON.stringify(init)}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try {
+        await send(v, profiles); await onDone(); onClose()
+        notify(tx('Đã lưu – gateway nhận cấu hình mới.'), async () => { await send(init, g.config.profiles); await onDone() })
+      } catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <label>{tx('Tên')}<input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} required /></label>
+      <div className="grid3">
+        <label>{tx('Chu kỳ đo (giây)')}<input type="number" min={5} value={v.poll} onChange={e => setV({ ...v, poll: e.target.value })} required /></label>
+        <label>{tx('Chu kỳ gửi (giây)')}<input type="number" min={5} value={v.pub} onChange={e => setV({ ...v, pub: e.target.value })} required /></label>
+        <label>{tx('Heartbeat (giây)')}<input type="number" min={30} value={v.hb} onChange={e => setV({ ...v, hb: e.target.value })} required /></label>
+      </div>
+      <fieldset><legend>{tx('Đường truyền (thứ tự ưu tiên)')}</legend>
+        <table className="grid small"><tbody>{profiles.sort((a, b) => a.priority - b.priority).map(p => <tr key={p.id}>
+          <td><label className="inline"><input type="checkbox" checked={p.enabled} onChange={e => setProfiles(ps => ps.map(x => x.id === p.id ? { ...x, enabled: e.target.checked } : x))} /> {p.id}</label></td>
+          <td>{p.network} + {p.protocol}</td>
+          <td><input className="num" type="number" min={1} max={9} value={p.priority} onChange={e => setProfiles(ps => ps.map(x => x.id === p.id ? { ...x, priority: Number(e.target.value) } : x))}
+            aria-label={tx('Ưu tiên')} /></td></tr>)}</tbody></table></fieldset>
+      <label className="inline"><input type="checkbox" checked={v.active} onChange={e => setV({ ...v, active: e.target.checked })} /> {tx('Đang hoạt động')}</label>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy}>{tx('Lưu')}</button></div>
+    </form>
+  </Modal>
+}
+
+/** Chọn phương thức kết nối khi Thêm/Sửa datalogger Z-8AI. */
+export function ConnectionFields({ project, value, onChange }: { project: string; value: ConnectionBody; onChange: (c: ConnectionBody) => void }) {
+  const [gws, setGws] = useState<GatewayRow[]>([])
+  useEffect(() => { api.gateways(project).then(setGws, () => setGws([])) }, [project])
+  const set = (p: Partial<ConnectionBody>) => onChange({ ...value, ...p })
+  return <fieldset><legend>{tx('Phương thức kết nối')}</legend>
+    <label>{tx('Số liệu về website qua')}<select value={value.via} onChange={e => set({ via: e.target.value as ConnectionBody['via'], gatewayId: e.target.value === 'WECON' ? value.gatewayId ?? gws[0]?.gatewayId ?? null : null })}>
+      <option value="COLLECTOR">{tx('Máy thu thập tại trạm (RS485 vào máy tính)')}</option>
+      <option value="WECON" disabled={gws.length === 0}>{gws.length === 0 ? tx('Gateway WECON (thêm gateway trước)') : tx('Gateway WECON V-BOX H-AG')}</option></select></label>
+    {value.via === 'WECON' && <div className="grid3">
+      <label>{tx('Gateway')}<select value={value.gatewayId ?? ''} onChange={e => set({ gatewayId: e.target.value })} required>
+        {gws.map(g => <option key={g.gatewayId} value={g.gatewayId}>{g.code} – {g.name}</option>)}</select></label>
+      <label>{tx('Cổng RS485 của gateway')}<select value={value.port ?? 'COM2'} onChange={e => set({ port: e.target.value })}>
+        <option value="COM2">COM2 (A1+ / B1−)</option><option value="COM3">COM3 (A2+ / B2− / GND)</option><option value="COM1">COM1</option></select></label>
+      <label>{tx('Địa chỉ slave')}<input type="number" min={1} max={247} value={value.slaveId ?? 1} onChange={e => set({ slaveId: Number(e.target.value) })} required /></label>
+      <label>Baud rate<select value={value.baudRate ?? 9600} onChange={e => set({ baudRate: Number(e.target.value) })}>
+        {[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
+      <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
+      <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+    </div>}
+  </fieldset>
+}

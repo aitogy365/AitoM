@@ -303,3 +303,4 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .setup-grid tbody tr.sel td { background: color-mix(in srgb, var(--accent, #2a78d6) 14%, transparent); }
 .setup-grid tbody tr:focus { outline: 2px solid var(--accent, #2a78d6); outline-offset: -2px; }
 .sel-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; }
+.code-box { max-height: 60vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre; }

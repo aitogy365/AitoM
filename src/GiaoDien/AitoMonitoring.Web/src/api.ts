@@ -164,7 +164,7 @@ export interface SetupSignal { code: string; label: string; channelId: string; c
 export interface SetupSensor { pointId: string; sensorId: string; name: string; type: string; typeName: string; serial: string; quantity: string; method: string
   rangeMin: number | null; rangeMax: number | null; unit: string; lat: number | null; lon: number | null; elevation: number | null; signals: SetupSignal[] }
 export interface SetupDatalogger { dataloggerId: string; profileCode: string | null; typeName: string; manufacturer: string; model: string; serial: string; station: string | null
-  ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[] }
+  ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[]; transport?: string | null; connection?: Record<string, unknown> | null }
 export interface SignalInputBody { code: string; channelId?: string | null; coefficients?: Record<string, number>; zeroR0?: number | null; zeroT0?: number | null
   direction?: string; yellow?: number | null; orange?: number | null; red?: number | null }
 export interface InstallBody { name: string; sensorType: string; quantity: string; unit: string; method: string; serial: string; rangeMin: number | null; rangeMax: number | null
@@ -174,16 +174,32 @@ export interface PreviewRow { code: string; raw: number | null; rawUnit: string 
 
 
 // ---------- Thùng rác & sửa (QĐ 24/11/2026)
-export type TrashKind = 'CUSTOMER' | 'PROJECT' | 'ACCOUNT' | 'DATALOGGER' | 'SENSOR' | 'CHANNEL' | 'WORK_ORDER' | 'MAINTENANCE_PLAN' | 'ANALYSIS_RUN'
+export type TrashKind = 'CUSTOMER' | 'PROJECT' | 'ACCOUNT' | 'DATALOGGER' | 'SENSOR' | 'CHANNEL' | 'GATEWAY' | 'WORK_ORDER' | 'MAINTENANCE_PLAN' | 'ANALYSIS_RUN'
 export interface TrashEntry { trashId: string; projectId: string | null; kind: TrashKind; objectId: string; label: string; deletedAt: string; deletedBy: string; purgeAfter: string; children: number }
 export interface HistoryEntry { at: string; actor: string; action: string; detail: Record<string, unknown> | null }
 
+
+// ---------- Gateway WECON H-AG (R03)
+export interface GwProfile { id: string; network: string; protocol: string; priority: number; enabled: boolean }
+export interface GatewayConfigView { pollSeconds: number; publishSeconds: number; heartbeatSeconds: number; profiles: GwProfile[] }
+export interface GatewayRow { gatewayId: string; code: string; name: string; model: string; stationCode: string; status: string; configVersion: number
+  lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
+  devices: { dataloggerId: string; serialNumber: string; connection: Record<string, unknown> | null }[]; health: Record<string, unknown> | null; mqttUser: string }
+export interface ConnectionBody { via: 'COLLECTOR' | 'WECON'; gatewayId?: string | null; port?: string; slaveId?: number; baudRate?: number; parity?: string; stopBits?: number }
+
 export const api = {
+  gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
+  createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
+    call<{ gatewayId: string; token: string; mqttUser: string; mqttNote: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
+  updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
+    profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
+  gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),
+  gatewayEvents: (p: string, id: string) => call<{ occurredAt: string; code: string; deviceSerial: string | null; detail: unknown }[]>('GET', `/api/v1/projects/${p}/gateways/${id}/events`),
   trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),
   trashList: (projectId?: string) => call<TrashEntry[]>('GET', `/api/v1/trash${projectId ? `?projectId=${projectId}` : ''}`),
   restore: (trashId: string) => call<{ warnings: string[] }>('POST', `/api/v1/trash/${trashId}/restore`),
   purge: (trashId: string, confirm: string) => call<{ backupFile: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
-  updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null }) =>
+  updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null; connection?: ConnectionBody | null }) =>
     call<void>('PUT', `/api/v1/projects/${p}/setup/dataloggers/${d}`, body),
   sensorHistory: (p: string, pt: string) => call<HistoryEntry[]>('GET', `/api/v1/projects/${p}/setup/sensors/${pt}/history`),
   deleteChannel: (p: string, ch: string) => call<{ code: string }>('DELETE', `/api/v1/projects/${p}/setup/channels/${ch}`),
@@ -194,7 +210,7 @@ export const api = {
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
-  addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null }) =>
+  addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null; connection?: ConnectionBody | null }) =>
     call<{ dataloggerId: string; station: string; channels: number; collectorToken: string | null }>('POST', `/api/v1/projects/${p}/setup/dataloggers`, body),
   installSensor: (p: string, d: string, body: InstallBody) => call<{ pointId: string }>('POST', `/api/v1/projects/${p}/setup/dataloggers/${d}/sensors`, body),
   previewSensor: (p: string, body: InstallBody) => call<PreviewRow[]>('POST', `/api/v1/projects/${p}/setup/preview`, body),

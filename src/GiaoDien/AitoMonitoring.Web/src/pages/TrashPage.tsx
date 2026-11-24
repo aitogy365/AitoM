@@ -6,7 +6,7 @@ import { ErrorBox, Modal } from '../ui'
 
 const KIND: Record<TrashKind, MsgRef> = {
   CUSTOMER: msg('Khách hàng'), PROJECT: msg('Dự án'), ACCOUNT: msg('Tài khoản'), DATALOGGER: msg('Datalogger'), SENSOR: msg('Cảm biến'),
-  CHANNEL: msg('Số liệu trên kênh'), WORK_ORDER: msg('Phiếu bảo trì'), MAINTENANCE_PLAN: msg('Kế hoạch bảo trì'), ANALYSIS_RUN: msg('Phiên phân tích'),
+  CHANNEL: msg('Số liệu trên kênh'), GATEWAY: msg('Gateway'), WORK_ORDER: msg('Phiếu bảo trì'), MAINTENANCE_PLAN: msg('Kế hoạch bảo trì'), ANALYSIS_RUN: msg('Phiên phân tích'),
 }
 const fmt = (iso: string) => new Date(iso).toLocaleString()
 

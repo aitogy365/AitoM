@@ -42,7 +42,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
     };
 
     public string PublicBaseUrl => (cfg["Gateway:PublicBaseUrl"] ?? "https://monitoring.aitogy.vn").TrimEnd('/');
-    public string MqttPublicUrl => cfg["Mqtt:PublicUrl"] ?? "ssl://monitoring.aitogy.vn:8883";
+    public string MqttPublicUrl => cfg["Mqtt:PublicUrl"] ?? "ssl://mqtt.aitogy.vn:8883";
     public static string MqttUser(Persistence.Gateway g) => $"gw-{g.GatewayId:N}";
     public static string TopicBase(string projectCode, Persistence.Gateway g) => $"aitomonitoring/v1/{projectCode}/{g.StationCode}/{g.Code}";
 

@@ -141,3 +141,51 @@ select.auto { width: auto; }
 
 /* Biểu đồ */
 .chart { width: 100%; height: 280px; margin: 4px 0 8px; }
+
+/* Menu 02 – Bản đồ (GIS-R02): canvas chiếm tối đa, công cụ nổi gọn, panel chỉ mở khi chọn */
+.content.content-map { padding: 0; }
+.map-wrap { position: relative; height: calc(100vh - 58px); min-height: 420px; overflow: hidden; background: var(--bg); }
+.map-wrap:fullscreen { height: 100vh; }
+.map-canvas { position: absolute; inset: 0; }
+.map-canvas canvas.pointer { cursor: pointer; }
+.map-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; z-index: 3; }
+.map-bar > * { pointer-events: auto; }
+.map-bar select, .map-bar input, .map-tools button { box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.map-bar select { max-width: 260px; }
+.map-search { position: relative; flex: 1 1 220px; max-width: 360px; }
+.map-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.map-tools button { background: var(--surface); padding: 7px 11px; }
+.map-tools button.on { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+.map-hits { position: absolute; top: calc(100% + 4px); left: 0; right: 0; list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.18); max-height: 300px; overflow-y: auto; }
+.map-hits li { padding: 7px 8px; border-radius: 4px; cursor: pointer; }
+.map-hits li:hover, .map-hits li:focus { background: var(--brand-soft); outline: none; }
+.map-pop { position: absolute; top: 46px; right: 0; width: min(360px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.2); max-height: 60vh; overflow-y: auto; }
+.map-pop label.check { align-items: flex-start; margin-bottom: 8px; }
+.map-pop label.check input { margin-top: 3px; }
+.block { display: block; }
+.map-notes { position: absolute; top: 60px; left: 12px; width: min(420px, calc(100% - 24px)); z-index: 2; }
+.map-notes .alert { box-shadow: 0 1px 4px rgba(0,0,0,.15); background-color: var(--surface); }
+.map-notes .alert.warn { background: var(--warn-soft); }
+.map-legend { position: absolute; left: 12px; bottom: 40px; display: flex; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; z-index: 1; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; border: 1.5px solid #fff; vertical-align: -1px; }
+.dot.pt { background: #0b5d7a; } .dot.nd { background: #8a97a3; } .dot.st { background: #7a4fa0; }
+.map-card { position: absolute; left: 12px; bottom: 76px; width: min(380px, calc(100% - 24px)); z-index: 4; box-shadow: 0 6px 24px rgba(0,0,0,.22); padding: 12px 14px; }
+.map-card .actions.left { margin: 10px 0 0; }
+.map-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--surface); border-left: 1px solid var(--line); padding: 14px 16px; overflow-y: auto; z-index: 5; box-shadow: -6px 0 24px rgba(0,0,0,.15); }
+.panel-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.panel-head h3 { flex: 1; margin: 0; }
+.items li.static { cursor: default; }
+.axes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 4px; }
+.axis { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+.axis b { font-size: 11px; color: var(--muted); font-weight: 600; }
+.depth-svg { width: 100%; max-width: 360px; display: block; margin: 6px 0 10px; color: var(--text); }
+.maplibregl-ctrl-attrib { font-size: 11px; }
+@media (max-width: 860px) {
+  .map-wrap { height: calc(100vh - 54px); }
+  .map-bar select { max-width: 100%; flex: 1 1 100%; }
+  .map-search { max-width: none; }
+  .map-notes { top: 150px; }
+  .map-panel { top: auto; height: 70%; width: 100%; border-left: none; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0; }
+  .map-card { bottom: 64px; }
+  .map-legend { display: none; }
+}

@@ -5,5 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist', sourcemap: false },
+  // Worker MapLibre 6 chạy dạng module (new Worker(url, { type: 'module' })) – cùng tên miền, không cần blob: trong CSP.
+  worker: { format: 'es' },
   server: { proxy: { '/api': 'http://localhost:5080', '/health': 'http://localhost:5080' } },
 })

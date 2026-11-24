@@ -57,7 +57,7 @@ public static class GisEndpoints
             var located = await Effective(db, projectId, now).Where(x => x.Wgs84Lon != null).GroupBy(x => x.ObjectKind).Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
             var points = await db.MonitoringPoints.CountAsync(p => p.ProjectId == projectId, ct);
             var stations = await db.Stations.CountAsync(s => s.ProjectId == projectId, ct);
-            var basemap = cfg["Gis:BanDoNen:Url"];
+            var basemap = BasemapEndpoints.TilesInfo(cfg).Exists;
             object L(string id, string group, string name, bool available, bool defaultOn, string? note, object? extra = null) =>
                 new { layerId = id, group, name, available, defaultOn = available && defaultOn, note, extra };
             return Results.Ok(new
@@ -65,8 +65,8 @@ public static class GisEndpoints
                 projectId, generatedAt = now,
                 layers = new[]
                 {
-                    L("L01", "NEN", "Nền đường và địa danh", !string.IsNullOrEmpty(basemap), true,
-                        string.IsNullOrEmpty(basemap) ? "Chưa cấu hình bản đồ nền tự lưu (QĐ-GIS-01)" : "© OpenStreetMap contributors (ODbL) – tự lưu, không gọi máy chủ tile cộng đồng"),
+                    L("L01", "NEN", "Nền đường và địa danh", basemap, true,
+                        basemap ? BasemapEndpoints.Attribution + ", không gọi máy chủ tile cộng đồng" : "Chưa cài tệp bản đồ nền tự lưu trên máy chủ (QĐ-GIS-01)"),
                     L("L02", "NEN", "Ảnh vệ tinh / ảnh trực giao", false, false, "Cần nguồn có giấy phép – đợt sau"),
                     L("L03", "NEN", "Địa hình / đường đồng mức", false, false, "Cần bản đồ khảo sát đã kiểm chứng – đợt sau"),
                     L("L04", "CONG_TRINH", "Ranh giới dự án / vùng quản lý", false, false, "Chưa có dữ liệu ranh giới"),

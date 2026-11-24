@@ -62,3 +62,6 @@ ket-qua-kiem-thu/
 
 # Tài khoản ClickHouse của ứng dụng sinh trên VPS (chứa băm mật khẩu) – không đưa vào kho
 trien-khai/clickhouse/users.d/aito-app.xml
+
+# Cấu hình Claude Code riêng máy này (quyền ssh tới VPS) – không đưa lên kho
+.claude/settings.local.json

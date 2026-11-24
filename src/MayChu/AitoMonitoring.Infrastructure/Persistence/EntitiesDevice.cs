@@ -109,6 +109,12 @@ public sealed class PhysicalSensor
     public string Status { get; set; } = "registered";
     /// <summary>G3: hồ sơ model cảm biến (eng.sensor_profile) – null khi chưa chọn.</summary>
     public string? SensorProfileCode { get; set; }
+    /// <summary>Thiết lập theo cảm biến (24/11/2026): loại cảm biến trong thư viện lập sẵn (Domain.Setup.SetupLibrary) – null với cảm biến khai cũ.</summary>
+    public string? SensorTypeCode { get; set; }
+    /// <summary>Dải đo của cảm biến (bắt buộc khi khai theo thư viện) và đơn vị kỹ thuật.</summary>
+    public double? RangeMin { get; set; }
+    public double? RangeMax { get; set; }
+    public string? RangeUnit { get; set; }
 }
 
 /// <summary>Phần tử đo của cảm biến (đầu đo theo chiều sâu…) – REQ-PNT-004.</summary>

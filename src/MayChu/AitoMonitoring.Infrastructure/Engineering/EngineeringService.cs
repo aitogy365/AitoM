@@ -88,8 +88,8 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
 
     private async Task<List<Out>> ComputeAsync(FormulaVersion f, List<EngineInputRow> rows, Guid runId, CancellationToken ct)
     {
-        var cals = await db.CalibrationVersions.AsNoTracking().Where(c => c.SensorId == f.SensorId && c.Status == ApprovalStatuses.Approved && c.SupersededAt == null).ToListAsync(ct);
-        var zeros = await db.ZeroReadings.AsNoTracking().Where(z => z.SensorId == f.SensorId && z.Status == ApprovalStatuses.Approved && z.SupersededAt == null).ToListAsync(ct);
+        var cals = await db.CalibrationVersions.AsNoTracking().Where(c => c.SensorId == f.SensorId && c.ElementId == f.ElementId && c.Status == ApprovalStatuses.Approved && c.SupersededAt == null).ToListAsync(ct);
+        var zeros = await db.ZeroReadings.AsNoTracking().Where(z => z.SensorId == f.SensorId && z.ElementId == f.ElementId && z.Status == ApprovalStatuses.Approved && z.SupersededAt == null).ToListAsync(ct);
         var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Code, ct);
         async Task<string> UnitOf(Guid measurementId) => await (from m in db.Measurements.AsNoTracking()
                                                                 join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId

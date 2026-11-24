@@ -980,6 +980,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("effective_to");
 
+                    b.Property<Guid?>("ElementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("element_id");
+
                     b.Property<string>("Note")
                         .HasColumnType("text")
                         .HasColumnName("note");
@@ -1482,6 +1486,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EffectiveTo")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("effective_to");
+
+                    b.Property<Guid?>("ElementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("element_id");
 
                     b.Property<Guid>("FrequencyMeasurementId")
                         .HasColumnType("uuid")
@@ -2501,9 +2509,25 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("model_code");
 
+                    b.Property<double?>("RangeMax")
+                        .HasColumnType("double precision")
+                        .HasColumnName("range_max");
+
+                    b.Property<double?>("RangeMin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("range_min");
+
+                    b.Property<string>("RangeUnit")
+                        .HasColumnType("text")
+                        .HasColumnName("range_unit");
+
                     b.Property<string>("SensorProfileCode")
                         .HasColumnType("text")
                         .HasColumnName("sensor_profile_code");
+
+                    b.Property<string>("SensorTypeCode")
+                        .HasColumnType("text")
+                        .HasColumnName("sensor_type_code");
 
                     b.Property<string>("SerialNumber")
                         .IsRequired()
@@ -3942,6 +3966,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EffectiveTo")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("effective_to");
+
+                    b.Property<Guid?>("ElementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("element_id");
 
                     b.Property<string>("Method")
                         .IsRequired()

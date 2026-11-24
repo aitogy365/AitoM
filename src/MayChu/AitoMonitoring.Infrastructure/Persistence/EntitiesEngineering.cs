@@ -32,6 +32,8 @@ public sealed class SensorProfile
 /// <summary>Hiệu chuẩn theo SERIAL từ chứng chỉ (REQ-ENG-004). Hệ số không mặc định theo model.</summary>
 public sealed class CalibrationVersion
 {
+    /// <summary>Tín hiệu của cảm biến nhiều tín hiệu (MeasurementElement: trục A/B, điểm P1…) – null = cảm biến một tín hiệu.</summary>
+    public Guid? ElementId { get; set; }
     public Guid CalibrationId { get; set; }
     public Guid SensorId { get; set; }
     public required string CertificateNo { get; set; }
@@ -57,6 +59,8 @@ public sealed class CalibrationVersion
 /// <summary>Số đọc zero/ban đầu (REQ-ENG-006) – có thời điểm, phương pháp, người duyệt; không tự lấy mẫu đầu tiên.</summary>
 public sealed class ZeroReadingVersion
 {
+    /// <summary>Tín hiệu của cảm biến nhiều tín hiệu (MeasurementElement: trục A/B, điểm P1…) – null = cảm biến một tín hiệu.</summary>
+    public Guid? ElementId { get; set; }
     public Guid ZeroId { get; set; }
     public Guid SensorId { get; set; }
     public double R0Digit { get; set; }
@@ -103,6 +107,8 @@ public sealed class BaselineVersion
 /// <summary>Công thức cho MỘT phép đo đầu ra: phương pháp trong thư viện + cảm biến (lấy hiệu chuẩn/zero) + phép đo đầu vào + tham số có nguồn.</summary>
 public sealed class FormulaVersion
 {
+    /// <summary>Tín hiệu của cảm biến nhiều tín hiệu (MeasurementElement: trục A/B, điểm P1…) – null = cảm biến một tín hiệu.</summary>
+    public Guid? ElementId { get; set; }
     public Guid FormulaId { get; set; }
     public Guid ProjectId { get; set; }
     public Guid OutputMeasurementId { get; set; }

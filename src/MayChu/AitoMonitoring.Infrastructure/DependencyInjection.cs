@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.EngineeringQueries>();
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
+        services.AddScoped<Setup.SensorSetupService>();
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();

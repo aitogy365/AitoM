@@ -1,0 +1,249 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.ThietLap;
+using AitoMonitoring.Infrastructure.Engineering;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.Setup;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>
+/// Thiết lập theo cảm biến (QĐ 24/11/2026) đầu-cuối với PostgreSQL + ClickHouse THẬT: thêm datalogger → lắp cảm biến một lần Lưu (1 kênh, 2 kênh)
+/// → số đọc thô → giá trị kỹ thuật; kênh đã có số liệu thô (khai báo muộn) tính lại số liệu cũ (3a); tính thử; sửa; chuyển kênh; thay serial; gỡ.
+/// Hệ số/ngưỡng/tọa độ là DỮ LIỆU THỬ.
+/// </summary>
+public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false",
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> User(Account a)
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(a.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return r.StatusCode == HttpStatusCode.NoContent ? default : await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+    private static async Task<string> Bad(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.UnprocessableEntity, $"{(int)r.StatusCode}: {body}");
+        return body;
+    }
+
+    /// <summary>Số đọc thô qua cổng tiếp nhận, theo đúng ánh xạ (nguồn, phép đo) hiện hành của kênh và thứ nguyên.</summary>
+    private async Task Ingest(Guid channelId, string dimension, DateTimeOffset at, double value, string unit)
+    {
+        Guid source, meas;
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var m = await (from x in db.SourceMappingVersions
+                           join me in db.Measurements on x.MeasurementId equals me.MeasurementId
+                           join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
+                           where x.ChannelId == channelId && q.Dimension == dimension && x.SupersededAt == null && x.EffectiveFrom <= at
+                                 && (x.EffectiveTo == null || x.EffectiveTo > at)
+                           select new { x.SignalSourceId, x.MeasurementId }).SingleAsync();
+            (source, meas) = (m.SignalSourceId, m.MeasurementId);
+        }
+        var c = _api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"{{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ}}","readings":[
+          {"sourceSampleId":"set-{{Guid.NewGuid():N}}","signalSourceId":"{{source}}","measurementId":"{{meas}}","measuredAt":"{{at:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{value.ToString("R", CultureInfo.InvariantCulture)}}},"sourceUnit":"{{unit}}","sourceTimestampQuality":"EDGE_ASSIGNED"}]}
+        """;
+        var res = await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"));
+        Assert.True(res.StatusCode == HttpStatusCode.Accepted, $"{(int)res.StatusCode}: {await res.Content.ReadAsStringAsync()}");
+        using var s2 = _api.Services.CreateScope();
+        var q2 = s2.ServiceProvider.GetRequiredService<EngineeringQueries>();
+        for (var i = 0; i < 60 && (await q2.InputsByTimeAsync(fx.Seed.Project, meas, at, at, 10, default)).Count == 0; i++) await Task.Delay(500);
+    }
+
+    private async Task RunEngine()
+    {
+        await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
+        using var scope = _api!.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
+    }
+
+    private static object Sig(string code, Guid? ch, double y = 400, double o = 500, double r = 600, Dictionary<string, double>? coef = null, double? r0 = null, double? t0 = null) =>
+        new { code, channelId = ch, coefficients = coef ?? new Dictionary<string, double>(), zeroR0 = r0, zeroT0 = t0, direction = ">", yellow = y, orange = o, red = r };
+
+    private static object Install(string name, string type, string quantity, string unit, string method, string serial, double lo, double hi, params object[] signals) =>
+        new { name, sensorType = type, quantity, unit, method, serial, rangeMin = lo, rangeMax = hi, lat = 21.0285, lon = 105.8542, elevation = 12.5, signals };
+
+    private static JsonElement Logger(JsonElement setup, Guid id) => setup.EnumerateArray().Single(x => x.GetProperty("dataloggerId").GetGuid() == id);
+    private static Guid Ch(JsonElement logger, string code) =>
+        logger.GetProperty("channels").EnumerateArray().Single(c => c.GetProperty("code").GetString() == code).GetProperty("channelId").GetGuid();
+
+    [ClickHouseFact]
+    public async Task ThietLap_DauCuoi_LapCamBien_GiaTriKyThuat_SuaChuyenThayGo()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
+        Assert.Contains(lib.GetProperty("sensorTypes").EnumerateArray(), t => t.GetProperty("code").GetString() == "MA_TILT_2AXIS");
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await User(fx.Seed.Viewer)).GetAsync($"/api/v1/projects/{p}/setup")).StatusCode); // khách hàng không thiết lập
+
+        // Thêm datalogger: chỉ loại · serial · tên → tự có 8 kênh
+        await Bad(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("HUASI_C2000_R02", "C2K-1", "Trạm thử", null)))); // chưa sẵn sàng
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-SET-1", "Trạm đập chính", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        Assert.Equal(8, dl.GetProperty("channels").GetInt32());
+        await Bad(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-SET-1", "Trùng", null))));
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal(8, lg.GetProperty("channels").GetArrayLength());
+        Assert.Equal("Trạm đập chính", lg.GetProperty("station").GetString());
+        var url = $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors";
+
+        // Kiểm tra: thiếu ngưỡng / ngưỡng sai thứ tự / cảm biến dây rung trên kênh analog / thiếu tọa độ → 422, không ghi gì
+        var bad1 = await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-01", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-P1", 0, 700,
+            new { code = "", channelId = Ch(lg, "1"), direction = ">", yellow = 400, orange = (double?)null, red = 600 }))));
+        Assert.Contains("ba ngưỡng", bad1);
+        Assert.Contains("tăng dần", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-01", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-P1", 0, 700,
+            Sig("", Ch(lg, "1"), 600, 500, 400))))));
+        Assert.Contains("không nhận tín hiệu", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("VW-01", "VW_PIEZOMETER", "PRESSURE", "kPa", "VW_LINEAR", "SN-V1", 0, 700,
+            Sig("", Ch(lg, "1"), coef: new() { ["G"] = 0.1 }, r0: 8000, t0: 25))))));
+
+        // Lắp cảm biến 4–20 mA ở kênh 1 – một lần Lưu
+        var pz = await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-01", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-P1", 0, 700, Sig("", Ch(lg, "1"))))));
+        var pzId = pz.GetProperty("pointId").GetGuid();
+        Assert.Contains("đã có cảm biến", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-02", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-P2", 0, 700, Sig("", Ch(lg, "1")))))));
+        Assert.Contains("Serial", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-02", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "sn-p1", 0, 700, Sig("", Ch(lg, "2")))))));
+        Assert.Contains("đã có trong dự án", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-01", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-P9", 0, 700, Sig("", Ch(lg, "2")))))));
+
+        // Đo nghiêng 2 trục: 2 tín hiệu chiếm 2 kênh, ngưỡng riêng từng trục; kênh trùng bị chặn
+        Assert.Contains("đã chọn", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("NG-01", "MA_TILT_2AXIS", "ANGLE", "°", "ANALOG_CURRENT_4_20", "SN-T1", -15, 15,
+            Sig("A", Ch(lg, "3"), 5, 8, 10), Sig("B", Ch(lg, "3"), 5, 8, 10))))));
+        var ng = await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("NG-01", "MA_TILT_2AXIS", "ANGLE", "°", "ANALOG_CURRENT_4_20", "SN-T1", -15, 15,
+            Sig("A", Ch(lg, "3"), 5, 8, 10), Sig("B", Ch(lg, "4"), 6, 9, 12)))));
+        var ngId = ng.GetProperty("pointId").GetGuid();
+
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var sensors = lg.GetProperty("sensors").EnumerateArray().ToList();
+        Assert.Equal(["PZ-01", "NG-01"], sensors.Select(s => s.GetProperty("name").GetString()));
+        var ngView = sensors[1];
+        Assert.Equal(["3", "4"], ngView.GetProperty("signals").EnumerateArray().Select(s => s.GetProperty("channelCode").GetString()));
+        Assert.Equal(12, ngView.GetProperty("signals")[1].GetProperty("red").GetDouble());
+        Assert.Equal(21.0285, sensors[0].GetProperty("lat").GetDouble(), 6);
+
+        // Số đọc thô → giá trị kỹ thuật (12 mA → 350 kPa; trục B 16 mA → +7,5°)
+        var t1 = DateTimeOffset.UtcNow.AddSeconds(-30);
+        await Ingest(Ch(lg, "1"), "current", t1, 12, "mA");
+        await Ingest(Ch(lg, "4"), "current", t1, 16, "mA");
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        sensors = lg.GetProperty("sensors").EnumerateArray().ToList();
+        Assert.Equal(350, sensors[0].GetProperty("signals")[0].GetProperty("value").GetDouble(), 6);
+        Assert.Equal(7.5, sensors[1].GetProperty("signals")[1].GetProperty("value").GetDouble(), 6);
+
+        // Tính thử (không ghi): dải 0–1000 → 500 kPa; ngoài dải → InRange = false
+        var pv = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/preview",
+            Install("X", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "X", 0, 1000, Sig("", Ch(lg, "1"))))));
+        Assert.Equal(500, pv[0].GetProperty("value").GetDouble(), 6);
+        Assert.True(pv[0].GetProperty("inRange").GetBoolean());
+
+        // Sửa ngưỡng + tọa độ → hiệu lực ngay
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/sensors/{pzId}",
+            new { lat = 21.03, lon = 105.86, elevation = 13.0, signals = new[] { Sig("", null, 300, 450, 550) } })));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var pzv = lg.GetProperty("sensors")[0];
+        Assert.Equal((21.03, 550d), (pzv.GetProperty("lat").GetDouble(), pzv.GetProperty("signals")[0].GetProperty("red").GetDouble()));
+
+        // Chuyển kênh 1 → 2: cảm biến đi theo, cùng chuỗi số liệu
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/sensors/{pzId}/move", new { signals = new[] { new { code = "", channelId = Ch(lg, "2") } } })));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal("2", lg.GetProperty("sensors")[0].GetProperty("signals")[0].GetProperty("channelCode").GetString());
+        Assert.Equal(JsonValueKind.Null, lg.GetProperty("channels")[0].GetProperty("pointId").ValueKind); // kênh 1 thành Trống
+
+        // Thay cảm biến (serial mới) – vị trí đo, ngưỡng, chuỗi số liệu giữ nguyên
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/sensors/{pzId}/replace", new { serial = "SN-P1-NEW", signals = new[] { Sig("", null) } })));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        pzv = lg.GetProperty("sensors")[0];
+        Assert.Equal(("SN-P1-NEW", "PZ-01", 550d), (pzv.GetProperty("serial").GetString(), pzv.GetProperty("name").GetString(), pzv.GetProperty("signals")[0].GetProperty("red").GetDouble()));
+        var t2 = DateTimeOffset.UtcNow.AddSeconds(-5);
+        await Ingest(Ch(lg, "2"), "current", t2, 20, "mA");
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Equal(700, lg.GetProperty("sensors")[0].GetProperty("signals")[0].GetProperty("value").GetDouble(), 6);
+
+        // Gỡ đo nghiêng: kênh 3, 4 thành Trống; số liệu cũ vẫn còn
+        Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/setup/sensors/{ngId}"))).StatusCode);
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        Assert.Single(lg.GetProperty("sensors").EnumerateArray());
+        Assert.All(lg.GetProperty("channels").EnumerateArray().Where(c => c.GetProperty("code").GetString() is "3" or "4"),
+            c => Assert.Equal(JsonValueKind.Null, c.GetProperty("pointId").ValueKind));
+    }
+
+    [ClickHouseFact]
+    public async Task KhaiBaoMuon_KenhDaCoSoDocTho_TinhLaiSoLieuCu_DungLaiChuoiThoKhongDut()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        // Kiểu cũ (thiết lập nhanh Z-8AI): kênh 5 đã nối, có số đọc thô TRƯỚC khi khai báo cảm biến
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai",
+            new QuickZ8AiRequest("Z8-LATE", [5], "COM9", 9600, "None", 1, 1, 60, null))));
+        var lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-LATE");
+        var ch5 = Ch(lg, "5");
+        var old = lg.GetProperty("channels")[4].GetProperty("raw")[0];
+        Assert.Equal("Z8-LATE-K5", old.GetProperty("code").GetString());
+        var t0 = DateTimeOffset.UtcNow.AddSeconds(-20);
+        await Ingest(ch5, "current", t0, 8, "mA");
+
+        // Đặt tên cảm biến trùng tên chuỗi thô cũ: được phép, chuỗi thô đổi tên chuẩn, mã định danh giữ nguyên
+        var pt = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{lg.GetProperty("dataloggerId").GetGuid()}/sensors",
+            Install("Z8-LATE-K5", "MA_SENSOR", "WATER_LEVEL", "m", "ANALOG_CURRENT_4_20", "SN-LATE", 0, 10, Sig("", ch5, 5, 6, 7)))));
+        await RunEngine();
+        lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-LATE");
+        var raw = lg.GetProperty("channels")[4].GetProperty("raw")[0];
+        Assert.Equal(old.GetProperty("measurementId").GetGuid(), raw.GetProperty("measurementId").GetGuid());
+        Assert.Equal("Z8-LATE-K5-I", raw.GetProperty("code").GetString());
+        var sig = lg.GetProperty("sensors")[0].GetProperty("signals")[0];
+        Assert.Equal(pt.GetProperty("pointId").GetGuid(), lg.GetProperty("sensors")[0].GetProperty("pointId").GetGuid());
+        Assert.Equal(2.5, sig.GetProperty("value").GetDouble(), 6); // 8 mA trên dải 0–10 m, số đọc TRƯỚC lúc khai báo
+        Assert.Equal("m", sig.GetProperty("unit").GetString());
+    }
+}

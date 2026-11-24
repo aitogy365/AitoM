@@ -5,11 +5,12 @@ import { CustomersProjects } from './CustomersProjects'
 import { PointsPage } from './PointsPage'
 import { QuickZ8Ai, StationsDevices } from './StationsDevices'
 import { DeviceLibrary, EngineeringPage } from './Engineering'
+import { ThresholdSetup } from './Alarms'
 
 const PROJECT_KEY = 'aito.project'
 
 const TABS: [id: string, label: string][] = [
-  ['', 'Thiết bị'], ['du-an', 'Dự án & khách hàng'], ['diem', 'Điểm quan trắc'], ['he-so', 'Hệ số & công thức'],
+  ['', 'Thiết bị'], ['nguong', 'Ngưỡng cảnh báo'], ['du-an', 'Dự án & khách hàng'], ['diem', 'Điểm quan trắc'], ['he-so', 'Hệ số & công thức'],
   ['nang-cao', 'Trạm & kênh (nâng cao)'], ['thu-vien', 'Thư viện thiết bị'],
 ]
 
@@ -24,6 +25,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       <div className="tabs">{TABS.map(([id, label]) =>
         <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => go(id ? `cai-dat/${id}` : 'cai-dat')}>{label}</button>)}</div>
       {cur === '' && <Devices go={go} />}
+      {cur === 'nguong' && <ThresholdSetup />}
       {cur === 'du-an' && <CustomersProjects />}
       {cur === 'diem' && <PointsPage me={me} />}
       {cur === 'he-so' && <EngineeringPage />}

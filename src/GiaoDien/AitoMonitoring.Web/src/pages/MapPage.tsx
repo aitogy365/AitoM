@@ -38,6 +38,7 @@ interface FeatureProps {
   geometryRevision: number; geometryStatus: string; sourceCrs: string; horizontalDatum: string | null; verticalDatum: string | null
   elevation: number | null; elevationType: string | null; evidenceId: string; surveyMethod: string; accuracyM: number | null
   sensorCount: number; measuredAt: string | null; receivedAt: string | null; freshness: string; ageSeconds: number | null
+  alarmState?: string; alarmLevel?: string | null; alarmLabel?: string | null
 }
 interface Feature { type: 'Feature'; id: string; geometry: { type: 'Point'; coordinates: [number, number] }; properties: FeatureProps }
 interface FeatureCollection { type: 'FeatureCollection'; truncated: boolean; limit: number; features: Feature[] }
@@ -78,7 +79,7 @@ const L = {
     noBasemap: 'Chưa cài bản đồ nền tự lưu – chỉ hiển thị điểm đã định vị trên nền trống.', truncated: 'Quá nhiều đối tượng – phóng to để xem đủ trong khung nhìn.',
     noLocated: 'Chưa có điểm nào có vị trí đã duyệt. Xem danh sách "Chưa định vị".', legend: 'Màu chỉ phân biệt loại đối tượng và có/chưa có số đo – không phải mức an toàn.',
     reason: { NO_GEOMETRY: 'Chưa có hồ sơ vị trí', PENDING_APPROVAL: 'Vị trí đang chờ duyệt', NOT_EFFECTIVE_AT_ASOF: 'Không có vị trí hiệu lực tại thời điểm xem', NOT_TRANSFORMABLE: 'Không chuyển được sang WGS84 (thiếu tham số datum / hệ địa phương chưa duyệt)' } as Record<string, string>,
-    state: { NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng' } as Record<string, string>,
+    state: { ACTIVE: 'Đang vượt ngưỡng', NORMAL: 'Không vượt ngưỡng', NOT_CONFIGURED: 'Chưa cấu hình ngưỡng', INSUFFICIENT_DATA: 'Chưa đủ căn cứ', HISTORICAL_NOT_EVALUATED: 'Không đánh giá cho thời điểm quá khứ', NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng' } as Record<string, string>,
     ago: 'trước', min: 'phút', hour: 'giờ', day: 'ngày', none: 'Không có', unavailable: 'chưa có', results: 'Kết quả', notLocatedHit: 'chưa định vị',
     viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.', manage: 'Quản lý vị trí', addLoc: 'Bấm vào một mục để nhập vị trí.',
   },
@@ -96,7 +97,7 @@ const L = {
     noBasemap: 'Self-hosted basemap not installed – located points shown on a blank background.', truncated: 'Too many objects – zoom in to see all in view.',
     noLocated: 'No point has an approved location yet. See the "Not located" list.', legend: 'Colour only distinguishes object type and data presence – not a safety level.',
     reason: { NO_GEOMETRY: 'No location record', PENDING_APPROVAL: 'Location awaiting approval', NOT_EFFECTIVE_AT_ASOF: 'No location effective at the viewed time', NOT_TRANSFORMABLE: 'Cannot transform to WGS84 (missing datum parameters / local CRS not approved)' } as Record<string, string>,
-    state: { NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set' } as Record<string, string>,
+    state: { ACTIVE: 'Threshold exceeded', NORMAL: 'Within thresholds', NOT_CONFIGURED: 'No threshold configured', INSUFFICIENT_DATA: 'Insufficient evidence', HISTORICAL_NOT_EVALUATED: 'Not evaluated for past time', NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set' } as Record<string, string>,
     ago: 'ago', min: 'min', hour: 'h', day: 'd', none: 'None', unavailable: 'not available', results: 'Results', notLocatedHit: 'not located',
     viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.', manage: 'Manage locations', addLoc: 'Click an item to enter its location.',
   },
@@ -209,7 +210,10 @@ export function MapPage({ me }: { me: Me }) {
       map.addLayer({ id: 'diem', type: 'circle', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-color': ['case', ['has', 'vcolor'], ['get', 'vcolor'], ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8],
+          // Viền màu chỉ khi đang vượt ngưỡng THẬT (ALM-SRS-40); màu nền không phải mức an toàn
+          'circle-stroke-color': ['case', ['!=', ['get', 'alarmState'], 'ACTIVE'], '#ffffff', ['==', ['get', 'alarmLevel'], 'RED'], '#c62828', '#f2a900'],
+          'circle-stroke-width': ['case', ['==', ['get', 'alarmState'], 'ACTIVE'], 4, 1.5],
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
         paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
@@ -621,7 +625,8 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenPoint }: { f: Feature; d
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        <Axes d={d} alarm="NOT_AVAILABLE" quality="NOT_EVALUATED" connectivity="UNKNOWN" freshness={x.freshness} ageSeconds={x.ageSeconds} />
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b> · <a href="#/canh-bao">{d.alarm}</a></div>}
+        <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality="NOT_EVALUATED" connectivity="UNKNOWN" freshness={x.freshness} ageSeconds={x.ageSeconds} />
       </>}
       <div className="actions left">
         <button type="button" className="primary" onClick={onDetail}>{d.details}</button>

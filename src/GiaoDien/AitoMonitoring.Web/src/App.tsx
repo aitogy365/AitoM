@@ -5,6 +5,7 @@ import { LEGACY, menusFor } from './menus'
 import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
+import { AlarmsPage } from './pages/Alarms'
 import { SystemPage } from './pages/SystemPage'
 import { DataPage } from './pages/DataPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
@@ -112,6 +113,11 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const [pwOpen, setPwOpen] = useState(false)
   const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
+  useEffect(() => { // số cảnh báo đang vượt ngưỡng chưa xem (huy hiệu menu)
+    const f = () => api.alarmUnread().then(x => setUnread(x.count), () => undefined)
+    f(); const t = setInterval(f, 30000); return () => clearInterval(t)
+  }, [route])
   useEffect(() => { const to = LEGACY[route]; if (to) go(to) }, [route]) // eslint-disable-line react-hooks/exhaustive-deps
   const [top, sub] = route.split('/')
   const current = menus.find(m => m.id === top) ?? menus[0]
@@ -122,6 +128,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'he-thong' && me.role === 'AITOGY_ADMIN') page = <SystemPage me={me} />
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataPage me={me} />
+  else if (current.id === 'canh-bao') page = <AlarmsPage admin={me.role === 'AITOGY_ADMIN'} go={go} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (
@@ -132,7 +139,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           {menus.map((m, i) => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}
+              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === 'canh-bao' && unread > 0 && <span className="badge">{unread}</span>}
             </a>
           ))}
         </nav>

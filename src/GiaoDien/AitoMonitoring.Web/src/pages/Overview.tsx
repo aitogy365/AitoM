@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type OverviewData, type Project } from '../api'
+import { api, type AlarmStateItem, type OverviewData, type Project } from '../api'
 import { ErrorBox } from '../ui'
 
 const PROJECT_KEY = 'aito.project'
@@ -7,6 +7,7 @@ const PROJECT_KEY = 'aito.project'
 const DEV: Record<string, [string, string]> = {
   OK: ['ok', 'Đang chạy'], LOI: ['off', 'Lỗi đọc'], MAT_LIEN_LAC: ['off', 'Mất liên lạc'], CHUA_KET_NOI: ['', 'Chưa kết nối'],
 }
+const ALM: Record<string, string> = { NORMAL: 'Không vượt', NOT_CONFIGURED: 'Chưa đặt ngưỡng', INSUFFICIENT_DATA: 'Chưa đủ căn cứ' }
 const SEN: Record<string, [string, string]> = {
   OK: ['ok', 'Bình thường'], TRE: ['off', 'Trễ số liệu'], CHUA_CO_SO_LIEU: ['', 'Chưa có số liệu'], CHUA_NOI: ['', 'Chưa nối thiết bị'],
 }
@@ -22,6 +23,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
   const [d, setD] = useState<OverviewData | null>(null)
+  const [al, setAl] = useState<Record<string, AlarmStateItem>>({})
   const [error, setError] = useState<unknown>(null)
   const [now, setNow] = useState(Date.now())
 
@@ -29,7 +31,10 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
   useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
   const load = useCallback(async () => {
     if (!project) return
-    try { setD(await api.overview(project)); setError(null); setNow(Date.now()) } catch (e) { setError(e) }
+    try {
+      const [o, a] = await Promise.all([api.overview(project), api.alarmStates(project).catch(() => [] as AlarmStateItem[])])
+      setD(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x]))); setError(null); setNow(Date.now())
+    } catch (e) { setError(e) }
   }, [project])
   useEffect(() => { setD(null); void load(); const t = setInterval(() => void load(), 30000); return () => clearInterval(t) }, [load])
 
@@ -57,6 +62,8 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
           <div className={'tile ' + (d.sensorsLate ? 'bad' : 'good')}><b>{d.sensorsOk}/{d.sensors.length}</b><span>cảm biến có số liệu mới</span></div>
           <div className={'tile ' + (d.sensorsLate ? 'bad' : '')}><b>{d.sensorsLate}</b><span>cảm biến trễ số liệu</span></div>
           <div className="tile"><b>{d.sensorsNoData}</b><span>chưa có số liệu</span></div>
+          {(() => { const n = Object.values(al).filter(x => x.state === 'ACTIVE').length
+            return <div className={'tile ' + (n ? 'bad' : '')} role="link" onClick={() => go('canh-bao')}><b>{n}</b><span>cảm biến đang vượt ngưỡng</span></div> })()}
         </div>
 
         {d.devices.length === 0 && d.sensors.length === 0 && <section className="card">
@@ -76,13 +83,16 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
 
         {d.sensors.length > 0 && <section className="card">
           <h3>Cảm biến</h3>
-          <table className="grid"><thead><tr><th>Cảm biến</th><th>Vị trí</th><th>Giá trị mới nhất</th><th>Lúc</th><th>Tình trạng</th></tr></thead>
+          <table className="grid"><thead><tr><th>Cảm biến</th><th>Vị trí</th><th>Giá trị mới nhất</th><th>Lúc</th><th>Tình trạng</th><th>Cảnh báo</th></tr></thead>
             <tbody>{d.sensors.map(s => <tr key={s.measurementId}>
               <td className="mono">{s.code}</td>
               <td>{s.point ?? (s.device ? <span className="muted small">{s.device} · kênh {s.channel}</span> : '—')}</td>
               <td className="mono">{s.value == null ? '—' : `${s.value.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${s.unit}`}</td>
               <td>{ago(s.measuredAt, now)}</td>
-              <td><span className={'tag ' + (SEN[s.status]?.[0] ?? '')}>{SEN[s.status]?.[1] ?? s.status}</span></td></tr>)}</tbody></table>
+              <td><span className={'tag ' + (SEN[s.status]?.[0] ?? '')}>{SEN[s.status]?.[1] ?? s.status}</span></td>
+              <td>{(() => { const a = al[s.measurementId]; if (!a) return '—'
+                if (a.state === 'ACTIVE') return <a href="#/canh-bao" className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>Vượt {a.levelLabel}</a>
+                return <span className="muted small">{ALM[a.state] ?? a.state}</span> })()}</td></tr>)}</tbody></table>
           <div className="actions left"><button onClick={() => go('du-lieu')}>Xem đồ thị & lịch sử</button></div>
         </section>}
       </>}

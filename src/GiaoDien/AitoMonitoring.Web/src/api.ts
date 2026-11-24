@@ -30,6 +30,13 @@ export interface OverviewData { projectId: string; projectCode: string; projectN
   devicesOk: number; devicesProblem: number; sensorsOk: number; sensorsLate: number; sensorsNoData: number
   devices: { dataloggerId: string; serial: string; model: string; station: string | null; status: string; detail: string | null; lastHeartbeat: string | null; responseMs: number | null; channels: unknown }[]
   sensors: { measurementId: string; code: string; point: string | null; unit: string; device: string | null; channel: string | null; value: number | null; measuredAt: string | null; status: string }[] }
+export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number }
+export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null }
+export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string }
+export interface AlarmStateItem { measurementId: string; measurementCode: string; pointId: string | null; state: string; level: string | null; levelLabel: string | null; episodeId: string | null; lastMeasuredAt: string | null; freshness: string; reason: string | null; rank: number }
+export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null }
+  transitions: { seq: number; fromLevel: string | null; toLevel: string | null; changedAt: string; detectedAt: string; value: number | null; limit: number | null; ruleRevision: number }[]
+  evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[] }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
@@ -217,6 +224,15 @@ export const api = {
   signalLinks: (p: string) => call<SignalLink[]>('GET', `/api/v1/projects/${p}/signal-links`),
   remapSignal: (sourceId: string, body: { measurementId: string; channelId: string | null; sensorId: null; effectiveFrom: string; reason: string }) =>
     call<{ id: string }>('POST', `/api/v1/signal-sources/${sourceId}/mappings`, body),
+  alarms: (p: string, status: string, unread: boolean) => call<AlarmItem[]>('GET', `/api/v1/projects/${p}/alarms?${status ? `status=${status}&` : ''}${unread ? 'unread=true' : ''}`),
+  alarm: (id: string) => call<AlarmDetailData>('GET', `/api/v1/alarms/${id}`),
+  markAlarmRead: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/read`),
+  alarmUnread: () => call<{ count: number }>('GET', '/api/v1/alarms/unread-count'),
+  alarmStates: (p: string) => call<AlarmStateItem[]>('GET', `/api/v1/projects/${p}/alarm-states`),
+  alarmRules: (p: string) => call<AlarmRule[]>('GET', `/api/v1/projects/${p}/alarm-rules`),
+  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null }) =>
+    call<AlarmRule>('POST', `/api/v1/projects/${p}/alarm-rules`, body),
+  revokeAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/revoke`, { reason }),
   overview: (p: string) => call<OverviewData>('GET', `/api/v1/projects/${p}/overview`),
   quickZ8Ai: (p: string, body: { serialNumber: string; channels: number[]; port: string; baudRate: number; parity: string; stopBits: number; unitId: number; pollSeconds: number; reason: string | null }) =>
     call<QuickZ8AiResult>('POST', `/api/v1/projects/${p}/quick-setup/z8ai`, body),

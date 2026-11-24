@@ -232,3 +232,10 @@ table.grid tr.warn td { background: var(--warn-soft); }
 .tile.good { border-left: 5px solid var(--ok); }
 .tile.bad { border-left: 5px solid var(--err); }
 .tabs { flex-wrap: wrap; }
+/* Cảnh báo */
+.badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px; background: var(--err); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.err { background: var(--err-soft); color: var(--err); }
+tr.unread td { font-weight: 600; }
+.inline-tabs { margin-bottom: 0; border-bottom: none; }
+.scroll-y { max-height: 280px; overflow-y: auto; }

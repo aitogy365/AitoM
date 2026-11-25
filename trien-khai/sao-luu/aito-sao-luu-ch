@@ -10,7 +10,8 @@ DB=aitomonitoring
 C=aitomonitoring-kiem-thu-clickhouse-1
 U=/var/lib/clickhouse/user_files/aito_sao_luu
 install -d -m 750 -o root -g aitodeploy "$D"
-q() { docker exec -i "$C" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
+# KHÔNG dùng -i: trong vòng `while read` lệnh có -i sẽ đọc mất phần còn lại của danh sách (lỗi phát hiện ở diễn tập 25/11)
+q() { docker exec "$C" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
 docker exec "$C" sh -c "rm -rf $U && mkdir -p $U"
 T=$(date -u +%Y%m%dT%H%M%SZ)
 M="$D/manifest-$T.tsv"; : > "$M.tmp"
@@ -19,7 +20,7 @@ for t in $(q --query "SELECT name FROM system.tables WHERE database='$DB' AND en
   install -d -m 750 -o root -g aitodeploy "$D/$t"
   q --query "SHOW CREATE TABLE $DB.$t FORMAT TSVRaw" > "$D/$t/schema.sql"
   while IFS=$'\t' read -r part pid prows mtime; do
-    safe=$(echo "$part" | tr -c 'A-Za-z0-9_-' '_')
+    safe=$(printf '%s' "$part" | tr -c 'A-Za-z0-9_-' '_')
     f="$D/$t/$safe.native.gz"; stamp="$D/$t/$safe.dau"
     if [ -s "$f" ] && [ -f "$stamp" ] && [ "$(cut -d'|' -f1,2 "$stamp")" = "$mtime|$prows" ]; then
       rows=$(cut -d'|' -f3 "$stamp")                      # tháng chưa đổi → giữ tệp cũ

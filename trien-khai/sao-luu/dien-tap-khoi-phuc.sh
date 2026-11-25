@@ -21,8 +21,10 @@ t0=$(date +%s)
 say() { echo "$(date '+%H:%M:%S') $*"; }
 fail() { echo "  ✗ $*"; LOI=$((LOI+1)); }
 ok() { echo "  ✓ $*"; }
-psqlq() { docker exec -i "$PGC" sh -c 'psql -U "$POSTGRES_USER" -d "$1" -tAX -v ON_ERROR_STOP=1 -c "$2"' _ "$1" "$2"; }
-chq() { docker exec -i "$CHC" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
+# KHÔNG dùng -i trong vòng `while read` (lệnh đọc mất phần còn lại của danh sách); chqi chỉ dùng khi cần đưa dữ liệu vào qua ống
+psqlq() { docker exec "$PGC" sh -c 'psql -U "$POSTGRES_USER" -d "$1" -tAX -v ON_ERROR_STOP=1 -c "$2"' _ "$1" "$2"; }
+chq() { docker exec "$CHC" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
+chqi() { docker exec -i "$CHC" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
 don_dep() { psqlq postgres "DROP DATABASE IF EXISTS $TMP WITH (FORCE)" >/dev/null 2>&1; chq --query "DROP DATABASE IF EXISTS $TMP" >/dev/null 2>&1; docker exec "$CHC" rm -rf /var/lib/clickhouse/user_files/aito_dien_tap; }
 trap don_dep EXIT
 
@@ -56,10 +58,11 @@ say "3. Khôi phục ClickHouse vào $TMP"
 chq --query "CREATE DATABASE $TMP" >/dev/null
 docker exec "$CHC" mkdir -p /var/lib/clickhouse/user_files/aito_dien_tap
 for t in $(cut -f1 "$MAN" | sort -u); do
-  sed "s/CREATE TABLE aitomonitoring\./CREATE TABLE $TMP./" "$DCH/$t/schema.sql" | chq --multiquery >/dev/null || fail "Tạo bảng $t lỗi"
+  sed "s/CREATE TABLE aitomonitoring\./CREATE TABLE $TMP./" "$DCH/$t/schema.sql" | chqi --multiquery >/dev/null || fail "Tạo bảng $t lỗi"
 done
 while IFS=$'\t' read -r t part rows sha raw; do
   docker cp "$DCH/$t/$part.native.gz" "$CHC:/var/lib/clickhouse/user_files/aito_dien_tap/$t-$part.native.gz" >/dev/null
+  docker exec "$CHC" chmod 644 "/var/lib/clickhouse/user_files/aito_dien_tap/$t-$part.native.gz"   # tệp sao lưu chỉ root đọc → mở cho ClickHouse
   chq --query "INSERT INTO $TMP.$t SELECT * FROM file('aito_dien_tap/$t-$part.native.gz', 'Native')" || fail "Nạp $t/$part lỗi"
 done < "$MAN"
 while IFS=$'\t' read -r t sum; do
@@ -76,7 +79,7 @@ pg_n=$(psqlq $TMP "SELECT count(*) FROM ingest.sample_ledger WHERE status = 'ACC
 ids=$(psqlq $TMP "SELECT string_agg(quote_literal(sample_id::text), ',') FROM (SELECT sample_id FROM ingest.sample_ledger WHERE status = 'ACCEPTED' AND server_received_at < to_timestamp($ch_ts) - interval '10 minutes' ORDER BY random() LIMIT 5000) x")
 pg_n=$(( pg_n > 5000 ? 5000 : pg_n ))
 if [ "$pg_n" = "0" ]; then ok "Không có mẫu PG cần đối chiếu"; else
-  thieu=$(echo "SELECT count() FROM (SELECT arrayJoin([$ids]) AS s) WHERE toUUID(s) NOT IN (SELECT sample_id FROM $TMP.raw_reading)" | chq)
+  thieu=$(echo "SELECT count() FROM (SELECT arrayJoin([$ids]) AS s) WHERE toUUID(s) NOT IN (SELECT sample_id FROM $TMP.raw_reading)" | chqi)
   [ "$thieu" = "0" ] && ok "$pg_n mẫu trong sổ mẫu PG đều có trong ClickHouse đã khôi phục" || fail "$thieu/$pg_n mẫu sổ mẫu PG thiếu trong ClickHouse"
 fi
 

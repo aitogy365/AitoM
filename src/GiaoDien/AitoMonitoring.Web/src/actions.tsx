@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, type TrashKind } from './api'
 import { tx } from './lang/tx'
 import { ErrorBox, Modal } from './ui'
+import { TimezoneSelect } from './muiGio'
 
 /**
  * Thao tác chung toàn dự án (QĐ 24/11/2026): thông báo kèm "Hoàn tác" sau mỗi thao tác, nút Xóa (vào Thùng rác), hộp sửa nhanh.
@@ -54,7 +55,7 @@ export function DeleteButton({ kind, id, label, after, onError }: { kind: TrashK
 }
 
 /** Hộp sửa nhanh các trường văn bản (khách hàng, dự án, tài khoản…). Lưu xong báo kèm Hoàn tác (ghi lại giá trị cũ). */
-export function EditDialog({ title, fields, onSave, onClose }: { title: string; fields: { key: string; label: string; value: string; required?: boolean }[]
+export function EditDialog({ title, fields, onSave, onClose }: { title: string; fields: { key: string; label: string; value: string; required?: boolean; timezone?: boolean }[]
   onSave: (v: Record<string, string>) => Promise<void>; onClose: () => void }) {
   const init = Object.fromEntries(fields.map(f => [f.key, f.value]))
   const [v, setV] = useState<Record<string, string>>(init)
@@ -69,7 +70,9 @@ export function EditDialog({ title, fields, onSave, onClose }: { title: string; 
         notify(tx('Đã lưu.'), async () => { await onSave(init) })
       } catch (x) { setError(x) } finally { setBusy(false) }
     }}>
-      {fields.map(f => <label key={f.key}>{f.label}<input value={v[f.key]} required={f.required ?? true} onChange={e => setV({ ...v, [f.key]: e.target.value })} /></label>)}
+      {fields.map(f => <label key={f.key}>{f.label}{f.timezone
+        ? <TimezoneSelect value={v[f.key]} required={f.required ?? true} onChange={x => setV({ ...v, [f.key]: x })} />
+        : <input value={v[f.key]} required={f.required ?? true} onChange={e => setV({ ...v, [f.key]: e.target.value })} />}</label>)}
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !dirty}>{tx('Lưu')}</button></div>
     </form>

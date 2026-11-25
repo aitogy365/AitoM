@@ -5,6 +5,7 @@ import { useT } from '../i18n'
 import { ErrorBox, Modal, ReasonDialog, StatusTag } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
+import { TimezoneSelect } from '../muiGio'
 import { ClockBadge, cycleText } from './GatewayPanel'
 
 /**
@@ -257,7 +258,7 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
           : <input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} />}</label>)}</div>}
       {transport === 'RS485' && <p className="muted small">{tx('Thông số phải đúng với thiết bị thật – dò bằng')} <span className="mono">aito-collector quet-rs485 --port COMx</span> {tx('trên máy trạm. Hệ thống chỉ ĐỌC (FC03), không ghi cấu hình vào thiết bị.')}</p>}
       {logger.transport && <CommStatus logger={logger} />}
-      {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
+      {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<TimezoneSelect allowEmpty value={tz} onChange={setTz} /></label>}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
       {transport === 'TCP_PUSH' && <p className="muted small">{tx('Khi đã khai múi giờ: máy thu thập đo lệch giờ thiết bị, lệch quá 5 giây thì tự gửi lệnh chỉnh giờ (tối đa 1 lần/giờ) và gửi chu kỳ đo xuống thiết bị (Geositer: 60–59 940 giây; DCT20S: chưa gửi – chờ hãng xác nhận định dạng lệnh). Mọi lệnh và phản hồi được lưu nguyên.')}</p>}
       <p className="muted small">{t('connectionHint')}</p>

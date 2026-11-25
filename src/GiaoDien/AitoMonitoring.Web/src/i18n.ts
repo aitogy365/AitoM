@@ -26,7 +26,7 @@ const vi = {
   selectItem: 'Chọn một mục ở danh sách bên trái để xem chi tiết.', projectCount: 'Số dự án',
   customerId: 'ID khách hàng', projectId: 'ID dự án', viewersWithAccess: 'Tài khoản khách hàng được xem',
   grantsManagedIn: 'Cấp/thu hồi quyền thực hiện tại Hệ thống › Tài khoản & Quyền (REQ-ORG-009).',
-  timezoneHint: 'Mã IANA, ví dụ Asia/Ho_Chi_Minh. Múi giờ quyết định kỳ báo cáo và hiển thị của dự án.',
+  timezoneHint: 'Chọn trong danh sách (mã IANA). Múi giờ quyết định kỳ báo cáo và hiển thị của dự án.',
   search: 'Tìm…', active: 'Hoạt động', disabled: 'Đã khóa',
   // Menu 17
   tabSettings: 'Thiết lập', tabAccounts: 'Tài khoản & Quyền', tabAudit: 'Nhật ký & Bảo mật',
@@ -133,7 +133,7 @@ const en: Dict = {
   selectItem: 'Select an item on the left to see details.', projectCount: 'Projects',
   customerId: 'Customer ID', projectId: 'Project ID', viewersWithAccess: 'Customer accounts with access',
   grantsManagedIn: 'Grants are managed in System › Accounts & Access (REQ-ORG-009).',
-  timezoneHint: 'IANA code, e.g. Asia/Ho_Chi_Minh. The time zone drives the project reporting periods and display.',
+  timezoneHint: 'Pick from the list (IANA code). The time zone drives the project reporting periods and display.',
   search: 'Search…', active: 'Active', disabled: 'Disabled',
   tabSettings: 'Settings', tabAccounts: 'Accounts & Access', tabAudit: 'Audit & Security',
   newAccount: 'Add account', displayName: 'Display name', role: 'Role', language: 'Language',

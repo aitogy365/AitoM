@@ -4,6 +4,7 @@ import { useT } from '../i18n'
 import { ErrorBox, Modal, StatusTag } from '../ui'
 import { DeleteButton, EditDialog } from '../actions'
 import { tx } from '../lang/tx'
+import { TimezoneSelect } from '../muiGio'
 
 /**
  * Menu 04 – Khách hàng & Dự án (REQ-ORG). Hai tab, danh sách trái / chi tiết phải.
@@ -105,7 +106,7 @@ export function CustomersProjects() {
         fields={[{ key: 'code', label: tx('Mã'), value: selKh.code }, { key: 'name', label: tx('Tên'), value: selKh.name }]}
         onSave={async v => { await api.updateCustomer(selKh.customerId, { code: v.code.trim(), name: v.name.trim() }); await load() }} />}
       {editing === 'da' && selDa && <EditDialog title={tx('Sửa dự án')} onClose={() => setEditing(null)}
-        fields={[{ key: 'code', label: tx('Mã'), value: selDa.code }, { key: 'name', label: tx('Tên'), value: selDa.name }, { key: 'tz', label: tx('Múi giờ (IANA)'), value: selDa.timezone }]}
+        fields={[{ key: 'code', label: tx('Mã'), value: selDa.code }, { key: 'name', label: tx('Tên'), value: selDa.name }, { key: 'tz', label: tx('Múi giờ (IANA)'), value: selDa.timezone, timezone: true }]}
         onSave={async v => { await api.updateProject(selDa.projectId, { code: v.code.trim(), name: v.name.trim(), timezone: v.tz.trim() }); await load() }} />}
       {dialog === 'kh' && <CreateCustomer onClose={() => setDialog(null)} onCreated={async c => { await load(); setTab('kh'); setSelected(c.customerId) }} />}
       {dialog === 'da' && <CreateProject customers={customers} onClose={() => setDialog(null)}
@@ -152,7 +153,7 @@ function CreateProject({ customers, onClose, onCreated }: { customers: Customer[
         </label>
         <label>{t('code')}<input required maxLength={64} value={code} onChange={e => setCode(e.target.value)} /></label>
         <label>{t('name')}<input required maxLength={256} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label>{t('timezone')}<input required value={timezone} onChange={e => setTimezone(e.target.value)} /></label>
+        <label>{t('timezone')}<TimezoneSelect required value={timezone} onChange={setTimezone} /></label>
         <p className="muted small">{t('timezoneHint')}</p>
         <ErrorBox error={error} />
         <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary" disabled={!customerId}>{t('create')}</button></div>

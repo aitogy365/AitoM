@@ -35,6 +35,7 @@ local BOOT = {
 -- ===================================================================== trạng thái (giữ qua các lượt gọi)
 local S = aito.state or {
   cfg = nil, cfgVersion = 0, bootId = os.date("!%Y%m%dT%H%M%SZ"), seq = 0,
+  clockOff = 0, tzOff = 0, lastSlot = -1,                                                  -- QĐ 25/11: hiệu chỉnh giờ theo máy chủ, đo đúng mốc
   queue = {}, lastPoll = 0, lastPublish = 0, lastHeartbeat = 0, lastCfg = 0, snapshot = nil,
   mqtt = {}, profileFail = {}, activeProfile = nil, preferredSince = nil, counters = { sent = 0, failed = 0, modbusErr = 0 },
   ports = {},
@@ -42,7 +43,7 @@ local S = aito.state or {
 aito.state = S
 
 local function now() return os.time() end
-local function utc() return os.date("!%Y-%m-%dT%H:%M:%SZ") end
+local function utc() return os.date("!%Y-%m-%dT%H:%M:%SZ", os.time() + S.clockOff) end   -- giờ đã hiệu chỉnh theo máy chủ (NTP)
 local function log(...) print("[AITO] " .. table.concat({ ... }, " ")) end
 
 -- ===================================================================== Modbus RTU (tự dựng khung: không có API Modbus master)
@@ -234,7 +235,7 @@ local function flush()
 end
 
 local function heartbeat()
-  local hb = { messageType = "heartbeat", gatewayId = S.cfg.gatewayId, bootId = S.bootId, sequence = S.seq, timestamp = utc(), configVersion = S.cfgVersion,
+  local hb = { messageType = "heartbeat", gatewayId = S.cfg.gatewayId, bootId = S.bootId, sequence = S.seq, timestamp = utc(), configVersion = S.cfgVersion, clockOffsetSeconds = S.clockOff,
                queueLength = #S.queue, activeProfile = S.activeProfile, counters = S.counters, networkType = "UNKNOWN" }
   for _, p in ipairs(profilesByPriority()) do
     if p.protocol == "MQTT" then
@@ -255,6 +256,12 @@ local function loadConfig()
     if ok and type(cfg) == "table" and cfg.gatewayId == BOOT.gatewayId then
       -- mật khẩu MQTT chỉ có trong bản HTTPS (bản qua MQTT không kèm) → giữ riêng trong RAM
       if type(cfg.mqtt) == "table" and cfg.mqtt.password then S.mqttPass = cfg.mqtt.password; cfg.mqtt.password = nil end
+      -- đồng bộ thời gian: giờ máy chủ trong phản hồi; lệch ≥ 2 s thì cộng bù vào giờ số liệu (V-BOX vẫn đồng bộ qua V-NET)
+      if type(cfg.serverEpoch) == "number" then
+        local off = cfg.serverEpoch - os.time()
+        if math.abs(off) >= 2 then S.clockOff = off else S.clockOff = 0 end
+      end
+      if type(cfg.tzOffsetSeconds) == "number" then S.tzOff = cfg.tzOffsetSeconds end
       if cfg.configVersion ~= S.cfgVersion then S.cfg = cfg; S.cfgVersion = cfg.configVersion; S.ports = {}; log("tải cấu hình", S.cfgVersion) end
       return true
     end
@@ -268,7 +275,13 @@ function aito.main()
   local t = now()
   if not S.cfg or t - S.lastCfg >= ((S.cfg and S.cfg.configCheckSeconds) or 60) then S.lastCfg = t; loadConfig() end
   if not S.cfg then return end
-  if t - S.lastPoll >= (S.cfg.pollSeconds or 60) then S.lastPoll = t; poll() end
+  -- đo đúng mốc tròn theo giờ dự án (chu kỳ 60 s → hh:mm:00); lần đầu chờ tới mốc kế tiếp
+  local per = S.cfg.pollSeconds or 60
+  local slot = math.floor((t + S.clockOff + S.tzOff) / per)
+  if slot ~= S.lastSlot then
+    if S.lastSlot >= 0 then S.lastPoll = t; poll() end
+    S.lastSlot = slot
+  end
   if t - S.lastPublish >= (S.cfg.publishSeconds or 60) then S.lastPublish = t; enqueue() end
   flush()
   if t - S.lastHeartbeat >= (S.cfg.heartbeatSeconds or 300) then S.lastHeartbeat = t; heartbeat() end

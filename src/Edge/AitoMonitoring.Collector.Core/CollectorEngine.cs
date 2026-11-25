@@ -201,6 +201,12 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         var snapshot = await spool.StatsAsync(ct);
         foreach (var (k, v) in AdapterStatus) snapshot[k] = v;
         snapshot["configRevision"] = Configuration?.ConfigRevision;
+        if (clock is AitoMonitoring.Collector.Core.Clock.ServerSyncedClock sc)
+        {
+            snapshot["clock"] = sc.Snapshot();
+            if (sc.IsVerified && Math.Abs(sc.Offset.TotalSeconds) > 2)
+                Report(EdgeDiagnosticCodes.ClockSkew, null, null, new { offsetMs = Math.Round(sc.Offset.TotalMilliseconds), corrected = true });
+        }
         try { await platform.PostHeartbeatAsync(new HeartbeatRequest(clock.GetUtcNow(), version, JsonSerializer.SerializeToElement(snapshot, PlatformClient.Json)), ct); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { /* mất mạng – lần sau */ }
     }

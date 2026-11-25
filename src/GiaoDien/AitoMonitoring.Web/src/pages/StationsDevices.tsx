@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type DeviceProfile, type Json, type MeasurementDef,
+import { api, type QuickZ8AiResult, type ClockStatus, type CollectorHealth, type Datalogger, type DeviceProfile, type Json, type MeasurementDef,
   type Project, type Quantity, type SignalLink, type SourceIdentity, type Station, type UnitDef } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Modal, ReasonDialog, StatusTag } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
+import { ClockBadge, cycleText } from './GatewayPanel'
 
 /**
  * Menu 05 – Trạm & Thiết bị (SRS Ch.04): 3 tab Trạm / Thiết bị / Kênh & Tín hiệu (SRS-16). Chỉ AITOGY.
@@ -287,7 +288,7 @@ function Collectors({ identities, reload }: { identities: SourceIdentity[]; relo
       {dialog && <ReasonDialog title={`${t('revokeToken')}: ${dialog.revoke.displayName}`} onClose={() => setDialog(null)}
         onSubmit={async r => { await api.revokeCredential(dialog.revoke.sourceIdentityId, r); await reload() }} />}
       {health && <Modal title={t('health')} onClose={() => setHealth(null)}>
-        <dl><dt>{t('lastHeartbeat')}</dt><dd>{health.receivedAt ? new Date(health.receivedAt).toLocaleString() : t('none2')}</dd><dt>Version</dt><dd>{health.collectorVersion ?? t('none2')}</dd></dl>
+        <dl><dt>{tx('Đồng hồ')}</dt><dd><ClockBadge c={health.clock} /></dd><dt>{t('lastHeartbeat')}</dt><dd>{health.receivedAt ? new Date(health.receivedAt).toLocaleString() : t('none2')}</dd><dt>Version</dt><dd>{health.collectorVersion ?? t('none2')}</dd></dl>
         {health.snapshot && <pre className="pre">{JSON.stringify(health.snapshot, null, 2)}</pre>}
         <h4>{t('unregisteredDevices')}</h4>
         {health.unregisteredDevices.length === 0 ? <p className="muted">{t('none')}</p> : <ul className="plain">{health.unregisteredDevices.map(u => <li key={u.manufacturer + u.serialNumber}>{u.manufacturer} <span className="mono">{u.serialNumber}</span> ×{u.seenCount}</li>)}</ul>}
@@ -434,6 +435,7 @@ interface ChState { channel: number; state: string; type: string; n: number; ele
 function CommStatus({ logger }: { logger: Datalogger }) {
   const [snap, setSnap] = useState<Record<string, unknown> | null>(null)
   const [at, setAt] = useState<string | null>(null)
+  const [clock, setClock] = useState<ClockStatus | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const check = async () => {
@@ -443,7 +445,7 @@ function CommStatus({ logger }: { logger: Datalogger }) {
       const ids = (await api.sourceIdentities(logger.projectId)).filter(i => !i.revokedAt)
       const hs = await Promise.all(ids.map(i => api.collectorHealth(i.sourceIdentityId).catch(() => null)))
       const h = hs.find(x => x?.snapshot && Object.keys(x.snapshot).some(k => k.includes(`.${logger.serialNumber}.`)))
-      setSnap(h?.snapshot as Record<string, unknown> ?? {}); setAt(h?.receivedAt ?? null)
+      setSnap(h?.snapshot as Record<string, unknown> ?? {}); setAt(h?.receivedAt ?? null); setClock(h?.clock ?? null)
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
   useEffect(() => { void check() }, [logger.dataloggerId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -465,6 +467,9 @@ function CommStatus({ logger }: { logger: Datalogger }) {
         <dt>{tx('Đọc lần cuối')}</dt><dd>{lastPoll ? new Date(lastPoll).toLocaleString() : '—'}{comm.elapsedMs != null && ` · ${comm.elapsedMs} ms`}</dd>
         <dt>{tx('Mẫu tốt cuối')}</dt><dd>{lastSample ? new Date(lastSample).toLocaleString() : '—'}</dd>
         <dt>Heartbeat</dt><dd>{at ? new Date(at).toLocaleString() : '—'}</dd>
+        <dt>{tx('Chu kỳ đo')}</dt><dd>{typeof get('pollSeconds') === 'number' ? cycleText(get('pollSeconds') as number) : '—'}
+          {typeof get('nextPollAt') === 'string' && <span className="muted small"> · {tx('lần đo kế tiếp {a}', { a: new Date(get('nextPollAt') as string).toLocaleTimeString() })}</span>}</dd>
+        <dt>{tx('Đồng hồ')}</dt><dd><ClockBadge c={clock} /></dd>
       </dl>}
       {chs.length > 0 && <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Loại')}</th><th>{tx('N (gốc)')}</th><th>{tx('Giá trị điện')}</th><th>{tx('Tình trạng')}</th></tr></thead><tbody>
         {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? tx('Dòng') : tx('Áp')}</td><td className="mono">{c.n}</td>

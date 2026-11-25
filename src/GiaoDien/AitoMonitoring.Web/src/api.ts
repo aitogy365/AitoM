@@ -65,7 +65,9 @@ export interface MntWorkOrder { workOrderId: string; projectId: string; code: st
   returnToService: { outcome: string; restrictions: string | null; checks: string[]; assessor: string | null; assessedAt: string | null } | null }
 export interface QuickZ8AiResult { dataloggerId: string; stationId: string; stationCode: string; sourceIdentityId: string; newToken: string | null; channels: { channel: number; measurementCode: string; status: string }[]; steps: string[] }
 export interface SignalLink { signalSourceId: string; sourceIdentityId: string; kind: string; measurementId: string | null; measurementCode: string | null; channelId: string | null; channelCode: string | null; dataloggerSerial: string | null; effectiveFrom: string | null; effectiveTo: string | null; revision: number | null }
-export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[] }
+export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[]; clock?: ClockStatus }
+/** Đồng hồ (QĐ 25/11): skew = giờ trên heartbeat − giờ máy chủ nhận; pcOffset = máy tính bộ thu lệch (đã tự hiệu chỉnh khi corrected). */
+export interface ClockStatus { state: 'OK' | 'WARN' | 'BAD' | 'UNKNOWN'; timestampSkewMs: number | null; pcOffsetMs: number | null; corrected: boolean }
 export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null; role?: 'OUTPUT' | 'INPUT' | 'RAW' }
 export interface Reading { sampleId: string; sourceSampleId: string; measuredAt: string; serverReceivedAt: string; kind: string; number: number | null; text: string | null; boolean: boolean | null; unit: string; timestampQuality: string; qualitySource: string | null; mappingRevision: number | null }
 export interface Readings { measurementId: string; timezone: string; resolution: string; from: string; to: string; total: number; truncated: boolean; rows: Reading[] }
@@ -188,7 +190,9 @@ export interface GatewayRow { gatewayId: string; code: string; name: string; mod
   lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
   devices: { dataloggerId: string; serialNumber: string; connection: Record<string, unknown> | null }[]; health: Record<string, unknown> | null; mqttUser: string }
 export interface ConnectionBody { via: 'COLLECTOR' | 'WECON'; gatewayId?: string | null; port?: string; slaveId?: number; baudRate?: number; parity?: string; stopBits?: number
-  sourceIdentityId?: string | null; machineId?: string | null }
+  sourceIdentityId?: string | null; machineId?: string | null
+  /** Chu kỳ đo (giây) – đo đúng mốc tròn theo giờ dự án (QĐ 25/11). Bỏ trống = giữ như cũ (mặc định 60). */
+  pollSeconds?: number | null }
 /**
  * Thiết bị máy thu thập tự dò thấy (QĐ 24/11 điểm 4; QĐ 25/11 bỏ mã kết nối). machineId = máy tự đăng ký; projectCode = dự án máy đang thuộc (null = chưa gán).
  * lost = datalogger của dự án đang xem chưa có cổng (NO_PORT) hoặc đang mất cổng trên máy này → gợi ý "Gán vào …".

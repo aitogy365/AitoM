@@ -80,7 +80,8 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
         }).ToList();
 
         var revision = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { devices, signals }, Json))));
-        return new EdgeConfiguration(identity.SourceIdentityId, identity.ProjectId, revision, now, devices, signals);
+        var tz = await db.Projects.AsNoTracking().Where(p => p.ProjectId == identity.ProjectId).Select(p => p.Timezone).SingleOrDefaultAsync(ct);
+        return new EdgeConfiguration(identity.SourceIdentityId, identity.ProjectId, revision, now, devices, signals, tz);
     }
 
     /// <summary>Máy gọi API collector: Identity = đã gán dự án (gửi được số liệu); null = máy chưa gán (chỉ báo sức khỏe/thiết bị dò thấy).</summary>

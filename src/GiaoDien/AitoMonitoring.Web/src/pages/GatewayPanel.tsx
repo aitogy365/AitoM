@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type ConnectionBody, type GatewayRow, type GwProfile } from '../api'
+import { api, type ClockStatus, type ConnectionBody, type GatewayRow, type GwProfile } from '../api'
 import { notify, showMenu, trashWithUndo } from '../actions'
 import { tx } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
@@ -39,7 +39,8 @@ export function GatewayPanel({ project, onChanged }: { project: string; onChange
           : <span className="tag warn">{g.lastSeenAt ? tx('Mất liên lạc') : tx('Chưa kết nối')}</span>}
           {g.lastSeenAt && <div className="muted small">{new Date(g.lastSeenAt).toLocaleString()}</div>}</td>
         <td>{g.lastNetwork ? `${g.lastNetwork} + ${g.lastTransport}` : '—'}</td>
-        <td>{g.config.pollSeconds} s / {g.config.publishSeconds} s</td>
+        <td>{cycleText(g.config.pollSeconds)} / {cycleText(g.config.publishSeconds)}
+          <div><ClockBadge c={clockOfSkew((g.health?.['wecon.gateway.heartbeat'] as { clockSkewMs?: unknown } | undefined)?.clockSkewMs)} /></div></td>
         <td className="small">{g.devices.length === 0 ? <span className="muted">{tx('Chưa nối Z-8AI nào')}</span>
           : g.devices.map(d => <div key={d.dataloggerId} className="mono">{d.serialNumber} · {String(d.connection?.port ?? '')} · slave {String(d.connection?.slaveId ?? '')}</div>)}</td>
         <td><button type="button" className="small" aria-label={tx('Thao tác')} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); menu(g, b.left, b.bottom) }}>⋯</button></td>
@@ -99,7 +100,7 @@ function EditGateway({ project, g, onClose, onDone }: { project: string; g: Gate
     }}>
       <label>{tx('Tên')}<input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} required /></label>
       <div className="grid3">
-        <label>{tx('Chu kỳ đo (giây)')}<input type="number" min={5} value={v.poll} onChange={e => setV({ ...v, poll: e.target.value })} required /></label>
+        <CycleSelect value={Number(v.poll)} onChange={s => setV({ ...v, poll: String(s) })} />
         <label>{tx('Chu kỳ gửi (giây)')}<input type="number" min={5} value={v.pub} onChange={e => setV({ ...v, pub: e.target.value })} required /></label>
         <label>{tx('Heartbeat (giây)')}<input type="number" min={30} value={v.hb} onChange={e => setV({ ...v, hb: e.target.value })} required /></label>
       </div>
@@ -117,6 +118,32 @@ function EditGateway({ project, g, onClose, onDone }: { project: string; g: Gate
 }
 
 /** Chọn phương thức kết nối khi Thêm/Sửa datalogger Z-8AI. */
+/** Chu kỳ đo chọn sẵn (giây) – QĐ 25/11: đo đúng mốc tròn theo giờ dự án. */
+export const CYCLES = [10, 30, 60, 300, 600, 900, 1800, 3600, 21600, 86400]
+export const cycleText = (s: number) => s < 60 ? tx('{a} giây', { a: s }) : s < 3600 ? tx('{a} phút', { a: s / 60 }) : s < 86400 ? tx('{a} giờ', { a: s / 3600 }) : tx('{a} ngày', { a: s / 86400 })
+
+const sec = (ms: number) => (ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })
+/** Trạng thái đồng hồ: ≤ 2 s đúng giờ · ≤ 60 s lệch (nhắc) · > 60 s giờ số liệu chưa tin cậy. */
+export function ClockBadge({ c }: { c: ClockStatus | null | undefined }) {
+  if (!c || c.state === 'UNKNOWN' || c.timestampSkewMs == null) return <span className="tag">{tx('Chưa rõ giờ')}</span>
+  const s = sec(Math.abs(c.timestampSkewMs))
+  return <>
+    {c.state === 'OK' ? <span className="tag ok">{tx('Đúng giờ (±{a} s)', { a: s })}</span>
+      : c.state === 'WARN' ? <span className="tag warn">{tx('Lệch giờ {a} s', { a: s })}</span>
+      : <span className="tag off">{tx('Lệch giờ {a} s – giờ số liệu chưa tin cậy', { a: s })}</span>}
+    {c.corrected && c.pcOffsetMs != null && Math.abs(c.pcOffsetMs) > 2000 &&
+      <div className="muted small">{tx('Đồng hồ máy tính lệch {a} s – đã tự hiệu chỉnh theo máy chủ; nên chỉnh lại giờ máy.', { a: sec(c.pcOffsetMs) })}</div>}
+  </>
+}
+export const clockOfSkew = (ms: unknown): ClockStatus | null => typeof ms !== 'number' ? null
+  : { state: Math.abs(ms) <= 2000 ? 'OK' : Math.abs(ms) <= 60000 ? 'WARN' : 'BAD', timestampSkewMs: ms, pcOffsetMs: null, corrected: false }
+
+export function CycleSelect({ value, onChange }: { value: number; onChange: (s: number) => void }) {
+  const opts = CYCLES.includes(value) ? CYCLES : [...CYCLES, value].sort((a, b) => a - b)
+  return <label>{tx('Chu kỳ đo')}<select value={value} onChange={e => onChange(Number(e.target.value))}>
+    {opts.map(s => <option key={s} value={s}>{cycleText(s)}</option>)}</select></label>
+}
+
 export function ConnectionFields({ project, value, onChange }: { project: string; value: ConnectionBody; onChange: (c: ConnectionBody) => void }) {
   const [gws, setGws] = useState<GatewayRow[]>([])
   useEffect(() => { api.gateways(project).then(setGws, () => setGws([])) }, [project])
@@ -133,7 +160,9 @@ export function ConnectionFields({ project, value, onChange }: { project: string
           {[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
         <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
         <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+        <CycleSelect value={value.pollSeconds ?? 60} onChange={s => set({ pollSeconds: s })} />
       </div>
+      <p className="muted small">{tx('Máy thu thập đo đúng mốc tròn theo giờ dự án (vd. chu kỳ 1 phút: 10:00:00, 10:01:00…); giờ số liệu được hiệu chỉnh theo đồng hồ máy chủ.')}</p>
       <p className="muted small">{tx('Chưa biết cổng thì để trống: máy thu thập tự dò và báo ở khung "Phát hiện thiết bị", bấm Thêm là điền sẵn.')}</p>
     </>}
     {value.via === 'WECON' && <div className="grid3">
@@ -146,6 +175,7 @@ export function ConnectionFields({ project, value, onChange }: { project: string
         {[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
       <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
       <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+      <p className="muted small span2">{tx('Chu kỳ đo theo gateway: {a} (sửa ở mục Gateway).', { a: cycleText(gws.find(g => g.gatewayId === value.gatewayId)?.config.pollSeconds ?? 60) })}</p>
     </div>}
   </fieldset>
 }

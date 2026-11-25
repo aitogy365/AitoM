@@ -164,6 +164,31 @@ public sealed class EdgeApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/api/v1/collectors/{fx.Seed.Identity}/health")).StatusCode);
     }
 
+    [PostgresFact] // QĐ 25/11 đồng bộ thời gian: phản hồi mang giờ máy chủ; heartbeat lệch 90 s → BAD; đã hiệu chỉnh → OK + báo máy tính lệch
+    public async Task DongHo_GioMayChu_DoLech()
+    {
+        var m = Machine(fx.Seed.Token);
+        using var empty = JsonDocument.Parse("{}");
+        var r = await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new HeartbeatRequest(DateTimeOffset.UtcNow.AddSeconds(-90), "0.1.0", empty.RootElement));
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
+        Assert.True(DateTimeOffset.TryParse(Assert.Single(r.Headers.GetValues("X-Aito-Server-Time")), out var server));
+        Assert.True(Math.Abs((server - DateTimeOffset.UtcNow).TotalSeconds) < 5);
+
+        var admin = await User(fx.Seed.Admin);
+        var h = (await admin.GetFromJsonAsync<CollectorHealthDto>($"/api/v1/collectors/{fx.Seed.Identity}/health"))!;
+        Assert.Equal("BAD", h.Clock.State);
+        Assert.InRange(h.Clock.TimestampSkewMs!.Value, -95_000, -85_000);
+        Assert.False(h.Clock.Corrected);
+
+        // bộ thu mới: máy tính chậm 90 s nhưng đã hiệu chỉnh → giờ số liệu đúng
+        using var snap = JsonDocument.Parse("""{"clock":{"verified":true,"corrected":true,"offsetMs":90000,"rttMs":40}}""");
+        Assert.Equal(HttpStatusCode.NoContent, (await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new HeartbeatRequest(DateTimeOffset.UtcNow, "0.2.0", snap.RootElement))).StatusCode);
+        h = (await admin.GetFromJsonAsync<CollectorHealthDto>($"/api/v1/collectors/{fx.Seed.Identity}/health"))!;
+        Assert.Equal("OK", h.Clock.State);
+        Assert.True(h.Clock.Corrected);
+        Assert.Equal(90000, h.Clock.PcOffsetMs);
+    }
+
     [PostgresFact] // Hồ sơ thiết bị gieo từ tài liệu đã duyệt; C2000 và OG-MIX bị khóa
     public async Task HoSoThietBi_TrangThaiDung()
     {

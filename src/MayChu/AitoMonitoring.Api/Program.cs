@@ -65,6 +65,8 @@ app.Use(async (ctx, next) =>
 {
     // ICD-06 §1: mỗi phản hồi có correlationId trong header.
     ctx.Response.Headers["X-Correlation-Id"] = ctx.TraceIdentifier;
+    // QĐ 25/11/2026 đồng bộ thời gian: giờ máy chủ (NTP) – bộ thu đo độ lệch đồng hồ theo kiểu NTP trên mỗi lần hỏi.
+    ctx.Response.Headers["X-Aito-Server-Time"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
     await next();
 });
 

@@ -19,14 +19,14 @@ public interface IPlatformClient
     Task<PlatformResponse> PostDiagnosticAsync(DiagnosticRequest req, CancellationToken ct);
 }
 
-public sealed class PlatformClient(HttpClient http, Func<string> token) : IPlatformClient
+public sealed class PlatformClient(HttpClient http, Func<string> token, AitoMonitoring.Collector.Core.Clock.ServerSyncedClock? sync = null) : IPlatformClient
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<EdgeConfiguration?> GetConfigurationAsync(CancellationToken ct)
     {
         using var req = Request(HttpMethod.Get, "api/v1/edge/configuration");
-        using var res = await http.SendAsync(req, ct);
+        using var res = await Timed(req, ct);
         if (res.StatusCode != HttpStatusCode.OK) throw new HttpRequestException($"Cấu hình: HTTP {(int)res.StatusCode}", null, res.StatusCode);
         return await res.Content.ReadFromJsonAsync<EdgeConfiguration>(Json, ct);
     }
@@ -41,8 +41,19 @@ public sealed class PlatformClient(HttpClient http, Func<string> token) : IPlatf
     {
         using var req = Request(HttpMethod.Post, path);
         req.Content = content;
-        using var res = await http.SendAsync(req, ct);
+        using var res = await Timed(req, ct);
         return new PlatformResponse((int)res.StatusCode, await res.Content.ReadAsStringAsync(ct));
+    }
+
+    /// <summary>Mỗi lần hỏi máy chủ cũng là một lần đo độ lệch đồng hồ (giờ máy chủ trong phản hồi).</summary>
+    private async Task<HttpResponseMessage> Timed(HttpRequestMessage req, CancellationToken ct)
+    {
+        var sent = sync?.SystemUtcNow();
+        var res = await http.SendAsync(req, ct);
+        if (sync is not null && sent is { } s && res.Headers.TryGetValues(AitoMonitoring.Collector.Core.Clock.ServerSyncedClock.HeaderName, out var v)
+            && AitoMonitoring.Collector.Core.Clock.ServerSyncedClock.TryParseHeader(v.FirstOrDefault(), out var server))
+            sync.Observe(s, sync.SystemUtcNow(), server);
+        return res;
     }
 
     private HttpRequestMessage Request(HttpMethod m, string path)

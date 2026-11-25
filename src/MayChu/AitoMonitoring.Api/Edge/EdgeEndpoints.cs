@@ -14,7 +14,28 @@ public sealed record DeviceProfileDto(string Code, string Manufacturer, string M
     string ClockPolicy, int? MinCycleSeconds, string ApprovalStatus, string SourceDoc, string? Notes);
 public sealed record DataloggerConnectionRequest(string? ProfileCode, string? Transport, JsonElement? ConnectionConfig, string? ClockTimezone, string Reason);
 public sealed record CollectorHealthDto(Guid SourceIdentityId, DateTimeOffset? ReportedAt, DateTimeOffset? ReceivedAt, string? CollectorVersion,
-    JsonElement? Snapshot, IReadOnlyList<DiagnosticDto> RecentDiagnostics, IReadOnlyList<UnregisteredDto> UnregisteredDevices);
+    JsonElement? Snapshot, IReadOnlyList<DiagnosticDto> RecentDiagnostics, IReadOnlyList<UnregisteredDto> UnregisteredDevices, ClockStatusDto Clock);
+/// <summary>
+/// Đồng hồ (QĐ 25/11): TimestampSkewMs = giờ bộ thu ghi trên heartbeat − giờ máy chủ nhận (gồm độ trễ mạng) → đúng là độ lệch của giờ số liệu;
+/// PcOffsetMs = độ lệch đồng hồ máy tính bộ thu đo theo kiểu NTP (bộ thu đã tự hiệu chỉnh giờ số liệu khi Corrected = true).
+/// State: OK ≤ 2 s · WARN ≤ 60 s · BAD &gt; 60 s (giờ số liệu chưa tin cậy) · UNKNOWN chưa có heartbeat.
+/// </summary>
+public sealed record ClockStatusDto(string State, double? TimestampSkewMs, double? PcOffsetMs, bool Corrected)
+{
+    public static ClockStatusDto From(DateTimeOffset? reportedAt, DateTimeOffset? receivedAt, JsonElement? snapshot)
+    {
+        double? pc = null; var corrected = false;
+        if (snapshot is { ValueKind: JsonValueKind.Object } s && s.TryGetProperty("clock", out var c) && c.ValueKind == JsonValueKind.Object)
+        {
+            if (c.TryGetProperty("offsetMs", out var o) && o.ValueKind == JsonValueKind.Number) pc = o.GetDouble();
+            corrected = c.TryGetProperty("corrected", out var k) && k.ValueKind == JsonValueKind.True;
+        }
+        if (reportedAt is not { } r || receivedAt is not { } v) return new("UNKNOWN", null, pc, corrected);
+        var skew = Math.Round((r - v).TotalMilliseconds);
+        var a = Math.Abs(skew);
+        return new(a <= 2000 ? "OK" : a <= 60000 ? "WARN" : "BAD", skew, pc, corrected);
+    }
+}
 public sealed record DiagnosticDto(DateTimeOffset OccurredAt, string Code, string? DeviceSerial, JsonElement? Detail);
 public sealed record UnregisteredDto(string Manufacturer, string SerialNumber, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt, long SeenCount);
 
@@ -141,7 +162,8 @@ public static class EdgeEndpoints
                 .OrderByDescending(x => x.LastSeenAt).ToListAsync(ct);
             return Results.Ok(new CollectorHealthDto(sourceIdentityId, h?.ReportedAt, h?.ReceivedAt, h?.CollectorVersion, h?.Snapshot.RootElement.Clone(),
                 diags.Select(x => new DiagnosticDto(x.OccurredAt, x.Code, x.DeviceSerial, x.Detail?.RootElement.Clone())).ToList(),
-                unreg.Select(x => new UnregisteredDto(x.Manufacturer, x.SerialNumber, x.FirstSeenAt, x.LastSeenAt, x.SeenCount)).ToList()));
+                unreg.Select(x => new UnregisteredDto(x.Manufacturer, x.SerialNumber, x.FirstSeenAt, x.LastSeenAt, x.SeenCount)).ToList(),
+                ClockStatusDto.From(h?.ReportedAt, h?.ReceivedAt, h?.Snapshot.RootElement)));
         });
 
         return app;

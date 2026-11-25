@@ -762,6 +762,17 @@ export const EN = {
   'Giá trị ({a})': 'Value ({a})',
   'TB ({a})': 'Avg ({a})',
   'Hết dữ liệu trong khoảng.': 'End of data for this period.',
+  '{a} giây': '{a} s',
+  'Chưa rõ giờ': 'Clock unknown',
+  'Đúng giờ (±{a} s)': 'On time (±{a} s)',
+  'Lệch giờ {a} s': 'Clock off by {a} s',
+  'Lệch giờ {a} s – giờ số liệu chưa tin cậy': 'Clock off by {a} s – data timestamps not trusted',
+  'Đồng hồ máy tính lệch {a} s – đã tự hiệu chỉnh theo máy chủ; nên chỉnh lại giờ máy.': 'Computer clock off by {a} s – corrected to server time automatically; please fix the computer clock.',
+  'Chu kỳ đo': 'Measurement interval',
+  'Máy thu thập đo đúng mốc tròn theo giờ dự án (vd. chu kỳ 1 phút: 10:00:00, 10:01:00…); giờ số liệu được hiệu chỉnh theo đồng hồ máy chủ.': 'The collector measures on round marks in project time (e.g. 1-minute interval: 10:00:00, 10:01:00…); data timestamps are corrected to the server clock.',
+  'Chu kỳ đo theo gateway: {a} (sửa ở mục Gateway).': 'Interval follows the gateway: {a} (edit under Gateway).',
+  'Đồng hồ': 'Clock',
+  'lần đo kế tiếp {a}': 'next reading {a}',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

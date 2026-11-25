@@ -99,6 +99,9 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}"""));
         Assert.True(cfg.GetProperty("mqtt").GetProperty("password").GetString()!.Length >= 24); // mật khẩu MQTT tự sinh, chỉ trong bản HTTPS cho gateway
         Assert.DoesNotContain("mqttPassword", cfg.GetRawText());
+        // QĐ 25/11 đồng bộ thời gian: gateway nhận giờ máy chủ + múi giờ dự án (để tự hiệu chỉnh và đo đúng mốc)
+        Assert.True(Math.Abs(cfg.GetProperty("serverEpoch").GetInt64() - DateTimeOffset.UtcNow.ToUnixTimeSeconds()) < 5);
+        Assert.Equal(7 * 3600, cfg.GetProperty("tzOffsetSeconds").GetInt32());
         Assert.DoesNotContain("password", await (await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/config")).Content.ReadAsStringAsync()); // bản xem trên website không kèm
         Assert.Equal(("VBOXT", "DA-01", 60), (cfg.GetProperty("gatewayId").GetString(), cfg.GetProperty("projectId").GetString(), cfg.GetProperty("pollSeconds").GetInt32()));
         var dev = cfg.GetProperty("devices")[0];

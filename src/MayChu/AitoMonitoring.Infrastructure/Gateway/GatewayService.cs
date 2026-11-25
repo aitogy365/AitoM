@@ -96,6 +96,14 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["telemetryTopic"] = $"{topic}/telemetry", ["heartbeatTopic"] = $"{topic}/heartbeat", ["statusTopic"] = $"{topic}/status", ["configTopic"] = $"{topic}/config",
         };
         if (forGateway && mqttPassword is not null) cfgNode["mqtt"]!["password"] = mqttPassword;
+        if (forGateway)
+        {
+            // QĐ 25/11 đồng bộ thời gian: giờ máy chủ (NTP) + múi giờ dự án → gateway tự hiệu chỉnh giờ và đo đúng mốc tròn
+            var nowUtc = clock.GetUtcNow();
+            var zone = TimeZoneInfo.TryFindSystemTimeZoneById(project.Timezone, out var z) ? z : null;
+            cfgNode["serverEpoch"] = nowUtc.ToUnixTimeSeconds();
+            cfgNode["tzOffsetSeconds"] = (int)(zone?.GetUtcOffset(nowUtc).TotalSeconds ?? 0);
+        }
         return cfgNode;
     }
 
@@ -218,6 +226,8 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         var node = JsonNode.Parse(GatewayEnvelopeParser.StripSecret(payload))!.AsObject();
         node["receivedVia"] = transport; node["receivedAt"] = now.ToString("O");
         var at = payload.TryGetProperty("timestamp", out var t) && t.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(t.GetString(), out var ts) ? ts : now;
+        // độ lệch giờ gateway (giờ trên heartbeat − giờ máy chủ nhận; gồm độ trễ mạng) – hiện ở trang thiết bị, cảnh báo > 2 s / > 60 s
+        if (at != now) node["clockSkewMs"] = Math.Round((at - now).TotalMilliseconds);
         g.LastSeenAt = now;
         if (payload.TryGetProperty("networkType", out var n) && n.ValueKind == JsonValueKind.String) g.LastNetwork = n.GetString();
         g.LastTransport = transport;

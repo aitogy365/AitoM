@@ -1,3 +1,4 @@
+using AitoMonitoring.Collector.Core.Clock;
 using System.Globalization;
 using System.IO.Ports;
 using System.Text;
@@ -98,6 +99,14 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
                     var now = ctx.Clock.GetUtcNow();
                     if (_nextPoll.TryGetValue(d.DataloggerId, out var due) && now < due) continue;
                     var settings = Settings.From(d);
+                    var zone = MarkSchedule.Zone(ctx.Configuration?.Timezone) ?? MarkSchedule.Zone(d.ClockTimezone);
+                    if (due == default && settings.Error is null)
+                    {
+                        // lần đầu: chờ tới mốc tròn kế tiếp (QĐ 25/11 – đo đúng mốc theo giờ dự án), không đo lệch mốc
+                        _nextPoll[d.DataloggerId] = MarkSchedule.Next(now, settings.PollSeconds, zone);
+                        ctx.SetStatus($"{d.SerialNumber}.nextPollAt", _nextPoll[d.DataloggerId]);
+                        continue;
+                    }
                     if (settings.Error is not null)
                     {
                         ctx.Report(EdgeDiagnosticCodes.ConfigInvalid, d.Manufacturer, d.SerialNumber, new { error = settings.Error });
@@ -105,7 +114,8 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
                         _nextPoll[d.DataloggerId] = now.AddMinutes(5);
                         continue;
                     }
-                    _nextPoll[d.DataloggerId] = now.AddSeconds(settings.PollSeconds);
+                    _nextPoll[d.DataloggerId] = MarkSchedule.Next(now, settings.PollSeconds, zone); // mốc tròn kế tiếp – không trôi theo thời gian đọc
+                    ctx.SetStatus($"{d.SerialNumber}.pollSeconds", settings.PollSeconds);
                     await PollOnceAsync(ctx, d, settings, ct);
                 }
                 ctx.SetStatus("serialPorts", SerialPortManager.Shared.Snapshot());

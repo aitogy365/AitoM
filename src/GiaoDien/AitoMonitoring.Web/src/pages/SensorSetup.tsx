@@ -522,7 +522,8 @@ function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; proje
     : d.connection?.port
       ? { via: 'COLLECTOR', port: String(d.connection.port), slaveId: Number(d.connection.unitId ?? 1), baudRate: Number(d.connection.baudRate ?? 38400),
           parity: String(d.connection.parity ?? 'None').toUpperCase(), stopBits: Number(d.connection.stopBits ?? 1),
-          sourceIdentityId: typeof d.connection.sourceIdentityId === 'string' ? d.connection.sourceIdentityId : null }
+          sourceIdentityId: typeof d.connection.sourceIdentityId === 'string' ? d.connection.sourceIdentityId : null,
+          pollSeconds: Number(d.connection.pollSeconds ?? 60) }
       : { via: 'COLLECTOR' }
   const [conn, setConn] = useState<ConnectionBody>(conn0)
   const [v, setV] = useState(init)

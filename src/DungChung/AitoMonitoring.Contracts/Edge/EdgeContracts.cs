@@ -12,7 +12,8 @@ public sealed record EdgeConfiguration(
     string ConfigRevision,
     DateTimeOffset GeneratedAt,
     IReadOnlyList<EdgeDevice> Devices,
-    IReadOnlyList<EdgeSignal> Signals);
+    IReadOnlyList<EdgeSignal> Signals,
+    string? Timezone = null);
 
 public sealed record EdgeDevice(
     Guid DataloggerId,
@@ -90,9 +91,11 @@ public static class EdgeDiagnosticCodes
     public const string AmbiguousMapping = "AMBIGUOUS_MAPPING";
     /// <summary>Lô bị máy chủ từ chối vĩnh viễn (422/409/413) – cần người xem.</summary>
     public const string BatchRejected = "BATCH_REJECTED";
+    /// <summary>Đồng hồ máy tính bộ thu lệch &gt; 2 s so với máy chủ (đã tự hiệu chỉnh giờ số liệu – cần chỉnh đồng hồ máy).</summary>
+    public const string ClockSkew = "CLOCK_SKEW";
     public static readonly string[] All =
         [UnregisteredDevice, FrameInvalid, ClockTimezoneUnverified, UnmappedChannel, ProfileBlocked, DeviceTimeout, DeviceException, SpoolFull,
-         ConfigInvalid, SampleConflict, AmbiguousMapping, BatchRejected];
+         ConfigInvalid, SampleConflict, AmbiguousMapping, BatchRejected, ClockSkew];
 }
 
 public static class Transports

@@ -22,7 +22,8 @@ if (!Uri.TryCreate(options.ServerUrl, UriKind.Absolute, out var server) || (serv
 SetupTools.EnsureMachineKey(options.TokenFile);
 
 builder.Services.AddSingleton(options);
-builder.Services.AddSingleton(TimeProvider.System);
+var serverClock = new AitoMonitoring.Collector.Core.Clock.ServerSyncedClock(TimeProvider.System);
+builder.Services.AddSingleton<TimeProvider>(serverClock); // giờ số liệu theo máy chủ (NTP), không phụ thuộc đồng hồ máy tính
 builder.Services.AddSingleton(sp => new SpoolStore(options.SpoolPath, options.SpoolMaxBytes, sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddHttpClient<IPlatformClient, PlatformClient>(c =>
 {
@@ -30,7 +31,7 @@ builder.Services.AddHttpClient<IPlatformClient, PlatformClient>(c =>
     c.Timeout = TimeSpan.FromSeconds(60);
     c.DefaultRequestHeaders.UserAgent.ParseAdd($"aito-collector/{CollectorHost.Version}");
     c.DefaultRequestHeaders.TryAddWithoutValidation("X-Aito-Machine", Uri.EscapeDataString(Environment.MachineName)); // để nhận ra máy khi Gán
-}).AddTypedClient<IPlatformClient>((http, _) => new PlatformClient(http, () => File.ReadAllText(options.TokenFile).Trim()));
+}).AddTypedClient<IPlatformClient>((http, _) => new PlatformClient(http, () => File.ReadAllText(options.TokenFile).Trim(), serverClock));
 builder.Services.AddSingleton<IEnumerable<IDeviceAdapter>>(sp => AdapterFactory.Create(builder.Configuration.GetSection("Adapters"), sp,
     discovery: builder.Configuration.GetValue("Discovery:Enabled", true)));
 builder.Services.AddHostedService<CollectorHost>();

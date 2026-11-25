@@ -8,6 +8,7 @@ import { ErrorBox, Modal } from './ui'
 import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
+import { TransferPage } from './pages/TransferPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
@@ -130,6 +131,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
+  else if (current.id === 'truyen-du-lieu' && me.role === 'AITOGY_ADMIN') page = <TransferPage />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (

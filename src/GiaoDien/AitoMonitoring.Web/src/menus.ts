@@ -12,6 +12,8 @@ const all: MenuItem[] = [
   { id: 'ban-do', label: 'm02', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
+  // Truyền dữ liệu về cơ quan quản lý (chủ dự án 25/11) – chỉ AITOGY (không có trong viewerOrder)
+  { id: 'truyen-du-lieu', label: 'mTransfer', ready: true },
 ]
 const viewerOrder = ['tong-quan', 'ban-do', 'du-lieu']
 

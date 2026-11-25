@@ -273,6 +273,12 @@ input.wide { width: 100%; }
 .sensor-form fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; padding: 8px 12px 12px; }
 .sensor-form legend { font-weight: 600; padding: 0 4px; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; align-items: end; }
+/* Truyền dữ liệu: bảng khóa–giá trị gọn, ô chiếm 2 cột */
+.kv-grid { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0; }
+.kv-grid dt { color: var(--muted, #667); }
+.kv-grid dd { margin: 0; overflow-wrap: anywhere; }
+.span2 { grid-column: span 2; }
+@media (max-width: 600px) { .span2 { grid-column: auto; } }
 input.num { width: 100%; font-variant-numeric: tabular-nums; }
 .row-line input.num { width: 80px; }
 .pick-map { height: 260px; border-radius: var(--radius); border: 1px solid var(--line); margin-top: 8px; }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Infrastructure.Persistence;
 
@@ -61,6 +61,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<TrashItem> TrashItems => Set<TrashItem>();
     public DbSet<Gateway> Gateways => Set<Gateway>();
     public DbSet<EdgeMachine> EdgeMachines => Set<EdgeMachine>();
+    public DbSet<TransferDestination> TransferDestinations => Set<TransferDestination>();
+    public DbSet<TransferItem> TransferItems => Set<TransferItem>();
+    public DbSet<TransferLog> TransferLogs => Set<TransferLog>();
     public DbSet<GatewaySequenceState> GatewaySequences => Set<GatewaySequenceState>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -525,6 +528,35 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         b.Entity<AnalysisRun>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.InputFingerprint }).IsUnique().HasFilter(live); });
         b.Entity<MaintenancePlan>(e => e.HasQueryFilter(x => x.DeletedAt == null));
         b.Entity<WorkOrder>(e => e.HasQueryFilter(x => x.DeletedAt == null));
+        // Truyền dữ liệu về cơ quan quản lý (TT 17/2021 Phụ lục III; TT 64/2025)
+        b.Entity<TransferDestination>(e =>
+        {
+            e.ToTable("destination", "xfer", t =>
+            {
+                t.HasCheckConstraint("ck_destination_protocol", "protocol IN ('FTP','FTPS','SFTP','HTTPS','EMAIL')");
+                t.HasCheckConstraint("ck_destination_format", "format IN ('TT17_FTP_01','TT17_FTP_02','TT17_FTP_03','TT17_JSON','CSV')");
+                t.HasCheckConstraint("ck_destination_interval", "interval_minutes BETWEEN 1 AND 1440");
+            });
+            e.HasKey(x => x.DestinationId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<TransferItem>(e =>
+        {
+            e.ToTable("item", "xfer");
+            e.HasKey(x => x.ItemId);
+            e.HasIndex(x => new { x.DestinationId, x.MeasurementId }).IsUnique();
+            e.HasOne<TransferDestination>().WithMany().HasForeignKey(x => x.DestinationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<TransferLog>(e =>
+        {
+            e.ToTable("log", "xfer");
+            e.HasKey(x => x.LogId);
+            e.HasIndex(x => new { x.DestinationId, x.StartedAt });
+            e.HasOne<TransferDestination>().WithMany().HasForeignKey(x => x.DestinationId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<EdgeMachine>(e =>
         {
             e.ToTable("edge_machine", "ops");

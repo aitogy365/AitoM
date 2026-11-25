@@ -39,6 +39,10 @@ public static class DependencyInjection
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();
         services.AddScoped<Setup.DiscoveryService>();
+        // Truyền dữ liệu về cơ quan quản lý (TT 17/2021 Phụ lục III; TT 64/2025)
+        services.AddHttpClient(Transfer.TransferTransport.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
+        services.AddSingleton<Transfer.ITransferTransport, Transfer.TransferTransport>();
+        services.AddScoped<Transfer.TransferService>();
         services.AddScoped<Setup.TrashService>();
         services.AddScoped<Gateway.GatewayService>();
         // WECON P1/P2: MQTT qua Mosquitto nội bộ (Mqtt:Enabled=true); tắt thì HTTPS (P3/P4) vẫn đủ
@@ -60,6 +64,7 @@ public static class DependencyInjection
             if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();
             // ALM-R01: đánh giá vượt ngưỡng (tắt riêng bằng Alarms:WorkerEnabled=false)
             if (config.GetValue("Alarms:WorkerEnabled", true)) services.AddHostedService<Alarms.AlarmWorker>();
+            if (config.GetValue("Transfer:WorkerEnabled", true)) services.AddHostedService<Transfer.TransferWorker>();
             // Thùng rác: tự xóa vĩnh viễn sau 30 ngày (tắt bằng Trash:AutoPurge=false)
             if (config.GetValue("Trash:AutoPurge", true)) services.AddHostedService<Setup.TrashWorker>();
         }

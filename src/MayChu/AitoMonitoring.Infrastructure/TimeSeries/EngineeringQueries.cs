@@ -73,6 +73,27 @@ public sealed class EngineeringQueries(ClickHouseClient ch)
             ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
             """, P(project, measurement, from, to, limit), ct);
 
+    /// <summary>
+    /// Kết quả kỹ thuật hiện hành của các thời điểm đo được TÍNH LẦN ĐẦU trong [from, to) – dùng cho truyền dữ liệu: số đo về muộn (gửi bù) vẫn được
+    /// gửi đúng một lần; tính lại (sửa hệ số) không gửi lại. Quét thời điểm đo trong 31 ngày trước mốc để giới hạn khối lượng.
+    /// </summary>
+    public Task<List<EngineeringRow>> FirstComputedAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, int limit, CancellationToken ct)
+    {
+        var p = P(project, measurement, from, to, limit);
+        p["param_c"] = from.AddDays(-31).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        return Rows<EngineeringRow>($"""
+            SELECT measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, first_computed AS computed_at, versions
+            FROM (
+              SELECT measured_at, argMax(tuple(value, unit, quality, reason, toString(run_id), method), computed_at) AS t,
+                     min(computed_at) AS first_computed, toInt32(uniqExact(run_id)) AS versions
+              FROM {ch.Database}.engineering_result
+              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{c:DateTime64(3, 'UTC')}"}
+              GROUP BY measured_at
+              HAVING first_computed >= {"{a:DateTime64(3, 'UTC')}"} AND first_computed < {"{b:DateTime64(3, 'UTC')}"})
+            ORDER BY measured_at LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
+            """, p, ct);
+    }
+
     /// <summary>Số đo gốc theo mã mẫu (đầu vào của các kết quả kỹ thuật) trong khoảng thời gian đo – một dòng mỗi mẫu.</summary>
     public async Task<Dictionary<string, RawInputValue>> RawBySamplesAsync(Guid project, IReadOnlyCollection<string> sampleIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
     {

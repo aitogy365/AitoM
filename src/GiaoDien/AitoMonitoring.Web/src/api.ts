@@ -197,6 +197,17 @@ export interface Discovery { machineId: string; collectorName: string; projectCo
   kind: string; profileCode: string | null; machineIdRegister: number; firmware: number | null; seenAt: string | null; reportedAt: string
   lost: { dataloggerId: string; serial: string; port: string | null; code: string | null }[] }
 
+// Truyền dữ liệu về cơ quan quản lý (TT 17/2021 Phụ lục III; TT 64/2025) – chỉ AITOGY
+export interface TransferItemBody { measurementId: string; stationCode: string; parameterCode: string; unit: string }
+export interface TransferBody { name: string; agency: string; protocol: string; format: string; provinceCode: string; facilityCode: string
+  host: string | null; port: number | null; remotePath: string | null; url: string | null; authMode: string | null; username: string | null
+  secret: string | null; emailTo: string | null; separator: string; intervalMinutes: number; enabled: boolean; items: TransferItemBody[] }
+export interface TransferRow extends Omit<TransferBody, 'secret' | 'items'> { destinationId: string; hasSecret: boolean; sentUntil: string
+  lastRunAt: string | null; lastSuccessAt: string | null; lastError: string | null; gap12h: boolean; items: (TransferItemBody & { sensor: string })[] }
+export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
+export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
+export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
+
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
   createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
@@ -220,6 +231,17 @@ export const api = {
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
+  transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
+  transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),
+  transferCandidates: (p: string) => call<TransferCandidate[]>('GET', `/api/v1/projects/${p}/transfer-candidates`),
+  createTransfer: (p: string, b: TransferBody) => call<{ destinationId: string }>('POST', `/api/v1/projects/${p}/transfers`, b),
+  updateTransfer: (p: string, id: string, b: TransferBody) => call<void>('PUT', `/api/v1/projects/${p}/transfers/${id}`, b),
+  deleteTransfer: (p: string, id: string) => call<void>('DELETE', `/api/v1/projects/${p}/transfers/${id}`),
+  restoreTransfer: (p: string, id: string) => call<void>('POST', `/api/v1/projects/${p}/transfers/${id}/restore`),
+  testTransfer: (p: string, id: string) => call<{ ok: boolean; message: string }>('POST', `/api/v1/projects/${p}/transfers/${id}/test`),
+  previewTransfer: (p: string, id: string, hours: number) => call<{ records: number; files: { fileName: string; contentType: string; text: string }[] }>('GET', `/api/v1/projects/${p}/transfers/${id}/preview?hours=${hours}`),
+  resendTransfer: (p: string, id: string, from: string, to: string) => call<{ status: string; records: number; files: string[]; error: string | null }>('POST', `/api/v1/projects/${p}/transfers/${id}/resend`, { from, to }),
+  transferLogs: (p: string, id: string) => call<TransferLogRow[]>('GET', `/api/v1/projects/${p}/transfers/${id}/logs`),
   discoveries: (p: string) => call<Discovery[]>('GET', `/api/v1/projects/${p}/setup/discoveries`),
   addDatalogger: (p: string, body: { profileCode: string; serial: string; stationName: string; channels: number | null; connection?: ConnectionBody | null }) =>
     call<{ dataloggerId: string; station: string; channels: number }>('POST', `/api/v1/projects/${p}/setup/dataloggers`, body),

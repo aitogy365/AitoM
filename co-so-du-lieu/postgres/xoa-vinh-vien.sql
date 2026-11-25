@@ -92,6 +92,13 @@ BEGIN
 
   -- ---------------------------------------------------------------- 3. sao lưu + xóa (con → cha)
   FOR r IN SELECT * FROM (VALUES
+    -- 25/11: truyền dữ liệu về cơ quan (xfer), gateway WECON, máy thu thập tự đăng ký của dự án bị xóa (máy tự đăng ký lại ở trạng thái chưa gán)
+    (-7, 'xfer.log',                  'project_id IN (SELECT id FROM xvv_project) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+    (-6, 'xfer.item',                 'measurement_id IN (SELECT id FROM xvv_meas) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+    (-5, 'xfer.destination',          'project_id IN (SELECT id FROM xvv_project)'),
+    (-4, 'ops.gateway_sequence',      'gateway_id IN (SELECT gateway_id FROM core.gateway WHERE project_id IN (SELECT id FROM xvv_project))'),
+    (-3, 'core.gateway',              'project_id IN (SELECT id FROM xvv_project)'),
+    (-2, 'ops.edge_machine',          'source_identity_id IN (SELECT id FROM xvv_identity)'),
     (1,  'ana.anomaly_review',        'case_id IN (SELECT id FROM xvv_case)'),
     (2,  'ana.anomaly_case',          'case_id IN (SELECT id FROM xvv_case)'),
     (3,  'ana.analysis_run',          'run_id IN (SELECT id FROM xvv_run)'),
@@ -160,5 +167,6 @@ DO $$ BEGIN
     GRANT EXECUTE ON FUNCTION ops.xoa_vinh_vien(text, uuid) TO aito_app;
     GRANT SELECT, INSERT, UPDATE ON ops.trash_item TO aito_app;
     GRANT DELETE ON core.physical_channel TO aito_app; -- bớt kênh CHƯA từng dùng khi sửa datalogger
+    GRANT DELETE ON xfer.item TO aito_app; -- bỏ cảm biến khỏi danh sách gửi
   END IF;
 END $$;

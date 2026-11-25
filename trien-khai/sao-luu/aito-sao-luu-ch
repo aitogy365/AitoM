@@ -1,0 +1,42 @@
+#!/bin/bash
+# AitoMonitoring – sao lưu ClickHouse (số đo thô + kết quả kỹ thuật) – G5-C, chủ dự án duyệt 25/11/2026 (Q-G5-02, Q-G5-03).
+# Theo PHÂN VÙNG THÁNG: tháng nào có thay đổi (gửi bù, tính lại) mới xuất lại → không sao lưu toàn bộ mỗi ngày (SANFR §16).
+# Kho tháng (ch/<bảng>/<tháng>.native.gz) GIỮ LÂU DÀI – cũng là bản lưu trữ trước khi xóa số liệu quá 12 tháng (Q-G5-03).
+# Mỗi tệp được ClickHouse ĐẾM LẠI số dòng ngay trong tệp vừa xuất; bảng kê manifest-<thời điểm>.tsv ghi (bảng, tháng, số dòng, SHA-256).
+# Chạy: /usr/local/sbin/aito-sao-luu-ch (timer 02:45 hằng ngày). Không cần dừng dịch vụ.
+set -euo pipefail
+D=/var/backups/aitomonitoring/ch
+DB=aitomonitoring
+C=aitomonitoring-kiem-thu-clickhouse-1
+U=/var/lib/clickhouse/user_files/aito_sao_luu
+install -d -m 750 -o root -g aitodeploy "$D"
+q() { docker exec -i "$C" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"' _ "$@"; }
+docker exec "$C" sh -c "rm -rf $U && mkdir -p $U"
+T=$(date -u +%Y%m%dT%H%M%SZ)
+M="$D/manifest-$T.tsv"; : > "$M.tmp"
+n_xuat=0
+for t in $(q --query "SELECT name FROM system.tables WHERE database='$DB' AND engine LIKE '%MergeTree' ORDER BY name"); do
+  install -d -m 750 -o root -g aitodeploy "$D/$t"
+  q --query "SHOW CREATE TABLE $DB.$t FORMAT TSVRaw" > "$D/$t/schema.sql"
+  while IFS=$'\t' read -r part pid prows mtime; do
+    safe=$(echo "$part" | tr -c 'A-Za-z0-9_-' '_')
+    f="$D/$t/$safe.native.gz"; stamp="$D/$t/$safe.dau"
+    if [ -s "$f" ] && [ -f "$stamp" ] && [ "$(cut -d'|' -f1,2 "$stamp")" = "$mtime|$prows" ]; then
+      rows=$(cut -d'|' -f3 "$stamp")                      # tháng chưa đổi → giữ tệp cũ
+    else
+      tmp="aito_sao_luu/$t-$safe.native.gz"
+      q --query "SELECT * FROM $DB.$t WHERE _partition_id = '$pid' INTO OUTFILE '$U/$t-$safe.native.gz' TRUNCATE COMPRESSION 'gzip' FORMAT Native"
+      rows=$(q --query "SELECT count() FROM file('$tmp', 'Native') FORMAT TSV")
+      docker cp "$C:$U/$t-$safe.native.gz" "$f.tmp" >/dev/null
+      docker exec "$C" rm -f "$U/$t-$safe.native.gz"
+      gzip -t "$f.tmp"
+      mv "$f.tmp" "$f"; echo "$mtime|$prows|$rows" > "$stamp"; n_xuat=$((n_xuat+1))
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$t" "$safe" "$rows" "$(sha256sum "$f" | cut -d' ' -f1)" "$part" >> "$M.tmp"
+  done < <(q --query "SELECT partition, partition_id, sum(rows), toString(max(modification_time)) FROM system.parts WHERE active AND database='$DB' AND table='$t' GROUP BY partition, partition_id ORDER BY partition FORMAT TSV")
+done
+docker exec "$C" rm -rf "$U"
+mv "$M.tmp" "$M"
+chgrp -R aitodeploy "$D"; chmod -R g+rX,o-rwx "$D"
+find "$D" -maxdepth 1 -name 'manifest-*.tsv' -mtime +30 -delete   # bảng kê giữ 30 ngày; tệp tháng giữ lâu dài (lưu trữ)
+echo "OK $M – $(wc -l < "$M") phân vùng, xuất mới $n_xuat, dung lượng $(du -sh "$D" | cut -f1)"

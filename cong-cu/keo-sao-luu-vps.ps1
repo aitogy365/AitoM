@@ -7,6 +7,8 @@ param(
     [string]$Khoa     = "$env:USERPROFILE\.ssh\aitomonitoring_vps",
     [string]$ThuMucVps = '/var/backups/aitomonitoring/pg',
     [string]$ThuMucMay = 'E:\AitoMonitoring_SaoLuu\pg',
+    [string]$ThuMucVpsCh = '/var/backups/aitomonitoring/ch',
+    [string]$ThuMucMayCh = 'E:\AitoMonitoring_SaoLuu\ch',
     [int]$GiuNgay     = 30
 )
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,21 @@ try {
     $cu = Get-ChildItem $ThuMucMay -Filter 'aitomonitoring-*.dump*' | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$GiuNgay) }
     $cu | Remove-Item -Force
     Ghi "Xong: mới $moi, lỗi $loi, xóa quá $GiuNgay ngày $(@($cu).Count). Tổng bản trên máy: $(@(Get-ChildItem $ThuMucMay -Filter 'aitomonitoring-*.dump').Count)"
+    # ClickHouse (G5-C): đồng bộ tệp tháng + bảng kê theo SHA-256 (tệp tháng chỉ tải lại khi đổi)
+    $dsCh = & $ssh -i $Khoa -o BatchMode=yes -o ConnectTimeout=15 $MayChu "cd $ThuMucVpsCh 2>/dev/null && find . -type f \( -name '*.native.gz' -o -name 'manifest-*.tsv' -o -name 'schema.sql' \) -exec sha256sum {} +"
+    if ($LASTEXITCODE -eq 0) {
+        $chMoi = 0
+        foreach ($dong in $dsCh) {
+            $parts = $dong -split '\s+', 2; $sha = $parts[0]; $rel = $parts[1].TrimStart('.', '/')
+            $dich = Join-Path $ThuMucMayCh ($rel.Replace('/', [IO.Path]::DirectorySeparatorChar))
+            if ((Test-Path $dich) -and ((Get-FileHash $dich -Algorithm SHA256).Hash.ToLower() -eq $sha)) { continue }
+            New-Item -ItemType Directory -Force -Path (Split-Path $dich) | Out-Null
+            & $scp -q -i $Khoa -o BatchMode=yes "${MayChu}:$ThuMucVpsCh/$rel" "$dich.tmp"
+            if ((Get-FileHash "$dich.tmp" -Algorithm SHA256).Hash.ToLower() -eq $sha) { Move-Item -Force "$dich.tmp" $dich; $chMoi++ }
+            else { Remove-Item "$dich.tmp" -Force; $loi++; Ghi "LỖI CH $rel – SHA-256 không khớp" }
+        }
+        Ghi "ClickHouse: tải mới/đổi $chMoi tệp"
+    } else { Ghi "ClickHouse: chưa có sao lưu trên VPS (bỏ qua)" }
     if ($loi -gt 0) { exit 2 }
 } catch {
     Ghi "LỖI: $($_.Exception.Message)"; exit 1

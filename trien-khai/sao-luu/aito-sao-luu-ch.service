@@ -1,0 +1,7 @@
+[Unit]
+Description=AitoMonitoring – sao lưu ClickHouse theo tháng (G5-C)
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aito-sao-luu-ch

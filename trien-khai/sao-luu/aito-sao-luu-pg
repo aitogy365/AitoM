@@ -1,0 +1,16 @@
+#!/bin/bash
+# AitoMonitoring – sao lưu PostgreSQL môi trường kiểm thử (QĐ-ENV-R02, OI-26).
+# Định dạng pg_dump custom (-Fc), giữ 7 ngày trên VPS; máy phát triển kéo về hằng ngày.
+set -euo pipefail
+D=/var/backups/aitomonitoring/pg
+install -d -m 750 -o root -g aitodeploy "$D"
+T=$(date +%Y%m%d-%H%M%S)
+F="$D/aitomonitoring-$T.dump"
+cd /opt/aitomonitoring/kiem-thu
+docker compose exec -T postgis sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' </dev/null > "$F.tmp"
+[ -s "$F.tmp" ] || { echo "LỖI: tệp sao lưu rỗng" >&2; rm -f "$F.tmp"; exit 1; }
+mv "$F.tmp" "$F"
+( cd "$D" && sha256sum "$(basename "$F")" > "$(basename "$F").sha256" )
+chgrp aitodeploy "$F" "$F.sha256"; chmod 640 "$F" "$F.sha256"
+find "$D" -name 'aitomonitoring-*.dump*' -mtime +7 -delete
+echo "OK $F $(stat -c %s "$F") byte"

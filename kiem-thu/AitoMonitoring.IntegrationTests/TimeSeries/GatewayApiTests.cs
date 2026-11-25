@@ -226,29 +226,23 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body));
         Assert.Equal(("ACCEPTED", 2), (r.GetProperty("status").GetString(), r.GetProperty("readings").GetInt32())); // Hz + °C của kênh 1; kênh 2 và ADL-A2 không có số
 
+        // số đọc thô của kênh 1 ADL-A1 (cùng cách kiểm như Z-8AI: trang Thiết lập, số mới nhất theo kênh)
+        JsonElement chA = default;
+        for (var i = 0; i < 40; i++)
+        {
+            var lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "ADL-A1");
+            chA = lg.GetProperty("channels").EnumerateArray().Single(c => c.GetProperty("code").GetString() == "1");
+            if (chA.GetProperty("raw").EnumerateArray().Count(x => x.GetProperty("value").ValueKind == JsonValueKind.Number) == 2) break;
+            await Task.Delay(500);
+        }
+        var raws = chA.GetProperty("raw").EnumerateArray().ToDictionary(x => x.GetProperty("dimension").GetString()!, x => x.GetProperty("value"));
+        Assert.True(raws.ContainsKey("frequency") && raws["frequency"].ValueKind == JsonValueKind.Number, chA.GetRawText());
+        Assert.Equal(2400.0, raws["frequency"].GetDouble(), 6);
+        var ln = Math.Log(3000);
+        Assert.Equal(1.0 / (1.4051e-3 + 2.369e-4 * ln + 1.019e-7 * ln * ln * ln) - 273.2, raws["temperature"].GetDouble(), 6); // ≈ 25 °C (thermistor 3 kΩ)
+
         using var scope = _api!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
-        var a1 = await db.Dataloggers.SingleAsync(d => d.SerialNumber == "ADL-A1");
-        var ch1 = await db.PhysicalChannels.SingleAsync(c => c.DataloggerId == a1.DataloggerId && c.ChannelCode == "1");
-        var maps = await (from m in db.SourceMappingVersions join me in db.Measurements on m.MeasurementId equals me.MeasurementId
-                          join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
-                          where m.ChannelId == ch1.ChannelId select new { m.MeasurementId, q.Dimension }).ToListAsync();
-        var q2 = scope.ServiceProvider.GetRequiredService<EngineeringQueries>();
-        async Task<double?> Raw(string dim)
-        {
-            var mid = maps.Single(x => x.Dimension == dim).MeasurementId;
-            for (var i = 0; i < 60; i++)
-            {
-                var rows = await q2.InputsByTimeAsync(fx.Seed.Project, mid, ts.AddMinutes(-1), ts.AddMinutes(1), 10, default);
-                if (rows.Count > 0) return rows[0].RawNumber;
-                await Task.Delay(500);
-            }
-            return null;
-        }
-        Assert.Equal(2400.0, (await Raw("frequency"))!.Value, 6);
-        var ln = Math.Log(3000);
-        Assert.Equal(1.0 / (1.4051e-3 + 2.369e-4 * ln + 1.019e-7 * ln * ln * ln) - 273.2, (await Raw("temperature"))!.Value, 6); // ≈ 25 °C (thermistor 3 kΩ)
-
         var gwRow = await db.Gateways.SingleAsync(x => x.GatewayId == gwId);
         var health = (await db.CollectorHealth.SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
         var c1 = health.GetProperty("wecon.ADL-A1.comm");

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AitoMonitoring.Contracts.Ingestion;
 using AitoMonitoring.Domain.Alarms;
+using AitoMonitoring.Domain.Temporal;
 using AitoMonitoring.Infrastructure.Persistence;
 using AitoMonitoring.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
@@ -60,13 +61,24 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             var rows = await FetchAsync(src, group.Select(s => s.MeasurementId).ToList(), from, upTo, ct);
             if (rows.Count == 0) continue;
             var polls = await PollSecondsAsync(group.Select(s => s.MeasurementId).ToList(), ct);
+            // QĐ 25/11 – giá trị tại mốc: số đo gốc (phép đo không qua công thức) chỉ đánh giá MỘT số đo mỗi mốc chu kỳ; kết quả kỹ thuật đã chọn tại lõi tính.
+            var specs = src == "RAW" ? await MarkSpecs.ForAsync(db, group.Select(s => s.MeasurementId).ToList(), now, ct) : [];
             foreach (var g in rows.GroupBy(r => r.MeasurementId))
             {
                 var st = await db.AlarmStates.SingleAsync(s => s.MeasurementId == g.Key, ct);
                 var mine = g.Where(r => Utc(r.Ts) > st.Watermark).ToList();
                 if (mine.Count == 0) continue;
-                total += await ProcessAsync(st, src, mine, polls.GetValueOrDefault(g.Key, DefaultPollSeconds), now, ct);
-                st.Watermark = mine.Max(r => Utc(r.Ts));
+                DateTime? next = mine.Max(r => Utc(r.Ts));
+                var todo = mine;
+                if (specs.TryGetValue(g.Key, out var spec))
+                {
+                    var plan = await PlanMarksAsync(st, spec, mine, upTo, ct);
+                    todo = [.. plan.Selected];
+                    next = MarkSelection.NextWatermark(mine, r => Utc(r.Ts), plan.HoldFromPersisted);
+                }
+                if (todo.Count > 0) total += await ProcessAsync(st, src, todo, polls.GetValueOrDefault(g.Key, DefaultPollSeconds), now, ct);
+                if (next is not { } nw) continue; // mọi số đo mới thuộc mốc còn chờ → lượt sau xét lại
+                st.Watermark = new DateTimeOffset(Utc(nw));
                 st.UpdatedAt = now;
                 await db.SaveChangesAsync(ct);
             }
@@ -215,18 +227,31 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
     }
 
     /// <summary>Chu kỳ đọc theo cấu hình kết nối thiết bị đang nối phép đo (lịch đo hiệu lực, ALM-ICD-03).</summary>
-    public async Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct)
+    public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.PollSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
+
+    /// <summary>Chọn số đo tại mốc: ứng viên = số đo gốc đã lưu trong các khoảng xét; mốc đã có phiên đánh giá thì bỏ qua (số về muộn chỉ lưu gốc).</summary>
+    private async Task<MarkPlan<Row>> PlanMarksAsync(AlarmMeasurementState st, MarkSpec spec, List<Row> mine, DateTimeOffset upTo, CancellationToken ct)
     {
-        var now = clock.GetUtcNow();
-        var rows = await (from m in db.SourceMappingVersions.AsNoTracking()
-                          join c in db.PhysicalChannels.AsNoTracking() on m.ChannelId equals c.ChannelId
-                          join d in db.Dataloggers.AsNoTracking() on c.DataloggerId equals d.DataloggerId
-                          where measurements.Contains(m.MeasurementId) && m.SupersededAt == null && (m.EffectiveTo == null || m.EffectiveTo > now)
-                          select new { m.MeasurementId, d.ConnectionConfig }).ToListAsync(ct);
-        var res = new Dictionary<Guid, int>();
-        foreach (var r in rows)
-            if (r.ConnectionConfig?.RootElement.TryGetProperty("pollSeconds", out var p) == true && p.TryGetInt32(out var s)) res[r.MeasurementId] = s;
-        return res;
+        var marks = mine.Select(r => MarkSelection.MarkOf(r.MeasuredAt, spec.PeriodSeconds, spec.Zone)).ToList();
+        var lo = MarkSelection.Window(marks.Min(), spec.PeriodSeconds).From;
+        var hi = MarkSelection.Window(marks.Max(), spec.PeriodSeconds).To;
+        static string T(DateTime d) => d.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        var p = new Dictionary<string, string> { ["param_m"] = st.MeasurementId.ToString(), ["param_f"] = T(lo), ["param_t"] = T(hi), ["param_u"] = T(upTo.UtcDateTime) };
+        var text = await ch.QueryAsync($"""
+            SELECT toString(sample_id) AS k, toString(measurement_id) AS mid, measured_at, raw_number AS v, source_unit AS u, quality_source AS q,
+                   source_timestamp_quality AS tq, '' AS cal, '' AS zero, server_received_at AS rcv, persisted_at AS ts
+            FROM {ch.Database}.raw_reading
+            WHERE measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at < {"{t:DateTime64(3, 'UTC')}"}
+              AND persisted_at <= {"{u:DateTime64(3, 'UTC')}"} AND raw_kind = 'number'
+            ORDER BY measured_at LIMIT 1 BY k LIMIT 100000 FORMAT JSONEachRow
+            """, p, ct);
+        var candidates = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
+        var lof = new DateTimeOffset(lo, TimeSpan.Zero);
+        var hif = new DateTimeOffset(hi, TimeSpan.Zero);
+        var done = (await db.AlarmEvaluations.AsNoTracking().Where(e => e.MeasurementId == st.MeasurementId && e.Source == "RAW" && e.MeasuredAt >= lof && e.MeasuredAt < hif)
+                .Select(e => e.MeasuredAt).ToListAsync(ct))
+            .Select(t => MarkSelection.MarkOf(t.UtcDateTime, spec.PeriodSeconds, spec.Zone)).ToHashSet();
+        return MarkSelection.Plan(mine, candidates, done.Contains, r => Utc(r.MeasuredAt), r => Utc(r.Ts), r => r.Key, spec.PeriodSeconds, spec.Zone, upTo.UtcDateTime);
     }
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);

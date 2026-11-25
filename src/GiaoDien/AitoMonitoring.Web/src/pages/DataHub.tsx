@@ -7,6 +7,7 @@ import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
 import { so3, so3Csv } from '../so'
+import { cycleText } from './GatewayPanel'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const PROJECT_KEY = 'aito.project'
@@ -269,7 +270,12 @@ function ChartView({ project, ids, from, to, res, tz }: ViewArgs) {
 }
 
 // ======================================================================= Bảng – mới nhất ở trên, cuộn tự tải tiếp
-function TableView({ project, ids, from, to, res, tz, projectCode }: ViewArgs & { projectCode: string }) {
+function TableView(props: ViewArgs & { projectCode: string }) {
+  const [all, setAll] = useState(false)
+  return <TableList key={String(all)} {...props} all={all} setAll={setAll} />
+}
+
+function TableList({ project, ids, from, to, res, tz, projectCode, all, setAll }: ViewArgs & { projectCode: string; all: boolean; setAll: (v: boolean) => void }) {
   const [cols, setCols] = useState<SeriesColumn[]>([])
   const [rows, setRows] = useState<SeriesPage['rows']>([])
   const [next, setNext] = useState<string | null | undefined>(undefined) // undefined = chưa tải trang đầu; null = hết
@@ -282,10 +288,10 @@ function TableView({ project, ids, from, to, res, tz, projectCode }: ViewArgs & 
     if (busy || next === null) return
     setBusy(true)
     try {
-      const p = await api.dataSeries(project, ids, from, to, res, next ?? null, PAGE)
+      const p = await api.dataSeries(project, ids, from, to, res, next ?? null, PAGE, all)
       setCols(p.columns); setRows(r => [...r, ...p.rows]); setNext(p.nextBefore)
     } catch (e) { setError(e) } finally { setBusy(false) }
-  }, [busy, next, project, ids, from, to, res])
+  }, [busy, next, project, ids, from, to, res, all])
   useEffect(() => { void more() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = end.current; if (!el || !box.current) return
@@ -296,18 +302,21 @@ function TableView({ project, ids, from, to, res, tz, projectCode }: ViewArgs & 
   const exportCsv = async () => {
     setBusy(true)
     try {
-      const all: SeriesPage['rows'] = []; let cur: string | null = null; let c: SeriesColumn[] = cols
-      do { const p: SeriesPage = await api.dataSeries(project, ids, from, to, res, cur, 2000); c = p.columns; all.push(...p.rows); cur = p.nextBefore } while (cur && all.length < 100000)
+      const acc: SeriesPage['rows'] = []; let cur: string | null = null; let c: SeriesColumn[] = cols
+      do { const p: SeriesPage = await api.dataSeries(project, ids, from, to, res, cur, 2000, all); c = p.columns; acc.push(...p.rows); cur = p.nextBefore } while (cur && acc.length < 100000)
       const head = ['thoi_diem', ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_chat_luong`] : [`${x.label}_tb`, `${x.label}_nho_nhat`, `${x.label}_lon_nhat`, `${x.label}_so_mau`])]
-      const lines = [head.join(','), ...all.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW' ? [so3Csv(x?.avg), x?.quality ?? ''] : [so3Csv(x?.avg), so3Csv(x?.min), so3Csv(x?.max), x ? String(x.n) : ''])].join(','))]
+      const lines = [head.join(','), ...acc.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW' ? [so3Csv(x?.avg), x?.quality ?? ''] : [so3Csv(x?.avg), so3Csv(x?.min), so3Csv(x?.max), x ? String(x.n) : ''])].join(','))]
       const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
       const a = document.createElement('a'); a.href = url; a.download = `${projectCode}-du-lieu-${res.toLowerCase()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
   const rawCol = (c: SeriesColumn) => res === 'RAW' && c.engineering
+  const mark = cols.find(c => c.atMarkSeconds)?.atMarkSeconds
   return <>
-    <div className="toolbar"><span className="muted small grow">{tx('Mới nhất ở trên – cuộn xuống để xem tiếp. Đã tải {a} dòng.', { a: rows.length })}</span>
+    <div className="toolbar"><span className="muted small grow">{tx('Mới nhất ở trên – cuộn xuống để xem tiếp. Đã tải {a} dòng.', { a: rows.length })}
+      {mark ? ' ' + tx('Giá trị tại mốc: mỗi mốc {a} một số đo gần mốc nhất.', { a: cycleText(mark) }) : ''}</span>
+      {res === 'RAW' && (mark || all) && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {tx('Hiện cả số đo gốc')}</label>}
       <button type="button" disabled={busy || rows.length === 0} onClick={() => void exportCsv()}>{tx('Xuất CSV')}</button></div>
     <ErrorBox error={error} />
     <div className="scroll table-scroll" ref={box}>

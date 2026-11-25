@@ -268,4 +268,68 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(7000, mid.GetProperty("R1").GetDouble(), 6);
         Assert.Matches("^[0-9a-f]{64}$", lineage.GetProperty("input_fingerprint").GetString()!);
     }
+
+    /// <summary>
+    /// QĐ 25/11 – giá trị tại mốc: thiết bị khai chu kỳ 10 phút → lõi tính chỉ tính MỘT số đo mỗi mốc (gần mốc nhất), số đo khác giữ làm số gốc;
+    /// số về muộn sau khi mốc đã chốt không đổi kết quả; tính lại giữ đúng thời điểm đã chọn.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task GiaTriTaiMoc_MoiMocMotKetQua_SoVeMuonKhongDoi_TinhLaiGiuMoc()
+    {
+        var a = await User(fx.Seed.Admin);
+        var sensor = await Sensor(a);
+        var output = await Measurement(a, "do-mo-khe-moc", "length", "mm");
+        var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-MOC-" + U(),
+            new() { ["G"] = 0.00356 }, "mm", t0, null, null, null))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(3000, null, t0, "Số đọc sau lắp đặt", t0, null))));
+        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7();
+        using (var s = _api!.Services.CreateScope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
+            db.Dataloggers.Add(new Datalogger { DataloggerId = logger, Manufacturer = "HANG-HU-CAU", ModelCode = "LG", SerialNumber = $"L-{Guid.NewGuid():N}",
+                ConnectionConfig = JsonDocument.Parse("{\"pollSeconds\":600}") });
+            db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "CH1" });
+            await db.SaveChangesAsync();
+            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = ch;
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            // giờ Việt Nam 13:00 = 06:00 UTC; mốc 06:00 xét [05:55, 06:05) · mốc 06:10 xét [06:05, 06:15)
+            var b = new DateTimeOffset(2026, 11, 20, 6, 0, 0, TimeSpan.Zero);
+            DateTimeOffset[] times = [b.AddMinutes(-2), b.AddSeconds(20), b.AddMinutes(3), b.AddMinutes(7)];
+            foreach (var t in times) await Ingest(t, Hz4100);
+            foreach (var t in times) await WaitRawAsync(t);
+            var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
+                EngineeringMethods.VwLinear, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false), t0, null))))).GetProperty("formulaId").GetGuid();
+            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
+            await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
+            using (var scope = _api!.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
+            var r1 = (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList();
+            Assert.Equal([b.AddSeconds(20), b.AddMinutes(7)], r1); // 06:00:20 (gần mốc 06:00 nhất) · 06:07 (duy nhất của mốc 06:10)
+
+            // số về muộn 06:09 (gần mốc 06:10 hơn) – mốc đã chốt → không thêm kết quả, số gốc vẫn lưu
+            await Ingest(b.AddMinutes(9), Hz4100);
+            await WaitRawAsync(b.AddMinutes(9));
+            await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
+            using (var scope = _api!.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
+            Assert.Equal(r1, (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList());
+
+            // tính lại: đúng các thời điểm đã chọn, mỗi thời điểm thêm một phiên
+            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(b.AddMinutes(-10), b.AddMinutes(20), "Kiểm thử tính lại theo mốc"))));
+            var r2 = await Read(a, output);
+            Assert.Equal(r1, r2.Select(x => x.MeasuredAt).Order().ToList());
+            Assert.All(r2, x => Assert.Equal(2, x.Versions));
+        }
+        finally
+        {
+            using var s = _api!.Services.CreateScope();
+            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
+            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = null;
+            await db.SaveChangesAsync();
+        }
+    }
 }

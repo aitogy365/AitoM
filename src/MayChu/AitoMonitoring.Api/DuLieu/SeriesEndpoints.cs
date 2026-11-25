@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Api.Data;
 
-public sealed record SeriesColumn(Guid MeasurementId, string Label, string Unit, bool Engineering);
+/// <summary>AtMarkSeconds: chu kỳ đo khi cột số đo gốc đang lọc "giá trị tại mốc" (null = mọi số đo).</summary>
+public sealed record SeriesColumn(Guid MeasurementId, string Label, string Unit, bool Engineering, int? AtMarkSeconds = null);
 public sealed record SeriesCell(double? Avg, double? Min, double? Max, int N, int Bad, string? Quality, IReadOnlyList<RawInputDto>? Inputs);
 public sealed record SeriesRowDto(DateTimeOffset T, IReadOnlyList<SeriesCell?> Cells);
 public sealed record SeriesPageDto(string Timezone, string Resolution, IReadOnlyList<SeriesColumn> Columns, IReadOnlyList<SeriesRowDto> Rows, DateTimeOffset? NextBefore);
@@ -27,9 +28,9 @@ public static class SeriesEndpoints
         var g = app.MapGroup("/api/v1").RequireAuthorization();
 
         g.MapGet("/projects/{projectId:guid}/data/series", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to, string? res,
-            DateTimeOffset? before, int? limit, AitoDbContext db, DataSeriesQueries q, EngineeringQueries eng, CancellationToken ct) =>
+            DateTimeOffset? before, int? limit, bool? all, AitoDbContext db, DataSeriesQueries q, EngineeringQueries eng, CancellationToken ct) =>
         {
-            var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct);
+            var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct, all == true);
             if (fail is not null) return fail;
             var r = (res ?? DataSeriesQueries.Raw).ToUpperInvariant();
             if (!DataSeriesQueries.Resolutions.Contains(r)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Xem theo: RAW, HOUR, DAY hoặc WEEK.");
@@ -40,7 +41,7 @@ public static class SeriesEndpoints
                 var pages = new List<(SeriesColumn Col, List<SeriesRow> Rows, bool More)>();
                 foreach (var c in ctx!.Columns)
                 {
-                    var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, b, n + 1, ct);
+                    var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, b, n + 1, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId));
                     pages.Add((c, rows.Take(n).ToList(), rows.Count > n));
                 }
                 // nhiều cột: chỉ trả các mốc mà MỌI cột đều đã đủ (≥ mốc cuối của cột còn dữ liệu cũ hơn) → cuộn tiếp không hở/không trùng
@@ -68,16 +69,16 @@ public static class SeriesEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/data/summary", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
-            AitoDbContext db, DataSeriesQueries q, CancellationToken ct) =>
+            bool? all, AitoDbContext db, DataSeriesQueries q, CancellationToken ct) =>
         {
-            var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct);
+            var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct, all == true);
             if (fail is not null) return fail;
             try
             {
                 var list = new List<SeriesSummaryDto>();
                 foreach (var c in ctx!.Columns)
                 {
-                    var s = await q.SummaryAsync(projectId, c.MeasurementId, c.Engineering, from, to, ct);
+                    var s = await q.SummaryAsync(projectId, c.MeasurementId, c.Engineering, from, to, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId));
                     list.Add(new(c.MeasurementId, c.Label, c.Unit, c.Engineering, s.N, s.Bad, s.Min, s.Max, s.Avg, s.First,
                         s.FirstAt is { } fa ? Utc(fa) : null, s.Last, s.LastAt is { } la ? Utc(la) : null));
                 }
@@ -88,10 +89,10 @@ public static class SeriesEndpoints
         return app;
     }
 
-    private sealed record Ctx(string Timezone, IReadOnlyList<SeriesColumn> Columns);
+    private sealed record Ctx(string Timezone, IReadOnlyList<SeriesColumn> Columns, Dictionary<Guid, MarkSpec> Marks);
 
     private static async Task<(Ctx? Ctx, IResult? Fail)> PrepareAsync(HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
-        AitoDbContext db, CancellationToken ct)
+        AitoDbContext db, CancellationToken ct, bool all = false)
     {
         var scope = await http.ScopeAsync();
         if (scope is null || !scope.CanRead(projectId)) return (null, ApiProblem.NotFound(http));
@@ -111,9 +112,12 @@ public static class SeriesEndpoints
         var outputs = (await db.Formulas.AsNoTracking().Where(f => list.Contains(f.OutputMeasurementId) && f.Status == ApprovalStatuses.Approved)
             .Select(f => f.OutputMeasurementId).Distinct().ToListAsync(ct)).ToHashSet();
         var tz = await db.Projects.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.Timezone).SingleAsync(ct);
+        // Kết quả kỹ thuật đã là giá trị tại mốc (lõi tính chọn); số đo gốc lọc tại mốc khi thiết bị có chu kỳ đo, trừ khi xem "cả số đo gốc".
+        var marks = all ? [] : await MarkSpecs.ForAsync(db, list.Where(id => !outputs.Contains(id)).ToList(), DateTimeOffset.UtcNow, ct);
         var cols = list.Select(id => meas.Single(m => m.MeasurementId == id))
-            .Select(m => new SeriesColumn(m.MeasurementId, m.Point ?? m.Code, m.CanonicalUnit, outputs.Contains(m.MeasurementId))).ToList();
-        return (new Ctx(tz, cols), null);
+            .Select(m => new SeriesColumn(m.MeasurementId, m.Point ?? m.Code, m.CanonicalUnit, outputs.Contains(m.MeasurementId),
+                marks.TryGetValue(m.MeasurementId, out var mk) ? mk.PeriodSeconds : null)).ToList();
+        return (new Ctx(tz, cols, marks), null);
     }
 
     private static DateTimeOffset Utc(DateTime t) => new(DateTime.SpecifyKind(t, DateTimeKind.Utc));

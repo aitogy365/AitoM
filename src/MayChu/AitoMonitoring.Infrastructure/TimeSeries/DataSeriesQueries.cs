@@ -40,7 +40,7 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
     private static readonly JsonSerializerOptions Json = new();
 
     /// <summary>Nguồn (measured_at, value, quality, ids) đã khử trùng: kết quả kỹ thuật bản tính mới nhất, hoặc số đo thô mỗi mẫu một dòng.</summary>
-    private string Source(bool engineering) => engineering
+    private string Source(bool engineering, MarkSpec? mark = null) => engineering
         ? $"""
           SELECT measured_at, r.1 AS value, r.2 AS quality, r.3 AS ids FROM (
             SELECT measured_at, argMax(tuple(value, quality, arrayMap(x -> toString(x), input_sample_ids)), computed_at) AS r
@@ -54,7 +54,21 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
           WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
             AND raw_kind = 'number'
           ORDER BY measured_at LIMIT 1 BY sample_id
+          """ is var raw && mark is null ? raw
+        // QĐ 25/11 – giá trị tại mốc: mỗi mốc chu kỳ (giờ dự án) một số đo gần mốc nhất; bằng nhau → số sớm hơn. Số đo gốc vẫn xem được (all=true).
+        : $"""
+          SELECT r.1 AS measured_at, r.2 AS value, r.3 AS quality, CAST([], 'Array(String)') AS ids FROM (
+            SELECT intDiv(toUnixTimestamp64Milli(measured_at) + {"{off:Int64}"} + intDiv({"{pm:Int64}"}, 2), {"{pm:Int64}"}) AS mk,
+                   argMin(tuple(measured_at, value, quality), tuple(abs(toUnixTimestamp64Milli(measured_at) + {"{off:Int64}"} - mk * {"{pm:Int64}"}), measured_at)) AS r
+            FROM ({raw}) GROUP BY mk)
           """;
+
+    private static void AddMark(Dictionary<string, string> p, MarkSpec? mark)
+    {
+        if (mark is null) return;
+        p["param_off"] = mark.OffsetMs(DateTimeOffset.UtcNow).ToString(CultureInfo.InvariantCulture);
+        p["param_pm"] = (mark.PeriodSeconds * 1000L).ToString(CultureInfo.InvariantCulture);
+    }
 
     private static string Bucket(string res) => res switch
     {
@@ -66,37 +80,41 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
 
     /// <summary>Các dòng có mốc &lt; <paramref name="before"/>, mới nhất trước, tối đa <paramref name="limit"/>.</summary>
     public Task<List<SeriesRow>> PageAsync(Guid project, Guid measurement, bool engineering, string res, string tz, DateTimeOffset from, DateTimeOffset to,
-        DateTimeOffset before, int limit, CancellationToken ct)
+        DateTimeOffset before, int limit, CancellationToken ct, MarkSpec? mark = null)
     {
         var p = P(project, measurement, from, to, tz);
+        AddMark(p, mark);
         p["param_c"] = T(before); p["param_n"] = limit.ToString(CultureInfo.InvariantCulture);
         var sql = res == Raw
             ? $"""
               SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality = 'INVALID') AS bad, quality, ids
-              FROM ({Source(engineering)})
+              FROM ({Source(engineering, mark)})
               WHERE measured_at < {"{c:DateTime64(3, 'UTC')}"}
               ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """
             : $"""
               SELECT bucket AS t, avgIf(value, ok) AS avg, minIf(value, ok) AS min, maxIf(value, ok) AS max,
                      toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids
-              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering)}))
+              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering, mark)}))
               WHERE bucket < {"{c:DateTime64(3, 'UTC')}"}
               GROUP BY bucket ORDER BY bucket DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """;
         return Rows<SeriesRow>(sql, p, ct);
     }
 
-    public async Task<SeriesSummary> SummaryAsync(Guid project, Guid measurement, bool engineering, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    public async Task<SeriesSummary> SummaryAsync(Guid project, Guid measurement, bool engineering, DateTimeOffset from, DateTimeOffset to, CancellationToken ct,
+        MarkSpec? mark = null)
     {
         var sql = $"""
             SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
                    argMinIf(value, measured_at, ok) AS first, if(countIf(ok) = 0, NULL, minIf(measured_at, ok)) AS first_at,
                    argMaxIf(value, measured_at, ok) AS last, if(countIf(ok) = 0, NULL, maxIf(measured_at, ok)) AS last_at
-            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering)}))
+            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering, mark)}))
             FORMAT JSONEachRow
             """;
-        return (await Rows<SeriesSummary>(sql, P(project, measurement, from, to, "UTC"), ct)).Single();
+        var p = P(project, measurement, from, to, "UTC");
+        AddMark(p, mark);
+        return (await Rows<SeriesSummary>(sql, p, ct)).Single();
     }
 
     private async Task<List<R>> Rows<R>(string sql, Dictionary<string, string> p, CancellationToken ct)

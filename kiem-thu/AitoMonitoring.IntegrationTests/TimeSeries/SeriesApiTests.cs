@@ -130,4 +130,51 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/data/series?ids={five}&from={Q(from)}&to={Q(to)}")).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync(basis + "&res=MONTH")).StatusCode);
     }
+
+    /// <summary>
+    /// QĐ 25/11 – giá trị tại mốc: thiết bị khai chu kỳ 1 giờ → mỗi mốc giờ (giờ dự án) chỉ hiện số đo gần mốc nhất; all=true hiện đủ số đo gốc.
+    /// Mốc 08:00 ← 08:10 · mốc 09:00 ← 09:05 (gần hơn 08:40, 09:20) · mốc 10:00 ← 09:50 · mốc 08:00 hôm sau ← 07:30 (đầu khoảng xét).
+    /// </summary>
+    [ClickHouseFact]
+    public async Task GiaTriTaiMoc_MoiMocMotSoGanNhat_XemDuSoGoc()
+    {
+        await IngestAll();
+        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7();
+        using (var s = _api!.Services.CreateScope())
+        {
+            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
+            db.Dataloggers.Add(new Datalogger { DataloggerId = logger, Manufacturer = "HANG-HU-CAU", ModelCode = "LG", SerialNumber = $"L-{Guid.NewGuid():N}",
+                ConnectionConfig = JsonDocument.Parse("{\"pollSeconds\":3600}") });
+            db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "CH1" });
+            await db.SaveChangesAsync();
+            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = ch;
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            var a = await User(fx.Seed.Admin);
+            var p = fx.Seed.Project; var m = fx.Seed.Measurement;
+            var from = new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.FromHours(7)); var to = from.AddDays(2);
+            var basis = $"/api/v1/projects/{p}/data/series?ids={m}&from={Q(from)}&to={Q(to)}&res=RAW";
+            var page = await a.GetFromJsonAsync<JsonElement>(basis);
+            Assert.Equal(3600, page.GetProperty("columns")[0].GetProperty("atMarkSeconds").GetInt32());
+            Assert.Equal([200d, 150d, 120d, 100d], page.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("cells")[0].GetProperty("avg").GetDouble()));
+            var full = await a.GetFromJsonAsync<JsonElement>(basis + "&all=true");
+            Assert.Equal(6, full.GetProperty("rows").GetArrayLength());
+            Assert.Equal(JsonValueKind.Null, full.GetProperty("columns")[0].GetProperty("atMarkSeconds").ValueKind);
+            var sum = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/data/summary?ids={m}&from={Q(from)}&to={Q(to)}"))[0];
+            Assert.Equal((4, 100d, 200d), (sum.GetProperty("n").GetInt32(), sum.GetProperty("min").GetDouble(), sum.GetProperty("max").GetDouble()));
+            // gộp theo giờ dùng giá trị tại mốc: giờ 09 chỉ còn 09:05 (120) và 09:50 (150)
+            var h = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/data/series?ids={m}&from={Q(from)}&to={Q(to)}&res=HOUR")).GetProperty("rows").EnumerateArray()
+                .Single(r => r.GetProperty("t").GetDateTimeOffset() == new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.FromHours(7))).GetProperty("cells")[0];
+            Assert.Equal(2, h.GetProperty("n").GetInt32());
+        }
+        finally
+        {
+            using var s = _api!.Services.CreateScope();
+            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
+            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = null;
+            await db.SaveChangesAsync();
+        }
+    }
 }

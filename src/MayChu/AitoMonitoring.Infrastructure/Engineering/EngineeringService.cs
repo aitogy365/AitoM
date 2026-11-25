@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AitoMonitoring.Domain.Engineering;
+using AitoMonitoring.Domain.Temporal;
 using AitoMonitoring.Infrastructure.Persistence;
 using AitoMonitoring.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
@@ -35,12 +36,21 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
             var settled = clock.GetUtcNow() - SettleDelay;
             var rows = await q.InputsAfterAsync(f.ProjectId, f.FrequencyMeasurementId, after, settled, AutoBatch, ct);
             if (rows.Count == 0) continue;
-            var run = await ExecuteAsync(f, rows, "AUTO", null, null, null, null, ct);
-            var newMark = new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.PersistedAt), DateTimeKind.Utc));
+            var todo = rows;
+            DateTime? next = rows.Max(r => r.PersistedAt);
+            if (await MarkSpecs.ForAsync(db, f.FrequencyMeasurementId, settled, ct) is { } spec)
+            {
+                // QĐ 25/11: giá trị tại mốc – mỗi mốc chu kỳ chỉ tính MỘT số đo (gần mốc nhất); số đo khác vẫn lưu làm số gốc.
+                var plan = await PlanMarksAsync(f, spec, rows, settled, ct);
+                todo = [.. plan.Selected];
+                next = MarkSelection.NextWatermark(rows, r => r.PersistedAt, plan.HoldFromPersisted);
+            }
+            if (todo.Count > 0) total += (await ExecuteAsync(f, todo, "AUTO", null, null, null, null, ct)).ResultCount;
+            if (next is not { } nm) continue; // mọi số đo mới đều thuộc mốc còn chờ → lượt sau xét lại
+            var newMark = new DateTimeOffset(DateTime.SpecifyKind(nm, DateTimeKind.Utc));
             if (wm is null) db.FormulaWatermarks.Add(new FormulaWatermark { FormulaId = f.FormulaId, LastPersistedAt = newMark });
             else wm.LastPersistedAt = newMark;
             await db.SaveChangesAsync(ct);
-            total += run.ResultCount;
         }
         return total;
     }
@@ -49,9 +59,37 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
     public async Task<CalculationRun> RecalculateAsync(Guid formulaId, DateTimeOffset from, DateTimeOffset to, string reason, string actor, CancellationToken ct)
     {
         var f = await db.Formulas.AsNoTracking().SingleAsync(x => x.FormulaId == formulaId, ct);
-        var rows = await q.InputsByTimeAsync(f.ProjectId, f.FrequencyMeasurementId, from, to, MaxRecalcSamples + 1, ct);
+        var spec = await MarkSpecs.ForAsync(db, f.FrequencyMeasurementId, clock.GetUtcNow(), ct);
+        var pad = spec is null ? TimeSpan.Zero : TimeSpan.FromSeconds(spec.PeriodSeconds);
+        var rows = await q.InputsByTimeAsync(f.ProjectId, f.FrequencyMeasurementId, from - pad, to + pad, MaxRecalcSamples + 1, ct);
         if (rows.Count > MaxRecalcSamples) throw new InvalidOperationException($"Khoảng tính lại vượt {MaxRecalcSamples} mẫu – thu hẹp khoảng thời gian.");
-        return await ExecuteAsync(f, rows.Where(r => r.MeasuredAt < to.UtcDateTime).ToList(), "RECALC", from, to, reason, actor, ct);
+        if (spec is not null)
+        {
+            // Tính lại đúng các thời điểm đã có kết quả (không đổi số đo đã chọn trước đây); mốc chưa có kết quả → số đo gần mốc nhất.
+            var existing = (await q.CurrentAsync(f.ProjectId, f.OutputMeasurementId, from - pad, to + pad, MaxRecalcSamples, ct)).Select(e => e.MeasuredAt).ToHashSet();
+            var keep = rows.Where(r => existing.Contains(r.MeasuredAt)).ToList();
+            var doneMarks = keep.Select(r => MarkSelection.MarkOf(r.MeasuredAt, spec.PeriodSeconds, spec.Zone)).ToHashSet();
+            var fill = MarkSelection.Nearest(rows.Where(r => !doneMarks.Contains(MarkSelection.MarkOf(r.MeasuredAt, spec.PeriodSeconds, spec.Zone))),
+                r => r.MeasuredAt, r => r.SampleId.ToString(), spec.PeriodSeconds, spec.Zone).Values;
+            rows = [.. keep.Concat(fill).OrderBy(r => r.MeasuredAt)];
+        }
+        return await ExecuteAsync(f, rows.Where(r => r.MeasuredAt >= from.UtcDateTime && r.MeasuredAt < to.UtcDateTime).ToList(), "RECALC", from, to, reason, actor, ct);
+    }
+
+    /// <summary>Chọn số đo tại mốc cho lượt AUTO: ứng viên = mọi số đo đã lắng trong khoảng xét; mốc đã có kết quả kỹ thuật thì bỏ qua.</summary>
+    private async Task<MarkPlan<EngineInputRow>> PlanMarksAsync(FormulaVersion f, MarkSpec spec, List<EngineInputRow> rows, DateTimeOffset settled, CancellationToken ct)
+    {
+        var marks = rows.Select(r => MarkSelection.MarkOf(r.MeasuredAt, spec.PeriodSeconds, spec.Zone)).ToList();
+        var lo = MarkSelection.Window(marks.Min(), spec.PeriodSeconds).From;
+        var hi = MarkSelection.Window(marks.Max(), spec.PeriodSeconds).To;
+        var lof = new DateTimeOffset(lo, TimeSpan.Zero);
+        var hif = new DateTimeOffset(hi, TimeSpan.Zero);
+        var candidates = (await q.InputsByTimeAsync(f.ProjectId, f.FrequencyMeasurementId, lof, hif, MaxRecalcSamples, ct))
+            .Where(r => r.MeasuredAt < hi && r.PersistedAt <= settled.UtcDateTime).ToList();
+        var done = (await q.CurrentAsync(f.ProjectId, f.OutputMeasurementId, lof, hif, MaxRecalcSamples, ct))
+            .Select(e => MarkSelection.MarkOf(e.MeasuredAt, spec.PeriodSeconds, spec.Zone)).ToHashSet();
+        return MarkSelection.Plan(rows, candidates, done.Contains, r => r.MeasuredAt, r => r.PersistedAt, r => r.SampleId.ToString(),
+            spec.PeriodSeconds, spec.Zone, settled.UtcDateTime);
     }
 
     private async Task<CalculationRun> ExecuteAsync(FormulaVersion f, List<EngineInputRow> rows, string kind, DateTimeOffset? from, DateTimeOffset? to,

@@ -190,6 +190,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal((12d, "mA"), (inp.GetProperty("value").GetDouble(), inp.GetProperty("unit").GetString()));
 
         // 25/11: cảm biến lắp ở Thiết lập (kèm 3 ngưỡng) phải được bộ cảnh báo đánh giá – trước đây thiếu trạng thái theo dõi nên bị bỏ qua
+        await Task.Delay(TimeSpan.FromSeconds(3)); // bộ đánh giá chỉ lấy kết quả tính xong trước "now − 2 s" (chừa độ trễ ghi ClickHouse)
         using (var sc = _api!.Services.CreateScope())
         {
             await sc.ServiceProvider.GetRequiredService<AitoMonitoring.Infrastructure.Alarms.AlarmService>().RunAsync(default);

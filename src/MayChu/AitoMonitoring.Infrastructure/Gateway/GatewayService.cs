@@ -17,7 +17,7 @@ public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string>
 
 /// <summary>
 /// WECON H-AG R03 – Unified Ingestion phía máy chủ (SRS §10): MỘT xử lý cho bản tin từ MQTT (P1/P2) và HTTPS (P3/P4).
-/// Kiểm schema → xác thực bằng mã kết nối của gateway → đối chiếu gateway/dự án → lưu bản tin gốc (đã bỏ mã bí mật) → theo dõi số thứ tự
+/// Kiểm schema → nhận diện gateway theo MÃ GATEWAY (QĐ 25/11: không còn mã kết nối) → đối chiếu gateway/dự án → lưu bản tin gốc (đã bỏ mã bí mật) → theo dõi số thứ tự
 /// (thiếu → sự kiện MISSING_SEQUENCE, không tạo số giả) → đổi Z-8AI ra mA/V bằng thang đo gửi kèm → chuyển thành lô chuẩn và đưa vào
 /// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
 /// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
@@ -44,13 +44,27 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
     public string PublicBaseUrl => (cfg["Gateway:PublicBaseUrl"] ?? "https://monitoring.aitogy.vn").TrimEnd('/');
     public string MqttPublicUrl => cfg["Mqtt:PublicUrl"] ?? "ssl://mqtt.aitogy.vn:8883";
     public static string MqttUser(Persistence.Gateway g) => $"gw-{g.GatewayId:N}";
+    /// <summary>Mật khẩu MQTT do máy chủ tự sinh, lưu trong cấu hình gateway; chỉ gửi cho gateway qua HTTPS (gateway giữ trong RAM – Lua WECON không có lưu bền).</summary>
+    public const string MqttPasswordKey = "mqttPassword";
+    public static string NewMqttPassword() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>Gateway đang hoạt động theo mã (duy nhất toàn hệ thống). Trùng mã ở nhiều dự án → null (bắt đổi mã).</summary>
+    public async Task<Persistence.Gateway?> ByCodeAsync(string? code, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 32) return null;
+        var list = await db.Gateways.Where(g => g.Code == code && g.Status == "active").Take(2).ToListAsync(ct);
+        return list.Count == 1 ? list[0] : null;
+    }
     public static string TopicBase(string projectCode, Persistence.Gateway g) => $"aitomonitoring/v1/{projectCode}/{g.StationCode}/{g.Code}";
 
     // ======================================================================= cấu hình gửi cho gateway (website điều khiển)
-    public async Task<JsonObject> BuildConfigAsync(Persistence.Gateway g, CancellationToken ct)
+    /// <param name="forGateway">true = bản gửi cho chính gateway qua HTTPS (kèm mật khẩu MQTT); false = bản xem trên website / gửi qua MQTT (không kèm).</param>
+    public async Task<JsonObject> BuildConfigAsync(Persistence.Gateway g, CancellationToken ct, bool forGateway = false)
     {
         var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
         var cfgNode = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
+        var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>();
+        cfgNode.Remove(MqttPasswordKey);
         var devices = new JsonArray();
         foreach (var d in await LoggersAsync(g, ct))
         {
@@ -81,6 +95,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["serverUrl"] = MqttPublicUrl, ["clientId"] = $"{g.Code}-{g.GatewayId.ToString("N")[..8]}", ["username"] = MqttUser(g), ["qos"] = 1, ["retain"] = false,
             ["telemetryTopic"] = $"{topic}/telemetry", ["heartbeatTopic"] = $"{topic}/heartbeat", ["statusTopic"] = $"{topic}/status", ["configTopic"] = $"{topic}/config",
         };
+        if (forGateway && mqttPassword is not null) cfgNode["mqtt"]!["password"] = mqttPassword;
         return cfgNode;
     }
 

@@ -16,9 +16,9 @@ public sealed record UpdateGatewayRequest(string? Name, string? StationCode, int
 public sealed record ProfileSetting(string Id, bool Enabled, int Priority);
 
 /// <summary>
-/// WECON H-AG R03 – ICD-03 (HTTPS, P3/P4) và quản trị gateway. Gateway xác thực bằng MÃ KẾT NỐI riêng (danh tính máy hiện có):
-/// header "Authorization: Bearer …" hoặc trường "gatewayToken" trong thân (tài liệu Lua WECON chưa chứng minh đặt được header) – mã bị bỏ trước khi lưu.
-/// Thành công 202 (ACCEPTED) / 200 (DUPLICATE – đã nhận logic); 400 bản tin sai; 401 mã sai; 403 không khớp gateway/dự án; 503 thử lại sau.
+/// WECON H-AG R03 – ICD-03 (HTTPS, P3/P4) và quản trị gateway. QĐ 25/11: KHÔNG còn mã kết nối – gateway nhận diện bằng MÃ GATEWAY ("gatewayId"
+/// trong thân; GET /config dùng ?gatewayId=) – mã duy nhất toàn hệ thống. Đường truyền vẫn TLS. Mật khẩu MQTT máy chủ tự sinh, gửi kèm cấu hình HTTPS.
+/// Thành công 202 (ACCEPTED) / 200 (DUPLICATE – đã nhận logic); 400 bản tin sai; 401 không có gateway mã này; 403 không khớp dự án; 503 thử lại sau.
 /// </summary>
 public static class GatewayEndpoints
 {
@@ -50,13 +50,26 @@ public static class GatewayEndpoints
             return Results.Json(new { status = "OK", configVersion = await svc.ProcessHeartbeatAsync(g!, payload, "HTTPS", ct) }, statusCode: 200);
         });
 
-        // Cấu hình do website điều khiển: GET (có header) hoặc POST {"gatewayToken": "..."}
-        gw.MapMethods("/config", ["GET", "POST"], async (HttpContext http, IngestionService ing, GatewayService svc, CancellationToken ct) =>
+        // Cấu hình do website điều khiển: GET ?gatewayId=VBOX001 hoặc POST {"gatewayId": "VBOX001"} – kèm mật khẩu MQTT (gateway giữ trong RAM).
+        gw.MapMethods("/config", ["GET", "POST"], async (HttpContext http, IngestionService ing, GatewayService svc, AitoDbContext db, IGatewayMqtt mqtt, CancellationToken ct) =>
         {
             var (g, _, fail) = await AuthAsync(http, ing, svc, ct, allowEmpty: true);
             if (fail is not null) return fail;
+            // Gateway tạo trước QĐ 25/11 chưa có mật khẩu MQTT tự sinh → sinh + cấp tài khoản MQTT ngay lần tải cấu hình đầu.
+            var node = JsonNode.Parse(g!.Config.RootElement.GetRawText())!.AsObject();
+            if (node[GatewayService.MqttPasswordKey] is null)
+            {
+                var pw = GatewayService.NewMqttPassword();
+                node[GatewayService.MqttPasswordKey] = pw;
+                var tracked = await db.Gateways.SingleAsync(x => x.GatewayId == g.GatewayId, ct);
+                tracked.Config = JsonSerializer.SerializeToDocument(node);
+                await db.SaveChangesAsync(ct);
+                var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
+                await mqtt.ProvisionAsync(GatewayService.MqttUser(g), pw, GatewayService.TopicBase(project.Code, g), ct);
+                g = tracked;
+            }
             http.Response.Headers.CacheControl = "no-store";
-            return Results.Text((await svc.BuildConfigAsync(g!, ct)).ToJsonString(), "application/json");
+            return Results.Text((await svc.BuildConfigAsync(g, ct, forGateway: true)).ToJsonString(), "application/json");
         });
 
         // ---------- quản trị (AITOGY)
@@ -93,22 +106,27 @@ public static class GatewayEndpoints
             if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Za-z0-9_-]{1,32}$")) errors.Add("Mã gateway 1–32 ký tự chữ/số/-/_ (dùng trong chủ đề MQTT).");
             if (name.Length is 0 or > 80) errors.Add("Tên 1–80 ký tự.");
             if (!System.Text.RegularExpressions.Regex.IsMatch(station, "^[A-Za-z0-9_-]{1,32}$")) errors.Add("Mã trạm 1–32 ký tự chữ/số/-/_.");
-            if (await db.Gateways.AnyAsync(x => x.ProjectId == projectId && x.Code == code, ct)) errors.Add($"Đã có gateway {code}.");
+            if (await db.Gateways.AnyAsync(x => x.Code == code, ct)) errors.Add($"Đã có gateway mã {code} (mã gateway duy nhất toàn hệ thống – gateway tự nhận diện bằng mã này).");
             if (errors.Count > 0) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa thêm được gateway.", errors);
             var scope = (await http.ScopeAsync())!;
-            var cred = await access.IssueCredentialAsync(scope, projectId, $"Gateway WECON {code}", http.TraceIdentifier, ct);
+            // QĐ 25/11: không cấp mã kết nối. Danh tính máy (để ghi số liệu) không có khóa nào khớp; mật khẩu MQTT tự sinh nằm trong cấu hình.
+            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Gateway WECON {code}",
+                SecretHash = Infrastructure.Setup.SensorSetupService.Unusable() };
+            db.SourceIdentities.Add(identity);
+            var mqttPassword = GatewayService.NewMqttPassword();
+            var config = GatewayService.DefaultConfig();
+            config[GatewayService.MqttPasswordKey] = mqttPassword;
             var gwy = new Infrastructure.Persistence.Gateway
             {
                 GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = name, Model = "WECON-H-AG", StationCode = station,
-                SourceIdentityId = cred.SourceIdentityId, Config = JsonSerializer.SerializeToDocument(GatewayService.DefaultConfig()), CreatedAt = DateTimeOffset.UtcNow,
+                SourceIdentityId = identity.SourceIdentityId, Config = JsonSerializer.SerializeToDocument(config), CreatedAt = DateTimeOffset.UtcNow,
                 CreatedBy = scope.AccountId.ToString(),
             };
             db.Gateways.Add(gwy);
             access.Audit(scope.AccountId.ToString(), "gateway.create", "gateway", gwy.GatewayId, projectId, new { code, name, station }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
-            var mqttNote = await mqtt.ProvisionAsync(GatewayService.MqttUser(gwy), cred.Token, GatewayService.TopicBase(project.Code, gwy), ct);
-            http.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new { gwy.GatewayId, token = cred.Token, mqttUser = GatewayService.MqttUser(gwy), mqttNote, config = await svc.BuildConfigAsync(gwy, ct) });
+            var mqttNote = await mqtt.ProvisionAsync(GatewayService.MqttUser(gwy), mqttPassword, GatewayService.TopicBase(project.Code, gwy), ct);
+            return Results.Ok(new { gwy.GatewayId, mqttUser = GatewayService.MqttUser(gwy), mqttNote, config = await svc.BuildConfigAsync(gwy, ct) });
         });
 
         g.MapPut("/{gatewayId:guid}", async (HttpContext http, Guid projectId, Guid gatewayId, UpdateGatewayRequest r, AitoDbContext db, AccessService access, GatewayService svc,
@@ -163,7 +181,7 @@ public static class GatewayEndpoints
 
     private static object? Missing(GatewayResult r) => r.Missing is { } m ? new { from = m.From, to = m.To } : null;
 
-    /// <summary>Xác thực gateway: header Bearer hoặc trường gatewayToken trong thân JSON.</summary>
+    /// <summary>Nhận diện gateway theo mã: trường "gatewayId" trong thân JSON, hoặc ?gatewayId= (GET /config). Không còn mã kết nối (QĐ 25/11).</summary>
     private static async Task<(Infrastructure.Persistence.Gateway? G, JsonElement Payload, IResult? Fail)> AuthAsync(HttpContext http, IngestionService ing, GatewayService svc,
         CancellationToken ct, bool allowEmpty = false)
     {
@@ -175,13 +193,11 @@ public static class GatewayEndpoints
             catch (JsonException) { if (!allowEmpty) return (null, default, Results.Json(new { status = "REJECTED", errors = new[] { "Thân không phải JSON" } }, statusCode: 400)); }
         }
         else if (!allowEmpty) return (null, default, Results.Json(new { status = "REJECTED", errors = new[] { "Thiếu thân JSON" } }, statusCode: 400));
-        var header = http.Request.Headers.Authorization.ToString();
-        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim()
-            : payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty(GatewayEnvelopeParser.TokenField, out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-        SourceIdentity? identity;
-        try { identity = await ing.AuthenticateAsync(token, ct); }
+        var code = payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("gatewayId", out var gi) && gi.ValueKind == JsonValueKind.String ? gi.GetString()
+            : http.Request.Query["gatewayId"].ToString() is { Length: > 0 } q ? q : null;
+        Infrastructure.Persistence.Gateway? g;
+        try { g = await svc.ByCodeAsync(code?.Trim(), ct); }
         catch (Exception ex) when (StoreFailures.IsUnavailable(ex)) { return (null, default, Results.Json(new { status = "RETRY" }, statusCode: 503)); }
-        var g = identity is null ? null : await svc.ByIdentityAsync(identity.SourceIdentityId, ct);
         if (g is null) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
         return (g, payload, null);
     }

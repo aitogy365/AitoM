@@ -661,6 +661,9 @@ export const EN = {
   'Gán vào {a}': 'Assign to {a}',
   'Máy thu thập tự đăng ký khi chạy lần đầu – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị (không còn mã kết nối).': 'Collectors register themselves on first run – assign them under Settings › Setup › Detected devices (no more connection codes).',
   'Máy thu thập tại trạm tự đăng ký khi chạy – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị.': 'The on-site collector registers itself when it runs – assign it under Settings › Setup › Detected devices.',
+  'Đã thêm gateway {a}': 'Gateway {a} added',
+  'Trong script WECON chỉ cần điền mã gateway – không có mã kết nối:': 'In the WECON script just fill in the gateway code – there is no connection code:',
+  'Gateway tự tải cấu hình này (HTTPS) và nhận bản mới qua MQTT. Trong script chỉ cần điền mã gateway.': 'The gateway downloads this configuration (HTTPS) and receives updates over MQTT. In the script only the gateway code is needed.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

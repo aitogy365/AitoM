@@ -198,7 +198,7 @@ export interface Discovery { machineId: string; collectorName: string; projectCo
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
   createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
-    call<{ gatewayId: string; token: string; mqttUser: string; mqttNote: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
+    call<{ gatewayId: string; mqttUser: string; mqttNote: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
   updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
     profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
   gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),

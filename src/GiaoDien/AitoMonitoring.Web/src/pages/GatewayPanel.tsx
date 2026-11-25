@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type ConnectionBody, type GatewayRow, type GwProfile } from '../api'
 import { notify, showMenu, trashWithUndo } from '../actions'
 import { tx } from '../lang/tx'
-import { ErrorBox, Modal, OneTimeSecret } from '../ui'
+import { ErrorBox, Modal } from '../ui'
 
 /**
  * Cài đặt › Thiết lập › Gateway WECON V-BOX H-AG (R03). Gateway đọc Z-8AI qua RS485 và gửi lên bằng P1–P4.
@@ -14,7 +14,7 @@ export function GatewayPanel({ project, onChanged }: { project: string; onChange
   const [editing, setEditing] = useState<GatewayRow | null>(null)
   const [cfgText, setCfgText] = useState<{ g: GatewayRow; text: string } | null>(null)
   const [events, setEvents] = useState<{ g: GatewayRow; list: { occurredAt: string; code: string; deviceSerial: string | null; detail: unknown }[] } | null>(null)
-  const [secret, setSecret] = useState<{ token: string; note: string | null } | null>(null)
+  const [added, setAdded] = useState<{ code: string; note: string | null } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const load = useCallback(async () => { try { setRows(await api.gateways(project)); setError(null) } catch (e) { setError(e) } }, [project])
   useEffect(() => { void load() }, [load])
@@ -44,13 +44,15 @@ export function GatewayPanel({ project, onChanged }: { project: string; onChange
           : g.devices.map(d => <div key={d.dataloggerId} className="mono">{d.serialNumber} · {String(d.connection?.port ?? '')} · slave {String(d.connection?.slaveId ?? '')}</div>)}</td>
         <td><button type="button" className="small" aria-label={tx('Thao tác')} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); menu(g, b.left, b.bottom) }}>⋯</button></td>
       </tr>)}</tbody></table>}
-    {adding && <AddGateway project={project} onClose={() => setAdding(false)} onDone={async (tok, note) => { setAdding(false); setSecret({ token: tok, note }); await load() }} />}
-    {secret && <OneTimeSecret email={tx('Mã kết nối gateway')} secret={secret.token} title={tx('Mã kết nối gateway (chỉ hiện một lần)')}
-      warn={tx('Dán vào dòng BOOT.token của script WECON. Mã này cũng là mật khẩu MQTT của gateway. Không gửi qua tin nhắn.') + (secret.note ? ' ' + secret.note : '')}
-      onClose={() => setSecret(null)} />}
+    {adding && <AddGateway project={project} onClose={() => setAdding(false)} onDone={async (code, note) => { setAdding(false); setAdded({ code, note }); await load() }} />}
+    {added && <Modal title={tx('Đã thêm gateway {a}', { a: added.code })} onClose={() => setAdded(null)}>
+      <p>{tx('Trong script WECON chỉ cần điền mã gateway – không có mã kết nối:')}</p>
+      <pre className="code-box">{`gatewayId = "${added.code}"`}</pre>
+      {added.note && <p className="muted small">{added.note}</p>}
+      <div className="actions"><button className="primary" onClick={() => setAdded(null)}>{tx('Đóng')}</button></div></Modal>}
     {editing && <EditGateway project={project} g={editing} onClose={() => setEditing(null)} onDone={load} />}
     {cfgText && <Modal title={tx('Cấu hình gửi xuống {a}', { a: cfgText.g.code })} onClose={() => setCfgText(null)} wide>
-      <p className="muted small">{tx('Gateway tự tải cấu hình này (HTTPS) và nhận bản mới qua MQTT. Chỉ cần điền BOOT trong script: mã gateway, mã kết nối, địa chỉ cấu hình.')}</p>
+      <p className="muted small">{tx('Gateway tự tải cấu hình này (HTTPS) và nhận bản mới qua MQTT. Trong script chỉ cần điền mã gateway.')}</p>
       <pre className="code-box">{cfgText.text}</pre></Modal>}
     {events && <Modal title={tx('Sự kiện – {a}', { a: events.g.code })} onClose={() => setEvents(null)} wide>
       {events.list.length === 0 ? <p className="muted">{tx('Chưa có sự kiện.')}</p> : <table className="grid small"><tbody>{events.list.map((e, i) =>
@@ -59,14 +61,14 @@ export function GatewayPanel({ project, onChanged }: { project: string; onChange
   </section>
 }
 
-function AddGateway({ project, onClose, onDone }: { project: string; onClose: () => void; onDone: (token: string, note: string | null) => Promise<void> }) {
+function AddGateway({ project, onClose, onDone }: { project: string; onClose: () => void; onDone: (code: string, note: string | null) => Promise<void> }) {
   const [v, setV] = useState({ code: '', name: '', station: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   return <Modal title={tx('Thêm gateway WECON')} onClose={onClose} dirty={!!(v.code || v.name)}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
-      try { const r = await api.createGateway(project, { code: v.code.trim(), name: v.name.trim(), stationCode: v.station.trim() }); await onDone(r.token, r.mqttNote) }
+      try { const r = await api.createGateway(project, { code: v.code.trim(), name: v.name.trim(), stationCode: v.station.trim() }); await onDone(v.code.trim(), r.mqttNote) }
       catch (x) { setError(x) } finally { setBusy(false) }
     }}>
       <label>{tx('Mã gateway (vd. VBOX001)')}<input value={v.code} onChange={e => setV({ ...v, code: e.target.value })} required maxLength={32} pattern="[A-Za-z0-9_\-]+" /></label>

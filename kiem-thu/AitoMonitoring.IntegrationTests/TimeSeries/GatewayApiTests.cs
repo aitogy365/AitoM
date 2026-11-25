@@ -88,20 +88,24 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var p = fx.Seed.Project;
         // 1. Gateway + mã kết nối riêng; Z-8AI nối qua gateway (COM2, slave 1)
         var gw = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("VBOXT", "Gateway thử", "ST01"))));
-        var token = gw.GetProperty("token").GetString()!;
+        Assert.False(gw.TryGetProperty("token", out _)); // QĐ 25/11: không còn mã kết nối
+        const string token = "truong-cu-bi-bo-qua"; // trường gatewayToken cũ (nếu script cũ còn gửi) bị bỏ qua và không lưu
         var gwId = gw.GetProperty("gatewayId").GetGuid();
         var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
             new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-GW-1", "Trạm gateway", null, new ConnectionInput("WECON", gwId, "COM2", 1, 9600, "NONE", 1)))));
         var dlId = dl.GetProperty("dataloggerId").GetGuid();
 
         // 2. Gateway tải cấu hình do website điều khiển
-        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", $$"""{"gatewayToken":"{{token}}"}"""));
+        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}"""));
+        Assert.True(cfg.GetProperty("mqtt").GetProperty("password").GetString()!.Length >= 24); // mật khẩu MQTT tự sinh, chỉ trong bản HTTPS cho gateway
+        Assert.DoesNotContain("mqttPassword", cfg.GetRawText());
+        Assert.DoesNotContain("password", await (await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/config")).Content.ReadAsStringAsync()); // bản xem trên website không kèm
         Assert.Equal(("VBOXT", "DA-01", 60), (cfg.GetProperty("gatewayId").GetString(), cfg.GetProperty("projectId").GetString(), cfg.GetProperty("pollSeconds").GetInt32()));
         var dev = cfg.GetProperty("devices")[0];
         Assert.Equal(("Z8-GW-1", 1, "COM2"), (dev.GetProperty("deviceId").GetString(), dev.GetProperty("slaveId").GetInt32(), dev.GetProperty("port").GetString()));
         Assert.Equal(13, dev.GetProperty("blocks")[2].GetProperty("offset").GetInt32()); // thang đo 40014 → PDU 13
         Assert.EndsWith("/DA-01/ST01/VBOXT/telemetry", cfg.GetProperty("mqtt").GetProperty("telemetryTopic").GetString());
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayToken":"sai"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"KHONG-CO"}""")).StatusCode);
 
         // 3. Bản tin: kênh 1 GOOD (12 mA), kênh 2 TIMEOUT (không gửi số)
         var r1 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000)));
@@ -111,7 +115,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var r3 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 3, 5000)));
         Assert.Equal(2, r3.GetProperty("missing").GetProperty("from").GetInt64()); // T10: thiếu 2
         Assert.Equal(HttpStatusCode.Forbidden, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 4, 5000, project: "DA-02"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", "sai", 5, 5000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("KHONG-CO", token, 5, 5000))).StatusCode); // mã gateway không có
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 6, 5000).Replace("\"sequence\":6", "\"sequence\":-6"))).StatusCode);
         var events = await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/events"));
         Assert.Contains(events.EnumerateArray(), e => e.GetProperty("code").GetString() == "MISSING_SEQUENCE");
@@ -159,11 +163,11 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         // 6. Website điều khiển chu kỳ đo/gửi → phiên bản cấu hình tăng
         var v = (await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
             new UpdateGatewayRequest(null, null, 30, 30, null, [new ProfileSetting("P2", false, 2)], null))))).GetProperty("configVersion").GetInt32();
-        var cfg2 = await Ok(await Post("/api/v1/gateway-ingestion/config", $$"""{"gatewayToken":"{{token}}"}"""));
+        var cfg2 = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}"""));
         Assert.Equal((v, 30), (cfg2.GetProperty("configVersion").GetInt32(), cfg2.GetProperty("pollSeconds").GetInt32()));
         Assert.False(cfg2.GetProperty("profiles")[1].GetProperty("enabled").GetBoolean());
 
-        // 7. Xóa gateway → mã hết hiệu lực; khôi phục → dùng lại được
+        // 7. Xóa gateway → không nhận bản tin; khôi phục → nhận lại
         var t = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("GATEWAY", gwId))));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 8, 5000))).StatusCode);
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{t.GetProperty("trashId").GetGuid()}/restore")));

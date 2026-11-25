@@ -10,7 +10,8 @@ Công thức cảm biến KHÔNG ở đây (FR-012): gateway gửi số chuẩn 
 CÀI ĐẶT (V-NET):
   1. Tạo "Timing script" chu kỳ 1 giây, dán toàn bộ file này. Hàm được gọi mỗi lượt: aito.main()
   2. KHÔNG khai COM2 trong cửa sổ "Communication configuration" (tài liệu: cổng đã khai ở đó thì script không mở được).
-  3. Điền 3 dòng BOOT bên dưới (mã gateway, mã kết nối lấy ở website: Cài đặt › Thiết lập › Gateway, địa chỉ cấu hình).
+  3. Điền mã gateway vào BOOT bên dưới (mã đặt khi Thêm gateway ở website: Cài đặt › Thiết lập › Gateway WECON).
+     QĐ 25/11: KHÔNG còn mã kết nối – gateway nhận diện bằng mã gateway; mật khẩu MQTT website tự sinh, gửi kèm cấu hình HTTPS (chỉ giữ trong RAM).
   Mọi thông số còn lại (thiết bị, slave, baud, chu kỳ đo/gửi, đường truyền, MQTT/HTTPS) TẢI TỪ WEBSITE.
 
 CẦN XÁC NHẬN TRÊN THIẾT BỊ THẬT (CAN_XAC_NHAN – tài liệu chưa nêu rõ):
@@ -27,8 +28,7 @@ local https = require("https")
 
 -- ===================================================================== BOOT (điền tại hiện trường)
 local BOOT = {
-  gatewayId = "VBOX001",                                                        -- mã gateway trên website
-  token     = "DAN-MA-KET-NOI-O-DAY",                                           -- mã kết nối (chỉ hiện một lần khi tạo gateway)
+  gatewayId = "VBOX001",                                                        -- mã gateway trên website (duy nhất)
   configUrl = "https://monitoring.aitogy.vn/api/v1/gateway-ingestion/config",
 }
 
@@ -167,7 +167,8 @@ local function mqttClient(profile)
     end
   end)
   c:on("offline", function(cause) log("MQTT", profile.id, "mất kết nối", tostring(cause)) end)
-  local ok, err = c:connect({ username = m.username, password = BOOT.token, netway = NETWAY[profile.network] or 0, keepalive = 60, cleansession = 1 })
+  if not S.mqttPass then return nil end                                                   -- chưa tải cấu hình HTTPS lần nào → chưa có mật khẩu
+  local ok, err = c:connect({ username = m.username, password = S.mqttPass, netway = NETWAY[profile.network] or 0, keepalive = 60, cleansession = 1 })
   if not ok then log("MQTT connect", profile.id, tostring(err)); return nil end
   c:subscribe(m.configTopic, 1)
   S.mqtt[profile.id] = c
@@ -182,11 +183,8 @@ local function sendVia(profile, msg)
     local ok = c:publish(S.cfg.mqtt.telemetryTopic, json.encode(msg), 1, 0, 5000)
     return ok == true, ok and nil or "PUBLISH_FAILED"
   else
-    -- C4: không chọn được giao diện; mã kết nối nằm trong thân (header tùy chỉnh chưa có tài liệu) – máy chủ bỏ mã trước khi lưu
-    msg.gatewayToken = BOOT.token
-    local body = json.encode(msg)
-    msg.gatewayToken = nil
-    local _, code = https.request(S.cfg.https.telemetryUrl, body)
+    -- C4: không chọn được giao diện; máy chủ nhận diện theo msg.gatewayId (không còn mã kết nối)
+    local _, code = https.request(S.cfg.https.telemetryUrl, json.encode(msg))
     if code == 200 or code == 202 then return true end
     if code == 400 or code == 401 or code == 403 then return false, "NON_RETRYABLE_" .. tostring(code) end
     return false, "HTTP_" .. tostring(code)
@@ -243,9 +241,7 @@ local function heartbeat()
       local c = mqttClient(p)
       if c and c:publish(S.cfg.mqtt.heartbeatTopic, json.encode(hb), 1, 0, 5000) then return end
     else
-      hb.gatewayToken = BOOT.token
       local _, code = https.request(S.cfg.https.heartbeatUrl, json.encode(hb))
-      hb.gatewayToken = nil
       if code == 200 then return end
     end
   end
@@ -253,10 +249,12 @@ end
 
 local function loadConfig()
   -- https.request(url, body) → thân phản hồi, mã HTTP, headers, status (theo ví dụ chính hãng; C6: xác nhận thân là chuỗi JSON)
-  local body, code = https.request(BOOT.configUrl, json.encode({ gatewayToken = BOOT.token }))
+  local body, code = https.request(BOOT.configUrl, json.encode({ gatewayId = BOOT.gatewayId }))
   if code == 200 and type(body) == "string" then
     local ok, cfg = pcall(json.decode, body)
     if ok and type(cfg) == "table" and cfg.gatewayId == BOOT.gatewayId then
+      -- mật khẩu MQTT chỉ có trong bản HTTPS (bản qua MQTT không kèm) → giữ riêng trong RAM
+      if type(cfg.mqtt) == "table" and cfg.mqtt.password then S.mqttPass = cfg.mqtt.password; cfg.mqtt.password = nil end
       if cfg.configVersion ~= S.cfgVersion then S.cfg = cfg; S.cfgVersion = cfg.configVersion; S.ports = {}; log("tải cấu hình", S.cfgVersion) end
       return true
     end

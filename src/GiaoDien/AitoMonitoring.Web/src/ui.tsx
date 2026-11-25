@@ -25,6 +25,9 @@ export function ErrorBox({ error }: { error: unknown }) {
  * Hộp thoại dùng chung. QĐ 24/11/2026: nút Back của trình duyệt đóng hộp thoại (mở = thêm một bước lịch sử), Esc đóng,
  * đang nhập dở (dirty) thì hỏi trước khi bỏ.
  */
+/** Bước lùi lịch sử của hộp thoại vừa đóng – đã xong khi resolve. */
+let pendingBack: Promise<void> = Promise.resolve()
+
 export function Modal({ title, onClose, children, wide, dirty }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; dirty?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const dirtyRef = useRef(dirty); dirtyRef.current = dirty
@@ -32,18 +35,30 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
   useEffect(() => {
     ref.current?.showModal()
     const mark = `m${Date.now()}${Math.random()}`
-    history.pushState({ ...(history.state ?? {}), aitoModal: mark }, '')
-    let open = true
+    let open = true, listening = false
     const onPop = () => {
       if (!open) return
       if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) { history.pushState({ ...(history.state ?? {}), aitoModal: mark }, ''); return }
       open = false; closeRef.current()
     }
-    window.addEventListener('popstate', onPop)
+    // Hộp thoại trước vừa đóng (history.back() chạy KHÔNG đồng bộ) → chờ bước lùi đó xong mới thêm bước lịch sử và nghe Back.
+    // Trước 25/11: sự kiện lùi của hộp trước đóng nhầm hộp mới ngay khi vừa mở (vd. tạo tài khoản → "Mật khẩu tạm" hiện rồi tắt).
+    void pendingBack.then(() => {
+      if (!open) return
+      history.pushState({ ...(history.state ?? {}), aitoModal: mark }, '')
+      window.addEventListener('popstate', onPop); listening = true
+    })
     return () => {
-      window.removeEventListener('popstate', onPop)
+      if (listening) window.removeEventListener('popstate', onPop)
       // đóng bằng nút/lưu → bỏ bước lịch sử đã thêm (chỉ khi vẫn đang ở đúng bước đó, không quay ngược điều hướng khác)
-      if (open && history.state?.aitoModal === mark) { open = false; history.back() }
+      if (open && listening && history.state?.aitoModal === mark)
+        pendingBack = new Promise<void>(res => {
+          const done = () => { window.removeEventListener('popstate', done); clearTimeout(timer); res() }
+          const timer = setTimeout(done, 500)
+          window.addEventListener('popstate', done)
+          history.back()
+        })
+      open = false
     }
   }, [])
   const tryClose = () => { if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) return; closeRef.current() }

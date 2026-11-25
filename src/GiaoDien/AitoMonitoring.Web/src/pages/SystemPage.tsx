@@ -27,6 +27,7 @@ type Pending =
   | { kind: 'revoke'; account: Account; projectId: string; label: string }
   | { kind: 'disable' | 'enable'; account: Account }
   | { kind: 'mfa'; account: Account }
+  | { kind: 'reset'; account: Account }
 
 function Accounts({ me }: { me: Me }) {
   const t = useT()
@@ -83,10 +84,7 @@ function Accounts({ me }: { me: Me }) {
               <dt>{t('mfaTitle')}</dt><dd><span className={'tag ' + (sel.mfaEnabled ? 'ok' : 'off')}>{sel.mfaEnabled ? t('mfaOn') : t('mfaOff')}</span></dd>
             </dl>
             <div className="actions left">
-              <button onClick={async () => {
-                if (!confirm(t('confirmReset'))) return
-                try { setSecret(await api.resetPassword(sel.accountId)) } catch (e) { setError(e) }
-              }}>{t('resetPassword')}</button>
+              <button onClick={() => { setError(null); setPending({ kind: 'reset', account: sel }) }}>{t('resetPassword')}</button>
               {sel.accountId !== me.accountId && sel.mfaEnabled && <button title={t('mfaResetHint')} onClick={() => setPending({ kind: 'mfa', account: sel })}>{t('mfaReset')}</button>}
               {sel.accountId !== me.accountId && (sel.status === 'active'
                 ? <button className="danger" onClick={() => setPending({ kind: 'disable', account: sel })}>{t('disable')}</button>
@@ -115,8 +113,33 @@ function Accounts({ me }: { me: Me }) {
         onSubmit={async r => { await (pending.kind === 'disable' ? api.disable : api.enable)(pending.account.accountId, r); await load() }} />}
       {pending?.kind === 'mfa' && <ReasonDialog title={`${t('mfaReset')}: ${pending.account.email}`} onClose={() => setPending(null)}
         onSubmit={async r => { await api.mfaReset(pending.account.accountId, r); await load() }} />}
+      {pending?.kind === 'reset' && <ResetPassword account={pending.account} onClose={() => setPending(null)} onIssued={setSecret} />}
       {secret && <OneTimeSecret email={secret.email} secret={secret.temporaryPassword} onClose={() => setSecret(null)} />}
     </>
+  )
+}
+
+/**
+ * Đặt lại mật khẩu: hỏi xác nhận NGAY TRONG trang (không dùng hộp confirm của trình duyệt – trình duyệt có thể chặn im lặng),
+ * lỗi hiện ngay trong hộp. Thành công → đóng hộp, hiện "Mật khẩu tạm" (hộp mới chờ bước lùi của hộp này xong mới mở – xem Modal).
+ */
+function ResetPassword({ account, onClose, onIssued }: { account: Account; onClose: () => void; onIssued: (p: IssuedPassword) => void }) {
+  const t = useT()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  return (
+    <Modal title={`${t('resetPassword')}: ${account.email}`} onClose={onClose}>
+      <p>{t('confirmReset')}</p>
+      <ErrorBox error={error} />
+      <div className="actions">
+        <button type="button" onClick={onClose}>{tx('Hủy')}</button>
+        <button type="button" className="primary" disabled={busy} onClick={async () => {
+          setBusy(true); setError(null)
+          try { const issued = await api.resetPassword(account.accountId); onClose(); onIssued(issued) }
+          catch (e) { setError(e); setBusy(false) }
+        }}>{t('resetPassword')}</button>
+      </div>
+    </Modal>
   )
 }
 

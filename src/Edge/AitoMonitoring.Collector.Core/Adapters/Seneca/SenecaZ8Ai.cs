@@ -119,7 +119,11 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
                     await PollOnceAsync(ctx, d, settings, ct);
                 }
                 ctx.SetStatus("serialPorts", SerialPortManager.Shared.Snapshot());
-                await Task.Delay(TimeSpan.FromSeconds(1), ctx.Clock, ct);
+                // ngủ ĐÚNG tới mốc gần nhất (tối đa 1 s để còn nhận cấu hình mới) → đo sát mốc tròn, không trễ tới 1 s
+                var wait = TimeSpan.FromSeconds(1);
+                var dues = devices.Where(x => _nextPoll.ContainsKey(x.DataloggerId)).Select(x => _nextPoll[x.DataloggerId]).ToList(); // chỉ thiết bị còn trong cấu hình
+                if (dues.Count > 0) { var d0 = dues.Min() - ctx.Clock.GetUtcNow(); if (d0 < wait) wait = d0 < TimeSpan.FromMilliseconds(20) ? TimeSpan.FromMilliseconds(20) : d0; }
+                await Task.Delay(wait, ctx.Clock, ct);
             }
         }
         finally

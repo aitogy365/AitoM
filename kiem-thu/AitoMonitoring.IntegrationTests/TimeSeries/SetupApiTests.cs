@@ -182,6 +182,28 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(350, sensors[0].GetProperty("signals")[0].GetProperty("value").GetDouble(), 6);
         Assert.Equal(7.5, sensors[1].GetProperty("signals")[1].GetProperty("value").GetDouble(), 6);
 
+        // 25/11: bảng số liệu kèm SỐ ĐO GỐC (12 mA) của từng kết quả kỹ thuật
+        var outPz = sensors[0].GetProperty("signals")[0].GetProperty("outputMeasurementId").GetGuid();
+        var engRows = await Ok(await a.GetAsync($"/api/v1/projects/{p}/data/engineering?measurementId={outPz}" +
+            $"&from={Uri.EscapeDataString(t1.AddMinutes(-1).ToString("O"))}&to={Uri.EscapeDataString(t1.AddMinutes(1).ToString("O"))}"));
+        var inp = Assert.Single(engRows.GetProperty("rows")[0].GetProperty("inputs").EnumerateArray());
+        Assert.Equal((12d, "mA"), (inp.GetProperty("value").GetDouble(), inp.GetProperty("unit").GetString()));
+
+        // 25/11: cảm biến lắp ở Thiết lập (kèm 3 ngưỡng) phải được bộ cảnh báo đánh giá – trước đây thiếu trạng thái theo dõi nên bị bỏ qua
+        using (var sc = _api!.Services.CreateScope())
+        {
+            await sc.ServiceProvider.GetRequiredService<AitoMonitoring.Infrastructure.Alarms.AlarmService>().RunAsync(default);
+            var adb = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
+            Assert.True(await adb.AlarmStates.AnyAsync(x => x.MeasurementId == outPz));
+            Assert.Contains(await adb.AlarmEvaluations.Where(e => e.MeasurementId == outPz).ToListAsync(), e => e.State == AlarmStates.Normal && e.Value == 350);
+        }
+
+        // 25/11: bản đồ – ba trục nối dữ liệu thật: chất lượng theo lần đánh giá, độ mới theo chu kỳ đọc, kết nối theo datalogger (chưa có máy báo về)
+        var fc = await Ok(await a.GetAsync($"/api/v1/projects/{p}/map/features"));
+        var pzProps = fc.GetProperty("features").EnumerateArray().Single(f => f.GetProperty("properties").GetProperty("code").GetString() == "PZ-01").GetProperty("properties");
+        Assert.Equal(("VALID", "NOT_CONNECTED", "FRESH"), (pzProps.GetProperty("dataQuality").GetString(), pzProps.GetProperty("connectivity").GetString(),
+            pzProps.GetProperty("freshness").GetString()));
+
         // Tính thử (không ghi): dải 0–1000 → 500 kPa; ngoài dải → InRange = false
         var pv = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/preview",
             Install("X", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "X", 0, 1000, Sig("", Ch(lg, "1"))))));

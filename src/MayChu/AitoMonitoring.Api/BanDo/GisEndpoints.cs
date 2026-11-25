@@ -103,7 +103,9 @@ public static class GisEndpoints
             if (truncated) geoms.RemoveAt(geoms.Count - 1);
             var info = await ObjectInfo(db, projectId, geoms.Select(x => x.ObjectId).ToList(), at, ct);
             var alarmBy = await AlarmByPoint(projectId, at, db, alarms, clock, ct);
-            var features = geoms.Where(x => info.ContainsKey(x.ObjectId)).Select(x => Feature(x, info[x.ObjectId], at, alarmBy.GetValueOrDefault(x.ObjectId))).ToList();
+            var axes = await PointHealth.ForPointsAsync(db, projectId, geoms.Where(x => x.ObjectKind == "POINT").Select(x => x.ObjectId).ToList(),
+                info.ToDictionary(k => k.Key, v => v.Value.MeasuredAt), at, clock.GetUtcNow(), ct);
+            var features = geoms.Where(x => info.ContainsKey(x.ObjectId)).Select(x => Feature(x, info[x.ObjectId], at, alarmBy.GetValueOrDefault(x.ObjectId), axes.GetValueOrDefault(x.ObjectId))).ToList();
             return Results.Ok(new { type = "FeatureCollection", projectId, asOf = at, truncated, limit = take, features });
         });
 
@@ -195,7 +197,9 @@ public static class GisEndpoints
                     measuredAt = last.TryGetValue(m.MeasurementId, out var l) ? l.MeasuredAt : (DateTimeOffset?)null,
                     receivedAt = last.TryGetValue(m.MeasurementId, out var l2) ? l2.ReceivedAt : (DateTimeOffset?)null,
                 }),
-                status = Status(lastAll?.MeasuredAt, at, (await AlarmByPoint(projectId, at, db, alarms, clock, ct)).GetValueOrDefault(pointId)),
+                status = Status(lastAll?.MeasuredAt, at, (await AlarmByPoint(projectId, at, db, alarms, clock, ct)).GetValueOrDefault(pointId),
+                    (await PointHealth.ForPointsAsync(db, projectId, [pointId], new Dictionary<Guid, DateTimeOffset?> { [pointId] = lastAll?.MeasuredAt }, at, clock.GetUtcNow(), ct))
+                        .GetValueOrDefault(pointId)),
             });
         });
 
@@ -617,18 +621,18 @@ public static class GisEndpoints
         return states.Where(s => s.PointId is not null).GroupBy(s => s.PointId!.Value).ToDictionary(g => g.Key, g => AitoMonitoring.Api.CanhBao.AlarmEndpoints.Combine(g));
     }
 
-    private static object Status(DateTimeOffset? measuredAt, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default) => new
+    private static object Status(DateTimeOffset? measuredAt, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default, PointAxes? h = null) => new
     {
         alarm = alarm.State is null ? new { state = "NOT_CONFIGURED", level = (string?)null, label = (string?)null, reason = "Chưa cấu hình ngưỡng (hoặc xem thời điểm quá khứ)" }
             : new { state = alarm.State, level = alarm.Level, label = alarm.Label, reason = alarm.Reason ?? "" },
-        quality = new { state = "NOT_EVALUATED", reason = "Lõi Analytics/QA chưa triển khai" },
-        connectivity = new { state = "UNKNOWN", reason = "Chưa liên kết trạng thái kết nối theo điểm" },
+        quality = new { state = h?.Quality ?? "NOT_EVALUATED", reason = h?.QualityReason ?? "Chưa có lần đánh giá nào" },
+        connectivity = new { state = h?.Connectivity ?? "UNKNOWN", reason = h?.ConnectivityReason ?? "Cảm biến chưa nối vào datalogger nào" },
         freshness = measuredAt is null
             ? new { state = "NO_DATA", ageSeconds = (long?)null, reason = "Chưa có số đo được chấp nhận" }
-            : new { state = "POLICY_NOT_SET", ageSeconds = (long?)(long)(at - measuredAt.Value).TotalSeconds, reason = "Chưa duyệt ngưỡng độ mới theo lịch đo (QĐ-GIS04-08)" },
+            : new { state = h?.Freshness ?? "STALE", ageSeconds = (long?)(long)(at - measuredAt.Value).TotalSeconds, reason = h?.FreshnessReason ?? "" },
     };
 
-    private static object Feature(GeometryVersion x, ObjInfo o, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default) => new
+    private static object Feature(GeometryVersion x, ObjInfo o, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default, PointAxes? h = null) => new
     {
         type = "Feature",
         id = x.ObjectId,
@@ -641,8 +645,8 @@ public static class GisEndpoints
             sourceCrs = x.SourceCrs, horizontalDatum = x.HorizontalDatum, verticalDatum = x.VerticalDatum, elevation = x.Elevation, elevationType = x.ElevationType,
             evidenceId = x.SourceDoc, surveyMethod = x.Method, accuracyM = x.AccuracyM, transformRevision = x.TransformRevision,
             sensorCount = o.Sensors, measuredAt = o.MeasuredAt, receivedAt = o.ReceivedAt,
-            alarmLevel = alarm.Level, alarmState = alarm.State ?? "NOT_CONFIGURED", alarmLabel = alarm.Label, dataQuality = "NOT_EVALUATED", connectivity = "UNKNOWN",
-            freshness = o.MeasuredAt is null ? "NO_DATA" : "POLICY_NOT_SET",
+            alarmLevel = alarm.Level, alarmState = alarm.State ?? "NOT_CONFIGURED", alarmLabel = alarm.Label, dataQuality = h?.Quality ?? "NOT_EVALUATED", connectivity = h?.Connectivity ?? "UNKNOWN",
+            freshness = o.MeasuredAt is null ? "NO_DATA" : h?.Freshness ?? "STALE",
             ageSeconds = o.MeasuredAt is null ? (long?)null : (long)(at - o.MeasuredAt.Value).TotalSeconds,
         },
     };

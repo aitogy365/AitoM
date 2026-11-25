@@ -42,6 +42,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
     public async Task<int> RunAsync(CancellationToken ct)
     {
         if (!db.Database.IsNpgsql()) return 0;
+        await EnsureStatesAsync(ct);
         var states = await db.AlarmStates.AsNoTracking().ToListAsync(ct);
         if (states.Count == 0) return 0;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -72,6 +73,28 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         }
         await tx.CommitAsync(ct);
         return total;
+    }
+
+    /// <summary>
+    /// Mọi phép đo có quy tắc ngưỡng đang hiệu lực phải có trạng thái theo dõi – kể cả quy tắc tạo từ Cài đặt › Thiết lập (lắp cảm biến kèm 3 ngưỡng)
+    /// hoặc khôi phục từ Thùng rác (trước 25/11 hai đường này không tạo trạng thái → không bao giờ được đánh giá). Mốc bắt đầu: 15 phút trước,
+    /// như khi đặt ngưỡng ở trang Ngưỡng cảnh báo.
+    /// </summary>
+    private async Task EnsureStatesAsync(CancellationToken ct)
+    {
+        var missing = await db.ThresholdRules.AsNoTracking()
+            .Where(r => r.Status == AlarmRuleStatuses.Active && r.EffectiveTo == null && !db.AlarmStates.Any(s => s.MeasurementId == r.MeasurementId))
+            .Select(r => new { r.MeasurementId, r.ProjectId }).Distinct().ToListAsync(ct);
+        if (missing.Count == 0) return;
+        var now = clock.GetUtcNow();
+        foreach (var m in missing)
+            db.AlarmStates.Add(new AlarmMeasurementState
+            {
+                MeasurementId = m.MeasurementId, ProjectId = m.ProjectId, Tracker = JsonSerializer.SerializeToDocument(new EpisodeState(), Json),
+                Watermark = now.AddMinutes(-15), UpdatedAt = now,
+            });
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) { db.ChangeTracker.Clear(); } // tạo đồng thời ở nơi khác → lượt sau đọc lại
     }
 
     private async Task<int> ProcessAsync(AlarmMeasurementState st, string src, List<Row> rows, int pollSeconds, DateTimeOffset now, CancellationToken ct)

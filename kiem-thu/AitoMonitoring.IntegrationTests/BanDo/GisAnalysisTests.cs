@@ -181,7 +181,7 @@ public sealed class GisAnalysisTests(PostgresFixture fx) : IClassFixture<Postgre
         Assert.Equal(("OK", 1700.5), (s1.GetProperty("valueStatus").GetString(), s1.GetProperty("value").GetDouble()));
         Assert.Equal(new DateTimeOffset(2026, 11, 23, 5, 0, 0, TimeSpan.Zero), s1.GetProperty("measuredAtUtc").GetDateTimeOffset());
         Assert.Equal("MEASURED", s1.GetProperty("readings")[0].GetProperty("source").GetString());
-        Assert.Equal("POLICY_NOT_SET", s1.GetProperty("freshness").GetString());
+        Assert.Equal("STALE", s1.GetProperty("freshness").GetString()); // 30 phút > 3 chu kỳ đọc mặc định (15 phút) – QĐ đơn giản hóa 24/11
         Assert.Equal(1800, s1.GetProperty("ageSeconds").GetInt64());
 
         var s2 = await Snap("2026-11-23T06:10:00Z");                       // 06:00 bị nguồn gắn cờ → không dùng làm giá trị

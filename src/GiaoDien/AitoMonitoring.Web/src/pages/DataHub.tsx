@@ -10,7 +10,8 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
 const PROJECT_KEY = 'aito.project'
 const SEL_KEY = 'aito.du-lieu.chon'
 const MAX_SERIES = 4
-type Series = ASeries & { eng: boolean }
+/** raw: số đo gốc (mA, Hz, °C…) theo từng điểm – chỉ có khi hiện kết quả kỹ thuật. */
+type Series = ASeries & { eng: boolean; raw?: string[] }
 const QUALITY: Record<string, MsgRef> = { VALID: msg('Hợp lệ'), SUSPECT: msg('Nghi vấn'), INVALID: msg('Không hợp lệ'), OTHER: msg('Khác') }
 const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90]]
 const STATUS: Record<string, [string, MsgRef]> = {
@@ -97,7 +98,8 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
         if (e && e.rows.some(r => r.value !== null)) {
           // điểm không tính được giữ null để biểu đồ đứt nét, không vẽ thành 0
           const points: APoint[] = e.rows.map(r => ({ t: r.measuredAt, v: r.value, q: r.quality, flags: [], inc: r.value === null || r.quality !== 'INVALID' }))
-          return { label, unit: e.rows.find(r => r.value !== null)?.unit ?? m.canonicalUnit, points, gaps: [], eng: true } as Series
+          const raw = e.rows.map(r => (r.inputs ?? []).map(x => x.value === null ? '—' : `${num(x.value)} ${x.unit}`).join(' · '))
+          return { label, unit: e.rows.find(r => r.value !== null)?.unit ?? m.canonicalUnit, points, gaps: [], eng: true, raw } as Series
         }
         const s = await api.analyticsSeries(project.projectId, id, range.from.toISOString(), range.to.toISOString())
         return { label, unit: s.unit, points: s.points, gaps: s.gaps, eng: false } as Series
@@ -181,9 +183,11 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
               </>}
               <button type="button" className="expander" onClick={() => setOpen(open === 'bang' ? '' : 'bang')}>{open === 'bang' ? '▾' : '▸'} {tx('Bảng số liệu – {a}', { a: primary.code })}</button>
               {open === 'bang' && series?.[0] && <div className="scroll"><table className="grid small">
-                <thead><tr><th>{tx('Thời điểm đo')}</th><th className="right">{tx('Giá trị')}</th><th>{tx('Đơn vị')}</th><th>{tx('Chất lượng')}</th></tr></thead>
-                <tbody>{[...series[0].points].reverse().map((r, i) => <tr key={i}>
+                <thead><tr><th>{tx('Thời điểm đo')}</th><th className="right">{tx('Giá trị')}</th><th>{tx('Đơn vị')}</th>
+                  {series[0].raw && <th className="right">{tx('Số đo gốc')}</th>}<th>{tx('Chất lượng')}</th></tr></thead>
+                <tbody>{series[0].points.map((r, i) => ({ r, raw: series[0].raw?.[i] })).reverse().map(({ r, raw }, i) => <tr key={i}>
                   <td className="mono">{fmt(r.t, tz)}</td><td className="mono right">{r.v === null ? '—' : r.v}</td><td>{series[0].unit}</td>
+                  {series[0].raw && <td className="mono right">{raw || '—'}</td>}
                   <td><span className={'tag ' + (r.q === 'VALID' ? 'ok' : r.q === 'SUSPECT' ? 'warn' : 'off')}>{tx(QUALITY[r.q] ?? QUALITY.OTHER)}</span></td></tr>)}</tbody></table></div>}
             </>}
           </>}

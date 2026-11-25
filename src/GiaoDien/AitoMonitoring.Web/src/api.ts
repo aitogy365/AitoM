@@ -88,7 +88,9 @@ export interface FormulaParams { output: string; temperatureCorrection: boolean;
   waterDensityKgM3?: number | null; gravityMS2?: number | null; elevationSource?: string | null; loopFaultLowMa?: number | null; loopFaultHighMa?: number | null }
 export interface FormulaV extends Approvable { formulaId: string; outputMeasurementId: string; outputCode: string; sensorId: string; sensorSerial: string; method: string; frequencyMeasurementId: string; temperatureMeasurementId: string | null; parameters: FormulaParams; revision: number; approvedAt: string | null }
 export interface CalcRun { runId: string; formulaId: string; kind: string; fromTime: string | null; toTime: string | null; startedAt: string; finishedAt: string | null; status: string; inputCount: number; resultCount: number; unavailableCount: number; engineVersion: string; requestedBy: string | null; reason: string | null; error: string | null }
-export interface EngReading { measuredAt: string; value: number | null; unit: string; quality: string; reason: string | null; runId: string; method: string; computedAt: string; versions: number }
+export interface EngReading { measuredAt: string; value: number | null; unit: string; quality: string; reason: string | null; runId: string; method: string; computedAt: string; versions: number
+  /** Số đo gốc đầu vào (mA, Hz, °C…) của kết quả này. */
+  inputs?: { value: number | null; unit: string }[] }
 export interface EngReadings { measurementId: string; timezone: string; from: string; to: string; rows: EngReading[] }
 export interface PointSummary { pointId: string; code: string; name: string; pointType: string; structureElement: string | null; status: string; currentSensors: number; measurements: number; lastMeasuredAt: string | null }
 export interface InstallationRow { installationVersionId: string; sensorId: string; sensorSerial: string; sensorModel: string; sensorProfileCode: string | null; elementId: string | null; elementCode: string | null; effectiveFrom: string; effectiveTo: string | null; changeReason: string; current: boolean; certificateNo: string | null }

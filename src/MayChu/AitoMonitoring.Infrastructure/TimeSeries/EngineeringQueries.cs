@@ -23,7 +23,14 @@ public sealed record EngineeringRow(
     [property: JsonPropertyName("run_id")] Guid RunId,
     [property: JsonPropertyName("method")] string Method,
     [property: JsonPropertyName("computed_at")] DateTime ComputedAt,
-    [property: JsonPropertyName("versions")] int Versions);
+    [property: JsonPropertyName("versions")] int Versions,
+    [property: JsonPropertyName("input_ids")] string[]? InputIds = null);
+
+/// <summary>Số đo gốc (mA, Hz, °C…) làm đầu vào của kết quả kỹ thuật – để bảng số liệu hiện kèm.</summary>
+public sealed record RawInputValue(
+    [property: JsonPropertyName("sid")] string SampleId,
+    [property: JsonPropertyName("raw_number")] double? RawNumber,
+    [property: JsonPropertyName("source_unit")] string SourceUnit);
 
 /// <summary>Truy vấn ClickHouse cho lõi tính toán (tham số hóa, readonly). Phạm vi dự án do lớp gọi kiểm.</summary>
 public sealed class EngineeringQueries(ClickHouseClient ch)
@@ -55,15 +62,37 @@ public sealed class EngineeringQueries(ClickHouseClient ch)
     /// </summary>
     public Task<List<EngineeringRow>> CurrentAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, int limit, CancellationToken ct) =>
         Rows<EngineeringRow>($"""
-            SELECT measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, last_computed AS computed_at, versions
+            SELECT measured_at, t.1 AS value, t.2 AS unit, t.3 AS quality, t.4 AS reason, t.5 AS run_id, t.6 AS method, last_computed AS computed_at, versions,
+                   t.7 AS input_ids
             FROM (
-              SELECT measured_at, argMax(tuple(value, unit, quality, reason, toString(run_id), method), computed_at) AS t,
+              SELECT measured_at, argMax(tuple(value, unit, quality, reason, toString(run_id), method, arrayMap(x -> toString(x), input_sample_ids)), computed_at) AS t,
                      max(computed_at) AS last_computed, toInt32(uniqExact(run_id)) AS versions
               FROM {ch.Database}.engineering_result
               WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
               GROUP BY measured_at)
             ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
             """, P(project, measurement, from, to, limit), ct);
+
+    /// <summary>Số đo gốc theo mã mẫu (đầu vào của các kết quả kỹ thuật) trong khoảng thời gian đo – một dòng mỗi mẫu.</summary>
+    public async Task<Dictionary<string, RawInputValue>> RawBySamplesAsync(Guid project, IReadOnlyCollection<string> sampleIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    {
+        var result = new Dictionary<string, RawInputValue>();
+        // Tham số ClickHouse đi trên URL → chia nhóm 300 mã (~12 KB) mỗi lần.
+        foreach (var chunk in sampleIds.Chunk(300))
+        {
+        var p = P(project, Guid.Empty, from.AddMinutes(-10), to.AddMinutes(10), 0);
+        p["param_ids"] = "[" + string.Join(",", chunk.Select(i => $"'{Guid.Parse(i)}'")) + "]";
+        var rows = await Rows<RawInputValue>($"""
+            SELECT toString(sample_id) AS sid, raw_number, source_unit
+            FROM {ch.Database}.raw_reading
+            WHERE project_id = {"{p:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at <= {"{b:DateTime64(3, 'UTC')}"}
+              AND sample_id IN {"{ids:Array(UUID)}"}
+            LIMIT 1 BY sample_id FORMAT JSONEachRow
+            """, p, ct);
+        foreach (var r in rows) result[r.SampleId] = r;
+        }
+        return result;
+    }
 
     public Task InsertResultsAsync(IEnumerable<object> rows, string dedupToken, CancellationToken ct) =>
         ch.InsertJsonEachRowAsync("engineering_result", rows, dedupToken, ct);

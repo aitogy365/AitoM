@@ -85,6 +85,9 @@ public static class AnalysisEndpoints
                 .ToDictionaryAsync(p => p.PointId, ct);
             var readings = await ReadingsAsync(db, values, projectId, q, pointIds, asOf, cutoff, policy, ct);
 
+            var axes = await PointHealth.ForPointsAsync(db, projectId, pointIds,
+                pointIds.ToDictionary(id => id, id => readings.Where(x => x.PointId == id && x.MeasuredAt is not null).Select(x => x.MeasuredAt).DefaultIfEmpty().Max()),
+                asOf, clock.GetUtcNow(), ct);
             var outPoints = new List<object>();
             var eligibleValues = new List<double>();
             int withValue = 0, noData = 0, multiple = 0, noMeasurement = 0, excluded = 0;
@@ -109,8 +112,9 @@ public static class AnalysisEndpoints
                     value, unit = q.CanonicalUnit, valueStatus,
                     measuredAtUtc = valueStatus == "OK" ? eligible[0].MeasuredAt : latest?.MeasuredAt,
                     readings = mine.Select(x => x.Dto()),
-                    alarm = "NOT_AVAILABLE", dataQuality = valueStatus == "OK" ? eligible[0].Quality : "NOT_EVALUATED", connectivity = "UNKNOWN",
-                    freshness = latest?.MeasuredAt is null ? "NO_DATA" : "POLICY_NOT_SET",
+                    alarm = "NOT_AVAILABLE", dataQuality = valueStatus == "OK" ? eligible[0].Quality : axes.GetValueOrDefault(p.PointId)?.Quality ?? "NOT_EVALUATED",
+                    connectivity = axes.GetValueOrDefault(p.PointId)?.Connectivity ?? "UNKNOWN",
+                    freshness = latest?.MeasuredAt is null ? "NO_DATA" : axes.GetValueOrDefault(p.PointId)?.Freshness ?? "STALE",
                     ageSeconds = latest?.MeasuredAt is { } t ? (long?)(long)(asOf - t).TotalSeconds : null,
                 });
             }
@@ -133,7 +137,7 @@ public static class AnalysisEndpoints
                 {
                     methodId = "GIS-R04-A03", methodVersion = MethodVersion, estimated = false, interpolation = "LOCKED",
                     inputCount = readings.Count, excludedCount = readings.Count(x => !x.Eligible),
-                    freshnessPolicy = "POLICY_NOT_SET – chưa duyệt maxAge theo lịch đo từng cảm biến (QĐ-GIS04-08)",
+                    freshnessPolicy = "AUTO – mới khi tuổi số đo ≤ 3 chu kỳ đọc của datalogger (mặc định 300 s), QĐ đơn giản hóa 24/11",
                     qaNote = "Số đo gốc chưa qua lõi QA/Analytics → dataQuality NOT_EVALUATED; kết quả kỹ thuật dùng chất lượng của Sensor Engine.",
                     lookbackDays = (int)SpatialValueQueries.Lookback.TotalDays,
                 },

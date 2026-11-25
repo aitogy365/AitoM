@@ -39,7 +39,9 @@ public sealed record RecalcRequest(DateTimeOffset From, DateTimeOffset To, strin
 public sealed record RunDto(Guid RunId, Guid FormulaId, string Kind, DateTimeOffset? FromTime, DateTimeOffset? ToTime, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt,
     string Status, int InputCount, int ResultCount, int UnavailableCount, string EngineVersion, string? RequestedBy, string? Reason, string? Error);
 public sealed record EngineeringReadingDto(DateTimeOffset MeasuredAt, double? Value, string Unit, string Quality, string? Reason, Guid RunId, string Method,
-    DateTimeOffset ComputedAt, int Versions);
+    DateTimeOffset ComputedAt, int Versions, IReadOnlyList<RawInputDto>? Inputs = null);
+/// <summary>Một số đo gốc đầu vào (vd. 12,003 mA; 2345,6 Hz; 25,1 °C).</summary>
+public sealed record RawInputDto(double? Value, string Unit);
 public sealed record EngineeringReadingsDto(Guid MeasurementId, string Timezone, DateTimeOffset From, DateTimeOffset To, IReadOnlyList<EngineeringReadingDto> Rows);
 
 /// <summary>
@@ -290,15 +292,23 @@ public static class EngineeringEndpoints
             try
             {
                 var rows = await q.CurrentAsync(projectId, measurementId, f, t, Math.Clamp(limit ?? 1000, 1, 5000), ct);
+                // Kèm số đo gốc đầu vào (mA, Hz, nhiệt độ…) của từng kết quả – bảng số liệu hiện thêm cột "Số đo gốc".
+                var ids = rows.SelectMany(r => r.InputIds ?? []).Distinct().ToList();
+                var raw = ids.Count == 0 ? [] : await q.RawBySamplesAsync(projectId, ids, f, t, ct);
                 return Results.Ok(new EngineeringReadingsDto(measurementId, tz, f, t, rows.Select(r => new EngineeringReadingDto(
                     new DateTimeOffset(DateTime.SpecifyKind(r.MeasuredAt, DateTimeKind.Utc)), r.Value, r.Unit, r.Quality, r.Reason, r.RunId, r.Method,
-                    new DateTimeOffset(DateTime.SpecifyKind(r.ComputedAt, DateTimeKind.Utc)), r.Versions)).ToList()));
+                    new DateTimeOffset(DateTime.SpecifyKind(r.ComputedAt, DateTimeKind.Utc)), r.Versions,
+                    (r.InputIds ?? []).Where(raw.ContainsKey).Select(i => new RawInputDto(raw[i].RawNumber, raw[i].SourceUnit))
+                        .OrderBy(x => UnitOrder(x.Unit)).ToList())).ToList()));
             }
             catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho chuỗi thời gian chưa sẵn sàng."); }
         });
 
         return app;
     }
+
+    /// <summary>Thứ tự hiển thị số đo gốc: tín hiệu chính (mA/V/Hz/digit) trước, nhiệt độ sau.</summary>
+    private static int UnitOrder(string unit) => unit is "°C" or "degC" or "C" ? 1 : 0;
 
     // ------------------------------------------------------------------ kiểm tra công thức
     private static async Task<List<string>> ValidateFormulaAsync(AitoDbContext db, Guid projectId, CreateFormulaRequest r, CancellationToken ct, bool isNew = false)

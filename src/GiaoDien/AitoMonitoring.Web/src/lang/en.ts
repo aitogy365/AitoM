@@ -664,6 +664,7 @@ export const EN = {
   'Đã thêm gateway {a}': 'Gateway {a} added',
   'Trong script WECON chỉ cần điền mã gateway – không có mã kết nối:': 'In the WECON script just fill in the gateway code – there is no connection code:',
   'Gateway tự tải cấu hình này (HTTPS) và nhận bản mới qua MQTT. Trong script chỉ cần điền mã gateway.': 'The gateway downloads this configuration (HTTPS) and receives updates over MQTT. In the script only the gateway code is needed.',
+  'Số đo gốc': 'Raw reading',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

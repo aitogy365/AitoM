@@ -91,7 +91,7 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.True(r1.IsSuccessStatusCode, await r1.Content.ReadAsStringAsync());
         var res = (await r1.Content.ReadFromJsonAsync<QuickZ8AiResult>())!;
         Assert.Equal("TRAM-1", res.StationCode);
-        Assert.False(string.IsNullOrEmpty(res.NewToken)); // dự án mới chưa có collector → cấp token
+        Assert.Null(res.NewToken); // QĐ 25/11: không còn mã kết nối – máy thu thập tự đăng ký rồi Gán
         Assert.Equal([1, 2, 3, 5, 6], res.Channels.Select(c => c.Channel));
         Assert.All(res.Channels, c => Assert.Equal("Mới nối", c.Status));
         Assert.Equal(5, res.Channels.Select(c => c.MeasurementCode).Distinct().Count()); // mỗi kênh một phép đo
@@ -99,15 +99,26 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(8, dl.Channels.Count);
         Assert.Equal(p, dl.ProjectId);
 
-        // Chạy lại (thêm kênh 4) → không tạo trùng, không cấp token mới, chỉ nối thêm kênh 4
+        // Chạy lại (thêm kênh 4) → không tạo trùng, chỉ nối thêm kênh 4
         var r2 = (await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req with { Channels = [1, 4] }))).Content.ReadFromJsonAsync<QuickZ8AiResult>())!;
         Assert.Null(r2.NewToken);
         Assert.Equal(("Đã nối từ trước", "Mới nối"), (r2.Channels[0].Status, r2.Channels[1].Status));
         Assert.Equal(8, (await a.GetFromJsonAsync<List<DataloggerDto>>("/api/v1/dataloggers"))!.Single(x => x.DataloggerId == res.DataloggerId).Channels.Count);
 
-        // Collector dùng token vừa cấp nhận thiết bị + 6 nguồn
+        // Máy thu thập tự đăng ký (khóa tự sinh) → báo Z-8AI ở COM4 → "Gán vào <serial>" → nhận thiết bị + 6 nguồn
         var m = fx.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        m.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", res.NewToken);
+        m.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "khoa-may-" + Guid.NewGuid().ToString("N"));
+        m.DefaultRequestHeaders.Add("X-Aito-Machine", "PC-" + serial);
+        Assert.Empty((await m.GetFromJsonAsync<EdgeConfiguration>("/api/v1/edge/configuration"))!.Devices); // chưa gán
+        var found = new { port = "COM4", baudRate = 38400, parity = "None", stopBits = 1, unitId = 1, kind = "SENECA_Z8AI", profileCode = "SENECA_Z8AI_R02", machineId = 0x0E02 };
+        Assert.Equal(HttpStatusCode.NoContent, (await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new { reportedAt = DateTimeOffset.UtcNow, collectorVersion = "t",
+            snapshot = new Dictionary<string, object> { ["discovery.found"] = new[] { found } } })).StatusCode);
+        var disc = (await a.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/projects/{p}/setup/discoveries")).EnumerateArray()
+            .Single(x => x.GetProperty("collectorName").GetString() == "PC-" + serial);
+        var bind = await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{res.DataloggerId}",
+            new AitoMonitoring.Api.ThietLap.UpdateDataloggerRequest(null, null, null,
+                new AitoMonitoring.Infrastructure.Setup.ConnectionInput("COLLECTOR", null, "COM4", 1, 38400, "NONE", 1, MachineId: disc.GetProperty("machineId").GetGuid()))));
+        Assert.True(bind.IsSuccessStatusCode, await bind.Content.ReadAsStringAsync());
         var cfg = (await m.GetFromJsonAsync<EdgeConfiguration>("/api/v1/edge/configuration"))!;
         var dev = Assert.Single(cfg.Devices);
         Assert.Equal((serial, "SENECA_Z8AI_R02", "RS485"), (dev.SerialNumber, dev.ProfileCode, dev.Transport));

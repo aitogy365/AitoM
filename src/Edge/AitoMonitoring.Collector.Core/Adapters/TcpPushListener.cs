@@ -15,7 +15,7 @@ public interface IPushSession
 }
 
 /// <summary>
-/// Bộ nghe TCP cô lập dùng chung cho thiết bị tự đẩy qua 4G (DCT20S, Geositer VW RTU). Chỉ NHẬN: không gửi byte nào về thiết bị.
+/// Bộ nghe TCP cô lập dùng chung cho thiết bị tự đẩy qua 4G (DCT20S, Geositer VW RTU). Mặc định chỉ NHẬN; phiên IReplySession được gửi 2 lệnh đã duyệt (QĐ 25/11).
 /// Giới hạn số kết nối; kết nối chưa xác định được thiết bị đã đăng ký trong <paramref name="firstFrameTimeoutSeconds"/> giây bị đóng (QĐ-G2-03).
 /// </summary>
 public sealed class TcpPushListener(IPEndPoint listen, Func<string?, IPushSession> sessionFactory, int maxConnections = 200,
@@ -51,6 +51,8 @@ public sealed class TcpPushListener(IPEndPoint listen, Func<string?, IPushSessio
     {
         var session = sessionFactory(client.Client.RemoteEndPoint?.ToString());
         var stream = client.GetStream();
+        // QĐ 25/11/2026: phiên được phép gửi đúng 2 lệnh đã duyệt (chỉnh giờ, đặt chu kỳ) – các phiên khác vẫn chỉ nhận
+        if (session is IReplySession rs) rs.Send = async (bytes, c) => { await stream.WriteAsync(bytes, c); await stream.FlushAsync(c); };
         var buf = new byte[2048];
         while (!ct.IsCancellationRequested)
         {

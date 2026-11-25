@@ -112,7 +112,7 @@ public static class Sl651Decoder
         DateTime.TryParseExact(s, fmt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? DateTime.SpecifyKind(t, DateTimeKind.Unspecified) : null;
 }
 
-/// <summary>Bộ thu SL651 cho Geositer VW RTU (GEOSITER_VWRTU_R03). Chỉ nghe; báo cáo 30/32/33 chỉ có chiều gửi lên – không cần phản hồi.</summary>
+/// <summary>Bộ thu SL651 cho Geositer VW RTU (GEOSITER_VWRTU_R03). Báo cáo 30/32/33 chỉ có chiều lên; chỉ gửi 2 lệnh đã duyệt 4AH (giờ) / 42H-23H (chu kỳ) – QĐ 25/11.</summary>
 public sealed class VwRtuAdapter(IPEndPoint listen, int maxConnections = 200) : IDeviceAdapter
 {
     public const string ProfileCode = "GEOSITER_VWRTU_R03";
@@ -124,10 +124,14 @@ public sealed class VwRtuAdapter(IPEndPoint listen, int maxConnections = 200) : 
         new TcpPushListener(listen, remote => new VwRtuSession(ctx, remote), maxConnections).RunAsync(ctx, ct);
 }
 
-public sealed class VwRtuSession(AdapterContext ctx, string? remote) : IPushSession
+public sealed class VwRtuSession(AdapterContext ctx, string? remote) : IPushSession, IReplySession
 {
+    /// <summary>Chu kỳ lấy mẫu thiết bị đã XÁC NHẬN (phản hồi 42H) theo địa chỉ trạm – dùng chung các phiên trong tiến trình.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Applied = new();
     private readonly Sl651Framer _framer = new();
+    private int _seq;
     public string? Serial { get; private set; }
+    public Func<byte[], CancellationToken, Task>? Send { get; set; }
 
     public Task<bool> FeedAsync(ReadOnlyMemory<byte> data, CancellationToken ct) => ProcessAsync(_framer.Feed(data.Span), ct);
     public Task<bool> FlushAsync(CancellationToken ct) => ProcessAsync(_framer.Feed([], idle: true), ct);
@@ -156,6 +160,11 @@ public sealed class VwRtuSession(AdapterContext ctx, string? remote) : IPushSess
                 await ctx.RecordAsync(Raw(f, now, RawParseStatuses.Rejected, "Không phải bản tin chiều lên"), [], ct);
                 continue;
             }
+            if (f.FunctionCode is "4A" or "42")
+            {
+                await AckAsync(f, now, ct); // phản hồi cho lệnh chỉnh giờ / đặt chu kỳ
+                continue;
+            }
             if (!Sl651Decoder.ReportCodes.Contains(f.FunctionCode))
             {
                 // 38H lịch sử và các mã cấu hình: lưu nguyên, chưa giải (parser riêng sau khi có quy trình lấy bù được duyệt).
@@ -177,8 +186,73 @@ public sealed class VwRtuSession(AdapterContext ctx, string? remote) : IPushSess
             if (rep.BatteryV is { } vt) ctx.SetStatus($"{f.StationAddress}.batteryV", vt);
             if (rep.Signal is { } sig) ctx.SetStatus($"{f.StationAddress}.signal", sig);
             if (obs.Count > 0) ctx.SetStatus($"{f.StationAddress}.lastSampleAt", now);
+            if (rep.SendTime is { } sendLocal && !rep.Issues.Contains("ST_HEADER_MISMATCH")) await MaintainAsync(dev, f, sendLocal, now, ct);
         }
         return true;
+    }
+
+    /// <summary>
+    /// QĐ 25/11: đo lệch giờ từ "giờ gửi" của bản tin (độ phân giải 1 s); lệch &gt; 5 s → 4AH chỉnh giờ (≤ 1 lần/giờ).
+    /// Chu kỳ đo khai trên website khác chu kỳ thiết bị đã xác nhận → 42H tham số 23H (≤ 1 lần/giờ tới khi xác nhận).
+    /// </summary>
+    private async Task MaintainAsync(EdgeDevice dev, Sl651Frame f, DateTime sendLocal, DateTimeOffset now, CancellationToken ct)
+    {
+        var st = f.StationAddress;
+        var zone = DeviceCommandPolicy.Zone(dev);
+        if (zone is null) { ctx.SetStatus($"{st}.clock", new { code = EdgeDiagnosticCodes.ClockTimezoneUnverified }); return; }
+        var skew = DeviceCommandPolicy.Utc(sendLocal, zone) - now;
+        ctx.SetStatus($"{st}.clock", new { skewMs = Math.Round(skew.TotalMilliseconds), checkedAt = now, zone = zone.Id, basis = "SL651_SEND_TIME" });
+        if (skew.Duration() > DeviceCommandPolicy.SkewThreshold)
+            ctx.Report(EdgeDiagnosticCodes.ClockSkew, VwRtuAdapter.Manufacturer, st, new { skewMs = Math.Round(skew.TotalMilliseconds), zone = zone.Id });
+        if (Send is null) return;
+        if (DeviceCommandPolicy.ClockSyncEnabled(dev) && skew.Duration() > DeviceCommandPolicy.SkewThreshold && DeviceCommandPolicy.TryClaim(st, "SET_TIME", now))
+        {
+            var local = DeviceCommandPolicy.Local(now, zone);
+            await CommandAsync(Sl651Commands.SetTime(st, f.CentralAddress, f.Password, ++_seq, local), st, now, "SET_TIME",
+                $"4AH chỉnh giờ: thiết bị lệch {skew.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s → đặt {local:yyyy-MM-dd HH:mm:ss} ({zone.Id})",
+                new { skewMs = Math.Round(skew.TotalMilliseconds), set = local.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), zone = zone.Id }, ct);
+        }
+        if (DeviceCommandPolicy.DesiredInterval(dev) is { } want && (!Applied.TryGetValue(st, out var have) || have != want))
+        {
+            if (want is < 60 or > 59940) { ctx.SetStatus($"{st}.interval", new { wanted = want, error = "Geositer: chu kỳ 60–59940 giây" }); return; }
+            if (!DeviceCommandPolicy.TryClaim(st, "SET_INTERVAL", now)) return;
+            var local = DeviceCommandPolicy.Local(now, zone);
+            await CommandAsync(Sl651Commands.SetSamplingInterval(st, f.CentralAddress, f.Password, ++_seq, local, want), st, now, "SET_INTERVAL",
+                $"42H đặt chu kỳ lấy mẫu (23H) = {want} s (đã xác nhận trước đó: {(Applied.TryGetValue(st, out var h0) ? h0 + " s" : "chưa rõ")})",
+                new { wanted = want, before = Applied.TryGetValue(st, out var h1) ? h1 : (int?)null }, ct);
+            ctx.SetStatus($"{st}.interval", new { wanted = want, confirmed = Applied.TryGetValue(st, out var h2) ? h2 : (int?)null, sentAt = now });
+        }
+    }
+
+    private async Task CommandAsync(byte[] bytes, string st, DateTimeOffset now, string kind, string note, object detail, CancellationToken ct)
+    {
+        await Send!(bytes, ct);
+        await ctx.RecordAsync(new RawFrame(bytes, "text/plain; charset=us-ascii", "geositer-vwrtu", VwRtuAdapter.ParserVersion, VwRtuAdapter.Manufacturer, st, now,
+            RawParseStatuses.Parsed, "DOWNLINK " + note), [], ct);
+        ctx.Report(EdgeDiagnosticCodes.DeviceCommand, VwRtuAdapter.Manufacturer, st, new { command = kind, note, detail }, throttleKey: kind + "|" + now.UtcTicks);
+        ctx.SetStatus($"{st}.lastCommand", new { command = kind, at = now, note });
+    }
+
+    /// <summary>Phản hồi của trạm: 4AH = đã đặt giờ; 42H = bảng tham số sau khi sửa (đọc 23H để xác nhận chu kỳ). Lưu nguyên bản tin.</summary>
+    private async Task AckAsync(Sl651Frame f, DateTimeOffset now, CancellationToken ct)
+    {
+        var st = f.StationAddress;
+        string note;
+        if (f.FunctionCode == "42" && Sl651Commands.Param(f.Body, "23") is { } v && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sec))
+        {
+            Applied[st] = sec;
+            DeviceCommandPolicy.Forget(st, "SET_INTERVAL");
+            ctx.SetStatus($"{st}.interval", new { confirmed = sec, confirmedAt = now });
+            note = $"ACK 42H: thiết bị xác nhận chu kỳ lấy mẫu {sec} s";
+        }
+        else if (f.FunctionCode == "4A")
+        {
+            ctx.SetStatus($"{st}.clockSetConfirmedAt", now);
+            note = "ACK 4AH: thiết bị xác nhận đã đặt giờ";
+        }
+        else note = $"Phản hồi {f.FunctionCode}H không có tham số 23H";
+        await ctx.RecordAsync(Raw(f, now, RawParseStatuses.Parsed, note), [], ct);
+        ctx.Report(EdgeDiagnosticCodes.DeviceCommand, VwRtuAdapter.Manufacturer, st, new { ack = f.FunctionCode, note }, throttleKey: "ACK" + f.FunctionCode + "|" + now.UtcTicks);
     }
 
     /// <summary>"M" = lỗi thu nhận → giá trị chữ "M" + cờ, KHÔNG thành 0 (GEO-R03-SRS-07). Tần số 0.0 giữ nguyên nhưng cần xem xét (ICD-06).</summary>

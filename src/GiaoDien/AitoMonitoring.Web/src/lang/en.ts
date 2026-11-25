@@ -782,6 +782,8 @@ export const EN = {
   'Tự động ({a})': 'Auto ({a})',
   'hợp lệ': 'valid',
   'vừa xong': 'just now',
+  'Tự chỉnh giờ thiết bị (true/false)': 'Auto-correct device clock (true/false)',
+  'Khi đã khai múi giờ: máy thu thập đo lệch giờ thiết bị, lệch quá 5 giây thì tự gửi lệnh chỉnh giờ (tối đa 1 lần/giờ) và gửi chu kỳ đo xuống thiết bị (Geositer: 60–59 940 giây; DCT20S: chưa gửi – chờ hãng xác nhận định dạng lệnh). Mọi lệnh và phản hồi được lưu nguyên.': 'Once the time zone is set: the collector measures the device clock offset, sends a set-time command when it exceeds 5 seconds (at most once per hour) and sends the measurement interval to the device (Geositer: 60–59,940 s; DCT20S: not sent yet – awaiting vendor confirmation of the command format). Every command and reply is stored verbatim.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

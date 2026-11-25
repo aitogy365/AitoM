@@ -204,10 +204,13 @@ const FIELDS: Record<string, FieldDef[]> = {
   RS485: [['port', 'text'], ['baudRate', 'select', ['1200', '2400', '4800', '9600', '14400', '19200', '38400', '57600', '115200']], ['dataBits', 'number', undefined, '8'],
     ['parity', 'select', ['None', 'Even', 'Odd']], ['stopBits', 'select', ['1', '2']], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
   MODBUS_TCP: [['host', 'text'], ['tcpPort', 'number'], ['unitId', 'number'], ['pollSeconds', 'number'], ['timeoutMs', 'number']],
+  // thiết bị tự đẩy (Geositer, DCT20S) – QĐ 25/11: chu kỳ đo gửi xuống thiết bị + tự chỉnh giờ (để trống = giữ như thiết bị đang đặt)
+  TCP_PUSH: [['pollSeconds', 'select', ['60', '300', '600', '900', '1800', '3600', '21600', '86400']], ['clockSync', 'select', ['true', 'false']]],
 }
+const OPTIONAL = new Set(['TCP_PUSH.pollSeconds', 'TCP_PUSH.clockSync'])
 const FIELD_LABEL: Record<string, MsgRef> = {
   port: msg('Cổng COM (vd. COM4)'), baudRate: msg('Baud rate'), dataBits: msg('Data bits'), parity: msg('Parity'), stopBits: msg('Stop bits'), unitId: msg('Địa chỉ thiết bị (slave ID)'),
-  pollSeconds: msg('Chu kỳ đọc (giây)'), timeoutMs: msg('Thời gian chờ phản hồi (ms)'), host: msg('Địa chỉ Z-KEY (LAN/VPN)'), tcpPort: msg('Cổng TCP'),
+  pollSeconds: msg('Chu kỳ đo (giây)'), clockSync: msg('Tự chỉnh giờ thiết bị (true/false)'), timeoutMs: msg('Thời gian chờ phản hồi (ms)'), host: msg('Địa chỉ Z-KEY (LAN/VPN)'), tcpPort: msg('Cổng TCP'),
 }
 const TRANSPORTS: Record<string, string[]> = { MODBUS_RTU: ['RS485', 'MODBUS_TCP'], TCP_PUSH: ['TCP_PUSH'], SFTP_FILE: ['SFTP_FILE'], HTTP_PUSH: ['HTTP_PUSH'], MQTT: ['MQTT'] }
 
@@ -250,12 +253,13 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
         {p.minCycleSeconds ? <span className="muted"> · min {p.minCycleSeconds} s</span> : null} <span className="muted"> · {p.sourceDoc}</span></p>}
       {fields.length > 0 && <div className="grid2">{fields.map(([k, type, opts, fixed]) =>
         <label key={k}>{txOr(FIELD_LABEL[k], k)}{fixed ? <input value={fixed} disabled />
-          : type === 'select' ? <select required value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })}><option value="">—</option>{opts!.map(o => <option key={o}>{o}</option>)}</select>
+          : type === 'select' ? <select required={!OPTIONAL.has(`${transport}.${k}`)} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })}><option value="">—</option>{opts!.map(o => <option key={o}>{o}</option>)}</select>
           : <input type={type} value={conn[k] ?? ''} onChange={e => setConn({ ...conn, [k]: e.target.value })} />}</label>)}</div>}
       {transport === 'RS485' && <p className="muted small">{tx('Thông số phải đúng với thiết bị thật – dò bằng')} <span className="mono">aito-collector quet-rs485 --port COMx</span> {tx('trên máy trạm. Hệ thống chỉ ĐỌC (FC03), không ghi cấu hình vào thiết bị.')}</p>}
       {logger.transport && <CommStatus logger={logger} />}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <label>{t('clockTimezone')}<input placeholder="Asia/Ho_Chi_Minh" value={tz} onChange={e => setTz(e.target.value)} /></label>}
       {p?.clockPolicy === 'SOURCE_CLOCK' && <p className="muted small">{t('clockTzHint')}</p>}
+      {transport === 'TCP_PUSH' && <p className="muted small">{tx('Khi đã khai múi giờ: máy thu thập đo lệch giờ thiết bị, lệch quá 5 giây thì tự gửi lệnh chỉnh giờ (tối đa 1 lần/giờ) và gửi chu kỳ đo xuống thiết bị (Geositer: 60–59 940 giây; DCT20S: chưa gửi – chờ hãng xác nhận định dạng lệnh). Mọi lệnh và phản hồi được lưu nguyên.')}</p>}
       <p className="muted small">{t('connectionHint')}</p>
       <label>{t('reasonOpt')}<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
       <ErrorBox error={error} />

@@ -28,7 +28,7 @@ public sealed class AdapterContext(CollectorEngine engine, string adapterName)
     public Task<RecordResult> RecordAsync(RawFrame? frame, IReadOnlyList<Observation> observations, CancellationToken ct) =>
         engine.RecordAsync(frame, observations, ct);
 
-    public void Report(string code, string? manufacturer, string? serial, object? detail = null) => engine.Report(code, manufacturer, serial, detail);
+    public void Report(string code, string? manufacturer, string? serial, object? detail = null, string? throttleKey = null) => engine.Report(code, manufacturer, serial, detail, throttleKey);
 
     /// <summary>Trạng thái riêng của adapter (lần đọc cuối, lỗi cuối…) – đưa vào heartbeat; collector online ≠ thiết bị đang đo.</summary>
     public void SetStatus(string key, object? value) => engine.AdapterStatus[$"{adapterName}.{key}"] = value;
@@ -88,10 +88,10 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         }
     }
 
-    public void Report(string code, string? manufacturer, string? serial, object? detail = null)
+    public void Report(string code, string? manufacturer, string? serial, object? detail = null, string? throttleKey = null)
     {
-        // Chống lũ chẩn đoán: cùng mã + thiết bị tối đa 1 lần / 10 phút.
-        var key = $"{code}|{manufacturer}|{serial}";
+        // Chống lũ chẩn đoán: cùng mã + thiết bị (+ khóa riêng, vd. từng lệnh xuống thiết bị) tối đa 1 lần / 10 phút.
+        var key = $"{code}|{manufacturer}|{serial}|{throttleKey}";
         var now = clock.GetUtcNow();
         if (_diagThrottle.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(10)) return;
         _diagThrottle[key] = now;

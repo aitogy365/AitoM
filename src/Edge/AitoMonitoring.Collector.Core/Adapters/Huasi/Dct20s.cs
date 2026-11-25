@@ -147,8 +147,8 @@ public static class Dct20sDecoder
 }
 
 /// <summary>
-/// Bộ thu TCP cô lập cho Huasi DCT20S (HUASI_DCT20S_R02). Chỉ NGHE: không gửi lệnh/ACK nào về thiết bị (hãng chưa cung cấp quy tắc ACK;
-/// D0/D2/D3 khóa – DCT-M02). Kết nối chỉ được giữ khi khung đầu tiên mang SN đã đăng ký trong cấu hình máy chủ.
+/// Bộ thu TCP cô lập cho Huasi DCT20S (HUASI_DCT20S_R02). Không gửi ACK; D0/D2/D3 và mọi SET khác khóa (DCT-M02). Ngoại lệ QĐ 25/11/2026:
+/// GET 0xE2 (đọc giờ) + SET 0xE2 (chỉnh giờ) có kiểm soát. Kết nối chỉ được giữ khi khung đầu tiên mang SN đã đăng ký trong cấu hình máy chủ.
 /// </summary>
 public sealed class Dct20sAdapter(IPEndPoint listen, int maxConnections = 200, int firstFrameTimeoutSeconds = 120, int idleTimeoutSeconds = 1800) : IDeviceAdapter
 {
@@ -162,10 +162,14 @@ public sealed class Dct20sAdapter(IPEndPoint listen, int maxConnections = 200, i
 }
 
 /// <summary>Trạng thái một phiên TCP: WAITING_SN → AUTHORIZED; ghi bền mọi khung + rác; tạo mẫu khi thiết bị đã đăng ký.</summary>
-public sealed class Dct20sSession(AdapterContext ctx, string? remote) : IPushSession
+public sealed class Dct20sSession(AdapterContext ctx, string? remote) : IPushSession, IReplySession
 {
     private readonly Dct20sFramer _framer = new();
+    private ushort _seq;
+    private uint _ident = (uint)Random.Shared.Next(1, int.MaxValue);
+    private uint? _getIdent, _setIdent;
     public string? Serial { get; private set; }
+    public Func<byte[], CancellationToken, Task>? Send { get; set; }
 
     public Task<bool> FeedAsync(ReadOnlyMemory<byte> data, CancellationToken ct) => ProcessAsync(_framer.Feed(data.Span), ct);
     public Task<bool> FlushAsync(CancellationToken ct) => ProcessAsync(_framer.Feed([], idle: true), ct);
@@ -202,8 +206,61 @@ public sealed class Dct20sSession(AdapterContext ctx, string? remote) : IPushSes
             if (dec.BatteryV is { } v) ctx.SetStatus($"{serial}.batteryV", v);
             if (dec.Status is { } st) ctx.SetStatus($"{serial}.status", $"0x{st:X2}");
             if (obs.Count > 0) ctx.SetStatus($"{serial}.lastSampleAt", now);
+            await MaintainAsync(dev, f, dec, now, ct);
         }
         return true;
+    }
+
+    /// <summary>
+    /// QĐ 25/11: đo lệch giờ bằng GET 0xE2 (chỉ đọc, ≤ 1 lần/giờ – không dùng giờ trong bản tin số liệu vì bản gửi bù sẽ cho lệch giả);
+    /// lệch &gt; 5 s → SET 0xE2 (≤ 1 lần/giờ); phản hồi nhận ra bằng định danh tương tác 0xEF. SET 0xE5 (chu kỳ) KHÔNG gửi – chờ hãng xác nhận định dạng.
+    /// </summary>
+    private async Task MaintainAsync(EdgeDevice dev, Dct20sFrame f, Dct20sDecoded dec, DateTimeOffset now, CancellationToken ct)
+    {
+        var sn = dev.SerialNumber;
+        var zone = DeviceCommandPolicy.Zone(dev);
+        if (zone is null) { ctx.SetStatus($"{sn}.clock", new { code = EdgeDiagnosticCodes.ClockTimezoneUnverified }); return; }
+        if (DeviceCommandPolicy.DesiredInterval(dev) is { } want)
+            ctx.SetStatus($"{sn}.interval", new { wanted = want, sent = false, reason = "DCT20S 0xE5: tài liệu hãng mâu thuẫn (32-bit mili giây ↔ ví dụ 2 byte phút) – chờ hãng xác nhận; tối thiểu 5 phút với dây rung" });
+        var ident = Dct20sCommands.Ident(f);
+        if (ident is { } id && id == _getIdent && dec.LocalTime is { } devLocal)
+        {
+            _getIdent = null;
+            var skew = DeviceCommandPolicy.Utc(devLocal, zone) - now;
+            ctx.SetStatus($"{sn}.clock", new { skewMs = Math.Round(skew.TotalMilliseconds), checkedAt = now, zone = zone.Id, basis = "DCT20S_GET_E2" });
+            if (skew.Duration() <= DeviceCommandPolicy.SkewThreshold) return;
+            ctx.Report(EdgeDiagnosticCodes.ClockSkew, Dct20sAdapter.Manufacturer, sn, new { skewMs = Math.Round(skew.TotalMilliseconds), zone = zone.Id });
+            if (Send is null || !DeviceCommandPolicy.ClockSyncEnabled(dev) || !DeviceCommandPolicy.TryClaim(sn, "SET_TIME", now)) return;
+            var local = DeviceCommandPolicy.Local(now, zone);
+            _setIdent = ++_ident;
+            await CommandAsync(Dct20sCommands.SetTime(++_seq, local, _setIdent.Value), sn, now, "SET_TIME",
+                $"SET 0xE2 chỉnh giờ: thiết bị lệch {skew.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} s → đặt {local:yyyy-MM-dd HH:mm:ss.fff} ({zone.Id})",
+                new { skewMs = Math.Round(skew.TotalMilliseconds), set = local.ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture), zone = zone.Id }, ct);
+            return;
+        }
+        if (ident is { } sid && sid == _setIdent)
+        {
+            _setIdent = null;
+            var ok = dec.Status == 0x17;
+            if (ok) ctx.SetStatus($"{sn}.clockSetConfirmedAt", now);
+            ctx.Report(EdgeDiagnosticCodes.DeviceCommand, Dct20sAdapter.Manufacturer, sn,
+                new { ack = "SET_TIME", ok, status = dec.Status is { } b ? $"0x{b:X2}" : null }, throttleKey: "ACK|" + now.UtcTicks);
+            return;
+        }
+        if (Send is not null && _getIdent is null && DeviceCommandPolicy.TryClaim(sn, "GET_TIME", now))
+        {
+            _getIdent = ++_ident;
+            await CommandAsync(Dct20sCommands.GetTime(++_seq, _getIdent.Value), sn, now, "GET_TIME", "GET 0xE2 đọc giờ thiết bị (chỉ đọc)", new { }, ct, report: false);
+        }
+    }
+
+    private async Task CommandAsync(byte[] bytes, string sn, DateTimeOffset now, string kind, string note, object detail, CancellationToken ct, bool report = true)
+    {
+        await Send!(bytes, ct);
+        await ctx.RecordAsync(new RawFrame(bytes, "application/octet-stream", "huasi-dct20s", Dct20sAdapter.ParserVersion, Dct20sAdapter.Manufacturer, sn, now,
+            RawParseStatuses.Parsed, "DOWNLINK " + note), [], ct);
+        if (report) ctx.Report(EdgeDiagnosticCodes.DeviceCommand, Dct20sAdapter.Manufacturer, sn, new { command = kind, note, detail }, throttleKey: kind + "|" + now.UtcTicks);
+        ctx.SetStatus($"{sn}.lastCommand", new { command = kind, at = now, note });
     }
 
     private static List<Observation> Observations(Contracts.Edge.EdgeDevice dev, Dct20sDecoded d)

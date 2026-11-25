@@ -93,9 +93,11 @@ public static class EdgeDiagnosticCodes
     public const string BatchRejected = "BATCH_REJECTED";
     /// <summary>Đồng hồ máy tính bộ thu lệch &gt; 2 s so với máy chủ (đã tự hiệu chỉnh giờ số liệu – cần chỉnh đồng hồ máy).</summary>
     public const string ClockSkew = "CLOCK_SKEW";
+    /// <summary>Lệnh đã gửi xuống datalogger (chỉ CHỈNH GIỜ / ĐẶT CHU KỲ – QĐ 25/11) hoặc phản hồi của thiết bị cho lệnh đó.</summary>
+    public const string DeviceCommand = "DEVICE_COMMAND";
     public static readonly string[] All =
         [UnregisteredDevice, FrameInvalid, ClockTimezoneUnverified, UnmappedChannel, ProfileBlocked, DeviceTimeout, DeviceException, SpoolFull,
-         ConfigInvalid, SampleConflict, AmbiguousMapping, BatchRejected, ClockSkew];
+         ConfigInvalid, SampleConflict, AmbiguousMapping, BatchRejected, ClockSkew, DeviceCommand];
 }
 
 public static class Transports

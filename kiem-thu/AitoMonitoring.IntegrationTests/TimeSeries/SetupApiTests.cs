@@ -441,4 +441,36 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(0, await ChCount("raw_reading", rawId));
         await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3)))); // kênh đã trống
     }
+
+    /// <summary>
+    /// Danh mục cấu trúc lại 25/11: datalogger dây rung lắp Temperature (chỉ nhiệt điện trở của kênh) và Weir Monitor chữ V;
+    /// số đọc → giá trị kỹ thuật đúng tài liệu: ISO 1438:2017 §12.5 (90°, h = 212 mm, Cd = 0,600) → 0,029 6 m³/s = 29,6 L/s.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task DanhMucMoi_NhietDo_DapTranChuV_TinhDung()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
+        Assert.Contains(lib.GetProperty("sensorTypes").EnumerateArray(), t => t.GetProperty("code").GetString() == "VW_WEIR_V" && t.GetProperty("group").GetString() == "VW");
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("GEOSITER_VWRTU_R03", "VWRTU-DM-1", "Trạm danh mục", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var url = $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors";
+
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("TEMP-01", "VW_TEMPERATURE", "TEMPERATURE", "°C", "TEMPERATURE_DIRECT", "SN-TEMP-1", -20, 80,
+            Sig("", Ch(lg, "1"), 40, 50, 60)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("WEIR-01", "VW_WEIR_V", "FLOW", "L/s", "VW_WEIR_VNOTCH", "SN-WEIR-1", 0, 100,
+            Sig("", Ch(lg, "2"), 50, 60, 70, new() { ["G"] = -0.05, ["E"] = 212, ["CD"] = 0.600, ["THETA"] = 90, ["KH"] = 0.85 }, r0: 4000)))));
+
+        var t = DateTimeOffset.UtcNow;
+        await Ingest(Ch(lg, "1"), "temperature", t, 24.5, "°C");
+        await Ingest(Ch(lg, "2"), "frequency", t, 2000, "Hz"); // R = 2000²/1000 = 4000 = R0 → H = E = 212 mm
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var sensors = lg.GetProperty("sensors").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!, x => x.GetProperty("signals")[0]);
+        Assert.Equal(24.5, sensors["TEMP-01"].GetProperty("value").GetDouble(), 6);
+        Assert.Equal(29.6, sensors["WEIR-01"].GetProperty("value").GetDouble(), 1);
+        Assert.Equal("L/s", sensors["WEIR-01"].GetProperty("unit").GetString());
+    }
 }

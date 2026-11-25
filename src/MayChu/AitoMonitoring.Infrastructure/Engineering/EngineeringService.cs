@@ -139,7 +139,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
 
         // Đầu vào chính: quy từ đơn vị chuẩn của phép đo về đơn vị gốc của phương pháp (Hz, mA, V, Ω) bằng danh mục đơn vị (SE-SRS-011/031).
         var inUnit = await UnitOf(f.FrequencyMeasurementId);
-        var baseUnit = info?.InputKind switch { InputKinds.Current => "mA", InputKinds.Voltage => "V", InputKinds.Resistance => "Ω", _ => "Hz" };
+        var baseUnit = info?.InputKind switch { InputKinds.Current => "mA", InputKinds.Voltage => "V", InputKinds.Resistance => "Ω", InputKinds.Temperature => "°C", _ => "Hz" };
         double? inFactor = inUnit == baseUnit ? 1.0
             : units.TryGetValue(inUnit, out var iu) && units.TryGetValue(baseUnit, out var bu) && iu.Dimension == bu.Dimension && iu.ToSiOffset == 0 && bu.ToSiOffset == 0
                 ? iu.ToSiFactor / bu.ToSiFactor : null;

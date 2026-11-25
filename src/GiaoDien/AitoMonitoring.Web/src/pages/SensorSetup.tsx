@@ -18,6 +18,8 @@ const chNum = (c: string) => { const n = Number(c); return Number.isFinite(n) ? 
 const nextName = (s: string) => s.replace(/(\d+)(?!.*\d)/, d => String(Number(d) + 1).padStart(d.length, '0'))
 
 const KIND: Record<string, MsgRef> = { VW: msg('kênh dây rung'), AI: msg('kênh analog') }
+/** Nhóm loại cảm biến (danh mục cấu trúc lại 25/11): A dây rung · B analog. */
+const GROUPS: [string, MsgRef][] = [['VW', msg('A. Cảm biến dây rung')], ['ANALOG', msg('B. Cảm biến analog (4–20 mA, 0–10 V)')]]
 const DIM_LABEL: Record<string, MsgRef> = { frequency: msg('Tần số'), temperature: msg('Nhiệt độ'), current: msg('Dòng'), voltage: msg('Điện áp') }
 
 /**
@@ -406,7 +408,9 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
           const t = lib.sensorTypes.find(x => x.code === e.target.value)!; const qq = t.quantities[0]
           set({ type: t.code, quantity: qq.code, unit: qq.units[0], method: t.methods[0].code, lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]),
             sigs: logger ? blankSigs(t, logger, logger.channels.find(c => c.channelId === f.sigs[0]?.channelId) ?? null) : f.sigs })
-        }}>{allTypesForChannel.map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</select></label>
+        }}>{GROUPS.map(([g, label]) => allTypesForChannel.some(t => t.group === g) &&
+          <optgroup key={g} label={tx(label)}>{allTypesForChannel.filter(t => t.group === g).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</optgroup>)}
+          {allTypesForChannel.filter(t => !GROUPS.some(([g]) => g === t.group)).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</select></label>
         {(f.mode === 'install' || f.mode === 'replace') && <label>{f.mode === 'replace' ? tx('Serial cảm biến MỚI') : tx('Serial')}
           <input value={f.serial} onChange={e => set({ serial: e.target.value })} required maxLength={64} /></label>}
         {f.mode === 'edit' && <label>{tx('Tên cảm biến')}<input value={f.name} onChange={e => set({ name: e.target.value })} required maxLength={40} /></label>}
@@ -494,9 +498,10 @@ export function SetupLibraryView() {
           <td>{d.ready ? <span className="tag ok">{tx('Sẵn sàng')}</span> : <span className="tag warn">{d.notReadyReason}</span>}</td></tr>)}</tbody></table></section>
       <section className="card spaced"><h3>{tx('Loại cảm biến')}</h3><table className="grid small">
         <thead><tr><th>{tx('Loại')}</th><th>{tx('Tín hiệu')}</th><th>{tx('Đại lượng · đơn vị')}</th><th>{tx('Công thức')}</th></tr></thead>
-        <tbody>{lib.sensorTypes.map(t => <tr key={t.code}><td>{t.nameVi}</td><td>{t.signals.map(s => s.labelVi).join(', ')}</td>
+        <tbody>{GROUPS.flatMap(([g, label]) => [<tr key={'g-' + g}><th colSpan={4} style={{ textAlign: 'left' }}>{tx(label)}</th></tr>,
+          ...lib.sensorTypes.filter(t => t.group === g).map(t => <tr key={t.code}><td>{t.nameVi}</td><td>{t.signals.map(s => s.labelVi).join(', ')}</td>
           <td>{t.quantities.map(q => `${q.labelVi} (${q.units.join(', ')})`).join('; ')}</td>
-          <td>{t.methods.map(m => <div key={m.code}>{m.name}<div className="muted mono small">{m.formula}</div></div>)}</td></tr>)}</tbody></table></section>
+          <td>{t.methods.map(m => <div key={m.code}>{m.name}<div className="muted mono small">{m.formula}</div></div>)}</td></tr>)])}</tbody></table></section>
     </>}
   </>
 }

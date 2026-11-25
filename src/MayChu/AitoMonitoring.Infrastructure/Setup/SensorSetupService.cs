@@ -973,6 +973,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var exec = EngineeringMethods.Resolve(method);
         var tc = exec is EngineeringMethods.Geokon4420 or EngineeringMethods.ConcreteStrain
                  || (exec is EngineeringMethods.VwLinear or EngineeringMethods.VwPoly2 or EngineeringMethods.VwLinearKb or EngineeringMethods.VwLinearKbReversed
+                         or EngineeringMethods.VwTiltDeflection
                      && coef.ContainsKey(info.TemperatureCoefficient));
         var output = info.Outputs.Contains(q.Output) ? q.Output : OutputKinds.Value;
         return new FormulaParameters(output, tc, ZeroPolicy: exec == EngineeringMethods.VwPoly2 ? ZeroPolicies.FieldZeroDelta : null);
@@ -1209,7 +1210,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
 
     // ======================================================================= tiện ích
     private static string Label(SensorTypeDef t, string code) => t.Signals.FirstOrDefault(s => s.Code == code)?.LabelVi ?? code;
-    private static string RawSuffix(string kind) => kind switch { SignalKinds.VibratingWire => "F", SignalKinds.Current => "I", _ => "U" };
+    private static string RawSuffix(string kind) => kind switch { SignalKinds.VibratingWire => "F", SignalKinds.Current => "I", SignalKinds.Thermistor => "T", _ => "U" };
 
     private static bool SameCoef(JsonDocument a, Dictionary<string, double> b)
     {

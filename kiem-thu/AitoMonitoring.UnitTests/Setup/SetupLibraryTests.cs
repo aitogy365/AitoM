@@ -21,7 +21,11 @@ public sealed class SetupLibraryTests
                 Assert.NotNull(info);
                 Assert.Null(info!.AliasOf); // không dùng mã cũ cho khai báo mới
                 foreach (var s in t.Signals)
-                    Assert.Equal(s.Kind == SignalKinds.VibratingWire ? InputKinds.Frequency : s.Kind == SignalKinds.Current ? InputKinds.Current : InputKinds.Voltage, info.InputKind);
+                    Assert.Equal(s.Kind switch
+                    {
+                        SignalKinds.VibratingWire => InputKinds.Frequency, SignalKinds.Current => InputKinds.Current,
+                        SignalKinds.Thermistor => InputKinds.Temperature, _ => InputKinds.Voltage,
+                    }, info.InputKind);
             }
             foreach (var q in t.Quantities) { Assert.NotEmpty(q.Units); Assert.All(q.Ranges, r => Assert.True(r[0] < r[1])); }
         }

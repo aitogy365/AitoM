@@ -30,6 +30,8 @@ public static class InputKinds
     public const string Current = "CURRENT";       // mA
     public const string Voltage = "VOLTAGE";       // V
     public const string Resistance = "RESISTANCE"; // Ω
+    /// <summary>Nhiệt độ (°C) đã quy đổi sẵn từ nhiệt điện trở của kênh dây rung (loại cảm biến Temperature).</summary>
+    public const string Temperature = "TEMPERATURE"; // °C
 }
 
 /// <summary>Chính sách zero của công thức đa thức (QĐ-SE-01; F-004/F-013; SE-ICD-021).</summary>
@@ -143,10 +145,17 @@ public static class EngineeringMethods
     public const string Analog420 = "ANALOG_CURRENT_4_20";
     public const string AnalogVoltage = "ANALOG_VOLTAGE";
     public const string ThermistorSh = "THERMISTOR_SH";
+    // Danh mục cấu trúc lại 25/11/2026 (chủ dự án: "cấu trúc sẵn theo các hãng nổi tiếng")
+    public const string VwTiltDeflection = "VW_TILT_DEFLECTION";
+    public const string VwWeirVNotch = "VW_WEIR_VNOTCH";
+    public const string VwWeirRect = "VW_WEIR_RECT";
+    public const string TemperatureDirect = "TEMPERATURE_DIRECT";
+    /// <summary>Gia tốc trọng trường chuẩn (CGPM 1901) – mặc định khi hồ sơ không nhập g tại chỗ (ISO 1438 dùng g tại vị trí đo).</summary>
+    public const double StandardGravity = 9.80665;
 
     private const string SrcR01 = "AitoMonitoring SENSOR_ENGINE R01 (rfcode/7) – Thư viện công thức nguồn hãng";
     private static readonly string[] PressureOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel];
-    private static readonly string[] VwOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel, OutputKinds.Displacement, OutputKinds.Strain, OutputKinds.Force];
+    private static readonly string[] VwOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel, OutputKinds.Displacement, OutputKinds.Strain, OutputKinds.Force, OutputKinds.Value];
 
     public static readonly IReadOnlyList<MethodInfo> All =
     [
@@ -179,6 +188,31 @@ public static class EngineeringMethods
         new(ThermistorSh, "THERMISTOR", "T = 1/(A + B·ln R + C·(ln R)³) − 273,2 (°C); R (Ω)", ["A", "B", "C"], [], [OutputKinds.Temperature],
             SrcR01 + " – F-021 (Encardio EDS-20V-E thermistor)", "1", ["F-021"], InputKinds.Resistance, false,
             new Dictionary<string, string> { ["A"] = "1/K", ["B"] = "1/K", ["C"] = "1/K" }),
+        // ---- danh mục cấu trúc lại 25/11/2026 – công thức nguyên văn tài liệu hãng / tiêu chuẩn
+        new(VwTiltDeflection, "VW-IPI", "θ = G·(R1 − R0) + K·(T1 − T0) (°); D = L·sin θ (chuyển vị ngang của đoạn, cùng đơn vị với L)", ["G", "L"], ["K"],
+            [OutputKinds.Displacement],
+            "Geokon Model 6300 Vibrating Wire In-Place Inclinometer Instruction Manual, Doc Rev Q.1 (05/06/26), §4.1 Equation 1, §4.2 Equation 3 (K = 0,5·G), §4.3 Equation 4",
+            "1", ["GEOKON-6300-EQ1", "GEOKON-6300-EQ3", "GEOKON-6300-EQ4"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["G"] = "° / digit", ["L"] = "đơn vị đầu ra (khoảng cách giữa hai khớp)", ["K"] = "° / °C" }),
+        new(VwWeirVNotch, "VW-WEIR", "H = G·(R1 − R0) + E (mm); Q = Cd·(8/15)·tan(θ/2)·√(2g)·(H + kh)^2,5 (m³/s; H, kh đổi ra m)", ["G", "E", "CD", "THETA", "KH"], ["GACC"],
+            [OutputKinds.Value],
+            "Geokon Model 4675LV Weir Monitor Instruction Manual, Doc Rev N.2 (05/29/26), §4.1 Equation 1 (H = (R1 − R0)·G + E); " +
+            "ISO 1438:2017 §10.5 Kindsvater-Shen, Formula (19)–(21): Cd theo Hình 8 (90°) / Hình 9, kh theo Hình 10 (90° → 0,85 mm); giới hạn §10.5.3: 20°–100°, h ≥ 0,06 m",
+            "1", ["GEOKON-4675LV-EQ1", "ISO1438-2017-F19"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["G"] = "mm / digit", ["E"] = "mm (cột nước trên đỉnh chữ V lúc đọc R0)", ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 8/9)",
+                ["THETA"] = "° (góc chữ V, 20–100)", ["KH"] = "mm (ISO 1438 Hình 10)", ["GACC"] = "m/s² (mặc định 9,80665)" }),
+        new(VwWeirRect, "VW-WEIR", "H = G·(R1 − R0) + E (mm); Q = Cd·(2/3)·√(2g)·(b + kb)·(H + kh)^1,5 (m³/s; b, kb, H, kh đổi ra m)", ["G", "E", "CD", "B", "KB", "KH"], ["GACC"],
+            [OutputKinds.Value],
+            "Geokon Model 4675LV Weir Monitor Instruction Manual, Doc Rev N.2 (05/29/26), §4.1 Equation 1; " +
+            "ISO 1438:2017 §9.6 Kindsvater-Carter, Formula (1)–(4): Cd theo Hình 4, kb theo Hình 5, kh = 1 mm",
+            "1", ["GEOKON-4675LV-EQ1", "ISO1438-2017-F1"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["G"] = "mm / digit", ["E"] = "mm (cột nước trên ngưỡng lúc đọc R0)", ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 4)",
+                ["B"] = "mm (bề rộng ngưỡng tràn)", ["KB"] = "mm (ISO 1438 Hình 5)", ["KH"] = "mm (ISO 1438: 1 mm)", ["GACC"] = "m/s² (mặc định 9,80665)" }),
+        new(TemperatureDirect, "VW-TEMP", "T = T_đo + ΔT (°C) – nhiệt độ từ nhiệt điện trở của kênh dây rung, datalogger/bộ thu đã quy đổi °C", [], ["DT"],
+            [OutputKinds.Temperature],
+            "Nhiệt điện trở tích hợp cảm biến dây rung (Geokon 3 kΩ – Steinhart-Hart; datalogger quy đổi theo hồ sơ thiết bị); ΔT: hiệu chỉnh lệch do AITOGY nhập",
+            "1", ["VW-THERMISTOR-C"], InputKinds.Temperature, false,
+            new Dictionary<string, string> { ["DT"] = "°C (hiệu chỉnh lệch, mặc định 0)" }),
         // ---- mã cũ (bí danh – tính như phương pháp đích)
         new(BgkLinear, "VW-PZ", "Bí danh của VW_LINEAR (BGK-4500SV)", ["G"], ["K"], PressureOuts,
             "BGK-4500SV/SVR Installation and Operation Manual Rev. A 2025, §4.1–4.2", "1", ["F-002", "F-012"], AliasOf: VwLinear, SupportsBarometric: true),
@@ -210,7 +244,7 @@ public static class EngineeringMethods
                 if (!cal.Coefficients.TryGetValue(c, out var v) || !double.IsFinite(v)) errors.Add($"Hồ sơ hiệu chuẩn thiếu hệ số {c}");
             foreach (var c in cal.Coefficients.Keys)
                 if (!m.RequiredCoefficients.Contains(c) && !m.OptionalCoefficients.Contains(c)) errors.Add($"Hệ số {c} không thuộc phương pháp {method}");
-            if (p.TemperatureCorrection && !cal.Coefficients.ContainsKey(m.TemperatureCoefficient) && exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed)
+            if (p.TemperatureCorrection && !cal.Coefficients.ContainsKey(m.TemperatureCoefficient) && exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or VwTiltDeflection)
                 errors.Add($"Bật bù nhiệt nhưng hồ sơ không có hệ số {m.TemperatureCoefficient}");
             if (exec == VwPoly2 && EffectiveZeroPolicy(method, p) == ZeroPolicies.CertificateAbsolute && !cal.Coefficients.ContainsKey("C"))
                 errors.Add("Chính sách CERTIFICATE_ABSOLUTE cần hệ số C của chứng chỉ");
@@ -218,8 +252,17 @@ public static class EngineeringMethods
                 errors.Add("V_LOW phải khác V_HIGH");
             if (exec == Analog420 && cal.Coefficients.TryGetValue("X_LOW", out var xl) && cal.Coefficients.TryGetValue("X_HIGH", out var xh) && xl == xh)
                 errors.Add("X_LOW phải khác X_HIGH");
+            if (exec is VwWeirVNotch or VwWeirRect)
+            {
+                if (cal.Coefficients.TryGetValue("CD", out var cd) && !(cd > 0 && cd < 1)) errors.Add("Hệ số lưu lượng Cd phải trong (0; 1)");
+                if (exec == VwWeirVNotch && cal.Coefficients.TryGetValue("THETA", out var th) && th is < 20 or > 100)
+                    errors.Add("Góc chữ V phải 20°–100° (ISO 1438:2017 §10.5.3)");
+                if (exec == VwWeirRect && cal.Coefficients.TryGetValue("B", out var bw) && !(bw > 0)) errors.Add("Bề rộng ngưỡng tràn b phải > 0");
+                if (cal.Coefficients.TryGetValue("GACC", out var ga) && !(ga is > 9.7 and < 9.9)) errors.Add("Gia tốc trọng trường g phải trong 9,7–9,9 m/s²");
+            }
+            if (exec == VwTiltDeflection && cal.Coefficients.TryGetValue("L", out var len) && !(len > 0)) errors.Add("Khoảng cách giữa hai khớp L phải > 0");
         }
-        var usesTemp = exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain;
+        var usesTemp = exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain or VwTiltDeflection;
         if (exec is Geokon4420 or ConcreteStrain && !p.TemperatureCorrection) errors.Add($"Phương pháp {method} bắt buộc có nhiệt độ (bù nhiệt là một phần công thức)");
         if (!usesTemp && p.TemperatureCorrection) errors.Add($"Phương pháp {method} không dùng nhiệt độ");
         if (m.RequiresZero && p.TemperatureCorrection && zero is { T0Celsius: null }) errors.Add("Bật bù nhiệt nhưng zero không có nhiệt độ ban đầu T0");
@@ -280,10 +323,11 @@ public static class EngineeringMethods
     {
         var info = Find(method) ?? throw new ArgumentException($"Phương pháp không hỗ trợ: {method}");
         var exec = Resolve(method);
-        var outUnit = p.Output == OutputKinds.WaterLevel ? "m" : exec == ThermistorSh ? "°C" : cal.OutputUnit;
+        var outUnit = p.Output == OutputKinds.WaterLevel ? "m" : exec is ThermistorSh or TemperatureDirect ? "°C" : exec is VwWeirVNotch or VwWeirRect ? "m3/s" : cal.OutputUnit;
         var c = cal.Coefficients;
         var mid = new Dictionary<string, double>();
-        var inWord = info.InputKind switch { InputKinds.Current => "CURRENT", InputKinds.Voltage => "VOLTAGE", InputKinds.Resistance => "RESISTANCE", _ => "FREQUENCY" };
+        var inWord = info.InputKind switch { InputKinds.Current => "CURRENT", InputKinds.Voltage => "VOLTAGE", InputKinds.Resistance => "RESISTANCE",
+            InputKinds.Temperature => "TEMPERATURE", _ => "FREQUENCY" };
         if (input.Primary is not { } x || !double.IsFinite(x)) return new(null, outUnit, ResultQuality.Unavailable, $"INPUT_{inWord}_MISSING");
         if (info.RequiresZero && zero is null) return new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_ZERO");
         double? t = input.TemperatureC is { } tc && double.IsFinite(tc) ? tc : null;
@@ -293,7 +337,7 @@ public static class EngineeringMethods
         double value;
         switch (exec)
         {
-            case VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain:
+            case VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain or VwTiltDeflection or VwWeirVNotch or VwWeirRect:
             {
                 if (x <= 0) return new(null, outUnit, ResultQuality.Invalid, "INPUT_FREQUENCY_NOT_POSITIVE");
                 var scale = p.DigitScale ?? DefaultDigitScale;
@@ -310,6 +354,8 @@ public static class EngineeringMethods
                     VwLinearKb => c["K"] * (r1 - r0) + c.GetValueOrDefault("b") * dT(),
                     VwLinearKbReversed => c["K"] * (r0 - r1) + c.GetValueOrDefault("b") * dT(),
                     Geokon4420 => (r1 - r0) * c["G"] + (r1 * c["M"] + c["B"]) * c["G"] * dT(),
+                    VwTiltDeflection => TiltDeflection(c, r1, r0, dT(), mid),
+                    VwWeirVNotch or VwWeirRect => WeirFlow(exec, c, r1, r0, mid),
                     _ => (r1 - r0) * c["B"] + dT() * (c["CF1"] - c["CF2"]), // ConcreteStrain
                 };
                 if ((p.BarometricMode ?? BarometricModes.None) == BarometricModes.UnventedDelta)
@@ -332,6 +378,10 @@ public static class EngineeringMethods
             case AnalogVoltage:
                 mid["U_V"] = x;
                 value = c["X_LOW"] + (x - c["V_LOW"]) / (c["V_HIGH"] - c["V_LOW"]) * (c["X_HIGH"] - c["X_LOW"]);
+                break;
+            case TemperatureDirect:
+                mid["T_in"] = x;
+                value = x + c.GetValueOrDefault("DT");
                 break;
             case ThermistorSh:
             {
@@ -368,6 +418,30 @@ public static class EngineeringMethods
         if (p.Output == OutputKinds.WaterLevel && p.RelativeLevel) notes.Add("RELATIVE_LEVEL");
         var quality = notes.Any(n => n.EndsWith("_SUSPECT", StringComparison.Ordinal)) ? ResultQuality.Suspect : ResultQuality.Valid;
         return new(value, outUnit, quality, notes.Count == 0 ? null : string.Join(";", notes), mid);
+    }
+
+    /// <summary>Geokon 6300 §4.1–4.3: θ = G·(R1 − R0) + K·(T1 − T0) (độ); D = L·sin θ.</summary>
+    private static double TiltDeflection(IReadOnlyDictionary<string, double> c, double r1, double r0, double dT, Dictionary<string, double> mid)
+    {
+        var theta = c["G"] * (r1 - r0) + c.GetValueOrDefault("K") * dT;
+        mid["theta_deg"] = theta;
+        return c["L"] * Math.Sin(theta * Math.PI / 180.0);
+    }
+
+    /// <summary>
+    /// Geokon 4675LV §4.1: H = G·(R1 − R0) + E (mm). ISO 1438:2017: chữ V Formula (19) Q = Cd·8/15·tan(θ/2)·√(2g)·he^2,5;
+    /// chữ nhật Formula (1) Q = Cd·2/3·√(2g)·be·he^1,5; he = h + kh, be = b + kb (m). Mực nước dưới đỉnh tràn (he ≤ 0) → Q = 0.
+    /// </summary>
+    private static double WeirFlow(string exec, IReadOnlyDictionary<string, double> c, double r1, double r0, Dictionary<string, double> mid)
+    {
+        var hMm = c["G"] * (r1 - r0) + c["E"];
+        mid["H_mm"] = hMm;
+        var he = (hMm + c["KH"]) / 1000.0;
+        if (he <= 0) return 0;
+        var sq2g = Math.Sqrt(2 * c.GetValueOrDefault("GACC", StandardGravity));
+        return exec == VwWeirVNotch
+            ? c["CD"] * 8.0 / 15.0 * Math.Tan(c["THETA"] * Math.PI / 360.0) * sq2g * Math.Pow(he, 2.5)
+            : c["CD"] * 2.0 / 3.0 * sq2g * ((c["B"] + c["KB"]) / 1000.0) * Math.Pow(he, 1.5);
     }
 
     /// <summary>Đa thức với zero hiện trường: C tính lại để kết quả = 0 tại R0 (FIELD_ZERO_DELTA).</summary>

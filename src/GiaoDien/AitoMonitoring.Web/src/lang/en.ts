@@ -165,6 +165,8 @@ export const EN = {
   'Múi giờ (IANA)': 'Time zone (IANA)',
   '— Chưa xác minh (để trống) —': '— Not verified (leave empty) —',
   'Thường dùng': 'Common',
+  'A. Cảm biến dây rung': 'A. Vibrating-wire sensors',
+  'B. Cảm biến analog (4–20 mA, 0–10 V)': 'B. Analog sensors (4–20 mA, 0–10 V)',
   'Giá trị tại mốc: mỗi mốc {a} một số đo gần mốc nhất.': 'Values at marks: one reading nearest each {a} mark.',
   'Hiện cả số đo gốc': 'Show all raw readings',
   'Tất cả múi giờ': 'All time zones',

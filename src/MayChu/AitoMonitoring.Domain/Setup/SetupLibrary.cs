@@ -22,11 +22,13 @@ public static class SignalKinds
     public const string VibratingWire = "VW";
     public const string Current = "MA";
     public const string Voltage = "V";
+    /// <summary>Chỉ dùng nhiệt điện trở của kênh dây rung (loại cảm biến Temperature) – số đọc °C datalogger đã quy đổi.</summary>
+    public const string Thermistor = "TH";
 
     /// <summary>Tín hiệu nào cắm được vào loại kênh nào.</summary>
     public static bool Fits(string signal, string channel) => (signal, channel) switch
     {
-        (VibratingWire, ChannelKinds.VibratingWire) => true,
+        (VibratingWire or Thermistor, ChannelKinds.VibratingWire) => true,
         (Current or Voltage, ChannelKinds.Analog) => true,
         _ => false,
     };
@@ -37,6 +39,7 @@ public static class SignalKinds
         VibratingWire => ("frequency", "Hz"),
         Current => ("current", "mA"),
         Voltage => ("voltage", "V"),
+        Thermistor => ("temperature", "°C"),
         _ => throw new ArgumentException($"Tín hiệu không hỗ trợ: {signal}"),
     };
 }
@@ -61,6 +64,11 @@ public sealed record SensorTypeDef(string Code, string NameVi, string Group, IRe
 public sealed record DataloggerTypeDef(string ProfileCode, string NameVi, string Manufacturer, string Model, int DefaultChannels, string ChannelKind,
     bool Ready, string? NotReadyReason);
 
+/// <summary>
+/// Danh mục loại cảm biến (cấu trúc lại 25/11/2026 – chủ dự án: "cấu trúc sẵn theo thông tin các hãng nổi tiếng"). Nhóm A dây rung theo dòng sản phẩm
+/// chuẩn của Geokon / Geositer / ACE Instrument / Cyber-Terra / Encardio; nhóm B analog 4–20 mA (và 0–10 V). Mã loại cũ GIỮ NGUYÊN (dữ liệu đang có
+/// không phải khai lại) – chỉ đổi tên hiển thị. Công thức mới ghi nguồn tại <see cref="EngineeringMethods"/>.
+/// </summary>
 public static class SetupLibrary
 {
     private static readonly double[][] PressureRanges = [[0, 350], [0, 700], [0, 1000], [0, 2000], [0, 3000]];
@@ -71,28 +79,55 @@ public static class SetupLibrary
     private static readonly QuantityChoice Force = new("FORCE", "Lực", OutputKinds.Force, "force", ["kN", "N"], [[0, 500], [0, 1000], [0, 2000]]);
     private static readonly QuantityChoice Angle = new("ANGLE", "Góc nghiêng", OutputKinds.Value, "angle", ["°"], [[-15, 15], [-30, 30]]);
     private static readonly QuantityChoice Strain = new("STRAIN", "Biến dạng", OutputKinds.Strain, "strain", ["µε"], [[0, 3000]]);
+    /// <summary>Geokon 4650 §4.1: E = E0 − (R1 − R0)·G → lún (dương = lún xuống) = (R1 − R0)·G (+ K·ΔT). Chưa trừ thay đổi bình chứa ERES.</summary>
+    private static readonly QuantityChoice Settlement = new("SETTLEMENT", "Lún (+ là lún xuống)", OutputKinds.Displacement, "length", ["mm", "cm", "m"], [[0, 3500], [0, 7000], [0, 17000]]);
+    private static readonly QuantityChoice Deflection = new("DEFLECTION", "Chuyển vị ngang", OutputKinds.Displacement, "length", ["mm", "cm"], [[-50, 50], [-100, 100]]);
+    private static readonly QuantityChoice Tilt = new("TILT", "Góc nghiêng", OutputKinds.Value, "angle", ["°"], [[-10, 10], [-15, 15]]);
+    private static readonly QuantityChoice Stress = new("STRESS", "Ứng suất", OutputKinds.Pressure, "pressure", ["MPa", "kPa"], [[0, 10], [0, 20], [0, 70]]);
+    private static readonly QuantityChoice Flow = new("FLOW", "Lưu lượng", OutputKinds.Value, "flow", ["L/s", "m3/s"], [[0, 10], [0, 50], [0, 100]]);
+    private static readonly QuantityChoice Distance = new("DISTANCE", "Khoảng cách", OutputKinds.Value, "length", ["m", "cm", "mm"], [[0, 5], [0, 10], [0, 30]]);
 
     private static readonly SignalDef[] OneVw = [new("", "Dây rung", SignalKinds.VibratingWire)];
     private static readonly SignalDef[] OneMa = [new("", "4–20 mA", SignalKinds.Current)];
     private static readonly SignalDef[] OneV = [new("", "Điện áp", SignalKinds.Voltage)];
+    private static readonly SignalDef[] OneTh = [new("", "Nhiệt điện trở (kênh dây rung)", SignalKinds.Thermistor)];
+    private static readonly SignalDef[] VwAxes = [new("A", "Trục A", SignalKinds.VibratingWire), new("B", "Trục B", SignalKinds.VibratingWire)];
+    private static readonly SignalDef[] MaAxes = [new("A", "Trục A", SignalKinds.Current), new("B", "Trục B", SignalKinds.Current)];
     private static SignalDef[] VwPoints(int n) => [.. Enumerable.Range(1, n).Select(i => new SignalDef($"P{i}", $"Điểm {i}", SignalKinds.VibratingWire))];
+    private static readonly string[] VwStd = [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2];
+    private static SensorTypeDef Ext(int n) =>
+        new($"VW_EXTENSOMETER_{n}", $"Extensometer {n} điểm (dây rung)", "VW", VwPoints(n), VwStd, [Displacement([0, 50], [0, 100], [0, 150])]);
+    private static readonly QuantityChoice[] AnalogAny =
+        [Pressure(), WaterLevel, Displacement([0, 50], [0, 100], [0, 500]), Temperature, Force, Angle, Flow, Distance];
 
     public static readonly IReadOnlyList<SensorTypeDef> SensorTypes =
     [
-        new("VW_PIEZOMETER", "Piezometer dây rung", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2], [Pressure()]),
-        new("VW_CRACKMETER", "Đo khe nứt dây rung", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420], [Displacement([0, 12.5], [0, 25], [0, 50], [0, 100])]),
-        new("VW_STRAIN", "Đo biến dạng dây rung", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear], [Strain]),
-        new("VW_EARTH_PRESSURE", "Áp lực đất dây rung", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.VwLinearKb], [Pressure()]),
-        new("VW_LOAD_CELL", "Lực kế dây rung", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2], [Force]),
-        new("VW_EXTENSOMETER_2", "Extensometer dây rung 2 điểm", "VW", VwPoints(2), [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2], [Displacement([0, 50], [0, 100], [0, 150])]),
-        new("VW_EXTENSOMETER_3", "Extensometer dây rung 3 điểm", "VW", VwPoints(3), [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2], [Displacement([0, 50], [0, 100], [0, 150])]),
-        new("VW_EXTENSOMETER_4", "Extensometer dây rung 4 điểm", "VW", VwPoints(4), [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2], [Displacement([0, 50], [0, 100], [0, 150])]),
-        new("MA_SENSOR", "Cảm biến 4–20 mA", "ANALOG", OneMa, [EngineeringMethods.Analog420],
-            [Pressure(), WaterLevel, Displacement([0, 50], [0, 100], [0, 500]), Temperature, Force, Angle]),
-        new("MA_TILT_2AXIS", "Đo nghiêng 2 trục 4–20 mA", "ANALOG",
-            [new("A", "Trục A", SignalKinds.Current), new("B", "Trục B", SignalKinds.Current)], [EngineeringMethods.Analog420], [Angle]),
-        new("V_SENSOR", "Cảm biến 0–10 V", "ANALOG", OneV, [EngineeringMethods.AnalogVoltage],
-            [Pressure(), WaterLevel, Displacement([0, 50], [0, 100], [0, 500]), Temperature, Force, Angle]),
+        // ---- A. Dây rung (Geokon, Geositer, ACE Instrument, Cyber-Terra, Encardio…)
+        new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, VwStd, [Pressure()]),
+        new("VW_INCLINOMETER_1", "Inclinometer đặt cố định 1 trục (dây rung)", "VW", OneVw, [EngineeringMethods.VwTiltDeflection], [Deflection]),
+        new("VW_INCLINOMETER_2", "Inclinometer đặt cố định 2 trục (dây rung)", "VW", VwAxes, [EngineeringMethods.VwTiltDeflection], [Deflection]),
+        new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear], [Strain]),
+        new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420],
+            [Displacement([0, 12.5], [0, 25], [0, 50], [0, 100])]),
+        Ext(1), Ext(2), Ext(3), Ext(4), Ext(5), Ext(6),
+        new("VW_SETTLEMENT", "Settlement Sensor – lún thủy tĩnh (dây rung)", "VW", OneVw, VwStd, [Settlement]),
+        new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.VwLinearKb], [Pressure()]),
+        new("VW_LOAD_CELL", "Load Cell – lực (dây rung)", "VW", OneVw, VwStd, [Force]),
+        new("VW_TILTMETER_1", "Tiltmeter 1 trục (dây rung)", "VW", OneVw, VwStd, [Tilt]),
+        new("VW_TILTMETER_2", "Tiltmeter 2 trục (dây rung)", "VW", VwAxes, VwStd, [Tilt]),
+        new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear], [Stress]),
+        new("VW_TEMPERATURE", "Temperature – nhiệt độ (nhiệt điện trở kênh dây rung)", "VW", OneTh, [EngineeringMethods.TemperatureDirect], [Temperature]),
+        new("VW_WEIR_V", "Weir Monitor – đập tràn chữ V (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirVNotch], [Flow]),
+        new("VW_WEIR_RECT", "Weir Monitor – đập tràn chữ nhật (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirRect], [Flow]),
+        // ---- B. Analog 4–20 mA / 0–10 V
+        new("MA_WATER_LEVEL", "Mực nước (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [WaterLevel]),
+        new("MA_TILT_1AXIS", "Inclinometer 1 trục (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Angle]),
+        new("MA_TILT_2AXIS", "Inclinometer 2 trục (4–20 mA)", "ANALOG", MaAxes, [EngineeringMethods.Analog420], [Angle]),
+        new("MA_PRESSURE", "Áp suất (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Pressure()]),
+        new("MA_FLOW", "Lưu lượng (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Flow]),
+        new("MA_DISTANCE", "Khoảng cách (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Distance]),
+        new("MA_SENSOR", "Cảm biến 4–20 mA khác (tự chọn đại lượng)", "ANALOG", OneMa, [EngineeringMethods.Analog420], AnalogAny),
+        new("V_SENSOR", "Cảm biến 0–10 V (tự chọn đại lượng)", "ANALOG", OneV, [EngineeringMethods.AnalogVoltage], AnalogAny),
     ];
 
     public static readonly IReadOnlyList<DataloggerTypeDef> DataloggerTypes =

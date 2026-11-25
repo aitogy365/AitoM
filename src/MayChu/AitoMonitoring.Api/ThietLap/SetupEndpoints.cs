@@ -126,6 +126,10 @@ public static class SetupEndpoints
             EngineeringMethods.ConcreteStrain => "Biến dạng bê tông (B, CF1, CF2)",
             EngineeringMethods.Analog420 => "Tuyến tính 4–20 mA theo dải đo",
             EngineeringMethods.AnalogVoltage => "Tuyến tính điện áp theo dải đo",
+            EngineeringMethods.VwTiltDeflection => "Geokon 6300: góc → chuyển vị ngang (G, L, K)",
+            EngineeringMethods.VwWeirVNotch => "Đập tràn chữ V – Geokon 4675LV + ISO 1438 (Kindsvater-Shen)",
+            EngineeringMethods.VwWeirRect => "Đập tràn chữ nhật – Geokon 4675LV + ISO 1438 (Kindsvater-Carter)",
+            EngineeringMethods.TemperatureDirect => "Nhiệt độ trực tiếp (ΔT hiệu chỉnh)",
             _ => code,
         };
         return new

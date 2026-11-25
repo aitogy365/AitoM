@@ -19,6 +19,8 @@ public static class UnitSeed
         U("kPa", "pressure", "kilôpascal", "kilopascal", 1e3),
         U("MPa", "pressure", "mêgapascal", "megapascal", 1e6),
         U("bar", "pressure", "bar", "bar", 1e5),
+        // kgf/cm² (thường ghi kg/cm²): 1 kgf = 9,80665 N (CGPM 1901) → 98 066,5 Pa – chủ dự án yêu cầu 25/11/2026
+        U("kg/cm²", "pressure", "kilôgam lực/xentimét vuông", "kilogram-force per square centimetre", 98066.5),
         U("m", "length", "mét", "metre"),
         U("cm", "length", "xentimét", "centimetre", 1e-2),
         U("mm", "length", "milimét", "millimetre", 1e-3),

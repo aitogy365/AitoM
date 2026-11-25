@@ -300,7 +300,8 @@ function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibrar
 
 // ======================================================================= Biểu mẫu cảm biến (lắp / sửa / thay / chuyển)
 type Mode = 'install' | 'edit' | 'replace' | 'move'
-interface SigForm { code: string; label: string; role?: string; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
+/** r0 luôn là digit (gửi máy chủ); r0In/r0Unit chỉ để nhập: theo digit hoặc theo Hz (tự đổi digit = Hz²/1000). */
+interface SigForm { code: string; label: string; role?: string; r0In?: string; r0Unit?: 'digit' | 'Hz'; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
 interface FormState { key: number; mode: Mode; logger: string; pointId: string | null; name: string; type: string; quantity: string; unit: string; method: string; serial: string
   lo: string; hi: string; lat: string; lon: string; elev: string; sigs: SigForm[] }
 
@@ -445,12 +446,31 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
             {freeChannels(kind, g.channelId).map(c => <option key={c.channelId} value={c.channelId}>{tx('Kênh {a}', { a: c.code })}</option>)}</select></label>}
           {coefHere && method.fields.map(x => <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit)}</span>
             <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} required={x.required} /></label>)}
+          {kind === 'VW' && role !== 'AUX' && <p className="muted small span3">{tx('Datalogger gửi lên tần số dây rung (Hz) và nhiệt độ (°C). Tờ hiệu chuẩn của hãng tính theo digit = Hz² ÷ 1000 (ví dụ 2 500 Hz = 6 250 digit) – hệ thống tự đổi.')}</p>}
+          {kind === 'AI' && <p className="muted small span3">{tx('Datalogger gửi lên dòng điện (mA) hoặc điện áp (V); hệ thống đổi theo dải đo của cảm biến.')}</p>}
+          {kind === 'TH' && <p className="muted small span3">{tx('Datalogger gửi lên nhiệt độ (°C) đọc từ nhiệt điện trở của kênh dây rung.')}</p>}
+          {coefHere && method.requiresZero && (method.code === 'VW_PERIOD_K'
+            ? <label>{tx('Số đọc zero P₀ (chu kỳ × 10⁷)')} *<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} required /></label>
+            : <label>{tx('Số đọc zero R₀')} *
+              <span className="row-inline">
+                <input className="num" value={g.r0In ?? g.r0} required onChange={e => {
+                  const v = e.target.value, n = num(v)
+                  setSig(i, { r0In: v, r0: (g.r0Unit ?? 'digit') === 'Hz' ? (n == null ? '' : String(Math.round(n * n / 1000 * 1000) / 1000)) : v })
+                }} />
+                <select value={g.r0Unit ?? 'digit'} aria-label={tx('Đơn vị số đọc zero')} onChange={e => {
+                  const u = e.target.value as 'digit' | 'Hz', d = num(g.r0)
+                  setSig(i, { r0Unit: u, r0In: d == null ? '' : u === 'Hz' ? String(Math.round(Math.sqrt(d * 1000) * 100) / 100) : g.r0 })
+                }}><option value="digit">digit</option><option value="Hz">Hz</option></select>
+              </span>
+              <span className="muted small">{num(g.r0) == null ? '' : (g.r0Unit ?? 'digit') === 'Hz'
+                ? tx('= {a} digit', { a: g.r0 }) : tx('≈ {a} Hz', { a: (Math.round(Math.sqrt(num(g.r0)! * 1000) * 100) / 100).toLocaleString() })}</span></label>)}
           {coefHere && method.requiresZero && <>
-            <label>{tx('Số đọc zero R₀ (digit)')} *<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} required /></label>
             <label>{tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label>
             <label>&nbsp;<button type="button" className="small" disabled={!g.channelId} onClick={async () => {
               try { const x = await api.channelLatest(project, g.channelId); if (x.digit == null) { setError(tx('Kênh chưa có số đọc.')); return }
-                setSig(i, { r0: String(Math.round(x.digit * 1000) / 1000), t0: x.temperature == null ? g.t0 : String(Math.round(x.temperature * 100) / 100) }) } catch (e) { setError(e) }
+                const d = String(Math.round(x.digit * 1000) / 1000)
+                setSig(i, { r0: d, r0In: (g.r0Unit ?? 'digit') === 'Hz' ? String(Math.round(Math.sqrt(x.digit * 1000) * 100) / 100) : d,
+                  t0: x.temperature == null ? g.t0 : String(Math.round(x.temperature * 100) / 100) }) } catch (e) { setError(e) }
             }}>{tx('Lấy số đọc hiện tại')}</button></label></>}
           {thrHere && <>
             <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>

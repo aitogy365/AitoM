@@ -4084,6 +4084,15 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Code = "kg/cm²",
+                            Dimension = "pressure",
+                            NameEn = "kilogram-force per square centimetre",
+                            NameVi = "kilôgam lực/xentimét vuông",
+                            ToSiFactor = 98066.5,
+                            ToSiOffset = 0.0
+                        },
+                        new
+                        {
                             Code = "m",
                             Dimension = "length",
                             NameEn = "metre",

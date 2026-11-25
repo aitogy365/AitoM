@@ -3732,3 +3732,22 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125114810_UNIT_001_KgCm2') THEN
+    INSERT INTO core.unit (code, dimension, name_en, name_vi, to_si_factor, to_si_offset)
+    VALUES ('kg/cm²', 'pressure', 'kilogram-force per square centimetre', 'kilôgam lực/xentimét vuông', 98066.5, 0.0);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125114810_UNIT_001_KgCm2') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261125114810_UNIT_001_KgCm2', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

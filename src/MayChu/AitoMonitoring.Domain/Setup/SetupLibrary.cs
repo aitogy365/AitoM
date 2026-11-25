@@ -96,7 +96,7 @@ public sealed record DataloggerTypeDef(string ProfileCode, string NameVi, string
 public static class SetupLibrary
 {
     private static readonly double[][] PressureRanges = [[0, 350], [0, 700], [0, 1000], [0, 2000], [0, 3000]];
-    private static QuantityChoice Pressure(params double[][] r) => new("PRESSURE", "Áp lực", OutputKinds.Pressure, "pressure", ["kPa", "MPa", "bar"], r.Length > 0 ? r : PressureRanges);
+    private static QuantityChoice Pressure(params double[][] r) => new("PRESSURE", "Áp lực", OutputKinds.Pressure, "pressure", ["kPa", "MPa", "bar", "kg/cm²"], r.Length > 0 ? r : PressureRanges);
     private static QuantityChoice Displacement(params double[][] r) => new("DISPLACEMENT", "Chuyển vị", OutputKinds.Displacement, "length", ["mm", "cm", "m"], r);
     private static readonly QuantityChoice WaterLevel = new("WATER_LEVEL", "Mực nước", OutputKinds.Value, "length", ["m", "cm"], [[0, 5], [0, 10], [0, 20], [0, 50]]);
     private static readonly QuantityChoice Temperature = new("TEMPERATURE", "Nhiệt độ", OutputKinds.Temperature, "temperature", ["°C"], [[-20, 80], [0, 100]]);
@@ -107,7 +107,7 @@ public static class SetupLibrary
     private static readonly QuantityChoice Settlement = new("SETTLEMENT", "Lún (+ là lún xuống)", OutputKinds.Displacement, "length", ["mm", "cm", "m"], [[0, 3500], [0, 7000], [0, 17000]]);
     private static readonly QuantityChoice Deflection = new("DEFLECTION", "Chuyển vị ngang", OutputKinds.Displacement, "length", ["mm", "cm"], [[-50, 50], [-100, 100]]);
     private static readonly QuantityChoice Tilt = new("TILT", "Góc nghiêng", OutputKinds.Value, "angle", ["°"], [[-10, 10], [-15, 15]]);
-    private static readonly QuantityChoice Stress = new("STRESS", "Ứng suất", OutputKinds.Pressure, "pressure", ["MPa", "kPa"], [[0, 10], [0, 20], [0, 70]]);
+    private static readonly QuantityChoice Stress = new("STRESS", "Ứng suất", OutputKinds.Pressure, "pressure", ["MPa", "kPa", "kg/cm²"], [[0, 10], [0, 20], [0, 70]]);
     private static readonly QuantityChoice Flow = new("FLOW", "Lưu lượng", OutputKinds.Value, "flow", ["L/s", "m3/s"], [[0, 10], [0, 50], [0, 100]]);
     private static readonly QuantityChoice Distance = new("DISTANCE", "Khoảng cách", OutputKinds.Value, "length", ["m", "cm", "mm"], [[0, 5], [0, 10], [0, 30]]);
 

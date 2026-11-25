@@ -19,7 +19,8 @@ public sealed class SetupLibraryTests
             {
                 var info = EngineeringMethods.Find(m);
                 Assert.NotNull(info);
-                Assert.Null(info!.AliasOf); // không dùng mã cũ cho khai báo mới
+                // không dùng mã cũ cho khai báo mới; bí danh THEO HÃNG (GEOKON_/GEOSITER_ – QĐ 25/11) là mã mới mang ký hiệu của hãng
+                Assert.True(info!.AliasOf is null || EngineeringMethods.BrandOf(m) is not null, $"{t.Code}: {m} là mã cũ");
                 foreach (var s in t.Signals)
                     Assert.Equal(s.Kind switch
                     {

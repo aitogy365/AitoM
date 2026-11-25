@@ -304,11 +304,48 @@ function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibrar
 type Mode = 'install' | 'edit' | 'replace' | 'move'
 /** r0 luôn là digit (gửi máy chủ); r0In/r0Unit chỉ để nhập: theo digit hoặc theo Hz (tự đổi digit = Hz²/1000). */
 interface SigForm { code: string; label: string; role?: string; r0In?: string; r0Unit?: 'digit' | 'Hz'; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
-interface FormState { key: number; mode: Mode; logger: string; pointId: string | null; name: string; type: string; quantity: string; unit: string; method: string; serial: string
+/** brand/model: bộ chọn Hãng → Model → Công thức (QĐ 25/11/2026); brand '' = chưa xác định (tự suy từ công thức), OTHER = "Khác" (công thức chung). */
+interface FormState { key: number; mode: Mode; logger: string; pointId: string | null; brand: string; model: string; name: string; type: string; quantity: string; unit: string; method: string; serial: string
   lo: string; hi: string; lat: string; lon: string; elev: string; sigs: SigForm[] }
 
 let formKey = 0
 const s2 = (v: number | null | undefined) => v == null ? '' : String(v)
+
+// ---- Hãng → Model → Công thức
+const OTHER = 'OTHER'
+const modelOf = (lib: SetupLibraryData, brand: string, model: string) => lib.brands.find(b => b.code === brand)?.models.find(m => m.code === model)
+/** Loại cảm biến chọn được: theo model của hãng, hoặc mọi loại (Khác). */
+function typesFor(lib: SetupLibraryData, brand: string, model: string, allowed: LibSensorType[]): LibSensorType[] {
+  if (brand === OTHER || !brand) return allowed
+  const m = modelOf(lib, brand, model)
+  return m ? allowed.filter(t => m.sensorTypes.includes(t.code)) : []
+}
+/** Công thức chọn được: của model (đúng thứ tự model) hoặc công thức chung không thuộc hãng nào (Khác). */
+function methodsFor(lib: SetupLibraryData, brand: string, model: string, t: LibSensorType): LibMethod[] {
+  if (brand === OTHER || !brand) return t.methods.filter(m => !m.brand)
+  const md = modelOf(lib, brand, model)
+  return md ? md.methods.map(c => t.methods.find(m => m.code === c)).filter((m): m is LibMethod => !!m) : []
+}
+/** Suy hãng/model từ loại + công thức đang lưu (Sửa, khôi phục lịch sử); không khớp model nào → Khác. */
+function withBrand(f: FormState, lib: SetupLibraryData): FormState {
+  if (f.brand) return f
+  for (const b of lib.brands) for (const m of b.models)
+    if (m.sensorTypes.includes(f.type) && m.methods.includes(f.method)) return { ...f, brand: b.code, model: m.code }
+  return { ...f, brand: OTHER, model: '' }
+}
+/** Chọn model: loại đầu tiên dùng được, công thức đầu tiên của model, đơn vị mặc định theo phiếu hãng. */
+function pickModel(lib: SetupLibraryData, f: FormState, brand: string, model: string, allowed: LibSensorType[], logger: SetupDatalogger | null): Partial<FormState> {
+  const ts = typesFor(lib, brand, model, allowed)
+  const t = ts.find(x => x.code === f.type) ?? ts[0]
+  if (!t) return { brand, model }
+  const md = modelOf(lib, brand, model)
+  const q = t.quantities.find(x => x.code === f.quantity) ?? t.quantities[0]
+  const ms = methodsFor(lib, brand, model, t)
+  const unit = md && q.units.includes(md.defaultUnit) ? md.defaultUnit : q.units.includes(f.unit) ? f.unit : q.units[0]
+  return { brand, model, type: t.code, quantity: q.code, unit, method: ms[0]?.code ?? t.methods[0].code,
+    ...(t.code !== f.type ? { lo: s2(q.ranges[0]?.[0]), hi: s2(q.ranges[0]?.[1]),
+      sigs: logger ? blankSigs(t, logger, logger.channels.find(c => c.channelId === f.sigs[0]?.channelId) ?? null) : f.sigs } : {}) }
+}
 
 function blankSigs(t: LibSensorType, d: SetupDatalogger, start: SetupChannel | null): SigForm[] {
   const free = d.channels.filter(c => !c.pointId && !c.legacy).sort((a, b) => chNum(a.code) - chNum(b.code))
@@ -319,11 +356,19 @@ function blankSigs(t: LibSensorType, d: SetupDatalogger, start: SetupChannel | n
 
 function newForm(mode: Mode, lib: SetupLibraryData, d: SetupDatalogger, ch: SetupChannel, prev?: FormState): FormState {
   const fit = lib.sensorTypes.filter(t => t.signals.every(s => s.kind === 'VW' ? ch.kind === 'VW' : ch.kind === 'AI'))
-  const t = (prev && fit.find(x => x.code === prev.type)) ?? fit[0] ?? lib.sensorTypes[0]
+  // Kênh dây rung: chọn Hãng → Model trước (mặc định theo cảm biến vừa lắp, hoặc hãng đầu tiên); kênh analog: nhóm Khác (theo dải đo)
+  const brand = ch.kind !== 'VW' ? OTHER : prev?.brand || lib.brands[0]?.code || OTHER
+  const model = brand === OTHER ? '' : prev?.brand === brand && prev.model ? prev.model
+    : lib.brands.find(b => b.code === brand)?.models.find(m => m.sensorTypes.some(c => fit.some(t => t.code === c)))?.code ?? ''
+  const ts = typesFor(lib, brand, model, fit)
+  const t = (prev && ts.find(x => x.code === prev.type)) ?? ts[0] ?? fit[0] ?? lib.sensorTypes[0]
   const q = (prev && t.quantities.find(x => x.code === prev.quantity)) ?? t.quantities[0]
+  const ms = methodsFor(lib, brand, model, t)
+  const md = modelOf(lib, brand, model)
+  const unit = prev?.unit && q.units.includes(prev.unit) ? prev.unit : md && q.units.includes(md.defaultUnit) ? md.defaultUnit : q.units[0]
   return {
-    key: ++formKey, mode, logger: d.dataloggerId, pointId: null, name: prev ? nextName(prev.name) : '', type: t.code, quantity: q.code, unit: prev?.unit && q.units.includes(prev.unit) ? prev.unit : q.units[0],
-    method: prev?.method && t.methods.some(m => m.code === prev.method) ? prev.method : t.methods[0].code, serial: '', lo: prev?.lo ?? s2(q.ranges[0]?.[0]), hi: prev?.hi ?? s2(q.ranges[0]?.[1]),
+    key: ++formKey, mode, logger: d.dataloggerId, pointId: null, brand, model, name: prev ? nextName(prev.name) : '', type: t.code, quantity: q.code, unit,
+    method: prev?.method && ms.some(m => m.code === prev.method) ? prev.method : (ms[0] ?? t.methods[0]).code, serial: '', lo: prev?.lo ?? s2(q.ranges[0]?.[0]), hi: prev?.hi ?? s2(q.ranges[0]?.[1]),
     lat: prev?.lat ?? '', lon: prev?.lon ?? '', elev: '',
     sigs: blankSigs(t, d, ch).map((g, i) => prev ? { ...g, dir: prev.sigs[i]?.dir ?? '>', y: prev.sigs[i]?.y ?? '', o: prev.sigs[i]?.o ?? '', r: prev.sigs[i]?.r ?? '' } : g),
   }
@@ -331,7 +376,7 @@ function newForm(mode: Mode, lib: SetupLibraryData, d: SetupDatalogger, ch: Setu
 
 function editForm(mode: Mode, d: SetupDatalogger, s: SetupSensor): FormState {
   return {
-    key: ++formKey, mode, logger: d.dataloggerId, pointId: s.pointId, name: s.name, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
+    key: ++formKey, mode, logger: d.dataloggerId, pointId: s.pointId, brand: '', model: '', name: s.name, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
     serial: mode === 'replace' ? '' : s.serial, lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation),
     sigs: s.signals.map(g => ({
       code: g.code, label: g.label, channelId: g.channelId, coef: mode === 'replace' ? {} : Object.fromEntries(Object.entries(g.coefficients).map(([k, v]) => [k, String(v)])),
@@ -342,7 +387,7 @@ function editForm(mode: Mode, d: SetupDatalogger, s: SetupSensor): FormState {
 
 function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { lib: SetupLibraryData; project: string; f: FormState; all: SetupSensor[]; logger: SetupDatalogger | null
   onClose: () => void; onSaved: (next: FormState | null) => Promise<void> }) {
-  const [f, setF] = useState(init)
+  const [f, setF] = useState(() => withBrand(init, lib))
   const [preview, setPreview] = useState<PreviewRow[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -351,6 +396,8 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
   const type = lib.sensorTypes.find(t => t.code === f.type)!
   const q = type.quantities.find(x => x.code === f.quantity) ?? type.quantities[0]
   const method: LibMethod = type.methods.find(m => m.code === f.method) ?? type.methods[0]
+  const md = modelOf(lib, f.brand, f.model)
+  const methodChoices = (() => { const ms = methodsFor(lib, f.brand, f.model, type); return ms.some(m => m.code === method.code) ? ms : [method, ...ms] })()
   const fixed = f.mode === 'replace' || f.mode === 'move'   // QĐ 24/11/2026: Sửa được mọi trường; đổi loại chỉ trong cùng cấu trúc tín hiệu
   const showCoef = f.mode !== 'move'
   const showThreshold = f.mode === 'install' || f.mode === 'edit'
@@ -364,6 +411,8 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
   const freeChannels = (kind: string, own: string) => (logger?.channels ?? []).filter(c => (c.channelId === own || (!c.pointId && !c.legacy) || (f.pointId && c.pointId === f.pointId))
     && (kind === 'VW' ? c.kind === 'VW' : c.kind === 'AI')).sort((a, b) => chNum(a.code) - chNum(b.code))
 
+  const vwAllowed = allTypesForChannel.some(t => t.group === 'VW')
+  const typeChoices = (() => { const ts = typesFor(lib, f.brand, f.model, allTypesForChannel); return ts.some(t => t.code === type.code) ? ts : [type, ...ts] })()
   const method0 = type.methods.find(m => m.code === init.method) ?? method
   const body = (): InstallBody => bodyOf(f, method)
 
@@ -410,20 +459,32 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
     <form className="sensor-form" onSubmit={e => { e.preventDefault(); void save(false) }}>
       {f.mode !== 'move' && <fieldset><legend>{tx('Cảm biến')}</legend><div className="grid3">
         {f.mode === 'install' && <label>{tx('Tên cảm biến')}<input value={f.name} onChange={e => set({ name: e.target.value })} required maxLength={40} placeholder="PZ-01" /></label>}
+        {vwAllowed && <label>{tx('Hãng')}<select value={f.brand} disabled={fixed} onChange={e => {
+          const b = e.target.value
+          const m = b === OTHER ? '' : lib.brands.find(x => x.code === b)?.models.find(x => typesFor(lib, b, x.code, allTypesForChannel).length > 0)?.code ?? ''
+          set(pickModel(lib, f, b, m, allTypesForChannel, logger))
+        }}>{lib.brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>}
+        {vwAllowed && f.brand !== OTHER && <label>{tx('Model')}<select value={f.model} disabled={fixed} required onChange={e => set(pickModel(lib, f, f.brand, e.target.value, allTypesForChannel, logger))}>
+          {!md && <option value="">{tx('Chọn…')}</option>}
+          {(lib.brands.find(b => b.code === f.brand)?.models ?? []).filter(m => typesFor(lib, f.brand, m.code, allTypesForChannel).length > 0)
+            .map(m => <option key={m.code} value={m.code}>{m.nameVi}</option>)}</select></label>}
         <label>{tx('Loại cảm biến')}<select value={f.type} disabled={fixed} onChange={e => {
           const t = lib.sensorTypes.find(x => x.code === e.target.value)!; const qq = t.quantities[0]
-          set({ type: t.code, quantity: qq.code, unit: qq.units[0], method: t.methods[0].code, lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]),
+          const ms = methodsFor(lib, f.brand, f.model, t)
+          set({ type: t.code, quantity: qq.code, unit: md && qq.units.includes(md.defaultUnit) ? md.defaultUnit : qq.units[0], method: (ms[0] ?? t.methods[0]).code,
+            lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]),
             sigs: logger ? blankSigs(t, logger, logger.channels.find(c => c.channelId === f.sigs[0]?.channelId) ?? null) : f.sigs })
-        }}>{GROUPS.map(([g, label]) => allTypesForChannel.some(t => t.group === g) &&
-          <optgroup key={g} label={tx(label)}>{allTypesForChannel.filter(t => t.group === g).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</optgroup>)}
-          {allTypesForChannel.filter(t => !GROUPS.some(([g]) => g === t.group)).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</select></label>
+        }}>{GROUPS.map(([g, label]) => typeChoices.some(t => t.group === g) &&
+          <optgroup key={g} label={tx(label)}>{typeChoices.filter(t => t.group === g).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</optgroup>)}
+          {typeChoices.filter(t => !GROUPS.some(([g]) => g === t.group)).map(t => <option key={t.code} value={t.code}>{t.nameVi}</option>)}</select></label>
         {(f.mode === 'install' || f.mode === 'replace') && <label>{f.mode === 'replace' ? tx('Serial cảm biến MỚI') : tx('Serial')}
           <input value={f.serial} onChange={e => set({ serial: e.target.value })} required maxLength={64} /></label>}
         {f.mode === 'edit' && <label>{tx('Tên cảm biến')}<input value={f.name} onChange={e => set({ name: e.target.value })} required maxLength={40} /></label>}
         {f.mode === 'edit' && <label>{tx('Serial (sửa nếu nhập nhầm)')}<input value={f.serial} onChange={e => set({ serial: e.target.value })} required maxLength={64} /></label>}
         {type.quantities.length > 1 && <label>{tx('Đại lượng')}<select value={f.quantity} disabled={fixed} onChange={e => {
           const qq = type.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0], lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]) })
-        }}>{type.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
+        }}>{type.quantities.filter(x => !x.onlyMethods || x.code === f.quantity || methodChoices.some(m => x.onlyMethods!.includes(m.code)))
+          .map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
         <label>{tx('Đơn vị kỹ thuật')}<select value={f.unit} disabled={fixed} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
         <label>{tx('Dải đo')}<span className="row-line">
           <select value="" disabled={fixed} onChange={e => { const r = q.ranges[Number(e.target.value)]; if (r) set({ lo: s2(r[0]), hi: s2(r[1]) }) }} aria-label={tx('Dải đo có sẵn')}>
@@ -431,8 +492,14 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
           <input className="num" value={f.lo} disabled={fixed} onChange={e => set({ lo: e.target.value })} required aria-label={tx('Nhỏ nhất')} />…
           <input className="num" value={f.hi} disabled={fixed} onChange={e => set({ hi: e.target.value })} required aria-label={tx('Lớn nhất')} /></span></label>
         <label>{tx('Công thức quy đổi')}<select value={f.method} disabled={fixed} onChange={e => set({ method: e.target.value })}>
-          {type.methods.map(m => <option key={m.code} value={m.code}>{m.name}</option>)}</select></label>
-      </div><p className="muted small mono">{method.formula}</p></fieldset>}
+          {methodChoices.map(m => <option key={m.code} value={m.code}>{m.name}</option>)}</select></label>
+        {md && md.presets.length > 0 && !fixed && <label>{tx('Dải đo của đầu đo (điền hệ số theo bảng hãng)')}<select value="" onChange={e => {
+          const p = md.presets[Number(e.target.value)]
+          if (p) set({ sigs: f.sigs.map(g => g.role === 'AUX' ? g : { ...g, coef: { ...g.coef, ...Object.fromEntries(Object.entries(p.coefficients).map(([k, v]) => [k, String(v)])) } }) })
+        }}><option value="">{tx('Chọn…')}</option>{md.presets.map((p, i) => <option key={p.labelVi} value={i}>{p.labelVi}</option>)}</select></label>}
+      </div><p className="muted small mono">{method.formula}</p>
+      {method.brand && <p className="small">{tx('Nhập hệ số ĐÚNG như phiếu hiệu chuẩn của hãng (cùng ký hiệu, cùng dấu) – hệ thống tự áp chiều tính và dấu của hãng.')}</p>}
+      {md?.noteVi && <p className="muted small">{md.noteVi}</p>}</fieldset>}
 
       {f.sigs.map((g, i) => {
         const sd = type.signals.find(s => s.code === g.code)

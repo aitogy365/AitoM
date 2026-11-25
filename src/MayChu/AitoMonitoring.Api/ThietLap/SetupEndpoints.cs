@@ -30,10 +30,17 @@ public static class SetupEndpoints
                 {
                     t.Code, t.NameVi, t.Group, t.Extras,
                     signals = t.Signals.Select(s => new { s.Code, s.LabelVi, s.Kind, s.WithTemperature, s.Role }),
-                    quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges }),
+                    quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges, q.OnlyMethods }),
                     methods = t.Methods.Select(m => Method(m)),
                 }),
                 dataloggerTypes = SetupLibrary.DataloggerTypes,
+                // Hãng → Model → Công thức (QĐ 25/11/2026); "Khác" = công thức chung của loại (không tiền tố hãng)
+                brands = SetupLibrary.Brands.Select(b => new
+                {
+                    b.Code, b.NameVi,
+                    models = b.Models.Select(m => new { m.Code, m.NameVi, m.SensorTypes, m.Methods, m.DefaultUnit, m.NoteVi,
+                        presets = (m.Presets ?? []).Select(p => new { p.LabelVi, p.Coefficients }) }),
+                }),
             });
         });
 
@@ -116,7 +123,30 @@ public static class SetupEndpoints
     private static object Method(string code)
     {
         var m = EngineeringMethods.Find(code)!;
-        var name = EngineeringMethods.Resolve(code) switch
+        var name = code switch
+        {
+            EngineeringMethods.GeokonLinear => "Geokon – tuyến tính G·(R1 − R0) + K·ΔT",
+            EngineeringMethods.GeokonPoly => "Geokon – đa thức A·R² + B·R + C (C từ zero hiện trường)",
+            EngineeringMethods.Geokon4200 => "Geokon 4200 – µε = (R1 − R0)·B·G + ΔT·(C1 − C2)",
+            EngineeringMethods.Geokon4911 => "Geokon 4911 – ε = (R1 − R0)·C + K·ΔT; lực = ε·E·A",
+            EngineeringMethods.GeokonJoint => "Geokon 4400/4430 – G, K = (R1·M + B)·G, LC",
+            EngineeringMethods.Geokon4700 => "Geokon 4700 – T = G·(R1 − R0), R0 tại 0 °C trên phiếu",
+            EngineeringMethods.AceLinear => "ACE – tuyến tính Gage Factor × (R − Zero Reading) − Tct·ΔT",
+            EngineeringMethods.AcePolyHz => "ACE – đa thức A·Hz² + B·Hz + C − Tct·ΔT (theo Hz)",
+            EngineeringMethods.Ace1010 => "ACE 1010 – T = GF·(R − Z·R) theo phiếu",
+            EngineeringMethods.AceSettlementRef => "ACE 1810 – lún từ áp lực, trừ cảm biến chuẩn",
+            EngineeringMethods.AceMpbx => "ACE 1380 – chuyển vị đoạn = điểm n − điểm 1",
+            EngineeringMethods.GeositerLinear => "Geositer – tuyến tính G·(R1 − R0) + K·ΔT",
+            EngineeringMethods.GeositerPoly => "Geositer – đa thức A·R² + B·R + C, C = −A·R0² − B·R0",
+            EngineeringMethods.GintecLinear => "GINTEC – k·(F − F0) + b·ΔT",
+            EngineeringMethods.GintecXtp => "GINTEC XTP – k·(F0 − F) + b·ΔT (chiều ngược)",
+            EngineeringMethods.GintecStrain => "GINTEC XTS – k·ΔF + (b − α)·ΔT; σ = ε·E",
+            EngineeringMethods.GintecXtlV90 => "GINTEC XTL – tràn tam giác vuông Q = 1,4·h^2,5",
+            EngineeringMethods.GintecXtlRect => "GINTEC XTL – tràn chữ nhật Q = m·b·√(2g)·h^1,5",
+            EngineeringMethods.GintecXtlTrap => "GINTEC XTL – tràn hình thang Q = 1,86·b·h^1,5",
+            EngineeringMethods.AnalogMvOffset => "Analog – (mV − Offset)/Sensitivity (ACE 4490MS)",
+            _ => null,
+        } ?? EngineeringMethods.Resolve(code) switch
         {
             EngineeringMethods.VwLinear => "Tuyến tính G·(R1 − R0) – Geokon, Geositer, BGK, Encardio",
             EngineeringMethods.VwPoly2 => "Đa thức A·R² + B·R + C – Geokon, Soil Instruments",
@@ -145,7 +175,7 @@ public static class SetupEndpoints
         };
         return new
         {
-            code, name, formula = m.Description, m.RequiresZero, temperatureCoefficient = m.TemperatureCoefficient,
+            code, name, formula = m.Description, m.RequiresZero, temperatureCoefficient = m.TemperatureCoefficient, brand = EngineeringMethods.BrandOf(code),
             fields = SetupLibrary.CalibrationFields(code, "{u}").Select(f => new { f.Name, f.Required, f.Unit }),
         };
     }

@@ -155,11 +155,17 @@ export const http = {
 
 // ---------- Thiết lập theo cảm biến (QĐ 24/11/2026)
 export interface LibMethodField { name: string; required: boolean; unit: string }
-export interface LibMethod { code: string; name: string; formula: string; requiresZero: boolean; temperatureCoefficient: string; fields: LibMethodField[] }
+export interface LibMethod { code: string; name: string; formula: string; requiresZero: boolean; temperatureCoefficient: string; fields: LibMethodField[]
+  /** Hãng của công thức (GEOKON/ACE/GEOSITER/GINTEC) – null: công thức chung (nhóm "Khác"). */
+  brand?: string | null }
+/** Hãng → Model (QĐ 25/11/2026): loại cảm biến dùng được, công thức của hãng, đơn vị mặc định theo phiếu, bộ hệ số theo dải đo. */
+export interface LibBrandModel { code: string; nameVi: string; sensorTypes: string[]; methods: string[]; defaultUnit: string; noteVi?: string | null
+  presets: { labelVi: string; coefficients: Record<string, number> }[] }
+export interface LibBrand { code: string; nameVi: string; models: LibBrandModel[] }
 export interface LibSensorType { code: string; nameVi: string; group: string; extras?: string | null; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean; role?: string }[]
-  quantities: { code: string; labelVi: string; units: string[]; ranges: number[][] }[]; methods: LibMethod[] }
+  quantities: { code: string; labelVi: string; units: string[]; ranges: number[][]; onlyMethods?: string[] | null }[]; methods: LibMethod[] }
 export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
-export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[] }
+export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[]; brands: LibBrand[] }
 export interface SetupChannelRaw { measurementId: string; code: string; dimension: string; value: number | null; unit: string | null; at: string | null; sensorId: string | null }
 export interface SetupChannel { channelId: string; code: string; kind: string | null; raw: SetupChannelRaw[]; pointId: string | null; signalCode: string | null; legacy: boolean }
 export interface SetupSignal { code: string; label: string; channelId: string; channelCode: string; outputMeasurementId: string; outputCode: string; value: number | null; unit: string

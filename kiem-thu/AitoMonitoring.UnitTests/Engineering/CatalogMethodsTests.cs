@@ -279,6 +279,6 @@ public sealed class CatalogMethodsTests
         Assert.False(SignalKinds.Fits(SignalKinds.Thermistor, ChannelKinds.Analog));
         Assert.Equal(("temperature", "°C"), SignalKinds.Raw(SignalKinds.Thermistor));
         // nhóm A: 13 loại của chủ dự án = 20 mã (Inclinometer/Tiltmeter 1–2 trục, Extensometer 1–6 điểm, Weir chữ V/chữ nhật); nhóm B: 5 loại + 2 trục + 2 "tự chọn"
-        Assert.Equal((33, 12), (SetupLibrary.SensorTypes.Count(t => t.Group == "VW"), SetupLibrary.SensorTypes.Count(t => t.Group == "ANALOG")));
+        Assert.Equal((39, 12), (SetupLibrary.SensorTypes.Count(t => t.Group == "VW"), SetupLibrary.SensorTypes.Count(t => t.Group == "ANALOG")));
     }
 }

@@ -56,8 +56,22 @@ public sealed record SignalDef(string Code, string LabelVi, string Kind, string 
     public bool IsAux => Role is Aux or AuxCal;
 }
 
-/// <summary>Đại lượng chọn được cho loại cảm biến (đầu ra kỹ thuật + đơn vị cho phép).</summary>
-public sealed record QuantityChoice(string Code, string LabelVi, string Output, string Dimension, IReadOnlyList<string> Units, IReadOnlyList<double[]> Ranges);
+/// <summary>Đại lượng chọn được cho loại cảm biến (đầu ra kỹ thuật + đơn vị cho phép). OnlyMethods ≠ null: chỉ các công thức này tính được đại lượng.</summary>
+public sealed record QuantityChoice(string Code, string LabelVi, string Output, string Dimension, IReadOnlyList<string> Units, IReadOnlyList<double[]> Ranges,
+    IReadOnlyList<string>? OnlyMethods = null);
+
+/// <summary>Bộ hệ số điền sẵn theo dải đo của model (vd. Geokon 4400 Table 2: M, B, L).</summary>
+public sealed record ModelPreset(string LabelVi, IReadOnlyDictionary<string, double> Coefficients);
+
+/// <summary>
+/// Model của hãng (QĐ 25/11/2026 "chốt theo ★"): loại cảm biến dùng được + công thức của hãng (giao diện lấy giao của Methods với công thức của loại),
+/// đơn vị mặc định theo phiếu hãng, ghi chú, bộ hệ số theo dải đo.
+/// </summary>
+public sealed record BrandModel(string Code, string NameVi, IReadOnlyList<string> SensorTypes, IReadOnlyList<string> Methods, string DefaultUnit, string? NoteVi = null,
+    IReadOnlyList<ModelPreset>? Presets = null);
+
+/// <summary>Hãng cảm biến dây rung – chỉ các model có trong tài liệu chủ dự án gửi (rfcode/LT.rar, gintec.rar). Hãng khác → nhóm "Khác".</summary>
+public sealed record SensorBrand(string Code, string NameVi, IReadOnlyList<BrandModel> Models);
 
 /// <summary>
 /// Extras: cách công thức của tín hiệu chính đọc thêm các tín hiệu khác cùng thời điểm – null (không), OTHERS (tín hiệu chính đọc mọi dây phụ:
@@ -131,39 +145,58 @@ public static class SetupLibrary
             [.. Enumerable.Range(1, n).Select(i => new SignalDef($"S{i}", i == 1 ? "Đoạn 1 (dưới cùng)" : $"Đoạn {i}", SignalKinds.VibratingWire))],
             [EngineeringMethods.VwIpiCumulative], [Deflection], SensorTypeDef.ExtrasBelow);
     private static SensorTypeDef Ext(int n) =>
-        new($"VW_EXTENSOMETER_{n}", $"Extensometer {n} điểm (dây rung)", "VW", VwPoints(n), VwStd, [Displacement([0, 50], [0, 100], [0, 150])]);
+        new($"VW_EXTENSOMETER_{n}", $"Extensometer {n} điểm (dây rung)", "VW", VwPoints(n),
+            [.. VwStd, EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly, EngineeringMethods.GeokonJoint, EngineeringMethods.AcePolyHz],
+            [Displacement([0, 50], [0, 100], [0, 150])]);
+    /// <summary>ACE 1380: chuyển vị từng đoạn so với điểm 1 (điểm k đọc thêm điểm 1…k−1, dùng điểm 1).</summary>
+    private static SensorTypeDef Mpbx(int n) =>
+        new($"VW_MPBX_SECTION_{n}", $"Extensometer lỗ khoan {n} điểm – chuyển vị từng đoạn so với điểm 1 (ACE 1380)", "VW", VwPoints(n),
+            [EngineeringMethods.AceMpbx], [Displacement([0, 50], [0, 100], [0, 150])], SensorTypeDef.ExtrasBelow);
+    private static readonly QuantityChoice Head = new("HEAD", "Mực nước (cao độ = áp lực/9,81 + cao độ đặt đầu đo)", OutputKinds.Value, "length", ["m"],
+        [[0, 50], [0, 100], [0, 500]], [EngineeringMethods.GintecXtp]);
+    private static readonly string[] PzBrand = [EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly, EngineeringMethods.AceLinear, EngineeringMethods.AcePolyHz,
+        EngineeringMethods.GeositerLinear, EngineeringMethods.GeositerPoly];
     private static readonly QuantityChoice[] AnalogAny =
         [Pressure(), WaterLevel, Displacement([0, 50], [0, 100], [0, 500]), Temperature, Force, Angle, Flow, Distance];
 
     public static readonly IReadOnlyList<SensorTypeDef> SensorTypes =
     [
         // ---- A. Dây rung (Geokon, Geositer, ACE Instrument, Cyber-Terra, Encardio…)
-        new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
+        new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, [.. VwStdKb, .. PzBrand, EngineeringMethods.GintecXtp], [Pressure(), Head]),
         new("VW_INCLINOMETER_1", "Inclinometer đặt cố định 1 trục (dây rung)", "VW", OneVw, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         new("VW_INCLINOMETER_2", "Inclinometer đặt cố định 2 trục (dây rung)", "VW", VwAxes, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         IpiString(3), IpiString(4), IpiString(5), IpiString(6), IpiString(8), IpiString(10),
-        new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear], [Strain]),
+        new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear,
+                EngineeringMethods.Geokon4200, EngineeringMethods.Geokon4911, EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear, EngineeringMethods.GintecStrain], [Strain]),
         new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420,
-                EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod],
+                EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod,
+                EngineeringMethods.GeokonJoint, EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly, EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear,
+                EngineeringMethods.GeositerLinear, EngineeringMethods.GintecLinear],
             [Displacement([0, 12.5], [0, 25], [0, 50], [0, 100])]),
         Ext(1), Ext(2), Ext(3), Ext(4), Ext(5), Ext(6),
+        Mpbx(2), Mpbx(3), Mpbx(4), Mpbx(5), Mpbx(6),
         new("VW_SETTLEMENT", "Settlement Sensor – lún thủy tĩnh (dây rung)", "VW", OneVw, VwStd, [Settlement]),
         new("VW_SETTLEMENT_REF", "Settlement Sensor – có cảm biến chuẩn ở điểm ổn định (dây rung)", "VW",
             [new("S", "Cảm biến đo lún", SignalKinds.VibratingWire), new("REF", "Cảm biến chuẩn (điểm ổn định / bình chứa)", SignalKinds.VibratingWire, SignalDef.AuxCal)],
-            [EngineeringMethods.VwSettlementRef], [Settlement], SensorTypeDef.ExtrasOthers),
-        new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
+            [EngineeringMethods.VwSettlementRef, EngineeringMethods.AceSettlementRef], [Settlement], SensorTypeDef.ExtrasOthers),
+        new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, [.. VwStdKb, .. PzBrand, EngineeringMethods.GintecLinear], [Pressure()]),
         new("VW_LOAD_CELL", "Load Cell – lực (dây rung)", "VW", OneVw, VwStdKb, [Force]),
         LoadCell(3), LoadCell(4), LoadCell(6),
         new("VW_REBAR", "Rebar Stress Meter – lực cốt thép (dây rung)", "VW", OneVw,
-            [EngineeringMethods.VwLinearKbReversed, EngineeringMethods.VwLinear, EngineeringMethods.VwLinearR0R1], [Force]),
-        new("VW_TILTMETER_1", "Tiltmeter 1 trục (dây rung)", "VW", OneVw, VwStd, [Tilt]),
-        new("VW_TILTMETER_2", "Tiltmeter 2 trục (dây rung)", "VW", VwAxes, VwStd, [Tilt]),
-        new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, VwStd, [Stress]),
+            [EngineeringMethods.VwLinearKbReversed, EngineeringMethods.VwLinear, EngineeringMethods.VwLinearR0R1,
+                EngineeringMethods.Geokon4911, EngineeringMethods.GeositerLinear], [Force]),
+        new("VW_TILTMETER_1", "Tiltmeter 1 trục (dây rung)", "VW", OneVw, [.. VwStd, EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly], [Tilt]),
+        new("VW_TILTMETER_2", "Tiltmeter 2 trục (dây rung)", "VW", VwAxes, [.. VwStd, EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly], [Tilt]),
+        new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, [.. VwStd, EngineeringMethods.GintecLinear, EngineeringMethods.GintecStrain], [Stress]),
         new("VW_TEMPERATURE", "Temperature – nhiệt độ (nhiệt điện trở kênh dây rung)", "VW", OneTh, [EngineeringMethods.TemperatureDirect], [Temperature]),
-        new("VW_WEIR_V", "Weir Monitor – đập tràn chữ V (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirVNotch, EngineeringMethods.VwWeirV90Cone], [Flow]),
+        new("VW_TEMPERATURE_VW", "Nhiệt kế dây rung – nhiệt độ từ tần số dây (Geokon 4700, ACE 1010)", "VW", OneVw,
+            [EngineeringMethods.Geokon4700, EngineeringMethods.Ace1010], [Temperature]),
+        new("VW_WEIR_V", "Weir Monitor – đập tràn chữ V (dây rung)", "VW", OneVw,
+            [EngineeringMethods.VwWeirVNotch, EngineeringMethods.VwWeirV90Cone, EngineeringMethods.GintecXtlV90], [Flow]),
         new("VW_WEIR_RECT", "Weir Monitor – đập tràn chữ nhật (dây rung)", "VW", OneVw,
-            [EngineeringMethods.VwWeirRectIso, EngineeringMethods.VwWeirRect, EngineeringMethods.VwWeirRehbock], [Flow]),
-        new("VW_WEIR_CIPOLLETTI", "Weir Monitor – đập tràn hình thang Cipolletti (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirCipolletti], [Flow]),
+            [EngineeringMethods.VwWeirRectIso, EngineeringMethods.VwWeirRect, EngineeringMethods.VwWeirRehbock, EngineeringMethods.GintecXtlRect], [Flow]),
+        new("VW_WEIR_CIPOLLETTI", "Weir Monitor – đập tràn hình thang Cipolletti (dây rung)", "VW", OneVw,
+            [EngineeringMethods.VwWeirCipolletti, EngineeringMethods.GintecXtlTrap], [Flow]),
         new("VW_FLUME_PARSHALL", "Weir Monitor – máng Parshall (dây rung)", "VW", OneVw, [EngineeringMethods.VwFlumeParshall], [Flow]),
         // ---- B. Analog 4–20 mA / 0–10 V
         new("MA_WATER_LEVEL", "Mực nước (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [WaterLevel]),
@@ -178,8 +211,90 @@ public static class SetupLibrary
         new("MA_FLUME_PARSHALL", "Máng Parshall – mực nước 4–20 mA → lưu lượng", "ANALOG", OneMa, [EngineeringMethods.MaFlumeParshall], [Flow]),
         new("MA_DISTANCE", "Khoảng cách (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Distance]),
         new("MA_SENSOR", "Cảm biến 4–20 mA khác (tự chọn đại lượng)", "ANALOG", OneMa, [EngineeringMethods.Analog420], AnalogAny),
-        new("V_SENSOR", "Cảm biến 0–10 V (tự chọn đại lượng)", "ANALOG", OneV, [EngineeringMethods.AnalogVoltage], AnalogAny),
+        new("V_SENSOR", "Cảm biến 0–10 V (tự chọn đại lượng)", "ANALOG", OneV, [EngineeringMethods.AnalogVoltage, EngineeringMethods.AnalogMvOffset], AnalogAny),
     ];
+
+    private static Dictionary<string, double> P(double m, double b, double l) => new() { ["M"] = m, ["B"] = b, ["L"] = l };
+    private static string[] Types(string prefix, params int[] n) => [.. n.Select(i => $"{prefix}{i}")];
+    private const string Gk = EngineeringMethods.GeokonLinear, GkPoly = EngineeringMethods.GeokonPoly;
+
+    /// <summary>
+    /// Hãng → Model (QĐ chủ dự án 25/11/2026 "chốt theo ★", C1a/C5a): chỉ model có trong tài liệu đã gửi. Giao diện: Hãng → Model → Công thức của hãng
+    /// (giao của Methods với công thức của loại cảm biến). "Khác" = mọi loại cảm biến với công thức chung (không tiền tố hãng).
+    /// </summary>
+    public static readonly IReadOnlyList<SensorBrand> Brands =
+    [
+        new("GEOKON", "Geokon", [
+            new("4500", "4500 – Piezometer", ["VW_PIEZOMETER"], [Gk, GkPoly], "kPa"),
+            new("4800", "4800 – Earth Pressure Cell", ["VW_EARTH_PRESSURE"], [Gk, GkPoly], "kPa"),
+            new("4200", "4200 – Strain Gauge", ["VW_STRAIN"], [EngineeringMethods.Geokon4200], "µε",
+                "B = batch factor, G = gauge factor trên phiếu; C1 = 12,2 µε/°C (4200-ER: 10,6); C2 = giãn nở bê tông (~10) – để trống C2 = biến dạng thực (Eq.9)."),
+            new("4911", "4911 – Rebar Strainmeter (sister bar)", ["VW_STRAIN", "VW_REBAR"], [EngineeringMethods.Geokon4911], "µε",
+                "Biến dạng: ε = (R1 − R0)·C + (T1 − T0)·K. Lực (loại Rebar): thêm E (GPa) và A (mm²)."),
+            new("4400", "4400 – Embedment Jointmeter", ["VW_CRACKMETER"], [EngineeringMethods.GeokonJoint, Gk], "mm",
+                "Chọn dải đo để điền M, B, L theo Table 2 (sổ tay 4400).",
+                [new("12 mm", P(0.000375, 1.08, 267)), new("25 mm", P(0.000369, 0.572, 259)), new("50 mm", P(0.000376, 0.328, 162)), new("100 mm", P(0.000398, 0.0864, 162))]),
+            new("4430", "4430 – Deformation Meter / Soil Extensometer", ["VW_CRACKMETER", .. Types("VW_EXTENSOMETER_", 1)], [EngineeringMethods.GeokonJoint, Gk, GkPoly], "mm",
+                "Chọn dải đo để điền M, B, L theo Table 2 (sổ tay 4430); nhập GL = chiều dài đo (mm) → LC = 17,3·10⁻⁶·(GL − L)·ΔT.",
+                [new("3 mm", P(0.000520, 3.567, 184)), new("12 mm", P(0.000375, 1.08, 186.5)), new("25 mm", P(0.000369, 0.572, 205.8)), new("50 mm", P(0.000376, 0.328, 272.4)),
+                 new("100 mm", P(0.000398, 0.0864, 408.8)), new("150 mm", P(0.000384, -0.3482, 473.8)), new("200 mm", P(0.000396, -0.1128, 672)),
+                 new("300 mm", P(0.000424, -0.6778, 939))]),
+            new("4450", "4450 / 1100 – Displacement Transducer, Borehole Extensometer", ["VW_CRACKMETER", .. Types("VW_EXTENSOMETER_", 1, 2, 3, 4, 5, 6)], [Gk, GkPoly], "mm",
+                "Sổ tay 1100 không có công thức – dùng công thức của đầu đo 4450 (K3a, cần đối chiếu sổ tay 4450)."),
+            new("4700", "4700 – Temperature Gauge (dây rung)", ["VW_TEMPERATURE_VW"], [EngineeringMethods.Geokon4700], "°C",
+                "R0 = số đọc tại 0 °C trên phiếu (không lấy zero hiện trường)."),
+            new("4900", "4900 – Load Cell (3/4/6 dây)", Types("VW_LOAD_CELL_", 3, 4, 6), [EngineeringMethods.VwLoadCellAvg, EngineeringMethods.VwLoadCellAvgPoly], "kN"),
+            new("4650", "4650 / 4660 – Settlement (có cảm biến chuẩn)", ["VW_SETTLEMENT_REF"], [EngineeringMethods.VwSettlementRef], "mm"),
+            new("6300", "6300 – In-Place Inclinometer", ["VW_INCLINOMETER_1", "VW_INCLINOMETER_2", .. Types("VW_IPI_STRING_", 3, 4, 5, 6, 8, 10)],
+                [EngineeringMethods.VwTiltDeflection, EngineeringMethods.VwIpiCumulative], "mm"),
+            new("6350", "6350 – Tiltmeter", ["VW_TILTMETER_1", "VW_TILTMETER_2"], [Gk, GkPoly], "°"),
+        ]),
+        new("ACE", "ACE Instrument", [
+            new("1510", "1510 / 1560 – VW Piezometer (vented)", ["VW_PIEZOMETER"], [EngineeringMethods.AceLinear, EngineeringMethods.AcePolyHz], "kg/cm²",
+                "Tuyến tính: Gage Factor + Zero Reading (10³Hz²). Đa thức: A, B theo Hz. Tct nhập đúng như phiếu – hệ thống tự trừ."),
+            new("1910", "1910 – VW Earth Pressure Cell", ["VW_EARTH_PRESSURE"], [EngineeringMethods.AceLinear, EngineeringMethods.AcePolyHz], "kg/cm²",
+                "Tct nhập đúng như phiếu – hệ thống tự trừ."),
+            new("1810", "1810 – VW Settlement Gage (có cảm biến chuẩn)", ["VW_SETTLEMENT_REF"], [EngineeringMethods.AceSettlementRef], "mm",
+                "Phiếu cho áp lực (kg/cm²); lún = (P đo − P chuẩn)·10 000/SG mm."),
+            new("1240", "1240 – VW Embedment Strain Gage", ["VW_STRAIN"], [EngineeringMethods.AcePolyHz], "µε",
+                "Phiếu không có hệ số nhiệt – Tct để trống (cần hãng xác nhận)."),
+            new("1265", "1265 – VW Rebar Stressmeter (µε)", ["VW_STRAIN"], [EngineeringMethods.AcePolyHz], "µε",
+                "Phiếu hiệu chuẩn theo µε; không có hệ số nhiệt – Tct để trống (cần hãng xác nhận)."),
+            new("1010", "1010 – VW Temperature Gage", ["VW_TEMPERATURE_VW"], [EngineeringMethods.Ace1010], "°C",
+                "Gage Factor và Zero Reading lấy theo phiếu (không lấy zero hiện trường)."),
+            new("1310", "1310 / 1320 – VW Jointmeter", ["VW_CRACKMETER"], [EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear], "mm"),
+            new("1380", "1380 – VW Borehole Rod Extensometer (MPBX)", [.. Types("VW_MPBX_SECTION_", 2, 3, 4, 5, 6), .. Types("VW_EXTENSOMETER_", 1, 2, 3, 4, 5, 6)],
+                [EngineeringMethods.AceMpbx, EngineeringMethods.AcePolyHz], "mm",
+                "Loại \"chuyển vị từng đoạn\": đoạn n = điểm n − điểm 1; loại Extensometer: chuyển vị từng điểm."),
+        ]),
+        new("GEOSITER", "Geositer (Geositter)", [
+            new("GS-P01", "GS-P01 / OG-SY01 – VW Piezometer", ["VW_PIEZOMETER"], [EngineeringMethods.GeositerLinear, EngineeringMethods.GeositerPoly], "kPa"),
+            new("GS-PC01", "GS-PC01 – Earth Pressure Cell", ["VW_EARTH_PRESSURE"], [EngineeringMethods.GeositerLinear], "MPa"),
+            new("GS-RSM01", "GS-RSM01 – Rebar Strain Meter", ["VW_REBAR"], [EngineeringMethods.GeositerLinear], "kN",
+                "Theo tài liệu GS-RSM01: F = G·(R1 − R0) + K·(T1 − T0) – chiều THUẬN (S1a)."),
+            new("CRACK", "Vibrating Wire Crack Meter", ["VW_CRACKMETER"], [EngineeringMethods.GeositerLinear], "mm"),
+            new("HK-1000", "HK-1000 – Thermometer (thermistor 3 kΩ)", ["VW_TEMPERATURE"], [EngineeringMethods.TemperatureDirect], "°C"),
+        ]),
+        new("GINTEC", "GINTEC", [
+            new("XTP", "XTP – VW Piezometer", ["VW_PIEZOMETER"], [EngineeringMethods.GintecXtp], "kPa",
+                "Chiều NGƯỢC: Pm = k·(F0 − F) + b·(T − T0). Đại lượng \"Mực nước\": Hm = Pm/9,81 + H (nhập H)."),
+            new("XTE", "XTE – Soil Pressure Gauge", ["VW_EARTH_PRESSURE"], [EngineeringMethods.GintecLinear], "kPa"),
+            new("XTR", "XTR – Steel Bar Gauge (ứng suất)", ["VW_STRESSMETER"], [EngineeringMethods.GintecLinear], "MPa",
+                "Tài liệu: đã tự bù nhiệt – b không bắt buộc."),
+            new("XTD", "XTD – Joint / Seam Gauge (gắn mặt, chôn)", ["VW_CRACKMETER"], [EngineeringMethods.GintecLinear], "mm",
+                "Tài liệu: đã tự bù nhiệt – b không bắt buộc."),
+            new("XTS", "XTS / XTS-10F – Strain Gauge", ["VW_STRAIN", "VW_STRESSMETER"], [EngineeringMethods.GintecStrain], "µε",
+                "ε = k·ΔF + (b − α)·ΔT; α trống = 10·10⁻⁶/°C (bê tông). Ứng suất (loại Stressmeter): nhập E (GPa)."),
+            new("XTS-W", "XTS-W – No-Stress Gauge", ["VW_STRAIN"], [EngineeringMethods.GintecStrain], "µε"),
+            new("XTL", "XTL – Weir Meter", ["VW_WEIR_V", "VW_WEIR_RECT", "VW_WEIR_CIPOLLETTI"],
+                [EngineeringMethods.GintecXtlV90, EngineeringMethods.GintecXtlRect, EngineeringMethods.GintecXtlTrap], "L/s",
+                "h = H0 + K·(F − F0); H0 = cột nước trên đỉnh tràn lúc lấy F0."),
+            new("RT-1", "RT-1 – Resistance Thermometer", ["VW_TEMPERATURE"], [EngineeringMethods.TemperatureDirect], "°C"),
+        ]),
+    ];
+
+    /// <summary>Công thức của model dùng được trên loại cảm biến (giao, giữ thứ tự của model).</summary>
+    public static IReadOnlyList<string> ModelMethods(BrandModel m, SensorTypeDef t) => [.. m.Methods.Where(t.Methods.Contains)];
 
     public static readonly IReadOnlyList<DataloggerTypeDef> DataloggerTypes =
     [

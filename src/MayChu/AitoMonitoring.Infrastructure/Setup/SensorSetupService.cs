@@ -244,6 +244,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (q is null) errors.Add("Chọn đại lượng đo.");
         else if (!q.Units.Contains(unit)) errors.Add("Đơn vị không thuộc đại lượng đã chọn.");
         if (!type.Methods.Contains(method)) errors.Add("Công thức không thuộc loại cảm biến.");
+        else if (q?.OnlyMethods is { } om && !om.Contains(method)) errors.Add($"Đại lượng {q.LabelVi} chỉ tính được với công thức riêng của hãng (vd. GINTEC XTP).");
         if (lo is not { } l0 || hi is not { } h0 || !double.IsFinite(l0) || !double.IsFinite(h0) || l0 >= h0) errors.Add("Dải đo: nhỏ nhất < lớn nhất.");
         var name = r.Name?.Trim() is { Length: > 0 } nn ? nn : cur.Name;
         if (name.Length > 40) errors.Add("Tên tối đa 40 ký tự.");
@@ -940,6 +941,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (q is null) errors.Add("Chọn đại lượng đo.");
         else if (!q.Units.Contains(r.Unit)) errors.Add("Chọn đơn vị kỹ thuật.");
         if (!type.Methods.Contains(r.Method)) errors.Add("Chọn công thức quy đổi.");
+        else if (q?.OnlyMethods is { } om && !om.Contains(r.Method)) errors.Add($"Đại lượng {q.LabelVi} chỉ tính được với công thức riêng của hãng (vd. GINTEC XTP).");
         var name = r.Name?.Trim() ?? "";
         if (name.Length is 0 or > 40) errors.Add("Nhập tên cảm biến (vd. PZ-01).");
         else if (await db.MonitoringPoints.AnyAsync(p => p.ProjectId == projectId && p.Code == name, ct)) errors.Add($"Tên {name} đã có trong dự án.");

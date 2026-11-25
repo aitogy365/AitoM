@@ -187,6 +187,49 @@ public static class EngineeringMethods
     /// <summary>1 ft = 0,3048 m; 1 ft³/s = 0,028 316 846 592 m³/s (định nghĩa chính xác).</summary>
     public const double Ft = 0.3048, Cfs = 0.028316846592;
     public const string TemperatureDirect = "TEMPERATURE_DIRECT";
+    // ---- Công thức THEO HÃNG (QĐ chủ dự án 25/11/2026 "chốt theo ★": Hãng → Model → Công thức; ô nhập đúng ký hiệu phiếu hiệu chuẩn)
+    /// <summary>Geokon: tuyến tính G·(R1 − R0) + K·(T1 − T0) (bí danh VW_LINEAR, ký hiệu Geokon).</summary>
+    public const string GeokonLinear = "GEOKON_LINEAR";
+    /// <summary>Geokon: đa thức A·R1² + B·R1 + C, C tính lại từ zero hiện trường (bí danh VW_POLY2).</summary>
+    public const string GeokonPoly = "GEOKON_POLY";
+    /// <summary>Geokon 4200 Eq.3/8/9: µε = (R1 − R0)·B·G + (T1 − T0)·(C1 − C2).</summary>
+    public const string Geokon4200 = "GEOKON_4200";
+    /// <summary>Geokon 4911 Eq.2/3/5: ε = (R1 − R0)·C + (T1 − T0)·K; lực L = ε·E·A.</summary>
+    public const string Geokon4911 = "GEOKON_4911";
+    /// <summary>Geokon 4400/4430: D = G·(R1 − R0) + K·(T1 − T0) + LC; K = (R1·M + B)·G; LC = 17,3·10⁻⁶·L (hoặc GL − L)·(T1 − T0) (bí danh VW_GEOKON_4420_KR).</summary>
+    public const string GeokonJoint = "GEOKON_JOINT";
+    /// <summary>Geokon 4700 Eq.1: T = G·(R1 − R0), R0 = số đọc tại 0 °C TRÊN PHIẾU (chủ dự án 25/11: zero nhiệt kế dây rung lấy theo phiếu).</summary>
+    public const string Geokon4700 = "GEOKON_4700";
+    /// <summary>ACE: GF·(R − Zero Reading) − Tct·(Tc − Ti) [− Bcb·(Bc − Bi)]; R = 10³Hz² (digit).</summary>
+    public const string AceLinear = "ACE_LINEAR";
+    /// <summary>ACE: A·Hz² + B·Hz + C − Tct·(Tc − Ti); biến là Hz (KHÔNG phải digit); trừ giá trị tại zero hiện trường f(F0).</summary>
+    public const string AcePolyHz = "ACE_POLY_HZ";
+    /// <summary>ACE 1010: T = GF·(R − Z·R), Z·R trên phiếu.</summary>
+    public const string Ace1010 = "ACE_1010";
+    /// <summary>ACE 1810: áp lực (kg/cm²) cảm biến đo − cảm biến chuẩn → lún = ΔP·10 000/SG (mm cột chất lỏng).</summary>
+    public const string AceSettlementRef = "ACE_SETTLEMENT_REF";
+    /// <summary>ACE 1380 MPBX: chuyển vị điểm (đa thức Hz) – đoạn n = điểm n − điểm 1.</summary>
+    public const string AceMpbx = "ACE_MPBX_SECTION";
+    /// <summary>Geositer: G·(R1 − R0) + K·(T1 − T0) (bí danh VW_LINEAR, ký hiệu Geositer).</summary>
+    public const string GeositerLinear = "GEOSITER_LINEAR";
+    /// <summary>Geositer: A·R1² + B·R1 + C + K·(T1 − T0), C = −A·R0² − B·R0 (bí danh VW_POLY2).</summary>
+    public const string GeositerPoly = "GEOSITER_POLY";
+    /// <summary>GINTEC XTE/XTR/XTD: k·(F − F0) + b·(T − T0).</summary>
+    public const string GintecLinear = "GINTEC_LINEAR";
+    /// <summary>GINTEC XTP: Pm = k·(F0 − F) + b·(T − T0) (CHIỀU NGƯỢC); mực nước Hm = Pm/9,81 + H.</summary>
+    public const string GintecXtp = "GINTEC_XTP";
+    /// <summary>GINTEC XTS/XTS-10F/XTS-W: ε = k·(F − F0) + (b − α)·(T − T0); σ = ε·E.</summary>
+    public const string GintecStrain = "GINTEC_STRAIN";
+    /// <summary>GINTEC XTL: ΔL = K·(F − F0); h = h0 + ΔL; Q theo kiểu tràn của GINTEC.</summary>
+    public const string GintecXtlV90 = "GINTEC_XTL_V90", GintecXtlRect = "GINTEC_XTL_RECT", GintecXtlTrap = "GINTEC_XTL_TRAP";
+    /// <summary>Analog: x = (mV − Offset)/Sensitivity (ACE 4490MS – Calibration Record).</summary>
+    public const string AnalogMvOffset = "ANALOG_MV_OFFSET";
+    /// <summary>Hệ số giãn nở dài (µε/°C) dùng trong LC của Geokon 4400/4430 (Eq.5/7).</summary>
+    public const double GeokonLcFactor = 17.3e-6;
+    /// <summary>Phương pháp có tiền tố hãng – bộ chọn "Hãng → Model → Công thức" (nhóm "Khác" dùng phần còn lại).</summary>
+    public static string? BrandOf(string code) => code.StartsWith("GEOKON_", StringComparison.Ordinal) ? "GEOKON"
+        : code.StartsWith("ACE_", StringComparison.Ordinal) ? "ACE" : code.StartsWith("GEOSITER_", StringComparison.Ordinal) ? "GEOSITER"
+        : code.StartsWith("GINTEC_", StringComparison.Ordinal) ? "GINTEC" : null;
     /// <summary>Gia tốc trọng trường chuẩn (CGPM 1901) – mặc định khi hồ sơ không nhập g tại chỗ (ISO 1438 dùng g tại vị trí đo).</summary>
     public const double StandardGravity = 9.80665;
 
@@ -263,6 +306,91 @@ public static class EngineeringMethods
             "Nhiệt điện trở tích hợp cảm biến dây rung (Geokon 3 kΩ – Steinhart-Hart; datalogger quy đổi theo hồ sơ thiết bị); ΔT: hiệu chỉnh lệch do AITOGY nhập",
             "1", ["VW-THERMISTOR-C"], InputKinds.Temperature, false,
             new Dictionary<string, string> { ["DT"] = "°C (hiệu chỉnh lệch, mặc định 0)" }),
+        // ---- THEO HÃNG (QĐ 25/11/2026 "chốt theo ★") – ô hệ số mang đúng ký hiệu phiếu hiệu chuẩn của hãng
+        new(GeokonLinear, "VW", "Geokon: V = G·(R1 − R0) + K·(T1 − T0); R = Hz²/1000 (digit)", ["G"], ["K"], VwOuts,
+            "Geokon 4500/4800/6350/4450 Instruction Manual – Data Reduction (Equation: P = (R1 − R0)·G; Pcorrected = (R1 − R0)·G + (T1 − T0)·K)", "1", ["GEOKON-LINEAR"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["G"] = "đơn vị đầu ra / digit (phiếu Geokon)", ["K"] = "đơn vị đầu ra / °C (thermal factor)" },
+            AliasOf: VwLinear),
+        new(GeokonPoly, "VW", "Geokon: V = A·R1² + B·R1 + C + K·(T1 − T0); C = −(A·R0² + B·R0) từ zero hiện trường", ["A", "B"], ["K"], VwOuts,
+            "Geokon 4500 §5 / 4430 §5.1 Equation 3–4 (C tính lại từ số đọc zero hiện trường)", "1", ["GEOKON-POLY"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / digit²", ["B"] = "đơn vị đầu ra / digit", ["K"] = "đơn vị đầu ra / °C" },
+            AliasOf: VwPoly2, SupportsZeroPolicy: true),
+        new(Geokon4200, "VW-SG", "Geokon 4200: µε = (R1 − R0)·B·G + (T1 − T0)·(C1 − C2); C1 = 12,2 (4200-ER: 10,6), C2 = hệ số giãn nở bê tông (để trống = biến dạng thực)",
+            ["B", "G"], ["C1", "C2"], [OutputKinds.Strain],
+            "Geokon Model 4200 Series Instruction Manual – Equation 3 (R1 − R0)·B·G, Equation 8 (load) và 9 (actual): + (T1 − T0)·(C1 − C2)", "1", ["GEOKON-4200-EQ3", "GEOKON-4200-EQ8"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["B"] = "hệ số lô (batch factor)", ["G"] = "µε / digit (gauge factor)", ["C1"] = "µε/°C (giãn nở dây: 12,2)",
+                ["C2"] = "µε/°C (giãn nở bê tông ~10; trống = 0)" }, TemperatureCoefficient: "C1"),
+        new(Geokon4911, "VW-SG", "Geokon 4911: ε = (R1 − R0)·C + (T1 − T0)·K (µε); lực L = ε·E·A", ["C"], ["K", "E", "A"], [OutputKinds.Strain, OutputKinds.Force],
+            "Geokon Model 4911 Rebar Strainmeter Manual – Equation 2–3 (ε = (R1 − R0)·C + (T1 − T0)·K), Equation 5 (L = ε·E·A)", "1", ["GEOKON-4911-EQ3", "GEOKON-4911-EQ5"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["C"] = "µε / digit (phiếu)", ["K"] = "µε/°C", ["E"] = "GPa (mô đun đàn hồi thép – khi tính lực)",
+                ["A"] = "mm² (tiết diện thanh – khi tính lực)" }),
+        new(GeokonJoint, "VW-JM", "Geokon 4400/4430: D = G·(R1 − R0) + K·(T1 − T0) + LC; K = (R1·M + B)·G; LC = 17,3·10⁻⁶·(GL − L hoặc L)·(T1 − T0)",
+            ["G", "M", "B"], ["L", "GL"], [OutputKinds.Displacement],
+            "Geokon Model 4400 Manual §4.2 Equation 3–5 (Table 2: M, B, L theo dải đo); Model 4430 §5.2 Equation 5–7 (LC = 17,3·10⁻⁶·(GL − L)·ΔT)", "1",
+            ["GEOKON-4400-EQ3", "GEOKON-4430-EQ5"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["G"] = "mm / digit", ["M"] = "theo bảng dải đo (tự điền)", ["B"] = "theo bảng dải đo (tự điền)", ["L"] = "mm (bảng dải đo)",
+                ["GL"] = "mm (chiều dài đo – chỉ 4430; trống với 4400)" }, AliasOf: Geokon4420),
+        new(Geokon4700, "VW-TEMP", "Geokon 4700: T = G·(R1 − R0) (°C); R0 = số đọc tại 0 °C trên phiếu", ["G", "R0"], [], [OutputKinds.Temperature],
+            "Geokon Model 4700 Temperature Gauge Manual – Equation 1 (R0 = reading at 0 °C from the calibration sheet)", "1", ["GEOKON-4700-EQ1"], InputKinds.Frequency, false,
+            new Dictionary<string, string> { ["G"] = "°C / digit", ["R0"] = "digit (số đọc tại 0 °C trên phiếu)" }, TemperatureCoefficient: "-"),
+        new(AceLinear, "VW", "ACE: V = GF·(R − Zero Reading) − Tct·(Tc − Ti); R = 10³Hz² (digit)", ["GF"], ["Tct", "Bcb"], VwOuts,
+            "ACE Instrument Calibration Sheet (Model 1510/1560/1810/1910): Pressure = Gage Factor × (Current Reading − Zero Reading) − Tct × (Tc − Ti) − Bcb × (Bc − Bi)",
+            "1", ["ACE-GF"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["GF"] = "đơn vị đầu ra / 10³Hz² (Gage Factor)", ["Tct"] = "đơn vị đầu ra / °C – nhập ĐÚNG như phiếu (hệ thống tự trừ)",
+                ["Bcb"] = "Baro. Coefficient – áp dụng khi có kênh khí áp kế (chưa có)" }, TemperatureCoefficient: "Tct"),
+        new(AcePolyHz, "VW", "ACE: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti); biến là Hz; trừ giá trị tại zero hiện trường", ["A", "B"], ["Tct", "Bcb"], VwOuts,
+            "ACE Instrument Calibration Sheet: Pressure / Microstrain = A × Hz² + B × Hz + C − Tct × (Tc − Ti) − Bcb × (Bc − Bi) (ABC Factor: Measuring [Hz]); "
+            + "Model 1310/1320/1380 manual: Displacement = A·F² + B·F + C − Tct·(Tc − Ti)", "1", ["ACE-ABC-HZ"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / Hz²", ["B"] = "đơn vị đầu ra / Hz", ["Tct"] = "đơn vị đầu ra / °C – nhập ĐÚNG như phiếu (hệ thống tự trừ)",
+                ["Bcb"] = "Baro. Coefficient – áp dụng khi có kênh khí áp kế (chưa có)" }, TemperatureCoefficient: "Tct"),
+        new(Ace1010, "VW-TEMP", "ACE 1010: T = GF·(R − Z·R) (°C); Z·R trên phiếu", ["GF", "ZR"], [], [OutputKinds.Temperature],
+            "ACE Instrument Calibration Sheet VW Temperature Gage Model 1010: Temp.(°C) = G·F × (Current Reading − Z·R) [10³Hz²]", "1", ["ACE-1010"], InputKinds.Frequency, false,
+            new Dictionary<string, string> { ["GF"] = "°C / 10³Hz² (Gage Factor)", ["ZR"] = "10³Hz² (Zero Reading trên phiếu)" }, TemperatureCoefficient: "-"),
+        new(AceSettlementRef, "VW-SETTLE", "ACE 1810: P = GF·(R − Zero Reading) − Tct·(Tc − Ti) (kg/cm²) mỗi cảm biến; lún = (P_đo − P_chuẩn)·10 000/SG (mm)", ["GF"], ["Tct", "SG"],
+            [OutputKinds.Displacement],
+            "ACE Instrument Calibration Sheet VW Settlement gage Model 1810 (kg/cm²); 1 kg/cm² = 10 m cột nước; SG = tỷ trọng chất lỏng (mặc định 1)", "1", ["ACE-1810"],
+            InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["GF"] = "kg/cm² / 10³Hz² (Gage Factor)", ["Tct"] = "kg/cm² / °C – nhập ĐÚNG như phiếu", ["SG"] = "tỷ trọng chất lỏng (trống = 1)" },
+            TemperatureCoefficient: "Tct"),
+        new(AceMpbx, "VW-EXT", "ACE 1380: chuyển vị điểm D = A·Hz² + B·Hz + C − Tct·(Tc − Ti) (trừ zero); đoạn n = điểm n − điểm 1", ["A", "B"], ["Tct"], [OutputKinds.Displacement],
+            "ACE Model 1380 VW Borehole Rod Extensometer manual – Displacement = A·F² + B·F + C − Tct·(Tc − Ti); n section = n Point − 1 Point", "1", ["ACE-1380"],
+            InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["A"] = "mm / Hz²", ["B"] = "mm / Hz", ["Tct"] = "mm / °C – nhập ĐÚNG như phiếu" }, TemperatureCoefficient: "Tct"),
+        new(GeositerLinear, "VW", "Geositer: V = G·(R1 − R0) + K·(T1 − T0); R = Hz²/1000", ["G"], ["K", "F"], VwOuts,
+            "Geositter GS-P01 / GS-PC01 / GS-RSM01 / Crack Meter User Manual – P = G·(R1 − R0) + K·(T1 − T0) [− F·(S1 − S0)]", "1", ["GEOSITER-LINEAR"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["G"] = "đơn vị đầu ra / digit", ["K"] = "đơn vị đầu ra / °C",
+                ["F"] = "hệ số khí áp – áp dụng khi có kênh khí áp kế (chưa có)" }, AliasOf: VwLinear),
+        new(GeositerPoly, "VW", "Geositer: V = A·R1² + B·R1 + C + K·(T1 − T0); C = −A·R0² − B·R0", ["A", "B"], ["K", "F"], VwOuts,
+            "Geositter GS-P01 VW Piezometer User Manual – Polynomial P = A·R² + B·R + C + K·(T1 − T0); C = −A·R0² − B·R0", "1", ["GEOSITER-POLY"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / digit²", ["B"] = "đơn vị đầu ra / digit", ["K"] = "đơn vị đầu ra / °C",
+                ["F"] = "hệ số khí áp – áp dụng khi có kênh khí áp kế (chưa có)" }, AliasOf: VwPoly2, SupportsZeroPolicy: true),
+        new(GintecLinear, "VW", "GINTEC: V = k·(F − F0) + b·(T − T0); F = Hz²·10⁻³", ["k"], ["b"], VwOuts,
+            "GINTEC XTE / XTR / XTD operating instruction §3: Pm (σm, Jm) = k·(F − F0) + b·(T − T0)", "1", ["GINTEC-LINEAR"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["k"] = "đơn vị đầu ra / F (độ nhạy)", ["b"] = "đơn vị đầu ra / °C" }, TemperatureCoefficient: "b"),
+        new(GintecXtp, "VW-PZ", "GINTEC XTP: Pm = k·(F0 − F) + b·(T − T0) (kPa, CHIỀU NGƯỢC); mực nước Hm = Pm/9,81 + H", ["k"], ["b", "H"],
+            [OutputKinds.Pressure, OutputKinds.Value],
+            "GINTEC XTP VW Piezometer operating instruction §3: Pm = k·(F0 − F) + b·(T − T0) + (Q0 − Q); Hm = ((k·(F0 − F) + b·(T − T0))/9,81) + H", "1",
+            ["GINTEC-XTP"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["k"] = "kPa / F (độ nhạy, nhập đúng như phiếu)", ["b"] = "kPa / °C", ["H"] = "m (cao độ đặt đầu đo – khi tính mực nước)" },
+            TemperatureCoefficient: "b"),
+        new(GintecStrain, "VW-SG", "GINTEC XTS: ε = k·(F − F0) + (b − α)·(T − T0) (10⁻⁶); σ = ε·E", ["k"], ["b", "ALPHA", "E"], [OutputKinds.Strain, OutputKinds.Pressure],
+            "GINTEC XTS / XTS-10F / XTS-W operating instruction §3: εm = k·(F − F0) + (b − α)·(T − T0); σ = εm·E", "1", ["GINTEC-XTS"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["k"] = "10⁻⁶ / F", ["b"] = "10⁻⁶/°C", ["ALPHA"] = "10⁻⁶/°C (giãn nở kết cấu; bê tông 8–12; trống = 10)",
+                ["E"] = "GPa (mô đun đàn hồi – khi tính ứng suất)" }, TemperatureCoefficient: "b"),
+        new(GintecXtlV90, "VW-WEIR", "GINTEC XTL – tràn tam giác vuông: h = h0 + K·(F − F0); Q = 1,4·h^2,5 (m, m³/s)", ["K", "H0"], [], [OutputKinds.Value],
+            "GINTEC XTL magnetomeasuring weir meter §4: ΔL = K·(F − Fo); right triangle weir Q = 1,4·h^5/2", "1", ["GINTEC-XTL-V90"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["K"] = "mm / F", ["H0"] = "mm (cột nước trên đỉnh tràn lúc lấy F0)" }, TemperatureCoefficient: "-"),
+        new(GintecXtlRect, "VW-WEIR", "GINTEC XTL – tràn chữ nhật: Q = m·b·√(2g)·h^1,5; m = 0,402 + 0,054·h/p", ["K", "H0", "B", "P"], [], [OutputKinds.Value],
+            "GINTEC XTL §4: rectangular weir Q = m·b·sqrt(2g)·h^3/2, m = 0,402 + 0,054·(h/p)", "1", ["GINTEC-XTL-RECT"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["K"] = "mm / F", ["H0"] = "mm (cột nước lúc lấy F0)", ["B"] = "mm (bề rộng tràn b)", ["P"] = "mm (chiều cao đỉnh tràn p)" },
+            TemperatureCoefficient: "-"),
+        new(GintecXtlTrap, "VW-WEIR", "GINTEC XTL – tràn hình thang: Q = 1,86·b·h^1,5", ["K", "H0", "B"], [], [OutputKinds.Value],
+            "GINTEC XTL §4: trapezoidal weir Q = 1,86·b·h^3/2", "1", ["GINTEC-XTL-TRAP"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["K"] = "mm / F", ["H0"] = "mm (cột nước lúc lấy F0)", ["B"] = "mm (bề rộng đáy tràn b)" }, TemperatureCoefficient: "-"),
+        new(AnalogMvOffset, "ANALOG", "x = (U[mV] − Offset) / Sensitivity", ["OFFSET", "SENS"], [],
+            [OutputKinds.Value, OutputKinds.Pressure, OutputKinds.WaterLevel, OutputKinds.Displacement, OutputKinds.Temperature, OutputKinds.Force],
+            "ACE Instrument Calibration Record Model 4490MS: Degree = (Reading − Offset) / Sensitivity (Reading mV)", "1", ["ACE-4490MS"], InputKinds.Voltage, false,
+            new Dictionary<string, string> { ["OFFSET"] = "mV (Offset)", ["SENS"] = "mV / đơn vị đầu ra (Sensitivity)" }, TemperatureCoefficient: "-"),
         // ---- mã cũ (bí danh – tính như phương pháp đích)
         new(BgkLinear, "VW-PZ", "Bí danh của VW_LINEAR (BGK-4500SV)", ["G"], ["K"], PressureOuts,
             "BGK-4500SV/SVR Installation and Operation Manual Rev. A 2025, §4.1–4.2", "1", ["F-002", "F-012"], AliasOf: VwLinear, SupportsBarometric: true),
@@ -306,6 +434,19 @@ public static class EngineeringMethods
             if (exec == VwPeriod && zero is { } zp && !(zp.R0Digit > 0)) errors.Add("Số đọc chu kỳ P0 phải > 0");
             if (exec == VwTiltDeflection && cal.Coefficients.TryGetValue("L", out var len) && !(len > 0)) errors.Add("Khoảng cách giữa hai khớp L phải > 0");
         }
+        if (cal is not null)
+        {
+            var cc = cal.Coefficients;
+            if (exec == Geokon4911 && p.Output == OutputKinds.Force && (!cc.ContainsKey("E") || !cc.ContainsKey("A")))
+                errors.Add("Geokon 4911 tính lực cần E (GPa) và A (mm²)");
+            if (exec == GintecStrain && p.Output == OutputKinds.Pressure && !cc.ContainsKey("E")) errors.Add("GINTEC XTS tính ứng suất cần mô đun đàn hồi E (GPa)");
+            if (exec == GintecXtp && p.Output == OutputKinds.Value && !cc.ContainsKey("H")) errors.Add("GINTEC XTP tính mực nước cần cao độ đặt đầu đo H (m)");
+            if (exec == AceSettlementRef && cc.TryGetValue("SG", out var sg) && !(sg > 0)) errors.Add("Tỷ trọng chất lỏng SG phải > 0");
+            if (exec is GintecXtlRect or GintecXtlTrap && cc.TryGetValue("B", out var xb) && !(xb > 0)) errors.Add("Bề rộng tràn b phải > 0");
+            if (exec == GintecXtlRect && cc.TryGetValue("P", out var xp) && !(xp > 0)) errors.Add("Chiều cao đỉnh tràn p phải > 0");
+            if (exec == AnalogMvOffset && cc.TryGetValue("SENS", out var sens) && sens == 0) errors.Add("Sensitivity phải khác 0");
+        }
+        if (exec == AceSettlementRef && p.Extras is { Count: not 1 }) errors.Add("Settlement ACE cần đúng một cảm biến chuẩn");
         var usesTemp = exec is Geokon4420 or ConcreteStrain || TemperatureOptional(exec);
         if (exec == VwSettlementRef && p.Extras is { Count: not 1 }) errors.Add("Settlement có cảm biến chuẩn cần đúng một cảm biến chuẩn");
         if (exec is VwLoadCellAvg or VwLoadCellAvgPoly && p.Extras is { Count: 0 }) errors.Add("Load Cell nhiều dây cần ít nhất hai dây");
@@ -322,7 +463,7 @@ public static class EngineeringMethods
             if (!m.SupportsZeroPolicy) errors.Add($"Phương pháp {method} không có chính sách zero");
             else if (p.ZeroPolicy is not (ZeroPolicies.FieldZeroDelta or ZeroPolicies.CertificateAbsolute)) errors.Add("ZeroPolicy: FIELD_ZERO_DELTA hoặc CERTIFICATE_ABSOLUTE");
         }
-        else if (exec == VwPoly2 && method != BgkPoly2) errors.Add("Công thức đa thức phải chọn chính sách zero (FIELD_ZERO_DELTA hoặc CERTIFICATE_ABSOLUTE)");
+        else if (exec == VwPoly2 && method is not (BgkPoly2 or GeokonPoly or GeositerPoly)) errors.Add("Công thức đa thức phải chọn chính sách zero (FIELD_ZERO_DELTA hoặc CERTIFICATE_ABSOLUTE)");
 
         // Khí áp (QĐ-SE-03)
         var baro = p.BarometricMode ?? BarometricModes.None;
@@ -361,7 +502,7 @@ public static class EngineeringMethods
     }
 
     public static string EffectiveZeroPolicy(string method, FormulaParameters p) =>
-        p.ZeroPolicy ?? (method == BgkPoly2 ? ZeroPolicies.FieldZeroDelta : "");
+        p.ZeroPolicy ?? (method is BgkPoly2 or GeokonPoly or GeositerPoly ? ZeroPolicies.FieldZeroDelta : "");
 
     /// <summary>
     /// Tính một thời điểm. pressureToKPa: hệ số đổi đơn vị đầu ra chứng chỉ (kPa/MPa) → kPa (mực nước); tipElevationM: cao độ đầu đo đã duyệt tại thời điểm đo (QĐ-SE-05).
@@ -455,7 +596,8 @@ public static class EngineeringMethods
                         : Poly2(c["A"], c["B"], r1, r0) + c.GetValueOrDefault("K") * dT(),
                     VwLinearKb => c["K"] * (r1 - r0) + c.GetValueOrDefault("b") * dT(),
                     VwLinearKbReversed => c["K"] * (r0 - r1) + c.GetValueOrDefault("b") * dT(),
-                    Geokon4420 => (r1 - r0) * c["G"] + (r1 * c["M"] + c["B"]) * c["G"] * dT(),
+                    Geokon4420 => (r1 - r0) * c["G"] + (r1 * c["M"] + c["B"]) * c["G"] * dT()
+                        + GeokonLcFactor * (c.TryGetValue("GL", out var gl) ? gl - c.GetValueOrDefault("L") : c.GetValueOrDefault("L")) * dT(), // LC (Geokon 4400 Eq.5 / 4430 Eq.7)
                     VwTiltDeflection => TiltDeflection(c, r1, r0, dT(), mid),
                     VwLinearR0R1 => c["G"] * (r0 - r1),
                     VwPeriod => c["K"] * (r0 - r1),
@@ -471,6 +613,18 @@ public static class EngineeringMethods
                 }
                 break;
             }
+            case var bm when BrandFrequencyMethods.Contains(bm):
+            {
+                if (x <= 0) return new(null, outUnit, ResultQuality.Invalid, "INPUT_FREQUENCY_NOT_POSITIVE");
+                var (bv, berr, bq) = Brand(exec, c, zero, p, x, input, dT(), mid, ref outUnit);
+                if (berr is not null) return new(null, outUnit, bq, berr, mid);
+                value = bv;
+                break;
+            }
+            case AnalogMvOffset:
+                mid["U_mV"] = x * 1000.0;
+                value = (x * 1000.0 - c["OFFSET"]) / c["SENS"];
+                break;
             case Analog420:
             {
                 var lo = p.LoopFaultLowMa ?? NamurLowMa; var hi = p.LoopFaultHighMa ?? NamurHighMa;
@@ -605,6 +759,7 @@ public static class EngineeringMethods
     /// <summary>Phương pháp có bù nhiệt TÙY CHỌN (bật khi hồ sơ có hệ số nhiệt của phương pháp).</summary>
     public static bool TemperatureOptional(string exec) =>
         exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or VwTiltDeflection or VwLoadCellAvg or VwLoadCellAvgPoly or VwSettlementRef or VwIpiCumulative
+            or Geokon4200 or Geokon4911 or AceLinear or AcePolyHz or AceSettlementRef or AceMpbx or GintecLinear or GintecXtp or GintecStrain
         || (WeirShape(exec) is not null && exec.StartsWith("VW_", StringComparison.Ordinal));
 
     /// <summary>Lưu lượng (m³/s) từ cột nước H (mm) theo kiểu đập tràn/máng. Mực nước dưới ngưỡng (H ≤ 0) → Q = 0.</summary>
@@ -714,6 +869,118 @@ public static class EngineeringMethods
                 InputKinds.Frequency, true, dimsVw, TemperatureCoefficient: "RHO_T");
             yield return new(ma, "MA-WEIR", "H = X_LOW + (I − 4)/16·(X_HIGH − X_LOW) (mm); " + s.Formula + opt, ["X_LOW", "X_HIGH", .. s.Req], s.Opt, [OutputKinds.Value],
                 SrcMaHead + "; " + s.Source, "1", ["F-024", "WEIR-" + shape], InputKinds.Current, false, dimsMa);
+        }
+    }
+
+    /// <summary>Đa thức ACE theo Hz: A·F² + B·F (C triệt tiêu khi trừ giá trị tại zero).</summary>
+    private static double AcePoly(IReadOnlyDictionary<string, double> c, double hz) => c["A"] * hz * hz + c["B"] * hz;
+
+    private static readonly string[] BrandFrequencyMethods =
+        [Geokon4200, Geokon4911, Geokon4700, AceLinear, AcePolyHz, Ace1010, AceSettlementRef, AceMpbx, GintecLinear, GintecXtp, GintecStrain, GintecXtlV90, GintecXtlRect, GintecXtlTrap];
+
+    /// <summary>Công thức theo hãng (đầu vào Hz). Trả (giá trị, lý do lỗi, chất lượng); unit đổi khi công thức tính theo đơn vị cố định.</summary>
+    private static (double Value, string? Error, string Quality) Brand(string exec, IReadOnlyDictionary<string, double> c, ZeroReading? zero, FormulaParameters p, double f1,
+        MethodInput input, double dT, Dictionary<string, double> mid, ref string unit)
+    {
+        var r1 = f1 * f1 * DefaultDigitScale;
+        mid["R1"] = r1;
+        var r0 = zero?.R0Digit ?? double.NaN;
+        if (zero is not null) mid["R0"] = r0;
+        if (p.TemperatureCorrection) mid["dT"] = dT;
+        double Ref(ExtraInput e, out string? err)
+        {
+            err = null;
+            if (e.FrequencyHz is not { } ef || !double.IsFinite(ef)) { err = $"INPUT_EXTRA_MISSING {e.Code}"; return 0; }
+            if (ef <= 0) { err = $"INPUT_EXTRA_NOT_POSITIVE {e.Code}"; return 0; }
+            if (e.Coefficients is not { } ec || e.Zero is not { } ez) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
+            var dTe = p.TemperatureCorrection && ec.ContainsKey("Tct") && e.TemperatureC is { } te && ez.T0Celsius is { } t0e ? te - t0e : 0.0;
+            if (exec == AceSettlementRef)
+            {
+                if (!ec.ContainsKey("GF")) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
+                return ec["GF"] * (ef * ef * DefaultDigitScale - ez.R0Digit) - ec.GetValueOrDefault("Tct") * dTe;
+            }
+            if (!ec.ContainsKey("A") || !ec.ContainsKey("B")) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
+            return AcePoly(ec, ef) - AcePoly(ec, Math.Sqrt(ez.R0Digit / DefaultDigitScale)) - ec.GetValueOrDefault("Tct") * dTe;
+        }
+        switch (exec)
+        {
+            case Geokon4200:
+                return ((r1 - r0) * c["B"] * c["G"] + dT * (c.GetValueOrDefault("C1") - c.GetValueOrDefault("C2")), null, ResultQuality.Valid);
+            case Geokon4911:
+            {
+                var eps = c["C"] * (r1 - r0) + c.GetValueOrDefault("K") * dT;
+                mid["strain_ue"] = eps;
+                if (p.Output != OutputKinds.Force) return (eps, null, ResultQuality.Valid);
+                unit = "kN";
+                return (eps * c["E"] * c["A"] * 1e-6, null, ResultQuality.Valid); // µε·10⁻⁶ × GPa·10⁹ × mm²·10⁻⁶ = N → /1000 kN
+            }
+            case Geokon4700:
+                unit = "°C";
+                return (c["G"] * (r1 - c["R0"]), null, ResultQuality.Valid);
+            case Ace1010:
+                unit = "°C";
+                return (c["GF"] * (r1 - c["ZR"]), null, ResultQuality.Valid);
+            case AceLinear:
+                return (c["GF"] * (r1 - r0) - c.GetValueOrDefault("Tct") * dT, null, ResultQuality.Valid);
+            case AcePolyHz:
+            {
+                var f0 = Math.Sqrt(r0 / DefaultDigitScale);
+                mid["F0_Hz"] = f0;
+                return (AcePoly(c, f1) - AcePoly(c, f0) - c.GetValueOrDefault("Tct") * dT, null, ResultQuality.Valid);
+            }
+            case AceSettlementRef:
+            {
+                var e = (input.Extras ?? []).SingleOrDefault();
+                if (e is null) return (0, "REFERENCE_NOT_CONFIGURED", ResultQuality.Unavailable);
+                var pr = Ref(e, out var err);
+                if (err is not null) return (0, err, err.StartsWith("INPUT_EXTRA_NOT", StringComparison.Ordinal) ? ResultQuality.Invalid : ResultQuality.Unavailable);
+                var pm = c["GF"] * (r1 - r0) - c.GetValueOrDefault("Tct") * dT;
+                mid["P_sensor"] = pm; mid["P_reference"] = pr;
+                unit = "mm";
+                return ((pm - pr) * 10000.0 / c.GetValueOrDefault("SG", 1.0), null, ResultQuality.Valid);
+            }
+            case AceMpbx:
+            {
+                var own = AcePoly(c, f1) - AcePoly(c, Math.Sqrt(r0 / DefaultDigitScale)) - c.GetValueOrDefault("Tct") * dT;
+                mid["D_point"] = own;
+                if (input.Extras is not { Count: > 0 } ex) return (own, null, ResultQuality.Valid); // điểm 1: đoạn 1 = điểm 1
+                var d1 = Ref(ex[0], out var err);
+                if (err is not null) return (0, err, err.StartsWith("INPUT_EXTRA_NOT", StringComparison.Ordinal) ? ResultQuality.Invalid : ResultQuality.Unavailable);
+                mid["D_point1"] = d1;
+                return (own - d1, null, ResultQuality.Valid);
+            }
+            case GintecLinear:
+                return (c["k"] * (r1 - r0) + c.GetValueOrDefault("b") * dT, null, ResultQuality.Valid);
+            case GintecXtp:
+            {
+                var pm = c["k"] * (r0 - r1) + c.GetValueOrDefault("b") * dT;
+                mid["P_kPa"] = pm;
+                if (p.Output != OutputKinds.Value) return (pm, null, ResultQuality.Valid);
+                unit = "m";
+                return (pm / 9.81 + c["H"], null, ResultQuality.Valid);
+            }
+            case GintecStrain:
+            {
+                var eps = c["k"] * (r1 - r0) + (p.TemperatureCorrection ? (c["b"] - c.GetValueOrDefault("ALPHA", 10.0)) * dT : 0.0);
+                mid["strain"] = eps;
+                if (p.Output != OutputKinds.Pressure) return (eps, null, ResultQuality.Valid);
+                unit = "MPa";
+                return (eps * c["E"] * 1e-3, null, ResultQuality.Valid); // 10⁻⁶ × GPa(10³ MPa)
+            }
+            default: // GINTEC XTL
+            {
+                var dl = c["K"] * (r1 - r0);
+                var h = (c["H0"] + dl) / 1000.0;
+                mid["dL_mm"] = dl; mid["h_m"] = h;
+                unit = "m3/s";
+                if (h <= 0) return (0, null, ResultQuality.Valid);
+                return (exec switch
+                {
+                    GintecXtlV90 => 1.4 * Math.Pow(h, 2.5),
+                    GintecXtlRect => (0.402 + 0.054 * h / (c["P"] / 1000.0)) * (c["B"] / 1000.0) * Math.Sqrt(2 * StandardGravity) * Math.Pow(h, 1.5),
+                    _ => 1.86 * (c["B"] / 1000.0) * Math.Pow(h, 1.5),
+                }, null, ResultQuality.Valid);
+            }
         }
     }
 

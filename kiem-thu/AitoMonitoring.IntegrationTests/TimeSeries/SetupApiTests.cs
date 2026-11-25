@@ -531,4 +531,57 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var lc2 = lg.GetProperty("sensors").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "LC-99").GetProperty("signals");
         Assert.All(lc2.EnumerateArray(), g => Assert.Equal("LC-99-G1", g.GetProperty("outputCode").GetString()));
     }
+
+    /// <summary>
+    /// Công thức THEO HÃNG (QĐ 25/11/2026 "chốt theo ★"): thư viện trả Hãng → Model; lắp ACE tuyến tính (phiếu 1510 số 572594, kg/cm²), GINTEC XTP mực nước
+    /// (chiều ngược, Hm = Pm/9,81 + H), ACE 1010 (zero theo phiếu – không cần zero hiện trường), ACE 1380 MPBX (đoạn = điểm − điểm 1), ACE 1810 lún trừ cảm biến chuẩn;
+    /// đại lượng "Mực nước" của piezometer từ chối công thức không phải GINTEC XTP. Hệ số GINTEC/MPBX/1810 HƯ CẤU.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task CongThucTheoHang_Ace_Gintec_TinhDung()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
+        Assert.Equal(["GEOKON", "ACE", "GEOSITER", "GINTEC"], lib.GetProperty("brands").EnumerateArray().Select(b => b.GetProperty("code").GetString()));
+        var pz = lib.GetProperty("sensorTypes").EnumerateArray().Single(t => t.GetProperty("code").GetString() == "VW_PIEZOMETER");
+        Assert.Contains(pz.GetProperty("methods").EnumerateArray(), m => m.GetProperty("code").GetString() == "ACE_POLY_HZ" && m.GetProperty("brand").GetString() == "ACE");
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("GEOSITER_VWRTU_R03", "VWRTU-HANG-1", "Trạm hãng", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var url = $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors";
+        static double Hz(double digit) => Math.Sqrt(digit * 1000);
+
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("ACE-PZ", "VW_PIEZOMETER", "PRESSURE", "kg/cm²", "ACE_LINEAR", "SN-ACE-1", 0, 3.5,
+            Sig("", Ch(lg, "1"), 2, 3, 4, new() { ["GF"] = -0.00118 }, r0: 8843.99)))));
+        Assert.Contains("chỉ tính được", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-BAD", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "SN-XTP-0", 0, 500,
+            Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["G"] = 0.15 }, r0: 8000))))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-H", "VW_PIEZOMETER", "HEAD", "m", "GINTEC_XTP", "SN-XTP-1", 0, 500,
+            Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["k"] = 0.15, ["H"] = 100 }, r0: 8000)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("T-1010", "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "ACE_1010", "SN-1010-1", -40, 150,
+            Sig("", Ch(lg, "3"), 40, 50, 60, new() { ["GF"] = 0.03209, ["ZR"] = 5697.63955 })))));
+        Dictionary<string, double> ab() => new() { ["A"] = 0.00001, ["B"] = 0.01 };
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("MPBX-1", "VW_MPBX_SECTION_3", "DISPLACEMENT", "mm", "ACE_MPBX_SECTION", "SN-MPBX-1", 0, 100,
+            Sig("P1", Ch(lg, "4"), 20, 30, 40, ab(), r0: 1500.0 * 1500 / 1000), Sig("P2", Ch(lg, "5"), 20, 30, 40, ab(), r0: 1700.0 * 1700 / 1000),
+            Sig("P3", Ch(lg, "6"), 20, 30, 40, ab(), r0: 1800.0 * 1800 / 1000)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("LUN-ACE", "VW_SETTLEMENT_REF", "SETTLEMENT", "mm", "ACE_SETTLEMENT_REF", "SN-1810-1", 0, 3500,
+            Sig("S", Ch(lg, "7"), 1000, 2000, 3000, new() { ["GF"] = -0.00071 }, r0: 8900), Sig("REF", Ch(lg, "8"), coef: new() { ["GF"] = -0.00075 }, r0: 8900)))));
+
+        var t = DateTimeOffset.UtcNow;
+        foreach (var (ch, f) in new[] { ("1", 2424.1), ("2", Hz(7000)), ("3", 2539.6), ("4", 1600.0), ("5", 1700.0), ("6", 2000.0),
+            ("7", Hz(8900 - 0.1 / 0.00071)), ("8", Hz(8900 - 0.02 / 0.00075)) })
+            await Ingest(Ch(lg, ch), "frequency", t, f, "Hz");
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var s = lg.GetProperty("sensors").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!, x => x.GetProperty("signals"));
+        double Val(string n, int i = 0) => s[n][i].GetProperty("value").GetDouble();
+        Assert.Equal(-0.00118 * (2424.1 * 2424.1 / 1000 - 8843.99), Val("ACE-PZ"), 6);   // ≈ 3,50 kg/cm² (phiếu 572594)
+        Assert.Equal(150.0 / 9.81 + 100, Val("XTP-H"), 6);                                  // số đọc giảm → áp lực dương → mực nước
+        Assert.Equal(0.03209 * (2539.6 * 2539.6 / 1000 - 5697.63955), Val("T-1010"), 6);
+        double D(double f, double f0) => 0.00001 * (f * f - f0 * f0) + 0.01 * (f - f0);
+        Assert.Equal(D(1600, 1500), Val("MPBX-1", 0), 6);
+        Assert.Equal(D(1700, 1700) - D(1600, 1500), Val("MPBX-1", 1), 6);
+        Assert.Equal(D(2000, 1800) - D(1600, 1500), Val("MPBX-1", 2), 6);
+        Assert.Equal(800, Val("LUN-ACE"), 4);                                                // (0,1 − 0,02) kg/cm² = 800 mm nước
+    }
 }

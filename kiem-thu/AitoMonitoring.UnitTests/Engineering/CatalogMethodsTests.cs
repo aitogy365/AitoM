@@ -171,6 +171,88 @@ public sealed class CatalogMethodsTests
         Assert.Equal(7, weirs.Select(m => M.WeirShape(m.Code)).Distinct().Count());
     }
 
+    // ---- Công thức gộp nhiều dây
+    private static ExtraInput X(string code, double digit, double? t = null, (string K, double V)[]? c = null, double? r0 = null, double? t0 = null) =>
+        new(code, HzForDigit(digit), t, c?.ToDictionary(x => x.K, x => x.V), r0 is { } z ? new ZeroReading(z, t0) : null);
+
+    [Fact] // Geokon 4900 §4 ví dụ Eq.2: R̄0 = 7309, R̄1 = 5497, G = −397 lb/digit → L = 719 364 lb (tài liệu làm tròn 719 400)
+    public void LoadCell_TrungBinh_ViDuGeokon4900()
+    {
+        var r = M.Compute(M.VwLoadCellAvg, Cal("lb", ("G", -397)), new ZeroReading(7309, null), P(OutputKinds.Force),
+            new MethodInput(HzForDigit(5400), null, Extras: [X("G2", 5497), X("G3", 5594)]));
+        Assert.Equal(719364, r.Value!.Value, 6);
+        Assert.InRange(r.Value.Value, 719350, 719450); // khớp con số làm tròn của tài liệu
+        Assert.Equal(5497, r.Intermediate!["R1_avg"], 6);
+        Assert.Equal(3, r.Intermediate["gauges"]);
+    }
+
+    [Fact] // Geokon 4900 §4 ví dụ Eq.3: A = −0,00247, B = −367, zero R̄0 = 7305, R̄1 = 6409 → L = 359 180 lb
+    public void LoadCell_DaThuc_ViDuGeokon4900()
+    {
+        var r = M.Compute(M.VwLoadCellAvgPoly, Cal("lb", ("A", -0.00247), ("B", -367)), new ZeroReading(7305, null), P(OutputKinds.Force),
+            new MethodInput(HzForDigit(6409), null, Extras: [X("G2", 6409)]));
+        Assert.Equal(-0.00247 * 6409 * 6409 - 367 * 6409 - (-0.00247 * 7305 * 7305 - 367 * 7305), r.Value!.Value, 6);
+        Assert.InRange(r.Value.Value, 359175, 359185); // tài liệu: 359 180 (C làm tròn 2 812 740)
+    }
+
+    [Fact] // Thiếu số đọc một dây → không phát hành số (UNAVAILABLE), không tính trung bình thiếu
+    public void LoadCell_ThieuDay_KhongTinh()
+    {
+        var r = M.Compute(M.VwLoadCellAvg, Cal("kN", ("G", -0.5)), new ZeroReading(7000, null), P(OutputKinds.Force),
+            new MethodInput(HzForDigit(6000), null, Extras: [new ExtraInput("G2", null, null, null, null)]));
+        Assert.Equal((ResultQuality.Unavailable, "INPUT_EXTRA_MISSING G2"), (r.Quality, r.Reason));
+    }
+
+    [Fact] // Geokon 4650 §4.1 ví dụ: lún biểu kiến 0,40595 m, bình chứa hạ 10 mm (ΔE_RES = −0,010) → lún 0,416 m; cảm biến chuẩn đo ΔE_RES
+    public void Lun_CamBienChuan_ViDuGeokon4650()
+    {
+        var refR1 = 9000 + 0.010 / 0.001765; // cảm biến chuẩn thấy cột chất lỏng giảm 10 mm
+        var r = M.Compute(M.VwSettlementRef, Cal("m", ("G", -0.001765)), new ZeroReading(9030, null), P(OutputKinds.Displacement),
+            new MethodInput(HzForDigit(8800), null, Extras: [X("REF", refR1, c: [("G", -0.001765)], r0: 9000)]));
+        Assert.Equal(0.41595, r.Value!.Value, 9);
+        Assert.Equal(0.416, r.Value.Value, 3);
+        Assert.Equal(-0.010, r.Intermediate!["S_reference"], 9);
+        var noCfg = M.Compute(M.VwSettlementRef, Cal("m", ("G", -0.001765)), new ZeroReading(9030, null), P(OutputKinds.Displacement),
+            new MethodInput(HzForDigit(8800), null, Extras: [X("REF", 9000)]));
+        Assert.Equal("REFERENCE_NOT_CONFIGURED", noCfg.Reason);
+    }
+
+    [Fact] // Geokon 6300 §4.3 Eq.4: D3 = L1 sinθ1 + L2 sinθ2 + L3 sinθ3 (đoạn 1 dưới cùng) – hệ số HƯ CẤU
+    public void Inclinometer_CongDon()
+    {
+        (string, double)[] seg = [("G", 0.001), ("L", 1000)];
+        var r = M.Compute(M.VwIpiCumulative, Cal("mm", seg), new ZeroReading(6000, null), P(OutputKinds.Displacement),
+            new MethodInput(HzForDigit(6300), null, Extras: [X("S1", 6100, c: seg, r0: 6000), X("S2", 6200, c: seg, r0: 6000)]));
+        double D(double deg) => 1000 * Math.Sin(deg * Math.PI / 180);
+        Assert.Equal(D(0.1) + D(0.2) + D(0.3), r.Value!.Value, 9);
+        Assert.Equal(D(0.3), r.Intermediate!["D_segment"], 9);
+    }
+
+    [Fact] // Geokon 4675LV §4.2: bù mật độ nước theo nhiệt độ – mỗi số đọc chia (1 − 0,0002·T); cùng nhiệt độ ≈ không bù
+    public void DapTran_BuNhietMatDo()
+    {
+        var c = Cal("L/s", ("G", -0.05), ("E", 100), ("CD", 0.6), ("THETA", 90), ("KH", 0.85), ("RHO_T", 0.0002));
+        var r = M.Compute(M.VwWeirVNotch, c, new ZeroReading(4000, 10), new FormulaParameters(OutputKinds.Value, true), new MethodInput(HzForDigit(3800), 30));
+        var h = -0.05 * (3800 / (1 - 0.0002 * 30) - 4000 / (1 - 0.0002 * 10)) + 100;
+        Assert.Equal(h, r.Intermediate!["H_mm"], 9);
+        var flat = M.Compute(M.VwWeirVNotch, Cal("L/s", ("G", -0.05), ("E", 100), ("CD", 0.6), ("THETA", 90), ("KH", 0.85)), new ZeroReading(4000, 10),
+            P(OutputKinds.Value), new MethodInput(HzForDigit(3800), 30));
+        Assert.Equal(-0.05 * (3800 - 4000) + 100, flat.Intermediate!["H_mm"], 9);
+    }
+
+    [Fact] // Danh mục gộp: Load Cell dây 2..n là dây phụ; Settlement chuẩn = AUX_CAL; chuỗi IPI đoạn k đọc các đoạn dưới
+    public void DanhMucGop_ExtrasOf()
+    {
+        var lc = SetupLibrary.Sensor("VW_LOAD_CELL_4")!;
+        Assert.Equal(["G2", "G3", "G4"], lc.ExtrasOf("G1").Select(s => s.Code));
+        Assert.Empty(lc.ExtrasOf("G2"));
+        Assert.Equal(["REF"], SetupLibrary.Sensor("VW_SETTLEMENT_REF")!.ExtrasOf("S").Select(s => s.Code));
+        Assert.Equal(SignalDef.AuxCal, SetupLibrary.Sensor("VW_SETTLEMENT_REF")!.Signals[1].Role);
+        var ipi = SetupLibrary.Sensor("VW_IPI_STRING_5")!;
+        Assert.Equal(["S1", "S2", "S3"], ipi.ExtrasOf("S4").Select(s => s.Code));
+        Assert.Empty(ipi.ExtrasOf("S1"));
+    }
+
     [Fact] // Nhiệt độ trực tiếp từ nhiệt điện trở kênh dây rung: T = T_đo + ΔT, không cần zero
     public void NhietDo_TrucTiep()
     {
@@ -197,6 +279,6 @@ public sealed class CatalogMethodsTests
         Assert.False(SignalKinds.Fits(SignalKinds.Thermistor, ChannelKinds.Analog));
         Assert.Equal(("temperature", "°C"), SignalKinds.Raw(SignalKinds.Thermistor));
         // nhóm A: 13 loại của chủ dự án = 20 mã (Inclinometer/Tiltmeter 1–2 trục, Extensometer 1–6 điểm, Weir chữ V/chữ nhật); nhóm B: 5 loại + 2 trục + 2 "tự chọn"
-        Assert.Equal((22, 12), (SetupLibrary.SensorTypes.Count(t => t.Group == "VW"), SetupLibrary.SensorTypes.Count(t => t.Group == "ANALOG")));
+        Assert.Equal((33, 12), (SetupLibrary.SensorTypes.Count(t => t.Group == "VW"), SetupLibrary.SensorTypes.Count(t => t.Group == "ANALOG")));
     }
 }

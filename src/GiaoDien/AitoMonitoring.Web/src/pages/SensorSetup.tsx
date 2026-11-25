@@ -297,7 +297,7 @@ function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibrar
 
 // ======================================================================= Biểu mẫu cảm biến (lắp / sửa / thay / chuyển)
 type Mode = 'install' | 'edit' | 'replace' | 'move'
-interface SigForm { code: string; label: string; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
+interface SigForm { code: string; label: string; role?: string; channelId: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
 interface FormState { key: number; mode: Mode; logger: string; pointId: string | null; name: string; type: string; quantity: string; unit: string; method: string; serial: string
   lo: string; hi: string; lat: string; lon: string; elev: string; sigs: SigForm[] }
 
@@ -308,7 +308,7 @@ function blankSigs(t: LibSensorType, d: SetupDatalogger, start: SetupChannel | n
   const free = d.channels.filter(c => !c.pointId && !c.legacy).sort((a, b) => chNum(a.code) - chNum(b.code))
   const from = start ? free.findIndex(c => c.channelId === start.channelId) : 0
   const pickFrom = [...free.slice(Math.max(0, from)), ...free.slice(0, Math.max(0, from))]
-  return t.signals.map((s, i) => ({ code: s.code, label: s.labelVi, channelId: pickFrom[i]?.channelId ?? '', coef: {}, r0: '', t0: '', dir: '>', y: '', o: '', r: '' }))
+  return t.signals.map((s, i) => ({ code: s.code, label: s.labelVi, role: s.role ?? '', channelId: pickFrom[i]?.channelId ?? '', coef: {}, r0: '', t0: '', dir: '>', y: '', o: '', r: '' }))
 }
 
 function newForm(mode: Mode, lib: SetupLibraryData, d: SetupDatalogger, ch: SetupChannel, prev?: FormState): FormState {
@@ -429,21 +429,27 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
       </div><p className="muted small mono">{method.formula}</p></fieldset>}
 
       {f.sigs.map((g, i) => {
-        const kind = type.signals.find(s => s.code === g.code)?.kind ?? 'AI'
+        const sd = type.signals.find(s => s.code === g.code)
+        const kind = sd?.kind ?? 'AI'
+        const role = sd?.role ?? ''
+        const coefHere = showCoef && role !== 'AUX', thrHere = showThreshold && role === ''
         return <fieldset key={g.code}><legend>{type.signals.length > 1 ? g.label : tx('Đấu nối, hệ số, ngưỡng')}</legend><div className="grid3">
+          {role === 'AUX' && <p className="muted small span3">{tx('Dây phụ: chỉ chọn kênh – số đọc được lấy trung bình cùng dây 1 (hệ số, zero, ngưỡng nhập ở dây 1).')}</p>}
+          {role === 'AUX_CAL' && <p className="muted small span3">{tx('Cảm biến chuẩn đặt ở điểm ổn định: nhập hệ số và zero riêng; kết quả lún = cảm biến đo − cảm biến chuẩn.')}</p>}
+          {type.extras === 'BELOW' && i > 0 && <p className="muted small span3">{tx('Kết quả đoạn này = chuyển vị cộng dồn từ đoạn 1 (dưới cùng) tới đoạn này.')}</p>}
           {(f.mode === 'install' || f.mode === 'move') && <label>{tx('Kênh')}<select value={g.channelId} onChange={e => setSig(i, { channelId: e.target.value })} required>
             <option value="">{tx('Chọn kênh…')}</option>
             {freeChannels(kind, g.channelId).map(c => <option key={c.channelId} value={c.channelId}>{tx('Kênh {a}', { a: c.code })}</option>)}</select></label>}
-          {showCoef && method.fields.map(x => <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit)}</span>
+          {coefHere && method.fields.map(x => <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit)}</span>
             <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} required={x.required} /></label>)}
-          {showCoef && method.requiresZero && <>
+          {coefHere && method.requiresZero && <>
             <label>{tx('Số đọc zero R₀ (digit)')} *<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} required /></label>
             <label>{tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label>
             <label>&nbsp;<button type="button" className="small" disabled={!g.channelId} onClick={async () => {
               try { const x = await api.channelLatest(project, g.channelId); if (x.digit == null) { setError(tx('Kênh chưa có số đọc.')); return }
                 setSig(i, { r0: String(Math.round(x.digit * 1000) / 1000), t0: x.temperature == null ? g.t0 : String(Math.round(x.temperature * 100) / 100) }) } catch (e) { setError(e) }
             }}>{tx('Lấy số đọc hiện tại')}</button></label></>}
-          {showThreshold && <>
+          {thrHere && <>
             <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
               <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>
             <label className="lv-y">{tx('Vàng')} *<input className="num" value={g.y} onChange={e => setSig(i, { y: e.target.value })} required /></label>
@@ -511,11 +517,15 @@ function bodyOf(f: FormState, method: LibMethod): InstallBody {
   return {
     name: f.name.trim(), sensorType: f.type, quantity: f.quantity, unit: f.unit, method: f.method, serial: f.serial.trim(), rangeMin: num(f.lo), rangeMax: num(f.hi),
     lat: num(f.lat), lon: num(f.lon), elevation: num(f.elev),
-    signals: f.sigs.map((g): SignalInputBody => ({
-      code: g.code, channelId: g.channelId || null,
-      coefficients: Object.fromEntries(method.fields.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
-      zeroR0: method.requiresZero ? num(g.r0) : null, zeroT0: method.requiresZero ? num(g.t0) : null, direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r),
-    })),
+    signals: f.sigs.map((g): SignalInputBody => {
+      const aux = g.role === 'AUX'
+      return {
+        code: g.code, channelId: g.channelId || null,
+        coefficients: aux ? {} : Object.fromEntries(method.fields.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
+        zeroR0: method.requiresZero && !aux ? num(g.r0) : null, zeroT0: method.requiresZero && !aux ? num(g.t0) : null,
+        direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r),
+      }
+    }),
   }
 }
 

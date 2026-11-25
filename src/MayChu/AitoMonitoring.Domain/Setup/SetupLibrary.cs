@@ -44,19 +44,43 @@ public static class SignalKinds
     };
 }
 
-/// <summary>Một tín hiệu của cảm biến. Code rỗng = cảm biến một tín hiệu; "A"/"B"/"P1"… khi nhiều tín hiệu.</summary>
-public sealed record SignalDef(string Code, string LabelVi, string Kind)
+/// <summary>
+/// Một tín hiệu của cảm biến. Code rỗng = cảm biến một tín hiệu; "A"/"B"/"P1"… khi nhiều tín hiệu.
+/// Role: "" = tín hiệu chính (có kết quả kỹ thuật, ngưỡng riêng); AUX = dây phụ chỉ góp số đọc (Load Cell nhiều dây);
+/// AUX_CAL = dây phụ có hệ số + zero riêng nhưng không có kết quả/ngưỡng riêng (cảm biến chuẩn của Settlement).
+/// </summary>
+public sealed record SignalDef(string Code, string LabelVi, string Kind, string Role = "")
 {
+    public const string Aux = "AUX", AuxCal = "AUX_CAL";
     public bool WithTemperature => Kind == SignalKinds.VibratingWire;
+    public bool IsAux => Role is Aux or AuxCal;
 }
 
 /// <summary>Đại lượng chọn được cho loại cảm biến (đầu ra kỹ thuật + đơn vị cho phép).</summary>
 public sealed record QuantityChoice(string Code, string LabelVi, string Output, string Dimension, IReadOnlyList<string> Units, IReadOnlyList<double[]> Ranges);
 
+/// <summary>
+/// Extras: cách công thức của tín hiệu chính đọc thêm các tín hiệu khác cùng thời điểm – null (không), OTHERS (tín hiệu chính đọc mọi dây phụ:
+/// Load Cell trung bình, Settlement trừ cảm biến chuẩn), BELOW (tín hiệu thứ k đọc các tín hiệu 1…k−1: Inclinometer cộng dồn từ đáy).
+/// </summary>
 public sealed record SensorTypeDef(string Code, string NameVi, string Group, IReadOnlyList<SignalDef> Signals, IReadOnlyList<string> Methods,
-    IReadOnlyList<QuantityChoice> Quantities)
+    IReadOnlyList<QuantityChoice> Quantities, string? Extras = null)
 {
+    public const string ExtrasOthers = "OTHERS", ExtrasBelow = "BELOW";
     public bool MultiSignal => Signals.Count > 1;
+
+    /// <summary>Các tín hiệu mà công thức của tín hiệu <paramref name="code"/> đọc thêm (theo thứ tự).</summary>
+    public IReadOnlyList<SignalDef> ExtrasOf(string code)
+    {
+        var sig = Signals.FirstOrDefault(s => s.Code == code);
+        if (sig is null || sig.IsAux) return [];
+        return Extras switch
+        {
+            ExtrasOthers => [.. Signals.Where(s => s.IsAux)],
+            ExtrasBelow => [.. Signals.TakeWhile(s => s.Code != code)],
+            _ => [],
+        };
+    }
     /// <summary>Hệ số dải đo: với analog, X_LOW/X_HIGH = dải đo (không nhập thêm); với dây rung, hệ số theo tờ Calibration.</summary>
     public static bool RangeIsCoefficient(string method) => EngineeringMethods.Resolve(method) is EngineeringMethods.Analog420 or EngineeringMethods.AnalogVoltage;
 }
@@ -97,6 +121,15 @@ public static class SetupLibrary
     /// <summary>Công thức dây rung chuẩn theo hãng: G·(R1 − R0) (Geokon, Geositer, BGK, Encardio) · đa thức · G·(R0 − R1) và theo chu kỳ (Soil Instruments).</summary>
     private static readonly string[] VwStd = [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod];
     private static readonly string[] VwStdKb = [.. VwStd, EngineeringMethods.VwLinearKb, EngineeringMethods.VwLinearKbReversed];
+    private static SensorTypeDef LoadCell(int n) =>
+        new($"VW_LOAD_CELL_{n}", $"Load Cell {n} dây – trung bình (dây rung)", "VW",
+            [new("G1", "Dây 1 (kết quả, zero = trung bình không tải)", SignalKinds.VibratingWire),
+             .. Enumerable.Range(2, n - 1).Select(i => new SignalDef($"G{i}", $"Dây {i}", SignalKinds.VibratingWire, SignalDef.Aux))],
+            [EngineeringMethods.VwLoadCellAvg, EngineeringMethods.VwLoadCellAvgPoly], [Force], SensorTypeDef.ExtrasOthers);
+    private static SensorTypeDef IpiString(int n) =>
+        new($"VW_IPI_STRING_{n}", $"Inclinometer đặt cố định – chuỗi {n} đoạn, cộng dồn từ đáy (dây rung)", "VW",
+            [.. Enumerable.Range(1, n).Select(i => new SignalDef($"S{i}", i == 1 ? "Đoạn 1 (dưới cùng)" : $"Đoạn {i}", SignalKinds.VibratingWire))],
+            [EngineeringMethods.VwIpiCumulative], [Deflection], SensorTypeDef.ExtrasBelow);
     private static SensorTypeDef Ext(int n) =>
         new($"VW_EXTENSOMETER_{n}", $"Extensometer {n} điểm (dây rung)", "VW", VwPoints(n), VwStd, [Displacement([0, 50], [0, 100], [0, 150])]);
     private static readonly QuantityChoice[] AnalogAny =
@@ -108,14 +141,21 @@ public static class SetupLibrary
         new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
         new("VW_INCLINOMETER_1", "Inclinometer đặt cố định 1 trục (dây rung)", "VW", OneVw, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         new("VW_INCLINOMETER_2", "Inclinometer đặt cố định 2 trục (dây rung)", "VW", VwAxes, [EngineeringMethods.VwTiltDeflection], [Deflection]),
+        IpiString(3), IpiString(4), IpiString(5), IpiString(6), IpiString(8), IpiString(10),
         new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear], [Strain]),
         new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420,
                 EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod],
             [Displacement([0, 12.5], [0, 25], [0, 50], [0, 100])]),
         Ext(1), Ext(2), Ext(3), Ext(4), Ext(5), Ext(6),
         new("VW_SETTLEMENT", "Settlement Sensor – lún thủy tĩnh (dây rung)", "VW", OneVw, VwStd, [Settlement]),
+        new("VW_SETTLEMENT_REF", "Settlement Sensor – có cảm biến chuẩn ở điểm ổn định (dây rung)", "VW",
+            [new("S", "Cảm biến đo lún", SignalKinds.VibratingWire), new("REF", "Cảm biến chuẩn (điểm ổn định / bình chứa)", SignalKinds.VibratingWire, SignalDef.AuxCal)],
+            [EngineeringMethods.VwSettlementRef], [Settlement], SensorTypeDef.ExtrasOthers),
         new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
         new("VW_LOAD_CELL", "Load Cell – lực (dây rung)", "VW", OneVw, VwStdKb, [Force]),
+        LoadCell(3), LoadCell(4), LoadCell(6),
+        new("VW_REBAR", "Rebar Stress Meter – lực cốt thép (dây rung)", "VW", OneVw,
+            [EngineeringMethods.VwLinearKbReversed, EngineeringMethods.VwLinear, EngineeringMethods.VwLinearR0R1], [Force]),
         new("VW_TILTMETER_1", "Tiltmeter 1 trục (dây rung)", "VW", OneVw, VwStd, [Tilt]),
         new("VW_TILTMETER_2", "Tiltmeter 2 trục (dây rung)", "VW", VwAxes, VwStd, [Tilt]),
         new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, VwStd, [Stress]),

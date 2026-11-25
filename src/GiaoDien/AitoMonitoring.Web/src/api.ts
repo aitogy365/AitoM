@@ -156,7 +156,7 @@ export const http = {
 // ---------- Thiết lập theo cảm biến (QĐ 24/11/2026)
 export interface LibMethodField { name: string; required: boolean; unit: string }
 export interface LibMethod { code: string; name: string; formula: string; requiresZero: boolean; temperatureCoefficient: string; fields: LibMethodField[] }
-export interface LibSensorType { code: string; nameVi: string; group: string; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean }[]
+export interface LibSensorType { code: string; nameVi: string; group: string; extras?: string | null; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean; role?: string }[]
   quantities: { code: string; labelVi: string; units: string[]; ranges: number[][] }[]; methods: LibMethod[] }
 export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
 export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[] }

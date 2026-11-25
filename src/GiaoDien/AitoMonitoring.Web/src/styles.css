@@ -278,6 +278,7 @@ input.wide { width: 100%; }
 .kv-grid dt { color: var(--muted, #667); }
 .kv-grid dd { margin: 0; overflow-wrap: anywhere; }
 .span2 { grid-column: span 2; }
+.span3 { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 600px) { .span2 { grid-column: auto; } }
 input.num { width: 100%; font-variant-numeric: tabular-nums; }
 .row-line input.num { width: 80px; }

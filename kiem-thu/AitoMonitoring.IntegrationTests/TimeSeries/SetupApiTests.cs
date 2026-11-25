@@ -473,4 +473,62 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(29.6, sensors["WEIR-01"].GetProperty("value").GetDouble(), 1);
         Assert.Equal("L/s", sensors["WEIR-01"].GetProperty("unit").GetString());
     }
+
+    /// <summary>
+    /// Công thức gộp nhiều dây (25/11): Load Cell 3 dây (trung bình – Geokon 4900), Settlement có cảm biến chuẩn (Geokon 4650: ví dụ hãng 0,416 m),
+    /// Inclinometer chuỗi 3 đoạn cộng dồn từ đáy (Geokon 6300 Eq.4); đổi tên cảm biến giữ đúng tên kết quả của tín hiệu chính.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task CongThucGop_LoadCell_LunChuan_IpiCongDon()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("GEOSITER_VWRTU_R03", "VWRTU-GOP-1", "Trạm gộp", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var url = $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors";
+        static double Hz(double digit) => Math.Sqrt(digit * 1000);
+
+        // Load Cell 3 dây: hệ số + zero (trung bình không tải) ở dây 1; dây 2, 3 chỉ chọn kênh
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("LC-01", "VW_LOAD_CELL_3", "FORCE", "kN", "VW_LOADCELL_AVG", "SN-LC-1", 0, 1000,
+            Sig("G1", Ch(lg, "1"), 400, 500, 600, new() { ["G"] = -0.5 }, r0: 7000), Sig("G2", Ch(lg, "2")), Sig("G3", Ch(lg, "3"))))));
+        // Settlement + cảm biến chuẩn (hệ số, zero riêng)
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("LUN-01", "VW_SETTLEMENT_REF", "SETTLEMENT", "m", "VW_SETTLEMENT_REF", "SN-LUN-1", 0, 3.5,
+            Sig("S", Ch(lg, "4"), 1, 2, 3, new() { ["G"] = -0.001765 }, r0: 9030), Sig("REF", Ch(lg, "5"), coef: new() { ["G"] = -0.001765 }, r0: 9000)))));
+        // Inclinometer chuỗi 3 đoạn
+        Dictionary<string, double> seg() => new() { ["G"] = 0.001, ["L"] = 1000 };
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("IPI-01", "VW_IPI_STRING_3", "DEFLECTION", "mm", "VW_IPI_CUMULATIVE", "SN-IPI-1", -50, 50,
+            Sig("S1", Ch(lg, "6"), 20, 30, 40, seg(), r0: 6000), Sig("S2", Ch(lg, "7"), 20, 30, 40, seg(), r0: 6000), Sig("S3", Ch(lg, "8"), 20, 30, 40, seg(), r0: 6000)))));
+
+        var t = DateTimeOffset.UtcNow;
+        foreach (var (ch, d) in new[] { ("1", 6000.0), ("2", 6100.0), ("3", 6200.0), ("4", 8800.0), ("5", 9000 + 0.010 / 0.001765), ("6", 6100.0), ("7", 6200.0), ("8", 6300.0) })
+            await Ingest(Ch(lg, ch), "frequency", t, Hz(d), "Hz");
+        await RunEngine();
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var sensors = lg.GetProperty("sensors").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!, x => x.GetProperty("signals"));
+        Assert.Equal(3, sensors["LC-01"].GetArrayLength());                                  // dây 2, 3 hiện là dây phụ của cùng cảm biến
+        Assert.Equal(450, sensors["LC-01"][0].GetProperty("value").GetDouble(), 6);          // −0,5·(6100 − 7000)
+        Assert.Equal(0.41595, sensors["LUN-01"][0].GetProperty("value").GetDouble(), 6);    // ví dụ Geokon 4650: 0,416 m
+        double D(double deg) => 1000 * Math.Sin(deg * Math.PI / 180);
+        var ipi = sensors["IPI-01"].EnumerateArray().Select(x => x.GetProperty("value").GetDouble()).ToArray();
+        Assert.Equal(3, ipi.Length);
+        Assert.Equal(D(0.1), ipi[0], 6);
+        Assert.Equal(D(0.1) + D(0.2), ipi[1], 6);
+        Assert.Equal(D(0.1) + D(0.2) + D(0.3), ipi[2], 6);
+
+        // Đổi tên Load Cell: kết quả vẫn mang tên tín hiệu chính (không bị đổi theo dây phụ)
+        var lc = lg.GetProperty("sensors").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "LC-01");
+        var pid = lc.GetProperty("pointId").GetGuid();
+        var sigs = lc.GetProperty("signals").EnumerateArray().Select(g => new
+        {
+            code = g.GetProperty("code").GetString(), channelId = (Guid?)null,
+            coefficients = g.GetProperty("coefficients").Deserialize<Dictionary<string, double>>(),
+            zeroR0 = g.TryGetProperty("zeroR0", out var z) && z.ValueKind == JsonValueKind.Number ? z.GetDouble() : (double?)null, zeroT0 = (double?)null,
+            direction = ">", yellow = 400.0, orange = 500.0, red = 600.0,
+        }).ToArray();
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/sensors/{pid}", new { name = "LC-99", lat = 21.0285, lon = 105.8542, elevation = 12.5, signals = sigs })));
+        lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        var lc2 = lg.GetProperty("sensors").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "LC-99").GetProperty("signals");
+        Assert.All(lc2.EnumerateArray(), g => Assert.Equal("LC-99-G1", g.GetProperty("outputCode").GetString()));
+    }
 }

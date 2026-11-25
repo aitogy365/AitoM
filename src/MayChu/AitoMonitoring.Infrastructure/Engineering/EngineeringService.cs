@@ -157,6 +157,17 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         var baros = await SameTime(p.BarometerMeasurementId);   // QĐ-SE-03: khí áp cùng thời điểm đo, không nội suy
         var baroUnit = p.BarometerMeasurementId is { } bmid ? await UnitOf(bmid) : null;
 
+        // Đầu vào phụ (Load Cell nhiều dây, Settlement có cảm biến chuẩn, Inclinometer cộng dồn): số đọc cùng thời điểm + hệ số/zero theo phần tử đo.
+        var extrasDef = p.Extras ?? [];
+        var extraFreq = new List<Dictionary<DateTime, EngineInputRow>>();
+        var extraTemp = new List<Dictionary<DateTime, EngineInputRow>>();
+        foreach (var e in extrasDef) { extraFreq.Add(await SameTime(e.FrequencyMeasurementId)); extraTemp.Add(await SameTime(e.TemperatureMeasurementId)); }
+        var extraElems = extrasDef.Select(e => e.ElementId).ToList();
+        var extraCals = extrasDef.Count == 0 ? [] : await db.CalibrationVersions.AsNoTracking().Where(x => x.SensorId == f.SensorId && extraElems.Contains(x.ElementId)
+            && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null).ToListAsync(ct);
+        var extraZeros = extrasDef.Count == 0 ? [] : await db.ZeroReadings.AsNoTracking().Where(x => x.SensorId == f.SensorId && extraElems.Contains(x.ElementId)
+            && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null).ToListAsync(ct);
+
         // QĐ-SE-05: cao độ đầu đo từ vị trí chiều sâu ĐÃ DUYỆT của cảm biến (có mốc cao độ)
         var depths = p.Output == OutputKinds.WaterLevel && p.ElevationSource == ElevationSources.DepthPosition
             ? await db.DepthPositions.AsNoTracking().Where(x => x.SensorId == f.SensorId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null
@@ -173,7 +184,26 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
             var zero = zeros.FirstOrDefault(z => z.EffectiveFrom <= at && (z.EffectiveTo is null || at < z.EffectiveTo));
             temps.TryGetValue(r.MeasuredAt, out var tr);
             baros.TryGetValue(r.MeasuredAt, out var br);
-            var inputIds = new[] { r.SampleId }.Concat(tr is null ? [] : [tr.SampleId]).Concat(br is null ? [] : [br.SampleId]).ToArray();
+            List<ExtraInput>? extraInputs = null;
+            var extraIds = new List<Guid>();
+            if (extrasDef.Count > 0)
+            {
+                extraInputs = [];
+                for (var i = 0; i < extrasDef.Count; i++)
+                {
+                    var e = extrasDef[i];
+                    extraFreq[i].TryGetValue(r.MeasuredAt, out var ef);
+                    extraTemp[i].TryGetValue(r.MeasuredAt, out var et);
+                    if (ef is not null) extraIds.Add(ef.SampleId);
+                    if (et is not null) extraIds.Add(et.SampleId);
+                    var ec = extraCals.FirstOrDefault(x => x.ElementId == e.ElementId && x.EffectiveFrom <= at && (x.EffectiveTo is null || at < x.EffectiveTo));
+                    var ez = extraZeros.FirstOrDefault(x => x.ElementId == e.ElementId && x.EffectiveFrom <= at && (x.EffectiveTo is null || at < x.EffectiveTo));
+                    extraInputs.Add(new ExtraInput(e.Code, ef is { RawKind: "number" } ? ef.RawNumber * inFactor : null, et is { RawKind: "number" } ? et.RawNumber : null,
+                        ec?.Coefficients.Deserialize<Dictionary<string, double>>(), ez is null ? null : new ZeroReading(ez.R0Digit, ez.T0Celsius, ez.BarometerAtZero, ez.ZeroKind),
+                        ef?.QualitySource));
+                }
+            }
+            var inputIds = new[] { r.SampleId }.Concat(tr is null ? [] : [tr.SampleId]).Concat(br is null ? [] : [br.SampleId]).Concat(extraIds).ToArray();
             var needZero = info?.RequiresZero ?? true;
 
             MethodResult res;
@@ -197,7 +227,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
                     var tip = depths.Where(x => x.EffectiveFrom <= at && (x.EffectiveTo is null || at < x.EffectiveTo)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefault()?.TipElevationM;
                     var input = new MethodInput(r.RawKind == "number" ? r.RawNumber * inFactor : null,
                         tr is { RawKind: "number" } ? tr.RawNumber : null, r.QualitySource, tr?.QualitySource,
-                        br is { RawKind: "number" } ? br.RawNumber : null, br?.QualitySource);
+                        br is { RawKind: "number" } ? br.RawNumber : null, br?.QualitySource, extraInputs);
                     res = Convert(EngineeringMethods.Compute(f.Method, calibration, zr, p, input, toKpa, tip), outUnit, units);
                     // SE-SRS-037: dấu vân tay đầu vào + hệ số + zero + tham số + phiên bản → tái lập được
                     fingerprint = Fingerprint(f, calibration, zr, input, tip);
@@ -232,6 +262,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         {
             f.Method, version = EngineeringMethods.Find(f.Method)?.Version, coef = cal.Coefficients.OrderBy(k => k.Key, StringComparer.Ordinal).ToArray(), cal.OutputUnit,
             zero, prm = f.Parameters.RootElement.GetRawText(), input.Primary, input.TemperatureC, input.Barometer, tip, EngineVersion,
+            extras = input.Extras?.Select(e => new { e.Code, e.FrequencyHz, e.TemperatureC, e.Coefficients, e.Zero }),
         });
         return System.Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(doc)));
     }

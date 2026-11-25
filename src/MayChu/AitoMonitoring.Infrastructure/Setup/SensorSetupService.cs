@@ -145,6 +145,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         await db.SaveChangesAsync(ct);
 
         var identity = await IdentityForLoggerAsync(projectId, dataloggerId, ct);
+        // Lượt 1: phần tử đo + chuỗi số đọc thô của MỌI tín hiệu (công thức gộp cần đủ trước khi tạo).
+        var built = new Dictionary<string, Built>();
         foreach (var (sig, input, ch, old) in plans)
         {
             var element = await ElementAsync(sensor.SensorId, sig, ct);
@@ -153,12 +155,20 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var primary = await RawAsync(c, identity, ch, old, dim, unit, $"{outCode}-{RawSuffix(sig.Kind)}", point.PointId, sensor.SensorId, ct);
             var temp = sig.WithTemperature ? await RawAsync(c, identity, ch, old, TempDimension, "°C", $"{outCode}-T", point.PointId, sensor.SensorId, ct) : null;
             foreach (var o in old.Where(o => o.Dimension != dim && o.Dimension != TempDimension)) o.Map.EffectiveTo = c.Now; // tín hiệu khác loại trên kênh: đóng
-
+            built[sig.Code] = new(element, primary, temp);
+        }
+        // Lượt 2: kết quả kỹ thuật + ngưỡng cho tín hiệu chính; dây phụ chỉ có hệ số/zero riêng (nếu có).
+        foreach (var (sig, input, _, _) in plans)
+        {
+            var b = built[sig.Code];
+            if (sig.IsAux) { AddAux(c, sensor.SensorId, b.Element, sig, r.Unit, input, eff0); continue; }
+            var outCode = type.MultiSignal ? $"{name}-{sig.Code}" : name;
             var output = new Measurement { MeasurementId = Guid.CreateVersion7(), ProjectId = projectId, PointId = point.PointId, Code = outCode,
                 QuantityId = (await QuantityAsync(q.Dimension, r.Unit, q.Code, ct)).QuantityId };
             db.Measurements.Add(output);
             await db.SaveChangesAsync(ct);
-            AddEngineering(c, sensor.SensorId, element, method, q, r.Unit, input, r.RangeMin!.Value, r.RangeMax!.Value, output.MeasurementId, primary, temp, eff0, 1);
+            AddEngineering(c, sensor.SensorId, b.Element, method, q, r.Unit, input, r.RangeMin!.Value, r.RangeMax!.Value, output.MeasurementId, b.Primary, b.Temperature, eff0, 1,
+                ExtrasFor(type, sig.Code, built));
             AddRule(c, output.MeasurementId, r.Unit, input, null);
         }
         Audit(actor, "setup.sensor.install", "monitoring_point", point.PointId, projectId,
@@ -179,14 +189,21 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var info = EngineeringMethods.Find(method) ?? throw new SetupValidationException(["Công thức không có trong thư viện."]);
         var now = clock.GetUtcNow();
         var outList = new List<PreviewSignal>();
+        var readings = new Dictionary<string, (double? Raw, double? T, DateTimeOffset? At)>();
         foreach (var sig in type.Signals)
         {
             var input = r.Signals?.FirstOrDefault(s => (s.Code ?? "") == sig.Code);
-            var (dim, rawUnit) = SignalKinds.Raw(sig.Kind);
+            var (dim, _) = SignalKinds.Raw(sig.Kind);
             var reading = input?.ChannelId is { } chId ? await LatestOnChannelAsync(projectId, chId, now, ct) : null;
-            double? raw = reading?.GetValueOrDefault(dim).Value, t = reading?.GetValueOrDefault(TempDimension).Value;
-            var at = reading?.GetValueOrDefault(dim).At;
+            readings[sig.Code] = (reading?.GetValueOrDefault(dim).Value, reading?.GetValueOrDefault(TempDimension).Value, reading?.GetValueOrDefault(dim).At);
+        }
+        foreach (var sig in type.Signals)
+        {
+            var input = r.Signals?.FirstOrDefault(s => (s.Code ?? "") == sig.Code);
+            var (_, rawUnit) = SignalKinds.Raw(sig.Kind);
+            var (raw, t, at) = readings[sig.Code];
             double? digit = sig.Kind == SignalKinds.VibratingWire && raw is { } hz ? EngineeringMethods.Digit(hz) : null;
+            if (sig.IsAux) { outList.Add(new(sig.Code, raw, rawUnit, t, digit, null, unit, ResultQuality.NotEvaluated, "Dây phụ – góp vào kết quả của tín hiệu chính", null, at)); continue; }
             if (raw is null) { outList.Add(new(sig.Code, null, rawUnit, t, null, null, unit, ResultQuality.Unavailable, "Kênh chưa có số đọc", null, at)); continue; }
             if (r.RangeMin is not { } lo || r.RangeMax is not { } hi) { outList.Add(new(sig.Code, raw, rawUnit, t, digit, null, unit, ResultQuality.Unavailable, "Nhập dải đo", null, at)); continue; }
             var coef = SetupLibrary.FullCoefficients(method, input?.Coefficients ?? [], lo, hi);
@@ -195,7 +212,13 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             if (info.RequiresZero && zero is null) { outList.Add(new(sig.Code, raw, rawUnit, t, digit, null, unit, ResultQuality.Unavailable, "Nhập số đọc zero", null, at)); continue; }
             var errs = EngineeringMethods.Validate(method, new Calibration(coef, unit), zero, p);
             if (errs.Count > 0) { outList.Add(new(sig.Code, raw, rawUnit, t, digit, null, unit, ResultQuality.Unavailable, string.Join("; ", errs), null, at)); continue; }
-            var res = EngineeringMethods.Compute(method, new Calibration(coef, unit), zero, p, new MethodInput(raw, t));
+            var extras = type.ExtrasOf(sig.Code).Select(s =>
+            {
+                var inp = r.Signals?.FirstOrDefault(x => (x.Code ?? "") == s.Code);
+                var rd = readings[s.Code];
+                return new ExtraInput(s.Code, rd.Raw, rd.T, inp?.Coefficients, inp?.ZeroR0 is { } z ? new ZeroReading(z, inp.ZeroT0) : null);
+            }).ToList();
+            var res = EngineeringMethods.Compute(method, new Calibration(coef, unit), zero, p, new MethodInput(raw, t, Extras: extras.Count == 0 ? null : extras));
             bool? inRange = res.Value is { } v ? v >= Math.Min(lo, hi) - Math.Abs(hi - lo) * 0.1 && v <= Math.Max(lo, hi) + Math.Abs(hi - lo) * 0.1 : null;
             outList.Add(new(sig.Code, raw, rawUnit, t, digit, res.Value, res.Unit, res.Quality, res.Reason, inRange, at));
         }
@@ -250,7 +273,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             {
                 var outCode = type.MultiSignal ? $"{name}-{s.Code}" : name;
                 foreach (var m in new[] { s.Output, s.Primary }.Concat(s.Temperature is null ? [] : [s.Temperature]))
-                    if (m == s.Output) m.Code = outCode;
+                    if (m == s.Output) { if (!s.Aux) m.Code = outCode; } // kết quả của dây phụ là của tín hiệu chính – giữ tên tín hiệu chính
                     else if (m.Code.StartsWith((type.MultiSignal ? $"{cur.Name}-{s.Code}" : cur.Name) + "-", StringComparison.Ordinal))
                         m.Code = outCode + m.Code[(type.MultiSignal ? $"{cur.Name}-{s.Code}" : cur.Name).Length..];
             }
@@ -275,6 +298,13 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var input = r.Signals.Single(x => (x.Code ?? "") == s.Code);
             var info = EngineeringMethods.Find(method)!;
             var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo!.Value, hi!.Value);
+            if (s.Aux)
+            {
+                // Dây phụ: chỉ đính chính hệ số/zero riêng (cảm biến chuẩn); kết quả của tín hiệu chính tính lại.
+                if (type.Signals.First(x => x.Code == s.Code).Role != SignalDef.AuxCal) continue;
+                if (await SupersedeAuxAsync(c, cur.Sensor.SensorId, s.ElementId, input.Coefficients ?? [], unit, input, ct)) recalc.Add(s.Formula.FormulaId);
+                continue;
+            }
             if (quantityChanged) s.Output.QuantityId = (await QuantityAsync(q.Dimension, unit, q.Code, ct)).QuantityId;
             var cal = await db.CalibrationVersions.Where(x => x.SensorId == cur.Sensor.SensorId && x.ElementId == s.ElementId && x.Status == ApprovalStatuses.Approved
                 && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstAsync(ct);
@@ -294,19 +324,20 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 db.ZeroReadings.Add(Zero(c, cur.Sensor.SensorId, s.ElementId, input.ZeroR0!.Value, input.ZeroT0, from));
             }
             var f = s.Formula;
-            var p = Params(method, q, coef);
+            var p = Params(method, q, coef, StoredExtras(f));
             if (method != f.Method || JsonSerializer.Serialize(p, EngineeringService.ParamJson) != f.Parameters.RootElement.GetRawText())
             {
                 // Đính chính công thức cùng hiệu lực; công thức mới chưa có mốc → lõi tính AUTO tự tính lại toàn bộ khoảng hiệu lực.
                 f.SupersededAt = c.Now; await db.SaveChangesAsync(ct);
                 var nf = Formula(c, cur.Sensor.SensorId, s.ElementId, method, q, coef, f.OutputMeasurementId, f.FrequencyMeasurementId,
-                    f.TemperatureMeasurementId, f.EffectiveFrom, f.Revision + 1);
+                    f.TemperatureMeasurementId, f.EffectiveFrom, f.Revision + 1, StoredExtras(f));
                 nf.EffectiveTo = f.EffectiveTo;
                 db.Formulas.Add(nf);
             }
             else if (calChanged || zeroChanged || quantityChanged) recalc.Add(f.FormulaId);
             AddRule(c, s.Output.MeasurementId, unit, input, await ActiveRuleAsync(s.Output.MeasurementId, ct));
         }
+        recalc = [.. recalc.Distinct()];
         Audit(actor, "setup.sensor.update", "monitoring_point", pointId, projectId,
             new { name, serial, type = type.Code, quantity = q.Code, unit, method, rangeMin = lo, rangeMax = hi, r.Lat, r.Lon, r.Elevation,
                   signals = r.Signals.Select(s => new { s.Code, s.Coefficients, s.ZeroR0, s.ZeroT0, s.Direction, s.Yellow, s.Orange, s.Red }) });
@@ -559,14 +590,19 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             Revision = cur.Installation.Revision + 1, ChangeReason = "Thay cảm biến", ChangedBy = actor,
         });
         await db.SaveChangesAsync(ct);
+        var built = new Dictionary<string, Built>();
+        foreach (var s in cur.Signals) built[s.Code] = new(await ElementAsync(neu.SensorId, cur.Type.Signals.Single(x => x.Code == s.Code), ct), s.Primary, s.Temperature);
         foreach (var s in cur.Signals)
         {
             var input = r.Signals.Single(x => (x.Code ?? "") == s.Code);
-            var element = await ElementAsync(neu.SensorId, cur.Type.Signals.Single(x => x.Code == s.Code), ct);
-            var coef = SetupLibrary.FullCoefficients(cur.Method, input.Coefficients ?? [], neu.RangeMin!.Value, neu.RangeMax!.Value);
-            s.Formula.EffectiveTo = c.Now;
-            AddEngineering(c, neu.SensorId, element, cur.Method, cur.Quantity, cur.Unit, input, neu.RangeMin.Value, neu.RangeMax.Value,
-                s.Formula.OutputMeasurementId, s.Primary, s.Temperature, c.Now, s.Formula.Revision + 1);
+            var sig = cur.Type.Signals.Single(x => x.Code == s.Code);
+            if (s.Aux) AddAux(c, neu.SensorId, built[s.Code].Element, sig, cur.Unit, input, c.Now);
+            else
+            {
+                s.Formula.EffectiveTo = c.Now;
+                AddEngineering(c, neu.SensorId, built[s.Code].Element, cur.Method, cur.Quantity, cur.Unit, input, neu.RangeMin!.Value, neu.RangeMax!.Value,
+                    s.Formula.OutputMeasurementId, s.Primary, s.Temperature, c.Now, s.Formula.Revision + 1, ExtrasFor(cur.Type, s.Code, built));
+            }
             foreach (var m in s.Maps) await RemapAsync(c, m, m.ChannelId!.Value, neu.SensorId, ct);
         }
         Audit(actor, "setup.sensor.replace", "monitoring_point", pointId, projectId, new { oldSerial = old.SerialNumber, newSerial = serial,
@@ -615,7 +651,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         {
             foreach (var m in s.Maps) m.EffectiveTo = c.Now;
             s.Formula.EffectiveTo = c.Now;
-            if (await ActiveRuleAsync(s.Output.MeasurementId, ct) is { } rule) { rule.EffectiveTo = c.Now; rule.Status = AlarmRuleStatuses.Revoked; rule.RevokedReason = "Gỡ cảm biến"; }
+            if (!s.Aux && await ActiveRuleAsync(s.Output.MeasurementId, ct) is { } rule) { rule.EffectiveTo = c.Now; rule.Status = AlarmRuleStatuses.Revoked; rule.RevokedReason = "Gỡ cảm biến"; }
         }
         cur.Installation.EffectiveTo = c.Now;
         cur.Sensor.Status = "removed";
@@ -674,8 +710,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                     var meas = await db.Measurements.SingleAsync(x => x.MeasurementId == m.MeasurementId, ct);
                     meas.PointId = null; snap.Detached.Add(meas.MeasurementId);
                 }
-                s.Formula.EffectiveTo = now; snap.Formulas.Add(s.Formula.FormulaId);
-                if (await ActiveRuleAsync(s.Output.MeasurementId, ct) is { } rule)
+                if (!snap.Formulas.Contains(s.Formula.FormulaId)) { s.Formula.EffectiveTo = now; snap.Formulas.Add(s.Formula.FormulaId); }
+                if (!s.Aux && await ActiveRuleAsync(s.Output.MeasurementId, ct) is { } rule)
                 { rule.EffectiveTo = now; rule.Status = AlarmRuleStatuses.Revoked; rule.RevokedReason = "Xóa cảm biến (Thùng rác)"; snap.Rules.Add(rule.RuleId); }
             }
             cur.Installation.EffectiveTo = now;
@@ -936,6 +972,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var label = type.MultiSignal ? $"{sig.LabelVi}: " : "";
             var input = signals.FirstOrDefault(s => (s.Code ?? "") == sig.Code);
             if (input is null) { errors.Add($"{label}thiếu thông tin tín hiệu."); continue; }
+            if (sig.Role == SignalDef.Aux) continue;                 // dây phụ chỉ góp số đọc – không hệ số, zero, ngưỡng riêng
+            var needThr = needThreshold && sig.Role != SignalDef.AuxCal; // cảm biến chuẩn: hệ số + zero riêng, không ngưỡng
             var coef = input.Coefficients ?? [];
             foreach (var (n, req, _) in fields)
                 if (req && (!coef.TryGetValue(n, out var v) || !double.IsFinite(v))) errors.Add($"{label}nhập hệ số {n} theo tờ Calibration.");
@@ -945,7 +983,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var tempCoef = info.TemperatureCoefficient;
             var tc = coef.ContainsKey(tempCoef) || EngineeringMethods.Resolve(method) is EngineeringMethods.Geokon4420 or EngineeringMethods.ConcreteStrain;
             if (info.RequiresZero && tc && input.ZeroT0 is not { } t0) errors.Add($"{label}nhập nhiệt độ lúc đọc zero T₀ (có bù nhiệt).");
-            if (needThreshold && SetupLibrary.Thresholds(input.Direction ?? ">", input.Yellow, input.Orange, input.Red).Error is { } te) errors.Add($"{label}{te}");
+            if (needThr && SetupLibrary.Thresholds(input.Direction ?? ">", input.Yellow, input.Orange, input.Red).Error is { } te) errors.Add($"{label}{te}");
             if (q is not null && rangeMin is { } lo && rangeMax is { } hi && lo < hi)
             {
                 var full = SetupLibrary.FullCoefficients(method, coef.Where(k => double.IsFinite(k.Value)).ToDictionary(), lo, hi);
@@ -958,33 +996,76 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
 
     // ======================================================================= bản ghi kỹ thuật
     private void AddEngineering(Ctx c, Guid sensorId, Guid? elementId, string method, QuantityChoice q, string unit, SignalInput input, double lo, double hi,
-        Guid outputId, Measurement primary, Measurement? temp, DateTimeOffset eff, int revision)
+        Guid outputId, Measurement primary, Measurement? temp, DateTimeOffset eff, int revision, IReadOnlyList<FormulaExtra>? extras = null)
     {
         var info = EngineeringMethods.Find(method)!;
         var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo, hi);
         db.CalibrationVersions.Add(Cal(c, sensorId, elementId, coef, unit, eff));
         if (info.RequiresZero) db.ZeroReadings.Add(Zero(c, sensorId, elementId, input.ZeroR0!.Value, input.ZeroT0, eff));
-        db.Formulas.Add(Formula(c, sensorId, elementId, method, q, coef, outputId, primary.MeasurementId, temp?.MeasurementId, eff, revision));
+        db.Formulas.Add(Formula(c, sensorId, elementId, method, q, coef, outputId, primary.MeasurementId, temp?.MeasurementId, eff, revision, extras));
     }
 
-    private static FormulaParameters Params(string method, QuantityChoice q, IReadOnlyDictionary<string, double> coef)
+    /// <summary>Phần tử đo + chuỗi số đọc thô của một tín hiệu (để dựng công thức gộp).</summary>
+    private sealed record Built(Guid? Element, Measurement Primary, Measurement? Temperature);
+
+    private static IReadOnlyList<FormulaExtra>? ExtrasFor(SensorTypeDef type, string code, IReadOnlyDictionary<string, Built> built)
+    {
+        var list = type.ExtrasOf(code).Select(s => new FormulaExtra(s.Code, built[s.Code].Element, built[s.Code].Primary.MeasurementId, built[s.Code].Temperature?.MeasurementId)).ToList();
+        return list.Count == 0 ? null : list;
+    }
+
+    private static IReadOnlyList<FormulaExtra>? StoredExtras(FormulaVersion f) =>
+        JsonSerializer.Deserialize<FormulaParameters>(f.Parameters.RootElement.GetRawText(), EngineeringService.ParamJson)?.Extras;
+
+    /// <summary>Dây phụ: AUX_CAL (cảm biến chuẩn) có hồ sơ hiệu chuẩn + zero riêng; AUX (dây của Load Cell) không có gì riêng.</summary>
+    private void AddAux(Ctx c, Guid sensorId, Guid? elementId, SignalDef sig, string unit, SignalInput input, DateTimeOffset eff)
+    {
+        if (sig.Role != SignalDef.AuxCal) return;
+        db.CalibrationVersions.Add(Cal(c, sensorId, elementId, new Dictionary<string, double>(input.Coefficients ?? []), unit, eff));
+        if (input.ZeroR0 is { } r0) db.ZeroReadings.Add(Zero(c, sensorId, elementId, r0, input.ZeroT0, eff));
+    }
+
+    /// <summary>Đính chính hệ số/zero của cảm biến chuẩn (cùng hiệu lực). Trả true khi có thay đổi.</summary>
+    private async Task<bool> SupersedeAuxAsync(Ctx c, Guid sensorId, Guid? elementId, Dictionary<string, double> coef, string unit, SignalInput input, CancellationToken ct)
+    {
+        var changed = false;
+        var cal = await db.CalibrationVersions.Where(x => x.SensorId == sensorId && x.ElementId == elementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null)
+            .OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
+        if (cal is null || !SameCoef(cal.Coefficients, coef) || cal.OutputUnit != unit)
+        {
+            var from = cal?.EffectiveFrom ?? c.Now;
+            if (cal is not null) { cal.SupersededAt = c.Now; await db.SaveChangesAsync(ct); }
+            db.CalibrationVersions.Add(Cal(c, sensorId, elementId, coef, unit, from));
+            changed = true;
+        }
+        var zero = await db.ZeroReadings.Where(x => x.SensorId == sensorId && x.ElementId == elementId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null)
+            .OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
+        if (input.ZeroR0 is { } r0 && (zero is null || zero.R0Digit != r0 || zero.T0Celsius != input.ZeroT0))
+        {
+            var from = zero?.EffectiveFrom ?? cal?.EffectiveFrom ?? c.Now;
+            if (zero is not null) { zero.SupersededAt = c.Now; await db.SaveChangesAsync(ct); }
+            db.ZeroReadings.Add(Zero(c, sensorId, elementId, r0, input.ZeroT0, from));
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static FormulaParameters Params(string method, QuantityChoice q, IReadOnlyDictionary<string, double> coef, IReadOnlyList<FormulaExtra>? extras = null)
     {
         var info = EngineeringMethods.Find(method)!;
         var exec = EngineeringMethods.Resolve(method);
         var tc = exec is EngineeringMethods.Geokon4420 or EngineeringMethods.ConcreteStrain
-                 || (exec is EngineeringMethods.VwLinear or EngineeringMethods.VwPoly2 or EngineeringMethods.VwLinearKb or EngineeringMethods.VwLinearKbReversed
-                         or EngineeringMethods.VwTiltDeflection
-                     && coef.ContainsKey(info.TemperatureCoefficient));
+                 || (EngineeringMethods.TemperatureOptional(exec) && coef.ContainsKey(info.TemperatureCoefficient));
         var output = info.Outputs.Contains(q.Output) ? q.Output : OutputKinds.Value;
-        return new FormulaParameters(output, tc, ZeroPolicy: exec == EngineeringMethods.VwPoly2 ? ZeroPolicies.FieldZeroDelta : null);
+        return new FormulaParameters(output, tc, ZeroPolicy: exec == EngineeringMethods.VwPoly2 ? ZeroPolicies.FieldZeroDelta : null, Extras: extras);
     }
 
     private FormulaVersion Formula(Ctx c, Guid sensorId, Guid? elementId, string method, QuantityChoice q, IReadOnlyDictionary<string, double> coef, Guid outputId,
-        Guid primaryId, Guid? tempId, DateTimeOffset eff, int revision) => new()
+        Guid primaryId, Guid? tempId, DateTimeOffset eff, int revision, IReadOnlyList<FormulaExtra>? extras = null) => new()
     {
         FormulaId = Guid.CreateVersion7(), ProjectId = c.ProjectId, OutputMeasurementId = outputId, SensorId = sensorId, ElementId = elementId, Method = method,
         FrequencyMeasurementId = primaryId, TemperatureMeasurementId = tempId,
-        Parameters = JsonSerializer.SerializeToDocument(Params(method, q, coef), EngineeringService.ParamJson),
+        Parameters = JsonSerializer.SerializeToDocument(Params(method, q, coef, extras), EngineeringService.ParamJson),
         EffectiveFrom = eff, RecordedAt = c.Now, Revision = revision, Status = ApprovalStatuses.Approved, CreatedBy = c.Actor, ApprovedBy = c.Actor, ApprovedAt = c.Now,
         Note = "Thiết lập cảm biến",
     };
@@ -1156,8 +1237,9 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     }
 
     // ======================================================================= trạng thái hiện hành của một cảm biến (vị trí đo)
+    /// <summary>Aux = dây phụ: không có công thức/kết quả riêng (Formula/Output là của tín hiệu chính đọc nó).</summary>
     private sealed record SignalState(string Code, Guid? ElementId, FormulaVersion Formula, Measurement Output, Measurement Primary, Measurement? Temperature,
-        List<SourceMappingVersion> Maps, CalibrationVersion? Calibration, ZeroReadingVersion? Zero, ThresholdRule? Rule);
+        List<SourceMappingVersion> Maps, CalibrationVersion? Calibration, ZeroReadingVersion? Zero, ThresholdRule? Rule, bool Aux = false);
     private sealed record Current(Guid PointId, string Name, PhysicalSensor Sensor, InstallationVersion Installation, SensorTypeDef Type, QuantityChoice Quantity,
         string Method, string Unit, GeometryVersion? Geometry, List<SignalState> Signals);
 
@@ -1201,6 +1283,23 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var code = f.ElementId is { } eid && elements.TryGetValue(eid, out var ec) ? ec : "";
             signals.Add(new SignalState(code, f.ElementId, f, output, primary, temp, maps, cal, zero, rule));
         }
+        // Dây phụ (đầu vào phụ của công thức gộp mà không có công thức riêng)
+        var haveElems = signals.Select(s => s.ElementId).ToHashSet();
+        foreach (var st in signals.ToList())
+            foreach (var e in StoredExtras(st.Formula) ?? [])
+            {
+                if (!haveElems.Add(e.ElementId)) continue;
+                var pm = await Q(db.Measurements).SingleAsync(m => m.MeasurementId == e.FrequencyMeasurementId, ct);
+                var tm = e.TemperatureMeasurementId is { } etid ? await Q(db.Measurements).SingleOrDefaultAsync(m => m.MeasurementId == etid, ct) : null;
+                var amids = new List<Guid> { pm.MeasurementId }; if (tm is not null) amids.Add(tm.MeasurementId);
+                var amaps = await Q(db.SourceMappingVersions).Where(m => amids.Contains(m.MeasurementId) && m.SupersededAt == null && m.EffectiveFrom <= now
+                    && (m.EffectiveTo == null || m.EffectiveTo > now)).ToListAsync(ct);
+                var acal = await Q(db.CalibrationVersions).Where(x => x.SensorId == sensor.SensorId && x.ElementId == e.ElementId && x.Status == ApprovalStatuses.Approved
+                    && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
+                var azero = await Q(db.ZeroReadings).Where(x => x.SensorId == sensor.SensorId && x.ElementId == e.ElementId && x.Status == ApprovalStatuses.Approved
+                    && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
+                signals.Add(new SignalState(e.Code, e.ElementId, st.Formula, st.Output, pm, tm, amaps, acal, azero, null, Aux: true));
+            }
         var unitQ = await (from qd in db.QuantityDefinitions.AsNoTracking() where qd.QuantityId == anyOut!.QuantityId select qd).SingleAsync(ct);
         var quantity = type.Quantities.FirstOrDefault(x => x.Dimension == unitQ.Dimension && x.Units.Contains(unitQ.CanonicalUnit)) ?? type.Quantities[0];
         var order = type.Signals.Select(s => s.Code).ToList();

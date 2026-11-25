@@ -28,8 +28,8 @@ public static class SetupEndpoints
             {
                 sensorTypes = SetupLibrary.SensorTypes.Select(t => new
                 {
-                    t.Code, t.NameVi, t.Group,
-                    signals = t.Signals.Select(s => new { s.Code, s.LabelVi, s.Kind, s.WithTemperature }),
+                    t.Code, t.NameVi, t.Group, t.Extras,
+                    signals = t.Signals.Select(s => new { s.Code, s.LabelVi, s.Kind, s.WithTemperature, s.Role }),
                     quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges }),
                     methods = t.Methods.Select(m => Method(m)),
                 }),
@@ -137,6 +137,10 @@ public static class SetupEndpoints
             EngineeringMethods.VwWeirCipolletti or EngineeringMethods.MaWeirCipolletti => "Cipolletti – USBR",
             EngineeringMethods.VwFlumeParshall or EngineeringMethods.MaFlumeParshall => "Máng Parshall chảy tự do – USBR Table 8-6",
             EngineeringMethods.TemperatureDirect => "Nhiệt độ trực tiếp (ΔT hiệu chỉnh)",
+            EngineeringMethods.VwLoadCellAvg => "Geokon 4900: trung bình các dây, tuyến tính (G, K)",
+            EngineeringMethods.VwLoadCellAvgPoly => "Geokon 4900: trung bình các dây, đa thức (A, B, K)",
+            EngineeringMethods.VwSettlementRef => "Geokon 4650: lún trừ cảm biến chuẩn (G, K mỗi cảm biến)",
+            EngineeringMethods.VwIpiCumulative => "Geokon 6300: chuyển vị cộng dồn từ đáy (G, L, K mỗi đoạn)",
             _ => code,
         };
         return new

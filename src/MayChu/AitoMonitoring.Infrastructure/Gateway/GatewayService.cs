@@ -311,8 +311,13 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
                        orderby mv.Revision descending
                        select new MapRef(mv.SignalSourceId, mv.MeasurementId, mv.Revision)).FirstOrDefaultAsync(ct);
         if (m is not null) return m;
-        // Kênh đang nối với nguồn khác (vd. vừa chuyển từ collector sang gateway) → đóng bản cũ để không nhận hai nơi
-        var busy = await db.SourceMappingVersions.Where(x => x.ChannelId == ch.ChannelId && x.SupersededAt == null && x.EffectiveTo == null).ToListAsync(ct);
+        // Kênh đang nối CÙNG THỨ NGUYÊN với nguồn khác (vd. vừa chuyển từ collector sang gateway) → đóng bản cũ để không nhận hai nơi.
+        // Chỉ cùng thứ nguyên: kênh dây rung có tần số + nhiệt độ (ACE ADL-200A) – tạo ánh xạ nhiệt độ không được đóng ánh xạ tần số (lỗi bắt được 25/11).
+        var busy = await (from x in db.SourceMappingVersions
+                          join me in db.Measurements on x.MeasurementId equals me.MeasurementId
+                          join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
+                          where x.ChannelId == ch.ChannelId && x.SupersededAt == null && x.EffectiveTo == null && q.Dimension == dim
+                          select x).ToListAsync(ct);
         var q0 = await db.QuantityDefinitions.Where(x => x.Dimension == dim && x.CanonicalUnit == unit).OrderBy(x => x.Code).FirstOrDefaultAsync(ct);
         if (q0 is null) { q0 = new QuantityDefinition { QuantityId = Guid.CreateVersion7(), Code = $"{dim.ToUpperInvariant()}_{unit.ToUpperInvariant()}", Dimension = dim, CanonicalUnit = unit }; db.QuantityDefinitions.Add(q0); }
         var reuse = busy.Count > 0 ? await db.Measurements.SingleOrDefaultAsync(x => x.MeasurementId == busy[0].MeasurementId && x.QuantityId == q0.QuantityId, ct) : null;

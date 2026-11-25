@@ -51,12 +51,8 @@ public static class SetupEndpoints
             return await Run(http, async () =>
             {
                 var (logger, station, n) = await svc.AddDataloggerAsync(projectId, r.ProfileCode, r.Serial, r.StationName, r.Channels, Actor(http), ct, r.Connection);
-                // Datalogger cần máy thu thập (collector) của dự án để nối kênh – chưa có thì cấp mã kết nối (trả về MỘT lần).
-                string? token = null;
-                if (!await db.SourceIdentities.AnyAsync(s => s.ProjectId == projectId && s.Status == "active", ct))
-                    token = (await access.IssueCredentialAsync((await http.ScopeAsync())!, projectId, $"Máy thu thập {station.Code}", http.TraceIdentifier, ct)).Token;
-                http.Response.Headers.CacheControl = "no-store";
-                return Results.Ok(new { logger.DataloggerId, station = station.Name, channels = n, collectorToken = token });
+                // QĐ 25/11: không còn mã kết nối – máy thu thập tự đăng ký, gán ở khung "Phát hiện thiết bị".
+                return Results.Ok(new { logger.DataloggerId, station = station.Name, channels = n });
             });
         });
 

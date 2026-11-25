@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Infrastructure.Persistence;
 
@@ -60,6 +60,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
     public DbSet<TrashItem> TrashItems => Set<TrashItem>();
     public DbSet<Gateway> Gateways => Set<Gateway>();
+    public DbSet<EdgeMachine> EdgeMachines => Set<EdgeMachine>();
     public DbSet<GatewaySequenceState> GatewaySequences => Set<GatewaySequenceState>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -524,6 +525,15 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         b.Entity<AnalysisRun>(e => { e.HasQueryFilter(x => x.DeletedAt == null); e.HasIndex(x => new { x.ProjectId, x.InputFingerprint }).IsUnique().HasFilter(live); });
         b.Entity<MaintenancePlan>(e => e.HasQueryFilter(x => x.DeletedAt == null));
         b.Entity<WorkOrder>(e => e.HasQueryFilter(x => x.DeletedAt == null));
+        b.Entity<EdgeMachine>(e =>
+        {
+            e.ToTable("edge_machine", "ops");
+            e.HasKey(x => x.MachineId);
+            e.HasIndex(x => x.SecretHash).IsUnique();
+            e.HasIndex(x => x.SourceIdentityId);
+            e.Property(x => x.Snapshot).HasColumnType("jsonb");
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.SetNull); // xóa vĩnh viễn dự án → máy về "chưa gán"
+        });
         b.Entity<Gateway>(e =>
         {
             e.ToTable("gateway", "core", t => t.HasCheckConstraint("ck_gateway_status", "status IN ('active','disabled')"));

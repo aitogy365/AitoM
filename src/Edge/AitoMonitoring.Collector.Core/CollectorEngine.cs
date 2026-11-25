@@ -230,7 +230,9 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
             var now = clock.GetUtcNow();
             try
             {
-                if (now - lastConfig >= TimeSpan.FromSeconds(options.ConfigRefreshSeconds)) { await RefreshConfigurationAsync(ct); lastConfig = now; }
+                // Máy chưa gán / chưa có thiết bị → hỏi lại cấu hình mỗi 30 s để bấm "Gán" trên website là đọc ngay.
+                var refresh = Configuration is null || Configuration.Devices.Count == 0 ? TimeSpan.FromSeconds(Math.Min(30, options.ConfigRefreshSeconds)) : TimeSpan.FromSeconds(options.ConfigRefreshSeconds);
+                if (now - lastConfig >= refresh) { await RefreshConfigurationAsync(ct); lastConfig = now; }
                 await MapPendingAsync(ct);
                 await BuildBatchesAsync(ct);
                 await SendBatchesAsync(ct);

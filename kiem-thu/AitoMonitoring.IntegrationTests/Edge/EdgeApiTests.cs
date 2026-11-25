@@ -46,10 +46,13 @@ public sealed class EdgeApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         "huasi-dct20s", "0.1.0", "HS-HU-CAU-01", DateTimeOffset.UtcNow, RawParseStatuses.Parsed, null);
 
     [PostgresFact]
-    public async Task KhongToken_HoacTokenThuHoi_401()
+    public async Task KhongKhoa_401_KhoaThuHoi_ThanhMayChuaGan_KhongThayDuLieu()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await Machine(null).GetAsync("/api/v1/edge/configuration")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Machine(fx.Seed.RevokedToken).GetAsync("/api/v1/edge/configuration")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Machine("ngan").GetAsync("/api/v1/edge/configuration")).StatusCode); // sai định dạng khóa
+        // QĐ 25/11 (bỏ mã kết nối): khóa đã thu hồi = máy CHƯA GÁN → cấu hình rỗng, không gửi được bản tin gốc/số liệu
+        var cfg = (await Machine(fx.Seed.RevokedToken).GetFromJsonAsync<EdgeConfiguration>("/api/v1/edge/configuration"))!;
+        Assert.Equal((Guid.Empty, 0, 0), (cfg.ProjectId, cfg.Devices.Count, cfg.Signals.Count));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Machine(fx.Seed.RevokedToken).PostAsJsonAsync("/api/v1/edge/raw-artifacts", Raw([1, 2, 3]))).StatusCode);
     }
 

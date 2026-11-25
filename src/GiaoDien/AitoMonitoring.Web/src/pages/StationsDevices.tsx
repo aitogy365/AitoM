@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type DeviceProfile, type IssuedCredential, type Json, type MeasurementDef,
+import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type DeviceProfile, type Json, type MeasurementDef,
   type Project, type Quantity, type SignalLink, type SourceIdentity, type Station, type UnitDef } from '../api'
 import { useT } from '../i18n'
-import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+import { ErrorBox, Modal, ReasonDialog, StatusTag } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
 /**
@@ -158,7 +158,7 @@ function DevicesTab({ project, d, reload }: { project: string; d: D; reload: () 
           </>}
         </section>
       </div>
-      <Collectors project={project} identities={d.identities} reload={reload} />
+      <Collectors identities={d.identities} reload={reload} />
       {dialog === 'new' && <NewDevice profiles={d.profiles} onClose={() => setDialog(null)} onCreated={async id => { await reload(); setSel(id) }} />}
       {dialog === 'channel' && l && <SimpleForm title={`${t('addChannel')}: ${l.serialNumber}`} fields={[['code', t('channelCode')], ['kind', t('signalKind'), true]]}
         onClose={() => setDialog(null)} onSubmit={async v => { await api.createChannel(l.dataloggerId, v.code, v.kind || null); await reload() }} />}
@@ -263,15 +263,15 @@ function ConnectionForm({ logger, profiles, onSaved }: { logger: Datalogger; pro
   )
 }
 
-function Collectors({ project, identities, reload }: { project: string; identities: SourceIdentity[]; reload: () => Promise<void> }) {
+function Collectors({ identities, reload }: { identities: SourceIdentity[]; reload: () => Promise<void> }) {
   const t = useT()
-  const [issued, setIssued] = useState<IssuedCredential | null>(null)
-  const [dialog, setDialog] = useState<'issue' | { revoke: SourceIdentity } | null>(null)
+  const [dialog, setDialog] = useState<{ revoke: SourceIdentity } | null>(null)
   const [health, setHealth] = useState<CollectorHealth | null>(null)
   const [error, setError] = useState<unknown>(null)
   return (
     <section className="card spaced">
-      <div className="toolbar"><h4 className="grow">{t('collectors')}</h4><button className="primary" onClick={() => setDialog('issue')}>{t('issueToken')}</button></div>
+      <div className="toolbar"><h4 className="grow">{t('collectors')}</h4></div>
+      <p className="muted small">{tx('Máy thu thập tự đăng ký khi chạy lần đầu – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị (không còn mã kết nối).')}</p>
       <ErrorBox error={error} />
       {identities.length === 0 ? <p className="muted">{t('none')}</p> :
         <table className="grid"><thead><tr><th>{t('name')}</th><th>{t('status')}</th><th>{t('lastHeartbeat')}</th><th></th></tr></thead>
@@ -283,11 +283,8 @@ function Collectors({ project, identities, reload }: { project: string; identiti
               <button className="small" onClick={async () => { try { setHealth(await api.collectorHealth(i.sourceIdentityId)) } catch (e) { setError(e) } }}>{t('health')}</button>{' '}
               {i.status === 'active' && <button className="small danger" onClick={() => setDialog({ revoke: i })}>{t('revokeToken')}</button>}
             </td></tr>)}</tbody></table>}
-      {dialog === 'issue' && <SimpleForm title={t('issueToken')} fields={[['name', t('name')]]} onClose={() => setDialog(null)}
-        onSubmit={async v => { setIssued(await api.issueCredential(project, v.name)); await reload() }} />}
-      {dialog && typeof dialog === 'object' && <ReasonDialog title={`${t('revokeToken')}: ${dialog.revoke.displayName}`} onClose={() => setDialog(null)}
+      {dialog && <ReasonDialog title={`${t('revokeToken')}: ${dialog.revoke.displayName}`} onClose={() => setDialog(null)}
         onSubmit={async r => { await api.revokeCredential(dialog.revoke.sourceIdentityId, r); await reload() }} />}
-      {issued && <OneTimeSecret title={t('tokenTitle')} warn={t('tokenWarn')} email={issued.sourceIdentityId} secret={issued.token} onClose={() => setIssued(null)} />}
       {health && <Modal title={t('health')} onClose={() => setHealth(null)}>
         <dl><dt>{t('lastHeartbeat')}</dt><dd>{health.receivedAt ? new Date(health.receivedAt).toLocaleString() : t('none2')}</dd><dt>Version</dt><dd>{health.collectorVersion ?? t('none2')}</dd></dl>
         {health.snapshot && <pre className="pre">{JSON.stringify(health.snapshot, null, 2)}</pre>}
@@ -534,7 +531,6 @@ export function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [done, setDone] = useState<QuickZ8AiResult | null>(null)
-  const [copied, setCopied] = useState(false)
   const toggle = (n: number) => setChs(c => c.includes(n) ? c.filter(x => x !== n) : [...c, n].sort())
 
   if (done) return (
@@ -542,12 +538,7 @@ export function QuickZ8Ai({ project, projectName, onClose, onDone }: { project: 
       <ul className="plain">{done.steps.map(s => <li key={s}>✓ {s}</li>)}</ul>
       <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Phép đo')}</th><th></th></tr></thead>
         <tbody>{done.channels.map(c => <tr key={c.channel}><td>{c.channel}</td><td className="mono">{c.measurementCode}</td><td className="muted">{c.status}</td></tr>)}</tbody></table>
-      {done.newToken ? <div className="subcard">
-        <h4>{tx('Bước cuối – tại máy tính nối Z-8AI')}</h4>
-        <p>{tx('Chạy')} <span className="mono">aito-collector</span>{tx(', chương trình hỏi token thì dán token dưới đây và Enter. Token')} <b>{tx('chỉ hiện một lần')}</b>.</p>
-        <div className="toolbar"><input readOnly className="mono grow" value={done.newToken} onFocus={e => e.currentTarget.select()} />
-          <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(done.newToken!); setCopied(true) } catch { /* chọn và sao chép tay */ } }}>{copied ? tx('Đã sao chép') : tx('Sao chép')}</button></div>
-      </div> : <p className="muted small">{tx('Dùng collector đã có của dự án – máy trạm đang chạy sẽ tự nhận thiết bị trong vòng 5 phút (hoặc khởi động lại aito-collector).')}</p>}
+      <p className="muted small">{tx('Máy thu thập tại trạm tự đăng ký khi chạy – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị.')}</p>
       <div className="actions"><button className="primary" onClick={async () => { onClose(); await onDone() }}>Xong</button></div>
     </Modal>
   )

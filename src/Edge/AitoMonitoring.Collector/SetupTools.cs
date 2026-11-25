@@ -4,15 +4,14 @@ using AitoMonitoring.Collector.Core;
 namespace AitoMonitoring.Collector;
 
 /// <summary>
-/// Thiết lập đơn giản tại máy trạm (người dùng chỉ thao tác bên ngoài):
-///   aito-collector            → lần đầu chưa có token thì hỏi "Dán token", tự lưu, rồi chạy.
-///   aito-collector ket-noi    → dán token mới (thay token cũ).
+/// Thiết lập đơn giản tại máy trạm (QĐ 25/11: không còn mã kết nối):
+///   aito-collector            → lần đầu tự sinh khóa máy (ngầm, không hỏi gì), tự đăng ký lên website rồi chạy.
 ///   aito-collector cai-dich-vu / go-dich-vu → cài/gỡ dịch vụ Windows tự chạy cùng máy (cần quyền quản trị).
-/// Windows: tệp token và spool mặc định ở C:\ProgramData\AitoCollector\ (không cần biến môi trường).
+/// Windows: tệp khóa máy và spool mặc định ở C:\ProgramData\AitoCollector\ (không cần biến môi trường).
 /// </summary>
 public static class SetupTools
 {
-    public static readonly string[] Commands = ["ket-noi", "cai-dich-vu", "go-dich-vu"];
+    public static readonly string[] Commands = ["cai-dich-vu", "go-dich-vu"];
     public const string ServiceName = "aito-collector";
     public static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AitoCollector");
 
@@ -24,31 +23,27 @@ public static class SetupTools
         if (string.IsNullOrWhiteSpace(o.SpoolPath) || o.SpoolPath.StartsWith('/')) o.SpoolPath = Path.Combine(DataDir, "spool", "aito-collector.db");
     }
 
-    public static bool CanPrompt => Environment.UserInteractive && !Console.IsInputRedirected;
-
-    /// <summary>Hỏi token, kiểm tra định dạng, lưu tệp. Trả false nếu người dùng bỏ trống.</summary>
-    public static bool PromptAndSaveToken(string tokenFile)
+    /// <summary>
+    /// Khóa máy: chưa có thì tự sinh 32 byte ngẫu nhiên (base64url) và lưu. Máy chủ chỉ lưu bản băm. Tệp khóa cũ (mã kết nối trước đây)
+    /// vẫn dùng tiếp – máy giữ nguyên dự án đang gán. Không bao giờ in khóa ra màn hình/nhật ký.
+    /// </summary>
+    public static void EnsureMachineKey(string keyFile)
     {
-        Console.WriteLine("Dán token collector (cấp ở Menu 05 › Collector – chỉ hiện một lần), rồi Enter:");
-        var t = (Console.ReadLine() ?? "").Trim();
-        if (t.Length == 0) { Console.Error.WriteLine("Chưa nhập token – dừng."); return false; }
-        if (t.Length < 20 || t.Any(char.IsWhiteSpace)) { Console.Error.WriteLine("Token không đúng định dạng (dán đủ một dòng, không có khoảng trắng)."); return false; }
-        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
-        File.WriteAllText(tokenFile, t);
-        Console.WriteLine($"Đã lưu token vào {tokenFile}.");
-        return true;
+        if (File.Exists(keyFile) && File.ReadAllText(keyFile).Trim().Length >= 32) return;
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(keyFile))!);
+        File.WriteAllText(keyFile, key);
+        Console.WriteLine($"Đã tạo khóa máy ({keyFile}). Vào website › Cài đặt › Thiết lập › Phát hiện thiết bị để Gán máy này.");
     }
 
     public static int Run(string[] args, CollectorOptions o)
     {
         switch (args[0])
         {
-            case "ket-noi":
-                return PromptAndSaveToken(o.TokenFile) ? 0 : 2;
             case "cai-dich-vu":
             {
                 if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("Lệnh này dành cho Windows (Linux dùng systemd)."); return 64; }
-                if (!File.Exists(o.TokenFile) && !(CanPrompt && PromptAndSaveToken(o.TokenFile))) return 2;
+                EnsureMachineKey(o.TokenFile);
                 var exe = Environment.ProcessPath!;
                 var r = Sc($"create {ServiceName} binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"");
                 if (r != 0) { Console.Error.WriteLine("Không cài được dịch vụ – chạy lại trong cửa sổ PowerShell 'Run as administrator'."); return r; }

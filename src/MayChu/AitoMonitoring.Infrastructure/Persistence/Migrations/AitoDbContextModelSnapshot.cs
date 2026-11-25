@@ -1479,6 +1479,56 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("edge_diagnostic", "ops");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeMachine", b =>
+                {
+                    b.Property<Guid>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("CollectorVersion")
+                        .HasColumnType("text")
+                        .HasColumnName("collector_version");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<string>("Hostname")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hostname");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("secret_hash");
+
+                    b.Property<JsonDocument>("Snapshot")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.Property<Guid?>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.HasKey("MachineId")
+                        .HasName("pk_edge_machine");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_edge_machine_secret_hash");
+
+                    b.HasIndex("SourceIdentityId")
+                        .HasDatabaseName("ix_edge_machine_source_identity_id");
+
+                    b.ToTable("edge_machine", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>
                 {
                     b.Property<Guid>("FormulaId")
@@ -4371,6 +4421,15 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_edge_diagnostic_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeMachine", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_edge_machine_source_identity_source_identity_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>

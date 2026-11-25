@@ -129,9 +129,12 @@ public static class QuickSetupEndpoints
             Guid identityId;
             if (identity is null)
             {
-                var issued = await svc.IssueCredentialAsync(scope, projectId, $"Máy trạm {station.Code}", http.TraceIdentifier, ct);
-                identityId = issued.SourceIdentityId; token = issued.Token;
-                steps.Add("Cấp token collector mới");
+                // QĐ 25/11: không còn mã kết nối – tạo danh tính chờ; máy thu thập tự đăng ký rồi được Gán ở "Phát hiện thiết bị".
+                var waiting = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Máy trạm {station.Code}",
+                    SecretHash = AitoMonitoring.Infrastructure.Setup.SensorSetupService.Unusable() };
+                db.SourceIdentities.Add(waiting);
+                identityId = waiting.SourceIdentityId;
+                steps.Add("Tạo máy thu thập chờ gán");
             }
             else identityId = identity.SourceIdentityId;
 

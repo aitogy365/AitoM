@@ -14,7 +14,7 @@ Collector thu dữ liệu từ datalogger, **lưu bền tại chỗ** rồi gử
    - Seneca RS485: `port` (vd. /dev/ttyUSB0 hoặc COM3), `baudRate`, `parity` (None/Even/Odd), `stopBits` (1/2), `unitId`, `pollSeconds`, `timeoutMs`.
    - Seneca qua Z-KEY: `host`, `tcpPort`, `unitId`, `pollSeconds`, `timeoutMs` (chỉ trong LAN/VPN).
    - DCT20S / Geositer: điền **múi giờ đồng hồ thiết bị** sau khi kiểm tra trên thiết bị. Để trống thì dữ liệu sẽ **chờ**, không bị đoán giờ.
-5. **Collector**: "Cấp token collector" → token hiện **một lần** → lưu ngay vào tệp token (mục 2).
+5. **Máy thu thập**: KHÔNG còn mã kết nối (QĐ 25/11). Chạy `aito-collector` lần đầu → tự sinh khóa máy, tự đăng ký. Trên website: **Cài đặt › Thiết lập › Phát hiện thiết bị** → **Gán vào <serial>** hoặc **Thêm**.
 6. **Kênh & Tín hiệu**: "Nối kênh → phép đo" cho từng kênh (dây rung: một nguồn tần số Hz và một nguồn nhiệt độ °C).
 
 ## 2. Cài trên máy trạm Linux
@@ -23,13 +23,12 @@ sudo useradd --system --home /opt/aito-collector aito-collector
 sudo mkdir -p /opt/aito-collector /etc/aito-collector /var/lib/aito-collector
 # chép bản build: dotnet publish src/Edge/AitoMonitoring.Collector -c Release -r linux-x64 --self-contained -o /opt/aito-collector
 sudo cp appsettings.mau.json /opt/aito-collector/appsettings.json      # bật/tắt adapter cần dùng
-sudo sh -c 'cat > /etc/aito-collector/token'                           # dán token, Enter, Ctrl+D
-sudo chown -R aito-collector: /var/lib/aito-collector /etc/aito-collector && sudo chmod 600 /etc/aito-collector/token
+sudo chown -R aito-collector: /var/lib/aito-collector /etc/aito-collector # khóa máy tự sinh ở /etc/aito-collector/token lần chạy đầu (quyền 600)
 sudo usermod -aG dialout aito-collector                                # quyền cổng USB-RS485
 sudo cp aito-collector.service /etc/systemd/system/ && sudo systemctl enable --now aito-collector
 journalctl -u aito-collector -f                                         # xem nhật ký
 ```
-Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collector.exe" start= auto`; tệp token chỉ cho tài khoản dịch vụ đọc.
+Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collector.exe" start= auto`; tệp khóa máy (C:\ProgramData\AitoCollector	oken) chỉ cho tài khoản dịch vụ đọc.
 
 ## 3. Kiểm tra
 - Menu 05 → Thiết bị → Collector → **Sức khỏe**: heartbeat, số mẫu chờ gửi, lần xác nhận cuối, chẩn đoán, thiết bị chưa đăng ký.
@@ -46,4 +45,4 @@ Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collecto
 ## 4. An toàn
 - Không mở cổng Modbus 502 hay cổng cấu hình thiết bị ra Internet. Bộ thu DCT20S/Geositer chỉ mở cổng trên VPS khi có thiết bị thật cần thử, và chỉ nhận serial đã đăng ký.
 - Collector **không gửi lệnh ghi/reset** tới thiết bị. Lấy bù lịch sử từ thiết bị (DCT20S D0/D2/D3, Geositer 38H) đang khóa chờ tài liệu hãng.
-- Thu hồi token ngay khi máy trạm bị mất hoặc thay thế.
+- Máy trạm bị mất/thay thế: thu hồi máy thu thập ở Nâng cao › Trạm & Thiết bị (máy cũ thành "chưa gán", không gửi được số liệu); máy mới tự đăng ký rồi Gán lại.

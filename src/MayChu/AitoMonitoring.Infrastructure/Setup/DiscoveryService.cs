@@ -5,54 +5,63 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoMonitoring.Infrastructure.Setup;
 
-/// <summary>Datalogger đã khai nhưng đang mất cổng – có thể chính là thiết bị vừa phát hiện ở cổng khác (rút cắm USB đổi tên cổng).</summary>
+/// <summary>
+/// Datalogger của dự án đang xem có thể chính là thiết bị vừa phát hiện: chưa có cổng (Code = NO_PORT) hoặc đang mất cổng trên đúng máy này
+/// (PORT_NOT_FOUND…, vd. rút cắm USB đổi tên cổng) → website gợi ý "Gán vào …".
+/// </summary>
 public sealed record LostLogger(Guid DataloggerId, string Serial, string? Port, string? Code);
 
-/// <summary>Một thiết bị máy thu thập vừa phát hiện mà dự án CHƯA khai (website hiện "Phát hiện … – Thêm?").</summary>
-public sealed record DiscoveryView(Guid SourceIdentityId, string CollectorName, string Port, int BaudRate, string Parity, int StopBits, int UnitId,
-    string Kind, string? ProfileCode, int MachineId, int? Firmware, DateTimeOffset? SeenAt, DateTimeOffset ReportedAt, IReadOnlyList<LostLogger> Lost);
+/// <summary>Một thiết bị máy thu thập vừa dò thấy mà máy đó CHƯA đọc. ProjectCode = dự án máy đang thuộc (null = máy chưa gán).</summary>
+public sealed record DiscoveryView(Guid MachineId, string CollectorName, string? ProjectCode, string Port, int BaudRate, string Parity, int StopBits, int UnitId,
+    string Kind, string? ProfileCode, int MachineIdRegister, int? Firmware, DateTimeOffset? SeenAt, DateTimeOffset ReportedAt, IReadOnlyList<LostLogger> Lost);
 
 /// <summary>
-/// Đọc kết quả tự dò (QĐ đơn giản hóa 24/11 điểm 4) từ heartbeat của các máy thu thập trong dự án ("discovery.found"), bỏ thiết bị đã khai
-/// (cùng máy thu thập/không gán máy + cùng cổng + cùng slave). Không ghi gì; không cần bảng mới.
+/// "Phát hiện thiết bị" (QĐ 24/11 điểm 4 + QĐ 25/11 bỏ mã kết nối): đọc kết quả tự dò trong heartbeat của mọi máy thu thập tự đăng ký còn hoạt động
+/// (ops.edge_machine.snapshot "discovery.found") – kể cả máy chưa gán dự án. Máy tự bỏ qua cổng nó đang đọc; ở đây chỉ lọc thêm khoảng trễ ngay sau khi Gán.
+/// Chỉ đọc.
 /// </summary>
 public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
 {
-    /// <summary>Heartbeat cũ hơn mốc này = máy thu thập đang tắt → không hiện kết quả dò cũ.</summary>
+    /// <summary>Máy im lặng lâu hơn mốc này = đang tắt → không hiện kết quả dò cũ.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(30);
+    public const string NoPort = "NO_PORT";
     private static readonly string[] LostCodes = ["PORT_NOT_FOUND", "PORT_DISCONNECTED", "RECONNECT_WAIT"];
 
     public async Task<IReadOnlyList<DiscoveryView>> ListAsync(Guid projectId, CancellationToken ct)
     {
-        var now = clock.GetUtcNow();
-        var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
-        var collectors = await (from s in db.SourceIdentities.AsNoTracking()
-                                join h in db.CollectorHealth.AsNoTracking() on s.SourceIdentityId equals h.SourceIdentityId
-                                where s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId)
-                                select new { s.SourceIdentityId, s.DisplayName, h.ReceivedAt, h.Snapshot }).ToListAsync(ct);
-        collectors = collectors.Where(c => now - c.ReceivedAt <= MaxAge).ToList();
-        if (collectors.Count == 0) return [];
+        var since = clock.GetUtcNow() - MaxAge;
+        var machines = await (from m in db.EdgeMachines.AsNoTracking()
+                              join s in db.SourceIdentities.AsNoTracking() on m.SourceIdentityId equals s.SourceIdentityId into sj
+                              from s in sj.DefaultIfEmpty()
+                              join p in db.Projects.AsNoTracking() on s.ProjectId equals p.ProjectId into pj
+                              from p in pj.DefaultIfEmpty()
+                              where m.LastSeenAt >= since && m.Snapshot != null
+                              select new { m.MachineId, m.Hostname, m.LastSeenAt, m.Snapshot, m.SourceIdentityId, ProjectId = (Guid?)s.ProjectId, ProjectCode = p.Code })
+                             .ToListAsync(ct);
+        if (machines.Count == 0) return [];
 
+        var now = clock.GetUtcNow();
         var loggers = await (from a in db.StationDeviceAssignments.AsNoTracking()
                              join st in db.Stations.AsNoTracking() on a.StationId equals st.StationId
                              join d in db.Dataloggers.AsNoTracking() on a.DeviceId equals d.DataloggerId
-                             where st.ProjectId == projectId && a.DeviceKind == "DATALOGGER" && a.SupersededAt == null && a.EffectiveFrom <= now
+                             where a.DeviceKind == "DATALOGGER" && a.SupersededAt == null && a.EffectiveFrom <= now
                                    && (a.EffectiveTo == null || a.EffectiveTo > now) && d.Transport == Transports.Rs485
-                             select new { d.DataloggerId, d.SerialNumber, d.ProfileCode, d.ConnectionConfig }).ToListAsync(ct);
+                             select new { d.DataloggerId, d.SerialNumber, d.ProfileCode, d.ConnectionConfig, st.ProjectId }).ToListAsync(ct);
         var declared = loggers.Select(l => new
         {
-            l.DataloggerId, l.SerialNumber, l.ProfileCode,
+            l.DataloggerId, l.SerialNumber, l.ProfileCode, l.ProjectId,
             Port = l.ConnectionConfig is { } c ? Gateway.GatewayService.Str(c.RootElement, "port") : null,
             Unit = l.ConnectionConfig is { } c2 ? Gateway.GatewayService.Int(c2.RootElement, "unitId") : null,
             Owner = l.ConnectionConfig is { } c3 && Guid.TryParse(Gateway.GatewayService.Str(c3.RootElement, "sourceIdentityId"), out var o) ? o : (Guid?)null,
         }).ToList();
 
         var result = new List<DiscoveryView>();
-        foreach (var col in collectors)
+        foreach (var mc in machines)
         {
-            var snap = col.Snapshot.RootElement;
+            var snap = mc.Snapshot!.RootElement;
             if (!snap.TryGetProperty("discovery.found", out var found) || found.ValueKind != JsonValueKind.Array) continue;
-            var mine = declared.Where(d => d.Owner is null || d.Owner == col.SourceIdentityId).ToList();
+            // Datalogger máy này phụ trách: giao rõ cho máy, hoặc (dữ liệu cũ) không giao ai nhưng cùng dự án với máy.
+            var mine = declared.Where(d => mc.SourceIdentityId is { } sid && (d.Owner == sid || (d.Owner is null && d.ProjectId == mc.ProjectId))).ToList();
             foreach (var f in found.EnumerateArray())
             {
                 if (f.ValueKind != JsonValueKind.Object) continue;
@@ -60,16 +69,19 @@ public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
                 var baud = Gateway.GatewayService.Int(f, "baudRate"); var stop = Gateway.GatewayService.Int(f, "stopBits");
                 var parity = Gateway.GatewayService.Str(f, "parity"); var kind = Gateway.GatewayService.Str(f, "kind");
                 if (port is null || unit is null || baud is null || stop is null || parity is null || kind is null) continue;
-                if (mine.Any(d => string.Equals(d.Port, port, StringComparison.OrdinalIgnoreCase) && d.Unit == unit)) continue;
+                // Vừa Gán, máy chưa tải cấu hình mới → đừng hiện lại.
+                if (mine.Any(d => d.Owner == mc.SourceIdentityId && string.Equals(d.Port, port, StringComparison.OrdinalIgnoreCase) && d.Unit == unit)) continue;
                 var profile = Gateway.GatewayService.Str(f, "profileCode");
-                // Datalogger cùng loại của máy này đang mất cổng → gợi ý "chuyển sang cổng mới" thay vì thêm thiết bị mới.
-                var lost = mine.Where(d => profile is not null && d.ProfileCode == profile)
-                    .Select(d => new { d, Code = CommCode(snap, d.SerialNumber) })
-                    .Where(x => x.Code is not null && LostCodes.Contains(x.Code))
-                    .Select(x => new LostLogger(x.d.DataloggerId, x.d.SerialNumber, x.d.Port, x.Code)).ToList();
+                var lost = new List<LostLogger>();
+                if (profile is not null)
+                    foreach (var d in declared.Where(d => d.ProjectId == projectId && d.ProfileCode == profile))
+                    {
+                        if (string.IsNullOrWhiteSpace(d.Port)) lost.Add(new(d.DataloggerId, d.SerialNumber, null, NoPort));
+                        else if (mine.Contains(d) && CommCode(snap, d.SerialNumber) is { } code && LostCodes.Contains(code)) lost.Add(new(d.DataloggerId, d.SerialNumber, d.Port, code));
+                    }
                 DateTimeOffset? seen = f.TryGetProperty("seenAt", out var sa) && sa.ValueKind == JsonValueKind.String && sa.TryGetDateTimeOffset(out var t) ? t : null;
-                result.Add(new DiscoveryView(col.SourceIdentityId, col.DisplayName, port, baud.Value, parity, stop.Value, unit.Value, kind, profile,
-                    Gateway.GatewayService.Int(f, "machineId") ?? 0, Gateway.GatewayService.Int(f, "firmware"), seen, col.ReceivedAt, lost));
+                result.Add(new DiscoveryView(mc.MachineId, mc.Hostname, mc.ProjectCode, port, baud.Value, parity, stop.Value, unit.Value, kind, profile,
+                    Gateway.GatewayService.Int(f, "machineId") ?? 0, Gateway.GatewayService.Int(f, "firmware"), seen, mc.LastSeenAt, lost));
             }
         }
         return result.OrderBy(r => r.CollectorName).ThenBy(r => r.Port).ThenBy(r => r.UnitId).ToList();

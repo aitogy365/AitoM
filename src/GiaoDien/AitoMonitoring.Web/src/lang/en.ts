@@ -653,6 +653,14 @@ export const EN = {
   'Phát hiện tại {a} (máy thu thập {b}). Nhập serial ghi trên tem thiết bị.': 'Detected at {a} (collector {b}). Enter the serial printed on the device label.',
   'Chưa có trong thư viện': 'Not in the library',
   'Bỏ qua': 'Dismiss',
+  'Máy thu thập tự dò các cổng COM (chỉ đọc, không ghi vào thiết bị). Bấm Gán hoặc Thêm là máy đó bắt đầu đọc thiết bị cho dự án – không cần mã kết nối.': 'Collectors scan their COM ports (read-only, nothing is written to the device). Click Assign or Add and that machine starts reading the device for this project – no connection code needed.',
+  'đang thuộc dự án {a}': 'currently in project {a}',
+  'chưa gán': 'not assigned',
+  'Datalogger {a} chưa có cổng – có thể chính là thiết bị này.': 'Datalogger {a} has no port yet – this may be the same device.',
+  'Đã gán {a} vào datalogger {b} – số liệu về trong khoảng 1 phút.': 'Assigned {a} to datalogger {b} – readings arrive within about a minute.',
+  'Gán vào {a}': 'Assign to {a}',
+  'Máy thu thập tự đăng ký khi chạy lần đầu – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị (không còn mã kết nối).': 'Collectors register themselves on first run – assign them under Settings › Setup › Detected devices (no more connection codes).',
+  'Máy thu thập tại trạm tự đăng ký khi chạy – gán ở Cài đặt › Thiết lập › Phát hiện thiết bị.': 'The on-site collector registers itself when it runs – assign it under Settings › Setup › Detected devices.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

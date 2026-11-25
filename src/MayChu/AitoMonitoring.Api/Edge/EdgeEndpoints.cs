@@ -29,17 +29,18 @@ public static class EdgeEndpoints
     {
         var edge = app.MapGroup("/api/v1/edge").RequireRateLimiting(RateLimits.Ingestion);
 
-        edge.MapGet("/configuration", async (HttpContext http, IngestionService ing, EdgeService svc, CancellationToken ct) =>
+        // QĐ 25/11: không còn "mã kết nối" – máy tự đăng ký bằng khóa máy tự sinh; máy chưa gán nhận cấu hình rỗng.
+        edge.MapGet("/configuration", async (HttpContext http, EdgeService svc, CancellationToken ct) =>
         {
-            var id = await ing.AuthenticateAsync(Bearer(http), ct);
-            if (id is null) return Unauthorized(http);
+            var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
+            if (caller is null) return Unauthorized(http);
             http.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await svc.BuildConfigurationAsync(id, ct));
+            return Results.Ok(caller.Identity is { } id ? await svc.BuildConfigurationAsync(id, ct) : svc.Unbound());
         });
 
-        edge.MapPost("/raw-artifacts", async (HttpContext http, RawArtifactUpload req, IngestionService ing, EdgeService svc, CancellationToken ct) =>
+        edge.MapPost("/raw-artifacts", async (HttpContext http, RawArtifactUpload req, EdgeService svc, CancellationToken ct) =>
         {
-            var id = await ing.AuthenticateAsync(Bearer(http), ct);
+            var id = (await svc.ResolveAsync(Bearer(http), Machine(http), ct))?.Identity;
             if (id is null) return Unauthorized(http);
             var (result, receipt, error) = await svc.StoreRawAsync(id, req, ct);
             return result switch
@@ -52,20 +53,22 @@ public static class EdgeEndpoints
             };
         }).WithMetadata(new RequestSizeLimitAttribute(12 * 1024 * 1024));
 
-        edge.MapPost("/heartbeats", async (HttpContext http, HeartbeatRequest req, IngestionService ing, EdgeService svc, CancellationToken ct) =>
+        edge.MapPost("/heartbeats", async (HttpContext http, HeartbeatRequest req, EdgeService svc, CancellationToken ct) =>
         {
-            var id = await ing.AuthenticateAsync(Bearer(http), ct);
-            if (id is null) return Unauthorized(http);
+            var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
+            if (caller is null) return Unauthorized(http);
             if (req.Snapshot.ValueKind != JsonValueKind.Object || req.Snapshot.GetRawText().Length > 32000)
                 return ApiProblem.Of(http, 422, "CONTRACT_INVALID", "snapshot phải là đối tượng JSON ≤ 32000 ký tự.");
-            await svc.RecordHeartbeatAsync(id, req, ct);
+            await svc.RecordMachineSnapshotAsync(caller.Machine, req, ct);
+            if (caller.Identity is { } id) await svc.RecordHeartbeatAsync(id, req, ct);
             return Results.NoContent();
         });
 
-        edge.MapPost("/diagnostics", async (HttpContext http, DiagnosticRequest req, IngestionService ing, EdgeService svc, CancellationToken ct) =>
+        edge.MapPost("/diagnostics", async (HttpContext http, DiagnosticRequest req, EdgeService svc, CancellationToken ct) =>
         {
-            var id = await ing.AuthenticateAsync(Bearer(http), ct);
-            if (id is null) return Unauthorized(http);
+            var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
+            if (caller is null) return Unauthorized(http);
+            if (caller.Identity is not { } id) return Results.NoContent(); // máy chưa gán: bỏ qua chẩn đoán
             var error = await svc.RecordDiagnosticAsync(id, req, ct);
             return error is null ? Results.NoContent() : ApiProblem.Of(http, 422, "CONTRACT_INVALID", error);
         });
@@ -149,6 +152,9 @@ public static class EdgeEndpoints
         var h = http.Request.Headers.Authorization.ToString();
         return h.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? h["Bearer ".Length..].Trim() : null;
     }
+
+    /// <summary>Tên máy tính do collector báo (hiển thị để nhận ra máy khi Gán).</summary>
+    private static string? Machine(HttpContext http) => http.Request.Headers["X-Aito-Machine"].ToString() is { Length: > 0 } m ? m : null;
 
     private static IResult Unauthorized(HttpContext http) =>
         ApiProblem.Of(http, 401, "SOURCE_AUTH_FAILED", "Danh tính nguồn không hợp lệ hoặc đã thu hồi.");

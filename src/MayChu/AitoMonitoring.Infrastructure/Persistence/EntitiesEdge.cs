@@ -89,3 +89,21 @@ public sealed class UnregisteredDevice
     public long SeenCount { get; set; }
     public Guid? LastArtifactId { get; set; }
 }
+
+/// <summary>
+/// Máy thu thập tự đăng ký (QĐ 25/11: bỏ "mã kết nối", quản lý theo serial thiết bị). Collector tự sinh khóa máy ngầm ở lần chạy đầu;
+/// máy chủ chỉ lưu bản băm. Chưa gán (SourceIdentityId null) → chỉ được báo sức khỏe + thiết bị dò thấy, KHÔNG gửi được số liệu.
+/// AITOGY bấm "Gán"/"Thêm" trên website → máy nhận danh tính của dự án (source_identity) và bắt đầu đọc.
+/// </summary>
+public sealed class EdgeMachine
+{
+    public Guid MachineId { get; set; }
+    public required string SecretHash { get; set; }
+    public required string Hostname { get; set; }
+    public string? CollectorVersion { get; set; }
+    public DateTimeOffset FirstSeenAt { get; set; }
+    public DateTimeOffset LastSeenAt { get; set; }
+    public JsonDocument? Snapshot { get; set; }
+    public Guid? SourceIdentityId { get; set; }
+}
+

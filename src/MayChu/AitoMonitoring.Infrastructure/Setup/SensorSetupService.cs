@@ -27,7 +27,7 @@ public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signa
 /// SourceIdentityId = máy thu thập nào đọc (thường lấy từ "Phát hiện thiết bị"). WECON: gateway WECON (GatewayId + cổng gateway…).
 /// </summary>
 public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null,
-    Guid? SourceIdentityId = null, int? PollSeconds = null);
+    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null);
 public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -422,10 +422,14 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         Guid? identity = c.SourceIdentityId;
         if (identity is { } sid && !await db.SourceIdentities.AnyAsync(x => x.SourceIdentityId == sid && x.ProjectId == projectId && x.Status == "active", ct))
             errors.Add("Máy thu thập không thuộc dự án hoặc đã thu hồi.");
+        EdgeMachine? machine = null;
+        if (c.MachineId is { } mid && (machine = await db.EdgeMachines.SingleOrDefaultAsync(x => x.MachineId == mid, ct)) is null)
+            errors.Add("Máy thu thập không còn – bấm lại trong khung Phát hiện thiết bị.");
         if (errors.Count > 0) throw new SetupValidationException(errors);
 
         // Cùng máy thu thập + cùng cổng + cùng slave = trùng thiết bị.
         var old = d.ConnectionConfig?.RootElement;
+        if (machine is not null) identity = await BindMachineAsync(projectId, d, machine, ct);
         identity ??= old is { } o0 && Guid.TryParse(Gateway.GatewayService.Str(o0, "sourceIdentityId"), out var g0) ? g0 : null;
         var others = await db.Dataloggers.AsNoTracking().Where(x => x.Transport == Transports.Rs485 && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);
         var clash = others.FirstOrDefault(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port"), port, StringComparison.OrdinalIgnoreCase)
@@ -443,6 +447,52 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(),
         });
     }
+
+    /// <summary>
+    /// Gán máy thu thập (tự đăng ký, không mã) vào dự án cho datalogger này. Danh tính dùng lại theo thứ tự:
+    /// (1) máy đã thuộc dự án này → giữ; (2) danh tính mà cảm biến của datalogger đang nối (giữ nguyên chuỗi số liệu);
+    /// (3) danh tính máy thu thập của dự án chưa có máy nào; (4) tạo mới mang tên máy. Máy đang thuộc dự án KHÁC → chuyển sang dự án này
+    /// (danh tính cũ hết hiệu lực). Khóa máy chỉ lưu bản băm.
+    /// </summary>
+    private async Task<Guid> BindMachineAsync(Guid projectId, Datalogger d, EdgeMachine m, CancellationToken ct)
+    {
+        var current = m.SourceIdentityId is { } cur ? await db.SourceIdentities.SingleOrDefaultAsync(s => s.SourceIdentityId == cur, ct) : null;
+        if (current is { Status: "active" } && current.ProjectId == projectId) return current.SourceIdentityId;
+
+        var gatewayIds = await db.Gateways.IgnoreQueryFilters().Select(g => g.SourceIdentityId).ToListAsync(ct);
+        var chIds = await db.PhysicalChannels.Where(x => x.DataloggerId == d.DataloggerId).Select(x => (Guid?)x.ChannelId).ToListAsync(ct);
+        var fromSignals = await (from mv in db.SourceMappingVersions
+                                 join ss in db.SignalSources on mv.SignalSourceId equals ss.SignalSourceId
+                                 where chIds.Contains(mv.ChannelId) && mv.SupersededAt == null && ss.ProjectId == projectId
+                                 orderby mv.EffectiveFrom descending
+                                 select (Guid?)ss.SourceIdentityId).ToListAsync(ct);
+        var bound = await db.EdgeMachines.Where(x => x.SourceIdentityId != null && x.MachineId != m.MachineId).Select(x => x.SourceIdentityId!.Value).ToListAsync(ct);
+        SourceIdentity? target = null;
+        foreach (var id in fromSignals.Where(x => x is not null).Distinct())
+            if ((target = await db.SourceIdentities.SingleOrDefaultAsync(s => s.SourceIdentityId == id && s.ProjectId == projectId, ct)) is not null && !gatewayIds.Contains(id!.Value)) break;
+            else target = null;
+        target ??= await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId) && !bound.Contains(s.SourceIdentityId))
+            .OrderByDescending(s => s.SourceIdentityId).FirstOrDefaultAsync(ct);
+        if (target is null)
+        {
+            target = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = m.Hostname, SecretHash = Unusable() };
+            db.SourceIdentities.Add(target);
+        }
+        if (current is not null && current.SourceIdentityId != target.SourceIdentityId)
+        {
+            current.SecretHash = Unusable(); current.Status = "revoked"; current.RevokedAt ??= clock.GetUtcNow();
+            await db.SaveChangesAsync(ct); // nhả bản băm trước (chỉ mục duy nhất)
+        }
+        target.SecretHash = m.SecretHash; target.Status = "active"; target.RevokedAt = null;
+        m.SourceIdentityId = target.SourceIdentityId;
+        await db.SaveChangesAsync(ct);
+        Audit("he-thong", "collector.bind", "source_identity", target.SourceIdentityId, projectId,
+            new { machine = m.MachineId, m.Hostname, from = current?.SourceIdentityId, datalogger = d.DataloggerId });
+        return target.SourceIdentityId;
+    }
+
+    /// <summary>Bản băm không thể khớp khóa nào (khóa thật băm ra 64 ký tự hex).</summary>
+    public static string Unusable() => "khong-dung:" + Guid.NewGuid().ToString("N");
 
     // ======================================================================= Thêm / xóa từng kênh
     /// <summary>Xóa hẳn một kênh của datalogger (kênh khai thừa/nhầm). Chỉ khi kênh CHƯA TỪNG nối số liệu – có lịch sử thì xóa số liệu trên kênh trước.</summary>
@@ -1073,7 +1123,16 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
         return await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId))
             .OrderByDescending(s => s.SourceIdentityId).Select(s => (Guid?)s.SourceIdentityId).FirstOrDefaultAsync(ct)
-            ?? throw new SetupValidationException(["Dự án chưa có máy thu thập (collector). Cấp mã kết nối cho dự án trước."]);
+            ?? await PlaceholderIdentityAsync(projectId, ct);
+    }
+
+    /// <summary>Dự án chưa có máy thu thập: tạo danh tính chờ (không khóa nào khớp) – khi máy tự đăng ký được Gán, máy nhận đúng danh tính này.</summary>
+    private async Task<Guid> PlaceholderIdentityAsync(Guid projectId, CancellationToken ct)
+    {
+        var s = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = "Máy thu thập (chờ gán)", SecretHash = Unusable() };
+        db.SourceIdentities.Add(s);
+        await db.SaveChangesAsync(ct);
+        return s.SourceIdentityId;
     }
 
     private Task<bool> SerialTakenAsync(string serial, CancellationToken ct)

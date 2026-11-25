@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using AitoMonitoring.Api.Access;
 using AitoMonitoring.Api.ThietLap;
@@ -13,8 +14,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace AitoMonitoring.IntegrationTests.TimeSeries;
 
 /// <summary>
-/// Tự dò thiết bị (QĐ đơn giản hóa 24/11 điểm 4): collector báo "discovery.found" trong heartbeat → website liệt kê thiết bị chưa khai →
-/// "Thêm" lưu thông số RS485 + máy thu thập → cấu hình collector có thiết bị đó; thiết bị mất cổng được gợi ý chuyển sang cổng mới.
+/// QĐ 24/11 điểm 4 (tự dò) + QĐ 25/11 (bỏ "mã kết nối", quản lý theo serial): collector tự sinh khóa máy, tự đăng ký (chưa gán – cấu hình rỗng),
+/// báo thiết bị dò thấy trong heartbeat → website liệt kê → "Gán vào"/"Thêm" → máy nhận danh tính dự án và cấu hình có thiết bị.
 /// Dữ liệu THỬ.
 /// </summary>
 public sealed class DiscoveryApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
@@ -62,99 +63,107 @@ public sealed class DiscoveryApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
         return r.StatusCode == HttpStatusCode.NoContent ? default : await r.Content.ReadFromJsonAsync<JsonElement>();
     }
-    private HttpClient Collector(string token)
+    /// <summary>Máy thu thập như bản thật: khóa tự sinh 32 byte base64url + tên máy.</summary>
+    private HttpClient NewMachine(string hostname)
     {
+        var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        c.DefaultRequestHeaders.Add("X-Aito-Machine", hostname);
         return c;
     }
     private static async Task Beat(HttpClient col, object snapshot) =>
         Assert.Equal(HttpStatusCode.NoContent, (await col.PostAsJsonAsync("/api/v1/edge/heartbeats",
             new { reportedAt = DateTimeOffset.UtcNow, collectorVersion = "test", snapshot })).StatusCode);
-
     private static object Found(string port, int unit, int machineId, string? profile) => new
     {
         port, baudRate = 38400, parity = "None", stopBits = 1, unitId = unit, kind = profile is null ? "UNKNOWN_MODBUS" : "SENECA_Z8AI",
         profileCode = profile, machineId, firmware = profile is null ? (int?)null : 756, seenAt = DateTimeOffset.UtcNow,
     };
+    private static async Task<JsonElement> Cfg(HttpClient m) => await Ok(await m.GetAsync("/api/v1/edge/configuration"));
+    private static async Task<List<JsonElement>> Disc(HttpClient a, Guid p, string host) =>
+        (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/discoveries"))).EnumerateArray().Where(x => x.GetProperty("collectorName").GetString() == host).ToList();
 
     [ClickHouseFact]
-    public async Task PhatHien_Them_CauHinhCollector_TrungCong_MatCong_ChuyenCong()
+    public async Task MayTuDangKy_PhatHien_GanVaoDatalogger_ThemMoi_MatCong_ChuyenDuAn()
     {
         var a = await User(fx.Seed.Admin);
         var p = fx.Seed.Project;
-        var issued = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/source-identities", new IssueCredentialRequest("Máy trạm dò thử"))));
-        var sid = issued.GetProperty("sourceIdentityId").GetGuid();
-        var col = Collector(issued.GetProperty("token").GetString()!);
 
-        // 1. Collector báo 2 thiết bị trên COM5: Z-8AI slave 1 và thiết bị Modbus lạ slave 2
-        await Beat(col, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM5", 1, 0x0E02, "SENECA_Z8AI_R02"), Found("COM5", 2, 0x2201, null) } });
-        var list = await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/discoveries"));
-        var mine = list.EnumerateArray().Where(x => x.GetProperty("sourceIdentityId").GetGuid() == sid).ToList();
-        Assert.Equal(2, mine.Count);
-        Assert.Equal(("COM5", 1, "SENECA_Z8AI_R02", "Máy trạm dò thử"), (mine[0].GetProperty("port").GetString(), mine[0].GetProperty("unitId").GetInt32(),
-            mine[0].GetProperty("profileCode").GetString(), mine[0].GetProperty("collectorName").GetString()));
+        // 0. Datalogger đã khai TRƯỚC, chưa có cổng (như Z-8AI 12356 thật) – không cấp mã nào
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
+            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-1", "Trạm dò", null, new ConnectionInput("COLLECTOR")))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        Assert.False(dl.TryGetProperty("collectorToken", out _));
 
-        // 2. Khách hàng không xem được
+        // 1. Máy mới tự đăng ký: chưa gán → cấu hình rỗng
+        var m1 = NewMachine("PC-TRAM-THU");
+        var c0 = await Cfg(m1);
+        Assert.Equal((Guid.Empty, 0), (c0.GetProperty("projectId").GetGuid(), c0.GetProperty("devices").GetArrayLength()));
+        await Beat(m1, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM5", 1, 0x0E02, "SENECA_Z8AI_R02"), Found("COM5", 2, 0x2201, null) } });
+
+        // 2. Website: hai thiết bị, máy chưa gán; Z-8AI gợi ý gán vào datalogger chưa có cổng
+        var list = await Disc(a, p, "PC-TRAM-THU");
+        Assert.Equal(2, list.Count);
+        Assert.Equal(JsonValueKind.Null, list[0].GetProperty("projectCode").ValueKind);
+        var hint = Assert.Single(list[0].GetProperty("lost").EnumerateArray());
+        Assert.Equal((dlId, "NO_PORT"), (hint.GetProperty("dataloggerId").GetGuid(), hint.GetProperty("code").GetString()));
+        Assert.Empty(list[1].GetProperty("lost").EnumerateArray()); // thiết bị lạ: không gợi ý
+        var machineId = list[0].GetProperty("machineId").GetGuid();
         var v = await User(fx.Seed.Viewer);
         Assert.Equal(HttpStatusCode.Forbidden, (await v.GetAsync($"/api/v1/projects/{p}/setup/discoveries")).StatusCode);
 
-        // 3. "Thêm" – lưu thông số RS485 + máy thu thập (cổng chữ thường được chuẩn hóa)
-        var bad = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
-            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-X", "Trạm dò", null, new ConnectionInput("COLLECTOR", null, "cổng 5", 1, 38400, "NONE", 1, sid))));
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
-        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
-            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-1", "Trạm dò", null, new ConnectionInput("COLLECTOR", null, "com5", 1, 38400, "NONE", 1, sid)))));
-        var dlId = dl.GetProperty("dataloggerId").GetGuid();
-        Assert.Equal(JsonValueKind.Null, dl.GetProperty("collectorToken").ValueKind); // dự án đã có máy thu thập
+        // 3. "Gán vào Z8-DISC-1" → máy thuộc dự án, cấu hình có thiết bị với đúng thông số RS485
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}",
+            new UpdateDataloggerRequest(null, null, null, new ConnectionInput("COLLECTOR", null, "com5", 1, 38400, "NONE", 1, MachineId: machineId)))));
+        var c1 = await Cfg(m1);
+        Assert.Equal(p, c1.GetProperty("projectId").GetGuid());
+        var cc = Assert.Single(c1.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dlId).GetProperty("connectionConfig");
+        Assert.Equal(("COM5", 38400, "None", 1, 1), (cc.GetProperty("port").GetString(), cc.GetProperty("baudRate").GetInt32(), cc.GetProperty("parity").GetString(),
+            cc.GetProperty("stopBits").GetInt32(), cc.GetProperty("unitId").GetInt32()));
+        list = await Disc(a, p, "PC-TRAM-THU");
+        var left = Assert.Single(list);
+        Assert.Equal((2, "DA-01"), (left.GetProperty("unitId").GetInt32(), left.GetProperty("projectCode").GetString()));
 
         // Trùng cổng + slave trên cùng máy → từ chối
         var dup = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
-            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-2", "Trạm dò", null, new ConnectionInput("COLLECTOR", null, "COM5", 1, 38400, "NONE", 1, sid))));
+            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-9", "Trạm dò", null, new ConnectionInput("COLLECTOR", null, "COM5", 1, 38400, "NONE", 1, MachineId: machineId))));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, dup.StatusCode);
 
-        // 4. Đã khai → không còn trong danh sách phát hiện; thiết bị lạ vẫn còn
-        list = await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/discoveries"));
-        var left = Assert.Single(list.EnumerateArray(), x => x.GetProperty("sourceIdentityId").GetGuid() == sid);
-        Assert.Equal(2, left.GetProperty("unitId").GetInt32());
+        // 4. Máy thứ hai: "Thêm" datalogger mới ngay từ thiết bị dò thấy; máy 1 không nhận thiết bị của máy 2
+        var m2 = NewMachine("PC-TRAM-HAI");
+        await Beat(m2, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM3", 1, 0x0E02, "SENECA_Z8AI_R02") } });
+        var m2Id = Assert.Single(await Disc(a, p, "PC-TRAM-HAI")).GetProperty("machineId").GetGuid();
+        var dl2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
+            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-2", "Trạm hai", null, new ConnectionInput("COLLECTOR", null, "COM3", 1, 38400, "NONE", 1, MachineId: m2Id)))))).GetProperty("dataloggerId").GetGuid();
+        Assert.Contains((await Cfg(m2)).GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl2);
+        Assert.DoesNotContain((await Cfg(m1)).GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl2);
 
-        // 5. Cấu hình collector có ngay thiết bị (chưa lắp cảm biến nào) với đúng khóa adapter Z-8AI đọc
-        var cfg = await Ok(await col.GetAsync("/api/v1/edge/configuration"));
-        var dev = Assert.Single(cfg.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dlId);
-        var cc = dev.GetProperty("connectionConfig");
-        Assert.Equal(("RS485", "COM5", 38400, "None", 1, 1, 60), (dev.GetProperty("transport").GetString(), cc.GetProperty("port").GetString(),
-            cc.GetProperty("baudRate").GetInt32(), cc.GetProperty("parity").GetString(), cc.GetProperty("stopBits").GetInt32(), cc.GetProperty("unitId").GetInt32(),
-            cc.GetProperty("pollSeconds").GetInt32()));
-        Assert.Equal(sid.ToString(), cc.GetProperty("sourceIdentityId").GetString());
-
-        // Máy thu thập KHÁC của dự án không nhận thiết bị đã giao cho máy này
-        var other = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/source-identities", new IssueCredentialRequest("Máy trạm khác"))));
-        var cfg2 = await Ok(await Collector(other.GetProperty("token").GetString()!).GetAsync("/api/v1/edge/configuration"));
-        Assert.DoesNotContain(cfg2.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dlId);
-
-        // 6. Rút cắm USB: COM5 mất, Z-8AI hiện ở COM6 → gợi ý chuyển cổng cho đúng datalogger
-        await Beat(col, new Dictionary<string, object?>
+        // 5. Rút cắm USB: COM5 mất, Z-8AI hiện ở COM6 → gợi ý gán lại đúng datalogger → cấu hình đổi cổng
+        await Beat(m1, new Dictionary<string, object?>
         {
             ["discovery.found"] = new[] { Found("COM6", 1, 0x0E02, "SENECA_Z8AI_R02") },
             ["seneca-z8ai.Z8-DISC-1.comm"] = new { code = "PORT_NOT_FOUND", error = "Không có cổng COM5" },
         });
-        list = await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/discoveries"));
-        var moved = Assert.Single(list.EnumerateArray(), x => x.GetProperty("sourceIdentityId").GetGuid() == sid);
-        var lost = Assert.Single(moved.GetProperty("lost").EnumerateArray());
-        Assert.Equal((dlId, "COM5", "PORT_NOT_FOUND"), (lost.GetProperty("dataloggerId").GetGuid(), lost.GetProperty("port").GetString(), lost.GetProperty("code").GetString()));
-
+        var moved = Assert.Single(await Disc(a, p, "PC-TRAM-THU"));
+        var lost = Assert.Single(moved.GetProperty("lost").EnumerateArray(), l => l.GetProperty("dataloggerId").GetGuid() == dlId);
+        Assert.Equal(("COM5", "PORT_NOT_FOUND"), (lost.GetProperty("port").GetString(), lost.GetProperty("code").GetString()));
         await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}",
-            new UpdateDataloggerRequest(null, null, null, new ConnectionInput("COLLECTOR", null, "COM6", 1, 38400, "NONE", 1, sid)))));
-        list = await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup/discoveries"));
-        Assert.DoesNotContain(list.EnumerateArray(), x => x.GetProperty("sourceIdentityId").GetGuid() == sid);
-        cfg = await Ok(await col.GetAsync("/api/v1/edge/configuration"));
-        Assert.Equal("COM6", cfg.GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("dataloggerId").GetGuid() == dlId)
+            new UpdateDataloggerRequest(null, null, null, new ConnectionInput("COLLECTOR", null, "COM6", 1, 38400, "NONE", 1, MachineId: machineId)))));
+        Assert.Equal("COM6", (await Cfg(m1)).GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("dataloggerId").GetGuid() == dlId)
             .GetProperty("connectionConfig").GetProperty("port").GetString());
-
-        // Sửa datalogger không gửi cổng (vd. chỉ đổi tên) → giữ nguyên thông số RS485
+        // Sửa datalogger không gửi cổng → giữ nguyên thông số RS485
         await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}",
             new UpdateDataloggerRequest(null, "Trạm dò mới", null, new ConnectionInput("COLLECTOR")))));
         var view = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("dataloggerId").GetGuid() == dlId);
         Assert.Equal("COM6", view.GetProperty("connection").GetProperty("port").GetString());
+
+        // 6. Chuyển máy 2 sang dự án khác: Thêm datalogger ở DA-02 bằng máy 2 → máy 2 thuộc DA-02, không còn thấy thiết bị DA-01
+        var other = fx.Seed.OtherProject;
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{other}/setup/dataloggers",
+            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-3", "Trạm khác", null, new ConnectionInput("COLLECTOR", null, "COM3", 2, 38400, "NONE", 1, MachineId: m2Id)))));
+        var c2 = await Cfg(m2);
+        Assert.Equal(other, c2.GetProperty("projectId").GetGuid());
+        Assert.DoesNotContain(c2.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl2);
     }
 }

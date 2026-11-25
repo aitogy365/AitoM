@@ -83,6 +83,68 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
         return new EdgeConfiguration(identity.SourceIdentityId, identity.ProjectId, revision, now, devices, signals);
     }
 
+    /// <summary>Máy gọi API collector: Identity = đã gán dự án (gửi được số liệu); null = máy chưa gán (chỉ báo sức khỏe/thiết bị dò thấy).</summary>
+    public sealed record EdgeCaller(SourceIdentity? Identity, EdgeMachine Machine);
+
+    /// <summary>Số máy CHƯA GÁN tối đa được tự đăng ký (chống rác khi không còn mã kết nối).</summary>
+    public const int MaxUnboundMachines = 500;
+
+    /// <summary>
+    /// QĐ 25/11 (bỏ "mã kết nối"): collector gửi khóa máy tự sinh (Bearer) + tên máy (X-Aito-Machine). Khóa đã gắn danh tính dự án →
+    /// trả danh tính; khóa lạ → tự đăng ký máy ở trạng thái CHƯA GÁN (không gửi được số liệu cho tới khi AITOGY bấm Gán trên website).
+    /// Khóa sai định dạng → null (401).
+    /// </summary>
+    public async Task<EdgeCaller?> ResolveAsync(string? key, string? hostname, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length is < 32 or > 200 || key.Any(ch => !(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_'))) return null;
+        var hash = Ingestion.IngestionService.HashToken(key);
+        var now = clock.GetUtcNow();
+        var identity = await db.SourceIdentities.AsNoTracking().SingleOrDefaultAsync(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null, ct);
+        var m = await db.EdgeMachines.SingleOrDefaultAsync(x => x.SecretHash == hash, ct);
+        var name = CleanHostname(hostname);
+        if (m is null)
+        {
+            if (identity is null && await db.EdgeMachines.CountAsync(x => x.SourceIdentityId == null, ct) >= MaxUnboundMachines) return null;
+            m = new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = hash, Hostname = name ?? "Máy thu thập", FirstSeenAt = now, LastSeenAt = now,
+                SourceIdentityId = identity?.SourceIdentityId };
+            db.EdgeMachines.Add(m);
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+            {
+                db.ChangeTracker.Clear(); // hai yêu cầu đầu tiên đến cùng lúc
+                m = await db.EdgeMachines.SingleAsync(x => x.SecretHash == hash, ct);
+            }
+        }
+        else if (m.SourceIdentityId != identity?.SourceIdentityId || (name is not null && m.Hostname != name) || now - m.LastSeenAt > TimeSpan.FromMinutes(1))
+        {
+            m.SourceIdentityId = identity?.SourceIdentityId; // danh tính bị thu hồi → máy về "chưa gán"
+            if (name is not null) m.Hostname = name;
+            m.LastSeenAt = now;
+            await db.SaveChangesAsync(ct);
+        }
+        return new EdgeCaller(identity, m);
+    }
+
+    /// <summary>Ảnh chụp heartbeat của máy (cả khi chưa gán) – nguồn cho "Phát hiện thiết bị".</summary>
+    public async Task RecordMachineSnapshotAsync(EdgeMachine m, HeartbeatRequest req, CancellationToken ct)
+    {
+        var tracked = await db.EdgeMachines.SingleAsync(x => x.MachineId == m.MachineId, ct);
+        tracked.Snapshot = JsonDocument.Parse(req.Snapshot.GetRawText());
+        tracked.CollectorVersion = req.CollectorVersion is { Length: > 64 } v ? v[..64] : req.CollectorVersion;
+        tracked.LastSeenAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Cấu hình rỗng cho máy chưa gán: collector vẫn chạy, tự dò và báo thiết bị, không đọc thiết bị nào.</summary>
+    public EdgeConfiguration Unbound() => new(Guid.Empty, Guid.Empty, "chua-gan", clock.GetUtcNow(), [], []);
+
+    private static string? CleanHostname(string? h)
+    {
+        if (string.IsNullOrWhiteSpace(h)) return null;
+        var t = new string(h.Trim().Where(ch => !char.IsControl(ch)).Take(64).ToArray());
+        return t.Length == 0 ? null : t;
+    }
+
     public async Task<(RawUploadResult Result, RawArtifactReceipt? Receipt, string? Error)> StoreRawAsync(SourceIdentity identity, RawArtifactUpload req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.Adapter) || req.Adapter.Length > 64 || string.IsNullOrWhiteSpace(req.ParserVersion) || req.ParserVersion.Length > 32

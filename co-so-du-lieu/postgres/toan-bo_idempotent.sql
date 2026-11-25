@@ -3338,3 +3338,58 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
+    CREATE TABLE ops.edge_machine (
+        machine_id uuid NOT NULL,
+        secret_hash text NOT NULL,
+        hostname text NOT NULL,
+        collector_version text,
+        first_seen_at timestamp with time zone NOT NULL,
+        last_seen_at timestamp with time zone NOT NULL,
+        snapshot jsonb,
+        source_identity_id uuid,
+        CONSTRAINT pk_edge_machine PRIMARY KEY (machine_id),
+        CONSTRAINT fk_edge_machine_source_identity_source_identity_id FOREIGN KEY (source_identity_id) REFERENCES core.source_identity (source_identity_id) ON DELETE SET NULL
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
+    CREATE UNIQUE INDEX ix_edge_machine_secret_hash ON ops.edge_machine (secret_hash);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
+    CREATE INDEX ix_edge_machine_source_identity_id ON ops.edge_machine (source_identity_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE ON ops.edge_machine TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261125002311_MAY_001_MayThuThapTuDangKy', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

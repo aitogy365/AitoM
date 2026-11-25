@@ -177,12 +177,12 @@ public static class OfficeReportRenderer
             wb.Workbook = new Workbook(new Sheets());
             var styles = wb.AddNewPart<WorkbookStylesPart>();
             styles.Stylesheet = new Stylesheet(
-                new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = "dd/mm/yyyy hh:mm" }) { Count = 1 },
+                new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = "dd/mm/yyyy hh:mm" }, new NumberingFormat { NumberFormatId = 165, FormatCode = "#,##0.000" }) { Count = 2 },
                 new Fonts(new Font(), new Font(new Bold())) { Count = 2 },
                 new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 })) { Count = 2 },
                 new Borders(new Border()) { Count = 1 },
                 new CellFormats(new CellFormat(), new CellFormat { FontId = 1, ApplyFont = true },
-                    new CellFormat { NumberFormatId = 164, ApplyNumberFormat = true }, new CellFormat { NumberFormatId = 4, ApplyNumberFormat = true }) { Count = 4 });
+                    new CellFormat { NumberFormatId = 164, ApplyNumberFormat = true }, new CellFormat { NumberFormatId = 165, ApplyNumberFormat = true }) { Count = 4 }); // số đo: 3 chữ số thập phân (25/11)
             uint sheetId = 0;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             SheetData Sheet(string name)

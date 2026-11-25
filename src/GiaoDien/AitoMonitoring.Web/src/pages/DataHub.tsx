@@ -5,6 +5,7 @@ import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
+import { so3, so3Csv } from '../so'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const PROJECT_KEY = 'aito.project'
@@ -22,12 +23,12 @@ const STATUS: Record<string, [string, MsgRef]> = {
 function downloadCsv(series: Series[], tz: string, code: string) {
   const esc = (v: string) => /[",\n;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
   const lines = ['sensor,measured_at,value,unit,quality']
-  for (const s of series) for (const p of s.points) lines.push([s.label, fmt(p.t, tz), p.v == null ? '' : String(p.v), s.unit, p.q].map(esc).join(','))
+  for (const s of series) for (const p of s.points) lines.push([s.label, fmt(p.t, tz), so3Csv(p.v), s.unit, p.q].map(esc).join(','))
   const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = `${code}-du-lieu.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const num = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 })
+const num = so3 // 3 chữ số thập phân toàn hệ thống
 function fmt(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
   try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(iso)) } catch { return iso }
@@ -186,7 +187,7 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
                 <thead><tr><th>{tx('Thời điểm đo')}</th><th className="right">{tx('Giá trị')}</th><th>{tx('Đơn vị')}</th>
                   {series[0].raw && <th className="right">{tx('Số đo gốc')}</th>}<th>{tx('Chất lượng')}</th></tr></thead>
                 <tbody>{series[0].points.map((r, i) => ({ r, raw: series[0].raw?.[i] })).reverse().map(({ r, raw }, i) => <tr key={i}>
-                  <td className="mono">{fmt(r.t, tz)}</td><td className="mono right">{r.v === null ? '—' : r.v}</td><td>{series[0].unit}</td>
+                  <td className="mono">{fmt(r.t, tz)}</td><td className="mono right">{num(r.v)}</td><td>{series[0].unit}</td>
                   {series[0].raw && <td className="mono right">{raw || '—'}</td>}
                   <td><span className={'tag ' + (r.q === 'VALID' ? 'ok' : r.q === 'SUSPECT' ? 'warn' : 'off')}>{tx(QUALITY[r.q] ?? QUALITY.OTHER)}</span></td></tr>)}</tbody></table></div>}
             </>}

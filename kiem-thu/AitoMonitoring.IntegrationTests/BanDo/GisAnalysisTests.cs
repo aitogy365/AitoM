@@ -150,6 +150,10 @@ public sealed class GisAnalysisTests(PostgresFixture fx) : IClassFixture<Postgre
         var pt = await LocatedPoint(a, p, "SNAP-" + Guid.NewGuid().ToString("N")[..4], 105.820);
         await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/measurements/{fx.Seed.Measurement}/point", new { pointId = pt, reason = "kiểm thử GIS-W3" })));
 
+        // 25/11: danh sách chọn đại lượng trên bản đồ hiện TÊN ĐIỂM ĐO, không chỉ mã đại lượng
+        var qty = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/map/analysis/quantities"))).EnumerateArray().Single(x => x.GetProperty("code").GetString() == "frequency_hu_cau");
+        Assert.Contains(qty.GetProperty("pointCodes").EnumerateArray(), c => c.GetString()!.StartsWith("SNAP-", StringComparison.Ordinal));
+
         var ing = api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         ing.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
         var tag = Guid.NewGuid().ToString("N")[..8];

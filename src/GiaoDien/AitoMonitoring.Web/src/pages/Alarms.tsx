@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project, type ThresholdLevelDef } from '../api'
 import { ErrorBox, Modal } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
+import { so3 } from '../so'
 
 const PROJECT_KEY = 'aito.project'
 const FRESH: Record<string, MsgRef> = { FRESH: msg('Mới'), STALE: msg('Số liệu cũ'), NO_DATA: msg('Chưa có số liệu') }
 
 function fmt(iso: string | null | undefined) { return iso ? new Date(iso).toLocaleString() : '—' }
-function num(v: number | null | undefined) { return v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 4 }) }
+const num = so3 // 3 chữ số thập phân toàn hệ thống
 function levelClass(level: string) { return level === 'RED' ? 'tag err' : 'tag warn' }
 
 function useProject() {

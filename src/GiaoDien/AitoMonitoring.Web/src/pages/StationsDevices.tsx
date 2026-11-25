@@ -4,6 +4,7 @@ import { api, type QuickZ8AiResult, type CollectorHealth, type Datalogger, type 
 import { useT } from '../i18n'
 import { ErrorBox, Modal, ReasonDialog, StatusTag } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
+import { so3 } from '../so'
 
 /**
  * Menu 05 – Trạm & Thiết bị (SRS Ch.04): 3 tab Trạm / Thiết bị / Kênh & Tín hiệu (SRS-16). Chỉ AITOGY.
@@ -467,7 +468,7 @@ function CommStatus({ logger }: { logger: Datalogger }) {
       </dl>}
       {chs.length > 0 && <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Loại')}</th><th>{tx('N (gốc)')}</th><th>{tx('Giá trị điện')}</th><th>{tx('Tình trạng')}</th></tr></thead><tbody>
         {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? tx('Dòng') : tx('Áp')}</td><td className="mono">{c.n}</td>
-          <td className="mono">{c.electrical == null ? '—' : `${c.electrical.toFixed(1)} ${c.unit}`}</td>
+          <td className="mono">{c.electrical == null ? '—' : `${so3(c.electrical)} ${c.unit}`}</td>
           <td><span className={'tag ' + (c.state === 'OK' ? 'ok' : c.state === 'NOT_USED' || c.state === 'DISABLED_IN_DEVICE' ? '' : 'off')}>{txOr(CH_VI[c.state], c.state)}</span></td></tr>)}
       </tbody></table>}
       <p className="muted small">{tx('Kiểm tra trực tiếp tại máy trạm (không cần máy chủ):')} <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>{tx('. Lịch sử và đồ thị: Menu 07.')}</p>

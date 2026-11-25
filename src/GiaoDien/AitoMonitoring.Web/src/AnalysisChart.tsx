@@ -4,6 +4,7 @@ import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, T
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
+import { so3 } from './so'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, CanvasRenderer])
 
@@ -53,7 +54,7 @@ export function AnalysisChart({ series, tz }: { series: ASeries[]; tz: string })
       animation: false, backgroundColor: 'transparent',
       grid: { left: 64, right: units.length > 1 ? 64 : 24, top: 40, bottom: 56 },
       legend: { top: 0, textStyle: { color: c.text } },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },
       xAxis: { type: 'time', axisLabel: { color: c.axis, formatter: (v: number) => fmt(v) }, axisLine: { lineStyle: { color: c.grid } }, splitLine: { show: false } },
       yAxis: units.map((u, i) => ({ type: 'value', scale: true, name: u, position: i === 0 ? 'left' : 'right', nameTextStyle: { color: c.axis },
         axisLabel: { color: c.axis }, splitLine: { show: i === 0, lineStyle: { color: c.grid } } })),

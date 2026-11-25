@@ -3,6 +3,7 @@ import { LineChart } from 'echarts/charts'
 import { DataZoomComponent, GridComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
+import { so3 } from './so'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer])
 
@@ -58,7 +59,7 @@ export function TimeChart({ points, unit, tz, label }: { points: ChartPoint[]; u
           const p = ps[0]
           if (!p) return ''
           const [t, v] = p.value
-          return `${v === null ? '—' : Number(v.toPrecision(10))} ${unit}\n${fmtTime(t, tz, true)}`
+          return `${so3(v)} ${unit}\n${fmtTime(t, tz, true)}`
         },
       },
       dataZoom: [{ type: 'inside', throttle: 50 }],

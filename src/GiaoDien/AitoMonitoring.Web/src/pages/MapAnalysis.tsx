@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { http } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
+import { so3 } from '../so'
 
 /**
  * GIS-W3 – phân tích không gian trong Menu 02 (GIS-R04, QĐ-GIS04-01…06).
@@ -12,7 +13,9 @@ import { ErrorBox } from '../ui'
 
 export type Mode = 'diem' | 'thoigian' | 'sosanh'
 
-export interface QuantityInfo { code: string; dimension: string; unit: string; points: number; locatedPoints: number; measurements: number }
+export interface QuantityInfo { code: string; dimension: string; unit: string; points: number; locatedPoints: number; measurements: number; pointCodes?: string[] }
+/** Nhãn chọn đại lượng theo TÊN ĐIỂM ĐO (CV1, WTL1…) thay mã đại lượng – chủ dự án 25/11. */
+const pointsLabel = (q: QuantityInfo) => { const c = q.pointCodes ?? []; return c.length === 0 ? q.code : c.length <= 4 ? c.join(', ') : `${c.slice(0, 4).join(', ')} +${c.length - 4}` }
 export interface SnapReading {
   measurementId: string; measurementCode: string; quantityCode: string; source: 'MEASURED' | 'DERIVED'; value: number | null; unit: string
   measuredAtUtc: string | null; receivedAtUtc: string | null; computedAtUtc: string | null; dataQuality: string; status: string; reason: string | null
@@ -83,7 +86,7 @@ export function colorFor(v: number, s: Scale) {
   const h = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16)
   return '#' + [0, 1, 2].map(k => Math.round(h(RAMP[i], k) + (h(RAMP[i + 1], k) - h(RAMP[i], k)) * f).toString(16).padStart(2, '0')).join('')
 }
-export const fmtNum = (v: number) => Math.abs(v) >= 1000 ? v.toFixed(1) : Math.abs(v) >= 10 ? v.toFixed(2) : v.toPrecision(3)
+export const fmtNum = (v: number) => so3(v) // 3 chữ số thập phân toàn hệ thống
 
 export function fmtTime(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
@@ -119,7 +122,7 @@ export function AnalysisBar({ mode, setMode, quantities, quantity, setQuantity, 
       </div>
       <select aria-label={d.quantity} value={quantity} onChange={e => setQuantity(e.target.value)}>
         <option value="">{d.onlyLocation}</option>
-        {quantities.map(q => <option key={q.code} value={q.code} disabled={q.locatedPoints === 0}>{q.code} ({q.unit}) · {q.locatedPoints}</option>)}
+        {quantities.map(q => <option key={q.code} value={q.code} disabled={q.locatedPoints === 0}>{pointsLabel(q)} ({q.unit})</option>)}
       </select>
       {mode === 'thoigian' && <div className="timebar">
         <select aria-label={d.window} value={win.key} onChange={e => setWin(WINDOWS.find(w => w.key === e.target.value)!)}>

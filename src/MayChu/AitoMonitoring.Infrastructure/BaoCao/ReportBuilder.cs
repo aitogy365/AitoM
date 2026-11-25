@@ -332,6 +332,6 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
     }
 
     public static string Fmt(DateTimeOffset t, TimeZoneInfo tz) => TimeZoneInfo.ConvertTime(t, tz).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
-    public static string N(double? v) => v is { } x ? x.ToString("#,##0.####", Vi) : "—";
+    public static string N(double? v) => v is { } x ? x.ToString("#,##0.000", Vi) : "—"; // 3 chữ số thập phân toàn hệ thống (25/11)
     private static DateTimeOffset Utc(DateTime d) => new(DateTime.SpecifyKind(d, DateTimeKind.Utc));
 }

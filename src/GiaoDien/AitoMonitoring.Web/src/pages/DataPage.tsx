@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react
 import { api, type DataLog, type DataMeasurement, type EngReadings, type Me, type Project, type Readings } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox } from '../ui'
+import { so3 } from '../so'
 // ECharts chỉ tải khi cần (tách gói) – trang đăng nhập/menu khác không phải tải thư viện biểu đồ.
 const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
 
@@ -115,7 +116,7 @@ function Observations({ project }: { project: Project }) {
               <thead><tr><th>{t('measuredAt')}</th><th className="right">{t('value')}</th><th>{t('unit')}</th><th>{t('quality')}</th><th>{t('reason')}</th><th>{t('method')}</th><th className="right">{t('versions')}</th></tr></thead>
               <tbody>{eng.rows.map(r => <tr key={r.measuredAt}>
                 <td className="mono">{fmt(r.measuredAt, tz)}</td>
-                <td className="mono right">{r.value !== null ? Number(r.value.toPrecision(10)) : <span className="tag off">{t('unavailable')}</span>}</td>
+                <td className="mono right">{r.value !== null ? so3(r.value) : <span className="tag off">{t('unavailable')}</span>}</td>
                 <td>{r.unit}</td><td><span className={'tag ' + (r.quality === 'VALID' ? 'ok' : r.quality === 'SUSPECT' ? '' : 'off')}>{r.quality}</span></td>
                 <td className="small">{r.reason ?? ''}</td><td className="mono small">{r.method}</td><td className="right">{r.versions}</td>
               </tr>)}</tbody></table></div>)}

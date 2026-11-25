@@ -45,6 +45,7 @@ public static class AnalysisEndpoints
                               join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
                               where m.ProjectId == projectId && m.PointId != null
                               select new { q.Code, q.Dimension, q.CanonicalUnit, PointId = m.PointId!.Value, m.MeasurementId }).ToListAsync(ct);
+            var codeOf = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).ToDictionaryAsync(p => p.PointId, p => p.Code, ct);
             var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             rows = rows.Where(x => roles.Visible(x.MeasurementId)).ToList(); // bản đồ phân tích chọn theo giá trị kỹ thuật, không theo Hz/mA đầu vào
             var loc = (await located.ToListAsync(ct)).ToHashSet();
@@ -53,6 +54,9 @@ public static class AnalysisEndpoints
                 code = x.Key.Code, dimension = x.Key.Dimension, unit = x.Key.CanonicalUnit,
                 points = x.Select(r => r.PointId).Distinct().Count(), locatedPoints = x.Where(r => loc.Contains(r.PointId)).Select(r => r.PointId).Distinct().Count(),
                 measurements = x.Count(),
+                // tên điểm đo (CV1, WTL1…) để người dùng chọn theo điểm, không theo mã đại lượng (chủ dự án 25/11)
+                pointCodes = x.Where(r => loc.Contains(r.PointId)).Select(r => codeOf.GetValueOrDefault(r.PointId, "")).Where(c => c.Length > 0).Distinct()
+                    .Order(StringComparer.Ordinal).ToList(),
             }));
         });
 

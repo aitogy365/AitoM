@@ -5,13 +5,14 @@ import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
 import { notify, showMenu, trashWithUndo, type MenuItem } from '../actions'
 import { ConnectionFields, GatewayPanel } from './GatewayPanel'
+import { so3 } from '../so'
 
 const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
 const PROJECT_KEY = 'aito.project'
 
 /** Số nhập kiểu Việt Nam: chấp nhận dấu phẩy thập phân; ô trống = null. */
 const num = (s: string): number | null => { const t = s.trim().replace(',', '.'); if (!t) return null; const v = Number(t); return Number.isFinite(v) ? v : NaN }
-const fmt = (v: number | null | undefined, d = 4) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: d })
+const fmt = (v: number | null | undefined) => so3(v) // 3 chữ số thập phân toàn hệ thống
 const chNum = (c: string) => { const n = Number(c); return Number.isFinite(n) ? n : 9999 }
 /** Tên kế tiếp: PZ-01 → PZ-02 (giữ số chữ số). */
 const nextName = (s: string) => s.replace(/(\d+)(?!.*\d)/, d => String(Number(d) + 1).padStart(d.length, '0'))
@@ -181,7 +182,7 @@ function SensorCells({ s }: { s: SetupSensor }) {
     <td className="mono">{s.signals.map(g => g.channelCode).join(', ')}</td>
     <td><b>{s.name}</b></td>
     <td>{s.typeName} · <span className="mono">{s.serial}</span><div className="muted small">{tx('Dải đo')} {fmt(s.rangeMin)}…{fmt(s.rangeMax)} {s.unit}</div></td>
-    <td className="right mono small">{s.signals.map(g => <div key={g.code}>{multi ? `${g.label}: ` : ''}{fmt(g.raw)} {g.rawUnit ?? ''}{g.temperature != null ? ` · ${fmt(g.temperature, 1)} °C` : ''}</div>)}</td>
+    <td className="right mono small">{s.signals.map(g => <div key={g.code}>{multi ? `${g.label}: ` : ''}{fmt(g.raw)} {g.rawUnit ?? ''}{g.temperature != null ? ` · ${fmt(g.temperature)} °C` : ''}</div>)}</td>
     <td className="right mono">{s.signals.map(g => <div key={g.code} title={g.reason ?? ''}>{multi ? `${g.label}: ` : ''}<b>{fmt(g.value)}</b> {g.unit}
       {g.quality && g.quality !== 'VALID' && <span className="tag warn small"> {g.quality}</span>}</div>)}</td>
   </>
@@ -460,7 +461,7 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
           setError(null); try { setPreview(await api.previewSensor(project, body())) } catch (e) { setError(e) } }}>{tx('Tính thử với số đọc hiện tại')}</button>
         {preview && <table className="grid small"><tbody>{preview.map(p => <tr key={p.code}>
           {type.signals.length > 1 && <td>{type.signals.find(s => s.code === p.code)?.labelVi}</td>}
-          <td className="mono">{p.raw == null ? tx('Chưa có số đọc') : `${fmt(p.raw)} ${p.rawUnit ?? ''}${p.digit != null ? ` (${fmt(p.digit, 1)} digit)` : ''}${p.temperature != null ? ` · ${fmt(p.temperature, 1)} °C` : ''}`}</td>
+          <td className="mono">{p.raw == null ? tx('Chưa có số đọc') : `${fmt(p.raw)} ${p.rawUnit ?? ''}${p.digit != null ? ` (${fmt(p.digit)} digit)` : ''}${p.temperature != null ? ` · ${fmt(p.temperature)} °C` : ''}`}</td>
           <td>→</td>
           <td className="mono"><b>{fmt(p.value)}</b> {p.unit}</td>
           <td>{p.value == null ? <span className="muted small">{p.reason}</span>

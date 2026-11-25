@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type AlarmItem, type AlarmStateItem, type OverviewData, type Project } from '../api'
 import { ErrorBox } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
+import { so3 } from '../so'
 
 const PROJECT_KEY = 'aito.project'
 
@@ -72,7 +73,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
           <h3>{tx('⚠ Cảnh báo đang hoạt động ({a})', { a: active.length })}</h3>
           <ul className="plain">{active.slice(0, 8).map(a => <li key={a.episodeId}>
             <span className={'tag ' + (a.level === 'RED' ? 'err' : 'warn')}>{a.levelLabel}</span> <b className="mono">{a.measurementCode}</b>{a.pointCode && ` · ${a.pointCode}`}
-            {' '}– {a.value?.toLocaleString(undefined, { maximumFractionDigits: 4 })} {a.unit} {tx('(ngưỡng {a})', { a: a.limit?.toLocaleString(undefined, { maximumFractionDigits: 4 }) })} · {ago(a.lastMeasuredAt, now)}
+            {' '}– {so3(a.value)} {a.unit} {tx('(ngưỡng {a})', { a: so3(a.limit) })} · {ago(a.lastMeasuredAt, now)}
             {!a.read && <span className="tag warn small"> {tx('mới')}</span>}</li>)}</ul>
           {admin && <div className="actions left"><button onClick={() => go('cai-dat/canh-bao')}>{tx('Xem tất cả cảnh báo')}</button></div>}
         </section>}
@@ -98,7 +99,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
             <tbody>{d.sensors.map(s => <tr key={s.measurementId}>
               <td className="mono">{s.code}</td>
               <td>{s.point ?? (s.device ? <span className="muted small">{tx('{a} · kênh {b}', { a: s.device, b: s.channel })}</span> : '—')}</td>
-              <td className="mono">{s.value == null ? '—' : `${s.value.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${s.unit}`}</td>
+              <td className="mono">{s.value == null ? '—' : `${so3(s.value)} ${s.unit}`}</td>
               <td>{ago(s.measuredAt, now)}</td>
               <td><span className={'tag ' + (SEN[s.status]?.[0] ?? '')}>{txOr(SEN[s.status]?.[1], s.status)}</span></td>
               <td>{(() => { const a = al[s.measurementId]; if (!a) return '—'

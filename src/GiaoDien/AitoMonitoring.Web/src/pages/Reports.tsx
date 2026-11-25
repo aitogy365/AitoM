@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
 import { ErrorBox } from '../ui'
 import { msg, tx, type MsgRef } from '../lang/tx'
+import { so3 } from '../so'
 
 const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
 const PROJECT_KEY = 'aito.project'
@@ -11,7 +12,7 @@ const LEVELS: [string, MsgRef][] = [['BRIEF', msg('Ngắn gọn')], ['STANDARD',
 const STATUS: Record<string, MsgRef> = { KHONG_CO_DU_LIEU: msg('Không có dữ liệu (đã kiểm tra)'), KHONG_DAY_DU: msg('Dữ liệu không đầy đủ'), KHONG_TRUY_CAP: msg('Không truy cập được nguồn dữ liệu') }
 
 function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
-const cell = (v: unknown) => v == null ? '' : typeof v === 'number' ? v.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : String(v)
+const cell = (v: unknown) => v == null ? '' : typeof v === 'number' ? so3(v) : String(v)
 
 /**
  * Báo cáo (Reporting R01) – đúng quy trình 5 bước đã duyệt: Chọn mẫu → Chọn khoảng thời gian → Chọn nội dung → Xem trước → Xuất báo cáo.

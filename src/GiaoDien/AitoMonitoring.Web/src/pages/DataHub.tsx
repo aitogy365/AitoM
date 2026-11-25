@@ -99,86 +99,89 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
 
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= MAX_SERIES ? [...s.slice(1), id] : [...s, id])
   const only = (id: string) => setSel([id])
-  const groups = useMemo(() => {
+  const shown = useMemo(() => {
     const k = q.trim().toLowerCase()
-    const f = (list ?? []).filter(m => !k || m.code.toLowerCase().includes(k) || (m.pointCode ?? '').toLowerCase().includes(k) || (m.pointName ?? '').toLowerCase().includes(k))
-    const g = new Map<string, DataMeasurement[]>()
-    for (const m of f) { const key = m.pointCode ? `${m.pointCode} – ${m.pointName ?? ''}` : tx('(chưa gắn điểm)'); g.set(key, [...(g.get(key) ?? []), m]) }
-    return [...g.entries()]
+    return (list ?? []).filter(m => !k || m.code.toLowerCase().includes(k) || (m.pointCode ?? '').toLowerCase().includes(k) || (m.pointName ?? '').toLowerCase().includes(k))
+      .sort((x, y) => (x.pointCode ?? x.code).localeCompare(y.pointCode ?? y.code, undefined, { numeric: true }))
   }, [list, q])
   const latest = (id: string) => ov?.sensors.find(s => s.measurementId === id)
   const label = (id: string) => { const m = list?.find(x => x.measurementId === id); return m ? (m.pointCode ?? m.code) : id }
   const primary = list?.find(m => m.measurementId === sel[0])
   const args = { project: project.projectId, ids: sel, from: range.from.toISOString(), to: range.to.toISOString(), res: effRes, tz }
 
+  const ago = (iso: string | null | undefined) => {
+    if (!iso) return tx('Chưa có số liệu')
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+    return m < 1 ? tx('vừa xong') : m < 60 ? tx('{a} phút trước', { a: m }) : m < 1440 ? tx('{a} giờ trước', { a: Math.round(m / 60) }) : fmtT(iso, tz)
+  }
+  const alarmChip = (id: string) => { const a = al[id]; return a?.state === 'ACTIVE' ? <span className={'chip ' + (a.level === 'RED' ? 'err' : 'warn')}>{tx('Vượt {a}', { a: a.levelLabel })}</span> : a ? <span className="chip ok">{tx('Không vượt ngưỡng')}</span> : null }
+
   return (
-    <>
-      <div className="toolbar data-bar">
-        {projects.length > 1 && <select value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
+    <div className="dh">
+      <div className="dh-top">
+        {projects.length > 1 && <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
           {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
         <span className="grow" />
-        <button type="button" onClick={() => setTick(t => t + 1)}>{tx('Làm mới')}</button>
+        <button type="button" onClick={() => setTick(t => t + 1)}>↻ {tx('Làm mới')}</button>
         <button type="button" className="primary" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
       </div>
 
-      <div className="split data-split">
-        <section className="card list">
-          <input className="wide" placeholder={tx('Tìm cảm biến, điểm…')} value={q} onChange={e => setQ(e.target.value)} />
-          <p className="muted small">{tx('Bấm để xem; tích ô để so sánh (tối đa {a}).', { a: MAX_SERIES })}</p>
+      <div className="dh-work">
+        <aside className="card dh-list">
+          <input type="search" placeholder={tx('Tìm cảm biến…')} value={q} onChange={e => setQ(e.target.value)} aria-label={tx('Tìm cảm biến…')} />
+          <div className="muted small">{tx('Bấm để xem · tích ô để so sánh (tối đa {a})', { a: MAX_SERIES })}</div>
           {list?.length === 0 && <p className="muted">{tx('Dự án chưa có cảm biến.')}</p>}
-          {groups.map(([g, ms]) => <div key={g}>
-            <div className="group-head small">{g}</div>
-            <ul className="items">{ms.map(m => {
-              const s = latest(m.measurementId); const a = al[m.measurementId]; const st = s ? STATUS[s.status] : undefined
-              return <li key={m.measurementId} className={sel.includes(m.measurementId) ? 'on' : ''} onClick={() => only(m.measurementId)}>
-                <span className="row-line">
-                  <input type="checkbox" checked={sel.includes(m.measurementId)} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} />
-                  <span className={'dot ' + (st?.[0] ?? '')} title={st ? tx(st[1]) : ''} />
-                  <span className="mono grow">{m.pointCode ?? m.code}</span>
-                  <span className="mono">{s?.value == null ? '—' : `${num(s.value)} ${s.unit}`}</span>
-                </span>
-                {a?.state === 'ACTIVE' && <span className={'tag small ' + (a.level === 'RED' ? 'err' : 'warn')}>{tx('Vượt {a}', { a: a.levelLabel })}</span>}
-              </li>
-            })}</ul>
-          </div>)}
-        </section>
+          <div className="dh-items">{shown.map(m => {
+            const s = latest(m.measurementId); const st = s ? STATUS[s.status] : undefined; const on = sel.includes(m.measurementId)
+            return <div key={m.measurementId} className={'dh-sensor' + (on ? ' on' : '')} onClick={() => only(m.measurementId)} role="button" tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter') only(m.measurementId) }}>
+              <input type="checkbox" checked={on} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} />
+              <span className="dh-name">{m.pointCode ?? m.code}</span>
+              <span className="dh-val num">{s?.value == null ? '—' : num(s.value)}{s?.value != null && <small>{s.unit}</small>}</span>
+              <span className="dh-sub">{m.pointName && m.pointName !== m.pointCode ? m.pointName : m.quantityCode}</span>
+              <span className="dh-age"><span className={'dot ' + (st?.[0] ?? '')} title={st ? tx(st[1]) : ''} />{ago(s?.measuredAt)}</span>
+              {al[m.measurementId]?.state === 'ACTIVE' && <span className="dh-alarm">{alarmChip(m.measurementId)}</span>}
+            </div>
+          })}</div>
+        </aside>
 
-        <section className="card detail">
+        <section className="card dh-panel">
           {sel.length === 0 ? <p className="muted">{tx('Chọn một cảm biến ở bên trái.')}</p> : <>
-            {/* khung số mới nhất – luôn hiện, nhẹ nhất */}
-            <div className="now-strip">{sel.map(id => {
-              const s = latest(id); const a = al[id]; const st = s ? STATUS[s.status] : undefined
-              return <div key={id} className="now-card">
-                <span className="mono small">{label(id)}</span>
-                <b className="mono">{s?.value == null ? '—' : `${num(s.value)} ${s.unit}`}</b>
-                <span className="muted small">{s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('Chưa có số liệu')}
-                  {st && <> · {tx(st[1])}</>}{a?.state === 'ACTIVE' ? <span className={'tag small ' + (a.level === 'RED' ? 'err' : 'warn')}> {tx('Vượt {a}', { a: a.levelLabel })}</span>
-                    : a ? <> · {tx('Không vượt')}</> : null}</span>
+            {sel.length === 1 ? (() => {
+              const id = sel[0]; const s = latest(id); const st = s ? STATUS[s.status] : undefined
+              return <div className="dh-now">
+                <div className="dh-who"><span className="muted small">{primary?.pointName && primary.pointName !== primary.pointCode ? `${primary.pointName} · ` : ''}{primary?.quantityCode}</span>
+                  <strong>{label(id)}</strong></div>
+                <div><span className="dh-big num">{s?.value == null ? '—' : num(s.value)}</span>{s?.value != null && <span className="dh-unit">{s.unit}</span>}</div>
+                <div className="dh-chips">
+                  <span className="chip">{s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('Chưa có số liệu')}</span>
+                  {st && <span className={'chip ' + (st[0] === 'ok' ? 'ok' : st[0] === 'warn' ? 'warn' : '')}>{tx(st[1])}</span>}
+                  {alarmChip(id)}
+                </div>
               </div>
-            })}</div>
+            })() : <div className="dh-cmp">{sel.map(id => { const s = latest(id)
+              return <div key={id} className="dh-cmp-card"><span className="muted small">{label(id)}</span>
+                <span><b className="num">{s?.value == null ? '—' : num(s.value)}</b>{s?.value != null && <span className="dh-unit">{s.unit}</span>}</span>
+                <span className="muted small">{ago(s?.measuredAt)}</span></div> })}</div>}
 
-            <div className="seg-bar">
-              <span className="seg-label">{tx('Thời gian')}</span>
-              <div className="lang" role="group">{PRESETS.map(([k, l]) => <button key={k} type="button" className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{tx(l)}</button>)}
-                <button type="button" className={preset === 'custom' ? 'on' : ''} onClick={() => setPreset('custom')}>{tx('Từ… đến…')}</button></div>
-              {preset === 'custom' && <span className="row-line">
+            <div className="dh-bar">
+              <div className="dh-ctl"><span className="muted small">{tx('Thời gian')}</span>
+                <div className="seg" role="group">{PRESETS.map(([k, l]) => <button key={k} type="button" className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{tx(l)}</button>)}
+                  <button type="button" className={preset === 'custom' ? 'on' : ''} onClick={() => setPreset('custom')}>{tx('Từ… đến…')}</button></div></div>
+              {preset === 'custom' && <div className="dh-ctl">
                 <input type="datetime-local" value={custom.from} onChange={e => setCustom(c => ({ ...c, from: e.target.value }))} aria-label={tx('Từ')} />
                 <span>→</span>
-                <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></span>}
+                <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></div>}
+              <div className="dh-ctl"><span className="muted small">{tx('Xem theo')}</span>
+                <select value={res ?? ''} onChange={e => setRes(e.target.value === '' ? null : e.target.value as SeriesRes)} aria-label={tx('Xem theo')}>
+                  <option value="">{tx('Tự động ({a})', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</option>
+                  {RES.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></div>
             </div>
-            <div className="seg-bar">
-              <span className="seg-label">{tx('Xem theo')}</span>
-              <div className="lang" role="group">{RES.map(([k, l]) => <button key={k} type="button" className={effRes === k ? 'on' : ''} onClick={() => setRes(k)}>{tx(l)}</button>)}</div>
-              {res !== null && <button type="button" className="small" onClick={() => setRes(null)}>{tx('Tự chọn theo khoảng')}</button>}
-            </div>
-            <div className="seg-bar">
-              <span className="seg-label">{tx('Hiển thị')}</span>
-              <div className="lang" role="group">{VIEWS.map(([k, l]) => <button key={k} type="button" className={view === k ? 'on' : ''} onClick={() => setView(k)}
-                disabled={k === 'xu-the' && sel.length > 1}>{tx(l)}</button>)}</div>
-            </div>
+            <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? 'on' : ''}
+              onClick={() => setView(k)} disabled={k === 'xu-the' && sel.length > 1}>{tx(l)}</button>)}</div>
 
             <ErrorBox error={error} />
-            {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <>
+            {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
               {view === 'tom-tat' && <SummaryView key={JSON.stringify(args)} {...args} />}
               {view === 'bieu-do' && <ChartView key={JSON.stringify(args)} {...args} />}
               {view === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
@@ -186,34 +189,63 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
                 {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}
               </>}
-            </>}
+            </div>}
           </>}
         </section>
       </div>
-    </>
+    </div>
   )
 }
 
 interface ViewArgs { project: string; ids: string[]; from: string; to: string; res: SeriesRes; tz: string }
 
 // ======================================================================= Tóm tắt
-function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
+function SummaryView({ project, ids, from, to, res, tz }: ViewArgs) {
   const [rows, setRows] = useState<SeriesSummary[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.dataSummary(project, ids, from, to).then(setRows, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <ErrorBox error={error} />
   if (!rows) return <p className="muted">{tx('Đang tải…')}</p>
-  return <div className="tiles small-tiles">{rows.map(s => <div key={s.measurementId} className="tile">
-    <span className="mono">{s.label}{s.engineering && <span className="tag small"> {tx('đã quy đổi')}</span>}</span>
-    {s.n === 0 ? <span className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</span> : <dl className="kv-grid small">
-      <dt>{tx('Mới nhất')}</dt><dd className="mono">{num(s.last)} {s.unit} <span className="muted">· {fmtT(s.lastAt, tz)}</span></dd>
-      <dt>{tx('Nhỏ nhất')}</dt><dd className="mono">{num(s.min)} {s.unit}</dd>
-      <dt>{tx('Lớn nhất')}</dt><dd className="mono">{num(s.max)} {s.unit}</dd>
-      <dt>{tx('Trung bình')}</dt><dd className="mono">{num(s.avg)} {s.unit}</dd>
-      <dt>{tx('Thay đổi trong khoảng')}</dt><dd className="mono">{s.first != null && s.last != null ? `${num(s.last - s.first)} ${s.unit}` : '—'}</dd>
-      <dt>{tx('Số mẫu')}</dt><dd className="mono">{s.n}{s.bad > 0 && <span className="warn-text"> · {tx('{a} không hợp lệ', { a: s.bad })}</span>}</dd>
-    </dl>}
-  </div>)}</div>
+  return <>
+    {rows.map(s => <div key={s.measurementId} className="dh-sum">
+      {rows.length > 1 && <div className="dh-sum-head small"><b>{s.label}</b>{s.engineering && <span className="muted"> · {tx('đã quy đổi')}</span>}</div>}
+      {s.n === 0 ? <p className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</p> : <div className="kpis">
+        <div className="kpi"><span>{tx('Mới nhất')}</span><b className="num">{num(s.last)}</b><i>{s.unit} · {fmtT(s.lastAt, tz)}</i></div>
+        <div className="kpi"><span>{tx('Nhỏ nhất')}</span><b className="num">{num(s.min)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Lớn nhất')}</span><b className="num">{num(s.max)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Trung bình')}</span><b className="num">{num(s.avg)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Biên độ')}</span><b className="num">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Số mẫu')}</span><b className="num">{s.n.toLocaleString()}</b>
+          <i>{s.bad > 0 ? <span className="warn-text">{tx('{a} không hợp lệ', { a: s.bad })}</span> : tx('hợp lệ')}</i></div>
+      </div>}
+    </div>)}
+    {ids.length === 1 && rows[0]?.n > 0 && <Spark project={project} id={ids[0]} from={from} to={to} res={res} />}
+  </>
+}
+
+/** Diễn biến nhỏ trong khung Tóm tắt (chỉ 1 cảm biến) – SVG nhẹ, chi tiết xem ở thẻ Biểu đồ. */
+function Spark({ project, id, from, to, res }: { project: string; id: string; from: string; to: string; res: SeriesRes }) {
+  const [pts, setPts] = useState<{ t: number; v: number }[] | null>(null)
+  useEffect(() => {
+    api.dataSeries(project, [id], from, to, res, null, CHART_POINTS).then(p =>
+      setPts(p.rows.filter(r => r.cells[0]?.avg != null).map(r => ({ t: new Date(r.t).getTime(), v: r.cells[0]!.avg! })).reverse()), () => setPts([]))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!pts || pts.length < 2) return null
+  const W = 900, H = 110, T = 8, B = 8
+  const t0 = new Date(from).getTime(), t1 = new Date(to).getTime()
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v))
+  const lo0 = lo, hi0 = hi
+  if (hi === lo) { lo -= 1; hi += 1 }
+  const x = (t: number) => W * (t - t0) / (t1 - t0), y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo))
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ')
+  const e = pts[pts.length - 1]
+  return <figure className="dh-spark">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={tx('Diễn biến trong khoảng')}>
+      <path d={`${d} L${x(e.t).toFixed(1)} ${H - B} L${x(pts[0].t).toFixed(1)} ${H - B} Z`} className="area" />
+      <path d={d} className="line" vectorEffect="non-scaling-stroke" />
+    </svg>
+    <figcaption className="muted small">{tx('Diễn biến trong khoảng · nhỏ nhất {a} · lớn nhất {b} – xem chi tiết ở thẻ Biểu đồ', { a: num(lo0), b: num(hi0) })}</figcaption>
+  </figure>
 }
 
 // ======================================================================= Biểu đồ

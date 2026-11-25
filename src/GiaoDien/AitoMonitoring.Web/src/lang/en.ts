@@ -773,6 +773,15 @@ export const EN = {
   'Chu kỳ đo theo gateway: {a} (sửa ở mục Gateway).': 'Interval follows the gateway: {a} (edit under Gateway).',
   'Đồng hồ': 'Clock',
   'lần đo kế tiếp {a}': 'next reading {a}',
+  'Biên độ': 'Range',
+  'Bấm để xem · tích ô để so sánh (tối đa {a})': 'Click to view · tick to compare (up to {a})',
+  'Diễn biến trong khoảng · nhỏ nhất {a} · lớn nhất {b} – xem chi tiết ở thẻ Biểu đồ': 'Trend over the period · min {a} · max {b} – see the Chart tab for detail',
+  'Diễn biến trong khoảng': 'Trend over the period',
+  'Không vượt ngưỡng': 'Within thresholds',
+  'Tìm cảm biến…': 'Search sensors…',
+  'Tự động ({a})': 'Auto ({a})',
+  'hợp lệ': 'valid',
+  'vừa xong': 'just now',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using AitoMonitoring.Collector.Core.Clock;
 using System.Globalization;
 using System.IO.Ports;
@@ -86,6 +87,12 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
     public const ushort RegIdentity = 0, RegData = 2, RegComm = 11, RegScale = 13, RegFirmware = 61;
     private readonly Dictionary<Guid, (Settings Settings, IModbusTransport Transport)> _transports = [];
     private readonly Dictionary<Guid, DateTimeOffset> _nextPoll = [];
+    private readonly Dictionary<Guid, int> _failures = [];
+    /// <summary>
+    /// Số lần đọc lỗi liên tiếp thì đóng hẳn cổng rồi mở lại. Sự cố 25/11 16:06: bộ chuyển USB–RS485 CH340 "treo" – cổng vẫn mở, Z-8AI vẫn sống
+    /// (mở lại cổng đọc được ngay) nhưng phiên cũ chỉ còn hết thời gian chờ; trước đây chỉ mở lại khi lỗi vào/ra.
+    /// </summary>
+    public const int ReopenAfterFailures = 3;
 
     public async Task RunAsync(AdapterContext ctx, CancellationToken ct)
     {
@@ -181,6 +188,14 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
 
         if (!session.Complete)
         {
+            _failures[d.DataloggerId] = _failures.GetValueOrDefault(d.DataloggerId) + 1;
+            if (_failures[d.DataloggerId] >= ReopenAfterFailures && _transports.Remove(d.DataloggerId, out var stale))
+            {
+                await stale.Transport.DisposeAsync(); // trả cổng → lần đọc sau mở lại cổng mới
+                _failures[d.DataloggerId] = 0;
+                ctx.SetStatus($"{d.SerialNumber}.reopenedAt", observedAt);
+                ctx.Log.LogWarning("Z-8AI {Serial}: {N} lần đọc lỗi liên tiếp – đóng và mở lại cổng {Port}", d.SerialNumber, ReopenAfterFailures, s.Describe());
+            }
             ctx.Report(session.ErrorCode == CommCodes.ModbusException ? EdgeDiagnosticCodes.DeviceException : EdgeDiagnosticCodes.DeviceTimeout,
                 d.Manufacturer, d.SerialNumber, new { session.ErrorCode, session.Error });
             ctx.SetStatus($"{d.SerialNumber}.lastError", session.Error);
@@ -189,6 +204,7 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
             return;
         }
 
+        _failures[d.DataloggerId] = 0;
         var ident = session.Identity!; var fw = session.Firmware!; var data = session.Data!;
         var status = ident[1]; var errors = fw[1];
         var suspect = (status & 0xE000) != 0 || errors != 0; // bit15 chung, bit14 cấu hình, bit13 EEPROM; Errors ≠ 0

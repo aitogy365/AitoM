@@ -143,6 +143,29 @@ public sealed class SenecaZ8AiTests : IDisposable
         Assert.StartsWith("DEV_STATUS_2000", o.QualityNote);
     }
 
+    [Fact] // Sự cố 25/11 16:06: cổng CH340 "treo" – chỉ hết giờ; 3 lần liên tiếp → đóng cổng (trả kết nối) và mở lại ở lần sau, đọc lại được
+    public async Task HetGio3Lan_DongVaMoLaiCong()
+    {
+        var (e, s, _) = Engine();
+        using var __ = s;
+        var hung = new FakeZ8Ai { Timeout = true };
+        var good = new FakeZ8Ai();
+        good.Scale(1, 0, 10000, 0, 10000, 0x80); good.Regs[2] = 1000;
+        var opened = 0;
+        var adapter = new SenecaZ8AiAdapter(_ => ++opened == 1 ? hung : good);
+        var d = Device();
+        for (var i = 0; i < 3; i++)
+        {
+            await adapter.PollOnceAsync(new AdapterContext(e, adapter.Name), d, SenecaZ8AiAdapter.Settings.From(d), default);
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+        Assert.Equal(1, opened);                                     // 3 lần hết giờ trên cùng một cổng
+        Assert.Empty(await s.PendingAsync(10));
+        await adapter.PollOnceAsync(new AdapterContext(e, adapter.Name), d, SenecaZ8AiAdapter.Settings.From(d), default);
+        Assert.Equal(2, opened);                                     // lần thứ 4 mở cổng mới
+        Assert.Equal(1.0, Assert.Single(await s.PendingAsync(10)).Obs.Number);
+    }
+
     [Fact] // Mất kết nối / exception: không tạo mẫu giả, lưu bản tin lỗi, báo chẩn đoán đúng loại
     public async Task Timeout_Exception_KhongTaoMauGia()
     {

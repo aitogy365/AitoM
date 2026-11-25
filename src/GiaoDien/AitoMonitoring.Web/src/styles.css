@@ -310,3 +310,16 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .setup-grid tbody tr:focus { outline: 2px solid var(--accent, #2a78d6); outline-offset: -2px; }
 .sel-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; }
 .code-box { max-height: 60vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre; }
+
+/* ===== Dữ liệu (tái cấu trúc 25/11): khung số mới nhất, thanh chọn, bảng cuộn tiêu đề đứng yên ===== */
+.now-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.now-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
+.now-card b { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.seg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0; }
+.seg-label { min-width: 72px; color: var(--muted); font-size: 13px; }
+.table-scroll { max-height: 65vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.sticky-head thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.sticky-head thead tr:nth-child(2) th { top: 29px; }
+.sticky-head td.mono, .now-card .mono { font-variant-numeric: tabular-nums; }
+.ta-c { text-align: center; padding: 8px; }
+@media (max-width: 600px) { .seg-label { min-width: 100%; } .now-card b { font-size: 22px; } }

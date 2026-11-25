@@ -208,6 +208,14 @@ export interface TransferLibrary { provinces: { name: string; code: string }[]; 
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
 export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
 
+// Trang Dữ liệu (tái cấu trúc 25/11): chuỗi mới nhất trước, gộp Giờ/Ngày/Tuần, so sánh ≤ 4 cảm biến
+export type SeriesRes = 'RAW' | 'HOUR' | 'DAY' | 'WEEK'
+export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean }
+export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null }
+export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: SeriesColumn[]; rows: { t: string; cells: (SeriesCell | null)[] }[]; nextBefore: string | null }
+export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
+  avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
+
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
   createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
@@ -324,6 +332,10 @@ export const api = {
     call<EngReadings>('GET', `/api/v1/projects/${p}/data/engineering?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=2000`),
   // Menu 07
   dataMeasurements: (p: string) => call<DataMeasurement[]>('GET', `/api/v1/projects/${p}/data/measurements`),
+  dataSeries: (p: string, ids: string[], from: string, to: string, res: SeriesRes, before: string | null, limit: number) =>
+    call<SeriesPage>('GET', `/api/v1/projects/${p}/data/series?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&res=${res}&limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}`),
+  dataSummary: (p: string, ids: string[], from: string, to: string) =>
+    call<SeriesSummary[]>('GET', `/api/v1/projects/${p}/data/summary?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   readings: (p: string, m: string, from: string, to: string) =>
     call<Readings>('GET', `/api/v1/projects/${p}/data/readings?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=2000`),
   readingsCsvUrl: (p: string, m: string, from: string, to: string) =>

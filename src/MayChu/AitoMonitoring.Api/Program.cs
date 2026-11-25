@@ -93,6 +93,7 @@ app.MapSetupEndpoints();
 app.MapTrashEndpoints();
 app.MapGatewayEndpoints();
 app.MapTransferEndpoints();
+app.MapSeriesEndpoints();
 app.MapOverviewEndpoints();
 app.MapAlarmEndpoints();
 app.MapAnalyticsEndpoints();

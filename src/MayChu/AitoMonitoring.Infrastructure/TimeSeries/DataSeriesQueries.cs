@@ -1,0 +1,113 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace AitoMonitoring.Infrastructure.TimeSeries;
+
+/// <summary>Một dòng chuỗi: từng lần đo (Avg = Min = Max = giá trị, N = 1) hoặc một khoảng gộp giờ/ngày/tuần.</summary>
+public sealed record SeriesRow(
+    [property: JsonPropertyName("t")] DateTime T,
+    [property: JsonPropertyName("avg")] double? Avg,
+    [property: JsonPropertyName("min")] double? Min,
+    [property: JsonPropertyName("max")] double? Max,
+    [property: JsonPropertyName("n")] int N,
+    [property: JsonPropertyName("bad")] int Bad,
+    [property: JsonPropertyName("quality")] string? Quality,
+    [property: JsonPropertyName("ids")] string[]? InputIds);
+
+/// <summary>Thống kê một cảm biến trong khoảng (khung Tóm tắt).</summary>
+public sealed record SeriesSummary(
+    [property: JsonPropertyName("n")] int N,
+    [property: JsonPropertyName("bad")] int Bad,
+    [property: JsonPropertyName("min")] double? Min,
+    [property: JsonPropertyName("max")] double? Max,
+    [property: JsonPropertyName("avg")] double? Avg,
+    [property: JsonPropertyName("first")] double? First,
+    [property: JsonPropertyName("first_at")] DateTime? FirstAt,
+    [property: JsonPropertyName("last")] double? Last,
+    [property: JsonPropertyName("last_at")] DateTime? LastAt);
+
+/// <summary>
+/// Chuỗi số liệu cho trang Dữ liệu (tái cấu trúc 25/11, chủ dự án chốt): mới nhất trước, phân trang theo mốc thời gian,
+/// gộp Giờ/Ngày/Tuần (TB, nhỏ nhất, lớn nhất, số mẫu) tính trong ClickHouse theo múi giờ dự án – không tải điểm thô của khoảng dài
+/// (SANFR NFR-PERF-02/03, AC-08; G5-GAP-06). Cảm biến có công thức → giá trị kỹ thuật hiện hành; không có → số đo.
+/// Số đo INVALID không vào TB/min/max nhưng được đếm (Bad).
+/// </summary>
+public sealed class DataSeriesQueries(ClickHouseClient ch)
+{
+    public const string Raw = "RAW", Hour = "HOUR", Day = "DAY", Week = "WEEK";
+    public static readonly string[] Resolutions = [Raw, Hour, Day, Week];
+    private static readonly JsonSerializerOptions Json = new();
+
+    /// <summary>Nguồn (measured_at, value, quality, ids) đã khử trùng: kết quả kỹ thuật bản tính mới nhất, hoặc số đo thô mỗi mẫu một dòng.</summary>
+    private string Source(bool engineering) => engineering
+        ? $"""
+          SELECT measured_at, r.1 AS value, r.2 AS quality, r.3 AS ids FROM (
+            SELECT measured_at, argMax(tuple(value, quality, arrayMap(x -> toString(x), input_sample_ids)), computed_at) AS r
+            FROM {ch.Database}.engineering_result
+            WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
+            GROUP BY measured_at)
+          """
+        : $"""
+          SELECT measured_at, raw_number AS value, if(quality_source IS NULL, 'VALID', 'SUSPECT') AS quality, CAST([], 'Array(String)') AS ids
+          FROM {ch.Database}.raw_reading
+          WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
+            AND raw_kind = 'number'
+          ORDER BY measured_at LIMIT 1 BY sample_id
+          """;
+
+    private static string Bucket(string res) => res switch
+    {
+        Hour => "toStartOfHour(measured_at, {z:String})",
+        Day => "toStartOfDay(measured_at, {z:String})",
+        Week => "toDateTime(toMonday(measured_at, {z:String}), {z:String})", // tuần bắt đầu thứ Hai (ISO)
+        _ => throw new ArgumentException(res),
+    };
+
+    /// <summary>Các dòng có mốc &lt; <paramref name="before"/>, mới nhất trước, tối đa <paramref name="limit"/>.</summary>
+    public Task<List<SeriesRow>> PageAsync(Guid project, Guid measurement, bool engineering, string res, string tz, DateTimeOffset from, DateTimeOffset to,
+        DateTimeOffset before, int limit, CancellationToken ct)
+    {
+        var p = P(project, measurement, from, to, tz);
+        p["param_c"] = T(before); p["param_n"] = limit.ToString(CultureInfo.InvariantCulture);
+        var sql = res == Raw
+            ? $"""
+              SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality = 'INVALID') AS bad, quality, ids
+              FROM ({Source(engineering)})
+              WHERE measured_at < {"{c:DateTime64(3, 'UTC')}"}
+              ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
+              """
+            : $"""
+              SELECT bucket AS t, avgIf(value, ok) AS avg, minIf(value, ok) AS min, maxIf(value, ok) AS max,
+                     toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids
+              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering)}))
+              WHERE bucket < {"{c:DateTime64(3, 'UTC')}"}
+              GROUP BY bucket ORDER BY bucket DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
+              """;
+        return Rows<SeriesRow>(sql, p, ct);
+    }
+
+    public async Task<SeriesSummary> SummaryAsync(Guid project, Guid measurement, bool engineering, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    {
+        var sql = $"""
+            SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
+                   argMinIf(value, measured_at, ok) AS first, if(countIf(ok) = 0, NULL, minIf(measured_at, ok)) AS first_at,
+                   argMaxIf(value, measured_at, ok) AS last, if(countIf(ok) = 0, NULL, maxIf(measured_at, ok)) AS last_at
+            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering)}))
+            FORMAT JSONEachRow
+            """;
+        return (await Rows<SeriesSummary>(sql, P(project, measurement, from, to, "UTC"), ct)).Single();
+    }
+
+    private async Task<List<R>> Rows<R>(string sql, Dictionary<string, string> p, CancellationToken ct)
+    {
+        var text = await ch.QueryAsync(sql, p, ct);
+        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<R>(l, Json)!).ToList();
+    }
+
+    private static string T(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+    private static Dictionary<string, string> P(Guid project, Guid measurement, DateTimeOffset a, DateTimeOffset b, string tz) => new()
+    {
+        ["param_p"] = project.ToString(), ["param_m"] = measurement.ToString(), ["param_a"] = T(a), ["param_b"] = T(b), ["param_z"] = tz,
+    };
+}

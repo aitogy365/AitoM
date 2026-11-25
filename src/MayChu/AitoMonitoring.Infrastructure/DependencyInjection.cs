@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.RawPersistenceService>();
         services.AddScoped<TimeSeries.DataQueryService>();
         services.AddScoped<TimeSeries.EngineeringQueries>();
+        services.AddScoped<TimeSeries.DataSeriesQueries>();
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();

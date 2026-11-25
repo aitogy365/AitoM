@@ -62,6 +62,11 @@ public static class ElevationSources
     public const string DepthPosition = "DEPTH_POSITION";
     /// <summary>Cũ (trước QĐ-SE-05) – giữ để tính lại công thức đã duyệt; không cho tạo mới.</summary>
     public const string ManualLegacy = "MANUAL";
+    /// <summary>
+    /// Cao độ đặt đầu đo nhập ở ô H của hồ sơ hiệu chuẩn (QĐ chủ dự án 26/11/2026 – Q1a: piezometer mọi hãng tính được mực nước;
+    /// BGK-4500SV §4.2 H = P·F + HEL, GINTEC XTP Hm = Pm/9,81 + H). Đổi H = phiên bản hiệu chuẩn mới → tính lại.
+    /// </summary>
+    public const string Calibration = "CALIBRATION_H";
 }
 
 /// <summary>
@@ -214,6 +219,8 @@ public static class EngineeringMethods
     public const string GeositerLinear = "GEOSITER_LINEAR";
     /// <summary>Geositer: A·R1² + B·R1 + C + K·(T1 − T0), C = −A·R0² − B·R0 (bí danh VW_POLY2).</summary>
     public const string GeositerPoly = "GEOSITER_POLY";
+    /// <summary>Ougan OG-YB01 (hãng Geositer phân phối): µε = G·C·(R1 − R0) + (Y1 − Y2)·(T1 − T0); Y2 trống = gắn trên thép, không bù nhiệt.</summary>
+    public const string GeositerOgYb01 = "GEOSITER_OGYB01";
     /// <summary>GINTEC XTE/XTR/XTD: k·(F − F0) + b·(T − T0).</summary>
     public const string GintecLinear = "GINTEC_LINEAR";
     /// <summary>GINTEC XTP: Pm = k·(F0 − F) + b·(T − T0) (CHIỀU NGƯỢC); mực nước Hm = Pm/9,81 + H.</summary>
@@ -232,6 +239,13 @@ public static class EngineeringMethods
         : code.StartsWith("GINTEC_", StringComparison.Ordinal) ? "GINTEC" : null;
     /// <summary>Gia tốc trọng trường chuẩn (CGPM 1901) – mặc định khi hồ sơ không nhập g tại chỗ (ISO 1438 dùng g tại vị trí đo).</summary>
     public const double StandardGravity = 9.80665;
+    /// <summary>Ô hệ số khi đại lượng là mực nước (QĐ 26/11/2026 – Q1a): H = cao độ đặt đầu đo (m), PU_KPA = số kPa của một đơn vị áp lực trên phiếu.</summary>
+    public const string HeadElevationCoef = "H", HeadPressureUnitCoef = "PU_KPA";
+    /// <summary>Hệ số đổi áp lực → cột nước: 1/9,80665 = 0,10197 m/kPa (BGK-4500SV §4.2 Table 1: 1 kPa = 0,10197 m nước).</summary>
+    public const double WaterFactorMPerKPa = 1.0 / StandardGravity;
+    /// <summary>Đơn vị áp lực theo phiếu → kPa (ô PU_KPA).</summary>
+    public static readonly IReadOnlyDictionary<string, double> PressureUnitKPa = new Dictionary<string, double>
+        { ["kPa"] = 1.0, ["MPa"] = 1000.0, ["bar"] = 100.0, ["kg/cm²"] = 98.0665, ["psi"] = 6.894757 };
 
     private const string SrcR01 = "AitoMonitoring SENSOR_ENGINE R01 (rfcode/7) – Thư viện công thức nguồn hãng";
     private static readonly string[] PressureOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel];
@@ -364,6 +378,11 @@ public static class EngineeringMethods
             "Geositter GS-P01 VW Piezometer User Manual – Polynomial P = A·R² + B·R + C + K·(T1 − T0); C = −A·R0² − B·R0", "1", ["GEOSITER-POLY"],
             InputKinds.Frequency, true, new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / digit²", ["B"] = "đơn vị đầu ra / digit", ["K"] = "đơn vị đầu ra / °C",
                 ["F"] = "hệ số khí áp – áp dụng khi có kênh khí áp kế (chưa có)" }, AliasOf: VwPoly2, SupportsZeroPolicy: true),
+        new(GeositerOgYb01, "VW-SG", "Ougan OG-YB01: µε = G·C·(R1 − R0) + (Y1 − Y2)·(T1 − T0); Y1 = 12,2 (dây thép), Y2 = giãn nở bê tông (trống = gắn trên thép, không bù nhiệt)",
+            ["G", "C"], ["Y1", "Y2"], [OutputKinds.Strain],
+            "Zhejiang Ougan OG-YB01 Surface Strain Gauge User Manual §3 – Strain = G·C·(R1 − R0); bê tông: + (Y1 − Y2)·(T1 − T0), Y1 = 12,2 µε/°C", "1", ["OUGAN-OGYB01"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["G"] = "µε / digit (hệ số chuẩn)", ["C"] = "hệ số hiệu chỉnh trung bình (0,95–1,05 theo phiếu)",
+                ["Y1"] = "µε/°C (giãn nở dây thép – trống = 12,2)", ["Y2"] = "µε/°C (giãn nở bê tông; trống = gắn trên thép, không bù nhiệt)" }, TemperatureCoefficient: "Y2"),
         new(GintecLinear, "VW", "GINTEC: V = k·(F − F0) + b·(T − T0); F = Hz²·10⁻³", ["k"], ["b"], VwOuts,
             "GINTEC XTE / XTR / XTD operating instruction §3: Pm (σm, Jm) = k·(F − F0) + b·(T − T0)", "1", ["GINTEC-LINEAR"], InputKinds.Frequency, true,
             new Dictionary<string, string> { ["k"] = "đơn vị đầu ra / F (độ nhạy)", ["b"] = "đơn vị đầu ra / °C" }, TemperatureCoefficient: "b"),
@@ -421,7 +440,10 @@ public static class EngineeringMethods
             foreach (var c in m.RequiredCoefficients)
                 if (!cal.Coefficients.TryGetValue(c, out var v) || !double.IsFinite(v)) errors.Add($"Hồ sơ hiệu chuẩn thiếu hệ số {c}");
             foreach (var c in cal.Coefficients.Keys)
-                if (!m.RequiredCoefficients.Contains(c) && !m.OptionalCoefficients.Contains(c)) errors.Add($"Hệ số {c} không thuộc phương pháp {method}");
+                if (!m.RequiredCoefficients.Contains(c) && !m.OptionalCoefficients.Contains(c)
+                    && !(p.Output == OutputKinds.WaterLevel && c is HeadElevationCoef or HeadPressureUnitCoef)) errors.Add($"Hệ số {c} không thuộc phương pháp {method}");
+            if (p.Output == OutputKinds.WaterLevel && cal.Coefficients.TryGetValue(HeadPressureUnitCoef, out var pu) && !(pu > 0 && double.IsFinite(pu)))
+                errors.Add("Đơn vị áp lực theo phiếu (PU_KPA) phải > 0");
             if (p.TemperatureCorrection && !cal.Coefficients.ContainsKey(m.TemperatureCoefficient) && TemperatureOptional(exec))
                 errors.Add($"Bật bù nhiệt nhưng hồ sơ không có hệ số {m.TemperatureCoefficient}");
             if (exec == VwPoly2 && EffectiveZeroPolicy(method, p) == ZeroPolicies.CertificateAbsolute && !cal.Coefficients.ContainsKey("C"))
@@ -495,7 +517,8 @@ public static class EngineeringMethods
                 var src = p.ElevationSource ?? (p.SensorElevationM is null ? null : ElevationSources.ManualLegacy);
                 if (src == ElevationSources.ManualLegacy && p.SensorElevationM is null) errors.Add("Cao độ đầu đo thủ công bị thiếu");
                 else if (src is null) errors.Add("Mực nước tuyệt đối cần cao độ đầu đo: ElevationSource = DEPTH_POSITION (vị trí chiều sâu đã duyệt) – hoặc chọn mực nước tương đối");
-                else if (src is not (ElevationSources.DepthPosition or ElevationSources.ManualLegacy)) errors.Add("ElevationSource: DEPTH_POSITION");
+                else if (src == ElevationSources.Calibration && cal is not null && !cal.Coefficients.ContainsKey(HeadElevationCoef)) errors.Add("Mực nước tuyệt đối cần cao độ đặt đầu đo H (m)");
+                else if (src is not (ElevationSources.DepthPosition or ElevationSources.ManualLegacy or ElevationSources.Calibration)) errors.Add("ElevationSource: DEPTH_POSITION");
             }
         }
         return errors;
@@ -664,14 +687,16 @@ public static class EngineeringMethods
 
         if (p.Output == OutputKinds.WaterLevel)
         {
-            if (pressureToKPa is not { } toKpa) return new(null, outUnit, ResultQuality.Unavailable, "PRESSURE_UNIT_UNKNOWN");
+            if ((c.TryGetValue(HeadPressureUnitCoef, out var puKpa) ? puKpa : pressureToKPa) is not { } toKpa) return new(null, outUnit, ResultQuality.Unavailable, "PRESSURE_UNIT_UNKNOWN");
             var f = p.WaterFactorMPerKPa ?? 1000.0 / (p.WaterDensityKgM3!.Value * p.GravityMS2!.Value); // h[m] = P[Pa]/(ρg) (F-029)
             var head = value * toKpa * f;
             mid["P_kPa"] = value * toKpa; mid["h_m"] = head;
             if (p.RelativeLevel) value = head;
             else
             {
-                var z = (p.ElevationSource ?? ElevationSources.ManualLegacy) == ElevationSources.DepthPosition ? tipElevationM : p.SensorElevationM;
+                var src = p.ElevationSource ?? ElevationSources.ManualLegacy;
+                var z = src == ElevationSources.DepthPosition ? tipElevationM
+                    : src == ElevationSources.Calibration ? (c.TryGetValue(HeadElevationCoef, out var hc) ? hc : null) : p.SensorElevationM;
                 if (z is not { } zt) return new(null, outUnit, ResultQuality.Unavailable, "NO_APPROVED_DEPTH_ELEVATION", mid);
                 mid["z_tip"] = zt;
                 value = zt + head; // F-030: cao trình đo áp tại vị trí cảm biến
@@ -759,7 +784,7 @@ public static class EngineeringMethods
     /// <summary>Phương pháp có bù nhiệt TÙY CHỌN (bật khi hồ sơ có hệ số nhiệt của phương pháp).</summary>
     public static bool TemperatureOptional(string exec) =>
         exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or VwTiltDeflection or VwLoadCellAvg or VwLoadCellAvgPoly or VwSettlementRef or VwIpiCumulative
-            or Geokon4200 or Geokon4911 or AceLinear or AcePolyHz or AceSettlementRef or AceMpbx or GintecLinear or GintecXtp or GintecStrain
+            or Geokon4200 or GeositerOgYb01 or Geokon4911 or AceLinear or AcePolyHz or AceSettlementRef or AceMpbx or GintecLinear or GintecXtp or GintecStrain
         || (WeirShape(exec) is not null && exec.StartsWith("VW_", StringComparison.Ordinal));
 
     /// <summary>Lưu lượng (m³/s) từ cột nước H (mm) theo kiểu đập tràn/máng. Mực nước dưới ngưỡng (H ≤ 0) → Q = 0.</summary>
@@ -876,7 +901,7 @@ public static class EngineeringMethods
     private static double AcePoly(IReadOnlyDictionary<string, double> c, double hz) => c["A"] * hz * hz + c["B"] * hz;
 
     private static readonly string[] BrandFrequencyMethods =
-        [Geokon4200, Geokon4911, Geokon4700, AceLinear, AcePolyHz, Ace1010, AceSettlementRef, AceMpbx, GintecLinear, GintecXtp, GintecStrain, GintecXtlV90, GintecXtlRect, GintecXtlTrap];
+        [Geokon4200, GeositerOgYb01, Geokon4911, Geokon4700, AceLinear, AcePolyHz, Ace1010, AceSettlementRef, AceMpbx, GintecLinear, GintecXtp, GintecStrain, GintecXtlV90, GintecXtlRect, GintecXtlTrap];
 
     /// <summary>Công thức theo hãng (đầu vào Hz). Trả (giá trị, lý do lỗi, chất lượng); unit đổi khi công thức tính theo đơn vị cố định.</summary>
     private static (double Value, string? Error, string Quality) Brand(string exec, IReadOnlyDictionary<string, double> c, ZeroReading? zero, FormulaParameters p, double f1,
@@ -906,6 +931,8 @@ public static class EngineeringMethods
         {
             case Geokon4200:
                 return ((r1 - r0) * c["B"] * c["G"] + dT * (c.GetValueOrDefault("C1") - c.GetValueOrDefault("C2")), null, ResultQuality.Valid);
+            case GeositerOgYb01:
+                return (c["G"] * c["C"] * (r1 - r0) + (c.ContainsKey("Y2") ? (c.GetValueOrDefault("Y1", 12.2) - c["Y2"]) * dT : 0.0), null, ResultQuality.Valid);
             case Geokon4911:
             {
                 var eps = c["C"] * (r1 - r0) + c.GetValueOrDefault("K") * dT;

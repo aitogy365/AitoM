@@ -163,9 +163,13 @@ export interface LibBrandModel { code: string; nameVi: string; sensorTypes: stri
   presets: { labelVi: string; coefficients: Record<string, number> }[] }
 export interface LibBrand { code: string; nameVi: string; models: LibBrandModel[] }
 export interface LibSensorType { code: string; nameVi: string; group: string; extras?: string | null; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean; role?: string }[]
-  quantities: { code: string; labelVi: string; units: string[]; ranges: number[][]; onlyMethods?: string[] | null }[]; methods: LibMethod[] }
+  /** extraFields: ô thêm của đại lượng mực nước (PU_KPA đơn vị áp lực theo phiếu, H cao độ đặt đầu đo) – trừ công thức nativeMethods (GINTEC XTP). */
+  quantities: { code: string; labelVi: string; units: string[]; ranges: number[][]; onlyMethods?: string[] | null; nativeMethods?: string[] | null
+    extraFields?: LibMethodField[] | null }[]; methods: LibMethod[] }
 export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
-export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[]; brands: LibBrand[] }
+export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[]; brands: LibBrand[]
+  /** Đơn vị áp lực theo phiếu → kPa (ô PU_KPA). */
+  pressureUnits: { unit: string; kpa: number }[] }
 export interface SetupChannelRaw { measurementId: string; code: string; dimension: string; value: number | null; unit: string | null; at: string | null; sensorId: string | null }
 export interface SetupChannel { channelId: string; code: string; kind: string | null; raw: SetupChannelRaw[]; pointId: string | null; signalCode: string | null; legacy: boolean }
 export interface SetupSignal { code: string; label: string; channelId: string; channelCode: string; outputMeasurementId: string; outputCode: string; value: number | null; unit: string

@@ -547,6 +547,8 @@ export const EN = {
   'Serial (sửa nếu nhập nhầm)': 'Serial (fix if mistyped)',
   'Đại lượng': 'Quantity',
   'Đơn vị kỹ thuật': 'Engineering unit',
+  'Đơn vị áp lực theo phiếu': 'Pressure unit on the calibration sheet',
+  'Mực nước = áp lực đổi ra kPa × 0,10197 (m/kPa) + H. H là cao độ đặt đầu đo (m); để trống H thì kết quả là cột nước trên đầu đo.': 'Water level = pressure in kPa × 0.10197 (m/kPa) + H. H is the sensor tip elevation (m); leave H empty to get the water column above the sensor.',
   'Dải đo có sẵn': 'Preset ranges',
   'Chọn…': 'Choose…',
   'Nhỏ nhất': 'Minimum',

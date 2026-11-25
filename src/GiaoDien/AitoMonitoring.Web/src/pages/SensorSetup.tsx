@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type InstallBody, type LibMethod, type LibSensorType, type PreviewRow, type Project, type SetupChannel, type SetupDatalogger, type SetupLibraryData,
+import { api, type InstallBody, type LibMethod, type LibMethodField, type LibSensorType, type PreviewRow, type Project, type SetupChannel, type SetupDatalogger, type SetupLibraryData,
   type SetupSensor, type SignalInputBody, type HistoryEntry, type ConnectionBody, type Discovery } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
@@ -310,6 +310,17 @@ interface FormState { key: number; mode: Mode; logger: string; pointId: string |
 
 let formKey = 0
 const s2 = (v: number | null | undefined) => v == null ? '' : String(v)
+const PU = 'PU_KPA'
+/** Ô hệ số của công thức + ô thêm của đại lượng (mực nước: đơn vị áp lực theo phiếu, cao độ đặt đầu đo) – QĐ 26/11/2026 Q1a. */
+function fieldsOf(t: LibSensorType, quantity: string, method: LibMethod): LibMethodField[] {
+  const q = t.quantities.find(x => x.code === quantity)
+  return [...method.fields, ...(q?.extraFields && !(q.nativeMethods ?? []).includes(method.code) ? q.extraFields : [])]
+}
+/** Ô PU_KPA mặc định theo đơn vị phiếu của model (vd. ACE kg/cm²), không có → kPa. */
+function defaultPu(lib: SetupLibraryData, unit: string | undefined): string {
+  const p = lib.pressureUnits.find(x => x.unit === unit) ?? lib.pressureUnits.find(x => x.unit === 'kPa')
+  return p ? String(p.kpa) : '1'
+}
 
 // ---- Hãng → Model → Công thức
 const OTHER = 'OTHER'
@@ -414,7 +425,8 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
   const vwAllowed = allTypesForChannel.some(t => t.group === 'VW')
   const typeChoices = (() => { const ts = typesFor(lib, f.brand, f.model, allTypesForChannel); return ts.some(t => t.code === type.code) ? ts : [type, ...ts] })()
   const method0 = type.methods.find(m => m.code === init.method) ?? method
-  const body = (): InstallBody => bodyOf(f, method)
+  const fields = fieldsOf(type, q.code, method)
+  const body = (): InstallBody => bodyOf(f, method, fields)
 
   const save = async (andNext: boolean) => {
     setBusy(true); setError(null)
@@ -427,7 +439,7 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
       else if (f.mode === 'edit') {
         await api.updateSensor(project, f.pointId!, { lat: b.lat, lon: b.lon, elevation: b.elevation, signals: b.signals, name: b.name, serial: b.serial, sensorType: b.sensorType,
           quantity: b.quantity, unit: b.unit, method: b.method, rangeMin: b.rangeMin, rangeMax: b.rangeMax })
-        const prev = bodyOf(init, method0)
+        const prev = bodyOf(init, method0, fieldsOf(lib.sensorTypes.find(t => t.code === init.type) ?? type, init.quantity, method0))
         notify(tx('Đã lưu {a}.', { a: f.name }), async () => {
           await api.updateSensor(project, f.pointId!, { lat: prev.lat, lon: prev.lon, elevation: prev.elevation, signals: prev.signals, name: prev.name, serial: prev.serial,
             sensorType: prev.sensorType, quantity: prev.quantity, unit: prev.unit, method: prev.method, rangeMin: prev.rangeMin, rangeMax: prev.rangeMax })
@@ -453,7 +465,9 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
 
   const title = f.mode === 'install' ? tx('Lắp cảm biến') : f.mode === 'edit' ? tx('Sửa cảm biến {a}', { a: f.name }) : f.mode === 'replace' ? tx('Thay cảm biến {a}', { a: f.name }) : tx('Chuyển kênh – {a}', { a: f.name })
   const others = all.filter(s => s.pointId !== f.pointId && s.lat != null && s.lon != null).map(s => ({ name: s.name, lat: s.lat!, lon: s.lon! }))
-  const unitOf = (u: string) => u.replace('{u}', f.unit)
+  /** Đơn vị hệ số: mực nước tính từ áp lực phiếu → hệ số theo đơn vị áp lực của phiếu (ô PU_KPA), còn lại theo đơn vị kỹ thuật. */
+  const unitOf = (u: string, g?: SigForm) => u.replace('{u}', fields.some(x => x.name === PU) && g
+    ? lib.pressureUnits.find(p => String(p.kpa) === g.coef[PU])?.unit ?? '?' : f.unit)
 
   return <Modal title={title} onClose={onClose} wide>
     <form className="sensor-form" onSubmit={e => { e.preventDefault(); void save(false) }}>
@@ -482,7 +496,10 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
         {f.mode === 'edit' && <label>{tx('Tên cảm biến')}<input value={f.name} onChange={e => set({ name: e.target.value })} required maxLength={40} /></label>}
         {f.mode === 'edit' && <label>{tx('Serial (sửa nếu nhập nhầm)')}<input value={f.serial} onChange={e => set({ serial: e.target.value })} required maxLength={64} /></label>}
         {type.quantities.length > 1 && <label>{tx('Đại lượng')}<select value={f.quantity} disabled={fixed} onChange={e => {
-          const qq = type.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0], lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]) })
+          const qq = type.quantities.find(x => x.code === e.target.value)!
+          const pu = qq.extraFields?.some(x => x.name === PU) ? defaultPu(lib, md?.defaultUnit) : null
+          set({ quantity: qq.code, unit: qq.units[0], lo: s2(qq.ranges[0]?.[0]), hi: s2(qq.ranges[0]?.[1]),
+            ...(pu ? { sigs: f.sigs.map(g => g.role === 'AUX' || g.coef[PU] ? g : { ...g, coef: { ...g.coef, [PU]: pu } }) } : {}) })
         }}>{type.quantities.filter(x => !x.onlyMethods || x.code === f.quantity || methodChoices.some(m => x.onlyMethods!.includes(m.code)))
           .map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
         <label>{tx('Đơn vị kỹ thuật')}<select value={f.unit} disabled={fixed} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
@@ -513,8 +530,12 @@ function SensorForm({ lib, project, f: init, all, logger, onClose, onSaved }: { 
           {(f.mode === 'install' || f.mode === 'move') && <label>{tx('Kênh')}<select value={g.channelId} onChange={e => setSig(i, { channelId: e.target.value })} required>
             <option value="">{tx('Chọn kênh…')}</option>
             {freeChannels(kind, g.channelId).map(c => <option key={c.channelId} value={c.channelId}>{tx('Kênh {a}', { a: c.code })}</option>)}</select></label>}
-          {coefHere && method.fields.map(x => <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit)}</span>
+          {coefHere && fields.map(x => x.name === PU
+            ? <label key={x.name}>{tx('Đơn vị áp lực theo phiếu')} *<select value={g.coef[PU] ?? ''} required onChange={e => setSig(i, { coef: { ...g.coef, [PU]: e.target.value } })}>
+                <option value="">{tx('Chọn…')}</option>{lib.pressureUnits.map(p => <option key={p.unit} value={String(p.kpa)}>{p.unit}</option>)}</select></label>
+            : <label key={x.name}>{x.name}{x.required ? ' *' : ''} <span className="muted small">{unitOf(x.unit, g)}</span>
             <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} required={x.required} /></label>)}
+          {coefHere && fields.some(x => x.name === PU) && <p className="muted small span3">{tx('Mực nước = áp lực đổi ra kPa × 0,10197 (m/kPa) + H. H là cao độ đặt đầu đo (m); để trống H thì kết quả là cột nước trên đầu đo.')}</p>}
           {kind === 'VW' && role !== 'AUX' && <p className="muted small span3">{tx('Datalogger gửi lên tần số dây rung (Hz) và nhiệt độ (°C). Tờ hiệu chuẩn của hãng tính theo digit = Hz² ÷ 1000 (ví dụ 2 500 Hz = 6 250 digit) – hệ thống tự đổi.')}</p>}
           {kind === 'AI' && <p className="muted small span3">{tx('Datalogger gửi lên dòng điện (mA) hoặc điện áp (V); hệ thống đổi theo dải đo của cảm biến.')}</p>}
           {kind === 'TH' && <p className="muted small span3">{tx('Datalogger gửi lên nhiệt độ (°C) đọc từ nhiệt điện trở của kênh dây rung.')}</p>}
@@ -605,7 +626,7 @@ export function SetupLibraryView() {
 }
 
 /** Thân yêu cầu từ trạng thái biểu mẫu (dùng cho Lưu và cho Hoàn tác = gửi lại bản trước). */
-function bodyOf(f: FormState, method: LibMethod): InstallBody {
+function bodyOf(f: FormState, method: LibMethod, fields: LibMethodField[]): InstallBody {
   return {
     name: f.name.trim(), sensorType: f.type, quantity: f.quantity, unit: f.unit, method: f.method, serial: f.serial.trim(), rangeMin: num(f.lo), rangeMax: num(f.hi),
     lat: num(f.lat), lon: num(f.lon), elevation: num(f.elev),
@@ -613,7 +634,7 @@ function bodyOf(f: FormState, method: LibMethod): InstallBody {
       const aux = g.role === 'AUX'
       return {
         code: g.code, channelId: g.channelId || null,
-        coefficients: aux ? {} : Object.fromEntries(method.fields.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
+        coefficients: aux ? {} : Object.fromEntries(fields.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
         zeroR0: method.requiresZero && !aux ? num(g.r0) : null, zeroT0: method.requiresZero && !aux ? num(g.t0) : null,
         direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r),
       }

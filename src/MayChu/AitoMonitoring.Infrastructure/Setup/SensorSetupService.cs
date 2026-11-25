@@ -984,7 +984,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         bool needThreshold = true, double? rangeMin = null, double? rangeMax = null, QuantityChoice? q = null)
     {
         var info = EngineeringMethods.Find(method)!;
-        var fields = SetupLibrary.CalibrationFields(method, unit);
+        var fields = SetupLibrary.CalibrationFields(method, unit).Concat(SetupLibrary.QuantityFields(q, method)).ToList();
         foreach (var sig in type.Signals)
         {
             var label = type.MultiSignal ? $"{sig.LabelVi}: " : "";
@@ -1075,7 +1075,11 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var tc = exec is EngineeringMethods.Geokon4420 or EngineeringMethods.ConcreteStrain
                  || (EngineeringMethods.TemperatureOptional(exec) && coef.ContainsKey(info.TemperatureCoefficient));
         var output = info.Outputs.Contains(q.Output) ? q.Output : OutputKinds.Value;
-        return new FormulaParameters(output, tc, ZeroPolicy: exec == EngineeringMethods.VwPoly2 ? ZeroPolicies.FieldZeroDelta : null, Extras: extras);
+        // Mực nước (Q1a 26/11/2026): F = 0,10197 m/kPa; ô H có → cao trình tuyệt đối (H + cột nước), trống → cột nước trên đầu đo (tương đối).
+        var head = output == OutputKinds.WaterLevel;
+        var hasH = head && coef.ContainsKey(EngineeringMethods.HeadElevationCoef);
+        return new FormulaParameters(output, tc, WaterFactorMPerKPa: head ? EngineeringMethods.WaterFactorMPerKPa : null, RelativeLevel: head && !hasH,
+            ZeroPolicy: exec == EngineeringMethods.VwPoly2 ? ZeroPolicies.FieldZeroDelta : null, ElevationSource: hasH ? ElevationSources.Calibration : null, Extras: extras);
     }
 
     private FormulaVersion Formula(Ctx c, Guid sensorId, Guid? elementId, string method, QuantityChoice q, IReadOnlyDictionary<string, double> coef, Guid outputId,

@@ -56,9 +56,13 @@ public sealed record SignalDef(string Code, string LabelVi, string Kind, string 
     public bool IsAux => Role is Aux or AuxCal;
 }
 
-/// <summary>Đại lượng chọn được cho loại cảm biến (đầu ra kỹ thuật + đơn vị cho phép). OnlyMethods ≠ null: chỉ các công thức này tính được đại lượng.</summary>
+/// <summary>
+/// Đại lượng chọn được cho loại cảm biến (đầu ra kỹ thuật + đơn vị cho phép). OnlyMethods ≠ null: chỉ các công thức này tính được đại lượng.
+/// HeadFields: đại lượng mực nước tính từ áp lực của phiếu → thêm ô PU_KPA (đơn vị áp lực theo phiếu) và H (cao độ đặt đầu đo), trừ các
+/// công thức NativeMethods tự tính mực nước theo tài liệu hãng (GINTEC XTP: Pm/9,81 + H).
+/// </summary>
 public sealed record QuantityChoice(string Code, string LabelVi, string Output, string Dimension, IReadOnlyList<string> Units, IReadOnlyList<double[]> Ranges,
-    IReadOnlyList<string>? OnlyMethods = null);
+    IReadOnlyList<string>? OnlyMethods = null, IReadOnlyList<string>? NativeMethods = null, bool HeadFields = false);
 
 /// <summary>Bộ hệ số điền sẵn theo dải đo của model (vd. Geokon 4400 Table 2: M, B, L).</summary>
 public sealed record ModelPreset(string LabelVi, IReadOnlyDictionary<string, double> Coefficients);
@@ -152,8 +156,12 @@ public static class SetupLibrary
     private static SensorTypeDef Mpbx(int n) =>
         new($"VW_MPBX_SECTION_{n}", $"Extensometer lỗ khoan {n} điểm – chuyển vị từng đoạn so với điểm 1 (ACE 1380)", "VW", VwPoints(n),
             [EngineeringMethods.AceMpbx], [Displacement([0, 50], [0, 100], [0, 150])], SensorTypeDef.ExtrasBelow);
-    private static readonly QuantityChoice Head = new("HEAD", "Mực nước (cao độ = áp lực/9,81 + cao độ đặt đầu đo)", OutputKinds.Value, "length", ["m"],
-        [[0, 50], [0, 100], [0, 500]], [EngineeringMethods.GintecXtp]);
+    /// <summary>
+    /// Mực nước từ piezometer (QĐ chủ dự án 26/11/2026 – Q1a): mọi hãng. H = P(kPa)·0,10197 + cao độ đặt đầu đo (BGK-4500SV §4.2); H trống = cột nước trên
+    /// đầu đo (mực nước tương đối, HEL = 0). GINTEC XTP giữ công thức hãng Pm/9,81 + H.
+    /// </summary>
+    private static readonly QuantityChoice Head = new("HEAD", "Mực nước (= áp lực quy đổi ra cột nước + cao độ đặt đầu đo)", OutputKinds.WaterLevel, "length", ["m"],
+        [[0, 50], [0, 100], [0, 500]], NativeMethods: [EngineeringMethods.GintecXtp], HeadFields: true);
     private static readonly string[] PzBrand = [EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly, EngineeringMethods.AceLinear, EngineeringMethods.AcePolyHz,
         EngineeringMethods.GeositerLinear, EngineeringMethods.GeositerPoly];
     private static readonly QuantityChoice[] AnalogAny =
@@ -167,7 +175,8 @@ public static class SetupLibrary
         new("VW_INCLINOMETER_2", "Inclinometer đặt cố định 2 trục (dây rung)", "VW", VwAxes, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         IpiString(3), IpiString(4), IpiString(5), IpiString(6), IpiString(8), IpiString(10),
         new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear,
-                EngineeringMethods.Geokon4200, EngineeringMethods.Geokon4911, EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear, EngineeringMethods.GintecStrain], [Strain]),
+                EngineeringMethods.Geokon4200, EngineeringMethods.Geokon4911, EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear, EngineeringMethods.GintecStrain,
+                EngineeringMethods.GeositerOgYb01], [Strain]),
         new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420,
                 EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod,
                 EngineeringMethods.GeokonJoint, EngineeringMethods.GeokonLinear, EngineeringMethods.GeokonPoly, EngineeringMethods.AcePolyHz, EngineeringMethods.AceLinear,
@@ -273,6 +282,8 @@ public static class SetupLibrary
             new("GS-RSM01", "GS-RSM01 – Rebar Strain Meter", ["VW_REBAR"], [EngineeringMethods.GeositerLinear], "kN",
                 "Theo tài liệu GS-RSM01: F = G·(R1 − R0) + K·(T1 − T0) – chiều THUẬN (S1a)."),
             new("CRACK", "Vibrating Wire Crack Meter", ["VW_CRACKMETER"], [EngineeringMethods.GeositerLinear], "mm"),
+            new("OG-YB01", "OG-YB01 – Surface Strain Gauge (Ougan)", ["VW_STRAIN"], [EngineeringMethods.GeositerOgYb01], "µε",
+                "Theo tài liệu OG-YB01: µε = G·C·(R1 − R0). Gắn trên bê tông: nhập Y2 = giãn nở bê tông (Y1 trống = 12,2) → cộng (Y1 − Y2)·(T1 − T0). Gắn trên thép: để trống Y2."),
             new("HK-1000", "HK-1000 – Thermometer (thermistor 3 kΩ)", ["VW_TEMPERATURE"], [EngineeringMethods.TemperatureDirect], "°C"),
         ]),
         new("GINTEC", "GINTEC", [
@@ -320,6 +331,14 @@ public static class SetupLibrary
         return [.. m.RequiredCoefficients.Where(c => !fromRange.Contains(c)).Select(c => (c, true, U(c))),
                 .. m.OptionalCoefficients.Where(c => !fromRange.Contains(c)).Select(c => (c, false, U(c)))];
     }
+
+    /// <summary>Ô thêm của đại lượng mực nước (Q1a): đơn vị áp lực theo phiếu (bắt buộc – số kPa của 1 đơn vị) và cao độ đặt đầu đo (trống = tương đối).</summary>
+    public static readonly IReadOnlyList<(string Name, bool Required, string Unit)> HeadFieldList =
+        [(EngineeringMethods.HeadPressureUnitCoef, true, "kPa"), (EngineeringMethods.HeadElevationCoef, false, "m")];
+
+    /// <summary>Ô hệ số thêm theo đại lượng (mực nước từ áp lực phiếu), rỗng khi công thức tự tính đại lượng theo tài liệu hãng.</summary>
+    public static IReadOnlyList<(string Name, bool Required, string Unit)> QuantityFields(QuantityChoice? q, string method) =>
+        q is { HeadFields: true } && !(q.NativeMethods ?? []).Contains(method) ? HeadFieldList : [];
 
     /// <summary>Hệ số đầy đủ gửi vào lõi tính: hệ số nhập + hệ số suy từ dải đo (analog). Điện áp mặc định 0–10 V nếu không nhập.</summary>
     public static Dictionary<string, double> FullCoefficients(string method, IReadOnlyDictionary<string, double> entered, double rangeMin, double rangeMax)

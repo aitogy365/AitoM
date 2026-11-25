@@ -30,10 +30,13 @@ public static class SetupEndpoints
                 {
                     t.Code, t.NameVi, t.Group, t.Extras,
                     signals = t.Signals.Select(s => new { s.Code, s.LabelVi, s.Kind, s.WithTemperature, s.Role }),
-                    quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges, q.OnlyMethods }),
+                    quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges, q.OnlyMethods, q.NativeMethods,
+                        extraFields = q.HeadFields ? SetupLibrary.HeadFieldList.Select(f => new { f.Name, f.Required, f.Unit }) : null }),
                     methods = t.Methods.Select(m => Method(m)),
                 }),
                 dataloggerTypes = SetupLibrary.DataloggerTypes,
+                // Đơn vị áp lực theo phiếu → kPa (ô PU_KPA khi đại lượng mực nước – Q1a 26/11/2026)
+                pressureUnits = EngineeringMethods.PressureUnitKPa.Select(x => new { unit = x.Key, kpa = x.Value }),
                 // Hãng → Model → Công thức (QĐ 25/11/2026); "Khác" = công thức chung của loại (không tiền tố hãng)
                 brands = SetupLibrary.Brands.Select(b => new
                 {
@@ -138,6 +141,7 @@ public static class SetupEndpoints
             EngineeringMethods.AceMpbx => "ACE 1380 – chuyển vị đoạn = điểm n − điểm 1",
             EngineeringMethods.GeositerLinear => "Geositer – tuyến tính G·(R1 − R0) + K·ΔT",
             EngineeringMethods.GeositerPoly => "Geositer – đa thức A·R² + B·R + C, C = −A·R0² − B·R0",
+            EngineeringMethods.GeositerOgYb01 => "Ougan OG-YB01 – G·C·(R1 − R0) + (Y1 − Y2)·ΔT",
             EngineeringMethods.GintecLinear => "GINTEC – k·(F − F0) + b·ΔT",
             EngineeringMethods.GintecXtp => "GINTEC XTP – k·(F0 − F) + b·ΔT (chiều ngược)",
             EngineeringMethods.GintecStrain => "GINTEC XTS – k·ΔF + (b − α)·ΔT; σ = ε·E",

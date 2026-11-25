@@ -535,7 +535,8 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
     /// <summary>
     /// Công thức THEO HÃNG (QĐ 25/11/2026 "chốt theo ★"): thư viện trả Hãng → Model; lắp ACE tuyến tính (phiếu 1510 số 572594, kg/cm²), GINTEC XTP mực nước
     /// (chiều ngược, Hm = Pm/9,81 + H), ACE 1010 (zero theo phiếu – không cần zero hiện trường), ACE 1380 MPBX (đoạn = điểm − điểm 1), ACE 1810 lún trừ cảm biến chuẩn;
-    /// đại lượng "Mực nước" của piezometer từ chối công thức không phải GINTEC XTP. Hệ số GINTEC/MPBX/1810 HƯ CẤU.
+    /// "Mực nước" của piezometer mọi hãng (Q1a 26/11/2026): Geositter kPa có cao độ đầu đo H, ACE kg/cm² tương đối (3,5 kg/cm² ≈ 35 m), thiếu đơn vị áp lực theo
+    /// phiếu bị từ chối; Ougan OG-YB01 µε = G·C·(R1 − R0). Hệ số GINTEC/MPBX/1810/OG-YB01 HƯ CẤU.
     /// </summary>
     [ClickHouseFact]
     public async Task CongThucTheoHang_Ace_Gintec_TinhDung()
@@ -554,8 +555,16 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
 
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("ACE-PZ", "VW_PIEZOMETER", "PRESSURE", "kg/cm²", "ACE_LINEAR", "SN-ACE-1", 0, 3.5,
             Sig("", Ch(lg, "1"), 2, 3, 4, new() { ["GF"] = -0.00118 }, r0: 8843.99)))));
-        Assert.Contains("chỉ tính được", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-BAD", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "SN-XTP-0", 0, 500,
+        Assert.Contains("PU_KPA", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-BAD", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "SN-XTP-0", 0, 500,
             Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["G"] = 0.15 }, r0: 8000))))));
+        Assert.Contains("PU_KPA", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-BAD", "VW_PIEZOMETER", "HEAD", "m", "GINTEC_XTP", "SN-XTP-0", 0, 500,
+            Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["k"] = 0.15, ["H"] = 100, ["PU_KPA"] = 1 }, r0: 8000))))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("GS-H", "VW_PIEZOMETER", "HEAD", "m", "GEOSITER_LINEAR", "SN-GSH-1", 0, 100,
+            Sig("", Ch(lg, "9"), 60, 70, 80, new() { ["G"] = -0.08937, ["PU_KPA"] = 1, ["H"] = 50 }, r0: 8153)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("ACE-H", "VW_PIEZOMETER", "HEAD", "m", "ACE_LINEAR", "SN-ACEH-1", 0, 50,
+            Sig("", Ch(lg, "10"), 40, 45, 48, new() { ["GF"] = -0.00118, ["PU_KPA"] = 98.0665 }, r0: 8843.99)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("OG-YB", "VW_STRAIN", "STRAIN", "µε", "GEOSITER_OGYB01", "SN-OGYB-1", 0, 3000,
+            Sig("", Ch(lg, "11"), 1000, 1500, 2000, new() { ["G"] = 4.0, ["C"] = 0.98 }, r0: 1700)))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-H", "VW_PIEZOMETER", "HEAD", "m", "GINTEC_XTP", "SN-XTP-1", 0, 500,
             Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["k"] = 0.15, ["H"] = 100 }, r0: 8000)))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("T-1010", "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "ACE_1010", "SN-1010-1", -40, 150,
@@ -569,7 +578,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
 
         var t = DateTimeOffset.UtcNow;
         foreach (var (ch, f) in new[] { ("1", 2424.1), ("2", Hz(7000)), ("3", 2539.6), ("4", 1600.0), ("5", 1700.0), ("6", 2000.0),
-            ("7", Hz(8900 - 0.1 / 0.00071)), ("8", Hz(8900 - 0.02 / 0.00075)) })
+            ("7", Hz(8900 - 0.1 / 0.00071)), ("8", Hz(8900 - 0.02 / 0.00075)), ("9", Hz(6200)), ("10", 2424.1), ("11", Hz(1800)) })
             await Ingest(Ch(lg, ch), "frequency", t, f, "Hz");
         await RunEngine();
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
@@ -583,5 +592,12 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(D(1700, 1700) - D(1600, 1500), Val("MPBX-1", 1), 6);
         Assert.Equal(D(2000, 1800) - D(1600, 1500), Val("MPBX-1", 2), 6);
         Assert.Equal(800, Val("LUN-ACE"), 4);                                                // (0,1 − 0,02) kg/cm² = 800 mm nước
+        Assert.Equal(-0.08937 * (6200 - 8153) / 9.80665 + 50, Val("GS-H"), 6);              // H = P·0,10197 + cao độ đặt đầu đo
+        Assert.Equal(-0.00118 * (2424.1 * 2424.1 / 1000 - 8843.99) * 10, Val("ACE-H"), 6);  // 1 kg/cm² = 10 m nước, tương đối
+        Assert.Equal(4.0 * 0.98 * 100, Val("OG-YB"), 6);
+        var pz2 = lib.GetProperty("sensorTypes").EnumerateArray().Single(t => t.GetProperty("code").GetString() == "VW_PIEZOMETER")
+            .GetProperty("quantities").EnumerateArray().Single(q => q.GetProperty("code").GetString() == "HEAD");
+        Assert.Equal(["PU_KPA", "H"], pz2.GetProperty("extraFields").EnumerateArray().Select(f => f.GetProperty("name").GetString()));
+        Assert.Contains(lib.GetProperty("pressureUnits").EnumerateArray(), u => u.GetProperty("unit").GetString() == "kg/cm²" && u.GetProperty("kpa").GetDouble() == 98.0665);
     }
 }

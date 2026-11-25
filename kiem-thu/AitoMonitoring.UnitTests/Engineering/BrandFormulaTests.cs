@@ -242,6 +242,64 @@ public sealed class BrandFormulaTests
         Assert.Equal(0, V(M.Compute(M.GintecXtlV90, Cal("L/s", ("K", 0.1), ("H0", 0)), z, P(OutputKinds.Value), new MethodInput(Hz(4000), null)))); // dưới đỉnh tràn
     }
 
+    // ============================================================= Mực nước từ piezometer mọi hãng (QĐ 26/11/2026 – Q1a)
+    private static FormulaParameters Head(bool absolute) => new(OutputKinds.WaterLevel, false, WaterFactorMPerKPa: M.WaterFactorMPerKPa, RelativeLevel: !absolute,
+        ElevationSource: absolute ? ElevationSources.Calibration : null);
+
+    [Fact] // BGK-4500SV §4.2: H = P·F + HEL, F = 0,10197 m/kPa; HEL = 0 khi tính mực nước tương đối. Geositter PZ §3 (174,86961 kPa khi có bù nhiệt; ở đây không bù)
+    public void MucNuoc_Geositer_kPa_TuyetDoiVaTuongDoi()
+    {
+        Assert.Equal(0.10197, M.WaterFactorMPerKPa, 5);
+        var z = new ZeroReading(8153, null);
+        var pKpa = -0.08937 * (6200 - 8153);
+        var abs = M.Compute(M.GeositerLinear, Cal("m", ("G", -0.08937), (M.HeadPressureUnitCoef, 1), (M.HeadElevationCoef, 50)), z, Head(true), new MethodInput(Hz(6200), null));
+        Assert.Equal(pKpa / 9.80665 + 50, V(abs), 9);
+        Assert.Equal("m", abs.Unit);
+        var rel = M.Compute(M.GeositerLinear, Cal("m", ("G", -0.08937), (M.HeadPressureUnitCoef, 1)), z, Head(false), new MethodInput(Hz(6200), null));
+        Assert.Equal(pKpa / 9.80665, V(rel), 9);
+        Assert.Contains("RELATIVE_LEVEL", rel.Reason);
+    }
+
+    [Fact] // ACE 1510 phiếu 572594 (kg/cm²): 3,5 kg/cm² ≈ 35 m nước (1 kg/cm² = 98,0665 kPa = 10 m nước); MPa (Geositer GS-PC01): 1 MPa = 101,97 m
+    public void MucNuoc_DoiDonViApLucTheoPhieu()
+    {
+        var pKg = -0.00118 * (Digit(2424.1) - 8843.99);
+        var r = M.Compute(M.AceLinear, Cal("m", ("GF", -0.00118), (M.HeadPressureUnitCoef, M.PressureUnitKPa["kg/cm²"])), new ZeroReading(8843.99, null), Head(false),
+            new MethodInput(2424.1, null));
+        Assert.Equal(pKg * 10, V(r), 9);
+        Assert.InRange(V(r), 34.9, 35.1);
+        var mpa = M.Compute(M.GeositerLinear, Cal("m", ("G", 0.000411), (M.HeadPressureUnitCoef, M.PressureUnitKPa["MPa"]), (M.HeadElevationCoef, 12.5)),
+            new ZeroReading(4790, null), Head(true), new MethodInput(Hz(5880), null));
+        Assert.Equal(0.44799 * 1000 / 9.80665 + 12.5, V(mpa), 6);
+        // không có ô PU_KPA và đơn vị phiếu không phải áp lực → không đoán
+        Assert.Equal("PRESSURE_UNIT_UNKNOWN", M.Compute(M.GeositerLinear, Cal("m", ("G", 0.000411)), new ZeroReading(4790, null), Head(false), new MethodInput(Hz(5880), null)).Reason);
+    }
+
+    [Fact] // Kiểm tra cấu hình: ô H/PU_KPA chỉ hợp lệ khi đầu ra mực nước; PU_KPA > 0; tuyệt đối cần H
+    public void MucNuoc_KiemTraCauHinh()
+    {
+        var z = new ZeroReading(8000, null);
+        Assert.Empty(M.Validate(M.GeokonLinear, Cal("m", ("G", -0.1), (M.HeadPressureUnitCoef, 1), (M.HeadElevationCoef, 10)), z, Head(true)));
+        Assert.Contains(M.Validate(M.GeokonLinear, Cal("m", ("G", -0.1), (M.HeadPressureUnitCoef, 1)), z, Head(true)), e => e.Contains("cao độ đặt đầu đo H"));
+        Assert.Contains(M.Validate(M.GeokonLinear, Cal("m", ("G", -0.1), (M.HeadPressureUnitCoef, 0)), z, Head(false)), e => e.Contains("PU_KPA"));
+        Assert.Contains(M.Validate(M.GeokonLinear, Cal("kPa", ("G", -0.1), (M.HeadElevationCoef, 10)), z, P(OutputKinds.Pressure)), e => e.Contains("Hệ số H không thuộc"));
+        // GINTEC XTP giữ công thức hãng Pm/9,81 + H (đầu ra Value) – không đổi
+        Assert.DoesNotContain(OutputKinds.WaterLevel, M.Find(M.GintecXtp)!.Outputs);
+    }
+
+    // ============================================================= Ougan OG-YB01 (Geositer) – tài liệu không có ví dụ số, hệ số HƯ CẤU
+    [Fact] // §3: µε = G·C·(R1 − R0); bê tông: + (Y1 − Y2)·(T1 − T0), Y1 = 12,2; Y2 trống = gắn trên thép, không bù nhiệt
+    public void OgYb01_ThepVaBeTong()
+    {
+        var z = new ZeroReading(1700, 20);
+        var inp = new MethodInput(Hz(1800), 30);
+        Assert.Equal(4.0 * 0.98 * 100, V(M.Compute(M.GeositerOgYb01, Cal("µε", ("G", 4.0), ("C", 0.98)), z, P(OutputKinds.Strain), inp)), 9);
+        Assert.Equal(392 + (12.2 - 10) * 10, V(M.Compute(M.GeositerOgYb01, Cal("µε", ("G", 4.0), ("C", 0.98), ("Y2", 10)), z, P(OutputKinds.Strain, true), inp)), 9);
+        Assert.Equal(392 + (11.0 - 10) * 10, V(M.Compute(M.GeositerOgYb01, Cal("µε", ("G", 4.0), ("C", 0.98), ("Y1", 11), ("Y2", 10)), z, P(OutputKinds.Strain, true), inp)), 9);
+        Assert.Equal("GEOSITER", M.BrandOf(M.GeositerOgYb01));
+        Assert.Contains(M.Validate(M.GeositerOgYb01, Cal("µε", ("G", 4.0)), z, P(OutputKinds.Strain)), e => e.Contains("thiếu hệ số C"));
+    }
+
     // ============================================================= Danh mục Hãng → Model
     [Fact] // Mỗi model: công thức có trong thư viện, thuộc hãng (hoặc công thức Geokon đã có), dùng được trên MỌI loại liệt kê; đơn vị mặc định hợp lệ
     public void DanhMucHang_HopLe()
@@ -262,8 +320,17 @@ public sealed class BrandFormulaTests
                 foreach (var p in m.Presets ?? [])
                     Assert.All(p.Coefficients.Keys, k => Assert.Contains(k, m.Methods.SelectMany(x => M.Find(x)!.RequiredCoefficients.Concat(M.Find(x)!.OptionalCoefficients))));
             }
-        // "Mực nước" của piezometer chỉ tính được với GINTEC XTP
-        Assert.Equal([M.GintecXtp], SetupLibrary.Sensor("VW_PIEZOMETER")!.Quantities.Single(q => q.Code == "HEAD").OnlyMethods!);
+        // "Mực nước" của piezometer: mọi công thức (Q1a 26/11/2026); GINTEC XTP tự tính theo hãng – không thêm ô PU_KPA/H của đại lượng
+        var head = SetupLibrary.Sensor("VW_PIEZOMETER")!.Quantities.Single(q => q.Code == "HEAD");
+        Assert.Null(head.OnlyMethods);
+        Assert.Equal(OutputKinds.WaterLevel, head.Output);
+        Assert.Empty(SetupLibrary.QuantityFields(head, M.GintecXtp));
+        Assert.Equal([M.HeadPressureUnitCoef, M.HeadElevationCoef], SetupLibrary.QuantityFields(head, M.GeositerLinear).Select(f => f.Name));
+        Assert.True(SetupLibrary.QuantityFields(head, M.GeositerLinear)[0].Required);
+        Assert.Empty(SetupLibrary.QuantityFields(SetupLibrary.Sensor("VW_PIEZOMETER")!.Quantities.Single(q => q.Code == "PRESSURE"), M.GeositerLinear));
+        // Model OG-YB01 (Ougan) thuộc Geositer – loại Strain Gauge
+        var og = SetupLibrary.Brands.Single(b => b.Code == "GEOSITER").Models.Single(m => m.Code == "OG-YB01");
+        Assert.Equal([M.GeositerOgYb01], SetupLibrary.ModelMethods(og, SetupLibrary.Sensor("VW_STRAIN")!));
         // công thức chung (nhóm "Khác") vẫn còn trên loại cũ – cảm biến đã khai báo không đổi (C2a)
         Assert.Contains(M.VwLinear, SetupLibrary.Sensor("VW_PIEZOMETER")!.Methods);
         Assert.Contains(M.VwLinearKbReversed, SetupLibrary.Sensor("VW_REBAR")!.Methods);

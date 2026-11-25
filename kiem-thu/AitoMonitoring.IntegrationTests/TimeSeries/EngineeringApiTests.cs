@@ -284,59 +284,63 @@ public sealed class EngineeringApiTests(PostgresFixture fx) : IClassFixture<Post
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/calibrations", new CreateCalibrationRequest("CC-MOC-" + U(),
             new() { ["G"] = 0.00356 }, "mm", t0, null, null, null))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/sensors/{sensor}/zeros", new CreateZeroRequest(3000, null, t0, "Số đọc sau lắp đặt", t0, null))));
-        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7();
+        // Cảm biến thử RIÊNG (nguồn VIA_CHANNEL + kênh của thiết bị khai chu kỳ 10 phút) – không đụng chuỗi gieo dùng chung của các kiểm thử khác
+        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7(); var src = Guid.CreateVersion7(); var freq = Guid.CreateVersion7();
         using (var s = _api!.Services.CreateScope())
         {
             var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
             db.Dataloggers.Add(new Datalogger { DataloggerId = logger, Manufacturer = "HANG-HU-CAU", ModelCode = "LG", SerialNumber = $"L-{Guid.NewGuid():N}",
                 ConnectionConfig = JsonDocument.Parse("{\"pollSeconds\":600}") });
             db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "CH1" });
+            db.SignalSources.Add(new SignalSource { SignalSourceId = src, ProjectId = fx.Seed.Project, SourceIdentityId = fx.Seed.Identity, Kind = "VIA_CHANNEL" });
+            db.Measurements.Add(new Measurement { MeasurementId = freq, ProjectId = fx.Seed.Project, QuantityId = fx.Seed.Quantity, Code = $"MOC-{U()}" });
             await db.SaveChangesAsync();
-            // nguồn DIRECT không được gắn kênh (ràng buộc CSDL) → tạm chuyển nguồn thử sang VIA_CHANNEL
-            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "VIA_CHANNEL";
-            await db.SaveChangesAsync();
-            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = ch;
+            db.SourceMappingVersions.Add(new SourceMappingVersion
+            {
+                MappingVersionId = Guid.CreateVersion7(), SignalSourceId = src, MeasurementId = freq, ChannelId = ch, EffectiveFrom = t0,
+                RecordedAt = DateTimeOffset.UtcNow, Revision = 1, ChangeReason = "Kiểm thử giá trị tại mốc", ChangedBy = "kiem-thu",
+            });
             await db.SaveChangesAsync();
         }
-        try
+        async Task Push(DateTimeOffset at)
         {
-            // giờ Việt Nam 13:00 = 06:00 UTC; mốc 06:00 xét [05:55, 06:05) · mốc 06:10 xét [06:05, 06:15)
-            var b = new DateTimeOffset(2026, 11, 20, 6, 0, 0, TimeSpan.Zero);
-            DateTimeOffset[] times = [b.AddMinutes(-2), b.AddSeconds(20), b.AddMinutes(3), b.AddMinutes(7)];
-            foreach (var t in times) await Ingest(t, Hz4100);
-            foreach (var t in times) await WaitRawAsync(t);
-            var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
-                EngineeringMethods.VwLinear, fx.Seed.Measurement, null, new FormulaParameters(OutputKinds.Displacement, false), t0, null))))).GetProperty("formulaId").GetGuid();
-            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
-            await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
-            using (var scope = _api!.Services.CreateScope())
-                await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
-            var r1 = (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList();
-            Assert.Equal([b.AddSeconds(20), b.AddMinutes(7)], r1); // 06:00:20 (gần mốc 06:00 nhất) · 06:07 (duy nhất của mốc 06:10)
-
-            // số về muộn 06:09 (gần mốc 06:10 hơn) – mốc đã chốt → không thêm kết quả, số gốc vẫn lưu
-            await Ingest(b.AddMinutes(9), Hz4100);
-            await WaitRawAsync(b.AddMinutes(9));
-            await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
-            using (var scope = _api!.Services.CreateScope())
-                await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
-            Assert.Equal(r1, (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList());
-
-            // tính lại: đúng các thời điểm đã chọn, mỗi thời điểm thêm một phiên
-            await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(b.AddMinutes(-10), b.AddMinutes(20), "Kiểm thử tính lại theo mốc"))));
-            var r2 = await Read(a, output);
-            Assert.Equal(r1, r2.Select(x => x.MeasuredAt).Order().ToList());
-            Assert.All(r2, x => Assert.Equal(2, x.Versions));
+            var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+            c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+            var body = $$"""
+            {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"2026-11-23T07:00:00Z","readings":[
+              {"sourceSampleId":"moc-{{Guid.NewGuid():N}}","signalSourceId":"{{src}}","measurementId":"{{freq}}","measuredAt":"{{at:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{Hz4100.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+            """;
+            var r = await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"));
+            Assert.True(r.StatusCode == HttpStatusCode.Accepted, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+            var dq = _api!.Services.CreateScope().ServiceProvider.GetRequiredService<EngineeringQueries>();
+            for (var i = 0; i < 60 && (await dq.InputsByTimeAsync(fx.Seed.Project, freq, at, at, 10, default)).Count == 0; i++) await Task.Delay(500);
         }
-        finally
+        async Task Auto()
         {
-            using var s = _api!.Services.CreateScope();
-            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
-            // trả lại như gieo: nguồn DIRECT trước (ràng buộc kiểm khi sửa ánh xạ), rồi bỏ kênh của ánh xạ
-            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "DIRECT";
-            await db.SaveChangesAsync();
-            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = null;
-            await db.SaveChangesAsync();
+            await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
+            using var scope = _api!.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
         }
+
+        // giờ Việt Nam 13:00 = 06:00 UTC; mốc 06:00 xét [05:55, 06:05) · mốc 06:10 xét [06:05, 06:15)
+        var b = new DateTimeOffset(2026, 11, 20, 6, 0, 0, TimeSpan.Zero);
+        foreach (var t in new[] { b.AddMinutes(-2), b.AddSeconds(20), b.AddMinutes(3), b.AddMinutes(7) }) await Push(t);
+        var formula = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/formulas", new CreateFormulaRequest(output, sensor,
+            EngineeringMethods.VwLinear, freq, null, new FormulaParameters(OutputKinds.Displacement, false), t0, null))))).GetProperty("formulaId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/approve")));
+        await Auto();
+        var r1 = (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList();
+        Assert.Equal([b.AddSeconds(20), b.AddMinutes(7)], r1); // 06:00:20 (gần mốc 06:00 nhất) · 06:07 (duy nhất của mốc 06:10)
+
+        // số về muộn 06:09 (gần mốc 06:10 hơn) – mốc đã chốt → không thêm kết quả, số gốc vẫn lưu
+        await Push(b.AddMinutes(9));
+        await Auto();
+        Assert.Equal(r1, (await Read(a, output)).Select(x => x.MeasuredAt).Order().ToList());
+
+        // tính lại: đúng các thời điểm đã chọn, mỗi thời điểm thêm một phiên
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/formulas/{formula}/recalculate", new RecalcRequest(b.AddMinutes(-10), b.AddMinutes(20), "Kiểm thử tính lại theo mốc"))));
+        var r2 = await Read(a, output);
+        Assert.Equal(r1, r2.Select(x => x.MeasuredAt).Order().ToList());
+        Assert.All(r2, x => Assert.Equal(2, x.Versions));
     }
 }

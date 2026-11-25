@@ -131,6 +131,16 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.All(ov.Sensors, x => Assert.Equal(("CHUA_CO_SO_LIEU", serial), (x.Status, x.Device)));
         Assert.Equal((0, 1, 6), (ov.DevicesOk, ov.DevicesProblem, ov.SensorsNoData));
 
+        // Sự cố 26/11/2026: máy thu thập báo cổng không có (rút bộ chuyển USB–RS485) → elapsedMs = null; Tổng quan vẫn mở được và báo LỖI rõ ràng
+        Assert.Equal(HttpStatusCode.NoContent, (await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new { reportedAt = DateTimeOffset.UtcNow, collectorVersion = "t",
+            snapshot = new Dictionary<string, object?> { [$"seneca-z8ai.{serial}.comm"] = new Dictionary<string, object?> { ["code"] = "PORT_NOT_FOUND",
+                ["error"] = "Không có cổng COM4 trên máy (các cổng hiện có: COM1)", ["unitId"] = 1, ["elapsedMs"] = null } } })).StatusCode);
+        var ovLoi = await a.GetAsync($"/api/v1/projects/{p}/overview");
+        Assert.True(ovLoi.IsSuccessStatusCode, await ovLoi.Content.ReadAsStringAsync());
+        var dLoi = Assert.Single((await ovLoi.Content.ReadFromJsonAsync<AitoMonitoring.Api.TongQuan.OverviewDto>())!.Devices);
+        Assert.Equal("LOI", dLoi.Status);
+        Assert.Contains("COM4", dLoi.Detail);
+
         // Thiếu thông tin → báo lỗi dễ hiểu
         var bad = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai", req with { SerialNumber = "", Channels = [] }));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);

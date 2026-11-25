@@ -45,7 +45,7 @@ public static class OverviewEndpoints
             var pollOf = new Dictionary<Guid, int>();
             foreach (var x in devices)
             {
-                var poll = x.d.ConnectionConfig?.RootElement.TryGetProperty("pollSeconds", out var ps) == true && ps.TryGetInt32(out var pv) ? pv : 300;
+                var poll = x.d.ConnectionConfig?.RootElement.TryGetProperty("pollSeconds", out var ps) == true && ps.ValueKind == JsonValueKind.Number && ps.TryGetInt32(out var pv) ? pv : 300;
                 pollOf[x.d.DataloggerId] = poll;
                 JsonElement? comm = null, chans = null; DateTimeOffset? hb = null;
                 foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
@@ -64,7 +64,7 @@ public static class OverviewEndpoints
                 else if (comm.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
                     (status, detail) = ("LOI", comm.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!);
                 else (status, detail) = ("OK", "Đang đọc bình thường");
-                if (comm?.TryGetProperty("elapsedMs", out var el) == true && el.TryGetInt32(out var elv)) ms = elv;
+                if (comm?.TryGetProperty("elapsedMs", out var el) == true && el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var elv)) ms = elv; // null khi không đọc được (vd. PORT_NOT_FOUND)
                 devOut.Add(new OverviewDevice(x.d.DataloggerId, x.d.SerialNumber, $"{x.d.Manufacturer} {x.d.ModelCode}", x.Station, status, detail, hb, ms, chans));
             }
 

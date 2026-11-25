@@ -26,7 +26,7 @@ public static class MarkSpecs
         var res = new Dictionary<Guid, int>();
         foreach (var r in rows)
             if (r.ConnectionConfig?.RootElement is { ValueKind: System.Text.Json.JsonValueKind.Object } o && o.TryGetProperty("pollSeconds", out var p)
-                && p.TryGetInt32(out var s) && s > 0) res[r.MeasurementId] = s;
+                && p.ValueKind == System.Text.Json.JsonValueKind.Number && p.TryGetInt32(out var s) && s > 0) res[r.MeasurementId] = s;
         return res;
     }
 

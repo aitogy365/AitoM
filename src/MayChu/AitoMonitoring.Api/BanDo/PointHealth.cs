@@ -61,7 +61,7 @@ public static class PointHealth
             }
 
             // Độ mới: theo chu kỳ đọc nhỏ nhất của các datalogger (mặc định 300 s)
-            var poll = loggers.Select(l => l.ConnectionConfig is { } c && c.RootElement.TryGetProperty("pollSeconds", out var p) && p.TryGetInt32(out var v) ? v : 300)
+            var poll = loggers.Select(l => l.ConnectionConfig is { } c && c.RootElement.TryGetProperty("pollSeconds", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) ? v : 300)
                 .DefaultIfEmpty(300).Min();
             var maxAge = TimeSpan.FromSeconds(3 * Math.Max(poll, 1));
             var lm = lastMeasured.GetValueOrDefault(pid);

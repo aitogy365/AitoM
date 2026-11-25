@@ -118,8 +118,10 @@ public static class SetupEndpoints
         var m = EngineeringMethods.Find(code)!;
         var name = EngineeringMethods.Resolve(code) switch
         {
-            EngineeringMethods.VwLinear => "Tuyến tính (G, K)",
-            EngineeringMethods.VwPoly2 => "Đa thức (A, B, C, K)",
+            EngineeringMethods.VwLinear => "Tuyến tính G·(R1 − R0) – Geokon, Geositer, BGK, Encardio",
+            EngineeringMethods.VwPoly2 => "Đa thức A·R² + B·R + C – Geokon, Soil Instruments",
+            EngineeringMethods.VwLinearR0R1 => "Tuyến tính G·(R0 − R1) – Soil Instruments",
+            EngineeringMethods.VwPeriod => "Theo chu kỳ K·(10⁷/P0² − 10⁷/P1²) – Soil Instruments",
             EngineeringMethods.VwLinearKb => "Tuyến tính K·b (Geositer)",
             EngineeringMethods.VwLinearKbReversed => "Tuyến tính K·b chiều ngược (Geositer)",
             EngineeringMethods.Geokon4420 => "Geokon 4420 (G, M, B)",
@@ -127,8 +129,13 @@ public static class SetupEndpoints
             EngineeringMethods.Analog420 => "Tuyến tính 4–20 mA theo dải đo",
             EngineeringMethods.AnalogVoltage => "Tuyến tính điện áp theo dải đo",
             EngineeringMethods.VwTiltDeflection => "Geokon 6300: góc → chuyển vị ngang (G, L, K)",
-            EngineeringMethods.VwWeirVNotch => "Đập tràn chữ V – Geokon 4675LV + ISO 1438 (Kindsvater-Shen)",
-            EngineeringMethods.VwWeirRect => "Đập tràn chữ nhật – Geokon 4675LV + ISO 1438 (Kindsvater-Carter)",
+            EngineeringMethods.VwWeirVNotch or EngineeringMethods.MaWeirVNotch => "Chữ V mọi góc 20–100° – ISO 1438 Kindsvater-Shen (Cd, kh)",
+            EngineeringMethods.VwWeirV90Cone or EngineeringMethods.MaWeirV90Cone => "Chữ V 90° – USBR (Cone), không cần hệ số",
+            EngineeringMethods.VwWeirRect or EngineeringMethods.MaWeirRect => "Chữ nhật – ISO 1438 Kindsvater-Carter (Cd, kb, kh nhập tay)",
+            EngineeringMethods.VwWeirRectIso or EngineeringMethods.MaWeirRectIso => "Chữ nhật có co hẹp – ISO 1438 (Cd, kb tự tính từ b, B, p)",
+            EngineeringMethods.VwWeirRehbock or EngineeringMethods.MaWeirRehbock => "Tràn toàn bề rộng – ISO 1438 Rehbock",
+            EngineeringMethods.VwWeirCipolletti or EngineeringMethods.MaWeirCipolletti => "Cipolletti – USBR",
+            EngineeringMethods.VwFlumeParshall or EngineeringMethods.MaFlumeParshall => "Máng Parshall chảy tự do – USBR Table 8-6",
             EngineeringMethods.TemperatureDirect => "Nhiệt độ trực tiếp (ΔT hiệu chỉnh)",
             _ => code,
         };

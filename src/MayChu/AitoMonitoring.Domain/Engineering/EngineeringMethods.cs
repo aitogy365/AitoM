@@ -149,6 +149,18 @@ public static class EngineeringMethods
     public const string VwTiltDeflection = "VW_TILT_DEFLECTION";
     public const string VwWeirVNotch = "VW_WEIR_VNOTCH";
     public const string VwWeirRect = "VW_WEIR_RECT";
+    // Đập tràn / máng đo lưu lượng (QĐ 25/11: "nhiều kiểu máng, nhiều công thức") – mực nước từ dây rung (VW_) hoặc 4–20 mA (MA_)
+    public const string VwWeirV90Cone = "VW_WEIR_V90_CONE", VwWeirRectIso = "VW_WEIR_RECT_ISO", VwWeirRehbock = "VW_WEIR_REHBOCK",
+        VwWeirCipolletti = "VW_WEIR_CIPOLLETTI", VwFlumeParshall = "VW_FLUME_PARSHALL";
+    public const string MaWeirVNotch = "MA_WEIR_VNOTCH", MaWeirV90Cone = "MA_WEIR_V90_CONE", MaWeirRect = "MA_WEIR_RECT", MaWeirRectIso = "MA_WEIR_RECT_ISO",
+        MaWeirRehbock = "MA_WEIR_REHBOCK", MaWeirCipolletti = "MA_WEIR_CIPOLLETTI", MaFlumeParshall = "MA_FLUME_PARSHALL";
+    // Công thức dây rung theo hãng
+    /// <summary>Soil Instruments Man106 (MN1114 Rev1.3.0) tr.22: E = G·(R0 − R1), R = f²/1000.</summary>
+    public const string VwLinearR0R1 = "VW_LINEAR_R0R1";
+    /// <summary>Soil Instruments Man106 (MN1114 Rev1.3.0) tr.21: E = K·(10⁷/P0² − 10⁷/P1²), P = chu kỳ × 10⁷ (s).</summary>
+    public const string VwPeriod = "VW_PERIOD_K";
+    /// <summary>1 ft = 0,3048 m; 1 ft³/s = 0,028 316 846 592 m³/s (định nghĩa chính xác).</summary>
+    public const double Ft = 0.3048, Cfs = 0.028316846592;
     public const string TemperatureDirect = "TEMPERATURE_DIRECT";
     /// <summary>Gia tốc trọng trường chuẩn (CGPM 1901) – mặc định khi hồ sơ không nhập g tại chỗ (ISO 1438 dùng g tại vị trí đo).</summary>
     public const double StandardGravity = 9.80665;
@@ -194,20 +206,13 @@ public static class EngineeringMethods
             "Geokon Model 6300 Vibrating Wire In-Place Inclinometer Instruction Manual, Doc Rev Q.1 (05/06/26), §4.1 Equation 1, §4.2 Equation 3 (K = 0,5·G), §4.3 Equation 4",
             "1", ["GEOKON-6300-EQ1", "GEOKON-6300-EQ3", "GEOKON-6300-EQ4"], InputKinds.Frequency, true,
             new Dictionary<string, string> { ["G"] = "° / digit", ["L"] = "đơn vị đầu ra (khoảng cách giữa hai khớp)", ["K"] = "° / °C" }),
-        new(VwWeirVNotch, "VW-WEIR", "H = G·(R1 − R0) + E (mm); Q = Cd·(8/15)·tan(θ/2)·√(2g)·(H + kh)^2,5 (m³/s; H, kh đổi ra m)", ["G", "E", "CD", "THETA", "KH"], ["GACC"],
-            [OutputKinds.Value],
-            "Geokon Model 4675LV Weir Monitor Instruction Manual, Doc Rev N.2 (05/29/26), §4.1 Equation 1 (H = (R1 − R0)·G + E); " +
-            "ISO 1438:2017 §10.5 Kindsvater-Shen, Formula (19)–(21): Cd theo Hình 8 (90°) / Hình 9, kh theo Hình 10 (90° → 0,85 mm); giới hạn §10.5.3: 20°–100°, h ≥ 0,06 m",
-            "1", ["GEOKON-4675LV-EQ1", "ISO1438-2017-F19"], InputKinds.Frequency, true,
-            new Dictionary<string, string> { ["G"] = "mm / digit", ["E"] = "mm (cột nước trên đỉnh chữ V lúc đọc R0)", ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 8/9)",
-                ["THETA"] = "° (góc chữ V, 20–100)", ["KH"] = "mm (ISO 1438 Hình 10)", ["GACC"] = "m/s² (mặc định 9,80665)" }),
-        new(VwWeirRect, "VW-WEIR", "H = G·(R1 − R0) + E (mm); Q = Cd·(2/3)·√(2g)·(b + kb)·(H + kh)^1,5 (m³/s; b, kb, H, kh đổi ra m)", ["G", "E", "CD", "B", "KB", "KH"], ["GACC"],
-            [OutputKinds.Value],
-            "Geokon Model 4675LV Weir Monitor Instruction Manual, Doc Rev N.2 (05/29/26), §4.1 Equation 1; " +
-            "ISO 1438:2017 §9.6 Kindsvater-Carter, Formula (1)–(4): Cd theo Hình 4, kb theo Hình 5, kh = 1 mm",
-            "1", ["GEOKON-4675LV-EQ1", "ISO1438-2017-F1"], InputKinds.Frequency, true,
-            new Dictionary<string, string> { ["G"] = "mm / digit", ["E"] = "mm (cột nước trên ngưỡng lúc đọc R0)", ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 4)",
-                ["B"] = "mm (bề rộng ngưỡng tràn)", ["KB"] = "mm (ISO 1438 Hình 5)", ["KH"] = "mm (ISO 1438: 1 mm)", ["GACC"] = "m/s² (mặc định 9,80665)" }),
+        new(VwLinearR0R1, "VW", "E = G·(R0 − R1); R = f²/1000 (chiều số đọc ngược – Soil Instruments)", ["G"], [], VwOuts,
+            "Soil Instruments Man106 Vibrating Wire Piezometer – Standard, MN1114 Rev1.3.0, tr.22 \"Calculation using linear units\"", "1", ["SOIL-MAN106-LINEAR"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["G"] = "đơn vị đầu ra / digit" }),
+        new(VwPeriod, "VW", "E = K·(10⁷/P0² − 10⁷/P1²); P = chu kỳ × 10⁷ (s) – R0 nhập là số đọc chu kỳ P0 (Soil Instruments)", ["K"], [], VwOuts,
+            "Soil Instruments Man106 Vibrating Wire Piezometer – Standard, MN1114 Rev1.3.0, tr.21 \"Calculation using period units\"", "1", ["SOIL-MAN106-PERIOD"],
+            InputKinds.Frequency, true, new Dictionary<string, string> { ["K"] = "đơn vị đầu ra / (10⁷/P²)" }),
+        .. WeirInfos(),
         new(TemperatureDirect, "VW-TEMP", "T = T_đo + ΔT (°C) – nhiệt độ từ nhiệt điện trở của kênh dây rung, datalogger/bộ thu đã quy đổi °C", [], ["DT"],
             [OutputKinds.Temperature],
             "Nhiệt điện trở tích hợp cảm biến dây rung (Geokon 3 kΩ – Steinhart-Hart; datalogger quy đổi theo hồ sơ thiết bị); ΔT: hiệu chỉnh lệch do AITOGY nhập",
@@ -252,17 +257,12 @@ public static class EngineeringMethods
                 errors.Add("V_LOW phải khác V_HIGH");
             if (exec == Analog420 && cal.Coefficients.TryGetValue("X_LOW", out var xl) && cal.Coefficients.TryGetValue("X_HIGH", out var xh) && xl == xh)
                 errors.Add("X_LOW phải khác X_HIGH");
-            if (exec is VwWeirVNotch or VwWeirRect)
-            {
-                if (cal.Coefficients.TryGetValue("CD", out var cd) && !(cd > 0 && cd < 1)) errors.Add("Hệ số lưu lượng Cd phải trong (0; 1)");
-                if (exec == VwWeirVNotch && cal.Coefficients.TryGetValue("THETA", out var th) && th is < 20 or > 100)
-                    errors.Add("Góc chữ V phải 20°–100° (ISO 1438:2017 §10.5.3)");
-                if (exec == VwWeirRect && cal.Coefficients.TryGetValue("B", out var bw) && !(bw > 0)) errors.Add("Bề rộng ngưỡng tràn b phải > 0");
-                if (cal.Coefficients.TryGetValue("GACC", out var ga) && !(ga is > 9.7 and < 9.9)) errors.Add("Gia tốc trọng trường g phải trong 9,7–9,9 m/s²");
-            }
+            if (WeirShape(exec) is { } shape) errors.AddRange(ValidateWeir(shape, cal.Coefficients));
+            if (exec == VwPeriod && zero is { } zp && !(zp.R0Digit > 0)) errors.Add("Số đọc chu kỳ P0 phải > 0");
             if (exec == VwTiltDeflection && cal.Coefficients.TryGetValue("L", out var len) && !(len > 0)) errors.Add("Khoảng cách giữa hai khớp L phải > 0");
         }
         var usesTemp = exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain or VwTiltDeflection;
+        if (p.Output == OutputKinds.WaterLevel && WeirShape(exec) is not null) errors.Add("Đập tràn/máng cho đầu ra lưu lượng, không phải mực nước");
         if (exec is Geokon4420 or ConcreteStrain && !p.TemperatureCorrection) errors.Add($"Phương pháp {method} bắt buộc có nhiệt độ (bù nhiệt là một phần công thức)");
         if (!usesTemp && p.TemperatureCorrection) errors.Add($"Phương pháp {method} không dùng nhiệt độ");
         if (m.RequiresZero && p.TemperatureCorrection && zero is { T0Celsius: null }) errors.Add("Bật bù nhiệt nhưng zero không có nhiệt độ ban đầu T0");
@@ -323,7 +323,7 @@ public static class EngineeringMethods
     {
         var info = Find(method) ?? throw new ArgumentException($"Phương pháp không hỗ trợ: {method}");
         var exec = Resolve(method);
-        var outUnit = p.Output == OutputKinds.WaterLevel ? "m" : exec is ThermistorSh or TemperatureDirect ? "°C" : exec is VwWeirVNotch or VwWeirRect ? "m3/s" : cal.OutputUnit;
+        var outUnit = p.Output == OutputKinds.WaterLevel ? "m" : exec is ThermistorSh or TemperatureDirect ? "°C" : WeirShape(exec) is not null ? "m3/s" : cal.OutputUnit;
         var c = cal.Coefficients;
         var mid = new Dictionary<string, double>();
         var inWord = info.InputKind switch { InputKinds.Current => "CURRENT", InputKinds.Voltage => "VOLTAGE", InputKinds.Resistance => "RESISTANCE",
@@ -337,12 +337,13 @@ public static class EngineeringMethods
         double value;
         switch (exec)
         {
-            case VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain or VwTiltDeflection or VwWeirVNotch or VwWeirRect:
+            case VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or Geokon4420 or ConcreteStrain or VwTiltDeflection or VwLinearR0R1 or VwPeriod
+                or VwWeirVNotch or VwWeirRect or VwWeirV90Cone or VwWeirRectIso or VwWeirRehbock or VwWeirCipolletti or VwFlumeParshall:
             {
                 if (x <= 0) return new(null, outUnit, ResultQuality.Invalid, "INPUT_FREQUENCY_NOT_POSITIVE");
-                var scale = p.DigitScale ?? DefaultDigitScale;
+                var scale = exec == VwPeriod ? 1e-7 : p.DigitScale ?? DefaultDigitScale; // 10⁷/P² = f²·10⁻⁷ (P = 10⁷/f)
                 var r1 = x * x * scale;
-                var r0 = zero!.R0Digit;
+                var r0 = exec == VwPeriod ? 1e7 / (zero!.R0Digit * zero.R0Digit) : zero!.R0Digit;
                 mid["R1"] = r1; mid["R0"] = r0;
                 if (p.TemperatureCorrection) mid["dT"] = dT();
                 value = exec switch
@@ -355,7 +356,9 @@ public static class EngineeringMethods
                     VwLinearKbReversed => c["K"] * (r0 - r1) + c.GetValueOrDefault("b") * dT(),
                     Geokon4420 => (r1 - r0) * c["G"] + (r1 * c["M"] + c["B"]) * c["G"] * dT(),
                     VwTiltDeflection => TiltDeflection(c, r1, r0, dT(), mid),
-                    VwWeirVNotch or VwWeirRect => WeirFlow(exec, c, r1, r0, mid),
+                    VwLinearR0R1 => c["G"] * (r0 - r1),
+                    VwPeriod => c["K"] * (r0 - r1),
+                    _ when WeirShape(exec) is { } ws => WeirFlow(ws, c, VwHead(c, r1, r0, mid), mid),
                     _ => (r1 - r0) * c["B"] + dT() * (c["CF1"] - c["CF2"]), // ConcreteStrain
                 };
                 if ((p.BarometricMode ?? BarometricModes.None) == BarometricModes.UnventedDelta)
@@ -379,6 +382,16 @@ public static class EngineeringMethods
                 mid["U_V"] = x;
                 value = c["X_LOW"] + (x - c["V_LOW"]) / (c["V_HIGH"] - c["V_LOW"]) * (c["X_HIGH"] - c["X_LOW"]);
                 break;
+            case MaWeirVNotch or MaWeirV90Cone or MaWeirRect or MaWeirRectIso or MaWeirRehbock or MaWeirCipolletti or MaFlumeParshall:
+            {
+                var lo = p.LoopFaultLowMa ?? NamurLowMa; var hi = p.LoopFaultHighMa ?? NamurHighMa;
+                mid["I_mA"] = x;
+                if (x < lo || x > hi) return new(null, outUnit, ResultQuality.Invalid, $"LOOP_FAULT {x.ToString(System.Globalization.CultureInfo.InvariantCulture)} mA");
+                var hMm = c["X_LOW"] + (x - 4.0) / 16.0 * (c["X_HIGH"] - c["X_LOW"]);
+                mid["H_mm"] = hMm;
+                value = WeirFlow(WeirShape(exec)!, c, hMm, mid);
+                break;
+            }
             case TemperatureDirect:
                 mid["T_in"] = x;
                 value = x + c.GetValueOrDefault("DT");
@@ -428,20 +441,163 @@ public static class EngineeringMethods
         return c["L"] * Math.Sin(theta * Math.PI / 180.0);
     }
 
-    /// <summary>
-    /// Geokon 4675LV §4.1: H = G·(R1 − R0) + E (mm). ISO 1438:2017: chữ V Formula (19) Q = Cd·8/15·tan(θ/2)·√(2g)·he^2,5;
-    /// chữ nhật Formula (1) Q = Cd·2/3·√(2g)·be·he^1,5; he = h + kh, be = b + kb (m). Mực nước dưới đỉnh tràn (he ≤ 0) → Q = 0.
-    /// </summary>
-    private static double WeirFlow(string exec, IReadOnlyDictionary<string, double> c, double r1, double r0, Dictionary<string, double> mid)
+    // ======================================================================= Đập tràn / máng đo lưu lượng
+    public const string ShapeVNotch = "VNOTCH", ShapeV90Cone = "V90CONE", ShapeRect = "RECT", ShapeRectIso = "RECTISO", ShapeRehbock = "REHBOCK",
+        ShapeCipolletti = "CIPOLLETTI", ShapeParshall = "PARSHALL";
+
+    /// <summary>Kiểu đập tràn/máng của phương pháp (null = không phải đập tràn).</summary>
+    public static string? WeirShape(string exec) => exec switch
     {
-        var hMm = c["G"] * (r1 - r0) + c["E"];
-        mid["H_mm"] = hMm;
-        var he = (hMm + c["KH"]) / 1000.0;
-        if (he <= 0) return 0;
+        VwWeirVNotch or MaWeirVNotch => ShapeVNotch,
+        VwWeirV90Cone or MaWeirV90Cone => ShapeV90Cone,
+        VwWeirRect or MaWeirRect => ShapeRect,
+        VwWeirRectIso or MaWeirRectIso => ShapeRectIso,
+        VwWeirRehbock or MaWeirRehbock => ShapeRehbock,
+        VwWeirCipolletti or MaWeirCipolletti => ShapeCipolletti,
+        VwFlumeParshall or MaFlumeParshall => ShapeParshall,
+        _ => null,
+    };
+
+    /// <summary>USBR Water Measurement Manual Ch.8 §10 Table 8-6: Parshall free flow Q = C·ha^n (ft, ft³/s) theo bề rộng họng W (inch).</summary>
+    public static readonly IReadOnlyDictionary<int, (double C, double N)> ParshallTable = new Dictionary<int, (double, double)>
+    {
+        [1] = (0.338, 1.55), [2] = (0.676, 1.55), [3] = (0.992, 1.55), [6] = (2.06, 1.58), [9] = (3.07, 1.53),
+        [12] = (3.95, 1.55), [24] = (8.00, 1.55), [36] = (12.00, 1.57), [48] = (16.00, 1.58), [60] = (20.00, 1.59), [72] = (24.00, 1.59),
+        [84] = (28.00, 1.60), [96] = (32.00, 1.61), [120] = (39.38, 1.60), [144] = (46.75, 1.60), [180] = (57.81, 1.60), [240] = (76.25, 1.60),
+        [300] = (94.69, 1.60), [360] = (113.13, 1.60), [480] = (150.00, 1.60), [600] = (186.88, 1.60),
+    };
+
+    /// <summary>ISO 1438:2017 §9.6.3 Formula (5)–(13): Cd = a + a'·h/p theo b/B (nội suy tuyến tính giữa các giá trị b/B – như tiêu chuẩn cho phép).</summary>
+    private static readonly (double R, double A, double A1)[] IsoCd =
+        [(0, 0.587, -0.0023), (0.2, 0.589, -0.0018), (0.4, 0.591, 0.0058), (0.5, 0.592, 0.010), (0.6, 0.593, 0.018), (0.7, 0.594, 0.030),
+         (0.8, 0.596, 0.045), (0.9, 0.598, 0.064), (1.0, 0.602, 0.083)];
+    /// <summary>ISO 1438:2017 Hình 5: kb (mm) theo b/B (các điểm ghi trên hình; nội suy tuyến tính).</summary>
+    private static readonly (double R, double Kb)[] IsoKb = [(0, 2.4), (0.2, 2.4), (0.4, 2.7), (0.6, 3.6), (0.8, 4.2), (1.0, -0.9)];
+
+    private static double Interp(IReadOnlyList<(double R, double V)> t, double r)
+    {
+        if (r <= t[0].R) return t[0].V;
+        for (var i = 1; i < t.Count; i++)
+            if (r <= t[i].R) return t[i - 1].V + (t[i].V - t[i - 1].V) * (r - t[i - 1].R) / (t[i].R - t[i - 1].R);
+        return t[^1].V;
+    }
+
+    public static (double A, double A1, double KbMm) IsoRectCoefficients(double bOverB) =>
+        (Interp([.. IsoCd.Select(x => (x.R, x.A))], bOverB), Interp([.. IsoCd.Select(x => (x.R, x.A1))], bOverB), Interp(IsoKb, bOverB));
+
+    /// <summary>Geokon 4675LV §4.1 Equation 1: H = (R1 − R0)·G + E (mm).</summary>
+    private static double VwHead(IReadOnlyDictionary<string, double> c, double r1, double r0, Dictionary<string, double> mid)
+    {
+        var h = c["G"] * (r1 - r0) + c["E"];
+        mid["H_mm"] = h;
+        return h;
+    }
+
+    /// <summary>Lưu lượng (m³/s) từ cột nước H (mm) theo kiểu đập tràn/máng. Mực nước dưới ngưỡng (H ≤ 0) → Q = 0.</summary>
+    private static double WeirFlow(string shape, IReadOnlyDictionary<string, double> c, double hMm, Dictionary<string, double> mid)
+    {
+        if (hMm <= 0) return 0;
+        var h = hMm / 1000.0;
         var sq2g = Math.Sqrt(2 * c.GetValueOrDefault("GACC", StandardGravity));
-        return exec == VwWeirVNotch
-            ? c["CD"] * 8.0 / 15.0 * Math.Tan(c["THETA"] * Math.PI / 360.0) * sq2g * Math.Pow(he, 2.5)
-            : c["CD"] * 2.0 / 3.0 * sq2g * ((c["B"] + c["KB"]) / 1000.0) * Math.Pow(he, 1.5);
+        switch (shape)
+        {
+            case ShapeVNotch: // ISO 1438:2017 Formula (19)–(21)
+            {
+                var he = (hMm + c["KH"]) / 1000.0;
+                return c["CD"] * 8.0 / 15.0 * Math.Tan(c["THETA"] * Math.PI / 360.0) * sq2g * Math.Pow(he, 2.5);
+            }
+            case ShapeV90Cone: // USBR WMM Ch.7 §11 Equation 7-6: Q = 2,49·h^2,48 (ft, ft³/s)
+                return 2.49 * Math.Pow(h / Ft, 2.48) * Cfs;
+            case ShapeRect: // ISO 1438:2017 Formula (1)–(4), Cd/kb/kh nhập tay
+                return c["CD"] * 2.0 / 3.0 * sq2g * ((c["B"] + c["KB"]) / 1000.0) * Math.Pow((hMm + c["KH"]) / 1000.0, 1.5);
+            case ShapeRectIso: // ISO 1438:2017 Formula (1)–(13), Hình 5; kh = 1 mm
+            {
+                var (a, a1, kb) = IsoRectCoefficients(c["B"] / c["BCH"]);
+                var cd = a + a1 * h / (c["P"] / 1000.0);
+                mid["Cd"] = cd; mid["kb_mm"] = kb;
+                return cd * 2.0 / 3.0 * sq2g * ((c["B"] + kb) / 1000.0) * Math.Pow(h + 0.001, 1.5);
+            }
+            case ShapeRehbock: // ISO 1438:2017 §9.7.1 Formula (14)–(17)
+            {
+                var p = c["P"] / 1000.0;
+                var cd = p <= 1 ? 0.602 + 0.083 * h / p : 0.602 + 0.004 * (p - 1) + (0.083 + 0.036 * (p - 1)) * h / p;
+                mid["Cd"] = cd;
+                return cd * 2.0 / 3.0 * sq2g * (c["B"] / 1000.0) * Math.Pow(h + 0.0012, 1.5);
+            }
+            case ShapeCipolletti: // USBR WMM Ch.7 §12 Equation 7-7: Q = 3,367·L·h^1,5 (ft, ft³/s)
+                return 3.367 * (c["L"] / 1000.0 / Ft) * Math.Pow(h / Ft, 1.5) * Cfs;
+            case ShapeParshall: // USBR WMM Ch.8 §10 Equation 8-3, Table 8-6 (chảy tự do)
+            {
+                var (cc, n) = ParshallTable[(int)Math.Round(c["W_IN"])];
+                return cc * Math.Pow(h / Ft, n) * Cfs;
+            }
+            default: throw new ArgumentException(shape);
+        }
+    }
+
+    private static IEnumerable<string> ValidateWeir(string shape, IReadOnlyDictionary<string, double> c)
+    {
+        if (c.TryGetValue("CD", out var cd) && !(cd > 0 && cd < 1)) yield return "Hệ số lưu lượng Cd phải trong (0; 1)";
+        if (shape == ShapeVNotch && c.TryGetValue("THETA", out var th) && th is < 20 or > 100) yield return "Góc chữ V phải 20°–100° (ISO 1438:2017 §10.5.3)";
+        if (c.TryGetValue("B", out var b) && !(b > 0)) yield return "Bề rộng ngưỡng tràn b phải > 0";
+        if (c.TryGetValue("L", out var l) && !(l > 0)) yield return "Chiều dài ngưỡng tràn L phải > 0";
+        if (c.TryGetValue("P", out var p) && !(p > 0)) yield return "Chiều cao ngưỡng tràn p phải > 0";
+        if (shape == ShapeRectIso && c.TryGetValue("BCH", out var bch) && c.TryGetValue("B", out var b2) && !(bch >= b2))
+            yield return "Bề rộng kênh dẫn B phải ≥ bề rộng ngưỡng tràn b";
+        if (shape == ShapeRehbock && c.TryGetValue("P", out var pr) && pr > 2500) yield return "Rehbock: chiều cao ngưỡng p ≤ 2,5 m (ISO 1438 §9.7.1)";
+        if (shape == ShapeParshall && c.TryGetValue("W_IN", out var w) && !ParshallTable.ContainsKey((int)Math.Round(w)))
+            yield return "Bề rộng họng máng Parshall phải là một cỡ chuẩn USBR (inch): " + string.Join(", ", ParshallTable.Keys);
+        if (c.TryGetValue("X_LOW", out var xl) && c.TryGetValue("X_HIGH", out var xh) && xl == xh) yield return "X_LOW phải khác X_HIGH";
+        if (c.TryGetValue("GACC", out var ga) && !(ga is > 9.7 and < 9.9)) yield return "Gia tốc trọng trường g phải trong 9,7–9,9 m/s²";
+    }
+
+    private const string SrcGeokonHead = "Geokon Model 4675LV Weir Monitor Instruction Manual, Doc Rev N.2 (05/29/26), §4.1 Equation 1 (H = (R1 − R0)·G + E)";
+    private const string SrcMaHead = SrcR01 + " – F-024 (mực nước 4–20 mA tuyến tính)";
+
+    /// <summary>Sổ đăng ký đập tràn/máng: mỗi kiểu × (dây rung | 4–20 mA). Cột nước H (mm) → lưu lượng (m³/s; lõi tính đổi sang đơn vị đầu ra).</summary>
+    private static IEnumerable<MethodInfo> WeirInfos()
+    {
+        (string Shape, string Formula, string[] Req, string[] Opt, string Source, Dictionary<string, string> Dims)[] shapes =
+        [
+            (ShapeVNotch, "Q = Cd·(8/15)·tan(θ/2)·√(2g)·(H + kh)^2,5", ["CD", "THETA", "KH"], ["GACC"],
+                "ISO 1438:2017 §10.5 Kindsvater-Shen Formula (19)–(21): Cd Hình 8/9, kh Hình 10 (90° → 0,85 mm); giới hạn §10.5.3: 20°–100°, h ≥ 0,06 m",
+                new() { ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 8/9)", ["THETA"] = "° (góc chữ V, 20–100)", ["KH"] = "mm (ISO 1438 Hình 10)" }),
+            (ShapeV90Cone, "Chữ V 90°: Q = 2,49·h^2,48 (ft, ft³/s – Cone)", [], [],
+                "USBR Water Measurement Manual, Ch.7 §11 Equation 7-6 (Cone); giới hạn 0,05–4,25 ft³/s, h 0,2–1,25 ft", []),
+            (ShapeRect, "Q = Cd·(2/3)·√(2g)·(b + kb)·(H + kh)^1,5 (Cd, kb, kh nhập theo tiêu chuẩn)", ["CD", "B", "KB", "KH"], ["GACC"],
+                "ISO 1438:2017 §9.6 Kindsvater-Carter Formula (1)–(4): Cd Hình 4, kb Hình 5, kh = 1 mm",
+                new() { ["CD"] = "hệ số lưu lượng Cd (ISO 1438 Hình 4)", ["B"] = "mm (bề rộng ngưỡng tràn)", ["KB"] = "mm (ISO 1438 Hình 5)", ["KH"] = "mm (ISO 1438: 1 mm)" }),
+            (ShapeRectIso, "Chữ nhật có co hẹp: Cd = a + a'·h/p theo b/B, kb theo b/B, kh = 1 mm (TỰ TÍNH); Q = Cd·(2/3)·√(2g)·(b + kb)·(h + kh)^1,5", ["B", "BCH", "P"], ["GACC"],
+                "ISO 1438:2017 §9.6.1–9.6.3 Formula (1)–(13), Hình 5; giới hạn §9.6.4: h/p ≤ 2,5, h ≥ 0,03 m, b ≥ 0,15 m, p ≥ 0,10 m",
+                new() { ["B"] = "mm (bề rộng ngưỡng tràn b)", ["BCH"] = "mm (bề rộng kênh dẫn B)", ["P"] = "mm (chiều cao ngưỡng p trên đáy kênh)" }),
+            (ShapeRehbock, "Tràn toàn bề rộng (Rehbock): Cd = 0,602 + 0,083·h/p (p ≤ 1 m; công thức 17 khi 1–2,5 m); Q = Cd·(2/3)·√(2g)·b·(h + 0,0012)^1,5", ["B", "P"], ["GACC"],
+                "ISO 1438:2017 §9.7.1 Rehbock Formula (14)–(17); giới hạn: h 0,03–1,0 m, b ≥ 0,30 m, p 0,06–2,5 m",
+                new() { ["B"] = "mm (bề rộng ngưỡng = bề rộng kênh)", ["P"] = "mm (chiều cao ngưỡng p)" }),
+            (ShapeCipolletti, "Cipolletti (hình thang 1:4): Q = 3,367·L·h^1,5 (ft, ft³/s)", ["L"], [],
+                "USBR Water Measurement Manual, Ch.7 §12 Equation 7-7; độ chính xác ±5 %, h ≥ 0,2 ft và ≤ L/3",
+                new() { ["L"] = "mm (chiều dài ngưỡng tràn)" }),
+            (ShapeParshall, "Máng Parshall chảy tự do: Q = C·ha^n (ft, ft³/s), C và n theo bề rộng họng W", ["W_IN"], [],
+                "USBR Water Measurement Manual, Ch.8 §10 Equation 8-3, Table 8-6; chảy tự do khi ngập ≤ 50 % (1–3 in), 60 % (6–9 in), 70 % (1–8 ft), 80 % (8–50 ft)",
+                new() { ["W_IN"] = "inch (bề rộng họng: 1, 2, 3, 6, 9, 12, 24 … 600)" }),
+        ];
+        (string Shape, string Vw, string Ma)[] codes =
+        [
+            (ShapeVNotch, VwWeirVNotch, MaWeirVNotch), (ShapeV90Cone, VwWeirV90Cone, MaWeirV90Cone), (ShapeRect, VwWeirRect, MaWeirRect),
+            (ShapeRectIso, VwWeirRectIso, MaWeirRectIso), (ShapeRehbock, VwWeirRehbock, MaWeirRehbock), (ShapeCipolletti, VwWeirCipolletti, MaWeirCipolletti),
+            (ShapeParshall, VwFlumeParshall, MaFlumeParshall),
+        ];
+        foreach (var (shape, vw, ma) in codes)
+        {
+            var s = shapes.Single(x => x.Shape == shape);
+            var opt = s.Opt.Contains("GACC") ? "; g mặc định 9,80665 m/s²" : "";
+            var dimsVw = new Dictionary<string, string>(s.Dims) { ["G"] = "mm / digit", ["E"] = "mm (cột nước lúc đọc R0)" };
+            var dimsMa = new Dictionary<string, string>(s.Dims) { ["X_LOW"] = "mm cột nước tại 4 mA", ["X_HIGH"] = "mm cột nước tại 20 mA" };
+            if (s.Opt.Contains("GACC")) { dimsVw["GACC"] = "m/s² (mặc định 9,80665)"; dimsMa["GACC"] = "m/s² (mặc định 9,80665)"; }
+            yield return new(vw, "VW-WEIR", "H = G·(R1 − R0) + E (mm); " + s.Formula + opt, ["G", "E", .. s.Req], s.Opt, [OutputKinds.Value],
+                SrcGeokonHead + "; " + s.Source, "1", ["GEOKON-4675LV-EQ1", "WEIR-" + shape], InputKinds.Frequency, true, dimsVw);
+            yield return new(ma, "MA-WEIR", "H = X_LOW + (I − 4)/16·(X_HIGH − X_LOW) (mm); " + s.Formula + opt, ["X_LOW", "X_HIGH", .. s.Req], s.Opt, [OutputKinds.Value],
+                SrcMaHead + "; " + s.Source, "1", ["F-024", "WEIR-" + shape], InputKinds.Current, false, dimsMa);
+        }
     }
 
     /// <summary>Đa thức với zero hiện trường: C tính lại để kết quả = 0 tại R0 (FIELD_ZERO_DELTA).</summary>

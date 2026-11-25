@@ -94,7 +94,9 @@ public static class SetupLibrary
     private static readonly SignalDef[] VwAxes = [new("A", "Trục A", SignalKinds.VibratingWire), new("B", "Trục B", SignalKinds.VibratingWire)];
     private static readonly SignalDef[] MaAxes = [new("A", "Trục A", SignalKinds.Current), new("B", "Trục B", SignalKinds.Current)];
     private static SignalDef[] VwPoints(int n) => [.. Enumerable.Range(1, n).Select(i => new SignalDef($"P{i}", $"Điểm {i}", SignalKinds.VibratingWire))];
-    private static readonly string[] VwStd = [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2];
+    /// <summary>Công thức dây rung chuẩn theo hãng: G·(R1 − R0) (Geokon, Geositer, BGK, Encardio) · đa thức · G·(R0 − R1) và theo chu kỳ (Soil Instruments).</summary>
+    private static readonly string[] VwStd = [EngineeringMethods.VwLinear, EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod];
+    private static readonly string[] VwStdKb = [.. VwStd, EngineeringMethods.VwLinearKb, EngineeringMethods.VwLinearKbReversed];
     private static SensorTypeDef Ext(int n) =>
         new($"VW_EXTENSOMETER_{n}", $"Extensometer {n} điểm (dây rung)", "VW", VwPoints(n), VwStd, [Displacement([0, 50], [0, 100], [0, 150])]);
     private static readonly QuantityChoice[] AnalogAny =
@@ -103,28 +105,37 @@ public static class SetupLibrary
     public static readonly IReadOnlyList<SensorTypeDef> SensorTypes =
     [
         // ---- A. Dây rung (Geokon, Geositer, ACE Instrument, Cyber-Terra, Encardio…)
-        new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, VwStd, [Pressure()]),
+        new("VW_PIEZOMETER", "Piezometer – áp lực nước lỗ rỗng (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
         new("VW_INCLINOMETER_1", "Inclinometer đặt cố định 1 trục (dây rung)", "VW", OneVw, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         new("VW_INCLINOMETER_2", "Inclinometer đặt cố định 2 trục (dây rung)", "VW", VwAxes, [EngineeringMethods.VwTiltDeflection], [Deflection]),
         new("VW_STRAIN", "Strain Gauge – biến dạng (dây rung)", "VW", OneVw, [EngineeringMethods.ConcreteStrain, EngineeringMethods.VwLinear], [Strain]),
-        new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420],
+        new("VW_CRACKMETER", "Displacement Transducer – khe nứt, khe co giãn (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.Geokon4420,
+                EngineeringMethods.VwPoly2, EngineeringMethods.VwLinearR0R1, EngineeringMethods.VwPeriod],
             [Displacement([0, 12.5], [0, 25], [0, 50], [0, 100])]),
         Ext(1), Ext(2), Ext(3), Ext(4), Ext(5), Ext(6),
         new("VW_SETTLEMENT", "Settlement Sensor – lún thủy tĩnh (dây rung)", "VW", OneVw, VwStd, [Settlement]),
-        new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear, EngineeringMethods.VwLinearKb], [Pressure()]),
-        new("VW_LOAD_CELL", "Load Cell – lực (dây rung)", "VW", OneVw, VwStd, [Force]),
+        new("VW_EARTH_PRESSURE", "Pressure Cell – áp lực đất (dây rung)", "VW", OneVw, VwStdKb, [Pressure()]),
+        new("VW_LOAD_CELL", "Load Cell – lực (dây rung)", "VW", OneVw, VwStdKb, [Force]),
         new("VW_TILTMETER_1", "Tiltmeter 1 trục (dây rung)", "VW", OneVw, VwStd, [Tilt]),
         new("VW_TILTMETER_2", "Tiltmeter 2 trục (dây rung)", "VW", VwAxes, VwStd, [Tilt]),
-        new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, [EngineeringMethods.VwLinear], [Stress]),
+        new("VW_STRESSMETER", "Stressmeter – ứng suất (dây rung)", "VW", OneVw, VwStd, [Stress]),
         new("VW_TEMPERATURE", "Temperature – nhiệt độ (nhiệt điện trở kênh dây rung)", "VW", OneTh, [EngineeringMethods.TemperatureDirect], [Temperature]),
-        new("VW_WEIR_V", "Weir Monitor – đập tràn chữ V (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirVNotch], [Flow]),
-        new("VW_WEIR_RECT", "Weir Monitor – đập tràn chữ nhật (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirRect], [Flow]),
+        new("VW_WEIR_V", "Weir Monitor – đập tràn chữ V (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirVNotch, EngineeringMethods.VwWeirV90Cone], [Flow]),
+        new("VW_WEIR_RECT", "Weir Monitor – đập tràn chữ nhật (dây rung)", "VW", OneVw,
+            [EngineeringMethods.VwWeirRectIso, EngineeringMethods.VwWeirRect, EngineeringMethods.VwWeirRehbock], [Flow]),
+        new("VW_WEIR_CIPOLLETTI", "Weir Monitor – đập tràn hình thang Cipolletti (dây rung)", "VW", OneVw, [EngineeringMethods.VwWeirCipolletti], [Flow]),
+        new("VW_FLUME_PARSHALL", "Weir Monitor – máng Parshall (dây rung)", "VW", OneVw, [EngineeringMethods.VwFlumeParshall], [Flow]),
         // ---- B. Analog 4–20 mA / 0–10 V
         new("MA_WATER_LEVEL", "Mực nước (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [WaterLevel]),
         new("MA_TILT_1AXIS", "Inclinometer 1 trục (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Angle]),
         new("MA_TILT_2AXIS", "Inclinometer 2 trục (4–20 mA)", "ANALOG", MaAxes, [EngineeringMethods.Analog420], [Angle]),
         new("MA_PRESSURE", "Áp suất (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Pressure()]),
         new("MA_FLOW", "Lưu lượng (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Flow]),
+        new("MA_WEIR_V", "Đập tràn chữ V – mực nước 4–20 mA → lưu lượng", "ANALOG", OneMa, [EngineeringMethods.MaWeirVNotch, EngineeringMethods.MaWeirV90Cone], [Flow]),
+        new("MA_WEIR_RECT", "Đập tràn chữ nhật – mực nước 4–20 mA → lưu lượng", "ANALOG", OneMa,
+            [EngineeringMethods.MaWeirRectIso, EngineeringMethods.MaWeirRect, EngineeringMethods.MaWeirRehbock], [Flow]),
+        new("MA_WEIR_CIPOLLETTI", "Đập tràn Cipolletti – mực nước 4–20 mA → lưu lượng", "ANALOG", OneMa, [EngineeringMethods.MaWeirCipolletti], [Flow]),
+        new("MA_FLUME_PARSHALL", "Máng Parshall – mực nước 4–20 mA → lưu lượng", "ANALOG", OneMa, [EngineeringMethods.MaFlumeParshall], [Flow]),
         new("MA_DISTANCE", "Khoảng cách (4–20 mA)", "ANALOG", OneMa, [EngineeringMethods.Analog420], [Distance]),
         new("MA_SENSOR", "Cảm biến 4–20 mA khác (tự chọn đại lượng)", "ANALOG", OneMa, [EngineeringMethods.Analog420], AnalogAny),
         new("V_SENSOR", "Cảm biến 0–10 V (tự chọn đại lượng)", "ANALOG", OneV, [EngineeringMethods.AnalogVoltage], AnalogAny),

@@ -63,18 +63,19 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         (new(2026, 11, 23, 9, 50, 0, TimeSpan.FromHours(7)), 150), (new(2026, 11, 24, 7, 30, 0, TimeSpan.FromHours(7)), 200),
     ];
 
-    private async Task IngestAll()
+    private async Task IngestAll(Guid? source = null, Guid? measurement = null)
     {
+        var src = source ?? fx.Seed.Source; var mea = measurement ?? fx.Seed.Measurement;
         var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
         var tag = Guid.NewGuid().ToString("N")[..8];
         var readings = string.Join(",", Samples.Select((s, i) =>
-            $$"""{"sourceSampleId":"{{tag}}-{{i}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}","measuredAt":"{{s.At.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{s.V.ToString(CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}"""));
+            $$"""{"sourceSampleId":"{{tag}}-{{i}}","signalSourceId":"{{src}}","measurementId":"{{mea}}","measuredAt":"{{s.At.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffZ}}","rawValue":{"kind":"number","number":{{s.V.ToString(CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}"""));
         var body = $$"""{"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}","sentAt":"2026-11-24T08:00:00Z","readings":[{{readings}}]}""";
         Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"))).StatusCode);
         using var s = _api.Services.CreateScope();
         var q = s.ServiceProvider.GetRequiredService<EngineeringQueries>();
-        for (var i = 0; i < 60 && (await q.InputsByTimeAsync(fx.Seed.Project, fx.Seed.Measurement, Samples[0].At, Samples[^1].At, 100, default)).Count < Samples.Length; i++)
+        for (var i = 0; i < 60 && (await q.InputsByTimeAsync(fx.Seed.Project, mea, Samples[0].At, Samples[^1].At, 100, default)).Count < Samples.Length; i++)
             await Task.Delay(500);
     }
 
@@ -139,25 +140,28 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
     [ClickHouseFact]
     public async Task GiaTriTaiMoc_MoiMocMotSoGanNhat_XemDuSoGoc()
     {
-        await IngestAll();
-        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7();
+        // cảm biến thử RIÊNG (nguồn VIA_CHANNEL + kênh của thiết bị khai chu kỳ 1 giờ) – không đụng chuỗi gieo dùng chung với kiểm thử khác
+        var logger = Guid.CreateVersion7(); var ch = Guid.CreateVersion7(); var src = Guid.CreateVersion7(); var meas = Guid.CreateVersion7();
         using (var s = _api!.Services.CreateScope())
         {
             var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
             db.Dataloggers.Add(new Datalogger { DataloggerId = logger, Manufacturer = "HANG-HU-CAU", ModelCode = "LG", SerialNumber = $"L-{Guid.NewGuid():N}",
                 ConnectionConfig = JsonDocument.Parse("{\"pollSeconds\":3600}") });
             db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "CH1" });
+            db.SignalSources.Add(new SignalSource { SignalSourceId = src, ProjectId = fx.Seed.Project, SourceIdentityId = fx.Seed.Identity, Kind = "VIA_CHANNEL" });
+            db.Measurements.Add(new Measurement { MeasurementId = meas, ProjectId = fx.Seed.Project, QuantityId = fx.Seed.Quantity, Code = $"MOC-{Guid.NewGuid():N}"[..12] });
             await db.SaveChangesAsync();
-            // nguồn DIRECT không được gắn kênh (ràng buộc CSDL) → tạm chuyển nguồn thử sang VIA_CHANNEL
-            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "VIA_CHANNEL";
-            await db.SaveChangesAsync();
-            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = ch;
+            db.SourceMappingVersions.Add(new SourceMappingVersion
+            {
+                MappingVersionId = Guid.CreateVersion7(), SignalSourceId = src, MeasurementId = meas, ChannelId = ch, EffectiveFrom = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                RecordedAt = DateTimeOffset.UtcNow, Revision = 1, ChangeReason = "Kiểm thử giá trị tại mốc", ChangedBy = "kiem-thu",
+            });
             await db.SaveChangesAsync();
         }
-        try
+        await IngestAll(src, meas);
         {
             var a = await User(fx.Seed.Admin);
-            var p = fx.Seed.Project; var m = fx.Seed.Measurement;
+            var p = fx.Seed.Project; var m = meas;
             var from = new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.FromHours(7)); var to = from.AddDays(2);
             var basis = $"/api/v1/projects/{p}/data/series?ids={m}&from={Q(from)}&to={Q(to)}&res=RAW";
             var page = await a.GetFromJsonAsync<JsonElement>(basis);
@@ -172,16 +176,6 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
             var h = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/data/series?ids={m}&from={Q(from)}&to={Q(to)}&res=HOUR")).GetProperty("rows").EnumerateArray()
                 .Single(r => r.GetProperty("t").GetDateTimeOffset() == new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.FromHours(7))).GetProperty("cells")[0];
             Assert.Equal(2, h.GetProperty("n").GetInt32());
-        }
-        finally
-        {
-            using var s = _api!.Services.CreateScope();
-            var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
-            // trả lại như gieo: nguồn DIRECT trước (ràng buộc kiểm khi sửa ánh xạ), rồi bỏ kênh của ánh xạ
-            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "DIRECT";
-            await db.SaveChangesAsync();
-            foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = null;
-            await db.SaveChangesAsync();
         }
     }
 }

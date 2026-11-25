@@ -69,6 +69,17 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         foreach (var d in await LoggersAsync(g, ct))
         {
             var c = d.ConnectionConfig!.RootElement;
+            if (d.ProfileCode == AceAdl200a.ProfileCode)
+            {
+                // ACE ADL-200A: lệnh ASCII MEA, gateway gửi nguyên văn dòng MES (QĐ 25/11). Tài liệu ACE: 38 400 bps; bộ điều khiển cố định 1.
+                devices.Add(new JsonObject
+                {
+                    ["deviceId"] = d.SerialNumber, ["deviceType"] = AceAdl200a.DeviceType, ["port"] = Str(c, "port") ?? "COM2", ["slaveId"] = Int(c, "slaveId") ?? 1,
+                    ["controllerId"] = AceAdl200a.Controller, ["baudRate"] = Int(c, "baudRate") ?? 38400, ["parity"] = Str(c, "parity") ?? "NONE",
+                    ["stopBits"] = Int(c, "stopBits") ?? 1, ["dataBits"] = 8, ["command"] = "MEA",
+                });
+                continue;
+            }
             devices.Add(new JsonObject
             {
                 ["deviceId"] = d.SerialNumber, ["deviceType"] = "SENECA_Z8AI", ["port"] = Str(c, "port") ?? "COM2", ["slaveId"] = Int(c, "slaveId") ?? 1,
@@ -85,6 +96,9 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         cfgNode["schemaVersion"] = "1.0"; cfgNode["configVersion"] = g.ConfigVersion;
         cfgNode["projectId"] = project.Code; cfgNode["stationId"] = g.StationCode; cfgNode["gatewayId"] = g.Code; cfgNode["gatewayModel"] = g.Model;
         cfgNode["devices"] = devices;
+        // ACE: thời gian chờ đo / im lặng kết thúc phản hồi – chỉnh từ website để chủ dự án tự thử nghiệm (mặc định khi chưa đặt)
+        cfgNode["aceMeasureTimeoutMs"] ??= AceMeasureTimeoutDefault;
+        cfgNode["aceGapMs"] ??= AceGapDefault;
         cfgNode["https"] = new JsonObject
         {
             ["telemetryUrl"] = $"{PublicBaseUrl}/api/v1/gateway-ingestion/telemetry", ["heartbeatUrl"] = $"{PublicBaseUrl}/api/v1/gateway-ingestion/heartbeat",
@@ -154,9 +168,15 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         var health = new JsonObject();
         foreach (var dev in env.Devices)
         {
-            var d = loggers.FirstOrDefault(x => Int(x.ConnectionConfig!.RootElement, "slaveId") == dev.SlaveId)
-                    ?? loggers.FirstOrDefault(x => x.SerialNumber == dev.DeviceId);
+            // Theo serial trước (nhiều cổng có thể trùng ID logger/slave); Z-8AI cũ: theo slave như trước.
+            var d = loggers.FirstOrDefault(x => x.SerialNumber == dev.DeviceId)
+                    ?? (dev.DeviceType == AceAdl200a.DeviceType ? null : loggers.FirstOrDefault(x => Int(x.ConnectionConfig!.RootElement, "slaveId") == dev.SlaveId));
             if (d is null) { Diag(g, "UNREGISTERED_DEVICE", dev.DeviceId, new { dev.SlaveId, dev.DeviceType }); continue; }
+            if (dev.DeviceType == AceAdl200a.DeviceType)
+            {
+                await AceDeviceAsync(g, env, dev, d, readings, health, now, ct);
+                continue;
+            }
             health[$"wecon.{d.SerialNumber}.comm"] = dev.CommStatus == "GOOD"
                 ? new JsonObject { ["at"] = env.Timestamp.ToString("O"), ["transport"] = $"{env.NetworkType}+{env.TransportProtocol}" }
                 : new JsonObject { ["code"] = dev.ErrorCode ?? "COMM_ERROR", ["error"] = dev.ErrorCode ?? "Gateway báo lỗi đọc Z-8AI", ["at"] = env.Timestamp.ToString("O") };
@@ -209,6 +229,46 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             IngestionResultKind.Unavailable => new(GatewayResultKind.Unavailable, ["Kho dữ liệu tạm không sẵn sàng – gửi lại sau"]),
             _ => new(GatewayResultKind.Rejected, r.Violations ?? [r.Kind.ToString()]),
         };
+    }
+
+    public const int AceMeasureTimeoutDefault = 120_000, AceGapDefault = 3_000;
+
+    /// <summary>
+    /// ACE ADL-200A qua gateway: phân tích dòng MES → tần số (Hz), nhiệt độ (°C – thermistor 3K), điện áp (V) theo kênh; mỗi (kênh, thứ nguyên) một số đọc.
+    /// Giờ số liệu = giờ mốc của gateway (đã hiệu chỉnh theo máy chủ); giờ thiết bị giữ trong bản tin gốc. Lỗi/tần số 0 → không gửi số (không thay bằng 0).
+    /// </summary>
+    private async Task AceDeviceAsync(Persistence.Gateway g, GwEnvelope env, GwDevice dev, Datalogger d, List<CanonicalReading> readings, JsonObject health,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        var cfg = d.ConnectionConfig!.RootElement;
+        var parsed = AceAdl200a.Parse(dev.Lines ?? [], dev.SlaveId);
+        var comm = new JsonObject { ["at"] = env.Timestamp.ToString("O"), ["transport"] = $"{env.NetworkType}+{env.TransportProtocol}", ["port"] = dev.Port,
+            ["logger"] = dev.SlaveId, ["measureMs"] = dev.MeasureMs, ["lines"] = dev.Lines?.Count ?? 0, ["readings"] = parsed.Readings.Count };
+        string? error = dev.CommStatus != "GOOD" ? dev.ErrorCode ?? "COMM_ERROR" : parsed.Nak is { } nk ? $"NAK:{nk}" : parsed.Readings.Count == 0 ? "NO_MES_LINE" : null;
+        if (error is not null) { comm["code"] = error; comm["error"] = error switch { "TIMEOUT" => "ADL-200A không trả lời trong thời gian chờ đo", _ => $"ADL-200A: {error}" }; }
+        if (parsed.Unknown.Count > 0) { comm["unknownLines"] = parsed.Unknown.Count; Diag(g, "ACE_UNKNOWN_LINES", d.SerialNumber, new { lines = parsed.Unknown.Take(5) }); }
+        health[$"wecon.{d.SerialNumber}.comm"] = comm;
+        if (error is not null) { Diag(g, "ACE_DEVICE_ERROR", d.SerialNumber, new { error, dev.Port, logger = dev.SlaveId, dev.MeasureMs }); return; }
+
+        var temp = (Str(cfg, "temperatureSensor") ?? "THERMISTOR_3K").ToUpperInvariant();
+        double D(string k, double def) => cfg.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var x) ? x : def;
+        var (ta, tb, tc) = (D("thermistorA", AceAdl200a.ThA), D("thermistorB", AceAdl200a.ThB), D("thermistorC", AceAdl200a.ThC));
+        var channels = await db.PhysicalChannels.Where(c => c.DataloggerId == d.DataloggerId).ToListAsync(ct);
+        var states = new JsonArray();
+        foreach (var r in parsed.Readings)
+        {
+            var (v, note) = AceAdl200a.Convert(r, temp, ta, tb, tc);
+            states.Add(new JsonObject { ["channel"] = r.Channel, ["type"] = r.Type, ["raw"] = r.Raw, ["deviceTime"] = r.DeviceLocal.ToString("yyyy-MM-ddTHH:mm:ss"),
+                ["value"] = v?.Value, ["unit"] = v?.Unit, ["state"] = note ?? "OK" });
+            if (v is null) continue;
+            var ch = channels.FirstOrDefault(x => x.ChannelCode == r.Channel.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (ch is null) continue; // kênh đã bị xóa khỏi datalogger
+            var map = await MappingAsync(g, d, ch, v.Dimension, v.Unit, env.Timestamp, now, ct);
+            readings.Add(new CanonicalReading($"{env.MessageId}/{dev.DeviceId}/ch{r.Channel}/{v.Dimension}", map.SignalSourceId, map.MeasurementId, env.Timestamp,
+                new RawValue(RawValue.KindNumber, v.Value), v.Unit, SourceTimestampQualities.SourceClock, env.Sequence, ch.ChannelId, d.DataloggerId,
+                MappingRevision: map.Revision));
+        }
+        health[$"wecon.{d.SerialNumber}.channels"] = states;
     }
 
     private async Task<GatewayResult> ReusedAsync(Persistence.Gateway g, string messageId, CancellationToken ct)

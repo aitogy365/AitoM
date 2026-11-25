@@ -11,8 +11,9 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.Gateway;
 
 public sealed record CreateGatewayRequest(string Code, string Name, string StationCode);
+/// <summary>AceMeasureTimeoutMs / AceGapMs: thời gian chờ một lần đo ACE ADL-200A và thời gian im lặng kết thúc phản hồi (chủ dự án tự thử nghiệm, 25/11).</summary>
 public sealed record UpdateGatewayRequest(string? Name, string? StationCode, int? PollSeconds, int? PublishSeconds, int? HeartbeatSeconds,
-    List<ProfileSetting>? Profiles, string? Status);
+    List<ProfileSetting>? Profiles, string? Status, int? AceMeasureTimeoutMs = null, int? AceGapMs = null);
 public sealed record ProfileSetting(string Id, bool Enabled, int Priority);
 
 /// <summary>
@@ -140,6 +141,12 @@ public static class GatewayEndpoints
             if (r.PollSeconds is { } p) { if (p is < 5 or > 86400) errors.Add("Chu kỳ đo 5–86400 giây."); else c["pollSeconds"] = p; }
             if (r.PublishSeconds is { } s) { if (s is < 5 or > 86400) errors.Add("Chu kỳ gửi 5–86400 giây."); else c["publishSeconds"] = s; }
             if (r.HeartbeatSeconds is { } hb) { if (hb is < 30 or > 86400) errors.Add("Chu kỳ heartbeat 30–86400 giây."); else c["heartbeatSeconds"] = hb; }
+            if (r.AceMeasureTimeoutMs is { } am) { if (am is < 5_000 or > 600_000) errors.Add("Thời gian chờ đo ACE 5–600 giây."); else c["aceMeasureTimeoutMs"] = am; }
+            if (r.AceGapMs is { } ag) { if (ag is < 500 or > 30_000) errors.Add("Thời gian im lặng kết thúc phản hồi ACE 0,5–30 giây."); else c["aceGapMs"] = ag; }
+            // ACE ADL-200A: chu kỳ nhanh nhất 5 phút (chủ dự án 25/11)
+            if (r.PollSeconds is { } pa && pa < AitoMonitoring.Domain.Gateway.AceAdl200a.MinPollSeconds
+                && (await svc.LoggersAsync(x, ct)).Any(l => l.ProfileCode == AitoMonitoring.Domain.Gateway.AceAdl200a.ProfileCode))
+                errors.Add("Gateway có ACE ADL-200A: chu kỳ đo ít nhất 5 phút.");
             if (r.Profiles is { } ps)
             {
                 var arr = c["profiles"]!.AsArray();

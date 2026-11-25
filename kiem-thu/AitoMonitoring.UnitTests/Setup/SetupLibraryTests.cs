@@ -29,7 +29,8 @@ public sealed class SetupLibraryTests
             }
             foreach (var q in t.Quantities) { Assert.NotEmpty(q.Units); Assert.All(q.Ranges, r => Assert.True(r[0] < r[1])); }
         }
-        Assert.Equal(5, SetupLibrary.DataloggerTypes.Count);
+        Assert.Equal(6, SetupLibrary.DataloggerTypes.Count); // + ACE ADL-200A (25/11)
+        Assert.Equal((16, ChannelKinds.VibratingWire), (SetupLibrary.Datalogger("ACE_ADL200A_R01")!.DefaultChannels, SetupLibrary.Datalogger("ACE_ADL200A_R01")!.ChannelKind));
         Assert.Equal(8, SetupLibrary.Datalogger("SENECA_Z8AI_R02")!.DefaultChannels);
     }
 

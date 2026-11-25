@@ -257,11 +257,14 @@ function DiscoveryPanel({ project, lib, refresh, onAdd, onChanged }: { project: 
 
 /** Gửi phương thức kết nối khi có nội dung: gateway, hoặc máy thu thập có nhập cổng COM. Bỏ trống cổng = không đổi. */
 function connToSend(type: string | null, c: ConnectionBody): ConnectionBody | null {
+  if (type === ACE) return c.via === 'WECON' && c.gatewayId ? { ...c, slaveId: c.slaveId ?? 1, baudRate: c.baudRate ?? 38400, parity: c.parity ?? 'NONE', stopBits: c.stopBits ?? 1 } : null
   if (type !== 'SENECA_Z8AI_R02') return null
   if (c.via === 'WECON') return c
   const port = c.port?.trim()
   return port ? { ...c, port, slaveId: c.slaveId ?? 1, baudRate: c.baudRate ?? 38400, parity: c.parity ?? 'NONE', stopBits: c.stopBits ?? 1 } : null
 }
+
+const ACE = 'ACE_ADL200A_R01'
 
 // ======================================================================= Thêm datalogger
 function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibraryData; project: string; preset: Preset | null; onClose: () => void
@@ -287,7 +290,7 @@ function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibrar
       <label>{tx('Serial (ghi trên tem thiết bị)')}<input value={serial} onChange={e => setSerial(e.target.value)} required maxLength={64} /></label>
       <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} /></label>
       <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={channels} onChange={e => setChannels(e.target.value)} required /></label>
-      {type === 'SENECA_Z8AI_R02' && <ConnectionFields project={project} value={conn} onChange={setConn} />}
+      {(type === 'SENECA_Z8AI_R02' || type === ACE) && <ConnectionFields project={project} value={conn} onChange={setConn} ace={type === ACE} />}
       <p className="muted small">{tx('Hệ thống tự tạo đủ kênh. Kênh không lắp cảm biến để Trống – bình thường.')}</p>
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !t?.ready}>{tx('Thêm')}</button></div>
@@ -546,7 +549,7 @@ function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; proje
   const [error, setError] = useState<unknown>(null)
   const dirty = v.serial !== init.serial || v.station !== init.station || v.channels !== init.channels || JSON.stringify(conn) !== JSON.stringify(conn0)
   const send = (x: typeof init, c: ConnectionBody) => api.updateDatalogger(project, d.dataloggerId, { serial: x.serial.trim(), stationName: x.station.trim(), channels: num(x.channels),
-    connection: d.profileCode === 'SENECA_Z8AI_R02' && JSON.stringify(c) !== JSON.stringify(conn0) ? (connToSend(d.profileCode, c) ?? { via: c.via }) : null })
+    connection: (d.profileCode === 'SENECA_Z8AI_R02' || d.profileCode === ACE) && JSON.stringify(c) !== JSON.stringify(conn0) ? (connToSend(d.profileCode, c) ?? { via: c.via }) : null })
   return <Modal title={tx('Sửa datalogger')} onClose={onClose} dirty={dirty}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
@@ -557,7 +560,7 @@ function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; proje
       <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={v.station} onChange={e => setV({ ...v, station: e.target.value })} required maxLength={80} /></label>
       <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={v.channels} onChange={e => setV({ ...v, channels: e.target.value })} required /></label>
       <p className="muted small">{tx('Bớt kênh chỉ được với kênh chưa từng nối cảm biến/số liệu.')}</p>
-      {d.profileCode === 'SENECA_Z8AI_R02' && <ConnectionFields project={project} value={conn} onChange={setConn} />}
+      {(d.profileCode === 'SENECA_Z8AI_R02' || d.profileCode === ACE) && <ConnectionFields project={project} value={conn} onChange={setConn} ace={d.profileCode === ACE} />}
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !dirty}>{tx('Lưu')}</button></div>
     </form>

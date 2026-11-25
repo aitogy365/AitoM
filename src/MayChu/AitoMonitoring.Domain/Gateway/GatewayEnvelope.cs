@@ -15,7 +15,12 @@ public sealed record GwScale(int Ess, int Ees, int Nss, int Nes, int Flags)
 }
 
 public sealed record GwChannel(int Channel, int Register, int? Raw, string Quality, GwScale? Scale);
-public sealed record GwDevice(string DeviceId, string DeviceType, int SlaveId, string CommStatus, string? ErrorCode, int? Status, int? Errors, IReadOnlyList<GwChannel> Channels);
+/// <summary>
+/// Thiết bị trong bản tin. Mở rộng ACE ADL-200A (chủ dự án duyệt 25/11): deviceType "ACE_ADL200A" gửi NGUYÊN VĂN các dòng phản hồi MES trong "lines",
+/// kèm "port" (cổng của gateway) và "measureMs" (thời gian một lần đo – để chủ dự án tự thử nghiệm); "channels" có thể rỗng.
+/// </summary>
+public sealed record GwDevice(string DeviceId, string DeviceType, int SlaveId, string CommStatus, string? ErrorCode, int? Status, int? Errors, IReadOnlyList<GwChannel> Channels,
+    string? Port = null, int? MeasureMs = null, IReadOnlyList<string>? Lines = null);
 public sealed record GwEnvelope(string SchemaVersion, string MessageType, string ProjectId, string StationId, string GatewayId, string? GatewayModel, string BootId,
     long Sequence, string MessageId, DateTimeOffset Timestamp, string NetworkType, string TransportProtocol, IReadOnlyList<GwDevice> Devices);
 
@@ -67,7 +72,23 @@ public static class GatewayEnvelopeParser
             else err.Add($"{did}: thiếu communication");
             int? Int(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;
             var chans = new List<GwChannel>();
-            if (!d.TryGetProperty("channels", out var cs) || cs.ValueKind != JsonValueKind.Array) err.Add($"{did}: thiếu channels");
+            var isAce = dtype == AceAdl200a.DeviceType;
+            List<string>? lines = null;
+            if (isAce)
+            {
+                // ACE: dòng MES gửi nguyên văn; giới hạn kích thước để chặn bản tin bất thường (16 kênh × ≤ 3 dòng ≈ 48 dòng)
+                if (d.TryGetProperty("lines", out var ls) && ls.ValueKind == JsonValueKind.Array)
+                {
+                    lines = [];
+                    foreach (var l in ls.EnumerateArray())
+                        if (l.ValueKind != JsonValueKind.String || l.GetString()!.Length > 200) { err.Add($"{did}: lines phải là chuỗi ≤ 200 ký tự"); break; }
+                        else lines.Add(l.GetString()!);
+                    if (lines.Count > 200) err.Add($"{did}: tối đa 200 dòng");
+                }
+                else if (comm == "GOOD") err.Add($"{did}: thiếu lines");
+                if (slave is > AceAdl200a.MaxLogger) err.Add($"{did}: ID logger ADL-200A 1–7");
+            }
+            if (!d.TryGetProperty("channels", out var cs) || cs.ValueKind != JsonValueKind.Array) { if (!isAce) err.Add($"{did}: thiếu channels"); }
             else foreach (var ch in cs.EnumerateArray())
             {
                 var no = Int(ch, "channel") ?? -1; if (no is < 1 or > 8) err.Add($"{did}: channel 1–8");
@@ -88,7 +109,8 @@ public static class GatewayEnvelopeParser
                 }
                 chans.Add(new GwChannel(no, reg, raw, q, scale));
             }
-            devices.Add(new GwDevice(did, dtype, slave, comm, code, Int(d, "status"), Int(d, "errors"), chans));
+            var port = d.TryGetProperty("port", out var pt) && pt.ValueKind == JsonValueKind.String ? pt.GetString() : null;
+            devices.Add(new GwDevice(did, dtype, slave, comm, code, Int(d, "status"), Int(d, "errors"), chans, port, Int(d, "measureMs"), lines));
         }
         if (mid.Length > 0 && gw.Length > 0 && boot.Length > 0 && seq >= 0 && mid != $"{gw}-{boot}-{seq}") err.Add("messageId phải là gatewayId-bootId-sequence");
         if (err.Count > 0) return (null, err);

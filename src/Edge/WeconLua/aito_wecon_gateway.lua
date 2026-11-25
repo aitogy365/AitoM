@@ -20,6 +20,13 @@ CẦN XÁC NHẬN TRÊN THIẾT BỊ THẬT (CAN_XAC_NHAN – tài liệu chưa 
   C3 MQTT ssl:// có tin cậy chứng chỉ Let's Encrypt mặc định không (bảng cart chưa có mô tả).
   C4 https.request không chọn được giao diện → P3/P4 đi theo tuyến mặc định của thiết bị; kiểm bằng bật/tắt Ethernet/4G (T07/T08).
   C5 os.date("!…") trả giờ UTC đúng (V-BOX đồng bộ giờ qua V-NET).
+
+ACE ADL-200A (25/11 – phương án B, chủ dự án duyệt mở rộng bản tin):
+  Mỗi mốc chu kỳ gửi ">>?1,{ID},MEA;" + CR; gom NGUYÊN VĂN các dòng "<<!01,ID,MES:…;" gửi lên máy chủ (máy chủ phân tích, quy đổi).
+  Không chặn: mỗi lượt 1 giây chỉ đọc phần đã về; trên MỘT cổng hỏi lần lượt từng logger, các cổng chạy song song.
+  Xong một logger khi im lặng aceGapMs sau dữ liệu cuối, hoặc hết aceMeasureTimeoutMs (cả hai chỉnh trên website – chủ dự án tự thử).
+  Chỉ lệnh đo MEA – KHÔNG gửi lệnh ghi (RST/FMT/STT/SAT/SCC/SVE…). Đồng hồ Lua chỉ có giây (os.time) → measureMs sai số ±1 s.
+  C7 cần xác nhận trên thiết bị thật: serial:read khi chưa có dữ liệu trả về rỗng/nil (không chặn lâu hơn tham số timeout).
 ]]
 
 aito = aito or {}
@@ -92,9 +99,12 @@ end
 local function signed(v) if v >= 0x8000 then return v - 0x10000 end return v end
 
 --- Một lượt đọc mọi thiết bị: status + 8 kênh + thang đo + errors (block read). Lỗi → raw=nil + quality, KHÔNG thay bằng 0.
+local ACE = "ACE_ADL200A"
+
 local function poll()
   local devices, ts = {}, utc()
   for _, d in ipairs(S.cfg.devices or {}) do
+    if d.deviceType == ACE then goto continue end          -- ACE đọc theo kiểu không chặn (aceStart/aceStep)
     local port = openPort(d)
     local blocks, errCode = {}, nil
     if not port then errCode = "PORT_OPEN_FAILED" else
@@ -129,18 +139,27 @@ local function poll()
       end
     end
     devices[#devices + 1] = dev
+    ::continue::
   end
-  S.snapshot = { timestamp = ts, devices = devices }
+  -- chỉ có ACE (không có Z-8AI) → không tạo bản tin rỗng theo chu kỳ gửi
+  if #devices == 0 then S.snapshot = nil else S.snapshot = { timestamp = ts, devices = devices } end
 end
 
 -- ===================================================================== bản tin & hàng đợi
-local function envelope(profile)
+local function envelope(profile, snap)
+  snap = snap or S.snapshot
   S.seq = S.seq + 1
   return {
     schemaVersion = "1.0", messageType = "telemetry", projectId = S.cfg.projectId, stationId = S.cfg.stationId, gatewayId = S.cfg.gatewayId,
     gatewayModel = "WECON-H-AG", bootId = S.bootId, sequence = S.seq, messageId = S.cfg.gatewayId .. "-" .. S.bootId .. "-" .. S.seq,
-    timestamp = S.snapshot.timestamp, networkType = profile.network, transportProtocol = profile.protocol, devices = S.snapshot.devices,
+    timestamp = snap.timestamp, networkType = profile.network, transportProtocol = profile.protocol, devices = snap.devices,
   }
+end
+
+local function push(m)
+  table.insert(S.queue, m)
+  local max = S.cfg.queueMax or 500
+  while #S.queue > max do table.remove(S.queue, 1); S.counters.failed = S.counters.failed + 1 end
 end
 
 local function enqueue()
@@ -149,6 +168,75 @@ local function enqueue()
   table.insert(S.queue, m)
   local max = S.cfg.queueMax or 500
   while #S.queue > max do table.remove(S.queue, 1); S.counters.failed = S.counters.failed + 1 end  -- tràn RAM: bỏ cũ nhất (server ghi MISSING_SEQUENCE)
+end
+
+-- ===================================================================== ACE ADL-200A (lệnh ASCII MEA, không chặn)
+--- Bắt đầu một chu kỳ đo ACE tại mốc: nhóm logger theo cổng (một cổng hỏi lần lượt, các cổng song song).
+local function aceStart(ts)
+  if S.ace then S.counters.aceOverrun = (S.counters.aceOverrun or 0) + 1; log("ACE: chu kỳ trước chưa xong – bỏ mốc", ts); return end
+  local ports, n = {}, 0
+  for _, d in ipairs(S.cfg.devices or {}) do
+    if d.deviceType == ACE then
+      ports[d.port] = ports[d.port] or { list = {}, i = 1 }
+      table.insert(ports[d.port].list, d); n = n + 1
+    end
+  end
+  if n > 0 then S.ace = { ts = ts, ports = ports, results = {} } end
+end
+
+local function aceLines(buf)
+  local lines = {}
+  for raw in buf:gmatch("[^\r\n]+") do
+    local l = raw:match("^%s*(.-)%s*$")
+    if #l > 0 and #lines < 200 then lines[#lines + 1] = l:sub(1, 200) end
+  end
+  return lines
+end
+
+--- Mỗi lượt 1 s: đọc phần đã về của logger đang hỏi trên từng cổng; xong logger thì hỏi logger kế tiếp; xong mọi cổng → một bản tin.
+local function aceStep()
+  local A = S.ace
+  if not A then return end
+  local tmo = (S.cfg.aceMeasureTimeoutMs or 120000) / 1000
+  local gap = (S.cfg.aceGapMs or 3000) / 1000
+  local busy = false
+  for _, job in pairs(A.ports) do
+    while job.i <= #job.list do
+      local d, c = job.list[job.i], job.cur
+      if not c then
+        c = { started = now(), buf = "" }
+        local port = openPort(d)
+        if not port then c.err = "PORT_OPEN_FAILED" else
+          port:flush(2)
+          if not port:write(">>?" .. (d.controllerId or 1) .. "," .. d.slaveId .. "," .. (d.command or "MEA") .. ";\r") then c.err = "WRITE_FAILED" end
+          c.port = port
+        end
+        job.cur = c
+      end
+      if not c.err then
+        for _ = 1, 20 do                                                          -- C7
+          local chunk = c.port:read(256, 20)
+          if type(chunk) ~= "string" or #chunk == 0 then break end
+          c.buf = c.buf .. chunk; c.last = now()
+          if #c.buf > 16000 then break end
+        end
+      end
+      local t = now()
+      if not (c.err or (c.last and t - c.last >= gap) or t - c.started >= tmo or #c.buf > 16000) then busy = true; break end
+      local lines = aceLines(c.buf)
+      local code = c.err or (#lines == 0 and "TIMEOUT" or nil)
+      if code then S.counters.aceErr = (S.counters.aceErr or 0) + 1 end
+      A.results[d.deviceId] = { deviceId = d.deviceId, deviceType = ACE, port = d.port, slaveId = d.slaveId,
+        communication = { status = code and "ERROR" or "GOOD", errorCode = code or json.null },
+        measureMs = (t - c.started) * 1000, lines = lines, channels = {} }
+      job.cur = nil; job.i = job.i + 1
+    end
+  end
+  if busy then return end
+  local devices = {}
+  for _, d in ipairs(S.cfg.devices or {}) do if A.results[d.deviceId] then devices[#devices + 1] = A.results[d.deviceId] end end
+  S.ace = nil
+  push(envelope({ network = "ETHERNET", protocol = "MQTT" }, { timestamp = A.ts, devices = devices }))
 end
 
 -- ===================================================================== đường truyền
@@ -279,9 +367,10 @@ function aito.main()
   local per = S.cfg.pollSeconds or 60
   local slot = math.floor((t + S.clockOff + S.tzOff) / per)
   if slot ~= S.lastSlot then
-    if S.lastSlot >= 0 then S.lastPoll = t; poll() end
+    if S.lastSlot >= 0 then S.lastPoll = t; poll(); aceStart(utc()) end
     S.lastSlot = slot
   end
+  aceStep()
   if t - S.lastPublish >= (S.cfg.publishSeconds or 60) then S.lastPublish = t; enqueue() end
   flush()
   if t - S.lastHeartbeat >= (S.cfg.heartbeatSeconds or 300) then S.lastHeartbeat = t; heartbeat() end

@@ -435,7 +435,9 @@ const CH_VI: Record<string, MsgRef> = {
   OK: msg('Đang dùng – hợp lệ'), DISABLED_IN_DEVICE: msg('Tắt trong thiết bị'), NOT_USED: msg('Chưa sử dụng (chưa gán cảm biến)'), INVALID_SCALE: msg('Thang đo không hợp lệ'),
   OUT_OF_RANGE: msg('Vượt dải đo'), SIGNAL_LOSS: msg('MẤT TÍN HIỆU'), UNKNOWN_MAPPING: msg('Chưa rõ'),
 }
-interface ChState { channel: number; state: string; type: string; n: number; electrical: number | null; unit: string }
+/** Loại số đo trong dòng MES của ACE ADL-200A (tài liệu Command Protocol). */
+const ACE_TYPE: Record<number, MsgRef> = { 1: msg('Dây rung (Hz)'), 2: msg('Điện áp (mV)'), 3: msg('Cầu (µV)'), 4: msg('MPI'), 5: msg('Điện trở → °C'), 6: msg('Điện trở → °C'), 7: msg('Điện trở → °C') }
+interface ChState { channel: number; state: string; type: string | number; n?: number; electrical?: number | null; unit: string | null; raw?: number; value?: number | null; deviceTime?: string }
 
 function CommStatus({ logger }: { logger: Datalogger }) {
   const [snap, setSnap] = useState<Record<string, unknown> | null>(null)
@@ -456,7 +458,8 @@ function CommStatus({ logger }: { logger: Datalogger }) {
   useEffect(() => { void check() }, [logger.dataloggerId]) // eslint-disable-line react-hooks/exhaustive-deps
   const key = Object.keys(snap ?? {}).find(k => k.endsWith(`.${logger.serialNumber}.comm`))?.replace(/\.comm$/, '')
   const get = (k: string) => key ? (snap as Record<string, unknown>)[`${key}.${k}`] : undefined
-  const comm = get('comm') as { settings?: string; unitId?: number; code?: string | null; error?: string | null; elapsedMs?: number | null } | undefined
+  const comm = get('comm') as { settings?: string; unitId?: number; code?: string | null; error?: string | null; elapsedMs?: number | null
+    port?: string; logger?: number; measureMs?: number | null; lines?: number; readings?: number } | undefined
   const chs = (get('channels') as ChState[] | undefined) ?? []
   const lastPoll = get('lastPollAt') as string | undefined, lastSample = get('lastSampleAt') as string | undefined
   return (
@@ -467,7 +470,10 @@ function CommStatus({ logger }: { logger: Datalogger }) {
       {snap && !key && <p className="muted small">{tx('Chưa có heartbeat của collector cho thiết bị này. Kiểm tra collector đang chạy trên máy trạm và token còn hiệu lực.')}</p>}
       {comm && <dl>
         <dt>{tx('Trạng thái')}</dt><dd>{comm.code ? <span className="tag off">{txOr(COMM_VI[comm.code], comm.code)}</span> : <span className="tag ok">{tx('Kết nối được')}</span>}</dd>
-        <dt>{tx('Tham số')}</dt><dd className="mono">{comm.settings} · slave {comm.unitId}</dd>
+        {comm.logger != null
+          ? <><dt>{tx('Tham số')}</dt><dd className="mono">{comm.port} · {tx('ID logger {a}', { a: comm.logger })}</dd>
+              <dt>{tx('Thời gian đo')}</dt><dd>{comm.measureMs != null ? tx('{a} giây', { a: (comm.measureMs / 1000).toFixed(1) }) : '—'} · {tx('{a} dòng, {b} số đo', { a: comm.lines ?? 0, b: comm.readings ?? 0 })}</dd></>
+          : <><dt>{tx('Tham số')}</dt><dd className="mono">{comm.settings} · slave {comm.unitId}</dd></>}
         {comm.error && <><dt>{tx('Chi tiết')}</dt><dd className="small">{comm.error}</dd></>}
         <dt>{tx('Đọc lần cuối')}</dt><dd>{lastPoll ? new Date(lastPoll).toLocaleString() : '—'}{comm.elapsedMs != null && ` · ${comm.elapsedMs} ms`}</dd>
         <dt>{tx('Mẫu tốt cuối')}</dt><dd>{lastSample ? new Date(lastSample).toLocaleString() : '—'}</dd>
@@ -477,8 +483,10 @@ function CommStatus({ logger }: { logger: Datalogger }) {
         <dt>{tx('Đồng hồ')}</dt><dd><ClockBadge c={clock} /></dd>
       </dl>}
       {chs.length > 0 && <table className="grid small"><thead><tr><th>{tx('Kênh')}</th><th>{tx('Loại')}</th><th>{tx('N (gốc)')}</th><th>{tx('Giá trị điện')}</th><th>{tx('Tình trạng')}</th></tr></thead><tbody>
-        {chs.map(c => <tr key={c.channel}><td>{c.channel}</td><td>{c.type === 'current' ? tx('Dòng') : tx('Áp')}</td><td className="mono">{c.n}</td>
-          <td className="mono">{c.electrical == null ? '—' : `${so3(c.electrical)} ${c.unit}`}</td>
+        {chs.map((c, i) => <tr key={`${c.channel}-${i}`}><td>{c.channel}</td>
+          <td>{typeof c.type === 'number' ? tx(ACE_TYPE[c.type] ?? msg('Loại {a}'), { a: c.type }) : c.type === 'current' ? tx('Dòng') : tx('Áp')}</td>
+          <td className="mono">{c.raw ?? c.n}</td>
+          <td className="mono">{c.raw !== undefined ? (c.value == null ? '—' : `${so3(c.value)} ${c.unit ?? ''}`) : c.electrical == null ? '—' : `${so3(c.electrical)} ${c.unit}`}</td>
           <td><span className={'tag ' + (c.state === 'OK' ? 'ok' : c.state === 'NOT_USED' || c.state === 'DISABLED_IN_DEVICE' ? '' : 'off')}>{txOr(CH_VI[c.state], c.state)}</span></td></tr>)}
       </tbody></table>}
       <p className="muted small">{tx('Kiểm tra trực tiếp tại máy trạm (không cần máy chủ):')} <span className="mono">aito-collector kiem-tra-rs485 --port {String(logger.connectionConfig?.port ?? 'COMx')} --baud {String(logger.connectionConfig?.baudRate ?? '…')} --parity {String(logger.connectionConfig?.parity ?? '…')} --stop {String(logger.connectionConfig?.stopBits ?? '…')} --unit {String(logger.connectionConfig?.unitId ?? '…')}</span>{tx('. Lịch sử và đồ thị: Menu 07.')}</p>

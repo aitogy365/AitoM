@@ -78,7 +78,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var d = new Datalogger
         {
             DataloggerId = Guid.CreateVersion7(), Manufacturer = type!.Manufacturer, ModelCode = type.Model, SerialNumber = serial, ProfileCode = type.ProfileCode,
-            Transport = profile.InterfaceType == "MODBUS_RTU" ? Transports.Rs485 : profile.InterfaceType,
+            // ASCII_SERIAL (ACE ADL-200A) chưa có tuyến cho tới khi nối gateway WECON
+            Transport = profile.InterfaceType switch { "MODBUS_RTU" => Transports.Rs485, "ASCII_SERIAL" => null, var it => it },
         };
         if (connection is { Via: Connections.Wecon } or { Via: Connections.Collector, Port: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
         db.Dataloggers.Add(d);
@@ -402,6 +403,9 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     /// </summary>
     private async Task ApplyConnectionAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
     {
+        var ace = d.ProfileCode == Domain.Gateway.AceAdl200a.ProfileCode;
+        if (ace && c.Via != Connections.Wecon)
+            throw new SetupValidationException(["ACE ADL-200A nối qua gateway WECON (phương án B đã duyệt 25/11) – chọn gateway."]);
         if (c.Via == Connections.Collector)
         {
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
@@ -413,10 +417,13 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var g = c.GatewayId is { } gid ? await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gid && x.ProjectId == projectId, ct) : null;
         if (g is null) errors.Add("Chọn gateway WECON của dự án.");
         if (c.Port is not ("COM1" or "COM2" or "COM3")) errors.Add("Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
-        if (c.SlaveId is not (>= 1 and <= 247)) errors.Add("Địa chỉ slave 1–247.");
+        if (ace ? c.SlaveId is not (>= 1 and <= Domain.Gateway.AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
+            errors.Add(ace ? "ID logger ADL-200A 1–7 (đặt bằng công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
         if (c.Parity is not ("NONE" or "EVEN" or "ODD")) errors.Add("Parity: NONE / EVEN / ODD.");
         if (c.StopBits is not (1 or 2)) errors.Add("Stop bits: 1 hoặc 2.");
+        if (ace && g is not null && Gateway.GatewayService.Int(g.Config.RootElement, "pollSeconds") is { } gp && gp < Domain.Gateway.AceAdl200a.MinPollSeconds)
+            errors.Add($"Chu kỳ đo của gateway {g.Code} đang {gp} giây – ACE ADL-200A cần ít nhất 5 phút: sửa chu kỳ ở mục Gateway trước.");
         if (errors.Count == 0)
         {
             var others = await db.Dataloggers.Where(x => x.Transport == Connections.Wecon && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);

@@ -185,7 +185,7 @@ export interface HistoryEntry { at: string; actor: string; action: string; detai
 
 // ---------- Gateway WECON H-AG (R03)
 export interface GwProfile { id: string; network: string; protocol: string; priority: number; enabled: boolean }
-export interface GatewayConfigView { pollSeconds: number; publishSeconds: number; heartbeatSeconds: number; profiles: GwProfile[] }
+export interface GatewayConfigView { pollSeconds: number; publishSeconds: number; heartbeatSeconds: number; profiles: GwProfile[]; aceMeasureTimeoutMs?: number; aceGapMs?: number }
 export interface GatewayRow { gatewayId: string; code: string; name: string; model: string; stationCode: string; status: string; configVersion: number
   lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
   devices: { dataloggerId: string; serialNumber: string; connection: Record<string, unknown> | null }[]; health: Record<string, unknown> | null; mqttUser: string }
@@ -225,7 +225,7 @@ export const api = {
   createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
     call<{ gatewayId: string; mqttUser: string; mqttNote: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
   updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
-    profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
+    profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null; aceMeasureTimeoutMs?: number | null; aceGapMs?: number | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
   gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),
   gatewayEvents: (p: string, id: string) => call<{ occurredAt: string; code: string; deviceSerial: string | null; detail: unknown }[]>('GET', `/api/v1/projects/${p}/gateways/${id}/events`),
   trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),

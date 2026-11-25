@@ -44,5 +44,12 @@ public static class DeviceProfileSeed
             SourceDoc = "AitoMonitoring_GEOSITER_R03_SRS_ICD; OG-MIX2026 Q&A",
             Notes = "Thiếu phụ lục opcode/checksum/mẫu hex (GEO-R03-ICD-11).",
         },
+        new()
+        {
+            Code = "ACE_ADL200A_R01", Manufacturer = "ACE Instrument", ModelCode = "ADL-200A", InterfaceType = "ASCII_SERIAL", SpecVersion = "R01",
+            ClockPolicy = "SOURCE_CLOCK", MinCycleSeconds = 300, ApprovalStatus = "APPROVED",
+            SourceDoc = "ADL-200A Specifications, Commands / Protocol (EN); Smart Logger ADL-200A manual – Documents/rfcode/ACE",
+            Notes = "Lệnh ASCII >>?1,ID,MEA; qua gateway WECON (phương án B, 25/11). Giờ = giờ mốc gateway đã hiệu chỉnh theo máy chủ. Chỉ lệnh đo – không lệnh ghi.",
+        },
     ];
 }

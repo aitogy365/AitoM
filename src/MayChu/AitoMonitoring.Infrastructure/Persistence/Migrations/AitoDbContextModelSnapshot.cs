@@ -1431,6 +1431,19 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                             Notes = "Thiếu phụ lục opcode/checksum/mẫu hex (GEO-R03-ICD-11).",
                             SourceDoc = "AitoMonitoring_GEOSITER_R03_SRS_ICD; OG-MIX2026 Q&A",
                             SpecVersion = "R03"
+                        },
+                        new
+                        {
+                            Code = "ACE_ADL200A_R01",
+                            ApprovalStatus = "APPROVED",
+                            ClockPolicy = "SOURCE_CLOCK",
+                            InterfaceType = "ASCII_SERIAL",
+                            Manufacturer = "ACE Instrument",
+                            MinCycleSeconds = 300,
+                            ModelCode = "ADL-200A",
+                            Notes = "Lệnh ASCII >>?1,ID,MEA; qua gateway WECON (phương án B, 25/11). Giờ = giờ mốc gateway đã hiệu chỉnh theo máy chủ. Chỉ lệnh đo – không lệnh ghi.",
+                            SourceDoc = "ADL-200A Specifications, Commands / Protocol (EN); Smart Logger ADL-200A manual – Documents/rfcode/ACE",
+                            SpecVersion = "R01"
                         });
                 });
 

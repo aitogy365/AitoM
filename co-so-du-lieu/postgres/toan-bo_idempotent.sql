@@ -3713,3 +3713,22 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125094358_ACE_001_HoSoThietBiAce') THEN
+    INSERT INTO core.device_profile (code, approval_status, clock_policy, interface_type, manufacturer, min_cycle_seconds, model_code, notes, source_doc, spec_version)
+    VALUES ('ACE_ADL200A_R01', 'APPROVED', 'SOURCE_CLOCK', 'ASCII_SERIAL', 'ACE Instrument', 300, 'ADL-200A', 'Lệnh ASCII >>?1,ID,MEA; qua gateway WECON (phương án B, 25/11). Giờ = giờ mốc gateway đã hiệu chỉnh theo máy chủ. Chỉ lệnh đo – không lệnh ghi.', 'ADL-200A Specifications, Commands / Protocol (EN); Smart Logger ADL-200A manual – Documents/rfcode/ACE', 'R01');
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125094358_ACE_001_HoSoThietBiAce') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261125094358_ACE_001_HoSoThietBiAce', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

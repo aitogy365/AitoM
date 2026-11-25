@@ -1,0 +1,99 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace AitoMonitoring.Domain.Gateway;
+
+/// <summary>Một dòng số đo "MES" của ACE ADL-200A: kênh, loại cảm biến số, giờ thiết bị (địa phương, không múi giờ), giá trị nguyên như thiết bị gửi.</summary>
+public sealed record AceReading(int Channel, int Type, DateTime DeviceLocal, decimal Raw, string Line);
+
+/// <summary>Kết quả phân tích: dòng MES hợp lệ, mã NAK (nếu có), dòng không hiểu / sai địa chỉ (giữ làm bằng chứng).</summary>
+public sealed record AceParsed(IReadOnlyList<AceReading> Readings, string? Nak, IReadOnlyList<string> Unknown);
+
+/// <summary>Một giá trị nguồn đã quy đổi từ dòng MES (chưa phải giá trị kỹ thuật).</summary>
+public sealed record AceValue(int Channel, string Dimension, string Unit, double Value, DateTime DeviceLocal, string Line);
+
+/// <summary>
+/// Giao thức ACE Instrument ADL-200A – tài liệu "ADL-200A Specifications, Commands / Protocol" (Documents/rfcode/ACE).
+/// Lệnh <c>&gt;&gt;?1,{logger},MEA;</c>; phản hồi mỗi số đo một dòng <c>&lt;&lt;!01,{logger},MES:kênh,loại,yy/MM/dd,HH:mm:ss,giá trị;</c>.
+/// Đơn vị theo bảng "Main Functions": loại 1 dây rung ×0,01 Hz · 2 điện áp ×0,1 mV · 3 cầu FSG µV · 4 MPI (chưa hỗ trợ) · 5–7 điện trở Ω.
+/// Gateway WECON gửi NGUYÊN VĂN dòng MES (QĐ 25/11 – duyệt mở rộng bản tin); máy chủ phân tích và quy đổi tại đây.
+/// </summary>
+public static partial class AceAdl200a
+{
+    public const string DeviceType = "ACE_ADL200A";
+    public const string ProfileCode = "ACE_ADL200A_R01";
+    /// <summary>Tài liệu: "Controller: fixed at 1"; logger 1–7 đặt bằng DIP 3–5.</summary>
+    public const int Controller = 1, MaxLogger = 7, Channels = 16;
+    /// <summary>Chu kỳ đo nhỏ nhất khi đọc qua gateway (chủ dự án 25/11: "5 phút là nhanh nhất").</summary>
+    public const int MinPollSeconds = 300;
+
+    /// <summary>
+    /// Thermistor 3 kΩ (25 °C) – Steinhart-Hart T = 1/(A + B·lnR + C·(lnR)³) − 273,2; A = 1,4051·10⁻³, B = 2,369·10⁻⁴, C = 1,019·10⁻⁷
+    /// (BGK-4500SV/SVR Installation and Operation Manual Rev. A 2025 – thermistor 3 kΩ của cảm biến dây rung). Tài liệu ACE chỉ ghi "Thermistor 3K",
+    /// không cho hằng số → cho phép ghi đè theo datalogger (thermistorA/B/C) khi hãng xác nhận.
+    /// </summary>
+    public const double ThA = 1.4051e-3, ThB = 2.369e-4, ThC = 1.019e-7;
+
+    [GeneratedRegex(@"^<<!(\d+),(\d+),MES:(\d+),(\d+),(\d\d)/(\d\d)/(\d\d),(\d\d):(\d\d):(\d\d),\s*([+-]?\d+(?:\.\d+)?)\s*;?$", RegexOptions.CultureInvariant)]
+    private static partial Regex MesRe();
+    [GeneratedRegex(@"^<<!(\d+),(\d+),NAK:(\w+);?$", RegexOptions.CultureInvariant)]
+    private static partial Regex NakRe();
+
+    public static string Command(int logger, string cmd = "MEA") => $">>?{Controller},{logger},{cmd};\r";
+
+    /// <summary>Phân tích các dòng phản hồi; chỉ nhận dòng đúng bộ điều khiển 1 và đúng logger đã hỏi.</summary>
+    public static AceParsed Parse(IEnumerable<string> lines, int logger)
+    {
+        var readings = new List<AceReading>();
+        var unknown = new List<string>();
+        string? nak = null;
+        foreach (var l0 in lines)
+            foreach (var raw in l0.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var m = MesRe().Match(raw);
+                if (m.Success)
+                {
+                    int G(int i) => int.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
+                    if (G(1) != Controller || G(2) != logger || G(3) is < 1 or > Channels) { unknown.Add(raw); continue; }
+                    DateTime t;
+                    try { t = new DateTime(2000 + G(5), G(6), G(7), G(8), G(9), G(10), DateTimeKind.Unspecified); }
+                    catch (ArgumentOutOfRangeException) { unknown.Add(raw); continue; }
+                    readings.Add(new AceReading(G(3), G(4), t,
+                        decimal.Parse(m.Groups[11].Value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture), raw));
+                    continue;
+                }
+                var n = NakRe().Match(raw);
+                if (n.Success && int.Parse(n.Groups[2].Value, CultureInfo.InvariantCulture) == logger) { nak = n.Groups[3].Value; continue; }
+                unknown.Add(raw);
+            }
+        return new(readings, nak, unknown);
+    }
+
+    /// <summary>
+    /// Quy đổi một dòng MES thành giá trị nguồn. null kèm lý do khi không công bố số (không bao giờ thay bằng 0):
+    /// NO_SIGNAL (tần số 0 – đứt dây/không cảm biến), RESISTANCE_ONLY (khai cảm biến nhiệt khác thermistor 3K), UNSUPPORTED_TYPE (MPI).
+    /// </summary>
+    public static (AceValue? Value, string? Note) Convert(AceReading r, string temperatureSensor = "THERMISTOR_3K", double a = ThA, double b = ThB, double c = ThC)
+    {
+        switch (r.Type)
+        {
+            case 1:
+                return r.Raw <= 0 ? (null, "NO_SIGNAL") : (new AceValue(r.Channel, "frequency", "Hz", (double)(r.Raw * 0.01m), r.DeviceLocal, r.Line), null);
+            case 2:
+                return (new AceValue(r.Channel, "voltage", "V", (double)(r.Raw * 0.1m) / 1000.0, r.DeviceLocal, r.Line), null);
+            case 3:
+                return (new AceValue(r.Channel, "voltage", "V", (double)r.Raw / 1e6, r.DeviceLocal, r.Line), null);
+            case >= 5 and <= 7:
+            {
+                if (temperatureSensor != "THERMISTOR_3K") return (null, "RESISTANCE_ONLY");
+                var ohm = (double)r.Raw;
+                if (!(ohm > 0)) return (null, "NO_SIGNAL");
+                var ln = Math.Log(ohm);
+                var t = 1.0 / (a + b * ln + c * ln * ln * ln) - 273.2;
+                return double.IsFinite(t) ? (new AceValue(r.Channel, "temperature", "°C", t, r.DeviceLocal, r.Line), null) : (null, "INVALID_RESISTANCE");
+            }
+            default:
+                return (null, "UNSUPPORTED_TYPE");
+        }
+    }
+}

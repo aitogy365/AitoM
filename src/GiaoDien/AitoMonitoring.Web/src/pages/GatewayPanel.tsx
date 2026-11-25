@@ -83,13 +83,15 @@ function AddGateway({ project, onClose, onDone }: { project: string; onClose: ()
 }
 
 function EditGateway({ project, g, onClose, onDone }: { project: string; g: GatewayRow; onClose: () => void; onDone: () => Promise<void> }) {
-  const init = { poll: String(g.config.pollSeconds), pub: String(g.config.publishSeconds), hb: String(g.config.heartbeatSeconds), name: g.name, active: g.status === 'active' }
+  const init = { poll: String(g.config.pollSeconds), pub: String(g.config.publishSeconds), hb: String(g.config.heartbeatSeconds), name: g.name, active: g.status === 'active',
+    aceT: String((g.config.aceMeasureTimeoutMs ?? 120000) / 1000), aceG: String((g.config.aceGapMs ?? 3000) / 1000) }
   const [v, setV] = useState(init)
   const [profiles, setProfiles] = useState<GwProfile[]>(g.config.profiles.map(p => ({ ...p })))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const send = (x: typeof init, ps: GwProfile[]) => api.updateGateway(project, g.gatewayId, { name: x.name.trim(), pollSeconds: Number(x.poll), publishSeconds: Number(x.pub),
-    heartbeatSeconds: Number(x.hb), profiles: ps.map(p => ({ id: p.id, enabled: p.enabled, priority: p.priority })), status: x.active ? 'active' : 'disabled' })
+    heartbeatSeconds: Number(x.hb), profiles: ps.map(p => ({ id: p.id, enabled: p.enabled, priority: p.priority })), status: x.active ? 'active' : 'disabled',
+    aceMeasureTimeoutMs: Math.round(Number(x.aceT) * 1000), aceGapMs: Math.round(Number(x.aceG) * 1000) })
   return <Modal title={tx('Gateway {a} – chu kỳ & đường truyền', { a: g.code })} onClose={onClose} dirty={JSON.stringify(v) !== JSON.stringify(init)}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
@@ -104,6 +106,11 @@ function EditGateway({ project, g, onClose, onDone }: { project: string; g: Gate
         <label>{tx('Chu kỳ gửi (giây)')}<input type="number" min={5} value={v.pub} onChange={e => setV({ ...v, pub: e.target.value })} required /></label>
         <label>{tx('Heartbeat (giây)')}<input type="number" min={30} value={v.hb} onChange={e => setV({ ...v, hb: e.target.value })} required /></label>
       </div>
+      <fieldset><legend>{tx('ACE ADL-200A – thời gian chờ (tự thử nghiệm)')}</legend><div className="grid3">
+        <label>{tx('Chờ một lần đo tối đa (giây)')}<input type="number" min={5} max={600} value={v.aceT} onChange={e => setV({ ...v, aceT: e.target.value })} required /></label>
+        <label>{tx('Im lặng = hết phản hồi (giây)')}<input type="number" min={0.5} max={30} step={0.5} value={v.aceG} onChange={e => setV({ ...v, aceG: e.target.value })} required /></label>
+        <p className="muted small span3">{tx('Gateway hỏi lần lượt từng ADL-200A trên một cổng, các cổng song song. Thời gian đo thực tế của từng logger hiện ở trạng thái kết nối của datalogger. Chu kỳ đo ít nhất 5 phút khi có ADL-200A.')}</p>
+      </div></fieldset>
       <fieldset><legend>{tx('Đường truyền (thứ tự ưu tiên)')}</legend>
         <table className="grid small"><tbody>{profiles.sort((a, b) => a.priority - b.priority).map(p => <tr key={p.id}>
           <td><label className="inline"><input type="checkbox" checked={p.enabled} onChange={e => setProfiles(ps => ps.map(x => x.id === p.id ? { ...x, enabled: e.target.checked } : x))} /> {p.id}</label></td>
@@ -144,10 +151,29 @@ export function CycleSelect({ value, onChange }: { value: number; onChange: (s: 
     {opts.map(s => <option key={s} value={s}>{cycleText(s)}</option>)}</select></label>
 }
 
-export function ConnectionFields({ project, value, onChange }: { project: string; value: ConnectionBody; onChange: (c: ConnectionBody) => void }) {
+export function ConnectionFields({ project, value, onChange, ace }: { project: string; value: ConnectionBody; onChange: (c: ConnectionBody) => void; ace?: boolean }) {
   const [gws, setGws] = useState<GatewayRow[]>([])
   useEffect(() => { api.gateways(project).then(setGws, () => setGws([])) }, [project])
   const set = (p: Partial<ConnectionBody>) => onChange({ ...value, ...p })
+  // ACE ADL-200A chỉ nối qua gateway WECON (phương án B, 25/11): chọn sẵn gateway đầu tiên, baud 38 400 theo tài liệu ACE
+  useEffect(() => {
+    if (ace && (value.via !== 'WECON' || !value.gatewayId) && gws.length > 0)
+      onChange({ ...value, via: 'WECON', gatewayId: value.gatewayId ?? gws[0].gatewayId, port: value.port ?? 'COM2', slaveId: value.slaveId ?? 1, baudRate: value.baudRate ?? 38400 })
+  }, [ace, gws]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (ace) return <fieldset><legend>{tx('Kết nối qua gateway WECON')}</legend>
+    {gws.length === 0 ? <p className="muted small">{tx('Thêm gateway WECON của cụm trước (mục Gateway), rồi nối ADL-200A.')}</p> : <div className="grid3">
+      <label>{tx('Gateway')}<select value={value.gatewayId ?? ''} onChange={e => set({ gatewayId: e.target.value })} required>
+        {gws.map(g => <option key={g.gatewayId} value={g.gatewayId}>{g.code} – {g.name}</option>)}</select></label>
+      <label>{tx('Cổng RS-485 của gateway')}<select value={value.port ?? 'COM2'} onChange={e => set({ port: e.target.value })}>
+        <option value="COM2">COM2 (A1+ / B1−)</option><option value="COM3">COM3 (A2+ / B2− / GND)</option><option value="COM1">COM1</option></select></label>
+      <label>{tx('ID logger (1–7, công tắc DIP 3–5)')}<input type="number" min={1} max={7} value={value.slaveId ?? 1} onChange={e => set({ slaveId: Number(e.target.value) })} required /></label>
+      <label>Baud rate<select value={value.baudRate ?? 38400} onChange={e => set({ baudRate: Number(e.target.value) })}>
+        {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
+      <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
+      <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+      <p className="muted small span3">{tx('Tài liệu ACE: 38 400 bps; mỗi đường RS-485 tối đa 7 logger, ID khác nhau; dây ≤ 1 000 m; logger để DIP 2 = OFF (RS-485), bật DIP 1 ở logger cuối dây. Chu kỳ đo theo gateway: {a}.', { a: cycleText(gws.find(g => g.gatewayId === value.gatewayId)?.config.pollSeconds ?? 300) })}</p>
+    </div>}
+  </fieldset>
   return <fieldset><legend>{tx('Phương thức kết nối')}</legend>
     <label>{tx('Số liệu về website qua')}<select value={value.via} onChange={e => set({ via: e.target.value as ConnectionBody['via'], gatewayId: e.target.value === 'WECON' ? value.gatewayId ?? gws[0]?.gatewayId ?? null : null })}>
       <option value="COLLECTOR">{tx('Máy thu thập tại trạm (RS485 vào máy tính)')}</option>

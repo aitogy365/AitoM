@@ -176,4 +176,84 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{t.GetProperty("trashId").GetGuid()}/restore")));
         Assert.Equal(HttpStatusCode.Accepted, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 9, 5000))).StatusCode);
     }
+
+    /// <summary>
+    /// ACE ADL-200A qua WECON (phương án B, duyệt 25/11): chu kỳ gateway ≥ 5 phút; ID logger 1–7, trùng ID khác cổng được; cấu hình gửi gateway có lệnh MEA +
+    /// thời gian chờ chỉnh từ website; bản tin gửi NGUYÊN dòng MES → máy chủ đổi ra Hz / °C; tần số 0 và logger lỗi không ghi số; sức khỏe có thời gian đo.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task Ace_Adl200a_QuaWecon_DongMes_TanSoNhietDo_ThoiGianDo()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var gw = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("VBOXACE", "Gateway cụm ACE", "ST02"))));
+        var gwId = gw.GetProperty("gatewayId").GetGuid();
+        var url = $"/api/v1/projects/{p}/setup/dataloggers";
+        // gateway mặc định chu kỳ 60 s → chưa được nối ACE
+        var bad = await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A1", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM2", 1, 38400, "NONE", 1))));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
+        Assert.Contains("5 phút", await bad.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
+            new UpdateGatewayRequest(null, null, null, null, null, null, null, AceMeasureTimeoutMs: 1000)))).StatusCode);
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
+            new UpdateGatewayRequest(null, null, 300, null, null, null, null, AceMeasureTimeoutMs: 90_000, AceGapMs: 2_500))));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
+            new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A9", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM2", 8, 38400, "NONE", 1))))).StatusCode); // ID 8
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
+            new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A8", "Cụm A", null, new ConnectionInput("COLLECTOR", null, "COM4", 1, 38400, "NONE", 1))))).StatusCode); // chỉ qua WECON
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A1", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM2", 1, 38400, "NONE", 1)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A2", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM3", 1, 38400, "NONE", 1)))));
+        // gateway đã có ACE → không cho hạ chu kỳ dưới 5 phút
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
+            new UpdateGatewayRequest(null, null, 60, null, null, null, null)))).StatusCode);
+
+        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXACE"}"""));
+        Assert.Equal((300, 90_000, 2_500), (cfg.GetProperty("pollSeconds").GetInt32(), cfg.GetProperty("aceMeasureTimeoutMs").GetInt32(), cfg.GetProperty("aceGapMs").GetInt32()));
+        var devs = cfg.GetProperty("devices").EnumerateArray().ToDictionary(d => d.GetProperty("deviceId").GetString()!);
+        Assert.Equal(("ACE_ADL200A", "COM2", 1, 1, "MEA", 38400), (devs["ADL-A1"].GetProperty("deviceType").GetString(), devs["ADL-A1"].GetProperty("port").GetString(),
+            devs["ADL-A1"].GetProperty("slaveId").GetInt32(), devs["ADL-A1"].GetProperty("controllerId").GetInt32(), devs["ADL-A1"].GetProperty("command").GetString(),
+            devs["ADL-A1"].GetProperty("baudRate").GetInt32()));
+        Assert.Equal("COM3", devs["ADL-A2"].GetProperty("port").GetString());
+
+        // Bản tin: ADL-A1 kênh 1 có 2400,00 Hz + 3000 Ω; kênh 2 tần số 0 (không tín hiệu); ADL-A2 cùng ID 1 trên COM3 – hết thời gian chờ
+        var ts = DateTimeOffset.UtcNow;
+        var body = "{\"schemaVersion\":\"1.0\",\"messageType\":\"telemetry\",\"projectId\":\"DA-01\",\"stationId\":\"ST02\",\"gatewayId\":\"VBOXACE\",\"gatewayModel\":\"WECON-H-AG\","
+            + "\"bootId\":\"B9\",\"sequence\":1,\"messageId\":\"VBOXACE-B9-1\",\"timestamp\":\"" + ts.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)
+            + "\",\"networkType\":\"4G\",\"transportProtocol\":\"HTTPS\",\"devices\":["
+            + "{\"deviceId\":\"ADL-A1\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM2\",\"slaveId\":1,\"communication\":{\"status\":\"GOOD\",\"errorCode\":null},\"measureMs\":28000,\"channels\":[],"
+            + "\"lines\":[\"<<!01,01,MES:1,1,26/11/25,10:05:02,0000240000;\",\"<<!01,01,MES:1,5,26/11/25,10:05:02,0000003000;\",\"<<!01,01,MES:2,1,26/11/25,10:05:03,0000000000;\"]},"
+            + "{\"deviceId\":\"ADL-A2\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM3\",\"slaveId\":1,\"communication\":{\"status\":\"ERROR\",\"errorCode\":\"TIMEOUT\"},\"measureMs\":90000,\"channels\":[],\"lines\":[]}]}";
+        var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body));
+        Assert.Equal(("ACCEPTED", 2), (r.GetProperty("status").GetString(), r.GetProperty("readings").GetInt32())); // Hz + °C của kênh 1; kênh 2 và ADL-A2 không có số
+
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var a1 = await db.Dataloggers.SingleAsync(d => d.SerialNumber == "ADL-A1");
+        var ch1 = await db.PhysicalChannels.SingleAsync(c => c.DataloggerId == a1.DataloggerId && c.ChannelCode == "1");
+        var maps = await (from m in db.SourceMappingVersions join me in db.Measurements on m.MeasurementId equals me.MeasurementId
+                          join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
+                          where m.ChannelId == ch1.ChannelId select new { m.MeasurementId, q.Dimension }).ToListAsync();
+        var q2 = scope.ServiceProvider.GetRequiredService<EngineeringQueries>();
+        async Task<double?> Raw(string dim)
+        {
+            var mid = maps.Single(x => x.Dimension == dim).MeasurementId;
+            for (var i = 0; i < 60; i++)
+            {
+                var rows = await q2.InputsByTimeAsync(fx.Seed.Project, mid, ts.AddMinutes(-1), ts.AddMinutes(1), 10, default);
+                if (rows.Count > 0) return rows[0].RawNumber;
+                await Task.Delay(500);
+            }
+            return null;
+        }
+        Assert.Equal(2400.0, (await Raw("frequency"))!.Value, 6);
+        var ln = Math.Log(3000);
+        Assert.Equal(1.0 / (1.4051e-3 + 2.369e-4 * ln + 1.019e-7 * ln * ln * ln) - 273.2, (await Raw("temperature"))!.Value, 6); // ≈ 25 °C (thermistor 3 kΩ)
+
+        var gwRow = await db.Gateways.SingleAsync(x => x.GatewayId == gwId);
+        var health = (await db.CollectorHealth.SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
+        var c1 = health.GetProperty("wecon.ADL-A1.comm");
+        Assert.Equal((28000, 3, 3, "COM2"), (c1.GetProperty("measureMs").GetInt32(), c1.GetProperty("lines").GetInt32(), c1.GetProperty("readings").GetInt32(), c1.GetProperty("port").GetString()));
+        Assert.Equal("TIMEOUT", health.GetProperty("wecon.ADL-A2.comm").GetProperty("code").GetString());
+        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
+    }
 }

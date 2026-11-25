@@ -26,6 +26,9 @@ public static partial class AceAdl200a
     public const int Controller = 1, MaxLogger = 7, Channels = 16;
     /// <summary>Chu kỳ đo nhỏ nhất khi đọc qua gateway (chủ dự án 25/11: "5 phút là nhanh nhất").</summary>
     public const int MinPollSeconds = 300;
+    /// <summary>Đại lượng lấy về mặc định khi khai báo datalogger dây rung (chủ dự án 25/11): CHỈ tần số (Hz) + nhiệt độ (°C).</summary>
+    public static readonly string[] DefaultDimensions = ["frequency", "temperature"];
+    public static readonly string[] AllDimensions = ["frequency", "temperature", "voltage"];
 
     /// <summary>
     /// Thermistor 3 kΩ (25 °C) – Steinhart-Hart T = 1/(A + B·lnR + C·(lnR)³) − 273,2; A = 1,4051·10⁻³, B = 2,369·10⁻⁴, C = 1,019·10⁻⁷

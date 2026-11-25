@@ -254,10 +254,15 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         double D(string k, double def) => cfg.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var x) ? x : def;
         var (ta, tb, tc) = (D("thermistorA", AceAdl200a.ThA), D("thermistorB", AceAdl200a.ThB), D("thermistorC", AceAdl200a.ThC));
         var channels = await db.PhysicalChannels.Where(c => c.DataloggerId == d.DataloggerId).ToListAsync(ct);
+        // chỉ lấy đại lượng đã khai (mặc định Hz + °C); khác → giữ trong bản tin gốc, không tạo chuỗi số liệu
+        var wanted = cfg.TryGetProperty("dimensions", out var dv) && dv.ValueKind == JsonValueKind.Array
+            ? dv.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToHashSet()
+            : [.. AceAdl200a.DefaultDimensions];
         var states = new JsonArray();
         foreach (var r in parsed.Readings)
         {
             var (v, note) = AceAdl200a.Convert(r, temp, ta, tb, tc);
+            if (v is not null && !wanted.Contains(v.Dimension)) (v, note) = (null, "NOT_SELECTED");
             states.Add(new JsonObject { ["channel"] = r.Channel, ["type"] = r.Type, ["raw"] = r.Raw, ["deviceTime"] = r.DeviceLocal.ToString("yyyy-MM-ddTHH:mm:ss"),
                 ["value"] = v?.Value, ["unit"] = v?.Unit, ["state"] = note ?? "OK" });
             if (v is null) continue;

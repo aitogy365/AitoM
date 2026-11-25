@@ -257,7 +257,8 @@ function DiscoveryPanel({ project, lib, refresh, onAdd, onChanged }: { project: 
 
 /** Gửi phương thức kết nối khi có nội dung: gateway, hoặc máy thu thập có nhập cổng COM. Bỏ trống cổng = không đổi. */
 function connToSend(type: string | null, c: ConnectionBody): ConnectionBody | null {
-  if (type === ACE) return c.via === 'WECON' && c.gatewayId ? { ...c, slaveId: c.slaveId ?? 1, baudRate: c.baudRate ?? 38400, parity: c.parity ?? 'NONE', stopBits: c.stopBits ?? 1 } : null
+  if (type === ACE) return c.via === 'WECON' && c.gatewayId ? { ...c, slaveId: c.slaveId ?? 1, baudRate: c.baudRate ?? 38400, parity: c.parity ?? 'NONE', stopBits: c.stopBits ?? 1,
+    dimensions: c.dimensions ?? ['frequency', 'temperature'] } : null
   if (type !== 'SENECA_Z8AI_R02') return null
   if (c.via === 'WECON') return c
   const port = c.port?.trim()
@@ -291,6 +292,7 @@ function AddLogger({ lib, project, preset, onClose, onDone }: { lib: SetupLibrar
       <label>{tx('Tên / trạm (vd. Trạm đập chính)')}<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} /></label>
       <label>{tx('Số kênh')}<input type="number" min={1} max={64} value={channels} onChange={e => setChannels(e.target.value)} required /></label>
       {(type === 'SENECA_Z8AI_R02' || type === ACE) && <ConnectionFields project={project} value={conn} onChange={setConn} ace={type === ACE} />}
+      {t?.channelKind === 'VW' && type !== ACE && <p className="small"><b>{tx('Số liệu lấy về')}:</b> {tx('Tần số dây rung (Hz) + nhiệt độ (°C) – mặc định.')}</p>}
       <p className="muted small">{tx('Hệ thống tự tạo đủ kênh. Kênh không lắp cảm biến để Trống – bình thường.')}</p>
       <ErrorBox error={error} />
       <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy || !t?.ready}>{tx('Thêm')}</button></div>
@@ -556,7 +558,8 @@ function EditLogger({ d, project, onClose, onDone }: { d: SetupDatalogger; proje
   const init = { serial: d.serial, station: d.station ?? '', channels: String(d.channels.length) }
   const conn0: ConnectionBody = d.transport === 'WECON' && d.connection
     ? { via: 'WECON', gatewayId: String(d.connection.gatewayId ?? ''), port: String(d.connection.port ?? 'COM2'), slaveId: Number(d.connection.slaveId ?? 1),
-        baudRate: Number(d.connection.baudRate ?? 9600), parity: String(d.connection.parity ?? 'NONE'), stopBits: Number(d.connection.stopBits ?? 1) }
+        baudRate: Number(d.connection.baudRate ?? 9600), parity: String(d.connection.parity ?? 'NONE'), stopBits: Number(d.connection.stopBits ?? 1),
+        ...(Array.isArray(d.connection.dimensions) ? { dimensions: d.connection.dimensions as string[] } : {}) }
     : d.connection?.port
       ? { via: 'COLLECTOR', port: String(d.connection.port), slaveId: Number(d.connection.unitId ?? 1), baudRate: Number(d.connection.baudRate ?? 38400),
           parity: String(d.connection.parity ?? 'None').toUpperCase(), stopBits: Number(d.connection.stopBits ?? 1),

@@ -191,6 +191,8 @@ export interface GatewayRow { gatewayId: string; code: string; name: string; mod
   devices: { dataloggerId: string; serialNumber: string; connection: Record<string, unknown> | null }[]; health: Record<string, unknown> | null; mqttUser: string }
 export interface ConnectionBody { via: 'COLLECTOR' | 'WECON'; gatewayId?: string | null; port?: string; slaveId?: number; baudRate?: number; parity?: string; stopBits?: number
   sourceIdentityId?: string | null; machineId?: string | null
+  /** Đại lượng lấy về (datalogger dây rung): mặc định chỉ frequency + temperature. */
+  dimensions?: string[] | null
   /** Chu kỳ đo (giây) – đo đúng mốc tròn theo giờ dự án (QĐ 25/11). Bỏ trống = giữ như cũ (mặc định 60). */
   pollSeconds?: number | null }
 /**

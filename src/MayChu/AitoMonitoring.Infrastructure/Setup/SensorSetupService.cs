@@ -27,7 +27,7 @@ public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signa
 /// SourceIdentityId = máy thu thập nào đọc (thường lấy từ "Phát hiện thiết bị"). WECON: gateway WECON (GatewayId + cổng gateway…).
 /// </summary>
 public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null,
-    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null);
+    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null, List<string>? Dimensions = null);
 public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -433,8 +433,17 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         }
         if (errors.Count > 0) throw new SetupValidationException(errors);
         d.Transport = Connections.Wecon;
+        // Đại lượng lấy về (chủ dự án 25/11): datalogger dây rung mặc định CHỈ tần số (Hz) + nhiệt độ (°C); thêm điện áp khi khai rõ.
+        string[]? dims = null;
+        if (ace)
+        {
+            dims = [.. (c.Dimensions is { Count: > 0 } ds ? ds.ToArray() : Domain.Gateway.AceAdl200a.DefaultDimensions).Distinct()];
+            if (dims.Any(x => !Domain.Gateway.AceAdl200a.AllDimensions.Contains(x)))
+                throw new SetupValidationException(["Đại lượng lấy về: frequency, temperature, voltage."]);
+        }
         d.ConnectionConfig = JsonSerializer.SerializeToDocument(new { via = Connections.Wecon, gatewayId = g!.GatewayId.ToString(), port = c.Port, slaveId = c.SlaveId,
-            baudRate = c.BaudRate, parity = c.Parity, stopBits = c.StopBits, dataBits = 8 });
+            baudRate = c.BaudRate, parity = c.Parity, stopBits = c.StopBits, dataBits = 8, dimensions = dims },
+            new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
         g.ConfigVersion++; // gateway tải lại danh sách thiết bị
     }
 

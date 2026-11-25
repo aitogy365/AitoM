@@ -221,7 +221,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
             + "\"bootId\":\"B9\",\"sequence\":1,\"messageId\":\"VBOXACE-B9-1\",\"timestamp\":\"" + ts.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)
             + "\",\"networkType\":\"4G\",\"transportProtocol\":\"HTTPS\",\"devices\":["
             + "{\"deviceId\":\"ADL-A1\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM2\",\"slaveId\":1,\"communication\":{\"status\":\"GOOD\",\"errorCode\":null},\"measureMs\":28000,\"channels\":[],"
-            + "\"lines\":[\"<<!01,01,MES:1,1,26/11/25,10:05:02,0000240000;\",\"<<!01,01,MES:1,5,26/11/25,10:05:02,0000003000;\",\"<<!01,01,MES:2,1,26/11/25,10:05:03,0000000000;\"]},"
+            + "\"lines\":[\"<<!01,01,MES:1,1,26/11/25,10:05:02,0000240000;\",\"<<!01,01,MES:1,5,26/11/25,10:05:02,0000003000;\",\"<<!01,01,MES:2,1,26/11/25,10:05:03,0000000000;\",\"<<!01,01,MES:3,2,26/11/25,10:05:04,0000012345;\"]},"
             + "{\"deviceId\":\"ADL-A2\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM3\",\"slaveId\":1,\"communication\":{\"status\":\"ERROR\",\"errorCode\":\"TIMEOUT\"},\"measureMs\":90000,\"channels\":[],\"lines\":[]}]}";
         var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body));
         Assert.Equal(("ACCEPTED", 2), (r.GetProperty("status").GetString(), r.GetProperty("readings").GetInt32())); // Hz + °C của kênh 1; kênh 2 và ADL-A2 không có số
@@ -243,11 +243,15 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
 
         using var scope = _api!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var a1 = await db.Dataloggers.AsNoTracking().SingleAsync(d => d.SerialNumber == "ADL-A1");
         var gwRow = await db.Gateways.SingleAsync(x => x.GatewayId == gwId);
         var health = (await db.CollectorHealth.SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
         var c1 = health.GetProperty("wecon.ADL-A1.comm");
-        Assert.Equal((28000, 3, 3, "COM2"), (c1.GetProperty("measureMs").GetInt32(), c1.GetProperty("lines").GetInt32(), c1.GetProperty("readings").GetInt32(), c1.GetProperty("port").GetString()));
+        Assert.Equal((28000, 4, 4, "COM2"), (c1.GetProperty("measureMs").GetInt32(), c1.GetProperty("lines").GetInt32(), c1.GetProperty("readings").GetInt32(), c1.GetProperty("port").GetString()));
         Assert.Equal("TIMEOUT", health.GetProperty("wecon.ADL-A2.comm").GetProperty("code").GetString());
         Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
+        // chủ dự án 25/11: datalogger dây rung mặc định chỉ lấy Hz + °C – điện áp kênh 3 không tạo chuỗi số liệu
+        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
+        Assert.Equal(["frequency", "temperature"], a1.ConnectionConfig!.RootElement.GetProperty("dimensions").EnumerateArray().Select(x => x.GetString()));
     }
 }

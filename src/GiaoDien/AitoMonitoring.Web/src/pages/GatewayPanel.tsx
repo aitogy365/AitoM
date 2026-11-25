@@ -171,6 +171,12 @@ export function ConnectionFields({ project, value, onChange, ace }: { project: s
         {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
       <label>Parity<select value={value.parity ?? 'NONE'} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>
       <label>Stop bits<select value={value.stopBits ?? 1} onChange={e => set({ stopBits: Number(e.target.value) })}><option value={1}>1</option><option value={2}>2</option></select></label>
+      <div className="span3">
+        <p className="small"><b>{tx('Số liệu lấy về')}:</b> {tx('Tần số dây rung (Hz) + nhiệt độ (°C) – mặc định.')}</p>
+        <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={(value.dimensions ?? []).includes('voltage')}
+          onChange={e => set({ dimensions: e.target.checked ? ['frequency', 'temperature', 'voltage'] : ['frequency', 'temperature'] })} />
+          {tx('Lấy thêm điện áp (mV) ở cổng C/D – chỉ khi có cảm biến analog trên kênh')}</label>
+      </div>
       <p className="muted small span3">{tx('Tài liệu ACE: 38 400 bps; mỗi đường RS-485 tối đa 7 logger, ID khác nhau; dây ≤ 1 000 m; logger để DIP 2 = OFF (RS-485), bật DIP 1 ở logger cuối dây. Chu kỳ đo theo gateway: {a}.', { a: cycleText(gws.find(g => g.gatewayId === value.gatewayId)?.config.pollSeconds ?? 300) })}</p>
     </div>}
   </fieldset>

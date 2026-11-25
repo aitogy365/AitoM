@@ -9,6 +9,7 @@ using AitoMonitoring.Infrastructure.Persistence;
 using AitoMonitoring.Infrastructure.TimeSeries;
 using AitoMonitoring.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AitoMonitoring.IntegrationTests.TimeSeries;
@@ -147,6 +148,9 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
                 ConnectionConfig = JsonDocument.Parse("{\"pollSeconds\":3600}") });
             db.PhysicalChannels.Add(new PhysicalChannel { ChannelId = ch, DataloggerId = logger, ChannelCode = "CH1" });
             await db.SaveChangesAsync();
+            // nguồn DIRECT không được gắn kênh (ràng buộc CSDL) → tạm chuyển nguồn thử sang VIA_CHANNEL
+            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "VIA_CHANNEL";
+            await db.SaveChangesAsync();
             foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = ch;
             await db.SaveChangesAsync();
         }
@@ -173,6 +177,9 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         {
             using var s = _api!.Services.CreateScope();
             var db = s.ServiceProvider.GetRequiredService<AitoDbContext>();
+            // trả lại như gieo: nguồn DIRECT trước (ràng buộc kiểm khi sửa ánh xạ), rồi bỏ kênh của ánh xạ
+            (await db.SignalSources.SingleAsync(x => x.SignalSourceId == fx.Seed.Source)).Kind = "DIRECT";
+            await db.SaveChangesAsync();
             foreach (var mv in db.SourceMappingVersions.Where(x => x.MeasurementId == fx.Seed.Measurement)) mv.ChannelId = null;
             await db.SaveChangesAsync();
         }

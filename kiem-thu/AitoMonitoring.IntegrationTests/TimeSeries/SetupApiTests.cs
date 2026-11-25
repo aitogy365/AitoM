@@ -250,12 +250,15 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var p = fx.Seed.Project;
         // Kiểu cũ (thiết lập nhanh Z-8AI): kênh 5 đã nối, có số đọc thô TRƯỚC khi khai báo cảm biến
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/quick-setup/z8ai",
-            new QuickZ8AiRequest("Z8-LATE", [5], "COM9", 9600, "None", 1, 1, 60, null))));
+            new QuickZ8AiRequest("Z8-LATE", [5], "COM9", 9600, "None", 1, 1, 10, null))));
         var lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-LATE");
         var ch5 = Ch(lg, "5");
         var old = lg.GetProperty("channels")[4].GetProperty("raw")[0];
         Assert.Equal("Z8-LATE-K5", old.GetProperty("code").GetString());
-        var t0 = DateTimeOffset.UtcNow; // sau lúc kênh được nối (thiết lập nhanh), trước lúc khai báo cảm biến
+        // sau lúc kênh được nối (thiết lập nhanh), trước lúc khai báo cảm biến; đo SÁT MỐC 10 s như bộ thu thật (giá trị tại mốc – QĐ 25/11: chốt ngay)
+        var now0 = DateTimeOffset.UtcNow;
+        var t0 = new DateTimeOffset((now0.UtcTicks / TimeSpan.TicksPerSecond / 10 + 1) * 10 * TimeSpan.TicksPerSecond, TimeSpan.Zero).AddMilliseconds(200);
+        await Task.Delay(t0 - now0 + TimeSpan.FromMilliseconds(50));
         await Ingest(ch5, "current", t0, 8, "mA");
         // Ngưỡng cũ đặt theo mA trên chuỗi thô
         var rawId = old.GetProperty("measurementId").GetGuid();

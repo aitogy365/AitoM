@@ -33,6 +33,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
+builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 builder.Services.AddAitoUserAuth();
 builder.Services.AddAitoRateLimits(builder.Configuration);

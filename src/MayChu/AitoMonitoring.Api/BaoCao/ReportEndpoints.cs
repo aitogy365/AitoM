@@ -37,6 +37,7 @@ public static class ReportEndpoints
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            if (r is null) return ApiProblem.Of(http, 422, "RP-VALIDATION", "Thiếu nội dung báo cáo (mẫu, kỳ, phạm vi).");
             try { return Results.Json(await builder.BuildAsync(projectId, r with { Cutoff = null }, ct), Json); }
             catch (PeriodException e) { return ApiProblem.Of(http, 422, "RP-VALIDATION", e.Message); }
         });
@@ -46,6 +47,7 @@ public static class ReportEndpoints
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            if (x.Request is null) return ApiProblem.Of(http, 422, "RP-VALIDATION", "Thiếu nội dung báo cáo (mẫu, kỳ, phạm vi).");
             var fmt = (x.Format ?? "PDF").ToUpperInvariant();
             if (fmt is not ("PDF" or "DOCX" or "XLSX")) return ApiProblem.Of(http, 422, "RP-VALIDATION", "Định dạng phải là PDF, DOCX hoặc XLSX.");
             ReportDocument d;

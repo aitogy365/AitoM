@@ -57,7 +57,7 @@ public static class MaintenanceEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
 
-        g.MapGet("/maintenance/checklist-template", (string category) => Results.Ok(Template(category)));
+        g.MapGet("/maintenance/checklist-template", (string? category) => Results.Ok(Template(category ?? "")));
 
         // Đối tượng bảo trì có trong danh mục dự án – không tạo thiết bị vật lý mới (REQ-MNT-001)
         g.MapGet("/projects/{projectId:guid}/maintenance/targets", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>

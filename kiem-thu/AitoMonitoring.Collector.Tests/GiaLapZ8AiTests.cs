@@ -9,6 +9,11 @@ namespace AitoMonitoring.Collector.Tests;
 /// Chương trình giả lập Phase 1 (aito-gia-lap): bộ đọc Z-8AI THẬT của máy thu thập đọc qua Modbus TCP từ Z-8AI ảo → số đo khớp đáp án,
 /// kịch bản lỗi đúng (vượt ngưỡng, không trả lời, đứt dây), báo cáo tính mốc đúng.
 /// </summary>
+[CollectionDefinition("GiaLapTcp", DisableParallelization = true)]
+public sealed class GiaLapTcpCollection;
+
+/// <remarks>Chạy RIÊNG (không song song): máy chủ Modbus ảo mở cổng TCP ngẫu nhiên – tránh tranh cổng với kiểm thử khác dò-cổng-rồi-mở (vd. DCT20S).</remarks>
+[Collection("GiaLapTcp")]
 public sealed class GiaLapZ8AiTests
 {
     private sealed class FixedClock(DateTimeOffset t) : TimeProvider { public DateTimeOffset Now = t; public override DateTimeOffset GetUtcNow() => Now; }

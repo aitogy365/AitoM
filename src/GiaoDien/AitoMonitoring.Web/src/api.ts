@@ -198,7 +198,7 @@ export interface HistoryEntry { at: string; actor: string; action: string; detai
 
 // ---------- Gateway WECON H-AG (R03)
 export interface GwProfile { id: string; network: string; protocol: string; priority: number; enabled: boolean }
-/** USR-M100: chỉ pollSeconds + thời gian chờ ACE (không có chu kỳ gửi/heartbeat/đường truyền). */
+/** USR-M300: không có danh sách đường truyền (thiết bị tự chuyển Ethernet ↔ 4G), đo xong gửi luôn. */
 export interface GatewayConfigView { pollSeconds: number; publishSeconds: number; heartbeatSeconds: number; profiles: GwProfile[]; aceMeasureTimeoutMs?: number; aceGapMs?: number }
 export interface GatewayRow { gatewayId: string; code: string; name: string; model: string; stationCode: string; status: string; configVersion: number
   lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
@@ -229,7 +229,7 @@ export interface PlanSignalBody { code: string; channel: string | null; coeffici
   direction: string | null; yellow: number | null; orange: number | null; red: number | null }
 export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
-export interface PlanConnectionBody { kind: 'USR_M100' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
+export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
   parity: string | null; stopBits: number | null; machineId: string | null
   /** Thiết bị tự gửi TCP (VW-RTU, DCT20S): cổng nhận trên máy thu thập + múi giờ đồng hồ thiết bị. */
   listenPort?: number | null; clockTimezone?: string | null }
@@ -257,7 +257,7 @@ export interface SeriesSummary { measurementId: string; label: string; unit: str
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
-  /** model: WECON-H-AG (mặc định) | USR-M100 – USR-M100 trả mật khẩu MQTT MỘT LẦN (không lưu). */
+  /** model: WECON-H-AG (mặc định) | USR-M300 – mật khẩu MQTT lưu, luôn xem được với AITOGY. */
   createGateway: (p: string, body: { code: string; name: string; stationCode: string; model?: string }) =>
     call<{ gatewayId: string; model: string; mqttUser: string; mqttNote: string | null; mqttPassword: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
   resetGatewayMqtt: (p: string, id: string) => call<{ mqttUser: string; mqttPassword: string }>('POST', `/api/v1/projects/${p}/gateways/${id}/mqtt-password`, {}),

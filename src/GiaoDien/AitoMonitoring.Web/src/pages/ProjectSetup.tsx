@@ -45,11 +45,14 @@ export function ProjectSetup() {
 
 // ======================================================================= trạng thái của trình hướng dẫn
 const ACE = 'ACE_ADL200A_R01'
+const Z8 = 'SENECA_Z8AI_R02'
+/** Datalogger USR-M300 đọc được qua RS-485 (Node-RED – QĐ 26/11/2026). */
+const VIA_M300 = [ACE, Z8]
 const NIL = '00000000-0000-0000-0000-000000000000'
 /** Thiết bị tự gửi qua mạng TCP tới máy thu thập (B2): cổng nhận mặc định + múi giờ đồng hồ mặc định (Geositer: giờ Bắc Kinh UTC+8 cố định). */
 const PUSH: Record<string, { port: number; tz: string }> = { GEOSITER_VWRTU_R03: { port: 5020, tz: 'Asia/Shanghai' }, HUASI_DCT20S_R02: { port: 5021, tz: '' } }
 const OTHER = 'OTHER'
-type ConnKind = 'USR_M100' | 'COLLECTOR'
+type ConnKind = 'USR_M300' | 'COLLECTOR'
 /** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
 interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: string; baud: string; parity: string; stopBits: string; machineId: string; locked?: string
   listenPort: string; clockTz: string }
@@ -75,7 +78,7 @@ const fits = (sig: string, ch: string, profile: string) => ((sig === 'VW' || sig
   || (sig === 'V' && ch === 'VW' && profile === ACE)
 const emptyTransfer: WTransfer = { protocol: '', agency: '', format: '', provinceCode: '', facilityCode: '', stationCode: '', host: '', port: '', remotePath: '', url: '', authMode: 'NONE',
   username: '', secret: '', emailTo: '', separator: 'TAB' }
-const defaultConn = (profile: string): WConn => ({ kind: profile === ACE ? 'USR_M100' : 'COLLECTOR', gatewayKey: '', port: '', slaveId: '1', baud: '38400', parity: 'NONE', stopBits: '1', machineId: '',
+const defaultConn = (profile: string): WConn => ({ kind: profile === ACE ? 'USR_M300' : 'COLLECTOR', gatewayKey: '', port: '', slaveId: '1', baud: '38400', parity: 'NONE', stopBits: '1', machineId: '',
   listenPort: PUSH[profile] ? String(PUSH[profile].port) : '', clockTz: PUSH[profile]?.tz ?? '' })
 
 // ---- Hãng → Model → Công thức (thư viện)
@@ -168,8 +171,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       const pr = projects.find(x => x.projectId === projectId)
       if (pr) setP({ projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
         lat: s2(pr.latitude), lon: s2(pr.longitude), interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
-      const m100 = gwRows.filter(g => g.model === 'USR-M100').map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, row: g }))
-      setGws(m100)
+      const m300 = gwRows.filter(g => g.model === 'USR-M300').map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, row: g }))
+      setGws(m300)
       const dest = transfers[0]
       const tpOf = new Map((dest?.enabled ? dest.items : []).map(i => [i.sensor, i.parameterCode]))
       if (dest?.enabled) setTr({ protocol: dest.protocol, agency: dest.agency, format: dest.format, provinceCode: dest.provinceCode, facilityCode: dest.facilityCode,
@@ -177,13 +180,13 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         username: dest.username ?? '', secret: dest.secret ?? '', emailTo: dest.emailTo ?? '', separator: dest.separator })
       setLoggers(setup.map((x: SetupDatalogger): WLogger => {
         const c = x.connection ?? {}
-        const gw = m100.find(g => g.gatewayId === c.gatewayId)
+        const gw = m300.find(g => g.gatewayId === c.gatewayId)
         const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
         const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : PUSH[x.profileCode ?? '']
           ? { ...defaultConn(x.profileCode ?? ''), listenPort: c.listenPort != null ? String(c.listenPort) : String(PUSH[x.profileCode ?? ''].port), clockTz: x.clockTimezone ?? '' }
           : c.via === 'COLLECTOR'
           ? { ...defaultConn(''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
-            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: 'USR_M100', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
+            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: 'USR_M300', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
           : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
             parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
         return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
@@ -213,7 +216,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         gateways: gws.map(g => ({ key: g.key, gatewayId: g.gatewayId, name: g.name.trim() })),
         dataloggers: loggers.map(l => ({
           dataloggerId: l.dataloggerId, profileCode: l.profileCode, serial: l.serial.trim(),
-          connection: l.conn.locked ? null : l.conn.kind === 'USR_M100' ? (l.conn.gatewayKey ? { kind: 'USR_M100', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
+          connection: l.conn.locked ? null : l.conn.kind === 'USR_M300' ? (l.conn.gatewayKey ? { kind: 'USR_M300', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
             parity: l.conn.parity, stopBits: num(l.conn.stopBits), machineId: null } : null)
             : PUSH[l.profileCode] ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: null, baudRate: null, parity: null, stopBits: null, machineId: l.conn.machineId || null,
               listenPort: num(l.conn.listenPort), clockTimezone: l.conn.clockTz }
@@ -373,14 +376,14 @@ function StepLoggers({ lib, loggers, setLoggers, projectId, setError }: StepProp
   </>
 }
 
-/** Tự chia ADL-200A vào USR-M100: lần lượt COM1, COM2, mỗi cổng tối đa 7 logger, ID 1–7. */
+/** Tự chia ADL-200A vào USR-M300: lần lượt COM1, COM2, mỗi cổng tối đa 7 logger, ID 1–7. */
 function autoAssign(list: WLogger[], gwKey?: string): WLogger[] {
   const used = new Map<string, Set<number>>()
-  for (const l of list) if (l.conn.kind === 'USR_M100' && l.conn.gatewayKey) {
+  for (const l of list) if (l.conn.kind === 'USR_M300' && l.conn.gatewayKey) {
     const k = `${l.conn.gatewayKey}|${l.conn.port}`; if (!used.has(k)) used.set(k, new Set()); used.get(k)!.add(Number(l.conn.slaveId))
   }
   return list.map(l => {
-    if (l.profileCode !== ACE || l.conn.kind !== 'USR_M100' || (l.conn.gatewayKey && l.conn.port)) return l
+    if (l.profileCode !== ACE || l.conn.kind !== 'USR_M300' || (l.conn.gatewayKey && l.conn.port)) return l
     const g = l.conn.gatewayKey || gwKey
     if (!g) return l
     for (const port of ['COM1', 'COM2']) {
@@ -399,13 +402,13 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
   const set = (k: string, c: Partial<WConn>) => setLoggers(loggers.map(l => l.key === k ? { ...l, conn: { ...l.conn, ...c } } : l))
   const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
   const addGw = () => {
-    const g: WGateway = { key: key(), gatewayId: null, name: `USR-M100 ${gws.length + 1}` }
+    const g: WGateway = { key: key(), gatewayId: null, name: `USR-M300 ${gws.length + 1}` }
     setGws([...gws, g])
     setLoggers(autoAssign(loggers, g.key))
   }
   return <>
-    <fieldset><legend>{tx('Bộ truyền tin 4G USR-M100')}</legend>
-      {gws.length === 0 && <p className="muted small">{tx('ACE ADL-200A truyền qua USR-M100 (mỗi bộ 2 cổng, mỗi cổng tối đa 7 logger) hoặc cắm RS-485 thẳng vào máy thu thập.')}</p>}
+    <fieldset><legend>{tx('Gateway USR-M300 (Ethernet + 4G)')}</legend>
+      {gws.length === 0 && <p className="muted small">{tx('ADL-200A và Z-8AI truyền qua USR-M300 (2 cổng COM1/COM2, mỗi cổng một loại datalogger, ADL-200A tối đa 7 logger/cổng) hoặc cắm RS-485 thẳng vào máy thu thập.')}</p>}
       <table className="grid small"><tbody>{gws.map(g => {
         const pw = g.row?.config && (g.row.config as unknown as Record<string, unknown>).mqttPassword as string | undefined
         return <tr key={g.key}>
@@ -415,7 +418,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
           <td className="actions">{g.row && projectId && <>
             <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
             <button type="button" className="small" onClick={async () => {
-              if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay – phải nhập lại vào USR-M100.', { a: g.row!.code }))) return
+              if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
               try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
             }}>{tx('Cấp lại mật khẩu')}</button></>}
             {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
@@ -426,7 +429,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
               try { await trashWithUndo('GATEWAY', g.gatewayId!, g.name, reload) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>}
           </td></tr>
       })}</tbody></table>
-      <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M100')}</button>
+      <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M300')}</button>
     </fieldset>
     {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>}
     {loggers.length > 0 && <table className="grid">
@@ -436,19 +439,21 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
         const ace = l.profileCode === ACE
         return <tr key={l.key}>
           <td>{t?.model ?? l.profileCode} · <span className="mono">{l.serial || '—'}</span></td>
-          <td>{l.conn.locked ? 'WECON' : ace
+          <td>{l.conn.locked ? 'WECON' : VIA_M300.includes(l.profileCode)
             ? <select value={l.conn.kind} aria-label={tx('Truyền tin qua')} onChange={e => {
               const k = e.target.value as ConnKind
-              setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(ACE), kind: k } } : x), gws[0]?.key))
-            }}><option value="USR_M100">USR-M100 4G</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option></select>
+              setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(l.profileCode), kind: k, gatewayKey: k === 'USR_M300' ? gws[0]?.key ?? '' : '' } } : x), gws[0]?.key))
+            }}><option value="USR_M300">USR-M300</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option></select>
             : PUSH[l.profileCode] ? tx('Máy thu thập – nhận qua mạng (TCP)') : tx('Máy thu thập (PC tại trạm)')}</td>
-          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : l.conn.kind === 'USR_M100'
+          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : l.conn.kind === 'USR_M300'
             ? <div className="row-line">
-              <select value={l.conn.gatewayKey} onChange={e => set(l.key, { gatewayKey: e.target.value })} aria-label="USR-M100">
-                <option value="">{tx('Chọn USR-M100…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
+              <select value={l.conn.gatewayKey} onChange={e => set(l.key, { gatewayKey: e.target.value })} aria-label="USR-M300">
+                <option value="">{tx('Chọn USR-M300…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
               <select value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} aria-label={tx('Cổng')}>
                 <option value="">{tx('Cổng…')}</option><option value="COM1">COM1</option><option value="COM2">COM2</option></select>
-              <label className="inline">{tx('ID')}<input className="num" type="number" min={1} max={7} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+              <label className="inline">{ace ? tx('ID') : tx('Slave')}<input className="num" type="number" min={1} max={ace ? 7 : 247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+              {!ace && <select value={l.conn.baud} onChange={e => set(l.key, { baud: e.target.value })} aria-label="Baud">
+                {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select>}
             </div>
             : <div className="row-line">
               <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
@@ -643,7 +648,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
   if (p.customerId === 'NEW' && !p.newCustomer.trim()) warn.push(tx('Chưa nhập tên khách hàng mới.'))
   for (const l of loggers) {
     if (!l.serial.trim()) warn.push(tx('Một datalogger chưa có serial.'))
-    if (l.profileCode === ACE && !l.conn.locked && l.conn.kind === 'USR_M100' && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('ADL-200A {a} chưa chọn USR-M100 / cổng.', { a: l.serial }))
+    if (!l.conn.locked && l.conn.kind === 'USR_M300' && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('{a} chưa chọn USR-M300 / cổng.', { a: l.serial }))
   }
   const names = all.map(s => s.name.trim())
   if (new Set(names).size !== names.length) warn.push(tx('Có hai cảm biến trùng tên.'))
@@ -655,13 +660,13 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
       <dt>{tx('Khách hàng')}</dt><dd>{cust}</dd>
       <dt>{tx('Tần suất quan trắc')}</dt><dd>{cycleText(p.interval)} · {tx('đo xong gửi luôn')}</dd>
       <dt>{tx('Truyền về cơ quan')}</dt><dd>{transferOn ? `${tr.protocol} · ${tr.agency} · ${tx('{a} cảm biến', { a: all.filter(s => s.tp.trim()).length })}` : tx('Không truyền')}</dd>
-      <dt>{tx('USR-M100')}</dt><dd>{gws.length === 0 ? '—' : gws.map(g => g.name).join(', ')}</dd>
+      <dt>USR-M300</dt><dd>{gws.length === 0 ? '—' : gws.map(g => g.name).join(', ')}</dd>
     </dl>
     <table className="grid">
       <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin')}</th><th>{tx('Cảm biến')}</th></tr></thead>
       <tbody>{loggers.map(l => <tr key={l.key}>
         <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.model} · <span className="mono">{l.serial || '—'}</span>{!l.dataloggerId && <span className="tag"> {tx('Mới')}</span>}</td>
-        <td>{l.conn.locked ? l.conn.locked : l.conn.kind === 'USR_M100' ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ID ${l.conn.slaveId}`
+        <td>{l.conn.locked ? l.conn.locked : l.conn.kind === 'USR_M300' ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ${l.profileCode === ACE ? 'ID' : 'slave'} ${l.conn.slaveId}`
           : `${tx('Máy thu thập')} · ${PUSH[l.profileCode] ? `TCP ${l.conn.listenPort || '—'}` : l.conn.port || tx('gán sau')}`}</td>
         <td>{l.sensors.map(s => s.name).join(', ') || '—'}</td>
       </tr>)}</tbody></table>

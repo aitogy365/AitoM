@@ -20,7 +20,7 @@ public sealed class FakeAceLink(Func<string, int, AceExchange> reply) : IAceLink
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
-/// <summary>B1 (duyệt 26/11/2026): ACE ADL-200A đọc thẳng RS-485 trên máy thu thập – cùng giao thức/quy đổi với đường USR-M100 phía máy chủ.</summary>
+/// <summary>B1 (duyệt 26/11/2026): ACE ADL-200A đọc thẳng RS-485 trên máy thu thập – cùng giao thức/quy đổi với đường gateway phía máy chủ.</summary>
 public sealed class AceAdl200aAdapterTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "aito-ace-test-" + Guid.NewGuid().ToString("N"));

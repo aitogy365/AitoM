@@ -14,7 +14,7 @@ namespace AitoMonitoring.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// Thiết lập dự án một luồng (QĐ chủ dự án 26/11/2026): Tạo dự án → datalogger → phương thức truyền tin → cảm biến → Lưu một lần.
-/// Ví dụ chuẩn của chủ dự án: cảm biến Geositer + 2 ACE ADL-200A + 1 USR-M100, đo 1 giờ/lần. Dữ liệu là THỬ.
+/// Ví dụ chuẩn của chủ dự án: cảm biến Geositer + 2 ACE ADL-200A + 1 USR-M300, đo 1 giờ/lần. Dữ liệu là THỬ.
 /// </summary>
 public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
 {
@@ -73,36 +73,36 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
             [new PlanSignal("", ch, coef, r0, null, null, null, null, null)]);
 
     [ClickHouseFact]
-    public async Task TaoDuAn_M100_HaiAdl_CamBienChuaHeSo_RoiSuaVaDoiTanSuat()
+    public async Task TaoDuAn_M300_HaiAdl_CamBienChuaHeSo_RoiSuaVaDoiTanSuat()
     {
         var a = await Admin();
         var project = new PlanProject(null, null, "Khách hàng thử luồng mới", "Đập thử luồng mới", null, null, "Quan trắc piezometer thân đập", "Xã A, huyện B",
             21.0, 105.8, 3600);
-        var m100 = new PlanGateway("g1", null, "M100 đầu đập");
-        var adl1 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T1", new PlanConnection("USR_M100", "g1", "COM1", 1, null, null, null, null),
+        var m300 = new PlanGateway("g1", null, "M300 đầu đập");
+        var adl1 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T1", new PlanConnection("USR_M300", "g1", "COM1", 1, null, null, null, null),
             [Pz("PZ-01", "1"), Pz("PZ-02", "2"), Pz("PZ-03", "3")]);
-        var adl2 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T2", new PlanConnection("USR_M100", "g1", "COM2", 1, null, null, null, null), [Pz("PZ-17", "1")]);
+        var adl2 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T2", new PlanConnection("USR_M300", "g1", "COM2", 1, null, null, null, null), [Pz("PZ-17", "1")]);
         var z8 = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-T1", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null),
             [new PlanSensor(null, "MN-01", null, "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", 0, 700, null, null, null, [new PlanSignal("", "1", null, null, null, null, null, null, null)])]);
 
         // Tần suất 1 phút với ADL-200A → 422, không ghi gì
         var before = await CountAsync();
         Assert.Contains("ít nhất 5 phút", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan",
-            new ProjectPlan(project with { MeasureIntervalSeconds = 60 }, null, [m100], [adl1, adl2, z8])))));
+            new ProjectPlan(project with { MeasureIntervalSeconds = 60 }, null, [m300], [adl1, adl2, z8])))));
         // Lỗi ở cảm biến (kênh trùng) → cả lần Lưu bị hủy: không có dự án/khách hàng/gateway nào được tạo
         var dupCh = adl1 with { Sensors = [Pz("PZ-01", "1"), Pz("PZ-02", "1")] };
-        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m100], [dupCh]))));
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m300], [dupCh]))));
         Assert.Equal(before, await CountAsync());
 
         // Lưu một lần: serial cảm biến, hệ số, zero, ngưỡng, tọa độ đều để trống
-        var saved = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m100], [adl1, adl2, z8]))));
+        var saved = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m300], [adl1, adl2, z8]))));
         var pid = saved.GetProperty("projectId").GetGuid();
         var pj = (await Ok(await a.GetAsync("/api/v1/projects"))).EnumerateArray().Single(x => x.GetProperty("projectId").GetGuid() == pid);
         Assert.Equal((3600, "Xã A, huyện B"), (pj.GetProperty("measureIntervalSeconds").GetInt32(), pj.GetProperty("address").GetString()));
 
         var gws = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/gateways"))).EnumerateArray().ToList();
         var gw = Assert.Single(gws);
-        Assert.Equal("USR-M100", gw.GetProperty("model").GetString());
+        Assert.Equal("USR-M300", gw.GetProperty("model").GetString());
         Assert.Equal(3600, gw.GetProperty("config").GetProperty("pollSeconds").GetInt32());
         Assert.True(gw.GetProperty("config").GetProperty("mqttPassword").GetString()!.Length >= 24); // mật khẩu luôn xem được (QĐ 26/11/2026)
         var gwId = gw.GetProperty("gatewayId").GetString();
@@ -120,7 +120,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         // Mở lại luồng: bổ sung hệ số PZ-01, gán cổng cho Z-8AI, đổi tần suất 30 phút → mọi thiết bị theo dự án
         var pz1 = l1.GetProperty("sensors").EnumerateArray().Single(s => s.GetProperty("name").GetString() == "PZ-01");
         var plan2 = new ProjectPlan(project with { ProjectId = pid, CustomerId = pj.GetProperty("customerId").GetGuid(), NewCustomerName = null, MeasureIntervalSeconds = 1800 }, null,
-            [m100 with { GatewayId = Guid.Parse(gwId!) }],
+            [m300 with { GatewayId = Guid.Parse(gwId!) }],
             [adl1 with { DataloggerId = l1.GetProperty("dataloggerId").GetGuid(), Sensors = [Pz("PZ-01", "1", new() { ["G"] = -0.08937 }, 8153) with { PointId = pz1.GetProperty("pointId").GetGuid() }] },
              z8 with { DataloggerId = z.GetProperty("dataloggerId").GetGuid(), Connection = new PlanConnection("COLLECTOR", null, "COM5", 1, 38400, "NONE", 1, null), Sensors = [] }]);
         await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", plan2)));

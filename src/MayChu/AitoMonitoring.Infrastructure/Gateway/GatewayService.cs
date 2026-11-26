@@ -42,25 +42,15 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             new JsonObject { ["id"] = "P4", ["network"] = "4G", ["protocol"] = "HTTPS", ["priority"] = 4, ["enabled"] = true }),
     };
 
-    /// <summary>Cấu hình mặc định USR-M100 (QĐ 26/11): chỉ ACE ADL-200A – chu kỳ đo ≥ 5 phút, thời gian chờ ACE; máy chủ tự hỏi nên không có đường truyền/chu kỳ gửi.</summary>
-    public static JsonObject DefaultM100Config() => new()
+    /// <summary>
+    /// Cấu hình mặc định USR-M300 (QĐ 26/11/2026): M300 tự chuyển Ethernet ↔ 4G nên không có danh sách đường truyền; đo xong gửi luôn (không chu kỳ gửi);
+    /// gửi MQTT TLS, lỗi thì thử HTTPS; mất mạng → đệm tệp (queueMax bản tin) rồi gửi bù theo thứ tự.
+    /// </summary>
+    public static JsonObject DefaultM300Config() => new()
     {
-        ["pollSeconds"] = AceAdl200a.MinPollSeconds, ["aceMeasureTimeoutMs"] = AceMeasureTimeoutDefault, ["aceGapMs"] = AceGapDefault,
+        ["pollSeconds"] = AceAdl200a.MinPollSeconds, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 600, ["queueMax"] = 20000, ["retrySeconds"] = 30,
+        ["modbusTimeoutMs"] = 1000, ["modbusRetry"] = 2, ["aceMeasureTimeoutMs"] = AceMeasureTimeoutDefault, ["aceGapMs"] = AceGapDefault,
     };
-
-    /// <summary>Quyền chủ đề của tài khoản MQTT USR-M100: gửi up của 2 cổng + will; nhận down của 2 cổng. Không quyền nào khác.</summary>
-    public static JsonArray M100Acls(string topicBase)
-    {
-        var a = new JsonArray();
-        foreach (var port in UsrM100.Ports)
-        {
-            a.Add(new JsonObject { ["acltype"] = "publishClientSend", ["topic"] = UsrM100.UpTopic(topicBase, port), ["allow"] = true });
-            a.Add(new JsonObject { ["acltype"] = "subscribeLiteral", ["topic"] = UsrM100.DownTopic(topicBase, port), ["allow"] = true });
-            a.Add(new JsonObject { ["acltype"] = "publishClientReceive", ["topic"] = UsrM100.DownTopic(topicBase, port), ["allow"] = true });
-        }
-        a.Add(new JsonObject { ["acltype"] = "publishClientSend", ["topic"] = UsrM100.WillTopic(topicBase), ["allow"] = true });
-        return a;
-    }
 
     public string PublicBaseUrl => (cfg["Gateway:PublicBaseUrl"] ?? "https://monitoring.aitogy.vn").TrimEnd('/');
     public string MqttPublicUrl => cfg["Mqtt:PublicUrl"] ?? "ssl://mqtt.aitogy.vn:8883";
@@ -83,7 +73,6 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
     public async Task<JsonObject> BuildConfigAsync(Persistence.Gateway g, CancellationToken ct, bool forGateway = false)
     {
         var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
-        if (g.Model == UsrM100.Model) return await M100SettingsAsync(g, project, ct);
         var cfgNode = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
         var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>();
         cfgNode.Remove(MqttPasswordKey);
@@ -110,7 +99,8 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
                 ["blocks"] = new JsonArray(
                     new JsonObject { ["name"] = "status", ["register"] = 40002, ["offset"] = 1, ["count"] = 1 },
                     new JsonObject { ["name"] = "channels", ["register"] = 40003, ["offset"] = 2, ["count"] = 8 },
-                    new JsonObject { ["name"] = "scale", ["register"] = 40014, ["offset"] = 13, ["count"] = 48 },
+                    // Z-8AI thật từ chối đọc 48 thanh ghi một lần (exception 2 – thử 24/11): đọc theo từng kênh 6 thanh ghi
+                    new JsonObject { ["name"] = "scale", ["register"] = 40014, ["offset"] = 13, ["count"] = 48, ["chunk"] = 6 },
                     new JsonObject { ["name"] = "errors", ["register"] = 40063, ["offset"] = 62, ["count"] = 1 }),
             });
         }
@@ -143,44 +133,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         return cfgNode;
     }
 
-    /// <summary>
-    /// Thông số cài đặt USR-M100 (hiện trên website để nhập vào trang web của M100 – sổ tay V1.0.1 §3.1.3, §3.1.5, §7): MQTT TLS 1.2, tài khoản,
-    /// topic theo cổng (truyền trong suốt, KHÔNG kèm topic), will; cổng nối tiếp 38 400 8N1 theo tài liệu ACE. Không có mật khẩu (chỉ hiện một lần khi cấp).
-    /// </summary>
-    private async Task<JsonObject> M100SettingsAsync(Persistence.Gateway g, Project project, CancellationToken ct)
-    {
-        var topic = TopicBase(project.Code, g);
-        var uri = Uri.TryCreate(MqttPublicUrl, UriKind.Absolute, out var u) ? u : new Uri("ssl://mqtt.aitogy.vn:8883");
-        var c = g.Config.RootElement;
-        var loggers = await LoggersAsync(g, ct);
-        var ports = new JsonArray();
-        foreach (var port in UsrM100.Ports)
-            ports.Add(new JsonObject
-            {
-                ["port"] = port, ["serial"] = port == "COM1" ? "RS485 (chọn RS485 – cổng RS232/485)" : "RS485",
-                ["baudRate"] = 38400, ["dataBits"] = 8, ["parity"] = "NONE", ["stopBits"] = 1, ["flowControl"] = "NONE",
-                ["publishTopic"] = UsrM100.UpTopic(topic, port), ["publishMode"] = "Transparent transmission", ["subscribeTopic"] = UsrM100.DownTopic(topic, port),
-                ["carryTopic"] = false, ["qos"] = 1, ["retain"] = false,
-                ["loggers"] = new JsonArray([.. loggers.Where(l => (Str(l.ConnectionConfig!.RootElement, "port") ?? "") == port)
-                    .Select(l => (JsonNode)new JsonObject { ["serial"] = l.SerialNumber, ["loggerId"] = Int(l.ConnectionConfig!.RootElement, "slaveId") })]),
-            });
-        return new JsonObject
-        {
-            ["gatewayId"] = g.Code, ["gatewayModel"] = g.Model, ["projectId"] = project.Code, ["stationId"] = g.StationCode,
-            ["pollSeconds"] = Int(c, "pollSeconds") ?? AceAdl200a.MinPollSeconds,
-            ["aceMeasureTimeoutMs"] = Int(c, "aceMeasureTimeoutMs") ?? AceMeasureTimeoutDefault, ["aceGapMs"] = Int(c, "aceGapMs") ?? AceGapDefault,
-            ["mqtt"] = new JsonObject
-            {
-                ["server"] = uri.Host, ["port"] = uri.Port > 0 ? uri.Port : 8883, ["version"] = "3.1.1", ["ssl"] = "TLSv1.2 – không xác thực chứng chỉ phía thiết bị (None)",
-                ["clientId"] = g.Code, ["username"] = MqttUser(g), ["password"] = "(chỉ hiện một lần khi cấp – bấm \"Cấp lại mật khẩu MQTT\" nếu quên)",
-                ["keepAlive"] = 60, ["cleanSession"] = true,
-                ["will"] = new JsonObject { ["topic"] = UsrM100.WillTopic(topic), ["payload"] = "offline", ["qos"] = 1, ["retain"] = false },
-            },
-            ["ports"] = ports,
-        };
-    }
-
-    /// <summary>Ghi sự kiện + tình trạng do bộ hỏi USR-M100 phía máy chủ tạo (đồng bộ giờ, chu kỳ chậm, M100 mất kết nối…).</summary>
+    /// <summary>Ghi sự kiện + tình trạng của gateway (đồng bộ giờ, chu kỳ chậm, mất kết nối…).</summary>
     public async Task NoteAsync(Persistence.Gateway g, string code, string? serial, object detail, JsonObject? health, CancellationToken ct)
     {
         Diag(g, code, serial, detail);
@@ -284,8 +237,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["code"] = g.Code, ["network"] = env.NetworkType, ["transport"] = env.TransportProtocol, ["bootId"] = env.BootId, ["sequence"] = env.Sequence,
             ["messageAt"] = env.Timestamp.ToString("O"),
         };
-        // USR-M100: bản tin do máy chủ tự dựng – chỉ coi là "trực tuyến" khi M100 thật sự trả lời (có dòng phản hồi)
-        if (g.Model != UsrM100.Model || env.Devices.Any(x => x.CommStatus == "GOOD")) { g.LastSeenAt = now; g.LastNetwork = env.NetworkType; g.LastTransport = env.TransportProtocol; }
+        g.LastSeenAt = now; g.LastNetwork = env.NetworkType; g.LastTransport = env.TransportProtocol;
         await MergeHealthAsync(identity, g, health, env.Timestamp, now, ct);
         await db.SaveChangesAsync(ct);
 
@@ -319,7 +271,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["logger"] = dev.SlaveId, ["measureMs"] = dev.MeasureMs, ["lines"] = dev.Lines?.Count ?? 0, ["readings"] = parsed.Readings.Count };
         string? error = dev.CommStatus != "GOOD" ? dev.ErrorCode ?? "COMM_ERROR" : parsed.Nak is { } nk ? $"NAK:{nk}" : parsed.Readings.Count == 0 ? "NO_MES_LINE" : null;
         if (error is not null) { comm["code"] = error; comm["error"] = error switch { "TIMEOUT" => "ADL-200A không trả lời trong thời gian chờ đo",
-            "GATEWAY_OFFLINE" => "USR-M100 mất kết nối – không hỏi được ADL-200A", _ => $"ADL-200A: {error}" }; }
+            _ => $"ADL-200A: {error}" }; }
         if (parsed.Unknown.Count > 0) { comm["unknownLines"] = parsed.Unknown.Count; Diag(g, "ACE_UNKNOWN_LINES", d.SerialNumber, new { lines = parsed.Unknown.Take(5) }); }
         health[$"wecon.{d.SerialNumber}.comm"] = comm;
         if (error is not null) { Diag(g, "ACE_DEVICE_ERROR", d.SerialNumber, new { error, dev.Port, logger = dev.SlaveId, dev.MeasureMs }); return; }

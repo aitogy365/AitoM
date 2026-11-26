@@ -17,7 +17,7 @@ public sealed record AceValue(int Channel, string Dimension, string Unit, double
 /// Giao thức ACE Instrument ADL-200A – tài liệu "ADL-200A Specifications, Commands / Protocol" (Documents/rfcode/ACE).
 /// Lệnh <c>&gt;&gt;?1,{logger},MEA;</c>; phản hồi mỗi số đo một dòng <c>&lt;&lt;!01,{logger},MES:kênh,loại,yy/MM/dd,HH:mm:ss,giá trị;</c>.
 /// Đơn vị theo bảng "Main Functions": loại 1 dây rung ×0,01 Hz · 2 điện áp ×0,1 mV · 3 cầu FSG µV · 4 MPI (chưa hỗ trợ) · 5–7 điện trở Ω.
-/// Dùng CHUNG cho máy chủ (USR-M100 / WECON gửi nguyên văn dòng MES) và máy thu thập (đọc thẳng RS-485 – B1, duyệt 26/11/2026)
+/// Dùng CHUNG cho máy chủ (gateway USR-M300 / WECON gửi nguyên văn dòng MES) và máy thu thập (đọc thẳng RS-485 – B1, duyệt 26/11/2026)
 /// → hai đường cho cùng một kết quả.
 /// </summary>
 public static partial class AceAdl200a
@@ -103,7 +103,7 @@ public static partial class AceAdl200a
     }
 
     /// <summary>
-    /// Ghép các mẩu byte nhận được (USR-M100 gom gói ≤ 255 ms; cổng COM đọc từng phần – một dòng có thể bị cắt) thành dòng. Phản hồi ACE kết thúc bằng ";"
+    /// Ghép các mẩu byte nhận được (cổng COM đọc từng phần – một dòng có thể bị cắt) thành dòng. Phản hồi ACE kết thúc bằng ";"
     /// (thường kèm CR/LF); nhiều dòng dính liền ";&lt;&lt;!" cũng tách đúng.
     /// </summary>
     public class LineAssembler

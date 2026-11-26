@@ -411,7 +411,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     private async Task ApplyConnectionAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
     {
         var ace = d.ProfileCode == AceAdl200a.ProfileCode;
-        // ACE ADL-200A: qua gateway (USR-M100) hoặc máy thu thập đọc thẳng RS-485 (B1 – chủ dự án duyệt 26/11/2026)
+        // ACE ADL-200A: qua gateway (USR-M300 / WECON) hoặc máy thu thập đọc thẳng RS-485 (B1 – chủ dự án duyệt 26/11/2026)
         if (c.Via == Connections.Collector)
         {
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
@@ -424,11 +424,11 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var errors = new List<string>();
         var g = c.GatewayId is { } gid ? await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gid && x.ProjectId == projectId, ct) : null;
         if (g is null) errors.Add("Chọn gateway của dự án.");
-        // USR-M100 (QĐ 26/11/2026): 2 cổng nối tiếp, chỉ ACE ADL-200A (máy chủ gửi lệnh MEA qua MQTT truyền trong suốt)
-        var m100 = g?.Model == Domain.Gateway.UsrM100.Model;
-        if (m100 && !ace) errors.Add("USR-M100 chỉ dùng cho ACE ADL-200A.");
-        if (m100 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
-            errors.Add(m100 ? "Cổng của USR-M100: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
+        // USR-M300 (QĐ 26/11/2026): 2 cổng nối tiếp – ACE ADL-200A và Seneca Z-8AI (Node-RED trên M300 hỏi theo cấu hình này)
+        var m300 = g?.Model == Domain.Gateway.UsrM300.Model;
+        if (m300 && !ace && d.ProfileCode != "SENECA_Z8AI_R02") errors.Add("USR-M300 đọc ACE ADL-200A và Seneca Z-8AI.");
+        if (m300 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
+            errors.Add(m300 ? "Cổng của USR-M300: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
         if (ace ? c.SlaveId is not (>= 1 and <= AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
             errors.Add(ace ? "ID logger ADL-200A 1–7 (đặt bằng công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
@@ -439,9 +439,14 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (errors.Count == 0)
         {
             var others = await db.Dataloggers.Where(x => x.Transport == Connections.Wecon && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);
-            if (others.Any(x => Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "gatewayId") == g!.GatewayId.ToString()
-                    && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port") == c.Port && Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "slaveId") == c.SlaveId))
+            var bus = others.Where(x => Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "gatewayId") == g!.GatewayId.ToString()
+                && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port") == c.Port).ToList();
+            if (bus.Any(x => Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "slaveId") == c.SlaveId))
                 errors.Add($"Gateway {g!.Code} đã có thiết bị slave {c.SlaveId} trên {c.Port}.");
+            // một cổng = một đường RS-485: một loại datalogger (ADL-200A ASCII ≠ Z-8AI Modbus), một baud rate
+            if (bus.Any(x => x.ProfileCode != d.ProfileCode)) errors.Add($"{c.Port} của gateway {g!.Code} đang dùng cho loại datalogger khác – mỗi cổng một loại.");
+            if (bus.Any(x => Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "baudRate") != c.BaudRate))
+                errors.Add($"{c.Port} của gateway {g!.Code} đang chạy baud rate khác – cùng cổng phải cùng tốc độ.");
         }
         if (errors.Count > 0) throw new SetupValidationException(errors);
         d.Transport = Connections.Wecon;

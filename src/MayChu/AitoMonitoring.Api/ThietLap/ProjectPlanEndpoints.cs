@@ -28,10 +28,10 @@ public sealed record PlanProject(Guid? ProjectId, Guid? CustomerId, string? NewC
 public sealed record PlanTransfer(string Agency, string Protocol, string Format, string ProvinceCode, string FacilityCode, string StationCode,
     string? Host, int? Port, string? RemotePath, string? Url, string? AuthMode, string? Username, string? Secret, string? EmailTo, string? Separator);
 
-/// <summary>Bộ truyền tin USR-M100 4G. Key: khóa tạm trong bản thiết lập để datalogger tham chiếu (gateway mới chưa có Id).</summary>
+/// <summary>Gateway USR-M300 (Ethernet + 4G, Node-RED). Key: khóa tạm trong bản thiết lập để datalogger tham chiếu (gateway mới chưa có Id).</summary>
 public sealed record PlanGateway(string Key, Guid? GatewayId, string Name);
 
-/// <summary>Phương thức truyền tin của một datalogger: USR_M100 (cổng COM1/COM2 + ID logger) hoặc COLLECTOR (máy thu thập PC – cổng để trống = gán sau).</summary>
+/// <summary>Phương thức truyền tin của một datalogger: USR_M300 (cổng COM1/COM2 + ID logger / slave) hoặc COLLECTOR (máy thu thập PC – cổng để trống = gán sau).</summary>
 /// Thiết bị tự gửi TCP (VW-RTU, DCT20S): ListenPort = cổng nhận trên máy thu thập, ClockTimezone = múi giờ đồng hồ thiết bị.
 public sealed record PlanConnection(string Kind, string? GatewayKey, string? Port, int? SlaveId, int? BaudRate, string? Parity, int? StopBits, Guid? MachineId,
     int? ListenPort = null, string? ClockTimezone = null);
@@ -80,8 +80,8 @@ public static class ProjectPlanEndpoints
             {
                 var (projectId, provision, recalc) = await SaveAsync(plan, db, svc, access, transfer, clock, actor, http.TraceIdentifier, ct);
                 var notes = new List<string>();
-                foreach (var (user, pw, acls) in provision)
-                    if (await mqtt.ProvisionAsync(user, pw, acls, ct) is { } note) notes.Add(note);
+                foreach (var (user, pw, topicBase) in provision)
+                    if (await mqtt.ProvisionAsync(user, pw, topicBase, ct) is { } note) notes.Add(note);
                 var recalculated = true;
                 if (recalc.Count > 0)
                     try { await svc.RecalculateAsync(recalc, actor, ct); } catch (ClickHouseException) { recalculated = false; }
@@ -93,7 +93,7 @@ public static class ProjectPlanEndpoints
         return app;
     }
 
-    private static async Task<(Guid ProjectId, List<(string User, string Password, JsonArray Acls)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
+    private static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
         AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct)
     {
         var p = plan.Project;
@@ -115,15 +115,20 @@ public static class ProjectPlanEndpoints
             if (SetupLibrary.Datalogger(l.ProfileCode) is null) errors.Add($"{label}: chọn loại trong thư viện.");
             if (l.Connection is { } c)
             {
-                if (c.Kind is not ("USR_M100" or "COLLECTOR")) errors.Add($"{label}: phương thức truyền tin USR-M100 hoặc máy thu thập.");
-                if (c.Kind == "USR_M100" && l.ProfileCode != AceAdl200a.ProfileCode) errors.Add($"{label}: USR-M100 chỉ dùng cho ACE ADL-200A.");
-                if (c.Kind == "USR_M100" && gateways.All(x => x.Key != c.GatewayKey)) errors.Add($"{label}: chọn bộ truyền tin USR-M100.");
+                if (c.Kind is not ("USR_M300" or "COLLECTOR")) errors.Add($"{label}: phương thức truyền tin USR-M300 hoặc máy thu thập.");
+                if (c.Kind == "USR_M300" && l.ProfileCode is not (AceAdl200a.ProfileCode or "SENECA_Z8AI_R02"))
+                    errors.Add($"{label}: USR-M300 đọc ACE ADL-200A và Seneca Z-8AI qua RS-485.");
+                if (c.Kind == "USR_M300" && gateways.All(x => x.Key != c.GatewayKey)) errors.Add($"{label}: chọn gateway USR-M300.");
+                if (c.Kind == "USR_M300" && c.Port is not ("COM1" or "COM2")) errors.Add($"{label}: cổng của USR-M300 là COM1 hoặc COM2.");
             }
         }
-        // USR-M100: mỗi cổng tối đa 7 logger, ID khác nhau
-        foreach (var grp in loggers.Where(l => l.Connection is { Kind: "USR_M100" }).GroupBy(l => (l.Connection!.GatewayKey, l.Connection.Port)))
+        // USR-M300: một cổng = một đường RS-485 → một loại datalogger, một tốc độ; ADL-200A tối đa 7 logger/cổng; ID/slave khác nhau
+        foreach (var grp in loggers.Where(l => l.Connection is { Kind: "USR_M300" }).GroupBy(l => (l.Connection!.GatewayKey, l.Connection.Port)))
         {
-            if (grp.Count() > AceAdl200a.MaxLogger) errors.Add($"Cổng {grp.Key.Port} của một USR-M100 tối đa {AceAdl200a.MaxLogger} datalogger.");
+            if (grp.Select(l => l.ProfileCode).Distinct().Count() > 1) errors.Add($"Cổng {grp.Key.Port} của một USR-M300: chỉ một loại datalogger (ADL-200A và Z-8AI dùng giao thức khác nhau).");
+            if (grp.Select(l => l.Connection!.BaudRate ?? 38400).Distinct().Count() > 1) errors.Add($"Cổng {grp.Key.Port} của một USR-M300: các datalogger phải cùng baud rate.");
+            if (grp.Any(l => l.ProfileCode == AceAdl200a.ProfileCode) && grp.Count() > AceAdl200a.MaxLogger)
+                errors.Add($"Cổng {grp.Key.Port} của một USR-M300 tối đa {AceAdl200a.MaxLogger} ADL-200A.");
             foreach (var dup in grp.GroupBy(l => l.Connection!.SlaveId).Where(x => x.Count() > 1))
                 errors.Add($"Cổng {grp.Key.Port}: hai datalogger cùng ID {dup.Key}.");
         }
@@ -184,12 +189,12 @@ public static class ProjectPlanEndpoints
             await db.SaveChangesAsync(ct);
         }
 
-        // ---- 3. Bộ truyền tin USR-M100 (mật khẩu MQTT lưu trong cấu hình – luôn xem được, QĐ 26/11/2026)
-        var provision = new List<(string, string, JsonArray)>();
+        // ---- 3. Gateway USR-M300 (mật khẩu MQTT lưu trong cấu hình – luôn xem được, QĐ 26/11/2026)
+        var provision = new List<(string, string, string)>();
         var gwByKey = new Dictionary<string, Infrastructure.Persistence.Gateway>();
         foreach (var pg in gateways)
         {
-            var gname = pg.Name?.Trim() is { Length: > 0 } gn ? gn : "USR-M100";
+            var gname = pg.Name?.Trim() is { Length: > 0 } gn ? gn : "USR-M300";
             if (gname.Length > 80) gname = gname[..80];
             if (pg.GatewayId is { } gid)
             {
@@ -199,20 +204,20 @@ public static class ProjectPlanEndpoints
                 gwByKey[pg.Key] = x;
                 continue;
             }
-            var code = await UniqueAsync("M100-" + Guid.CreateVersion7().ToString("N")[^8..].ToUpperInvariant(), c => db.Gateways.IgnoreQueryFilters().AnyAsync(z => z.Code == c, ct));
-            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Gateway USR-M100 {code}", SecretHash = SensorSetupService.Unusable() };
+            var code = await UniqueAsync("M300-" + Guid.CreateVersion7().ToString("N")[^8..].ToUpperInvariant(), c => db.Gateways.IgnoreQueryFilters().AnyAsync(z => z.Code == c, ct));
+            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Gateway USR-M300 {code}", SecretHash = SensorSetupService.Unusable() };
             db.SourceIdentities.Add(identity);
             var pw = GatewayService.NewMqttPassword();
-            var cfg = GatewayService.DefaultM100Config();
+            var cfg = GatewayService.DefaultM300Config();
             cfg[GatewayService.MqttPasswordKey] = pw;
             var gw = new Infrastructure.Persistence.Gateway
             {
-                GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = gname, Model = UsrM100.Model, StationCode = station.Code,
+                GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = gname, Model = UsrM300.Model, StationCode = station.Code,
                 SourceIdentityId = identity.SourceIdentityId, Config = JsonSerializer.SerializeToDocument(cfg), CreatedAt = now, CreatedBy = actor,
             };
             db.Gateways.Add(gw);
-            access.Audit(actor, "gateway.create", "gateway", gw.GatewayId, projectId, new { code, name = gname, model = UsrM100.Model }, trace);
-            provision.Add((GatewayService.MqttUser(gw), pw, GatewayService.M100Acls(GatewayService.TopicBase(project.Code, gw))));
+            access.Audit(actor, "gateway.create", "gateway", gw.GatewayId, projectId, new { code, name = gname, model = UsrM300.Model }, trace);
+            provision.Add((GatewayService.MqttUser(gw), pw, GatewayService.TopicBase(project.Code, gw)));
             gwByKey[pg.Key] = gw;
         }
         await db.SaveChangesAsync(ct);
@@ -226,8 +231,8 @@ public static class ProjectPlanEndpoints
         {
             ConnectionInput? conn = l.Connection switch
             {
-                { Kind: "USR_M100" } c => new ConnectionInput(Connections.Wecon, gwByKey[c.GatewayKey!].GatewayId, c.Port, c.SlaveId, c.BaudRate ?? 38400, c.Parity ?? "NONE",
-                    c.StopBits ?? 1, Dimensions: AceDims(l)),
+                { Kind: "USR_M300" } c => new ConnectionInput(Connections.Wecon, gwByKey[c.GatewayKey!].GatewayId, c.Port, c.SlaveId, c.BaudRate ?? 38400, c.Parity ?? "NONE",
+                    c.StopBits ?? 1, Dimensions: l.ProfileCode == AceAdl200a.ProfileCode ? AceDims(l) : null),
                 { Kind: "COLLECTOR" } c when push.Contains(l.ProfileCode) && (c.ListenPort is not null || c.MachineId is not null || c.ClockTimezone is not null) =>
                     new ConnectionInput(Connections.Collector, null, null, null, null, null, null, null, p.MeasureIntervalSeconds, c.MachineId, null, c.ListenPort, c.ClockTimezone ?? ""),
                 { Kind: "COLLECTOR", Port: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, c.Port, c.SlaveId ?? 1, c.BaudRate ?? 38400, c.Parity ?? "NONE",
@@ -364,7 +369,7 @@ public static class ProjectPlanEndpoints
             var o = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
             var changed = o["pollSeconds"]?.GetValue<int>() != seconds;
             o["pollSeconds"] = seconds;
-            if (g.Model != UsrM100.Model && o["publishSeconds"]?.GetValue<int>() != seconds) { o["publishSeconds"] = seconds; changed = true; }
+            if (g.Model != UsrM300.Model && o["publishSeconds"]?.GetValue<int>() != seconds) { o["publishSeconds"] = seconds; changed = true; }
             if (!changed) continue;
             g.Config = JsonSerializer.SerializeToDocument(o);
             g.ConfigVersion++;

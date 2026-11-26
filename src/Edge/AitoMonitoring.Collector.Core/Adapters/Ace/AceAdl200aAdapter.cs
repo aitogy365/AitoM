@@ -60,7 +60,7 @@ public sealed class SerialAceLink(SerialSettings settings) : IAceLink
 }
 
 /// <summary>
-/// ACE Instrument ADL-200A đọc THẲNG qua RS-485 trên máy thu thập (B1 – chủ dự án duyệt 26/11/2026; cùng cách hỏi với USR-M100 phía máy chủ):
+/// ACE Instrument ADL-200A đọc THẲNG qua RS-485 trên máy thu thập (B1 – chủ dự án duyệt 26/11/2026; cùng cách hỏi với chương trình Node-RED của USR-M300):
 /// · đo đúng mốc chu kỳ của dự án (giờ dự án); các cổng COM chạy SONG SONG, trên một cổng hỏi LẦN LƯỢT từng logger (ID 1–7) bằng <c>&gt;&gt;?1,ID,MEA;</c>;
 ///   không trả lời / NAK → hỏi lại 1 lần nếu còn thời gian trong chu kỳ;
 /// · phân tích dòng MES bằng <see cref="AceAdl200a"/> dùng chung với máy chủ; chỉ gửi đại lượng đã khai (mặc định tần số + nhiệt độ) của kênh đã gắn cảm biến;
@@ -167,7 +167,7 @@ public sealed class AceAdl200aAdapter(Func<SerialSettings, IAceLink>? linkFactor
         AceExchange ex = new([], 0, 0);
         AceParsed parsed = new([], null, []);
         var attempts = 0;
-        for (var attempt = 0; attempt <= 1; attempt++) // hỏi lại 1 lần (như USR-M100)
+        for (var attempt = 0; attempt <= 1; attempt++) // hỏi lại 1 lần nếu còn thời gian trong chu kỳ
         {
             if (attempt > 0 && ctx.Clock.GetUtcNow().AddMilliseconds(s.TimeoutMs) > deadline) break;
             attempts++;

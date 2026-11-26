@@ -130,10 +130,21 @@ local function poll()
     local blocks, errCode = {}, nil
     if not port then errCode = "PORT_OPEN_FAILED" else
       for _, b in ipairs(d.blocks) do
-        local vals, err
-        for _ = 0, (S.cfg.modbusRetry or 2) do
-          vals, err = readHolding(port, d.slaveId, b.offset, b.count)
-          if vals then break end
+        -- Thử Z-8AI thật 26/11: đọc 48 thanh ghi thang đo (40014–40061) trong MỘT lệnh → Z-8AI trả lỗi 02 (địa chỉ không hợp lệ).
+        -- Máy thu thập đọc theo từng kênh 6 thanh ghi và chạy ổn → đọc khối theo từng phần (b.chunk; mặc định "scale" = 6), ghép lại.
+        local chunk = b.chunk or (b.name == "scale" and 6) or b.count
+        local vals, err = {}, nil
+        local done = 0
+        while done < b.count do
+          local n = math.min(chunk, b.count - done)
+          local part
+          for _ = 0, (S.cfg.modbusRetry or 2) do
+            part, err = readHolding(port, d.slaveId, b.offset + done, n)
+            if part then break end
+          end
+          if not part then vals = nil; break end
+          for _, v in ipairs(part) do vals[#vals + 1] = v end
+          done = done + n
         end
         if not vals then errCode = err; break end
         blocks[b.name] = vals

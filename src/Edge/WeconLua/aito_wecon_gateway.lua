@@ -96,15 +96,20 @@ local function readHolding(port, slave, offset, count)
   local req = string.char(slave, 0x03, (offset >> 8) & 0xFF, offset & 0xFF, (count >> 8) & 0xFF, count & 0xFF)
   req = req .. crc16(req)
   port:flush(2)
-  port:write(req)
+  local wok, werr = port:write(req)
   local want = 5 + 2 * count
-  local resp, tries = "", 0
+  local resp, tries, lastType = "", 0, "nil"
   while #resp < want and tries < 10 do
-    local chunk = port:read(want - #resp, S.cfg.modbusTimeoutMs or 500)    -- C2
+    local chunk, rerr = port:read(want - #resp, S.cfg.modbusTimeoutMs or 500)    -- C2
+    lastType = type(chunk) .. (rerr and ("/" .. tostring(rerr)) or "")
     if type(chunk) == "string" and #chunk > 0 then resp = resp .. chunk else tries = tries + 1 end
   end
   if #resp >= 5 and resp:byte(2) == 0x83 then return nil, "MODBUS_EXCEPTION_" .. resp:byte(3) end
-  if #resp < want then return nil, "MODBUS_TIMEOUT" end
+  if #resp < want then
+    -- chẩn đoán C2 (thử H-AG thật 26/11): kết quả ghi, kiểu trả về của read, số byte đã nhận
+    log("modbus hết giờ: slave", slave, "offset", offset, "write=" .. tostring(wok) .. (werr and ("/" .. tostring(werr)) or ""), "read=" .. lastType, "bytes=" .. #resp)
+    return nil, "MODBUS_TIMEOUT"
+  end
   if resp:byte(1) ~= slave or resp:byte(2) ~= 0x03 or resp:byte(3) ~= 2 * count then return nil, "MODBUS_FRAME" end
   if crc16(resp:sub(1, want - 2)) ~= resp:sub(want - 1, want) then return nil, "MODBUS_CRC" end
   local out = {}

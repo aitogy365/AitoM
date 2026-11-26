@@ -520,7 +520,7 @@ export function MapPage({ me }: { me: Me }) {
     if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point: null }) } else focusArea(projectId)
   }
   const goData = (projectId: string, measurementId: string) => {
-    try { localStorage.setItem('aito.menu07.project', projectId); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
+    try { localStorage.setItem(PROJECT_KEY, projectId); localStorage.setItem('aito.menu07.project', projectId); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
     window.location.hash = '/du-lieu'
   }
   const selectPointById = (id: string) => {

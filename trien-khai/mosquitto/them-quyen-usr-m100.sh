@@ -11,4 +11,4 @@ docker compose exec -T -e P="$APP_MQTT_PASSWORD" mosquitto sh -c \
   'mosquitto_ctrl -h 127.0.0.1 -p 1883 -u aito-api -P "$P" dynsec addRoleACL aito-api publishClientSend "aitomonitoring/v1/+/+/+/+/down" allow 5' \
   || echo "(đã có hoặc lỗi – xem kiểm tra bên dưới)"
 docker compose exec -T -e P="$APP_MQTT_PASSWORD" mosquitto sh -c \
-  'mosquitto_ctrl -h 127.0.0.1 -p 1883 -u aito-api -P "$P" dynsec getRole aito-api' | grep -E "publishClientSend|subscribePattern"
+  'mosquitto_ctrl -h 127.0.0.1 -p 1883 -u aito-api -P "$P" dynsec getRole aito-api' | grep -E "publishClientSend|subscribePattern" || true  # chỉ để xem, không làm dừng triển khai

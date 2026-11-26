@@ -15,7 +15,7 @@ CÀI ĐẶT (V-NET):
   Mọi thông số còn lại (thiết bị, slave, baud, chu kỳ đo/gửi, đường truyền, MQTT/HTTPS) TẢI TỪ WEBSITE.
 
 CẦN XÁC NHẬN TRÊN THIẾT BỊ THẬT (CAN_XAC_NHAN – tài liệu chưa nêu rõ):
-  C1 tên chế độ RS485 trong serial.open (mode) – thử "RS485", nếu báo lỗi thử 1/2 theo hướng dẫn firmware.
+  C1 ĐÃ XÁC NHẬN 26/11: serial.open mode là số 485 (232/485/422), không phải chuỗi.
   C2 serial:read trả về chuỗi byte (tài liệu ghi "true").
   C3 MQTT ssl:// có tin cậy chứng chỉ Let's Encrypt mặc định không (bảng cart chưa có mô tả).
   C4 https.request không chọn được giao diện → P3/P4 đi theo tuyến mặc định của thiết bị; kiểm bằng bật/tắt Ethernet/4G (T07/T08).
@@ -81,8 +81,11 @@ end
 local function openPort(d)
   local key = d.port .. "|" .. d.baudRate .. "|" .. d.parity .. "|" .. d.stopBits
   if S.ports[key] then return S.ports[key] end
-  local p, err = serial.open({ name = d.port, mode = "RS485", baud_rate = d.baudRate, stop_bit = d.stopBits, data_len = 8,
-                               check_bit = d.parity, wait_timeout = S.cfg.modbusTimeoutMs or 500, recv_timeout = 50 })   -- C1
+  -- C1 (xác nhận trên H-AG thật 26/11): mode là SỐ 232/485/422 (tài liệu WECON: ví dụ mode = 422); "RS485" (chuỗi) → lỗi "number expected".
+  -- pcall: lỗi mở cổng chỉ ghi log, không làm dừng cả script.
+  local ok, p, err = pcall(serial.open, { name = d.port, mode = 485, baud_rate = d.baudRate, stop_bit = d.stopBits, data_len = 8,
+                               check_bit = d.parity, wait_timeout = S.cfg.modbusTimeoutMs or 500, recv_timeout = 50 })
+  if not ok then log("serial.open lỗi", d.port, tostring(p)); return nil end
   if not p then log("serial.open", d.port, tostring(err)); return nil end
   S.ports[key] = p
   return p

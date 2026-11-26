@@ -1304,9 +1304,9 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (d.ConnectionConfig is { } c2 && Guid.TryParse(Gateway.GatewayService.Str(c2.RootElement, "sourceIdentityId"), out var own)
             && await db.SourceIdentities.AnyAsync(s => s.SourceIdentityId == own && s.ProjectId == projectId && s.Status == "active", ct))
             return own;
-        // Chưa gán máy: (1) cùng danh tính với các kênh khác của CHÍNH datalogger này (một datalogger – một máy);
-        // (2) dự án chỉ có MỘT danh tính máy thu thập (cách cũ: một PC/dự án) → dùng nó; (3) danh tính chưa thuộc máy nào; (4) tạo danh tính chờ.
-        // Không gắn vào máy đang phục vụ datalogger KHÁC – máy đó sẽ nhận nhầm thiết bị này.
+        // Chưa gán máy: (1) cùng danh tính với các kênh khác của CHÍNH datalogger này (một datalogger – một máy); (2) danh tính chưa thuộc máy nào;
+        // (3) tạo danh tính chờ. KHÔNG gắn vào máy đang đọc datalogger khác – máy đó sẽ nhận nhầm thiết bị (kiểm thử Rs485PathApiTests).
+        // Gán máy sau (bước Truyền tin) → các kênh tự chuyển về đúng máy (RepointSignalsAsync).
         var chIds = await db.PhysicalChannels.Where(x => x.DataloggerId == dataloggerId).Select(x => (Guid?)x.ChannelId).ToListAsync(ct);
         var sibling = await (from mv in db.SourceMappingVersions join ss in db.SignalSources on mv.SignalSourceId equals ss.SignalSourceId
                              where chIds.Contains(mv.ChannelId) && mv.SupersededAt == null && ss.ProjectId == projectId
@@ -1315,7 +1315,6 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
         var ids = await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId))
             .OrderByDescending(s => s.SourceIdentityId).Select(s => s.SourceIdentityId).ToListAsync(ct);
-        if (ids.Count == 1) return ids[0];
         var bound = await db.EdgeMachines.Where(x => x.SourceIdentityId != null).Select(x => x.SourceIdentityId!.Value).ToListAsync(ct);
         return ids.FirstOrDefault(i => !bound.Contains(i)) is { } free && free != Guid.Empty ? free : await PlaceholderIdentityAsync(projectId, ct);
     }

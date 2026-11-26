@@ -91,6 +91,12 @@ local function openPort(d)
   return p
 end
 
+local function closePort(d)
+  local key = d.port .. "|" .. d.baudRate .. "|" .. d.parity .. "|" .. d.stopBits
+  local p = S.ports[key]
+  if p then pcall(function() p:close() end); S.ports[key] = nil end
+end
+
 --- Đọc khối Holding Register (FC03). Trả bảng giá trị 16-bit (0..65535) hoặc nil, mã lỗi.
 local function readHolding(port, slave, offset, count)
   local req = string.char(slave, 0x03, (offset >> 8) & 0xFF, offset & 0xFF, (count >> 8) & 0xFF, count & 0xFF)
@@ -150,6 +156,9 @@ local function poll()
         blocks[b.name] = vals
       end
     end
+    -- Thử H-AG thật 26/11: đối tượng cổng chỉ dùng được ở lượt mở đầu tiên (các lượt sau write=true nhưng không ra tín hiệu)
+    -- → đóng cổng sau mỗi lần đọc, lần sau mở lại.
+    closePort(d)
     local dev = { deviceId = d.deviceId, deviceType = d.deviceType, slaveId = d.slaveId, channels = {} }
     if errCode then
       S.counters.modbusErr = S.counters.modbusErr + 1

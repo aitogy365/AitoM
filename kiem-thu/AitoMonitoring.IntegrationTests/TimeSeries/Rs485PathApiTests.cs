@@ -1,0 +1,149 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.ThietLap;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>
+/// Đường RS-485 qua máy thu thập cho Z-8AI và ACE ADL-200A (chủ dự án 26/11/2026: "hoàn thiện truyền tin Z-8AI và ADL-200A qua RS-485"):
+/// cảm biến lắp TRƯỚC khi gán máy; một PC đọc cả Z-8AI và ADL-200A; PC thứ hai; chuyển datalogger giữa hai PC – mỗi máy nhận đúng thiết bị + đúng kênh,
+/// không máy nào mất quyền gửi. Dữ liệu là THỬ.
+/// </summary>
+public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> Admin()
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(fx.Seed.Admin.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+    /// <summary>Máy thu thập như bản thật: khóa tự sinh + tên máy (tự đăng ký ở lần gọi đầu).</summary>
+    private HttpClient NewMachine(string hostname)
+    {
+        var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        c.DefaultRequestHeaders.Add("X-Aito-Machine", hostname);
+        return c;
+    }
+    private static async Task<JsonElement> Cfg(HttpClient m) => await Ok(await m.GetAsync("/api/v1/edge/configuration"));
+    /// <summary>Serial datalogger trong cấu hình máy → các thứ nguyên đã nối kênh (signals).</summary>
+    private static Dictionary<string, List<string>> Seen(JsonElement cfg)
+    {
+        var bySerial = cfg.GetProperty("devices").EnumerateArray().ToDictionary(d => d.GetProperty("dataloggerId").GetGuid(), d => d.GetProperty("serialNumber").GetString()!);
+        var r = bySerial.Values.ToDictionary(s => s, _ => new List<string>());
+        foreach (var s in cfg.GetProperty("signals").EnumerateArray())
+            if (s.GetProperty("dataloggerId").ValueKind == JsonValueKind.String && bySerial.TryGetValue(s.GetProperty("dataloggerId").GetGuid(), out var serial))
+                r[serial].Add(s.GetProperty("dimension").GetString()!);
+        foreach (var l in r.Values) l.Sort(StringComparer.Ordinal);
+        return r;
+    }
+
+    private static PlanSensor Pz(string name, string ch) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOSITER_LINEAR", null, null, null, null, null,
+        [new PlanSignal("", ch, null, null, null, null, null, null, null)]);
+    private static PlanSensor Ma(string name, string ch) => new(null, name, null, "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", 0, 700, null, null, null,
+        [new PlanSignal("", ch, null, null, null, null, null, null, null)]);
+    private static PlanConnection Rs485(string port, int id, Guid? machine = null) => new("COLLECTOR", null, port, id, 38400, "NONE", 1, machine);
+
+    [ClickHouseFact]
+    public async Task Z8Ai_Va_Adl200a_QuaRs485_CamBienTruocMaySau_HaiPc_ChuyenPc()
+    {
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng RS-485", "Đập RS-485 đầu-cuối", null, null, null, null, null, null, 3600);
+        var z8 = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-RS-1", Rs485("COM5", 1), [Ma("MN-01", "1")]);
+        var adl1 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-RS-1", Rs485("COM7", 1), [Pz("PZ-01", "1"), Pz("PZ-02", "2")]);
+
+        // 1. Lắp cảm biến khi CHƯA có máy thu thập nào
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [z8, adl1]))))).GetProperty("projectId").GetGuid();
+        var setup = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray().ToDictionary(x => x.GetProperty("serial").GetString()!, x => x.GetProperty("dataloggerId").GetGuid());
+        var customer = (await Ok(await a.GetAsync("/api/v1/projects"))).EnumerateArray().Single(x => x.GetProperty("projectId").GetGuid() == pid).GetProperty("customerId").GetGuid();
+        var saved = project with { ProjectId = pid, CustomerId = customer, NewCustomerName = null };
+
+        // 2. PC1 tự đăng ký (chưa gán: cấu hình rỗng) → gán CẢ Z-8AI và ADL-200A cho PC1
+        var pc1 = NewMachine("PC-RS485-MOT");
+        Assert.Equal(0, (await Cfg(pc1)).GetProperty("devices").GetArrayLength());
+        var m1 = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/collector-machines"))).EnumerateArray().Single(m => m.GetProperty("hostname").GetString() == "PC-RS485-MOT")
+            .GetProperty("machineId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(saved, null, [],
+            [z8 with { DataloggerId = setup["Z8-RS-1"], Connection = Rs485("COM5", 1, m1), Sensors = [] },
+             adl1 with { DataloggerId = setup["ADL-RS-1"], Connection = Rs485("COM7", 1, m1), Sensors = [] }]))));
+        var seen1 = Seen(await Cfg(pc1));
+        Assert.Equal(["current"], seen1["Z8-RS-1"]);                                                         // kênh Z-8AI đã nối (cảm biến lắp trước)
+        Assert.Equal(["frequency", "frequency", "temperature", "temperature"], seen1["ADL-RS-1"]);          // 2 cảm biến dây rung × (Hz, °C)
+        var adlCfg = (await Cfg(pc1)).GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("serialNumber").GetString() == "ADL-RS-1");
+        Assert.Equal(("RS485", "COM7", 1, 3600), (adlCfg.GetProperty("transport").GetString(), adlCfg.GetProperty("connectionConfig").GetProperty("port").GetString(),
+            adlCfg.GetProperty("connectionConfig").GetProperty("unitId").GetInt32(), adlCfg.GetProperty("connectionConfig").GetProperty("pollSeconds").GetInt32()));
+
+        // 3. PC2 cho ADL-200A thứ hai (lắp cảm biến trước, gán máy sau) – PC1 không bị ảnh hưởng, không mất quyền
+        var adl2 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-RS-2", Rs485("COM8", 1), [Pz("PZ-17", "1")]);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(saved, null, [], [adl2]))));
+        var id2 = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "ADL-RS-2").GetProperty("dataloggerId").GetGuid();
+        Assert.False(Seen(await Cfg(pc1)).ContainsKey("ADL-RS-2"));                                          // chưa gán: PC1 KHÔNG nhận nhầm
+        var pc2 = NewMachine("PC-RS485-HAI");
+        await Cfg(pc2);
+        var m2 = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/collector-machines"))).EnumerateArray().Single(m => m.GetProperty("hostname").GetString() == "PC-RS485-HAI")
+            .GetProperty("machineId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(saved, null, [],
+            [adl2 with { DataloggerId = id2, Connection = Rs485("COM8", 1, m2), Sensors = [] }]))));
+        var seen2 = Seen(await Cfg(pc2));
+        Assert.Equal(["ADL-RS-2"], seen2.Keys);
+        Assert.Equal(["frequency", "temperature"], seen2["ADL-RS-2"]);
+        seen1 = Seen(await Cfg(pc1));                                                                        // PC1 vẫn đăng nhập được và giữ nguyên
+        Assert.Equal(["ADL-RS-1", "Z8-RS-1"], seen1.Keys.Order());
+        Assert.Equal(4, seen1["ADL-RS-1"].Count);
+
+        // 4. Chuyển ADL-RS-1 từ PC1 sang PC2 (cùng cổng tên khác máy) → kênh đi theo, PC1 chỉ còn Z-8AI
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(saved, null, [],
+            [adl1 with { DataloggerId = setup["ADL-RS-1"], Connection = Rs485("COM3", 1, m2), Sensors = [] }]))));
+        seen2 = Seen(await Cfg(pc2));
+        Assert.Equal(["ADL-RS-1", "ADL-RS-2"], seen2.Keys.Order());
+        Assert.Equal(4, seen2["ADL-RS-1"].Count);
+        seen1 = Seen(await Cfg(pc1));
+        Assert.Equal(["Z8-RS-1"], seen1.Keys);
+        Assert.Equal(["current"], seen1["Z8-RS-1"]);
+    }
+}

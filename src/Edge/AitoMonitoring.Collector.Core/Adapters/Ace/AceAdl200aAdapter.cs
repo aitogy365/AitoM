@@ -192,7 +192,7 @@ public sealed class AceAdl200aAdapter(Func<SerialSettings, IAceLink>? linkFactor
                 $"{d.SerialNumber}|{markId}|ch{ch}|{v.Dimension}"));
         }
         ctx.SetStatus($"{d.SerialNumber}.lastPollAt", mark);
-        ctx.SetStatus($"{d.SerialNumber}.comm", new { transport = d.Transport, settings = s.Serial.ToString(), logger = s.Logger, code, error = ex.Error, measureMs = ex.Ms, lines = ex.Lines.Count, readings = obs.Count, attempts });
+        ctx.SetStatus($"{d.SerialNumber}.comm", new { transport = d.Transport, settings = s.Serial.ToString(), logger = s.Logger, code, error = ex.Error, measureMs = ex.Ms, elapsedMs = ex.Ms, lines = ex.Lines.Count, readings = obs.Count, attempts });
         if (code is not null && obs.Count == 0)
             ctx.Report(ex.ErrorCode is not null || ex.Bytes == 0 ? EdgeDiagnosticCodes.DeviceTimeout : EdgeDiagnosticCodes.DeviceException, d.Manufacturer, d.SerialNumber,
                 new { code, ex.Error, port = s.Serial.Port, logger = s.Logger });

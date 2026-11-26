@@ -84,7 +84,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             Transport = profile.InterfaceType switch { "MODBUS_RTU" => Transports.Rs485, "ASCII_SERIAL" => null, var it => it },
         };
         if (connection is { Via: Connections.Wecon } or { Via: Connections.Collector, Port: not null } or { Via: Connections.Collector, ListenPort: not null }
-            or { Via: Connections.Collector, MachineId: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
+            or { Via: Connections.Collector, MachineId: not null } or { Via: Connections.Collector, Host: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
         db.Dataloggers.Add(d);
         var station = await db.Stations.FirstOrDefaultAsync(s => s.ProjectId == projectId && s.Name == stationName, ct);
         if (station is null)

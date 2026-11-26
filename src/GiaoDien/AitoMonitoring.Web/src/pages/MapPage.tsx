@@ -1,3 +1,4 @@
+import { Overview } from './Overview'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -135,7 +136,10 @@ export function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleS
 type SourceData = Parameters<GeoJSONSource['setData']>[0]
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', truncated: false, limit: 0, features: [] }
 
-export function MapPage({ me }: { me: Me }) {
+/** Cột phải mặc định của Bản đồ = Tổng quan (QĐ chủ dự án 26/11/2026: chỉ còn 3 menu Bản đồ · Dữ liệu · Cài đặt). */
+const OVERVIEW_KEY = 'aito.map.overview'
+
+export function MapPage({ me, go }: { me: Me; go: (r: string) => void }) {
   const lang = useContext(LangContext)
   const d = L[lang]
   const [projects, setProjects] = useState<Project[] | null>(null)
@@ -148,6 +152,8 @@ export function MapPage({ me }: { me: Me }) {
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
   const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
+  const [overview, setOverview] = useState(() => { try { return localStorage.getItem(OVERVIEW_KEY) !== '0' } catch { return true } })
+  useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
   // GIS-W3 – phân tích
   const ad = useAD()
   const [mode, setMode] = useState<Mode>('diem')
@@ -513,6 +519,7 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" aria-expanded={pop === 'layers'} onClick={() => setPop(x => x === 'layers' ? null : 'layers')}>{d.layers}</button>
           <button type="button" aria-expanded={pop === 'filter'} className={filter !== 'all' ? 'on' : ''} onClick={() => setPop(x => x === 'filter' ? null : 'filter')}>{d.filter}</button>
           <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
+          <button type="button" className={panel === null && overview ? 'on' : ''} onClick={() => { if (panel !== null) { setPanel(null); setOverview(true) } else setOverview(v => !v) }}>{d.overview}</button>
           <button type="button" className={panel === 'unlocated' ? 'on' : ''} onClick={() => { setPanel(x => x === 'unlocated' ? null : 'unlocated') }}>
             {d.unlocated}{unlocated ? ` (${unlocated.length})` : ''}</button>
           <button type="button" aria-expanded={pop === 'analysis'} className={density || panel === 'area' || panel === 'recs' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
@@ -563,6 +570,10 @@ export function MapPage({ me }: { me: Me }) {
       {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
       {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
         onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
+
+      {panel === null && overview && project && !drawing && mode !== 'sosanh' && <aside className="map-panel map-overview" aria-label={d.overview}>
+        <Overview key={project} admin={me.role === 'AITOGY_ADMIN'} go={go} project={project} compact onClose={() => setOverview(false)} />
+      </aside>}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'

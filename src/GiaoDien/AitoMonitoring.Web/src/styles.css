@@ -389,3 +389,11 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .row-inline { display: flex; gap: 6px; align-items: center; }
 .row-inline input { flex: 1; min-width: 0; }
 .row-inline select { width: auto; flex: none; }
+
+/* Tổng quan ở cột phải của Bản đồ (QĐ 26/11/2026) */
+.map-overview .toolbar { margin-bottom: 8px; }
+.tiles.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tiles.compact .tile { padding: 8px 10px; }
+.tiles.compact .tile b { font-size: 20px; }
+.tiles.compact .tile span { font-size: 12px; }
+.map-overview .card { padding: 10px 12px; margin-top: 10px; }

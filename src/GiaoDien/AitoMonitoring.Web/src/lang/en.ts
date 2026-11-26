@@ -942,6 +942,8 @@ export const EN = {
   '{a} chưa chọn USR-M300 / cổng.': '{a} has no USR-M300 / port selected.',
   'Tải chương trình Node-RED': 'Download Node-RED program',
   'Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.': 'On the M300: switch to Node-RED mode, Import the downloaded program file, drag in the M300 serial nodes as the notes in the program describe, then Deploy. New gateway: save the project first, then the program can be downloaded.',
+  'Tổng quan': 'Overview',
+  'Thu gọn': 'Collapse',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

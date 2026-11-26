@@ -5,10 +5,8 @@ import { LEGACY, menusFor } from './menus'
 import { setTxLang } from './lang/tx'
 import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Modal } from './ui'
-import { Overview } from './pages/Overview'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
-import { TransferPage } from './pages/TransferPage'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
@@ -19,7 +17,7 @@ function storedLang(): Lang {
 }
 
 function useHashRoute(): [string, (r: string) => void] {
-  const read = () => window.location.hash.replace(/^#\/?/, '') || 'tong-quan'
+  const read = () => window.location.hash.replace(/^#\/?/, '') || 'ban-do'
   const [route, setRoute] = useState(read)
   useEffect(() => {
     const on = () => setRoute(read())
@@ -127,11 +125,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const current = menus.find(m => m.id === top) ?? menus[0]
 
   let page
-  if (current.id === 'tong-quan') page = <Overview admin={me.role === 'AITOGY_ADMIN'} go={go} />
-  else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
+  if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} go={go} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
-  else if (current.id === 'truyen-du-lieu' && me.role === 'AITOGY_ADMIN') page = <TransferPage />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (
@@ -142,7 +138,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           {menus.map((m, i) => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'tong-quan') && unread > 0 && <span className="badge">{unread}</span>}
+              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'ban-do') && unread > 0 && <span className="badge">{unread}</span>}
             </a>
           ))}
         </nav>
@@ -156,7 +152,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           <span className="who"><b>{me.displayName}</b><span className="muted small">{me.role === 'AITOGY_ADMIN' ? t('roleAdmin') : t('roleViewer')}</span></span>
           <button type="button" onClick={() => setSecOpen(true)}>{t('security')}{!me.mfaEnabled && ' !'}</button>
           <button type="button" onClick={() => setPwOpen(true)}>{t('changePassword')}</button>
-          <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }}>{t('logout')}</button>
+          <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('ban-do') }}>{t('logout')}</button>
         </header>
         <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
       </div>

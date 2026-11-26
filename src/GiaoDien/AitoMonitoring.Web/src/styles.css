@@ -410,3 +410,13 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .map-rail .rail-dot.err { background: #e53935; } .map-rail .rail-dot.warn { background: #fb8c00; } .map-rail .rail-dot.warn-y { background: #fdd835; }
 .map-rail .rail-note { margin: 8px 14px; opacity: .8; }
 @media (max-width: 860px) { .map-rail { width: 100%; top: auto; height: 45%; } }
+/* Có cảnh báo → nhấp nháy đỏ (chủ dự án 26/11/2026) */
+@keyframes aito-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes aito-blink-bg { 0%, 100% { background: rgba(229,57,53,.22); } 50% { background: transparent; } }
+.map-rail .rail-list li.alarm { display: flex; align-items: center; animation: aito-blink-bg 1.2s ease-in-out infinite; }
+.map-rail .rail-list li.alarm > button:first-child { flex: 1; min-width: 0; }
+.map-rail .rail-list li.alarm .rail-dot { background: #ff1744 !important; box-shadow: 0 0 6px #ff1744; animation: aito-blink 1s steps(2, start) infinite; }
+.map-rail .rail-stats dd.blink { animation: aito-blink 1s steps(2, start) infinite; }
+.map-rail .rail-data { background: transparent; border: none; color: var(--side-text); cursor: pointer; padding: 4px 10px 4px 2px; font-size: 13px; }
+.map-rail .rail-data:hover { color: var(--side-on); }
+@media (prefers-reduced-motion: reduce) { .map-rail .rail-list li.alarm, .map-rail .rail-list li.alarm .rail-dot, .map-rail .rail-stats dd.blink { animation: none; } }

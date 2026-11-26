@@ -949,6 +949,9 @@ export const EN = {
   'Cảm biến cảnh báo': 'Sensors in alarm',
   'Dự án có cảnh báo': 'Projects with alarms',
   'Không có cảnh báo nào.': 'No active alarms.',
+  '{a} – xem vùng 500 m quanh dự án trên bản đồ': '{a} – show the 500 m area around the project on the map',
+  '{a} · {b} – xem vị trí trên bản đồ': '{a} · {b} – show its location on the map',
+  'Xem dữ liệu': 'View data',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

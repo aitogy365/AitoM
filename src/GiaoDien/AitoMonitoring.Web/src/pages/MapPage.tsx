@@ -154,8 +154,9 @@ export function MapPage({ me }: { me: Me }) {
   const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
   const [overview, setOverview] = useState(() => { try { return localStorage.getItem(OVERVIEW_KEY) !== '0' } catch { return true } })
   useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
-  /** Bấm cảm biến ở cột Tổng quan thuộc dự án khác: chuyển dự án rồi mở điểm khi điểm đã tải. */
-  const [pendingPoint, setPendingPoint] = useState<string | null>(null)
+  /** Cột Tổng quan: bấm cảm biến / dự án (có thể thuộc dự án khác) → chờ điểm của dự án đó tải xong rồi tới đúng điểm, hoặc vùng 500 m quanh dự án. */
+  const [pending, setPending] = useState<{ project: string; point: string | null } | null>(null)
+  const [fcFor, setFcFor] = useState('')
   // GIS-W3 – phân tích
   const ad = useAD()
   const [mode, setMode] = useState<Mode>('diem')
@@ -230,6 +231,10 @@ export function MapPage({ me }: { me: Me }) {
       map.addLayer({ id: 'vung-nen', type: 'fill', source: 'vung', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': COLORS.selected, 'fill-opacity': 0.12 } })
       map.addLayer({ id: 'vung-vien', type: 'line', source: 'vung', paint: { 'line-color': COLORS.selected, 'line-width': 2, 'line-dasharray': [2, 1] } })
       map.addLayer({ id: 'vung-dinh', type: 'circle', source: 'vung', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': COLORS.selected } })
+      // Vùng bán kính 500 m quanh dự án (bấm dự án / cảm biến chưa định vị ở cột Tổng quan)
+      map.addSource('vung-du-an', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'vung-du-an-nen', type: 'fill', source: 'vung-du-an', paint: { 'fill-color': '#e53935', 'fill-opacity': 0.08 } })
+      map.addLayer({ id: 'vung-du-an-vien', type: 'line', source: 'vung-du-an', paint: { 'line-color': '#e53935', 'line-width': 2, 'line-dasharray': [3, 2] } })
       map.addSource('mat-do', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'mat-do', type: 'heatmap', source: 'mat-do', layout: { visibility: 'none' },
         paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 12, 15, 40], 'heatmap-opacity': 0.65 } }, 'cum')
@@ -289,7 +294,7 @@ export function MapPage({ me }: { me: Me }) {
     if (!layers) { setFc(EMPTY); return }
     try {
       const r = await get<FeatureCollection>(`/api/v1/projects/${project}/map/features?layers=${layers}&limit=5000${bbox ? '&bbox=' + bbox : ''}`)
-      setFc(r)
+      setFc(r); setFcFor(project)
       return r
     } catch (e) { setError(e) }
   }, [project, show])
@@ -487,9 +492,37 @@ export function MapPage({ me }: { me: Me }) {
     else if (r.targetMenu === '08') window.location.hash = '/ky-thuat'
   }
   useEffect(() => {
-    if (!pendingPoint) return
-    if (fc.features.some(x => x.id === pendingPoint)) { selectPointById(pendingPoint); setPendingPoint(null) }
-  }, [fc, pendingPoint]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!pending || fcFor !== pending.project || !ready) return
+    if (pending.point && fc.features.some(x => x.id === pending.point)) selectPointById(pending.point)
+    else focusArea(pending.project) // cảm biến chưa định vị / bấm dự án → vùng 500 m quanh dự án
+    setPending(null)
+  }, [fc, fcFor, pending, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Vùng bán kính 500 m quanh vị trí dự án (vẽ vòng tròn); dự án chưa có tọa độ → khung vừa các điểm của dự án. */
+  const focusArea = (projectId: string) => {
+    const map = mapRef.current
+    if (!map) return
+    const pr = projects?.find(x => x.projectId === projectId)
+    const src = map.getSource('vung-du-an') as maplibregl.GeoJSONSource | undefined
+    if (pr?.latitude == null || pr?.longitude == null) { src?.setData(EMPTY as unknown as SourceData); fitAll(fc.features); return }
+    const lat = pr.latitude, lon = pr.longitude, r = 500
+    const dLat = r / 111320, dLon = r / (111320 * Math.cos(lat * Math.PI / 180))
+    const ring: [number, number][] = Array.from({ length: 65 }, (_, i) => { const t = (i % 64) / 64 * 2 * Math.PI; return [lon + dLon * Math.cos(t), lat + dLat * Math.sin(t)] })
+    src?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }] } as unknown as SourceData)
+    map.fitBounds([[lon - dLon, lat - dLat], [lon + dLon, lat + dLat]], { padding: 40, duration: 800 })
+  }
+  const goSensor = (projectId: string, point: string | null) => {
+    setPanel(null)
+    if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point }); return }
+    if (point && fc.features.some(x => x.id === point)) selectPointById(point); else focusArea(projectId)
+  }
+  const goProject = (projectId: string) => {
+    if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point: null }) } else focusArea(projectId)
+  }
+  const goData = (projectId: string, measurementId: string) => {
+    try { localStorage.setItem('aito.menu07.project', projectId); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
+    window.location.hash = '/du-lieu'
+  }
   const selectPointById = (id: string) => {
     const f = fc.features.find(x => x.id === id)
     if (!f) return
@@ -578,8 +611,7 @@ export function MapPage({ me }: { me: Me }) {
         onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
 
       {panel === null && overview && !drawing && mode !== 'sosanh' && <OverviewRail onClose={() => setOverview(false)}
-        onProject={id => { if (id !== project) setProject(id) }}
-        onSensor={(id, pt) => { if (id !== project) { setProject(id); setPendingPoint(pt) } else if (pt) selectPointById(pt) }} />}
+        onProject={goProject} onSensor={goSensor} onData={goData} />}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'

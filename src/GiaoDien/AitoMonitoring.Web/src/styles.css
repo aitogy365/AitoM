@@ -448,3 +448,10 @@ button.link { background: none; border: none; padding: 0; color: var(--brand); t
 /* Thẻ con trong Cài đặt (C1–C3) */
 .tabs.subtabs { margin-top: -8px; border-bottom: none; font-size: 13px; }
 .tabs.subtabs button { padding: 4px 10px; }
+/* Nút ⋯ (thao tác ít dùng) */
+details.more { position: relative; display: inline-block; }
+details.more > summary { list-style: none; cursor: pointer; display: inline-block; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more .more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 4px; min-width: 170px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+details.more .more-menu button { text-align: left; white-space: nowrap; }

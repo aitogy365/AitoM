@@ -37,7 +37,6 @@ export function ProjectSetup() {
         <td>{cust.get(p.customerId) ?? ''}</td>
         <td>{p.measureIntervalSeconds ? cycleText(p.measureIntervalSeconds) : <span className="muted">{tx('Chưa đặt')}</span>}</td>
         <td className="actions" onClick={e => e.stopPropagation()}>
-          <button type="button" className="small" onClick={() => setOpen(p.projectId)}>{tx('Mở')}</button>
           <button type="button" className="small danger" onClick={async () => { try { await trashWithUndo('PROJECT', p.projectId, `${p.code} – ${p.name}`, load) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>
         </td></tr>)}</tbody></table>}
   </section>
@@ -248,7 +247,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
     <div className="actions">
       {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('← Quay lại')}</button>}
       {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => setStep(step + 1)}>{tx('Tiếp →')}</button>}
-      {step === STEPS.length - 1 && <button type="button" className="primary" disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
+      {(step === STEPS.length - 1 || projectId) && <button type="button" className={step === STEPS.length - 1 ? 'primary' : ''} disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
     </div>
   </section>
 }
@@ -425,15 +424,16 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
           <td className="mono">{g.row ? <>{tx('Tài khoản MQTT')}: {g.row.mqttUser}<br />{tx('Mật khẩu')}: {pw ?? <span className="muted">{tx('chưa lưu – bấm Cấp lại')}</span>}</> : ''}</td>
           <td className="actions">{g.row && projectId && <>
             <a className="button small" href={`/api/v1/projects/${projectId}/gateways/${g.row!.gatewayId}/node-red-flow`} download>{tx('Tải chương trình Node-RED')}</a>
+            <details className="more"><summary className="button small" aria-label={tx('Khác')} title={tx('Khác')}>⋯</summary><div className="more-menu">
             <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
             <button type="button" className="small" onClick={async () => {
               if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
               try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
-            }}>{tx('Cấp lại mật khẩu')}</button></>}
+            }}>{tx('Cấp lại mật khẩu')}</button></div></details></>}
             {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
               setGws(gws.filter(x => x.key !== g.key))
               setLoggers(loggers.map(l => l.conn.gatewayKey === g.key ? { ...l, conn: { ...l.conn, gatewayKey: '', port: '' } } : l))
-            }}>{tx('Bỏ')}</button>}
+            }}>{tx('Xóa')}</button>}
             {g.gatewayId && projectId && <button type="button" className="small danger" onClick={async () => {
               try { await trashWithUndo('GATEWAY', g.gatewayId!, g.name, reload) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>}
           </td></tr>
@@ -556,7 +556,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: 
     </div>
     {l.sensors.length > 0 && <table className="grid small">
       <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
-      <tbody>{[...l.sensors].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? '')).map(s => <tr key={s.key}>
+      <tbody>{[...l.sensors].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? '')).map(s => <tr key={s.key} className="link" title={tx('Bấm để xem hệ số & chi tiết')}
+        onClick={e => { if (!(e.target as HTMLElement).closest('input,select,button,a')) onEdit(s) }}>
         <td>{s.sigs.map(g => <select key={g.code} value={g.channel} aria-label={tx('Kênh')} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key
           ? { ...x, sigs: x.sigs.map(y => y.code === g.code ? { ...y, channel: e.target.value } : y) } : x) })}>
           <option value="">—</option>{[g.channel, ...free(g.kind)].filter(Boolean).sort((a, b) => chNum(a) - chNum(b)).map(c => <option key={c} value={c}>{c}</option>)}</select>)}</td>
@@ -566,11 +567,10 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: 
         <td>{s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
           : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>}</td>
         {transferOn && <td><input value={s.tp} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, tp: e.target.value } : x) })} placeholder="MUCNUOC" maxLength={32} style={{ width: 100 }} /></td>}
-        <td className="actions"><button type="button" className="small" onClick={() => onEdit(s)}>{tx('Hệ số & chi tiết')}</button>
-          <button type="button" className="small danger" onClick={async () => {
+        <td className="actions"><button type="button" className="small danger" aria-label={tx('Xóa')} title={tx('Xóa')} onClick={async () => {
             if (!s.pointId) { onChange({ sensors: l.sensors.filter(x => x.key !== s.key) }); return }
             try { await trashWithUndo('SENSOR', s.pointId, s.name, () => onChange({ sensors: l.sensors.filter(x => x.key !== s.key) })) } catch (e) { setError(e) }
-          }}>{tx('Xóa')}</button></td>
+          }}>✕</button></td>
       </tr>)}</tbody></table>}
   </fieldset>
 }
@@ -714,9 +714,10 @@ function TransferOps({ project, setError }: { project: string; setError: (e: unk
     </dl>
     <div className="actions left">
       <button type="button" className="small" onClick={async () => { try { const x = await api.testTransfer(project, r.destinationId); notify((x.ok ? '✓ ' : '✗ ') + x.message) } catch (e) { setError(e) } }}>{tx('Kiểm tra kết nối')}</button>
-      <button type="button" className="small" onClick={async () => { try { setPreview(await api.previewTransfer(project, r.destinationId, 1)) } catch (e) { setError(e) } }}>{tx('Xem trước tệp')}</button>
-      <button type="button" className="small" onClick={() => setResend(true)}>{tx('Gửi lại khoảng…')}</button>
       <button type="button" className="small" onClick={async () => { try { setLogs(await api.transferLogs(project, r.destinationId)) } catch (e) { setError(e) } }}>{tx('Nhật ký')}</button>
+      <details className="more"><summary className="button small" aria-label={tx('Khác')} title={tx('Khác')}>⋯</summary><div className="more-menu">
+      <button type="button" className="small" onClick={async () => { try { setPreview(await api.previewTransfer(project, r.destinationId, 1)) } catch (e) { setError(e) } }}>{tx('Xem trước tệp')}</button>
+      <button type="button" className="small" onClick={() => setResend(true)}>{tx('Gửi lại khoảng…')}</button></div></details>
     </div>
     {preview && <Modal title={tx('Xem trước – {a}', { a: r.name })} onClose={() => setPreview(null)} wide>
       <p className="muted small">{tx('Số liệu 1 giờ gần nhất: {a} bản ghi. Chỉ xem, KHÔNG gửi.', { a: preview.records })}</p>

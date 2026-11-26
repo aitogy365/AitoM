@@ -963,6 +963,7 @@ export const EN = {
   'Tùy chỉnh': 'Customize',
   'Đang cảnh báo': 'Active alarms',
   'Hệ thống': 'System',
+  'Bấm để xem hệ số & chi tiết': 'Click for coefficients & details',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

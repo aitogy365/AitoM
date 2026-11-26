@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
+import { api, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
-import { msg, tx } from '../lang/tx'
+import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
 import { notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
@@ -278,7 +278,14 @@ interface StepProps {
 }
 
 // ======================================================================= Bước 1 – Dự án
-function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers }: StepProps & { customers: Customer[] }) {
+const FORMAT_LABEL: Record<string, MsgRef> = {
+  TT17_FTP_03: msg('TT17 – FTP_03 (một tệp, nhiều trạm)'), TT17_FTP_02: msg('TT17 – FTP_02 (mỗi trạm một tệp)'), TT17_FTP_01: msg('TT17 – FTP_01 (mỗi thông số một tệp)'),
+  TT17_JSON: msg('Web Service JSON'), CSV: msg('CSV'),
+}
+const formatLabel = (f: string) => FORMAT_LABEL[f] ? tx(FORMAT_LABEL[f]) : f
+const fmtTime = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString() : '—'
+
+function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, projectId, setError }: StepProps & { customers: Customer[] }) {
   const set = (x: Partial<WProject>) => setP({ ...p, ...x })
   const st = (x: Partial<WTransfer>) => setTr({ ...tr, ...x })
   return <>
@@ -311,7 +318,7 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers }
           <option value="">{tx('Không truyền')}</option>{tlib.protocols.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {tr.protocol && <>
           <label>{tx('Cơ quan tiếp nhận')} *<input value={tr.agency} onChange={e => st({ agency: e.target.value })} maxLength={160} /></label>
-          <label>{tx('Định dạng')}<select value={tr.format} onChange={e => st({ format: e.target.value })}>{tlib.formats.map(x => <option key={x}>{x}</option>)}</select></label>
+          <label>{tx('Định dạng')}<select value={tr.format} onChange={e => st({ format: e.target.value })}>{tlib.formats.map(x => <option key={x} value={x}>{formatLabel(x)}</option>)}</select></label>
           <label>{tx('Tỉnh (MaTinh)')} *<select value={tr.provinceCode} onChange={e => st({ provinceCode: e.target.value })}>
             <option value="">{tx('Chọn…')}</option>{tlib.provinces.map(x => <option key={x.code} value={x.code}>{x.name} ({x.code})</option>)}</select></label>
           <label>{tx('Ký hiệu công trình')} *<input value={tr.facilityCode} onChange={e => st({ facilityCode: e.target.value })} maxLength={16} /></label>
@@ -332,6 +339,7 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers }
       </div>
       <p className="muted small">{tr.protocol ? tx('Chọn cảm biến gửi đi ở bước Cảm biến (cột "Gửi cơ quan" – nhập ký hiệu thông số, vd. MUCNUOC). Đo xong là gửi.')
         : tx('Để "Không truyền" nếu dự án không phải gửi số liệu cho cơ quan quản lý.')}</p>
+      {projectId && <TransferOps project={projectId} setError={setError} />}
     </fieldset>
   </>
 }
@@ -676,4 +684,80 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
     {warn.length > 0 && <ul className="error">{[...new Set(warn)].map(w => <li key={w}>{w}</li>)}</ul>}
     <p className="muted small">{tx('Bấm Lưu: hệ thống ghi tất cả trong một lần – có lỗi thì không ghi gì và báo lỗi để sửa.')}</p>
   </>
+}
+
+// ======================================================================= Truyền dữ liệu về cơ quan – vận hành (QĐ chủ dự án 26/11/2026: mọi thao tác trong dự án)
+/**
+ * Trạng thái và thao tác của nơi nhận đã LƯU (TT 17/2021 Phụ lục III; TT 64/2025): đang tự gửi / tạm dừng, gián đoạn > 12 giờ phải báo cơ quan,
+ * lỗi gần nhất, đã gửi đến, kiểm tra kết nối (không gửi số liệu), xem trước tệp, gửi lại khoảng, nhật ký. Cấu hình sửa ở các ô phía trên rồi Lưu dự án.
+ */
+function TransferOps({ project, setError }: { project: string; setError: (e: unknown) => void }) {
+  const [r, setR] = useState<TransferRow | null | undefined>(undefined)
+  const [preview, setPreview] = useState<{ records: number; files: { fileName: string; text: string }[] } | null>(null)
+  const [logs, setLogs] = useState<TransferLogRow[] | null>(null)
+  const [resend, setResend] = useState(false)
+  const load = useCallback(async () => {
+    try { setR((await api.transfers(project)).find(x => x.enabled) ?? null) } catch (e) { setError(e) }
+  }, [project, setError])
+  useEffect(() => { void load(); const t = window.setInterval(() => void load(), 30000); return () => window.clearInterval(t) }, [load])
+  if (!r) return null
+  return <div className="spaced">
+    <div className="toolbar"><b className="grow">{tx('Vận hành truyền dữ liệu')}</b>
+      {r.enabled ? <span className="tag ok">{tx('Đang tự gửi')}</span> : <span className="tag off">{tx('Tạm dừng')}</span>}</div>
+    {r.gap12h && <div className="alert err">⚠ {tx('Gián đoạn quá 12 giờ chưa gửi được – theo Phụ lục III phải thông báo ngay cho cơ quan tiếp nhận bằng văn bản hoặc email (nguyên nhân, biện pháp khắc phục).')}</div>}
+    {r.lastError && <div className="alert warn small">{tx('Lỗi lần gửi gần nhất: {a}', { a: r.lastError })}</div>}
+    <dl className="kv-grid small">
+      <dt>{tx('Ký hiệu')}</dt><dd className="mono">{r.provinceCode}_{r.facilityCode}</dd>
+      <dt>{tx('Đã gửi số liệu đến')}</dt><dd>{fmtTime(r.sentUntil)}</dd>
+      <dt>{tx('Gửi thành công gần nhất')}</dt><dd>{fmtTime(r.lastSuccessAt)}</dd>
+      <dt>{tx('Cảm biến')}</dt><dd className="mono">{r.items.map(i => `${i.sensor} → ${i.stationCode}/${i.parameterCode}`).join(' · ') || '—'}</dd>
+    </dl>
+    <div className="actions left">
+      <button type="button" className="small" onClick={async () => { try { const x = await api.testTransfer(project, r.destinationId); notify((x.ok ? '✓ ' : '✗ ') + x.message) } catch (e) { setError(e) } }}>{tx('Kiểm tra kết nối')}</button>
+      <button type="button" className="small" onClick={async () => { try { setPreview(await api.previewTransfer(project, r.destinationId, 1)) } catch (e) { setError(e) } }}>{tx('Xem trước tệp')}</button>
+      <button type="button" className="small" onClick={() => setResend(true)}>{tx('Gửi lại khoảng…')}</button>
+      <button type="button" className="small" onClick={async () => { try { setLogs(await api.transferLogs(project, r.destinationId)) } catch (e) { setError(e) } }}>{tx('Nhật ký')}</button>
+    </div>
+    {preview && <Modal title={tx('Xem trước – {a}', { a: r.name })} onClose={() => setPreview(null)} wide>
+      <p className="muted small">{tx('Số liệu 1 giờ gần nhất: {a} bản ghi. Chỉ xem, KHÔNG gửi.', { a: preview.records })}</p>
+      {preview.files.length === 0 ? <p className="muted">{tx('Chưa có số liệu trong 1 giờ qua.')}</p>
+        : preview.files.map(f => <div key={f.fileName}><b className="mono small">{f.fileName}</b><pre className="code-box">{f.text}</pre></div>)}
+    </Modal>}
+    {logs && <Modal title={tx('Nhật ký truyền – {a}', { a: r.name })} onClose={() => setLogs(null)} wide>
+      {logs.length === 0 ? <p className="muted">{tx('Chưa có lần gửi nào có số liệu.')}</p> : <div className="scroll"><table className="grid small">
+        <thead><tr><th>{tx('Lúc')}</th><th>{tx('Loại')}</th><th>{tx('Kết quả')}</th><th className="right">{tx('Bản ghi')}</th><th>{tx('Khoảng số liệu')}</th><th>{tx('Tệp / lỗi')}</th></tr></thead>
+        <tbody>{logs.map((l, i) => <tr key={i}>
+          <td className="nowrap">{fmtTime(l.startedAt)}</td><td>{l.kind === 'AUTO' ? tx('Tự động') : l.kind === 'RESEND' ? tx('Gửi lại') : l.kind}</td>
+          <td><span className={'tag ' + (l.status === 'OK' ? 'ok' : l.status === 'FAILED' ? 'err' : 'off')}>{l.status === 'OK' ? tx('Thành công') : l.status === 'FAILED' ? tx('Lỗi') : tx('Không có số liệu')}</span></td>
+          <td className="right">{l.records}</td><td className="small nowrap">{fmtTime(l.periodFrom)} → {fmtTime(l.periodTo)}</td>
+          <td className="mono small">{l.error ?? l.files}</td></tr>)}</tbody></table></div>}
+    </Modal>}
+    {resend && <ResendTransfer project={project} r={r} onClose={() => setResend(false)} onDone={load} />}
+  </div>
+}
+
+function ResendTransfer({ project, r, onClose, onDone }: { project: string; r: TransferRow; onClose: () => void; onDone: () => Promise<void> }) {
+  const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  const [from, setFrom] = useState(local(new Date(Date.now() - 3600000)))
+  const [to, setTo] = useState(local(new Date()))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  return <Modal title={tx('Gửi lại khoảng – {a}', { a: r.name })} onClose={onClose}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try {
+        const x = await api.resendTransfer(project, r.destinationId, new Date(from).toISOString(), new Date(to).toISOString())
+        await onDone(); onClose()
+        notify(x.status === 'OK' ? tx('Đã gửi lại {a} bản ghi.', { a: x.records }) : x.status === 'EMPTY' ? tx('Không có số liệu trong khoảng này.') : tx('Gửi lại lỗi: {a}', { a: x.error ?? '' }))
+      } catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <p className="alert warn small">{tx('Chỉ dùng khi cơ quan yêu cầu gửi lại. Phụ lục III cấm truyền trùng – số liệu trong khoảng này có thể đã được gửi tự động.')}</p>
+      <div className="grid2">
+        <label>{tx('Từ')}<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} required /></label>
+        <label>{tx('Đến')}<input type="datetime-local" value={to} onChange={e => setTo(e.target.value)} required /></label>
+      </div>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={busy}>{tx('Gửi lại')}</button></div>
+    </form>
+  </Modal>
 }

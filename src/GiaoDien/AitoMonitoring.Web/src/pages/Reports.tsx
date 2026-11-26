@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
+import { useSharedProject } from '../nav'
 import { ErrorBox } from '../ui'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { so3 } from '../so'
 
 const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
-const PROJECT_KEY = 'aito.project'
 const STEPS = [msg('Chọn mẫu'), msg('Chọn khoảng thời gian'), msg('Chọn nội dung'), msg('Xem trước'), msg('Xuất báo cáo')]
 const PERIODS: [string, MsgRef][] = [['DAY', msg('Ngày')], ['WEEK', msg('Tuần')], ['MONTH', msg('Tháng')], ['QUARTER', msg('Quý')], ['YEAR', msg('Năm')], ['CUSTOM', msg('Tùy chọn')]]
 const LEVELS: [string, MsgRef][] = [['BRIEF', msg('Ngắn gọn')], ['STANDARD', msg('Tiêu chuẩn')], ['FULL', msg('Đầy đủ')]]
@@ -20,7 +20,7 @@ const cell = (v: unknown) => v == null ? '' : typeof v === 'number' ? so3(v) : S
  */
 export function ReportsPage() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [step, setStep] = useState(0)
   const [template, setTemplate] = useState('')
@@ -49,7 +49,6 @@ export function ReportsPage() {
   }, [])
   useEffect(() => {
     if (!project) return
-    try { localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ }
     api.pointSummary(project).then(p => setPoints(p.map(x => ({ pointId: x.pointId, code: x.code, name: x.name }))), () => setPoints([]))
     setDoc(null)
   }, [project])

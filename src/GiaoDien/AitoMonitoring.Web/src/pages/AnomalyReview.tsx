@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type AnomalyCaseItem, type Project } from '../api'
+import { useSharedProject } from '../nav'
 import { tx, txOr } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { CLS, KIND, n4, ReviewForm } from './Analysis'
@@ -10,7 +11,7 @@ import { CLS, KIND, n4, ReviewForm } from './Analysis'
  */
 export function AnomalyReview() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem('aito.project') ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   const [onlyOpen, setOnlyOpen] = useState(true)
   const [cases, setCases] = useState<AnomalyCaseItem[] | null>(null)
   const [codes, setCodes] = useState<Record<string, string>>({})

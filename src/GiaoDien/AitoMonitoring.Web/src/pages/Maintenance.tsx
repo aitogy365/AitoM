@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type MntTarget, type MntWorkOrder, type Project } from '../api'
+import { useSharedProject } from '../nav'
 import { ErrorBox, Modal } from '../ui'
 import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
-const PROJECT_KEY = 'aito.project'
 export const MNT_CAT: Record<string, MsgRef> = {
   KIEM_TRA: msg('Kiểm tra'), BAO_DUONG: msg('Bảo dưỡng'), XAC_MINH_LOI: msg('Xác minh lỗi'), SUA_CHUA: msg('Sửa chữa'), XAC_NHAN_HIEU_CHUAN: msg('Xác nhận hiệu chuẩn'),
   HIEU_CHUAN_LAI: msg('Hiệu chuẩn lại'), THAY_THE: msg('Thay thế'), CAP_NHAT_FIRMWARE: msg('Cập nhật firmware'), PHUC_HOI: msg('Phục hồi'),
@@ -18,11 +18,10 @@ const localInput = (s: string | null | undefined) => s ? new Date(new Date(s).ge
 /** Bảo trì (Menu 13 R01): chỉ hai thẻ Công việc / Lịch sử. Lưu phiếu không thay đổi cấu hình, hệ số, cảnh báo hay số liệu. */
 export function MaintenancePage() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   const [tab, setTab] = useState<'cv' | 'ls'>('cv')
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
   return (
     <>
       <div className="toolbar">

@@ -8,6 +8,7 @@ import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
 // Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { api, ApiError, http, type Lang, type Me, type Project } from '../api'
+import { useSharedProject, openDataPage, readNav, clearNav } from '../nav'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
@@ -29,7 +30,6 @@ export function ensureProtocol() {
   protocolAdded = true
 }
 
-const PROJECT_KEY = 'aito.project' // một dự án đang chọn dùng chung mọi trang
 
 // ------------------------------------------------------------------ kiểu dữ liệu API GIS-W1/W2
 export interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }
@@ -69,7 +69,7 @@ const L = {
   vi: {
     project: 'Dự án', search: 'Tìm mã / tên điểm, trạm…', layers: 'Lớp bản đồ', filter: 'Lọc', fit: 'Về công trình', fullscreen: 'Toàn màn hình',
     unlocated: 'Chưa định vị', all: 'Tất cả', withData: 'Có số đo', noData: 'Chưa có số đo', points: 'Điểm quan trắc', stations: 'Trạm/DAQ',
-    details: 'Xem chi tiết', openPoint: 'Mở Điểm quan trắc', openData: 'Xem dữ liệu', close: 'Đóng', sensors: 'cảm biến',
+    details: 'Xem chi tiết', openData: 'Xem dữ liệu', close: 'Đóng', sensors: 'cảm biến',
     lastMeasured: 'Số đo gần nhất (thời điểm đo)', received: 'Máy chủ nhận', noMeasure: 'Chưa có số đo được chấp nhận',
     alarm: 'Cảnh báo', quality: 'Chất lượng', connectivity: 'Kết nối', freshness: 'Độ mới',
     location: 'Vị trí', design: 'Thiết kế', asBuilt: 'Hoàn công', sourceCrs: 'Hệ tọa độ nguồn', sourceXY: 'Tọa độ nguồn (Đông, Bắc)', wgs: 'WGS84 (kinh, vĩ)',
@@ -87,7 +87,7 @@ const L = {
   en: {
     project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
     unlocated: 'Not located', all: 'All', withData: 'Has data', noData: 'No data yet', points: 'Monitoring points', stations: 'Stations/DAQ',
-    details: 'Details', openPoint: 'Open monitoring point', openData: 'View data', close: 'Close', sensors: 'sensors',
+    details: 'Details', openData: 'View data', close: 'Close', sensors: 'sensors',
     lastMeasured: 'Latest sample (measured at)', received: 'Server received', noMeasure: 'No accepted samples yet',
     alarm: 'Alarm', quality: 'Quality', connectivity: 'Connectivity', freshness: 'Freshness',
     location: 'Location', design: 'Design', asBuilt: 'As-built', sourceCrs: 'Source CRS', sourceXY: 'Source coordinates (E, N)', wgs: 'WGS84 (lon, lat)',
@@ -143,7 +143,9 @@ export function MapPage({ me }: { me: Me }) {
   const lang = useContext(LangContext)
   const d = L[lang]
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [nav] = useState(() => readNav('ban-do'))
+  useEffect(() => { if (nav) clearNav('ban-do') }, [nav])
+  const [project, setProject] = useSharedProject(nav?.p)
   const [basemap, setBasemap] = useState<Basemap | null>(null)
   const [layerList, setLayerList] = useState<Layer[]>([])
   const [show, setShow] = useState({ L01: true, L06: true, L07: false })
@@ -155,7 +157,7 @@ export function MapPage({ me }: { me: Me }) {
   const [overview, setOverview] = useState(() => { try { return localStorage.getItem(OVERVIEW_KEY) !== '0' } catch { return true } })
   useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
   /** Cột Tổng quan: bấm cảm biến / dự án (có thể thuộc dự án khác) → chờ điểm của dự án đó tải xong rồi tới đúng điểm, hoặc vùng 500 m quanh dự án. */
-  const [pending, setPending] = useState<{ project: string; point: string | null } | null>(null)
+  const [pending, setPending] = useState<{ project: string; point: string | null } | null>(() => nav?.p ? { project: nav.p, point: nav.pt } : null)
   const [fcFor, setFcFor] = useState('')
   // GIS-W3 – phân tích
   const ad = useAD()
@@ -196,7 +198,6 @@ export function MapPage({ me }: { me: Me }) {
     api.projects().then(ps => { setProjects(ps); if (!ps.some(x => x.projectId === project) && ps[0]) setProject(ps[0].projectId) }, setError)
     get<Basemap>('/api/v1/map/basemap').then(setBasemap, () => setBasemap({ available: false, tilesUrl: null, glyphsUrl: null, spriteUrl: null, attribution: '', note: null, sizeBytes: null, updatedAt: null }))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
 
   // ---------------------------------------------------------------- tạo bản đồ (một lần khi đã biết bản đồ nền)
   useEffect(() => {
@@ -471,14 +472,8 @@ export function MapPage({ me }: { me: Me }) {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void wrapRef.current?.requestFullscreen?.()
   }
-  const openPoint = (pointId: string) => {
-    try { localStorage.setItem('aito.menu03.project', project); localStorage.setItem('aito.menu03.point', pointId) } catch { /* bỏ qua */ }
-    window.location.hash = '/diem-quan-trac'
-  }
-  const openData = (measurementId: string) => {
-    try { localStorage.setItem('aito.menu07.project', project); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
-    window.location.hash = '/du-lieu'
-  }
+  const openData = (measurementId: string) => openDataPage(project, { measurement: measurementId })
+  const openPointData = (pointId: string) => openDataPage(project, { point: pointId })
 
   const onRec = (r: RecItem) => {
     if (r.targetMenu === '02') {
@@ -486,10 +481,8 @@ export function MapPage({ me }: { me: Me }) {
       else if (admin && r.objectKind === 'DEPTH') { setManageTab('sau'); setPanel('manage') }
       else setPanel('unlocated')
     }
-    else if (r.targetMenu === '03') openPoint(r.objectId)
     else if (r.targetMenu === '07') openData(r.objectId)
-    else if (r.targetMenu === '05') window.location.hash = '/tram-thiet-bi'
-    else if (r.targetMenu === '08') window.location.hash = '/ky-thuat'
+    else if (admin) window.location.hash = '/cai-dat' // lắp cảm biến / liên kết kênh / hệ số: Cài đặt › Dự án
   }
   useEffect(() => {
     if (!pending || fcFor !== pending.project || !ready) return
@@ -519,10 +512,7 @@ export function MapPage({ me }: { me: Me }) {
   const goProject = (projectId: string) => {
     if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point: null }) } else focusArea(projectId)
   }
-  const goData = (projectId: string, measurementId: string) => {
-    try { localStorage.setItem(PROJECT_KEY, projectId); localStorage.setItem('aito.menu07.project', projectId); localStorage.setItem('aito.menu07.measurement', measurementId) } catch { /* bỏ qua */ }
-    window.location.hash = '/du-lieu'
-  }
+  const goData = (projectId: string, measurementId: string) => openDataPage(projectId, { measurement: measurementId })
   const selectPointById = (id: string) => {
     const f = fc.features.find(x => x.id === id)
     if (!f) return
@@ -608,14 +598,14 @@ export function MapPage({ me }: { me: Me }) {
 
       {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
       {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
-        onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
+        onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />}
 
       {panel === null && overview && !drawing && mode !== 'sosanh' && <OverviewRail onClose={() => setOverview(false)}
         onProject={goProject} onSensor={goSensor} onData={goData} />}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'
-          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPoint} onOpenData={openData}
+          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPointData} onOpenData={openData}
               snapPoint={snapPoint(sel.id)} onPick={selectPointById}
               onCompare={() => { const id = sel.id; setMode('sosanh'); window.setTimeout(() => { setCmpA(id); setCmpB(null); setPanel('compare') }, 0) }} />
           : <StationPanel f={sel} d={d} tz={p.timezone} onClose={() => setPanel(null)} />}
@@ -638,7 +628,7 @@ export function MapPage({ me }: { me: Me }) {
         <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
         {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
           <ul className="items">{unlocated.map(u => <li key={u.objectId} className={admin || u.objectKind === 'POINT' ? '' : 'static'}
-            onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPoint(u.objectId) }}>
+            onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPointData(u.objectId) }}>
             <span><span className="mono">{u.code}</span> {u.name} <span className="muted small">· {u.objectKind === 'STATION' ? d.stations : d.points}</span></span>
             <span className="small">{d.reason[u.reason] ?? u.reason}</span>
             {u.detail && u.reason === 'NOT_TRANSFORMABLE' && <span className="small muted">{u.detail}</span>}
@@ -666,7 +656,8 @@ function Axes({ d, alarm, quality, connectivity, freshness, ageSeconds }: { d: D
   )
 }
 
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenPoint }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenPoint: (id: string) => void }) {
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
+  admin: boolean }) {
   const x = f.properties
   return (
     <div className="map-card card" role="dialog" aria-label={x.code}>
@@ -674,12 +665,12 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenPoint }: { f: Feature; d
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
       </>}
       <div className="actions left">
         <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
-        {x.pointId && <button type="button" onClick={() => onOpenPoint(x.pointId!)}>{d.openPoint}</button>}
+        {x.pointId && <button type="button" onClick={() => onOpenData(x.pointId!)}>{d.openData}</button>}
       </div>
     </div>
   )
@@ -744,7 +735,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
           <ul className="plain small">{data.geometryHistory.map(g => <li key={g.geometryId}>r{g.revision} · {g.status} · {g.geometryStatus} · {fmt(g.effectiveFrom, tz).slice(0, 10)}{g.effectiveTo && ` → ${fmt(g.effectiveTo, tz).slice(0, 10)}`}</li>)}</ul>
         </details>}
         <NearbyBlock projectId={project.projectId} pointId={pid} onPick={onPick} />
-        <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openPoint}</button>
+        <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openData}</button>
           <button type="button" onClick={onCompare}>{isVi(d) ? 'So sánh với điểm khác' : 'Compare with another point'}</button></div>
       </> : <DepthPanel depth={depth} d={d} />}
     </>

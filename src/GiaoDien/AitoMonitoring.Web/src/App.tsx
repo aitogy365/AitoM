@@ -120,8 +120,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
     const f = () => api.alarmUnread().then(x => setUnread(x.count), () => undefined)
     f(); const t = setInterval(f, 30000); return () => clearInterval(t)
   }, [route])
-  useEffect(() => { const to = LEGACY[route]; if (to) go(to) }, [route]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [top, sub] = route.split('/')
+  const path = route.split('?')[0] // tham số chuyển trang (#/du-lieu?p=&m=) do trang đích tự đọc – nav.ts
+  useEffect(() => { const to = LEGACY[path]; if (to) go(to) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [top, sub] = path.split('/')
   const current = menus.find(m => m.id === top) ?? menus[0]
 
   let page

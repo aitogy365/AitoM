@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewData, type Project, type SeriesColumn, type SeriesPage, type SeriesRes,
   type SeriesSummary } from '../api'
+import { useSharedProject, readNav, clearNav, type NavParams } from '../nav'
 import type { ASeries } from '../AnalysisChart'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
@@ -10,7 +11,6 @@ import { so3, so3Csv } from '../so'
 import { cycleText } from './cycle'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
-const PROJECT_KEY = 'aito.project'
 const SEL_KEY = 'aito.du-lieu.chon'
 const MAX_SERIES = 4
 const PAGE = 200
@@ -43,11 +43,12 @@ const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6
  */
 export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string) => void }) {
   const admin = me.role === 'AITOGY_ADMIN'
+  const [nav] = useState(() => readNav('du-lieu')) // từ Bản đồ / Tổng quan / Cảnh báo: đúng dự án + cảm biến
+  useEffect(() => { if (nav) clearNav('du-lieu') }, [nav])
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject(nav?.p)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
   const p = projects?.find(x => x.projectId === project)
 
   if (tab === 'bao-cao') return <>
@@ -58,12 +59,14 @@ export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string)
   return (
     <>
       <ErrorBox error={error} />
-      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} setProject={setProject} admin={admin} go={go} />}
+      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} setProject={setProject} admin={admin} go={go} want={nav?.p === p.projectId ? nav : null} />}
     </>
   )
 }
 
-function Workspace({ project, projects, setProject, admin, go }: { project: Project; projects: Project[]; setProject: (p: string) => void; admin: boolean; go: (r: string) => void }) {
+function Workspace({ project, projects, setProject, admin, go, want }: { project: Project; projects: Project[]; setProject: (p: string) => void; admin: boolean
+  go: (r: string) => void; want: NavParams | null }) {
+  const wantRef = useRef(want) // chỉ áp dụng lần tải đầu
   const tz = project.timezone
   const [list, setList] = useState<DataMeasurement[] | null>(null)
   const [ov, setOv] = useState<OverviewData | null>(null)
@@ -84,6 +87,9 @@ function Workspace({ project, projects, setProject, admin, go }: { project: Proj
         setList(l); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
+        const w = wantRef.current; wantRef.current = null
+        if (w?.m && l.some(m => m.measurementId === w.m)) saved = [w.m]
+        else if (w?.pt) { const ofPoint = l.filter(m => m.pointId === w.pt).slice(0, MAX_SERIES).map(m => m.measurementId); if (ofPoint.length) saved = ofPoint }
         const ok = saved.filter(id => l.some(m => m.measurementId === id))
         setSel(ok.length ? ok : l.filter(m => m.acceptedSamples > 0).slice(0, 1).map(m => m.measurementId))
       }, setError)

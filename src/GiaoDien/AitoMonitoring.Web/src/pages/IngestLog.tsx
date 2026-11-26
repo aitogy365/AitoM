@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api, type Project } from '../api'
+import { useSharedProject } from '../nav'
 import { tx } from '../lang/tx'
-import { QualityLog } from './DataPage'
+import { QualityLog } from './QualityLog'
 
 /** Cài đặt › Nhật ký tiếp nhận: đối soát PostgreSQL ↔ ClickHouse, mẫu cách ly, lô, bản tin gốc (thông tin vận hành – chuyển từ Dữ liệu). */
 export function IngestLog() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem('aito.project') ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, () => setProjects([])) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const p = projects?.find(x => x.projectId === project)
   return <>

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project, type ThresholdLevelDef } from '../api'
+import { useSharedProject, openDataPage, openOnMap } from '../nav'
 import { ErrorBox, Modal } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
 
-const PROJECT_KEY = 'aito.project'
 const FRESH: Record<string, MsgRef> = { FRESH: msg('Mới'), STALE: msg('Số liệu cũ'), NO_DATA: msg('Chưa có số liệu') }
 
 function fmt(iso: string | null | undefined) { return iso ? new Date(iso).toLocaleString() : '—' }
@@ -13,10 +13,9 @@ function levelClass(level: string) { return level === 'RED' ? 'tag err' : 'tag w
 
 function useProject() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (project) localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ } }, [project])
   return { projects, project, setProject, error }
 }
 
@@ -53,7 +52,7 @@ export function AlarmsPage({ admin, go }: { admin: boolean; go: (r: string) => v
         </div>
         <label className="inline check"><input type="checkbox" checked={unread} onChange={e => setUnread(e.target.checked)} /> {tx('Chỉ chưa xem')}</label>
         <span className="grow" />
-        {admin && <button onClick={() => go('cai-dat/nguong')}>{tx('Cài đặt ngưỡng')}</button>}
+        {admin && <button onClick={() => go('cai-dat')}>{tx('Cài đặt ngưỡng')}</button>}
       </div>
       <ErrorBox error={pe ?? error} />
       {rows && rows.length === 0 && <section className="card"><p>{status === 'ACTIVE' ? tx('Không có cảm biến nào đang vượt ngưỡng.') : tx('Chưa có sự kiện vượt ngưỡng.')}</p>
@@ -63,7 +62,7 @@ export function AlarmsPage({ admin, go }: { admin: boolean; go: (r: string) => v
           <tbody>{rows.map(a => <tr key={a.episodeId} className={a.read ? undefined : 'unread'}>
             <td><span className={levelClass(a.level)}>{a.levelLabel}</span></td>
             <td className="mono">{a.measurementCode}</td>
-            <td>{a.pointCode ? <a href="#/ban-do">{a.pointCode}</a> : '—'}</td>
+            <td>{a.pointCode ? <button type="button" className="link" onClick={() => openOnMap(project, a.pointId)}>{a.pointCode}</button> : '—'}</td>
             <td className="mono">{num(a.value)} / {num(a.limit)} {a.unit}</td>
             <td>{fmt(a.lastMeasuredAt)}</td>
             <td><span className={'tag ' + (a.freshness === 'FRESH' ? 'ok' : 'off')}>{txOr(FRESH[a.freshness], a.freshness)}</span></td>
@@ -71,12 +70,12 @@ export function AlarmsPage({ admin, go }: { admin: boolean; go: (r: string) => v
             <td><button className="small" onClick={() => setOpen(a.episodeId)}>{tx('Chi tiết')}</button></td></tr>)}</tbody></table>
         <p className="muted small">{tx('Thông tin vượt ngưỡng tự động từ số đo hợp lệ. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.')}</p>
       </section>}
-      {open && <AlarmDetail id={open} onClose={() => setOpen(null)} onRead={load} go={go} />}
+      {open && <AlarmDetail id={open} project={project} onClose={() => setOpen(null)} onRead={load} />}
     </>
   )
 }
 
-function AlarmDetail({ id, onClose, onRead, go }: { id: string; onClose: () => void; onRead: () => Promise<void>; go: (r: string) => void }) {
+function AlarmDetail({ id, project, onClose, onRead }: { id: string; project: string; onClose: () => void; onRead: () => Promise<void> }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.alarm>> | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
@@ -102,7 +101,7 @@ function AlarmDetail({ id, onClose, onRead, go }: { id: string; onClose: () => v
         <div className="scroll-y"><table className="grid small"><thead><tr><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th><th>{tx('Chất lượng')}</th><th>{tx('Kết quả')}</th></tr></thead>
           <tbody>{d.evaluations.slice(0, 60).map((e, i) => <tr key={i} className={e.historicalOnly ? 'muted' : undefined}><td>{fmt(e.measuredAt)}</td><td className="mono">{num(e.value)} {e.unit}</td>
             <td>{e.quality}</td><td>{e.state === 'ACTIVE' ? e.level : e.state === 'NORMAL' ? tx('Không vượt') : tx('Chưa đủ căn cứ')}{e.historicalOnly && tx(' (gửi bù – chỉ lưu lịch sử)')}</td></tr>)}</tbody></table></div>
-        <div className="actions"><button onClick={() => go('du-lieu')}>{tx('Xem đồ thị')}</button>{a.pointCode && <button onClick={() => go('ban-do')}>{tx('Xem trên bản đồ')}</button>}<button className="primary" onClick={onClose}>{tx('Đóng')}</button></div>
+        <div className="actions"><button onClick={() => openDataPage(project, { measurement: a.measurementId })}>{tx('Xem đồ thị')}</button>{a.pointId && <button onClick={() => openOnMap(project, a.pointId)}>{tx('Xem trên bản đồ')}</button>}<button className="primary" onClick={onClose}>{tx('Đóng')}</button></div>
       </>}
     </Modal>
   )

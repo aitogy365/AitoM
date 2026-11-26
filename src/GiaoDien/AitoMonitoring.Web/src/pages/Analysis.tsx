@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, type AnalysisRunData, type AnomalyCaseItem, type MeasurementDef, type Project } from '../api'
+import { useSharedProject } from '../nav'
 import type { ASeries } from '../AnalysisChart'
 import { ErrorBox, Modal } from '../ui'
 import { DeleteButton } from '../actions'
@@ -7,7 +8,6 @@ import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
-const PROJECT_KEY = 'aito.project'
 const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90], [msg('1 năm'), 365]]
 export const KIND: Record<string, MsgRef> = { OUTLIER: msg('Điểm lệch'), CHANGE: msg('Bước nhảy'), STUCK: msg('Kẹt số'), GAP: msg('Khoảng thiếu') }
 export const CLS: Record<string, MsgRef> = {
@@ -22,7 +22,7 @@ export const n4 = so3 // 3 chữ số thập phân toàn hệ thống
  */
 export function AnalysisPage({ admin }: { admin: boolean }) {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [project, setProject] = useState(() => { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } })
+  const [project, setProject] = useSharedProject()
   const [meas, setMeas] = useState<MeasurementDef[]>([])
   const [a, setA] = useState('')
   const [b, setB] = useState('')
@@ -32,7 +32,6 @@ export function AnalysisPage({ admin }: { admin: boolean }) {
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!project) return
-    try { localStorage.setItem(PROJECT_KEY, project) } catch { /* bỏ qua */ }
     api.measurements(project).then(m => { setMeas(m); setA(m[0]?.measurementId ?? ''); setB('') }, setError)
   }, [project])
   const to = new Date(); to.setSeconds(0, 0)

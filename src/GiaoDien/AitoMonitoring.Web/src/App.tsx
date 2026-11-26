@@ -125,7 +125,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const current = menus.find(m => m.id === top) ?? menus[0]
 
   let page
-  if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} go={go} /></Suspense>
+  if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>

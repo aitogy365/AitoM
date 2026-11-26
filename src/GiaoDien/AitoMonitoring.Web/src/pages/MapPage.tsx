@@ -1,4 +1,4 @@
-import { Overview } from './Overview'
+import { OverviewRail } from './OverviewRail'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -139,7 +139,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', truncated: false, 
 /** Cột phải mặc định của Bản đồ = Tổng quan (QĐ chủ dự án 26/11/2026: chỉ còn 3 menu Bản đồ · Dữ liệu · Cài đặt). */
 const OVERVIEW_KEY = 'aito.map.overview'
 
-export function MapPage({ me, go }: { me: Me; go: (r: string) => void }) {
+export function MapPage({ me }: { me: Me }) {
   const lang = useContext(LangContext)
   const d = L[lang]
   const [projects, setProjects] = useState<Project[] | null>(null)
@@ -154,6 +154,8 @@ export function MapPage({ me, go }: { me: Me; go: (r: string) => void }) {
   const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
   const [overview, setOverview] = useState(() => { try { return localStorage.getItem(OVERVIEW_KEY) !== '0' } catch { return true } })
   useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
+  /** Bấm cảm biến ở cột Tổng quan thuộc dự án khác: chuyển dự án rồi mở điểm khi điểm đã tải. */
+  const [pendingPoint, setPendingPoint] = useState<string | null>(null)
   // GIS-W3 – phân tích
   const ad = useAD()
   const [mode, setMode] = useState<Mode>('diem')
@@ -484,6 +486,10 @@ export function MapPage({ me, go }: { me: Me; go: (r: string) => void }) {
     else if (r.targetMenu === '05') window.location.hash = '/tram-thiet-bi'
     else if (r.targetMenu === '08') window.location.hash = '/ky-thuat'
   }
+  useEffect(() => {
+    if (!pendingPoint) return
+    if (fc.features.some(x => x.id === pendingPoint)) { selectPointById(pendingPoint); setPendingPoint(null) }
+  }, [fc, pendingPoint]) // eslint-disable-line react-hooks/exhaustive-deps
   const selectPointById = (id: string) => {
     const f = fc.features.find(x => x.id === id)
     if (!f) return
@@ -571,9 +577,9 @@ export function MapPage({ me, go }: { me: Me; go: (r: string) => void }) {
       {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
         onDetail={() => setPanel('detail')} onOpenPoint={openPoint} />}
 
-      {panel === null && overview && project && !drawing && mode !== 'sosanh' && <aside className="map-panel map-overview" aria-label={d.overview}>
-        <Overview key={project} admin={me.role === 'AITOGY_ADMIN'} go={go} project={project} compact onClose={() => setOverview(false)} />
-      </aside>}
+      {panel === null && overview && !drawing && mode !== 'sosanh' && <OverviewRail onClose={() => setOverview(false)}
+        onProject={id => { if (id !== project) setProject(id) }}
+        onSensor={(id, pt) => { if (id !== project) { setProject(id); setPendingPoint(pt) } else if (pt) selectPointById(pt) }} />}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'

@@ -111,6 +111,35 @@ public static class OverviewEndpoints
                 sensors.Count(s => s.Status == "OK"), sensors.Count(s => s.Status == "TRE"), sensors.Count(s => s.Status is "CHUA_CO_SO_LIEU" or "CHUA_NOI"),
                 devOut, sensors));
         }).RequireAuthorization();
+
+        // Tổng quan MỌI dự án được xem (QĐ chủ dự án 26/11/2026 – cột phải của Bản đồ, gọn như thanh menu): số dự án, số cảm biến,
+        // dự án có cảnh báo, cảm biến đang cảnh báo. Không có bảng thiết bị/cảm biến chi tiết (xem ở Bản đồ và Dữ liệu).
+        app.MapGet("/api/v1/overview/summary", async (HttpContext http, AitoDbContext db, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            var projects = (await db.Projects.AsNoTracking().OrderBy(p => p.Code).ToListAsync(ct)).Where(p => scope.CanRead(p.ProjectId)).ToList();
+            var ids = projects.Select(p => p.ProjectId).ToList();
+            var sensors = await db.MonitoringPoints.AsNoTracking().CountAsync(p => ids.Contains(p.ProjectId), ct);
+            var episodes = await db.AlarmEpisodes.AsNoTracking().Where(e => ids.Contains(e.ProjectId) && e.Status == "ACTIVE").ToListAsync(ct);
+            var dtos = await AitoMonitoring.Api.CanhBao.AlarmEndpoints.ToDtos(episodes, scope.AccountId, db, alarms, clock, ct);
+            var projOf = episodes.ToDictionary(e => e.EpisodeId, e => e.ProjectId);
+            var byId = projects.ToDictionary(p => p.ProjectId);
+            var sensorAlarms = dtos.Select(a => (A: a, P: byId[projOf[a.EpisodeId]])).OrderByDescending(x => x.A.LevelRank).ThenByDescending(x => x.A.LastMeasuredAt)
+                .Select(x => new { projectId = x.P.ProjectId, projectCode = x.P.Code, x.A.MeasurementId, code = x.A.MeasurementCode, x.A.PointId, x.A.PointCode,
+                    x.A.LevelRank, x.A.Level, x.A.LevelLabel, x.A.Value, x.A.Unit, x.A.LastMeasuredAt, x.A.Read }).ToList();
+            var alarmProjects = sensorAlarms.GroupBy(x => x.projectId).Select(g => new
+            {
+                projectId = g.Key, code = byId[g.Key].Code, name = byId[g.Key].Name, active = g.Select(x => x.MeasurementId).Distinct().Count(),
+                levelRank = g.Max(x => x.LevelRank), level = g.MaxBy(x => x.LevelRank)!.Level, levelLabel = g.MaxBy(x => x.LevelRank)!.LevelLabel,
+            }).OrderByDescending(x => x.levelRank).ThenByDescending(x => x.active).ToList();
+            return Results.Ok(new
+            {
+                at = clock.GetUtcNow(), projects = projects.Count, sensors, sensorsAlarm = sensorAlarms.Select(x => x.MeasurementId).Distinct().Count(),
+                projectsAlarm = alarmProjects.Count, alarmProjects, alarmSensors = sensorAlarms.Take(200),
+            });
+        }).RequireAuthorization();
         return app;
     }
 }

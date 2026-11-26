@@ -208,4 +208,15 @@ public sealed class AccessApiTests(PostgresFixture fx) : IClassFixture<PostgresF
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().GetAsync("/api/v1/me")).StatusCode);
     }
+
+    [PostgresFact] // Cột Tổng quan của Bản đồ (QĐ 26/11/2026): chỉ tổng hợp dự án tài khoản được xem
+    public async Task TongQuan_MoiDuAn_TheoQuyenXem()
+    {
+        var admin = JsonDocument.Parse(await (await (await LoginAs(fx.Seed.Admin)).GetAsync("/api/v1/overview/summary")).Content.ReadAsStringAsync()).RootElement;
+        var viewer = JsonDocument.Parse(await (await (await LoginAs(fx.Seed.Viewer)).GetAsync("/api/v1/overview/summary")).Content.ReadAsStringAsync()).RootElement;
+        Assert.True(admin.GetProperty("projects").GetInt32() > viewer.GetProperty("projects").GetInt32());
+        Assert.True(viewer.GetProperty("projects").GetInt32() >= 1);
+        Assert.Equal(JsonValueKind.Array, viewer.GetProperty("alarmSensors").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().GetAsync("/api/v1/overview/summary")).StatusCode);
+    }
 }

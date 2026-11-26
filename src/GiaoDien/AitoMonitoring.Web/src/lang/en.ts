@@ -945,6 +945,10 @@ export const EN = {
   'Tổng quan': 'Overview',
   'Thu gọn': 'Collapse',
   'Vận hành truyền dữ liệu': 'Transfer operations',
+  'Không tải được – thử lại sau.': 'Could not load – will retry.',
+  'Cảm biến cảnh báo': 'Sensors in alarm',
+  'Dự án có cảnh báo': 'Projects with alarms',
+  'Không có cảnh báo nào.': 'No active alarms.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

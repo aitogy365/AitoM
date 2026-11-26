@@ -218,7 +218,7 @@ public static class AlarmEndpoints
     public static string Freshness(DateTimeOffset? last, int pollSeconds, DateTimeOffset now) =>
         last is null ? "NO_DATA" : now - last.Value <= TimeSpan.FromSeconds(3 * Math.Max(pollSeconds, 60)) ? "FRESH" : "STALE";
 
-    private static async Task<List<AlarmDto>> ToDtos(List<AlarmEpisode> list, Guid me, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct)
+    internal static async Task<List<AlarmDto>> ToDtos(List<AlarmEpisode> list, Guid me, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct)
     {
         var ids = list.Select(e => e.MeasurementId).Distinct().ToList();
         var meas = await (from m in db.Measurements.AsNoTracking()

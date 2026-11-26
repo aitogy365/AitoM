@@ -390,10 +390,23 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .row-inline input { flex: 1; min-width: 0; }
 .row-inline select { width: auto; flex: none; }
 
-/* Tổng quan ở cột phải của Bản đồ (QĐ 26/11/2026) */
-.map-overview .toolbar { margin-bottom: 8px; }
-.tiles.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.tiles.compact .tile { padding: 8px 10px; }
-.tiles.compact .tile b { font-size: 20px; }
-.tiles.compact .tile span { font-size: 12px; }
-.map-overview .card { padding: 10px 12px; margin-top: 10px; }
+/* Tổng quan = cột phải của Bản đồ, gọn như thanh menu (QĐ 26/11/2026) */
+.map-rail { position: absolute; top: 0; right: 0; bottom: 0; width: 232px; background: var(--side); color: var(--side-text); overflow-y: auto; z-index: 4;
+  padding: 10px 0 16px; box-shadow: -4px 0 16px rgba(0,0,0,.18); font-size: 13px; }
+.map-rail .rail-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 8px; color: var(--side-on); font-size: 15px; }
+.map-rail .rail-head .icon { background: transparent; border: none; color: var(--side-text); cursor: pointer; padding: 2px 6px; }
+.map-rail .rail-stats { display: grid; grid-template-columns: 1fr auto; margin: 0 14px 10px; row-gap: 6px; }
+.map-rail .rail-stats dt { margin: 0; } .map-rail .rail-stats dd { margin: 0; text-align: right; color: var(--side-on); font-weight: 700; font-variant-numeric: tabular-nums; }
+.map-rail .rail-stats dd.bad { color: #ff8a80; }
+.map-rail h4 { margin: 12px 14px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--side-text); opacity: .8; }
+.map-rail .rail-list { list-style: none; margin: 0; padding: 0; }
+.map-rail .rail-list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 14px; background: transparent; border: none; border-left: 3px solid transparent;
+  color: var(--side-text); text-align: left; cursor: pointer; font: inherit; }
+.map-rail .rail-list button:hover { background: rgba(255,255,255,.06); border-left-color: var(--brand); color: var(--side-on); }
+.map-rail .rail-list .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-rail .rail-n { background: rgba(255,255,255,.12); border-radius: 10px; padding: 0 7px; font-size: 12px; color: var(--side-on); }
+.map-rail .rail-v { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.map-rail .rail-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #9fb2bd; }
+.map-rail .rail-dot.err { background: #e53935; } .map-rail .rail-dot.warn { background: #fb8c00; } .map-rail .rail-dot.warn-y { background: #fdd835; }
+.map-rail .rail-note { margin: 8px 14px; opacity: .8; }
+@media (max-width: 860px) { .map-rail { width: 100%; top: auto; height: 45%; } }

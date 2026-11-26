@@ -243,6 +243,11 @@ export interface PlanBody {
   gateways: { key: string; gatewayId: string | null; name: string }[]
   dataloggers: { dataloggerId: string | null; profileCode: string; serial: string; connection: PlanConnectionBody | null; sensors: PlanSensorBody[] }[]
 }
+/** Tổng quan mọi dự án được xem (cột phải của Bản đồ – QĐ 26/11/2026). */
+export interface OverviewSummary { at: string; projects: number; sensors: number; sensorsAlarm: number; projectsAlarm: number
+  alarmProjects: { projectId: string; code: string; name: string; active: number; levelRank: number; level: string; levelLabel: string }[]
+  alarmSensors: { projectId: string; projectCode: string; measurementId: string; code: string; pointId: string | null; pointCode: string | null; levelRank: number
+    level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
 export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
 export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
@@ -280,6 +285,7 @@ export const api = {
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
+  overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),

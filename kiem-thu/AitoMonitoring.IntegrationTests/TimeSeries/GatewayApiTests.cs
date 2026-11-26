@@ -200,7 +200,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
             new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A9", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM2", 8, 38400, "NONE", 1))))).StatusCode); // ID 8
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
-            new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A8", "Cụm A", null, new ConnectionInput("COLLECTOR", null, "COM4", 1, 38400, "NONE", 1))))).StatusCode); // chỉ qua WECON
+            new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A8", "Cụm A", null, new ConnectionInput("COLLECTOR", null, "COM4", 8, 38400, "NONE", 1))))).StatusCode); // B1 26/11: được qua máy thu thập RS-485, nhưng ID vẫn 1–7
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A1", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM2", 1, 38400, "NONE", 1)))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "ADL-A2", "Cụm A", null, new ConnectionInput("WECON", gwId, "COM3", 1, 38400, "NONE", 1)))));
         // gateway đã có ACE → không cho hạ chu kỳ dưới 5 phút

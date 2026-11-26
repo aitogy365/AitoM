@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor } from './menus'
-import { setTxLang } from './lang/tx'
+import { setTxLang, tx } from './lang/tx'
 import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Modal } from './ui'
 import { Setup } from './pages/Setup'
@@ -115,6 +115,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const [pwOpen, setPwOpen] = useState(false)
   const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  /** Thu gọn thanh menu trái (chỉ còn số thứ tự); màn hình hẹp tự thu gọn lần đầu, sau đó nhớ lựa chọn. */
+  const [mini, setMini] = useState(() => { try { const v = localStorage.getItem('aito.nav.mini'); return v === null ? window.innerWidth < 1280 : v === '1' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('aito.nav.mini', mini ? '1' : '0') } catch { /* bỏ qua */ } }, [mini])
   const [unread, setUnread] = useState(0)
   useEffect(() => { // số cảnh báo đang vượt ngưỡng chưa xem (huy hiệu menu)
     const f = () => api.alarmUnread().then(x => setUnread(x.count), () => undefined)
@@ -132,17 +135,19 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (
-    <div className={'shell' + (navOpen ? ' nav-open' : '')}>
+    <div className={'shell' + (navOpen ? ' nav-open' : '') + (mini ? ' nav-mini' : '')}>
       <aside className="sidebar">
-        <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span>{t('appName')}</span></div>
+        <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
         <nav>
           {menus.map((m, i) => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
-              onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span>{t(m.label)}{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'ban-do') && unread > 0 && <span className="badge">{unread}</span>}
+              onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
+              <span className="num">{String(i + 1).padStart(2, '0')}</span><span className="lbl">{t(m.label)}</span>{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'ban-do') && unread > 0 && <span className="badge">{unread}</span>}
             </a>
           ))}
         </nav>
+        <button type="button" className="nav-mini-btn" onClick={() => setMini(v => !v)} title={mini ? tx('Mở rộng') : tx('Thu gọn')} aria-label={mini ? tx('Mở rộng') : tx('Thu gọn')}>
+          {mini ? '»' : '«'}</button>
       </aside>
       <div className="main">
         <header className="topbar">

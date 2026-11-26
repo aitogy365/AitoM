@@ -952,6 +952,12 @@ export const EN = {
   '{a} – xem vùng 500 m quanh dự án trên bản đồ': '{a} – show the 500 m area around the project on the map',
   '{a} · {b} – xem vị trí trên bản đồ': '{a} · {b} – show its location on the map',
   'Xem dữ liệu': 'View data',
+  'Giá trị theo thời gian': 'Values over time',
+  '{a} điểm chưa có vị trí': '{a} points without a location',
+  'Chưa định vị ({a})': 'Not located ({a})',
+  'Việc cần xem xét': 'Items to review',
+  'Mở Tổng quan': 'Open overview',
+  'Mở rộng': 'Expand',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

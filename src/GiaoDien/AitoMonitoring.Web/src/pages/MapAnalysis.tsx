@@ -111,10 +111,7 @@ export function AnalysisBar({ mode, setMode, quantities, quantity, setQuantity, 
   const [win, setWin] = useState(WINDOWS[1])
   const [end] = useState(() => Date.now())
   const pos = asOf ? Math.max(0, Math.min(win.steps, win.steps - Math.round((end - Date.parse(asOf)) / win.ms))) : win.steps
-  const toLocalInput = (iso: string | null) => {
-    const t = iso ? new Date(iso) : new Date()
-    return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-  }
+
   return (
     <div className="map-modebar" role="toolbar" aria-label={d.analysis}>
       <div className="seg" role="group">
@@ -134,8 +131,6 @@ export function AnalysisBar({ mode, setMode, quantities, quantity, setQuantity, 
         <button type="button" className="small" aria-label="+" onClick={() => setAsOf(pos + 1 >= win.steps ? null : new Date(end - (win.steps - pos - 1) * win.ms).toISOString())}>▶</button>
         <button type="button" className="small" onClick={() => setAsOf(null)}>{d.now}</button>
       </div>}
-      {mode !== 'sosanh' && <input type="datetime-local" aria-label={d.asOf} value={toLocalInput(asOf)} max={toLocalInput(null)}
-        onChange={e => { if (e.target.value) setAsOf(new Date(e.target.value).toISOString()) }} />}
       <span className="small muted nowrap">{asOf ? fmtTime(asOf, tz) : d.now} {tzOffset(tz)}</span>
       {quantity && mode !== 'sosanh' && <>
         <label className="check small"><input type="checkbox" checked={scale?.locked ?? false} onChange={e => setLocked(e.target.checked)} />{d.lock}</label>
@@ -316,7 +311,8 @@ export function AreaPanel({ projectId, drawing, vertices, quantity, asOf, onDone
 // ------------------------------------------------------------------ việc cần xem xét
 export interface RecItem { actionKey: string; reasonCode: string; objectKind: string; objectId: string; code: string; name: string; targetMenu: string; action: string; evidenceRefs: string[] }
 
-export function RecsPanel({ projectId, rev, onAction, onClose }: { projectId: string; rev: number; onAction: (r: RecItem) => void; onClose: () => void }) {
+export function RecsPanel({ projectId, rev, onAction, onClose, embedded }: { projectId: string; rev: number; onAction: (r: RecItem) => void; onClose: () => void
+  embedded?: boolean }) {
   const d = useAD()
   const [items, setItems] = useState<RecItem[] | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -328,7 +324,7 @@ export function RecsPanel({ projectId, rev, onAction, onClose }: { projectId: st
   }, [items])
   return (
     <>
-      <header className="panel-head"><h3>{d.recs}{items ? ` (${items.length})` : ''}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
+      {!embedded && <header className="panel-head"><h3>{d.recs}{items ? ` (${items.length})` : ''}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>}
       <p className="small muted">{d.recsNote}</p>
       <ErrorBox error={error} />
       {items?.length === 0 && <p className="muted">{d.none}</p>}

@@ -11,6 +11,7 @@ import { api, ApiError, http, type Lang, type Me, type Project } from '../api'
 import { useSharedProject, openDataPage, readNav, clearNav } from '../nav'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
+import { tx } from '../lang/tx'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
 import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, NearbyBlock, NO_VALUE_COLOR, RecsPanel, SnapshotReadings, useAD, ValueLegend,
   type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
@@ -154,7 +155,9 @@ export function MapPage({ me }: { me: Me }) {
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
   const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
-  const [overview, setOverview] = useState(() => { try { return localStorage.getItem(OVERVIEW_KEY) !== '0' } catch { return true } })
+  const [overview, setOverview] = useState(() => { try { const v = localStorage.getItem(OVERVIEW_KEY); return v === null ? window.innerWidth >= 1280 : v !== '0' } catch { return true } })
+  /** B5: thanh giá trị theo thời gian ẩn mặc định – mở ở Phân tích › Giá trị theo thời gian. */
+  const [valuesBar, setValuesBar] = useState(false)
   useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
   /** Cột Tổng quan: bấm cảm biến / dự án (có thể thuộc dự án khác) → chờ điểm của dự án đó tải xong rồi tới đúng điểm, hoặc vùng 500 m quanh dự án. */
   const [pending, setPending] = useState<{ project: string; point: string | null } | null>(() => nav?.p ? { project: nav.p, point: nav.pt } : null)
@@ -475,10 +478,22 @@ export function MapPage({ me }: { me: Me }) {
   const openData = (measurementId: string) => openDataPage(project, { measurement: measurementId })
   const openPointData = (pointId: string) => openDataPage(project, { point: pointId })
 
+  const unlocatedList = <>
+        <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
+        {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
+          <ul className="items">{unlocated.map(u => <li key={u.objectId} className={admin || u.objectKind === 'POINT' ? '' : 'static'}
+            onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPointData(u.objectId) }}>
+            <span><span className="mono">{u.code}</span> {u.name} <span className="muted small">· {u.objectKind === 'STATION' ? d.stations : d.points}</span></span>
+            <span className="small">{d.reason[u.reason] ?? u.reason}</span>
+            {u.detail && u.reason === 'NOT_TRANSFORMABLE' && <span className="small muted">{u.detail}</span>}
+          </li>)}</ul>}
+        <p className="small muted">{admin ? d.addLoc : d.viewerHint}</p>
+  </>
   const onRec = (r: RecItem) => {
     if (r.targetMenu === '02') {
       if (admin && r.objectKind === 'POINT') { setPreselect(r.objectId); setManageTab(r.reasonCode === 'GEOMETRY_PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') }
       else if (admin && r.objectKind === 'DEPTH') { setManageTab('sau'); setPanel('manage') }
+      else if (admin) setManageTab('chua')
       else setPanel('unlocated')
     }
     else if (r.targetMenu === '07') openData(r.objectId)
@@ -548,10 +563,7 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" aria-expanded={pop === 'layers'} onClick={() => setPop(x => x === 'layers' ? null : 'layers')}>{d.layers}</button>
           <button type="button" aria-expanded={pop === 'filter'} className={filter !== 'all' ? 'on' : ''} onClick={() => setPop(x => x === 'filter' ? null : 'filter')}>{d.filter}</button>
           <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
-          <button type="button" className={panel === null && overview ? 'on' : ''} onClick={() => { if (panel !== null) { setPanel(null); setOverview(true) } else setOverview(v => !v) }}>{d.overview}</button>
-          <button type="button" className={panel === 'unlocated' ? 'on' : ''} onClick={() => { setPanel(x => x === 'unlocated' ? null : 'unlocated') }}>
-            {d.unlocated}{unlocated ? ` (${unlocated.length})` : ''}</button>
-          <button type="button" aria-expanded={pop === 'analysis'} className={density || panel === 'area' || panel === 'recs' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
+          <button type="button" aria-expanded={pop === 'analysis'} className={density || valuesBar || panel === 'area' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
           {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div>
@@ -569,9 +581,8 @@ export function MapPage({ me }: { me: Me }) {
         </div>}
         {pop === 'analysis' && <div className="map-pop" role="dialog" aria-label={ad.analysis}>
           <button type="button" className="menu-item" onClick={() => { setPop(null); setSel(null); setVerts([]); setDrawing(true); setPanel('area') }}>{ad.area}</button>
-          <button type="button" className="menu-item" onClick={() => { setPop(null); setPanel('recs') }}>{ad.recs}</button>
+          <label className="check"><input type="checkbox" checked={valuesBar} onChange={e => { setValuesBar(e.target.checked); if (!e.target.checked) { setQuantity(''); setMode('diem'); setAsOf(null) } }} />{tx('Giá trị theo thời gian')}</label>
           <label className="check"><input type="checkbox" checked={density} onChange={e => setDensity(e.target.checked)} />{ad.density}</label>
-          <label className="check muted"><input type="checkbox" disabled checked={false} onChange={() => undefined} />{ad.interp}</label>
         </div>}
         {pop === 'filter' && <div className="map-pop" role="dialog" aria-label={d.filter}>
           {(['all', 'data', 'nodata'] as const).map(k => <label key={k} className="check">
@@ -584,10 +595,12 @@ export function MapPage({ me }: { me: Me }) {
         <ErrorBox error={error} />
         {basemap && !basemap.available && <div className="alert warn small">{d.noBasemap}</div>}
         {fc.truncated && <div className="alert warn small">{d.truncated}</div>}
+        {!admin && (unlocated?.length ?? 0) > 0 && panel !== 'unlocated' && <button type="button" className="map-note-link small" onClick={() => setPanel('unlocated')}>
+          {tx('{a} điểm chưa có vị trí', { a: unlocated!.length })}</button>}
         {ready && lay('L06') && located === 0 && (unlocated?.length ?? 0) > 0 && <div className="alert small">{d.noLocated}</div>}
       </div>
 
-      {p && <AnalysisBar mode={mode} setMode={setMode} quantities={quantities} quantity={quantity} setQuantity={setQuantity} asOf={asOf} setAsOf={setAsOf} tz={p.timezone}
+      {p && (valuesBar || mode === 'sosanh') && <AnalysisBar mode={mode} setMode={setMode} quantities={quantities} quantity={quantity} setQuantity={setQuantity} asOf={asOf} setAsOf={setAsOf} tz={p.timezone}
         scale={scale} setLocked={b => setScale(sc => sc ? { ...sc, locked: b } : sc)} flags={flags} setFlags={setFlags} loading={snapLoading} />}
       {snap && scale && mode !== 'sosanh' && <ValueLegend snap={snap} scale={scale} />}
       {density && <div className="map-density-note small">{ad.density}</div>}
@@ -600,7 +613,7 @@ export function MapPage({ me }: { me: Me }) {
       {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
         onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />}
 
-      {panel === null && overview && !drawing && mode !== 'sosanh' && <OverviewRail onClose={() => setOverview(false)}
+      {panel === null && !drawing && mode !== 'sosanh' && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
         onProject={goProject} onSensor={goSensor} onData={goData} />}
 
       {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
@@ -619,25 +632,15 @@ export function MapPage({ me }: { me: Me }) {
         <AreaPanel projectId={project} drawing={drawing} vertices={verts} quantity={quantity} asOf={asOf}
           onDone={() => setDrawing(false)} onRedraw={() => { setVerts([]); setDrawing(true) }} onClose={() => { setDrawing(false); setVerts([]); setPanel(null) }} />
       </aside>}
-      {panel === 'recs' && project && <aside className="map-panel" aria-label={ad.recs}>
-        <RecsPanel projectId={project} rev={rev} onAction={onRec} onClose={() => setPanel(null)} />
-      </aside>}
 
-      {panel === 'unlocated' && <aside className="map-panel" aria-label={d.unlocated}>
+      {panel === 'unlocated' && !admin && <aside className="map-panel" aria-label={d.unlocated}>
         <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}>×</button></header>
-        <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
-        {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
-          <ul className="items">{unlocated.map(u => <li key={u.objectId} className={admin || u.objectKind === 'POINT' ? '' : 'static'}
-            onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPointData(u.objectId) }}>
-            <span><span className="mono">{u.code}</span> {u.name} <span className="muted small">· {u.objectKind === 'STATION' ? d.stations : d.points}</span></span>
-            <span className="small">{d.reason[u.reason] ?? u.reason}</span>
-            {u.detail && u.reason === 'NOT_TRANSFORMABLE' && <span className="small muted">{u.detail}</span>}
-          </li>)}</ul>}
-        <p className="small muted">{admin ? d.addLoc : d.viewerHint}</p>
+        {unlocatedList}
       </aside>}
 
       {panel === 'manage' && admin && project && <aside className="map-panel wide" aria-label={d.manage}>
         <LocationManager me={me} projectId={project} tab={manageTab} setTab={setManageTab} preselect={preselect}
+          unlocatedCount={unlocated?.length ?? 0} unlocated={unlocatedList} recs={<RecsPanel projectId={project} rev={rev} onAction={onRec} onClose={() => setPanel(null)} embedded />}
           onPreview={showPreview} onChanged={() => setRev(r => r + 1)} onClose={() => { setPanel(null); showPreview([]) }} />
       </aside>}
     </div>
@@ -721,12 +724,11 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
         {snapPoint && <SnapshotReadings point={snapPoint} tz={tz} />}
         <h4>{d.measurements}</h4>
         {data.measurements.length === 0 ? <p className="muted small">{d.none}</p> :
-          <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th>{d.lastMeasured}</th><th /></tr></thead><tbody>
-            {data.measurements.map(m => <tr key={m.measurementId}>
+          <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th>{d.lastMeasured}</th></tr></thead><tbody>
+            {data.measurements.map(m => <tr key={m.measurementId} className="link" title={d.openData} onClick={() => onOpenData(m.measurementId)}>
               <td><span className="mono">{m.code}</span><div className="small muted">{m.quantity} · {m.unit}</div></td>
               <td className="small">{m.measuredAt ? fmt(m.measuredAt, tz) : <span className="muted">{d.noMeasure}</span>}
                 {m.receivedAt && <div className="muted">{d.received} {fmt(m.receivedAt, tz)}</div>}</td>
-              <td><button type="button" className="small" onClick={() => onOpenData(m.measurementId)}>{d.openData}</button></td>
             </tr>)}
           </tbody></table>}
         <h4>{d.location}</h4>
@@ -736,7 +738,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
         </details>}
         <NearbyBlock projectId={project.projectId} pointId={pid} onPick={onPick} />
         <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openData}</button>
-          <button type="button" onClick={onCompare}>{isVi(d) ? 'So sánh với điểm khác' : 'Compare with another point'}</button></div>
+          <button type="button" onClick={onCompare}>{isVi(d) ? 'So sánh' : 'Compare'}</button></div>
       </> : <DepthPanel depth={depth} d={d} />}
     </>
   )

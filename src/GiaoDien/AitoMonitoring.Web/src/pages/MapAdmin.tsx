@@ -1,7 +1,8 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, http, type CrsInfo, type GeometryV, type ImportBatch, type Me, type NewGeometry, type PointSummary, type Station } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
+import { tx } from '../lang/tx'
 
 /**
  * Quản lý vị trí (chỉ AITOGY) – GIS-R01 SRS-007…016, GIS-R03 SRS-017…027, QĐ-GIS-02/03.
@@ -9,7 +10,7 @@ import { ErrorBox } from '../ui'
  * Không đặt sẵn hệ tọa độ (không đoán CRS). Người duyệt ≠ người nhập khi có ≥ 2 tài khoản AITOGY (máy chủ kiểm).
  */
 export interface PreviewPoint { lon: number; lat: number; label: string }
-export type ManageTab = 'duyet' | 'tay' | 'lo' | 'sau'
+export type ManageTab = 'duyet' | 'tay' | 'lo' | 'sau' | 'chua' | 'viec'
 
 const T = {
   vi: {
@@ -64,8 +65,9 @@ const num = (s: string) => s.trim() === '' ? null : Number(s.trim())
 
 interface Obj { kind: 'POINT' | 'STATION'; id: string; code: string; name: string }
 
-export function LocationManager({ me, projectId, tab, setTab, preselect, onPreview, onChanged, onClose }: {
+export function LocationManager({ me, projectId, tab, setTab, preselect, onPreview, onChanged, onClose, unlocated, unlocatedCount, recs }: {
   me: Me; projectId: string; tab: ManageTab; setTab: (t: ManageTab) => void; preselect: string | null
+  unlocated: ReactNode; unlocatedCount: number; recs: ReactNode
   onPreview: (pts: PreviewPoint[]) => void; onChanged: () => void; onClose: () => void
 }) {
   const lang = useContext(LangContext)
@@ -85,13 +87,16 @@ export function LocationManager({ me, projectId, tab, setTab, preselect, onPrevi
     <>
       <header className="panel-head"><h3>{d.title}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
       <div className="tabs">
-        {(['duyet', 'tay', 'lo', 'sau'] as const).map(k => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { onPreview([]); setTab(k) }}>
-          {k === 'duyet' ? d.pending : k === 'tay' ? d.manual : k === 'lo' ? d.batch : d.depth}</button>)}
+        {(['duyet', 'tay', 'lo', 'sau', 'chua', 'viec'] as const).map(k => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { onPreview([]); setTab(k) }}>
+          {k === 'duyet' ? d.pending : k === 'tay' ? d.manual : k === 'lo' ? d.batch : k === 'sau' ? d.depth
+            : k === 'chua' ? tx('Chưa định vị ({a})', { a: unlocatedCount }) : tx('Việc cần xem xét')}</button>)}
       </div>
       <ErrorBox error={error} />
       {tab === 'duyet' && <Pending d={d} me={me} projectId={projectId} objs={objs} onPreview={onPreview} onChanged={onChanged} />}
       {tab === 'tay' && <Manual d={d} projectId={projectId} objs={objs} crs={crs} preselect={preselect} onPreview={onPreview} onSaved={() => { onChanged(); setTab('duyet') }} />}
       {tab === 'sau' && <Depths d={d} me={me} projectId={projectId} objs={objs} preselect={preselect} onChanged={onChanged} />}
+      {tab === 'chua' && unlocated}
+      {tab === 'viec' && recs}
       {tab === 'lo' && <Batch d={d} projectId={projectId} crs={crs} onPreview={onPreview} onDone={() => { onChanged(); setTab('duyet') }} />}
     </>
   )

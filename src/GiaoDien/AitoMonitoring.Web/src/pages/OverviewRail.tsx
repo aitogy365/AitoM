@@ -9,14 +9,18 @@ const LV: Record<string, string> = { RED: 'err', ORANGE: 'warn', YELLOW: 'warn-y
  * Cột phải của Bản đồ = TỔNG QUAN (QĐ chủ dự án 26/11/2026): gọn như thanh menu bên trái, chỉ những gì cần thấy ngay –
  * số dự án, số cảm biến, dự án có cảnh báo, cảm biến đang cảnh báo. Bấm dự án → bản đồ chuyển dự án; bấm cảm biến → mở đúng điểm. Tự làm mới 30 giây.
  */
-export function OverviewRail({ onProject, onSensor, onData, onClose }: { onProject: (projectId: string) => void
-  onSensor: (projectId: string, pointId: string | null) => void; onData: (projectId: string, measurementId: string) => void; onClose: () => void }) {
+export function OverviewRail({ onProject, onSensor, onData, collapsed, onToggle }: { onProject: (projectId: string) => void
+  onSensor: (projectId: string, pointId: string | null) => void; onData: (projectId: string, measurementId: string) => void; collapsed: boolean; onToggle: () => void }) {
   const [s, setS] = useState<OverviewSummary | null>(null)
   const [err, setErr] = useState(false)
   const load = useCallback(async () => { try { setS(await api.overviewSummary()); setErr(false) } catch { setErr(true) } }, [])
   useEffect(() => { void load(); const t = window.setInterval(() => void load(), 30000); return () => window.clearInterval(t) }, [load])
+  if (collapsed) return <button type="button" className="map-rail-tab" onClick={onToggle} title={tx('Mở Tổng quan')} aria-label={tx('Mở Tổng quan')}>
+    <span aria-hidden="true">‹</span><span className="v">{tx('Tổng quan')}</span>
+    {s && s.sensorsAlarm > 0 && <span className="rail-badge">{s.sensorsAlarm}</span>}
+  </button>
   return <aside className="map-rail" aria-label={tx('Tổng quan')}>
-    <div className="rail-head"><b>{tx('Tổng quan')}</b><button type="button" className="icon" onClick={onClose} aria-label={tx('Thu gọn')}>✕</button></div>
+    <div className="rail-head"><b>{tx('Tổng quan')}</b><button type="button" className="icon" onClick={onToggle} title={tx('Thu gọn')} aria-label={tx('Thu gọn')}>›</button></div>
     {err && <p className="rail-note">{tx('Không tải được – thử lại sau.')}</p>}
     {s && <>
       <dl className="rail-stats">

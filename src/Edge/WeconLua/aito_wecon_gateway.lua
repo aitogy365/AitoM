@@ -32,6 +32,19 @@ ACE ADL-200A (25/11 – phương án B, chủ dự án duyệt mở rộng bản
 aito = aito or {}
 local json = require("json")
 local https = require("https")
+local hasLtn12, ltn12 = pcall(require, "ltn12")
+
+--- POST JSON qua HTTPS. Thử trên H-AG thật 26/11: https.request(url, body) gửi GET KHÔNG kèm thân (nhật ký máy chủ: "GET … LuaSocket 3.0-rc1")
+--- → dùng dạng bảng LuaSocket (method/source/sink + Content-Type) khi có ltn12; trả (thân phản hồi, mã HTTP).
+local function httpsPost(url, body)
+  if hasLtn12 and ltn12 then
+    local out = {}
+    local _, code = https.request({ url = url, method = "POST", source = ltn12.source.string(body), sink = ltn12.sink.table(out),
+      headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) } })
+    return table.concat(out), code
+  end
+  return https.request(url, body)
+end
 
 -- ===================================================================== BOOT (điền tại hiện trường)
 local BOOT = {
@@ -273,7 +286,7 @@ local function sendVia(profile, msg)
     return ok == true, ok and nil or "PUBLISH_FAILED"
   else
     -- C4: không chọn được giao diện; máy chủ nhận diện theo msg.gatewayId (không còn mã kết nối)
-    local _, code = https.request(S.cfg.https.telemetryUrl, json.encode(msg))
+    local _, code = httpsPost(S.cfg.https.telemetryUrl, json.encode(msg))
     if code == 200 or code == 202 then return true end
     if code == 400 or code == 401 or code == 403 then return false, "NON_RETRYABLE_" .. tostring(code) end
     return false, "HTTP_" .. tostring(code)
@@ -330,15 +343,15 @@ local function heartbeat()
       local c = mqttClient(p)
       if c and c:publish(S.cfg.mqtt.heartbeatTopic, json.encode(hb), 1, 0, 5000) then return end
     else
-      local _, code = https.request(S.cfg.https.heartbeatUrl, json.encode(hb))
+      local _, code = httpsPost(S.cfg.https.heartbeatUrl, json.encode(hb))
       if code == 200 then return end
     end
   end
 end
 
 local function loadConfig()
-  -- https.request(url, body) → thân phản hồi, mã HTTP, headers, status (theo ví dụ chính hãng; C6: xác nhận thân là chuỗi JSON)
-  local body, code = https.request(BOOT.configUrl, json.encode({ gatewayId = BOOT.gatewayId }))
+  -- GET ?gatewayId= (máy chủ hỗ trợ sẵn) – https.request(url) dạng đơn giản trả (thân, mã HTTP); không phụ thuộc cách gửi thân POST (C6)
+  local body, code = https.request(BOOT.configUrl .. "?gatewayId=" .. BOOT.gatewayId)
   if code == 200 and type(body) == "string" then
     local ok, cfg = pcall(json.decode, body)
     if ok and type(cfg) == "table" and cfg.gatewayId == BOOT.gatewayId then
@@ -361,7 +374,8 @@ end
 -- ===================================================================== vòng chính (V-NET gọi mỗi 1 giây)
 function aito.main()
   local t = now()
-  if not S.cfg or t - S.lastCfg >= ((S.cfg and S.cfg.configCheckSeconds) or 60) then S.lastCfg = t; loadConfig() end
+  -- chưa có cấu hình: thử lại mỗi 10 s (không dồn yêu cầu mỗi giây); có rồi: theo configCheckSeconds
+  if t - S.lastCfg >= ((S.cfg and S.cfg.configCheckSeconds) or 10) then S.lastCfg = t; loadConfig() end
   if not S.cfg then return end
   -- đo đúng mốc tròn theo giờ dự án (chu kỳ 60 s → hh:mm:00); lần đầu chờ tới mốc kế tiếp
   local per = S.cfg.pollSeconds or 60

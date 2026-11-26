@@ -946,6 +946,13 @@ export const EN = {
   '{a} cảm biến chưa đủ hệ số/zero – vẫn thu số gốc, bổ sung sau bằng cách mở lại dự án.': '{a} sensors lack coefficients/zero – raw readings are still collected; fill them in later by reopening the project.',
   'Bấm Lưu: hệ thống ghi tất cả trong một lần – có lỗi thì không ghi gì và báo lỗi để sửa.': 'Click Save: everything is written in one go – on any error nothing is written and the errors are shown.',
   'Xem lại & Lưu': 'Review & Save',
+  'Máy thu thập – nhận qua mạng (TCP)': 'Collector – receives over the network (TCP)',
+  'Cổng nhận': 'Listen port',
+  'Múi giờ đồng hồ thiết bị': 'Device clock time zone',
+  'Múi giờ đồng hồ thiết bị: chưa xác minh': 'Device clock time zone: not verified',
+  'Giờ Bắc Kinh (UTC+8)': 'Beijing time (UTC+8)',
+  'Giờ Việt Nam (UTC+7)': 'Vietnam time (UTC+7)',
+  'Đặt datalogger gửi tới địa chỉ IP của máy thu thập, cổng {a}.': 'Set the datalogger to send to the collector\'s IP address, port {a}.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

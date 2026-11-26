@@ -28,7 +28,7 @@ public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signa
 /// SourceIdentityId = máy thu thập nào đọc (thường lấy từ "Phát hiện thiết bị"). WECON: gateway WECON (GatewayId + cổng gateway…).
 /// </summary>
 public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null,
-    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null, List<string>? Dimensions = null);
+    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null, List<string>? Dimensions = null, int? ListenPort = null, string? ClockTimezone = null);
 public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -82,7 +82,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             // ASCII_SERIAL (ACE ADL-200A) chưa có tuyến cho tới khi nối gateway WECON
             Transport = profile.InterfaceType switch { "MODBUS_RTU" => Transports.Rs485, "ASCII_SERIAL" => null, var it => it },
         };
-        if (connection is { Via: Connections.Wecon } or { Via: Connections.Collector, Port: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
+        if (connection is { Via: Connections.Wecon } or { Via: Connections.Collector, Port: not null } or { Via: Connections.Collector, ListenPort: not null }
+            or { Via: Connections.Collector, MachineId: not null }) await ApplyConnectionAsync(projectId, d, connection, ct);
         db.Dataloggers.Add(d);
         var station = await db.Stations.FirstOrDefaultAsync(s => s.ProjectId == projectId && s.Name == stationName, ct);
         if (station is null)
@@ -414,6 +415,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (c.Via == Connections.Collector)
         {
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
+            // Thiết bị tự gửi qua mạng (VW-RTU, DCT20S – B2 26/11/2026): máy thu thập mở cổng nhận TCP theo cấu hình này
+            if (d.Transport == Transports.TcpPush) { if (c.ListenPort is not null || c.MachineId is not null || c.ClockTimezone is not null) await ApplyCollectorPushAsync(projectId, d, c, ct); return; }
             if (c.Port is not null) await ApplyCollectorRs485Async(projectId, d, c, ct);
             return;
         }
@@ -507,6 +510,38 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             via = Connections.Collector, port, baudRate = c.BaudRate, dataBits = 8, parity, stopBits = c.StopBits, unitId = c.SlaveId,
             pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(), dimensions = dims,
         }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+    }
+
+    /// <summary>
+    /// Thiết bị tự gửi qua mạng TCP (Geositer VW-RTU, Huasi DCT20S) tới máy thu thập (B2 – duyệt 26/11/2026): cổng nhận (listenPort), máy thu thập nhận,
+    /// múi giờ đồng hồ thiết bị (để trống = số liệu chờ, không đoán giờ). Cùng một cổng nhận được nhiều thiết bị CÙNG loại; khác loại phải khác cổng.
+    /// Giữ nguyên các khóa khác của cấu hình (pollSeconds, clockSync…).
+    /// </summary>
+    private async Task ApplyCollectorPushAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
+    {
+        var errors = new List<string>();
+        if (c.ListenPort is { } lp && lp is < 1024 or > 65535) errors.Add("Cổng nhận TCP 1024–65535.");
+        if (c.ClockTimezone is { Length: > 0 } tz && (!tz.Contains('/') || !TimeZoneInfo.TryFindSystemTimeZoneById(tz, out _))) errors.Add("Múi giờ đồng hồ thiết bị phải là mã IANA, vd. Asia/Shanghai.");
+        EdgeMachine? machine = null;
+        if (c.MachineId is { } mid && (machine = await db.EdgeMachines.SingleOrDefaultAsync(x => x.MachineId == mid, ct)) is null) errors.Add("Máy thu thập không còn – chọn lại.");
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+        var o = d.ConnectionConfig is { } cc && System.Text.Json.Nodes.JsonNode.Parse(cc.RootElement.GetRawText()) is System.Text.Json.Nodes.JsonObject x0 ? x0 : new System.Text.Json.Nodes.JsonObject();
+        o["via"] = Connections.Collector;
+        if (c.ListenPort is { } port) o["listenPort"] = port;
+        if (c.PollSeconds is { } poll) o["pollSeconds"] = poll;
+        if (machine is not null) o["sourceIdentityId"] = (await BindMachineAsync(projectId, d, machine, ct)).ToString();
+        var identity = o["sourceIdentityId"]?.GetValue<string>();
+        var listen = o["listenPort"]?.GetValue<int>();
+        if (listen is not null && identity is not null)
+        {
+            var others = await db.Dataloggers.AsNoTracking().Where(x => x.Transport == Transports.TcpPush && x.DataloggerId != d.DataloggerId && x.ProfileCode != d.ProfileCode
+                && x.ConnectionConfig != null).ToListAsync(ct);
+            var clash = others.FirstOrDefault(x => Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "listenPort") == listen
+                && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity);
+            if (clash is not null) throw new SetupValidationException([$"Cổng nhận {listen} của máy thu thập đang dùng cho {clash.ModelCode} {clash.SerialNumber} – loại khác phải dùng cổng khác."]);
+        }
+        if (c.ClockTimezone is not null) d.ClockTimezone = c.ClockTimezone.Length == 0 ? null : c.ClockTimezone;
+        d.ConnectionConfig = JsonSerializer.SerializeToDocument(o);
     }
 
     /// <summary>
@@ -841,7 +876,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     public sealed record SensorView(Guid PointId, Guid SensorId, string Name, string Type, string TypeName, string Serial, string Quantity, string Method,
         double? RangeMin, double? RangeMax, string Unit, double? Lat, double? Lon, double? Elevation, IReadOnlyList<SignalView> Signals);
     public sealed record DataloggerView(Guid DataloggerId, string? ProfileCode, string TypeName, string Manufacturer, string Model, string Serial, string? Station,
-        bool Ready, IReadOnlyList<ChannelView> Channels, IReadOnlyList<SensorView> Sensors, string? Transport = null, JsonElement? Connection = null);
+        bool Ready, IReadOnlyList<ChannelView> Channels, IReadOnlyList<SensorView> Sensors, string? Transport = null, JsonElement? Connection = null, string? ClockTimezone = null);
 
     public async Task<IReadOnlyList<DataloggerView>> ProjectAsync(Guid projectId, CancellationToken ct)
     {
@@ -902,7 +937,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 .DistinctBy(s => s.PointId).Select(s => View(s, mine, raws, engs)).OrderBy(s => s.Signals.Min(g => int.TryParse(g.ChannelCode, out var n) ? n : 999)).ToList();
             result.Add(new DataloggerView(x.d.DataloggerId, x.d.ProfileCode, lib?.NameVi ?? $"{x.d.Manufacturer} {x.d.ModelCode}", x.d.Manufacturer, x.d.ModelCode,
                 x.d.SerialNumber, x.Name, lib?.Ready ?? false, chViews, sViews, x.d.Transport,
-                x.d.ConnectionConfig?.RootElement.Clone())); // không chứa bí mật (kiểm khi ghi)
+                x.d.ConnectionConfig?.RootElement.Clone(), x.d.ClockTimezone)); // không chứa bí mật (kiểm khi ghi)
         }
         return result;
     }

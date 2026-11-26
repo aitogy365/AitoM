@@ -157,6 +157,21 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
             m => m.GetProperty("assigned").GetBoolean()); // chưa gán máy nào
     }
 
+    [ClickHouseFact]
+    public async Task VwRtu_NhanQuaMangTcp_CongNhanVaMuiGioThietBi()
+    {
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng thử TCP", "Đập thử TCP", null, null, null, null, null, null, 3600);
+        var rtu = new PlanDatalogger(null, "GEOSITER_VWRTU_R03", "0000000007", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null, 5020, "Asia/Shanghai"), [Pz("PZ-01", "1")]);
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan",
+            new ProjectPlan(project, null, [], [rtu with { Connection = rtu.Connection! with { ListenPort = 80 } }])))); // cổng < 1024
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [rtu]))))).GetProperty("projectId").GetGuid();
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        var c = l.GetProperty("connection");
+        Assert.Equal(("COLLECTOR", 5020, 3600), (c.GetProperty("via").GetString(), c.GetProperty("listenPort").GetInt32(), c.GetProperty("pollSeconds").GetInt32()));
+        Assert.Equal(("TCP_PUSH", "Asia/Shanghai"), (l.GetProperty("transport").GetString(), l.GetProperty("clockTimezone").GetString()));
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

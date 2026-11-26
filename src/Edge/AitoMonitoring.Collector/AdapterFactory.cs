@@ -15,6 +15,10 @@ public static class AdapterFactory
         if (discovery) list.Add(new Core.Discovery.DiscoveryAdapter());
         // Không khai báo adapter nào → bật Seneca Z-8AI (chỉ đọc thiết bị máy chủ giao cho collector này; không có thiết bị thì không làm gì).
         // ACE ADL-200A cũng bật mặc định (B1 – 26/11/2026): chỉ hỏi logger hồ sơ ACE_ADL200A_R01 mà máy chủ giao cho máy này qua RS-485.
+        // VW-RTU / DCT20S: cổng nhận TCP tự mở theo cấu hình từ website (B2 – 26/11/2026); cổng khai tay ở dưới (cách cũ) được bỏ qua để không mở trùng.
+        var manual = section.GetChildren().Where(a => a.GetValue("Enabled", true) && a["Listen"] is { Length: > 0 } l && System.Net.IPEndPoint.TryParse(l, out _))
+            .Select(a => System.Net.IPEndPoint.Parse(a["Listen"]!).Port).ToHashSet();
+        list.Add(new Core.Adapters.AutoPushAdapter(manual));
         if (!section.GetChildren().Any()) { list.Add(new Core.Adapters.Seneca.SenecaZ8AiAdapter()); list.Add(new Core.Adapters.Ace.AceAdl200aAdapter()); return list; }
         foreach (var a in section.GetChildren())
         {

@@ -181,7 +181,7 @@ export interface SetupSignal { code: string; label: string; channelId: string; c
 export interface SetupSensor { pointId: string; sensorId: string; name: string; type: string; typeName: string; serial: string; quantity: string; method: string
   rangeMin: number | null; rangeMax: number | null; unit: string; lat: number | null; lon: number | null; elevation: number | null; signals: SetupSignal[] }
 export interface SetupDatalogger { dataloggerId: string; profileCode: string | null; typeName: string; manufacturer: string; model: string; serial: string; station: string | null
-  ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[]; transport?: string | null; connection?: Record<string, unknown> | null }
+  ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[]; transport?: string | null; connection?: Record<string, unknown> | null; clockTimezone?: string | null }
 export interface SignalInputBody { code: string; channelId?: string | null; coefficients?: Record<string, number>; zeroR0?: number | null; zeroT0?: number | null
   direction?: string; yellow?: number | null; orange?: number | null; red?: number | null }
 export interface InstallBody { name: string; sensorType: string; quantity: string; unit: string; method: string; serial: string; rangeMin: number | null; rangeMax: number | null
@@ -230,7 +230,9 @@ export interface PlanSignalBody { code: string; channel: string | null; coeffici
 export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
 export interface PlanConnectionBody { kind: 'USR_M100' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
-  parity: string | null; stopBits: number | null; machineId: string | null }
+  parity: string | null; stopBits: number | null; machineId: string | null
+  /** Thiết bị tự gửi TCP (VW-RTU, DCT20S): cổng nhận trên máy thu thập + múi giờ đồng hồ thiết bị. */
+  listenPort?: number | null; clockTimezone?: string | null }
 /** Máy thu thập đã tự đăng ký (chưa gán hoặc thuộc dự án). */
 export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean }
 export interface PlanBody {

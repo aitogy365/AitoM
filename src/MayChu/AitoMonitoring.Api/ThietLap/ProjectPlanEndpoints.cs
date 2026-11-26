@@ -32,7 +32,9 @@ public sealed record PlanTransfer(string Agency, string Protocol, string Format,
 public sealed record PlanGateway(string Key, Guid? GatewayId, string Name);
 
 /// <summary>Phương thức truyền tin của một datalogger: USR_M100 (cổng COM1/COM2 + ID logger) hoặc COLLECTOR (máy thu thập PC – cổng để trống = gán sau).</summary>
-public sealed record PlanConnection(string Kind, string? GatewayKey, string? Port, int? SlaveId, int? BaudRate, string? Parity, int? StopBits, Guid? MachineId);
+/// Thiết bị tự gửi TCP (VW-RTU, DCT20S): ListenPort = cổng nhận trên máy thu thập, ClockTimezone = múi giờ đồng hồ thiết bị.
+public sealed record PlanConnection(string Kind, string? GatewayKey, string? Port, int? SlaveId, int? BaudRate, string? Parity, int? StopBits, Guid? MachineId,
+    int? ListenPort = null, string? ClockTimezone = null);
 
 /// <summary>Tín hiệu của cảm biến: kênh theo SỐ KÊNH (datalogger mới chưa có Id kênh). Hệ số, zero, ngưỡng đều không bắt buộc.</summary>
 public sealed record PlanSignal(string Code, string? Channel, Dictionary<string, double>? Coefficients, double? ZeroR0, double? ZeroT0, string? Direction,
@@ -218,6 +220,7 @@ public static class ProjectPlanEndpoints
         await ApplyIntervalAsync(db, projectId, p.MeasureIntervalSeconds, ct);
 
         // ---- 4. Datalogger + phương thức truyền tin
+        var push = (await db.DeviceProfiles.AsNoTracking().Where(x => x.InterfaceType == "TCP_PUSH").Select(x => x.Code).ToListAsync(ct)).ToHashSet();
         var loggerIds = new List<Guid>();
         foreach (var l in loggers)
         {
@@ -225,6 +228,8 @@ public static class ProjectPlanEndpoints
             {
                 { Kind: "USR_M100" } c => new ConnectionInput(Connections.Wecon, gwByKey[c.GatewayKey!].GatewayId, c.Port, c.SlaveId, c.BaudRate ?? 38400, c.Parity ?? "NONE",
                     c.StopBits ?? 1, Dimensions: AceDims(l)),
+                { Kind: "COLLECTOR" } c when push.Contains(l.ProfileCode) && (c.ListenPort is not null || c.MachineId is not null || c.ClockTimezone is not null) =>
+                    new ConnectionInput(Connections.Collector, null, null, null, null, null, null, null, p.MeasureIntervalSeconds, c.MachineId, null, c.ListenPort, c.ClockTimezone ?? ""),
                 { Kind: "COLLECTOR", Port: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, c.Port, c.SlaveId ?? 1, c.BaudRate ?? 38400, c.Parity ?? "NONE",
                     c.StopBits ?? 1, null, p.MeasureIntervalSeconds, c.MachineId, l.ProfileCode == AceAdl200a.ProfileCode ? AceDims(l) : null),
                 _ => null,

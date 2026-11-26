@@ -32,6 +32,9 @@ public sealed class AdapterContext(CollectorEngine engine, string adapterName)
 
     /// <summary>Trạng thái riêng của adapter (lần đọc cuối, lỗi cuối…) – đưa vào heartbeat; collector online ≠ thiết bị đang đo.</summary>
     public void SetStatus(string key, object? value) => engine.AdapterStatus[$"{adapterName}.{key}"] = value;
+
+    /// <summary>Ngữ cảnh con cho bộ đọc do bộ đọc khác khởi chạy (vd. cổng nhận tự mở theo cấu hình – B2).</summary>
+    public AdapterContext Child(string name) => new(engine, name);
 }
 
 /// <summary>

@@ -416,6 +416,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
           <td className="mono">{g.row ? g.row.code : tx('(mã tự cấp khi lưu)')}</td>
           <td className="mono">{g.row ? <>{tx('Tài khoản MQTT')}: {g.row.mqttUser}<br />{tx('Mật khẩu')}: {pw ?? <span className="muted">{tx('chưa lưu – bấm Cấp lại')}</span>}</> : ''}</td>
           <td className="actions">{g.row && projectId && <>
+            <a className="button small" href={`/api/v1/projects/${projectId}/gateways/${g.row!.gatewayId}/node-red-flow`} download>{tx('Tải chương trình Node-RED')}</a>
             <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
             <button type="button" className="small" onClick={async () => {
               if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
@@ -430,6 +431,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
           </td></tr>
       })}</tbody></table>
       <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M300')}</button>
+      {gws.length > 0 && <p className="muted small">{tx('Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.')}</p>}
     </fieldset>
     {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>}
     {loggers.length > 0 && <table className="grid">

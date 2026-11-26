@@ -196,6 +196,20 @@ public static class GatewayEndpoints
             return Results.Ok(new { x.ConfigVersion });
         });
 
+        // USR-M300: chương trình Node-RED đã điền mã gateway + địa chỉ máy chủ (nhập vào Node-RED của M300: Menu › Import)
+        g.MapGet("/{gatewayId:guid}/node-red-flow", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, GatewayService svc, CancellationToken ct) =>
+        {
+            if (await Admin(http) is { } d) return d;
+            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            if (x is null) return ApiProblem.NotFound(http);
+            if (x.Model != UsrM300.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chương trình Node-RED chỉ dành cho USR-M300.");
+            await using var res = typeof(GatewayEndpoints).Assembly.GetManifestResourceStream("aito-m300-flow.json")!;
+            var text = await new StreamReader(res).ReadToEndAsync(ct);
+            static string J(string s) => JsonSerializer.Serialize(s)[1..^1]; // thoát ký tự cho chuỗi JSON
+            text = text.Replace("__AITO_GATEWAY_ID__", J(x.Code)).Replace("__AITO_SERVER__", J(svc.PublicBaseUrl));
+            return Results.File(System.Text.Encoding.UTF8.GetBytes(text), "application/json", $"aito-m300-{x.Code}.json");
+        });
+
         g.MapGet("/{gatewayId:guid}/config", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, GatewayService svc, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;

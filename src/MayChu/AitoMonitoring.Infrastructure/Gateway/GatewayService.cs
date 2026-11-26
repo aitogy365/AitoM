@@ -44,11 +44,11 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
 
     /// <summary>
     /// Cấu hình mặc định USR-M300 (QĐ 26/11/2026): M300 tự chuyển Ethernet ↔ 4G nên không có danh sách đường truyền; đo xong gửi luôn (không chu kỳ gửi);
-    /// gửi MQTT TLS, lỗi thì thử HTTPS; mất mạng → đệm tệp (queueMax bản tin) rồi gửi bù theo thứ tự.
+    /// chương trình Node-RED gửi HTTPS có xác nhận (200/202) – chưa xác nhận thì còn trong hàng đợi tệp (queueMax bản tin), gửi bù theo thứ tự; kiểm cấu hình mỗi phút.
     /// </summary>
     public static JsonObject DefaultM300Config() => new()
     {
-        ["pollSeconds"] = AceAdl200a.MinPollSeconds, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 600, ["queueMax"] = 20000, ["retrySeconds"] = 30,
+        ["pollSeconds"] = AceAdl200a.MinPollSeconds, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 60, ["queueMax"] = 5000,
         ["modbusTimeoutMs"] = 1000, ["modbusRetry"] = 2, ["aceMeasureTimeoutMs"] = AceMeasureTimeoutDefault, ["aceGapMs"] = AceGapDefault,
     };
 

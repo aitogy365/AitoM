@@ -11,6 +11,11 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Chương trình Node-RED cho USR-M300 (src/Edge/M300NodeRed – dựng bằng build-flow.js): website điền mã gateway + máy chủ rồi cho tải về -->
+    <EmbeddedResource Include="../../Edge/M300NodeRed/aito-m300-flow.json" LogicalName="aito-m300-flow.json" />
+  </ItemGroup>
+
   <PropertyGroup>
   </PropertyGroup>
 

@@ -306,5 +306,16 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Contains(events.EnumerateArray(), e => e.GetProperty("code").GetString() == "CHANNEL_AUTO_MAPPED");
         var gw2 = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways"))).EnumerateArray().Single(x => x.GetProperty("gatewayId").GetGuid() == gwId);
         Assert.Equal(("ETHERNET", "HTTPS"), (gw2.GetProperty("lastNetwork").GetString(), gw2.GetProperty("lastTransport").GetString()));
+
+        // Chương trình Node-RED tải về: đã điền mã gateway + máy chủ, có lõi đo/gửi
+        var flowRes = await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/node-red-flow");
+        Assert.Equal(HttpStatusCode.OK, flowRes.StatusCode);
+        var flow = JsonDocument.Parse(await flowRes.Content.ReadAsStringAsync()).RootElement;
+        var tab = flow.EnumerateArray().Single(n => n.GetProperty("type").GetString() == "tab");
+        Assert.Equal("M300A", tab.GetProperty("env")[0].GetProperty("value").GetString());
+        Assert.StartsWith("https://", tab.GetProperty("env")[1].GetProperty("value").GetString());
+        Assert.Contains("createEngine", flow.EnumerateArray().Single(n => n.GetProperty("type").GetString() == "function").GetProperty("initialize").GetString());
+        var wecon = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("VBOXF", "x", "ST05"))));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/gateways/{wecon.GetProperty("gatewayId").GetGuid()}/node-red-flow")).StatusCode);
     }
 }

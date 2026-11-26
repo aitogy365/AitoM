@@ -114,6 +114,11 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         var seen1 = Seen(await Cfg(pc1));
         Assert.Equal(["current"], seen1["Z8-RS-1"]);                                                         // kênh Z-8AI đã nối (cảm biến lắp trước)
         Assert.Equal(["frequency", "frequency", "temperature", "temperature"], seen1["ADL-RS-1"]);          // 2 cảm biến dây rung × (Hz, °C)
+        // cùng PC + cùng cổng COM nhưng khác baud → chặn ngay khi lưu (một đường RS-485 chỉ một tốc độ)
+        var bad = await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(saved, null, [],
+            [new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-RS-9", new PlanConnection("COLLECTOR", null, "COM7", 5, 9600, "NONE", 1, m1), [])])));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
+        Assert.Contains("cùng baud", await bad.Content.ReadAsStringAsync());
         var adlCfg = (await Cfg(pc1)).GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("serialNumber").GetString() == "ADL-RS-1");
         Assert.Equal(("RS485", "COM7", 1, 3600), (adlCfg.GetProperty("transport").GetString(), adlCfg.GetProperty("connectionConfig").GetProperty("port").GetString(),
             adlCfg.GetProperty("connectionConfig").GetProperty("unitId").GetInt32(), adlCfg.GetProperty("connectionConfig").GetProperty("pollSeconds").GetInt32()));

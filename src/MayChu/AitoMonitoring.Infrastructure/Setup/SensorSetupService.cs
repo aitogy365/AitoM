@@ -499,6 +499,14 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString());
         if (clash is not null && await LoggerInProjectAsync(projectId, clash.DataloggerId, clock.GetUtcNow(), ct))
             throw new SetupValidationException([$"Datalogger {clash.ModelCode} serial {clash.SerialNumber} đã dùng {port} slave {c.SlaveId}."]);
+        // Cùng máy + cùng cổng COM = cùng một đường RS-485: phải cùng baud/parity/stop bits (máy thu thập mở cổng MỘT lần – COMM-RS485-R01)
+        var bus = others.FirstOrDefault(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port"), port, StringComparison.OrdinalIgnoreCase)
+            && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString() && identity is not null
+            && (Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "baudRate") != c.BaudRate
+                || !string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "parity"), parity, StringComparison.OrdinalIgnoreCase)
+                || Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "stopBits") != c.StopBits));
+        if (bus is not null && await LoggerInProjectAsync(projectId, bus.DataloggerId, clock.GetUtcNow(), ct))
+            throw new SetupValidationException([$"{port} đang dùng cho {bus.ModelCode} {bus.SerialNumber} với tốc độ/parity khác – cùng một cổng RS-485 phải cùng baud, parity, stop bits."]);
 
         var poll = c.PollSeconds ?? (old is { } o1 ? Gateway.GatewayService.Int(o1, "pollSeconds") : null) ?? 60;
         var timeout = (old is { } o2 ? Gateway.GatewayService.Int(o2, "timeoutMs") : null) ?? 500;

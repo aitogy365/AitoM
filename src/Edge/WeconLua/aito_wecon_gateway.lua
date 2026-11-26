@@ -375,5 +375,4 @@ function aito.main()
   flush()
   if t - S.lastHeartbeat >= (S.cfg.heartbeatSeconds or 300) then S.lastHeartbeat = t; heartbeat() end
 end
-
-return aito
+-- V-NET (mẫu "function aito.main()") tự gọi aito.main() mỗi lượt – không cần "return" ở cuối.

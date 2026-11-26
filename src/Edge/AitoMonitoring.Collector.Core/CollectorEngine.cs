@@ -44,6 +44,8 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
     private static readonly JsonSerializerOptions BatchJson = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     private readonly ConcurrentQueue<DiagnosticRequest> _diagnostics = new();
     private readonly ConcurrentDictionary<string, DateTimeOffset> _diagThrottle = new();
+    /// <summary>Đo xong gửi luôn (QĐ chủ dự án 26/11/2026): mỗi lần lưu số đo đánh thức vòng gửi ngay, không chờ hết UploadIntervalSeconds.</summary>
+    private TaskCompletionSource _wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public TimeProvider Clock => clock;
     public ILogger Log => log;
@@ -79,6 +81,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
             var r = await spool.RecordAsync(frame, observations, ct);
             foreach (var c in r.Conflicts)
                 Report(EdgeDiagnosticCodes.SampleConflict, c.Manufacturer, c.DeviceSerial, new { c.ChannelCode, c.Dimension, c.SourceSampleId });
+            Volatile.Read(ref _wake).TrySetResult();
             return r;
         }
         catch (SpoolFullException)
@@ -234,6 +237,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         while (!ct.IsCancellationRequested)
         {
             var now = clock.GetUtcNow();
+            Interlocked.Exchange(ref _wake, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
             try
             {
                 // Máy chưa gán / chưa có thiết bị → hỏi lại cấu hình mỗi 30 s để bấm "Gán" trên website là đọc ngay.
@@ -249,7 +253,15 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { log.LogError(ex, "Lỗi chu kỳ collector – thử lại ở chu kỳ sau"); }
-            try { await Task.Delay(TimeSpan.FromSeconds(options.UploadIntervalSeconds), clock, ct); } catch (OperationCanceledException) { break; }
+            // Chờ số đo mới (gửi ngay – gom 1 s cho các thiết bị cùng mốc) hoặc hết UploadIntervalSeconds (gửi lại/nhịp tim)
+            try
+            {
+                var next = Volatile.Read(ref _wake).Task;
+                if (await Task.WhenAny(next, Task.Delay(TimeSpan.FromSeconds(options.UploadIntervalSeconds), clock, ct)) == next)
+                    await Task.Delay(TimeSpan.FromSeconds(1), clock, ct);
+                ct.ThrowIfCancellationRequested();
+            }
+            catch (OperationCanceledException) { break; }
         }
         await Task.WhenAll(adapterTasks);
     }

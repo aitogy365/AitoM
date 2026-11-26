@@ -23,7 +23,7 @@ export function menusFor(role: Role): MenuItem[] {
 
 /** Đường dẫn cũ (đã lưu dấu trang) → vị trí mới. */
 export const LEGACY: Record<string, string> = {
-  'tram-thiet-bi': 'cai-dat/nang-cao', 'diem-quan-trac': 'cai-dat/diem', 'khach-hang-du-an': 'cai-dat/du-an',
+  'tram-thiet-bi': 'cai-dat', 'diem-quan-trac': 'cai-dat', 'khach-hang-du-an': 'cai-dat', 'cai-dat/du-an': 'cai-dat', 'cai-dat/nang-cao': 'cai-dat',
   'ho-so-thiet-bi': 'cai-dat/thu-vien', 'ky-thuat': 'cai-dat/he-so',
   'phan-tich': 'du-lieu/phan-tich', 'bao-cao': 'du-lieu/bao-cao', 'he-thong': 'cai-dat/tai-khoan',
   'canh-bao': 'cai-dat/canh-bao', 'bao-tri': 'cai-dat/bao-tri',

@@ -1,0 +1,143 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.ThietLap;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.TimeSeries;
+
+/// <summary>
+/// Thiết lập dự án một luồng (QĐ chủ dự án 26/11/2026): Tạo dự án → datalogger → phương thức truyền tin → cảm biến → Lưu một lần.
+/// Ví dụ chuẩn của chủ dự án: cảm biến Geositer + 2 ACE ADL-200A + 1 USR-M100, đo 1 giờ/lần. Dữ liệu là THỬ.
+/// </summary>
+public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
+{
+    private ClickHouseOptions _opts = null!;
+    private AitoApiFactory? _api;
+
+    public async Task InitializeAsync()
+    {
+        var url = Environment.GetEnvironmentVariable("AITO_TEST_CH");
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _opts = new ClickHouseOptions
+        {
+            Url = url, Database = $"aito_it_{Guid.NewGuid():N}"[..24],
+            User = Environment.GetEnvironmentVariable("AITO_TEST_CH_USER") ?? "default", Password = Environment.GetEnvironmentVariable("AITO_TEST_CH_PASSWORD"),
+        };
+        await new ClickHouseSchema(new ClickHouseClient(new HttpClient(), _opts)).EnsureAsync(CancellationToken.None);
+        _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
+        {
+            ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
+            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
+        });
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_api is not null) await _api.DisposeAsync();
+        if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
+    }
+
+    private async Task<HttpClient> Admin()
+    {
+        var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(fx.Seed.Admin.Email, SeedData.Password)))).StatusCode);
+        return c;
+    }
+    private static HttpRequestMessage W(HttpMethod m, string url, object? body = null)
+    {
+        var r = new HttpRequestMessage(m, url) { Content = body is null ? null : JsonContent.Create(body) };
+        r.Headers.Add(UserAuth.CsrfHeader, "1");
+        return r;
+    }
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
+        return await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+    private static async Task<string> Bad(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.UnprocessableEntity, $"{(int)r.StatusCode}: {body}");
+        return body;
+    }
+
+    private static PlanSensor Pz(string name, string ch, Dictionary<string, double>? coef = null, double? r0 = null) =>
+        new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOSITER_LINEAR", null, null, null, null, null,
+            [new PlanSignal("", ch, coef, r0, null, null, null, null, null)]);
+
+    [ClickHouseFact]
+    public async Task TaoDuAn_M100_HaiAdl_CamBienChuaHeSo_RoiSuaVaDoiTanSuat()
+    {
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng thử luồng mới", "Đập thử luồng mới", null, null, "Quan trắc piezometer thân đập", "Xã A, huyện B",
+            21.0, 105.8, 3600);
+        var m100 = new PlanGateway("g1", null, "M100 đầu đập");
+        var adl1 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T1", new PlanConnection("USR_M100", "g1", "COM1", 1, null, null, null, null),
+            [Pz("PZ-01", "1"), Pz("PZ-02", "2"), Pz("PZ-03", "3")]);
+        var adl2 = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-T2", new PlanConnection("USR_M100", "g1", "COM2", 1, null, null, null, null), [Pz("PZ-17", "1")]);
+        var z8 = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-T1", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null),
+            [new PlanSensor(null, "MN-01", null, "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", 0, 700, null, null, null, [new PlanSignal("", "1", null, null, null, null, null, null, null)])]);
+
+        // Tần suất 1 phút với ADL-200A → 422, không ghi gì
+        var before = await CountAsync();
+        Assert.Contains("ít nhất 5 phút", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan",
+            new ProjectPlan(project with { MeasureIntervalSeconds = 60 }, null, [m100], [adl1, adl2, z8])))));
+        // Lỗi ở cảm biến (kênh trùng) → cả lần Lưu bị hủy: không có dự án/khách hàng/gateway nào được tạo
+        var dupCh = adl1 with { Sensors = [Pz("PZ-01", "1"), Pz("PZ-02", "1")] };
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m100], [dupCh]))));
+        Assert.Equal(before, await CountAsync());
+
+        // Lưu một lần: serial cảm biến, hệ số, zero, ngưỡng, tọa độ đều để trống
+        var saved = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [m100], [adl1, adl2, z8]))));
+        var pid = saved.GetProperty("projectId").GetGuid();
+        var pj = (await Ok(await a.GetAsync("/api/v1/projects"))).EnumerateArray().Single(x => x.GetProperty("projectId").GetGuid() == pid);
+        Assert.Equal((3600, "Xã A, huyện B"), (pj.GetProperty("measureIntervalSeconds").GetInt32(), pj.GetProperty("address").GetString()));
+
+        var gws = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/gateways"))).EnumerateArray().ToList();
+        var gw = Assert.Single(gws);
+        Assert.Equal("USR-M100", gw.GetProperty("model").GetString());
+        Assert.Equal(3600, gw.GetProperty("config").GetProperty("pollSeconds").GetInt32());
+        Assert.True(gw.GetProperty("config").GetProperty("mqttPassword").GetString()!.Length >= 24); // mật khẩu luôn xem được (QĐ 26/11/2026)
+        var gwId = gw.GetProperty("gatewayId").GetString();
+
+        var setup = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray().ToList();
+        Assert.Equal(3, setup.Count);
+        var l1 = setup.Single(x => x.GetProperty("serial").GetString() == "ADL-T1");
+        Assert.Equal((gwId, "COM1", 1), (l1.GetProperty("connection").GetProperty("gatewayId").GetString(), l1.GetProperty("connection").GetProperty("port").GetString(),
+            l1.GetProperty("connection").GetProperty("slaveId").GetInt32()));
+        Assert.Equal(["PZ-01", "PZ-02", "PZ-03"], l1.GetProperty("sensors").EnumerateArray().Select(s => s.GetProperty("name").GetString()).Order());
+        Assert.All(l1.GetProperty("sensors").EnumerateArray(), s => Assert.StartsWith("CHUA-CO-", s.GetProperty("serial").GetString()));
+        var z = setup.Single(x => x.GetProperty("serial").GetString() == "Z8-T1");
+        Assert.True(z.GetProperty("connection").ValueKind == JsonValueKind.Null || !z.TryGetProperty("connection", out _)); // máy thu thập: gán sau
+
+        // Mở lại luồng: bổ sung hệ số PZ-01, gán cổng cho Z-8AI, đổi tần suất 30 phút → mọi thiết bị theo dự án
+        var pz1 = l1.GetProperty("sensors").EnumerateArray().Single(s => s.GetProperty("name").GetString() == "PZ-01");
+        var plan2 = new ProjectPlan(project with { ProjectId = pid, CustomerId = pj.GetProperty("customerId").GetGuid(), NewCustomerName = null, MeasureIntervalSeconds = 1800 }, null,
+            [m100 with { GatewayId = Guid.Parse(gwId!) }],
+            [adl1 with { DataloggerId = l1.GetProperty("dataloggerId").GetGuid(), Sensors = [Pz("PZ-01", "1", new() { ["G"] = -0.08937 }, 8153) with { PointId = pz1.GetProperty("pointId").GetGuid() }] },
+             z8 with { DataloggerId = z.GetProperty("dataloggerId").GetGuid(), Connection = new PlanConnection("COLLECTOR", null, "COM5", 1, 38400, "NONE", 1, null), Sensors = [] }]);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", plan2)));
+        setup = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray().ToList();
+        var pzSig = setup.Single(x => x.GetProperty("serial").GetString() == "ADL-T1").GetProperty("sensors").EnumerateArray()
+            .Single(s => s.GetProperty("name").GetString() == "PZ-01").GetProperty("signals")[0];
+        Assert.Equal((-0.08937, 8153.0), (pzSig.GetProperty("coefficients").GetProperty("G").GetDouble(), pzSig.GetProperty("zeroR0").GetDouble()));
+        var zc = setup.Single(x => x.GetProperty("serial").GetString() == "Z8-T1").GetProperty("connection");
+        Assert.Equal(("COM5", 1800), (zc.GetProperty("port").GetString(), zc.GetProperty("pollSeconds").GetInt32()));
+        var gw2 = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/gateways"))).EnumerateArray().Single();
+        Assert.Equal(1800, gw2.GetProperty("config").GetProperty("pollSeconds").GetInt32());
+    }
+
+    private async Task<(int, int, int)> CountAsync()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        return (await db.Projects.CountAsync(), await db.Customers.CountAsync(), await db.Gateways.CountAsync());
+    }
+}

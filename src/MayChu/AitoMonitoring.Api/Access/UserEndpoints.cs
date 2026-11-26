@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.Access;
 
 public sealed record LoginRequest(string Email, string Password, string? Code = null, bool TrustDevice = false);
-public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities);
+public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities,
+    string? Description = null, string? Address = null, double? Latitude = null, double? Longitude = null, int? MeasureIntervalSeconds = null);
 public sealed record MeDto(Guid AccountId, string Email, string DisplayName, string Role, Guid? CustomerId, string PreferredLanguage, IReadOnlyList<ProjectDto> Projects,
     bool MfaEnabled = false, bool MfaEnrollmentRequired = false, int MfaRecoveryCodesLeft = 0);
 public sealed record PointDto(Guid PointId, Guid ProjectId, string Code, string Name, string PointType, string Status);
@@ -203,6 +204,6 @@ public static class UserEndpoints
         }
         var list = await q.OrderBy(p => p.Code).ToListAsync(ct);
         return list.Select(p => new ProjectDto(p.ProjectId, p.CustomerId, p.Code, p.Name, p.Timezone,
-            scope.CapabilitiesFor(p.ProjectId).Order().ToList())).ToList();
+            scope.CapabilitiesFor(p.ProjectId).Order().ToList(), p.Description, p.Address, p.Latitude, p.Longitude, p.MeasureIntervalSeconds)).ToList();
     }
 }

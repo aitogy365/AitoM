@@ -28,6 +28,15 @@ public sealed class Project
     public required string Name { get; set; }
     public required string Timezone { get; set; }
     public string Status { get; set; } = "active";
+    /// <summary>Thông tin dự án (mô tả tự do) – QĐ 26/11/2026: mọi thiết lập gộp vào một luồng theo dự án.</summary>
+    public string? Description { get; set; }
+    /// <summary>Vị trí: địa chỉ + tọa độ WGS84 (độ thập phân) – không bắt buộc; cảm biến chưa nhập tọa độ lấy vị trí dự án.</summary>
+    public string? Address { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    /// <summary>Tần suất quan trắc của CẢ dự án (giây) – QĐ 26/11/2026: một chu kỳ, mọi datalogger/gateway đo cùng mốc, đo xong gửi luôn.
+    /// Ghi xuống connectionConfig.pollSeconds của datalogger và config.pollSeconds của gateway (bộ đọc giữ nguyên). Null = dự án cũ chưa đặt.</summary>
+    public int? MeasureIntervalSeconds { get; set; }
 }
 
 /// <summary>Danh tính máy (machine credential) – một dự án; token chỉ lưu bản băm (ICD-06 §6; REQ-STA-013).</summary>

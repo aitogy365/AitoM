@@ -43,7 +43,7 @@ export function Overview({ admin, go }: { admin: boolean; go: (r: string) => voi
 
   if (projects?.length === 0) return <section className="card">
     <h3>{tx('Chưa có dự án')}</h3>
-    {admin ? <><p>{tx('Bắt đầu bằng việc tạo dự án, rồi thêm thiết bị.')}</p><button className="primary" onClick={() => go('cai-dat/du-an')}>{tx('Tạo dự án')}</button></>
+    {admin ? <><p>{tx('Bắt đầu bằng việc tạo dự án, rồi thêm thiết bị.')}</p><button className="primary" onClick={() => go('cai-dat')}>{tx('Tạo dự án')}</button></>
       : <p className="muted">{tx('Tài khoản chưa được cấp quyền xem dự án nào.')}</p>}
   </section>
 

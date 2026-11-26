@@ -3751,3 +3751,50 @@ BEGIN
 END $EF$;
 COMMIT;
 
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    ALTER TABLE core.project ADD address text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    ALTER TABLE core.project ADD description text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    ALTER TABLE core.project ADD latitude double precision;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    ALTER TABLE core.project ADD longitude double precision;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    ALTER TABLE core.project ADD measure_interval_seconds integer;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261126071833_PROJECT_001_ThietLapDuAn', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

@@ -4,7 +4,10 @@
 export type Role = 'AITOGY_ADMIN' | 'CUSTOMER_VIEWER'
 export type Lang = 'vi' | 'en'
 
-export interface Project { projectId: string; customerId: string; code: string; name: string; timezone: string; capabilities: string[] }
+export interface Project { projectId: string; customerId: string; code: string; name: string; timezone: string; capabilities: string[]
+  description?: string | null; address?: string | null; latitude?: number | null; longitude?: number | null
+  /** Tần suất quan trắc của cả dự án (giây) – QĐ 26/11/2026; null = dự án cũ chưa đặt. */
+  measureIntervalSeconds?: number | null }
 export interface Me { accountId: string; email: string; displayName: string; role: Role; customerId: string | null; preferredLanguage: Lang; projects: Project[]; mfaEnabled: boolean; mfaEnrollmentRequired: boolean; mfaRecoveryCodesLeft: number }
 export interface Customer { customerId: string; code: string; name: string; status: string; projectCount: number }
 export interface Grant { projectId: string; projectCode: string; projectName: string; effectiveFrom: string }
@@ -219,8 +222,23 @@ export interface TransferItemBody { measurementId: string; stationCode: string; 
 export interface TransferBody { name: string; agency: string; protocol: string; format: string; provinceCode: string; facilityCode: string
   host: string | null; port: number | null; remotePath: string | null; url: string | null; authMode: string | null; username: string | null
   secret: string | null; emailTo: string | null; separator: string; intervalMinutes: number; enabled: boolean; items: TransferItemBody[] }
-export interface TransferRow extends Omit<TransferBody, 'secret' | 'items'> { destinationId: string; hasSecret: boolean; sentUntil: string
+export interface TransferRow extends Omit<TransferBody, 'secret' | 'items'> { destinationId: string; hasSecret: boolean; secret: string | null; sentUntil: string
   lastRunAt: string | null; lastSuccessAt: string | null; lastError: string | null; gap12h: boolean; items: (TransferItemBody & { sensor: string })[] }
+// Thiết lập dự án một luồng (QĐ 26/11/2026): Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu (một giao dịch)
+export interface PlanSignalBody { code: string; channel: string | null; coefficients: Record<string, number> | null; zeroR0: number | null; zeroT0: number | null
+  direction: string | null; yellow: number | null; orange: number | null; red: number | null }
+export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
+  rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
+export interface PlanConnectionBody { kind: 'USR_M100' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
+  parity: string | null; stopBits: number | null; machineId: string | null }
+export interface PlanBody {
+  project: { projectId: string | null; customerId: string | null; newCustomerName: string | null; name: string; code: string | null; timezone: string; description: string | null
+    address: string | null; latitude: number | null; longitude: number | null; measureIntervalSeconds: number }
+  transfer: { agency: string; protocol: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string | null; port: number | null
+    remotePath: string | null; url: string | null; authMode: string | null; username: string | null; secret: string | null; emailTo: string | null; separator: string | null } | null
+  gateways: { key: string; gatewayId: string | null; name: string }[]
+  dataloggers: { dataloggerId: string | null; profileCode: string; serial: string; connection: PlanConnectionBody | null; sensors: PlanSensorBody[] }[]
+}
 export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
 export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
@@ -257,6 +275,7 @@ export const api = {
   updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
+  projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
   transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),

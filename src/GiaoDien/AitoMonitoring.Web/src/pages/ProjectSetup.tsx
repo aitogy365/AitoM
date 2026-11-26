@@ -1,0 +1,647 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { api, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
+  type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
+import { msg, tx } from '../lang/tx'
+import { ErrorBox, Modal } from '../ui'
+import { notify, trashWithUndo } from '../actions'
+import { TimezoneSelect } from '../muiGio'
+import { INTERVALS, cycleText } from './cycle'
+import { so3 } from '../so'
+
+const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
+
+/**
+ * Cài đặt › Dự án (QĐ chủ dự án 26/11/2026): MỘT luồng cho mọi thiết lập – Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu.
+ * Chỉ hỏi thứ thực sự cần; hệ số, zero, ngưỡng, serial cảm biến, tọa độ không bắt buộc (bổ sung lúc nào cũng được bằng cách mở lại dự án).
+ * Một lần Lưu = một giao dịch ở máy chủ. Trạm không còn trên giao diện (máy chủ tự gắn). Mật khẩu luôn hiện cho AITOGY.
+ */
+export function ProjectSetup() {
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [open, setOpen] = useState<string | null | false>(false) // false = danh sách, null = dự án mới, id = sửa
+  const [error, setError] = useState<unknown>(null)
+  const load = useCallback(async () => {
+    try { const [p, c] = await Promise.all([api.projects(), api.customers()]); setProjects(p); setCustomers(c); setError(null) } catch (e) { setError(e) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  if (open !== false) return <Wizard projectId={open} customers={customers} onClose={async () => { setOpen(false); await load() }} onSaved={async id => { await load(); setOpen(id) }} />
+  const cust = new Map(customers.map(c => [c.customerId, c.name]))
+  return <section className="card">
+    <div className="toolbar"><h3 className="grow">{tx('Dự án')}</h3><button type="button" className="primary" onClick={() => setOpen(null)}>{tx('+ Tạo dự án')}</button></div>
+    <ErrorBox error={error} />
+    {projects?.length === 0 && <p className="muted">{tx('Chưa có dự án. Bấm "+ Tạo dự án" và làm theo từng bước.')}</p>}
+    {projects && projects.length > 0 && <table className="grid">
+      <thead><tr><th>{tx('Dự án')}</th><th>{tx('Khách hàng')}</th><th>{tx('Tần suất quan trắc')}</th><th></th></tr></thead>
+      <tbody>{projects.map(p => <tr key={p.projectId} className="link" onClick={() => setOpen(p.projectId)}>
+        <td><b>{p.name}</b> <span className="muted mono small">{p.code}</span>{p.address && <div className="muted small">{p.address}</div>}</td>
+        <td>{cust.get(p.customerId) ?? ''}</td>
+        <td>{p.measureIntervalSeconds ? cycleText(p.measureIntervalSeconds) : <span className="muted">{tx('Chưa đặt')}</span>}</td>
+        <td className="actions" onClick={e => e.stopPropagation()}>
+          <button type="button" className="small" onClick={() => setOpen(p.projectId)}>{tx('Mở')}</button>
+          <button type="button" className="small danger" onClick={async () => { try { await trashWithUndo('PROJECT', p.projectId, `${p.code} – ${p.name}`, load) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>
+        </td></tr>)}</tbody></table>}
+  </section>
+}
+
+// ======================================================================= trạng thái của trình hướng dẫn
+const ACE = 'ACE_ADL200A_R01'
+const OTHER = 'OTHER'
+type ConnKind = 'USR_M100' | 'COLLECTOR'
+/** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
+interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: string; baud: string; parity: string; stopBits: string; machineId: string; locked?: string }
+interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
+interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
+  lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null }
+interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string }[]; sensors: WSensor[] }
+interface WGateway { key: string; gatewayId: string | null; name: string; row?: GatewayRow }
+interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
+  url: string; authMode: string; username: string; secret: string; emailTo: string; separator: string }
+interface WProject { projectId: string | null; customerId: string; newCustomer: string; name: string; code: string; timezone: string; description: string; address: string
+  lat: string; lon: string; interval: number }
+
+let seq = 0
+const key = () => `k${++seq}`
+const s2 = (v: number | null | undefined) => v == null ? '' : String(v)
+/** Số kiểu Việt Nam (dấu phẩy thập phân); ô trống = null. */
+const num = (s: string): number | null => { const t = s.trim().replace(',', '.'); if (!t) return null; const v = Number(t); return Number.isFinite(v) ? v : NaN }
+const chNum = (c: string) => { const n = Number(c); return Number.isFinite(n) ? n : 9999 }
+const nextName = (s: string) => s.replace(/(\d+)(?!.*\d)/, d => String(Number(d) + 1).padStart(d.length, '0'))
+/** Tín hiệu cắm được vào kênh – khớp máy chủ (SignalKinds.Fits): ADL-200A đọc thêm điện áp ở cổng C/D (cách B, 26/11/2026). */
+const fits = (sig: string, ch: string, profile: string) => ((sig === 'VW' || sig === 'TH') && ch === 'VW') || ((sig === 'MA' || sig === 'V') && ch === 'AI')
+  || (sig === 'V' && ch === 'VW' && profile === ACE)
+const emptyTransfer: WTransfer = { protocol: '', agency: '', format: '', provinceCode: '', facilityCode: '', stationCode: '', host: '', port: '', remotePath: '', url: '', authMode: 'NONE',
+  username: '', secret: '', emailTo: '', separator: 'TAB' }
+const defaultConn = (profile: string): WConn => ({ kind: profile === ACE ? 'USR_M100' : 'COLLECTOR', gatewayKey: '', port: '', slaveId: '1', baud: '38400', parity: 'NONE', stopBits: '1', machineId: '' })
+
+// ---- Hãng → Model → Công thức (thư viện)
+const modelOf = (lib: SetupLibraryData, brand: string, model: string) => lib.brands.find(b => b.code === brand)?.models.find(m => m.code === model)
+function typesFor(lib: SetupLibraryData, brand: string, model: string, allowed: LibSensorType[]): LibSensorType[] {
+  if (brand === OTHER || !brand) return allowed
+  const m = modelOf(lib, brand, model)
+  return m ? allowed.filter(t => m.sensorTypes.includes(t.code)) : []
+}
+function methodsFor(lib: SetupLibraryData, brand: string, model: string, t: LibSensorType): LibMethod[] {
+  if (brand === OTHER || !brand) return t.methods.filter(m => !m.brand)
+  const md = modelOf(lib, brand, model)
+  return md ? md.methods.map(c => t.methods.find(m => m.code === c)).filter((m): m is LibMethod => !!m) : []
+}
+function fieldsOf(t: LibSensorType, quantity: string, method: LibMethod): LibMethodField[] {
+  const q = t.quantities.find(x => x.code === quantity)
+  return [...method.fields, ...(q?.extraFields && !(q.nativeMethods ?? []).includes(method.code) ? q.extraFields : [])]
+}
+/** Loại cảm biến lắp được vào datalogger (theo loại kênh của nó). */
+const typesForLogger = (lib: SetupLibraryData, l: WLogger) => lib.sensorTypes.filter(t => t.signals.every(s => l.channels.some(c => fits(s.kind, c.kind, l.profileCode))))
+/** Suy hãng/model từ loại + công thức (cảm biến đang có). */
+function brandOf(lib: SetupLibraryData, type: string, method: string): { brand: string; model: string } {
+  for (const b of lib.brands) for (const m of b.models) if (m.sensorTypes.includes(type) && m.methods.includes(method)) return { brand: b.code, model: m.code }
+  return { brand: OTHER, model: '' }
+}
+
+function newSensor(lib: SetupLibraryData, l: WLogger, brand: string, model: string, typeCode: string, name: string, channels: string[]): WSensor | null {
+  const allowed = typesForLogger(lib, l)
+  const t = allowed.find(x => x.code === typeCode) ?? typesFor(lib, brand, model, allowed)[0]
+  if (!t) return null
+  const q = t.quantities[0]
+  const md = modelOf(lib, brand, model)
+  const ms = methodsFor(lib, brand, model, t)
+  return {
+    key: key(), pointId: null, name, serial: '', brand, model, type: t.code, quantity: q.code, unit: md && q.units.includes(md.defaultUnit) ? md.defaultUnit : q.units[0],
+    method: (ms[0] ?? t.methods[0]).code, lo: s2(q.ranges[0]?.[0]), hi: s2(q.ranges[0]?.[1]), lat: '', lon: '', elev: '', tp: '',
+    sigs: t.signals.map((s, i) => ({ code: s.code, label: s.labelVi, role: s.role ?? '', kind: s.kind, channel: channels[i] ?? '', coef: {}, r0: '', t0: '', dir: '>', y: '', o: '', r: '' })),
+  }
+}
+
+function fromExisting(lib: SetupLibraryData, s: SetupSensor, tp: string): WSensor {
+  const t = lib.sensorTypes.find(x => x.code === s.type)
+  const b = brandOf(lib, s.type, s.method)
+  return {
+    key: key(), pointId: s.pointId, name: s.name, serial: s.serial.startsWith('CHUA-CO-') ? '' : s.serial, ...b, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
+    lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation), tp,
+    value: s.signals[0]?.value != null ? `${so3(s.signals[0].value)} ${s.signals[0].unit}` : undefined, reason: s.signals[0]?.value == null ? s.signals[0]?.reason : null,
+    sigs: s.signals.map(g => {
+      const sd = t?.signals.find(x => x.code === g.code)
+      return { code: g.code, label: g.label, role: sd?.role ?? '', kind: sd?.kind ?? 'VW', channel: g.channelCode, coef: Object.fromEntries(Object.entries(g.coefficients).map(([k, v]) => [k, String(v)])),
+        r0: s2(g.zeroR0), t0: s2(g.zeroT0), dir: g.direction ?? '>', y: s2(g.yellow), o: s2(g.orange), r: s2(g.red) }
+    }),
+  }
+}
+
+/** Cảm biến chưa đủ hệ số / zero → hiện "Chờ hệ số" (vẫn thu số gốc, chưa tính kỹ thuật). */
+function waiting(lib: SetupLibraryData, s: WSensor): boolean {
+  const t = lib.sensorTypes.find(x => x.code === s.type); if (!t) return false
+  const m = t.methods.find(x => x.code === s.method); if (!m) return false
+  const f = fieldsOf(t, s.quantity, m)
+  return s.sigs.some(g => g.role !== 'AUX' && (f.some(x => x.required && !(g.coef[x.name] ?? '').trim()) || (m.requiresZero && !g.r0.trim())))
+}
+
+// ======================================================================= trình hướng dẫn
+const STEPS = [msg('Dự án'), msg('Datalogger'), msg('Truyền tin'), msg('Cảm biến'), msg('Xem lại & Lưu')]
+
+function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string | null; customers: Customer[]; onClose: () => Promise<void>; onSaved: (id: string) => Promise<void> }) {
+  const [lib, setLib] = useState<SetupLibraryData | null>(null)
+  const [tlib, setTlib] = useState<TransferLibrary | null>(null)
+  const [step, setStep] = useState(0)
+  const [p, setP] = useState<WProject>({ projectId, customerId: customers[0]?.customerId ?? '', newCustomer: '', name: '', code: '', timezone: 'Asia/Ho_Chi_Minh', description: '',
+    address: '', lat: '', lon: '', interval: 3600 })
+  const [tr, setTr] = useState<WTransfer>(emptyTransfer)
+  const [gws, setGws] = useState<WGateway[]>([])
+  const [loggers, setLoggers] = useState<WLogger[]>([])
+  const [disc, setDisc] = useState<Discovery[]>([])
+  const [ready, setReady] = useState(projectId === null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const [l, t] = await Promise.all([api.setupLibrary(), api.transferLibrary()])
+      setLib(l); setTlib(t)
+      if (!projectId) { setReady(true); return }
+      const [projects, setup, gwRows, transfers, d] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
+        api.discoveries(projectId).catch(() => [] as Discovery[])])
+      const pr = projects.find(x => x.projectId === projectId)
+      if (pr) setP({ projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
+        lat: s2(pr.latitude), lon: s2(pr.longitude), interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
+      const m100 = gwRows.filter(g => g.model === 'USR-M100').map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, row: g }))
+      setGws(m100)
+      const dest = transfers[0]
+      const tpOf = new Map((dest?.enabled ? dest.items : []).map(i => [i.sensor, i.parameterCode]))
+      if (dest?.enabled) setTr({ protocol: dest.protocol, agency: dest.agency, format: dest.format, provinceCode: dest.provinceCode, facilityCode: dest.facilityCode,
+        stationCode: dest.items[0]?.stationCode ?? '', host: dest.host ?? '', port: s2(dest.port), remotePath: dest.remotePath ?? '', url: dest.url ?? '', authMode: dest.authMode ?? 'NONE',
+        username: dest.username ?? '', secret: dest.secret ?? '', emailTo: dest.emailTo ?? '', separator: dest.separator })
+      setLoggers(setup.map((x: SetupDatalogger): WLogger => {
+        const c = x.connection ?? {}
+        const gw = m100.find(g => g.gatewayId === c.gatewayId)
+        const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
+        const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : gw ? { ...defaultConn(ACE), kind: 'USR_M100', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
+          : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
+            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
+        return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
+          channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '' })).sort((a, b) => chNum(a.code) - chNum(b.code)),
+          sensors: x.sensors.map(s => fromExisting(l, s, tpOf.get(s.name) ?? '')) }
+      }))
+      setDisc(d)
+      setReady(true)
+    } catch (e) { setError(e) }
+  }, [projectId])
+  useEffect(() => { void load() }, [load])
+
+  const hasAce = loggers.some(l => l.profileCode === ACE)
+  const intervals = INTERVALS.filter(s => !hasAce || s >= 300)
+  const transferOn = tr.protocol !== ''
+
+  const save = async () => {
+    setBusy(true); setError(null)
+    try {
+      const body: PlanBody = {
+        project: { projectId: p.projectId, customerId: p.customerId === 'NEW' ? null : p.customerId || null, newCustomerName: p.customerId === 'NEW' ? p.newCustomer.trim() : null,
+          name: p.name.trim(), code: p.code.trim() || null, timezone: p.timezone, description: p.description.trim() || null, address: p.address.trim() || null,
+          latitude: num(p.lat), longitude: num(p.lon), measureIntervalSeconds: p.interval },
+        transfer: transferOn ? { agency: tr.agency.trim(), protocol: tr.protocol, format: tr.format, provinceCode: tr.provinceCode.trim(), facilityCode: tr.facilityCode.trim(),
+          stationCode: tr.stationCode.trim(), host: tr.host.trim() || null, port: num(tr.port), remotePath: tr.remotePath.trim() || null, url: tr.url.trim() || null, authMode: tr.authMode,
+          username: tr.username.trim() || null, secret: tr.secret || null, emailTo: tr.emailTo.trim() || null, separator: tr.separator } : null,
+        gateways: gws.map(g => ({ key: g.key, gatewayId: g.gatewayId, name: g.name.trim() })),
+        dataloggers: loggers.map(l => ({
+          dataloggerId: l.dataloggerId, profileCode: l.profileCode, serial: l.serial.trim(),
+          connection: l.conn.locked ? null : l.conn.kind === 'USR_M100' ? (l.conn.gatewayKey ? { kind: 'USR_M100', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
+            parity: l.conn.parity, stopBits: num(l.conn.stopBits), machineId: null } : null)
+            : { kind: 'COLLECTOR', gatewayKey: null, port: l.conn.port.trim() || null, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud), parity: l.conn.parity,
+              stopBits: num(l.conn.stopBits), machineId: l.conn.machineId || null },
+          sensors: l.sensors.map(s => sensorBody(lib!, s)),
+        })),
+      }
+      const r = await api.projectPlan(body)
+      notify(tx('Đã lưu dự án {a}.', { a: p.name.trim() }))
+      if (r.mqttNotes.length > 0) setError(new Error(r.mqttNotes.join(' · ')))
+      await onSaved(r.projectId)
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+
+  if (!lib || !tlib || !ready) return <section className="card"><ErrorBox error={error} /><p className="muted">…</p></section>
+  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, projectId, setError, intervals, transferOn, reload: load }
+  return <section className="card">
+    <div className="toolbar"><h3 className="grow">{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
+      <button type="button" onClick={() => void onClose()}>{tx('Đóng')}</button></div>
+    <ol className="steps">{STEPS.map((s, i) => <li key={s.vi} className={i === step ? 'on' : i < step ? 'done' : ''}>
+      <button type="button" onClick={() => setStep(i)}>{i + 1}. {tx(s)}</button></li>)}</ol>
+    {step === 0 && <StepProject {...props} customers={customers} />}
+    {step === 1 && <StepLoggers {...props} />}
+    {step === 2 && <StepTransport {...props} />}
+    {step === 3 && <StepSensors {...props} />}
+    {step === 4 && <StepReview {...props} customers={customers} />}
+    <ErrorBox error={error} />
+    <div className="actions">
+      {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('← Quay lại')}</button>}
+      {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => setStep(step + 1)}>{tx('Tiếp →')}</button>}
+      {step === STEPS.length - 1 && <button type="button" className="primary" disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
+    </div>
+  </section>
+}
+
+function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
+  const t = lib.sensorTypes.find(x => x.code === s.type)!
+  const m = t.methods.find(x => x.code === s.method) ?? t.methods[0]
+  const f = fieldsOf(t, s.quantity, m)
+  return {
+    pointId: s.pointId, name: s.name.trim(), serial: s.serial.trim() || null, sensorType: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
+    rangeMin: num(s.lo), rangeMax: num(s.hi), lat: num(s.lat), lon: num(s.lon), elevation: num(s.elev), transferParameter: s.tp.trim() || null,
+    signals: s.sigs.map(g => {
+      const aux = g.role === 'AUX'
+      return { code: g.code, channel: g.channel || null,
+        coefficients: aux ? {} : Object.fromEntries(f.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
+        zeroR0: m.requiresZero && !aux ? num(g.r0) : null, zeroT0: m.requiresZero && !aux ? num(g.t0) : null,
+        direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r) }
+    }),
+  }
+}
+
+interface StepProps {
+  lib: SetupLibraryData; p: WProject; setP: (p: WProject) => void; tr: WTransfer; setTr: (t: WTransfer) => void; tlib: TransferLibrary
+  gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void; disc: Discovery[]; projectId: string | null
+  setError: (e: unknown) => void; intervals: number[]; transferOn: boolean; reload: () => Promise<void>
+}
+
+// ======================================================================= Bước 1 – Dự án
+function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers }: StepProps & { customers: Customer[] }) {
+  const set = (x: Partial<WProject>) => setP({ ...p, ...x })
+  const st = (x: Partial<WTransfer>) => setTr({ ...tr, ...x })
+  return <>
+    <fieldset><legend>{tx('Thông tin dự án')}</legend><div className="grid3">
+      <label>{tx('Tên dự án')} *<input value={p.name} onChange={e => set({ name: e.target.value })} required maxLength={256} /></label>
+      <label>{tx('Khách hàng')} *<select value={p.customerId} onChange={e => set({ customerId: e.target.value })}>
+        {customers.map(c => <option key={c.customerId} value={c.customerId}>{c.name}</option>)}
+        <option value="NEW">{tx('+ Khách hàng mới…')}</option></select></label>
+      {(p.customerId === 'NEW' || customers.length === 0) && <label>{tx('Tên khách hàng mới')} *<input value={p.newCustomer} onChange={e => set({ newCustomer: e.target.value, customerId: 'NEW' })} maxLength={256} /></label>}
+      <label>{tx('Mã dự án (để trống = tự đặt)')}<input value={p.code} onChange={e => set({ code: e.target.value })} maxLength={64} disabled={!!p.projectId} /></label>
+      <label>{tx('Múi giờ')}<TimezoneSelect required value={p.timezone} onChange={v => set({ timezone: v })} /></label>
+      <label>{tx('Tần suất quan trắc')} *<select value={p.interval} onChange={e => set({ interval: Number(e.target.value) })}>
+        {(intervals.includes(p.interval) ? intervals : [...intervals, p.interval].sort((a, b) => a - b)).map(s => <option key={s} value={s}>{cycleText(s)}</option>)}</select></label>
+      <label className="span3">{tx('Thông tin dự án')}<textarea rows={2} value={p.description} onChange={e => set({ description: e.target.value })} /></label>
+    </div>
+      <p className="muted small">{tx('Mọi datalogger trong dự án đo cùng mốc theo giờ dự án (vd. 1 giờ: 08:00, 09:00…), đo xong gửi về ngay.')}
+        {loggers.some(l => l.profileCode === ACE) ? ' ' + tx('Có ACE ADL-200A: tần suất ít nhất 5 phút.') : ''}</p>
+    </fieldset>
+    <fieldset><legend>{tx('Vị trí')}</legend><div className="grid3">
+      <label className="span3">{tx('Địa chỉ')}<input value={p.address} onChange={e => set({ address: e.target.value })} /></label>
+      <label>{tx('Vĩ độ')}<input className="num" value={p.lat} onChange={e => set({ lat: e.target.value })} placeholder="21.0285" /></label>
+      <label>{tx('Kinh độ')}<input className="num" value={p.lon} onChange={e => set({ lon: e.target.value })} placeholder="105.8542" /></label>
+    </div>
+      <Suspense fallback={<div className="pick-map" />}><PickMap lat={num(p.lat)} lon={num(p.lon)} others={[]} onPick={(la, lo) => set({ lat: String(la), lon: String(lo) })} /></Suspense>
+      <p className="muted small">{tx('Cảm biến chưa nhập tọa độ sẽ lấy vị trí dự án.')}</p>
+    </fieldset>
+    <fieldset><legend>{tx('Truyền dữ liệu về cơ quan quản lý')}</legend>
+      <div className="grid3">
+        <label>{tx('Cách truyền')}<select value={tr.protocol} onChange={e => st({ protocol: e.target.value, format: tr.format || tlib.formats[0] || '' })}>
+          <option value="">{tx('Không truyền')}</option>{tlib.protocols.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+        {tr.protocol && <>
+          <label>{tx('Cơ quan tiếp nhận')} *<input value={tr.agency} onChange={e => st({ agency: e.target.value })} maxLength={160} /></label>
+          <label>{tx('Định dạng')}<select value={tr.format} onChange={e => st({ format: e.target.value })}>{tlib.formats.map(x => <option key={x}>{x}</option>)}</select></label>
+          <label>{tx('Tỉnh (MaTinh)')} *<select value={tr.provinceCode} onChange={e => st({ provinceCode: e.target.value })}>
+            <option value="">{tx('Chọn…')}</option>{tlib.provinces.map(x => <option key={x.code} value={x.code}>{x.name} ({x.code})</option>)}</select></label>
+          <label>{tx('Ký hiệu công trình')} *<input value={tr.facilityCode} onChange={e => st({ facilityCode: e.target.value })} maxLength={16} /></label>
+          <label>{tx('Ký hiệu trạm')} *<input value={tr.stationCode} onChange={e => st({ stationCode: e.target.value })} maxLength={16} /></label>
+          {['FTP', 'FTPS', 'SFTP'].includes(tr.protocol) && <>
+            <label>{tx('Máy chủ')} *<input value={tr.host} onChange={e => st({ host: e.target.value })} /></label>
+            <label>{tx('Cổng')}<input className="num" value={tr.port} onChange={e => st({ port: e.target.value })} placeholder={tr.protocol === 'SFTP' ? '22' : '21'} /></label>
+            <label>{tx('Thư mục')}<input value={tr.remotePath} onChange={e => st({ remotePath: e.target.value })} /></label>
+            <label>{tx('Tên đăng nhập')} *<input value={tr.username} onChange={e => st({ username: e.target.value })} /></label>
+            <label>{tx('Mật khẩu')}<input value={tr.secret} onChange={e => st({ secret: e.target.value })} /></label></>}
+          {tr.protocol === 'HTTPS' && <>
+            <label className="span3">{tx('Địa chỉ dịch vụ HTTPS')} *<input value={tr.url} onChange={e => st({ url: e.target.value })} /></label>
+            <label>{tx('Xác thực')}<select value={tr.authMode} onChange={e => st({ authMode: e.target.value })}><option>NONE</option><option>BEARER</option><option>BASIC</option></select></label>
+            {tr.authMode === 'BASIC' && <label>{tx('Tên đăng nhập')}<input value={tr.username} onChange={e => st({ username: e.target.value })} /></label>}
+            {tr.authMode !== 'NONE' && <label>{tx('Mật khẩu / khóa')}<input value={tr.secret} onChange={e => st({ secret: e.target.value })} /></label>}</>}
+          {tr.protocol === 'EMAIL' && <label className="span3">{tx('Email nhận (cách nhau bằng dấu phẩy)')} *<input value={tr.emailTo} onChange={e => st({ emailTo: e.target.value })} /></label>}
+        </>}
+      </div>
+      <p className="muted small">{tr.protocol ? tx('Chọn cảm biến gửi đi ở bước Cảm biến (cột "Gửi cơ quan" – nhập ký hiệu thông số, vd. MUCNUOC). Đo xong là gửi.')
+        : tx('Để "Không truyền" nếu dự án không phải gửi số liệu cho cơ quan quản lý.')}</p>
+    </fieldset>
+  </>
+}
+
+// ======================================================================= Bước 2 – Datalogger
+function StepLoggers({ lib, loggers, setLoggers, projectId, setError }: StepProps) {
+  const ready = lib.dataloggerTypes.filter(t => t.ready)
+  const [type, setType] = useState(ready[0]?.profileCode ?? '')
+  const [count, setCount] = useState('1')
+  const set = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
+  const add = () => {
+    const t = lib.dataloggerTypes.find(x => x.profileCode === type); if (!t) return
+    const n = Math.max(1, Math.min(20, Number(count) || 1))
+    const list = [...loggers]
+    for (let i = 0; i < n; i++)
+      list.push({ key: key(), dataloggerId: null, profileCode: t.profileCode, serial: '', conn: defaultConn(t.profileCode), sensors: [],
+        channels: Array.from({ length: t.defaultChannels }, (_, j) => ({ code: String(j + 1), kind: t.channelKind })) })
+    setLoggers(autoAssign(list))
+  }
+  return <>
+    <div className="toolbar">
+      <label>{tx('Loại datalogger')}<select value={type} onChange={e => setType(e.target.value)}>
+        {ready.map(t => <option key={t.profileCode} value={t.profileCode}>{t.nameVi}</option>)}</select></label>
+      <label>{tx('Số lượng')}<input className="num" type="number" min={1} max={20} value={count} onChange={e => setCount(e.target.value)} /></label>
+      <button type="button" className="primary" onClick={add}>{tx('+ Thêm')}</button>
+    </div>
+    {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger. Chọn loại, số lượng rồi bấm "+ Thêm".')}</p>}
+    {loggers.length > 0 && <table className="grid">
+      <thead><tr><th>#</th><th>{tx('Loại')}</th><th>{tx('Serial (ghi trên tem thiết bị)')}</th><th>{tx('Số kênh')}</th><th>{tx('Cảm biến')}</th><th></th></tr></thead>
+      <tbody>{loggers.map((l, i) => <tr key={l.key}>
+        <td>{i + 1}</td>
+        <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.nameVi ?? l.profileCode}</td>
+        <td><input value={l.serial} onChange={e => set(l.key, { serial: e.target.value })} maxLength={64} placeholder={tx('Serial')} /></td>
+        <td>{l.channels.length}</td>
+        <td>{l.sensors.length}</td>
+        <td className="actions"><button type="button" className="small danger" onClick={async () => {
+          if (!l.dataloggerId) { setLoggers(loggers.filter(x => x.key !== l.key)); return }
+          try { await trashWithUndo('DATALOGGER', l.dataloggerId, `${l.serial}`, () => { setLoggers(loggers.filter(x => x.key !== l.key)) }) } catch (e) { setError(e) }
+        }}>{tx('Xóa')}</button></td>
+      </tr>)}</tbody></table>}
+    {projectId && <p className="muted small">{tx('Xóa datalogger đã lưu: vào Thùng rác ngay (hoàn tác được).')}</p>}
+  </>
+}
+
+/** Tự chia ADL-200A vào USR-M100: lần lượt COM1, COM2, mỗi cổng tối đa 7 logger, ID 1–7. */
+function autoAssign(list: WLogger[], gwKey?: string): WLogger[] {
+  const used = new Map<string, Set<number>>()
+  for (const l of list) if (l.conn.kind === 'USR_M100' && l.conn.gatewayKey) {
+    const k = `${l.conn.gatewayKey}|${l.conn.port}`; if (!used.has(k)) used.set(k, new Set()); used.get(k)!.add(Number(l.conn.slaveId))
+  }
+  return list.map(l => {
+    if (l.profileCode !== ACE || l.conn.kind !== 'USR_M100' || (l.conn.gatewayKey && l.conn.port)) return l
+    const g = l.conn.gatewayKey || gwKey
+    if (!g) return l
+    for (const port of ['COM1', 'COM2']) {
+      const k = `${g}|${port}`; const s = used.get(k) ?? new Set<number>()
+      if (s.size >= 7) continue
+      let id = 1; while (s.has(id)) id++
+      s.add(id); used.set(k, s)
+      return { ...l, conn: { ...l.conn, gatewayKey: g, port, slaveId: String(id), baud: '38400' } }
+    }
+    return l
+  })
+}
+
+// ======================================================================= Bước 3 – Truyền tin
+function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, projectId, setError, reload }: StepProps) {
+  const set = (k: string, c: Partial<WConn>) => setLoggers(loggers.map(l => l.key === k ? { ...l, conn: { ...l.conn, ...c } } : l))
+  const machines = [...new Map(disc.map(d => [d.machineId, d.collectorName])).entries()]
+  const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
+  const addGw = () => {
+    const g: WGateway = { key: key(), gatewayId: null, name: `USR-M100 ${gws.length + 1}` }
+    setGws([...gws, g])
+    setLoggers(autoAssign(loggers, g.key))
+  }
+  return <>
+    <fieldset><legend>{tx('Bộ truyền tin 4G USR-M100')}</legend>
+      {gws.length === 0 && <p className="muted small">{tx('ACE ADL-200A truyền qua USR-M100 (mỗi bộ 2 cổng, mỗi cổng tối đa 7 logger).')}</p>}
+      <table className="grid small"><tbody>{gws.map(g => {
+        const pw = g.row?.config && (g.row.config as unknown as Record<string, unknown>).mqttPassword as string | undefined
+        return <tr key={g.key}>
+          <td><input value={g.name} onChange={e => setGws(gws.map(x => x.key === g.key ? { ...x, name: e.target.value } : x))} maxLength={80} /></td>
+          <td className="mono">{g.row ? g.row.code : tx('(mã tự cấp khi lưu)')}</td>
+          <td className="mono">{g.row ? <>{tx('Tài khoản MQTT')}: {g.row.mqttUser}<br />{tx('Mật khẩu')}: {pw ?? <span className="muted">{tx('chưa lưu – bấm Cấp lại')}</span>}</> : ''}</td>
+          <td className="actions">{g.row && projectId && <>
+            <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
+            <button type="button" className="small" onClick={async () => {
+              if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay – phải nhập lại vào USR-M100.', { a: g.row!.code }))) return
+              try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
+            }}>{tx('Cấp lại mật khẩu')}</button></>}
+            {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
+              setGws(gws.filter(x => x.key !== g.key))
+              setLoggers(loggers.map(l => l.conn.gatewayKey === g.key ? { ...l, conn: { ...l.conn, gatewayKey: '', port: '' } } : l))
+            }}>{tx('Bỏ')}</button>}
+            {g.gatewayId && projectId && <button type="button" className="small danger" onClick={async () => {
+              try { await trashWithUndo('GATEWAY', g.gatewayId!, g.name, reload) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>}
+          </td></tr>
+      })}</tbody></table>
+      <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M100')}</button>
+    </fieldset>
+    {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>}
+    {loggers.length > 0 && <table className="grid">
+      <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin qua')}</th><th>{tx('Chi tiết')}</th></tr></thead>
+      <tbody>{loggers.map(l => {
+        const t = lib.dataloggerTypes.find(x => x.profileCode === l.profileCode)
+        const ace = l.profileCode === ACE
+        return <tr key={l.key}>
+          <td>{t?.model ?? l.profileCode} · <span className="mono">{l.serial || '—'}</span></td>
+          <td>{l.conn.locked ? 'WECON' : ace ? 'USR-M100 4G' : tx('Máy thu thập (PC tại trạm)')}</td>
+          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : ace
+            ? <div className="row-line">
+              <select value={l.conn.gatewayKey} onChange={e => set(l.key, { gatewayKey: e.target.value })} aria-label="USR-M100">
+                <option value="">{tx('Chọn USR-M100…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
+              <select value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} aria-label={tx('Cổng')}>
+                <option value="">{tx('Cổng…')}</option><option value="COM1">COM1</option><option value="COM2">COM2</option></select>
+              <label className="inline">{tx('ID')}<input className="num" type="number" min={1} max={7} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+            </div>
+            : <div className="row-line">
+              <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
+                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+              <input value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} placeholder={tx('Cổng COM (để trống = gán sau)')} maxLength={40} />
+              <label className="inline">{tx('Slave')}<input className="num" type="number" min={1} max={247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+              <select value={l.conn.baud} onChange={e => set(l.key, { baud: e.target.value })} aria-label="Baud">
+                {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select>
+              <select value={l.conn.parity} onChange={e => set(l.key, { parity: e.target.value })} aria-label="Parity"><option>NONE</option><option>EVEN</option><option>ODD</option></select>
+              {disc.length > 0 && <select value="" onChange={e => {
+                const d = disc[Number(e.target.value)]
+                if (d) set(l.key, { machineId: d.machineId, port: d.port, slaveId: String(d.unitId), baud: String(d.baudRate), parity: d.parity.toUpperCase(), stopBits: String(d.stopBits) })
+              }} aria-label={tx('Thiết bị phát hiện')}><option value="">{tx('Lấy từ thiết bị đã phát hiện…')}</option>
+                {disc.map((d, i) => <option key={i} value={i}>{d.collectorName} · {d.port} · slave {d.unitId}</option>)}</select>}
+            </div>}</td>
+        </tr>
+      })}</tbody></table>}
+    {cfg && <Modal title={tx('Thông số cài đặt {a}', { a: cfg.title })} onClose={() => setCfg(null)} wide><pre className="small">{cfg.text}</pre></Modal>}
+  </>
+}
+
+// ======================================================================= Bước 4 – Cảm biến
+function StepSensors({ lib, loggers, setLoggers, transferOn, setError }: StepProps) {
+  const [edit, setEdit] = useState<{ lk: string; s: WSensor } | null>(null)
+  const setL = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
+  const all = loggers.flatMap(l => l.sensors)
+  if (loggers.length === 0) return <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>
+  return <>
+    {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError} />)}
+    {edit && <SensorEditor lib={lib} l={loggers.find(x => x.key === edit.lk)!} s={edit.s} transferOn={transferOn} names={all.filter(x => x.key !== edit.s.key).map(x => x.name)}
+      onClose={() => setEdit(null)}
+      onDone={s => { const l = loggers.find(x => x.key === edit.lk)!; setL(l.key, { sensors: l.sensors.map(x => x.key === s.key ? s : x) }); setEdit(null) }} />}
+  </>
+}
+
+function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: { lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
+  onChange: (x: Partial<WLogger>) => void; onEdit: (s: WSensor) => void; setError: (e: unknown) => void }) {
+  const allowed = useMemo(() => typesForLogger(lib, l), [lib, l])
+  const brands = lib.brands.filter(b => b.models.some(m => typesFor(lib, b.code, m.code, allowed).length > 0))
+  const [brand, setBrand] = useState(brands[0]?.code ?? OTHER)
+  const models = lib.brands.find(b => b.code === brand)?.models.filter(m => typesFor(lib, brand, m.code, allowed).length > 0) ?? []
+  const [model, setModel] = useState(models[0]?.code ?? '')
+  const types = typesFor(lib, brand, brand === OTHER ? '' : model, allowed)
+  const [type, setType] = useState(types[0]?.code ?? '')
+  const [count, setCount] = useState('1')
+  const [prefix, setPrefix] = useState('PZ-')
+  const t = types.find(x => x.code === type) ?? types[0]
+  const used = new Set(l.sensors.flatMap(s => s.sigs.map(g => g.channel)).filter(Boolean))
+  const free = (kind: string) => l.channels.filter(c => !used.has(c.code) && fits(kind, c.kind, l.profileCode)).map(c => c.code)
+
+  const add = () => {
+    if (!t) return
+    const n = Math.max(1, Math.min(64, Number(count) || 1))
+    const names = new Set(all.map(s => s.name))
+    let name = `${prefix}${String(1).padStart(2, '0')}`
+    const list = [...l.sensors]
+    const taken = new Set(used)
+    for (let i = 0; i < n; i++) {
+      while (names.has(name)) name = nextName(name)
+      const chans: string[] = []
+      for (const sg of t.signals) { const c = l.channels.find(ch => !taken.has(ch.code) && fits(sg.kind, ch.kind, l.profileCode)); if (c) { chans.push(c.code); taken.add(c.code) } }
+      if (chans.length < t.signals.length) { setError(new Error(tx('Datalogger {a} hết kênh trống phù hợp.', { a: l.serial || '' }))); break }
+      const s = newSensor(lib, l, brand, brand === OTHER ? '' : model, t.code, name, chans)
+      if (s) { list.push(s); names.add(name); name = nextName(name) }
+    }
+    onChange({ sensors: list })
+  }
+  const dt = lib.dataloggerTypes.find(x => x.profileCode === l.profileCode)
+  return <fieldset><legend>{dt?.model ?? l.profileCode} · {l.serial || '—'} <span className="muted small">({tx('{a}/{b} kênh đã dùng', { a: used.size, b: l.channels.length })})</span></legend>
+    <div className="toolbar">
+      <label>{tx('Hãng')}<select value={brand} onChange={e => {
+        const b = e.target.value; setBrand(b)
+        const ms = lib.brands.find(x => x.code === b)?.models.filter(m => typesFor(lib, b, m.code, allowed).length > 0) ?? []
+        setModel(ms[0]?.code ?? ''); setType(typesFor(lib, b, ms[0]?.code ?? '', allowed)[0]?.code ?? '')
+      }}>{brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
+      {brand !== OTHER && <label>{tx('Model')}<select value={model} onChange={e => { setModel(e.target.value); setType(typesFor(lib, brand, e.target.value, allowed)[0]?.code ?? '') }}>
+        {models.map(m => <option key={m.code} value={m.code}>{m.nameVi}</option>)}</select></label>}
+      {(brand === OTHER || types.length > 1) && <label>{tx('Loại cảm biến')}<select value={t?.code ?? ''} onChange={e => setType(e.target.value)}>
+        {types.map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>}
+      <label>{tx('Số lượng')}<input className="num" type="number" min={1} max={64} value={count} onChange={e => setCount(e.target.value)} /></label>
+      <label>{tx('Tiền tố tên')}<input value={prefix} onChange={e => setPrefix(e.target.value)} maxLength={20} style={{ width: 90 }} /></label>
+      <button type="button" className="primary" disabled={!t} onClick={add}>{tx('+ Thêm cảm biến')}</button>
+    </div>
+    {l.sensors.length > 0 && <table className="grid small">
+      <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
+      <tbody>{[...l.sensors].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? '')).map(s => <tr key={s.key}>
+        <td>{s.sigs.map(g => <select key={g.code} value={g.channel} aria-label={tx('Kênh')} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key
+          ? { ...x, sigs: x.sigs.map(y => y.code === g.code ? { ...y, channel: e.target.value } : y) } : x) })}>
+          <option value="">—</option>{[g.channel, ...free(g.kind)].filter(Boolean).sort((a, b) => chNum(a) - chNum(b)).map(c => <option key={c} value={c}>{c}</option>)}</select>)}</td>
+        <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} /></td>
+        <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
+        <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
+        <td>{s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
+          : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>}</td>
+        {transferOn && <td><input value={s.tp} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, tp: e.target.value } : x) })} placeholder="MUCNUOC" maxLength={32} style={{ width: 100 }} /></td>}
+        <td className="actions"><button type="button" className="small" onClick={() => onEdit(s)}>{tx('Hệ số & chi tiết')}</button>
+          <button type="button" className="small danger" onClick={async () => {
+            if (!s.pointId) { onChange({ sensors: l.sensors.filter(x => x.key !== s.key) }); return }
+            try { await trashWithUndo('SENSOR', s.pointId, s.name, () => onChange({ sensors: l.sensors.filter(x => x.key !== s.key) })) } catch (e) { setError(e) }
+          }}>{tx('Xóa')}</button></td>
+      </tr>)}</tbody></table>}
+  </fieldset>
+}
+
+/** Hệ số & chi tiết một cảm biến – sửa trong bản thiết lập (chưa ghi máy chủ cho tới khi Lưu ở bước cuối). Mọi ô đều không bắt buộc. */
+function SensorEditor({ lib, l, s: init, transferOn, names, onClose, onDone }: { lib: SetupLibraryData; l: WLogger; s: WSensor; transferOn: boolean; names: string[]
+  onClose: () => void; onDone: (s: WSensor) => void }) {
+  const [s, setS] = useState(init)
+  const set = (x: Partial<WSensor>) => setS({ ...s, ...x })
+  const setSig = (i: number, x: Partial<WSig>) => setS({ ...s, sigs: s.sigs.map((g, j) => j === i ? { ...g, ...x } : g) })
+  const allowed = typesForLogger(lib, l)
+  const t = lib.sensorTypes.find(x => x.code === s.type)!
+  const q = t.quantities.find(x => x.code === s.quantity) ?? t.quantities[0]
+  const methods = (() => { const ms = methodsFor(lib, s.brand, s.model, t); return ms.length ? ms : t.methods })()
+  const m = t.methods.find(x => x.code === s.method) ?? methods[0]
+  const md = modelOf(lib, s.brand, s.model)
+  const fields = fieldsOf(t, q.code, m)
+  const dup = names.includes(s.name.trim())
+  return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)}>
+    <form onSubmit={e => { e.preventDefault(); if (!dup) onDone(s) }}>
+      <fieldset><legend>{tx('Cảm biến')}</legend><div className="grid3">
+        <label>{tx('Tên')}<input value={s.name} onChange={e => set({ name: e.target.value })} required maxLength={40} /></label>
+        <label>{tx('Serial')}<input value={s.serial} onChange={e => set({ serial: e.target.value })} maxLength={64} placeholder={tx('để trống = bổ sung sau')} /></label>
+        <label>{tx('Hãng')}<select value={s.brand} onChange={e => {
+          const b = e.target.value
+          const mm = lib.brands.find(x => x.code === b)?.models.find(x => typesFor(lib, b, x.code, allowed).some(y => y.signals.length === t.signals.length))?.code ?? ''
+          const tt = typesFor(lib, b, mm, allowed).find(y => y.signals.length === t.signals.length) ?? t
+          const ms = methodsFor(lib, b, mm, tt)
+          set({ brand: b, model: mm, type: tt.code, quantity: tt.quantities[0].code, unit: tt.quantities[0].units[0], method: (ms[0] ?? tt.methods[0]).code })
+        }}>{lib.brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
+        {s.brand !== OTHER && <label>{tx('Model')}<select value={s.model} onChange={e => {
+          const tt = typesFor(lib, s.brand, e.target.value, allowed).find(y => y.signals.length === t.signals.length) ?? t
+          const ms = methodsFor(lib, s.brand, e.target.value, tt); const mdd = modelOf(lib, s.brand, e.target.value)
+          const qq = tt.quantities[0]
+          set({ model: e.target.value, type: tt.code, quantity: qq.code, unit: mdd && qq.units.includes(mdd.defaultUnit) ? mdd.defaultUnit : qq.units[0], method: (ms[0] ?? tt.methods[0]).code })
+        }}>{(lib.brands.find(b => b.code === s.brand)?.models ?? []).filter(x => typesFor(lib, s.brand, x.code, allowed).length > 0)
+          .map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>}
+        {t.quantities.length > 1 && <label>{tx('Đại lượng')}<select value={s.quantity} onChange={e => { const qq = t.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0] }) }}>
+          {t.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
+        <label>{tx('Đơn vị')}<select value={s.unit} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
+        <label>{tx('Công thức')}<select value={m.code} onChange={e => set({ method: e.target.value })}>{methods.map(x => <option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
+        <label>{tx('Dải đo')}<span className="row-line">
+          <input className="num" value={s.lo} onChange={e => set({ lo: e.target.value })} aria-label={tx('Nhỏ nhất')} />…
+          <input className="num" value={s.hi} onChange={e => set({ hi: e.target.value })} aria-label={tx('Lớn nhất')} /></span></label>
+        {md && md.presets.length > 0 && <label>{tx('Bộ hệ số theo dải đo của hãng')}<select value="" onChange={e => {
+          const pr = md.presets[Number(e.target.value)]
+          if (pr) setS({ ...s, sigs: s.sigs.map(g => g.role === 'AUX' ? g : { ...g, coef: { ...g.coef, ...Object.fromEntries(Object.entries(pr.coefficients).map(([k, v]) => [k, String(v)])) } }) })
+        }}><option value="">{tx('Chọn…')}</option>{md.presets.map((pr, i) => <option key={pr.labelVi} value={i}>{pr.labelVi}</option>)}</select></label>}
+        {transferOn && <label>{tx('Gửi cơ quan – ký hiệu thông số')}<input value={s.tp} onChange={e => set({ tp: e.target.value })} placeholder="MUCNUOC" maxLength={32} /></label>}
+      </div><p className="muted small mono">{m.formula}</p>
+        {m.brand && <p className="small">{tx('Nhập hệ số ĐÚNG như phiếu hiệu chuẩn của hãng (cùng ký hiệu, cùng dấu).')}</p>}</fieldset>
+      {s.sigs.map((g, i) => <fieldset key={g.code}><legend>{s.sigs.length > 1 ? g.label : tx('Hệ số, zero, ngưỡng')}</legend><div className="grid3">
+        {g.role !== 'AUX' && fields.map(x => x.name === 'PU_KPA'
+          ? <label key={x.name}>{tx('Đơn vị áp lực theo phiếu')}<select value={g.coef.PU_KPA ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, PU_KPA: e.target.value } })}>
+              <option value="">{tx('Chọn…')}</option>{lib.pressureUnits.map(u => <option key={u.unit} value={String(u.kpa)}>{u.unit}</option>)}</select></label>
+          : <label key={x.name}>{x.name} <span className="muted small">{x.unit.replace('{u}', s.unit)}</span>
+            <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} /></label>)}
+        {g.role !== 'AUX' && m.requiresZero && <>
+          <label>{tx('Số đọc zero R₀ (digit)')}<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} /></label>
+          <label>{tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label></>}
+        {g.role === '' && <>
+          <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
+            <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>
+          <label className="lv-y">{tx('Vàng')}<input className="num" value={g.y} onChange={e => setSig(i, { y: e.target.value })} /></label>
+          <label className="lv-o">{tx('Cam')}<input className="num" value={g.o} onChange={e => setSig(i, { o: e.target.value })} /></label>
+          <label className="lv-r">{tx('Đỏ')}<input className="num" value={g.r} onChange={e => setSig(i, { r: e.target.value })} /></label></>}
+      </div></fieldset>)}
+      <fieldset><legend>{tx('Vị trí (để trống = vị trí dự án)')}</legend><div className="grid3">
+        <label>{tx('Vĩ độ')}<input className="num" value={s.lat} onChange={e => set({ lat: e.target.value })} /></label>
+        <label>{tx('Kinh độ')}<input className="num" value={s.lon} onChange={e => set({ lon: e.target.value })} /></label>
+        <label>{tx('Cao độ (m)')}<input className="num" value={s.elev} onChange={e => set({ elev: e.target.value })} /></label>
+      </div></fieldset>
+      <p className="muted small">{tx('Mọi ô đều có thể để trống và bổ sung sau. Thiếu hệ số/zero: vẫn thu số gốc (Hz, °C, mA…), chưa tính giá trị kỹ thuật; nhập sau thì hệ thống tự tính lại từ đầu. Không nhập ngưỡng: chưa cảnh báo.')}</p>
+      {dup && <p className="error">{tx('Tên {a} đã có trong dự án.', { a: s.name })}</p>}
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={dup}>{tx('Xong')}</button></div>
+    </form>
+  </Modal>
+}
+
+// ======================================================================= Bước 5 – Xem lại & Lưu
+function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepProps & { customers: Customer[] }) {
+  const all = loggers.flatMap(l => l.sensors)
+  const warn: string[] = []
+  if (!p.name.trim()) warn.push(tx('Chưa nhập tên dự án.'))
+  if (p.customerId === 'NEW' && !p.newCustomer.trim()) warn.push(tx('Chưa nhập tên khách hàng mới.'))
+  for (const l of loggers) {
+    if (!l.serial.trim()) warn.push(tx('Một datalogger chưa có serial.'))
+    if (l.profileCode === ACE && !l.conn.locked && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('ADL-200A {a} chưa chọn USR-M100 / cổng.', { a: l.serial }))
+  }
+  const names = all.map(s => s.name.trim())
+  if (new Set(names).size !== names.length) warn.push(tx('Có hai cảm biến trùng tên.'))
+  const nWait = all.filter(s => waiting(lib, s)).length
+  const cust = p.customerId === 'NEW' ? p.newCustomer : customers.find(c => c.customerId === p.customerId)?.name
+  return <>
+    <dl>
+      <dt>{tx('Dự án')}</dt><dd><b>{p.name}</b>{p.address ? ` · ${p.address}` : ''}</dd>
+      <dt>{tx('Khách hàng')}</dt><dd>{cust}</dd>
+      <dt>{tx('Tần suất quan trắc')}</dt><dd>{cycleText(p.interval)} · {tx('đo xong gửi luôn')}</dd>
+      <dt>{tx('Truyền về cơ quan')}</dt><dd>{transferOn ? `${tr.protocol} · ${tr.agency} · ${tx('{a} cảm biến', { a: all.filter(s => s.tp.trim()).length })}` : tx('Không truyền')}</dd>
+      <dt>{tx('USR-M100')}</dt><dd>{gws.length === 0 ? '—' : gws.map(g => g.name).join(', ')}</dd>
+    </dl>
+    <table className="grid">
+      <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin')}</th><th>{tx('Cảm biến')}</th></tr></thead>
+      <tbody>{loggers.map(l => <tr key={l.key}>
+        <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.model} · <span className="mono">{l.serial || '—'}</span>{!l.dataloggerId && <span className="tag"> {tx('Mới')}</span>}</td>
+        <td>{l.conn.locked ? l.conn.locked : l.profileCode === ACE ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ID ${l.conn.slaveId}`
+          : `${tx('Máy thu thập')} · ${l.conn.port || tx('gán sau')}`}</td>
+        <td>{l.sensors.map(s => s.name).join(', ') || '—'}</td>
+      </tr>)}</tbody></table>
+    {nWait > 0 && <p className="small"><span className="tag warn">{tx('Chờ hệ số')}</span> {tx('{a} cảm biến chưa đủ hệ số/zero – vẫn thu số gốc, bổ sung sau bằng cách mở lại dự án.', { a: nWait })}</p>}
+    {warn.length > 0 && <ul className="error">{[...new Set(warn)].map(w => <li key={w}>{w}</li>)}</ul>}
+    <p className="muted small">{tx('Bấm Lưu: hệ thống ghi tất cả trong một lần – có lỗi thì không ghi gì và báo lỗi để sửa.')}</p>
+  </>
+}

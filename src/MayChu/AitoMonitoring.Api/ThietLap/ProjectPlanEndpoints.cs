@@ -1,0 +1,393 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Api.TruyenDuLieu;
+using AitoMonitoring.Domain.Gateway;
+using AitoMonitoring.Domain.Setup;
+using AitoMonitoring.Infrastructure.Access;
+using AitoMonitoring.Infrastructure.Gateway;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.Setup;
+using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoMonitoring.Infrastructure.Transfer;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Api.ThietLap;
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Thiết lập dự án MỘT LUỒNG (QĐ chủ dự án 26/11/2026): Tạo dự án (thông tin, khách hàng, vị trí, tần suất, truyền về cơ quan)
+// → Thêm datalogger → Chọn phương thức truyền tin → Thêm cảm biến → Xem lại & Lưu. Một lần Lưu = một giao dịch: lỗi thì không ghi gì.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/// <summary>Dự án. Khách hàng: chọn có sẵn (CustomerId) hoặc gõ tên mới (NewCustomerName). Mã dự án bỏ trống = tự đặt theo tên.</summary>
+public sealed record PlanProject(Guid? ProjectId, Guid? CustomerId, string? NewCustomerName, string Name, string? Code, string? Timezone, string? Description,
+    string? Address, double? Latitude, double? Longitude, int MeasureIntervalSeconds);
+
+/// <summary>Truyền về cơ quan quản lý (TT 17/2021, TT 64/2025). Null = không truyền. Cảm biến gửi đi: ô "ký hiệu thông số" của từng cảm biến.</summary>
+public sealed record PlanTransfer(string Agency, string Protocol, string Format, string ProvinceCode, string FacilityCode, string StationCode,
+    string? Host, int? Port, string? RemotePath, string? Url, string? AuthMode, string? Username, string? Secret, string? EmailTo, string? Separator);
+
+/// <summary>Bộ truyền tin USR-M100 4G. Key: khóa tạm trong bản thiết lập để datalogger tham chiếu (gateway mới chưa có Id).</summary>
+public sealed record PlanGateway(string Key, Guid? GatewayId, string Name);
+
+/// <summary>Phương thức truyền tin của một datalogger: USR_M100 (cổng COM1/COM2 + ID logger) hoặc COLLECTOR (máy thu thập PC – cổng để trống = gán sau).</summary>
+public sealed record PlanConnection(string Kind, string? GatewayKey, string? Port, int? SlaveId, int? BaudRate, string? Parity, int? StopBits, Guid? MachineId);
+
+/// <summary>Tín hiệu của cảm biến: kênh theo SỐ KÊNH (datalogger mới chưa có Id kênh). Hệ số, zero, ngưỡng đều không bắt buộc.</summary>
+public sealed record PlanSignal(string Code, string? Channel, Dictionary<string, double>? Coefficients, double? ZeroR0, double? ZeroT0, string? Direction,
+    double? Yellow, double? Orange, double? Red);
+
+public sealed record PlanSensor(Guid? PointId, string Name, string? Serial, string SensorType, string Quantity, string Unit, string Method, double? RangeMin,
+    double? RangeMax, double? Lat, double? Lon, double? Elevation, List<PlanSignal> Signals, string? TransferParameter = null);
+
+public sealed record PlanDatalogger(Guid? DataloggerId, string ProfileCode, string Serial, PlanConnection? Connection, List<PlanSensor> Sensors);
+
+public sealed record ProjectPlan(PlanProject Project, PlanTransfer? Transfer, List<PlanGateway>? Gateways, List<PlanDatalogger>? Dataloggers);
+
+public static class ProjectPlanEndpoints
+{
+    /// <summary>Tần suất quan trắc chọn sẵn (giây): 1, 5, 10, 15, 30 phút; 1, 2, 3, 6, 12 giờ; 1 ngày.</summary>
+    public static readonly int[] Intervals = [60, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+    /// <summary>Trạm mặc định – trạm không còn trên giao diện (QĐ 26/11/2026), hệ thống tự gắn.</summary>
+    public const string DefaultStation = "Trạm chính";
+
+    public static IEndpointRouteBuilder MapProjectPlanEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
+        g.MapGet("/project-plan/intervals", () => Results.Ok(Intervals));
+        g.MapPost("/project-plan", async (HttpContext http, ProjectPlan plan, AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer,
+            IGatewayMqtt mqtt, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var actor = scope.AccountId.ToString();
+            try
+            {
+                var (projectId, provision, recalc) = await SaveAsync(plan, db, svc, access, transfer, clock, actor, http.TraceIdentifier, ct);
+                var notes = new List<string>();
+                foreach (var (user, pw, acls) in provision)
+                    if (await mqtt.ProvisionAsync(user, pw, acls, ct) is { } note) notes.Add(note);
+                var recalculated = true;
+                if (recalc.Count > 0)
+                    try { await svc.RecalculateAsync(recalc, actor, ct); } catch (ClickHouseException) { recalculated = false; }
+                return Results.Ok(new { projectId, mqttNotes = notes, recalculated });
+            }
+            catch (SetupValidationException ex) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa lưu được – kiểm tra các mục được báo.", ex.Errors); }
+            catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho chuỗi thời gian chưa sẵn sàng – thử lại sau."); }
+        });
+        return app;
+    }
+
+    private static async Task<(Guid ProjectId, List<(string User, string Password, JsonArray Acls)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
+        AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct)
+    {
+        var p = plan.Project;
+        var loggers = plan.Dataloggers ?? [];
+        var gateways = plan.Gateways ?? [];
+        var errors = new List<string>();
+        var name = p.Name?.Trim() ?? "";
+        if (name.Length is 0 or > 256) errors.Add("Nhập tên dự án.");
+        var tz = string.IsNullOrWhiteSpace(p.Timezone) ? "Asia/Ho_Chi_Minh" : p.Timezone.Trim();
+        if (!tz.Contains('/') || !TimeZoneInfo.TryFindSystemTimeZoneById(tz, out _)) errors.Add("Múi giờ phải là mã IANA hợp lệ, ví dụ Asia/Ho_Chi_Minh.");
+        if (!Intervals.Contains(p.MeasureIntervalSeconds)) errors.Add("Chọn tần suất quan trắc trong danh sách.");
+        if (loggers.Any(l => l.ProfileCode == AceAdl200a.ProfileCode) && p.MeasureIntervalSeconds < AceAdl200a.MinPollSeconds)
+            errors.Add("Dự án có ACE ADL-200A: tần suất quan trắc ít nhất 5 phút.");
+        if ((p.Latitude is not null || p.Longitude is not null) && SetupLibrary.CheckLatLon(p.Latitude, p.Longitude) is { } ge) errors.Add("Vị trí dự án: " + ge);
+        if (p.CustomerId is null && string.IsNullOrWhiteSpace(p.NewCustomerName)) errors.Add("Chọn khách hàng hoặc nhập tên khách hàng mới.");
+        foreach (var l in loggers)
+        {
+            var label = $"Datalogger {l.Serial}";
+            if (SetupLibrary.Datalogger(l.ProfileCode) is null) errors.Add($"{label}: chọn loại trong thư viện.");
+            if (l.Connection is { } c)
+            {
+                if (c.Kind is not ("USR_M100" or "COLLECTOR")) errors.Add($"{label}: phương thức truyền tin USR-M100 hoặc máy thu thập.");
+                if (c.Kind == "USR_M100" && l.ProfileCode != AceAdl200a.ProfileCode) errors.Add($"{label}: USR-M100 chỉ dùng cho ACE ADL-200A.");
+                if (c.Kind == "COLLECTOR" && l.ProfileCode == AceAdl200a.ProfileCode) errors.Add($"{label}: ACE ADL-200A truyền qua USR-M100.");
+                if (c.Kind == "USR_M100" && gateways.All(x => x.Key != c.GatewayKey)) errors.Add($"{label}: chọn bộ truyền tin USR-M100.");
+            }
+        }
+        // USR-M100: mỗi cổng tối đa 7 logger, ID khác nhau
+        foreach (var grp in loggers.Where(l => l.Connection is { Kind: "USR_M100" }).GroupBy(l => (l.Connection!.GatewayKey, l.Connection.Port)))
+        {
+            if (grp.Count() > AceAdl200a.MaxLogger) errors.Add($"Cổng {grp.Key.Port} của một USR-M100 tối đa {AceAdl200a.MaxLogger} datalogger.");
+            foreach (var dup in grp.GroupBy(l => l.Connection!.SlaveId).Where(x => x.Count() > 1))
+                errors.Add($"Cổng {grp.Key.Port}: hai datalogger cùng ID {dup.Key}.");
+        }
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+
+        var now = clock.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        // ---- 1. Khách hàng + dự án
+        Guid customerId;
+        if (p.CustomerId is { } cid)
+        {
+            if (!await db.Customers.AnyAsync(c => c.CustomerId == cid, ct)) throw new SetupValidationException(["Khách hàng không tồn tại."]);
+            customerId = cid;
+        }
+        else
+        {
+            var cname = p.NewCustomerName!.Trim();
+            var exist = await db.Customers.FirstOrDefaultAsync(c => c.Name == cname, ct);
+            if (exist is null)
+            {
+                var code = await UniqueAsync(Slug(cname), x => db.Customers.AnyAsync(c => c.Code == x, ct));
+                exist = new Customer { CustomerId = Guid.CreateVersion7(), Code = code, Name = cname.Length > 256 ? cname[..256] : cname };
+                db.Customers.Add(exist);
+                access.Audit(actor, "customer.create", "customer", exist.CustomerId, null, new { exist.Code, exist.Name }, trace);
+            }
+            customerId = exist.CustomerId;
+        }
+        Project project;
+        if (p.ProjectId is { } pid)
+        {
+            project = await db.Projects.SingleOrDefaultAsync(x => x.ProjectId == pid, ct) ?? throw new SetupValidationException(["Dự án không tồn tại."]);
+            var before = new { project.Name, project.Timezone, project.CustomerId, project.MeasureIntervalSeconds };
+            project.Name = name; project.Timezone = tz; project.CustomerId = customerId;
+            Apply(project, p);
+            access.Audit(actor, "project.update", "project", project.ProjectId, project.ProjectId, new { before, after = p }, trace);
+        }
+        else
+        {
+            var wanted = string.IsNullOrWhiteSpace(p.Code) ? Slug(name) : p.Code.Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(wanted, "^[A-Za-z0-9_-]{1,64}$")) throw new SetupValidationException(["Mã dự án chỉ gồm chữ, số, - và _."]);
+            var code = await UniqueAsync(wanted, x => db.Projects.AnyAsync(z => z.CustomerId == customerId && z.Code == x, ct));
+            project = new Project { ProjectId = Guid.CreateVersion7(), CustomerId = customerId, Code = code, Name = name, Timezone = tz };
+            Apply(project, p);
+            db.Projects.Add(project);
+            access.Audit(actor, "project.create", "project", project.ProjectId, project.ProjectId, p, trace);
+        }
+        await db.SaveChangesAsync(ct);
+        var projectId = project.ProjectId;
+
+        // ---- 2. Trạm mặc định (ẩn)
+        var station = await db.Stations.FirstOrDefaultAsync(s => s.ProjectId == projectId && s.Name == DefaultStation, ct);
+        if (station is null)
+        {
+            station = new Station { StationId = Guid.CreateVersion7(), ProjectId = projectId, Code = await UniqueAsync("TRAM-CHINH", x => db.Stations.AnyAsync(s => s.ProjectId == projectId && s.Code == x, ct)),
+                Name = DefaultStation };
+            db.Stations.Add(station);
+            await db.SaveChangesAsync(ct);
+        }
+
+        // ---- 3. Bộ truyền tin USR-M100 (mật khẩu MQTT lưu trong cấu hình – luôn xem được, QĐ 26/11/2026)
+        var provision = new List<(string, string, JsonArray)>();
+        var gwByKey = new Dictionary<string, Infrastructure.Persistence.Gateway>();
+        foreach (var pg in gateways)
+        {
+            var gname = pg.Name?.Trim() is { Length: > 0 } gn ? gn : "USR-M100";
+            if (gname.Length > 80) gname = gname[..80];
+            if (pg.GatewayId is { } gid)
+            {
+                var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gid && z.ProjectId == projectId, ct)
+                    ?? throw new SetupValidationException([$"Bộ truyền tin {gname} không thuộc dự án."]);
+                x.Name = gname;
+                gwByKey[pg.Key] = x;
+                continue;
+            }
+            var code = await UniqueAsync("M100-" + Guid.CreateVersion7().ToString("N")[^8..].ToUpperInvariant(), c => db.Gateways.IgnoreQueryFilters().AnyAsync(z => z.Code == c, ct));
+            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Gateway USR-M100 {code}", SecretHash = SensorSetupService.Unusable() };
+            db.SourceIdentities.Add(identity);
+            var pw = GatewayService.NewMqttPassword();
+            var cfg = GatewayService.DefaultM100Config();
+            cfg[GatewayService.MqttPasswordKey] = pw;
+            var gw = new Infrastructure.Persistence.Gateway
+            {
+                GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = gname, Model = UsrM100.Model, StationCode = station.Code,
+                SourceIdentityId = identity.SourceIdentityId, Config = JsonSerializer.SerializeToDocument(cfg), CreatedAt = now, CreatedBy = actor,
+            };
+            db.Gateways.Add(gw);
+            access.Audit(actor, "gateway.create", "gateway", gw.GatewayId, projectId, new { code, name = gname, model = UsrM100.Model }, trace);
+            provision.Add((GatewayService.MqttUser(gw), pw, GatewayService.M100Acls(GatewayService.TopicBase(project.Code, gw))));
+            gwByKey[pg.Key] = gw;
+        }
+        await db.SaveChangesAsync(ct);
+        // Chu kỳ của gateway theo dự án TRƯỚC khi nối logger (ACE kiểm chu kỳ ≥ 5 phút)
+        await ApplyIntervalAsync(db, projectId, p.MeasureIntervalSeconds, ct);
+
+        // ---- 4. Datalogger + phương thức truyền tin
+        var loggerIds = new List<Guid>();
+        foreach (var l in loggers)
+        {
+            ConnectionInput? conn = l.Connection switch
+            {
+                // ADL-200A có cảm biến analog (cổng C/D) → lấy thêm điện áp; chỉ dây rung → tần số + nhiệt độ
+                { Kind: "USR_M100" } c => new ConnectionInput(Connections.Wecon, gwByKey[c.GatewayKey!].GatewayId, c.Port, c.SlaveId, c.BaudRate ?? 38400, c.Parity ?? "NONE",
+                    c.StopBits ?? 1, Dimensions: l.Sensors.Any(s => SetupLibrary.Sensor(s.SensorType)?.Signals.Any(x => x.Kind == SignalKinds.Voltage) == true)
+                        ? [.. AceAdl200a.AllDimensions] : [.. AceAdl200a.DefaultDimensions]),
+                { Kind: "COLLECTOR", Port: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, c.Port, c.SlaveId ?? 1, c.BaudRate ?? 38400, c.Parity ?? "NONE",
+                    c.StopBits ?? 1, null, p.MeasureIntervalSeconds, c.MachineId),
+                _ => null,
+            };
+            if (l.DataloggerId is { } did)
+            {
+                await svc.UpdateDataloggerAsync(projectId, did, l.Serial, null, null, actor, ct, conn);
+                loggerIds.Add(did);
+            }
+            else
+            {
+                var (d, _, _) = await svc.AddDataloggerAsync(projectId, l.ProfileCode, l.Serial, DefaultStation, null, actor, ct, conn);
+                loggerIds.Add(d.DataloggerId);
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        await ApplyIntervalAsync(db, projectId, p.MeasureIntervalSeconds, ct);
+
+        // ---- 5. Cảm biến (mới: lắp; có sẵn: chuyển kênh nếu đổi + sửa nếu khác)
+        var views = (await svc.ProjectAsync(projectId, ct)).SelectMany(v => v.Sensors).ToDictionary(s => s.PointId);
+        var recalc = new List<Guid>();
+        var transferPoints = new List<(Guid PointId, string Parameter, string Unit)>();
+        for (var i = 0; i < loggers.Count; i++)
+        {
+            var dId = loggerIds[i];
+            var chans = await db.PhysicalChannels.AsNoTracking().Where(c => c.DataloggerId == dId).ToDictionaryAsync(c => c.ChannelCode, c => c.ChannelId, ct);
+            foreach (var s in loggers[i].Sensors)
+            {
+                var signals = s.Signals.Select(x => new SignalInput(x.Code, x.Channel is { } code && chans.TryGetValue(code, out var cId) ? cId : null,
+                    x.Coefficients, x.ZeroR0, x.ZeroT0, x.Direction, x.Yellow, x.Orange, x.Red)).ToList();
+                Guid pointId;
+                if (s.PointId is { } ptId && views.TryGetValue(ptId, out var cur))
+                {
+                    pointId = ptId;
+                    if (signals.Any(x => x.ChannelId is { } c && cur.Signals.First(y => y.Code == x.Code).ChannelId != c))
+                        await svc.MoveAsync(projectId, ptId, new MoveSensorRequest(signals), actor, ct);
+                    if (Changed(s, cur))
+                        recalc.AddRange(await svc.UpdateAsync(projectId, ptId, new UpdateSensorRequest(s.Lat ?? cur.Lat, s.Lon ?? cur.Lon, s.Elevation, signals, s.Name,
+                            s.Serial, s.SensorType, s.Quantity, s.Unit, s.Method, s.RangeMin, s.RangeMax), actor, ct));
+                }
+                else
+                {
+                    pointId = await svc.InstallAsync(projectId, dId, new InstallSensorRequest(s.Name, s.SensorType, s.Quantity, s.Unit, s.Method, s.Serial ?? "",
+                        s.RangeMin, s.RangeMax, s.Lat, s.Lon, s.Elevation, signals), actor, ct);
+                }
+                if (s.TransferParameter?.Trim() is { Length: > 0 } tp) transferPoints.Add((pointId, tp, s.Unit));
+            }
+        }
+
+        // ---- 6. Truyền về cơ quan quản lý: để trống = không truyền (tắt nơi nhận đang có)
+        var dest = await db.TransferDestinations.Where(x => x.ProjectId == projectId).OrderBy(x => x.CreatedAt).FirstOrDefaultAsync(ct);
+        if (plan.Transfer is null)
+        {
+            if (dest is { Enabled: true }) { dest.Enabled = false; access.Audit(actor, "transfer.disable", "transfer_destination", dest.DestinationId, projectId, new { dest.Name }, trace); }
+        }
+        else
+        {
+            var t = plan.Transfer;
+            var items = new List<TransferItemRequest>();
+            foreach (var (ptId, param, unit) in transferPoints)
+            {
+                var outs = await db.Measurements.AsNoTracking().Where(m => m.PointId == ptId).Select(m => new { m.MeasurementId, m.Code }).ToListAsync(ct);
+                var pointCode = await db.MonitoringPoints.AsNoTracking().Where(x => x.PointId == ptId).Select(x => x.Code).SingleAsync(ct);
+                var o = outs.FirstOrDefault(m => m.Code == pointCode) ?? outs.OrderBy(m => m.Code).FirstOrDefault(m => m.Code.StartsWith(pointCode + "-", StringComparison.Ordinal));
+                if (o is not null) items.Add(new TransferItemRequest(o.MeasurementId, t.StationCode?.Trim() ?? "", param, unit));
+            }
+            var req = new TransferRequest(t.Agency?.Trim() is { Length: > 0 } a ? (a.Length > 80 ? a[..80] : a) : "Cơ quan quản lý", t.Agency ?? "", t.Protocol, t.Format,
+                t.ProvinceCode, t.FacilityCode, t.Host, t.Port, t.RemotePath, t.Url, t.AuthMode, t.Username, t.Secret, t.EmailTo, t.Separator,
+                IntervalMinutes: 1, Enabled: true, items); // đo xong gửi luôn: xét số liệu mới mỗi phút
+            var terr = await TransferEndpoints.ValidateAsync(db, projectId, req, ct);
+            if (terr.Count > 0) throw new SetupValidationException([.. terr.Select(e => "Truyền về cơ quan: " + e)]);
+            if (dest is null)
+            {
+                dest = new TransferDestination
+                {
+                    DestinationId = Guid.CreateVersion7(), ProjectId = projectId, Name = req.Name, Agency = req.Agency.Trim(), Protocol = req.Protocol, Format = req.Format,
+                    ProvinceCode = req.ProvinceCode.Trim(), FacilityCode = req.FacilityCode.Trim(), CreatedAt = now, CreatedBy = actor, SentUntil = now,
+                };
+                db.TransferDestinations.Add(dest);
+            }
+            else
+            {
+                dest.Name = req.Name; dest.Agency = req.Agency.Trim(); dest.Protocol = req.Protocol; dest.Format = req.Format;
+                dest.ProvinceCode = req.ProvinceCode.Trim(); dest.FacilityCode = req.FacilityCode.Trim();
+                db.TransferItems.RemoveRange(await db.TransferItems.Where(x => x.DestinationId == dest.DestinationId).ToListAsync(ct));
+            }
+            TransferEndpoints.Apply(dest, req);
+            try { dest.SecretEnc = string.IsNullOrEmpty(t.Secret) ? null : transfer.Protect(dest.DestinationId, t.Secret); }
+            catch (TransferException ex) { throw new SetupValidationException(["Truyền về cơ quan: " + ex.Message]); }
+            TransferEndpoints.AddItems(db, dest.DestinationId, items);
+            access.Audit(actor, "transfer.save", "transfer_destination", dest.DestinationId, projectId,
+                new { dest.Agency, dest.Protocol, dest.Format, dest.ProvinceCode, dest.FacilityCode, items = items.Count }, trace);
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return (projectId, provision, [.. recalc.Distinct()]);
+    }
+
+    private static void Apply(Project x, PlanProject p)
+    {
+        x.Description = string.IsNullOrWhiteSpace(p.Description) ? null : p.Description.Trim();
+        x.Address = string.IsNullOrWhiteSpace(p.Address) ? null : p.Address.Trim();
+        x.Latitude = p.Latitude; x.Longitude = p.Longitude;
+        x.MeasureIntervalSeconds = p.MeasureIntervalSeconds;
+    }
+
+    /// <summary>
+    /// Một chu kỳ cho cả dự án (QĐ 26/11/2026): ghi xuống pollSeconds của mọi datalogger có cấu hình kết nối và mọi gateway của dự án
+    /// (WECON: chu kỳ gửi = chu kỳ đo – đo xong gửi luôn). Bộ đọc giữ nguyên cách đọc pollSeconds; đổi chu kỳ có hiệu lực từ mốc kế tiếp.
+    /// </summary>
+    public static async Task ApplyIntervalAsync(AitoDbContext db, Guid projectId, int seconds, CancellationToken ct)
+    {
+        var ids = await (from a in db.StationDeviceAssignments
+                         join s in db.Stations on a.StationId equals s.StationId
+                         where s.ProjectId == projectId && a.DeviceKind == "DATALOGGER" && a.SupersededAt == null && a.EffectiveTo == null
+                         select a.DeviceId).ToListAsync(ct);
+        foreach (var d in await db.Dataloggers.Where(x => ids.Contains(x.DataloggerId) && x.ConnectionConfig != null).ToListAsync(ct))
+        {
+            if (JsonNode.Parse(d.ConnectionConfig!.RootElement.GetRawText()) is not JsonObject o) continue;
+            if (o["via"]?.GetValue<string>() == Connections.Wecon) continue; // logger qua gateway: chu kỳ là của gateway
+            if (o["pollSeconds"]?.GetValue<int>() == seconds) continue;
+            o["pollSeconds"] = seconds;
+            d.ConnectionConfig = JsonSerializer.SerializeToDocument(o);
+        }
+        foreach (var g in await db.Gateways.Where(x => x.ProjectId == projectId).ToListAsync(ct))
+        {
+            var o = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
+            var changed = o["pollSeconds"]?.GetValue<int>() != seconds;
+            o["pollSeconds"] = seconds;
+            if (g.Model != UsrM100.Model && o["publishSeconds"]?.GetValue<int>() != seconds) { o["publishSeconds"] = seconds; changed = true; }
+            if (!changed) continue;
+            g.Config = JsonSerializer.SerializeToDocument(o);
+            g.ConfigVersion++;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static bool Changed(PlanSensor s, SensorSetupService.SensorView v)
+    {
+        if (s.Name != v.Name || (s.Serial ?? v.Serial) != v.Serial || s.SensorType != v.Type || s.Quantity != v.Quantity || s.Unit != v.Unit || s.Method != v.Method
+            || s.RangeMin != v.RangeMin || s.RangeMax != v.RangeMax || (s.Lat ?? v.Lat) != v.Lat || (s.Lon ?? v.Lon) != v.Lon || s.Elevation != v.Elevation) return true;
+        foreach (var x in s.Signals)
+        {
+            var y = v.Signals.FirstOrDefault(z => z.Code == x.Code);
+            if (y is null) return true;
+            var a = x.Coefficients ?? [];
+            if (a.Count != y.Coefficients.Count || a.Any(kv => !y.Coefficients.TryGetValue(kv.Key, out var w) || w != kv.Value)) return true;
+            if (x.ZeroR0 is not null && (x.ZeroR0 != y.ZeroR0 || x.ZeroT0 != y.ZeroT0)) return true;
+            if (x.Yellow != y.Yellow || x.Orange != y.Orange || x.Red != y.Red || (x.Direction ?? ">") != (y.Direction ?? ">")) return true;
+        }
+        return false;
+    }
+
+    private static async Task<string> UniqueAsync(string baseCode, Func<string, Task<bool>> taken)
+    {
+        var code = baseCode;
+        for (var i = 2; await taken(code); i++) code = $"{baseCode}-{i}";
+        return code;
+    }
+
+    /// <summary>Mã từ tên: bỏ dấu, chữ hoa, chữ/số/-; tối đa 30 ký tự.</summary>
+    public static string Slug(string s)
+    {
+        var norm = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in norm)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            var x = ch is 'đ' or 'Đ' ? 'D' : char.ToUpperInvariant(ch);
+            sb.Append(char.IsAsciiLetterOrDigit(x) ? x : '-');
+        }
+        var r = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "-+", "-").Trim('-');
+        return r.Length == 0 ? "DA" : r.Length > 30 ? r[..30].TrimEnd('-') : r;
+    }
+}

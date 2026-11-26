@@ -555,8 +555,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
 
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("ACE-PZ", "VW_PIEZOMETER", "PRESSURE", "kg/cm²", "ACE_LINEAR", "SN-ACE-1", 0, 3.5,
             Sig("", Ch(lg, "1"), 2, 3, 4, new() { ["GF"] = -0.00118 }, r0: 8843.99)))));
-        Assert.Contains("PU_KPA", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("PZ-BAD", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "SN-XTP-0", 0, 500,
-            Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["G"] = 0.15 }, r0: 8000))))));
+        // QĐ 26/11/2026: hệ số không bắt buộc – thiếu PU_KPA không chặn lưu (chưa tính kỹ thuật tới khi bổ sung); hệ số SAI công thức vẫn bị chặn
         Assert.Contains("PU_KPA", await Bad(await a.SendAsync(W(HttpMethod.Post, url, Install("XTP-BAD", "VW_PIEZOMETER", "HEAD", "m", "GINTEC_XTP", "SN-XTP-0", 0, 500,
             Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["k"] = 0.15, ["H"] = 100, ["PU_KPA"] = 1 }, r0: 8000))))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("GS-H", "VW_PIEZOMETER", "HEAD", "m", "GEOSITER_LINEAR", "SN-GSH-1", 0, 100,

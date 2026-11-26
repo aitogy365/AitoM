@@ -30,7 +30,7 @@ public static class TransferEndpoints
             formats = TransferFormats.All, protocols = TransferFormats.Protocols,
         }));
 
-        g.MapGet("/projects/{projectId:guid}/transfers", async (HttpContext http, Guid projectId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        g.MapGet("/projects/{projectId:guid}/transfers", async (HttpContext http, Guid projectId, AitoDbContext db, TransferService svc, TimeProvider clock, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var now = clock.GetUtcNow();
@@ -49,7 +49,7 @@ public static class TransferEndpoints
                 return new
                 {
                     x.DestinationId, x.Name, x.Agency, x.Protocol, x.Format, x.ProvinceCode, x.FacilityCode, x.Host, x.Port, x.RemotePath, x.Url, x.AuthMode,
-                    x.Username, hasSecret = x.SecretEnc is { Length: > 0 }, x.EmailTo, x.Separator, x.IntervalMinutes, x.Enabled, x.SentUntil, x.LastRunAt,
+                    x.Username, hasSecret = x.SecretEnc is { Length: > 0 }, secret = Reveal(svc, x), x.EmailTo, x.Separator, x.IntervalMinutes, x.Enabled, x.SentUntil, x.LastRunAt,
                     x.LastSuccessAt, x.LastError,
                     // Phụ lục III I.2.d: gián đoạn > 12 giờ → phải thông báo cơ quan bằng văn bản/email
                     gap12h = x.Enabled && now - since > TransferService.GapNotice,
@@ -193,14 +193,20 @@ public static class TransferEndpoints
         return app;
     }
 
-    private static void Apply(TransferDestination x, TransferRequest r)
+    /// <summary>Mật khẩu nơi nhận – luôn hiện cho AITOGY (QĐ 26/11/2026); không giải mã được (đổi khóa) thì null.</summary>
+    private static string? Reveal(TransferService svc, TransferDestination x)
+    {
+        try { return svc.Reveal(x); } catch (System.Security.Cryptography.CryptographicException) { return null; }
+    }
+
+    internal static void Apply(TransferDestination x, TransferRequest r)
     {
         x.Host = Clean(r.Host); x.Port = r.Port; x.RemotePath = Clean(r.RemotePath); x.Url = Clean(r.Url); x.AuthMode = r.AuthMode is "BEARER" or "BASIC" ? r.AuthMode : "NONE";
         x.Username = Clean(r.Username); x.EmailTo = Clean(r.EmailTo); x.Separator = r.Separator == "COMMA" ? "COMMA" : "TAB";
         x.IntervalMinutes = r.IntervalMinutes; x.Enabled = r.Enabled;
     }
 
-    private static void AddItems(AitoDbContext db, Guid destinationId, IReadOnlyList<TransferItemRequest> items)
+    internal static void AddItems(AitoDbContext db, Guid destinationId, IReadOnlyList<TransferItemRequest> items)
     {
         var n = 0;
         foreach (var i in items)
@@ -211,7 +217,7 @@ public static class TransferEndpoints
             });
     }
 
-    private static async Task<List<string>> ValidateAsync(AitoDbContext db, Guid projectId, TransferRequest r, CancellationToken ct)
+    internal static async Task<List<string>> ValidateAsync(AitoDbContext db, Guid projectId, TransferRequest r, CancellationToken ct)
     {
         var e = new List<string>();
         if (r.Name?.Trim().Length is not (> 0 and <= 80)) e.Add("Tên nơi nhận 1–80 ký tự.");

@@ -108,9 +108,12 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     public async Task<Guid> InstallAsync(Guid projectId, Guid dataloggerId, InstallSensorRequest r, string actor, CancellationToken ct)
     {
         var c = new Ctx(projectId, actor, clock.GetUtcNow());
+        if (string.IsNullOrWhiteSpace(r.Serial)) r = r with { Serial = AutoSerial() };
+        if (r.Lat is null && r.Lon is null && await db.Projects.AsNoTracking().SingleOrDefaultAsync(x => x.ProjectId == projectId, ct) is { Latitude: { } pla, Longitude: { } plo })
+            r = r with { Lat = pla, Lon = plo }; // chưa nhập tọa độ → lấy vị trí dự án
         var (type, q, method) = await CheckInstallAsync(projectId, dataloggerId, r, ct);
         var name = r.Name.Trim();
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await TxAsync(ct);
 
         // Kênh đang có số đọc thô (chưa gắn cảm biến) → dùng lại phép đo thô để số liệu liền mạch; công thức hiệu lực từ lúc kênh có số liệu (3a).
         var plans = new List<(SignalDef Sig, SignalInput In, PhysicalChannel Ch, List<ActiveMap> Old)>();
@@ -137,7 +140,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         db.PhysicalSensors.Add(sensor);
         var point = new MonitoringPoint { PointId = Guid.CreateVersion7(), ProjectId = projectId, Code = name, Name = name, PointType = type.Code };
         db.MonitoringPoints.Add(point);
-        db.GeometryVersions.Add(Geometry(c, point.PointId, r.Lat!.Value, r.Lon!.Value, r.Elevation, eff0));
+        if (r.Lat is { } la0 && r.Lon is { } lo0) db.GeometryVersions.Add(Geometry(c, point.PointId, la0, lo0, r.Elevation, eff0));
         db.InstallationVersions.Add(new InstallationVersion
         {
             InstallationVersionId = Guid.CreateVersion7(), PointId = point.PointId, SensorId = sensor.SensorId, EffectiveFrom = eff0, RecordedAt = c.Now,
@@ -168,7 +171,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 QuantityId = (await QuantityAsync(q.Dimension, r.Unit, q.Code, ct)).QuantityId };
             db.Measurements.Add(output);
             await db.SaveChangesAsync(ct);
-            AddEngineering(c, sensor.SensorId, b.Element, method, q, r.Unit, input, r.RangeMin!.Value, r.RangeMax!.Value, output.MeasurementId, b.Primary, b.Temperature, eff0, 1,
+            AddEngineering(c, sensor.SensorId, b.Element, method, q, r.Unit, input, r.RangeMin, r.RangeMax, output.MeasurementId, b.Primary, b.Temperature, eff0, 1,
                 ExtrasFor(type, sig.Code, built));
             AddRule(c, output.MeasurementId, r.Unit, input, null);
         }
@@ -245,7 +248,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         else if (!q.Units.Contains(unit)) errors.Add("Đơn vị không thuộc đại lượng đã chọn.");
         if (!type.Methods.Contains(method)) errors.Add("Công thức không thuộc loại cảm biến.");
         else if (q?.OnlyMethods is { } om && !om.Contains(method)) errors.Add($"Đại lượng {q.LabelVi} chỉ tính được với công thức riêng của hãng (vd. GINTEC XTP).");
-        if (lo is not { } l0 || hi is not { } h0 || !double.IsFinite(l0) || !double.IsFinite(h0) || l0 >= h0) errors.Add("Dải đo: nhỏ nhất < lớn nhất.");
+        if (RangeError(lo, hi) is { } re) errors.Add(re);
         var name = r.Name?.Trim() is { Length: > 0 } nn ? nn : cur.Name;
         if (name.Length > 40) errors.Add("Tên tối đa 40 ký tự.");
         if (name != cur.Name)
@@ -260,10 +263,10 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (serial.Length > 64) errors.Add("Serial tối đa 64 ký tự.");
         else if (!string.Equals(serial, cur.Sensor.SerialNumber, StringComparison.OrdinalIgnoreCase) && await SerialTakenAsync(serial, ct))
             errors.Add($"Serial {serial} đã thuộc một cảm biến khác.");
-        if (SetupLibrary.CheckLatLon(r.Lat, r.Lon) is { } ge) errors.Add(ge);
+        if ((r.Lat is not null || r.Lon is not null) && SetupLibrary.CheckLatLon(r.Lat, r.Lon) is { } ge) errors.Add(ge);
         if (errors.Count == 0) CheckSignals(type, method, unit, r.Signals, errors, needChannel: false, rangeMin: lo, rangeMax: hi, q: q);
         if (errors.Count > 0) throw new SetupValidationException(errors);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await TxAsync(ct);
         var recalc = new List<Guid>();
 
         // Tên, serial, loại, dải đo – đính chính trực tiếp (lịch sử nằm ở nhật ký thay đổi)
@@ -287,7 +290,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         // Tọa độ: đính chính bản hiện hành (cùng hiệu lực), bản cũ giữ trong lịch sử.
         var g = await db.GeometryVersions.Where(x => x.ObjectKind == "POINT" && x.ObjectId == pointId && x.Status == ApprovalStatuses.Approved && x.SupersededAt == null)
             .OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
-        if (g is null || g.Wgs84Lat != r.Lat || g.Wgs84Lon != r.Lon || g.Elevation != r.Elevation)
+        if (r.Lat is not null && r.Lon is not null && (g is null || g.Wgs84Lat != r.Lat || g.Wgs84Lon != r.Lon || g.Elevation != r.Elevation))
         {
             var from = g?.EffectiveFrom ?? c.Now;
             if (g is not null) { g.SupersededAt = c.Now; await db.SaveChangesAsync(ct); }
@@ -299,7 +302,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         {
             var input = r.Signals.Single(x => (x.Code ?? "") == s.Code);
             var info = EngineeringMethods.Find(method)!;
-            var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo!.Value, hi!.Value);
+            var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo, hi);
             if (s.Aux)
             {
                 // Dây phụ: chỉ đính chính hệ số/zero riêng (cảm biến chuẩn); kết quả của tín hiệu chính tính lại.
@@ -313,7 +316,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var zero = await db.ZeroReadings.Where(x => x.SensorId == cur.Sensor.SensorId && x.ElementId == s.ElementId && x.Status == ApprovalStatuses.Approved
                 && x.SupersededAt == null).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
             var calChanged = !SameCoef(cal.Coefficients, coef) || cal.OutputUnit != unit;
-            var zeroChanged = info.RequiresZero && (zero is null || zero.R0Digit != input.ZeroR0 || zero.T0Celsius != input.ZeroT0);
+            // zero để trống = giữ zero đang có (QĐ 26/11/2026: bổ sung dần, không bắt buộc)
+            var zeroChanged = info.RequiresZero && input.ZeroR0 is not null && (zero is null || zero.R0Digit != input.ZeroR0 || zero.T0Celsius != input.ZeroT0);
             if (calChanged)
             {
                 cal.SupersededAt = c.Now; await db.SaveChangesAsync(ct);
@@ -594,7 +598,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         else if (await SerialTakenAsync(serial, ct)) errors.Add($"Serial {serial} đã thuộc một cảm biến khác.");
         CheckSignals(cur.Type, cur.Method, cur.Unit, r.Signals, errors, needChannel: false, needThreshold: false);
         if (errors.Count > 0) throw new SetupValidationException(errors);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await TxAsync(ct);
 
         var old = cur.Sensor;
         var neu = new PhysicalSensor
@@ -646,14 +650,15 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var ch = await ProjectChannelAsync(projectId, chId, c.Now, ct);
             if (ch is null) { errors.Add("Kênh không thuộc datalogger của dự án."); continue; }
             var sig = cur.Type.Signals.Single(x => x.Code == s.Code);
-            if (!SignalKinds.Fits(sig.Kind, ch.SignalKind ?? "")) errors.Add($"Kênh {ch.ChannelCode} không nhận tín hiệu {sig.LabelVi}.");
+            var chProfile = await db.Dataloggers.AsNoTracking().Where(x => x.DataloggerId == ch.DataloggerId).Select(x => x.ProfileCode).SingleOrDefaultAsync(ct);
+            if (!SignalKinds.Fits(sig.Kind, ch.SignalKind ?? "", chProfile)) errors.Add($"Kênh {ch.ChannelCode} không nhận tín hiệu {sig.LabelVi}.");
             var busy = (await ActiveMapsAsync(chId, c.Now, ct)).FirstOrDefault(m => m.Map.SensorId is not null && m.Map.SensorId != cur.Sensor.SensorId);
             if (busy is not null) errors.Add($"Kênh {ch.ChannelCode} đang có cảm biến khác.");
             targets[s.Code] = ch;
         }
         if (targets.Values.Select(t => t.ChannelId).Distinct().Count() != targets.Count) errors.Add("Mỗi tín hiệu một kênh khác nhau.");
         if (errors.Count > 0) throw new SetupValidationException(errors);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await TxAsync(ct);
         foreach (var s in cur.Signals)
             foreach (var m in s.Maps.Where(m => m.ChannelId != targets[s.Code].ChannelId))
                 await RemapAsync(c, m, targets[s.Code].ChannelId, cur.Sensor.SensorId, ct);
@@ -667,7 +672,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     {
         var c = new Ctx(projectId, actor, clock.GetUtcNow());
         var cur = await CurrentAsync(projectId, pointId, c.Now, ct);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await using var tx = await TxAsync(ct);
         foreach (var s in cur.Signals)
         {
             foreach (var m in s.Maps) m.EffectiveTo = c.Now;
@@ -959,10 +964,10 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 errors.Add($"Tên {name} trùng một chuỗi số liệu đã có – chọn tên khác.");
         }
         var serial = r.Serial?.Trim() ?? "";
-        if (serial.Length is 0 or > 64) errors.Add("Nhập serial cảm biến.");
+        if (serial.Length is 0 or > 64) errors.Add("Serial cảm biến tối đa 64 ký tự.");
         else if (await SerialTakenAsync(serial, ct)) errors.Add($"Serial {serial} đã thuộc một cảm biến khác.");
-        if (r.RangeMin is not { } lo || r.RangeMax is not { } hi || !double.IsFinite(lo) || !double.IsFinite(hi) || lo >= hi) errors.Add("Nhập dải đo (nhỏ nhất < lớn nhất).");
-        if (SetupLibrary.CheckLatLon(r.Lat, r.Lon) is { } ge) errors.Add(ge);
+        if (RangeError(r.RangeMin, r.RangeMax) is { } re) errors.Add(re);
+        if ((r.Lat is not null || r.Lon is not null) && SetupLibrary.CheckLatLon(r.Lat, r.Lon) is { } ge) errors.Add(ge);
         if (r.Elevation is { } el && !double.IsFinite(el)) errors.Add("Cao độ không hợp lệ.");
 
         var logger = await db.Dataloggers.AsNoTracking().SingleOrDefaultAsync(d => d.DataloggerId == dataloggerId, ct);
@@ -976,7 +981,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             var ch = await db.PhysicalChannels.AsNoTracking().SingleOrDefaultAsync(c => c.ChannelId == chId && c.DataloggerId == dataloggerId, ct);
             if (ch is null) { errors.Add($"{label}kênh không thuộc datalogger này."); continue; }
             if (!used.Add(chId)) errors.Add($"{label}kênh {ch.ChannelCode} đã chọn cho tín hiệu khác.");
-            if (!SignalKinds.Fits(sig.Kind, ch.SignalKind ?? "")) errors.Add($"{label}kênh {ch.ChannelCode} không nhận tín hiệu {sig.LabelVi}.");
+            if (!SignalKinds.Fits(sig.Kind, ch.SignalKind ?? "", logger.ProfileCode)) errors.Add($"{label}kênh {ch.ChannelCode} không nhận tín hiệu {sig.LabelVi}.");
             if ((await ActiveMapsAsync(chId, now, ct, tracking: false)).Any(m => m.Map.SensorId is not null)) errors.Add($"{label}kênh {ch.ChannelCode} đã có cảm biến.");
         }
         if (q is not null && type.Methods.Contains(r.Method)) CheckSignals(type, r.Method, r.Unit, r.Signals ?? [], errors, needChannel: false, rangeMin: r.RangeMin, rangeMax: r.RangeMax, q: q);
@@ -997,33 +1002,33 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             if (sig.Role == SignalDef.Aux) continue;                 // dây phụ chỉ góp số đọc – không hệ số, zero, ngưỡng riêng
             var needThr = needThreshold && sig.Role != SignalDef.AuxCal; // cảm biến chuẩn: hệ số + zero riêng, không ngưỡng
             var coef = input.Coefficients ?? [];
-            foreach (var (n, req, _) in fields)
-                if (req && (!coef.TryGetValue(n, out var v) || !double.IsFinite(v))) errors.Add($"{label}nhập hệ số {n} theo tờ Calibration.");
             foreach (var k in coef.Keys.Where(k => fields.All(f => f.Name != k))) errors.Add($"{label}hệ số {k} không thuộc công thức đã chọn.");
             if (coef.Values.Any(v => !double.IsFinite(v))) errors.Add($"{label}hệ số không hợp lệ.");
-            if (info.RequiresZero && (input.ZeroR0 is not { } r0 || !double.IsFinite(r0))) errors.Add($"{label}nhập số đọc zero R₀.");
+            if (input.ZeroR0 is { } r0 && !double.IsFinite(r0)) errors.Add($"{label}số đọc zero R₀ không hợp lệ.");
             var tempCoef = info.TemperatureCoefficient;
             var tc = coef.ContainsKey(tempCoef) || EngineeringMethods.Resolve(method) is EngineeringMethods.Geokon4420 or EngineeringMethods.ConcreteStrain;
-            if (info.RequiresZero && tc && input.ZeroT0 is not { } t0) errors.Add($"{label}nhập nhiệt độ lúc đọc zero T₀ (có bù nhiệt).");
-            if (needThr && SetupLibrary.Thresholds(input.Direction ?? ">", input.Yellow, input.Orange, input.Red).Error is { } te) errors.Add($"{label}{te}");
-            if (q is not null && rangeMin is { } lo && rangeMax is { } hi && lo < hi)
+            if (info.RequiresZero && tc && input.ZeroR0 is not null && input.ZeroT0 is null) errors.Add($"{label}nhập nhiệt độ lúc đọc zero T₀ (có bù nhiệt).");
+            // Ngưỡng không bắt buộc: để trống cả ba = chưa cảnh báo; đã nhập thì phải đủ và đúng thứ tự
+            var anyThr = input.Yellow is not null || input.Orange is not null || input.Red is not null;
+            if (needThr && anyThr && SetupLibrary.Thresholds(input.Direction ?? ">", input.Yellow, input.Orange, input.Red).Error is { } te) errors.Add($"{label}{te}");
+            if (q is not null)
             {
-                var full = SetupLibrary.FullCoefficients(method, coef.Where(k => double.IsFinite(k.Value)).ToDictionary(), lo, hi);
+                var full = SetupLibrary.FullCoefficients(method, coef.Where(k => double.IsFinite(k.Value)).ToDictionary(), rangeMin, rangeMax);
                 var zero = info.RequiresZero && input.ZeroR0 is { } z ? new ZeroReading(z, input.ZeroT0) : null;
                 foreach (var e in EngineeringMethods.Validate(method, new Calibration(full, unit), zero, Params(method, q, full)))
-                    if (!e.Contains("thiếu hệ số", StringComparison.OrdinalIgnoreCase)) errors.Add($"{label}{e}");
+                    if (!IsMissing(e)) errors.Add($"{label}{e}");
             }
         }
     }
 
     // ======================================================================= bản ghi kỹ thuật
-    private void AddEngineering(Ctx c, Guid sensorId, Guid? elementId, string method, QuantityChoice q, string unit, SignalInput input, double lo, double hi,
+    private void AddEngineering(Ctx c, Guid sensorId, Guid? elementId, string method, QuantityChoice q, string unit, SignalInput input, double? lo, double? hi,
         Guid outputId, Measurement primary, Measurement? temp, DateTimeOffset eff, int revision, IReadOnlyList<FormulaExtra>? extras = null)
     {
         var info = EngineeringMethods.Find(method)!;
         var coef = SetupLibrary.FullCoefficients(method, input.Coefficients ?? [], lo, hi);
         db.CalibrationVersions.Add(Cal(c, sensorId, elementId, coef, unit, eff));
-        if (info.RequiresZero) db.ZeroReadings.Add(Zero(c, sensorId, elementId, input.ZeroR0!.Value, input.ZeroT0, eff));
+        if (info.RequiresZero && input.ZeroR0 is { } r0) db.ZeroReadings.Add(Zero(c, sensorId, elementId, r0, input.ZeroT0, eff)); // chưa có zero → chưa tính
         db.Formulas.Add(Formula(c, sensorId, elementId, method, q, coef, outputId, primary.MeasurementId, temp?.MeasurementId, eff, revision, extras));
     }
 
@@ -1119,6 +1124,12 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
 
     private void AddRule(Ctx c, Guid measurementId, string unit, SignalInput input, ThresholdRule? current)
     {
+        if (input.Yellow is null && input.Orange is null && input.Red is null)
+        {
+            // Để trống cả ba ngưỡng = không cảnh báo (QĐ 26/11/2026); xóa ngưỡng đang có thì thu hồi
+            if (current is not null) { current.EffectiveTo = c.Now; current.Status = AlarmRuleStatuses.Revoked; current.RevokedReason = "Xóa ngưỡng ở thiết lập dự án"; }
+            return;
+        }
         var (levels, err) = SetupLibrary.Thresholds(input.Direction ?? ">", input.Yellow, input.Orange, input.Red);
         if (levels is null) throw new SetupValidationException([err!]);
         var doc = JsonSerializer.SerializeToDocument(levels, AlarmService.Json);
@@ -1356,6 +1367,28 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var r = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "-+", "-").Trim('-');
         return r.Length == 0 ? "X" : r.Length > 30 ? r[..30] : r;
     }
+
+    /// <summary>Giao dịch: dùng giao dịch đang mở của người gọi (lưu toàn bộ thiết lập dự án một lần – QĐ 26/11/2026), không có thì mở mới.</summary>
+    private async Task<Tx> TxAsync(CancellationToken ct) =>
+        db.Database.CurrentTransaction is not null ? new Tx(null) : new Tx(await db.Database.BeginTransactionAsync(ct));
+
+    private sealed class Tx(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? own) : IAsyncDisposable
+    {
+        public Task CommitAsync(CancellationToken ct) => own?.CommitAsync(ct) ?? Task.CompletedTask;
+        public ValueTask DisposeAsync() => own?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    /// <summary>Dải đo không bắt buộc; đã nhập thì đủ hai đầu và nhỏ nhất &lt; lớn nhất.</summary>
+    private static string? RangeError(double? lo, double? hi) =>
+        lo is null && hi is null ? null
+        : lo is not { } a || hi is not { } b || !double.IsFinite(a) || !double.IsFinite(b) || a >= b ? "Dải đo: nhập đủ nhỏ nhất < lớn nhất (hoặc để trống cả hai)." : null;
+
+    /// <summary>Serial tạm khi chưa có (QĐ 26/11/2026: serial cảm biến không bắt buộc, sửa sau).</summary>
+    public static string AutoSerial() => "CHUA-CO-" + Guid.CreateVersion7().ToString("N")[^10..].ToUpperInvariant();
+
+    /// <summary>Lỗi do THIẾU số liệu hiệu chuẩn (được phép – QĐ 26/11/2026: hệ số nhập đủ hoặc bổ sung sau; thiếu thì chưa tính kỹ thuật).</summary>
+    private static bool IsMissing(string e) => e.Contains("thiếu hệ số", StringComparison.OrdinalIgnoreCase) || e.Contains(" cần ", StringComparison.Ordinal)
+        || e.Contains("không có hệ số", StringComparison.OrdinalIgnoreCase);
 
     private void Audit(string actor, string action, string kind, Guid id, Guid projectId, object detail) =>
         access.Audit(actor, action, kind, id, projectId, detail, "setup");

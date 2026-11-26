@@ -7,7 +7,7 @@ import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
 import { so3, so3Csv } from '../so'
-import { cycleText } from './GatewayPanel'
+import { cycleText } from './cycle'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const PROJECT_KEY = 'aito.project'

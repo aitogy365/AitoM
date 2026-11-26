@@ -33,6 +33,10 @@ public static class SignalKinds
         _ => false,
     };
 
+    /// <summary>Theo loại datalogger: ACE ADL-200A đọc thêm điện áp ở cổng C/D của kênh dây rung (chủ dự án chọn "cách B" 26/11/2026).</summary>
+    public static bool Fits(string signal, string channel, string? profileCode) =>
+        Fits(signal, channel) || (signal == Voltage && channel == ChannelKinds.VibratingWire && profileCode == "ACE_ADL200A_R01");
+
     /// <summary>Thứ nguyên + đơn vị của số đọc thô chính mà collector gửi cho tín hiệu (khớp Dimensions phía collector).</summary>
     public static (string Dimension, string Unit) Raw(string signal) => signal switch
     {
@@ -341,11 +345,12 @@ public static class SetupLibrary
         q is { HeadFields: true } && !(q.NativeMethods ?? []).Contains(method) ? HeadFieldList : [];
 
     /// <summary>Hệ số đầy đủ gửi vào lõi tính: hệ số nhập + hệ số suy từ dải đo (analog). Điện áp mặc định 0–10 V nếu không nhập.</summary>
-    public static Dictionary<string, double> FullCoefficients(string method, IReadOnlyDictionary<string, double> entered, double rangeMin, double rangeMax)
+    public static Dictionary<string, double> FullCoefficients(string method, IReadOnlyDictionary<string, double> entered, double? rangeMin, double? rangeMax)
     {
         var c = new Dictionary<string, double>(entered);
         var exec = EngineeringMethods.Resolve(method);
-        if (exec is EngineeringMethods.Analog420 or EngineeringMethods.AnalogVoltage) { c["X_LOW"] = rangeMin; c["X_HIGH"] = rangeMax; }
+        // Analog: dải đo là hệ số quy đổi – chưa nhập dải đo thì chưa tính (QĐ 26/11/2026: bổ sung sau)
+        if (exec is EngineeringMethods.Analog420 or EngineeringMethods.AnalogVoltage && rangeMin is { } lo && rangeMax is { } hi) { c["X_LOW"] = lo; c["X_HIGH"] = hi; }
         if (exec is EngineeringMethods.AnalogVoltage) { c.TryAdd("V_LOW", 0); c.TryAdd("V_HIGH", 10); }
         return c;
     }

@@ -119,9 +119,9 @@ public static class GatewayEndpoints
                 SecretHash = Infrastructure.Setup.SensorSetupService.Unusable() };
             db.SourceIdentities.Add(identity);
             var mqttPassword = GatewayService.NewMqttPassword();
-            // USR-M100: KHÔNG lưu mật khẩu (thiết bị không tải cấu hình) – chỉ trả về một lần để nhập vào trang web của M100
+            // QĐ 26/11/2026: mật khẩu luôn xem được với AITOGY (AITOGY tự cài đặt) – lưu trong cấu hình cho cả USR-M100
             var config = m100 ? GatewayService.DefaultM100Config() : GatewayService.DefaultConfig();
-            if (!m100) config[GatewayService.MqttPasswordKey] = mqttPassword;
+            config[GatewayService.MqttPasswordKey] = mqttPassword;
             var gwy = new Infrastructure.Persistence.Gateway
             {
                 GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = name, Model = model, StationCode = station,
@@ -143,13 +143,16 @@ public static class GatewayEndpoints
             CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
-            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ USR-M100 cấp lại mật khẩu ở đây (WECON tự tải mật khẩu qua cấu hình).", []);
             var project = await db.Projects.AsNoTracking().SingleAsync(z => z.ProjectId == projectId, ct);
             var pw = GatewayService.NewMqttPassword();
             var note = await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.M100Acls(GatewayService.TopicBase(project.Code, x)), ct);
             if (note is not null) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", note, []);
+            var cfg = JsonNode.Parse(x.Config.RootElement.GetRawText())!.AsObject();
+            cfg[GatewayService.MqttPasswordKey] = pw; // lưu – luôn xem được (QĐ 26/11/2026)
+            x.Config = JsonSerializer.SerializeToDocument(cfg);
             access.Audit(http.User.AccountId().ToString(), "gateway.mqtt_password", "gateway", x.GatewayId, projectId, new { x.Code }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";

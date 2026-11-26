@@ -231,6 +231,8 @@ export interface PlanSensorBody { pointId: string | null; name: string; serial: 
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
 export interface PlanConnectionBody { kind: 'USR_M100' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
   parity: string | null; stopBits: number | null; machineId: string | null }
+/** Máy thu thập đã tự đăng ký (chưa gán hoặc thuộc dự án). */
+export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean }
 export interface PlanBody {
   project: { projectId: string | null; customerId: string | null; newCustomerName: string | null; name: string; code: string | null; timezone: string; description: string | null
     address: string | null; latitude: number | null; longitude: number | null; measureIntervalSeconds: number }
@@ -275,6 +277,7 @@ export const api = {
   updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
+  collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),

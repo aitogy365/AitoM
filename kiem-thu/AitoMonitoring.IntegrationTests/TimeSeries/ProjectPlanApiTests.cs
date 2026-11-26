@@ -134,6 +134,29 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(1800, gw2.GetProperty("config").GetProperty("pollSeconds").GetInt32());
     }
 
+    [ClickHouseFact]
+    public async Task Adl200a_QuaMayThuThapRs485_CauHinhChoBoDoc()
+    {
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng thử RS-485", "Đập thử RS-485", null, null, null, null, null, null, 3600);
+        var adl = new PlanDatalogger(null, "ACE_ADL200A_R01", "ADL-RS1", new PlanConnection("COLLECTOR", null, "COM7", 3, 38400, "NONE", 1, null),
+            [Pz("PZ-01", "1"), new PlanSensor(null, "MV-01", null, "V_SENSOR", "PRESSURE", "kPa", "ANALOG_MV_OFFSET", null, null, null, null, null,
+                [new PlanSignal("", "2", null, null, null, null, null, null, null)])]);
+        // ID ngoài 1–7 → 422
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan",
+            new ProjectPlan(project, null, [], [adl with { Connection = adl.Connection! with { SlaveId = 9 } }]))));
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [adl]))))).GetProperty("projectId").GetGuid();
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        var c = l.GetProperty("connection");
+        Assert.Equal(("COLLECTOR", "COM7", 3, 38400, 3600), (c.GetProperty("via").GetString(), c.GetProperty("port").GetString(), c.GetProperty("unitId").GetInt32(),
+            c.GetProperty("baudRate").GetInt32(), c.GetProperty("pollSeconds").GetInt32()));
+        Assert.Equal(["frequency", "temperature", "voltage"], c.GetProperty("dimensions").EnumerateArray().Select(x => x.GetString())); // có cảm biến analog C/D
+        Assert.Equal("RS485", l.GetProperty("transport").GetString());
+        Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
+        Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/collector-machines"))).EnumerateArray(),
+            m => m.GetProperty("assigned").GetBoolean()); // chưa gán máy nào
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

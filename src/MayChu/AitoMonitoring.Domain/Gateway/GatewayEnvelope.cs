@@ -1,3 +1,4 @@
+using AitoMonitoring.Contracts.Devices;
 using System.Text.Json;
 
 namespace AitoMonitoring.Domain.Gateway;

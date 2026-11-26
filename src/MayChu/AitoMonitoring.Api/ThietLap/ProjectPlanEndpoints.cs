@@ -1,3 +1,4 @@
+using AitoMonitoring.Contracts.Devices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AitoMonitoring.Api.Access;
@@ -55,6 +56,17 @@ public static class ProjectPlanEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
         g.MapGet("/project-plan/intervals", () => Results.Ok(Intervals));
+        // Máy thu thập đã tự đăng ký: chưa gán dự án nào hoặc thuộc dự án này (để chọn ở bước Truyền tin – kể cả máy chưa phát hiện thiết bị Modbus nào)
+        g.MapGet("/projects/{projectId:guid}/collector-machines", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var mine = await db.SourceIdentities.AsNoTracking().Where(s => s.ProjectId == projectId && s.Status == "active").Select(s => s.SourceIdentityId).ToListAsync(ct);
+            var rows = await db.EdgeMachines.AsNoTracking().Where(m => m.SourceIdentityId == null || mine.Contains(m.SourceIdentityId.Value))
+                .OrderByDescending(m => m.LastSeenAt).Select(m => new { m.MachineId, m.Hostname, m.LastSeenAt, m.CollectorVersion, assigned = m.SourceIdentityId != null }).ToListAsync(ct);
+            return Results.Ok(rows);
+        });
         g.MapPost("/project-plan", async (HttpContext http, ProjectPlan plan, AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer,
             IGatewayMqtt mqtt, TimeProvider clock, CancellationToken ct) =>
         {
@@ -103,7 +115,6 @@ public static class ProjectPlanEndpoints
             {
                 if (c.Kind is not ("USR_M100" or "COLLECTOR")) errors.Add($"{label}: phương thức truyền tin USR-M100 hoặc máy thu thập.");
                 if (c.Kind == "USR_M100" && l.ProfileCode != AceAdl200a.ProfileCode) errors.Add($"{label}: USR-M100 chỉ dùng cho ACE ADL-200A.");
-                if (c.Kind == "COLLECTOR" && l.ProfileCode == AceAdl200a.ProfileCode) errors.Add($"{label}: ACE ADL-200A truyền qua USR-M100.");
                 if (c.Kind == "USR_M100" && gateways.All(x => x.Key != c.GatewayKey)) errors.Add($"{label}: chọn bộ truyền tin USR-M100.");
             }
         }
@@ -212,12 +223,10 @@ public static class ProjectPlanEndpoints
         {
             ConnectionInput? conn = l.Connection switch
             {
-                // ADL-200A có cảm biến analog (cổng C/D) → lấy thêm điện áp; chỉ dây rung → tần số + nhiệt độ
                 { Kind: "USR_M100" } c => new ConnectionInput(Connections.Wecon, gwByKey[c.GatewayKey!].GatewayId, c.Port, c.SlaveId, c.BaudRate ?? 38400, c.Parity ?? "NONE",
-                    c.StopBits ?? 1, Dimensions: l.Sensors.Any(s => SetupLibrary.Sensor(s.SensorType)?.Signals.Any(x => x.Kind == SignalKinds.Voltage) == true)
-                        ? [.. AceAdl200a.AllDimensions] : [.. AceAdl200a.DefaultDimensions]),
+                    c.StopBits ?? 1, Dimensions: AceDims(l)),
                 { Kind: "COLLECTOR", Port: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, c.Port, c.SlaveId ?? 1, c.BaudRate ?? 38400, c.Parity ?? "NONE",
-                    c.StopBits ?? 1, null, p.MeasureIntervalSeconds, c.MachineId),
+                    c.StopBits ?? 1, null, p.MeasureIntervalSeconds, c.MachineId, l.ProfileCode == AceAdl200a.ProfileCode ? AceDims(l) : null),
                 _ => null,
             };
             if (l.DataloggerId is { } did)
@@ -313,6 +322,11 @@ public static class ProjectPlanEndpoints
         await tx.CommitAsync(ct);
         return (projectId, provision, [.. recalc.Distinct()]);
     }
+
+    /// <summary>ADL-200A có cảm biến analog (cổng C/D) → lấy thêm điện áp; chỉ dây rung → tần số + nhiệt độ.</summary>
+    private static List<string> AceDims(PlanDatalogger l) =>
+        l.Sensors.Any(s => SetupLibrary.Sensor(s.SensorType)?.Signals.Any(x => x.Kind == SignalKinds.Voltage) == true)
+            ? [.. AceAdl200a.AllDimensions] : [.. AceAdl200a.DefaultDimensions];
 
     private static void Apply(Project x, PlanProject p)
     {

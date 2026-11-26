@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
+import { api, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
@@ -45,6 +45,7 @@ export function ProjectSetup() {
 
 // ======================================================================= trạng thái của trình hướng dẫn
 const ACE = 'ACE_ADL200A_R01'
+const NIL = '00000000-0000-0000-0000-000000000000'
 const OTHER = 'OTHER'
 type ConnKind = 'USR_M100' | 'COLLECTOR'
 /** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
@@ -147,6 +148,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const [gws, setGws] = useState<WGateway[]>([])
   const [loggers, setLoggers] = useState<WLogger[]>([])
   const [disc, setDisc] = useState<Discovery[]>([])
+  const [machines, setMachines] = useState<CollectorMachine[]>([])
   const [ready, setReady] = useState(projectId === null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -155,6 +157,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
     try {
       const [l, t] = await Promise.all([api.setupLibrary(), api.transferLibrary()])
       setLib(l); setTlib(t)
+      setMachines(await api.collectorMachines(projectId ?? NIL).catch(() => [] as CollectorMachine[]))
       if (!projectId) { setReady(true); return }
       const [projects, setup, gwRows, transfers, d] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
         api.discoveries(projectId).catch(() => [] as Discovery[])])
@@ -172,7 +175,9 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         const c = x.connection ?? {}
         const gw = m100.find(g => g.gatewayId === c.gatewayId)
         const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
-        const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : gw ? { ...defaultConn(ACE), kind: 'USR_M100', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
+        const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : c.via === 'COLLECTOR'
+          ? { ...defaultConn(''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
+            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: 'USR_M100', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
           : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
             parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
         return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
@@ -217,7 +222,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   }
 
   if (!lib || !tlib || !ready) return <section className="card"><ErrorBox error={error} /><p className="muted">…</p></section>
-  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, projectId, setError, intervals, transferOn, reload: load }
+  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load }
   return <section className="card">
     <div className="toolbar"><h3 className="grow">{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
       <button type="button" onClick={() => void onClose()}>{tx('Đóng')}</button></div>
@@ -256,7 +261,8 @@ function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
 
 interface StepProps {
   lib: SetupLibraryData; p: WProject; setP: (p: WProject) => void; tr: WTransfer; setTr: (t: WTransfer) => void; tlib: TransferLibrary
-  gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void; disc: Discovery[]; projectId: string | null
+  gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void; disc: Discovery[]; machines: CollectorMachine[]
+  projectId: string | null
   setError: (e: unknown) => void; intervals: number[]; transferOn: boolean; reload: () => Promise<void>
 }
 
@@ -381,9 +387,8 @@ function autoAssign(list: WLogger[], gwKey?: string): WLogger[] {
 }
 
 // ======================================================================= Bước 3 – Truyền tin
-function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, projectId, setError, reload }: StepProps) {
+function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, projectId, setError, reload }: StepProps) {
   const set = (k: string, c: Partial<WConn>) => setLoggers(loggers.map(l => l.key === k ? { ...l, conn: { ...l.conn, ...c } } : l))
-  const machines = [...new Map(disc.map(d => [d.machineId, d.collectorName])).entries()]
   const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
   const addGw = () => {
     const g: WGateway = { key: key(), gatewayId: null, name: `USR-M100 ${gws.length + 1}` }
@@ -392,7 +397,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, projectId,
   }
   return <>
     <fieldset><legend>{tx('Bộ truyền tin 4G USR-M100')}</legend>
-      {gws.length === 0 && <p className="muted small">{tx('ACE ADL-200A truyền qua USR-M100 (mỗi bộ 2 cổng, mỗi cổng tối đa 7 logger).')}</p>}
+      {gws.length === 0 && <p className="muted small">{tx('ACE ADL-200A truyền qua USR-M100 (mỗi bộ 2 cổng, mỗi cổng tối đa 7 logger) hoặc cắm RS-485 thẳng vào máy thu thập.')}</p>}
       <table className="grid small"><tbody>{gws.map(g => {
         const pw = g.row?.config && (g.row.config as unknown as Record<string, unknown>).mqttPassword as string | undefined
         return <tr key={g.key}>
@@ -423,8 +428,13 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, projectId,
         const ace = l.profileCode === ACE
         return <tr key={l.key}>
           <td>{t?.model ?? l.profileCode} · <span className="mono">{l.serial || '—'}</span></td>
-          <td>{l.conn.locked ? 'WECON' : ace ? 'USR-M100 4G' : tx('Máy thu thập (PC tại trạm)')}</td>
-          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : ace
+          <td>{l.conn.locked ? 'WECON' : ace
+            ? <select value={l.conn.kind} aria-label={tx('Truyền tin qua')} onChange={e => {
+              const k = e.target.value as ConnKind
+              setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(ACE), kind: k } } : x), gws[0]?.key))
+            }}><option value="USR_M100">USR-M100 4G</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option></select>
+            : tx('Máy thu thập (PC tại trạm)')}</td>
+          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : l.conn.kind === 'USR_M100'
             ? <div className="row-line">
               <select value={l.conn.gatewayKey} onChange={e => set(l.key, { gatewayKey: e.target.value })} aria-label="USR-M100">
                 <option value="">{tx('Chọn USR-M100…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
@@ -434,13 +444,13 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, projectId,
             </div>
             : <div className="row-line">
               <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
-                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(m => <option key={m.machineId} value={m.machineId}>{m.hostname}</option>)}</select>
               <input value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} placeholder={tx('Cổng COM (để trống = gán sau)')} maxLength={40} />
-              <label className="inline">{tx('Slave')}<input className="num" type="number" min={1} max={247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+              <label className="inline">{ace ? tx('ID') : tx('Slave')}<input className="num" type="number" min={1} max={ace ? 7 : 247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
               <select value={l.conn.baud} onChange={e => set(l.key, { baud: e.target.value })} aria-label="Baud">
                 {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select>
               <select value={l.conn.parity} onChange={e => set(l.key, { parity: e.target.value })} aria-label="Parity"><option>NONE</option><option>EVEN</option><option>ODD</option></select>
-              {disc.length > 0 && <select value="" onChange={e => {
+              {!ace && disc.length > 0 && <select value="" onChange={e => {
                 const d = disc[Number(e.target.value)]
                 if (d) set(l.key, { machineId: d.machineId, port: d.port, slaveId: String(d.unitId), baud: String(d.baudRate), parity: d.parity.toUpperCase(), stopBits: String(d.stopBits) })
               }} aria-label={tx('Thiết bị phát hiện')}><option value="">{tx('Lấy từ thiết bị đã phát hiện…')}</option>
@@ -618,7 +628,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
   if (p.customerId === 'NEW' && !p.newCustomer.trim()) warn.push(tx('Chưa nhập tên khách hàng mới.'))
   for (const l of loggers) {
     if (!l.serial.trim()) warn.push(tx('Một datalogger chưa có serial.'))
-    if (l.profileCode === ACE && !l.conn.locked && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('ADL-200A {a} chưa chọn USR-M100 / cổng.', { a: l.serial }))
+    if (l.profileCode === ACE && !l.conn.locked && l.conn.kind === 'USR_M100' && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('ADL-200A {a} chưa chọn USR-M100 / cổng.', { a: l.serial }))
   }
   const names = all.map(s => s.name.trim())
   if (new Set(names).size !== names.length) warn.push(tx('Có hai cảm biến trùng tên.'))
@@ -636,7 +646,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
       <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin')}</th><th>{tx('Cảm biến')}</th></tr></thead>
       <tbody>{loggers.map(l => <tr key={l.key}>
         <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.model} · <span className="mono">{l.serial || '—'}</span>{!l.dataloggerId && <span className="tag"> {tx('Mới')}</span>}</td>
-        <td>{l.conn.locked ? l.conn.locked : l.profileCode === ACE ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ID ${l.conn.slaveId}`
+        <td>{l.conn.locked ? l.conn.locked : l.conn.kind === 'USR_M100' ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ID ${l.conn.slaveId}`
           : `${tx('Máy thu thập')} · ${l.conn.port || tx('gán sau')}`}</td>
         <td>{l.sensors.map(s => s.name).join(', ') || '—'}</td>
       </tr>)}</tbody></table>

@@ -1,3 +1,4 @@
+using AitoMonitoring.Contracts.Devices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;

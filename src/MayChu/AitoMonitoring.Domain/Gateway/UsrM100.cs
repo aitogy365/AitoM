@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
+using AitoMonitoring.Contracts.Devices;
+
 namespace AitoMonitoring.Domain.Gateway;
 
 /// <summary>
@@ -33,24 +35,8 @@ public static partial class UsrM100
         return new DateTime((local / p + 1) * p - off, DateTimeKind.Utc);
     }
 
-    /// <summary>
-    /// Ghép các mẩu M100 gửi lên (M100 gom gói theo khoảng nghỉ ≤ 255 ms – một dòng có thể bị cắt) thành dòng. Phản hồi ACE kết thúc bằng ";"
-    /// (thường kèm CR/LF); nhiều dòng dính liền ";&lt;&lt;!" cũng tách đúng.
-    /// </summary>
-    public sealed class LineAssembler
-    {
-        private readonly StringBuilder _buf = new();
-        public int Bytes { get; private set; }
-        public void Add(ReadOnlySpan<byte> data) { _buf.Append(Encoding.ASCII.GetString(data)); Bytes += data.Length; }
-        public void Clear() { _buf.Clear(); Bytes = 0; }
-        public IReadOnlyList<string> Lines()
-        {
-            var s = _buf.ToString().Replace(";<<!", ";\n<<!", StringComparison.Ordinal);
-            return [.. s.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
-        }
-        /// <summary>Đã có dòng NAK của logger (dừng chờ ngay).</summary>
-        public bool HasNak => _buf.ToString().Contains(",NAK:", StringComparison.Ordinal);
-    }
+    /// <summary>Ghép mẩu thành dòng ACE – dùng chung (AceAdl200a.LineAssembler).</summary>
+    public sealed class LineAssembler : AceAdl200a.LineAssembler;
 
     /// <summary>Chuỗi số thứ tự riêng mỗi (chu kỳ, cổng, logger): sequence = số mốc kể từ 1970 → thiếu chu kỳ = MISSING_SEQUENCE; cùng mốc = cùng messageId (không trùng).</summary>
     public static string BootId(int pollSeconds, string port, int logger) => $"S{pollSeconds}{port}L{logger}";
@@ -78,29 +64,10 @@ public static partial class UsrM100
         };
     }
 
-    // ------------------------------------------------------------------ đồng bộ giờ ADL-200A (QĐ 25/11: lệnh chỉnh giờ được mở có kiểm soát)
-    [GeneratedRegex(@"GDD:(\d\d)[/,](\d\d)[/,](\d\d)", RegexOptions.CultureInvariant)]
-    private static partial Regex GddRe();
-    [GeneratedRegex(@"GTT:(\d\d)[:,](\d\d)[:,](\d\d)", RegexOptions.CultureInvariant)]
-    private static partial Regex GttRe();
-
-    /// <summary>Giờ hiện tại của logger từ phản hồi GDD + GTT (giờ địa phương, không múi giờ); null khi không đọc được.</summary>
-    public static DateTime? DeviceClock(IEnumerable<string> lines)
-    {
-        var text = string.Join("\n", lines);
-        var d = GddRe().Match(text); var t = GttRe().Match(text);
-        if (!d.Success || !t.Success) return null;
-        int G(Match m, int i) => int.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
-        try { return new DateTime(2000 + G(d, 1), G(d, 2), G(d, 3), G(t, 1), G(t, 2), G(t, 3), DateTimeKind.Unspecified); }
-        catch (ArgumentOutOfRangeException) { return null; }
-    }
-
-    /// <summary>Lệnh đặt ngày/giờ theo tài liệu ACE: SDD:yy,MM,dd · STT:HH,mm,ss.</summary>
-    public static string SetDate(int logger, DateTime local) => AceAdl200a.Command(logger, string.Create(CultureInfo.InvariantCulture, $"SDD:{local:yy},{local:MM},{local:dd}"));
-    public static string SetTime(int logger, DateTime local) => AceAdl200a.Command(logger, string.Create(CultureInfo.InvariantCulture, $"STT:{local:HH},{local:mm},{local:ss}"));
-    /// <summary>Phản hồi "&lt;&lt;!01,{logger},ACK;" của đúng logger.</summary>
-    public static bool IsAck(IEnumerable<string> lines, int logger) =>
-        lines.Any(l => l.StartsWith("<<!", StringComparison.Ordinal) && (l.Contains($",{logger:00},ACK", StringComparison.Ordinal) || l.Contains($",{logger},ACK", StringComparison.Ordinal)));
-    /// <summary>Chỉnh giờ khi lệch quá ngưỡng (QĐ 25/11: &gt; 2 s là lệch).</summary>
-    public const int ClockSyncThresholdSeconds = 2;
+    // Đồng bộ giờ ADL-200A: dùng chung với máy thu thập – xem AceAdl200a (Contracts/Devices)
+    public static DateTime? DeviceClock(IEnumerable<string> lines) => AceAdl200a.DeviceClock(lines);
+    public static string SetDate(int logger, DateTime local) => AceAdl200a.SetDate(logger, local);
+    public static string SetTime(int logger, DateTime local) => AceAdl200a.SetTime(logger, local);
+    public static bool IsAck(IEnumerable<string> lines, int logger) => AceAdl200a.IsAck(lines, logger);
+    public const int ClockSyncThresholdSeconds = AceAdl200a.ClockSyncThresholdSeconds;
 }

@@ -14,7 +14,8 @@ public static class AdapterFactory
         // Tự dò thiết bị RS485/Modbus trên cổng COM chưa dùng (chỉ đọc) – báo lên website "Phát hiện … – Thêm?". Tắt: Discovery:Enabled=false.
         if (discovery) list.Add(new Core.Discovery.DiscoveryAdapter());
         // Không khai báo adapter nào → bật Seneca Z-8AI (chỉ đọc thiết bị máy chủ giao cho collector này; không có thiết bị thì không làm gì).
-        if (!section.GetChildren().Any()) { list.Add(new Core.Adapters.Seneca.SenecaZ8AiAdapter()); return list; }
+        // ACE ADL-200A cũng bật mặc định (B1 – 26/11/2026): chỉ hỏi logger hồ sơ ACE_ADL200A_R01 mà máy chủ giao cho máy này qua RS-485.
+        if (!section.GetChildren().Any()) { list.Add(new Core.Adapters.Seneca.SenecaZ8AiAdapter()); list.Add(new Core.Adapters.Ace.AceAdl200aAdapter()); return list; }
         foreach (var a in section.GetChildren())
         {
             var type = a["Type"] ?? throw new InvalidOperationException($"Adapters:{a.Key} thiếu Type");
@@ -23,6 +24,8 @@ public static class AdapterFactory
             {
                 // Seneca Z-8AI: tham số kết nối lấy từ cấu hình thiết bị trên máy chủ (Menu 05), không đặt ở đây.
                 "SenecaZ8AI" => new Core.Adapters.Seneca.SenecaZ8AiAdapter(),
+                // ACE Instrument ADL-200A: lệnh ASCII MEA qua cổng COM (RS-485); tham số kết nối lấy từ máy chủ.
+                "AceADL200A" => new Core.Adapters.Ace.AceAdl200aAdapter(),
                 // Huasi DCT20S: cổng nghe riêng; chỉ nhận thiết bị có SN đã đăng ký (QĐ-G2-03).
                 "HuasiDCT20S" => new Core.Adapters.Huasi.Dct20sAdapter(Endpoint(a, "Listen")),
                 // Geositer VW RTU (SL651): cổng nghe riêng; chỉ nhận trạm có địa chỉ đã đăng ký.

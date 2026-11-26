@@ -1,3 +1,4 @@
+using AitoMonitoring.Contracts.Devices;
 using System.Text.Json;
 using AitoMonitoring.Contracts.Edge;
 using AitoMonitoring.Domain.Alarms;
@@ -408,9 +409,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     /// </summary>
     private async Task ApplyConnectionAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
     {
-        var ace = d.ProfileCode == Domain.Gateway.AceAdl200a.ProfileCode;
-        if (ace && c.Via != Connections.Wecon)
-            throw new SetupValidationException(["ACE ADL-200A nối qua gateway WECON (phương án B đã duyệt 25/11) – chọn gateway."]);
+        var ace = d.ProfileCode == AceAdl200a.ProfileCode;
+        // ACE ADL-200A: qua gateway (USR-M100) hoặc máy thu thập đọc thẳng RS-485 (B1 – chủ dự án duyệt 26/11/2026)
         if (c.Via == Connections.Collector)
         {
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
@@ -426,12 +426,12 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (m100 && !ace) errors.Add("USR-M100 chỉ dùng cho ACE ADL-200A.");
         if (m100 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
             errors.Add(m100 ? "Cổng của USR-M100: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
-        if (ace ? c.SlaveId is not (>= 1 and <= Domain.Gateway.AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
+        if (ace ? c.SlaveId is not (>= 1 and <= AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
             errors.Add(ace ? "ID logger ADL-200A 1–7 (đặt bằng công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
         if (c.Parity is not ("NONE" or "EVEN" or "ODD")) errors.Add("Parity: NONE / EVEN / ODD.");
         if (c.StopBits is not (1 or 2)) errors.Add("Stop bits: 1 hoặc 2.");
-        if (ace && g is not null && Gateway.GatewayService.Int(g.Config.RootElement, "pollSeconds") is { } gp && gp < Domain.Gateway.AceAdl200a.MinPollSeconds)
+        if (ace && g is not null && Gateway.GatewayService.Int(g.Config.RootElement, "pollSeconds") is { } gp && gp < AceAdl200a.MinPollSeconds)
             errors.Add($"Chu kỳ đo của gateway {g.Code} đang {gp} giây – ACE ADL-200A cần ít nhất 5 phút: sửa chu kỳ ở mục Gateway trước.");
         if (errors.Count == 0)
         {
@@ -446,8 +446,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         string[]? dims = null;
         if (ace)
         {
-            dims = [.. (c.Dimensions is { Count: > 0 } ds ? ds.ToArray() : Domain.Gateway.AceAdl200a.DefaultDimensions).Distinct()];
-            if (dims.Any(x => !Domain.Gateway.AceAdl200a.AllDimensions.Contains(x)))
+            dims = [.. (c.Dimensions is { Count: > 0 } ds ? ds.ToArray() : AceAdl200a.DefaultDimensions).Distinct()];
+            if (dims.Any(x => !AceAdl200a.AllDimensions.Contains(x)))
                 throw new SetupValidationException(["Đại lượng lấy về: frequency, temperature, voltage."]);
         }
         d.ConnectionConfig = JsonSerializer.SerializeToDocument(new { via = Connections.Wecon, gatewayId = g!.GatewayId.ToString(), port = c.Port, slaveId = c.SlaveId,
@@ -469,7 +469,10 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var port = c.Port?.Trim() ?? "";
         if (port.StartsWith("com", StringComparison.OrdinalIgnoreCase)) port = port.ToUpperInvariant();
         if (!PortName.IsMatch(port)) errors.Add("Cổng COM dạng COM4 (Windows) hoặc /dev/ttyUSB0 (Linux).");
-        if (c.SlaveId is not (>= 1 and <= 247)) errors.Add("Địa chỉ slave 1–247.");
+        var ace = d.ProfileCode == AceAdl200a.ProfileCode;
+        if (ace ? c.SlaveId is not (>= 1 and <= AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
+            errors.Add(ace ? "ID logger ADL-200A 1–7 (công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
+        if (ace && c.Dimensions is { Count: > 0 } dd && dd.Any(x => !AceAdl200a.AllDimensions.Contains(x))) errors.Add("Đại lượng lấy về: frequency, temperature, voltage.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 14400 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");
         var parity = c.Parity?.Trim().ToUpperInvariant() switch { "NONE" or "N" => "None", "EVEN" or "E" => "Even", "ODD" or "O" => "Odd", _ => null };
         if (parity is null) errors.Add("Parity: NONE / EVEN / ODD.");
@@ -497,11 +500,13 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var poll = c.PollSeconds ?? (old is { } o1 ? Gateway.GatewayService.Int(o1, "pollSeconds") : null) ?? 60;
         var timeout = (old is { } o2 ? Gateway.GatewayService.Int(o2, "timeoutMs") : null) ?? 500;
         d.Transport = Transports.Rs485;
+        // ADL-200A: thêm đại lượng lấy về (mặc định tần số + nhiệt độ; có cảm biến analog C/D thì thêm điện áp) – bộ đọc ACE của máy thu thập dùng
+        string[]? dims = ace ? [.. (c.Dimensions is { Count: > 0 } ds ? ds.ToArray() : AceAdl200a.DefaultDimensions).Distinct()] : null;
         d.ConnectionConfig = JsonSerializer.SerializeToDocument(new
         {
             via = Connections.Collector, port, baudRate = c.BaudRate, dataBits = 8, parity, stopBits = c.StopBits, unitId = c.SlaveId,
-            pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(),
-        });
+            pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(), dimensions = dims,
+        }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
     }
 
     /// <summary>

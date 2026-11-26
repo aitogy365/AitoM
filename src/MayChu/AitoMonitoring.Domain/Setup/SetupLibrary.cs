@@ -316,7 +316,7 @@ public static class SetupLibrary
         new("SENECA_Z8AI_R02", "Seneca Z-8AI (8 kênh analog)", "Seneca", "Z-8AI", 8, ChannelKinds.Analog, true, null),
         new("GEOSITER_VWRTU_R03", "Geositer VW-RTU (dây rung)", "Geositer", "VW-RTU", 16, ChannelKinds.VibratingWire, true, null),
         new("HUASI_DCT20S_R02", "Huasi DCT20S (dây rung)", "Huasi", "DCT20S", 16, ChannelKinds.VibratingWire, true, null),
-        new("ACE_ADL200A_R01", "ACE ADL-200A Smart Logger (16 kênh dây rung, qua gateway WECON)", "ACE Instrument", "ADL-200A", 16, ChannelKinds.VibratingWire, true, null),
+        new("ACE_ADL200A_R01", "ACE ADL-200A Smart Logger (16 kênh dây rung; qua USR-M100 hoặc máy thu thập RS-485)", "ACE Instrument", "ADL-200A", 16, ChannelKinds.VibratingWire, true, null),
         new("HUASI_C2000_R02", "Huasi C2000", "Huasi", "C2000", 8, ChannelKinds.Analog, false, "Chưa có tệp số liệu mẫu của hãng – chưa đọc được số đo"),
         new("GEOSITER_OGMIX2026_R03", "Geositer OG-MIX2026", "Geositer", "OG-MIX2026", 8, ChannelKinds.VibratingWire, false, "Thiếu phụ lục giao thức của hãng"),
     ];

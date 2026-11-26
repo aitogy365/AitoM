@@ -1,3 +1,4 @@
+using AitoMonitoring.Contracts.Devices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AitoMonitoring.Api.Access;
@@ -173,8 +174,8 @@ public static class GatewayEndpoints
             if (r.AceMeasureTimeoutMs is { } am) { if (am is < 5_000 or > 600_000) errors.Add("Thời gian chờ đo ACE 5–600 giây."); else c["aceMeasureTimeoutMs"] = am; }
             if (r.AceGapMs is { } ag) { if (ag is < 500 or > 30_000) errors.Add("Thời gian im lặng kết thúc phản hồi ACE 0,5–30 giây."); else c["aceGapMs"] = ag; }
             // ACE ADL-200A: chu kỳ nhanh nhất 5 phút (chủ dự án 25/11)
-            if (r.PollSeconds is { } pa && pa < AitoMonitoring.Domain.Gateway.AceAdl200a.MinPollSeconds
-                && (x.Model == UsrM100.Model || (await svc.LoggersAsync(x, ct)).Any(l => l.ProfileCode == AitoMonitoring.Domain.Gateway.AceAdl200a.ProfileCode)))
+            if (r.PollSeconds is { } pa && pa < AceAdl200a.MinPollSeconds
+                && (x.Model == UsrM100.Model || (await svc.LoggersAsync(x, ct)).Any(l => l.ProfileCode == AceAdl200a.ProfileCode)))
                 errors.Add("Gateway có ACE ADL-200A: chu kỳ đo ít nhất 5 phút.");
             if (r.Profiles is { } ps && c["profiles"] is JsonArray)
             {

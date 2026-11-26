@@ -1,7 +1,8 @@
+using System.Text;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace AitoMonitoring.Domain.Gateway;
+namespace AitoMonitoring.Contracts.Devices;
 
 /// <summary>Một dòng số đo "MES" của ACE ADL-200A: kênh, loại cảm biến số, giờ thiết bị (địa phương, không múi giờ), giá trị nguyên như thiết bị gửi.</summary>
 public sealed record AceReading(int Channel, int Type, DateTime DeviceLocal, decimal Raw, string Line);
@@ -16,7 +17,8 @@ public sealed record AceValue(int Channel, string Dimension, string Unit, double
 /// Giao thức ACE Instrument ADL-200A – tài liệu "ADL-200A Specifications, Commands / Protocol" (Documents/rfcode/ACE).
 /// Lệnh <c>&gt;&gt;?1,{logger},MEA;</c>; phản hồi mỗi số đo một dòng <c>&lt;&lt;!01,{logger},MES:kênh,loại,yy/MM/dd,HH:mm:ss,giá trị;</c>.
 /// Đơn vị theo bảng "Main Functions": loại 1 dây rung ×0,01 Hz · 2 điện áp ×0,1 mV · 3 cầu FSG µV · 4 MPI (chưa hỗ trợ) · 5–7 điện trở Ω.
-/// Gateway WECON gửi NGUYÊN VĂN dòng MES (QĐ 25/11 – duyệt mở rộng bản tin); máy chủ phân tích và quy đổi tại đây.
+/// Dùng CHUNG cho máy chủ (USR-M100 / WECON gửi nguyên văn dòng MES) và máy thu thập (đọc thẳng RS-485 – B1, duyệt 26/11/2026)
+/// → hai đường cho cùng một kết quả.
 /// </summary>
 public static partial class AceAdl200a
 {
@@ -99,4 +101,49 @@ public static partial class AceAdl200a
                 return (null, "UNSUPPORTED_TYPE");
         }
     }
+
+    /// <summary>
+    /// Ghép các mẩu byte nhận được (USR-M100 gom gói ≤ 255 ms; cổng COM đọc từng phần – một dòng có thể bị cắt) thành dòng. Phản hồi ACE kết thúc bằng ";"
+    /// (thường kèm CR/LF); nhiều dòng dính liền ";&lt;&lt;!" cũng tách đúng.
+    /// </summary>
+    public class LineAssembler
+    {
+        private readonly StringBuilder _buf = new();
+        public int Bytes { get; private set; }
+        public void Add(ReadOnlySpan<byte> data) { _buf.Append(Encoding.ASCII.GetString(data)); Bytes += data.Length; }
+        public void Clear() { _buf.Clear(); Bytes = 0; }
+        public IReadOnlyList<string> Lines()
+        {
+            var s = _buf.ToString().Replace(";<<!", ";\n<<!", StringComparison.Ordinal);
+            return [.. s.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        }
+        /// <summary>Đã có dòng NAK của logger (dừng chờ ngay).</summary>
+        public bool HasNak => _buf.ToString().Contains(",NAK:", StringComparison.Ordinal);
+    }
+
+    // ------------------------------------------------------------------ đồng bộ giờ ADL-200A (QĐ 25/11: lệnh chỉnh giờ được mở có kiểm soát)
+    [GeneratedRegex(@"GDD:(\d\d)[/,](\d\d)[/,](\d\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex GddRe();
+    [GeneratedRegex(@"GTT:(\d\d)[:,](\d\d)[:,](\d\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex GttRe();
+
+    /// <summary>Giờ hiện tại của logger từ phản hồi GDD + GTT (giờ địa phương, không múi giờ); null khi không đọc được.</summary>
+    public static DateTime? DeviceClock(IEnumerable<string> lines)
+    {
+        var text = string.Join("\n", lines);
+        var d = GddRe().Match(text); var t = GttRe().Match(text);
+        if (!d.Success || !t.Success) return null;
+        int G(Match m, int i) => int.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
+        try { return new DateTime(2000 + G(d, 1), G(d, 2), G(d, 3), G(t, 1), G(t, 2), G(t, 3), DateTimeKind.Unspecified); }
+        catch (ArgumentOutOfRangeException) { return null; }
+    }
+
+    /// <summary>Lệnh đặt ngày/giờ theo tài liệu ACE: SDD:yy,MM,dd · STT:HH,mm,ss.</summary>
+    public static string SetDate(int logger, DateTime local) => Command(logger, string.Create(CultureInfo.InvariantCulture, $"SDD:{local:yy},{local:MM},{local:dd}"));
+    public static string SetTime(int logger, DateTime local) => Command(logger, string.Create(CultureInfo.InvariantCulture, $"STT:{local:HH},{local:mm},{local:ss}"));
+    /// <summary>Phản hồi "&lt;&lt;!01,{logger},ACK;" của đúng logger.</summary>
+    public static bool IsAck(IEnumerable<string> lines, int logger) =>
+        lines.Any(l => l.StartsWith("<<!", StringComparison.Ordinal) && (l.Contains($",{logger:00},ACK", StringComparison.Ordinal) || l.Contains($",{logger},ACK", StringComparison.Ordinal)));
+    /// <summary>Chỉnh giờ khi lệch quá ngưỡng (QĐ 25/11: &gt; 2 s là lệch).</summary>
+    public const int ClockSyncThresholdSeconds = 2;
 }

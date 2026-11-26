@@ -129,9 +129,9 @@ public sealed class TransferApiTests(PostgresFixture fx) : IClassFixture<Postgre
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/transfers", Req("Lào Cai")))).StatusCode);
         var id = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/transfers", Req("LCa"))))).GetProperty("destinationId").GetGuid();
 
-        // Mật khẩu không bao giờ trả về
+        // QĐ 26/11/2026: mật khẩu luôn hiện cho AITOGY (lưu mã hóa trong CSDL, giải mã khi xem)
         var listText = await (await a.GetAsync($"/api/v1/projects/{p}/transfers")).Content.ReadAsStringAsync();
-        Assert.DoesNotContain("khoa-bi-mat-cua-cuc", listText);
+        Assert.Contains("\"secret\":\"khoa-bi-mat-cua-cuc\"", listText);
         Assert.Contains("\"hasSecret\":true", listText);
         var test = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/transfers/{id}/test")));
         Assert.True(test.GetProperty("ok").GetBoolean());

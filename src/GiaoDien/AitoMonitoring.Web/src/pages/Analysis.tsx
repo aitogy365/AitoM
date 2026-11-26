@@ -108,7 +108,7 @@ export function TrendTab({ project, m, code, from, to, admin }: { project: strin
       <section className="card">
         <div className="toolbar">
           <button className="primary" disabled={busy} onClick={() => void go()}>{busy ? tx('Đang phân tích…') : tx('Phân tích {a}', { a: code })}</button>
-          <details className="grow"><summary className="small">{tx('Tham số (nâng cao)')}</summary><div className="grid2">
+          <details className="grow"><summary className="small">{tx('Tùy chỉnh')}</summary><div className="grid2">
             <label>{tx('Cửa sổ điểm lệch (số lẻ)')}<input type="number" min={3} step={2} value={win} onChange={e => setWin(e.target.value)} /></label>
             <label>{tx('Độ nhạy k (lớn hơn = ít báo hơn)')}<input type="number" step="0.5" min={0.5} value={k} onChange={e => setK(e.target.value)} /></label>
             <label>{tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')}<input type="number" min={2} value={stuck} onChange={e => setStuck(e.target.value)} /></label>

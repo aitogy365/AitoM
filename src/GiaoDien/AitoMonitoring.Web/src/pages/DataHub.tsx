@@ -22,8 +22,8 @@ const STATUS: Record<string, [string, MsgRef]> = {
 type Preset = '1h' | '24h' | '7d' | '30d' | 'custom'
 const PRESETS: [Preset, MsgRef, number][] = [['1h', msg('1 giờ'), 1], ['24h', msg('24 giờ'), 24], ['7d', msg('7 ngày'), 168], ['30d', msg('30 ngày'), 720]]
 const RES: [SeriesRes, MsgRef][] = [['RAW', msg('Từng lần đo')], ['HOUR', msg('Giờ')], ['DAY', msg('Ngày')], ['WEEK', msg('Tuần')]]
-type View = 'tom-tat' | 'bieu-do' | 'bang' | 'xu-the'
-const VIEWS: [View, MsgRef][] = [['tom-tat', msg('Tóm tắt')], ['bieu-do', msg('Biểu đồ')], ['bang', msg('Bảng')], ['xu-the', msg('Xu thế & bất thường')]]
+type View = 'bieu-do' | 'bang' | 'xu-the'
+const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg('Bảng')], ['xu-the', msg('Xu thế & bất thường')]]
 
 const num = so3 // 3 chữ số thập phân toàn hệ thống
 /** Độ phân giải gợi ý theo độ dài khoảng (chủ dự án 25/11): ≤ 1 ngày từng lần đo, ≤ 14 ngày theo giờ, ≤ 120 ngày theo ngày, còn lại theo tuần. */
@@ -75,9 +75,9 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const [q, setQ] = useState('')
   const [preset, setPreset] = useState<Preset>('24h')
   const [custom, setCustom] = useState(() => ({ from: localInput(new Date(Date.now() - 86400000)), to: localInput(new Date()) }))
-  const [res, setRes] = useState<SeriesRes | null>(null) // null = tự gợi ý theo khoảng
-  const [view, setView] = useState<View>('tom-tat')
-  const [tick, setTick] = useState(0) // bấm "Làm mới" → khoảng "đến bây giờ" cập nhật
+  const [view, setView] = useState<View>('bieu-do')
+  const [tick, setTick] = useState(0) // tự cập nhật: khoảng "đến bây giờ" trượt theo
+  const [autoOk, setAutoOk] = useState(true)
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
@@ -95,6 +95,12 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       }, setError)
   }, [project.projectId, tick])
   useEffect(() => { try { localStorage.setItem(SEL_KEY, JSON.stringify(sel)) } catch { /* bỏ qua */ } }, [sel])
+  // D1 (26/11/2026): không có nút Làm mới – tự cập nhật mỗi 60 giây khi khoảng tính đến hiện tại và đang xem Biểu đồ
+  // (Bảng không tự tải lại để khỏi mất vị trí cuộn; Xu thế chạy khi bấm Phân tích).
+  useEffect(() => {
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') setAutoOk(true) }, 60000)
+    return () => window.clearInterval(t)
+  }, [])
 
   const range = useMemo(() => {
     if (preset === 'custom') { const f = new Date(custom.from), t = new Date(custom.to); return { from: f, to: t, ok: f < t } }
@@ -102,8 +108,13 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     const h = PRESETS.find(x => x[0] === preset)![2]
     return { from: new Date(to.getTime() - h * 3600000), to, ok: true }
   }, [preset, custom, tick]) // eslint-disable-line react-hooks/exhaustive-deps
-  const effRes = res ?? autoRes(range.to.getTime() - range.from.getTime())
+  const effRes = autoRes(range.to.getTime() - range.from.getTime()) // D2: luôn tự chọn theo khoảng (chủ dự án 26/11/2026)
 
+  useEffect(() => {
+    if (!autoOk) return
+    setAutoOk(false)
+    if (preset !== 'custom' && view === 'bieu-do' && list) setTick(t => t + 1)
+  }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= MAX_SERIES ? [...s.slice(1), id] : [...s, id])
   const only = (id: string) => setSel([id])
   const shown = useMemo(() => {
@@ -129,20 +140,18 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         {projects.length > 1 && <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
           {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
         <span className="grow" />
-        <button type="button" onClick={() => setTick(t => t + 1)}>↻ {tx('Làm mới')}</button>
         <button type="button" className="primary" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
       </div>
 
       <div className="dh-work">
         <aside className="card dh-list">
           <input type="search" placeholder={tx('Tìm cảm biến…')} value={q} onChange={e => setQ(e.target.value)} aria-label={tx('Tìm cảm biến…')} />
-          <div className="muted small">{tx('Bấm để xem · tích ô để so sánh (tối đa {a})', { a: MAX_SERIES })}</div>
           {list?.length === 0 && <p className="muted">{tx('Dự án chưa có cảm biến.')}</p>}
           <div className="dh-items">{shown.map(m => {
             const s = latest(m.measurementId); const st = s ? STATUS[s.status] : undefined; const on = sel.includes(m.measurementId)
             return <div key={m.measurementId} className={'dh-sensor' + (on ? ' on' : '')} onClick={() => only(m.measurementId)} role="button" tabIndex={0}
               onKeyDown={e => { if (e.key === 'Enter') only(m.measurementId) }}>
-              <input type="checkbox" checked={on} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} />
+              <input type="checkbox" checked={on} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} title={tx('Tích để so sánh (tối đa {a})', { a: MAX_SERIES })} />
               <span className="dh-name">{m.pointCode ?? m.code}</span>
               <span className="dh-val num">{s?.value == null ? '—' : num(s.value)}{s?.value != null && <small>{s.unit}</small>}</span>
               <span className="dh-sub">{m.pointName && m.pointName !== m.pointCode ? m.pointName : m.quantityCode}</span>
@@ -179,18 +188,14 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 <input type="datetime-local" value={custom.from} onChange={e => setCustom(c => ({ ...c, from: e.target.value }))} aria-label={tx('Từ')} />
                 <span>→</span>
                 <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></div>}
-              <div className="dh-ctl"><span className="muted small">{tx('Xem theo')}</span>
-                <select value={res ?? ''} onChange={e => setRes(e.target.value === '' ? null : e.target.value as SeriesRes)} aria-label={tx('Xem theo')}>
-                  <option value="">{tx('Tự động ({a})', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</option>
-                  {RES.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></div>
+              <span className="muted small">{tx('Xem theo: {a}', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</span>
             </div>
             <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? 'on' : ''}
               onClick={() => setView(k)} disabled={k === 'xu-the' && sel.length > 1}>{tx(l)}</button>)}</div>
 
             <ErrorBox error={error} />
             {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
-              {view === 'tom-tat' && <SummaryView key={JSON.stringify(args)} {...args} />}
-              {view === 'bieu-do' && <ChartView key={JSON.stringify(args)} {...args} />}
+              {view === 'bieu-do' && <><SummaryView key={'s' + JSON.stringify(args)} {...args} /><ChartView key={JSON.stringify(args)} {...args} /></>}
               {view === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
               {view === 'xu-the' && primary && <>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
@@ -207,7 +212,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
 interface ViewArgs { project: string; ids: string[]; from: string; to: string; res: SeriesRes; tz: string }
 
 // ======================================================================= Tóm tắt
-function SummaryView({ project, ids, from, to, res, tz }: ViewArgs) {
+function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
   const [rows, setRows] = useState<SeriesSummary[] | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.dataSummary(project, ids, from, to).then(setRows, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -226,36 +231,9 @@ function SummaryView({ project, ids, from, to, res, tz }: ViewArgs) {
           <i>{s.bad > 0 ? <span className="warn-text">{tx('{a} không hợp lệ', { a: s.bad })}</span> : tx('hợp lệ')}</i></div>
       </div>}
     </div>)}
-    {ids.length === 1 && rows[0]?.n > 0 && <Spark project={project} id={ids[0]} from={from} to={to} res={res} />}
   </>
 }
 
-/** Diễn biến nhỏ trong khung Tóm tắt (chỉ 1 cảm biến) – SVG nhẹ, chi tiết xem ở thẻ Biểu đồ. */
-function Spark({ project, id, from, to, res }: { project: string; id: string; from: string; to: string; res: SeriesRes }) {
-  const [pts, setPts] = useState<{ t: number; v: number }[] | null>(null)
-  useEffect(() => {
-    api.dataSeries(project, [id], from, to, res, null, CHART_POINTS).then(p =>
-      setPts(p.rows.filter(r => r.cells[0]?.avg != null).map(r => ({ t: new Date(r.t).getTime(), v: r.cells[0]!.avg! })).reverse()), () => setPts([]))
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!pts || pts.length < 2) return null
-  const W = 900, H = 110, T = 8, B = 8
-  const t0 = new Date(from).getTime(), t1 = new Date(to).getTime()
-  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v))
-  const lo0 = lo, hi0 = hi
-  if (hi === lo) { lo -= 1; hi += 1 }
-  const x = (t: number) => W * (t - t0) / (t1 - t0), y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo))
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ')
-  const e = pts[pts.length - 1]
-  return <figure className="dh-spark">
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={tx('Diễn biến trong khoảng')}>
-      <path d={`${d} L${x(e.t).toFixed(1)} ${H - B} L${x(pts[0].t).toFixed(1)} ${H - B} Z`} className="area" />
-      <path d={d} className="line" vectorEffect="non-scaling-stroke" />
-    </svg>
-    <figcaption className="muted small">{tx('Diễn biến trong khoảng · nhỏ nhất {a} · lớn nhất {b} – xem chi tiết ở thẻ Biểu đồ', { a: num(lo0), b: num(hi0) })}</figcaption>
-  </figure>
-}
-
-// ======================================================================= Biểu đồ
 function ChartView({ project, ids, from, to, res, tz }: ViewArgs) {
   const [page, setPage] = useState<SeriesPage | null>(null)
   const [error, setError] = useState<unknown>(null)

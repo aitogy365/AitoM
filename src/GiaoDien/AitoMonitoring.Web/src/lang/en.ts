@@ -958,6 +958,9 @@ export const EN = {
   'Việc cần xem xét': 'Items to review',
   'Mở Tổng quan': 'Open overview',
   'Mở rộng': 'Expand',
+  'Xem theo: {a}': 'Shown by: {a}',
+  'Tích để so sánh (tối đa {a})': 'Tick to compare (up to {a})',
+  'Tùy chỉnh': 'Customize',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

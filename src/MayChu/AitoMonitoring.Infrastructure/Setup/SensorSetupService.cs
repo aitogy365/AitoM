@@ -28,7 +28,8 @@ public sealed record ReplaceSensorRequest(string Serial, List<SignalInput> Signa
 /// SourceIdentityId = máy thu thập nào đọc (thường lấy từ "Phát hiện thiết bị"). WECON: gateway WECON (GatewayId + cổng gateway…).
 /// </summary>
 public sealed record ConnectionInput(string Via, Guid? GatewayId = null, string? Port = null, int? SlaveId = null, int? BaudRate = null, string? Parity = null, int? StopBits = null,
-    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null, List<string>? Dimensions = null, int? ListenPort = null, string? ClockTimezone = null);
+    Guid? SourceIdentityId = null, int? PollSeconds = null, Guid? MachineId = null, List<string>? Dimensions = null, int? ListenPort = null, string? ClockTimezone = null,
+    string? Host = null, int? TcpPort = null);
 public static class Connections { public const string Collector = "COLLECTOR", Wecon = "WECON"; }
 public sealed record MoveSensorRequest(List<SignalInput> Signals);
 
@@ -417,6 +418,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             if (d.Transport == Connections.Wecon) { d.Transport = Transports.Rs485; d.ConnectionConfig = null; }
             // Thiết bị tự gửi qua mạng (VW-RTU, DCT20S – B2 26/11/2026): máy thu thập mở cổng nhận TCP theo cấu hình này
             if (d.Transport == Transports.TcpPush) { if (c.ListenPort is not null || c.MachineId is not null || c.ClockTimezone is not null) await ApplyCollectorPushAsync(projectId, d, c, ct); return; }
+            if (!string.IsNullOrWhiteSpace(c.Host)) { await ApplyCollectorModbusTcpAsync(projectId, d, c, ct); return; }
             if (c.Port is not null) await ApplyCollectorRs485Async(projectId, d, c, ct);
             return;
         }
@@ -522,6 +524,46 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         {
             via = Connections.Collector, port, baudRate = c.BaudRate, dataBits = 8, parity, stopBits = c.StopBits, unitId = c.SlaveId,
             pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(), dimensions = dims,
+        }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex HostName = new(@"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9\-\.]{0,251}[A-Za-z0-9])?$");
+
+    /// <summary>
+    /// Seneca Z-8AI qua Ethernet – bộ chuyển Z-KEY (hoặc bộ chuyển RS-485↔Modbus TCP tương đương) – chủ dự án duyệt 26/11/2026 (cách A, giả lập Phase 1).
+    /// Lưu đúng khóa adapter Z-8AI đọc: host, tcpPort, unitId, pollSeconds, timeoutMs + sourceIdentityId của máy thu thập. Chỉ đọc (FC03).
+    /// </summary>
+    private async Task ApplyCollectorModbusTcpAsync(Guid projectId, Datalogger d, ConnectionInput c, CancellationToken ct)
+    {
+        var errors = new List<string>();
+        if (d.ProfileCode != "SENECA_Z8AI_R02") errors.Add("Nối qua Ethernet (Modbus TCP) hiện chỉ cho Seneca Z-8AI.");
+        var host = c.Host!.Trim();
+        if (!HostName.IsMatch(host)) errors.Add("Địa chỉ IP hoặc tên máy của bộ chuyển Ethernet không hợp lệ (vd. 192.168.1.50).");
+        if (c.TcpPort is not (>= 1 and <= 65535)) errors.Add("Cổng TCP 1–65535 (Modbus TCP thường là 502).");
+        if (c.SlaveId is not (>= 1 and <= 247)) errors.Add("Địa chỉ slave 1–247.");
+        if (c.PollSeconds is < 1 or > 86400) errors.Add("Chu kỳ đọc 1–86400 giây.");
+        EdgeMachine? machine = null;
+        if (c.MachineId is { } mid && (machine = await db.EdgeMachines.SingleOrDefaultAsync(x => x.MachineId == mid, ct)) is null)
+            errors.Add("Máy thu thập không còn – chọn lại.");
+        if (errors.Count > 0) throw new SetupValidationException(errors);
+
+        var old = d.ConnectionConfig?.RootElement;
+        Guid? identity = machine is not null ? await BindMachineAsync(projectId, d, machine, ct) : null;
+        identity ??= old is { } o0 && Guid.TryParse(Gateway.GatewayService.Str(o0, "sourceIdentityId"), out var g0) ? g0 : null;
+        // Cùng máy thu thập + cùng địa chỉ:cổng + cùng slave = trùng thiết bị
+        var others = await db.Dataloggers.AsNoTracking().Where(x => x.Transport == Transports.ModbusTcp && x.DataloggerId != d.DataloggerId && x.ConnectionConfig != null).ToListAsync(ct);
+        var clash = others.FirstOrDefault(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "host"), host, StringComparison.OrdinalIgnoreCase)
+            && Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "tcpPort") == c.TcpPort
+            && Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "unitId") == c.SlaveId
+            && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString());
+        if (clash is not null && await LoggerInProjectAsync(projectId, clash.DataloggerId, clock.GetUtcNow(), ct))
+            throw new SetupValidationException([$"Datalogger {clash.ModelCode} serial {clash.SerialNumber} đã dùng {host}:{c.TcpPort} slave {c.SlaveId}."]);
+        var poll = c.PollSeconds ?? (old is { } o1 ? Gateway.GatewayService.Int(o1, "pollSeconds") : null) ?? 60;
+        var timeout = (old is { } o2 && Gateway.GatewayService.Str(o2, "host") is not null ? Gateway.GatewayService.Int(o2, "timeoutMs") : null) ?? 1000;
+        d.Transport = Transports.ModbusTcp;
+        d.ConnectionConfig = JsonSerializer.SerializeToDocument(new
+        {
+            via = Connections.Collector, host, tcpPort = c.TcpPort, unitId = c.SlaveId, pollSeconds = poll, timeoutMs = timeout, sourceIdentityId = identity?.ToString(),
         }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
     }
 

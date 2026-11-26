@@ -1,0 +1,111 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using AitoMonitoring.GiaLap;
+
+// aito-gia-lap – giả lập thiết bị cho AitoMonitoring (Phase 1: 30 cảm biến Seneca Z-8AI qua Ethernet/Modbus TCP, chủ dự án duyệt 26/11/2026).
+//   tao-du-an  : tạo dự án "GIẢ LẬP – Z-8AI (Phase 1)" trên website (đăng nhập quản trị)
+//   chay       : chạy 4 Z-8AI ảo (mặc định 8 giờ) – máy thu thập thật đọc qua Modbus TCP
+//   bao-cao    : đối chiếu đáp án với số liệu trên máy chủ → bao-cao.html + bao-cao.csv (ĐẠT / KHÔNG ĐẠT)
+Console.OutputEncoding = Encoding.UTF8;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+var o = Options.Parse(args);
+if (o is null) { Console.WriteLine(Options.Help); return 1; }
+using var cts = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+try
+{
+    return o.Command switch
+    {
+        "tao-du-an" => await TaoDuAn.RunAsync(o, cts.Token),
+        "chay" => await Chay.RunAsync(o, cts.Token),
+        "bao-cao" => await BaoCao.RunAsync(o, cts.Token),
+        _ => 1,
+    };
+}
+catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or JsonException)
+{
+    Console.ForegroundColor = ConsoleColor.Red; Console.WriteLine("Lỗi: " + e.Message); Console.ResetColor();
+    return 2;
+}
+
+namespace AitoMonitoring.GiaLap
+{
+    public sealed record Options(string Command, Uri Server, string Dir, string ModbusHost, int ModbusPort, double Hours, string? Run)
+    {
+        public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "aito-gia-lap");
+
+        public const string Help = """
+            aito-gia-lap – giả lập 30 cảm biến Seneca Z-8AI cho AitoMonitoring (Phase 1)
+
+              aito-gia-lap tao-du-an [--may-chu https://monitoring.aitogy.vn] [--cong 5502]
+              aito-gia-lap chay      [--gio 8] [--cong 5502] [--dia-chi 127.0.0.1]
+              aito-gia-lap bao-cao   [--lan <thư mục lần chạy>]   (mặc định: lần chạy mới nhất)
+
+              --thu-muc <đường dẫn>   nơi lưu du-an.json và các lần chạy (mặc định %USERPROFILE%\aito-gia-lap)
+            Xem HUONG-DAN.md cạnh chương trình.
+            """;
+
+        public static Options? Parse(string[] a)
+        {
+            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao")) return null;
+            string? Get(string k) { var i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
+            var server = new Uri(Get("--may-chu") ?? "https://monitoring.aitogy.vn");
+            var hours = double.TryParse(Get("--gio"), NumberStyles.Float, CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 8;
+            var port = int.TryParse(Get("--cong"), out var p) && p is > 0 and < 65536 ? p : 5502;
+            return new(a[0], server, Get("--thu-muc") ?? DefaultDir, Get("--dia-chi") ?? "127.0.0.1", port, hours, Get("--lan"));
+        }
+    }
+
+    public static class Chay
+    {
+        public static async Task<int> RunAsync(Options o, CancellationToken ct)
+        {
+            var clock = TimeProvider.System;
+            var start = clock.GetUtcNow();
+            var sc = Scenario.For(start, TimeSpan.FromHours(o.Hours));
+            var dir = Path.Combine(o.Dir, "lan-chay-" + start.ToLocalTime().ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(dir);
+            await File.WriteAllTextAsync(Path.Combine(dir, "kich-ban.json"), JsonSerializer.Serialize(new
+            {
+                start = sc.Start, end = sc.End, hours = o.Hours, host = o.ModbusHost, port = o.ModbusPort, intervalSeconds = 300,
+                alarm = new { sensor = Z8AiModel.Name(sc.AlarmSensor), from = sc.Start + sc.AlarmAt, to = sc.Start + sc.AlarmAt + sc.AlarmFor, milliamp = Z8AiModel.AlarmMilliamp },
+                offline = new { unit = sc.OfflineUnit, from = sc.Start + sc.OfflineAt, to = sc.Start + sc.OfflineAt + sc.OfflineFor },
+                loss = new { sensor = Z8AiModel.Name(sc.LossSensor), from = sc.Start + sc.LossAt, to = sc.Start + sc.LossAt + sc.LossFor, milliamp = Z8AiModel.LossMilliamp },
+                seed = sc.Seed,
+            }, new JsonSerializerOptions { WriteIndented = true }), ct);
+            using var logFile = new StreamWriter(Path.Combine(dir, "nhat-ky.txt"), append: true, Encoding.UTF8) { AutoFlush = true };
+            var log = new Tee(Console.Out, logFile);
+            await using var slave = new ModbusTcpSlave(sc, IPAddress.Parse(o.ModbusHost), o.ModbusPort, Path.Combine(dir, "dap-an.csv"), clock, log);
+            slave.Start();
+            string L(DateTimeOffset t) => t.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
+            log.WriteLine($"Giả lập 4 Z-8AI (30 cảm biến) tại {o.ModbusHost}:{slave.Port} – từ {L(sc.Start)} đến {L(sc.End)} ({o.Hours:0.##} giờ). Thư mục: {dir}");
+            log.WriteLine($"Kịch bản: {Z8AiModel.Name(sc.AlarmSensor)} vượt ngưỡng {L(sc.Start + sc.AlarmAt)}–{L(sc.Start + sc.AlarmAt + sc.AlarmFor)} · " +
+                $"Z-8AI #{sc.OfflineUnit} không trả lời {L(sc.Start + sc.OfflineAt)}–{L(sc.Start + sc.OfflineAt + sc.OfflineFor)} · " +
+                $"{Z8AiModel.Name(sc.LossSensor)} đứt dây {L(sc.Start + sc.LossAt)}–{L(sc.Start + sc.LossAt + sc.LossFor)}");
+            log.WriteLine("Ctrl+C để dừng sớm. Không để máy ngủ.");
+            try
+            {
+                while (clock.GetUtcNow() < sc.End)
+                {
+                    await Task.Delay(TimeSpan.FromMinutes(5) < sc.End - clock.GetUtcNow() ? TimeSpan.FromMinutes(5) : (sc.End - clock.GetUtcNow()) + TimeSpan.FromMilliseconds(50), ct);
+                    var left = sc.End - clock.GetUtcNow();
+                    log.WriteLine($"── {L(clock.GetUtcNow())}: {slave.DataReads} lần đọc số đo, {slave.Silenced} yêu cầu không trả lời (kịch bản), còn {Math.Max(0, left.TotalMinutes):0} phút");
+                }
+            }
+            catch (OperationCanceledException) { log.WriteLine("Dừng sớm theo yêu cầu."); }
+            log.WriteLine($"Kết thúc: {slave.DataReads} lần đọc số đo. Chạy \"aito-gia-lap bao-cao\" sau khi máy thu thập gửi hết (khoảng 5 phút).");
+            return 0;
+        }
+    }
+
+    /// <summary>Ghi đồng thời ra màn hình và tệp nhật ký.</summary>
+    internal sealed class Tee(TextWriter a, TextWriter b) : TextWriter
+    {
+        private readonly Lock _gate = new();
+        public override Encoding Encoding => Encoding.UTF8;
+        public override void WriteLine(string? value) { lock (_gate) { a.WriteLine(value); b.WriteLine(value); } }
+        public override void Write(char value) { lock (_gate) { a.Write(value); b.Write(value); } }
+    }
+}

@@ -231,6 +231,8 @@ export interface PlanSensorBody { pointId: string | null; name: string; serial: 
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
 export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
   parity: string | null; stopBits: number | null; machineId: string | null
+  /** Z-8AI qua Ethernet (Z-KEY / bộ chuyển Modbus TCP): địa chỉ + cổng TCP. */
+  host?: string | null; tcpPort?: number | null
   /** Thiết bị tự gửi TCP (VW-RTU, DCT20S): cổng nhận trên máy thu thập + múi giờ đồng hồ thiết bị. */
   listenPort?: number | null; clockTimezone?: string | null }
 /** Máy thu thập đã tự đăng ký (chưa gán hoặc thuộc dự án). */

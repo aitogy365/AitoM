@@ -964,6 +964,8 @@ export const EN = {
   'Đang cảnh báo': 'Active alarms',
   'Hệ thống': 'System',
   'Bấm để xem hệ số & chi tiết': 'Click for coefficients & details',
+  'Máy thu thập qua Ethernet (Z-KEY)': 'Collector via Ethernet (Z-KEY)',
+  'Địa chỉ IP bộ chuyển (vd. 192.168.1.50)': 'Converter IP address (e.g. 192.168.1.50)',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

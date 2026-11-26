@@ -172,6 +172,26 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(("TCP_PUSH", "Asia/Shanghai"), (l.GetProperty("transport").GetString(), l.GetProperty("clockTimezone").GetString()));
     }
 
+    [ClickHouseFact] // Z-8AI qua Ethernet (Z-KEY / Modbus TCP) – chủ dự án duyệt cách A 26/11/2026 (giả lập Phase 1)
+    public async Task Z8ai_QuaEthernet_ModbusTcp_CauHinhChoMayThuThap()
+    {
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng thử Ethernet", "Đập thử Ethernet", null, null, null, null, null, null, 300);
+        PlanSensor Mn(string name, string ch) => new(null, name, null, "MA_WATER_LEVEL", "WATER_LEVEL", "m", "ANALOG_CURRENT_4_20", 0, 10, null, null, null,
+            [new PlanSignal("", ch, null, null, null, null, null, null, null)]);
+        var z = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-ETH-1", new PlanConnection("COLLECTOR", null, null, 2, null, null, null, null, Host: "127.0.0.1", TcpPort: 5502),
+            [Mn("MN-01", "1"), Mn("MN-02", "2")]);
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [z with { Connection = z.Connection! with { TcpPort = 0 } }]))));
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [z with { Connection = z.Connection! with { Host = "co dau cach" } }]))));
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [z]))))).GetProperty("projectId").GetGuid();
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        var c = l.GetProperty("connection");
+        Assert.Equal(("COLLECTOR", "127.0.0.1", 5502, 2, 300), (c.GetProperty("via").GetString(), c.GetProperty("host").GetString(), c.GetProperty("tcpPort").GetInt32(),
+            c.GetProperty("unitId").GetInt32(), c.GetProperty("pollSeconds").GetInt32()));
+        Assert.Equal("MODBUS_TCP", l.GetProperty("transport").GetString());
+        Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

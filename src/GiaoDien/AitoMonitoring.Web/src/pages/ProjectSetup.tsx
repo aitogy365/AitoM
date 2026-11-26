@@ -51,10 +51,11 @@ const NIL = '00000000-0000-0000-0000-000000000000'
 /** Thiết bị tự gửi qua mạng TCP tới máy thu thập (B2): cổng nhận mặc định + múi giờ đồng hồ mặc định (Geositer: giờ Bắc Kinh UTC+8 cố định). */
 const PUSH: Record<string, { port: number; tz: string }> = { GEOSITER_VWRTU_R03: { port: 5020, tz: 'Asia/Shanghai' }, HUASI_DCT20S_R02: { port: 5021, tz: '' } }
 const OTHER = 'OTHER'
-type ConnKind = 'USR_M300' | 'COLLECTOR'
+/** ETHERNET: Z-8AI qua bộ chuyển Z-KEY (Modbus TCP) – máy thu thập đọc qua mạng (26/11/2026). */
+type ConnKind = 'USR_M300' | 'COLLECTOR' | 'ETHERNET'
 /** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
 interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: string; baud: string; parity: string; stopBits: string; machineId: string; locked?: string
-  listenPort: string; clockTz: string }
+  listenPort: string; clockTz: string; host: string; tcpPort: string }
 interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
 interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
   lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null }
@@ -78,7 +79,7 @@ const fits = (sig: string, ch: string, profile: string) => ((sig === 'VW' || sig
 const emptyTransfer: WTransfer = { protocol: '', agency: '', format: '', provinceCode: '', facilityCode: '', stationCode: '', host: '', port: '', remotePath: '', url: '', authMode: 'NONE',
   username: '', secret: '', emailTo: '', separator: 'TAB' }
 const defaultConn = (profile: string): WConn => ({ kind: profile === ACE ? 'USR_M300' : 'COLLECTOR', gatewayKey: '', port: '', slaveId: '1', baud: '38400', parity: 'NONE', stopBits: '1', machineId: '',
-  listenPort: PUSH[profile] ? String(PUSH[profile].port) : '', clockTz: PUSH[profile]?.tz ?? '' })
+  listenPort: PUSH[profile] ? String(PUSH[profile].port) : '', clockTz: PUSH[profile]?.tz ?? '', host: '', tcpPort: '502' })
 
 // ---- Hãng → Model → Công thức (thư viện)
 const modelOf = (lib: SetupLibraryData, brand: string, model: string) => lib.brands.find(b => b.code === brand)?.models.find(m => m.code === model)
@@ -183,6 +184,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
         const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : PUSH[x.profileCode ?? '']
           ? { ...defaultConn(x.profileCode ?? ''), listenPort: c.listenPort != null ? String(c.listenPort) : String(PUSH[x.profileCode ?? ''].port), clockTz: x.clockTimezone ?? '' }
+          : c.via === 'COLLECTOR' && c.host ? { ...defaultConn(''), kind: 'ETHERNET', host: String(c.host), tcpPort: String(c.tcpPort ?? 502), slaveId: String(c.unitId ?? 1) }
           : c.via === 'COLLECTOR'
           ? { ...defaultConn(''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
             parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: 'USR_M300', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
@@ -217,6 +219,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
           dataloggerId: l.dataloggerId, profileCode: l.profileCode, serial: l.serial.trim(),
           connection: l.conn.locked ? null : l.conn.kind === 'USR_M300' ? (l.conn.gatewayKey ? { kind: 'USR_M300', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
             parity: l.conn.parity, stopBits: num(l.conn.stopBits), machineId: null } : null)
+            : l.conn.kind === 'ETHERNET' ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: num(l.conn.slaveId), baudRate: null, parity: null, stopBits: null,
+              machineId: l.conn.machineId || null, host: l.conn.host.trim() || null, tcpPort: num(l.conn.tcpPort) }
             : PUSH[l.profileCode] ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: null, baudRate: null, parity: null, stopBits: null, machineId: l.conn.machineId || null,
               listenPort: num(l.conn.listenPort), clockTimezone: l.conn.clockTz }
             : { kind: 'COLLECTOR', gatewayKey: null, port: l.conn.port.trim() || null, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud), parity: l.conn.parity,
@@ -453,7 +457,8 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
             ? <select value={l.conn.kind} aria-label={tx('Truyền tin qua')} onChange={e => {
               const k = e.target.value as ConnKind
               setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(l.profileCode), kind: k, gatewayKey: k === 'USR_M300' ? gws[0]?.key ?? '' : '' } } : x), gws[0]?.key))
-            }}><option value="USR_M300">USR-M300</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option></select>
+            }}><option value="USR_M300">USR-M300</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option>
+              {l.profileCode === Z8 && <option value="ETHERNET">{tx('Máy thu thập qua Ethernet (Z-KEY)')}</option>}</select>
             : PUSH[l.profileCode] ? tx('Máy thu thập – nhận qua mạng (TCP)') : tx('Máy thu thập (PC tại trạm)')}</td>
           <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : l.conn.kind === 'USR_M300'
             ? <div className="row-line">
@@ -468,7 +473,11 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
             : <div className="row-line">
               <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
                 <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(m => <option key={m.machineId} value={m.machineId}>{m.hostname}</option>)}</select>
-              {PUSH[l.profileCode] ? <>
+              {l.conn.kind === 'ETHERNET' ? <>
+                <input value={l.conn.host} onChange={e => set(l.key, { host: e.target.value })} placeholder={tx('Địa chỉ IP bộ chuyển (vd. 192.168.1.50)')} maxLength={253} />
+                <label className="inline">{tx('Cổng TCP')}<input className="num" type="number" min={1} max={65535} value={l.conn.tcpPort} onChange={e => set(l.key, { tcpPort: e.target.value })} /></label>
+                <label className="inline">{tx('Slave')}<input className="num" type="number" min={1} max={247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
+              </> : PUSH[l.profileCode] ? <>
                 <label className="inline">{tx('Cổng nhận')}<input className="num" type="number" min={1024} max={65535} value={l.conn.listenPort} onChange={e => set(l.key, { listenPort: e.target.value })} /></label>
                 <select value={l.conn.clockTz} onChange={e => set(l.key, { clockTz: e.target.value })} aria-label={tx('Múi giờ đồng hồ thiết bị')}>
                   <option value="">{tx('Múi giờ đồng hồ thiết bị: chưa xác minh')}</option>
@@ -677,7 +686,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
       <tbody>{loggers.map(l => <tr key={l.key}>
         <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.model} · <span className="mono">{l.serial || '—'}</span>{!l.dataloggerId && <span className="tag"> {tx('Mới')}</span>}</td>
         <td>{l.conn.locked ? l.conn.locked : l.conn.kind === 'USR_M300' ? `${gws.find(g => g.key === l.conn.gatewayKey)?.name ?? '—'} · ${l.conn.port || '—'} · ${l.profileCode === ACE ? 'ID' : 'slave'} ${l.conn.slaveId}`
-          : `${tx('Máy thu thập')} · ${PUSH[l.profileCode] ? `TCP ${l.conn.listenPort || '—'}` : l.conn.port || tx('gán sau')}`}</td>
+          : `${tx('Máy thu thập')} · ${l.conn.kind === 'ETHERNET' ? `${l.conn.host || '—'}:${l.conn.tcpPort || '—'} · slave ${l.conn.slaveId}` : PUSH[l.profileCode] ? `TCP ${l.conn.listenPort || '—'}` : l.conn.port || tx('gán sau')}`}</td>
         <td>{l.sensors.map(s => s.name).join(', ') || '—'}</td>
       </tr>)}</tbody></table>
     {nWait > 0 && <p className="small"><span className="tag warn">{tx('Chờ hệ số')}</span> {tx('{a} cảm biến chưa đủ hệ số/zero – vẫn thu số gốc, bổ sung sau bằng cách mở lại dự án.', { a: nWait })}</p>}

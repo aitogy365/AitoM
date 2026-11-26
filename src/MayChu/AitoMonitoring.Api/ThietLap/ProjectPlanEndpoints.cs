@@ -33,8 +33,9 @@ public sealed record PlanGateway(string Key, Guid? GatewayId, string Name);
 
 /// <summary>Phương thức truyền tin của một datalogger: USR_M300 (cổng COM1/COM2 + ID logger / slave) hoặc COLLECTOR (máy thu thập PC – cổng để trống = gán sau).</summary>
 /// Thiết bị tự gửi TCP (VW-RTU, DCT20S): ListenPort = cổng nhận trên máy thu thập, ClockTimezone = múi giờ đồng hồ thiết bị.
+/// Z-8AI qua Ethernet (bộ chuyển Z-KEY / RS-485↔TCP, chủ dự án duyệt 26/11/2026 – cách A): Host + TcpPort, SlaveId = địa chỉ Modbus của Z-8AI.
 public sealed record PlanConnection(string Kind, string? GatewayKey, string? Port, int? SlaveId, int? BaudRate, string? Parity, int? StopBits, Guid? MachineId,
-    int? ListenPort = null, string? ClockTimezone = null);
+    int? ListenPort = null, string? ClockTimezone = null, string? Host = null, int? TcpPort = null);
 
 /// <summary>Tín hiệu của cảm biến: kênh theo SỐ KÊNH (datalogger mới chưa có Id kênh). Hệ số, zero, ngưỡng đều không bắt buộc.</summary>
 public sealed record PlanSignal(string Code, string? Channel, Dictionary<string, double>? Coefficients, double? ZeroR0, double? ZeroT0, string? Direction,
@@ -120,6 +121,8 @@ public static class ProjectPlanEndpoints
                     errors.Add($"{label}: USR-M300 đọc ACE ADL-200A và Seneca Z-8AI qua RS-485.");
                 if (c.Kind == "USR_M300" && gateways.All(x => x.Key != c.GatewayKey)) errors.Add($"{label}: chọn gateway USR-M300.");
                 if (c.Kind == "USR_M300" && c.Port is not ("COM1" or "COM2")) errors.Add($"{label}: cổng của USR-M300 là COM1 hoặc COM2.");
+                if (c.Kind == "COLLECTOR" && !string.IsNullOrWhiteSpace(c.Host) && l.ProfileCode != "SENECA_Z8AI_R02")
+                    errors.Add($"{label}: nối qua Ethernet (Modbus TCP) hiện chỉ cho Seneca Z-8AI.");
             }
         }
         // USR-M300: một cổng = một đường RS-485 → một loại datalogger, một tốc độ; ADL-200A tối đa 7 logger/cổng; ID/slave khác nhau
@@ -235,6 +238,8 @@ public static class ProjectPlanEndpoints
                     c.StopBits ?? 1, Dimensions: l.ProfileCode == AceAdl200a.ProfileCode ? AceDims(l) : null),
                 { Kind: "COLLECTOR" } c when push.Contains(l.ProfileCode) && (c.ListenPort is not null || c.MachineId is not null || c.ClockTimezone is not null) =>
                     new ConnectionInput(Connections.Collector, null, null, null, null, null, null, null, p.MeasureIntervalSeconds, c.MachineId, null, c.ListenPort, c.ClockTimezone ?? ""),
+                { Kind: "COLLECTOR", Host: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, null, c.SlaveId ?? 1, null, null, null, null,
+                    p.MeasureIntervalSeconds, c.MachineId, Host: c.Host, TcpPort: c.TcpPort),
                 { Kind: "COLLECTOR", Port: { Length: > 0 } } c => new ConnectionInput(Connections.Collector, null, c.Port, c.SlaveId ?? 1, c.BaudRate ?? 38400, c.Parity ?? "NONE",
                     c.StopBits ?? 1, null, p.MeasureIntervalSeconds, c.MachineId, l.ProfileCode == AceAdl200a.ProfileCode ? AceDims(l) : null),
                 _ => null,

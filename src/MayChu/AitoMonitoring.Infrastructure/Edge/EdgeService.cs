@@ -50,10 +50,10 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
             .Where(a => a.DeviceKind == "DATALOGGER" && stationIds.Contains(a.StationId) && a.SupersededAt == null
                         && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now))
             .Select(a => a.DeviceId).ToListAsync(ct);
-        // Datalogger khai rõ máy thu thập này (connectionConfig.sourceIdentityId) – RS-485 và thiết bị tự gửi TCP (B2 26/11/2026),
+        // Datalogger khai rõ máy thu thập này (connectionConfig.sourceIdentityId) – RS-485, Z-8AI qua Ethernet (Modbus TCP) và thiết bị tự gửi TCP (B2 26/11/2026),
         // chỉ khi đang gắn vào trạm của đúng dự án.
         var idText = identity.SourceIdentityId.ToString();
-        var rs485 = await db.Dataloggers.AsNoTracking().Where(d => (d.Transport == Transports.Rs485 || d.Transport == Transports.TcpPush) && d.ConnectionConfig != null)
+        var rs485 = await db.Dataloggers.AsNoTracking().Where(d => (d.Transport == Transports.Rs485 || d.Transport == Transports.TcpPush || d.Transport == Transports.ModbusTcp) && d.ConnectionConfig != null)
             .Select(d => new { d.DataloggerId, d.ConnectionConfig }).ToListAsync(ct);
         static string? Owner(JsonDocument c) => c.RootElement.TryGetProperty("sourceIdentityId", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         var claimed = rs485.Where(d => Owner(d.ConnectionConfig!) == idText).Select(d => d.DataloggerId).ToList();

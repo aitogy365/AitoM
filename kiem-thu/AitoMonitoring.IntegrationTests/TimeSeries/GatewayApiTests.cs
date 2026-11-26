@@ -254,4 +254,139 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
         Assert.Equal(["frequency", "temperature"], a1.ConnectionConfig!.RootElement.GetProperty("dimensions").EnumerateArray().Select(x => x.GetString()));
     }
+
+    /// <summary>USR-M100 giả: nhận lệnh ở ".../comN/down", trả lời ở ".../comN/up" (cắt làm 2 mẩu như M100 gom gói) theo hàm <see cref="Reply"/>.</summary>
+    private sealed class FakeM100 : AitoMonitoring.Infrastructure.Gateway.IGatewayMqtt
+    {
+        private Func<string, byte[], Task>? _h;
+        public readonly List<string> Sent = [];
+        public Func<string, string, string?> Reply = (_, _) => null;
+        public bool Enabled => true;
+        public bool Connected => true;
+        public void OnRaw(Func<string, byte[], Task> handler) => _h = handler;
+        public Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<string?> ProvisionAsync(string username, string password, System.Text.Json.Nodes.JsonArray acls, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task PublishConfigAsync(string topicBase, System.Text.Json.Nodes.JsonObject config, CancellationToken ct) => Task.CompletedTask;
+        public Task PublishRawAsync(string topic, byte[] payload, CancellationToken ct)
+        {
+            var cmd = Encoding.ASCII.GetString(payload).TrimEnd('\r');
+            var port = topic.Split('/')[5];
+            lock (Sent) Sent.Add($"{port} {cmd}");
+            if (Reply(port, cmd) is { } r)
+                _ = Task.Run(async () =>
+                {
+                    var b = Encoding.ASCII.GetBytes(r); var half = b.Length / 2;
+                    var up = topic[..^"/down".Length] + "/up";
+                    await Task.Delay(60); await _h!(up, b[..half]);
+                    await Task.Delay(40); await _h!(up, b[half..]);
+                });
+            return Task.CompletedTask;
+        }
+        public int Count(string port, string cmd) { lock (Sent) return Sent.Count(x => x.StartsWith($"{port} ", StringComparison.Ordinal) && x.Contains($",{cmd}", StringComparison.Ordinal)); }
+    }
+
+    /// <summary>
+    /// USR-M100 4G (QĐ 26/11/2026 – không có quyền Lua): máy chủ gửi lệnh ACE qua MQTT truyền trong suốt. Tạo gateway (mật khẩu MQTT trả MỘT LẦN, không lưu),
+    /// chu kỳ ≥ 5 phút, chỉ ACE trên COM1/COM2; endpoint công khai từ chối M100; một chu kỳ: COM1 logger 1 lệch giờ → GDD/GTT → SDD/STT/SVE (ACK) → MEA → Hz + °C vào chuỗi;
+    /// COM2 logger 1 trả NAK → hỏi lại 1 lần → lỗi NAK:04 ở trạng thái; chạy lại cùng mốc → không trùng, không chỉnh giờ lại.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task UsrM100_MayChuGuiLenh_DongBoGio_HoiLai_KhongTrung()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var gw = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("M100A", "USR-M100 cụm A", "ST05", "USR-M100"))));
+        var gwId = gw.GetProperty("gatewayId").GetGuid();
+        Assert.Equal("USR-M100", gw.GetProperty("model").GetString());
+        Assert.True(gw.GetProperty("mqttPassword").GetString()!.Length >= 20);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("M100X", "x", "ST05", "KHAC")))).StatusCode);
+        // chu kỳ < 5 phút bị từ chối; thời gian chờ ngắn nhất để kiểm thử nhanh
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
+            new UpdateGatewayRequest(null, null, 60, null, null, null, null)))).StatusCode);
+        await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}", new UpdateGatewayRequest(null, null, 300, null, null, null, null, AceMeasureTimeoutMs: 5_000, AceGapMs: 500))));
+
+        var url = $"/api/v1/projects/{p}/setup/dataloggers";
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
+            new AddDataloggerRequest("ACE_ADL200A_R01", "M1-X", "Cụm M", null, new ConnectionInput("WECON", gwId, "COM3", 1, 38400, "NONE", 1))))).StatusCode); // M100 chỉ COM1/COM2
+        var z8 = await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-M1", "Cụm M", null, new ConnectionInput("WECON", gwId, "COM1", 1, 9600, "NONE", 1))));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, z8.StatusCode);
+        Assert.Contains("chỉ dùng cho ACE", await z8.Content.ReadAsStringAsync()); // USR-M100 chỉ cho ACE ADL-200A
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "M1-A", "Cụm M", null, new ConnectionInput("WECON", gwId, "COM1", 1, 38400, "NONE", 1)))));
+        await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "M1-B", "Cụm M", null, new ConnectionInput("WECON", gwId, "COM2", 1, 38400, "NONE", 1)))));
+
+        // M100 không dùng endpoint công khai (không lộ / đổi mật khẩu qua mã gateway, không nhận bản tin giả)
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"M100A"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/heartbeat", """{"gatewayId":"M100A"}""")).StatusCode);
+        // thông số cài đặt hiện trên website: topic theo cổng, không có mật khẩu
+        var set = JsonDocument.Parse(await (await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/config")).Content.ReadAsStringAsync()).RootElement;
+        var ports = set.GetProperty("ports").EnumerateArray().ToDictionary(x => x.GetProperty("port").GetString()!);
+        Assert.EndsWith("/ST05/M100A/com1/up", ports["COM1"].GetProperty("publishTopic").GetString());
+        Assert.EndsWith("/ST05/M100A/com2/down", ports["COM2"].GetProperty("subscribeTopic").GetString());
+        Assert.False(ports["COM1"].GetProperty("carryTopic").GetBoolean());
+        Assert.Equal("M1-A", ports["COM1"].GetProperty("loggers")[0].GetProperty("serial").GetString());
+        Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText());
+        using (var s0 = _api!.Services.CreateScope())
+            Assert.False((await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking().SingleAsync(x => x.GatewayId == gwId))
+                .Config.RootElement.TryGetProperty("mqttPassword", out _)); // không lưu mật khẩu
+
+        string tzName;
+        using (var s1 = _api!.Services.CreateScope())
+            tzName = (await s1.ServiceProvider.GetRequiredService<AitoDbContext>().Projects.AsNoTracking().SingleAsync(x => x.ProjectId == p)).Timezone;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(tzName);
+        string Local(string fmt) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
+        var fake = new FakeM100
+        {
+            Reply = (port, cmd) => (port, cmd) switch
+            {
+                ("com1", ">>?1,1,GDD;") => "<<!01,01,GDD:20/01/01;\r\n",                               // logger COM1 lệch giờ nhiều năm
+                ("com1", ">>?1,1,GTT;") => "<<!01,01,GTT:00:00:00;\r\n",
+                ("com1", _) when cmd.Contains(",SDD:") || cmd.Contains(",STT:") || cmd.Contains(",SVE") => "<<!01,01,ACK;\r\n",
+                ("com1", ">>?1,1,MEA;") => "<<!01,01,MES:01,1,26/11/26,10:05:02,0000240000;\r\n<<!01,01,MES:01,5,26/11/26,10:05:02,0000003000;\r\n",
+                ("com2", ">>?1,1,GDD;") => $"<<!01,01,GDD:{Local("yy/MM/dd")};\r\n",                  // logger COM2 đúng giờ
+                ("com2", ">>?1,1,GTT;") => $"<<!01,01,GTT:{Local("HH:mm:ss")};\r\n",
+                ("com2", ">>?1,1,MEA;") => "<<!01,01,NAK:04;\r\n",
+                _ => null,
+            },
+        };
+        var poller = new AitoMonitoring.Infrastructure.Gateway.UsrM100Poller(_api!.Services.GetRequiredService<IServiceScopeFactory>(), fake, TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AitoMonitoring.Infrastructure.Gateway.UsrM100Poller>.Instance);
+        var mark = AitoMonitoring.Domain.Gateway.UsrM100.NextMark(DateTime.UtcNow, 300, zone).AddSeconds(-300);
+        await poller.RunCycleAsync(gwId, mark, CancellationToken.None);
+
+        Assert.Equal((1, 1, 1, 1, 1, 1), (fake.Count("com1", "GDD"), fake.Count("com1", "GTT"), fake.Count("com1", "SDD:"), fake.Count("com1", "STT:"), fake.Count("com1", "SVE"), fake.Count("com1", "MEA")));
+        Assert.Equal((0, 2), (fake.Count("com2", "SDD:"), fake.Count("com2", "MEA"))); // đúng giờ → không chỉnh; NAK → hỏi lại 1 lần
+
+        JsonElement chA = default;
+        for (var i = 0; i < 40; i++)
+        {
+            var lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "M1-A");
+            chA = lg.GetProperty("channels").EnumerateArray().Single(c => c.GetProperty("code").GetString() == "1");
+            if (chA.GetProperty("raw").EnumerateArray().Count(x => x.GetProperty("value").ValueKind == JsonValueKind.Number) == 2) break;
+            await Task.Delay(500);
+        }
+        var raws = chA.GetProperty("raw").EnumerateArray().ToDictionary(x => x.GetProperty("dimension").GetString()!, x => x.GetProperty("value"));
+        Assert.Equal(2400.0, raws["frequency"].GetDouble(), 6);
+        Assert.InRange(raws["temperature"].GetDouble(), 24.5, 25.5);
+
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var gwRow = await db.Gateways.AsNoTracking().SingleAsync(x => x.GatewayId == gwId);
+            Assert.NotNull(gwRow.LastSeenAt);
+            var health = (await db.CollectorHealth.AsNoTracking().SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
+            var cA = health.GetProperty("wecon.M1-A.comm");
+            Assert.Equal(("COM1", 2), (cA.GetProperty("port").GetString(), cA.GetProperty("readings").GetInt32()));
+            Assert.True(cA.GetProperty("measureMs").GetInt32() > 0);
+            Assert.Equal("NAK:04", health.GetProperty("wecon.M1-B.comm").GetProperty("code").GetString());
+            Assert.True(Math.Abs(health.GetProperty("wecon.M1-B.clock").GetProperty("skewSeconds").GetDouble()) <= 2);
+            var codes = await db.EdgeDiagnostics.AsNoTracking().Where(e => e.SourceIdentityId == gwRow.SourceIdentityId).Select(e => new { e.Code, e.DeviceSerial, e.Detail }).ToListAsync();
+            var set1 = codes.Single(x => x.Code == "ACE_CLOCK_SET" && x.DeviceSerial == "M1-A").Detail!.RootElement.GetProperty("acks");
+            Assert.True(set1.GetProperty("date").GetBoolean() && set1.GetProperty("time").GetBoolean() && set1.GetProperty("save").GetBoolean());
+            Assert.Contains(codes, x => x.Code == "ACE_CLOCK_OK" && x.DeviceSerial == "M1-B");
+        }
+
+        // chạy lại CÙNG mốc (vd. khởi động lại giữa chừng) → cùng messageId = không ghi trùng; giờ đã đồng bộ trong ngày → không đọc giờ lại
+        await poller.RunCycleAsync(gwId, mark, CancellationToken.None);
+        Assert.Equal((1, 2, 1), (fake.Count("com1", "GDD"), fake.Count("com1", "MEA"), fake.Count("com1", "SDD:")));
+    }
 }

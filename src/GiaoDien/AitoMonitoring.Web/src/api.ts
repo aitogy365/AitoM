@@ -195,6 +195,7 @@ export interface HistoryEntry { at: string; actor: string; action: string; detai
 
 // ---------- Gateway WECON H-AG (R03)
 export interface GwProfile { id: string; network: string; protocol: string; priority: number; enabled: boolean }
+/** USR-M100: chỉ pollSeconds + thời gian chờ ACE (không có chu kỳ gửi/heartbeat/đường truyền). */
 export interface GatewayConfigView { pollSeconds: number; publishSeconds: number; heartbeatSeconds: number; profiles: GwProfile[]; aceMeasureTimeoutMs?: number; aceGapMs?: number }
 export interface GatewayRow { gatewayId: string; code: string; name: string; model: string; stationCode: string; status: string; configVersion: number
   lastSeenAt: string | null; lastNetwork: string | null; lastTransport: string | null; config: GatewayConfigView
@@ -234,8 +235,10 @@ export interface SeriesSummary { measurementId: string; label: string; unit: str
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
-  createGateway: (p: string, body: { code: string; name: string; stationCode: string }) =>
-    call<{ gatewayId: string; mqttUser: string; mqttNote: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
+  /** model: WECON-H-AG (mặc định) | USR-M100 – USR-M100 trả mật khẩu MQTT MỘT LẦN (không lưu). */
+  createGateway: (p: string, body: { code: string; name: string; stationCode: string; model?: string }) =>
+    call<{ gatewayId: string; model: string; mqttUser: string; mqttNote: string | null; mqttPassword: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
+  resetGatewayMqtt: (p: string, id: string) => call<{ mqttUser: string; mqttPassword: string }>('POST', `/api/v1/projects/${p}/gateways/${id}/mqtt-password`, {}),
   updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
     profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null; aceMeasureTimeoutMs?: number | null; aceGapMs?: number | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
   gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),

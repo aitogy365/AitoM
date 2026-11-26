@@ -416,8 +416,12 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         if (c.Via != Connections.Wecon) throw new SetupValidationException(["Phương thức kết nối: COLLECTOR hoặc WECON."]);
         var errors = new List<string>();
         var g = c.GatewayId is { } gid ? await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gid && x.ProjectId == projectId, ct) : null;
-        if (g is null) errors.Add("Chọn gateway WECON của dự án.");
-        if (c.Port is not ("COM1" or "COM2" or "COM3")) errors.Add("Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
+        if (g is null) errors.Add("Chọn gateway của dự án.");
+        // USR-M100 (QĐ 26/11/2026): 2 cổng nối tiếp, chỉ ACE ADL-200A (máy chủ gửi lệnh MEA qua MQTT truyền trong suốt)
+        var m100 = g?.Model == Domain.Gateway.UsrM100.Model;
+        if (m100 && !ace) errors.Add("USR-M100 chỉ dùng cho ACE ADL-200A.");
+        if (m100 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
+            errors.Add(m100 ? "Cổng của USR-M100: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
         if (ace ? c.SlaveId is not (>= 1 and <= Domain.Gateway.AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
             errors.Add(ace ? "ID logger ADL-200A 1–7 (đặt bằng công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");

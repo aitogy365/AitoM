@@ -52,6 +52,9 @@ public static class DependencyInjection
             services.AddSingleton<Gateway.MqttGatewayBridge>();
             services.AddSingleton<Gateway.IGatewayMqtt>(sp => sp.GetRequiredService<Gateway.MqttGatewayBridge>());
             services.AddHostedService(sp => sp.GetRequiredService<Gateway.MqttGatewayBridge>());
+            // USR-M100 (QĐ 26/11/2026): máy chủ gửi lệnh ACE ADL-200A qua MQTT truyền trong suốt
+            services.AddSingleton<Gateway.UsrM100Poller>();
+            services.AddHostedService(sp => sp.GetRequiredService<Gateway.UsrM100Poller>());
         }
         else services.AddSingleton<Gateway.IGatewayMqtt, Gateway.NoGatewayMqtt>();
         services.AddScoped<Geo.GeoService>();

@@ -29,9 +29,9 @@ function ProjectPick({ projects, project, setProject }: { projects: Project[] | 
  * Cảnh báo vượt ngưỡng (ALM-R01): chỉ thông tin vượt ngưỡng + liên kết số liệu/bản đồ.
  * KHÔNG có kế hoạch ứng phó, phân công, thời hạn xử lý (ALM-SRS-01/08, ALM-TC-056). "Đã xem" không hạ cấp kỹ thuật.
  */
-export function AlarmsPage({ admin, go }: { admin: boolean; go: (r: string) => void }) {
+export function AlarmsPage({ admin, go, status: fixed }: { admin: boolean; go: (r: string) => void; status?: 'ACTIVE' | '' }) {
   const { projects, project, setProject, error: pe } = useProject()
-  const [status, setStatus] = useState<'ACTIVE' | ''>('ACTIVE')
+  const [status, setStatus] = useState<'ACTIVE' | ''>(fixed ?? 'ACTIVE')
   const [unread, setUnread] = useState(false)
   const [rows, setRows] = useState<AlarmItem[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -46,10 +46,10 @@ export function AlarmsPage({ admin, go }: { admin: boolean; go: (r: string) => v
     <>
       <div className="toolbar">
         <ProjectPick projects={projects} project={project} setProject={setProject} />
-        <div className="tabs inline-tabs">
+        {fixed === undefined && <div className="tabs inline-tabs">
           <button type="button" className={status === 'ACTIVE' ? 'on' : ''} onClick={() => setStatus('ACTIVE')}>{tx('Đang vượt ngưỡng')}</button>
           <button type="button" className={status === '' ? 'on' : ''} onClick={() => setStatus('')}>{tx('Tất cả (lịch sử)')}</button>
-        </div>
+        </div>}
         <label className="inline check"><input type="checkbox" checked={unread} onChange={e => setUnread(e.target.checked)} /> {tx('Chỉ chưa xem')}</label>
         <span className="grow" />
         {admin && <button onClick={() => go('cai-dat')}>{tx('Cài đặt ngưỡng')}</button>}

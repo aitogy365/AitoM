@@ -445,3 +445,6 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 @media (prefers-reduced-motion: reduce) { .map-rail .rail-list li.alarm, .map-rail .rail-list li.alarm .rail-dot, .map-rail .rail-stats dd.blink { animation: none; } }
 /* Nút trông như liên kết (chuyển trang trong bảng) */
 button.link { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }
+/* Thẻ con trong Cài đặt (C1–C3) */
+.tabs.subtabs { margin-top: -8px; border-bottom: none; font-size: 13px; }
+.tabs.subtabs button { padding: 4px 10px; }

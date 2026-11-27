@@ -318,4 +318,24 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var wecon = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("VBOXF", "x", "ST05"))));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/gateways/{wecon.GetProperty("gatewayId").GetGuid()}/node-red-flow")).StatusCode);
     }
+    /// <summary>
+    /// 27/11/2026: dự án "001" vào Thùng rác, gateway WECON của nó vẫn "active" → cầu nối MQTT tìm dự án bằng SingleAsync ném lỗi → ngắt / kết nối lại
+    /// mỗi 15 giây, MỌI gateway mất đường MQTT. Danh sách gửi cấu hình phải bỏ gateway của dự án đã xóa, vẫn giữ gateway dự án khác.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task DuAnVaoThungRac_CauNoiMqttBoGatewayCuaNo_GatewayKhacVanCo()
+    {
+        var a = await User(fx.Seed.Admin);
+        var keep = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/gateways", new CreateGatewayRequest("VBOXGIU", "Gateway giữ", "ST07"))))).GetProperty("gatewayId").GetGuid();
+        var pr = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/projects", new AitoMonitoring.Api.Access.CreateProjectRequest(fx.Seed.Customer, "XOA-GW", "Dự án sẽ xóa", "Asia/Ho_Chi_Minh"))));
+        var pid = pr.GetProperty("projectId").GetGuid();
+        var gone = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{pid}/gateways", new CreateGatewayRequest("VBOXXOA", "Gateway dự án xóa", "ST08"))))).GetProperty("gatewayId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("PROJECT", pid))));
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var list = await AitoMonitoring.Infrastructure.Gateway.MqttGatewayBridge.ActiveGatewaysAsync(db, default);
+        Assert.Contains(list, x => x.Gateway.GatewayId == keep);
+        Assert.DoesNotContain(list, x => x.Gateway.GatewayId == gone);
+        Assert.True(await db.Gateways.AnyAsync(x => x.GatewayId == gone && x.Status == "active")); // đúng tình huống: gateway vẫn "active" trong CSDL
+    }
 }

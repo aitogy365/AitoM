@@ -110,11 +110,21 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
-        foreach (var g in await db.Gateways.AsNoTracking().Where(x => x.Status == "active").ToListAsync(ct))
-        {
-            var p = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == g.ProjectId, ct);
-            await PublishConfigAsync(GatewayService.TopicBase(p.Code, g), await svc.BuildConfigAsync(g, ct), ct);
-        }
+        // Chỉ gateway còn dùng của dự án còn dùng (27/11/2026: dự án "001" vào Thùng rác, gateway WECON của nó vẫn "active" → SingleAsync ném lỗi
+        // → cầu nối ngắt/kết nối lại mỗi 15 giây, MỌI gateway mất đường MQTT). Lỗi một gateway chỉ ghi log, không kéo đổ cả cầu nối.
+        foreach (var (g, code) in await ActiveGatewaysAsync(db, ct))
+            try { await PublishConfigAsync(GatewayService.TopicBase(code, g), await svc.BuildConfigAsync(g, ct), ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT gateway: không gửi được cấu hình cho {Gateway}", g.Code); }
+    }
+
+    /// <summary>Gateway đang dùng kèm mã dự án – bỏ gateway đã xóa và gateway của dự án đã vào Thùng rác (bộ lọc DeletedAt của Project).</summary>
+    public static async Task<List<(Persistence.Gateway Gateway, string ProjectCode)>> ActiveGatewaysAsync(AitoDbContext db, CancellationToken ct)
+    {
+        var rows = await (from g in db.Gateways.AsNoTracking()
+                          join p in db.Projects.AsNoTracking() on g.ProjectId equals p.ProjectId
+                          where g.Status == "active" && g.DeletedAt == null
+                          select new { g, p.Code }).ToListAsync(ct);
+        return rows.Select(x => (x.g, x.Code)).ToList();
     }
 
     public async Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct)

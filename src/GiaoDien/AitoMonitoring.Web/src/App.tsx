@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor, SUB_LABELS } from './menus'
@@ -109,9 +109,51 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         {needCode && trust && <p className="muted small">{t('trustDeviceHint')}</p>}
         <ErrorBox error={error} />
         <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
+        <Producer login />
       </form>
     </div>
   )
+}
+
+/** Đơn vị phát triển (như "Thông tin ứng dụng" của AitoGrout): chân menu trái + trang đăng nhập; menu thu gọn → ẩn. */
+function Producer({ login }: { login?: boolean }) {
+  return <div className={login ? 'producer login-producer' : 'producer'}>
+    <span>{tx('Phát triển bởi')} <b>Aitogy Co.,Ltd</b></span>
+    <a href="tel:+84867751331">+84 867 751 331</a>
+  </div>
+}
+
+/**
+ * Khu vực tài khoản gọn (chủ dự án 27/11/2026): một nút (vòng chữ tắt + tên) → menu Bảo mật · Đổi mật khẩu · Đăng xuất.
+ * Chưa bật xác thực 2 bước → chấm đỏ trên vòng chữ tắt và dòng Bảo mật. Esc / bấm ra ngoài → đóng.
+ */
+function AccountMenu({ me, onSecurity, onPassword, onLogout }: { me: Me; onSecurity: () => void; onPassword: () => void; onLogout: () => void }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [open])
+  const words = me.displayName.trim().split(/\s+/)
+  const initials = ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+  const role = me.role === 'AITOGY_ADMIN' ? t('roleAdmin') : t('roleViewer')
+  const pick = (f: () => void) => () => { setOpen(false); f() }
+  return <div className="acct" ref={box}>
+    <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)} title={`${me.displayName} · ${role}`}>
+      <span className="acct-av">{initials}{!me.mfaEnabled && <i className="acct-dot" />}</span>
+      <span className="acct-name">{me.displayName}</span><span className="acct-caret">▾</span>
+    </button>
+    {open && <div className="acct-menu" role="menu">
+      <div className="acct-head"><b>{me.displayName}</b><span>{role}</span><span className="mono">{me.email}</span></div>
+      <button type="button" role="menuitem" onClick={pick(onSecurity)}>{t('security')}{!me.mfaEnabled && <span className="tag err">{tx('Chưa bật 2 bước')}</span>}</button>
+      <button type="button" role="menuitem" onClick={pick(onPassword)}>{t('changePassword')}</button>
+      <button type="button" role="menuitem" className="acct-out" onClick={pick(onLogout)}>{t('logout')}</button>
+    </div>}
+  </div>
 }
 
 function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void; onRefresh: () => void }) {
@@ -162,6 +204,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
             </a>
           ))}
         </nav>
+        <Producer />
         <button type="button" className="nav-mini-btn" onClick={() => setMini(v => !v)} title={mini ? tx('Mở rộng') : tx('Thu gọn')} aria-label={mini ? tx('Mở rộng') : tx('Thu gọn')}>
           {mini ? '»' : '«'}</button>
       </aside>
@@ -173,10 +216,8 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           <h2 className="page-title">{t(current.label)}</h2>
           <div className="spacer" />
           <LangSwitch lang={lang} setLang={setLang} />
-          <span className="who"><b>{me.displayName}</b><span className="muted small">{me.role === 'AITOGY_ADMIN' ? t('roleAdmin') : t('roleViewer')}</span></span>
-          <button type="button" onClick={() => setSecOpen(true)}>{t('security')}{!me.mfaEnabled && ' !'}</button>
-          <button type="button" onClick={() => setPwOpen(true)}>{t('changePassword')}</button>
-          <button type="button" onClick={async () => { await api.logout().catch(() => undefined); onLogout(); go('ban-do') }}>{t('logout')}</button>
+          <AccountMenu me={me} onSecurity={() => setSecOpen(true)} onPassword={() => setPwOpen(true)}
+            onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('ban-do') }} />
         </header>
         <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
       </div>

@@ -1033,6 +1033,8 @@ export const EN = {
   'Đã kết nối': 'Connected',
   'Đã đọc được': 'Read OK',
   'Đủ số đo': 'All data in',
+  'Phát triển bởi': 'Developed by',
+  'Chưa bật 2 bước': '2-step off',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

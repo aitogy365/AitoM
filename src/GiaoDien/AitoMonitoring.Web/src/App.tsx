@@ -121,9 +121,9 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
  */
 function Producer({ login }: { login?: boolean }) {
   return <div className={login ? 'producer login-producer' : 'producer'}>
-    <span className="producer-k">{tx('Phát triển bởi')}</span>
-    {login ? <div className="producer-card"><img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={160} height={60} /></div>
-      : <span className="producer-name">AITOGY Co.,Ltd<small>Trust &amp; Quality</small></span>}
+    {/* Chân menu trái chỉ còn Hotline + bản quyền (chủ dự án 27/11/2026); logo AITOGY đã ở thanh trên cùng */}
+    {login && <><span className="producer-k">{tx('Phát triển bởi')}</span>
+      <div className="producer-card"><img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={160} height={60} /></div></>}
     <a className="producer-tel" href="tel:+84867751331" title={tx('Gọi đường dây nóng hỗ trợ')}>
       <span className="producer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor"
         d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>

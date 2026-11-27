@@ -57,8 +57,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         var total = 0;
         foreach (var (src, group) in states.GroupBy(s => engOutputs.Contains(s.MeasurementId) ? "ENG" : "RAW").Select(g => (g.Key, g.ToList())))
         {
-            var from = group.Min(s => s.Watermark);
-            var rows = await FetchAsync(src, group.Select(s => s.MeasurementId).ToList(), from, upTo, ct);
+            var rows = await FetchAsync(src, group, upTo, ct);
             if (rows.Count == 0) continue;
             var polls = await PollSecondsAsync(group.Select(s => s.MeasurementId).ToList(), ct);
             // QĐ 25/11 – giá trị tại mốc: số đo gốc (phép đo không qua công thức) chỉ đánh giá MỘT số đo mỗi mốc chu kỳ; kết quả kỹ thuật đã chọn tại lõi tính.
@@ -199,31 +198,44 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         return n;
     }
 
-    private async Task<List<Row>> FetchAsync(string src, List<Guid> ids, DateTimeOffset from, DateTimeOffset upTo, CancellationToken ct)
+    /// <summary>
+    /// Số đo mới của từng phép đo – mỗi phép đo so với MỐC CỦA CHÍNH NÓ. Trước 27/11/2026 lấy từ mốc nhỏ nhất của cả nhóm:
+    /// một phép đo không còn số mới giữ mốc cũ → mọi lượt đọc lại đúng {BatchLimit} dòng đầu (đã xử lý) → bộ đánh giá đứng yên khi tồn quá {BatchLimit} dòng
+    /// (dự án mẫu nạp 10 tháng bắt được). Lô đầy: bỏ nhóm (thời điểm, phép đo) cuối vì có thể bị LIMIT cắt giữa – lượt sau đọc trọn.
+    /// </summary>
+    private async Task<List<Row>> FetchAsync(string src, List<AlarmMeasurementState> group, DateTimeOffset upTo, CancellationToken ct)
     {
         static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
         var p = new Dictionary<string, string>
         {
-            ["param_ids"] = "[" + string.Join(",", ids.Select(i => $"'{i}'")) + "]", ["param_f"] = T(from), ["param_t"] = T(upTo),
+            ["param_ids"] = "[" + string.Join(",", group.Select(s => $"'{s.MeasurementId}'")) + "]",
+            ["param_w"] = "[" + string.Join(",", group.Select(s => $"'{T(s.Watermark)}'")) + "]",
+            ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo),
         };
+        const string Mine = "arrayElement({w:Array(DateTime64(3, 'UTC'))}, indexOf({ids:Array(UUID)}, measurement_id))";
         var sql = src == "ENG"
             ? $"""
               SELECT toString(run_id) AS k, toString(measurement_id) AS mid, measured_at, value AS v, unit AS u, quality AS q, '' AS tq,
                      toString(calibration_id) AS cal, toString(zero_id) AS zero, computed_at AS rcv, computed_at AS ts
               FROM {ch.Database}.engineering_result
               WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
-              ORDER BY computed_at LIMIT {BatchLimit} FORMAT JSONEachRow
+                AND computed_at > {Mine}
+              ORDER BY computed_at, measurement_id, measured_at LIMIT {BatchLimit} FORMAT JSONEachRow
               """
             : $"""
               SELECT toString(sample_id) AS k, toString(measurement_id) AS mid, measured_at, raw_number AS v, source_unit AS u, quality_source AS q,
                      source_timestamp_quality AS tq, '' AS cal, '' AS zero, server_received_at AS rcv, persisted_at AS ts
               FROM {ch.Database}.raw_reading
               WHERE measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
-                AND raw_kind = 'number'
-              ORDER BY persisted_at LIMIT {BatchLimit} FORMAT JSONEachRow
+                AND persisted_at > {Mine} AND raw_kind = 'number'
+              ORDER BY persisted_at, measurement_id, measured_at LIMIT {BatchLimit} FORMAT JSONEachRow
               """;
         var text = await ch.QueryAsync(sql, p, ct);
-        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
+        var rows = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
+        if (rows.Count < BatchLimit) return rows;
+        var tail = rows[^1];
+        var kept = rows.Where(r => !(r.MeasurementId == tail.MeasurementId && r.Ts == tail.Ts)).ToList();
+        return kept.Count > 0 ? kept : rows;
     }
 
     /// <summary>Chu kỳ đọc theo cấu hình kết nối thiết bị đang nối phép đo (lịch đo hiệu lực, ALM-ICD-03).</summary>

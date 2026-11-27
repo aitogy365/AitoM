@@ -168,4 +168,37 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody("Kết thúc thử"))));
         Assert.Equal(AlarmStates.NotConfigured, (await State(a)).State);
     }
+    /// <summary>
+    /// Lỗi bắt được 27/11/2026 (dự án mẫu nạp 10 tháng): mốc lấy từ phép đo CŨ NHẤT của cả nhóm → một phép đo không còn số mới làm mọi lượt
+    /// đọc lại đúng 5.000 dòng đầu đã xử lý → bộ đánh giá đứng yên cho MỌI dự án. Nay mỗi phép đo so với mốc của chính nó; lô đầy không cắt giữa
+    /// nhóm cùng thời điểm (3 dòng / mili giây ở đây).
+    /// </summary>
+    [ClickHouseFact]
+    public async Task TonDongQuaLo_PhepDoKhacDungYen_VanDiTiep()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        var now = DateTimeOffset.UtcNow;
+        var b0 = new DateTimeOffset(now.UtcDateTime.AddMinutes(-10).Ticks / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
+        Guid stale = Guid.CreateVersion7(), busy = Guid.CreateVersion7();
+        foreach (var (m, w) in new[] { (stale, b0.AddDays(-1)), (busy, b0.AddSeconds(-1)) })
+            db.AlarmStates.Add(new AlarmMeasurementState { MeasurementId = m, ProjectId = fx.Seed.Project, Tracker = JsonDocument.Parse("{}"), Watermark = w, UpdatedAt = now });
+        await db.SaveChangesAsync();
+        const int n = AlarmService.BatchLimit + 1000;
+        await ch.ExecuteAsync($"""
+            INSERT INTO {_opts.Database}.raw_reading (project_id, sample_id, source_identity_id, signal_source_id, measurement_id, source_sample_id, measured_at,
+              raw_kind, raw_number, source_unit, source_timestamp_quality, payload_hash, batch_id, schema_version, server_received_at, persisted_at)
+            SELECT toUUID('{fx.Seed.Project}'), generateUUIDv4(), generateUUIDv4(), generateUUIDv4(), toUUID('{busy}'), toString(number),
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC') - toIntervalSecond(number), 'number', 1.0, 'Hz', 'SOURCE_CLOCK', repeat('0', 64), generateUUIDv4(), '1.0.0',
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC'), toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC') + toIntervalMillisecond(intDiv(number, 3))
+            FROM numbers({n})
+            """, default);
+        var svc = scope.ServiceProvider.GetRequiredService<AlarmService>();
+        for (var i = 0; i < 4; i++) await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var st = await db.AlarmStates.AsNoTracking().Where(s => s.MeasurementId == stale || s.MeasurementId == busy).ToDictionaryAsync(s => s.MeasurementId, s => s.Watermark);
+        Assert.Equal(b0.AddMilliseconds((n - 1) / 3), st[busy]); // đi hết, kể cả nhóm 3 dòng bị LIMIT cắt ở lượt đầu
+        Assert.Equal(b0.AddDays(-1), st[stale]);
+    }
 }

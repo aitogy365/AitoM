@@ -51,7 +51,8 @@ public static class TaoDuAn
                     new
                     {
                         code = "", channel = Z8AiModel.Place(s).Channel.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        coefficients = new Dictionary<string, double> { ["X_LOW"] = 0, ["X_HIGH"] = 10 }, zeroR0 = (double?)null, zeroT0 = (double?)null,
+                        // 4–20 mA: X_LOW/X_HIGH do máy chủ suy từ dải đo rangeMin/rangeMax – không gửi kèm làm hệ số (máy chủ từ chối)
+                        coefficients = new Dictionary<string, double>(), zeroR0 = (double?)null, zeroT0 = (double?)null,
                         direction = s == 5 ? ">" : null, yellow = s == 5 ? 7.0 : (double?)null, orange = s == 5 ? 8.0 : (double?)null, red = s == 5 ? 9.0 : (double?)null,
                     },
                 },

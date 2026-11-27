@@ -63,7 +63,9 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
             var cfg = await platform.GetConfigurationAsync(ct);
             if (cfg is null) return;
             if (Configuration?.ConfigRevision != cfg.ConfigRevision)
-                log.LogInformation("Cấu hình mới {Revision}: {Devices} thiết bị, {Signals} nguồn đo", cfg.ConfigRevision[..12], cfg.Devices.Count, cfg.Signals.Count);
+                // máy chưa gán dự án nhận mã "chua-gan" (8 ký tự) – không được cắt cứng 12 ký tự (lỗi làm máy thu thập tự dừng, chủ dự án gặp 27/11/2026)
+                log.LogInformation("Cấu hình mới {Revision}: {Devices} thiết bị, {Signals} nguồn đo",
+                    cfg.ConfigRevision is { Length: > 12 } r ? r[..12] : cfg.ConfigRevision, cfg.Devices.Count, cfg.Signals.Count);
             Configuration = cfg;
             await spool.SetKvAsync(ConfigKey, JsonSerializer.Serialize(cfg, PlatformClient.Json), ct);
         }
@@ -234,7 +236,9 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
     // ------------------------------------------------------------------ vòng chạy
     public async Task RunAsync(IEnumerable<IDeviceAdapter> adapters, CancellationToken ct)
     {
-        await RefreshConfigurationAsync(ct);
+        // lỗi bất ngờ ở lần lấy cấu hình đầu không được làm dừng cả máy thu thập – vòng dưới hỏi lại sau 30 s
+        try { await RefreshConfigurationAsync(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Lỗi lấy cấu hình lần đầu – thử lại ở chu kỳ sau"); }
         var adapterTasks = adapters.Select(a => RunAdapterAsync(a, ct)).ToList();
         DateTimeOffset lastConfig = clock.GetUtcNow(), lastBeat = DateTimeOffset.MinValue, lastPurge = DateTimeOffset.MinValue;
         while (!ct.IsCancellationRequested)

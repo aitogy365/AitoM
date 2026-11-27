@@ -116,11 +116,16 @@ namespace AitoMonitoring.GiaLap
             log.WriteLine("Ctrl+C để dừng sớm. Không để máy ngủ.");
             try
             {
+                var lastReads = -1L;
                 while (clock.GetUtcNow() < sc.End)
                 {
                     await Task.Delay(TimeSpan.FromMinutes(5) < sc.End - clock.GetUtcNow() ? TimeSpan.FromMinutes(5) : (sc.End - clock.GetUtcNow()) + TimeSpan.FromMilliseconds(50), ct);
                     var left = sc.End - clock.GetUtcNow();
                     log.WriteLine($"── {L(clock.GetUtcNow())}: {slave.DataReads} lần đọc số đo, {slave.Silenced} yêu cầu không trả lời (kịch bản), còn {Math.Max(0, left.TotalMinutes):0} phút");
+                    // 5 phút không ai đọc = máy thu thập không chạy (chủ dự án mất 1 giờ chạy thử 27/11/2026 vì không thấy điều này)
+                    if (slave.DataReads == lastReads && left > TimeSpan.Zero)
+                        log.WriteLine("   ⚠ 5 phút qua KHÔNG có lần đọc nào – kiểm tra cửa sổ máy thu thập còn chạy không (lần chạy này sẽ thiếu số liệu).");
+                    lastReads = slave.DataReads;
                 }
             }
             catch (OperationCanceledException) { log.WriteLine("Dừng sớm theo yêu cầu."); }

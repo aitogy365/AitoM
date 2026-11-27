@@ -90,6 +90,19 @@ public sealed class CollectorEngineTests : IDisposable
         Assert.Equal(7L, st["observationsACKED"]);
     }
 
+    [Fact] // Máy chưa gán dự án: máy chủ trả mã cấu hình ngắn "chua-gan" → không lỗi; gán dự án sau đó thì nhận cấu hình mới
+    public async Task MayChuaGanDuAn_MaCauHinhNgan_KhongTuDung()
+    {
+        using var s = Spool();
+        var p = new FakePlatform(new EdgeConfiguration(Guid.Empty, Guid.Empty, "chua-gan", DateTimeOffset.UtcNow, [], []));
+        var e = Engine(s, p);
+        await e.RefreshConfigurationAsync(default);                                // trước đây: ArgumentOutOfRangeException (cắt 12 ký tự)
+        Assert.Equal("chua-gan", e.Configuration!.ConfigRevision);
+        p.Config = Cfg();
+        await e.RefreshConfigurationAsync(default);
+        Assert.Single(e.Configuration!.Devices);
+    }
+
     [Fact] // Payload đúng schema canonical ICD-R01 (dùng chính validator của nền tảng)
     public async Task Payload_DungSchemaCanonical()
     {

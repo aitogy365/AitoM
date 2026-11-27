@@ -252,7 +252,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
                 FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync();
         }
-        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddMonths(-10), TimeSpan.FromHours(7));
+        var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-10), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
         var file = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start)));
         Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu");

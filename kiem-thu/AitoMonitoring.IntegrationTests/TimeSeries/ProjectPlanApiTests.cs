@@ -200,7 +200,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var project = new PlanProject(null, null, "Khách hàng thử hiệu lực", "Đập thử hiệu lực", null, null, null, null, 21.0, 105.8, 3600, from);
         var coef = new Dictionary<string, double> { ["G"] = -0.155, ["K"] = 0.12 };
         PlanSensor Vw(string name, string ch, double? y = null) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", null, null, 21.0, 105.8, null,
-            [new PlanSignal("", ch, coef, 8800, 25, ">", y, null, null)]);
+            [new PlanSignal("", ch, coef, 8800, 25, y is null ? null : ">", y, y + 30, y + 60)]);
         var dct = new PlanDatalogger(null, "HUASI_DCT20S_R02", "GLDEMO0000001", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null, 5021, "Asia/Ho_Chi_Minh"),
             [Vw("PZ-01", "1", 150), Vw("PZ-02", "2")]);
 

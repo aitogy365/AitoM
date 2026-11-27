@@ -1,0 +1,179 @@
+namespace AitoMonitoring.Domain.Tools;
+
+/// <summary>Một lần đo lún: ngày, độ lún S (mm, dương = lún xuống).</summary>
+public sealed record SettleRow(DateOnly Date, double S);
+
+/// <summary>
+/// Start: ngày bắt đầu cố kết (kết thúc gia tải) – mặc định lần đo đầu. DrainageM: chiều dài đường thấm H_dr (m) – cần cho Cv và Terzaghi.
+/// AsaokaStepDays: bước thời gian Δt của Asaoka (0 = tự chọn).
+/// </summary>
+public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0);
+
+public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, double? DegreeNow, double? CvM2PerYear, DateOnly? T90, double? R2, double? RmseMm,
+    string Detail, IReadOnlyList<(DateOnly Date, double S)> Curve);
+public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
+    double? UltimateMean, double? SpreadPct, IReadOnlyList<(double X, double Y)> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes);
+
+/// <summary>
+/// Dự báo lún cố kết từ số liệu quan trắc: Hyperbol (Tan &amp; cs.), Asaoka (1978) và khớp lời giải cố kết một chiều Terzaghi
+/// (2 tham số S_cuối, Cv – dò Cv theo thang log + chia vàng, S_cuối giải đúng ở mỗi bước). So sánh độ lún cuối cùng giữa các phương pháp,
+/// độ cố kết hiện tại U = (S − S₀)/(S_cuối − S₀), thời điểm đạt U = 90 % (Tv = 0,848).
+/// </summary>
+public static class SettlementForecast
+{
+    public static SettleResult Forecast(IReadOnlyList<SettleRow> input, SettleOptions o)
+    {
+        var rows = input.Where(r => double.IsFinite(r.S)).OrderBy(r => r.Date).ToList();
+        var dup = rows.GroupBy(r => r.Date).FirstOrDefault(g => g.Count() > 1);
+        if (dup is not null) throw new ToolException($"Ngày {dup.Key:dd/MM/yyyy} có nhiều hơn một lần đo.");
+        if (rows.Count < 6) throw new ToolException($"Cần ít nhất 6 lần đo lún; hiện có {rows.Count}.");
+        var start = o.Start ?? rows[0].Date;
+        if (start < rows[0].Date || start >= rows[^1].Date) throw new ToolException("Ngày bắt đầu cố kết phải nằm trong khoảng số liệu.");
+        if (o.DrainageM is { } hd && !(hd > 0)) throw new ToolException("Chiều dài đường thấm phải dương.");
+        var s0 = Interp(rows, start);
+        var used = rows.Where(r => r.Date > start).ToList();
+        if (used.Count < 5) throw new ToolException("Sau ngày bắt đầu cố kết cần ít nhất 5 lần đo.");
+        if (used[^1].S - s0 <= 0) throw new ToolException("Độ lún không tăng sau ngày bắt đầu cố kết – kiểm tra dấu (lún xuống là dương) và ngày bắt đầu.");
+        double Dt(DateOnly d) => d.DayNumber - start.DayNumber;
+        var last = rows[^1];
+        var horizon = Math.Max(Dt(last.Date) * 2.5, Dt(last.Date) + 365);
+        var methods = new List<SettleMethod>();
+        var notes = new List<string>();
+        List<(DateOnly, double)> Curve(Func<double, double> f, double tEnd) =>
+            Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return (DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
+        double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
+        double R2(Func<double, double> f) => LinAlg.R2(used.Select(r => r.S).ToList(), used.Select(r => f(Dt(r.Date))).ToList());
+
+        // 1. Hyperbol: t/ΔS = α + β·t
+        try
+        {
+            var pts = used.Where(r => r.S - s0 > 1e-9).Select(r => (t: Dt(r.Date), y: Dt(r.Date) / (r.S - s0))).ToList();
+            if (pts.Count < 4) throw new ToolException("không đủ điểm có độ lún tăng");
+            var a = new double[pts.Count, 2]; var l = new double[pts.Count];
+            for (var i = 0; i < pts.Count; i++) { a[i, 0] = 1; a[i, 1] = pts[i].t; l[i] = pts[i].y; }
+            var ls = LinAlg.LeastSquares(a, l);
+            double al = ls.X[0], be = ls.X[1];
+            if (!(be > 0)) throw new ToolException("độ dốc β ≤ 0 – lún chưa có dấu hiệu tắt dần");
+            var sult = s0 + 1 / be;
+            double F(double t) => t <= 0 ? s0 : s0 + t / (al + be * t);
+            // U = 90 %: t/(α+βt) = 0,9/β → t = 0,9·α/(0,1·β)
+            var t90 = al > 0 ? 9 * al / be : (double?)null;
+            methods.Add(new SettleMethod("Hyperbol", true, sult, (last.S - s0) / (sult - s0), null, t90 is { } x ? Day(start, x) : null,
+                R2(F), Rmse(F), $"t/ΔS = {al:0.####} + {be:0.######}·t (t: ngày, ΔS: mm)", Curve(F, horizon)));
+        }
+        catch (ToolException e) { methods.Add(new SettleMethod("Hyperbol", false, null, null, null, null, null, null, $"Không áp dụng được: {e.Message}.", [])); }
+
+        // 2. Asaoka: S_i = β0 + β1·S_{i−1} trên lưới thời gian đều Δt
+        var span = Dt(last.Date);
+        var step = o.AsaokaStepDays > 0 ? o.AsaokaStepDays : Math.Max(1, (int)Math.Round(span / 15.0));
+        List<(double X, double Y)> pairs = [];
+        double? b0 = null, b1 = null;
+        try
+        {
+            var grid = new List<double>();
+            for (var t = 0.0; t <= span + 1e-9; t += step) grid.Add(Interp(rows, DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t))));
+            if (grid.Count < 6) throw new ToolException($"bước Δt = {step} ngày quá lớn – chỉ có {grid.Count} mốc");
+            pairs = grid.Skip(1).Select((s, i) => (grid[i], s)).ToList();
+            // Asaoka chỉ đúng ở giai đoạn cuối cố kết (số hạng mũ đầu tiên chi phối, đồ thị Sᵢ–Sᵢ₋₁ thẳng): hồi quy nửa sau của chuỗi, tối thiểu 5 cặp
+            var fitPairs = pairs.Skip(Math.Max(0, Math.Min(pairs.Count / 2, pairs.Count - 5))).ToList();
+            var a = new double[fitPairs.Count, 2]; var l = new double[fitPairs.Count];
+            for (var i = 0; i < fitPairs.Count; i++) { a[i, 0] = 1; a[i, 1] = fitPairs[i].X; l[i] = fitPairs[i].Y; }
+            var ls = LinAlg.LeastSquares(a, l);
+            b0 = ls.X[0]; b1 = ls.X[1];
+            if (!(b1 > 0 && b1 < 1)) throw new ToolException($"β1 = {b1:0.0000} ngoài (0; 1) – chuỗi chưa hội tụ về độ lún cuối");
+            var sult = b0.Value / (1 - b1.Value);
+            var bb1 = b1.Value;
+            double F(double t) => sult - (sult - s0) * Math.Pow(bb1, t / step);
+            double? cv = o.DrainageM is { } h ? -4 * h * h * Math.Log(bb1) / (Math.PI * Math.PI * step) * 365.25 : null;
+            // U = 90 % theo đường mũ của Asaoka: β1^(t/Δt) = 0,1
+            var t90 = step * Math.Log(0.1) / Math.Log(bb1);
+            methods.Add(new SettleMethod("Asaoka", true, sult, (last.S - s0) / (sult - s0), cv, Day(start, t90), R2(F), Rmse(F),
+                $"S(i) = {b0:0.###} + {b1:0.#####}·S(i−1), Δt = {step} ngày, hồi quy {fitPairs.Count}/{pairs.Count} cặp cuối (giai đoạn cuối cố kết)" + (cv is { } c ? $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm" : "; nhập chiều dài đường thấm để tính Cv"), Curve(F, horizon)));
+        }
+        catch (ToolException e) { methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, $"Không áp dụng được: {e.Message}.", [])); }
+
+        // 3. Terzaghi: S(t) = S0 + A·U(Cv·t/H²)
+        if (o.DrainageM is { } hdr)
+        {
+            double H2 = hdr * hdr;
+            (double Sse, double A) FitA(double cvDay)
+            {
+                double su = 0, uu = 0;
+                foreach (var r in used) { var u = U(cvDay * Dt(r.Date) / H2); su += u * (r.S - s0); uu += u * u; }
+                var amp = uu > 0 ? su / uu : 0;
+                double sse = 0;
+                foreach (var r in used) { var e = s0 + amp * U(cvDay * Dt(r.Date) / H2) - r.S; sse += e * e; }
+                return (sse, amp);
+            }
+            // dò log10(Cv m²/năm) ∈ [−4; 4]
+            double best = 0, bestSse = double.MaxValue;
+            for (var g = -4.0; g <= 4.0 + 1e-9; g += 0.05) { var (sse, _) = FitA(Math.Pow(10, g) / 365.25); if (sse < bestSse) { bestSse = sse; best = g; } }
+            double lo = best - 0.05, hi = best + 0.05; const double gr = 0.6180339887498949;
+            for (var i = 0; i < 60; i++)
+            {
+                double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
+                if (FitA(Math.Pow(10, x1) / 365.25).Sse < FitA(Math.Pow(10, x2) / 365.25).Sse) hi = x2; else lo = x1;
+            }
+            var cvYear = Math.Pow(10, (lo + hi) / 2); var cvDay2 = cvYear / 365.25;
+            var amp = FitA(cvDay2).A;
+            if (amp > 0 && (lo + hi) / 2 is > -3.95 and < 3.95)
+            {
+                var sult = s0 + amp;
+                double F(double t) => s0 + amp * U(cvDay2 * Math.Max(0, t) / H2);
+                var t90 = 0.848 * H2 / cvDay2;
+                var tvEnd = cvDay2 * span / H2;
+                // Tv &lt; 0,2: đường lún ≈ √t → chỉ xác định được S_cuối·√Cv, không tách riêng được (bài toán suy biến)
+                var weak = tvEnd < 0.2;
+                methods.Add(new SettleMethod("Terzaghi (khớp Cv)", !weak, weak ? null : sult, weak ? null : (last.S - s0) / amp, weak ? null : cvYear, weak ? null : Day(start, t90), R2(F), Rmse(F),
+                    weak ? $"Số liệu mới ở giai đoạn đầu cố kết (Tv cuối ≈ {tvEnd:0.00} < 0,2): lún tỉ lệ √t nên Cv và độ lún cuối không tách riêng được – cần quan trắc thêm."
+                         : $"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/năm, Tv cuối = {tvEnd:0.00}",
+                    weak ? [] : Curve(F, Math.Max(horizon, Math.Min(t90 * 1.2, span * 20)))));
+            }
+            else methods.Add(new SettleMethod("Terzaghi (khớp Cv)", false, null, null, null, null, null, null, "Không khớp được (Cv ra ngoài khoảng hợp lý 10⁻⁴–10⁴ m²/năm) – số liệu không theo dạng cố kết một chiều.", []));
+        }
+        else methods.Add(new SettleMethod("Terzaghi (khớp Cv)", false, null, null, null, null, null, null, "Cần nhập chiều dài đường thấm H (m) để khớp lời giải Terzaghi và tính Cv.", []));
+
+        var ok = methods.Where(m => m.Ok && m.Ultimate is not null).ToList();
+        double? meanU = ok.Count > 0 ? ok.Average(m => m.Ultimate!.Value) : null;
+        double? spread = ok.Count > 1 ? (ok.Max(m => m.Ultimate!.Value) - ok.Min(m => m.Ultimate!.Value)) / Math.Abs(meanU!.Value) * 100 : null;
+        if (spread is > 15) notes.Add($"Độ lún cuối cùng giữa các phương pháp chênh {spread:0}% – số liệu có thể chưa đủ dài (độ cố kết còn thấp) hoặc có lún từ biến; nên tiếp tục quan trắc.");
+        var dmin = ok.Where(m => m.DegreeNow is not null).Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
+        if (dmin < 0.6) notes.Add($"Độ cố kết hiện tại chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).");
+        var gaps = rows.Zip(rows.Skip(1)).Select(z => z.Second.Date.DayNumber - z.First.Date.DayNumber).ToList();
+        if (gaps.Count > 0 && gaps.Max() > 5 * Math.Max(1, gaps.OrderBy(x => x).ElementAt(gaps.Count / 2))) notes.Add("Có khoảng trống lớn giữa các lần đo – Asaoka dùng nội suy tuyến tính trong khoảng trống.");
+        return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes);
+    }
+
+    /// <summary>Ngày sau mốc bắt đầu t ngày; xa hơn 100 năm → null (hiển thị "> 100 năm").</summary>
+    private static DateOnly? Day(DateOnly start, double t) => double.IsFinite(t) && t >= 0 && t <= 36525 ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)) : null;
+
+    /// <summary>Độ cố kết trung bình U(Tv) – lời giải chuỗi Terzaghi; Tv nhỏ dùng U = √(4Tv/π).</summary>
+    public static double U(double tv)
+    {
+        if (tv <= 0) return 0;
+        if (tv < 0.05) return Math.Sqrt(4 * tv / Math.PI);
+        double s = 0;
+        for (var m = 0; m < 200; m++)
+        {
+            var mm = Math.PI * (2 * m + 1) / 2;
+            var term = 2 / (mm * mm) * Math.Exp(-mm * mm * tv);
+            s += term;
+            if (term < 1e-14) break;
+        }
+        return 1 - s;
+    }
+
+    private static double Interp(List<SettleRow> rows, DateOnly d)
+    {
+        if (d <= rows[0].Date) return rows[0].S;
+        if (d >= rows[^1].Date) return rows[^1].S;
+        for (var i = 1; i < rows.Count; i++)
+            if (rows[i].Date >= d)
+            {
+                var a = rows[i - 1]; var b = rows[i];
+                var f = (double)(d.DayNumber - a.Date.DayNumber) / (b.Date.DayNumber - a.Date.DayNumber);
+                return a.S + f * (b.S - a.S);
+            }
+        return rows[^1].S;
+    }
+}

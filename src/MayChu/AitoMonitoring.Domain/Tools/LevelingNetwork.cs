@@ -1,0 +1,209 @@
+namespace AitoMonitoring.Domain.Tools;
+
+/// <summary>Chênh cao đo: H(To) − H(From) = Dh (m), chiều dài tuyến L (km) để tính trọng số.</summary>
+public sealed record LevelObs(string From, string To, double Dh, double LengthKm);
+/// <summary>Điểm gốc cố định (độ cao đã biết, m).</summary>
+public sealed record LevelFixed(string Point, double Height);
+/// <summary>σ_km: sai số trung phương chênh cao trên 1 km (mm/√km). Fixed rỗng → lưới tự do (gốc = trọng tâm các điểm, độ cao gần đúng ApproxHeight).</summary>
+public sealed record LevelOptions(double SigmaKmMm = 1.0, double Alpha = 0.05, double ApproxHeight = 0);
+
+public sealed record LevelPoint(string Point, double Height, double SigmaMm, bool Fixed);
+public sealed record LevelResidual(int Index, string From, string To, double Dh, double LengthKm, double VMm, double AdjustedDh, double Redundancy, double W, bool Suspect);
+public sealed record LevelResult(IReadOnlyList<LevelPoint> Points, IReadOnlyList<LevelResidual> Residuals, int N, int Unknowns, int Dof, bool FreeNetwork,
+    double S0, double Chi2, double Chi2Lo, double Chi2Hi, bool GlobalTestPassed, double WCritical, IReadOnlyList<string> Notes)
+{
+    /// <summary>Q của các ẩn (mm²/đơn vị trọng số), theo thứ tự Points – dùng cho kiểm định ổn định.</summary>
+    public double[,] Q { get; init; } = new double[0, 0];
+    public double Omega { get; init; }
+}
+
+public sealed record StabilityPoint(string Point, double D1, double D2, double DisplacementMm, double SigmaMm, double TestValue, double Critical, string Status);
+public sealed record StabilityResult(LevelResult Epoch1, LevelResult Epoch2, IReadOnlyList<string> Datum, IReadOnlyList<string> Unstable,
+    double GlobalT, double GlobalCritical, bool CongruentAfter, double S0Pooled, int DofPooled, IReadOnlyList<StabilityPoint> Points, IReadOnlyList<string> Steps, IReadOnlyList<string> Notes);
+
+/// <summary>
+/// Bình sai lưới thủy chuẩn (độ cao) theo bình phương tối thiểu, trọng số p = 1/(σ_km²·L):
+/// điểm gốc cố định hoặc lưới tự do (S-chuyển đổi về trọng tâm), sai số trung phương, kiểm định toàn cục χ² (σ0 tiên nghiệm = 1),
+/// phát hiện sai số thô theo phép thử w của Baarda (giá trị tới hạn 3,29 ứng α0 = 0,001, β = 80 %), số dư thừa rᵢ.
+/// Kiểm định ổn định mốc giữa hai chu kỳ: phép thử đồng dạng F trên tập mốc gốc, loại dần mốc làm giảm thống kê nhiều nhất
+/// (định vị điểm không ổn định), sau đó thử từng điểm F(1, f).
+/// </summary>
+public static class LevelingNetwork
+{
+    public const double WCritical = 3.29;
+
+    public static LevelResult Adjust(IReadOnlyList<LevelObs> obs, IReadOnlyList<LevelFixed> fixedPts, LevelOptions o, IReadOnlyList<string>? order = null)
+    {
+        if (!(o.SigmaKmMm > 0)) throw new ToolException("Sai số trung phương trên 1 km phải dương.");
+        if (obs.Count == 0) throw new ToolException("Chưa có trị đo chênh cao.");
+        for (var i = 0; i < obs.Count; i++)
+        {
+            var b = obs[i];
+            if (string.IsNullOrWhiteSpace(b.From) || string.IsNullOrWhiteSpace(b.To)) throw new ToolException($"Trị đo {i + 1}: thiếu tên điểm.");
+            if (b.From == b.To) throw new ToolException($"Trị đo {i + 1}: điểm đầu và cuối trùng nhau ({b.From}).");
+            if (!(b.LengthKm > 0)) throw new ToolException($"Trị đo {i + 1} ({b.From}→{b.To}): chiều dài tuyến phải dương.");
+            if (!double.IsFinite(b.Dh)) throw new ToolException($"Trị đo {i + 1}: chênh cao không hợp lệ.");
+        }
+        var all = order?.ToList() ?? obs.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
+        foreach (var f in fixedPts) if (!all.Contains(f.Point)) throw new ToolException($"Điểm gốc {f.Point} không có trong trị đo.");
+        Connected(all, obs);
+        var free = fixedPts.Count == 0;
+        var fixedSet = fixedPts.ToDictionary(f => f.Point, f => f.Height);
+        // lưới tự do: cố định tạm điểm đầu (0 mm), sau đó S-chuyển đổi về trọng tâm
+        var anchor = free ? all[0] : null;
+        var unknown = all.Where(x => !fixedSet.ContainsKey(x) && x != anchor).ToList();
+        if (unknown.Count == 0) throw new ToolException("Không có điểm cần xác định độ cao.");
+        int n = obs.Count, u = unknown.Count;
+        var col = unknown.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
+        var a = new double[n, u]; var l = new double[n]; var pw = new double[n];
+        for (var i = 0; i < n; i++)
+        {
+            var b = obs[i];
+            var rhs = b.Dh * 1000; // mm
+            if (col.TryGetValue(b.To, out var jt)) a[i, jt] = 1; else rhs += (fixedSet.TryGetValue(b.To, out var ht) ? -ht * 1000 : 0);
+            if (col.TryGetValue(b.From, out var jf)) a[i, jf] = -1; else rhs += (fixedSet.TryGetValue(b.From, out var hf) ? hf * 1000 : 0);
+            l[i] = rhs;
+            pw[i] = 1 / (o.SigmaKmMm * o.SigmaKmMm * b.LengthKm);
+        }
+        var ls = n > u ? LinAlg.LeastSquares(a, l, pw) : throw new ToolException($"Lưới không có trị đo thừa ({n} trị đo, {u} ẩn) – không bình sai được, cần đo thêm tuyến khép.");
+        // véc-tơ độ cao (mm) theo thứ tự all + Q đầy đủ
+        int m = all.Count;
+        var xh = new double[m]; var q = new double[m, m];
+        for (var i = 0; i < m; i++)
+        {
+            var pi = all[i];
+            xh[i] = col.TryGetValue(pi, out var ci) ? ls.X[ci] : fixedSet.TryGetValue(pi, out var h) ? h * 1000 : 0;
+            for (var k = 0; k < m; k++)
+                if (col.TryGetValue(pi, out var a1) && col.TryGetValue(all[k], out var a2)) q[i, k] = ls.Qxx[a1, a2];
+        }
+        if (free)
+        {
+            // S-chuyển đổi về trọng tâm mọi điểm: x_S = S·x, Q_S = S·Q·Sᵀ, S = I − 1·(1/m)·1ᵀ
+            var mean = xh.Average();
+            for (var i = 0; i < m; i++) xh[i] = xh[i] - mean + o.ApproxHeight * 1000;
+            q = STransform(q, Enumerable.Range(0, m).ToList());
+        }
+        var dof = ls.Dof;
+        var s0 = Math.Sqrt(ls.Omega / dof);
+        var chi2 = ls.Omega; // σ0 tiên nghiệm = 1
+        double lo = Dist.ChiSquareQuantile(o.Alpha / 2, dof), hi = Dist.ChiSquareQuantile(1 - o.Alpha / 2, dof);
+        var pass = chi2 >= lo && chi2 <= hi;
+        var pts = all.Select((pt, i) => new LevelPoint(pt, xh[i] / 1000, fixedSet.ContainsKey(pt) ? 0 : s0 * Math.Sqrt(Math.Max(0, q[i, i])), fixedSet.ContainsKey(pt))).ToList();
+        // Qvv = P⁻¹ − A·Qxx·Aᵀ (đường chéo)
+        var res = new List<LevelResidual>();
+        for (var i = 0; i < n; i++)
+        {
+            double aqa = 0;
+            for (var j = 0; j < u; j++) for (var k = 0; k < u; k++) aqa += a[i, j] * ls.Qxx[j, k] * a[i, k];
+            var qvv = Math.Max(1e-15, 1 / pw[i] - aqa);
+            var r = qvv * pw[i];
+            var w = ls.V[i] / Math.Sqrt(qvv);
+            var b = obs[i];
+            res.Add(new LevelResidual(i + 1, b.From, b.To, b.Dh, b.LengthKm, ls.V[i], b.Dh + ls.V[i] / 1000, r, r < 1e-6 ? 0 : w, r >= 1e-6 && Math.Abs(w) > WCritical));
+        }
+        var notes = new List<string>();
+        if (!pass) notes.Add(chi2 > hi
+            ? $"Kiểm định toàn cục KHÔNG đạt: χ² = {chi2:0.00} > {hi:0.00} – sai số đo lớn hơn độ chính xác khai báo ({o.SigmaKmMm} mm/√km) hoặc có sai số thô."
+            : $"Kiểm định toàn cục: χ² = {chi2:0.00} < {lo:0.00} – độ chính xác khai báo ({o.SigmaKmMm} mm/√km) có thể quá bi quan.");
+        var worst = res.Where(r => r.Suspect).OrderByDescending(r => Math.Abs(r.W)).FirstOrDefault();
+        if (worst is not null)
+            notes.Add($"Nghi sai số thô ở trị đo {worst.Index} ({worst.From}→{worst.To}): |w| = {Math.Abs(worst.W):0.00} > {WCritical}. Loại trị đo này rồi bình sai lại (mỗi lần chỉ loại một trị đo).");
+        var weak = res.Where(r => r.Redundancy < 0.1).ToList();
+        if (weak.Count > 0) notes.Add($"{weak.Count} trị đo có số dư thừa < 0,1 (ít được kiểm tra – sai số thô ở đó khó phát hiện): {string.Join(", ", weak.Take(6).Select(r => r.Index))}.");
+        if (free) notes.Add("Lưới tự do: độ cao xác định so với trọng tâm các điểm (cộng độ cao gần đúng khai báo) – dùng để so sánh chu kỳ, không phải độ cao tuyệt đối.");
+        return new LevelResult(pts, res, n, u, dof, free, s0, chi2, lo, hi, pass, WCritical, notes) { Q = q, Omega = ls.Omega };
+    }
+
+    /// <summary>S-chuyển đổi hiệp phương sai lưới độ cao về gốc là trọng tâm tập datum D: Q_S = S·Q·Sᵀ, S = I − 1·e_Dᵀ/|D|.</summary>
+    public static double[,] STransform(double[,] q, IReadOnlyList<int> datum)
+    {
+        int m = q.GetLength(0), k = datum.Count;
+        var s = new double[m, m];
+        for (var i = 0; i < m; i++) { s[i, i] = 1; foreach (var d in datum) s[i, d] -= 1.0 / k; }
+        var t = new double[m, m]; var r = new double[m, m];
+        for (var i = 0; i < m; i++) for (var j = 0; j < m; j++) { double acc = 0; for (var x = 0; x < m; x++) acc += s[i, x] * q[x, j]; t[i, j] = acc; }
+        for (var i = 0; i < m; i++) for (var j = 0; j < m; j++) { double acc = 0; for (var x = 0; x < m; x++) acc += t[i, x] * s[j, x]; r[i, j] = acc; }
+        return r;
+    }
+
+    private static void Connected(List<string> pts, IReadOnlyList<LevelObs> obs)
+    {
+        var adj = pts.ToDictionary(p => p, _ => new List<string>());
+        foreach (var b in obs) { adj[b.From].Add(b.To); adj[b.To].Add(b.From); }
+        var seen = new HashSet<string> { pts[0] }; var st = new Stack<string>(); st.Push(pts[0]);
+        while (st.Count > 0) foreach (var nb in adj[st.Pop()]) if (seen.Add(nb)) st.Push(nb);
+        var lost = pts.Where(p => !seen.Contains(p)).ToList();
+        if (lost.Count > 0) throw new ToolException($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.");
+    }
+
+    /// <summary>
+    /// Kiểm định ổn định giữa hai chu kỳ: mỗi chu kỳ bình sai tự do; d = x₂ − x₁ trên điểm chung; phép thử đồng dạng
+    /// T = d_Dᵀ·Q_DD⁺·d_D / ((k−1)·s0²) ~ F(k−1, f₁+f₂) trên tập mốc gốc D (S-chuyển đổi về trọng tâm D).
+    /// Bác bỏ → loại mốc mà bỏ đi làm T giảm nhiều nhất, lặp lại tới khi đạt (định vị mốc dịch chuyển).
+    /// Mỗi điểm còn lại: T_i = d_i²/(s0²·Q_ii) ~ F(1, f).
+    /// </summary>
+    public static StabilityResult Stability(IReadOnlyList<LevelObs> e1, IReadOnlyList<LevelObs> e2, IReadOnlyList<string>? reference, LevelOptions o)
+    {
+        var p1 = e1.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
+        var p2 = e2.SelectMany(b => new[] { b.From, b.To }).Distinct().ToHashSet();
+        var common = p1.Where(p2.Contains).ToList();
+        if (common.Count < 3) throw new ToolException("Hai chu kỳ cần ít nhất 3 điểm chung để kiểm định ổn định.");
+        // cùng thứ tự điểm: điểm chung trước (điểm neo tạm = điểm chung đầu tiên cho cả hai chu kỳ)
+        List<string> Order(IEnumerable<string> pts) => common.Concat(pts.Where(x => !common.Contains(x))).ToList();
+        var r1 = Adjust(e1, [], o with { ApproxHeight = 0 }, Order(p1));
+        var r2 = Adjust(e2, [], o with { ApproxHeight = 0 }, Order(p2));
+        int c = common.Count;
+        var d = new double[c]; var qd = new double[c, c];
+        for (var i = 0; i < c; i++)
+        {
+            d[i] = (r2.Points[i].Height - r1.Points[i].Height) * 1000;
+            for (var k = 0; k < c; k++) qd[i, k] = r1.Q[i, k] + r2.Q[i, k];
+        }
+        var f = r1.Dof + r2.Dof;
+        var s02 = (r1.Omega + r2.Omega) / f;
+        var datum = (reference is { Count: > 0 } ? reference.Where(common.Contains).Distinct().ToList() : common.ToList());
+        if (datum.Count < 2) throw new ToolException("Cần ít nhất 2 mốc gốc nằm trong cả hai chu kỳ.");
+        var steps = new List<string>();
+        var unstable = new List<string>();
+        double T(List<string> dset)
+        {
+            var idx = dset.Select(x => common.IndexOf(x)).ToList();
+            var k = idx.Count;
+            var mean = idx.Average(i => d[i]);
+            var dd = idx.Select(i => d[i] - mean).ToArray();
+            var qs = STransform(qd, idx);
+            var qdd = new double[k, k];
+            for (var i = 0; i < k; i++) for (var j = 0; j < k; j++) qdd[i, j] = qs[idx[i], idx[j]] + 1.0 / k; // Q + 11ᵀ/k (khử hạng thiếu 1)
+            return LinAlg.Quad(dd, LinAlg.InverseSpd(qdd)) / ((k - 1) * s02);
+        }
+        double Crit(int k) => Dist.FQuantile(1 - o.Alpha, k - 1, f);
+        var t = T(datum); var crit = Crit(datum.Count);
+        var t0 = t; var crit0 = crit;
+        steps.Add($"Kiểm định đồng dạng trên {datum.Count} mốc gốc ({string.Join(", ", datum)}): T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT – các mốc gốc ổn định" : "KHÔNG ĐẠT – có mốc gốc dịch chuyển")}.");
+        while (t > crit && datum.Count > 2)
+        {
+            var best = datum.Select(x => (x, tv: T(datum.Where(y => y != x).ToList()))).OrderBy(z => z.tv).First();
+            datum.Remove(best.x); unstable.Add(best.x);
+            t = T(datum); crit = Crit(datum.Count);
+            steps.Add($"Loại {best.x} khỏi tập mốc gốc → T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT" : "vẫn chưa đạt")}.");
+        }
+        var notes = new List<string>();
+        if (t > crit) notes.Add("Chỉ còn 2 mốc gốc mà vẫn chưa đạt đồng dạng – không xác định được mốc ổn định; cần thêm mốc gốc hoặc kiểm tra số liệu.");
+        // S-chuyển đổi về tập mốc ổn định, thử từng điểm
+        var didx = datum.Select(x => common.IndexOf(x)).ToList();
+        var mu = didx.Average(i => d[i]);
+        var qsf = STransform(qd, didx);
+        var c1 = Dist.FQuantile(1 - o.Alpha, 1, f);
+        var points = common.Select((pt, i) =>
+        {
+            var di = d[i] - mu; var qi = Math.Max(1e-15, qsf[i, i]);
+            var ti = di * di / (s02 * qi);
+            var status = datum.Contains(pt) ? "Mốc ổn định (dùng làm gốc)" : unstable.Contains(pt) ? (ti > c1 ? "Mốc gốc KHÔNG ổn định – dịch chuyển có ý nghĩa" : "Mốc gốc bị loại – dịch chuyển nhỏ")
+                : ti > c1 ? "Dịch chuyển có ý nghĩa" : "Chưa đủ căn cứ dịch chuyển";
+            return new StabilityPoint(pt, r1.Points[i].Height * 1000, r2.Points[i].Height * 1000, di, Math.Sqrt(s02 * qi), ti, c1, status);
+        }).ToList();
+        if (f == 0) notes.Add("Hai chu kỳ không có trị đo thừa – không kiểm định được.");
+        notes.Add($"Chuyển dịch tính so với trọng tâm các mốc ổn định ({string.Join(", ", datum)}); dương = điểm đi lên.");
+        return new StabilityResult(r1, r2, datum, unstable, t0, crit0, t <= crit, Math.Sqrt(s02), f, points, steps, notes);
+    }
+}

@@ -38,10 +38,13 @@ public static class ConnectionCheckEndpoints
             var now = clock.GetUtcNow();
             var loggers = await svc.ProjectAsync(projectId, ct);
             var health = await db.CollectorHealth.AsNoTracking().Where(h => h.ProjectId == projectId).ToListAsync(ct);
+            var mine = await db.SourceIdentities.AsNoTracking().Where(x => x.ProjectId == projectId && x.Status == "active").Select(x => (Guid?)x.SourceIdentityId).ToListAsync(ct);
             var machines = await db.EdgeMachines.AsNoTracking().Where(m => m.SourceIdentityId != null).Select(m => new { m.SourceIdentityId, m.Hostname, m.LastSeenAt }).ToListAsync(ct);
+            // Datalogger không ghi máy cụ thể → mọi máy thu thập của dự án đều đọc (EdgeService) → xét các máy đó, mới nhất trước.
             var gateways = await db.Gateways.AsNoTracking().Where(x => x.ProjectId == projectId && x.DeletedAt == null).Select(x => new { x.GatewayId, x.SourceIdentityId, x.Name, x.Model, x.LastSeenAt }).ToListAsync(ct);
             return Results.Ok(Build(now, loggers, health,
-                sid => machines.Where(m => m.SourceIdentityId == sid).OrderByDescending(m => m.LastSeenAt).Select(m => (m.Hostname, m.LastSeenAt)).FirstOrDefault(),
+                sid => machines.Where(m => sid is null ? mine.Contains(m.SourceIdentityId) : m.SourceIdentityId == sid).OrderByDescending(m => m.LastSeenAt)
+                    .Select(m => (m.Hostname, m.LastSeenAt)).FirstOrDefault(),
                 (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid)).Select(x => ($"{x.Model} {x.Name}", x.LastSeenAt)).FirstOrDefault()));
         });
         return app;
@@ -65,7 +68,7 @@ public static class ConnectionCheckEndpoints
             {
                 var m = machineOf(G("sourceIdentityId"));
                 link = m.Hostname is null
-                    ? new("COLLECTOR", null, "NONE", "Chưa gán máy thu thập – chọn máy ở bước 3. Truyền tin rồi Lưu.", null)
+                    ? new("COLLECTOR", null, "NONE", "Dự án chưa có máy thu thập nào – cài và chạy phần mềm thu thập trên máy tính hiện trường, rồi chọn máy ở bước 3. Truyền tin và Lưu.", null)
                     : now - m.LastSeenAt <= MachineSilence
                         ? new("COLLECTOR", m.Hostname, "ONLINE", $"Máy thu thập {m.Hostname} đang chạy", m.LastSeenAt)
                         : new("COLLECTOR", m.Hostname, "OFFLINE", $"Máy thu thập {m.Hostname} không báo về từ {Ago(now, m.LastSeenAt)} – máy tắt, phần mềm thu thập không chạy hoặc mất Internet.", m.LastSeenAt);

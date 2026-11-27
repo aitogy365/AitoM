@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using W = DocumentFormat.OpenXml.Wordprocessing;
+using RS = AitoMonitoring.Infrastructure.BaoCao.ReportStyle;
 
 namespace AitoMonitoring.Infrastructure.BaoCao;
 
@@ -12,6 +13,8 @@ namespace AitoMonitoring.Infrastructure.BaoCao;
 /// Xuất Word (.docx) và Excel (.xlsx) từ CÙNG ReportDocument (REP-B5-003/004).
 /// Word: tiêu đề cấp, bảng thật, biểu đồ Office gốc (sửa được) – không chụp ảnh trang. Excel: trang Thông tin/Tổng hợp/Cảnh báo/Dữ liệu,
 /// số là kiểu số, thời gian là kiểu ngày, ô thiếu để trống (khác 0), chuỗi nguồn không bao giờ thành công thức (REP-NF-002).
+/// Trình bày theo ReportStyle (chuẩn báo cáo AitoGrout – QĐ 27/11/2026): Roboto Condensed / Roboto Mono NHÚNG trong .docx, cỡ 18/12/11/9 pt,
+/// đầu bảng navy chữ trắng + dòng xen kẽ, lề A4 1,8/2,0/1,8 cm, đầu/chân trang có số trang, khối ký cuối.
 /// </summary>
 public static class OfficeReportRenderer
 {
@@ -58,11 +61,17 @@ public static class OfficeReportRenderer
                             break;
                     }
             }
+            body.Append(SignTable(a3));
+            var (hid, fid) = HeaderFooter(main, d);
             body.Append(new W.SectionProperties(
+                new W.HeaderReference { Type = W.HeaderFooterValues.Default, Id = hid },
+                new W.FooterReference { Type = W.HeaderFooterValues.Default, Id = fid },
                 new W.PageSize { Width = a3 ? 16838U : 11906U, Height = a3 ? 23811U : 16838U },
-                new W.PageMargin { Top = 1134, Bottom = 1134, Left = 1134, Right = 1134, Header = 567, Footer = 567 }));
+                new W.PageMargin { Top = RS.Twip(RS.MarginTopCm), Bottom = RS.Twip(RS.MarginBottomCm), Left = (uint)RS.Twip(RS.MarginLrCm), Right = (uint)RS.Twip(RS.MarginLrCm),
+                    Header = (uint)RS.Twip(1.0), Footer = (uint)RS.Twip(0.8) }));
             var settings = main.AddNewPart<DocumentSettingsPart>();
-            settings.Settings = new W.Settings(new W.UpdateFieldsOnOpen { Val = toc });
+            settings.Settings = new W.Settings(new W.EmbedTrueTypeFonts(), new W.UpdateFieldsOnOpen { Val = toc });
+            EmbedFonts(main);
             main.Document.Save();
         }
         return ms.ToArray();
@@ -81,10 +90,11 @@ public static class OfficeReportRenderer
             new W.StyleRunProperties(NonNull(bold ? new W.Bold() : null, new W.Color { Val = color }, new W.FontSize { Val = (size * 2).ToString(Inv) })))
             { Type = W.StyleValues.Paragraph, StyleId = id };
         var normal = new W.Style(new W.StyleName { Val = "Normal" }, new W.StyleParagraphProperties(new W.SpacingBetweenLines { After = "80" }),
-            new W.StyleRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", ComplexScript = "Arial" }, new W.FontSize { Val = "21" })) { Type = W.StyleValues.Paragraph, StyleId = "Normal", Default = true };
-        var h1 = S("Heading1", "heading 1", 15, true, "0B5C78", 360); h1.StyleParagraphProperties!.Append(new W.OutlineLevel { Val = 0 });
-        var h2 = S("Heading2", "heading 2", 12, true, "1D2733", 200); h2.StyleParagraphProperties!.Append(new W.OutlineLevel { Val = 1 });
-        sp.Styles = new W.Styles(normal, S("Title", "Title", 20, true, "0B5C78", 1800), S("Subtitle", "Subtitle", 14, true, "1D2733", 120), h1, h2);
+            new W.StyleRunProperties(new W.RunFonts { Ascii = RS.FamilyText, HighAnsi = RS.FamilyText, ComplexScript = RS.FamilyText, EastAsia = RS.FamilyText },
+                new W.Color { Val = RS.Ink }, new W.FontSize { Val = ((int)(RS.Body * 2)).ToString(Inv) })) { Type = W.StyleValues.Paragraph, StyleId = "Normal", Default = true };
+        var h1 = S("Heading1", "heading 1", (int)RS.Title, true, RS.Ink, 360); h1.StyleParagraphProperties!.Append(new W.OutlineLevel { Val = 0 });
+        var h2 = S("Heading2", "heading 2", (int)RS.Heading, true, RS.Ink, 200); h2.StyleParagraphProperties!.Append(new W.OutlineLevel { Val = 1 });
+        sp.Styles = new W.Styles(normal, S("Title", "Title", (int)RS.Title + 4, true, RS.Navy, 1800), S("Subtitle", "Subtitle", (int)RS.Title - 2, true, RS.Ink, 120), h1, h2);
     }
 
     private static W.Paragraph Para(string text, string? style = null, bool bold = false, bool italic = false, int? size = null)
@@ -107,23 +117,113 @@ public static class OfficeReportRenderer
 
     private static string Cell(object? v) => v switch { null => "", double x => ReportBuilder.N(x), long l => l.ToString("#,##0", CultureInfo.GetCultureInfo("vi-VN")), int i => i.ToString(Inv), _ => v.ToString() ?? "" };
 
+    private static W.RunFonts Fonts(bool mono) => mono
+        ? new W.RunFonts { Ascii = RS.FamilyMono, HighAnsi = RS.FamilyMono, ComplexScript = RS.FamilyMono, EastAsia = RS.FamilyMono }
+        : new W.RunFonts { Ascii = RS.FamilyText, HighAnsi = RS.FamilyText, ComplexScript = RS.FamilyText, EastAsia = RS.FamilyText };
+
+    /// <summary>Bảng kiểu AitoGrout: đầu navy chữ trắng đậm (lặp mỗi trang), dòng xen kẽ, lưới mảnh; ô số Roboto Mono phải, mã/thời gian Roboto Mono giữa, chữ trái.</summary>
     private static W.Table Table(List<string> cols, List<object?[]> rows, List<int> numeric)
     {
         var border = new W.TableBorders(
-            new W.TopBorder { Val = W.BorderValues.Single, Size = 4, Color = "C8D0D8" }, new W.LeftBorder { Val = W.BorderValues.Nil },
-            new W.BottomBorder { Val = W.BorderValues.Single, Size = 4, Color = "C8D0D8" }, new W.RightBorder { Val = W.BorderValues.Nil },
-            new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 4, Color = "C8D0D8" });
+            new W.TopBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid }, new W.LeftBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid },
+            new W.BottomBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid }, new W.RightBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid },
+            new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid }, new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid });
         var t = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" }, border));
-        W.TableCell C(string s, bool head, bool right) => new(
-            new W.TableCellProperties(NonNull(head ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "EEF3F7" } : null)),
-            new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines { After = "0" }, new W.Justification { Val = right ? W.JustificationValues.Right : W.JustificationValues.Left }),
-                new W.Run(new W.RunProperties(NonNull(head ? new W.Bold() : null, new W.FontSize { Val = "17" })), new W.Text(s) { Space = SpaceProcessingModeValues.Preserve })));
+        var size = ((int)(RS.Table * 2)).ToString(Inv);
+        W.TableCell C(string s, bool head, bool num, bool alt)
+        {
+            var mono = !head && (num || RS.IsIdLike(s));
+            var just = head ? W.JustificationValues.Center : num ? W.JustificationValues.Right : mono ? W.JustificationValues.Center : W.JustificationValues.Left;
+            return new W.TableCell(
+                new W.TableCellProperties(NonNull(head ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Navy } : alt ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Alt } : null,
+                    new W.TableCellVerticalAlignment { Val = W.TableVerticalAlignmentValues.Center })),
+                new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines { Before = "20", After = "20" }, new W.Justification { Val = just }),
+                    new W.Run(new W.RunProperties(NonNull(Fonts(mono), head ? new W.Bold() : null, new W.Color { Val = head ? RS.HeadText : RS.Ink }, new W.FontSize { Val = size })),
+                        new W.Text(s) { Space = SpaceProcessingModeValues.Preserve })));
+        }
         t.Append(new W.TableGrid(cols.Select(_ => new W.GridColumn { Width = (9638 / Math.Max(1, cols.Count)).ToString(Inv) })));
-        var head = new W.TableRow(new W.TableRowProperties(new W.TableHeader()));
-        head.Append(cols.Select((c, i) => C(c, true, numeric.Contains(i))));
+        var head = new W.TableRow(new W.TableRowProperties(new W.TableHeader(), new W.CantSplit()));
+        head.Append(cols.Select((c, i) => C(c, true, numeric.Contains(i), false)));
         t.Append(head);
-        foreach (var r in rows) t.Append(new W.TableRow(r.Select((v, i) => C(Cell(v), false, numeric.Contains(i)))));
+        var ri = 0;
+        foreach (var r in rows)
+        {
+            var alt = ri++ % 2 == 1;
+            var tr = new W.TableRow(new W.TableRowProperties(new W.CantSplit()));
+            tr.Append(r.Select((v, i) => C(Cell(v), false, numeric.Contains(i), alt)));
+            t.Append(tr);
+        }
         return t;
+    }
+
+    /// <summary>Khối ký: mỗi bên vai trò (đậm) / "Họ tên và chữ ký" / chừa 1,5 cm; không viền, không tách trang.</summary>
+    private static W.Table SignTable(bool a3)
+    {
+        var none = new W.TableBorders(new W.TopBorder { Val = W.BorderValues.Nil }, new W.LeftBorder { Val = W.BorderValues.Nil }, new W.BottomBorder { Val = W.BorderValues.Nil },
+            new W.RightBorder { Val = W.BorderValues.Nil }, new W.InsideHorizontalBorder { Val = W.BorderValues.Nil }, new W.InsideVerticalBorder { Val = W.BorderValues.Nil });
+        var t = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" }, none));
+        var colW = (a3 ? 14000 : 9638) / RS.SignRoles.Length;
+        t.Append(new W.TableGrid(RS.SignRoles.Select(_ => new W.GridColumn { Width = colW.ToString(Inv) })));
+        W.TableRow Row(Func<string, string> text, bool bold, int? heightTwip = null)
+        {
+            var tr = new W.TableRow(new W.TableRowProperties(NonNull(new W.CantSplit(), heightTwip is { } h ? new W.TableRowHeight { Val = (uint)h, HeightType = W.HeightRuleValues.AtLeast } : null)));
+            foreach (var role in RS.SignRoles)
+                tr.Append(new W.TableCell(new W.Paragraph(
+                    new W.ParagraphProperties(new W.KeepNext(), new W.SpacingBetweenLines { Before = "0", After = "0" }, new W.Justification { Val = W.JustificationValues.Center }),
+                    new W.Run(new W.RunProperties(NonNull(bold ? new W.Bold() : null)), new W.Text(text(role)) { Space = SpaceProcessingModeValues.Preserve }))));
+            return tr;
+        }
+        t.Append(Row(r => r, true), Row(_ => RS.SignLine, false), Row(_ => "", false, RS.Twip(RS.SignSpaceCm)));
+        return t;
+    }
+
+    /// <summary>Đầu trang: dự án (trái, đậm) · mã báo cáo + kỳ (phải, Roboto Mono). Chân trang: AitoMonitoring • lúc lập | Trang i / n.</summary>
+    private static (string Header, string Footer) HeaderFooter(MainDocumentPart main, ReportDocument d)
+    {
+        var right = RS.Twip(21.0 - 2 * RS.MarginLrCm);
+        W.Paragraph Line() => new(new W.ParagraphProperties(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Right, Position = right }), new W.SpacingBetweenLines { After = "0" }));
+        W.Run R(string text, bool mono = false, bool bold = false, string? color = null, double size = RS.Header) => new(
+            new W.RunProperties(NonNull(Fonts(mono), bold ? new W.Bold() : null, new W.Color { Val = color ?? RS.Muted }, new W.FontSize { Val = ((int)(size * 2)).ToString(Inv) })),
+            new W.Text(text) { Space = SpaceProcessingModeValues.Preserve });
+        W.Run Tab() => new(new W.TabChar());
+        var hp = main.AddNewPart<HeaderPart>();
+        var hl = Line();
+        hl.Append(R($"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}", bold: true, color: RS.Ink), Tab(), R($"{d.Template} · {d.Period.Label}", mono: true));
+        hp.Header = new W.Header(hl);
+        var fp = main.AddNewPart<FooterPart>();
+        var fl = Line();
+        fl.Append(R($"AitoMonitoring • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành", size: RS.Footer), Tab(), R("Trang ", size: RS.Footer),
+            new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " PAGE " }, R(" / ", size: RS.Footer), new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " NUMPAGES " });
+        fp.Footer = new W.Footer(fl);
+        return (main.GetIdOfPart(hp), main.GetIdOfPart(fp));
+    }
+
+    /// <summary>
+    /// Nhúng 4 phông TrueType vào .docx (ECMA-376 phông mã hóa – như AitoGrout _embed_docx_fonts): Word hiển thị đúng Roboto trên máy chưa cài.
+    /// Mã hóa: 32 byte đầu tệp XOR với khóa = 16 byte của GUID đọc ngược.
+    /// </summary>
+    private static void EmbedFonts(MainDocumentPart main)
+    {
+        var ft = main.AddNewPart<FontTablePart>();
+        var fonts = new W.Fonts();
+        foreach (var (fam, reg, bold) in new[] { (RS.FamilyText, "RobotoCondensed-Regular", "RobotoCondensed-Bold"), (RS.FamilyMono, "RobotoMono-Regular", "RobotoMono-Bold") })
+        {
+            var f = new W.Font(new W.FontCharSet { Val = "00" }, new W.FontFamily { Val = W.FontFamilyValues.Swiss }, new W.Pitch { Val = W.FontPitchValues.Variable }) { Name = fam };
+            foreach (var (face, isBold) in new[] { (reg, false), (bold, true) })
+            {
+                var guid = Guid.NewGuid();
+                var key = Convert.FromHexString(guid.ToString("N")).Reverse().ToArray();
+                var data = EmbeddedFontResolver.Bytes(face);
+                for (var i = 0; i < 32; i++) data[i] ^= key[i % 16];
+                var part = ft.AddFontPart(FontPartType.FontOdttf);
+                using (var ms = new MemoryStream(data)) part.FeedData(ms);
+                var id = ft.GetIdOfPart(part);
+                var k = "{" + guid.ToString("D").ToUpperInvariant() + "}";
+                f.Append(isBold ? new W.EmbedBoldFont { Id = id, FontKey = k } : new W.EmbedRegularFont { Id = id, FontKey = k });
+            }
+            fonts.Append(f);
+        }
+        ft.Fonts = fonts;
     }
 
     /// <summary>Biểu đồ Office gốc (scatter có đường, trục thời gian) – dữ liệu literal, khoảng thiếu để trống (dispBlanksAs=gap).</summary>
@@ -143,13 +243,13 @@ public static class OfficeReportRenderer
             <c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>
             <c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>
             <c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>{SecurityElement.Escape(ch.SeriesLabel)}</c:v></c:tx>
-            <c:spPr><a:ln w="19050"><a:solidFill><a:srgbClr val="2A78D6"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>
+            <c:spPr><a:ln w="19050"><a:solidFill><a:srgbClr val="{RS.ChartSeries}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>
             <c:xVal><c:numLit><c:formatCode>dd/mm hh:mm</c:formatCode><c:ptCount val="{ch.Points.Count}"/>{xs}</c:numLit></c:xVal>
             <c:yVal><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="{ch.Points.Count}"/>{ys}</c:numLit></c:yVal><c:smooth val="0"/></c:ser>
             <c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>
             <c:valAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="dd/mm hh:mm" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
-            <c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="E8EBEE"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>
-            <c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>{SecurityElement.Escape(ch.Unit)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+            <c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartGrid}"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:minorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartMinor}"/></a:solidFill></a:ln></c:spPr></c:minorGridlines>
+            <c:title><c:tx><c:rich><a:bodyPr rot="-5400000" vert="horz"/><a:p><a:r><a:rPr b="1"><a:latin typeface="{RS.FamilyText}"/></a:rPr><a:t>{SecurityElement.Escape($"{ch.SeriesLabel} ({ch.Unit})")}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
             <c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
             </c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>
             """;
@@ -178,11 +278,16 @@ public static class OfficeReportRenderer
             var styles = wb.AddNewPart<WorkbookStylesPart>();
             styles.Stylesheet = new Stylesheet(
                 new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = "dd/mm/yyyy hh:mm" }, new NumberingFormat { NumberFormatId = 165, FormatCode = "#,##0.000" }) { Count = 2 },
-                new Fonts(new Font(), new Font(new Bold())) { Count = 2 },
-                new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 })) { Count = 2 },
+                // Phông/màu theo ReportStyle (chuẩn AitoGrout 27/11/2026): chữ Roboto Condensed 11, tiêu đề navy chữ trắng đậm, số + thời gian Roboto Mono
+                new Fonts(new Font(new FontSize { Val = RS.Body }, new FontName { Val = RS.FamilyText }),
+                    new Font(new Bold(), new FontSize { Val = RS.Body }, new Color { Rgb = "FF" + RS.HeadText }, new FontName { Val = RS.FamilyText }),
+                    new Font(new FontSize { Val = RS.Body - 1 }, new FontName { Val = RS.FamilyMono })) { Count = 3 },
+                new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 }),
+                    new Fill(new PatternFill(new ForegroundColor { Rgb = "FF" + RS.Navy }) { PatternType = PatternValues.Solid })) { Count = 3 },
                 new Borders(new Border()) { Count = 1 },
-                new CellFormats(new CellFormat(), new CellFormat { FontId = 1, ApplyFont = true },
-                    new CellFormat { NumberFormatId = 164, ApplyNumberFormat = true }, new CellFormat { NumberFormatId = 165, ApplyNumberFormat = true }) { Count = 4 }); // số đo: 3 chữ số thập phân (25/11)
+                new CellFormats(new CellFormat(), new CellFormat { FontId = 1, FillId = 2, ApplyFont = true, ApplyFill = true },
+                    new CellFormat { NumberFormatId = 164, FontId = 2, ApplyNumberFormat = true, ApplyFont = true },
+                    new CellFormat { NumberFormatId = 165, FontId = 2, ApplyNumberFormat = true, ApplyFont = true }) { Count = 4 }); // số đo: 3 chữ số thập phân (25/11)
             uint sheetId = 0;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             SheetData Sheet(string name)

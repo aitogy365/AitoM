@@ -107,7 +107,7 @@ const L = {
 }
 type Dict = typeof L.vi
 
-const COLORS = { point: '#0b5d7a', pointNoData: '#8a97a3', station: '#7a4fa0', cluster: '#3d6f84', selected: '#e08a00', draft: '#d9480f' }
+const COLORS = { point: '#1684e8', pointNoData: '#8a97a3', station: '#7a3fb0', cluster: '#0b5fae', selected: '#e08a00', draft: '#d9480f' } // màu AitoGrout (27/11/2026)
 
 function fmt(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'

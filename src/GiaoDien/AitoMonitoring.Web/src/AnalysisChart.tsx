@@ -12,8 +12,8 @@ export interface APoint { t: string; v: number | null; q: string; flags: string[
 export interface ASeries { label: string; unit: string; points: APoint[]; gaps: { from: string; to: string; missing: number }[] }
 
 // Bảng màu đã kiểm (dataviz): chuỗi 1 xanh, chuỗi 2 cam; điểm nghi vấn/loại dùng hình + màu trung tính đỏ – không phải mức an toàn.
-const LIGHT = { s: ['#2a78d6', '#c2620a'], flag: '#c62828', susp: '#8a6d00', grid: '#e8ebee', axis: '#667585', text: '#1d2733', gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
-const DARK = { s: ['#3987e5', '#e08a3a'], flag: '#ef5350', susp: '#d4b000', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
+const LIGHT = { s: ['#1684e8', '#c38321'], flag: '#c62828', susp: '#8a6d00', grid: '#e8ebee', axis: '#667585', text: '#1d2733', gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
+const DARK = { s: ['#4ba3f0', '#f0b860'], flag: '#ef5350', susp: '#d4b000', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
 
 /**
  * Biểu đồ phân tích (menu Phân tích): một hoặc hai chuỗi, KHOẢNG THIẾU tô nền (không nối thành số 0), điểm bị loại/nghi vấn/điểm lệch đánh dấu riêng,

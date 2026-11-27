@@ -112,6 +112,45 @@ public sealed class GiaLapMauTests : IDisposable
         listener.Stop();
     }
 
+    [Fact]
+    public async Task MayThuThapNgatKetNoi_GuiLaiBanTin15PhutCuoi_TrangThaiLuuMocAnToan()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var start = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ManualClock(start.AddHours(10));
+        await using var dev = new DemoDevice(1, Sc, "127.0.0.1", port, clock, TextWriter.Null, start) { FramesPerSecond = 4 };
+        var accept = listener.AcceptTcpClientAsync();
+        await dev.TickAsync(default);                                                // 4 bản tin: 00…03 giờ
+        var c1 = await accept;
+        Assert.Equal((start.AddHours(4), start), (dev.NextMark, dev.SafeMark));         // chưa chắc đã lưu → mốc an toàn vẫn là 00 giờ
+        // máy thu thập khởi động lại: đóng kết nối (phần còn trong vùng đệm TCP coi như mất)
+        accept = listener.AcceptTcpClientAsync();
+        c1.Client.LingerState = new LingerOption(true, 0);
+        c1.Close();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            clock.Now = clock.Now.AddSeconds(11);                                     // cho phép nối lại (10 s)
+            await dev.TickAsync(default);
+            if (accept.IsCompleted) break;
+            await Task.Delay(50);
+        }
+        using var c2 = await accept;
+        Assert.True(dev.Sent >= 8, $"đã gửi {dev.Sent}");                              // gửi lại 00…03 rồi tiếp
+        // bản tin gửi lại trên kết nối mới bắt đầu từ mốc 00 giờ (giờ VN 07:00 ngày 1/3)
+        var buf = new List<byte>(); var tmp = new byte[8192]; var s = c2.GetStream();
+        while (Dct20s.Parse([.. buf]).Count == 0) { var n = await s.ReadAsync(tmp); Assert.True(n > 0); buf.AddRange(tmp.AsSpan(0, n).ToArray()); }
+        var first = Dct20sDecoder.Decode(new Dct20sFramer().Feed(buf.ToArray()).Frames[0]);
+        Assert.Equal(DemoModel.Local(start), first.LocalTime);
+        // sau 15 phút không lỗi: mốc an toàn tiến theo
+        clock.Now = clock.Now.AddMinutes(16);
+        await dev.TickAsync(default);
+        Assert.True(dev.SafeMark > start);
+        listener.Stop();
+    }
+
     private static int Dct20sCount(List<byte> b)
     {
         var n = 0;

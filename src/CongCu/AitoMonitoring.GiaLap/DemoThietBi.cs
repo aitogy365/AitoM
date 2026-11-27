@@ -20,6 +20,16 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
     private DateTimeOffset _lastTry = DateTimeOffset.MinValue;
     private bool _wasOut;
     private int _fails;
+    private volatile bool _lost;
+    /// <summary>(lúc ghi vào TCP, mốc) các bản tin gần đây – mất kết nối thì gửi lại những bản tin ghi trong <see cref="ResendWindow"/> cuối.</summary>
+    private readonly Queue<(DateTimeOffset At, DateTimeOffset Mark)> _recent = new();
+    /// <summary>
+    /// Ghi vào TCP thành công KHÔNG có nghĩa máy thu thập đã lưu: phần còn trong vùng đệm TCP mất khi máy thu thập khởi động lại (27/11/2026 mất 25/8→27/11
+    /// khi cập nhật máy thu thập lúc đang nạp lịch sử). Gửi lại 15 phút cuối là an toàn – máy thu thập và máy chủ bỏ bản trùng theo mã mẫu.
+    /// </summary>
+    public static readonly TimeSpan ResendWindow = TimeSpan.FromMinutes(15);
+    /// <summary>Mốc an toàn để lưu trạng thái: chạy lại từ đây không bỏ sót (bản tin của 15 phút gửi cuối được gửi lại).</summary>
+    public DateTimeOffset SafeMark => _recent.Count > 0 ? _recent.Peek().Mark : NextMark;
     public string Serial { get; } = DemoModel.LoggerSerial(logger);
     public int Logger => logger;
     /// <summary>Mốc kế tiếp chưa gửi (UTC, giờ tròn). Lưu vào trạng thái để chạy lại không gửi trùng/thiếu.</summary>
@@ -46,23 +56,41 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
         }
         if (_wasOut) { _wasOut = false; log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: có kết nối lại – gửi bù từ mốc {DemoModel.Local(NextMark):dd/MM HH:mm}"); }
         _budget = Math.Min(_budget + FramesPerSecond, Math.Max(FramesPerSecond, 1));
-        while (NextMark + Delay <= now && _budget >= 1)
+        while (true)
         {
+            // kết nối vừa đứt (phát hiện ở luồng đọc) → quay lại TRƯỚC khi gửi tiếp, để bản gửi lại đi trước
+            if (_lost) Rewind(now, "mất kết nối");
+            if (NextMark + Delay > now || _budget < 1) break;
             var bytes = FrameFor(NextMark);
             if (bytes is not null)
             {
                 if (!await EnsureConnectedAsync(ct)) return;
+                if (_lost || _tcp is not { } tcp) continue;
                 try
                 {
                     await _write.WaitAsync(ct);
-                    try { await _tcp!.GetStream().WriteAsync(bytes, ct); } finally { _write.Release(); }
+                    try { await tcp.GetStream().WriteAsync(bytes, ct); } finally { _write.Release(); }
                 }
-                catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { Drop(); return; }
+                catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { Drop(); Rewind(now, "lỗi ghi TCP"); return; }
                 Sent++;
+                _recent.Enqueue((now, NextMark));
                 _budget -= 1;
             }
             NextMark += TimeSpan.FromSeconds(DemoModel.IntervalSeconds);
         }
+        while (_recent.TryPeek(out var r) && now - r.At > ResendWindow) _recent.Dequeue();
+    }
+
+    /// <summary>Quay lại mốc đầu tiên của các bản tin ghi trong 15 phút cuối (chúng có thể còn trong vùng đệm TCP lúc kết nối đứt).</summary>
+    private void Rewind(DateTimeOffset now, string why)
+    {
+        _lost = false;
+        while (_recent.TryPeek(out var r) && now - r.At > ResendWindow) _recent.Dequeue();
+        if (_recent.Count == 0) return;
+        var from = _recent.Peek().Mark;
+        log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: {why} – gửi lại {_recent.Count} bản tin từ mốc {DemoModel.Local(from):dd/MM/yyyy HH:mm} (bản trùng được bỏ)");
+        _recent.Clear();
+        NextMark = from;
     }
 
     private static string Stamp(DateTimeOffset t) => DemoModel.Local(t).ToString("dd/MM HH:mm:ss", CultureInfo.InvariantCulture);
@@ -70,6 +98,7 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
     private async Task<bool> EnsureConnectedAsync(CancellationToken ct)
     {
         if (_tcp is { Connected: true }) return true;
+        if (_tcp is not null) { _lost = true; Drop(); return false; } // kết nối cũ đã chết → nhịp sau gửi lại 15 phút cuối rồi mới nối lại
         var now = clock.GetUtcNow();
         if (now - _lastTry < TimeSpan.FromSeconds(10)) return false;
         _lastTry = now;
@@ -116,6 +145,7 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
             }
         }
         catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or OperationCanceledException) { }
+        if (!ct.IsCancellationRequested && ReferenceEquals(c, _tcp)) { _lost = true; Drop(); } // máy thu thập đóng kết nối (khởi động lại…)
     }
 
     /// <summary>GET 0xE2 → trả giờ thiết bị (= giờ thật, đồng hồ đúng); SET 0xE2 → xác nhận 0x17 (đồng hồ vốn đúng nên máy thu thập không gửi).</summary>
@@ -178,7 +208,7 @@ public static class DemoThietBi
                 if (now >= nextSave)
                 {
                     nextSave = now + TimeSpan.FromMinutes(1);
-                    await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.NextMark) }, ct);
+                    await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.SafeMark) }, ct);
                 }
                 if (now >= nextLog)
                 {
@@ -193,7 +223,7 @@ public static class DemoThietBi
         catch (OperationCanceledException) { }
         finally
         {
-            await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.NextMark) }, CancellationToken.None);
+            await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.SafeMark) }, CancellationToken.None);
             foreach (var d in devices) await d.DisposeAsync();
         }
         return 0;

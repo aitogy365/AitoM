@@ -38,11 +38,22 @@ public sealed record KeyValueBlock(List<KeyValuePair<string, string>> Rows) : Bl
 public sealed record TableBlock(string? Title, List<string> Columns, List<object?[]> Rows, List<int> Numeric, string? Note = null) : Block;
 public sealed record ChartPoint(DateTimeOffset T, double? V);
 /// <summary>Chuỗi đã rút gọn giữ min/max theo ô thời gian; V=null đánh dấu ngắt (khoảng thiếu) – không nối qua.</summary>
-public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, List<ChartPoint> Points, string? Note = null) : Block;
+public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, List<ChartPoint> Points, string? Note = null) : Block
+{
+    /// <summary>Chuỗi thêm trên cùng trục (Tools 27/11/2026: số đo + đường mô hình / dự báo). Dashed = nét đứt (đường dự báo).</summary>
+    public List<ChartExtraSeries> Extra { get; init; } = [];
+}
+public sealed record ChartExtraSeries(string Label, List<ChartPoint> Points, bool Dashed = false);
 
 public sealed record ReportSection(string Id, string Title, string Status, List<Block> Blocks);
 
 /// <summary>DataAsOf: thời điểm chốt dữ liệu – chỉ dùng số liệu đã lưu trước mốc này (xuất dùng lại mốc của xem trước để cùng số liệu).
 /// Khác Period.CutoffUtc (cuối khoảng thời gian đo được tổng hợp = min(cuối kỳ, DataAsOf)).</summary>
 public sealed record ReportDocument(string Template, string TemplateTitle, string ProjectCode, string ProjectName, string? CustomerName, ResolvedPeriod Period,
-    DateTimeOffset DataAsOf, DateTimeOffset GeneratedAt, string Level, List<ReportSection> Sections, List<string> Warnings);
+    DateTimeOffset DataAsOf, DateTimeOffset GeneratedAt, string Level, List<ReportSection> Sections, List<string> Warnings)
+{
+    /// <summary>Báo cáo của menu Tools (27/11/2026): bìa "Kết quả tính toán", chân trang Tools, khối ký Người lập / Người kiểm tra.</summary>
+    public bool Tool { get; init; }
+    /// <summary>Dòng giới thiệu (bậc vãng lai): in ở bìa và mọi chân trang.</summary>
+    public string? Promo { get; init; }
+}

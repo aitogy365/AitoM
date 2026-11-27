@@ -60,10 +60,20 @@ public static class PdfReportRenderer
         Text(c, $"{d.ProjectCode} – {d.ProjectName}", F(RS.Title - 2, true), Ink);
         if (d.CustomerName is { } cn) Text(c, cn, F(RS.Subtitle), Muted);
         c.Y += 18;
-        Text(c, d.Period.Label, F(RS.Heading + 1, true), Ink);
-        Text(c, $"Dữ liệu chốt đến {Local(d.Period.CutoffUtc, d.Period.TimeZone)} ({d.Period.TimeZone})", F(RS.Body), Muted);
-        if (!d.Period.Complete) Text(c, "Kỳ chưa kết thúc – số liệu tính đến thời điểm chốt.", F(RS.Note, true), Red);
-        foreach (var w in d.Warnings.Where(w => !w.StartsWith("Kỳ chưa kết thúc", StringComparison.Ordinal))) Text(c, w, F(RS.Note), Red);
+        if (d.Tool)
+        {
+            Text(c, "Kết quả tính toán", F(RS.Heading + 1, true), Ink);
+            Text(c, $"Lập lúc {Local(d.GeneratedAt, d.Period.TimeZone)} ({d.Period.TimeZone}) · AitoMonitoring Tools", F(RS.Body), Muted);
+            if (d.Promo is { } promo) { c.Y += 10; Text(c, promo, F(RS.Body, true), C("1684E8")); }
+            foreach (var w in d.Warnings) Text(c, w, F(RS.Note), Red);
+        }
+        else
+        {
+            Text(c, d.Period.Label, F(RS.Heading + 1, true), Ink);
+            Text(c, $"Dữ liệu chốt đến {Local(d.Period.CutoffUtc, d.Period.TimeZone)} ({d.Period.TimeZone})", F(RS.Body), Muted);
+            if (!d.Period.Complete) Text(c, "Kỳ chưa kết thúc – số liệu tính đến thời điểm chốt.", F(RS.Note, true), Red);
+            foreach (var w in d.Warnings.Where(w => !w.StartsWith("Kỳ chưa kết thúc", StringComparison.Ordinal))) Text(c, w, F(RS.Note), Red);
+        }
 
         var tocIndex = doc.PageCount;
         var n = 0;
@@ -79,7 +89,7 @@ public static class PdfReportRenderer
                     F(RS.Note, true), Red);
             foreach (var b in s.Blocks) Draw(c, b, d.Period.TimeZone);
         }
-        Sign(c);
+        Sign(c, d.Tool ? RS.SignRolesTool : RS.SignRoles);
         c.G.Dispose();
 
         if (toc)
@@ -97,9 +107,10 @@ public static class PdfReportRenderer
             }
         }
         // Đầu trang (mọi trang trừ bìa) + chân trang
-        var head = $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}";
-        var code = $"{d.Template} · {d.Period.Label}";
-        var foot = $"AitoMonitoring • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
+        var head = d.Tool ? $"AitoMonitoring Tools  /  {d.ProjectName}" : $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}";
+        var code = d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}";
+        var foot = d.Tool ? $"AitoMonitoring Tools • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? "Kết quả phụ thuộc số liệu người dùng nhập"}"
+            : $"AitoMonitoring • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
         for (var i = 0; i < doc.PageCount; i++)
         {
             var p = doc.Pages[i];
@@ -122,16 +133,16 @@ public static class PdfReportRenderer
     }
 
     /// <summary>Khối ký cuối báo cáo: mỗi bên tên vai trò (đậm), "Họ tên và chữ ký", chừa 1,5 cm – luôn đi cùng nhau, không tách trang.</summary>
-    private static void Sign(Ctx c)
+    private static void Sign(Ctx c, string[] roles)
     {
         var h = 14 + 14 + RS.Pt(RS.SignSpaceCm) + 8;
         c.Y += 16;
         c.Need(h);
-        var colW = c.W / RS.SignRoles.Length;
-        for (var i = 0; i < RS.SignRoles.Length; i++)
+        var colW = c.W / roles.Length;
+        for (var i = 0; i < roles.Length; i++)
         {
             var x = ML + i * colW;
-            c.G.DrawString(RS.SignRoles[i], F(RS.Body, true), new XSolidBrush(Ink), new XRect(x, c.Y, colW, 14), XStringFormats.TopCenter);
+            c.G.DrawString(roles[i], F(RS.Body, true), new XSolidBrush(Ink), new XRect(x, c.Y, colW, 14), XStringFormats.TopCenter);
             c.G.DrawString(RS.SignLine, F(RS.Body), new XSolidBrush(Muted), new XRect(x, c.Y + 15, colW, 14), XStringFormats.TopCenter);
         }
         c.Y += h;
@@ -252,12 +263,13 @@ public static class PdfReportRenderer
         c.Need(h + 48);
         Text(c, ch.Title, F(RS.Heading, true), Ink);
         var top = c.Y + 6; var left = ML + 62; var right = ML + c.W - 8; var bottom = top + h - 40;
-        var pts = ch.Points.Where(p => p.V is not null).ToList();
+        var allPts = ch.Points.Concat(ch.Extra.SelectMany(e => e.Points)).ToList();
+        var pts = allPts.Where(p => p.V is not null).ToList();
         if (pts.Count == 0) { Text(c, "Không có số đo hợp lệ.", F(RS.Note), Red); return; }
         double min = pts.Min(p => p.V!.Value), max = pts.Max(p => p.V!.Value);
         if (max - min < 1e-12) { min -= 1; max += 1; }
         var pad = (max - min) * 0.06; min -= pad; max += pad;
-        var t0 = ch.Points.Min(p => p.T).ToUnixTimeMilliseconds(); var t1 = Math.Max(t0 + 1, ch.Points.Max(p => p.T).ToUnixTimeMilliseconds());
+        var t0 = allPts.Min(p => p.T).ToUnixTimeMilliseconds(); var t1 = Math.Max(t0 + 1, allPts.Max(p => p.T).ToUnixTimeMilliseconds());
         double X(DateTimeOffset t) => left + (t.ToUnixTimeMilliseconds() - t0) / (double)(t1 - t0) * (right - left);
         double Y(double v) => bottom - (v - min) / (max - min) * (bottom - top);
         var minor = new XPen(ChartMinor, 0.3); var major = new XPen(ChartGrid, 0.5); var axisF = M(RS.Chart - 1.5);
@@ -284,12 +296,33 @@ public static class PdfReportRenderer
         c.G.RotateAtTransform(-90, new XPoint(ML + 4, (top + bottom) / 2));
         c.G.DrawString(yName, F(RS.Chart, true), new XSolidBrush(Axis), new XRect(ML + 4 - (bottom - top) / 2, (top + bottom) / 2 - 6, bottom - top, 12), XStringFormats.TopCenter);
         c.G.Restore(st);
-        var pen = new XPen(Series, 1.3);
-        var run = new List<XPoint>();
-        void Flush() { if (run.Count > 1) c.G.DrawLines(pen, run.ToArray()); else if (run.Count == 1) c.G.DrawEllipse(new XSolidBrush(Series), run[0].X - 1.5, run[0].Y - 1.5, 3, 3); run.Clear(); }
-        foreach (var p in ch.Points) { if (p.V is { } v) run.Add(new XPoint(X(p.T), Y(v))); else Flush(); }
-        Flush();
+        void Line(List<ChartPoint> list, XColor col, bool dashed)
+        {
+            var pen = new XPen(col, 1.3) { DashStyle = dashed ? XDashStyle.Dash : XDashStyle.Solid };
+            var run = new List<XPoint>();
+            void Flush() { if (run.Count > 1) c.G.DrawLines(pen, run.ToArray()); else if (run.Count == 1) c.G.DrawEllipse(new XSolidBrush(col), run[0].X - 1.5, run[0].Y - 1.5, 3, 3); run.Clear(); }
+            foreach (var p in list) { if (p.V is { } v) run.Add(new XPoint(X(p.T), Y(v))); else Flush(); }
+            Flush();
+        }
+        for (var i = 0; i < ch.Extra.Count; i++) Line(ch.Extra[i].Points, C(RS.ChartExtra[i % RS.ChartExtra.Length]), ch.Extra[i].Dashed);
+        Line(ch.Points, Series, false);
         c.Y = bottom + 34;
+        if (ch.Extra.Count > 0)
+        {
+            // chú giải
+            var lx = left; var lf = F(RS.Chart - 1);
+            void Key(string label, XColor col, bool dashed)
+            {
+                var w = c.G.MeasureString(label, lf).Width;
+                if (lx + 26 + w > right) { lx = left; c.Y += 12; }
+                c.G.DrawLine(new XPen(col, 1.6) { DashStyle = dashed ? XDashStyle.Dash : XDashStyle.Solid }, lx, c.Y + 5, lx + 18, c.Y + 5);
+                c.G.DrawString(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8));
+                lx += 30 + w;
+            }
+            Key(ch.SeriesLabel, Series, false);
+            for (var i = 0; i < ch.Extra.Count; i++) Key(ch.Extra[i].Label, C(RS.ChartExtra[i % RS.ChartExtra.Length]), ch.Extra[i].Dashed);
+            c.Y += 16;
+        }
         if (ch.Note is { } n) Text(c, n, F(RS.Note), Muted);
         c.Y += 8;
     }

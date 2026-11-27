@@ -28,6 +28,10 @@ public static class ReportStyle
     /// <summary>Khối ký cuối báo cáo (theo mẫu ký 2 bên của AitoGrout, đổi bên thi công thành đơn vị quan trắc).</summary>
     public static readonly string[] SignRoles = ["ĐƠN VỊ QUAN TRẮC", "TƯ VẤN GIÁM SÁT"];
     public const string SignLine = "Họ tên và chữ ký";
+    /// <summary>Khối ký báo cáo Tools (không phải báo cáo quan trắc của dự án).</summary>
+    public static readonly string[] SignRolesTool = ["NGƯỜI LẬP", "NGƯỜI KIỂM TRA"];
+    /// <summary>Màu các chuỗi thêm trên biểu đồ (cam, xanh lá, tím – bảng màu AitoGrout).</summary>
+    public static readonly string[] ChartExtra = ["C38321", "159447", "7A3FB0", "C64040"];
 
     public static double Pt(double cm) => cm / 2.54 * 72;
     /// <summary>twip (1/20 pt) cho Word.</summary>

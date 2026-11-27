@@ -1,0 +1,98 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AitoMonitoring.IntegrationTests.Access;
+
+/// <summary>
+/// Menu Tools công khai (chủ dự án 27/11/2026): không đăng nhập vẫn tính được; giới hạn bậc vãng lai; PDF cho mọi bậc, Word/Excel sau khi để lại email;
+/// không lưu số liệu (chỉ đếm lượt + email tự nguyện); chống CSRF.
+/// </summary>
+public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>
+{
+    private HttpClient Client(string? key = null, bool csrf = true)
+    {
+        var c = fx.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        if (csrf) c.DefaultRequestHeaders.Add("X-Aito-Csrf", "1");
+        if (key is not null) c.DefaultRequestHeaders.Add("X-Tools-Key", key);
+        return c;
+    }
+
+    private static object Settle(int n) => new
+    {
+        name = "Mốc lún ML-01", drainageM = 5.0,
+        rows = Enumerable.Range(0, n).Select(i => new { date = new DateOnly(2025, 1, 1).AddDays(i * 10).ToString("yyyy-MM-dd"), s = 300 * (1 - Math.Exp(-i / 12.0)) }),
+    };
+
+    private static object Level() => new
+    {
+        name = "Lưới thử", sigmaKmMm = 2.0, @fixed = new[] { new { point = "A", height = 10.0 } },
+        observations = new[] { new { from = "A", to = "B", dh = 0.502, lengthKm = 1.0 }, new { from = "B", to = "C", dh = 0.702, lengthKm = 1.0 }, new { from = "C", to = "A", dh = -1.198, lengthKm = 1.0 } },
+    };
+
+    [PostgresFact]
+    public async Task KhongDangNhap_TinhDuoc_BaoCaoPdf_KhongCoWord_DeLaiEmail_MoKhoa()
+    {
+        var c = Client();
+        var cat = await (await c.GetAsync("/api/v1/tools/catalog")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("VANG_LAI", cat.GetProperty("tier").GetProperty("tier").GetString());
+        Assert.Equal(4, cat.GetProperty("tools").GetArrayLength());
+
+        var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
+        Assert.Equal(HttpStatusCode.OK, lv.StatusCode);
+        var lr = await lv.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(-2, lr.GetProperty("residuals")[0].GetProperty("vMm").GetDouble(), 6);
+
+        var st = await c.PostAsJsonAsync("/api/v1/tools/settlement", Settle(40));
+        Assert.Equal(HttpStatusCode.OK, st.StatusCode);
+        var sr = await st.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(sr.GetProperty("methods").EnumerateArray().First(m => m.GetProperty("method").GetString() == "Asaoka").GetProperty("curve").GetArrayLength() > 10);
+
+        // số liệu sai → 422 tiếng Việt
+        var bad = await c.PostAsJsonAsync("/api/v1/tools/leveling", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, lengthKm = 1.0 } } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
+        Assert.Contains("trùng nhau", await bad.Content.ReadAsStringAsync());
+
+        // vượt cỡ bậc vãng lai → 403 + gợi ý để lại email
+        var big = await c.PostAsJsonAsync("/api/v1/tools/settlement", Settle(301));
+        Assert.Equal(HttpStatusCode.Forbidden, big.StatusCode);
+        Assert.Contains("Để lại email", await big.Content.ReadAsStringAsync());
+
+        var pdf = await c.PostAsJsonAsync("/api/v1/tools/leveling/report?format=pdf", Level());
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
+        var docxGuest = await c.PostAsJsonAsync("/api/v1/tools/leveling/report?format=docx", Level());
+        Assert.Equal(HttpStatusCode.Forbidden, docxGuest.StatusCode);
+
+        // để lại email → mã → Word/Excel + cỡ lớn hơn
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "khach@thu.vn", consent = false })).StatusCode);
+        var reg = await (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "Khach@Thu.vn", name = "Khách thử", organization = "Cty thử", consent = true, tool = "leveling" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var key = reg.GetProperty("key").GetString()!;
+        var k = Client(key);
+        Assert.Equal("EMAIL", (await (await k.GetAsync("/api/v1/tools/catalog")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("tier").GetProperty("tier").GetString());
+        var docx = await k.PostAsJsonAsync("/api/v1/tools/settlement/report?format=docx", Settle(301));
+        Assert.Equal(HttpStatusCode.OK, docx.StatusCode);
+        Assert.True((await docx.Content.ReadAsByteArrayAsync()).Length > 10_000);
+        Assert.Equal(HttpStatusCode.OK, (await k.PostAsJsonAsync("/api/v1/tools/leveling/report?format=xlsx", Level())).StatusCode);
+
+        using var scope = fx.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var lead = await db.ToolLeads.SingleAsync(x => x.Email == "khach@thu.vn");
+        Assert.NotEqual(key, lead.KeyHash); // chỉ lưu băm
+        Assert.True(lead.Uses >= 2);
+        Assert.True(await db.ToolUsage.Where(u => u.Tool == "leveling" && u.Tier == "VANG_LAI").SumAsync(u => u.Count) >= 1);
+    }
+
+    [PostgresFact]
+    public async Task ThieuHeaderCsrf_BiChan()
+    {
+        var r = await Client(csrf: false).PostAsJsonAsync("/api/v1/tools/leveling", Level());
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+    }
+}

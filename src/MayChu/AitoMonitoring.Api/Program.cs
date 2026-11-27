@@ -37,6 +37,7 @@ builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandl
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 builder.Services.AddAitoUserAuth();
 builder.Services.AddAitoRateLimits(builder.Configuration);
+builder.Services.AddSingleton<AitoMonitoring.Api.Tools.ToolsRateLimiter>();
 // Đứng sau Nginx: lấy IP thật của client từ X-Forwarded-For CHỈ khi yêu cầu đến từ mạng Docker nội bộ
 // (không tin header do client tự đặt) – để giới hạn đăng nhập theo IP đúng người, cookie Secure/HTTPS đúng.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
@@ -95,6 +96,7 @@ app.MapStationEndpoints();
 app.MapQuickSetupEndpoints();
 app.MapSetupEndpoints();
 app.MapConnectionCheckEndpoints();
+AitoMonitoring.Api.Tools.ToolsEndpoints.MapToolsEndpoints(app); // Tools công khai – không cần đăng nhập (27/11/2026)
 app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
 app.MapGatewayEndpoints();

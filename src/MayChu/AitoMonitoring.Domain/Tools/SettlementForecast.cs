@@ -9,10 +9,12 @@ public sealed record SettleRow(DateOnly Date, double S);
 /// </summary>
 public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0);
 
+public sealed record SettlePoint(DateOnly Date, double S);
+public sealed record XY(double X, double Y);
 public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, double? DegreeNow, double? CvM2PerYear, DateOnly? T90, double? R2, double? RmseMm,
-    string Detail, IReadOnlyList<(DateOnly Date, double S)> Curve);
+    string Detail, IReadOnlyList<SettlePoint> Curve);
 public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
-    double? UltimateMean, double? SpreadPct, IReadOnlyList<(double X, double Y)> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes);
+    double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes);
 
 /// <summary>
 /// Dự báo lún cố kết từ số liệu quan trắc: Hyperbol (Tan &amp; cs.), Asaoka (1978) và khớp lời giải cố kết một chiều Terzaghi
@@ -39,8 +41,8 @@ public static class SettlementForecast
         var horizon = Math.Max(Dt(last.Date) * 2.5, Dt(last.Date) + 365);
         var methods = new List<SettleMethod>();
         var notes = new List<string>();
-        List<(DateOnly, double)> Curve(Func<double, double> f, double tEnd) =>
-            Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return (DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
+        List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
+            Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
         double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
         double R2(Func<double, double> f) => LinAlg.R2(used.Select(r => r.S).ToList(), used.Select(r => f(Dt(r.Date))).ToList());
 
@@ -66,14 +68,14 @@ public static class SettlementForecast
         // 2. Asaoka: S_i = β0 + β1·S_{i−1} trên lưới thời gian đều Δt
         var span = Dt(last.Date);
         var step = o.AsaokaStepDays > 0 ? o.AsaokaStepDays : Math.Max(1, (int)Math.Round(span / 15.0));
-        List<(double X, double Y)> pairs = [];
+        List<XY> pairs = [];
         double? b0 = null, b1 = null;
         try
         {
             var grid = new List<double>();
             for (var t = 0.0; t <= span + 1e-9; t += step) grid.Add(Interp(rows, DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t))));
             if (grid.Count < 6) throw new ToolException($"bước Δt = {step} ngày quá lớn – chỉ có {grid.Count} mốc");
-            pairs = grid.Skip(1).Select((s, i) => (grid[i], s)).ToList();
+            pairs = grid.Skip(1).Select((s, i) => new XY(grid[i], s)).ToList();
             // Asaoka chỉ đúng ở giai đoạn cuối cố kết (số hạng mũ đầu tiên chi phối, đồ thị Sᵢ–Sᵢ₋₁ thẳng): hồi quy nửa sau của chuỗi, tối thiểu 5 cặp
             var fitPairs = pairs.Skip(Math.Max(0, Math.Min(pairs.Count / 2, pairs.Count - 5))).ToList();
             var a = new double[fitPairs.Count, 2]; var l = new double[fitPairs.Count];

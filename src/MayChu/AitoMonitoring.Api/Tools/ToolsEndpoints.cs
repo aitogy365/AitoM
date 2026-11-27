@@ -1,0 +1,222 @@
+using System.Collections.Concurrent;
+using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
+using AitoMonitoring.Api.Access;
+using AitoMonitoring.Domain.Tools;
+using AitoMonitoring.Infrastructure.BaoCao;
+using AitoMonitoring.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoMonitoring.Api.Tools;
+
+public sealed record HstRowIn(DateOnly Date, double H, double Y);
+public sealed record HstIn(List<HstRowIn> Rows, int HDegree = 4, int Harmonics = 2, bool TimeLinear = true, bool TimeLog = true, string? Name = null, string? Unit = null);
+public sealed record LevelObsIn(string From, string To, double Dh, double LengthKm);
+public sealed record LevelFixedIn(string Point, double Height);
+public sealed record LevelIn(List<LevelObsIn> Observations, List<LevelFixedIn>? Fixed = null, double SigmaKmMm = 1.0, double ApproxHeight = 0, string? Name = null);
+public sealed record StabilityIn(List<LevelObsIn> Epoch1, List<LevelObsIn> Epoch2, List<string>? Reference = null, double SigmaKmMm = 1.0, string? Name = null);
+public sealed record SettleRowIn(DateOnly Date, double S);
+public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
+public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
+
+/// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
+public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo);
+
+/// <summary>Đếm lượt dùng theo IP trong 1 giờ trượt (trong bộ nhớ – không ghi IP vào CSDL).</summary>
+public sealed class ToolsRateLimiter
+{
+    private readonly ConcurrentDictionary<string, Queue<DateTimeOffset>> _hits = new();
+    public bool TryHit(string key, int perHour, DateTimeOffset now)
+    {
+        var q = _hits.GetOrAdd(key, _ => new Queue<DateTimeOffset>());
+        lock (q)
+        {
+            while (q.Count > 0 && now - q.Peek() > TimeSpan.FromHours(1)) q.Dequeue();
+            if (q.Count >= perHour) return false;
+            q.Enqueue(now);
+            if (_hits.Count > 50_000) foreach (var k in _hits.Where(kv => kv.Value.Count == 0).Select(kv => kv.Key).Take(10_000).ToList()) _hits.TryRemove(k, out _);
+            return true;
+        }
+    }
+}
+
+/// <summary>
+/// Menu Tools CÔNG KHAI (chủ dự án 27/11/2026): ai có link đều dùng, không cần đăng nhập. Người dùng nhập số liệu → máy chủ giải → kết quả / báo cáo.
+/// KHÔNG lưu số liệu tính toán (tính xong trả về); chỉ đếm lượt dùng ẩn danh theo ngày/bài toán/bậc và lưu email người tự nguyện để lại.
+/// Miễn phí 3 bậc: VANG_LAI (không đăng nhập), EMAIL (để lại email – mã truy cập lưu bản băm), KHACH_HANG (tài khoản AitoMonitoring).
+/// </summary>
+public static class ToolsEndpoints
+{
+    public const string KeyHeader = "X-Tools-Key";
+    public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true);
+    public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 5000, 600, 3000, 200, true, false);
+    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false);
+    public const string PromoText = "Tạo miễn phí bởi AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331";
+
+    public static readonly object[] Catalog =
+    [
+        new { id = "hst", name = "Mô hình HST số liệu đập", field = "Đập – hồ chứa", summary = "Hồi quy bội tách ảnh hưởng mực nước (đa thức), mùa (điều hòa), thời gian (xu thế không hồi phục); kiểm định thống kê, phát hiện lần đo bất thường." },
+        new { id = "leveling", name = "Bình sai lưới thủy chuẩn", field = "Trắc địa – lún", summary = "Bình phương nhỏ nhất có trọng số, lưới có gốc hoặc tự do; sai số trung phương, kiểm định χ², phát hiện sai số thô (Baarda)." },
+        new { id = "stability", name = "Kiểm định ổn định mốc", field = "Trắc địa – lún", summary = "So hai chu kỳ đo: phép thử đồng dạng F, định vị mốc gốc dịch chuyển, chuyển dịch có ý nghĩa của từng điểm." },
+        new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka, khớp lời giải Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %." },
+    ];
+
+    public static IEndpointRouteBuilder MapToolsEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/v1/tools").AllowAnonymous().RequireCsrfHeaderOnWrites();
+
+        g.MapGet("/catalog", async (HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            var (lim, lead) = await TierAsync(http, db, clock, ct);
+            return Results.Ok(new { tier = lim, email = lead?.Email, tools = Catalog });
+        });
+
+        g.MapPost("/hst", (HttpContext http, HstIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "hst", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.HstRows, "lần đo", lim); return Results.Ok(SolveHst(r)); }));
+        g.MapPost("/leveling", (HttpContext http, LevelIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "leveling", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, "trị đo", lim); return Results.Ok(SolveLevel(r)); }));
+        g.MapPost("/stability", (HttpContext http, StabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "stability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.LevelObs * 2, "trị đo (hai chu kỳ)", lim); return Results.Ok(SolveStability(r)); }));
+        g.MapPost("/settlement", (HttpContext http, SettleIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "settlement", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.SettleRows, "lần đo", lim); return Results.Ok(SolveSettle(r)); }));
+
+        // Báo cáo: tính lại từ số liệu gửi lên (không lưu) → PDF (mọi bậc) / Word / Excel (bậc có email trở lên)
+        g.MapPost("/{tool}/report", async (HttpContext http, string tool, string? format, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+        {
+            var fmt = (format ?? "pdf").ToLowerInvariant();
+            if (fmt is not ("pdf" or "docx" or "xlsx")) return ApiProblem.Of(http, 422, "TOOL_INPUT", "Định dạng báo cáo: pdf, docx hoặc xlsx.");
+            var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+            object? body;
+            try
+            {
+                body = tool switch
+                {
+                    "hst" => await http.Request.ReadFromJsonAsync<HstIn>(opts, ct), "leveling" => await http.Request.ReadFromJsonAsync<LevelIn>(opts, ct),
+                    "stability" => await http.Request.ReadFromJsonAsync<StabilityIn>(opts, ct), "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
+                    _ => null,
+                };
+            }
+            catch (System.Text.Json.JsonException) { return ApiProblem.Of(http, 422, "TOOL_INPUT", "Số liệu gửi lên không đúng định dạng."); }
+            if (body is null) return ApiProblem.NotFound(http);
+            return await Run(http, db, rl, clock, tool + "-report", ct, lim =>
+            {
+                if (fmt != "pdf" && !lim.Office) throw new ToolLimitException("Xuất Word / Excel dành cho người dùng đã để lại email (miễn phí). Bấm \"Mở khóa miễn phí\" để nhận.");
+                var now = clock.GetUtcNow();
+                var promo = lim.Promo ? PromoText : null;
+                ReportDocument doc;
+                switch (body)
+                {
+                    case HstIn h: Check(h.Rows?.Count ?? 0, x => x.HstRows, "lần đo", lim);
+                        var (ho, hr) = SolveHstRaw(h); doc = ToolReportBuilder.Hst(hr, ho, h.Name ?? "", string.IsNullOrWhiteSpace(h.Unit) ? "đơn vị đo" : h.Unit!, now, promo); break;
+                    case LevelIn l: Check(l.Observations?.Count ?? 0, x => x.LevelObs, "trị đo", lim);
+                        doc = ToolReportBuilder.Leveling(SolveLevel(l), LOpt(l.SigmaKmMm, l.ApproxHeight), l.Name ?? "", now, promo); break;
+                    case StabilityIn s: Check((s.Epoch1?.Count ?? 0) + (s.Epoch2?.Count ?? 0), x => x.LevelObs * 2, "trị đo (hai chu kỳ)", lim);
+                        doc = ToolReportBuilder.Stability(SolveStability(s), LOpt(s.SigmaKmMm, 0), s.Name ?? "", now, promo); break;
+                    case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, "lần đo", lim);
+                        var so = SOpt(st);
+                        doc = ToolReportBuilder.Settlement(SolveSettle(st), so, [.. st.Rows!.Select(x => new SettleRow(x.Date, x.S))], st.Name ?? "", now, promo); break;
+                    default: throw new ToolException("Bài toán không hỗ trợ.");
+                }
+                var name = $"AitoMonitoring-Tools-{tool}-{now:yyyyMMdd-HHmm}";
+                return fmt switch
+                {
+                    "docx" => Results.File(OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),
+                    "xlsx" => Results.File(OfficeReportRenderer.Xlsx(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
+                    _ => Results.File(PdfReportRenderer.Render(doc, false, false, true), "application/pdf", name + ".pdf"),
+                };
+            });
+        });
+
+        // Bậc 2: để lại email (tự nguyện, có đồng ý) → mã truy cập (chỉ lưu bản băm). Cùng email → cấp mã mới (mã cũ hết hiệu lực).
+        g.MapPost("/register", async (HttpContext http, RegisterIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+        {
+            var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
+            if (!rl.TryHit("reg|" + ip, 10, clock.GetUtcNow())) return ApiProblem.Of(http, 429, "TOOL_RATE_LIMIT", "Đăng ký quá nhiều lần – thử lại sau 1 giờ.");
+            var email = (r.Email ?? "").Trim().ToLowerInvariant();
+            if (email.Length is < 5 or > 200 || !MailAddress.TryCreate(email, out var ma) || ma.Address != email || !email.Contains('.'))
+                return ApiProblem.Of(http, 422, "TOOL_INPUT", "Email không hợp lệ.");
+            if (!r.Consent) return ApiProblem.Of(http, 422, "TOOL_INPUT", "Cần đồng ý để Aitogy liên hệ qua email này.");
+            static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(n, s.Trim().Length)];
+            var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            var now = clock.GetUtcNow();
+            var lead = await db.ToolLeads.SingleOrDefaultAsync(x => x.Email == email, ct);
+            if (lead is null)
+            {
+                lead = new ToolLead { LeadId = Guid.CreateVersion7(), Email = email, FirstTool = Clip(r.Tool, 40) ?? "", KeyHash = Hash(key), CreatedAt = now, LastSeenAt = now, Consent = true };
+                db.ToolLeads.Add(lead);
+            }
+            else { lead.KeyHash = Hash(key); lead.LastSeenAt = now; lead.Consent = true; }
+            lead.Name = Clip(r.Name, 120) ?? lead.Name; lead.Organization = Clip(r.Organization, 160) ?? lead.Organization; lead.Phone = Clip(r.Phone, 30) ?? lead.Phone;
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { key, tier = Email });
+        });
+        return app;
+    }
+
+    private sealed class ToolLimitException(string message) : Exception(message);
+
+    private static void Check(int n, Func<ToolLimits, int> max, string what, ToolLimits lim)
+    {
+        if (n > max(lim)) throw new ToolLimitException(lim.Tier == Guest.Tier
+            ? $"Bậc miễn phí cho khách vãng lai: tối đa {max(lim)} {what} mỗi lần tính (đang có {n}). Để lại email (miễn phí) để tăng lên {max(Email)}."
+            : $"Tối đa {max(lim)} {what} mỗi lần tính (đang có {n}).");
+    }
+
+    private static async Task<IResult> Run(HttpContext http, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, string tool, CancellationToken ct, Func<ToolLimits, IResult> work)
+    {
+        var (lim, lead) = await TierAsync(http, db, clock, ct);
+        var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
+        var who = lead is not null ? "lead|" + lead.LeadId : lim.Tier == Customer.Tier ? "acct|" + http.User.AccountId() : "ip|" + ip;
+        if (!rl.TryHit(who, lim.PerHour, clock.GetUtcNow()))
+            return ApiProblem.Of(http, 429, "TOOL_RATE_LIMIT", lim.Tier == Guest.Tier
+                ? $"Đã dùng {lim.PerHour} lượt trong 1 giờ (bậc khách vãng lai). Để lại email (miễn phí) để dùng tới {Email.PerHour} lượt/giờ."
+                : $"Đã dùng {lim.PerHour} lượt trong 1 giờ – thử lại sau.");
+        IResult res;
+        try { res = work(lim); }
+        catch (ToolLimitException e) { return ApiProblem.Of(http, 403, "TOOL_LIMIT", e.Message); }
+        catch (ToolException e) { return ApiProblem.Of(http, 422, "TOOL_INPUT", e.Message); }
+        catch (ArgumentException e) { return ApiProblem.Of(http, 422, "TOOL_INPUT", e.Message); }
+        // đếm lượt ẩn danh (lỗi đếm không làm hỏng kết quả)
+        try
+        {
+            var day = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO ops.tool_usage (day, tool, tier, count) VALUES ({day}, {tool}, {lim.Tier}, 1) ON CONFLICT (day, tool, tier) DO UPDATE SET count = ops.tool_usage.count + 1", ct);
+            if (lead is not null) await db.ToolLeads.Where(x => x.LeadId == lead.LeadId).ExecuteUpdateAsync(u => u.SetProperty(x => x.Uses, x => x.Uses + 1).SetProperty(x => x.LastSeenAt, clock.GetUtcNow()), ct);
+        }
+        catch (Exception e) when (e is DbUpdateException or Npgsql.NpgsqlException or InvalidOperationException) { /* bỏ qua */ }
+        return res;
+    }
+
+    private static async Task<(ToolLimits Lim, ToolLead? Lead)> TierAsync(HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        if (http.User.Identity?.IsAuthenticated == true && await http.ScopeAsync() is not null) return (Customer, null);
+        var key = http.Request.Headers[KeyHeader].ToString();
+        if (key.Length is > 10 and < 100)
+        {
+            var h = Hash(key);
+            var lead = await db.ToolLeads.AsNoTracking().SingleOrDefaultAsync(x => x.KeyHash == h, ct);
+            if (lead is not null) return (Email, lead);
+        }
+        return (Guest, null);
+    }
+
+    private static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+
+    private static LevelOptions LOpt(double sigma, double approx) => new(SigmaKmMm: sigma, ApproxHeight: approx);
+    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, Math.Clamp(r.AsaokaStepDays, 0, 3650));
+
+    private static (HstOptions, HstResult) SolveHstRaw(HstIn r)
+    {
+        var o = new HstOptions(r.HDegree, r.Harmonics, r.TimeLinear, r.TimeLog);
+        return (o, HstModel.Fit([.. (r.Rows ?? []).Select(x => new HstRow(x.Date, x.H, x.Y))], o));
+    }
+    private static HstResult SolveHst(HstIn r) => SolveHstRaw(r).Item2;
+    private static List<LevelObs> Obs(List<LevelObsIn>? l) => [.. (l ?? []).Select(x => new LevelObs((x.From ?? "").Trim(), (x.To ?? "").Trim(), x.Dh, x.LengthKm))];
+    private static LevelResult SolveLevel(LevelIn r) =>
+        LevelingNetwork.Adjust(Obs(r.Observations), [.. (r.Fixed ?? []).Where(f => !string.IsNullOrWhiteSpace(f.Point)).Select(f => new LevelFixed(f.Point.Trim(), f.Height))], LOpt(r.SigmaKmMm, r.ApproxHeight));
+    private static StabilityResult SolveStability(StabilityIn r) =>
+        LevelingNetwork.Stability(Obs(r.Epoch1), Obs(r.Epoch2), r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), LOpt(r.SigmaKmMm, 0));
+    private static SettleResult SolveSettle(SettleIn r) => SettlementForecast.Forecast([.. (r.Rows ?? []).Select(x => new SettleRow(x.Date, x.S))], SOpt(r));
+}

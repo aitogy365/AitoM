@@ -60,6 +60,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
     public DbSet<TrashItem> TrashItems => Set<TrashItem>();
     public DbSet<Gateway> Gateways => Set<Gateway>();
+    public DbSet<ToolLead> ToolLeads => Set<ToolLead>();
+    public DbSet<ToolUsage> ToolUsage => Set<ToolUsage>();
     public DbSet<EdgeMachine> EdgeMachines => Set<EdgeMachine>();
     public DbSet<TransferDestination> TransferDestinations => Set<TransferDestination>();
     public DbSet<TransferItem> TransferItems => Set<TransferItem>();
@@ -576,6 +578,19 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => x.SourceIdentityId);
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // Tools công khai (27/11/2026): khách để lại email + đếm lượt dùng ẩn danh – không lưu số liệu tính toán
+        b.Entity<ToolLead>(e =>
+        {
+            e.ToTable("tool_lead", "ops");
+            e.HasKey(x => x.LeadId);
+            e.HasIndex(x => x.Email).IsUnique();
+            e.HasIndex(x => x.KeyHash).IsUnique();
+        });
+        b.Entity<ToolUsage>(e =>
+        {
+            e.ToTable("tool_usage", "ops");
+            e.HasKey(x => new { x.Day, x.Tool, x.Tier });
         });
         b.Entity<GatewaySequenceState>(e =>
         {

@@ -34,7 +34,9 @@ public static class OfficeReportRenderer
             body.Append(Para(d.TemplateTitle.ToUpperInvariant(), "Title"));
             body.Append(Para($"{d.ProjectCode} – {d.ProjectName}", "Subtitle"));
             if (d.CustomerName is { } cn) body.Append(Para(cn));
-            body.Append(Para($"{d.Period.Label} · Dữ liệu chốt đến {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
+            body.Append(Para(d.Tool ? $"Kết quả tính toán · lập lúc {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoMonitoring Tools"
+                : $"{d.Period.Label} · Dữ liệu chốt đến {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
+            if (d.Promo is { } promo) body.Append(Para(promo, null, bold: true));
             foreach (var w in d.Warnings) body.Append(Para(w, null, italic: true));
             if (toc) body.Append(TocField());
             var n = 0; var chartNo = 0;
@@ -61,7 +63,7 @@ public static class OfficeReportRenderer
                             break;
                     }
             }
-            body.Append(SignTable(a3));
+            body.Append(SignTable(a3, d.Tool ? RS.SignRolesTool : RS.SignRoles));
             var (hid, fid) = HeaderFooter(main, d);
             body.Append(new W.SectionProperties(
                 new W.HeaderReference { Type = W.HeaderFooterValues.Default, Id = hid },
@@ -157,17 +159,17 @@ public static class OfficeReportRenderer
     }
 
     /// <summary>Khối ký: mỗi bên vai trò (đậm) / "Họ tên và chữ ký" / chừa 1,5 cm; không viền, không tách trang.</summary>
-    private static W.Table SignTable(bool a3)
+    private static W.Table SignTable(bool a3, string[] roles)
     {
         var none = new W.TableBorders(new W.TopBorder { Val = W.BorderValues.Nil }, new W.LeftBorder { Val = W.BorderValues.Nil }, new W.BottomBorder { Val = W.BorderValues.Nil },
             new W.RightBorder { Val = W.BorderValues.Nil }, new W.InsideHorizontalBorder { Val = W.BorderValues.Nil }, new W.InsideVerticalBorder { Val = W.BorderValues.Nil });
         var t = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" }, none));
-        var colW = (a3 ? 14000 : 9638) / RS.SignRoles.Length;
-        t.Append(new W.TableGrid(RS.SignRoles.Select(_ => new W.GridColumn { Width = colW.ToString(Inv) })));
+        var colW = (a3 ? 14000 : 9638) / roles.Length;
+        t.Append(new W.TableGrid(roles.Select(_ => new W.GridColumn { Width = colW.ToString(Inv) })));
         W.TableRow Row(Func<string, string> text, bool bold, int? heightTwip = null)
         {
             var tr = new W.TableRow(new W.TableRowProperties(NonNull(new W.CantSplit(), heightTwip is { } h ? new W.TableRowHeight { Val = (uint)h, HeightType = W.HeightRuleValues.AtLeast } : null)));
-            foreach (var role in RS.SignRoles)
+            foreach (var role in roles)
                 tr.Append(new W.TableCell(new W.Paragraph(
                     new W.ParagraphProperties(new W.KeepNext(), new W.SpacingBetweenLines { Before = "0", After = "0" }, new W.Justification { Val = W.JustificationValues.Center }),
                     new W.Run(new W.RunProperties(NonNull(bold ? new W.Bold() : null)), new W.Text(text(role)) { Space = SpaceProcessingModeValues.Preserve }))));
@@ -188,11 +190,14 @@ public static class OfficeReportRenderer
         W.Run Tab() => new(new W.TabChar());
         var hp = main.AddNewPart<HeaderPart>();
         var hl = Line();
-        hl.Append(R($"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}", bold: true, color: RS.Ink), Tab(), R($"{d.Template} · {d.Period.Label}", mono: true));
+        hl.Append(R(d.Tool ? $"AitoMonitoring Tools  /  {d.ProjectName}" : $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}", bold: true, color: RS.Ink), Tab(),
+            R(d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}", mono: true));
         hp.Header = new W.Header(hl);
         var fp = main.AddNewPart<FooterPart>();
         var fl = Line();
-        fl.Append(R($"AitoMonitoring • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành", size: RS.Footer), Tab(), R("Trang ", size: RS.Footer),
+        var footText = d.Tool ? $"AitoMonitoring Tools • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? "Kết quả phụ thuộc số liệu người dùng nhập"}"
+            : $"AitoMonitoring • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành";
+        fl.Append(R(footText, size: RS.Footer), Tab(), R("Trang ", size: RS.Footer),
             new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " PAGE " }, R(" / ", size: RS.Footer), new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " NUMPAGES " });
         fp.Footer = new W.Footer(fl);
         return (main.GetIdOfPart(hp), main.GetIdOfPart(fp));
@@ -230,22 +235,31 @@ public static class OfficeReportRenderer
     private static W.Paragraph Chart(MainDocumentPart main, ChartBlock ch, int no, TimeZoneInfo tz)
     {
         var part = main.AddNewPart<ChartPart>($"rIdChart{no}");
-        var xs = new StringBuilder(); var ys = new StringBuilder();
-        for (var i = 0; i < ch.Points.Count; i++)
+        // mọi chuỗi (chính + thêm) – mỗi chuỗi một <c:ser> với màu bảng AitoGrout; chuỗi dự báo nét đứt
+        var series = new List<(string Label, List<ChartPoint> Pts, string Color, bool Dashed)> { (ch.SeriesLabel, ch.Points, RS.ChartSeries, false) };
+        for (var k = 0; k < ch.Extra.Count; k++) series.Add((ch.Extra[k].Label, ch.Extra[k].Points, RS.ChartExtra[k % RS.ChartExtra.Length], ch.Extra[k].Dashed));
+        var sers = new StringBuilder();
+        for (var k = 0; k < series.Count; k++)
         {
-            var p = ch.Points[i];
-            xs.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{Serial(p.T, tz).ToString("R", Inv)}</c:v></c:pt>");
-            if (p.V is { } v) ys.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{v.ToString("R", Inv)}</c:v></c:pt>");
+            var (label, pts, color, dashed) = series[k];
+            var xs = new StringBuilder(); var ys = new StringBuilder();
+            for (var i = 0; i < pts.Count; i++)
+            {
+                var p = pts[i];
+                xs.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{Serial(p.T, tz).ToString("R", Inv)}</c:v></c:pt>");
+                if (p.V is { } v) ys.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{v.ToString("R", Inv)}</c:v></c:pt>");
+            }
+            sers.Append(CultureInfo.InvariantCulture, $"<c:ser><c:idx val=\"{k}\"/><c:order val=\"{k}\"/><c:tx><c:v>{SecurityElement.Escape(label)}</c:v></c:tx>"
+                + $"<c:spPr><a:ln w=\"19050\"><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill>{(dashed ? "<a:prstDash val=\"dash\"/>" : "")}</a:ln></c:spPr><c:marker><c:symbol val=\"none\"/></c:marker>"
+                + $"<c:xVal><c:numLit><c:formatCode>dd/mm/yy</c:formatCode><c:ptCount val=\"{pts.Count}\"/>{xs}</c:numLit></c:xVal>"
+                + $"<c:yVal><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"{pts.Count}\"/>{ys}</c:numLit></c:yVal><c:smooth val=\"0\"/></c:ser>");
         }
         var xml = $"""
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
             <c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>
             <c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>
-            <c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>{SecurityElement.Escape(ch.SeriesLabel)}</c:v></c:tx>
-            <c:spPr><a:ln w="19050"><a:solidFill><a:srgbClr val="{RS.ChartSeries}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>
-            <c:xVal><c:numLit><c:formatCode>dd/mm hh:mm</c:formatCode><c:ptCount val="{ch.Points.Count}"/>{xs}</c:numLit></c:xVal>
-            <c:yVal><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="{ch.Points.Count}"/>{ys}</c:numLit></c:yVal><c:smooth val="0"/></c:ser>
+            {sers}
             <c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>
             <c:valAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="dd/mm hh:mm" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
             <c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartGrid}"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:minorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartMinor}"/></a:solidFill></a:ln></c:spPr></c:minorGridlines>
@@ -329,7 +343,11 @@ public static class OfficeReportRenderer
                 {
                     Row(sh, [Str("Cảm biến", 1), Str("Thời điểm (giờ dự án)", 1), Str("Giá trị", 1), Str("Đơn vị", 1)]);
                     foreach (var ch in charts)
+                    {
                         foreach (var p in ch.Points) Row(sh, [Str(ch.SeriesLabel), Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
+                        foreach (var e in ch.Extra)
+                            foreach (var p in e.Points) Row(sh, [Str(e.Label), Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
+                    }
                 }
             }
             wb.Workbook.Save();

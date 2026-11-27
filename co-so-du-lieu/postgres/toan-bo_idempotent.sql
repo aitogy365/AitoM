@@ -3751,7 +3751,6 @@ BEGIN
 END $EF$;
 COMMIT;
 
-
 START TRANSACTION;
 
 DO $EF$
@@ -3794,6 +3793,64 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
     VALUES ('20261126071833_PROJECT_001_ThietLapDuAn', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
+    CREATE TABLE ops.tool_lead (
+        lead_id uuid NOT NULL,
+        email text NOT NULL,
+        name text,
+        organization text,
+        phone text,
+        first_tool text NOT NULL,
+        key_hash text NOT NULL,
+        consent boolean NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        last_seen_at timestamp with time zone NOT NULL,
+        uses integer NOT NULL,
+        CONSTRAINT pk_tool_lead PRIMARY KEY (lead_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
+    CREATE TABLE ops.tool_usage (
+        day date NOT NULL,
+        tool text NOT NULL,
+        tier text NOT NULL,
+        count integer NOT NULL,
+        CONSTRAINT pk_tool_usage PRIMARY KEY (day, tool, tier)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
+    CREATE UNIQUE INDEX ix_tool_lead_email ON ops.tool_lead (email);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
+    CREATE UNIQUE INDEX ix_tool_lead_key_hash ON ops.tool_lead (key_hash);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261127122031_TOOLS_001_CongCuCongKhai', '10.0.15');
     END IF;
 END $EF$;
 COMMIT;

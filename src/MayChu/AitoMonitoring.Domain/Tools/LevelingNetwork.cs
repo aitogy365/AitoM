@@ -13,8 +13,8 @@ public sealed record LevelResult(IReadOnlyList<LevelPoint> Points, IReadOnlyList
     double S0, double Chi2, double Chi2Lo, double Chi2Hi, bool GlobalTestPassed, double WCritical, IReadOnlyList<string> Notes)
 {
     /// <summary>Q của các ẩn (mm²/đơn vị trọng số), theo thứ tự Points – dùng cho kiểm định ổn định.</summary>
-    public double[,] Q { get; init; } = new double[0, 0];
-    public double Omega { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public double[,] Q { get; init; } = new double[0, 0];
+    [System.Text.Json.Serialization.JsonIgnore] public double Omega { get; init; }
 }
 
 public sealed record StabilityPoint(string Point, double D1, double D2, double DisplacementMm, double SigmaMm, double TestValue, double Critical, string Status);

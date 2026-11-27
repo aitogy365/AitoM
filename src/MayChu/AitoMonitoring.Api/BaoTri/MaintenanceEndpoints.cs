@@ -381,6 +381,21 @@ public static class MaintenanceEndpoints
         return t is null ? (null, "", null, "Đối tượng không thuộc dự án.") : (t.Id, t.Serial is null ? t.Label : $"{t.Label} – {t.Serial}", t.Serial, null);
     }
 
+    /// <summary>Phiếu bảo trì ĐÃ HOÀN THÀNH cho datalogger (theo số serial) – dùng khi nhập dự án bằng lệnh máy chủ. null = không thấy datalogger.</summary>
+    internal static async Task<WorkOrder?> CompletedAsync(AitoDbContext db, Guid projectId, ThietLap.ImportMaintenance m, string actor, DateTimeOffset now, CancellationToken ct)
+    {
+        var t = (await Targets(db, projectId, ct)).FirstOrDefault(x => x.Kind == "DATALOGGER" && x.Serial == m.DataloggerSerial);
+        if (t is null) return null;
+        if (!Categories.Contains(m.Category)) throw new InvalidOperationException("Loại công việc không hợp lệ: " + m.Category);
+        var target = await ResolveTarget(db, projectId, "DATALOGGER", t.Id, null, ct);
+        var w = await NewWorkOrder(db, projectId, target, m.Category, "TRUNG_BINH", m.Reason, m.From, m.Assignee, null, null, null,
+            $"NHAP:{m.DataloggerSerial}:{m.From:O}", actor, now, ct, "DATALOGGER");
+        w.ActualFrom = m.From; w.ActualTo = m.To; w.Actions = m.Actions; w.Result = m.Result; w.Status = WorkOrderStatuses.Done;
+        w.Impact = JsonSerializer.SerializeToDocument(new { downtimeFrom = m.From, downtimeTo = m.To, scope = target.Label, needRecalculation = false }, Json);
+        w.ReturnToService = JsonSerializer.SerializeToDocument(new { outcome = "DU_DIEU_KIEN", checks = Array.Empty<string>(), assessor = m.Assignee, assessedAt = m.To }, Json);
+        return w;
+    }
+
     private static async Task<WorkOrder> NewWorkOrder(AitoDbContext db, Guid projectId, (Guid? Id, string Label, string? Serial, string? Error) t, string category, string priority, string reason,
         DateTimeOffset? due, string? assignee, string? sourceKind, Guid? sourceId, Guid? planId, string key, string actor, DateTimeOffset now, CancellationToken ct, string? kindOverride = null)
     {

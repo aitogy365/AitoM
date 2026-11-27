@@ -19,7 +19,7 @@ public static class TaoDuAnMau
     /// <summary>Ngày bắt đầu lịch sử mặc định: 27/01/2026 00:00 giờ Việt Nam (10 tháng trước ngày duyệt 27/11/2026).</summary>
     public static readonly DateTimeOffset DefaultStart = new(2026, 1, 27, 0, 0, 0, TimeSpan.FromHours(7));
 
-    public static object Plan(string machineId, DateTimeOffset effectiveFrom) => new
+    public static object Plan(string? machineId, DateTimeOffset effectiveFrom) => new
     {
         project = new
         {
@@ -50,6 +50,38 @@ public static class TaoDuAnMau
             }).ToList(),
         }).ToList(),
     };
+
+    /// <summary>
+    /// xuat-du-an-mau: in GÓI NHẬP dự án mẫu (bản thiết lập + máy thu thập GIA-LAP-DEMO + phiếu bảo trì đã hoàn thành) ra màn hình, để lệnh máy chủ
+    /// "AitoMonitoring.Api nhap-du-an -" lưu ngay trên VPS – không cần đăng nhập từ máy quản trị (chủ dự án yêu cầu 27/11/2026: mọi thứ tự chạy trên VPS).
+    /// </summary>
+    public static object Bundle(DateTimeOffset start)
+    {
+        var l0 = DemoModel.Local(start);
+        var (lf, lt) = DemoModel.Scenario.Maintenance(l0.Month <= 7 ? l0.Year : l0.Year + 1);
+        return new
+        {
+            plan = Plan(null, start),
+            machineHostname = MachineHost,
+            maintenance = new[]
+            {
+                new
+                {
+                    dataloggerSerial = DemoModel.LoggerSerial(DemoModel.MaintenanceLogger), category = "BAO_DUONG",
+                    reason = "Bảo dưỡng định kỳ 6 tháng: vệ sinh hộp, kiểm tra pin và đầu nối cáp cảm biến",
+                    from = new DateTimeOffset(lf, TimeSpan.FromHours(7)), to = new DateTimeOffset(lt, TimeSpan.FromHours(7)),
+                    actions = "Tắt datalogger, vệ sinh hộp và đầu nối, thay pin dự phòng, kiểm tra 16 kênh bằng máy đọc cầm tay. Không đo 3 mốc 08, 09, 10 giờ.",
+                    result = "Đạt – các kênh đọc ổn định, sai khác với máy đọc cầm tay < 0,5 Hz.", assignee = "Tổ quan trắc",
+                },
+            },
+        };
+    }
+
+    public static int Export(Options o)
+    {
+        Console.Out.Write(JsonSerializer.Serialize(Bundle(o.DemoStart ?? DefaultStart)));
+        return 0;
+    }
 
     public static async Task<int> RunAsync(Options o, CancellationToken ct)
     {

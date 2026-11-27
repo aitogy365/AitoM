@@ -99,7 +99,7 @@ public static class ProjectPlanEndpoints
         return app;
     }
 
-    private static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
+    internal static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
         AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct)
     {
         var p = plan.Project;

@@ -31,6 +31,7 @@ try
         "chay-vw" => await ChayVw.RunAsync(o, cts.Token),
         "demo-thiet-bi" => await DemoThietBi.RunAsync(o, cts.Token),
         "tao-du-an-mau" => await TaoDuAnMau.RunAsync(o, cts.Token),
+        "xuat-du-an-mau" => TaoDuAnMau.Export(o),
         "kiem-tra-mau" => await KiemTraMau.RunAsync(o, cts.Token),
         "bao-cao" => RunKind.IsVw(o) ? await BaoCaoVw.RunAsync(o, cts.Token) : await BaoCao.RunAsync(o, cts.Token),
         _ => 1,
@@ -78,13 +79,13 @@ namespace AitoMonitoring.GiaLap
 
         public static Options? Parse(string[] a)
         {
-            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw" or "demo-thiet-bi" or "tao-du-an-mau" or "kiem-tra-mau")) return null;
+            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw" or "demo-thiet-bi" or "tao-du-an-mau" or "kiem-tra-mau" or "xuat-du-an-mau")) return null;
             string? Get(string k) { var i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
             var server = new Uri(Get("--may-chu") ?? "https://monitoring.aitogy.vn");
             var hours = double.TryParse(Get("--gio"), NumberStyles.Float, CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 8;
             var port = int.TryParse(Get("--cong"), out var p) && p is > 0 and < 65536 ? p : a[0] == "demo-thiet-bi" ? TaoDuAnMau.ListenPort : 5502;
             DateTimeOffset? start = DateTime.TryParseExact(Get("--bat-dau"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-                ? new DateTimeOffset(d, TimeSpan.FromHours(7)) : a[0] == "demo-thiet-bi" || a[0] == "tao-du-an-mau" ? TaoDuAnMau.DefaultStart : null;
+                ? new DateTimeOffset(d, TimeSpan.FromHours(7)) : a[0] is "demo-thiet-bi" or "tao-du-an-mau" or "xuat-du-an-mau" ? TaoDuAnMau.DefaultStart : null;
             var pace = double.TryParse(Get("--toc-do"), NumberStyles.Float, CultureInfo.InvariantCulture, out var pc) && pc is > 0 and <= 50 ? pc : 2;
             return new(a[0], server, Get("--thu-muc") ?? DefaultDir, Get("--dia-chi") ?? "127.0.0.1", port, hours, Get("--lan"),
                 int.TryParse(Get("--cong"), out var pa) && pa is > 1023 and < 65535 ? pa : null)

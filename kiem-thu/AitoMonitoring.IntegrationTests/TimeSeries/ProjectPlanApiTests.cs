@@ -242,6 +242,49 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
     }
 
+    [ClickHouseFact] // Dự án mẫu dựng hoàn toàn trên VPS (chủ dự án yêu cầu 27/11/2026): gói thật 100 cảm biến → lệnh máy chủ nhap-du-an
+    public async Task NhapDuAnMau_LenhMayChu_GanMayThuThap_HieuLucLui_PhieuBaoTri_ChayLaiKhongTrung()
+    {
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            db.EdgeMachines.Add(new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = "x" + Guid.NewGuid().ToString("N"), Hostname = "gia-lap-demo",
+                FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddMonths(-10), TimeSpan.FromHours(7));
+        var file = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start)));
+        Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu");
+        try
+        {
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, file]));
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, file]));   // chạy lại: không tạo trùng
+        }
+        finally { Environment.SetEnvironmentVariable("AITO_LY_DO", null); File.Delete(file); }
+
+        using var sc = _api.Services.CreateScope();
+        var d = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoMonitoring.GiaLap.TaoDuAnMau.ProjectCode).ToListAsync());
+        Assert.Equal(3600, p.MeasureIntervalSeconds);
+        Assert.NotNull((await d.EdgeMachines.AsNoTracking().SingleAsync(m => m.Hostname == "gia-lap-demo")).SourceIdentityId);   // đã gán máy thu thập
+        var points = d.MonitoringPoints.Where(x => x.ProjectId == p.ProjectId).Select(x => x.PointId);
+        Assert.Equal(100, await points.CountAsync());
+        var sources = d.SignalSources.Where(s => s.ProjectId == p.ProjectId).Select(s => s.SignalSourceId);
+        var maps = await d.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync();
+        Assert.All(maps, v => Assert.Equal(start, v.EffectiveFrom));
+        Assert.All(await d.Formulas.AsNoTracking().Where(v => v.ProjectId == p.ProjectId && v.SupersededAt == null).ToListAsync(), v => Assert.Equal(start, v.EffectiveFrom));
+        Assert.Equal(40, await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        var w = Assert.Single(await d.WorkOrders.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync());
+        Assert.Equal(("HOAN_THANH", "DATALOGGER"), (w.Status, w.TargetKind));
+        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.LoggerSerial(AitoMonitoring.GiaLap.DemoModel.MaintenanceLogger), w.TargetSerial);
+        Assert.True(await d.AuditEvents.AnyAsync(e => e.Action == "project.import_cli" && e.ProjectId == p.ProjectId));
+        // cấu hình gửi cho máy thu thập: 7 DCT20S, cổng 5021, đồng hồ giờ Việt Nam, liên kết hiệu lực từ ngày bắt đầu lịch sử
+        var setup = (await Ok(await (await Admin()).GetAsync($"/api/v1/projects/{p.ProjectId}/setup"))).EnumerateArray().ToList();
+        Assert.Equal(7, setup.Count);
+        Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

@@ -13,7 +13,10 @@ public sealed record OverviewSensor(Guid MeasurementId, string Code, string? Poi
     double? Value, DateTimeOffset? MeasuredAt, string Status);
 public sealed record OverviewDto(Guid ProjectId, string ProjectCode, string ProjectName, string Timezone, DateTimeOffset At,
     int DevicesOk, int DevicesProblem, int SensorsOk, int SensorsLate, int SensorsNoData,
-    IReadOnlyList<OverviewDevice> Devices, IReadOnlyList<OverviewSensor> Sensors);
+    IReadOnlyList<OverviewDevice> Devices, IReadOnlyList<OverviewSensor> Sensors, OverviewSamples? Samples24h = null);
+/// <summary>Số mẫu 24 giờ qua (theo thời điểm đo): nhận được (mọi trạng thái), hợp lệ (ACCEPTED), bị loại (cách ly) và số mẫu theo lịch đo khai báo
+/// (mỗi kênh đang nối × 24 h / chu kỳ đo; kênh nối chưa đủ 24 h tính từ lúc nối).</summary>
+public sealed record OverviewSamples(long Received, long Accepted, long Quarantined, long Expected);
 
 /// <summary>
 /// Tổng quan một dự án (trang chủ): thiết bị đang chạy/lỗi (từ heartbeat collector) và từng cảm biến – giá trị mới nhất, trễ hay mất số liệu.
@@ -107,10 +110,29 @@ public static class OverviewEndpoints
                     has ? new DateTimeOffset(v.At, TimeSpan.Zero) : null, status);
             }).OrderBy(s => s.Status == "OK").ThenBy(s => s.Device).ThenBy(s => s.Channel).ThenBy(s => s.Code).ToList();
 
+            // Dữ liệu 24 giờ (trang Dữ liệu – cột Trạng thái dự án, chủ dự án 27/11/2026)
+            var since = now.AddHours(-24);
+            var got = await db.IngestSamples.AsNoTracking().Where(s => s.ProjectId == projectId && s.MeasuredAt >= since && s.MeasuredAt < now)
+                .GroupBy(s => s.Status).Select(g => new { g.Key, N = g.LongCount() }).ToListAsync(ct);
+            var plan = await (from mv in db.SourceMappingVersions.AsNoTracking()
+                              join m in db.Measurements.AsNoTracking() on mv.MeasurementId equals m.MeasurementId
+                              join c in db.PhysicalChannels.AsNoTracking() on mv.ChannelId equals c.ChannelId
+                              join d in db.Dataloggers.AsNoTracking() on c.DataloggerId equals d.DataloggerId
+                              where m.ProjectId == projectId && mv.SupersededAt == null && mv.EffectiveFrom < now && (mv.EffectiveTo == null || mv.EffectiveTo > since)
+                              select new { mv.MeasurementId, mv.EffectiveFrom, mv.EffectiveTo, d.ConnectionConfig }).ToListAsync(ct);
+            var expected = plan.Sum(x =>
+            {
+                var a = x.EffectiveFrom > since ? x.EffectiveFrom : since;
+                var b = x.EffectiveTo is { } e && e < now ? e : now;
+                return b > a ? (long)((b - a).TotalSeconds / AitoMonitoring.Api.BanDo.PointHealth.PollOf(x.ConnectionConfig)) : 0;
+            });
+            var acc = got.Where(g => g.Key == "ACCEPTED").Sum(g => g.N);
+            var qua = got.Where(g => g.Key == "QUARANTINED").Sum(g => g.N);
+
             return Results.Ok(new OverviewDto(projectId, project.Code, project.Name, project.Timezone, now,
                 devOut.Count(d => d.Status == "OK"), devOut.Count(d => d.Status != "OK"),
                 sensors.Count(s => s.Status == "OK"), sensors.Count(s => s.Status == "TRE"), sensors.Count(s => s.Status is "CHUA_CO_SO_LIEU" or "CHUA_NOI"),
-                devOut, sensors));
+                devOut, sensors, new OverviewSamples(acc + qua, acc, qua, expected)));
         }).RequireAuthorization();
 
         // Tổng quan MỌI dự án được xem (QĐ chủ dự án 26/11/2026 – cột phải của Bản đồ, gọn như thanh menu): số dự án, số cảm biến,

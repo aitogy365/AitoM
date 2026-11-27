@@ -346,14 +346,16 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .dh-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dh-top button { white-space: nowrap; }
 .dh-project { width: auto; min-width: 200px; max-width: 360px; }
-.dh-work { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; align-items: start; }
+.dh-work { display: grid; grid-template-columns: 256px minmax(0, 1fr) 244px; gap: 14px; align-items: start; }
 .dh-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 8px; }
 .dh-items { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 220px); overflow-y: auto; }
-.dh-sensor { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 1px 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.dh-sensor { display: grid; grid-template-columns: 16px 7px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 7px 7px; border-radius: 7px; cursor: pointer; border: 1px solid transparent; font-size: 13px; }
 .dh-sensor:hover { background: var(--bg); }
 .dh-sensor.on { background: var(--brand-soft); border-color: var(--brand); }
 .dh-sensor:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.dh-sensor input { width: auto; margin: 0; grid-row: span 2; cursor: pointer; }
+.dh-sensor input { width: auto; margin: 0; cursor: pointer; accent-color: var(--brand); }
+.dh-sensor .dot { width: 7px; height: 7px; }
+.dh-sensor .dot.err { background: var(--err); }
 .dh-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dh-val { text-align: right; font-weight: 600; white-space: nowrap; }
 .dh-val small, .dh-unit { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 3px; }
@@ -399,7 +401,47 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .dh-spark .area { fill: var(--brand-soft); stroke: none; }
 .dh-spark .line { fill: none; stroke: var(--brand); stroke-width: 1.6; }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpi:nth-child(4) { border-left: 0; } .kpi:nth-child(n+4) { border-top: 1px solid var(--line); } }
-@media (max-width: 900px) { .dh-work { grid-template-columns: 1fr; } .dh-list { position: static; } .dh-items { max-height: 320px; } }
+/* Bản mẫu chủ dự án 27/11/2026: ba cột – loại cảm biến · dữ liệu · trạng thái dự án */
+.dh-h { font-size: 14px; margin: 2px 0 10px; }
+.dh-group { border-bottom: 1px solid var(--line); padding: 2px 0; }
+.dh-group-title { width: 100%; display: flex; align-items: center; gap: 7px; text-align: left; border: 0; background: transparent; font-weight: 600; font-size: 13px; padding: 8px 3px; color: var(--text); border-radius: 6px; }
+.dh-group-title:hover { background: var(--bg); }
+.dh-group-title .chev { color: var(--muted); width: 12px; display: inline-block; }
+.dh-group-title .count { color: var(--muted); font-weight: 400; }
+.dh-group-title .muted { font-weight: 400; font-size: 12px; }
+.dh-children { padding: 0 0 4px 10px; display: flex; flex-direction: column; gap: 1px; }
+.dh-help { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; }
+.dh-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
+.dh-eyebrow { font-weight: 700; font-size: 11px; color: var(--brand); letter-spacing: .04em; text-transform: uppercase; }
+.dh-head h2 { font-size: 20px; margin: 4px 0; font-weight: 650; }
+.dh-head h2 .muted { font-weight: 400; font-size: 16px; }
+.dh-head p { margin: 2px 0; }
+.dh-live { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dh-live strong { font-size: 30px; font-weight: 650; letter-spacing: -.5px; line-height: 1; }
+.dh-live small { font-size: 14px; color: var(--muted); margin-left: 4px; }
+.dh-badge { display: inline-block; border-radius: 999px; font-size: 11px; padding: 4px 10px; background: var(--bg); color: var(--muted); }
+.dh-badge.ok { background: var(--ok-soft); color: var(--ok); } .dh-badge.warn { background: var(--warn-soft); color: var(--warn); } .dh-badge.err { background: var(--err-soft); color: var(--err); }
+.dh-bar { border-bottom: 0; padding-bottom: 0; }
+.dh-export { border: 1px solid var(--brand); color: var(--brand); background: var(--surface); font-weight: 600; white-space: nowrap; }
+.dh-view { display: flex; flex-direction: column; gap: 10px; }
+.dh-view .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dh-charthead { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.dh-mini { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 0; }
+.dh-right { padding: 16px; position: sticky; top: 8px; }
+.dh-right h4 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 4px; }
+.dh-summary { background: var(--brand-soft); color: var(--brand); border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+.dh-summary small { font-size: 12px; display: block; }
+.dh-summary b { font-size: 24px; display: block; }
+.dh-progress { height: 6px; background: var(--surface); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+.dh-progress span { display: block; height: 100%; background: var(--ok); }
+.dh-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.dh-row b { font-variant-numeric: tabular-nums; }
+.ok-text { color: var(--ok); } .err-text { color: var(--err); }
+.dh-right .dh-mini { margin-top: 10px; }
+@media (max-width: 1300px) { .dh-work { grid-template-columns: 220px minmax(0, 1fr) 210px; } }
+@media (max-width: 1100px) { .dh-view .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .dh-work { grid-template-columns: 220px minmax(0, 1fr); } .dh-right { grid-column: 1 / -1; position: static; } }
+@media (max-width: 690px) { .dh-work { grid-template-columns: 1fr; } .dh-list { position: static; } .dh-items { max-height: 260px; } .dh-live { align-items: flex-start; text-align: left; } }
 @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi { border-left: 0 !important; border-top: 1px solid var(--line); } .kpi:first-child { border-top: 0; } .dh-big { font-size: 28px; } }
 .row-inline { display: flex; gap: 6px; align-items: center; }
 .row-inline input { flex: 1; min-width: 0; }

@@ -969,6 +969,8 @@ export const EN = {
   'Quay lại {a}': 'Back to {a}',
   'Báo cáo': 'Reports',
   'Lịch sử cảnh báo': 'Alarm history',
+  'Hiệu lực từ ngày (số liệu cũ)': 'Effective from (historical data)',
+  'Chỉ khi tạo dự án: datalogger đã ghi số liệu từ trước – mọi thiết lập có hiệu lực từ ngày này để nhận số liệu cũ (lùi tối đa 13 tháng). Để trống = từ lúc lưu.': 'New projects only: the datalogger already holds older data – all setup takes effect from this date so the old data is accepted (up to 13 months back). Empty = from the moment of saving.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

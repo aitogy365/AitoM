@@ -21,8 +21,13 @@ namespace AitoMonitoring.Api.ThietLap;
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 /// <summary>Dự án. Khách hàng: chọn có sẵn (CustomerId) hoặc gõ tên mới (NewCustomerName). Mã dự án bỏ trống = tự đặt theo tên.</summary>
+/// <remarks>
+/// EffectiveFrom (chủ dự án duyệt 27/11/2026): CHỈ khi tạo dự án MỚI – mọi lắp đặt, hệ số, zero, công thức, ngưỡng, liên kết kênh có hiệu lực từ ngày này
+/// (lùi tối đa 13 tháng) để nhập/gửi bù số liệu cũ của datalogger (dự án mẫu 10 tháng, dự án thật có số liệu trước khi lên hệ thống).
+/// Bỏ trống = hiệu lực từ lúc lưu như trước. Thời điểm ghi nhận (recorded/approved) vẫn là lúc lưu – không sửa dấu vết.
+/// </remarks>
 public sealed record PlanProject(Guid? ProjectId, Guid? CustomerId, string? NewCustomerName, string Name, string? Code, string? Timezone, string? Description,
-    string? Address, double? Latitude, double? Longitude, int MeasureIntervalSeconds);
+    string? Address, double? Latitude, double? Longitude, int MeasureIntervalSeconds, DateTimeOffset? EffectiveFrom = null);
 
 /// <summary>Truyền về cơ quan quản lý (TT 17/2021, TT 64/2025). Null = không truyền. Cảm biến gửi đi: ô "ký hiệu thông số" của từng cảm biến.</summary>
 public sealed record PlanTransfer(string Agency, string Protocol, string Format, string ProvinceCode, string FacilityCode, string StationCode,
@@ -135,9 +140,15 @@ public static class ProjectPlanEndpoints
             foreach (var dup in grp.GroupBy(l => l.Connection!.SlaveId).Where(x => x.Count() > 1))
                 errors.Add($"Cổng {grp.Key.Port}: hai datalogger cùng ID {dup.Key}.");
         }
+        var now = clock.GetUtcNow();
+        if (p.EffectiveFrom is { } effFrom)
+        {
+            if (p.ProjectId is not null) errors.Add("\"Hiệu lực từ ngày\" chỉ dùng khi tạo dự án mới.");
+            else if (effFrom > now) errors.Add("\"Hiệu lực từ ngày\" không được ở tương lai.");
+            else if (effFrom < now.AddMonths(-MaxBackdateMonths)) errors.Add($"\"Hiệu lực từ ngày\" lùi tối đa {MaxBackdateMonths} tháng.");
+        }
         if (errors.Count > 0) throw new SetupValidationException(errors);
 
-        var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         // ---- 1. Khách hàng + dự án
@@ -334,8 +345,68 @@ public static class ProjectPlanEndpoints
                 new { dest.Agency, dest.Protocol, dest.Format, dest.ProvinceCode, dest.FacilityCode, items = items.Count }, trace);
         }
         await db.SaveChangesAsync(ct);
+        if (p.EffectiveFrom is { } from)
+        {
+            // mốc bắt đầu giao dịch làm tròn xuống mili giây: PostgreSQL lưu tới micro giây, .NET tới 100 ns
+            await BackdateAsync(db, projectId, from, new DateTimeOffset(now.UtcTicks - now.UtcTicks % TimeSpan.TicksPerMillisecond, TimeSpan.Zero), ct);
+            access.Audit(actor, "project.backdate", "project", projectId, projectId, new { effectiveFrom = from }, trace);
+            await db.SaveChangesAsync(ct);
+        }
         await tx.CommitAsync(ct);
         return (projectId, provision, [.. recalc.Distinct()]);
+    }
+
+    public const int MaxBackdateMonths = 13;
+
+    /// <summary>
+    /// Dự án MỚI tạo trong giao dịch này: mọi phiên bản đang mở (effective_to rỗng) ghi từ <paramref name="txStart"/> → hiệu lực từ <paramref name="from"/>.
+    /// Phiên bản trung gian vừa mở vừa đóng trong cùng giao dịch (vd. kênh thô trước khi lắp cảm biến) đánh dấu superseded – nếu không sẽ chồng khoảng hiệu lực.
+    /// recorded_at / approved_at giữ nguyên (lúc lưu).
+    /// </summary>
+    internal static async Task BackdateAsync(AitoDbContext db, Guid projectId, DateTimeOffset from, DateTimeOffset txStart, CancellationToken ct)
+    {
+        var sources = db.SignalSources.Where(s => s.ProjectId == projectId).Select(s => s.SignalSourceId);
+        var stations = db.Stations.Where(s => s.ProjectId == projectId).Select(s => s.StationId);
+        var points = db.MonitoringPoints.IgnoreQueryFilters().Where(x => x.ProjectId == projectId).Select(x => x.PointId);
+        var sensors = db.InstallationVersions.Where(i => points.Contains(i.PointId)).Select(i => i.SensorId);
+        var measurements = db.Measurements.IgnoreQueryFilters().Where(m => m.ProjectId == projectId).Select(m => m.MeasurementId);
+
+        // 1. phiên bản trung gian (mở rồi đóng trong giao dịch này)
+        await db.SourceMappingVersions.Where(v => sources.Contains(v.SignalSourceId) && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+        await db.StationDeviceAssignments.Where(v => stations.Contains(v.StationId) && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+        await db.InstallationVersions.Where(v => points.Contains(v.PointId) && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+        await db.CalibrationVersions.Where(v => sensors.Contains(v.SensorId) && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+        await db.ZeroReadings.Where(v => sensors.Contains(v.SensorId) && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+        await db.Formulas.Where(v => v.ProjectId == projectId && v.RecordedAt >= txStart && v.EffectiveTo != null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SupersededAt, txStart), ct);
+
+        // 2. phiên bản đang mở → hiệu lực từ ngày đã chọn
+        await db.SourceMappingVersions.Where(v => sources.Contains(v.SignalSourceId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.StationDeviceAssignments.Where(v => stations.Contains(v.StationId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.InstallationVersions.Where(v => points.Contains(v.PointId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.CalibrationVersions.Where(v => sensors.Contains(v.SensorId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.ZeroReadings.Where(v => sensors.Contains(v.SensorId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.Baselines.Where(v => measurements.Contains(v.MeasurementId) && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.Formulas.Where(v => v.ProjectId == projectId && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.GeometryVersions.Where(v => v.ProjectId == projectId && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.DepthPositions.Where(v => v.ProjectId == projectId && v.RecordedAt >= txStart && v.EffectiveTo == null && v.SupersededAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        await db.ThresholdRules.Where(v => v.ProjectId == projectId && v.CreatedAt >= txStart && v.EffectiveTo == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.EffectiveFrom, from), ct);
+        db.ChangeTracker.Clear(); // các thực thể đang theo dõi mang giá trị cũ
     }
 
     /// <summary>ADL-200A có cảm biến analog (cổng C/D) → lấy thêm điện áp; chỉ dây rung → tần số + nhiệt độ.</summary>

@@ -239,7 +239,9 @@ export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey
 export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean }
 export interface PlanBody {
   project: { projectId: string | null; customerId: string | null; newCustomerName: string | null; name: string; code: string | null; timezone: string; description: string | null
-    address: string | null; latitude: number | null; longitude: number | null; measureIntervalSeconds: number }
+    address: string | null; latitude: number | null; longitude: number | null; measureIntervalSeconds: number
+    /** Chỉ dự án mới: mọi thiết lập hiệu lực từ ngày này (nhập số liệu cũ, lùi ≤ 13 tháng) – QĐ 27/11/2026. */
+    effectiveFrom?: string | null }
   transfer: { agency: string; protocol: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string | null; port: number | null
     remotePath: string | null; url: string | null; authMode: string | null; username: string | null; secret: string | null; emailTo: string | null; separator: string | null } | null
   gateways: { key: string; gatewayId: string | null; name: string }[]

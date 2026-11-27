@@ -182,3 +182,79 @@ Lệnh tự nhận ra lần chạy mới nhất là Phase 2. Báo cáo gồm `ba
 
 - Đưa dự án `GIALAP-VW` vào **Thùng rác** (Cài đặt › Dự án).
 - Có thể xóa thư mục `%USERPROFILE%\aito-gia-lap\collector-vw` và các thư mục `lan-chay-vw-*`.
+
+---
+
+# Dự án MẪU để giới thiệu với khách hàng (chủ dự án duyệt 27/11/2026)
+
+**Hồ chứa nước Suối Ngọc (dự án mẫu)** – đập đất hồ chứa, tên công trình là GIẢ ĐỊNH. 100 cảm biến dây rung trên 7 Huasi DCT20S, đo mỗi giờ tròn.
+Có sẵn 10 tháng lịch sử, từ 27/01/2026, rồi chạy mãi trên VPS. Máy Windows không cần bật.
+
+| Nhóm | Số lượng | Hãng / công thức |
+|---|---|---|
+| Áp lực nước lỗ rỗng PZ-01…40 (thượng lưu 1–10, lõi 11–25, hạ lưu 26–40) | 40 | GINTEC XTP 1–12, Geokon 4500 13–28, ACE 29–40 |
+| Áp lực đất EP-01…15 | 15 | Geokon 4800 |
+| Biến dạng bê tông tràn SG-01…15 | 15 | Geokon 4200 |
+| Khe nối tràn KN-01…10 | 10 | Geokon 4400 |
+| Nghiêng 2 trục NG-01…05 | 5 | Geokon 6350 |
+| Lực neo LN-01…05 | 5 | Load cell (công thức chung) |
+| Nhiệt kế NK-01…10 | 10 | Geokon 4700 (thân đập), ACE 1010 (tràn) |
+
+**Số liệu.** Theo mùa và mực nước hồ: mùa khô hạ dần, mùa mưa lên, lũ 15–25/9 với đỉnh 36,6 m. Bê tông tràn chạy theo nhiệt độ ngày và đêm, lực neo chùng dần, áp lực đất cố kết.
+Bộ giả lập gửi tần số Hz và nhiệt độ. Máy chủ tự tính ra giá trị kỹ thuật theo công thức từng hãng.
+
+**Sự kiện để trưng bày:**
+- Lũ tháng 9: PZ thượng lưu vượt ngưỡng vàng rồi cam, PZ lõi vượt vàng.
+- PZ-17 đứt dây từ 12/5 đến 14/5.
+- Bảo trì DCT20S #3 sáng 8/7, có phiếu bảo trì đã hoàn thành.
+- Chỉ trong phần chạy thật:
+  - PZ-05 vượt ngưỡng vàng mỗi thứ Ba từ 10 đến 13 giờ rồi tự về bình thường.
+  - DCT20S #4 mất kết nối Chủ nhật đầu tháng từ 02 đến 08 giờ rồi gửi bù.
+
+Số liệu gửi bù cho quá khứ chỉ được lưu làm lịch sử, máy chủ không bật cảnh báo cho chúng. Vì vậy cảnh báo trên website chỉ xuất hiện ở phần chạy thật.
+
+## Cách dựng (một lần)
+
+1. **Trên VPS, Claude làm sau khi chủ dự án đồng ý triển khai.**
+   - Triển khai API có tùy chọn "hiệu lực từ ngày".
+   - Build image `trien-khai/docker/gia-lap-mau.Dockerfile`.
+   - Đặt `MAU_TAG` trong `.env` rồi chạy:
+     ```bash
+     docker compose --profile mau up -d mau-may-thu-thap mau-thiet-bi
+     ```
+   - Máy thu thập **GIA-LAP-DEMO** tự đăng ký lên website.
+2. **Trên máy Windows, tạo dự án.** Đăng nhập tài khoản quản trị rồi chạy:
+   ```powershell
+   dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- tao-du-an-mau
+   ```
+   - Lệnh tạo dự án có hiệu lực từ 27/01/2026, phiếu bảo trì, và tài khoản xem cho khách (`xem.mau@aitogy.vn`; đổi bằng `--email-khach`).
+   - **Mật khẩu tạm chỉ hiện một lần.** Ghi lại ngay.
+3. Trong vòng 30 giây, máy thu thập nhận cấu hình. Bộ giả lập bắt đầu gửi 10 tháng lịch sử, mất khoảng 1 giờ (2 bản tin/giây/datalogger), sau đó đo mỗi giờ tròn.
+4. **Kiểm tra đáp án**, chạy được bất cứ lúc nào sau khi nạp xong:
+   ```powershell
+   dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- kiem-tra-mau
+   ```
+   Lệnh kiểm tra các mục sau:
+   - Đủ mốc giờ.
+   - Khoảng đứt dây và bảo trì phải thiếu đúng.
+   - Hz đúng từng mốc.
+   - Giá trị kỹ thuật bằng công thức hãng.
+   - Giá trị gần giá trị chọn trước.
+   - Lũ tháng 9 vượt ngưỡng vàng.
+
+## Theo dõi, dừng, làm lại (trên VPS)
+
+- Xem nhật ký:
+  ```bash
+  docker logs --tail 50 aitomonitoring-kiem-thu-mau-thiet-bi-1
+  ```
+  Thay `mau-thiet-bi` bằng `mau-may-thu-thap` để xem nhật ký máy thu thập.
+- Dừng:
+  ```bash
+  docker compose --profile mau stop mau-thiet-bi mau-may-thu-thap
+  ```
+  Chạy lại thì bộ giả lập tiếp tục đúng mốc đã gửi (`/data/mau/trang-thai.json`).
+- Làm lại từ đầu, chỉ khi chủ dự án yêu cầu:
+  1. Đưa dự án mẫu vào Thùng rác.
+  2. Xóa 2 volume `mau-thiet-bi` và `mau-may-thu-thap`.
+  3. Dựng lại từ bước 1.

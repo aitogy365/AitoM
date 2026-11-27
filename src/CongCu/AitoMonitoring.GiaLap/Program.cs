@@ -11,6 +11,10 @@ using AitoMonitoring.GiaLap;
 // Phase 2 (chủ dự án duyệt 27/11/2026): 150 cảm biến dây rung trên 5 Geositer VW-RTU + 5 Huasi DCT20S tự gửi TCP tới máy thu thập.
 //   tao-du-an-vw : tạo dự án "GIẢ LẬP – Dây rung (Phase 2)"
 //   chay-vw      : chạy 10 datalogger dây rung ảo (mặc định 8 giờ)
+// Dự án MẪU để quảng cáo (chủ dự án duyệt 27/11/2026): đập đất hồ chứa giả định, 100 cảm biến dây rung trên 7 DCT20S, 10 tháng lịch sử + đo mỗi giờ mãi mãi.
+//   demo-thiet-bi : (trên VPS, cạnh máy thu thập riêng) chạy 7 DCT20S ảo – nạp lịch sử rồi đo mỗi giờ
+//   tao-du-an-mau : tạo dự án mẫu (hiệu lực từ ngày bắt đầu lịch sử), phiếu bảo trì, tài khoản xem cho khách
+//   kiem-tra-mau  : đối chiếu số liệu trên website với đáp án
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var o = Options.Parse(args);
@@ -25,6 +29,9 @@ try
         "chay" => await Chay.RunAsync(o, cts.Token),
         "tao-du-an-vw" => await TaoDuAnVw.RunAsync(o, cts.Token),
         "chay-vw" => await ChayVw.RunAsync(o, cts.Token),
+        "demo-thiet-bi" => await DemoThietBi.RunAsync(o, cts.Token),
+        "tao-du-an-mau" => await TaoDuAnMau.RunAsync(o, cts.Token),
+        "kiem-tra-mau" => await KiemTraMau.RunAsync(o, cts.Token),
         "bao-cao" => RunKind.IsVw(o) ? await BaoCaoVw.RunAsync(o, cts.Token) : await BaoCao.RunAsync(o, cts.Token),
         _ => 1,
     };
@@ -39,6 +46,12 @@ namespace AitoMonitoring.GiaLap
 {
     public sealed record Options(string Command, Uri Server, string Dir, string ModbusHost, int ModbusPort, double Hours, string? Run, int? PortArg = null)
     {
+        /// <summary>Dự án mẫu: ngày bắt đầu lịch sử (--bat-dau yyyy-MM-dd, 00:00 giờ Việt Nam).</summary>
+        public DateTimeOffset? DemoStart { get; init; }
+        /// <summary>Dự án mẫu: tốc độ gửi bù tối đa (bản tin/giây/datalogger).</summary>
+        public double Pace { get; init; } = 2;
+        /// <summary>Dự án mẫu: email tài khoản xem cho khách (bỏ trống = không tạo).</summary>
+        public string? ViewerEmail { get; init; }
         /// <summary>Cổng nhận trên máy thu thập cho Phase 2: VW-RTU = --cong (mặc định 5601), DCT20S = cổng kế tiếp.</summary>
         public (int Rtu, int Dct) VwPorts => PortArg is { } p ? (p, p + 1) : (5601, 5602);
         public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "aito-gia-lap");
@@ -52,6 +65,10 @@ namespace AitoMonitoring.GiaLap
             Phase 2 – 150 cảm biến dây rung (5 VW-RTU + 5 DCT20S tự gửi TCP):
               aito-gia-lap tao-du-an-vw [--may-chu https://monitoring.aitogy.vn] [--cong 5601]   (DCT20S dùng cổng kế tiếp)
               aito-gia-lap chay-vw      [--gio 8] [--cong 5601] [--dia-chi 127.0.0.1]
+            Dự án mẫu quảng cáo – 100 cảm biến dây rung, 10 tháng + mỗi giờ (bộ giả lập chạy trên VPS):
+              aito-gia-lap tao-du-an-mau [--may-chu …] [--bat-dau 2026-01-27] [--email-khach xem.mau@aitogy.vn]
+              aito-gia-lap kiem-tra-mau  [--may-chu …]
+              aito-gia-lap demo-thiet-bi [--dia-chi demo-collector] [--cong 5021] [--bat-dau 2026-01-27] [--toc-do 2]   (trên VPS)
             Chung:
               aito-gia-lap bao-cao      [--lan <thư mục lần chạy>]   (mặc định: lần chạy mới nhất)
 
@@ -61,13 +78,17 @@ namespace AitoMonitoring.GiaLap
 
         public static Options? Parse(string[] a)
         {
-            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw")) return null;
+            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw" or "demo-thiet-bi" or "tao-du-an-mau" or "kiem-tra-mau")) return null;
             string? Get(string k) { var i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
             var server = new Uri(Get("--may-chu") ?? "https://monitoring.aitogy.vn");
             var hours = double.TryParse(Get("--gio"), NumberStyles.Float, CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 8;
-            var port = int.TryParse(Get("--cong"), out var p) && p is > 0 and < 65536 ? p : 5502;
+            var port = int.TryParse(Get("--cong"), out var p) && p is > 0 and < 65536 ? p : a[0] == "demo-thiet-bi" ? TaoDuAnMau.ListenPort : 5502;
+            DateTimeOffset? start = DateTime.TryParseExact(Get("--bat-dau"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                ? new DateTimeOffset(d, TimeSpan.FromHours(7)) : a[0] == "demo-thiet-bi" || a[0] == "tao-du-an-mau" ? TaoDuAnMau.DefaultStart : null;
+            var pace = double.TryParse(Get("--toc-do"), NumberStyles.Float, CultureInfo.InvariantCulture, out var pc) && pc is > 0 and <= 50 ? pc : 2;
             return new(a[0], server, Get("--thu-muc") ?? DefaultDir, Get("--dia-chi") ?? "127.0.0.1", port, hours, Get("--lan"),
-                int.TryParse(Get("--cong"), out var pa) && pa is > 1023 and < 65535 ? pa : null);
+                int.TryParse(Get("--cong"), out var pa) && pa is > 1023 and < 65535 ? pa : null)
+            { DemoStart = start, Pace = pace, ViewerEmail = Get("--email-khach") ?? (a[0] == "tao-du-an-mau" ? "xem.mau@aitogy.vn" : null) };
         }
     }
 

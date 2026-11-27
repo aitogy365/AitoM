@@ -1,0 +1,208 @@
+using System.Globalization;
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace AitoMonitoring.GiaLap;
+
+/// <summary>
+/// Một Huasi DCT20S ảo của dự án mẫu: mỗi giờ tròn đo các kênh của mình và gửi bản tin TCP tới máy thu thập (giờ trong bản tin = giờ Việt Nam).
+/// Còn mốc chưa gửi (nạp lịch sử, sau khi mất kết nối) thì gửi bù tối đa <see cref="FramesPerSecond"/> bản tin/giây. Trả lời GET 0xE2 (đọc giờ) như thiết bị thật.
+/// </summary>
+public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, int port, TimeProvider clock, TextWriter log, DateTimeOffset nextMark) : IAsyncDisposable
+{
+    public double FramesPerSecond { get; init; } = 2;
+    private readonly SemaphoreSlim _write = new(1, 1);
+    private readonly List<byte> _rx = [];
+    private TcpClient? _tcp;
+    private Task? _reader;
+    private ushort _seq;
+    private double _budget;
+    private DateTimeOffset _lastTry = DateTimeOffset.MinValue;
+    private bool _wasOut;
+    private int _fails;
+    public string Serial { get; } = DemoModel.LoggerSerial(logger);
+    public int Logger => logger;
+    /// <summary>Mốc kế tiếp chưa gửi (UTC, giờ tròn). Lưu vào trạng thái để chạy lại không gửi trùng/thiếu.</summary>
+    public DateTimeOffset NextMark { get; private set; } = nextMark;
+    public long Sent;
+    private static readonly TimeSpan Delay = TimeSpan.FromSeconds(2);
+
+    /// <summary>Bản tin của một mốc (null = không đo: bảo trì datalogger).</summary>
+    public byte[]? FrameFor(DateTimeOffset mark)
+    {
+        if (DemoModel.Scenario.InMaintenance(logger, mark)) return null;
+        var rows = DemoModel.OnLogger(logger).Select(s => DemoModel.Read(sc, s, mark)).Where(r => r.Hz is not null).ToList();
+        return Dct20s.Report(++_seq, Serial, DemoModel.Local(mark), rows);
+    }
+
+    /// <summary>Một nhịp (mỗi giây): gửi các mốc đã tới hạn, giới hạn tốc độ gửi bù.</summary>
+    public async Task TickAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        if (sc.InOutage(logger, now))
+        {
+            if (!_wasOut) log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: kịch bản – mất kết nối (Chủ nhật đầu tháng 02–08 giờ), sẽ gửi bù");
+            _wasOut = true; Drop(); return;
+        }
+        if (_wasOut) { _wasOut = false; log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: có kết nối lại – gửi bù từ mốc {DemoModel.Local(NextMark):dd/MM HH:mm}"); }
+        _budget = Math.Min(_budget + FramesPerSecond, Math.Max(FramesPerSecond, 1));
+        while (NextMark + Delay <= now && _budget >= 1)
+        {
+            var bytes = FrameFor(NextMark);
+            if (bytes is not null)
+            {
+                if (!await EnsureConnectedAsync(ct)) return;
+                try
+                {
+                    await _write.WaitAsync(ct);
+                    try { await _tcp!.GetStream().WriteAsync(bytes, ct); } finally { _write.Release(); }
+                }
+                catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { Drop(); return; }
+                Sent++;
+                _budget -= 1;
+            }
+            NextMark += TimeSpan.FromSeconds(DemoModel.IntervalSeconds);
+        }
+    }
+
+    private static string Stamp(DateTimeOffset t) => DemoModel.Local(t).ToString("dd/MM HH:mm:ss", CultureInfo.InvariantCulture);
+
+    private async Task<bool> EnsureConnectedAsync(CancellationToken ct)
+    {
+        if (_tcp is { Connected: true }) return true;
+        var now = clock.GetUtcNow();
+        if (now - _lastTry < TimeSpan.FromSeconds(10)) return false;
+        _lastTry = now;
+        Drop();
+        var c = new TcpClient { NoDelay = true };
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            await c.ConnectAsync(host, port, cts.Token);
+        }
+        catch (Exception e) when (e is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            c.Dispose();
+            if (_fails++ % 60 == 0) // lần đầu rồi 10 phút một lần (máy thu thập chỉ mở cổng khi đã có dự án mẫu)
+                log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: chưa nối được máy thu thập {host}:{port} – thử lại mỗi 10 giây (chưa tạo dự án mẫu?)");
+            return false;
+        }
+        if (_fails > 0) log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: đã nối máy thu thập {host}:{port}");
+        _fails = 0;
+        _tcp = c;
+        _reader = ReadLoopAsync(c, ct);
+        return true;
+    }
+
+    private void Drop()
+    {
+        try { _tcp?.Dispose(); } catch (ObjectDisposedException) { }
+        _tcp = null;
+    }
+
+    private async Task ReadLoopAsync(TcpClient c, CancellationToken ct)
+    {
+        var buf = new byte[1024];
+        try
+        {
+            var s = c.GetStream();
+            while (!ct.IsCancellationRequested)
+            {
+                var n = await s.ReadAsync(buf, ct);
+                if (n == 0) break;
+                _rx.AddRange(buf.AsSpan(0, n).ToArray());
+                foreach (var d in Dct20s.Parse(_rx)) await OnCommandAsync(c, d, ct);
+            }
+        }
+        catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or OperationCanceledException) { }
+    }
+
+    /// <summary>GET 0xE2 → trả giờ thiết bị (= giờ thật, đồng hồ đúng); SET 0xE2 → xác nhận 0x17 (đồng hồ vốn đúng nên máy thu thập không gửi).</summary>
+    private async Task OnCommandAsync(TcpClient c, Dct20s.Downlink d, CancellationToken ct)
+    {
+        if (d.Ident is not { } id || !d.HasTimeField) return;
+        byte[] reply = d.Product == 0x0000
+            ? Dct20s.Frame(++_seq, [Dct20s.Serial(Serial), Dct20s.Time(DemoModel.Local(clock.GetUtcNow())), Dct20s.Ident(id)])
+            : Dct20s.Frame(++_seq, [Dct20s.Serial(Serial), new(0x03, [0x17]), Dct20s.Ident(id)]);
+        await _write.WaitAsync(ct);
+        try { await c.GetStream().WriteAsync(reply, ct); }
+        catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { }
+        finally { _write.Release(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Drop();
+        if (_reader is not null) try { await _reader; } catch (OperationCanceledException) { }
+        _write.Dispose();
+    }
+}
+
+/// <summary>
+/// demo-thiet-bi: chạy 7 DCT20S ảo của dự án mẫu MÃI MÃI (trên VPS, cạnh máy thu thập riêng). Trạng thái (mốc kế tiếp mỗi bộ) lưu ở trang-thai.json
+/// sau mỗi phút → khởi động lại tiếp tục đúng chỗ (máy thu thập bỏ bản tin trùng nếu có).
+/// </summary>
+public static class DemoThietBi
+{
+    public sealed record State(DateTimeOffset Start, DateTimeOffset LiveFrom, Dictionary<string, DateTimeOffset> Next);
+
+    public static async Task<int> RunAsync(Options o, CancellationToken ct)
+    {
+        var clock = TimeProvider.System;
+        Directory.CreateDirectory(o.Dir);
+        var file = Path.Combine(o.Dir, "trang-thai.json");
+        var state = File.Exists(file) ? JsonSerializer.Deserialize<State>(await File.ReadAllTextAsync(file, ct))! : null;
+        if (state is null)
+        {
+            var now = clock.GetUtcNow();
+            var start = o.DemoStart ?? throw new InvalidOperationException("Lần chạy đầu cần --bat-dau yyyy-MM-dd (ngày bắt đầu lịch sử, giờ Việt Nam).");
+            state = new State(start, now, Enumerable.Range(1, DemoModel.Loggers).ToDictionary(DemoModel.LoggerSerial, _ => DemoModel.Marks(start, start.AddHours(1)).First()));
+            await Save(file, state, ct);
+        }
+        var sc = new DemoModel.Scenario(state.Start, state.LiveFrom);
+        var log = Console.Out;
+        var devices = Enumerable.Range(1, DemoModel.Loggers).Select(l => new DemoDevice(l, sc, o.ModbusHost, o.ModbusPort, clock, log, state.Next[DemoModel.LoggerSerial(l)])
+            { FramesPerSecond = o.Pace }).ToList();
+        string L(DateTimeOffset t) => DemoModel.Local(t).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        log.WriteLine($"Dự án mẫu: {DemoModel.Sensors.Count} cảm biến, {DemoModel.Signals.Count} kênh trên {DemoModel.Loggers} DCT20S ảo → máy thu thập {o.ModbusHost}:{o.ModbusPort}. " +
+            $"Lịch sử từ {L(state.Start)}, chạy thật từ {L(state.LiveFrom)}; gửi bù tối đa {o.Pace:0.##} bản tin/giây/bộ.");
+        var nextSave = clock.GetUtcNow() + TimeSpan.FromMinutes(1);
+        var nextLog = clock.GetUtcNow();
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                foreach (var d in devices) await d.TickAsync(ct);
+                var now = clock.GetUtcNow();
+                if (now >= nextSave)
+                {
+                    nextSave = now + TimeSpan.FromMinutes(1);
+                    await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.NextMark) }, ct);
+                }
+                if (now >= nextLog)
+                {
+                    nextLog = now + TimeSpan.FromMinutes(5);
+                    var behind = devices.Max(d => (now - d.NextMark).TotalHours);
+                    log.WriteLine($"{DemoModel.Local(now):dd/MM HH:mm}: đã gửi {devices.Sum(d => d.Sent)} bản tin; mốc kế tiếp chậm nhất {L(devices.Min(d => d.NextMark))}" +
+                        (behind > 1.5 ? $" (còn khoảng {behind:0} giờ số liệu chờ gửi bù)" : " – đã theo kịp, đo mỗi giờ tròn"));
+                }
+                await Task.Delay(1000, ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            await Save(file, state with { Next = devices.ToDictionary(d => d.Serial, d => d.NextMark) }, CancellationToken.None);
+            foreach (var d in devices) await d.DisposeAsync();
+        }
+        return 0;
+    }
+
+    private static async Task Save(string file, State s, CancellationToken ct)
+    {
+        var tmp = file + ".tmp";
+        await File.WriteAllTextAsync(tmp, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }), ct);
+        File.Move(tmp, file, overwrite: true);
+    }
+}

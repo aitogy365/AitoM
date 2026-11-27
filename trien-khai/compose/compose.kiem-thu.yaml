@@ -68,8 +68,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:1883:1883"
+      - "8883:8883"
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
       - mqtt_du_lieu:/mosquitto/data
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
@@ -128,8 +130,18 @@ services:
       Security__MfaKey: ${APP_MFA_KEY}
       # Bản đồ nền tự lưu (QĐ-GIS-01): PMTiles VN+Lào + phông – gắn CHỈ ĐỌC từ máy chủ.
       Gis__BanDoNen__ThuMuc: "/var/lib/aitomonitoring/ban-do-nen"
+      # Thùng rác (QĐ 24/11/2026): tệp sao lưu tạo trước mỗi lần xóa vĩnh viễn.
+      Trash__BackupDir: "/var/lib/aitomonitoring/sao-luu-xoa"
+      # WECON P1/P2: nhận bản tin MQTT qua Mosquitto nội bộ; gateway kết nối ssl://mqtt.aitogy.vn:8883
+      Mqtt__Enabled: "true"
+      Mqtt__Host: "mosquitto"
+      Mqtt__Port: "1883"
+      Mqtt__Username: "aito-api"
+      Mqtt__Password: ${APP_MQTT_PASSWORD}
+      Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
     volumes:
       - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
+      - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m
@@ -139,7 +151,36 @@ services:
       timeout: 5s
       retries: 5
 
+  # ---- Dự án MẪU quảng cáo (chủ dự án duyệt 27/11/2026) – chỉ chạy khi bật profile "mau":
+  #   docker compose --profile mau up -d mau-may-thu-thap mau-thiet-bi
+  # Máy thu thập THẬT tên "GIA-LAP-DEMO" (tự đăng ký lên website, gán bằng "aito-gia-lap tao-du-an-mau") + 7 Huasi DCT20S ảo gửi TCP tới nó.
+  # Cổng 5021 chỉ trong mạng nội bộ compose – KHÔNG mở ra ngoài.
+  mau-may-thu-thap:
+    logging: *ghi-log
+    profiles: ["mau"]
+    image: aitomonitoring/gia-lap-mau:${MAU_TAG}
+    hostname: GIA-LAP-DEMO
+    restart: unless-stopped
+    environment:
+      Collector__ServerUrl: "https://monitoring.aitogy.vn"
+    volumes:
+      - mau-may-thu-thap:/data/collector
+    mem_limit: 256m
+
+  mau-thiet-bi:
+    logging: *ghi-log
+    profiles: ["mau"]
+    image: aitomonitoring/gia-lap-mau:${MAU_TAG}
+    restart: unless-stopped
+    depends_on: [mau-may-thu-thap]
+    command: ["/app/gia-lap/aito-gia-lap.dll", "demo-thiet-bi", "--dia-chi", "mau-may-thu-thap", "--cong", "5021", "--thu-muc", "/data/mau", "--toc-do", "2"]
+    volumes:
+      - mau-thiet-bi:/data/mau
+    mem_limit: 192m
+
 volumes:
   pg_du_lieu:
   mqtt_du_lieu:
   ch_du_lieu:
+  mau-may-thu-thap:
+  mau-thiet-bi:

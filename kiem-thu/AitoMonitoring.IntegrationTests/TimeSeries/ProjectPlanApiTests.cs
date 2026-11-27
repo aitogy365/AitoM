@@ -192,6 +192,56 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
     }
 
+    [ClickHouseFact] // "Hiệu lực từ ngày…" (chủ dự án duyệt 27/11/2026 – dự án mẫu 10 tháng, nhập số liệu cũ)
+    public async Task HieuLucTuNgay_DuAnMoi_MoiPhienBanLuiVeNgayChon_KhongChongKhoang()
+    {
+        var a = await Admin();
+        var from = new DateTimeOffset(DateTime.UtcNow.Date.AddMonths(-10), TimeSpan.Zero);
+        var project = new PlanProject(null, null, "Khách hàng thử hiệu lực", "Đập thử hiệu lực", null, null, null, null, 21.0, 105.8, 3600, from);
+        var coef = new Dictionary<string, double> { ["G"] = -0.155, ["K"] = 0.12 };
+        PlanSensor Vw(string name, string ch, double? y = null) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", null, null, 21.0, 105.8, null,
+            [new PlanSignal("", ch, coef, 8800, 25, ">", y, null, null)]);
+        var dct = new PlanDatalogger(null, "HUASI_DCT20S_R02", "GLDEMO0000001", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null, 5021, "Asia/Ho_Chi_Minh"),
+            [Vw("PZ-01", "1", 150), Vw("PZ-02", "2")]);
+
+        // tương lai / quá 13 tháng / sửa dự án có sẵn → 422, không ghi gì
+        var before = await CountAsync();
+        Assert.Contains("tương lai", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { EffectiveFrom = DateTimeOffset.UtcNow.AddDays(1) }, null, [], [dct])))));
+        Assert.Contains("13 tháng", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { EffectiveFrom = DateTimeOffset.UtcNow.AddMonths(-14) }, null, [], [dct])))));
+        Assert.Equal(before, await CountAsync());
+
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [dct]))))).GetProperty("projectId").GetGuid();
+        Assert.Contains("dự án mới", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { ProjectId = pid,
+            NewCustomerName = "Khách hàng thử hiệu lực" }, null, [], [])))));
+
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var sources = db.SignalSources.Where(s => s.ProjectId == pid).Select(s => s.SignalSourceId);
+        var points = db.MonitoringPoints.Where(x => x.ProjectId == pid).Select(x => x.PointId);
+        var sensors = db.InstallationVersions.Where(i => points.Contains(i.PointId)).Select(i => i.SensorId);
+        var maps = await db.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync();
+        Assert.NotEmpty(maps);
+        // phiên bản đang dùng: hiệu lực từ ngày đã chọn; phiên bản trung gian (kênh thô trước khi lắp) đã bị thay, không còn khoảng nào chồng nhau
+        Assert.All(maps, v => Assert.Equal((from, (DateTimeOffset?)null), (v.EffectiveFrom, v.EffectiveTo)));
+        Assert.Equal(maps.Count, maps.Select(v => v.SignalSourceId).Distinct().Count());
+        Assert.All(await db.InstallationVersions.AsNoTracking().Where(v => points.Contains(v.PointId) && v.SupersededAt == null).ToListAsync(), v => Assert.Equal(from, v.EffectiveFrom));
+        var cals = await db.CalibrationVersions.AsNoTracking().Where(v => sensors.Contains(v.SensorId) && v.SupersededAt == null).ToListAsync();
+        var zeros = await db.ZeroReadings.AsNoTracking().Where(v => sensors.Contains(v.SensorId) && v.SupersededAt == null).ToListAsync();
+        var formulas = await db.Formulas.AsNoTracking().Where(v => v.ProjectId == pid && v.SupersededAt == null).ToListAsync();
+        var rules = await db.ThresholdRules.AsNoTracking().Where(v => v.ProjectId == pid).ToListAsync();
+        Assert.Equal((2, 2, 2, 1), (cals.Count, zeros.Count, formulas.Count, rules.Count));
+        Assert.All(cals, v => Assert.Equal(from, v.EffectiveFrom));
+        Assert.All(zeros, v => Assert.Equal(from, v.EffectiveFrom));
+        Assert.All(formulas, v => Assert.Equal(from, v.EffectiveFrom));
+        Assert.All(rules, v => Assert.Equal(from, v.EffectiveFrom));
+        // dấu vết giữ nguyên: thời điểm ghi nhận là lúc lưu, không bị lùi
+        Assert.All(formulas, v => Assert.True(v.RecordedAt > DateTimeOffset.UtcNow.AddMinutes(-5)));
+        Assert.True(await db.AuditEvents.AnyAsync(e => e.Action == "project.backdate" && e.ProjectId == pid));
+        // màn hình thiết lập vẫn đọc được bình thường
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

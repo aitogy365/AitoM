@@ -45,11 +45,13 @@ public sealed class PlatformApi : IDisposable
         return JsonDocument.Parse(body).RootElement.Clone();
     }
 
-    public async Task<JsonElement> PostAsync(string url, object payload, CancellationToken ct)
+    public Task<JsonElement> PostAsync(string url, object payload, CancellationToken ct) => SendAsync(HttpMethod.Post, url, payload, ct);
+
+    public async Task<JsonElement> SendAsync(HttpMethod method, string url, object payload, CancellationToken ct)
     {
-        var r = await _http.PostAsJsonAsync(url, payload, ct);
+        var r = await _http.SendAsync(new HttpRequestMessage(method, url) { Content = JsonContent.Create(payload) }, ct);
         var body = await r.Content.ReadAsStringAsync(ct);
-        if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"POST {url} → {(int)r.StatusCode}: {body}");
+        if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"{method} {url} → {(int)r.StatusCode}: {body}");
         return body.Length == 0 ? default : JsonDocument.Parse(body).RootElement.Clone();
     }
 

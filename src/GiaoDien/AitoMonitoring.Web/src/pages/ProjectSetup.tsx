@@ -75,7 +75,7 @@ interface WGateway { key: string; gatewayId: string | null; name: string; row?: 
 interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
   url: string; authMode: string; username: string; secret: string; emailTo: string; separator: string }
 interface WProject { projectId: string | null; customerId: string; newCustomer: string; name: string; code: string; timezone: string; description: string; address: string
-  lat: string; lon: string; interval: number }
+  lat: string; lon: string; interval: number; effectiveFrom: string }
 
 let seq = 0
 const key = () => `k${++seq}`
@@ -161,7 +161,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const [tlib, setTlib] = useState<TransferLibrary | null>(null)
   const [step, setStep] = useState(0)
   const [p, setP] = useState<WProject>({ projectId, customerId: customers[0]?.customerId ?? '', newCustomer: '', name: '', code: '', timezone: 'Asia/Ho_Chi_Minh', description: '',
-    address: '', lat: '', lon: '', interval: 3600 })
+    address: '', lat: '', lon: '', interval: 3600, effectiveFrom: '' })
   const [tr, setTr] = useState<WTransfer>(emptyTransfer)
   const [gws, setGws] = useState<WGateway[]>([])
   const [loggers, setLoggers] = useState<WLogger[]>([])
@@ -181,7 +181,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         api.discoveries(projectId).catch(() => [] as Discovery[])])
       const pr = projects.find(x => x.projectId === projectId)
       if (pr) setP({ projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
-        lat: s2(pr.latitude), lon: s2(pr.longitude), interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
+        lat: s2(pr.latitude), lon: s2(pr.longitude), effectiveFrom: '', interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
       const m300 = gwRows.filter(g => g.model === 'USR-M300').map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, row: g }))
       setGws(m300)
       const dest = transfers[0]
@@ -221,7 +221,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       const body: PlanBody = {
         project: { projectId: p.projectId, customerId: p.customerId === 'NEW' ? null : p.customerId || null, newCustomerName: p.customerId === 'NEW' ? p.newCustomer.trim() : null,
           name: p.name.trim(), code: p.code.trim() || null, timezone: p.timezone, description: p.description.trim() || null, address: p.address.trim() || null,
-          latitude: num(p.lat), longitude: num(p.lon), measureIntervalSeconds: p.interval },
+          latitude: num(p.lat), longitude: num(p.lon), measureIntervalSeconds: p.interval,
+          effectiveFrom: !p.projectId && p.effectiveFrom ? new Date(p.effectiveFrom + 'T00:00:00').toISOString() : null },
         transfer: transferOn ? { agency: tr.agency.trim(), protocol: tr.protocol, format: tr.format, provinceCode: tr.provinceCode.trim(), facilityCode: tr.facilityCode.trim(),
           stationCode: tr.stationCode.trim(), host: tr.host.trim() || null, port: num(tr.port), remotePath: tr.remotePath.trim() || null, url: tr.url.trim() || null, authMode: tr.authMode,
           username: tr.username.trim() || null, secret: tr.secret || null, emailTo: tr.emailTo.trim() || null, separator: tr.separator } : null,
@@ -313,6 +314,9 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
       <label>{tx('Múi giờ')}<TimezoneSelect required value={p.timezone} onChange={v => set({ timezone: v })} /></label>
       <label>{tx('Tần suất quan trắc')} *<select value={p.interval} onChange={e => set({ interval: Number(e.target.value) })}>
         {(intervals.includes(p.interval) ? intervals : [...intervals, p.interval].sort((a, b) => a - b)).map(s => <option key={s} value={s}>{cycleText(s)}</option>)}</select></label>
+      {!p.projectId && <label title={tx('Chỉ khi tạo dự án: datalogger đã ghi số liệu từ trước – mọi thiết lập có hiệu lực từ ngày này để nhận số liệu cũ (lùi tối đa 13 tháng). Để trống = từ lúc lưu.')}>
+        {tx('Hiệu lực từ ngày (số liệu cũ)')}<input type="date" value={p.effectiveFrom} onChange={e => set({ effectiveFrom: e.target.value })}
+          max={new Date().toISOString().slice(0, 10)} /></label>}
       <label className="span3">{tx('Thông tin dự án')}<textarea rows={2} value={p.description} onChange={e => set({ description: e.target.value })} /></label>
     </div>
       <p className="muted small">{tx('Mọi datalogger trong dự án đo cùng mốc theo giờ dự án (vd. 1 giờ: 08:00, 09:00…), đo xong gửi về ngay.')}

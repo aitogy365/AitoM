@@ -1035,6 +1035,9 @@ export const EN = {
   'Đủ số đo': 'All data in',
   'Phát triển bởi': 'Developed by',
   'Chưa bật 2 bước': '2-step off',
+  'Gọi đường dây nóng hỗ trợ': 'Call the support hotline',
+  'Hotline hỗ trợ': 'Support hotline',
+  'Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331': 'Developed by Aitogy Co.,Ltd · +84 867 751 331',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

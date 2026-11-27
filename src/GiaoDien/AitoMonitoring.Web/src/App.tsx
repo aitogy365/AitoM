@@ -115,11 +115,21 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
   )
 }
 
-/** Đơn vị phát triển (như "Thông tin ứng dụng" của AitoGrout): chân menu trái + trang đăng nhập; menu thu gọn → ẩn. */
+/**
+ * Đơn vị phát triển (chủ dự án 27/11/2026 – "thật đẹp, chuyên nghiệp, thu hút"): nhãn PHÁT TRIỂN BỞI, thẻ trắng chứa logo AITOGY chuẩn
+ * (Trust & Quality), nút đường dây nóng gọi được, dòng bản quyền. Chân menu trái (ẩn khi thu gọn) + dưới trang đăng nhập.
+ */
 function Producer({ login }: { login?: boolean }) {
   return <div className={login ? 'producer login-producer' : 'producer'}>
-    <span>{tx('Phát triển bởi')} <b>Aitogy Co.,Ltd</b></span>
-    <a href="tel:+84867751331">+84 867 751 331</a>
+    <span className="producer-k">{tx('Phát triển bởi')}</span>
+    {login ? <div className="producer-card"><img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={160} height={60} /></div>
+      : <span className="producer-name">AITOGY Co.,Ltd<small>Trust &amp; Quality</small></span>}
+    <a className="producer-tel" href="tel:+84867751331" title={tx('Gọi đường dây nóng hỗ trợ')}>
+      <span className="producer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor"
+        d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
+      <span className="producer-tel-t"><small>{tx('Hotline hỗ trợ')}</small><b>+84 867 751 331</b></span>
+    </a>
+    <span className="producer-copy">© {new Date().getFullYear()} Aitogy Co.,Ltd · AitoMonitoring</span>
   </div>
 }
 
@@ -215,6 +225,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
             title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}>← {backLabel}</button>}
           <h2 className="page-title">{t(current.label)}</h2>
           <div className="spacer" />
+          {/* Logo đơn vị phát triển luôn hiện trên thanh trên cùng (chủ dự án 27/11/2026) */}
+          <span className="topbar-maker" title={tx('Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331')}>
+            <img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={96} height={36} /></span>
           <LangSwitch lang={lang} setLang={setLang} />
           <AccountMenu me={me} onSecurity={() => setSecOpen(true)} onPassword={() => setPwOpen(true)}
             onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('ban-do') }} />

@@ -15,12 +15,19 @@ export function OverviewRail({ onProject, onSensor, onData, collapsed, onToggle 
   const [err, setErr] = useState(false)
   const load = useCallback(async () => { try { setS(await api.overviewSummary()); setErr(false) } catch { setErr(true) } }, [])
   useEffect(() => { void load(); const t = window.setInterval(() => void load(), 30000); return () => window.clearInterval(t) }, [load])
-  if (collapsed) return <button type="button" className="map-rail-tab" onClick={onToggle} title={tx('Mở Tổng quan')} aria-label={tx('Mở Tổng quan')}>
-    <span aria-hidden="true">‹</span><span className="v">{tx('Tổng quan')}</span>
-    {s && s.sensorsAlarm > 0 && <span className="rail-badge">{s.sensorsAlarm}</span>}
-  </button>
+  // Thu/mở CÙNG KIỂU thanh menu bên trái (Sửa lỗi đợt 1, 27/11/2026): thu gọn còn dải hẹp 56 px, nút «/» ở đáy cột (đối xứng: trái «, phải »).
+  const toggleBtn = <button type="button" className="nav-mini-btn" onClick={onToggle} title={collapsed ? tx('Mở rộng') : tx('Thu gọn')}
+    aria-label={collapsed ? tx('Mở rộng') : tx('Thu gọn')}>{collapsed ? '«' : '»'}</button>
+  if (collapsed) return <aside className="map-rail mini" aria-label={tx('Tổng quan')}>
+    <button type="button" className="rail-mini-open" onClick={onToggle} title={tx('Mở Tổng quan')} aria-label={tx('Mở Tổng quan')}>
+      <span className="v">{tx('Tổng quan')}</span>
+      {s && s.sensorsAlarm > 0 && <span className="rail-badge" title={tx('Cảm biến cảnh báo')}>{s.sensorsAlarm}</span>}
+    </button>
+    {toggleBtn}
+  </aside>
   return <aside className="map-rail" aria-label={tx('Tổng quan')}>
-    <div className="rail-head"><b>{tx('Tổng quan')}</b><button type="button" className="icon" onClick={onToggle} title={tx('Thu gọn')} aria-label={tx('Thu gọn')}>›</button></div>
+    <div className="rail-body">
+    <div className="rail-head"><b>{tx('Tổng quan')}</b></div>
     {err && <p className="rail-note">{tx('Không tải được – thử lại sau.')}</p>}
     {s && <>
       <dl className="rail-stats">
@@ -43,5 +50,7 @@ export function OverviewRail({ onProject, onSensor, onData, collapsed, onToggle 
           <button type="button" className="rail-data" onClick={() => onData(a.projectId, a.measurementId)} title={tx('Xem dữ liệu')} aria-label={tx('Xem dữ liệu')}>📈</button></li>)}</ul>
       </>}
     </>}
+    </div>
+    {toggleBtn}
   </aside>
 }

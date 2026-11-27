@@ -1,5 +1,6 @@
 import type { Role } from './api'
 import type { Key } from './i18n'
+import { msg, type MsgRef } from './lang/tx'
 
 // QĐ đơn giản hóa 24/11/2026 (thay REQ-ARC-001/002): menu theo công việc. Mục chưa làm thì không hiện.
 // Các màn chi tiết cũ (điểm, trạm/kênh, hồ sơ thiết bị, hệ số & công thức, khách hàng/dự án) nằm trong "Cài đặt".
@@ -16,6 +17,12 @@ const viewerOrder = ['ban-do', 'du-lieu']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)
+}
+
+/** Tên thẻ con trên đường dẫn (#/menu/the-con) – nút "← Quay lại" ghi đúng tên màn hình trước. */
+export const SUB_LABELS: Record<string, MsgRef> = {
+  'bao-cao': msg('Báo cáo'), 'canh-bao': msg('Cảnh báo'), 'lich-su-canh-bao': msg('Lịch sử cảnh báo'), 'bat-thuong': msg('Duyệt bất thường'),
+  'bao-tri': msg('Bảo trì'), 'thu-vien': msg('Thư viện'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'),
 }
 
 /** Đường dẫn cũ (đã lưu dấu trang) → vị trí mới. */

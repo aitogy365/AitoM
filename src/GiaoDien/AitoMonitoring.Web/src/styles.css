@@ -113,14 +113,6 @@ ul.plain { margin: 0 0 8px; padding-left: 18px; }
 .nav-mini .sidebar .brand { justify-content: center; padding: 14px 0; }
 .nav-mini .sidebar .badge { position: absolute; top: 2px; right: 4px; margin: 0; }
 .nav-mini .nav-mini-btn { text-align: center; padding: 10px 0; }
-/* Dải Tổng quan khi thu gọn: có cảnh báo → số đỏ nhấp nháy */
-.map-rail-tab { position: absolute; top: 50%; transform: translateY(-50%); right: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 30px; padding: 10px 0;
-  background: var(--side); color: var(--side-text); border: none; border-radius: 8px 0 0 8px; cursor: pointer; box-shadow: -2px 2px 10px rgba(0,0,0,.2); }
-.map-rail-tab:hover { color: var(--side-on); }
-.map-rail-tab .v { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; letter-spacing: .03em; }
-.map-rail-tab .rail-badge { background: #e53935; color: #fff; border-radius: 9px; min-width: 18px; font-size: 11px; line-height: 18px; text-align: center; padding: 0 4px;
-  animation: aito-blink 1s steps(2, start) infinite; }
-@media (prefers-reduced-motion: reduce) { .map-rail-tab .rail-badge { animation: none; } }
 .map-note-link { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--text); }
 
 @media (max-width: 860px) {
@@ -414,10 +406,25 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .row-inline select { width: auto; flex: none; }
 
 /* Tổng quan = cột phải của Bản đồ, gọn như thanh menu (QĐ 26/11/2026) */
-.map-rail { position: absolute; top: 0; right: 0; bottom: 0; width: 232px; background: var(--side); color: var(--side-text); overflow-y: auto; z-index: 4;
-  padding: 10px 0 16px; box-shadow: -4px 0 16px rgba(0,0,0,.18); font-size: 13px; }
-.map-rail .rail-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 8px; color: var(--side-on); font-size: 15px; }
-.map-rail .rail-head .icon { background: transparent; border: none; color: var(--side-text); cursor: pointer; padding: 2px 6px; }
+.map-rail { position: absolute; top: 0; right: 0; bottom: 0; width: 232px; background: var(--side); color: var(--side-text); z-index: 4;
+  display: flex; flex-direction: column; box-shadow: -4px 0 16px rgba(0,0,0,.18); font-size: 13px; }
+.map-rail .rail-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+/* Thu/mở cùng kiểu thanh menu trái (Sửa lỗi đợt 1, 27/11/2026): tiêu đề như ô thương hiệu, nút «/» ở đáy, thu gọn còn 56 px */
+.map-rail .rail-head { display: flex; align-items: center; padding: 14px 16px; color: var(--side-on); font-size: 16px; }
+.map-rail .nav-mini-btn { text-align: right; }
+.map-rail.mini { width: 56px; }
+.map-rail.mini .nav-mini-btn { text-align: center; padding: 10px 0; }
+.map-rail .rail-mini-open { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; background: transparent; border: none;
+  color: var(--side-text); cursor: pointer; font: inherit; }
+.map-rail .rail-mini-open:hover { color: var(--side-on); background: rgba(255,255,255,.06); }
+.map-rail .rail-mini-open .v { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; letter-spacing: .03em; }
+.map-rail .rail-badge { background: #e53935; color: #fff; border-radius: 9px; min-width: 18px; font-size: 11px; line-height: 18px; text-align: center; padding: 0 4px;
+  animation: aito-blink 1s steps(2, start) infinite; }
+@media (prefers-reduced-motion: reduce) { .map-rail .rail-badge { animation: none; } }
+/* Nút zoom / ghi chú bản quyền / thanh công cụ không nằm dưới cột Tổng quan */
+.map-wrap.rail-full { --rail-w: 232px; } .map-wrap.rail-mini { --rail-w: 56px; }
+.map-wrap .maplibregl-ctrl-bottom-right { right: var(--rail-w, 0px); }
+.map-wrap .map-bar { right: calc(12px + var(--rail-w, 0px)); }
 .map-rail .rail-stats { display: grid; grid-template-columns: 1fr auto; margin: 0 14px 10px; row-gap: 6px; }
 .map-rail .rail-stats dt { margin: 0; } .map-rail .rail-stats dd { margin: 0; text-align: right; color: var(--side-on); font-weight: 700; font-variant-numeric: tabular-nums; }
 .map-rail .rail-stats dd.bad { color: #ff8a80; }
@@ -432,7 +439,13 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .map-rail .rail-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #9fb2bd; }
 .map-rail .rail-dot.err { background: #e53935; } .map-rail .rail-dot.warn { background: #fb8c00; } .map-rail .rail-dot.warn-y { background: #fdd835; }
 .map-rail .rail-note { margin: 8px 14px; opacity: .8; }
-@media (max-width: 860px) { .map-rail { width: 100%; top: auto; height: 45%; } }
+@media (max-width: 860px) {
+  .map-rail { width: 100%; top: auto; height: 45%; }
+  .map-rail.mini { height: auto; flex-direction: row; } .map-rail.mini .rail-mini-open { flex-direction: row; justify-content: center; padding: 10px; }
+  .map-rail.mini .rail-mini-open .v { writing-mode: horizontal-tb; transform: none; }
+  .map-wrap { --rail-w: 0px !important; }
+  .map-wrap.detail-open .map-rail { display: none; }
+}
 /* Có cảnh báo → nhấp nháy đỏ (chủ dự án 26/11/2026) */
 @keyframes aito-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes aito-blink-bg { 0%, 100% { background: rgba(229,57,53,.22); } 50% { background: transparent; } }
@@ -440,7 +453,7 @@ button.danger { color: #c62828; border-color: #e3b4b4; }
 .map-rail .rail-list li.alarm > button:first-child { flex: 1; min-width: 0; }
 .map-rail .rail-list li.alarm .rail-dot { background: #ff1744 !important; box-shadow: 0 0 6px #ff1744; animation: aito-blink 1s steps(2, start) infinite; }
 .map-rail .rail-stats dd.blink { animation: aito-blink 1s steps(2, start) infinite; }
-.map-rail .rail-data { background: transparent; border: none; color: var(--side-text); cursor: pointer; padding: 4px 10px 4px 2px; font-size: 13px; }
+.map-rail .rail-list li.alarm > button.rail-data { width: auto; flex: none; padding: 6px 12px 6px 4px; border-left: none; font-size: 13px; } /* trước 27/11: rộng 100% đè mất mã cảm biến */
 .map-rail .rail-data:hover { color: var(--side-on); }
 @media (prefers-reduced-motion: reduce) { .map-rail .rail-list li.alarm, .map-rail .rail-list li.alarm .rail-dot, .map-rail .rail-stats dd.blink { animation: none; } }
 /* Nút trông như liên kết (chuyển trang trong bảng) */
@@ -455,3 +468,20 @@ details.more > summary::-webkit-details-marker { display: none; }
 details.more .more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 4px; min-width: 170px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 details.more .more-menu button { text-align: left; white-space: nowrap; }
+
+/* Khung chi tiết điểm: nổi GIỮA vùng bản đồ còn thấy (trừ cột Tổng quan), không che cột trái/phải (Sửa lỗi đợt 1, 27/11/2026) */
+.map-panel.mid { top: 50%; bottom: auto; right: auto; left: calc((100% - var(--rail-w, 0px)) / 2); transform: translate(-50%, -50%);
+  width: min(560px, calc(100% - var(--rail-w, 0px) - 32px)); max-height: calc(100% - 140px); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+@media (max-width: 860px) {
+  .map-panel.mid { top: auto; bottom: 0; left: 0; transform: none; width: 100%; max-height: none; height: 70%; border-radius: 12px 12px 0 0; }
+}
+/* Nút "← Quay lại" chung trên thanh trên cùng – lùi đúng một bước (cùng lịch sử với nút Back của trình duyệt) */
+.topbar .back-btn { display: inline-flex; align-items: center; gap: 4px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; color: var(--brand); font: inherit; font-size: 13px; }
+.topbar .back-btn:hover { background: var(--brand-soft); }
+/* Bản đồ lấp ĐÚNG phần còn lại dưới thanh trên cùng (thanh có nút "← Quay lại" có thể cao hơn 58 px) – đáy cột trái và cột Tổng quan thẳng hàng */
+.shell:has(.content-map) { height: 100vh; min-height: 0; }
+.shell:has(.content-map) .main { min-height: 0; }
+.content.content-map { flex: 1; min-height: 0; }
+.shell:has(.content-map) .map-wrap { height: 100%; }

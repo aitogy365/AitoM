@@ -7,6 +7,7 @@ import { notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
 import { so3 } from '../so'
+import { leaveTo, navPush, navReplace, readNav, routeOf } from '../nav'
 
 const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
 
@@ -18,13 +19,23 @@ const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap 
 export function ProjectSetup() {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [customers, setCustomers] = useState<Customer[]>([])
-  const [open, setOpen] = useState<string | null | false>(false) // false = danh sách, null = dự án mới, id = sửa
+  // false = danh sách, null = dự án mới, id = sửa. Nằm trên đường dẫn (#/cai-dat?da=<id|moi>) → nút Quay lại / Back về danh sách (Sửa lỗi đợt 1, 27/11/2026)
+  const readOpen = (): string | null | false => { const da = readNav('cai-dat')?.da; return !da ? false : da === 'moi' ? null : da }
+  const [open, setOpenState] = useState(readOpen)
+  useEffect(() => {
+    const on = () => setOpenState(readOpen())
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  const setOpen = (v: string | null) => { setOpenState(v); navPush(routeOf('cai-dat', { da: v ?? 'moi' })) }
   const [error, setError] = useState<unknown>(null)
   const load = useCallback(async () => {
     try { const [p, c] = await Promise.all([api.projects(), api.customers()]); setProjects(p); setCustomers(c); setError(null) } catch (e) { setError(e) }
   }, [])
   useEffect(() => { void load() }, [load])
-  if (open !== false) return <Wizard projectId={open} customers={customers} onClose={async () => { setOpen(false); await load() }} onSaved={async id => { await load(); setOpen(id) }} />
+  useEffect(() => { if (open === false) void load() }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- về danh sách (kể cả bằng Back) → tải lại
+  if (open !== false) return <Wizard projectId={open} customers={customers} onClose={async () => { leaveTo('cai-dat') }}
+    onSaved={async id => { await load(); setOpenState(id); navReplace(routeOf('cai-dat', { da: id })) }} />
   const cust = new Map(customers.map(c => [c.customerId, c.name]))
   return <section className="card">
     <div className="toolbar"><h3 className="grow">{tx('Dự án')}</h3><button type="button" className="primary" onClick={() => setOpen(null)}>{tx('+ Tạo dự án')}</button></div>

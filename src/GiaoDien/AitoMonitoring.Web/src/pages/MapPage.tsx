@@ -8,7 +8,7 @@ import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
 // Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { api, ApiError, http, type Lang, type Me, type Project } from '../api'
-import { useSharedProject, openDataPage, readNav, clearNav } from '../nav'
+import { useSharedProject, openDataPage, readNav, clearNav, navReplace, routeOf } from '../nav'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { tx } from '../lang/tx'
@@ -160,7 +160,7 @@ export function MapPage({ me }: { me: Me }) {
   const [valuesBar, setValuesBar] = useState(false)
   useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
   /** Cột Tổng quan: bấm cảm biến / dự án (có thể thuộc dự án khác) → chờ điểm của dự án đó tải xong rồi tới đúng điểm, hoặc vùng 500 m quanh dự án. */
-  const [pending, setPending] = useState<{ project: string; point: string | null } | null>(() => nav?.p ? { project: nav.p, point: nav.pt } : null)
+  const [pending, setPending] = useState<{ project: string; point: string | null; detail?: boolean } | null>(() => nav?.p ? { project: nav.p, point: nav.pt, detail: nav.o === '1' } : null)
   const [fcFor, setFcFor] = useState('')
   // GIS-W3 – phân tích
   const ad = useAD()
@@ -458,6 +458,12 @@ export function MapPage({ me }: { me: Me }) {
     return () => document.removeEventListener('fullscreenchange', on)
   }, [])
   useEffect(() => { window.setTimeout(() => mapRef.current?.resize(), 0) }, [panel])
+  useEffect(() => { // Esc đóng khung chi tiết giữa bản đồ
+    if (panel !== 'detail') return
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null) }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [panel])
 
   const doSearch = async () => {
     const term = q.trim()
@@ -475,8 +481,10 @@ export function MapPage({ me }: { me: Me }) {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void wrapRef.current?.requestFullscreen?.()
   }
-  const openData = (measurementId: string) => openDataPage(project, { measurement: measurementId })
-  const openPointData = (pointId: string) => openDataPage(project, { point: pointId })
+  /** Trước khi sang trang Dữ liệu: ghi điểm đang xem (và chi tiết đang mở) vào bước lịch sử của Bản đồ → "← Bản đồ" / Back mở lại đúng chỗ (Sửa lỗi đợt 1, 27/11/2026). */
+  const rememberMap = () => { if (project) navReplace(routeOf('ban-do', { p: project, pt: sel?.id ?? null, o: sel && panel === 'detail' ? '1' : null })) }
+  const openData = (measurementId: string) => { rememberMap(); openDataPage(project, { measurement: measurementId }) }
+  const openPointData = (pointId: string) => { rememberMap(); openDataPage(project, { point: pointId }) }
 
   const unlocatedList = <>
         <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
@@ -501,7 +509,7 @@ export function MapPage({ me }: { me: Me }) {
   }
   useEffect(() => {
     if (!pending || fcFor !== pending.project || !ready) return
-    if (pending.point && fc.features.some(x => x.id === pending.point)) selectPointById(pending.point)
+    if (pending.point && fc.features.some(x => x.id === pending.point)) selectPointById(pending.point, pending.detail ?? true)
     else focusArea(pending.project) // cảm biến chưa định vị / bấm dự án → vùng 500 m quanh dự án
     setPending(null)
   }, [fc, fcFor, pending, ready]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -527,21 +535,23 @@ export function MapPage({ me }: { me: Me }) {
   const goProject = (projectId: string) => {
     if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point: null }) } else focusArea(projectId)
   }
-  const goData = (projectId: string, measurementId: string) => openDataPage(projectId, { measurement: measurementId })
-  const selectPointById = (id: string) => {
+  const goData = (projectId: string, measurementId: string) => { rememberMap(); openDataPage(projectId, { measurement: measurementId }) }
+  const selectPointById = (id: string, detail = true) => {
     const f = fc.features.find(x => x.id === id)
     if (!f) return
     mapRef.current?.flyTo({ center: f.geometry.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
-    setSel(f); setPanel('detail')
+    setSel(f); setPanel(detail ? 'detail' : null)
   }
   const snapPoint = (id: string): SnapPoint | undefined => snap?.points.find(x => x.pointId === id)
+  /** Cột Tổng quan luôn hiện cả khi đang xem chi tiết điểm (chi tiết nằm giữa bản đồ). */
+  const railShown = (panel === null || panel === 'detail') && !drawing && mode !== 'sosanh'
 
   if (projects?.length === 0) return <section className="card"><p className="muted">{lang === 'vi' ? 'Chưa có dự án nào được cấp quyền.' : 'No projects granted.'}</p></section>
   const lay = (id: string) => layerList.find(l => l.layerId === id)
   const located = fc.features.length
 
   return (
-    <div className="map-wrap" ref={wrapRef}>
+    <div className={'map-wrap' + (railShown ? (overview ? ' rail-full' : ' rail-mini') : '') + (panel === 'detail' ? ' detail-open' : '')} ref={wrapRef}>
       <div className="map-canvas" ref={mapEl} aria-label={d.layers} />
 
       {/* Thanh công cụ gọn (R02-03): dự án, tìm, lớp, lọc, về công trình, toàn màn hình */}
@@ -613,10 +623,11 @@ export function MapPage({ me }: { me: Me }) {
       {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
         onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />}
 
-      {panel === null && !drawing && mode !== 'sosanh' && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
+      {railShown && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
         onProject={goProject} onSensor={goSensor} onData={goData} />}
 
-      {panel === 'detail' && sel && p && <aside className="map-panel" aria-label={d.details}>
+      {/* Chi tiết điểm: khung nổi GIỮA bản đồ, không che cột trái/phải (Sửa lỗi đợt 1, 27/11/2026); Esc hoặc × để đóng */}
+      {panel === 'detail' && sel && p && <aside className="map-panel mid" role="dialog" aria-label={d.details}>
         {sel.properties.objectKind === 'POINT'
           ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPointData} onOpenData={openData}
               snapPoint={snapPoint(sel.id)} onPick={selectPointById}

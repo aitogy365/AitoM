@@ -17,25 +17,71 @@ export function useSharedProject(initial?: string | null): [string, (p: string) 
   return [p, setP]
 }
 
-export interface NavParams { p: string | null; m: string | null; pt: string | null }
+/** p = dự án · m = cảm biến (nhiều thì cách bằng dấu phẩy) · pt = điểm · v = khung xem · o = đang mở chi tiết · da = dự án đang thiết lập */
+export interface NavParams { p: string | null; m: string | null; pt: string | null; v: string | null; o: string | null; da: string | null }
 
 /** Tham số chuyển trang trên đường dẫn của trang `page` (không sửa gì – gọi được nhiều lần). */
 export function readNav(page: string): NavParams | null {
-  const [path, q] = window.location.hash.replace(/^#\/?/, '').split('?')
+  const [path, q] = currentRoute().split('?')
   if (path !== page || !q) return null
   const s = new URLSearchParams(q)
-  return { p: s.get('p'), m: s.get('m'), pt: s.get('pt') }
+  return { p: s.get('p'), m: s.get('m'), pt: s.get('pt'), v: s.get('v'), o: s.get('o'), da: s.get('da') }
 }
-/** Đã dùng tham số → bỏ khỏi đường dẫn (không kích hoạt chuyển trang). */
+/** Đã dùng tham số → bỏ khỏi đường dẫn (không kích hoạt chuyển trang, giữ nguyên bước lịch sử). */
 export function clearNav(page: string) {
-  if (window.location.hash.includes('?')) window.history.replaceState(null, '', '#/' + page)
+  if (window.location.hash.includes('?')) navReplace(page)
+}
+
+export function routeOf(page: string, params: Record<string, string | null | undefined>) {
+  const s = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v) s.set(k, v)
+  return page + (s.toString() ? '?' + s.toString() : '')
+}
+
+// ------------------------------------------------------------------ lịch sử điều hướng (Sửa lỗi đợt 1, chủ dự án 27/11/2026)
+// Mọi màn hình đều nằm trên đường dẫn (#/trang?tham-so) nên nút Back của trình duyệt và nút "← Quay lại" trên thanh trên cùng
+// đi CÙNG một lịch sử. Mỗi bước lịch sử mang số thứ tự (history.state.aitoNav); danh sách đường dẫn theo thứ tự lưu ở sessionStorage
+// để nút Quay lại biết tên màn hình trước đó ("← Bản đồ").
+const TRAIL_KEY = 'aito.trail'
+let index = 0
+
+export function currentRoute(): string { return window.location.hash.replace(/^#\/?/, '') || 'ban-do' }
+function readTrail(): string[] { try { const v = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? '[]'); return Array.isArray(v) ? v as string[] : [] } catch { return [] } }
+function saveTrail(t: string[]) { try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(t)) } catch { /* bỏ qua */ } }
+function stateIndex(): number | null { const v = (window.history.state as { aitoNav?: unknown } | null)?.aitoNav; return typeof v === 'number' ? v : null }
+
+/** Gọi khi mở ứng dụng và sau mỗi lần đổi đường dẫn: bước mới → số kế tiếp; Back/Forward → dùng lại số của bước đó. */
+export function trackRoute() {
+  const route = currentRoute()
+  let i = stateIndex()
+  const t = readTrail()
+  if (i === null) {
+    i = t.length === 0 ? 0 : index + 1
+    window.history.replaceState({ ...(window.history.state ?? {}), aitoNav: i }, '')
+    t.length = Math.min(t.length, i) // đi nhánh mới: bỏ các bước "tới" cũ
+  }
+  index = i
+  t[i] = route
+  saveTrail(t)
+}
+
+/** Đổi đường dẫn của bước hiện tại (không thêm bước lịch sử). */
+export function navReplace(route: string) {
+  window.history.replaceState(window.history.state, '', '#/' + route)
+  const t = readTrail(); t[index] = route; saveTrail(t)
+}
+/** Sang màn hình mới (thêm một bước lịch sử). */
+export function navPush(route: string) { if (currentRoute() !== route) window.location.hash = '/' + route }
+/** Bước ngay trước trong ứng dụng (null = không có – vừa mở thẳng trang này). */
+export function previousRoute(): string | null { return index > 0 ? readTrail()[index - 1] ?? null : null }
+/** Rời màn hình con về `route`: nếu vừa đi từ đó tới thì lùi một bước (không chồng lịch sử), không thì chuyển sang. */
+export function leaveTo(route: string) {
+  if (previousRoute() === route) window.history.back(); else navPush(route)
 }
 
 function goTo(page: string, params: Record<string, string | null | undefined>) {
-  const s = new URLSearchParams()
-  for (const [k, v] of Object.entries(params)) if (v) s.set(k, v)
   if (params.p) saveProject(params.p)
-  window.location.hash = '/' + page + (s.toString() ? '?' + s.toString() : '')
+  navPush(routeOf(page, params))
 }
 
 /** Mở trang Dữ liệu đúng dự án và đúng cảm biến (measurement) hoặc các cảm biến của một điểm (point). */

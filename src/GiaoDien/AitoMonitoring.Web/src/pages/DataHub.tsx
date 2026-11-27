@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewData, type Project, type SeriesColumn, type SeriesPage, type SeriesRes,
   type SeriesSummary } from '../api'
-import { useSharedProject, readNav, clearNav, type NavParams } from '../nav'
+import { useSharedProject, readNav, navPush, navReplace, routeOf, type NavParams } from '../nav'
 import type { ASeries } from '../AnalysisChart'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
@@ -43,26 +43,32 @@ const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6
  */
 export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string) => void }) {
   const admin = me.role === 'AITOGY_ADMIN'
-  const [nav] = useState(() => readNav('du-lieu')) // từ Bản đồ / Tổng quan / Cảnh báo: đúng dự án + cảm biến
-  useEffect(() => { if (nav) clearNav('du-lieu') }, [nav])
+  // Dự án · cảm biến đang chọn · khung xem nằm trên đường dẫn (#/du-lieu?p=&m=&v=) → nút Quay lại / Back lùi đúng màn hình trước (Sửa lỗi đợt 1, 27/11/2026)
+  const [nav, setNav] = useState(() => readNav('du-lieu'))
+  useEffect(() => {
+    const on = () => setNav(readNav('du-lieu'))
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject(nav?.p)
+  useEffect(() => { if (nav?.p && nav.p !== project) setProject(nav.p) }, [nav?.p]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const p = projects?.find(x => x.projectId === project)
 
-  if (tab === 'bao-cao') return <>
-    <div className="toolbar"><button type="button" onClick={() => go('du-lieu')}>{tx('← Quay lại dữ liệu')}</button></div>
-    <ReportsPage />
-  </>
+  if (tab === 'bao-cao') return <ReportsPage /> // quay lại: nút "← Dữ liệu" chung trên thanh trên cùng
   if (projects?.length === 0) return <section className="card"><p className="muted">{tx('Chưa có dự án')}</p></section>
   return (
     <>
       <ErrorBox error={error} />
-      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} setProject={setProject} admin={admin} go={go} want={nav?.p === p.projectId ? nav : null} />}
+      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} admin={admin} go={go} want={!nav?.p || nav.p === p.projectId ? nav : null}
+        setProject={id => { setProject(id); navPush(routeOf('du-lieu', { p: id })) }} />}
     </>
   )
 }
+
+const asView = (v: string | null | undefined): View => VIEWS.some(([k]) => k === v) ? v as View : 'bieu-do'
 
 function Workspace({ project, projects, setProject, admin, go, want }: { project: Project; projects: Project[]; setProject: (p: string) => void; admin: boolean
   go: (r: string) => void; want: NavParams | null }) {
@@ -75,10 +81,19 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const [q, setQ] = useState('')
   const [preset, setPreset] = useState<Preset>('24h')
   const [custom, setCustom] = useState(() => ({ from: localInput(new Date(Date.now() - 86400000)), to: localInput(new Date()) }))
-  const [view, setView] = useState<View>('bieu-do')
+  const [view, setView] = useState<View>(() => asView(want?.v))
   const [tick, setTick] = useState(0) // tự cập nhật: khoảng "đến bây giờ" trượt theo
   const [autoOk, setAutoOk] = useState(true)
   const [error, setError] = useState<unknown>(null)
+  const first = useRef(true)
+  const listRef = useRef<DataMeasurement[] | null>(null)
+  const selRef = useRef(sel); selRef.current = sel
+  const viewRef = useRef(view); viewRef.current = view
+  /** Ghi màn hình đang xem lên đường dẫn: push = thêm bước lịch sử (đổi cảm biến / khung xem), không thì thay bước hiện tại. */
+  const sync = (s: string[], v: View, push: boolean) => {
+    const r = routeOf('du-lieu', { p: project.projectId, m: s.join(','), v: v === 'bieu-do' ? null : v })
+    if (push) navPush(r); else navReplace(r)
+  }
 
   useEffect(() => {
     Promise.all([api.dataMeasurements(project.projectId), api.overview(project.projectId).catch(() => null), api.alarmStates(project.projectId).catch(() => [] as AlarmStateItem[])])
@@ -87,13 +102,32 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         setList(l); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
+        listRef.current = l
+        if (!first.current) return // tự cập nhật 60 s: giữ nguyên lựa chọn
+        first.current = false
         const w = wantRef.current; wantRef.current = null
-        if (w?.m && l.some(m => m.measurementId === w.m)) saved = [w.m]
+        const wantM = (w?.m ?? '').split(',').filter(id => l.some(m => m.measurementId === id)).slice(0, MAX_SERIES)
+        if (wantM.length) saved = wantM
         else if (w?.pt) { const ofPoint = l.filter(m => m.pointId === w.pt).slice(0, MAX_SERIES).map(m => m.measurementId); if (ofPoint.length) saved = ofPoint }
         const ok = saved.filter(id => l.some(m => m.measurementId === id))
-        setSel(ok.length ? ok : l.filter(m => m.acceptedSamples > 0).slice(0, 1).map(m => m.measurementId))
+        const s = ok.length ? ok : l.filter(m => m.acceptedSamples > 0).slice(0, 1).map(m => m.measurementId)
+        setSel(s)
+        sync(s, viewRef.current, false) // bước lịch sử hiện tại ghi đúng màn hình đang xem
       }, setError)
-  }, [project.projectId, tick])
+  }, [project.projectId, tick]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Back / Forward / "← Quay lại": đường dẫn đổi → hiện lại đúng cảm biến + khung xem của bước đó
+  useEffect(() => {
+    const on = () => {
+      const n = readNav('du-lieu')
+      if (n?.p && n.p !== project.projectId) return
+      const ids = (n?.m ?? '').split(',').filter(id => listRef.current?.some(m => m.measurementId === id))
+      if (!ids.length) { sync(selRef.current, viewRef.current, false); return } // bấm menu "Dữ liệu" khi đang ở đây: giữ nguyên
+      setSel(cur => cur.join(',') === ids.join(',') ? cur : ids)
+      setView(asView(n?.v))
+    }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [project.projectId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { localStorage.setItem(SEL_KEY, JSON.stringify(sel)) } catch { /* bỏ qua */ } }, [sel])
   // D1 (26/11/2026): không có nút Làm mới – tự cập nhật mỗi 60 giây khi khoảng tính đến hiện tại và đang xem Biểu đồ
   // (Bảng không tự tải lại để khỏi mất vị trí cuộn; Xu thế chạy khi bấm Phân tích).
@@ -115,8 +149,11 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     setAutoOk(false)
     if (preset !== 'custom' && view === 'bieu-do' && list) setTick(t => t + 1)
   }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
-  const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : s.length >= MAX_SERIES ? [...s.slice(1), id] : [...s, id])
-  const only = (id: string) => setSel([id])
+  // tích so sánh: thay bước hiện tại (không chồng lịch sử mỗi lần tích); bấm chọn một cảm biến / đổi khung xem: bước mới
+  const toggle = (id: string) => { const s = sel.includes(id) ? sel.filter(x => x !== id) : sel.length >= MAX_SERIES ? [...sel.slice(1), id] : [...sel, id]; setSel(s); sync(s, view, false) }
+  const only = (id: string) => { if (sel.length === 1 && sel[0] === id) return; setSel([id]); sync([id], view, true) }
+  const pickView = (v: View) => { if (v === view) return; setView(v); sync(sel, v, true) }
+  const shownView: View = view === 'xu-the' && sel.length > 1 ? 'bieu-do' : view
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase()
     return (list ?? []).filter(m => !k || m.code.toLowerCase().includes(k) || (m.pointCode ?? '').toLowerCase().includes(k) || (m.pointName ?? '').toLowerCase().includes(k))
@@ -190,14 +227,14 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></div>}
               <span className="muted small">{tx('Xem theo: {a}', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</span>
             </div>
-            <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? 'on' : ''}
-              onClick={() => setView(k)} disabled={k === 'xu-the' && sel.length > 1}>{tx(l)}</button>)}</div>
+            <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={shownView === k} className={shownView === k ? 'on' : ''}
+              onClick={() => pickView(k)} disabled={k === 'xu-the' && sel.length > 1}>{tx(l)}</button>)}</div>
 
             <ErrorBox error={error} />
             {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
-              {view === 'bieu-do' && <><SummaryView key={'s' + JSON.stringify(args)} {...args} /><ChartView key={JSON.stringify(args)} {...args} /></>}
-              {view === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
-              {view === 'xu-the' && primary && <>
+              {shownView === 'bieu-do' && <><SummaryView key={'s' + JSON.stringify(args)} {...args} /><ChartView key={JSON.stringify(args)} {...args} /></>}
+              {shownView === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
+              {shownView === 'xu-the' && primary && <>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
                 {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}
               </>}
@@ -268,14 +305,17 @@ function TableList({ project, ids, from, to, res, tz, projectCode, all, setAll }
   const box = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
+  // Khóa bằng ref (không bằng state): lần tải đầu và ô "cuộn tới cuối" gọi gần như cùng lúc, state chưa kịp đổi → trước 27/11/2026
+  // tải trang đầu HAI lần, bảng hiện mỗi mốc hai dòng (chủ dự án thấy 07:40:00 lặp).
+  const inFlight = useRef(false)
   const more = useCallback(async () => {
-    if (busy || next === null) return
-    setBusy(true)
+    if (inFlight.current || next === null) return
+    inFlight.current = true; setBusy(true)
     try {
       const p = await api.dataSeries(project, ids, from, to, res, next ?? null, PAGE, all)
-      setCols(p.columns); setRows(r => [...r, ...p.rows]); setNext(p.nextBefore)
-    } catch (e) { setError(e) } finally { setBusy(false) }
-  }, [busy, next, project, ids, from, to, res, all])
+      setCols(p.columns); setRows(r => { const seen = new Set(r.map(x => x.t)); return [...r, ...p.rows.filter(x => !seen.has(x.t))] }); setNext(p.nextBefore)
+    } catch (e) { setError(e) } finally { inFlight.current = false; setBusy(false) }
+  }, [next, project, ids, from, to, res, all])
   useEffect(() => { void more() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = end.current; if (!el || !box.current) return

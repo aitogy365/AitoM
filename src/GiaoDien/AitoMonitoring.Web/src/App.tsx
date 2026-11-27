@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
-import { LEGACY, menusFor } from './menus'
+import { LEGACY, menusFor, SUB_LABELS } from './menus'
+import { currentRoute, navPush, navReplace, previousRoute, trackRoute } from './nav'
 import { setTxLang, tx } from './lang/tx'
 import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Modal } from './ui'
@@ -16,15 +17,20 @@ function storedLang(): Lang {
   try { return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'vi' } catch { return 'vi' }
 }
 
-function useHashRoute(): [string, (r: string) => void] {
-  const read = () => window.location.hash.replace(/^#\/?/, '') || 'ban-do'
-  const [route, setRoute] = useState(read)
+function useHashRoute(): [string, (r: string) => void, (r: string) => void] {
+  const [route, setRoute] = useState(() => { trackRoute(); return currentRoute() })
   useEffect(() => {
-    const on = () => setRoute(read())
+    const on = () => { trackRoute(); setRoute(currentRoute()) }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  return [route, (r: string) => { window.location.hash = '/' + r }]
+  return [route, navPush, (r: string) => { navReplace(r); setRoute(currentRoute()) }]
+}
+
+/** Màn hình cha khi không có bước trước trong ứng dụng (mở thẳng đường dẫn): trang con → trang chính của menu. */
+function parentRoute(route: string): string | null {
+  const path = route.split('?')[0]
+  return path.includes('/') ? path.split('/')[0] : null
 }
 
 export default function App() {
@@ -111,22 +117,32 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
 function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void; onRefresh: () => void }) {
   const t = useT()
   const menus = menusFor(me.role)
-  const [route, go] = useHashRoute()
+  const [route, go, replaceRoute] = useHashRoute()
   const [pwOpen, setPwOpen] = useState(false)
   const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   /** Thu gọn thanh menu trái (chỉ còn số thứ tự); màn hình hẹp tự thu gọn lần đầu, sau đó nhớ lựa chọn. */
   const [mini, setMini] = useState(() => { try { const v = localStorage.getItem('aito.nav.mini'); return v === null ? window.innerWidth < 1280 : v === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('aito.nav.mini', mini ? '1' : '0') } catch { /* bỏ qua */ } }, [mini])
-  const [unread, setUnread] = useState(0)
-  useEffect(() => { // số cảnh báo đang vượt ngưỡng chưa xem (huy hiệu menu)
-    const f = () => api.alarmUnread().then(x => setUnread(x.count), () => undefined)
-    f(); const t = setInterval(f, 30000); return () => clearInterval(t)
-  }, [route])
+  // Sửa lỗi đợt 1 (27/11/2026): KHÔNG gắn số cảnh báo lên menu bên trái – cảnh báo chỉ hiện ở cột Tổng quan bên phải (cảm biến / dự án).
   const path = route.split('?')[0] // tham số chuyển trang (#/du-lieu?p=&m=) do trang đích tự đọc – nav.ts
-  useEffect(() => { const to = LEGACY[path]; if (to) go(to) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const to = LEGACY[path]; if (to) replaceRoute(to) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps // đường dẫn cũ: thay tại chỗ, không chồng lịch sử
   const [top, sub] = path.split('/')
   const current = menus.find(m => m.id === top) ?? menus[0]
+  // Nút "← Quay lại" dùng chung mọi màn hình: lùi đúng một bước của trình duyệt (cùng lịch sử với nút Back);
+  // mở thẳng một trang con (không có bước trước) → về trang chính của menu đó.
+  const prev = previousRoute()
+  const parent = prev ? null : parentRoute(route)
+  const backTo = prev ?? parent
+  const backLabel = (() => {
+    if (!backTo) return ''
+    const [bp] = backTo.split('?')
+    if (bp === path) return tx('Quay lại')
+    const [bt, bs] = bp.split('/')
+    const m = menus.find(x => x.id === bt)
+    const subLabel = bs ? SUB_LABELS[bs] : undefined
+    return m ? (subLabel ? `${t(m.label)} › ${tx(subLabel)}` : t(m.label)) : tx('Quay lại')
+  })()
 
   let page
   if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
@@ -142,7 +158,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           {menus.map((m, i) => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span><span className="lbl">{t(m.label)}</span>{m.id === (me.role === 'AITOGY_ADMIN' ? 'cai-dat' : 'ban-do') && unread > 0 && <span className="badge">{unread}</span>}
+              <span className="num">{String(i + 1).padStart(2, '0')}</span><span className="lbl">{t(m.label)}</span>
             </a>
           ))}
         </nav>
@@ -152,6 +168,8 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
       <div className="main">
         <header className="topbar">
           <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}>☰</button>
+          {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
+            title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}>← {backLabel}</button>}
           <h2 className="page-title">{t(current.label)}</h2>
           <div className="spacer" />
           <LangSwitch lang={lang} setLang={setLang} />

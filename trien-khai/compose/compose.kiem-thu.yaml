@@ -160,6 +160,7 @@ services:
     profiles: ["mau"]
     image: aitomonitoring/gia-lap-mau:${MAU_TAG}
     hostname: GIA-LAP-DEMO
+    working_dir: /app/collector   # đọc appsettings.json của máy thu thập (mức ghi nhật ký)
     restart: unless-stopped
     environment:
       Collector__ServerUrl: "https://monitoring.aitogy.vn"

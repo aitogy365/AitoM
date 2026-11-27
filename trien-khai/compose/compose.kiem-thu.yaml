@@ -166,7 +166,7 @@ services:
       Collector__ServerUrl: "https://monitoring.aitogy.vn"
     volumes:
       - mau-may-thu-thap:/data/collector
-    mem_limit: 256m
+    mem_limit: 512m   # nạp 10 tháng lịch sử: ~210 MB lúc cao điểm (27/11/2026)
 
   mau-thiet-bi:
     logging: *ghi-log

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using AitoMonitoring.Collector.Core;
+using AitoMonitoring.Collector.Core.Adapters;
 using AitoMonitoring.Collector.Core.Adapters.Huasi;
 using AitoMonitoring.Collector.Core.Spool;
 using AitoMonitoring.Contracts.Edge;
@@ -12,6 +13,7 @@ namespace AitoMonitoring.Collector.Tests;
 /// Huasi DCT20S V2.3.2 – golden frame Table 3.2 của HÃNG (HUASI_DCT20S_Manufacturer_Golden_Frame.json, MANUFACTURER_EXAMPLE_OFFLINE_ONLY).
 /// Kiểm thử ngoại tuyến; chưa phải kiểm thử thiết bị thật (NOT_DEVICE_TESTED).
 /// </summary>
+[Collection("LenhThietBi")] // giới hạn lệnh 1 lần/giờ là trạng thái tĩnh dùng chung với DeviceCommandTests – không chạy song song
 public sealed class Dct20sTests : IDisposable
 {
     public static readonly byte[] Golden = Convert.FromHexString(
@@ -132,6 +134,7 @@ public sealed class Dct20sTests : IDisposable
         var (e, s, _) = Engine("Asia/Shanghai");
         using var __ = s;
         await e.RefreshConfigurationAsync(default);
+        DeviceCommandPolicy.Forget(GoldenSerial, "GET_TIME"); // giới hạn 1 lần/giờ là trạng thái tĩnh – không phụ thuộc thứ tự chạy kiểm thử
         var probe = new TcpListener(IPAddress.Loopback, 0); probe.Start();
         var port = ((IPEndPoint)probe.LocalEndpoint).Port; probe.Stop();
         var adapter = new Dct20sAdapter(new IPEndPoint(IPAddress.Loopback, port));
@@ -145,8 +148,14 @@ public sealed class Dct20sTests : IDisposable
             await st.WriteAsync(Golden.AsMemory(0, 20)); await st.FlushAsync(); await Task.Delay(50);
             await st.WriteAsync(Golden.AsMemory(20)); await st.FlushAsync();
             for (var i = 0; i < 50 && (await s.PendingAsync(10)).Count < 8; i++) await Task.Delay(100);
-            c.Client.ReceiveTimeout = 300;
-            Assert.Equal(0, c.Available);
+            await Task.Delay(200);
+            // QĐ 25/11: chiều xuống chỉ được đúng MỘT lệnh đọc giờ GET 0xE2 (không kèm dữ liệu) – không phản hồi/lệnh nào khác.
+            var down = new byte[c.Available];
+            if (down.Length > 0) await st.ReadExactlyAsync(down);
+            var f = Assert.Single(new Dct20sFramer().Feed(down).Frames);
+            Assert.Equal((ushort)0, f.Product);
+            Assert.Equal(0xE2, f.Fields[0].Type);
+            Assert.Empty(f.Fields[0].Data);
         }
         Assert.Equal(8, (await s.PendingAsync(100)).Count);
         cts.Cancel();

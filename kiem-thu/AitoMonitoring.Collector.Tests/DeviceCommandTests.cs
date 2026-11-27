@@ -15,6 +15,7 @@ namespace AitoMonitoring.Collector.Tests;
 /// QĐ 25/11/2026 – 2 lệnh xuống datalogger được mở có kiểm soát: CHỈNH GIỜ và ĐẶT CHU KỲ. Bản tin dựng theo ví dụ của hãng
 /// (SL651 4AH có CRC thật 1F9D; DCT20S V2.3.2 E2/EF). Kiểm thử ngoại tuyến – chưa phải thiết bị thật.
 /// </summary>
+[Collection("LenhThietBi")]
 public sealed class DeviceCommandTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "aito-cmd-test-" + Guid.NewGuid().ToString("N"));

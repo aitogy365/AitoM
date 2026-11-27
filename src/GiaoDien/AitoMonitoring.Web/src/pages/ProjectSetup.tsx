@@ -739,7 +739,7 @@ function ConnectionPanel({ conn }: { conn: ConnCheck | null }) {
         {d.sensors.length > 0 && <details open={d.sensors.length <= 16}><summary className="small">{tx('Từng cảm biến ({a})', { a: d.sensors.length })}</summary>
           <table className="grid small"><thead><tr><th>{tx('Cảm biến')}</th><th>{tx('Trạng thái')}</th><th>{tx('Ghi chú')}</th></tr></thead>
             <tbody>{d.sensors.map(s => <tr key={s.pointId}><td className="mono">{s.name}</td><td><SensorConn c={s} brief /></td>
-              <td className="muted small">{s.state === 'OK' || s.state === 'NO_DATA' && s.reason === 'Chưa có số đo' ? '' : s.reason}</td></tr>)}</tbody></table></details>}
+              <td className="muted small">{s.state === 'OK' || s.state === 'NO_DATA' && s.reason === tx('Chưa có số đo') ? '' : s.reason}</td></tr>)}</tbody></table></details>}
       </div>
     })}
   </section>

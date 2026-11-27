@@ -7,6 +7,7 @@ using AitoMonitoring.Domain.Access;
 using AitoMonitoring.Infrastructure.Access;
 using AitoMonitoring.Infrastructure.Geo;
 using AitoMonitoring.Infrastructure.Persistence;
+using AitoMonitoring.Infrastructure.TimeSeries;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -154,7 +155,7 @@ public static class GisEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/map/points/{pointId:guid}", async (HttpContext http, Guid projectId, Guid pointId, DateTimeOffset? asOf,
-            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, CancellationToken ct) =>
+            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, SpatialValueQueries values, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
             var p = await db.MonitoringPoints.AsNoTracking().SingleOrDefaultAsync(x => x.PointId == pointId && x.ProjectId == projectId, ct);
@@ -182,6 +183,18 @@ public static class GisEndpoints
             var bySrc = await LastSamples(db, src.Values.Distinct().ToList(), at, ct);
             var last = src.Where(kv => bySrc.ContainsKey(kv.Value)).ToDictionary(kv => kv.Key, kv => bySrc[kv.Value]);
             var lastAll = last.Values.OrderByDescending(v => v.MeasuredAt).FirstOrDefault();
+            // Giá trị gần nhất (27/11/2026 – chủ dự án: ô điểm chỉ có thời điểm, không thấy giá trị): cảm biến có công thức → giá trị kỹ thuật, còn lại → số đo.
+            // Cùng nguồn trang Tổng quan; kho số liệu lỗi → bỏ giá trị, vẫn trả phần còn lại.
+            Dictionary<Guid, (double? V, string Unit, string? Quality)> val = [];
+            try
+            {
+                var ids = meas.Select(m => m.MeasurementId).ToList();
+                foreach (var r in await values.LatestRawAsync(projectId, ids.Where(i => !roles.Outputs.Contains(i)).ToList(), at, at, ct))
+                    val[r.MeasurementId] = (r.RawNumber, r.SourceUnit, null);
+                foreach (var e in await values.LatestEngineeringAsync(projectId, ids.Where(i => roles.Outputs.Contains(i)).ToList(), at, at, ct))
+                    val[e.MeasurementId] = (e.Value, e.Unit, e.Quality);
+            }
+            catch (Exception ex) when (ex is ClickHouseException or HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { val = []; }
             return Results.Ok(new
             {
                 projectId, asOf = at,
@@ -196,6 +209,9 @@ public static class GisEndpoints
                     m.MeasurementId, m.Code, m.Quantity, m.Unit,
                     measuredAt = last.TryGetValue(m.MeasurementId, out var l) ? l.MeasuredAt : (DateTimeOffset?)null,
                     receivedAt = last.TryGetValue(m.MeasurementId, out var l2) ? l2.ReceivedAt : (DateTimeOffset?)null,
+                    value = val.TryGetValue(m.MeasurementId, out var v1) ? v1.V : null,
+                    valueUnit = val.TryGetValue(m.MeasurementId, out var v2) ? v2.Unit : null,
+                    valueQuality = val.TryGetValue(m.MeasurementId, out var v3) ? v3.Quality : null,
                 }),
                 status = Status(lastAll?.MeasuredAt, at, (await AlarmByPoint(projectId, at, db, alarms, clock, ct)).GetValueOrDefault(pointId),
                     (await PointHealth.ForPointsAsync(db, projectId, [pointId], new Dictionary<Guid, DateTimeOffset?> { [pointId] = lastAll?.MeasuredAt }, at, clock.GetUtcNow(), ct))

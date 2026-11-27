@@ -55,14 +55,13 @@ public static class PointHealth
             string conn = "UNKNOWN", connReason = live ? "Cảm biến chưa nối vào datalogger nào" : "Không suy ra trạng thái kết nối cho thời điểm quá khứ";
             if (live && loggers.Count > 0)
             {
-                var states = loggers.Select(l => DeviceState(health, l.SerialNumber, now)).ToList();
+                var states = loggers.Select(l => DeviceState(health, l.SerialNumber, PollOf(l.ConnectionConfig), now)).ToList();
                 var worst = states.OrderBy(s => Rank(s.State)).First();
                 (conn, connReason) = worst;
             }
 
             // Độ mới: theo chu kỳ đọc nhỏ nhất của các datalogger (mặc định 300 s)
-            var poll = loggers.Select(l => l.ConnectionConfig is { } c && c.RootElement.TryGetProperty("pollSeconds", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) ? v : 300)
-                .DefaultIfEmpty(300).Min();
+            var poll = loggers.Select(l => PollOf(l.ConnectionConfig)).DefaultIfEmpty(300).Min();
             var maxAge = TimeSpan.FromSeconds(3 * Math.Max(poll, 1));
             var lm = lastMeasured.GetValueOrDefault(pid);
             var (fresh, freshReason) = lm is null ? ("NO_DATA", "Chưa có số đo được chấp nhận")
@@ -79,19 +78,45 @@ public static class PointHealth
         return result;
     }
 
-    private static (string State, string Reason) DeviceState(List<CollectorHealth> health, string serial, DateTimeOffset now)
+    private static (string State, string Reason) DeviceState(List<CollectorHealth> health, string serial, int pollSeconds, DateTimeOffset now)
+    {
+        var d = Device(health, serial, pollSeconds, now);
+        return (d.State, d.Reason);
+    }
+
+    /// <summary>
+    /// Trạng thái một datalogger từ heartbeat máy thu thập (dùng chung Bản đồ + Tổng quan).
+    /// Thiết bị máy thu thập HỎI (Z-8AI, ADL-200A…) báo "&lt;serial&gt;.comm"; thiết bị TỰ GỬI (DCT20S, VW-RTU) chỉ báo "&lt;serial&gt;.lastFrameAt"
+    /// – trước 27/11/2026 chỉ xét ".comm" nên mọi DCT20S hiện "Chưa kết nối" dù đang gửi đều (dự án mẫu bắt được).
+    /// Tự gửi: bản tin cuối quá 3 chu kỳ đo → mất liên lạc.
+    /// </summary>
+    public static (string State, string Reason, DateTimeOffset? Heartbeat, JsonElement? Comm) Device(List<CollectorHealth> health, string serial, int pollSeconds, DateTimeOffset now)
     {
         foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
             foreach (var p in h.Snapshot.RootElement.EnumerateObject())
-                if (p.Name.EndsWith($".{serial}.comm", StringComparison.Ordinal))
+            {
+                var comm = p.Name.EndsWith($".{serial}.comm", StringComparison.Ordinal);
+                if (!comm && !p.Name.EndsWith($".{serial}.lastFrameAt", StringComparison.Ordinal)) continue;
+                if (now - h.ReceivedAt > TimeSpan.FromMinutes(5)) return ("OFFLINE", "Máy thu thập không báo về quá 5 phút (tắt máy / mất mạng?)", h.ReceivedAt, comm ? p.Value.Clone() : null);
+                if (comm)
                 {
-                    if (now - h.ReceivedAt > TimeSpan.FromMinutes(5)) return ("OFFLINE", "Máy thu thập không báo về quá 5 phút (tắt máy / mất mạng?)");
                     if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
-                        return ("DEVICE_ERROR", p.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!);
-                    return ("ONLINE", $"Datalogger {serial} đang đọc bình thường");
+                        return ("DEVICE_ERROR", p.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!, h.ReceivedAt, p.Value.Clone());
+                    return ("ONLINE", $"Datalogger {serial} đang đọc bình thường", h.ReceivedAt, p.Value.Clone());
                 }
-        return ("NOT_CONNECTED", $"Chưa có máy thu thập nào báo về datalogger {serial}");
+                if (p.Value.ValueKind != JsonValueKind.String || !p.Value.TryGetDateTimeOffset(out var last)) continue;
+                var maxSilence = TimeSpan.FromSeconds(3 * Math.Max(pollSeconds, 60));
+                return now - last > maxSilence
+                    ? ("OFFLINE", $"Datalogger {serial} không gửi bản tin quá {FormatAge(maxSilence)} (3 chu kỳ đo)", h.ReceivedAt, null)
+                    : ("ONLINE", $"Datalogger {serial} tự gửi bản tin – lần cuối {last.ToUniversalTime():yyyy-MM-dd HH:mm} UTC", h.ReceivedAt, null);
+            }
+        return ("NOT_CONNECTED", $"Chưa có máy thu thập nào báo về datalogger {serial}", null, null);
     }
+
+    /// <summary>Chu kỳ đo khai báo của datalogger (connectionConfig.pollSeconds), mặc định 300 s.</summary>
+    public static int PollOf(JsonDocument? cfg) =>
+        cfg is { } c && c.RootElement.ValueKind == JsonValueKind.Object && c.RootElement.TryGetProperty("pollSeconds", out var p)
+            && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) && v > 0 ? v : 300;
 
     private static int Rank(string s) => s switch { "DEVICE_ERROR" => 0, "OFFLINE" => 1, "NOT_CONNECTED" => 2, "ONLINE" => 3, _ => 4 };
     private static string FormatAge(TimeSpan t) => t.TotalMinutes >= 1 ? $"{t.TotalMinutes:0.#} phút" : $"{t.TotalSeconds:0} giây";

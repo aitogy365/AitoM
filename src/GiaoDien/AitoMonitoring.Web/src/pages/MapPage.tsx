@@ -1,4 +1,5 @@
 import { OverviewRail } from './OverviewRail'
+import { so3 } from '../so'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -52,7 +53,7 @@ interface PointMap {
   point: { pointId: string; code: string; name: string; pointType: string; structureElement: string | null; status: string }
   location: { coordinates: [number, number] } | null; unlocatedReason: string | null; geometry: GeometryV | null; geometryHistory: GeometryV[]
   sensors: { sensorId: string; serialNo: string; modelCode: string; elementCode: string | null }[]
-  measurements: { measurementId: string; code: string; quantity: string; unit: string; measuredAt: string | null; receivedAt: string | null }[]
+  measurements: { measurementId: string; code: string; quantity: string; unit: string; measuredAt: string | null; receivedAt: string | null; value?: number | null; valueUnit?: string | null; valueQuality?: string | null }[]
   status: { alarm: Axis; quality: Axis; connectivity: Axis; freshness: Axis }
 }
 interface DepthView { elevationVerified: boolean; items: { depthId: string; sensorId: string; serialNo: string; modelCode: string; elementCode: string | null; measuredDepthM: number; tipElevationM: number | null; verticalDatum: string | null; inclined: boolean; sourceDoc: string }[]; sensorsWithoutDepth: string[] }
@@ -71,7 +72,7 @@ const L = {
     project: 'Dự án', search: 'Tìm mã / tên điểm, trạm…', layers: 'Lớp bản đồ', filter: 'Lọc', fit: 'Về công trình', fullscreen: 'Toàn màn hình',
     unlocated: 'Chưa định vị', all: 'Tất cả', withData: 'Có số đo', noData: 'Chưa có số đo', points: 'Điểm quan trắc', stations: 'Trạm/DAQ',
     details: 'Xem chi tiết', openData: 'Xem dữ liệu', close: 'Đóng', sensors: 'cảm biến',
-    lastMeasured: 'Số đo gần nhất (thời điểm đo)', received: 'Máy chủ nhận', noMeasure: 'Chưa có số đo được chấp nhận',
+    lastMeasured: 'Số đo gần nhất (thời điểm đo)', latestValue: 'Giá trị gần nhất', received: 'Máy chủ nhận', noMeasure: 'Chưa có số đo được chấp nhận',
     alarm: 'Cảnh báo', quality: 'Chất lượng', connectivity: 'Kết nối', freshness: 'Độ mới',
     location: 'Vị trí', design: 'Thiết kế', asBuilt: 'Hoàn công', sourceCrs: 'Hệ tọa độ nguồn', sourceXY: 'Tọa độ nguồn (Đông, Bắc)', wgs: 'WGS84 (kinh, vĩ)',
     elevation: 'Cao độ', accuracy: 'Độ chính xác', method: 'Phương pháp', evidence: 'Chứng cứ', revision: 'Phiên bản', approvedAt: 'Duyệt lúc', history: 'Lịch sử vị trí',
@@ -89,7 +90,7 @@ const L = {
     project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
     unlocated: 'Not located', all: 'All', withData: 'Has data', noData: 'No data yet', points: 'Monitoring points', stations: 'Stations/DAQ',
     details: 'Details', openData: 'View data', close: 'Close', sensors: 'sensors',
-    lastMeasured: 'Latest sample (measured at)', received: 'Server received', noMeasure: 'No accepted samples yet',
+    lastMeasured: 'Latest sample (measured at)', latestValue: 'Latest value', received: 'Server received', noMeasure: 'No accepted samples yet',
     alarm: 'Alarm', quality: 'Quality', connectivity: 'Connectivity', freshness: 'Freshness',
     location: 'Location', design: 'Design', asBuilt: 'As-built', sourceCrs: 'Source CRS', sourceXY: 'Source coordinates (E, N)', wgs: 'WGS84 (lon, lat)',
     elevation: 'Elevation', accuracy: 'Accuracy', method: 'Method', evidence: 'Evidence', revision: 'Revision', approvedAt: 'Approved at', history: 'Location history',
@@ -735,9 +736,11 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
         {snapPoint && <SnapshotReadings point={snapPoint} tz={tz} />}
         <h4>{d.measurements}</h4>
         {data.measurements.length === 0 ? <p className="muted small">{d.none}</p> :
-          <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th>{d.lastMeasured}</th></tr></thead><tbody>
+          <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th className="num">{d.latestValue}</th><th>{d.lastMeasured}</th></tr></thead><tbody>
             {data.measurements.map(m => <tr key={m.measurementId} className="link" title={d.openData} onClick={() => onOpenData(m.measurementId)}>
               <td><span className="mono">{m.code}</span><div className="small muted">{m.quantity} · {m.unit}</div></td>
+              <td className="num">{m.value != null ? <><b>{so3(m.value)}</b> <span className="small muted">{m.valueUnit ?? m.unit}</span></> : <span className="muted">—</span>}
+                {m.valueQuality && m.valueQuality !== 'VALID' && <div className="small muted">{d.state[m.valueQuality] ?? m.valueQuality}</div>}</td>
               <td className="small">{m.measuredAt ? fmt(m.measuredAt, tz) : <span className="muted">{d.noMeasure}</span>}
                 {m.receivedAt && <div className="muted">{d.received} {fmt(m.receivedAt, tz)}</div>}</td>
             </tr>)}

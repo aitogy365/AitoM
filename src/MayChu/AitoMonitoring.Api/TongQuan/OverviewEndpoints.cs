@@ -45,25 +45,26 @@ public static class OverviewEndpoints
             var pollOf = new Dictionary<Guid, int>();
             foreach (var x in devices)
             {
-                var poll = x.d.ConnectionConfig?.RootElement.TryGetProperty("pollSeconds", out var ps) == true && ps.ValueKind == JsonValueKind.Number && ps.TryGetInt32(out var pv) ? pv : 300;
+                var poll = AitoMonitoring.Api.BanDo.PointHealth.PollOf(x.d.ConnectionConfig);
                 pollOf[x.d.DataloggerId] = poll;
-                JsonElement? comm = null, chans = null; DateTimeOffset? hb = null;
+                JsonElement? chans = null;
                 foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
                 {
                     foreach (var p in h.Snapshot.RootElement.EnumerateObject())
-                    {
-                        if (p.Name.EndsWith($".{x.d.SerialNumber}.comm", StringComparison.Ordinal)) { comm = p.Value.Clone(); hb = h.ReceivedAt; }
                         if (p.Name.EndsWith($".{x.d.SerialNumber}.channels", StringComparison.Ordinal)) chans = p.Value.Clone();
-                    }
-                    if (comm is not null) break;
+                    if (chans is not null) break;
                 }
-                string status, detail;
+                // Cùng logic Bản đồ: thiết bị máy thu thập hỏi (".comm") hoặc tự gửi (".lastFrameAt")
+                var dev = AitoMonitoring.Api.BanDo.PointHealth.Device(health, x.d.SerialNumber, poll, now);
+                var (comm, hb) = (dev.Comm, dev.Heartbeat);
+                var (status, detail) = dev.State switch
+                {
+                    "ONLINE" => ("OK", dev.Comm is null ? dev.Reason : "Đang đọc bình thường"),
+                    "OFFLINE" => ("MAT_LIEN_LAC", dev.Reason),
+                    "DEVICE_ERROR" => ("LOI", dev.Reason),
+                    _ => ("CHUA_KET_NOI", "Chưa có máy trạm nào báo về thiết bị này"),
+                };
                 int? ms = null;
-                if (comm is null) (status, detail) = ("CHUA_KET_NOI", "Chưa có máy trạm nào báo về thiết bị này");
-                else if (now - hb!.Value > TimeSpan.FromMinutes(5)) (status, detail) = ("MAT_LIEN_LAC", "Máy trạm không báo về quá 5 phút (tắt máy / mất mạng?)");
-                else if (comm.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
-                    (status, detail) = ("LOI", comm.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!);
-                else (status, detail) = ("OK", "Đang đọc bình thường");
                 if (comm?.TryGetProperty("elapsedMs", out var el) == true && el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var elv)) ms = elv; // null khi không đọc được (vd. PORT_NOT_FOUND)
                 devOut.Add(new OverviewDevice(x.d.DataloggerId, x.d.SerialNumber, $"{x.d.Manufacturer} {x.d.ModelCode}", x.Station, status, detail, hb, ms, chans));
             }

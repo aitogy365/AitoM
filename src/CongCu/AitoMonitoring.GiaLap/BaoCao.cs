@@ -83,7 +83,9 @@ public static class BaoCao
         // cảnh báo
         var alarmSensor = sc.GetProperty("alarm").GetProperty("sensor").GetString()!;
         var aFrom = sc.GetProperty("alarm").GetProperty("from").GetDateTimeOffset(); var aTo = sc.GetProperty("alarm").GetProperty("to").GetDateTimeOffset();
-        var alarms = (await api.GetAsync($"/api/v1/projects/{pid}/alarms?from={Q(from)}&to={Q(to)}", ct)).EnumerateArray().ToList();
+        // chỉ cảnh báo BẬT trong lần chạy này (cảnh báo còn mở từ lần chạy trước không tính)
+        var alarms = (await api.GetAsync($"/api/v1/projects/{pid}/alarms?from={Q(from)}&to={Q(to)}", ct)).EnumerateArray()
+            .Where(a => a.GetProperty("openedAt").GetDateTimeOffset() >= from).ToList();
         var mineAlarms = alarms.Where(a => a.GetProperty("pointCode").GetString() == alarmSensor).ToList();
         var others = alarms.Where(a => a.GetProperty("pointCode").GetString() != alarmSensor).ToList();
         var opened = mineAlarms.Select(a => a.GetProperty("openedAt").GetDateTimeOffset()).DefaultIfEmpty().Min();

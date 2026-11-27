@@ -135,7 +135,9 @@ public static class BaoCaoVw
         var otherSetTime = cmds.Where(c => c.Kind.StartsWith("SET_TIME", StringComparison.Ordinal) && c.Logger != skewSerial).ToList();
 
         // ---- cảnh báo
-        var alarms = (await api.GetAsync($"/api/v1/projects/{pid}/alarms?from={BaoCao.Q(from)}&to={BaoCao.Q(to)}", ct)).EnumerateArray().ToList();
+        // chỉ cảnh báo BẬT trong lần chạy này (cảnh báo còn mở từ lần chạy trước không tính)
+        var alarms = (await api.GetAsync($"/api/v1/projects/{pid}/alarms?from={BaoCao.Q(from)}&to={BaoCao.Q(to)}", ct)).EnumerateArray()
+            .Where(a => a.GetProperty("openedAt").GetDateTimeOffset() >= from).ToList();
         static DateTimeOffset? Cleared(JsonElement a) => a.TryGetProperty("clearedAt", out var c) && c.ValueKind == JsonValueKind.String ? c.GetDateTimeOffset() : null;
         var pz = alarms.Where(a => a.GetProperty("pointCode").GetString() == VwScenario.AlarmSensor).ToList();
         var aFrom = D("alarm", "from"); var aTo = D("alarm", "to");

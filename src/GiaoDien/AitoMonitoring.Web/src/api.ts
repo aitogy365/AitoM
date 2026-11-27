@@ -237,6 +237,11 @@ export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey
   /** Thiết bị tự gửi TCP (VW-RTU, DCT20S): cổng nhận trên máy thu thập + múi giờ đồng hồ thiết bị. */
   listenPort?: number | null; clockTimezone?: string | null }
 /** Máy thu thập đã tự đăng ký (chưa gán hoặc thuộc dự án). */
+export interface ConnLink { kind: string; name: string | null; state: 'ONLINE' | 'OFFLINE' | 'NONE'; reason: string; lastSeenAt: string | null }
+export interface ConnSensor { pointId: string; name: string; state: 'OK' | 'LATE' | 'SUSPECT' | 'RAW_ONLY' | 'NO_DATA'; reason: string; value: number | null; unit: string | null; at: string | null }
+export interface ConnDatalogger { dataloggerId: string; model: string; serial: string; link: ConnLink; state: 'ONLINE' | 'WAITING' | 'ERROR' | 'OFFLINE'; reason: string
+  heartbeatAt: string | null; pollSeconds: number; sensors: ConnSensor[] }
+export interface ConnCheck { at: string; state: 'OK' | 'WAITING' | 'PROBLEM'; summary: string; dataloggers: ConnDatalogger[] }
 export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean }
 export interface PlanBody {
   project: { projectId: string | null; customerId: string | null; newCustomerName: string | null; name: string; code: string | null; timezone: string; description: string | null
@@ -289,6 +294,7 @@ export const api = {
   updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
+  setupConnection: (p: string) => call<ConnCheck>('GET', `/api/v1/projects/${p}/setup/connection`),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),

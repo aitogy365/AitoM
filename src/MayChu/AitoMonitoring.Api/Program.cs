@@ -94,6 +94,7 @@ app.MapEdgeEndpoints();
 app.MapStationEndpoints();
 app.MapQuickSetupEndpoints();
 app.MapSetupEndpoints();
+app.MapConnectionCheckEndpoints();
 app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
 app.MapGatewayEndpoints();

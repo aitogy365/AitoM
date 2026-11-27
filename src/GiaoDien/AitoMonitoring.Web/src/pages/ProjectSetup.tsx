@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
+import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Modal } from '../ui'
@@ -170,6 +170,17 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const [ready, setReady] = useState(projectId === null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  // Kiểm tra kết nối (chủ dự án 27/11/2026): dự án đã lưu → hỏi máy chủ mỗi 10 giây, bấm Lưu → hỏi lại ngay
+  const [conn, setConn] = useState<ConnCheck | null>(null)
+  const [connTick, setConnTick] = useState(0)
+  useEffect(() => {
+    if (!projectId) { setConn(null); return }
+    let stop = false
+    const run = () => api.setupConnection(projectId).then(c => { if (!stop) setConn(c) }, () => { /* tạm lỗi mạng: giữ kết quả trước */ })
+    void run()
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void run() }, 10000)
+    return () => { stop = true; window.clearInterval(t) }
+  }, [projectId, connTick])
 
   const load = useCallback(async () => {
     try {
@@ -244,11 +255,13 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       notify(tx('Đã lưu dự án {a}.', { a: p.name.trim() }))
       if (r.mqttNotes.length > 0) setError(new Error(r.mqttNotes.join(' · ')))
       await onSaved(r.projectId)
+      setConnTick(t => t + 1)
+      setStep(STEPS.length - 1) // sang "Xem lại & Lưu" – nơi có khung Kiểm tra kết nối
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
   if (!lib || !tlib || !ready) return <section className="card"><ErrorBox error={error} /><p className="muted">…</p></section>
-  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load }
+  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load, conn }
   return <section className="card">
     <div className="toolbar"><h3 className="grow">{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
       <button type="button" onClick={() => void onClose()}>{tx('Đóng')}</button></div>
@@ -289,7 +302,7 @@ interface StepProps {
   lib: SetupLibraryData; p: WProject; setP: (p: WProject) => void; tr: WTransfer; setTr: (t: WTransfer) => void; tlib: TransferLibrary
   gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void; disc: Discovery[]; machines: CollectorMachine[]
   projectId: string | null
-  setError: (e: unknown) => void; intervals: number[]; transferOn: boolean; reload: () => Promise<void>
+  setError: (e: unknown) => void; intervals: number[]; transferOn: boolean; reload: () => Promise<void>; conn: ConnCheck | null
 }
 
 // ======================================================================= Bước 1 – Dự án
@@ -517,20 +530,22 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
 }
 
 // ======================================================================= Bước 4 – Cảm biến
-function StepSensors({ lib, loggers, setLoggers, transferOn, setError }: StepProps) {
+function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn }: StepProps) {
   const [edit, setEdit] = useState<{ lk: string; s: WSensor } | null>(null)
   const setL = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
   const all = loggers.flatMap(l => l.sensors)
   if (loggers.length === 0) return <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>
   return <>
-    {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError} />)}
+    {conn && <ConnBanner conn={conn} />}
+    {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError}
+      conn={conn?.dataloggers.find(d => d.dataloggerId === l.dataloggerId) ?? null} />)}
     {edit && <SensorEditor lib={lib} l={loggers.find(x => x.key === edit.lk)!} s={edit.s} transferOn={transferOn} names={all.filter(x => x.key !== edit.s.key).map(x => x.name)}
       onClose={() => setEdit(null)}
       onDone={s => { const l = loggers.find(x => x.key === edit.lk)!; setL(l.key, { sensors: l.sensors.map(x => x.key === s.key ? s : x) }); setEdit(null) }} />}
   </>
 }
 
-function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: { lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
+function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, conn }: { conn: ConnCheck['dataloggers'][number] | null; lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
   onChange: (x: Partial<WLogger>) => void; onEdit: (s: WSensor) => void; setError: (e: unknown) => void }) {
   const allowed = useMemo(() => typesForLogger(lib, l), [lib, l])
   const brands = lib.brands.filter(b => b.models.some(m => typesFor(lib, b.code, m.code, allowed).length > 0))
@@ -563,7 +578,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: 
     onChange({ sensors: list })
   }
   const dt = lib.dataloggerTypes.find(x => x.profileCode === l.profileCode)
-  return <fieldset><legend>{dt?.model ?? l.profileCode} · {l.serial || '—'} <span className="muted small">({tx('{a}/{b} kênh đã dùng', { a: used.size, b: l.channels.length })})</span></legend>
+  return <fieldset><legend>{dt?.model ?? l.profileCode} · {l.serial || '—'} <span className="muted small">({tx('{a}/{b} kênh đã dùng', { a: used.size, b: l.channels.length })})</span>
+      {conn && <span className={'tag ' + DL_STATE[conn.state][0]} title={conn.reason}> {tx(DL_STATE[conn.state][1])}</span>}</legend>
     <div className="toolbar">
       <label>{tx('Hãng')}<select value={brand} onChange={e => {
         const b = e.target.value; setBrand(b)
@@ -588,8 +604,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError }: 
         <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} /></td>
         <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
         <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
-        <td>{s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
-          : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>}</td>
+        <td>{(() => { const c = conn?.sensors.find(x => x.pointId === s.pointId); return c ? <SensorConn c={c} /> : null })() ?? (s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
+          : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>)}</td>
         {transferOn && <td><input value={s.tp} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, tp: e.target.value } : x) })} placeholder="MUCNUOC" maxLength={32} style={{ width: 100 }} /></td>}
         <td className="actions"><button type="button" className="small danger" aria-label={tx('Xóa')} title={tx('Xóa')} onClick={async () => {
             if (!s.pointId) { onChange({ sensors: l.sensors.filter(x => x.key !== s.key) }); return }
@@ -675,7 +691,61 @@ function SensorEditor({ lib, l, s: init, transferOn, names, onClose, onDone }: {
 }
 
 // ======================================================================= Bước 5 – Xem lại & Lưu
-function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepProps & { customers: Customer[] }) {
+// ======================================================================= Kiểm tra kết nối (chủ dự án 27/11/2026)
+const CONN_STATE: Record<ConnCheck['state'], [string, MsgRef]> = { OK: ['ok', msg('Đã kết nối')], WAITING: ['warn', msg('Đang chờ số đo')], PROBLEM: ['err', msg('Cần xử lý')] }
+const LINK_STATE: Record<string, [string, MsgRef]> = { ONLINE: ['ok', msg('Đang chạy')], OFFLINE: ['err', msg('Mất liên lạc')], NONE: ['err', msg('Chưa gán')] }
+const DL_STATE: Record<string, [string, MsgRef]> = { ONLINE: ['ok', msg('Đã đọc được')], WAITING: ['warn', msg('Đang chờ lượt đọc')], ERROR: ['err', msg('Lỗi đọc')], OFFLINE: ['err', msg('Mất liên lạc')] }
+const SENSOR_STATE: Record<string, [string, MsgRef]> = {
+  OK: ['ok', msg('Có số đo')], LATE: ['warn', msg('Trễ số đo')], SUSPECT: ['warn', msg('Nghi vấn')], RAW_ONLY: ['warn', msg('Chỉ có số gốc')], NO_DATA: ['none', msg('Chưa có số đo')],
+}
+const clock = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleTimeString() : '—'
+
+/** Ô trạng thái một cảm biến (bước 4 + khung kiểm tra): nhãn + giá trị + giờ đo; lý do khi rê chuột. */
+function SensorConn({ c, brief }: { c: ConnSensor; brief?: boolean }) {
+  const [cls, label] = SENSOR_STATE[c.state] ?? ['none', msg('Chưa có số đo')]
+  return <span className="conn-sensor" title={c.reason}><span className={'tag ' + cls}>{tx(label)}</span>
+    {c.value != null && <span className="mono"> {so3(c.value)} {c.unit}</span>}
+    {c.at && <span className="muted small"> · {clock(c.at)}</span>}
+    {!brief && c.state !== 'OK' && c.state !== 'NO_DATA' && <span className="muted small"> · {c.reason}</span>}</span>
+}
+
+function ConnBanner({ conn }: { conn: ConnCheck }) {
+  const [cls, label] = CONN_STATE[conn.state]
+  return <div className={'conn-banner ' + cls} role="status"><span className="conn-dot" /><b>{tx('Kết nối')}: {tx(label)}</b><span className="grow">{conn.summary}</span>
+    <span className="muted small">{tx('Tự cập nhật 10 giây · lúc {a}', { a: clock(conn.at) })}</span></div>
+}
+
+/**
+ * Sau khi khai báo, AitoMonitoring đã kết nối được với datalogger và cảm biến chưa – ba tầng theo đúng đường đi của số liệu:
+ * máy thu thập / USR-M300 → datalogger → từng cảm biến. Mỗi tầng một nhãn màu và lý do kèm việc cần làm.
+ */
+function ConnectionPanel({ conn }: { conn: ConnCheck | null }) {
+  if (!conn) return <p className="muted">{tx('Đang kiểm tra kết nối…')}</p>
+  return <section className="conn-check" aria-label={tx('Kiểm tra kết nối')}>
+    <ConnBanner conn={conn} />
+    {conn.dataloggers.map(d => {
+      const ok = d.sensors.filter(s => s.state === 'OK').length
+      const ls = LINK_STATE[d.link.state] ?? LINK_STATE.NONE, ds = DL_STATE[d.state] ?? DL_STATE.WAITING
+      const ss: [string, MsgRef] = d.sensors.length > 0 && ok === d.sensors.length ? ['ok', msg('Đủ số đo')] : ok > 0 ? ['warn', msg('Thiếu số đo')] : ['none', msg('Chưa có số đo')]
+      return <div key={d.dataloggerId} className="conn-logger">
+        <ol className="conn-chain">
+          <li className={ls[0]}><small>{d.link.kind === 'GATEWAY' ? 'USR-M300 / gateway' : tx('Máy thu thập')}</small>
+            <b>{d.link.name ?? '—'}</b><span className={'tag ' + ls[0]}>{tx(ls[1])}</span><p>{d.link.reason}</p></li>
+          <li className={ds[0]}><small>{tx('Datalogger')}</small><b>{d.model} · <span className="mono">{d.serial}</span></b>
+            <span className={'tag ' + ds[0]}>{tx(ds[1])}</span><p>{d.reason}</p></li>
+          <li className={ss[0]}><small>{tx('Cảm biến')}</small><b>{tx('{a}/{b} có số đo', { a: ok, b: d.sensors.length })}</b>
+            <span className={'tag ' + ss[0]}>{tx(ss[1])}</span><p>{tx('Đo mỗi {a}', { a: cycleText(d.pollSeconds) })}</p></li>
+        </ol>
+        {d.sensors.length > 0 && <details open={d.sensors.length <= 16}><summary className="small">{tx('Từng cảm biến ({a})', { a: d.sensors.length })}</summary>
+          <table className="grid small"><thead><tr><th>{tx('Cảm biến')}</th><th>{tx('Trạng thái')}</th><th>{tx('Ghi chú')}</th></tr></thead>
+            <tbody>{d.sensors.map(s => <tr key={s.pointId}><td className="mono">{s.name}</td><td><SensorConn c={s} brief /></td>
+              <td className="muted small">{s.state === 'OK' || s.state === 'NO_DATA' && s.reason === 'Chưa có số đo' ? '' : s.reason}</td></tr>)}</tbody></table></details>}
+      </div>
+    })}
+  </section>
+}
+
+function StepReview({ lib, p, tr, gws, loggers, transferOn, customers, projectId, conn }: StepProps & { customers: Customer[] }) {
   const all = loggers.flatMap(l => l.sensors)
   const warn: string[] = []
   if (!p.name.trim()) warn.push(tx('Chưa nhập tên dự án.'))
@@ -689,6 +759,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers }: StepPro
   const nWait = all.filter(s => waiting(lib, s)).length
   const cust = p.customerId === 'NEW' ? p.newCustomer : customers.find(c => c.customerId === p.customerId)?.name
   return <>
+    {projectId ? <ConnectionPanel conn={conn} /> : <p className="alert">{tx('Sau khi bấm Lưu, khung "Kiểm tra kết nối" hiện ở đây: máy thu thập → datalogger → từng cảm biến, tự cập nhật 10 giây.')}</p>}
     <dl>
       <dt>{tx('Dự án')}</dt><dd><b>{p.name}</b>{p.address ? ` · ${p.address}` : ''}</dd>
       <dt>{tx('Khách hàng')}</dt><dd>{cust}</dd>

@@ -9,11 +9,11 @@ import { so3 } from './so'
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, CanvasRenderer])
 
 export interface APoint { t: string; v: number | null; q: string; flags: string[]; inc: boolean }
-export interface ASeries { label: string; unit: string; points: APoint[]; gaps: { from: string; to: string; missing: number }[] }
+export interface ASeries { label: string; unit: string; points: APoint[]; gaps: { from: string; to: string; missing: number }[]; dashed?: boolean }
 
 // Bảng màu đã kiểm (dataviz): chuỗi 1 xanh, chuỗi 2 cam; điểm nghi vấn/loại dùng hình + màu trung tính đỏ – không phải mức an toàn.
-const LIGHT = { s: ['#1684e8', '#c38321'], flag: '#c62828', susp: '#8a6d00', grid: '#e8ebee', axis: '#667585', text: '#1d2733', gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
-const DARK = { s: ['#4ba3f0', '#f0b860'], flag: '#ef5350', susp: '#d4b000', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
+const LIGHT = { s: ['#1684e8', '#c38321', '#159447', '#7a3fb0', '#c64040'], flag: '#c62828', susp: '#8a6d00', grid: '#e8ebee', axis: '#667585', text: '#1d2733', gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
+const DARK = { s: ['#4ba3f0', '#f0b860', '#4cc27a', '#b48ae0', '#ff8a80'], flag: '#ef5350', susp: '#d4b000', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
 
 /**
  * Biểu đồ phân tích (menu Phân tích): một hoặc hai chuỗi, KHOẢNG THIẾU tô nền (không nối thành số 0), điểm bị loại/nghi vấn/điểm lệch đánh dấu riêng,
@@ -43,7 +43,7 @@ export function AnalysisChart({ series, tz, yNames }: { series: ASeries[]; tz: s
         line.push([t, p.v])
         if (gapStarts.has(t)) line.push([t + 1, null])
       }
-      out.push({ name: s.label, type: 'line', yAxisIndex, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: c.s[i % 2] }, itemStyle: { color: c.s[i % 2] }, data: line,
+      out.push({ name: s.label, type: 'line', yAxisIndex, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: c.s[i % c.s.length], type: s.dashed ? 'dashed' : 'solid' }, itemStyle: { color: c.s[i % c.s.length] }, data: line,
         markArea: { silent: true, itemStyle: { color: c.gap }, data: s.gaps.map(g => [{ xAxis: new Date(g.from).getTime() }, { xAxis: new Date(g.to).getTime() }]) } })
       const flagged = pts.filter(p => p.v != null && (p.flags.includes('OUTLIER_CANDIDATE') || p.flags.includes('CONFLICT') || p.q === 'INVALID'))
       if (flagged.length) out.push({ name: tx('{a} – điểm lệch/xung đột/không hợp lệ', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag },

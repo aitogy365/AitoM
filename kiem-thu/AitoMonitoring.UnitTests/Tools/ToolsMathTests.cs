@@ -114,6 +114,7 @@ public sealed class ToolsMathTests
         var worst = r.Residuals.OrderByDescending(x => Math.Abs(x.W)).First();
         Assert.Equal(6, worst.Index);
         Assert.True(worst.Suspect);
+        Assert.Single(r.Residuals, x => x.Suspect); // Baarda: mỗi lần chỉ kết luận MỘT trị đo
         // bỏ trị đo sai → đạt
         var clean = obs.Where((_, i) => i != 5).ToList();
         var r2 = LevelingNetwork.Adjust(clean, [new("R1", 10.000)], new LevelOptions(SigmaKmMm: 1));

@@ -276,22 +276,26 @@ public static class PdfReportRenderer
         const int NY = 5, NX = 6, SUB = 4;
         for (var i = 0; i < NY * SUB; i++) { var y = top + (bottom - top) * i / (NY * SUB); c.G.DrawLine(i % SUB == 0 ? major : minor, left, y, right, y); }
         for (var i = 0; i <= NX * SUB; i++) { var x = left + (right - left) * i / (NX * SUB); c.G.DrawLine(i % SUB == 0 ? major : minor, x, top, x, bottom); }
+        // số chữ số thập phân nhãn trục theo khoảng giá trị (313 thay vì 313,216)
+        var step = (max - min) / NY;
+        var dp = step >= 10 ? 0 : step >= 1 ? 1 : step >= 0.1 ? 2 : 3;
+        var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
         for (var i = 0; i <= NY; i++)
         {
             var v = min + (max - min) * i / NY; var y = Y(v);
-            c.G.DrawString(ReportBuilder.N(Math.Round(v, 4)), axisF, new XSolidBrush(Axis), new XRect(ML + 10, y - 5, 48, 10), XStringFormats.TopRight);
+            c.G.DrawString(v.ToString("N" + dp, vi), axisF, new XSolidBrush(Axis), new XRect(ML + 10, y - 5, 48, 10), XStringFormats.TopRight);
         }
         var zone = TimeZoneInfo.FindSystemTimeZoneById(tz);
         for (var i = 0; i <= NX; i++)
         {
             var t = DateTimeOffset.FromUnixTimeMilliseconds(t0 + (t1 - t0) * i / NX);
             var x = X(t);
-            c.G.DrawString(TimeZoneInfo.ConvertTime(t, zone).ToString("dd/MM HH:mm"), axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
+            c.G.DrawString(TimeZoneInfo.ConvertTime(t, zone).ToString(t1 - t0 > 60L * 86_400_000 ? "dd/MM/yy" : "dd/MM HH:mm"), axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
         }
         c.G.DrawRectangle(new XPen(Axis, 0.6), left, top, right - left, bottom - top);
         // tên trục
         c.G.DrawString("Thời gian", F(RS.Chart, true), new XSolidBrush(Axis), new XRect(left, bottom + 17, right - left, 12), XStringFormats.TopCenter);
-        var yName = $"{ch.SeriesLabel} ({ch.Unit})";
+        var yName = $"{ch.YName ?? ch.SeriesLabel} ({ch.Unit})";
         var st = c.G.Save();
         c.G.RotateAtTransform(-90, new XPoint(ML + 4, (top + bottom) / 2));
         c.G.DrawString(yName, F(RS.Chart, true), new XSolidBrush(Axis), new XRect(ML + 4 - (bottom - top) / 2, (top + bottom) / 2 - 6, bottom - top, 12), XStringFormats.TopCenter);

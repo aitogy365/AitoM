@@ -8,7 +8,8 @@ public sealed record LevelFixed(string Point, double Height);
 public sealed record LevelOptions(double SigmaKmMm = 1.0, double Alpha = 0.05, double ApproxHeight = 0);
 
 public sealed record LevelPoint(string Point, double Height, double SigmaMm, bool Fixed);
-public sealed record LevelResidual(int Index, string From, string To, double Dh, double LengthKm, double VMm, double AdjustedDh, double Redundancy, double W, bool Suspect);
+/// <summary>Suspect: trị đo có |w| lớn nhất và vượt tới hạn (Baarda – mỗi lần chỉ kết luận MỘT trị đo); OverCritical: vượt tới hạn (có thể do ảnh hưởng lan từ trị đo nghi sai).</summary>
+public sealed record LevelResidual(int Index, string From, string To, double Dh, double LengthKm, double VMm, double AdjustedDh, double Redundancy, double W, bool Suspect, bool OverCritical = false);
 public sealed record LevelResult(IReadOnlyList<LevelPoint> Points, IReadOnlyList<LevelResidual> Residuals, int N, int Unknowns, int Dof, bool FreeNetwork,
     double S0, double Chi2, double Chi2Lo, double Chi2Hi, bool GlobalTestPassed, double WCritical, IReadOnlyList<string> Notes)
 {
@@ -99,15 +100,22 @@ public static class LevelingNetwork
             var r = qvv * pw[i];
             var w = ls.V[i] / Math.Sqrt(qvv);
             var b = obs[i];
-            res.Add(new LevelResidual(i + 1, b.From, b.To, b.Dh, b.LengthKm, ls.V[i], b.Dh + ls.V[i] / 1000, r, r < 1e-6 ? 0 : w, r >= 1e-6 && Math.Abs(w) > WCritical));
+            res.Add(new LevelResidual(i + 1, b.From, b.To, b.Dh, b.LengthKm, ls.V[i], b.Dh + ls.V[i] / 1000, r, r < 1e-6 ? 0 : w, false, r >= 1e-6 && Math.Abs(w) > WCritical));
         }
+        // phát hiện sai số thô từng bước (Baarda): chỉ kết luận trị đo có |w| lớn nhất
+        var top = res.Where(x => x.OverCritical).OrderByDescending(x => Math.Abs(x.W)).FirstOrDefault();
+        if (top is not null) res[top.Index - 1] = top with { Suspect = true };
         var notes = new List<string>();
         if (!pass) notes.Add(chi2 > hi
             ? $"Kiểm định toàn cục KHÔNG đạt: χ² = {chi2:0.00} > {hi:0.00} – sai số đo lớn hơn độ chính xác khai báo ({o.SigmaKmMm} mm/√km) hoặc có sai số thô."
             : $"Kiểm định toàn cục: χ² = {chi2:0.00} < {lo:0.00} – độ chính xác khai báo ({o.SigmaKmMm} mm/√km) có thể quá bi quan.");
-        var worst = res.Where(r => r.Suspect).OrderByDescending(r => Math.Abs(r.W)).FirstOrDefault();
+        var worst = res.FirstOrDefault(r => r.Suspect);
         if (worst is not null)
+        {
             notes.Add($"Nghi sai số thô ở trị đo {worst.Index} ({worst.From}→{worst.To}): |w| = {Math.Abs(worst.W):0.00} > {WCritical}. Loại trị đo này rồi bình sai lại (mỗi lần chỉ loại một trị đo).");
+            var spill = res.Count(r => r.OverCritical && !r.Suspect);
+            if (spill > 0) notes.Add($"{spill} trị đo khác cũng vượt tới hạn – thường do ảnh hưởng lan từ trị đo {worst.Index}; kiểm tra lại sau khi loại trị đo này.");
+        }
         var weak = res.Where(r => r.Redundancy < 0.1).ToList();
         if (weak.Count > 0) notes.Add($"{weak.Count} trị đo có số dư thừa < 0,1 (ít được kiểm tra – sai số thô ở đó khó phát hiện): {string.Join(", ", weak.Take(6).Select(r => r.Index))}.");
         if (free) notes.Add("Lưới tự do: độ cao xác định so với trọng tâm các điểm (cộng độ cao gần đúng khai báo) – dùng để so sánh chu kỳ, không phải độ cao tuyệt đối.");

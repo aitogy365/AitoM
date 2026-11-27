@@ -90,7 +90,7 @@ public static class SettlementForecast
             // U = 90 % theo đường mũ của Asaoka: β1^(t/Δt) = 0,1
             var t90 = step * Math.Log(0.1) / Math.Log(bb1);
             methods.Add(new SettleMethod("Asaoka", true, sult, (last.S - s0) / (sult - s0), cv, Day(start, t90), R2(F), Rmse(F),
-                $"S(i) = {b0:0.###} + {b1:0.#####}·S(i−1), Δt = {step} ngày, hồi quy {fitPairs.Count}/{pairs.Count} cặp cuối (giai đoạn cuối cố kết)" + (cv is { } c ? $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm" : "; nhập chiều dài đường thấm để tính Cv"), Curve(F, horizon)));
+                $"S(i) = {b0:0.###} + {b1:0.#####}·S(i−1), Δt = {step} ngày, hồi quy {fitPairs.Count}/{pairs.Count} cặp cuối (giai đoạn cuối cố kết; R²/RMSE tính trên toàn chuỗi nên thấp hơn ở giai đoạn đầu)" + (cv is { } c ? $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm" : "; nhập chiều dài đường thấm để tính Cv"), Curve(F, horizon)));
         }
         catch (ToolException e) { methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, $"Không áp dụng được: {e.Message}.", [])); }
 

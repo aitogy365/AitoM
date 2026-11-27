@@ -9,6 +9,7 @@ import { ErrorBox, Modal } from './ui'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
+import { PublicTools, ToolsPage } from './pages/Tools'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
 
@@ -38,6 +39,9 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(storedLang)
   setTxLang(lang) // trước khi vẽ: mọi tx() trong lần vẽ này dùng đúng ngôn ngữ (Shell vẽ lại khi đổi – key = lang)
   const [error, setError] = useState<unknown>(null)
+  // Tools công khai (#/tools): không đăng nhập vẫn dùng được (chủ dự án 27/11/2026)
+  const [publicTools, setPublicTools] = useState(() => /^#\/?tools(\/|\?|$)/.test(location.hash))
+  useEffect(() => { const on = () => setPublicTools(/^#\/?tools(\/|\?|$)/.test(location.hash)); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on) }, [])
 
   const load = useCallback(async () => {
     try {
@@ -60,7 +64,7 @@ export default function App() {
       {me === undefined
         ? (error ? <div className="center"><ErrorBox error={error} /></div> : <div className="center muted">…</div>)
         : me === null
-          ? <Login lang={lang} setLang={setLang} onDone={load} />
+          ? publicTools ? <PublicTools lang={lang} setLang={setLang} onLogin={() => { location.hash = '#/' }} /> : <Login lang={lang} setLang={setLang} onDone={load} />
           : me.mfaEnrollmentRequired
             ? <MfaRequiredScreen me={me} onDone={() => { void load() }} onLogout={async () => { await api.logout().catch(() => undefined); setMe(null) }} />
             : <Shell key={lang} me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
@@ -109,6 +113,7 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         {needCode && trust && <p className="muted small">{t('trustDeviceHint')}</p>}
         <ErrorBox error={error} />
         <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
+        <a className="login-tools" href="#/tools">{tx('Dùng thử công cụ tính toán quan trắc miễn phí')} →</a>
         <Producer login />
       </form>
     </div>
@@ -200,6 +205,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
+  else if (current.id === 'tools') page = <ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   return (

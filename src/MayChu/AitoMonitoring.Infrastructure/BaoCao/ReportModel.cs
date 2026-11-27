@@ -42,6 +42,8 @@ public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, L
 {
     /// <summary>Chuỗi thêm trên cùng trục (Tools 27/11/2026: số đo + đường mô hình / dự báo). Dashed = nét đứt (đường dự báo).</summary>
     public List<ChartExtraSeries> Extra { get; init; } = [];
+    /// <summary>Tên trục Y (không kèm đơn vị); trống → dùng SeriesLabel.</summary>
+    public string? YName { get; init; }
 }
 public sealed record ChartExtraSeries(string Label, List<ChartPoint> Points, bool Dashed = false);
 

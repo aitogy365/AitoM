@@ -12,8 +12,9 @@ const all: MenuItem[] = [
   { id: 'ban-do', label: 'm02', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
+  { id: 'tools', label: 'mTools', ready: true }, // Tools công khai miễn phí (chủ dự án 27/11/2026)
 ]
-const viewerOrder = ['ban-do', 'du-lieu']
+const viewerOrder = ['ban-do', 'du-lieu', 'tools']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)

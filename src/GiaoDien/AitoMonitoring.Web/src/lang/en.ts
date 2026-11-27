@@ -1038,6 +1038,7 @@ export const EN = {
   'Gọi đường dây nóng hỗ trợ': 'Call the support hotline',
   'Hotline hỗ trợ': 'Support hotline',
   'Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331': 'Developed by Aitogy Co.,Ltd · +84 867 751 331',
+  'Dùng thử công cụ tính toán quan trắc miễn phí': 'Try the free monitoring calculation tools',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

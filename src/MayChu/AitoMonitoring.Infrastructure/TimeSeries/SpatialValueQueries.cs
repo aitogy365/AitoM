@@ -41,6 +41,12 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
     private const int MaxIds = 5000;
     private static readonly JsonSerializerOptions Json = new();
 
+    // Hai bước: mốc mới nhất từng phép đo (chỉ đọc khóa sắp xếp) rồi mới lấy chi tiết tại mốc đó – kết quả như quét cả cửa sổ,
+    // nhưng không gom/sắp toàn bộ 400 ngày (dự án mẫu 27/11/2026: 105 phép đo × 10 tháng → 7,2 s còn 0,15 s).
+    private const string Scope = "project_id = {p:UUID} AND measurement_id IN {ids:Array(UUID)} AND measured_at <= {a:DateTime64(3, 'UTC')} AND measured_at >= {f:DateTime64(3, 'UTC')}";
+    private const string RawRange = Scope + " AND persisted_at <= {c:DateTime64(3, 'UTC')}";
+    private const string EngRange = Scope + " AND computed_at <= {c:DateTime64(3, 'UTC')}";
+
     public async Task<List<LatestRaw>> LatestRawAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
     {
         if (measurements.Count == 0) return [];
@@ -48,8 +54,8 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
             SELECT toString(measurement_id) AS mid, measured_at, toString(sample_id) AS sid, raw_kind, raw_number, source_unit,
                    quality_source, source_timestamp_quality AS timestamp_quality, server_received_at
             FROM {ch.Database}.raw_reading
-            WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
-              AND measured_at <= {"{a:DateTime64(3, 'UTC')}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
+            WHERE {RawRange}
+              AND (measurement_id, measured_at) IN (SELECT measurement_id, max(measured_at) FROM {ch.Database}.raw_reading WHERE {RawRange} GROUP BY measurement_id)
             ORDER BY measurement_id, measured_at DESC, server_received_at DESC, sample_id
             LIMIT 1 BY measurement_id
             FORMAT JSONEachRow
@@ -69,8 +75,8 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
               SELECT toString(measurement_id) AS mid, measured_at,
                      argMax(tuple(value, unit, quality, reason, toString(run_id), method, toString(calibration_id)), computed_at) AS t, max(computed_at) AS last_computed
               FROM {ch.Database}.engineering_result
-              WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ids:Array(UUID)}"}
-                AND measured_at <= {"{a:DateTime64(3, 'UTC')}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{c:DateTime64(3, 'UTC')}"}
+              WHERE {EngRange}
+                AND (measurement_id, measured_at) IN (SELECT measurement_id, max(measured_at) FROM {ch.Database}.engineering_result WHERE {EngRange} GROUP BY measurement_id)
               GROUP BY mid, measured_at)
             ORDER BY mid, measured_at DESC
             LIMIT 1 BY mid

@@ -155,7 +155,7 @@ select.auto { width: auto; }
 .wide-card { max-width: 520px; }
 
 /* Biểu đồ */
-.chart { width: 100%; height: 280px; margin: 4px 0 8px; }
+.chart { width: 100%; height: 340px; margin: 4px 0 8px; }
 
 /* Menu 02 – Bản đồ (GIS-R02): canvas chiếm tối đa, công cụ nổi gọn, panel chỉ mở khi chọn */
 .content.content-map { padding: 0; }

@@ -285,7 +285,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               <SummaryView key={'s' + JSON.stringify(args)} {...args} />
               {shownView === 'bieu-do' && <>
                 <div className="dh-charthead"><span>{sel.length === 1 ? tx('Giá trị {a} ({b})', { a: label(sel[0]), b: unitOf(sel[0]) }) : tx('So sánh {a} cảm biến', { a: sel.length })}</span><span>{rangeText}</span></div>
-                <ChartView key={JSON.stringify(args)} {...args} />
+                <ChartView key={JSON.stringify(args)} {...args} names={Object.fromEntries(sel.map(id => { const m = list?.find(x => x.measurementId === id); return [id, m ? typeName(m) : ''] }))} />
                 <p className="dh-mini">{tx('Rê chuột lên đường để xem thời gian và giá trị; kéo hoặc cuộn để phóng to. Khoảng thiếu số liệu để trống, không nối liền.')}</p>
               </>}
               {shownView === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
@@ -398,7 +398,7 @@ function gapsOf(ts: string[]): ASeries['gaps'] {
   return out
 }
 
-function ChartView({ project, ids, from, to, res, tz }: ViewArgs) {
+function ChartView({ project, ids, from, to, res, tz, names }: ViewArgs & { names?: Record<string, string> }) {
   const [page, setPage] = useState<SeriesPage | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.dataSeries(project, ids, from, to, res, null, CHART_POINTS).then(setPage, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -411,7 +411,8 @@ function ChartView({ project, ids, from, to, res, tz }: ViewArgs) {
   })
   if (series.every(s => s.points.length === 0)) return <p className="muted">{tx('Không có số đo trong khoảng này.')}</p>
   return <>
-    <Suspense fallback={<div className="chart" />}><AnalysisChart series={series} tz={tz} /></Suspense>
+    <Suspense fallback={<div className="chart" />}><AnalysisChart series={series} tz={tz}
+      yNames={Object.fromEntries(page.columns.filter(c => names?.[c.measurementId]).map(c => [c.unit, names![c.measurementId]]))} /></Suspense>
     {page.nextBefore && <p className="muted small">{tx('Đang vẽ {a} mốc gần nhất. Chọn xem theo Giờ/Ngày/Tuần để thấy trọn khoảng.', { a: page.rows.length })}</p>}
     {res !== 'RAW' && <p className="muted small">{tx('Đường vẽ là giá trị trung bình mỗi khoảng; nhỏ nhất/lớn nhất xem ở Bảng.')}</p>}
   </>

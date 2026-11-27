@@ -384,6 +384,7 @@ public static class MaintenanceEndpoints
     /// <summary>Phiếu bảo trì ĐÃ HOÀN THÀNH cho datalogger (theo số serial) – dùng khi nhập dự án bằng lệnh máy chủ. null = không thấy datalogger.</summary>
     internal static async Task<WorkOrder?> CompletedAsync(AitoDbContext db, Guid projectId, ThietLap.ImportMaintenance m, string actor, DateTimeOffset now, CancellationToken ct)
     {
+        m = m with { From = m.From.ToUniversalTime(), To = m.To.ToUniversalTime() }; // timestamptz chỉ nhận UTC
         var t = (await Targets(db, projectId, ct)).FirstOrDefault(x => x.Kind == "DATALOGGER" && x.Serial == m.DataloggerSerial);
         if (t is null) return null;
         if (!Categories.Contains(m.Category)) throw new InvalidOperationException("Loại công việc không hợp lệ: " + m.Category);

@@ -102,7 +102,8 @@ public static class ProjectPlanEndpoints
     internal static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
         AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct)
     {
-        var p = plan.Project;
+        // PostgreSQL timestamptz chỉ nhận DateTimeOffset UTC – ngày gửi kèm múi giờ (vd. +07:00) quy về UTC (lỗi bắt được khi tập dượt nhập dự án mẫu 27/11/2026)
+        var p = plan.Project.EffectiveFrom is { } ef0 ? plan.Project with { EffectiveFrom = ef0.ToUniversalTime() } : plan.Project;
         var loggers = plan.Dataloggers ?? [];
         var gateways = plan.Gateways ?? [];
         var errors = new List<string>();

@@ -64,8 +64,8 @@ public sealed class PlatformApi : IDisposable
         {
             var k = Console.ReadKey(intercept: true);
             if (k.Key == ConsoleKey.Enter) break;
-            if (k.Key == ConsoleKey.Backspace) { if (chars.Count > 0) chars.RemoveAt(chars.Count - 1); continue; }
-            if (!char.IsControl(k.KeyChar)) chars.Add(k.KeyChar);
+            if (k.Key == ConsoleKey.Backspace) { if (chars.Count > 0) { chars.RemoveAt(chars.Count - 1); Console.Write("\b \b"); } continue; }
+            if (!char.IsControl(k.KeyChar)) { chars.Add(k.KeyChar); Console.Write('*'); } // hiện * để người gõ thấy số ký tự
         }
         Console.WriteLine();
         return new string([.. chars]);

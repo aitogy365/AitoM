@@ -52,6 +52,14 @@ public sealed class SpoolStore : IDisposable
               state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT, last_status INTEGER, last_error TEXT, acked_at TEXT);
             CREATE TABLE IF NOT EXISTS kv(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """);
+        // Chỉ mục cho xác nhận lô / gửi bản tin gốc (27/11/2026): thiếu chúng, mỗi lần máy chủ xác nhận một lô 500 mẫu là ~500 lần quét CẢ bảng observation
+        // → khi bộ đệm lớn (gửi bù sau nhiều ngày mất mạng, nạp 10 tháng dự án mẫu) tốc độ gửi tụt từ ~430 xuống ~12 mẫu/giây.
+        // Tạo trên bộ đệm cũ khi khởi động (IF NOT EXISTS) – vài giây với hàng triệu dòng.
+        Exec("""
+            CREATE INDEX IF NOT EXISTS ix_observation_batch ON observation(batch_id, source_sample_id);
+            CREATE INDEX IF NOT EXISTS ix_raw_frame_pending ON raw_frame(uploaded_at, id);
+            CREATE INDEX IF NOT EXISTS ix_batch_state ON batch(state, created_at);
+            """);
     }
 
     public string DatabasePath => _path;

@@ -84,3 +84,101 @@ Báo cáo ra hai tệp `bao-cao.html` và `bao-cao.csv` trong thư mục lần c
 
 - Đưa dự án `GIALAP-Z8AI` vào **Thùng rác** (Cài đặt › Dự án).
 - Có thể xóa thư mục `%USERPROFILE%\aito-gia-lap`.
+
+---
+
+# Phase 2 – 150 cảm biến dây rung, chạy thật 8 giờ
+
+Thiết kế đã duyệt ngày 27/11/2026, chọn cách B: VW-RTU và DCT20S, không cài thêm gì vào Windows.
+
+Chương trình đóng vai **10 datalogger dây rung** gửi số qua 4G như thiết bị thật: 5 bộ Geositer VW-RTU (bản tin SL651) và 5 bộ Huasi DCT20S. Mỗi bộ tự nối TCP tới **máy thu thập trên máy Windows này**, cứ đúng mốc 5 phút theo **đồng hồ của chính thiết bị** thì gửi một bản tin. Máy thu thập nhận số rồi đẩy lên AitoMonitoring trên VPS. Thiết bị ảo cũng trả lời hai lệnh của máy thu thập (chỉnh giờ, đặt chu kỳ) như thiết bị thật.
+
+```
+aito-gia-lap chay-vw (10 datalogger ảo) ──TCP 5601 (VW-RTU) / 5602 (DCT20S)──▶ aito-collector (máy này) ──HTTPS──▶ monitoring.aitogy.vn
+        └── dap-an.csv + lenh.csv ───────────────────────────────────────────────────────────────▶ aito-gia-lap bao-cao → ĐẠT / KHÔNG ĐẠT
+```
+
+| Datalogger | Số hiệu | Đồng hồ | Cảm biến |
+|---|---|---|---|
+| VW-RTU #1–5 | trạm 0000000201 … 0000000205 | giờ Bắc Kinh | SG-01…25, CR-01…20, PZ-01…35 |
+| DCT20S #1–5 | SN GLDCT20S000001 … 05 | giờ Việt Nam | PZ-36…60, EP-01…15, LU-01…10, TL-01…05 (2 trục), LC-01…05, NK-01…10 |
+
+| Cảm biến | Số lượng | Công thức theo hãng |
+|---|---|---|
+| PZ – piezometer | 60 | GINTEC XTP (PZ-01…20, chiều ngược), Geokon 4500 (21…40), ACE 1510 kg/cm² (41…60) |
+| EP – áp lực đất | 15 | Geokon 4800 |
+| SG – biến dạng | 25 | Geokon 4200 |
+| CR – khe nứt | 20 | Geokon 4400 (50 mm) |
+| LU – lún | 10 | công thức chung G·(R1 − R0) + K·ΔT |
+| TL – tiltmeter 2 trục | 5 (10 kênh) | Geokon 6350 |
+| LC – load cell | 5 | công thức chung |
+| NK – nhiệt kế dây rung | 10 | Geokon 4700 (NK-01…05), ACE 1010 (NK-06…10) |
+
+**Cách tạo đáp án.** Với mỗi lần đo, chương trình chọn trước **giá trị kỹ thuật thật** (kPa, mm, µε…) và nhiệt độ. Từ đó nó tính ngược ra tần số theo hệ số của cảm biến, rồi làm tròn 0,1 Hz như thiết bị thật. Thiết bị ảo chỉ gửi Hz và °C. Báo cáo tính lại giá trị kỹ thuật từ đúng Hz/°C đã gửi, theo công thức của hãng được viết riêng trong chương trình giả lập, không dùng mã của máy chủ, rồi so với máy chủ.
+
+## Kịch bản lỗi (khi chạy 8 giờ)
+
+| Thời điểm | Sự kiện | Hệ thống phải |
+|---|---|---|
+| Giờ 1 | Đồng hồ VW-RTU #2 nhảy nhanh 2 phút | Máy thu thập phát hiện lệch giờ và gửi lệnh 4AH chỉnh giờ trong vòng 10 phút |
+| Giờ 2, 30 phút | PZ-07 (GINTEC) lên 380 kPa | Bật cảnh báo đỏ (ngưỡng 250 / 300 / 350), hết vượt thì tự tắt |
+| Giờ 3, 20 phút | DCT20S #3 mất kết nối, có lại thì gửi bù | Không mất số, không trùng số, giá trị kỹ thuật đủ |
+| Giờ 4 | VW-RTU #4 gửi một bản tin hỏng CRC | Không tạo số liệu từ bản tin hỏng |
+| Giờ 4 | DCT20S #1 gửi một bản tin hai lần | Chỉ ghi nhận một lần |
+| Giờ 5, 15 phút | CR-12 đứt dây (tần số "M") | Không công bố giá trị kỹ thuật |
+| Giờ 6, 15 phút | Nhiệt điện trở SG-05 lỗi (nhiệt độ "M") | Không công bố giá trị kỹ thuật; không tự gán nhiệt độ |
+| Giờ 7, 45 phút | EP-03 tăng dần tới 270 kPa rồi giảm | Cảnh báo vàng rồi cam (ngưỡng 200 / 250 / 300), không lên đỏ, sau đó tự tắt |
+
+Khi chạy ngắn hơn (`--gio`), các mốc giữ đúng tỉ lệ. Mỗi sự kiện kéo dài ít nhất 10 phút (EP-03 ít nhất 30 phút) và kết thúc trước giờ dừng ít nhất 5 phút.
+
+## Cách chạy
+
+Gõ lệnh trong PowerShell, từ thư mục `E:\AitoMonitoring`. Chạy Phase 2 **sau khi Phase 1 đã xong**: tắt máy thu thập của Phase 1 (Ctrl+C) trước.
+
+**1. Cửa sổ thứ nhất: máy thu thập Phase 2.** Dùng thư mục dữ liệu RIÊNG `collector-vw`. Lần đầu chạy, nó đăng ký lên website thành một máy thu thập mới chưa gán dự án. Máy thu thập của Phase 1 đã gán vào dự án GIALAP-Z8AI nên không dùng lại được.
+```powershell
+$env:Collector__TokenFile = "$env:USERPROFILE\aito-gia-lap\collector-vw\token"
+$env:Collector__SpoolPath = "$env:USERPROFILE\aito-gia-lap\collector-vw\spool.db"
+$env:Discovery__Enabled = "false"
+dotnet run --project src\Edge\AitoMonitoring.Collector -c Release
+```
+- Máy thu thập mở cổng nhận 5601 và 5602. Nếu Windows hỏi về tường lửa, chọn **Allow** hay **Cancel** đều được, vì thiết bị ảo nối qua 127.0.0.1 ngay trên máy này.
+
+**2. Cửa sổ thứ hai: tạo dự án.** Chỉ làm một lần. Lệnh hỏi email, mật khẩu và mã xác thực.
+```powershell
+dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- tao-du-an-vw
+```
+Lệnh tạo dự án **"GIẢ LẬP – Dây rung (Phase 2)"** (mã `GIALAP-VW`). Sau khi tạo, **chờ khoảng 5 phút** để máy thu thập lấy cấu hình mới và mở cổng nhận.
+
+**3. Chạy giả lập 8 giờ** trong cửa sổ thứ hai.
+```powershell
+dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- chay-vw
+```
+- Muốn thử nhanh trước thì thêm `--gio 1`.
+- Nếu máy thu thập chưa mở cổng, thiết bị ảo giữ bản tin rồi tự gửi lại sau mỗi 10 giây, đúng như thiết bị 4G thật.
+- Mỗi lần chạy có một thư mục riêng: `%USERPROFILE%\aito-gia-lap\lan-chay-vw-<ngày-giờ>\`, gồm `kich-ban.json`, `dap-an.csv`, `lenh.csv` và `nhat-ky.txt`.
+
+**4. Lập báo cáo.** Chờ khoảng 5 phút sau khi kết thúc, rồi chạy:
+```powershell
+dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- bao-cao
+```
+Lệnh tự nhận ra lần chạy mới nhất là Phase 2. Báo cáo gồm `bao-cao.html` và `bao-cao.csv`.
+
+## Tiêu chí ĐẠT (Phase 2)
+
+1. Thiết bị ảo đo đủ mọi mốc 5 phút.
+2. Máy chủ nhận đủ số đọc Hz, không thiếu.
+3. Không trùng, không thừa.
+4. Đúng mốc giờ, sai lệch không quá 10 giây.
+5. Đúng tần số, sai lệch không quá 0,01 Hz. Đúng nhiệt độ kênh, sai lệch không quá 0,005 °C.
+6. Đúng giá trị kỹ thuật theo công thức từng hãng, sai lệch không quá 0,001 đơn vị đầu ra. Báo cáo có bảng riêng theo từng công thức.
+7. Bản tin hỏng CRC không thành số liệu. Bản tin gửi lặp chỉ ghi một lần.
+8. Mất kết nối rồi gửi bù: đủ số, đủ giá trị kỹ thuật.
+9. Đứt dây CR-12 và lỗi nhiệt điện trở SG-05: không công bố giá trị kỹ thuật.
+10. Máy thu thập chỉnh giờ VW-RTU #2 trong 10 phút, không chỉnh giờ nhầm bộ khác. Máy thu thập đặt chu kỳ 300 s cho 5 VW-RTU (lệnh 42H) và đọc giờ 5 DCT20S.
+11. Cảnh báo PZ-07 bật/tắt đúng kịch bản. EP-03 lên vàng rồi cam, không tới đỏ. Không cảnh báo nhầm cảm biến khác.
+
+## Sau khi thử xong
+
+- Đưa dự án `GIALAP-VW` vào **Thùng rác** (Cài đặt › Dự án).
+- Có thể xóa thư mục `%USERPROFILE%\aito-gia-lap\collector-vw` và các thư mục `lan-chay-vw-*`.

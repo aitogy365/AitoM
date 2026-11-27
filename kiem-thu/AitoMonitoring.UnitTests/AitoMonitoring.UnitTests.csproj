@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MayChu\AitoMonitoring.Infrastructure\AitoMonitoring.Infrastructure.csproj" />
+    <!-- Giả lập Phase 2: đối chiếu công thức tự cài của chương trình giả lập với lõi tính thật (chỉ kiểm thử – mã sản xuất không tham chiếu giả lập) -->
+    <ProjectReference Include="..\..\src\CongCu\AitoMonitoring.GiaLap\AitoMonitoring.GiaLap.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Fixture HƯ CẤU nguyên văn từ gói ICD-R01 -->

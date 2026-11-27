@@ -23,8 +23,7 @@ public static class BaoCao
 
     public static async Task<int> RunAsync(Options o, CancellationToken ct)
     {
-        var runDir = o.Run ?? Directory.GetDirectories(o.Dir, "lan-chay-*").OrderDescending().FirstOrDefault()
-            ?? throw new InvalidOperationException($"Chưa có lần chạy nào trong {o.Dir}.");
+        var runDir = RunKind.Latest(o);
         var project = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(o.Dir, "du-an.json"), ct)).RootElement;
         var pid = project.GetProperty("projectId").GetString()!;
         var sc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(runDir, "kich-ban.json"), ct)).RootElement;
@@ -117,9 +116,9 @@ public static class BaoCao
         return TimeSpan.FromTicks(Math.Min(r, Interval.Ticks - r)) > MarkTolerance;
     }
 
-    private static string Q(DateTimeOffset t) => Uri.EscapeDataString(t.UtcDateTime.ToString("o", CultureInfo.InvariantCulture));
+    internal static string Q(DateTimeOffset t) => Uri.EscapeDataString(t.UtcDateTime.ToString("o", CultureInfo.InvariantCulture));
 
-    private static async Task<List<(DateTimeOffset T, double? V)>> SeriesAsync(PlatformApi api, string pid, string id, DateTimeOffset from, DateTimeOffset to, bool all, CancellationToken ct)
+    internal static async Task<List<(DateTimeOffset T, double? V)>> SeriesAsync(PlatformApi api, string pid, string id, DateTimeOffset from, DateTimeOffset to, bool all, CancellationToken ct)
     {
         var list = new List<(DateTimeOffset, double?)>();
         DateTimeOffset? before = null;

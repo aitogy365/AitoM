@@ -26,7 +26,8 @@ public sealed class ManualEntryService(AitoDbContext db, IngestionService ingest
 {
     public const string DisplayName = "Nhập tay (AitoMonitoring)";
     private static readonly DateTimeOffset MappingFrom = new(1900, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    // hợp đồng lô (canonical-reading-batch.schema.json) không nhận giá trị null – bỏ hẳn trường trống
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
     public async Task<SourceIdentity> SourceAsync(Guid projectId, CancellationToken ct)
     {

@@ -113,16 +113,12 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         var found = new { port = "COM4", baudRate = 38400, parity = "None", stopBits = 1, unitId = 1, kind = "SENECA_Z8AI", profileCode = "SENECA_Z8AI_R02", machineId = 0x0E02 };
         Assert.Equal(HttpStatusCode.NoContent, (await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new { reportedAt = DateTimeOffset.UtcNow, collectorVersion = "t",
             snapshot = new Dictionary<string, object> { ["discovery.found"] = new[] { found } } })).StatusCode);
-        var disc = (await a.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/projects/{p}/setup/discoveries")).EnumerateArray()
-            .Single(x => x.GetProperty("collectorName").GetString() == "PC-" + serial);
-        var bind = await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/setup/dataloggers/{res.DataloggerId}",
-            new AitoMonitoring.Api.ThietLap.UpdateDataloggerRequest(null, null, null,
-                new AitoMonitoring.Infrastructure.Setup.ConnectionInput("COLLECTOR", null, "COM4", 1, 38400, "NONE", 1, MachineId: disc.GetProperty("machineId").GetGuid()))));
-        Assert.True(bind.IsSuccessStatusCode, await bind.Content.ReadAsStringAsync());
+        // 28/11/2026: máy thấy đúng COM4 + địa chỉ 1 + Z-8AI → TỰ GÁN ngay (không còn bấm "Gán"); CSDL kiểm thử dùng chung có thể có
+        // datalogger khác cũng khai COM4/1 chưa gán – máy nhận cả chúng (cùng đường RS-485), nên chỉ xét datalogger của dự án này
         var cfg = (await m.GetFromJsonAsync<EdgeConfiguration>("/api/v1/edge/configuration"))!;
-        var dev = Assert.Single(cfg.Devices);
+        var dev = Assert.Single(cfg.Devices, d => d.SerialNumber == serial);
         Assert.Equal((serial, "SENECA_Z8AI_R02", "RS485"), (dev.SerialNumber, dev.ProfileCode, dev.Transport));
-        Assert.Equal(6, cfg.Signals.Count);
+        Assert.Equal(6, cfg.Signals.Count(s => s.DataloggerId == dev.DataloggerId));
 
         // Tổng quan: 1 thiết bị chưa có máy trạm báo về, 6 cảm biến chưa có số liệu – người xem không cần hiểu khái niệm nội bộ
         var ov = (await a.GetFromJsonAsync<AitoMonitoring.Api.TongQuan.OverviewDto>($"/api/v1/projects/{p}/overview"))!;

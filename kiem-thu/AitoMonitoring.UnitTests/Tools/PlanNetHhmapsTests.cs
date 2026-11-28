@@ -1,0 +1,180 @@
+using AitoMonitoring.Domain.Tools;
+using Xunit.Abstractions;
+
+namespace AitoMonitoring.UnitTests.Tools;
+
+/// <summary>
+/// Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026): đối chiếu với hai báo cáo HHMaps 2019 của lưới "THUY DIEN SONG HINH"
+/// (Desktop\LUOI MAT BANG) – 8 điểm, 25 góc, 12 cạnh. Phụ thuộc: gốc TC1 + phương vị TC1→TC3 (σ 0,1″), không cải chính cạnh.
+/// Tự do: 4 điểm gần đúng TC1, TC3, TC5, TC7, cạnh cải chính VN-2000 UTM múi 3° (k0 = 0,9999), tiêu chuẩn ổn định 5 mm.
+/// Báo cáo in tọa độ tới mm, góc tới 0,01″ nên so trong phạm vi làm tròn.
+/// </summary>
+public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
+{
+    private static double Dms(double d, double m, double s) => d + m / 60 + s / 3600;
+    /// <summary>Góc kiểu HHMaps "đpg" viết liền: 515207.17 = 51°52′07,17″.</summary>
+    private static double Pk(double v) { var d = Math.Floor(v / 10000); var r = v - d * 10000; var m = Math.Floor(r / 100); return Dms(d, m, r - m * 100); }
+
+    private static readonly PnAngle[] Angles = [.. new (string, string, string, double)[] {
+        ("TC2","TC1","TC3",515207.17),("TC3","TC1","TC4",784041.46),("TC4","TC1","TC5",751833.47),("TC5","TC1","TC6",584720.38),
+        ("TC6","TC1","TC7",560419.10),("TC7","TC1","TC2",391658.42),("TC3","TC2","TC1",561817.73),("TC1","TC2","TC6",401900.10),
+        ("TC6","TC2","TC7",760359.47),("TC4","TC3","TC5",413641.72),("TC5","TC3","TC1",145541.61),("TC1","TC3","TC2",714935.75),
+        ("TC8","TC4","TC5",484630.22),("TC5","TC4","TC1",565456.40),("TC1","TC4","TC3",444655.00),("TC6","TC5","TC1",484656.00),
+        ("TC1","TC5","TC3",110501.33),("TC3","TC5","TC4",364127.02),("TC4","TC5","TC8",291509.10),("TC7","TC6","TC2",544345.32),
+        ("TC2","TC6","TC1",441941.30),("TC1","TC6","TC5",722544.11),("TC2","TC7","TC1",242000.85),("TC1","TC7","TC6",245215.38),
+        ("TC5","TC8","TC4",1015820.19) }.Select(a => new PnAngle(a.Item1, a.Item2, a.Item3, Pk(a.Item4)))];
+    private static readonly PnDist[] Dists = [new("TC1","TC2",630.578), new("TC1","TC3",552.205), new("TC1","TC4",654.026), new("TC1","TC5",739.995),
+        new("TC1","TC6",583.878), new("TC1","TC7",1370.978), new("TC2","TC3",522.061), new("TC2","TC7",968.958), new("TC5","TC4",854.338),
+        new("TC5","TC6",663.873), new("TC8","TC4",426.762), new("TC8","TC5",656.858)];
+
+    // (điểm, X, Y, Mx, My, Mp)
+    private static readonly (string P, double X, double Y, double Mx, double My, double Mp)[] DepCoord = [
+        ("TC2",1430267.793,277344.173,0.003,0.003,0.005), ("TC3",1430047.635,277817.543,0.002,0.002,0.003), ("TC4",1429299.963,277996.000,0.004,0.004,0.005),
+        ("TC5",1428937.270,277222.481,0.003,0.004,0.005), ("TC6",1429502.235,276873.850,0.004,0.003,0.005), ("TC7",1430561.282,276420.726,0.007,0.006,0.010),
+        ("TC8",1428889.949,277877.628,0.005,0.005,0.007)];
+    private static readonly double[] DepAngV = [-0.78,-0.74,1.69,-0.31,-0.76,0.89,1.65,-0.13,0.33,1.38,2.10,-1.52,0.36,-0.08,-2.53,-0.16,-0.92,1.09,0.21,-1.76,1.07,-0.02,0.06,0.34,-0.09];
+    private static readonly double[] DepDistV = [0.012,-0.004,-0.011,0.010,0.003,-0.002,0.001,0.005,-0.009,0.001,-0.002,-0.004];
+    // tương hỗ: (đầu, cuối, S, ms, 1/T, phương vị đpg, mα)
+    private static readonly (string A, string B, double S, double Ms, double T, double Az, double Ma)[] DepRel = [
+        ("TC2","TC1",630.590,0.003,195300,1711452.61,1.03), ("TC2","TC7",968.963,0.005,201200,2873752.38,1.50), ("TC3","TC1",552.201,0.003,175800,2230659.00,0.10),
+        ("TC3","TC5",1259.765,0.005,266900,2081115.29,0.74), ("TC4","TC8",426.760,0.004,113500,1960612.82,1.64), ("TC5","TC6",663.874,0.004,184600,3281919.04,1.43),
+        ("TC6","TC7",1151.912,0.005,210400,3365009.02,1.35), ("TC7","TC1",1370.976,0.005,262000,1315753.29,1.20), ("TC1","TC4",654.015,0.004,176400,1214739.72,1.11)];
+
+    private static PnOptions DepOpt => new(Free: false, SigmaAngleSec: 1.5, DistAMm: 5, DistBPpm: 2, SigmaAzSec: 0.1);
+    private static PnOptions FreeOpt => new(Free: true, SigmaAngleSec: 1.5, DistAMm: 5, DistBPpm: 2, SigmaAzSec: 0.1, Projection: "utm3", StabilityMm: 5);
+    private static readonly PnPoint[] FreePts = [new("TC1",1429644.546,277440.123), new("TC3",1430047.671,277817.577), new("TC5",1428937.206,277222.414), new("TC7",1430561.250,276420.727)];
+
+    [Fact]
+    public void Phu_thuoc_khop_HHMaps()
+    {
+        var r = PlanNet.Adjust([new("TC1",1429644.546,277440.123)], Angles, Dists, [new("TC1","TC3",Dms(43,6,59.00))], DepOpt);
+        log.WriteLine($"Mo = {r.Mo:0.0000}, dof = {r.Dof}, lặp {r.Iterations}");
+        Assert.Equal(1.5499, r.Mo, 3);
+        Assert.Equal(24, r.Dof);
+        var pts = r.Points.ToDictionary(p => p.Point);
+        Assert.Equal(7, pts.Count);
+        foreach (var e in DepCoord)
+        {
+            var p = pts[e.P];
+            Assert.True(Math.Abs(p.X - e.X) <= 0.0006 && Math.Abs(p.Y - e.Y) <= 0.0006, $"{e.P}: {p.X:0.0000} {p.Y:0.0000}");
+            Assert.True(Math.Abs(p.Mx - e.Mx) <= 0.0005 && Math.Abs(p.My - e.My) <= 0.0005 && Math.Abs(p.Mp - e.Mp) <= 0.0005, $"{e.P}: Mx {p.Mx:0.0000} My {p.My:0.0000} Mp {p.Mp:0.0000}");
+        }
+        for (var i = 0; i < DepAngV.Length; i++) Assert.True(Math.Abs(r.AngleRes[i].VSec - DepAngV[i]) <= 0.02, $"góc {i + 1}: {r.AngleRes[i].VSec:0.00}");
+        for (var i = 0; i < DepDistV.Length; i++) Assert.True(Math.Abs(r.DistRes[i].VM - DepDistV[i]) <= 0.0006, $"cạnh {i + 1}: {r.DistRes[i].VM:0.0000}");
+        Assert.All(r.DistRes, d => { Assert.Null(d.CorrEll); Assert.Null(d.CorrProj); });
+        CheckRel(r, DepRel);
+        Assert.Equal(32, r.Relative.Count);
+        Assert.Equal(("TC7", "TC3"), (r.WeakPoint!.Point, r.BestPoint!.Point));
+        Assert.Equal(("TC4", "TC8"), (r.WeakSide!.From, r.WeakSide.To));
+        Assert.Equal(("TC3", "TC5"), (r.BestSide!.From, r.BestSide.To));
+        Assert.Equal(("TC4", "TC8"), (r.WeakAz!.From, r.WeakAz.To));
+        Assert.Equal(("TC3", "TC1"), (r.BestAz!.From, r.BestAz.To));
+        CheckTriangles(r);
+        var st = Assert.Single(r.Closures, c => c.Kind == "STATION");
+        Assert.Equal("TC1", st.Points[0]); Assert.True(Math.Abs(st.WSec) <= 0.005);
+        Assert.DoesNotContain(r.Closures, c => c.Kind == "FIXED");
+    }
+
+    [Fact]
+    public void Tu_do_va_kiem_dinh_moc_khop_HHMaps()
+    {
+        var r = PlanNet.Adjust(FreePts, Angles, Dists, [], FreeOpt);
+        foreach (var s in r.Steps) log.WriteLine(s);
+        log.WriteLine($"Mo = {r.Mo:0.0000}, dof = {r.Dof}");
+        Assert.Equal(1.4944, r.Mo, 3);
+        Assert.Equal(24, r.Dof);
+        // cải chính UTM (m) như báo cáo
+        double[] utm = [0.322, 0.281, 0.333, 0.378, 0.299, 0.703, 0.266, 0.497, 0.435, 0.340, 0.217, 0.335];
+        double[] adj = [630.912, 552.483, 654.349, 740.383, 584.180, 1371.678, 522.328, 969.460, 854.765, 664.213, 426.977, 657.189];
+        for (var i = 0; i < 12; i++)
+        {
+            Assert.True(Math.Abs(r.DistRes[i].CorrProj!.Value - utm[i]) <= 0.0006, $"UTM {i + 1}: {r.DistRes[i].CorrProj:0.0000}");
+            Assert.True(Math.Abs(r.DistRes[i].AdjM - adj[i]) <= 0.0008, $"cạnh BS {i + 1}: {r.DistRes[i].AdjM:0.0000}");
+        }
+        // Mx, My khớp tới mm; Mp của HHMaps ở TC3, TC7 (mốc định vị) lớn hơn √(Mx² + My²) chưa tới 1 mm – so Mp trong 1 mm
+        (string P, double X, double Y, double Mx, double My, double Mp)[] exp = [("TC2",1430268.017,277344.230,0.003,0.002,0.004), ("TC4",1429299.688,277996.381,0.004,0.003,0.005),
+            ("TC6",1429502.072,276873.661,0.003,0.003,0.004), ("TC8",1428889.466,277877.946,0.005,0.004,0.006), ("TC1",1429644.451,277440.224,0.002,0.002,0.002),
+            ("TC3",1430047.742,277817.840,0.002,0.003,0.004), ("TC5",1428936.816,277222.465,0.003,0.002,0.004), ("TC7",1430561.664,276420.312,0.003,0.003,0.005)];
+        Assert.Equal(exp.Select(e => e.P), r.Points.Select(p => p.Point));
+        foreach (var (e, p) in exp.Zip(r.Points))
+        {
+            Assert.True(Math.Abs(p.X - e.X) <= 0.0006 && Math.Abs(p.Y - e.Y) <= 0.0006, $"{e.P}: {p.X:0.0000} {p.Y:0.0000}");
+            Assert.True(Math.Abs(p.Mx - e.Mx) <= 0.0006 && Math.Abs(p.My - e.My) <= 0.0006, $"{e.P}: Mx {p.Mx:0.0000} My {p.My:0.0000}");
+            Assert.True(Math.Abs(p.Mp - e.Mp) <= 0.001, $"{e.P}: Mp {p.Mp:0.0000}");
+        }
+        (string P, double Dx, double Dy, double Ds)[] st = [("TC1",-0.095,0.101,0.139), ("TC3",0.071,0.263,0.272), ("TC5",-0.390,0.051,0.394), ("TC7",0.414,-0.415,0.586)];
+        Assert.Equal(4, r.Stability.Count);
+        foreach (var (e, s) in st.Zip(r.Stability))
+        {
+            Assert.Equal(e.P, s.Point);
+            Assert.True(Math.Abs(s.Dx - e.Dx) <= 0.0006 && Math.Abs(s.Dy - e.Dy) <= 0.0006 && Math.Abs(s.Ds - e.Ds) <= 0.0006, $"{e.P}: {s.Dx:0.0000} {s.Dy:0.0000}");
+            Assert.False(s.Stable);
+            Assert.True(s.InDatum);  // không tìm được nhóm ổn định → định vị lại theo toàn bộ mốc như HHMaps
+        }
+        Assert.Contains(r.Steps, s => s.Contains("TC7"));
+        Assert.Equal(("TC8", "TC1"), (r.WeakPoint!.Point, r.BestPoint!.Point));
+        Assert.Equal(("TC4", "TC8"), (r.WeakSide!.From, r.WeakSide.To));
+        Assert.Equal(("TC1", "TC7"), (r.BestAz!.From, r.BestAz.To));
+        CheckRel(r, [("TC2","TC1",630.912,0.003,202600,1711454.28,0.80), ("TC4","TC8",426.977,0.004,117700,1960614.29,1.55), ("TC1","TC7",1371.678,0.005,271800,3115754.92,0.45),
+            ("TC3","TC5",1260.408,0.005,276900,2081116.88,0.68)], maTol: 0.05);  // HHMaps cộng thêm ≈ (0,2″)² sai số xoay gốc định vị vào mα của lưới tự do
+        CheckTriangles(r);
+        var fx = r.Closures.Where(c => c.Kind == "FIXED").ToDictionary(c => string.Join("_", c.Points), c => c.WSec);
+        Assert.Equal(5, fx.Count);
+        foreach (var (k, w) in new[] { ("TC5_TC3_TC1", 4.66), ("TC1_TC5_TC3", 6.68), ("TC7_TC1_TC5", -17.04), ("TC3_TC1_TC7", 3.57), ("TC5_TC1_TC3", 13.47) })
+            Assert.True(Math.Abs(fx[k] - w) <= 0.01, $"{k}: {fx[k]:0.00}");
+    }
+
+    [Fact]
+    public void Tu_do_loai_dan_moc_dich_chuyen()
+    {
+        // tọa độ chu kỳ trước khớp lưới (từ kết quả tự do) rồi dời TC7 20 mm → TC7 bị loại, 3 mốc còn lại ổn định
+        var r0 = PlanNet.Adjust(FreePts, Angles, Dists, [], FreeOpt);
+        var prev = r0.Points.Where(p => p.Known).Select(p => new PnPoint(p.Point, p.X + (p.Point == "TC7" ? 0.020 : 0), p.Y)).ToList();
+        var r = PlanNet.Adjust(prev, Angles, Dists, [], FreeOpt);
+        foreach (var s in r.Steps) log.WriteLine(s);
+        var st = r.Stability.ToDictionary(s => s.Point);
+        Assert.False(st["TC7"].Stable); Assert.False(st["TC7"].InDatum);
+        Assert.True(Math.Abs(st["TC7"].Dx + 0.020) < 0.001);
+        foreach (var p in new[] { "TC1", "TC3", "TC5" }) { Assert.True(st[p].Stable); Assert.True(st[p].InDatum); Assert.True(st[p].Ds < 0.001); }
+        Assert.Equal((3, 1), (r.Stable, r.Unstable));
+    }
+
+    [Fact]
+    public void Hai_diem_goc_khong_can_phuong_vi_va_bao_loi_ro()
+    {
+        var dep = PlanNet.Adjust([new("TC1",1429644.546,277440.123)], Angles, Dists, [new("TC1","TC3",Dms(43,6,59.00))], DepOpt);
+        PnPoint Of(string n) { var q = dep.Points.Single(p => p.Point == n); return new(n, q.X, q.Y); }
+        var r2 = PlanNet.Adjust([new("TC1",1429644.546,277440.123), Of("TC3")], Angles, Dists, [], DepOpt);
+        Assert.Equal(6, r2.NewPoints);
+        Assert.Equal(25, r2.Dof); Assert.True(Math.Abs(r2.Mo - dep.Mo) < 0.2, $"Mo {r2.Mo}");
+        // 3 điểm gốc: đỉnh TC1, TC3, TC5 thấy ≥ 2 điểm gốc → có khép góc cố định, gần 0 vì tọa độ gốc lấy từ chính lưới
+        var r3 = PlanNet.Adjust([new("TC1",1429644.546,277440.123), Of("TC3"), Of("TC5")], Angles, Dists, [], DepOpt);
+        Assert.Contains(r3.Closures, c => c.Kind == "FIXED");
+        Assert.All(r3.Closures.Where(c => c.Kind == "FIXED"), c => Assert.True(Math.Abs(c.WSec) < 5));
+        var ex = Assert.Throws<ToolException>(() => PlanNet.Adjust([new("TC1",1429644.546,277440.123)], Angles, Dists, [], DepOpt));
+        Assert.Contains("phương vị", ex.Message);
+        Assert.Throws<ToolException>(() => PlanNet.Adjust([new("TC1", 0, 0)], [new("A","TC1","B",400)], [], [], DepOpt));
+    }
+
+    private static void CheckRel(PnResult r, (string A, string B, double S, double Ms, double T, double Az, double Ma)[] exp, double maTol = 0.02)
+    {
+        foreach (var e in exp)
+        {
+            var x = r.Relative.Single(z => z.From == e.A && z.To == e.B);
+            Assert.True(Math.Abs(x.S - e.S) <= 0.0008, $"{e.A}-{e.B}: S {x.S:0.0000}");
+            Assert.True(Math.Abs(x.Ms - e.Ms) <= 0.0005, $"{e.A}-{e.B}: ms {x.Ms:0.0000}");
+            Assert.True(Math.Abs(x.RelInv - e.T) / e.T <= 0.01, $"{e.A}-{e.B}: 1/{x.RelInv}");
+            Assert.True(Math.Abs((x.AzDeg - Pk(e.Az)) * 3600) <= 0.03, $"{e.A}-{e.B}: α lệch {(x.AzDeg - Pk(e.Az)) * 3600:0.000}″");
+            Assert.True(Math.Abs(x.MaSec - e.Ma) <= maTol, $"{e.A}-{e.B}: mα {x.MaSec:0.000}");
+        }
+    }
+
+    private static void CheckTriangles(PnResult r)
+    {
+        var tri = r.Closures.Where(c => c.Kind == "TRIANGLE").ToDictionary(c => string.Join("", c.Points.Order()), c => c.WSec);
+        Assert.Equal(11, tri.Count);
+        foreach (var (k, w) in new[] { ("TC1TC2TC3", 0.65), ("TC1TC2TC6", -1.08), ("TC1TC2TC7", -1.16), ("TC1TC3TC4", -0.21), ("TC1TC3TC5", -2.13), ("TC1TC4TC5", -1.78),
+                     ("TC1TC5TC6", 0.49), ("TC1TC6TC7", 1.10), ("TC2TC6TC7", 1.02), ("TC3TC4TC5", 0.14), ("TC4TC5TC8", -0.49) })
+            Assert.True(Math.Abs(tri[k] - w) <= 0.006, $"{k}: {tri[k]:0.000}");
+    }
+}

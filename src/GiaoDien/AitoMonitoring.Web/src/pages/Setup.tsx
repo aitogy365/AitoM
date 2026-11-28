@@ -1,5 +1,6 @@
 import type { Me } from '../api'
 import { ProjectSetup } from './ProjectSetup'
+import { ForecastSetup } from './ForecastSetup'
 import { AlarmsPage } from './Alarms'
 import { MaintenancePage } from './Maintenance'
 import { SystemPage } from './SystemPage'
@@ -14,7 +15,7 @@ import { msg, tx, type MsgRef } from '../lang/tx'
 // Cài đặt gọn 5 thẻ (chủ dự án duyệt C1–C3, 26/11/2026). Thẻ con giữ đường dẫn riêng (#/cai-dat/<id>) để liên kết từ trang khác vẫn đúng chỗ.
 type Sub = [id: string, label: MsgRef]
 const TABS: { id: string; label: MsgRef; subs?: Sub[] }[] = [
-  { id: '', label: msg('Dự án') },
+  { id: '', label: msg('Dự án'), subs: [['', msg('Thiết lập')], ['phan-tich-du-bao', msg('Phân tích – dự báo')]] },
   { id: 'canh-bao', label: msg('Cảnh báo'), subs: [['canh-bao', msg('Đang cảnh báo')], ['lich-su-canh-bao', msg('Lịch sử')], ['bat-thuong', msg('Duyệt bất thường')]] },
   { id: 'bao-tri', label: msg('Bảo trì') },
   { id: 'thu-vien', label: msg('Thư viện') },
@@ -37,6 +38,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {group.subs && <div className="tabs subtabs">{group.subs.map(([id, label]) =>
         <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => to(id)}>{tx(label)}</button>)}</div>}
       {cur === '' && <ProjectSetup />}
+      {cur === 'phan-tich-du-bao' && <ForecastSetup projects={me.projects} />}
       {cur === 'canh-bao' && <AlarmsPage key="a" admin go={go} status="ACTIVE" />}
       {cur === 'lich-su-canh-bao' && <AlarmsPage key="h" admin go={go} status="" />}
       {cur === 'bao-tri' && <MaintenancePage />}

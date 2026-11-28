@@ -859,3 +859,12 @@ tr.tk-removed td { background: color-mix(in srgb, #f6c700 22%, transparent); }
 .tl-asaoka figcaption { font-size: 13px; margin-bottom: 4px; }
 .tl-asaoka figcaption .warn { color: var(--warn); }
 .tl-asaoka .tk-chart { max-width: 560px; }
+
+/* Phân tích – dự báo (Đợt 1, 28/11/2026) */
+.fc-paste { width: 100%; font: 12px ui-monospace, Consolas, monospace; }
+.fc-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; }
+.fc-warn { color: var(--warn); margin: 4px 0 8px; }
+.fc-model .kpis { margin: 8px 0; }
+.fc-tab h3 { margin: 4px 0; }
+table.grid tr.sel td { background: var(--accent-soft, rgba(22,132,232,0.08)); }
+.fc-dl { margin-left: 6px; }

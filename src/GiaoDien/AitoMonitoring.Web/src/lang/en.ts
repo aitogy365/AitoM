@@ -994,6 +994,8 @@ export const EN = {
   'Mẫu thiếu / bị loại': 'Missing / rejected samples',
   'Mực nước': 'Water level',
   'Phân tích': 'Analysis',
+  'Dự báo': 'Forecast',
+  'Phân tích – dự báo': 'Analysis & forecasting',
   'Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh': 'Analysis is per sensor – clear the comparison selection',
   'Quá 3 chu kỳ đo chưa có số mới': 'No new sample for more than 3 measuring intervals',
   'Rê chuột lên đường để xem thời gian và giá trị; kéo hoặc cuộn để phóng to. Khoảng thiếu số liệu để trống, không nối liền.': 'Hover the line to see time and value; drag or scroll to zoom. Missing-data gaps are left blank, not joined.',

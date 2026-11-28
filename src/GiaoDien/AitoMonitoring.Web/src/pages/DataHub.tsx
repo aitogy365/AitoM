@@ -6,6 +6,7 @@ import type { ASeries } from '../AnalysisChart'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
+import { ForecastTab } from './ForecastTab'
 import { ReportsPage } from './Reports'
 import { so3, so3Csv } from '../so'
 import { cycleText } from './cycle'
@@ -22,8 +23,8 @@ const STATUS: Record<string, [string, MsgRef]> = {
 type Preset = '1h' | '24h' | '7d' | '30d' | 'custom'
 const PRESETS: [Preset, MsgRef, number][] = [['1h', msg('1 giờ'), 1], ['24h', msg('24 giờ'), 24], ['7d', msg('7 ngày'), 168], ['30d', msg('30 ngày'), 720]]
 const RES: [SeriesRes, MsgRef][] = [['RAW', msg('Từng lần đo')], ['HOUR', msg('Giờ')], ['DAY', msg('Ngày')], ['WEEK', msg('Tuần')]]
-type View = 'bieu-do' | 'bang' | 'xu-the'
-const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg('Bảng số liệu')], ['xu-the', msg('Phân tích')]]
+type View = 'bieu-do' | 'bang' | 'xu-the' | 'du-bao'
+const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg('Bảng số liệu')], ['xu-the', msg('Phân tích')], ['du-bao', msg('Dự báo')]]
 /** Tên loại cảm biến theo thứ nguyên của đại lượng (nhóm cột trái – bản mẫu chủ dự án 27/11/2026); chưa có tên → mã đại lượng. */
 const DIM: Record<string, MsgRef> = {
   PRESSURE: msg('Áp lực'), TEMPERATURE: msg('Nhiệt độ'), STRAIN: msg('Biến dạng'), DISPLACEMENT: msg('Chuyển vị'), LENGTH: msg('Chuyển vị'), FORCE: msg('Lực'),
@@ -278,7 +279,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               <ExportButton {...args} projectCode={project.code} disabled={!range.ok} onError={setError} />
             </div>
             <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={shownView === k} className={shownView === k ? 'on' : ''}
-              onClick={() => pickView(k)} disabled={k === 'xu-the' && sel.length > 1} title={k === 'xu-the' && sel.length > 1 ? tx('Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh') : undefined}>{tx(l)}</button>)}</div>
+              onClick={() => pickView(k)} disabled={(k === 'xu-the' || k === 'du-bao') && sel.length > 1} title={k === 'xu-the' && sel.length > 1 ? tx('Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh') : undefined}>{tx(l)}</button>)}</div>
 
             <ErrorBox error={error} />
             {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
@@ -289,6 +290,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 <p className="dh-mini">{tx('Rê chuột lên đường để xem thời gian và giá trị; kéo hoặc cuộn để phóng to. Khoảng thiếu số liệu để trống, không nối liền.')}</p>
               </>}
               {shownView === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
+              {shownView === 'du-bao' && primary && <ForecastTab project={project.projectId} measurementId={primary.measurementId} code={primary.code} admin={admin} tz={tz} />}
               {shownView === 'xu-the' && primary && <>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
                 {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}

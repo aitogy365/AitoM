@@ -95,6 +95,27 @@ public static class ForecastEndpoints
                 || !await db.ModelVersions.AnyAsync(m => m.ModelId == r.ModelId && m.ApprovalStatus == ApprovalStatuses.Approved, ct))) return ApiProblem.NotFound(http);
             return Results.Ok(await RunOut(db, r, ct));
         });
+        // Báo cáo lần dự báo (PDF / DOCX / XLSX) qua bộ xuất báo cáo chung – cùng quy tắc xem như /forecast/runs/{id}
+        g.MapGet("/forecast/runs/{runId:guid}/report", async (HttpContext http, Guid runId, string? format, string? lang, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var r = await db.ForecastRuns.AsNoTracking().SingleOrDefaultAsync(x => x.RunId == runId, ct);
+            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+            var m = await db.ModelVersions.AsNoTracking().SingleAsync(x => x.ModelId == r.ModelId, ct);
+            if (!scope.IsAitogy && (r.Status != ForecastStatus.ValidatedForecast || m.ApprovalStatus != ApprovalStatuses.Approved)) return ApiProblem.NotFound(http);
+            var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == r.ProjectId, ct);
+            var customer = await db.Customers.AsNoTracking().Where(c => c.CustomerId == project.CustomerId).Select(c => c.Name).SingleOrDefaultAsync(ct);
+            var (mc, pc) = await Codes(db, m.MeasurementId, ct);
+            AitoMonitoring.Domain.Tools.Lx.En = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+            var doc = AitoMonitoring.Infrastructure.BaoCao.ForecastReportBuilder.Asaoka(project, customer, m, r, mc ?? "", pc, clock.GetUtcNow());
+            var name = $"du-bao-asaoka_{project.Code}_{pc ?? mc}_{r.CreatedAt:yyyyMMdd-HHmm}";
+            return (format ?? "pdf").ToLowerInvariant() switch
+            {
+                "docx" => Results.File(AitoMonitoring.Infrastructure.BaoCao.OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),
+                "xlsx" => Results.File(AitoMonitoring.Infrastructure.BaoCao.OfficeReportRenderer.Xlsx(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
+                _ => Results.File(AitoMonitoring.Infrastructure.BaoCao.PdfReportRenderer.Render(doc, false, true, true), "application/pdf", name + ".pdf"),
+            };
+        });
         return app;
     }
 

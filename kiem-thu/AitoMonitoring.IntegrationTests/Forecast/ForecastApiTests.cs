@@ -134,6 +134,14 @@ public sealed class ForecastApiTests(PostgresFixture fx) : IClassFixture<Postgre
         Assert.Contains(ForecastCodes.IntervalNotCalibrated, codes);
         Assert.Contains(ForecastCodes.ForecastOutOfScope, codes);
 
+        // báo cáo lần dự báo (PDF/DOCX/XLSX); khách tải được bản vận hành, không tải được bản thử nghiệm
+        var pdf = await v.GetAsync($"/api/v1/forecast/runs/{run.GetProperty("runId").GetGuid()}/report?format=pdf");
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString((await pdf.Content.ReadAsByteArrayAsync())[..4]));
+        Assert.Equal(HttpStatusCode.OK, (await a.GetAsync($"/api/v1/forecast/runs/{run.GetProperty("runId").GetGuid()}/report?format=docx&lang=en")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await a.GetAsync($"/api/v1/forecast/runs/{expRun.GetProperty("runId").GetGuid()}/report?format=xlsx")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await v.GetAsync($"/api/v1/forecast/runs/{expRun.GetProperty("runId").GetGuid()}/report?format=pdf")).StatusCode);
+
         // Q-08: khách chỉ thấy dự báo vận hành của mô hình đã duyệt
         var vr = await Ok(await v.GetAsync($"/api/v1/projects/{p}/forecast/runs"));
         Assert.Equal(run.GetProperty("runId").GetGuid(), Assert.Single(vr.EnumerateArray()).GetProperty("runId").GetGuid());

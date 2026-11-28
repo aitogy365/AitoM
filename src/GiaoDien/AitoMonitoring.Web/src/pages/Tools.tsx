@@ -43,7 +43,7 @@ const L = {
       'plan-free': 'Lưới tự do định vị theo các mốc chuẩn, tự loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép góc cố định và tam giác.',
       horizontal: 'Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô; tự tính tọa độ gần đúng.',
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
-      settlement: 'Hyperbol · Asaoka · khớp Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %.',
+      settlement: 'Hyperbol · Asaoka (R02: cặp đo thật, neo lần đo cuối) · khớp Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %.',
       'tank-653': 'API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (R² ≥ 0,9), lún lệch Si/Smax, lún mép Be/Bew, lún cục bộ đáy; độ thẳng đứng, độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR.',
     } as Record<ToolId, string>,
     step1: '1. Nhập số liệu', step2: '2. Tham số', step3: '3. Kết quả', sample: 'Dùng số liệu mẫu', clear: 'Xóa', solve: 'Tính toán', solving: 'Đang tính…',
@@ -63,7 +63,7 @@ const L = {
     heights: 'Độ cao sau bình sai', point: 'Điểm', height: 'Độ cao (m)', sd: 'σ (mm)', obs: 'Trị đo & phép thử sai số thô', from: 'Từ', to: 'Đến', dh: 'Chênh cao (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Nghi sai số thô', spill: 'Vượt tới hạn – có thể do ảnh hưởng lan', fixedPt: 'Gốc', dof: 'Bậc tự do',
     datum: 'Mốc ổn định', unstable: 'Mốc gốc bị loại', steps: 'Các bước kiểm định', disp: 'Chuyển dịch (mm)', test: 'T', crit: 'F tới hạn', status: 'Kết luận', none: 'Không',
-    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết hiện tại', cv: 'Cv (m²/năm)', t90: 'Đạt U = 90 %', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
+    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị Asaoka S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
     over100: '> 100 năm', expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.',
     email: 'Email', fullName: 'Họ tên', org: 'Đơn vị / công ty', phone: 'Điện thoại', consent: 'Tôi đồng ý để Aitogy Co.,Ltd liên hệ qua thông tin này. Số liệu tính toán không được lưu.',
     send: 'Mở khóa', cancel: 'Đóng', unlocked: 'Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.', forget: 'Đăng xuất email',
@@ -98,7 +98,7 @@ const L = {
       'plan-free': 'Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, fixed-angle and triangle closures.',
       horizontal: 'Directions, angles, distances; fixed or free network, iterative least squares; error ellipses, χ² test, blunder detection; approximate coordinates computed automatically.',
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
-      settlement: 'Hyperbolic · Asaoka · Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %.',
+      settlement: 'Hyperbolic · Asaoka (R02: real reading pairs, anchored at the last reading) · Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %.',
       'tank-653': 'API 653 Annex B: survey points, optimum cosine curve (R² ≥ 0.9), Si vs Smax, edge settlement Be/Bew, localized bottom settlement; shell plumbness and roundness – Leica Cyclone 3DR-style report.',
     } as Record<ToolId, string>,
     step1: '1. Input data', step2: '2. Parameters', step3: '3. Results', sample: 'Use sample data', clear: 'Clear', solve: 'Calculate', solving: 'Calculating…',
@@ -118,7 +118,7 @@ const L = {
     heights: 'Adjusted heights', point: 'Point', height: 'Height (m)', sd: 'σ (mm)', obs: 'Observations & blunder test', from: 'From', to: 'To', dh: 'Δh (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Suspected blunder', spill: 'Over critical – may be spill-over', fixedPt: 'Fixed', dof: 'Degrees of freedom',
     datum: 'Stable benchmarks', unstable: 'Excluded benchmarks', steps: 'Test steps', disp: 'Displacement (mm)', test: 'T', crit: 'Critical F', status: 'Conclusion', none: 'None',
-    method: 'Method', ult: 'Final settlement (mm)', degree: 'Current consolidation', cv: 'Cv (m²/year)', t90: 'U = 90 % at', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
+    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Asaoka plot S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
     over100: '> 100 years', expert: 'Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions.',
     email: 'Email', fullName: 'Full name', org: 'Organisation / company', phone: 'Phone', consent: 'I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored.',
     send: 'Unlock', cancel: 'Close', unlocked: 'Unlocked – you can export Word/Excel and process larger data.', forget: 'Forget email',
@@ -437,10 +437,38 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
     <div className="scroll"><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">{t.ult}</th><th className="num">{t.degree}</th><th className="num">{t.cv}</th><th>{t.t90}</th><th className="num">R²</th><th className="num">{t.rmse}</th></tr></thead>
       <tbody>{(r.methods as any[]).map(m => <tr key={m.code || m.method}><td><b>{m.method}</b><div className="muted small">{m.detail}</div></td>
         <td className="num">{m.ultimate == null ? '—' : n3(m.ultimate, 1)}</td><td className="num">{m.degreeNow == null ? '—' : `${n3(m.degreeNow * 100, 1)} %`}</td>
-        <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.t90 ? dmy(m.t90) : m.ok && m.ultimate != null ? t.over100 : '—'}</td>
+        <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.t90 ? dmy(m.t90) : m.ok && m.degreeNow != null && m.degreeNow >= 0.9 ? t.reached : m.ok && m.ultimate != null ? t.over100 : '—'}</td>
         <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div>
+    {r.asaokaPairs?.length > 0 && r.asaokaB0 != null && r.asaokaB1 != null && <AsaokaPlot r={r} t={t} />}
     <Notes notes={r.notes} t={t} />
   </>
+}
+/** Đồ thị Asaoka (R02 §5): cặp đo, đường hồi quy, đường 45°, giao điểm S∞ – SVG nhẹ, không cần thư viện. */
+function AsaokaPlot({ r, t }: { r: any; t: Dict }) {
+  const pr = r.asaokaPairs as { x: number; y: number }[]; const b0 = r.asaokaB0 as number, b1 = r.asaokaB1 as number
+  const sinf = b1 > 0 && b1 < 1 ? b0 / (1 - b1) : null
+  const vals = pr.flatMap(p => [p.x, p.y]); let lo = Math.min(...vals), hi = Math.max(...vals)
+  if (sinf != null && sinf > hi && sinf < hi + 3 * (hi - lo + 1)) hi = sinf
+  const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad
+  const W = 520, H = 360, L = 56, B = 40, R = 12, T = 12
+  const X = (v: number) => L + (v - lo) / (hi - lo) * (W - L - R), Y = (v: number) => H - B - (v - lo) / (hi - lo) * (H - B - T)
+  const ticks = Array.from({ length: 6 }, (_, i) => lo + (hi - lo) * i / 5)
+  return <figure className="tl-asaoka">
+    <figcaption><b>{t.asaTitle}</b> · S(k) = {n3(b0, 3)} + {n3(b1, 5)}·S(k−1){sinf != null && <> · S∞ = {n3(sinf, 1)} mm</>} · Δt = {r.asaokaStep} · {pr.length} {t.pairsL}{r.asaokaResampled > 0 && <> · <b className="warn">{r.asaokaResampled} {t.interp}</b></>}</figcaption>
+    <svg viewBox={`0 0 ${W} ${H}`} className="tk-chart" role="img" aria-label={t.asaTitle}>
+      {ticks.map((v, i) => <g key={i}><line className="tk-grid" x1={X(v)} x2={X(v)} y1={T} y2={H - B} /><line className="tk-grid" x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} />
+        <text className="tk-ax" x={X(v)} y={H - B + 14} textAnchor="middle">{n3(v, 0)}</text><text className="tk-ax" x={L - 6} y={Y(v) + 4} textAnchor="end">{n3(v, 0)}</text></g>)}
+      <text className="tk-ax" x={(L + W - R) / 2} y={H - 6} textAnchor="middle">S(k−1) (mm)</text>
+      <text className="tk-ax" x={14} y={(T + H - B) / 2} textAnchor="middle" transform={`rotate(-90 14 ${(T + H - B) / 2})`}>S(k) (mm)</text>
+      <line className="tk-lim" x1={X(lo)} y1={Y(lo)} x2={X(hi)} y2={Y(hi)} />
+      <line className="tk-cos" x1={X(lo)} y1={Y(b0 + b1 * lo)} x2={X(hi)} y2={Y(b0 + b1 * hi)} />
+      {pr.map((p, i) => <circle key={i} className="tk-pt" cx={X(p.x)} cy={Y(p.y)} r={3} />)}
+      {sinf != null && <circle cx={X(sinf)} cy={Y(sinf)} r={5} className="tk-pt bad" />}
+      <g className="tk-leg" transform={`translate(${L + 10},${T + 10})`}><circle r={3} cx={4} cy={0} className="tk-pt" /><text x={12} y={4}>{t.pairsL}</text>
+        <line x1={70} x2={92} y1={0} y2={0} className="tk-cos" /><text x={96} y={4}>{t.reg}</text>
+        <line x1={160} x2={182} y1={0} y2={0} className="tk-lim" /><text x={186} y={4}>{t.line45}</text></g>
+    </svg>
+  </figure>
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -763,7 +791,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const [name, setName] = useState(''); const [unit, setUnit] = useState('mm')
   const [hdeg, setHdeg] = useState(4); const [harm, setHarm] = useState(2); const [tlin, setTlin] = useState(true); const [tlog, setTlog] = useState(true)
   const [refs, setRefs] = useState('')
-  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0')
+  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
   const [ptsTxt, setPtsTxt] = useState(''); const [mode, setMode] = useState<HzMode>('dir'); const [aUnit, setAUnit] = useState<HzUnit>('dms')
@@ -791,7 +819,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
     const sig = { sigmaDirSec: num(sigDir), sigmaDistMm: num(sigA), sigmaDistPpm: num(sigB) || 0 }
     if (id === 'horizontal') return { name, ...sig, points: hp.rows, observations: h1.rows }
     if (id === 'hstability') return { name, ...sig, points: hp.rows, epoch1: h1.rows, epoch2: h2.rows, reference: refs.split(/[,;\s]+/).filter(Boolean) }
-    return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), rows: p1.rows.map(r => ({ date: r[0], s: r[1] })) }
+    return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom) : null, asaokaResample: resample, rows: p1.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
@@ -845,6 +873,8 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
           <label>{t.start}<input value={start} onChange={e => setStart(e.target.value)} placeholder="dd/mm/yyyy" /></label>
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
           <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="numeric" /></label>
+          <label>{t.asaFrom}<input value={asaFrom} onChange={e => setAsaFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
+          <label className="tl-check"><input type="checkbox" checked={resample} onChange={e => setResample(e.target.checked)} />{t.resample}</label>
         </>}
       </div>
       <div className="tl-solve"><button type="button" className="primary" disabled={busy || c1.rows.length === 0} onClick={() => void solve()}>{busy ? t.solving : t.solve}</button></div>

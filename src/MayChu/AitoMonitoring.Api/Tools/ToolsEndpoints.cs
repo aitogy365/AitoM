@@ -42,7 +42,8 @@ public sealed record TkIn(List<TkShellPoint>? Points, List<TkEdge>? Edges = null
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
     List<TkShapeReading>? Shape = null, bool NewConstruction = false, double? RefCircumferenceM = null);
 public sealed record SettleRowIn(DateOnly Date, double S);
-public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
+public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null,
+    DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
 
 /// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
@@ -106,7 +107,7 @@ public static class ToolsEndpoints
         new { id = "level-free", name = "Levelling network – free adjustment & benchmark stability", field = "Surveying – settlement", summary = "Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closure checks." },
         new { id = "plan-fixed", name = "Horizontal network – dependent adjustment", field = "Surveying – displacement", summary = "Angles, distances and azimuths on fixed points; UTM/Gauss distance reduction; coordinates, Mx/My/Mp, relative positions, angle/triangle closures (HHMaps-style report)." },
         new { id = "plan-free", name = "Horizontal network – free adjustment & benchmark stability", field = "Surveying – displacement", summary = "Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, closures." },
-        new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka, Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %." },
+        new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka (R02: real reading pairs, anchored at the last reading), Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %." },
         new { id = "tank-653", name = "Storage tank settlement – API 653 Annex B", field = "Tanks – oil & gas", summary = "Minimum survey points, optimum cosine curve (uniform + planar tilt, R² ≥ 0.9), out-of-plane Si vs Smax, edge settlement Be/Bew, localized bottom settlement; Leica Cyclone 3DR-style report." },
     ];
     private static readonly object[] CatalogVi =
@@ -116,7 +117,7 @@ public static class ToolsEndpoints
         new { id = "level-free", name = "Bình sai lưới độ cao tự do – ổn định mốc chuẩn", field = "Trắc địa – lún", summary = "Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép." },
         new { id = "plan-fixed", name = "Bình sai lưới mặt bằng phụ thuộc", field = "Trắc địa – chuyển dịch", summary = "Góc, cạnh, phương vị theo điểm gốc; cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép vòng/tam giác (báo cáo như HHMaps)." },
         new { id = "plan-free", name = "Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn", field = "Trắc địa – chuyển dịch", summary = "Lưới tự do định vị theo các mốc chuẩn, loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép." },
-        new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka, khớp lời giải Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %." },
+        new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka (R02: cặp đo thật, neo lần đo cuối), khớp lời giải Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %." },
         new { id = "tank-653", name = "Lún bồn chứa theo API 653 Phụ lục B", field = "Bồn chứa – dầu khí", summary = "Số điểm đo tối thiểu, đường cosin tối ưu (lún đều + nghiêng phẳng, R² ≥ 0,9), lún lệch Si so với Smax, lún mép Be/Bew, lún cục bộ đáy; báo cáo kiểu Leica Cyclone 3DR." },
     ];
 
@@ -301,7 +302,7 @@ public static class ToolsEndpoints
     private static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 
     private static LevelOptions LOpt(double sigma, double approx) => new(SigmaKmMm: sigma, ApproxHeight: approx);
-    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, Math.Clamp(r.AsaokaStepDays, 0, 3650));
+    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, Math.Clamp(r.AsaokaStepDays, 0, 3650), r.AsaokaFrom, r.AsaokaResample);
 
     private static (HstOptions, HstResult) SolveHstRaw(HstIn r)
     {

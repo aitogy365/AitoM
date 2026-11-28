@@ -7,7 +7,11 @@ public sealed record SettleRow(DateOnly Date, double S);
 /// Start: ngày bắt đầu cố kết (kết thúc gia tải) – mặc định lần đo đầu. DrainageM: chiều dài đường thấm H_dr (m) – cần cho Cv và Terzaghi.
 /// AsaokaStepDays: bước thời gian Δt của Asaoka (0 = tự chọn).
 /// </summary>
-public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0);
+/// <remarks>
+/// Asaoka R02 (QĐ Q-04, 28/11/2026 – dùng chung lõi <see cref="AitoMonitoring.Domain.Forecast.Asaoka"/>): AsaokaFrom = đầu cửa sổ Asaoka
+/// (giai đoạn giữ tải; trống = giữa chuỗi số liệu – giai đoạn cuối cố kết); AsaokaResample = cho phép nội suy tại nút thiếu (có cờ).
+/// </remarks>
+public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
 
 public sealed record SettlePoint(DateOnly Date, double S);
 public sealed record XY(double X, double Y);
@@ -18,7 +22,15 @@ public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, doub
     public string Code { get; init; } = "";
 }
 public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
-    double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes);
+    double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes)
+{
+    /// <summary>Asaoka R02: đầu cửa sổ, số nút nội suy (0 = chỉ cặp đo thật), cận khoảng tin cậy 95 % của β1, mã cảnh báo.</summary>
+    public DateOnly? AsaokaFrom { get; init; }
+    public int AsaokaResampled { get; init; }
+    public double? AsaokaB1Lo { get; init; }
+    public double? AsaokaB1Hi { get; init; }
+    public IReadOnlyList<string> AsaokaCodes { get; init; } = [];
+}
 
 /// <summary>
 /// Dự báo lún cố kết từ số liệu quan trắc: Hyperbol (Tan &amp; cs.), Asaoka (1978) và khớp lời giải cố kết một chiều Terzaghi
@@ -69,36 +81,53 @@ public static class SettlementForecast
         }
         catch (ToolException e) { methods.Add(new SettleMethod(HyperName, false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message}.", $"Not applicable: {e.Message}."), []) { Code = "HYPERBOLIC" }); }
 
-        // 2. Asaoka: S_i = β0 + β1·S_{i−1} trên lưới thời gian đều Δt
+        // 2. Asaoka R02 – lõi dùng chung (Domain/Forecast/Asaoka): cặp đo THẬT cách đều Δt, không nội suy âm thầm; dự báo neo tại lần đo cuối;
+        //    S_n/S∞ chỉ là "tỷ lệ theo mô hình" (không gọi là độ cố kết khi chưa chứng minh cùng mốc tải).
         var span = Dt(last.Date);
-        var step = o.AsaokaStepDays > 0 ? o.AsaokaStepDays : Math.Max(1, (int)Math.Round(span / 15.0));
+        var asaFrom = o.AsaokaFrom ?? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(span / 2.0));
+        if (asaFrom < start || asaFrom >= last.Date) asaFrom = start;
+        static DateTimeOffset Utc(DateOnly d) => new(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var obs = rows.Select(r => new AitoMonitoring.Domain.Forecast.ObsPoint(Utc(r.Date), r.S)).ToList();
+        var step = o.AsaokaStepDays;
+        if (step <= 0)
+        {
+            var sug = AitoMonitoring.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date));
+            step = sug.Count > 0 ? (int)Math.Round(sug[0].StepDays) : Math.Max(1, (int)Math.Round((last.Date.DayNumber - asaFrom.DayNumber) / 15.0));
+        }
         List<XY> pairs = [];
-        double? b0 = null, b1 = null;
+        double? b0 = null, b1 = null, b1lo = null, b1hi = null; var resampled = 0; List<string> codes = [];
         try
         {
-            var grid = new List<double>();
-            for (var t = 0.0; t <= span + 1e-9; t += step) grid.Add(Interp(rows, DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t))));
-            if (grid.Count < 6) throw new ToolException(Lx.T($"bước Δt = {step} ngày quá lớn – chỉ có {grid.Count} mốc", $"step Δt = {step} days is too large – only {grid.Count} points"));
-            pairs = grid.Skip(1).Select((s, i) => new XY(grid[i], s)).ToList();
-            // Asaoka chỉ đúng ở giai đoạn cuối cố kết (số hạng mũ đầu tiên chi phối, đồ thị Sᵢ–Sᵢ₋₁ thẳng): hồi quy nửa sau của chuỗi, tối thiểu 5 cặp
-            var fitPairs = pairs.Skip(Math.Max(0, Math.Min(pairs.Count / 2, pairs.Count - 5))).ToList();
-            var a = new double[fitPairs.Count, 2]; var l = new double[fitPairs.Count];
-            for (var i = 0; i < fitPairs.Count; i++) { a[i, 0] = 1; a[i, 1] = fitPairs[i].X; l[i] = fitPairs[i].Y; }
-            var ls = LinAlg.LeastSquares(a, l);
-            b0 = ls.X[0]; b1 = ls.X[1];
-            if (!(b1 > 0 && b1 < 1)) throw new ToolException(Lx.T($"β1 = {b1:0.0000} ngoài (0; 1) – chuỗi chưa hội tụ về độ lún cuối", $"β1 = {b1:0.0000} outside (0; 1) – the series is not converging to a final settlement"));
-            var sult = b0.Value / (1 - b1.Value);
-            var bb1 = b1.Value;
-            double F(double t) => sult - (sult - s0) * Math.Pow(bb1, t / step);
+            var fa = AitoMonitoring.Domain.Forecast.Asaoka.Fit(obs, Utc(asaFrom), Utc(last.Date), new AitoMonitoring.Domain.Forecast.AsaokaParams(step, Resample: o.AsaokaResample));
+            pairs = [.. fa.Pairs.Select(q => new XY(q.SPrev, q.S))];
+            b0 = fa.Beta0; b1 = fa.Beta1; b1lo = fa.Beta1Lo; b1hi = fa.Beta1Hi; resampled = fa.ResampledCount;
+            codes = [.. fa.Warnings.Select(w => w.Code).Distinct()];
+            foreach (var w in fa.Warnings.Where(w => w.Code is not "INSUFFICIENT_PAIRS" and not "UNSTABLE_BETA" and not "RANK_DEFICIENT")) notes.Add("Asaoka: " + w.Message);
+            if (!fa.Identified)
+                throw new ToolException(string.Join(" ", fa.Warnings.Where(w => w.Code is "INSUFFICIENT_PAIRS" or "UNSTABLE_BETA" or "RANK_DEFICIENT").Select(w => w.Message.TrimEnd('.'))));
+            var sult = fa.SInf!.Value; var bb1 = fa.Beta1!.Value;
+            var tn = DateOnly.FromDateTime(fa.Tn!.Value.UtcDateTime); var sn = fa.Sn!.Value;
+            var tnD = Dt(tn);
+            // dự báo neo tại S_n: Ŝ(t) = S∞ + β1^((t − t_n)/Δt)·(S_n − S∞)
+            double F(double t) => t <= tnD ? sn : sult + Math.Pow(bb1, (t - tnD) / step) * (sn - sult);
+            var hEnd = Math.Max(horizon, tnD + 1);
+            var curve = Enumerable.Range(0, 121).Select(i => { var t = tnD + (hEnd - tnD) * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), F(t)); }).ToList();
             double? cv = o.DrainageM is { } h ? -4 * h * h * Math.Log(bb1) / (Math.PI * Math.PI * step) * 365.25 : null;
-            // U = 90 % theo đường mũ của Asaoka: β1^(t/Δt) = 0,1
-            var t90 = step * Math.Log(0.1) / Math.Log(bb1);
-            methods.Add(new SettleMethod("Asaoka", true, sult, (last.S - s0) / (sult - s0), cv, Day(start, t90), R2(F), Rmse(F),
-                Lx.T($"S(i) = {b0:0.###} + {b1:0.#####}·S(i−1), Δt = {step} ngày, hồi quy {fitPairs.Count}/{pairs.Count} cặp cuối (giai đoạn cuối cố kết; R²/RMSE tính trên toàn chuỗi nên thấp hơn ở giai đoạn đầu)",
-                     $"S(i) = {b0:0.###} + {b1:0.#####}·S(i−1), Δt = {step} days, regression on the last {fitPairs.Count}/{pairs.Count} pairs (late consolidation stage; R²/RMSE are computed on the whole series, hence lower in the early stage)")
-                + (cv is { } c ? Lx.T($"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm", $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/year") : Lx.T("; nhập chiều dài đường thấm để tính Cv", "; enter the drainage path length to compute Cv")), Curve(F, horizon)) { Code = "ASAOKA" });
+            var t90 = AitoMonitoring.Domain.Forecast.Asaoka.TimeToRatio(fa, 0.9);
+            var oneStepRmse = Math.Sqrt(fa.Pairs.Average(q => q.Residual * q.Residual));
+            methods.Add(new SettleMethod("Asaoka", true, sult, fa.Ratio, cv, t90 is { } d9 ? DateOnly.FromDateTime(d9.UtcDateTime) : null, fa.R2, oneStepRmse,
+                Lx.T($"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step} ngày, cửa sổ từ {asaFrom:dd/MM/yyyy}: {fa.Pairs.Count} cặp" + (resampled > 0 ? $" ({resampled} nút NỘI SUY)" : " đo thật")
+                        + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE của hồi quy cặp; dự báo neo tại lần đo {tn:dd/MM/yyyy}; cột \"cố kết\" = tỷ lệ S_n/S∞ theo mô hình",
+                     $"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step} days, window from {asaFrom:yyyy-MM-dd}: {fa.Pairs.Count} pairs" + (resampled > 0 ? $" ({resampled} INTERPOLATED nodes)" : " of real readings")
+                        + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE of the pair regression; forecast anchored at the {tn:yyyy-MM-dd} reading; \"consolidation\" column = model ratio S_n/S∞")
+                + (cv is { } c ? Lx.T($"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm (tham khảo – chưa đối chiếu bản gốc Asaoka 1978)", $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/year (reference only – not yet checked against Asaoka 1978)")
+                               : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)")),
+                curve) { Code = "ASAOKA" });
         }
-        catch (ToolException e) { methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message}.", $"Not applicable: {e.Message}."), []) { Code = "ASAOKA" }); }
+        catch (Exception e) when (e is ToolException or AitoMonitoring.Domain.Forecast.ForecastException)
+        {
+            methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message.TrimEnd('.')}.", $"Not applicable: {e.Message.TrimEnd('.')}."), []) { Code = "ASAOKA" });
+        }
 
         // 3. Terzaghi: S(t) = S0 + A·U(Cv·t/H²)
         if (o.DrainageM is { } hdr)
@@ -151,10 +180,9 @@ public static class SettlementForecast
         if (spread is > 15) notes.Add(Lx.T($"Độ lún cuối cùng giữa các phương pháp chênh {spread:0}% – số liệu có thể chưa đủ dài (độ cố kết còn thấp) hoặc có lún từ biến; nên tiếp tục quan trắc.",
             $"The final settlement differs by {spread:0}% between methods – the record may be too short (low consolidation) or include creep; keep monitoring."));
         var dmin = ok.Where(m => m.DegreeNow is not null).Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
-        if (dmin < 0.6) notes.Add(Lx.T($"Độ cố kết hiện tại chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).", $"The current degree of consolidation is only about {dmin * 100:0}% – the final settlement forecast is still unreliable (usually U ≥ 60 % is needed)."));
-        var gaps = rows.Zip(rows.Skip(1)).Select(z => z.Second.Date.DayNumber - z.First.Date.DayNumber).ToList();
-        if (gaps.Count > 0 && gaps.Max() > 5 * Math.Max(1, gaps.OrderBy(x => x).ElementAt(gaps.Count / 2))) notes.Add(Lx.T("Có khoảng trống lớn giữa các lần đo – Asaoka dùng nội suy tuyến tính trong khoảng trống.", "There are large gaps between readings – Asaoka interpolates linearly across them."));
-        return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes);
+        if (dmin < 0.6) notes.Add(Lx.T($"Tỷ lệ lún đã xảy ra (theo mô hình) chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).", $"The settlement ratio reached (model) is only about {dmin * 100:0}% – the final settlement forecast is still unreliable (usually U ≥ 60 % is needed)."));
+        return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
+            { AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes };
     }
 
     private static string HyperName => Lx.T("Hyperbol", "Hyperbolic");

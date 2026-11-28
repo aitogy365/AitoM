@@ -57,7 +57,10 @@ public static class Asaoka
 {
     public const string AlgorithmVersion = "ASAOKA-R02-1.0.0";
 
-    /// <summary>Dựng lưới nút trong cửa sổ [ta, tb]. Mỗi lần đo chỉ gán cho tối đa một nút (τ &lt; Δt/2).</summary>
+    /// <summary>
+    /// Dựng lưới nút trong cửa sổ [ta, tb]: gốc lưới t_0 = LẦN ĐO THẬT ĐẦU TIÊN trong cửa sổ (không phải ngày ta tùy ý – tránh lưới lệch pha
+    /// với lịch đo làm mất mọi cặp); t_k = t_0 + kΔt. Mỗi lần đo chỉ gán cho tối đa một nút (τ &lt; Δt/2).
+    /// </summary>
     public static (List<AsaokaNode> Nodes, List<ForecastWarning> Warnings) Grid(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, AsaokaParams p)
     {
         Check(p);
@@ -70,10 +73,12 @@ public static class Asaoka
         if (dups.Count > 0) warn.Add(new(ForecastCodes.DuplicateTime, Lx.T($"{dups.Count} thời điểm có nhiều hơn một giá trị – dùng giá trị mới nhất.", $"{dups.Count} timestamps have more than one value – the latest is used.")));
         var obs = all.GroupBy(o => o.T).Select(g => g.Last()).Where(o => o.T >= ta.AddDays(-p.ToleranceDays) && o.T <= tb.AddDays(p.ToleranceDays)).OrderBy(o => o.T).ToList();
         var nodes = new List<AsaokaNode>();
-        var n = (int)Math.Floor((tb - ta).TotalDays / p.StepDays + 1e-9);
+        if (obs.Count == 0) return (nodes, warn);
+        var t0 = obs[0].T;
+        var n = (int)Math.Floor((tb - t0).TotalDays / p.StepDays + p.ToleranceDays / p.StepDays + 1e-9);
         for (var k = 0; k <= n; k++)
         {
-            var tk = ta.AddDays(k * p.StepDays);
+            var tk = t0.AddDays(k * p.StepDays);
             ObsPoint? best = null; var bestD = double.MaxValue;
             foreach (var o in obs)
             {

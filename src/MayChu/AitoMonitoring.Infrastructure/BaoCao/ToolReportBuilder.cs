@@ -452,9 +452,28 @@ public static class ToolReportBuilder
             L("Nét đứt: đường dự báo của từng phương pháp.", "Dashed: forecast curve of each method."))
             { YName = L("Độ lún", "Settlement"), Extra = [.. r.Methods.Where(m => m.Ok && m.Curve.Count > 0).Select(m => new ChartExtraSeries(m.Method, [.. m.Curve.Select(p => new ChartPoint(T(p.Date), p.S))], true))] };
         var methods = new TableBlock(L("So sánh các phương pháp", "Method comparison"),
-            [L("Phương pháp", "Method"), L("Độ lún cuối (mm)", "Final settlement (mm)"), L("Cố kết hiện tại (%)", "Current consolidation (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt U = 90 %", "U = 90 % at"), "R²", "RMSE (mm)"],
-            [.. r.Methods.Select(m => new object?[] { m.Method, m.Ultimate, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear, m.T90 is { } t ? D(t) : m.Ok && m.Ultimate is not null ? L("> 100 năm", "> 100 years") : null,
-                m.R2, m.RmseMm })], [1, 2, 3, 5, 6]);
+            [L("Phương pháp", "Method"), L("Độ lún cuối (mm)", "Final settlement (mm)"), L("Cố kết / tỷ lệ (%)", "Consolidation / ratio (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 % (theo mô hình)", "90 % reached (model)"), "R²", "RMSE (mm)"],
+            [.. r.Methods.Select(m => new object?[] { m.Method, m.Ultimate, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear, m.T90 is { } t ? D(t) : m.Ok && m.DegreeNow >= 0.9 ? L("Đã đạt", "Reached") : m.Ok && m.Ultimate is not null ? L("> 100 năm", "> 100 years") : null,
+                m.R2, m.RmseMm })], [1, 2, 3, 5, 6],
+            L("Asaoka: cột tỷ lệ = S_n/S∞ theo mô hình (chưa phải độ cố kết U khi chưa chứng minh cùng mốc tải); R²/RMSE của hồi quy cặp; Cv chỉ tham khảo.",
+              "Asaoka: the ratio column is the model ratio S_n/S∞ (not the degree of consolidation U unless the same load stage is proven); R²/RMSE of the pair regression; Cv for reference only."));
+        Block? asaChart = null;
+        if (r.AsaokaPairs.Count > 0 && r.AsaokaB0 is { } ab0 && r.AsaokaB1 is { } ab1)
+        {
+            var xs = r.AsaokaPairs.Select(q => q.X).Concat(r.AsaokaPairs.Select(q => q.Y)).ToList();
+            double lo = xs.Min(), hi = xs.Max();
+            var sinf = ab1 is > 0 and < 1 ? ab0 / (1 - ab1) : (double?)null;
+            if (sinf is { } si && si > hi && si < hi + 3 * (hi - lo + 1)) hi = si;
+            asaChart = new ChartBlock(L("Đồ thị Asaoka S(k) theo S(k−1)", "Asaoka plot S(k) versus S(k−1)"), "mm", L("Cặp đo", "Pairs"),
+                [.. r.AsaokaPairs.Select(q => ChartPoint.Num(q.X, q.Y))],
+                L($"S(k) = {N(ab0, 3)} + {N(ab1, 5)}·S(k−1); giao với đường 45° tại S∞" + (sinf is { } s1 ? $" = {N(s1, 1)} mm" : " (không xác định)") + $"; Δt = {r.AsaokaStep} ngày.",
+                  $"S(k) = {N(ab0, 3)} + {N(ab1, 5)}·S(k−1); intersects the 45° line at S∞" + (sinf is { } s2 ? $" = {N(s2, 1)} mm" : " (undefined)") + $"; Δt = {r.AsaokaStep} days."))
+            {
+                XName = L("S(k−1) (mm)", "S(k−1) (mm)"), YName = "S(k)", Markers = true,
+                Extra = [new ChartExtraSeries(L("Hồi quy", "Regression"), [ChartPoint.Num(lo, ab0 + ab1 * lo), ChartPoint.Num(hi, ab0 + ab1 * hi)], false),
+                         new ChartExtraSeries(L("Đường 45°", "45° line"), [ChartPoint.Num(lo, lo), ChartPoint.Num(hi, hi)], true)],
+            };
+        }
         var details = r.Methods.Select(m => (Block)new ParagraphBlock($"{m.Method}: {m.Detail}", m.Ok ? "normal" : "note")).ToList();
         return Doc("TOOLS_DU_BAO_LUN", L("Dự báo lún cố kết từ số liệu quan trắc", "Consolidation settlement forecast from monitoring data"), name, now,
         [
@@ -463,10 +482,13 @@ public static class ToolReportBuilder
                 (L("Đối tượng", "Object"), Obj(name)), (L("Bắt đầu cố kết", "Consolidation start"), $"{D(r.Start)} (S₀ = {N(r.S0, 1)} mm)"),
                 (L("Lần đo cuối", "Last reading"), $"{D(r.Last)} (S = {N(r.SLast, 1)} mm)"), (L("Số lần đo dùng", "Readings used"), I(r.Used)),
                 (L("Chiều dài đường thấm H", "Drainage path length H"), o.DrainageM is { } h ? $"{N(h, 2)} m" : L("Không nhập", "Not entered")),
-                (L("Bước Δt Asaoka", "Asaoka step Δt"), $"{r.AsaokaStep} {L("ngày", "days")}"))),
+                (L("Bước Δt Asaoka", "Asaoka step Δt"), $"{r.AsaokaStep} {L("ngày", "days")}"),
+                (L("Cửa sổ Asaoka", "Asaoka window"), r.AsaokaFrom is { } af ? $"{D(af)} → {D(r.Last)}" : "—"),
+                (L("Cặp Asaoka", "Asaoka pairs"), $"{I(r.AsaokaPairs.Count)}" + (r.AsaokaResampled > 0 ? L($" – có {r.AsaokaResampled} nút NỘI SUY (không phải số đo gốc)", $" – {r.AsaokaResampled} INTERPOLATED nodes (not original readings)") : L(" – toàn bộ là số đo thật", " – all real readings"))),
+                (L("β1 (khoảng tin cậy 95 %)", "β1 (95 % confidence)"), r.AsaokaB1 is { } bb ? $"{N(bb, 5)} [{N(r.AsaokaB1Lo ?? double.NaN, 5)}; {N(r.AsaokaB1Hi ?? double.NaN, 5)}]" : "—"))),
             Sec("KET_QUA", L("Kết quả", "Results"), [methods, .. details, Kv((L("Độ lún cuối trung bình", "Mean final settlement"), r.UltimateMean is { } m ? $"{N(m, 1)} mm" : "—"),
                 (L("Chênh lệch giữa các phương pháp", "Spread between methods"), r.SpreadPct is { } sp ? $"{N(sp, 1)} %" : "—"))]),
-            Sec("BIEU_DO", L("Biểu đồ", "Chart"), chart),
+            Sec("BIEU_DO", L("Biểu đồ", "Chart"), asaChart is null ? [chart] : [chart, asaChart]),
             Sec("DANH_GIA", L("Nhận xét", "Notes"), [.. r.Notes.Select(Para), Expert()]),
             Sec("SO_LIEU", L("Số liệu đo", "Measured data"), new TableBlock(null, [L("Ngày", "Date"), L("Độ lún (mm)", "Settlement (mm)")], [.. rows.OrderBy(x => x.Date).Select(x => new object?[] { D(x.Date), x.S })], [1])),
         ], promo);

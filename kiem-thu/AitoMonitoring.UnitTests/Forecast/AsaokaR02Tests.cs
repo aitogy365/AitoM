@@ -167,6 +167,16 @@ public sealed class AsaokaR02Tests
     }
 
     [Fact]
+    public void CuaSo_BatDauGiuaHaiKyDo_LuoiNeoTaiLanDoDau()
+    {
+        // cửa sổ bắt đầu lệch 5 ngày so với lịch đo 10 ngày: lưới phải neo vào lần đo thật đầu tiên, không mất cặp
+        var f = Asaoka.Fit(Exact(), T0.AddDays(105), T0.AddDays(300), new AsaokaParams(10));
+        Assert.Equal(T0.AddDays(110), f.Nodes[0].T);
+        Assert.Equal(19, f.Pairs.Count);
+        Assert.Equal(0.8, f.Beta1!.Value, 1e-12);
+    }
+
+    [Fact]
     public void Tham_So_KhongHopLe()
     {
         Assert.Throws<ForecastException>(() => Fit(Exact(), step: 0));

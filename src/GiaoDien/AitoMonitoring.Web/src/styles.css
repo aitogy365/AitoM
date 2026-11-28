@@ -851,3 +851,11 @@ tr.sg-cur .sg-n { color: var(--brand); font-weight: 700; }
 .tk-leg text { font: 11px system-ui, sans-serif; fill: var(--ink, #1e293b); }
 .tk-plan small { display: block; margin: 2px 0; }
 tr.tk-removed td { background: color-mix(in srgb, #f6c700 22%, transparent); }
+
+/* Asaoka R02 trong Tools (28/11/2026) */
+.tl-check { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.tl-check input { width: auto; }
+.tl-asaoka { margin: 12px 0; }
+.tl-asaoka figcaption { font-size: 13px; margin-bottom: 4px; }
+.tl-asaoka figcaption .warn { color: var(--warn); }
+.tl-asaoka .tk-chart { max-width: 560px; }

@@ -63,6 +63,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ToolLead> ToolLeads => Set<ToolLead>();
     public DbSet<ToolUsage> ToolUsage => Set<ToolUsage>();
     public DbSet<EdgeMachine> EdgeMachines => Set<EdgeMachine>();
+    public DbSet<EdgeMachineIdentity> EdgeMachineIdentities => Set<EdgeMachineIdentity>();
     public DbSet<TransferDestination> TransferDestinations => Set<TransferDestination>();
     public DbSet<TransferItem> TransferItems => Set<TransferItem>();
     public DbSet<TransferLog> TransferLogs => Set<TransferLog>();
@@ -567,6 +568,14 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => x.SourceIdentityId);
             e.Property(x => x.Snapshot).HasColumnType("jsonb");
             e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.SetNull); // xóa vĩnh viễn dự án → máy về "chưa gán"
+        });
+        b.Entity<EdgeMachineIdentity>(e =>
+        {
+            e.ToTable("edge_machine_identity", "ops");
+            e.HasKey(x => new { x.MachineId, x.SourceIdentityId });
+            e.HasIndex(x => x.SourceIdentityId).IsUnique();
+            e.HasOne<EdgeMachine>().WithMany().HasForeignKey(x => x.MachineId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Gateway>(e =>
         {

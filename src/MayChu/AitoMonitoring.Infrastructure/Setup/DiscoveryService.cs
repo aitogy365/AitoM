@@ -30,15 +30,17 @@ public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<DiscoveryView>> ListAsync(Guid projectId, CancellationToken ct)
     {
         var since = clock.GetUtcNow() - MaxAge;
-        var machines = await (from m in db.EdgeMachines.AsNoTracking()
-                              join s in db.SourceIdentities.AsNoTracking() on m.SourceIdentityId equals s.SourceIdentityId into sj
-                              from s in sj.DefaultIfEmpty()
-                              join p in db.Projects.AsNoTracking() on s.ProjectId equals p.ProjectId into pj
-                              from p in pj.DefaultIfEmpty()
-                              where m.LastSeenAt >= since && m.Snapshot != null
-                              select new { m.MachineId, m.Hostname, m.LastSeenAt, m.Snapshot, m.SourceIdentityId, ProjectId = (Guid?)s.ProjectId, ProjectCode = p.Code })
-                             .ToListAsync(ct);
+        var machines = await db.EdgeMachines.AsNoTracking().Where(m => m.LastSeenAt >= since && m.Snapshot != null)
+            .Select(m => new { m.MachineId, m.Hostname, m.LastSeenAt, m.Snapshot }).ToListAsync(ct);
         if (machines.Count == 0) return [];
+        // một máy – nhiều dự án (28/11/2026): mọi danh tính đang hoạt động của máy
+        var mids = machines.Select(m => m.MachineId).ToList();
+        var links = await (from l in db.EdgeMachineIdentities.AsNoTracking()
+                           join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                           join p in db.Projects.AsNoTracking() on s.ProjectId equals p.ProjectId
+                           where mids.Contains(l.MachineId) && s.Status == "active"
+                           orderby l.LinkedAt
+                           select new { l.MachineId, s.SourceIdentityId, s.ProjectId, p.Code }).ToListAsync(ct);
 
         var now = clock.GetUtcNow();
         var loggers = await (from a in db.StationDeviceAssignments.AsNoTracking()
@@ -61,7 +63,10 @@ public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
             var snap = mc.Snapshot!.RootElement;
             if (!snap.TryGetProperty("discovery.found", out var found) || found.ValueKind != JsonValueKind.Array) continue;
             // Datalogger máy này phụ trách: giao rõ cho máy, hoặc (dữ liệu cũ) không giao ai nhưng cùng dự án với máy.
-            var mine = declared.Where(d => mc.SourceIdentityId is { } sid && (d.Owner == sid || (d.Owner is null && d.ProjectId == mc.ProjectId))).ToList();
+            var ml = links.Where(l => l.MachineId == mc.MachineId).ToList();
+            var ids = ml.Select(l => l.SourceIdentityId).ToHashSet(); var pids = ml.Select(l => l.ProjectId).ToHashSet();
+            var codes = ml.Count == 0 ? null : string.Join(", ", ml.Select(l => l.Code).Distinct());
+            var mine = declared.Where(d => (d.Owner is { } o && ids.Contains(o)) || (d.Owner is null && pids.Contains(d.ProjectId))).ToList();
             foreach (var f in found.EnumerateArray())
             {
                 if (f.ValueKind != JsonValueKind.Object) continue;
@@ -70,7 +75,7 @@ public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
                 var parity = Gateway.GatewayService.Str(f, "parity"); var kind = Gateway.GatewayService.Str(f, "kind");
                 if (port is null || unit is null || baud is null || stop is null || parity is null || kind is null) continue;
                 // Vừa Gán, máy chưa tải cấu hình mới → đừng hiện lại.
-                if (mine.Any(d => d.Owner == mc.SourceIdentityId && string.Equals(d.Port, port, StringComparison.OrdinalIgnoreCase) && d.Unit == unit)) continue;
+                if (mine.Any(d => d.Owner is { } o && ids.Contains(o) && string.Equals(d.Port, port, StringComparison.OrdinalIgnoreCase) && d.Unit == unit)) continue;
                 var profile = Gateway.GatewayService.Str(f, "profileCode");
                 var lost = new List<LostLogger>();
                 if (profile is not null)
@@ -80,7 +85,7 @@ public sealed class DiscoveryService(AitoDbContext db, TimeProvider clock)
                         else if (mine.Contains(d) && CommCode(snap, d.SerialNumber) is { } code && LostCodes.Contains(code)) lost.Add(new(d.DataloggerId, d.SerialNumber, d.Port, code));
                     }
                 DateTimeOffset? seen = f.TryGetProperty("seenAt", out var sa) && sa.ValueKind == JsonValueKind.String && sa.TryGetDateTimeOffset(out var t) ? t : null;
-                result.Add(new DiscoveryView(mc.MachineId, mc.Hostname, mc.ProjectCode, port, baud.Value, parity, stop.Value, unit.Value, kind, profile,
+                result.Add(new DiscoveryView(mc.MachineId, mc.Hostname, codes, port, baud.Value, parity, stop.Value, unit.Value, kind, profile,
                     Gateway.GatewayService.Int(f, "machineId") ?? 0, Gateway.GatewayService.Int(f, "firmware"), seen, mc.LastSeenAt, lost));
             }
         }

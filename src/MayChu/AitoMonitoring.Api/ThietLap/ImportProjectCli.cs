@@ -43,9 +43,9 @@ public static class ImportProjectCli
         }
         if (bundle.MachineHostname is { Length: > 0 } host)
         {
-            var machine = await db.EdgeMachines.AsNoTracking().Where(m => m.SourceIdentityId == null && m.Hostname.ToLower() == host.ToLower())
+            var machine = await db.EdgeMachines.AsNoTracking().Where(m => m.Hostname.ToLower() == host.ToLower()) // máy đang phục vụ dự án khác vẫn nhận thêm (28/11/2026)
                 .OrderByDescending(m => m.LastSeenAt).FirstOrDefaultAsync(ct);
-            if (machine is null) { Console.Error.WriteLine($"Chưa thấy máy thu thập \"{host}\" chưa gán dự án nào (máy phải đang chạy và đã tự đăng ký)."); return 1; }
+            if (machine is null) { Console.Error.WriteLine($"Chưa thấy máy thu thập \"{host}\" (máy phải đang chạy và đã tự đăng ký)."); return 1; }
             plan = plan with
             {
                 Dataloggers = plan.Dataloggers?.Select(l => l.Connection is { Kind: "COLLECTOR" } c ? l with { Connection = c with { MachineId = machine.MachineId } } : l).ToList(),

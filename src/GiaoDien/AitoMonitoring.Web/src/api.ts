@@ -242,7 +242,8 @@ export interface ConnSensor { pointId: string; name: string; state: 'OK' | 'LATE
 export interface ConnDatalogger { dataloggerId: string; model: string; serial: string; link: ConnLink; state: 'ONLINE' | 'WAITING' | 'ERROR' | 'OFFLINE'; reason: string
   heartbeatAt: string | null; pollSeconds: number; sensors: ConnSensor[] }
 export interface ConnCheck { at: string; state: 'OK' | 'WAITING' | 'PROBLEM'; summary: string; dataloggers: ConnDatalogger[] }
-export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean }
+/** Máy thu thập (một máy – nhiều dự án, 28/11/2026): assigned = đã phục vụ dự án này; projects = mọi dự án máy đang phục vụ. */
+export interface CollectorMachine { machineId: string; hostname: string; lastSeenAt: string; collectorVersion: string | null; assigned: boolean; projects?: string[]; identities?: string[] }
 export interface PlanBody {
   project: { projectId: string | null; customerId: string | null; newCustomerName: string | null; name: string; code: string | null; timezone: string; description: string | null
     address: string | null; latitude: number | null; longitude: number | null; measureIntervalSeconds: number

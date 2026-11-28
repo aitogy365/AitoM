@@ -104,7 +104,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         if (_diagThrottle.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(10)) return;
         _diagThrottle[key] = now;
         JsonElement? d = detail is null ? null : JsonSerializer.SerializeToElement(detail, PlatformClient.Json);
-        if (_diagnostics.Count < 1000) _diagnostics.Enqueue(new DiagnosticRequest(now, code, manufacturer, serial, d));
+        if (_diagnostics.Count < 1000) _diagnostics.Enqueue(new DiagnosticRequest(now, code, manufacturer, serial, d, Configuration?.IdentityOfDevice(manufacturer, serial)));
         log.LogWarning("Chẩn đoán {Code} {Manufacturer} {Serial}", code, manufacturer, serial);
     }
 
@@ -131,7 +131,9 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
     {
         if (Configuration is not { } cfg) return 0;
         var n = 0;
-        while (n < 20 && await spool.CreateBatchAsync(options.BatchMaxReadings, (id, items) => BuildPayload(cfg, id, items), ct) is not null) n++;
+        // một lô = một dự án (máy phục vụ nhiều dự án – 28/11/2026): nhóm theo danh tính của nguồn đo
+        while (n < 20 && await spool.CreateBatchAsync(options.BatchMaxReadings, (id, items) => BuildPayload(cfg, id, items), ct,
+                   i => cfg.IdentityOfSignal(i.Map.SignalSourceId)) is not null) n++;
         return n;
     }
 
@@ -142,7 +144,8 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
             i.Obs.Number is { } num ? new RawValue(RawValue.KindNumber, Number: num) : new RawValue(RawValue.KindText, Text: i.Obs.Text ?? ""),
             i.Obs.Unit, i.Map.TimestampQuality, ChannelId: i.Map.ChannelId, DataloggerId: i.Map.DataloggerId,
             MappingRevision: i.Map.MappingRevision, QualitySource: i.Obs.QualityNote is { } q ? (q.Length > 64 ? q[..64] : q) : null)).ToList();
-        return JsonSerializer.Serialize(new CanonicalReadingBatch("1.0.0", batchId, cfg.SourceIdentityId, cfg.ProjectId, clock.GetUtcNow(), readings), BatchJson);
+        var identity = cfg.IdentityOfSignal(items[0].Map.SignalSourceId);
+        return JsonSerializer.Serialize(new CanonicalReadingBatch("1.0.0", batchId, identity, cfg.ProjectOf(identity), clock.GetUtcNow(), readings), BatchJson);
     }
 
     // ------------------------------------------------------------------ gửi
@@ -184,7 +187,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         while (n < 50 && await spool.NextRawAsync(ct) is { } r)
         {
             var up = new RawArtifactUpload(r.Sha256, Convert.ToBase64String(r.Frame.Content), r.Frame.ContentType, r.Frame.Adapter, r.Frame.ParserVersion,
-                r.Frame.DeviceSerial, r.Frame.CapturedAt, r.Frame.ParseStatus, r.Frame.ParseNote);
+                r.Frame.DeviceSerial, r.Frame.CapturedAt, r.Frame.ParseStatus, r.Frame.ParseNote, Configuration?.IdentityOfDevice(r.Frame.Manufacturer, r.Frame.DeviceSerial));
             PlatformResponse res;
             try { res = await platform.PostRawAsync(up, ct); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)

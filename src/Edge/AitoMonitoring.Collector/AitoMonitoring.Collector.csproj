@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>aito-collector</AssemblyName>
+    <!-- 1.1.0 (28/11/2026): một máy – nhiều dự án (lô số liệu theo dự án của nguồn đo) -->
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AitoMonitoring.Collector.Core\AitoMonitoring.Collector.Core.csproj" />

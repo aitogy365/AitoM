@@ -1542,6 +1542,30 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("edge_machine", "ops");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeMachineIdentity", b =>
+                {
+                    b.Property<Guid>("MachineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("machine_id");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.Property<DateTimeOffset>("LinkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("linked_at");
+
+                    b.HasKey("MachineId", "SourceIdentityId")
+                        .HasName("pk_edge_machine_identity");
+
+                    b.HasIndex("SourceIdentityId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_edge_machine_identity_source_identity_id");
+
+                    b.ToTable("edge_machine_identity", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>
                 {
                     b.Property<Guid>("FormulaId")
@@ -4804,6 +4828,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SourceIdentityId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_edge_machine_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.EdgeMachineIdentity", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.EdgeMachine", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_edge_machine_identity_edge_machine_machine_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_edge_machine_identity_source_identity_source_identity_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>

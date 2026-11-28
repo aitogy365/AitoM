@@ -106,7 +106,8 @@ public sealed class SenecaZ8AiAdapter(Func<EdgeDevice, IModbusTransport?>? trans
                     var now = ctx.Clock.GetUtcNow();
                     if (_nextPoll.TryGetValue(d.DataloggerId, out var due) && now < due) continue;
                     var settings = Settings.From(d);
-                    var zone = MarkSchedule.Zone(ctx.Configuration?.Timezone) ?? MarkSchedule.Zone(d.ClockTimezone);
+                    // mốc đo theo giờ dự án CỦA THIẾT BỊ (máy phục vụ nhiều dự án – 28/11/2026)
+                    var zone = MarkSchedule.Zone(d.ProjectTimezone ?? ctx.Configuration?.Timezone) ?? MarkSchedule.Zone(d.ClockTimezone);
                     if (due == default && settings.Error is null)
                     {
                         // lần đầu: chờ tới mốc tròn kế tiếp (QĐ 25/11 – đo đúng mốc theo giờ dự án), không đo lệch mốc

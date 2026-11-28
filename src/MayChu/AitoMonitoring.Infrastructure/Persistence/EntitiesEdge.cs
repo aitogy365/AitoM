@@ -104,6 +104,19 @@ public sealed class EdgeMachine
     public DateTimeOffset FirstSeenAt { get; set; }
     public DateTimeOffset LastSeenAt { get; set; }
     public JsonDocument? Snapshot { get; set; }
+    /// <summary>Danh tính CHÍNH (dự án gán đầu tiên) – null = máy chưa gán. Một máy phục vụ được NHIỀU dự án: xem <see cref="EdgeMachineIdentity"/>.</summary>
     public Guid? SourceIdentityId { get; set; }
+}
+
+/// <summary>
+/// Một máy thu thập – nhiều dự án (chủ dự án 28/11/2026): mỗi dự án máy phục vụ là một danh tính (source_identity) liên kết với máy.
+/// Máy xác thực bằng khóa máy; số liệu gửi kèm sourceIdentityId của dự án → máy chủ chỉ nhận nếu danh tính đó liên kết với máy.
+/// Một danh tính chỉ thuộc một máy (chỉ mục duy nhất).
+/// </summary>
+public sealed class EdgeMachineIdentity
+{
+    public Guid MachineId { get; set; }
+    public Guid SourceIdentityId { get; set; }
+    public DateTimeOffset LinkedAt { get; set; }
 }
 

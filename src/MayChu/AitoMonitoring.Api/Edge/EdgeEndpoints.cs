@@ -56,12 +56,13 @@ public static class EdgeEndpoints
             var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
             if (caller is null) return Unauthorized(http);
             http.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(caller.Identity is { } id ? await svc.BuildConfigurationAsync(id, ct) : svc.Unbound());
+            return Results.Ok(caller.Identities.Count > 0 ? await svc.BuildConfigurationAsync(caller.Identities, ct) : svc.Unbound());
         });
 
         edge.MapPost("/raw-artifacts", async (HttpContext http, RawArtifactUpload req, EdgeService svc, CancellationToken ct) =>
         {
-            var id = (await svc.ResolveAsync(Bearer(http), Machine(http), ct))?.Identity;
+            // máy phục vụ nhiều dự án: bản tin thuộc dự án của thiết bị (sourceIdentityId gửi kèm, phải là danh tính của máy)
+            var id = (await svc.ResolveAsync(Bearer(http), Machine(http), ct))?.Pick(req.SourceIdentityId);
             if (id is null) return Unauthorized(http);
             var (result, receipt, error) = await svc.StoreRawAsync(id, req, ct);
             return result switch
@@ -81,7 +82,7 @@ public static class EdgeEndpoints
             if (req.Snapshot.ValueKind != JsonValueKind.Object || req.Snapshot.GetRawText().Length > 32000)
                 return ApiProblem.Of(http, 422, "CONTRACT_INVALID", "snapshot phải là đối tượng JSON ≤ 32000 ký tự.");
             await svc.RecordMachineSnapshotAsync(caller.Machine, req, ct);
-            if (caller.Identity is { } id) await svc.RecordHeartbeatAsync(id, req, ct);
+            foreach (var id in caller.Identities) await svc.RecordHeartbeatAsync(id, req, ct); // sức khỏe máy hiện ở mọi dự án máy phục vụ
             return Results.NoContent();
         });
 
@@ -89,7 +90,7 @@ public static class EdgeEndpoints
         {
             var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
             if (caller is null) return Unauthorized(http);
-            if (caller.Identity is not { } id) return Results.NoContent(); // máy chưa gán: bỏ qua chẩn đoán
+            if (caller.Pick(req.SourceIdentityId) is not { } id) return Results.NoContent(); // máy chưa gán: bỏ qua chẩn đoán
             var error = await svc.RecordDiagnosticAsync(id, req, ct);
             return error is null ? Results.NoContent() : ApiProblem.Of(http, 422, "CONTRACT_INVALID", error);
         });

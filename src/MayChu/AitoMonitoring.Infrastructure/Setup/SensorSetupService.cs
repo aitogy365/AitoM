@@ -506,14 +506,34 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString());
         if (clash is not null && await LoggerInProjectAsync(projectId, clash.DataloggerId, clock.GetUtcNow(), ct))
             throw new SetupValidationException([$"Datalogger {clash.ModelCode} serial {clash.SerialNumber} đã dùng {port} slave {c.SlaveId}."]);
-        // Cùng máy + cùng cổng COM = cùng một đường RS-485: phải cùng baud/parity/stop bits (máy thu thập mở cổng MỘT lần – COMM-RS485-R01)
-        var bus = others.FirstOrDefault(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port"), port, StringComparison.OrdinalIgnoreCase)
-            && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") == identity?.ToString() && identity is not null
+        // Cùng máy + cùng cổng COM = cùng một đường RS-485: phải cùng baud/parity/stop bits (máy thu thập mở cổng MỘT lần – COMM-RS485-R01).
+        // Một máy – nhiều dự án (28/11/2026): xét mọi dự án máy đang phục vụ (danh tính khác nhau nhưng cùng một PC, cùng một cổng).
+        var sameMachine = new HashSet<string>();
+        if (identity is { } me)
+        {
+            sameMachine.Add(me.ToString());
+            var mid2 = await db.EdgeMachineIdentities.Where(l => l.SourceIdentityId == me).Select(l => (Guid?)l.MachineId).FirstOrDefaultAsync(ct);
+            if (mid2 is { } mm)
+                foreach (var x in await db.EdgeMachineIdentities.Where(l => l.MachineId == mm).Select(l => l.SourceIdentityId).ToListAsync(ct)) sameMachine.Add(x.ToString());
+        }
+        var now2 = clock.GetUtcNow();
+        foreach (var bus in others.Where(x => string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "port"), port, StringComparison.OrdinalIgnoreCase)
+            && Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "sourceIdentityId") is { } ow && sameMachine.Contains(ow)
             && (Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "baudRate") != c.BaudRate
                 || !string.Equals(Gateway.GatewayService.Str(x.ConnectionConfig!.RootElement, "parity"), parity, StringComparison.OrdinalIgnoreCase)
-                || Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "stopBits") != c.StopBits));
-        if (bus is not null && await LoggerInProjectAsync(projectId, bus.DataloggerId, clock.GetUtcNow(), ct))
-            throw new SetupValidationException([$"{port} đang dùng cho {bus.ModelCode} {bus.SerialNumber} với tốc độ/parity khác – cùng một cổng RS-485 phải cùng baud, parity, stop bits."]);
+                || Gateway.GatewayService.Int(x.ConnectionConfig!.RootElement, "stopBits") != c.StopBits)))
+        {
+            var where = await (from a in db.StationDeviceAssignments
+                               join st in db.Stations on a.StationId equals st.StationId
+                               join pr in db.Projects on st.ProjectId equals pr.ProjectId
+                               where a.DeviceKind == "DATALOGGER" && a.DeviceId == bus.DataloggerId && a.SupersededAt == null && a.EffectiveFrom <= now2
+                                     && (a.EffectiveTo == null || a.EffectiveTo > now2)
+                               select new { pr.ProjectId, pr.Code }).FirstOrDefaultAsync(ct);
+            if (where is null) continue;
+            throw new SetupValidationException([where.ProjectId == projectId
+                ? $"{port} đang dùng cho {bus.ModelCode} {bus.SerialNumber} với tốc độ/parity khác – cùng một cổng RS-485 phải cùng baud, parity, stop bits."
+                : $"{port} của máy thu thập này đang dùng cho {bus.ModelCode} {bus.SerialNumber} (dự án {where.Code}) với tốc độ/parity khác – cùng một cổng RS-485 phải cùng baud, parity, stop bits."]);
+        }
 
         var poll = c.PollSeconds ?? (old is { } o1 ? Gateway.GatewayService.Int(o1, "pollSeconds") : null) ?? 60;
         var timeout = (old is { } o2 ? Gateway.GatewayService.Int(o2, "timeoutMs") : null) ?? 500;
@@ -600,15 +620,18 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
     }
 
     /// <summary>
-    /// Gán máy thu thập (tự đăng ký, không mã) vào dự án cho datalogger này. Danh tính dùng lại theo thứ tự:
-    /// (1) máy đã thuộc dự án này → giữ; (2) danh tính mà cảm biến của datalogger đang nối (giữ nguyên chuỗi số liệu);
-    /// (3) danh tính máy thu thập của dự án chưa có máy nào; (4) tạo mới mang tên máy. Máy đang thuộc dự án KHÁC → chuyển sang dự án này
-    /// (danh tính cũ hết hiệu lực). Khóa máy chỉ lưu bản băm.
+    /// Gán máy thu thập (tự đăng ký, không mã) vào dự án cho datalogger này. MỘT MÁY – NHIỀU DỰ ÁN (chủ dự án 28/11/2026): máy đang phục vụ
+    /// dự án khác vẫn giữ dự án đó, chỉ THÊM dự án này. Danh tính của máy cho dự án này chọn theo thứ tự:
+    /// (1) máy đã phục vụ dự án này → giữ; (2) danh tính mà cảm biến của datalogger đang nối (giữ nguyên chuỗi số liệu);
+    /// (3) danh tính máy thu thập của dự án chưa thuộc máy nào; (4) tạo mới mang tên máy. Khóa máy chỉ lưu bản băm (trên máy, không trên danh tính).
     /// </summary>
     private async Task<Guid> BindMachineAsync(Guid projectId, Datalogger d, EdgeMachine m, CancellationToken ct)
     {
-        var current = m.SourceIdentityId is { } cur ? await db.SourceIdentities.SingleOrDefaultAsync(s => s.SourceIdentityId == cur, ct) : null;
-        if (current is { Status: "active" } && current.ProjectId == projectId)
+        var current = await (from l in db.EdgeMachineIdentities
+                             join s in db.SourceIdentities on l.SourceIdentityId equals s.SourceIdentityId
+                             where l.MachineId == m.MachineId && s.ProjectId == projectId && s.Status == "active"
+                             select s).FirstOrDefaultAsync(ct);
+        if (current is not null)
         {
             // Máy đã phục vụ dự án (vd. đang đọc Z-8AI, nay thêm ADL-200A cùng PC): kênh của datalogger này chuyển về đúng danh tính máy
             await RepointSignalsAsync(projectId, d, current.SourceIdentityId, ct);
@@ -622,7 +645,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                                  where chIds.Contains(mv.ChannelId) && mv.SupersededAt == null && ss.ProjectId == projectId
                                  orderby mv.EffectiveFrom descending
                                  select (Guid?)ss.SourceIdentityId).ToListAsync(ct);
-        var bound = await db.EdgeMachines.Where(x => x.SourceIdentityId != null && x.MachineId != m.MachineId).Select(x => x.SourceIdentityId!.Value).ToListAsync(ct);
+        var bound = await db.EdgeMachineIdentities.Where(x => x.MachineId != m.MachineId).Select(x => x.SourceIdentityId).ToListAsync(ct);
         SourceIdentity? target = null;
         // không lấy danh tính đang thuộc MÁY KHÁC (máy kia sẽ mất quyền gửi) – kênh được chuyển sang danh tính của máy này ở dưới
         foreach (var id in fromSignals.Where(x => x is not null && !bound.Contains(x.Value)).Distinct())
@@ -635,17 +658,15 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
             target = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = m.Hostname, SecretHash = Unusable() };
             db.SourceIdentities.Add(target);
         }
-        if (current is not null && current.SourceIdentityId != target.SourceIdentityId)
-        {
-            current.SecretHash = Unusable(); current.Status = "revoked"; current.RevokedAt ??= clock.GetUtcNow();
-            await db.SaveChangesAsync(ct); // nhả bản băm trước (chỉ mục duy nhất)
-        }
-        target.SecretHash = m.SecretHash; target.Status = "active"; target.RevokedAt = null;
-        m.SourceIdentityId = target.SourceIdentityId;
+        // danh tính của dự án khác/của máy cũ không bị thu hồi; danh tính này chỉ dùng được qua khóa máy (không mang bản băm khóa)
+        target.Status = "active"; target.RevokedAt = null;
+        if (!await db.EdgeMachineIdentities.AnyAsync(x => x.SourceIdentityId == target.SourceIdentityId, ct))
+            db.EdgeMachineIdentities.Add(new EdgeMachineIdentity { MachineId = m.MachineId, SourceIdentityId = target.SourceIdentityId, LinkedAt = clock.GetUtcNow() });
+        m.SourceIdentityId ??= target.SourceIdentityId; // dự án chính = dự án gán đầu tiên
         await db.SaveChangesAsync(ct);
         await RepointSignalsAsync(projectId, d, target.SourceIdentityId, ct);
         Audit("he-thong", "collector.bind", "source_identity", target.SourceIdentityId, projectId,
-            new { machine = m.MachineId, m.Hostname, from = current?.SourceIdentityId, datalogger = d.DataloggerId });
+            new { machine = m.MachineId, m.Hostname, datalogger = d.DataloggerId, projects = await db.EdgeMachineIdentities.CountAsync(x => x.MachineId == m.MachineId, ct) });
         return target.SourceIdentityId;
     }
 
@@ -1370,7 +1391,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         var gatewayIds = db.Gateways.Select(g => g.SourceIdentityId);
         var ids = await db.SourceIdentities.Where(s => s.ProjectId == projectId && s.Status == "active" && !gatewayIds.Contains(s.SourceIdentityId))
             .OrderByDescending(s => s.SourceIdentityId).Select(s => s.SourceIdentityId).ToListAsync(ct);
-        var bound = await db.EdgeMachines.Where(x => x.SourceIdentityId != null).Select(x => x.SourceIdentityId!.Value).ToListAsync(ct);
+        var bound = await db.EdgeMachineIdentities.Select(x => x.SourceIdentityId).ToListAsync(ct);
         return ids.FirstOrDefault(i => !bound.Contains(i)) is { } free && free != Guid.Empty ? free : await PlaceholderIdentityAsync(projectId, ct);
     }
 

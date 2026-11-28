@@ -104,16 +104,17 @@ public sealed class AceAdl200aAdapter(Func<SerialSettings, IAceLink>? linkFactor
                         }
                         continue;
                     }
-                    if (!_next.TryGetValue(d.DataloggerId, out var at)) { _next[d.DataloggerId] = MarkSchedule.Next(now, s.PollSeconds, zone); continue; } // lần đầu: chờ mốc tròn
+                    var dz = MarkSchedule.Zone(d.ProjectTimezone) ?? zone; // giờ dự án của thiết bị (máy phục vụ nhiều dự án – 28/11/2026)
+                    if (!_next.TryGetValue(d.DataloggerId, out var at)) { _next[d.DataloggerId] = MarkSchedule.Next(now, s.PollSeconds, dz); continue; } // lần đầu: chờ mốc tròn
                     if (now < at) continue;
                     mark ??= at;
-                    _next[d.DataloggerId] = MarkSchedule.Next(now, s.PollSeconds, zone);
+                    _next[d.DataloggerId] = MarkSchedule.Next(now, s.PollSeconds, dz);
                     ctx.SetStatus($"{d.SerialNumber}.nextPollAt", _next[d.DataloggerId]);
                     due.Add((d, s));
                 }
                 if (due.Count > 0)
                     await Task.WhenAll(due.GroupBy(x => x.Settings.Serial.Port, StringComparer.OrdinalIgnoreCase)
-                        .Select(g => PortAsync(ctx, [.. g.OrderBy(x => x.Settings.Logger)], mark!.Value, zone, ct)));
+                        .Select(g => PortAsync(ctx, [.. g.OrderBy(x => x.Settings.Logger)], mark!.Value, MarkSchedule.Zone(g.First().Device.ProjectTimezone) ?? zone, ct)));
                 ctx.SetStatus("serialPorts", SerialPortManager.Shared.Snapshot());
                 var wait = TimeSpan.FromSeconds(1);
                 var ids = all.Select(x => x.DataloggerId).ToHashSet();

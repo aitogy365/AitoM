@@ -39,7 +39,10 @@ public static class ConnectionCheckEndpoints
             var loggers = await svc.ProjectAsync(projectId, ct);
             var health = await db.CollectorHealth.AsNoTracking().Where(h => h.ProjectId == projectId).ToListAsync(ct);
             var mine = await db.SourceIdentities.AsNoTracking().Where(x => x.ProjectId == projectId && x.Status == "active").Select(x => (Guid?)x.SourceIdentityId).ToListAsync(ct);
-            var machines = await db.EdgeMachines.AsNoTracking().Where(m => m.SourceIdentityId != null).Select(m => new { m.SourceIdentityId, m.Hostname, m.LastSeenAt }).ToListAsync(ct);
+            // một máy – nhiều dự án (28/11/2026): mỗi danh tính liên kết của máy là một dòng
+            var machines = await (from l in db.EdgeMachineIdentities.AsNoTracking()
+                                  join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
+                                  select new { SourceIdentityId = (Guid?)l.SourceIdentityId, m.Hostname, m.LastSeenAt }).ToListAsync(ct);
             // Datalogger không ghi máy cụ thể → mọi máy thu thập của dự án đều đọc (EdgeService) → xét các máy đó, mới nhất trước.
             var gateways = await db.Gateways.AsNoTracking().Where(x => x.ProjectId == projectId && x.DeletedAt == null).Select(x => new { x.GatewayId, x.SourceIdentityId, x.Name, x.Model, x.LastSeenAt }).ToListAsync(ct);
             return Results.Ok(Build(now, loggers, health,

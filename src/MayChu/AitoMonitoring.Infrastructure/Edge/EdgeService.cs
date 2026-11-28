@@ -18,9 +18,29 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
     public const int MaxArtifactBytes = 8 * 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>
+    /// Cấu hình cho máy phục vụ NHIỀU dự án (chủ dự án 28/11/2026): gộp thiết bị + nguồn đo của từng danh tính, mỗi mục mang danh tính/múi giờ
+    /// dự án của mình. Danh tính đầu tiên = dự án chính (trường cấp trên, cho máy thu thập bản cũ).
+    /// </summary>
+    public async Task<EdgeConfiguration> BuildConfigurationAsync(IReadOnlyList<SourceIdentity> identities, CancellationToken ct)
+    {
+        if (identities.Count == 1) return await BuildConfigurationAsync(identities[0], ct);
+        var parts = new List<EdgeConfiguration>();
+        foreach (var id in identities) parts.Add(await BuildConfigurationAsync(id, ct));
+        var codes = await db.Projects.AsNoTracking().Where(p => identities.Select(i => i.ProjectId).Contains(p.ProjectId)).ToDictionaryAsync(p => p.ProjectId, p => p.Code, ct);
+        var devices = new List<EdgeDevice>(); var seen = new HashSet<Guid>();
+        foreach (var part in parts) foreach (var d in part.Devices) if (seen.Add(d.DataloggerId)) devices.Add(d);
+        var signals = parts.SelectMany(x => x.Signals).ToList();
+        var projects = parts.Select(x => new EdgeProject(x.SourceIdentityId, x.ProjectId, codes.GetValueOrDefault(x.ProjectId), x.Timezone)).ToList();
+        var revision = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { devices, signals, projects }, Json))));
+        var main = parts[0];
+        return new EdgeConfiguration(main.SourceIdentityId, main.ProjectId, revision, clock.GetUtcNow(), devices, signals, main.Timezone, projects);
+    }
+
     public async Task<EdgeConfiguration> BuildConfigurationAsync(SourceIdentity identity, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
+        var tz = await db.Projects.AsNoTracking().Where(p => p.ProjectId == identity.ProjectId).Select(p => p.Timezone).SingleOrDefaultAsync(ct);
 
         // Nguồn tín hiệu của danh tính này + mọi phiên bản ánh xạ chưa bị thay thế.
         var signals = await (from s in db.SignalSources.AsNoTracking()
@@ -32,7 +52,7 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
                              where s.SourceIdentityId == identity.SourceIdentityId && s.ProjectId == identity.ProjectId && m.SupersededAt == null
                              orderby s.SignalSourceId, m.EffectiveFrom
                              select new EdgeSignal(s.SignalSourceId, s.Kind, me.MeasurementId, me.Code, q.Code, q.Dimension, q.CanonicalUnit,
-                                 m.ChannelId, c == null ? null : c.DataloggerId, m.Revision, m.EffectiveFrom, m.EffectiveTo))
+                                 m.ChannelId, c == null ? null : c.DataloggerId, m.Revision, m.EffectiveFrom, m.EffectiveTo, s.SourceIdentityId))
                             .ToListAsync(ct);
 
         // Thiết bị: datalogger có kênh nằm trong ánh xạ + datalogger cùng trạm với collector của danh tính này (hiện hành).
@@ -76,16 +96,32 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
             profiles.TryGetValue(d.ProfileCode ?? "", out var p);
             return new EdgeDevice(d.DataloggerId, d.Manufacturer, d.ModelCode, d.SerialNumber, d.Status, d.ProfileCode, p?.ApprovalStatus,
                 p?.ClockPolicy, p?.MinCycleSeconds, d.Transport, d.ConnectionConfig?.RootElement.Clone(), d.ClockTimezone,
-                channels.Where(c => c.DataloggerId == d.DataloggerId).Select(c => new EdgeChannel(c.ChannelId, c.ChannelCode, c.SignalKind)).ToList());
+                channels.Where(c => c.DataloggerId == d.DataloggerId).Select(c => new EdgeChannel(c.ChannelId, c.ChannelCode, c.SignalKind)).ToList(),
+                identity.SourceIdentityId, tz);
         }).ToList();
 
         var revision = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { devices, signals }, Json))));
-        var tz = await db.Projects.AsNoTracking().Where(p => p.ProjectId == identity.ProjectId).Select(p => p.Timezone).SingleOrDefaultAsync(ct);
         return new EdgeConfiguration(identity.SourceIdentityId, identity.ProjectId, revision, now, devices, signals, tz);
     }
 
-    /// <summary>Máy gọi API collector: Identity = đã gán dự án (gửi được số liệu); null = máy chưa gán (chỉ báo sức khỏe/thiết bị dò thấy).</summary>
-    public sealed record EdgeCaller(SourceIdentity? Identity, EdgeMachine Machine);
+    /// <summary>
+    /// Máy gọi API collector: Identities = các dự án máy phục vụ (danh tính đang hoạt động, dự án chính trước); rỗng = máy chưa gán
+    /// (chỉ báo sức khỏe/thiết bị dò thấy).
+    /// </summary>
+    public sealed record EdgeCaller(IReadOnlyList<SourceIdentity> Identities, EdgeMachine Machine)
+    {
+        public SourceIdentity? Identity => Identities.Count > 0 ? Identities[0] : null;
+        /// <summary>Danh tính theo mã máy thu thập gửi kèm (phải thuộc máy này); trống/không khớp → dự án chính.</summary>
+        public SourceIdentity? Pick(Guid? wanted) => wanted is { } w ? Identities.FirstOrDefault(i => i.SourceIdentityId == w) ?? Identity : Identity;
+    }
+
+    /// <summary>Danh tính đang hoạt động liên kết với máy, theo thứ tự gán (đầu tiên = dự án chính).</summary>
+    public async Task<List<SourceIdentity>> IdentitiesOfAsync(Guid machineId, CancellationToken ct) =>
+        await (from l in db.EdgeMachineIdentities.AsNoTracking()
+               join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+               where l.MachineId == machineId && s.Status == "active" && s.RevokedAt == null
+               orderby l.LinkedAt, l.SourceIdentityId
+               select s).ToListAsync(ct);
 
     /// <summary>Số máy CHƯA GÁN tối đa được tự đăng ký (chống rác khi không còn mã kết nối).</summary>
     public const int MaxUnboundMachines = 500;
@@ -100,6 +136,7 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
         if (string.IsNullOrWhiteSpace(key) || key.Length is < 32 or > 200 || key.Any(ch => !(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_'))) return null;
         var hash = Ingestion.IngestionService.HashToken(key);
         var now = clock.GetUtcNow();
+        // danh tính mang đúng khóa máy (cách gán trước 28/11/2026) – có thì bảo đảm đã liên kết
         var identity = await db.SourceIdentities.AsNoTracking().SingleOrDefaultAsync(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null, ct);
         var m = await db.EdgeMachines.SingleOrDefaultAsync(x => x.SecretHash == hash, ct);
         var name = CleanHostname(hostname);
@@ -116,14 +153,22 @@ public sealed class EdgeService(AitoDbContext db, TimeProvider clock)
                 m = await db.EdgeMachines.SingleAsync(x => x.SecretHash == hash, ct);
             }
         }
-        else if (m.SourceIdentityId != identity?.SourceIdentityId || (name is not null && m.Hostname != name) || now - m.LastSeenAt > TimeSpan.FromMinutes(1))
+        if (identity is not null && !await db.EdgeMachineIdentities.AnyAsync(l => l.SourceIdentityId == identity.SourceIdentityId, ct))
         {
-            m.SourceIdentityId = identity?.SourceIdentityId; // danh tính bị thu hồi → máy về "chưa gán"
+            db.EdgeMachineIdentities.Add(new EdgeMachineIdentity { MachineId = m.MachineId, SourceIdentityId = identity.SourceIdentityId, LinkedAt = m.FirstSeenAt });
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" }) { db.ChangeTracker.Clear(); m = await db.EdgeMachines.SingleAsync(x => x.MachineId == m.MachineId, ct); }
+        }
+        var ids = await IdentitiesOfAsync(m.MachineId, ct);
+        var primary = ids.Count > 0 ? ids[0].SourceIdentityId : (Guid?)null;
+        if (m.SourceIdentityId != primary || (name is not null && m.Hostname != name) || now - m.LastSeenAt > TimeSpan.FromMinutes(1))
+        {
+            m.SourceIdentityId = primary; // mọi danh tính bị thu hồi → máy về "chưa gán"
             if (name is not null) m.Hostname = name;
             m.LastSeenAt = now;
             await db.SaveChangesAsync(ct);
         }
-        return new EdgeCaller(identity, m);
+        return new EdgeCaller(ids, m);
     }
 
     /// <summary>Ảnh chụp heartbeat của máy (cả khi chưa gán) – nguồn cho "Phát hiện thiết bị".</summary>

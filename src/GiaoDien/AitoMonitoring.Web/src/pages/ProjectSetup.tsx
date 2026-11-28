@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
@@ -186,7 +186,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
     try {
       const [l, t] = await Promise.all([api.setupLibrary(), api.transferLibrary()])
       setLib(l); setTlib(t)
-      setMachines(await api.collectorMachines(projectId ?? NIL).catch(() => [] as CollectorMachine[]))
+      const ms = await api.collectorMachines(projectId ?? NIL).catch(() => [] as CollectorMachine[])
+      setMachines(ms)
       if (!projectId) { setReady(true); return }
       const [projects, setup, gwRows, transfers, d] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
         api.discoveries(projectId).catch(() => [] as Discovery[])])
@@ -212,6 +213,10 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
             parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: 'USR_M300', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
           : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
             parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
+        // datalogger đã lưu: hiện đúng máy thu thập đang gán (theo danh tính trong cấu hình kết nối)
+        const sid = typeof c.sourceIdentityId === 'string' ? c.sourceIdentityId : ''
+        const owner = sid && !conn.locked && conn.kind !== 'USR_M300' ? ms.find(m => m.identities?.includes(sid)) : undefined
+        if (owner) conn.machineId = owner.machineId
         return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
           channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '' })).sort((a, b) => chNum(a.code) - chNum(b.code)),
           sensors: x.sensors.map(s => fromExisting(l, s, tpOf.get(s.name) ?? '')) }
@@ -437,8 +442,28 @@ function autoAssign(list: WLogger[], gwKey?: string): WLogger[] {
 }
 
 // ======================================================================= Bước 3 – Truyền tin
-function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, projectId, setError, reload }: StepProps) {
+/** Máy thu thập còn liên lạc trong 10 phút gần đây. */
+const machineOnline = (m: CollectorMachine) => Date.now() - new Date(m.lastSeenAt).getTime() < 10 * 60_000
+/** Phần mềm thu thập 1.1.0 trở lên mới phục vụ được nhiều dự án cùng lúc. */
+const multiProjectReady = (v: string | null) => { const [a, b] = (v ?? '0.0').split('.').map(Number); return a > 1 || (a === 1 && b >= 1) }
+function machineLabel(m: CollectorMachine, me: string | undefined) {
+  const others = (m.projects ?? []).filter(c => c !== me)
+  return `${m.hostname} · ${machineOnline(m) ? tx('đang chạy') : tx('đang tắt')}${others.length ? ' · ' + tx('đang phục vụ: {a}', { a: others.join(', ') }) : ''}`
+}
+
+function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, projectId, setError, reload, p }: StepProps) {
   const set = (k: string, c: Partial<WConn>) => setLoggers(loggers.map(l => l.key === k ? { ...l, conn: { ...l.conn, ...c } } : l))
+  // Chọn datalogger là gán máy ngay (chủ dự án 27/11/2026): chỉ có MỘT máy thu thập đang chạy → tự chọn sẵn cho datalogger đi qua máy thu thập
+  // – mỗi datalogger tự chọn MỘT lần (chọn lại "gán sau" thì giữ nguyên ý người dùng)
+  const autoDone = useRef(new Set<string>())
+  useEffect(() => {
+    const on = machines.filter(machineOnline)
+    if (on.length !== 1) return
+    const need = loggers.filter(l => !l.conn.locked && l.conn.kind !== 'USR_M300' && !l.conn.machineId && !autoDone.current.has(l.key))
+    if (need.length === 0) return
+    need.forEach(l => autoDone.current.add(l.key))
+    setLoggers(loggers.map(l => need.includes(l) ? { ...l, conn: { ...l.conn, machineId: on[0].machineId } } : l))
+  }, [machines, loggers, setLoggers])
   const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
   const addGw = () => {
     const g: WGateway = { key: key(), gatewayId: null, name: `USR-M300 ${gws.length + 1}` }
@@ -500,7 +525,15 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
             </div>
             : <div className="row-line">
               <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
-                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(m => <option key={m.machineId} value={m.machineId}>{m.hostname}</option>)}</select>
+                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(m => <option key={m.machineId} value={m.machineId}>{machineLabel(m, p.code)}</option>)}</select>
+              {(() => {
+                const m = machines.find(x => x.machineId === l.conn.machineId)
+                if (!m || m.assigned) return null
+                const others = (m.projects ?? []).filter(c => c !== p.code)
+                return others.length > 0 && <span className={'small ' + (multiProjectReady(m.collectorVersion) ? 'muted' : 'err-text')}>
+                  {multiProjectReady(m.collectorVersion) ? tx('Máy phục vụ thêm dự án này; {a} vẫn chạy bình thường.', { a: others.join(', ') })
+                    : tx('Máy đang chạy phần mềm thu thập {a} – cài bản 1.1.0 trở lên để máy đọc được cả dự án này ({b} vẫn chạy).', { a: m.collectorVersion ?? '?', b: others.join(', ') })}</span>
+              })()}
               {l.conn.kind === 'ETHERNET' ? <>
                 <input value={l.conn.host} onChange={e => set(l.key, { host: e.target.value })} placeholder={tx('Địa chỉ IP bộ chuyển (vd. 192.168.1.50)')} maxLength={253} />
                 <label className="inline">{tx('Cổng TCP')}<input className="num" type="number" min={1} max={65535} value={l.conn.tcpPort} onChange={e => set(l.key, { tcpPort: e.target.value })} /></label>

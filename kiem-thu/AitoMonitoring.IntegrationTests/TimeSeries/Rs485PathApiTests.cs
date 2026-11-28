@@ -151,4 +151,77 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.Equal(["Z8-RS-1"], seen1.Keys);
         Assert.Equal(["current"], seen1["Z8-RS-1"]);
     }
+
+    /// <summary>
+    /// Một máy – nhiều dự án (chủ dự án 28/11/2026, ảnh DEMO4 "Chưa gán" vì PC đang thuộc GIALAP-Z8AI): máy đã phục vụ dự án A vẫn chọn được ở dự án B;
+    /// gán xong máy đọc CẢ HAI, số liệu mỗi dự án vào đúng dự án (khóa máy + sourceIdentityId của dự án), không gửi được cho dự án không gán;
+    /// cùng PC + cùng COM khác tốc độ bị chặn kể cả khi thuộc hai dự án.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task MotMay_NhieuDuAn_HaiDuAnCungChay_SoLieuDungDuAn()
+    {
+        var a = await Admin();
+        async Task<(Guid Id, string Code, PlanProject Saved)> NewProject(string name, PlanDatalogger d)
+        {
+            var pr = new PlanProject(null, null, "Khách hàng nhiều dự án", name, null, null, null, null, null, null, 3600);
+            var id = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(pr, null, [], [d]))))).GetProperty("projectId").GetGuid();
+            var row = (await Ok(await a.GetAsync("/api/v1/projects"))).EnumerateArray().Single(x => x.GetProperty("projectId").GetGuid() == id);
+            return (id, row.GetProperty("code").GetString()!, pr with { ProjectId = id, CustomerId = row.GetProperty("customerId").GetGuid(), NewCustomerName = null });
+        }
+        var zA = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-NDA-A", Rs485("COM4", 1), [Ma("MN-A", "1")]);
+        var zB = new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-NDA-B", Rs485("COM4", 2), [Ma("MN-B", "1")]);
+        var pA = await NewProject("Dự án A – một máy nhiều dự án", zA);
+        var pB = await NewProject("Dự án B – một máy nhiều dự án", zB);
+        async Task<Guid> LoggerId(Guid p) => (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single().GetProperty("dataloggerId").GetGuid();
+        async Task<JsonElement> MachineRow(Guid p) => (await Ok(await a.GetAsync($"/api/v1/projects/{p}/collector-machines"))).EnumerateArray()
+            .Single(m => m.GetProperty("hostname").GetString() == "PC-NHIEU-DU-AN");
+
+        var pc = NewMachine("PC-NHIEU-DU-AN");
+        Assert.Equal(0, (await Cfg(pc)).GetProperty("devices").GetArrayLength());
+        var mid = (await MachineRow(pA.Id)).GetProperty("machineId").GetGuid();
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(pA.Saved, null, [],
+            [zA with { DataloggerId = await LoggerId(pA.Id), Connection = Rs485("COM4", 1, mid), Sensors = [] }]))));
+
+        // dự án B vẫn thấy máy (đang phục vụ A) – trước 28/11 máy này bị ẩn → "Chưa gán"
+        var rowB = await MachineRow(pB.Id);
+        Assert.False(rowB.GetProperty("assigned").GetBoolean());
+        Assert.Equal([pA.Code], rowB.GetProperty("projects").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(pB.Saved, null, [],
+            [zB with { DataloggerId = await LoggerId(pB.Id), Connection = Rs485("COM4", 2, mid), Sensors = [] }]))));
+        var rowA = await MachineRow(pA.Id);
+        Assert.True(rowA.GetProperty("assigned").GetBoolean());
+        Assert.Equal(new[] { pA.Code, pB.Code }.Order(), rowA.GetProperty("projects").EnumerateArray().Select(x => x.GetString()!).Order());
+
+        // máy đọc CẢ HAI dự án; mỗi thiết bị + nguồn đo mang danh tính dự án của mình
+        var cfg = await Cfg(pc);
+        Assert.Equal(["Z8-NDA-A", "Z8-NDA-B"], Seen(cfg).Keys.Order());
+        var projects = cfg.GetProperty("projects").EnumerateArray().ToDictionary(x => x.GetProperty("projectId").GetGuid(), x => x.GetProperty("sourceIdentityId").GetGuid());
+        Assert.Equal(2, projects.Count);
+        var idA = projects[pA.Id]; var idB = projects[pB.Id];
+        Assert.NotEqual(idA, idB);
+        var devs = cfg.GetProperty("devices").EnumerateArray().ToDictionary(d => d.GetProperty("serialNumber").GetString()!, d => d);
+        Assert.Equal(idA, devs["Z8-NDA-A"].GetProperty("sourceIdentityId").GetGuid());
+        Assert.Equal(idB, devs["Z8-NDA-B"].GetProperty("sourceIdentityId").GetGuid());
+        JsonElement Sig(string serial) => cfg.GetProperty("signals").EnumerateArray().Single(s => s.GetProperty("dataloggerId").GetGuid() == devs[serial].GetProperty("dataloggerId").GetGuid());
+        Assert.Equal(idB, Sig("Z8-NDA-B").GetProperty("sourceIdentityId").GetGuid());
+
+        // gửi số liệu: cùng khóa máy, mỗi lô một dự án → nhận cả hai; khai sai dự án → 403
+        StringContent Batch(Guid identity, Guid project, JsonElement sig, string tag) => new($$"""
+            {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{identity}}","projectId":"{{project}}","sentAt":"2026-11-28T07:00:00Z","readings":[
+              {"sourceSampleId":"{{tag}}","signalSourceId":"{{sig.GetProperty("signalSourceId").GetGuid()}}","measurementId":"{{sig.GetProperty("measurementId").GetGuid()}}",
+               "measuredAt":"2026-11-28T06:00:00Z","rawValue":{"kind":"number","number":12.5},"sourceUnit":"mA","sourceTimestampQuality":"EDGE_ASSIGNED"}]}
+            """, System.Text.Encoding.UTF8, "application/json");
+        Assert.Equal(HttpStatusCode.Accepted, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idA, pA.Id, Sig("Z8-NDA-A"), "nda-a-1"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idB, pB.Id, Sig("Z8-NDA-B"), "nda-b-1"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idB, pA.Id, Sig("Z8-NDA-B"), "nda-x-1"))).StatusCode);
+        var stranger = NewMachine("PC-LA");
+        await Cfg(stranger);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.PostAsync("/api/v1/ingestion/batches", Batch(idA, pA.Id, Sig("Z8-NDA-A"), "nda-l-1"))).StatusCode);
+
+        // cùng PC + cùng COM4 nhưng khác tốc độ, ở dự án KHÁC → vẫn chặn (máy mở cổng một lần)
+        var bad = await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(pB.Saved, null, [],
+            [new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-NDA-C", new PlanConnection("COLLECTOR", null, "COM4", 3, 9600, "NONE", 1, mid), [])])));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
+        Assert.Contains("cùng baud", await bad.Content.ReadAsStringAsync());
+    }
 }

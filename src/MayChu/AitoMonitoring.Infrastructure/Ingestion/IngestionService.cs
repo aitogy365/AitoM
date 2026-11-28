@@ -41,13 +41,31 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
     public static string HashToken(string token) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    /// <summary>Xác thực danh tính máy từ token mang theo; chỉ danh tính đang hoạt động.</summary>
-    public async Task<SourceIdentity?> AuthenticateAsync(string? bearerToken, CancellationToken ct)
+    /// <summary>
+    /// Xác thực danh tính máy từ token mang theo; chỉ danh tính đang hoạt động. Khóa của máy thu thập phục vụ NHIỀU dự án (28/11/2026):
+    /// lô ghi sourceIdentityId của dự án (<paramref name="identityHint"/>) → nhận nếu danh tính đó liên kết với máy mang khóa này.
+    /// </summary>
+    public async Task<SourceIdentity?> AuthenticateAsync(string? bearerToken, CancellationToken ct, Guid? identityHint = null)
     {
-        if (string.IsNullOrWhiteSpace(bearerToken)) return null;
+        var all = await AuthenticateAllAsync(bearerToken, ct);
+        return identityHint is { } h ? all.FirstOrDefault(s => s.SourceIdentityId == h) ?? all.FirstOrDefault() : all.FirstOrDefault();
+    }
+
+    /// <summary>Mọi danh tính token được dùng: danh tính mang đúng bản băm (gateway, nguồn HTTP, máy gán theo cách cũ) + danh tính liên kết với máy.</summary>
+    public async Task<IReadOnlyList<SourceIdentity>> AuthenticateAllAsync(string? bearerToken, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(bearerToken)) return [];
         var hash = HashToken(bearerToken);
-        return await db.SourceIdentities.AsNoTracking()
-            .SingleOrDefaultAsync(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null, ct);
+        var list = await db.SourceIdentities.AsNoTracking()
+            .Where(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null).ToListAsync(ct);
+        var linked = await (from m in db.EdgeMachines.AsNoTracking()
+                            join l in db.EdgeMachineIdentities.AsNoTracking() on m.MachineId equals l.MachineId
+                            join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                            where m.SecretHash == hash && s.Status == "active" && s.RevokedAt == null
+                            orderby l.LinkedAt, l.SourceIdentityId
+                            select s).ToListAsync(ct);
+        foreach (var s in linked) if (list.All(x => x.SourceIdentityId != s.SourceIdentityId)) list.Add(s);
+        return list;
     }
 
     public async Task<IngestionResult> IngestAsync(SourceIdentity identity, JsonElement payload, CancellationToken ct)

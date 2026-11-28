@@ -20,8 +20,18 @@ public static class IngestionEndpoints
 
         g.MapPost("/batches", async (HttpContext http, IngestionService svc, CancellationToken ct) =>
         {
+            // đọc thân trước để biết lô thuộc dự án nào (máy thu thập phục vụ nhiều dự án – 28/11/2026); thứ tự mã lỗi giữ nguyên: 401 trước 400
+            JsonElement? body = null;
+            try
+            {
+                using var doc = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: ct);
+                body = doc.RootElement.Clone();
+            }
+            catch (JsonException) { }
+            Guid? hint = body is { ValueKind: JsonValueKind.Object } bo && bo.TryGetProperty("sourceIdentityId", out var sid) && sid.ValueKind == JsonValueKind.String
+                && Guid.TryParse(sid.GetString(), out var g0) ? g0 : null;
             Infrastructure.Persistence.SourceIdentity? identity;
-            try { identity = await svc.AuthenticateAsync(BearerToken(http), ct); }
+            try { identity = await svc.AuthenticateAsync(BearerToken(http), ct, hint); }
             catch (Exception ex) when (Infrastructure.Persistence.StoreFailures.IsUnavailable(ex))
             {
                 // Không xác thực được vì kho không sẵn sàng → 503, không phải 500 và không xác nhận giả (ICD08-T02).
@@ -30,16 +40,8 @@ public static class IngestionEndpoints
             if (identity is null)
                 return Problem(http, 401, IngestionErrorCodes.SourceAuthFailed, "Danh tính nguồn không hợp lệ hoặc đã thu hồi.");
 
-            JsonElement payload;
-            try
-            {
-                using var doc = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: ct);
-                payload = doc.RootElement.Clone();
-            }
-            catch (JsonException)
-            {
+            if (body is not { } payload)
                 return Problem(http, 400, IngestionErrorCodes.ContractInvalid, "Thân yêu cầu không phải JSON hợp lệ.");
-            }
 
             var result = await svc.IngestAsync(identity, payload, ct);
             return result.Kind switch
@@ -64,10 +66,11 @@ public static class IngestionEndpoints
 
         g.MapGet("/batches/{batchId:guid}", async (HttpContext http, Guid batchId, IngestionService svc, CancellationToken ct) =>
         {
-            var identity = await svc.AuthenticateAsync(BearerToken(http), ct);
-            if (identity is null)
+            var identities = await svc.AuthenticateAllAsync(BearerToken(http), ct);
+            if (identities.Count == 0)
                 return Problem(http, 401, IngestionErrorCodes.SourceAuthFailed, "Danh tính nguồn không hợp lệ hoặc đã thu hồi.");
-            var receipt = await svc.GetReceiptAsync(identity, batchId, ct);
+            Contracts.Ingestion.BatchReceipt? receipt = null;
+            foreach (var identity in identities) if ((receipt = await svc.GetReceiptAsync(identity, batchId, ct)) is not null) break;
             // 404 đồng nhất cho "không có" và "thuộc nguồn khác" để không lộ thông tin (ICD-06 §3).
             return receipt is null
                 ? Problem(http, 404, IngestionErrorCodes.ResourceNotFound, "Không tìm thấy lô.")

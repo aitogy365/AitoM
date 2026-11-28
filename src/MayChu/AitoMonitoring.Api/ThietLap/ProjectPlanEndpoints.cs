@@ -64,15 +64,29 @@ public static class ProjectPlanEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
         g.MapGet("/project-plan/intervals", () => Results.Ok(Intervals));
-        // Máy thu thập đã tự đăng ký: chưa gán dự án nào hoặc thuộc dự án này (để chọn ở bước Truyền tin – kể cả máy chưa phát hiện thiết bị Modbus nào)
+        // Mọi máy thu thập đã tự đăng ký (để chọn ở bước Truyền tin). MỘT MÁY – NHIỀU DỰ ÁN (chủ dự án 28/11/2026): máy đang phục vụ dự án khác
+        // vẫn chọn được – chọn là THÊM dự án này vào máy, dự án kia vẫn chạy. assigned = máy đã phục vụ dự án này; projects = các dự án máy đang phục vụ.
         g.MapGet("/projects/{projectId:guid}/collector-machines", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
             if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
-            var mine = await db.SourceIdentities.AsNoTracking().Where(s => s.ProjectId == projectId && s.Status == "active").Select(s => s.SourceIdentityId).ToListAsync(ct);
-            var rows = await db.EdgeMachines.AsNoTracking().Where(m => m.SourceIdentityId == null || mine.Contains(m.SourceIdentityId.Value))
-                .OrderByDescending(m => m.LastSeenAt).Select(m => new { m.MachineId, m.Hostname, m.LastSeenAt, m.CollectorVersion, assigned = m.SourceIdentityId != null }).ToListAsync(ct);
+            var links = await (from l in db.EdgeMachineIdentities.AsNoTracking()
+                               join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                               join p in db.Projects.AsNoTracking() on s.ProjectId equals p.ProjectId
+                               where s.Status == "active"
+                               orderby l.LinkedAt
+                               select new { l.MachineId, s.ProjectId, p.Code, s.SourceIdentityId }).ToListAsync(ct);
+            var machines = await db.EdgeMachines.AsNoTracking().OrderByDescending(m => m.LastSeenAt)
+                .Select(m => new { m.MachineId, m.Hostname, m.LastSeenAt, m.CollectorVersion }).ToListAsync(ct);
+            var rows = machines.Select(m => new
+            {
+                m.MachineId, m.Hostname, m.LastSeenAt, m.CollectorVersion,
+                assigned = links.Any(l => l.MachineId == m.MachineId && l.ProjectId == projectId),
+                projects = links.Where(l => l.MachineId == m.MachineId).Select(l => l.Code).Distinct().ToList(),
+                // danh tính của máy TRONG dự án này – giao diện biết datalogger đã lưu đang gán máy nào (connectionConfig.sourceIdentityId)
+                identities = links.Where(l => l.MachineId == m.MachineId && l.ProjectId == projectId).Select(l => l.SourceIdentityId).ToList(),
+            }).OrderByDescending(r => r.assigned).ThenByDescending(r => r.LastSeenAt).ToList();
             return Results.Ok(rows);
         });
         g.MapPost("/project-plan", async (HttpContext http, ProjectPlan plan, AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer,

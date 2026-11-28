@@ -148,8 +148,12 @@ public sealed class SpoolStore : IDisposable
     }
 
     // ------------------------------------------------------------------ đóng lô
-    /// <summary>Lấy tối đa <paramref name="max"/> mẫu READY, dựng payload bằng <paramref name="build"/>, lưu lô + chuyển mẫu sang IN_BATCH trong một giao dịch.</summary>
-    public async Task<SpoolBatch?> CreateBatchAsync(int max, Func<Guid, IReadOnlyList<ReadyObservation>, string> build, CancellationToken ct = default)
+    /// <summary>
+    /// Lấy tối đa <paramref name="max"/> mẫu READY, dựng payload bằng <paramref name="build"/>, lưu lô + chuyển mẫu sang IN_BATCH trong một giao dịch.
+    /// <paramref name="group"/>: mỗi lô chỉ một nhóm (máy phục vụ nhiều dự án – một lô = một dự án); mẫu nhóm khác ở lại READY cho lô sau.
+    /// </summary>
+    public async Task<SpoolBatch?> CreateBatchAsync(int max, Func<Guid, IReadOnlyList<ReadyObservation>, string> build, CancellationToken ct = default,
+        Func<ReadyObservation, Guid>? group = null)
     {
         await _lock.WaitAsync(ct);
         try
@@ -166,6 +170,7 @@ public sealed class SpoolStore : IDisposable
                         r.IsDBNull(16) ? null : Guid.Parse(r.GetString(16)), r.IsDBNull(17) ? null : Guid.Parse(r.GetString(17)),
                         DateTimeOffset.Parse(r.GetString(18), CultureInfo.InvariantCulture), r.GetString(19))));
             if (items.Count == 0) return null;
+            if (group is not null) { var g0 = group(items[0]); items = items.Where(i => group(i) == g0).ToList(); }
             var batchId = Guid.CreateVersion7();
             var payload = build(batchId, items);
             Cmd("INSERT INTO batch(batch_id, payload, reading_count, created_at, state) VALUES($b,$p,$n,$t,'PENDING')", tx,

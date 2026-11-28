@@ -5,7 +5,11 @@ namespace AitoMonitoring.Contracts.Edge;
 // Hợp đồng collector ↔ nền tảng (ICD-R01-03 §8). Dùng chung cho API và ứng dụng Collector.
 // JSON camelCase. Không có trường bí mật nào trong các hợp đồng này (ICD-03 §7).
 
-/// <summary>Cấu hình collector được phép thấy: chỉ thiết bị/nguồn đo thuộc danh tính máy và dự án của nó.</summary>
+/// <summary>
+/// Cấu hình collector được phép thấy: chỉ thiết bị/nguồn đo thuộc các danh tính của máy. Một máy – nhiều dự án (28/11/2026): Projects liệt kê
+/// mọi dự án máy phục vụ; thiết bị và nguồn đo mang SourceIdentityId của dự án mình. SourceIdentityId/ProjectId/Timezone cấp trên = dự án chính
+/// (máy thu thập bản cũ chỉ hiểu các trường này).
+/// </summary>
 public sealed record EdgeConfiguration(
     Guid SourceIdentityId,
     Guid ProjectId,
@@ -13,7 +17,23 @@ public sealed record EdgeConfiguration(
     DateTimeOffset GeneratedAt,
     IReadOnlyList<EdgeDevice> Devices,
     IReadOnlyList<EdgeSignal> Signals,
-    string? Timezone = null);
+    string? Timezone = null,
+    IReadOnlyList<EdgeProject>? Projects = null)
+{
+    /// <summary>Danh tính gửi số liệu của một nguồn đo (dự án chính nếu máy chủ bản cũ không ghi).</summary>
+    public Guid IdentityOfSignal(Guid signalSourceId) =>
+        Signals.FirstOrDefault(s => s.SignalSourceId == signalSourceId)?.SourceIdentityId ?? SourceIdentityId;
+
+    /// <summary>Danh tính của thiết bị (theo hãng + số serial).</summary>
+    public Guid? IdentityOfDevice(string? manufacturer, string? serial) =>
+        serial is null ? null : Devices.FirstOrDefault(d => string.Equals(d.Manufacturer, manufacturer, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(d.SerialNumber, serial, StringComparison.Ordinal))?.SourceIdentityId;
+
+    public Guid ProjectOf(Guid identity) => Projects?.FirstOrDefault(p => p.SourceIdentityId == identity)?.ProjectId ?? ProjectId;
+}
+
+/// <summary>Một dự án máy thu thập phục vụ: danh tính gửi số liệu + múi giờ dự án (mốc đo).</summary>
+public sealed record EdgeProject(Guid SourceIdentityId, Guid ProjectId, string? Code, string? Timezone);
 
 public sealed record EdgeDevice(
     Guid DataloggerId,
@@ -28,7 +48,9 @@ public sealed record EdgeDevice(
     string? Transport,
     JsonElement? ConnectionConfig,
     string? ClockTimezone,
-    IReadOnlyList<EdgeChannel> Channels);
+    IReadOnlyList<EdgeChannel> Channels,
+    Guid? SourceIdentityId = null,
+    string? ProjectTimezone = null);
 
 public sealed record EdgeChannel(Guid ChannelId, string ChannelCode, string? SignalKind);
 
@@ -45,7 +67,8 @@ public sealed record EdgeSignal(
     Guid? DataloggerId,
     int MappingRevision,
     DateTimeOffset EffectiveFrom,
-    DateTimeOffset? EffectiveTo);
+    DateTimeOffset? EffectiveTo,
+    Guid? SourceIdentityId = null);
 
 /// <summary>Bản tin/tệp gốc. Nội dung base64; máy chủ tự tính lại SHA-256 và từ chối nếu không khớp.</summary>
 public sealed record RawArtifactUpload(
@@ -57,13 +80,15 @@ public sealed record RawArtifactUpload(
     string? DeviceSerial,
     DateTimeOffset CapturedAt,
     string ParseStatus,
-    string? ParseNote);
+    string? ParseNote,
+    Guid? SourceIdentityId = null);
 
 public sealed record RawArtifactReceipt(Guid ArtifactId, string Sha256, bool Duplicate);
 
 public sealed record HeartbeatRequest(DateTimeOffset ReportedAt, string CollectorVersion, JsonElement Snapshot);
 
-public sealed record DiagnosticRequest(DateTimeOffset OccurredAt, string Code, string? Manufacturer, string? DeviceSerial, JsonElement? Detail);
+/// <summary>SourceIdentityId: dự án của thiết bị (máy phục vụ nhiều dự án) – trống = dự án chính.</summary>
+public sealed record DiagnosticRequest(DateTimeOffset OccurredAt, string Code, string? Manufacturer, string? DeviceSerial, JsonElement? Detail, Guid? SourceIdentityId = null);
 
 public static class RawParseStatuses
 {

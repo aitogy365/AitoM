@@ -3855,3 +3855,51 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128002854_EDGE_002_MotMayNhieuDuAn') THEN
+    CREATE TABLE ops.edge_machine_identity (
+        machine_id uuid NOT NULL,
+        source_identity_id uuid NOT NULL,
+        linked_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_edge_machine_identity PRIMARY KEY (machine_id, source_identity_id),
+        CONSTRAINT fk_edge_machine_identity_edge_machine_machine_id FOREIGN KEY (machine_id) REFERENCES ops.edge_machine (machine_id) ON DELETE CASCADE,
+        CONSTRAINT fk_edge_machine_identity_source_identity_source_identity_id FOREIGN KEY (source_identity_id) REFERENCES core.source_identity (source_identity_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128002854_EDGE_002_MotMayNhieuDuAn') THEN
+    CREATE UNIQUE INDEX ix_edge_machine_identity_source_identity_id ON ops.edge_machine_identity (source_identity_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128002854_EDGE_002_MotMayNhieuDuAn') THEN
+
+    INSERT INTO ops.edge_machine_identity (machine_id, source_identity_id, linked_at)
+    SELECT m.machine_id, m.source_identity_id, m.first_seen_at FROM ops.edge_machine m
+    WHERE m.source_identity_id IS NOT NULL
+    ON CONFLICT DO NOTHING;
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ops.edge_machine_identity TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128002854_EDGE_002_MotMayNhieuDuAn') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261128002854_EDGE_002_MotMayNhieuDuAn', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

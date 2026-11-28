@@ -765,6 +765,36 @@ tr.tl-bad td { background: var(--err-soft); }
 .ln-stt { width: 42px; text-align: center; color: var(--muted); background: var(--brand-soft); font-size: 12px; }
 .ln-more { margin: 6px; }
 .ln-route { max-width: 520px; white-space: normal; }
+/* bảng nhập kiểu Excel (SheetGrid – 28/11/2026) */
+.sg { display: flex; flex-direction: column; gap: 6px; position: relative; }
+.sg-drag::after { content: attr(data-drop); position: absolute; inset: 0; border: 3px dashed var(--brand); border-radius: 10px; background: color-mix(in srgb, var(--brand) 10%, transparent); pointer-events: none; }
+.sg-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sg-bar button { white-space: nowrap; }
+.sg-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.sg-info { font-size: 12.5px; color: var(--ok); background: var(--ok-soft); border-radius: 6px; padding: 5px 10px; }
+.sg-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.sg-table { border-collapse: collapse; width: 100%; font-size: 13px; user-select: none; }
+.sg-table th { position: sticky; top: 0; z-index: 2; background: var(--brand-soft); color: var(--brand-text); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.sg-table td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; position: relative; }
+.sg-table td input { width: 100%; min-width: 84px; border: none; border-radius: 0; padding: 5px 8px; background: transparent; font: 13px ui-monospace, Consolas, monospace; color: var(--text); text-align: center; user-select: text; }
+.sg-table td input.num { text-align: right; }
+.sg-table td input:focus { outline: 2px solid var(--brand); outline-offset: -2px; background: var(--select); }
+.sg-table td.sg-sel { background: color-mix(in srgb, var(--brand) 16%, transparent); }
+.sg-table td.sg-bad { background: var(--err-soft); }
+.sg-table td.sg-bad::after { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 8px 8px 0; border-color: transparent var(--err) transparent transparent; }
+.sg-n { width: 44px; text-align: center; color: var(--muted); background: var(--brand-soft); font-size: 12px; cursor: pointer; position: sticky; left: 0; z-index: 1; }
+tr.sg-cur .sg-n { color: var(--brand); font-weight: 700; }
+.sg-more { margin: 6px; }
+.sg-tips { margin: 0; }
+.ln-tabs .ln-count { margin-left: 6px; font-size: 11px; background: var(--select); color: var(--brand-text); border-radius: 10px; padding: 1px 7px; }
+.ln-tabs .ln-bad { margin-left: 4px; font-size: 11px; background: var(--err); color: #fff; border-radius: 10px; padding: 1px 6px; font-weight: 800; }
+.ln-hints { display: flex; flex-direction: column; gap: 4px; }
+.ln-hints span { background: var(--warn-soft); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 12.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ln-summary { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.ln-summary span { background: var(--brand-soft); border-radius: 999px; padding: 3px 10px; }
+.ln-summary span.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.ln-summary span.bad { background: var(--err-soft); color: var(--err); font-weight: 600; }
+.ln-summary span.warn { background: var(--warn-soft); color: var(--warn); }
 @media (max-width: 860px) { .ln-body { grid-template-columns: 1fr; } .ln-side { border-right: none; border-bottom: 1px solid var(--line); } }
 .tl-net { margin: 4px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; }
 .tl-net svg { display: block; width: 100%; max-height: 520px; }

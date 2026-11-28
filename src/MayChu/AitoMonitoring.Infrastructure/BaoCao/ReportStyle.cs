@@ -32,7 +32,7 @@ public static class ReportStyle
     /// <summary>Khối ký báo cáo Tools (không phải báo cáo quan trắc của dự án).</summary>
     public static readonly string[] SignRolesTool = ["NGƯỜI LẬP", "NGƯỜI KIỂM TRA"];
     public static readonly string[] SignRolesToolEn = ["PREPARED BY", "CHECKED BY"];
-    public static string[] RolesFor(ReportDocument d) => d.Tool ? (d.En ? SignRolesToolEn : SignRolesTool) : SignRoles;
+    public static string[] RolesFor(ReportDocument d) => d.Signers ?? (d.Tool ? (d.En ? SignRolesToolEn : SignRolesTool) : SignRoles);
     /// <summary>Màu các chuỗi thêm trên biểu đồ (cam, xanh lá, tím – bảng màu AitoGrout).</summary>
     public static readonly string[] ChartExtra = ["C38321", "159447", "7A3FB0", "C64040"];
 

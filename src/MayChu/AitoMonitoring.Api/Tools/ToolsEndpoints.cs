@@ -19,6 +19,16 @@ public sealed record StabilityIn(List<LevelObsIn> Epoch1, List<LevelObsIn> Epoch
 public sealed record HzIn(List<HzPointIn>? Points, List<HzObs> Observations, double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
 public sealed record HzStabilityIn(List<HzPointIn>? Points, List<HzObs> Epoch1, List<HzObs> Epoch2, List<string>? Reference = null,
     double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
+/// <summary>
+/// Lưới độ cao kiểu HHMaps (28/11/2026). HUnit/DhUnit: đơn vị số liệu nhập ("m" | "mm"). ByStation: trọng số theo số trạm (Weight = số trạm) –
+/// false: theo chiều dài (Weight = km). Định dạng kết quả (đơn vị + số lẻ) chỉ dùng cho báo cáo.
+/// </summary>
+public sealed record LnObsIn(string From, string To, double Dh, double Weight);
+public sealed record LnBenchIn(string Point, double H);
+public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmarks = null, List<List<string>>? Routes = null, bool ByStation = true,
+    double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true, bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true,
+    bool PreferForward = true, string HUnit = "m", string DhUnit = "m", string? Grade = null, string? Name = null,
+    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
@@ -78,8 +88,8 @@ public static class ToolsEndpoints
     private static readonly object[] CatalogEn =
     [
         new { id = "hst", name = "HST model for dam data", field = "Dams – reservoirs", summary = "Multiple regression separating water level (polynomial), seasonal (harmonic) and time (irreversible trend) effects; statistical tests and outlier detection." },
-        new { id = "leveling", name = "Levelling network adjustment", field = "Surveying – settlement", summary = "Weighted least squares, fixed or free network; standard deviations, χ² test, blunder detection (Baarda)." },
-        new { id = "stability", name = "Benchmark stability test", field = "Surveying – settlement", summary = "Two epochs: F congruence test, locating moved reference benchmarks, significant displacement of each point." },
+        new { id = "level-fixed", name = "Levelling network – dependent adjustment", field = "Surveying – settlement", summary = "Rigorous least-squares adjustment on fixed benchmarks, weights by stations or length; heights, standard errors, closure checks of loops and routes (HHMaps-style report)." },
+        new { id = "level-free", name = "Levelling network – free adjustment & benchmark stability", field = "Surveying – settlement", summary = "Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closure checks." },
         new { id = "horizontal", name = "Horizontal network adjustment (2D)", field = "Surveying – displacement", summary = "Directions, angles and distances; fixed or free network, iterative least squares; error ellipses, χ² test, Baarda blunder detection; approximate coordinates computed automatically." },
         new { id = "hstability", name = "2D benchmark stability test", field = "Surveying – displacement", summary = "Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point." },
         new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka, Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %." },
@@ -87,8 +97,8 @@ public static class ToolsEndpoints
     private static readonly object[] CatalogVi =
     [
         new { id = "hst", name = "Mô hình HST số liệu đập", field = "Đập – hồ chứa", summary = "Hồi quy bội tách ảnh hưởng mực nước (đa thức), mùa (điều hòa), thời gian (xu thế không hồi phục); kiểm định thống kê, phát hiện lần đo bất thường." },
-        new { id = "leveling", name = "Bình sai lưới thủy chuẩn", field = "Trắc địa – lún", summary = "Bình phương nhỏ nhất có trọng số, lưới có gốc hoặc tự do; sai số trung phương, kiểm định χ², phát hiện sai số thô (Baarda)." },
-        new { id = "stability", name = "Kiểm định ổn định mốc", field = "Trắc địa – lún", summary = "So hai chu kỳ đo: phép thử đồng dạng F, định vị mốc gốc dịch chuyển, chuyển dịch có ý nghĩa của từng điểm." },
+        new { id = "level-fixed", name = "Bình sai lưới độ cao phụ thuộc", field = "Trắc địa – lún", summary = "Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến (báo cáo như HHMaps)." },
+        new { id = "level-free", name = "Bình sai lưới độ cao tự do – ổn định mốc chuẩn", field = "Trắc địa – lún", summary = "Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép." },
         new { id = "horizontal", name = "Bình sai lưới mặt bằng (2D)", field = "Trắc địa – chuyển dịch", summary = "Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô (Baarda); tự tính tọa độ gần đúng." },
         new { id = "hstability", name = "Kiểm định ổn định mốc mặt bằng", field = "Trắc địa – chuyển dịch", summary = "Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, định vị mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm." },
         new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka, khớp lời giải Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %." },
@@ -111,6 +121,10 @@ public static class ToolsEndpoints
             Run(http, db, rl, clock, "leveling", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLevel(r)); }));
         g.MapPost("/stability", (HttpContext http, StabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "stability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim); return Results.Ok(SolveStability(r)); }));
+        g.MapPost("/level-fixed", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "level-fixed", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLn(r, false)); }));
+        g.MapPost("/level-free", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "level-free", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLn(r, true)); }));
         g.MapPost("/horizontal", (HttpContext http, HzIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "horizontal", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.HzObs, Observations, lim); return Results.Ok(SolveHz(r)); }));
         g.MapPost("/hstability", (HttpContext http, HzStabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
@@ -132,6 +146,7 @@ public static class ToolsEndpoints
                 {
                     "hst" => await http.Request.ReadFromJsonAsync<HstIn>(opts, ct), "leveling" => await http.Request.ReadFromJsonAsync<LevelIn>(opts, ct),
                     "stability" => await http.Request.ReadFromJsonAsync<StabilityIn>(opts, ct), "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
+                    "level-fixed" or "level-free" => await http.Request.ReadFromJsonAsync<LnIn>(opts, ct),
                     "horizontal" => await http.Request.ReadFromJsonAsync<HzIn>(opts, ct), "hstability" => await http.Request.ReadFromJsonAsync<HzStabilityIn>(opts, ct),
                     _ => null,
                 };
@@ -152,6 +167,8 @@ public static class ToolsEndpoints
                         doc = ToolReportBuilder.Leveling(SolveLevel(l), LOpt(l.SigmaKmMm, l.ApproxHeight), l.Name ?? "", now, promo); break;
                     case StabilityIn s: Check((s.Epoch1?.Count ?? 0) + (s.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim);
                         doc = ToolReportBuilder.Stability(SolveStability(s), LOpt(s.SigmaKmMm, 0), s.Name ?? "", now, promo); break;
+                    case LnIn ln: Check(ln.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim);
+                        doc = ToolReportBuilder.LevelNet(SolveLn(ln, tool == "level-free"), LnFmt(ln), ln.Name ?? "", ln.Grade, now, promo); break;
                     case HzIn hz: Check(hz.Observations?.Count ?? 0, x => x.HzObs, Observations, lim);
                         doc = ToolReportBuilder.Horizontal(SolveHz(hz), HzOpt(hz.SigmaDirSec, hz.SigmaDistMm, hz.SigmaDistPpm), hz.Name ?? "", now, promo); break;
                     case HzStabilityIn hs: Check((hs.Epoch1?.Count ?? 0) + (hs.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim);
@@ -270,6 +287,13 @@ public static class ToolsEndpoints
     private static StabilityResult SolveStability(StabilityIn r) =>
         LevelingNetwork.Stability(Obs(r.Epoch1), Obs(r.Epoch2), r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), LOpt(r.SigmaKmMm, 0));
     private static HzOptions HzOpt(double dir, double a, double b) => new(dir, a, b);
+    private static double Unit(string? u) => string.Equals(u, "mm", StringComparison.OrdinalIgnoreCase) ? 0.001 : 1;
+    private static LnResult SolveLn(LnIn r, bool free) =>
+        LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Weight))],
+            [.. (r.Benchmarks ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Point)).Select(b => new LnBenchmark(b.Point, b.H * Unit(r.HUnit)))],
+            r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
+            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward));
+    private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
     private static HzResult SolveHz(HzIn r) => HorizontalNetwork.Adjust(r.Points ?? [], r.Observations ?? [], HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));
     private static HzStabilityResult SolveHzStability(HzStabilityIn r) =>
         HorizontalNetwork.Stability(r.Points ?? [], r.Epoch1 ?? [], r.Epoch2 ?? [], r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));

@@ -8,6 +8,9 @@ namespace AitoMonitoring.Infrastructure.BaoCao;
 /// Báo cáo menu Tools (27/11/2026): dựng ReportDocument từ kết quả bài toán – dùng chung bộ xuất PDF/Word/Excel (ReportStyle chuẩn AitoGrout).
 /// Không lưu gì: tính lại từ số liệu người dùng gửi lên rồi trả tệp. Song ngữ theo Lx (VI/EN – chủ dự án 28/11/2026).
 /// </summary>
+/// <summary>Định dạng kết quả lưới độ cao: đơn vị (m/mm) và số chữ số lẻ của độ cao, chênh cao, sai số.</summary>
+public sealed record LevelNetFormat(bool HMm = false, int HDec = 4, bool DhMm = false, int DhDec = 4, int ErrDec = 2);
+
 public static class ToolReportBuilder
 {
     public const string TimeZone = "Asia/Ho_Chi_Minh";
@@ -215,6 +218,97 @@ public static class ToolReportBuilder
                 [.. HzBlocks(r.Epoch1, o, L(" – chu kỳ 1", " – epoch 1")), .. HzBlocks(r.Epoch2, o, L(" – chu kỳ 2", " – epoch 2"))]),
             Sec("DANH_GIA", L("Nhận xét", "Notes"), [.. r.Notes.Concat(r.Epoch1.Notes.Select(n => L("Chu kỳ 1: ", "Epoch 1: ") + n)).Concat(r.Epoch2.Notes.Select(n => L("Chu kỳ 2: ", "Epoch 2: ") + n)).Select(Para), Expert()]),
         ], promo);
+
+    // ============================================================ Lưới độ cao kiểu HHMaps (28/11/2026)
+    private static string F(double v, int dp) => v.ToString("F" + dp, CultureInfo.InvariantCulture);
+    private static string Hm(double m, LevelNetFormat f) => f.HMm ? F(m * 1000, f.HDec) : F(m, f.HDec);
+    private static string Dm(double m, LevelNetFormat f) => f.DhMm ? F(m * 1000, f.DhDec) : F(m, f.DhDec);
+
+    /// <summary>
+    /// Báo cáo bình sai lưới độ cao bố cục như HHMaps 2019: chỉ tiêu kỹ thuật lưới, số liệu khởi tính, (tự do) phân tích ổn định mốc cơ sở,
+    /// thành quả độ cao, trị đo – số hiệu chỉnh – trị bình sai, đánh giá độ chính xác, kiểm tra sai số khép từng tuyến; ký Người đo đạc / tính toán / kiểm tra.
+    /// </summary>
+    public static ReportDocument LevelNet(LnResult r, LevelNetFormat f, string name, string? grade, DateTimeOffset now, string? promo)
+    {
+        var hU = f.HMm ? "mm" : "m"; var dU = f.DhMm ? "mm" : "m";
+        var wName = r.ByStation ? L("Trạm đo", "Stations") : L("Chiều dài (km)", "Length (km)");
+        var sqrt = r.ByStation ? "SQRT(N)" : "SQRT(L)";
+        var moUnit = r.ByStation ? L("mm/trạm", "mm/station") : "mm/√km";
+        var info = new List<(string, string)>
+        {
+            (L("Số lượng điểm gốc", "Number of reference points"), I(r.Benchmarks)),
+            (L("Số lượng điểm mới lập", "Number of new points"), I(r.NewPoints)),
+            (L("Số chênh cao đo", "Number of measured height differences"), I(r.Observations)),
+            (L("Sai số khép giới hạn", "Closure tolerance"), $"{F(r.ClosureCoef, 2).TrimEnd('0').TrimEnd('.')} x {sqrt} mm"),
+            (L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do", "Free") : L("Phụ thuộc", "Dependent")),
+            (L("Trọng số trị đo", "Observation weights"), r.ByStation ? L("Theo số trạm máy (P = 1/n)", "By number of stations (P = 1/n)") : L("Theo chiều dài tuyến (P = 1/L)", "By line length (P = 1/L)")),
+        };
+        if (!string.IsNullOrWhiteSpace(grade)) info.Insert(0, (L("Cấp lưới", "Network grade"), grade!));
+        var sections = new List<ReportSection>
+        {
+            Sec("THONG_TIN", L("Chỉ tiêu kỹ thuật lưới", "Network specifications"), Kv([.. info])),
+            Sec("KHOI_TINH", L("Số liệu độ cao khởi tính", "Initial reference heights"), new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Ghi chú", "Note")],
+                [.. r.Initial.Select((b, i) => new object?[] { (long)(i + 1), b.Point, Hm(b.HM, f), "" })], [2])),
+        };
+        if (r.Free)
+        {
+            var blocks = new List<Block>
+            {
+                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result")],
+                    [.. r.Stability.Select((s, i) => new object?[] { (long)(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
+                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi.", "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift.")),
+                Para(L($"Tiêu chuẩn đánh giá độ ổn định: Smax = {F(r.StabilityMm, 2)} (mm)", $"Stability criterion: Smax = {F(r.StabilityMm, 2)} (mm)")),
+            };
+            blocks.AddRange(r.Steps.Select(Para));
+            sections.Add(Sec("ON_DINH", L("Bảng phân tích độ ổn định mốc cơ sở sau bình sai", "Benchmark stability analysis after adjustment"), [.. blocks]));
+        }
+        var newPts = r.Points.Where(p => !p.Benchmark).ToList();
+        sections.Add(Sec("THANH_QUA", L("Bảng thành quả độ cao sau bình sai", "Adjusted heights"), new TableBlock(null,
+            [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Sai số TP (mm)", "Std. error (mm)"), L("Ghi chú", "Note")],
+            [.. newPts.Select((p, i) => new object?[] { (long)(i + 1), p.Point, Hm(p.HM, f), F(p.SigmaMm, f.ErrDec), "" })], [2, 3])));
+        sections.Add(Sec("TRI_DO", L("Bảng trị đo, số hiệu chỉnh trị bình sai chênh cao", "Observations, corrections and adjusted height differences"), new TableBlock(null,
+            [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), $"{L("Trị đo", "Observed")} ({dU})", $"SHC ({dU})", $"{L("Trị BS", "Adjusted")} ({dU})", "SSTP (mm)", wName],
+            [.. r.Residuals.Select(x => new object?[] { (long)x.Index, x.From, x.To, Dm(x.DhM, f), Dm(x.VM, f), Dm(x.AdjM, f), F(x.SigmaMm, f.ErrDec),
+                r.ByStation ? F(x.Weight, 0) : F(x.Weight, 3) })], [3, 4, 5, 6, 7])));
+        var acc = new List<(string, string)> { (L("1. Sai số trung phương trọng số đơn vị", "1. Standard error of unit weight"), $"Mo = {F(r.Mo, f.ErrDec)} ({moUnit})") };
+        if (r.MaxH is { } mx) acc.Add((L("2. Sai số trung phương độ cao lớn nhất", "2. Largest height standard error"), $"({mx.Point}) = {F(mx.SigmaMm, f.ErrDec)} (mm)"));
+        if (r.MinH is { } mn) acc.Add((L("3. Sai số trung phương độ cao nhỏ nhất", "3. Smallest height standard error"), $"({mn.Point}) = {F(mn.SigmaMm, f.ErrDec)} (mm)"));
+        if (r.MaxDh is { } md) acc.Add((L("4. Sai số trị đo chênh cao lớn nhất", "4. Largest height-difference standard error"), $"({md.From} → {md.To}) = {F(md.SigmaMm, f.ErrDec)} (mm)"));
+        if (r.MinDh is { } nd) acc.Add((L("5. Sai số trị đo chênh cao nhỏ nhất", "5. Smallest height-difference standard error"), $"({nd.From} → {nd.To}) = {F(nd.SigmaMm, f.ErrDec)} (mm)"));
+        if (r.Free)
+        {
+            acc.Add((L("Số điểm cơ sở ổn định", "Stable benchmarks"), I(r.Stable)));
+            acc.Add((L("Số điểm cơ sở không ổn định", "Unstable benchmarks"), I(r.Unstable)));
+        }
+        acc.Add((L("Bậc tự do", "Degrees of freedom"), I(r.Dof)));
+        sections.Add(Sec("DO_CHINH_XAC", L("Kết quả đánh giá độ chính xác lưới", "Network accuracy assessment"), Kv([.. acc])));
+        if (r.Routes.Count > 0)
+        {
+            var rb = new List<Block>();
+            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
+            foreach (var x in r.Routes)
+            {
+                rb.Add(Para($"{x.Index}. {L("Tuyến", "Route")}: {string.Join(" → ", x.Points)}"));
+                var rows = new List<(string, string)>
+                {
+                    (L("a. Số đoạn đo", "a. Number of segments"), $"N = {x.Segments}"),
+                    (r.ByStation ? L("b. Tổng số trạm đo", "b. Total stations") : L("b. Tổng chiều dài", "b. Total length"), r.ByStation ? $"[N] = {F(x.SumWeight, 0)}" : $"[L] = {F(x.SumWeight, 3)} km"),
+                    (L("c. Sai số khép độ cao", "c. Height closure"), x.WhMm is { } wh ? $"Wh = {F(wh, 2)} (mm)" : x.Note ?? "—"),
+                    (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
+                };
+                rb.Add(Kv([.. rows]));
+                if (x.Suspects.Count > 0)
+                    rb.Add(new ParagraphBlock(L("KIỂM TRA CÁC ĐOẠN ĐO SAU: ", "CHECK THE FOLLOWING SEGMENTS: ") + string.Join("; ", x.Suspects), "expert"));
+            }
+            sections.Add(Sec("KHEP", L("Kết quả kiểm tra sai số khép", "Closure checks"), [.. rb]));
+        }
+        if (r.Warnings.Count > 0) sections.Add(Sec("LUU_Y", L("Lưu ý về số liệu", "Data notes"), [.. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
+        else sections.Add(Sec("LUU_Y", L("Lưu ý", "Note"), Expert()));
+        var title = L("Thành quả tính toán bình sai lưới độ cao", "Levelling network adjustment results");
+        var doc = Doc(r.Free ? "TOOLS_LUOI_DO_CAO_TU_DO" : "TOOLS_LUOI_DO_CAO_PHU_THUOC", title,
+            string.IsNullOrWhiteSpace(name) ? L("LƯỚI KHỐNG CHẾ ĐỘ CAO", "HEIGHT CONTROL NETWORK") : name, now, sections, promo);
+        return doc with { Continuous = true, Signers = Lx.En ? ["SURVEYOR", "CALCULATED BY", "CHECKED BY"] : ["NGƯỜI ĐO ĐẠC", "NGƯỜI TÍNH TOÁN", "NGƯỜI KIỂM TRA"] };
+    }
 
     // ============================================================ Lún
     public static ReportDocument Settlement(SettleResult r, SettleOptions o, IReadOnlyList<SettleRow> rows, string name, DateTimeOffset now, string? promo)

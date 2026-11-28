@@ -81,7 +81,8 @@ public static class PdfReportRenderer
         foreach (var s in d.Sections)
         {
             n++;
-            c.NewPage();
+            // báo cáo liền mạch (lưới độ cao kiểu HHMaps): mục sau nối tiếp mục trước, chỉ sang trang khi hết chỗ
+            if (!d.Continuous || n == 1) c.NewPage(); else { c.Y += 14; c.Need(90); }
             c.Toc.Add(($"{n}. {s.Title}", doc.PageCount));
             Text(c, $"{n}. {s.Title}", F(RS.Title, true), Ink);
             c.Y += 4;

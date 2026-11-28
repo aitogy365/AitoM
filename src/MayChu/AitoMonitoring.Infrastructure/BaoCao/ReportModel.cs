@@ -60,5 +60,9 @@ public sealed record ReportDocument(string Template, string TemplateTitle, strin
     public string? Promo { get; init; }
     /// <summary>Khung báo cáo bằng tiếng Anh (chỉ báo cáo Tools – theo ngôn ngữ người dùng, 28/11/2026).</summary>
     public bool En { get; init; }
+    /// <summary>Khối ký riêng (vd. lưới độ cao kiểu HHMaps: Người đo đạc / Người tính toán / Người kiểm tra); null = mặc định.</summary>
+    public string[]? Signers { get; init; }
+    /// <summary>Các mục nối tiếp nhau (không sang trang mới mỗi mục) – báo cáo dạng bảng tính toán như HHMaps.</summary>
+    public bool Continuous { get; init; }
     public string L(string vi, string en) => En ? en : vi;
 }

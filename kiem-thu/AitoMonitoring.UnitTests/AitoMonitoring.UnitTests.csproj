@@ -21,6 +21,6 @@
     <None Include="..\..\src\DungChung\AitoMonitoring.Contracts\Schemas\fixture_canonical_batch_FICTIONAL.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Payload mẫu nguyên văn từ gói WECON R03 (05_sample_payloads.json) -->
     <None Include="Gateway\05_sample_payloads.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Tools/Data/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Tools/MauHhmaps/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

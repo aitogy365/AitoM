@@ -6,7 +6,7 @@ namespace AitoMonitoring.UnitTests.Tools;
 
 /// <summary>
 /// Bình sai lưới độ cao kiểu HHMaps (chủ dự án 28/11/2026): đối chiếu TỪNG SỐ với hai báo cáo HHMaps 2019 của cùng một lưới
-/// (4 mốc chuẩn MC1–MC4, 81 điểm, 113 chênh cao đo theo trạm – Data/hhmaps-*.json trích từ báo cáo) và ví dụ Phụ lục G TCVN 9360:2024.
+/// (4 mốc chuẩn MC1–MC4, 81 điểm, 113 chênh cao đo theo trạm – MauHhmaps/hhmaps-*.json trích từ báo cáo) và ví dụ Phụ lục G TCVN 9360:2024.
 /// Trị đo trong báo cáo đã làm tròn 0,1 mm nên so trong phạm vi làm tròn.
 /// </summary>
 public sealed class LevelNetHhmapsTests(ITestOutputHelper log)
@@ -18,7 +18,7 @@ public sealed class LevelNetHhmapsTests(ITestOutputHelper log)
     private sealed record FxR(List<string> Points, int Stations, int Segments, double Wh, double Limit);
     private sealed record FxS(string Point, double H, double DevMm, double SigmaMm, string Status);
 
-    private static Fx Load(string name) => JsonSerializer.Deserialize<Fx>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Tools", "Data", name)),
+    private static Fx Load(string name) => JsonSerializer.Deserialize<Fx>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Tools", "MauHhmaps", name)),
         new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
     // độ cao mốc chuẩn đúng như nhập trong HHMaps (ảnh 6.1) – báo cáo chỉ in 4 số lẻ

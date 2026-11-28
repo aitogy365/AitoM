@@ -47,18 +47,28 @@ public static class Align
         [.. s.Where(p => p.V is { } v && double.IsFinite(v)).GroupBy(p => p.T).Select(g => g.Last()).OrderBy(p => p.T)];
 
     /// <summary>Trung bình theo ngày (chuỗi dẫn xuất, không phải số đo gốc); ngày không có số đo → null (không điền).</summary>
-    public static List<ObsPoint> Daily(IReadOnlyList<ObsPoint> s, DateTimeOffset from, DateTimeOffset to)
+    public static List<ObsPoint> Daily(IReadOnlyList<ObsPoint> s, DateTimeOffset from, DateTimeOffset to) => Grid(s, from, to, 1);
+
+    /// <summary>Bước lưới = khoảng đo trung vị (ngày, làm tròn, ≥ 1) – cho mô hình tự hồi quy trên chuỗi đo thưa.</summary>
+    public static int MedianStepDays(IReadOnlyList<ObsPoint> s)
+    {
+        var g = s.Zip(s.Skip(1)).Select(z => (z.Second.T - z.First.T).TotalDays).Where(d => d > 0).Order().ToList();
+        return g.Count == 0 ? 1 : Math.Max(1, (int)Math.Round(g[g.Count / 2]));
+    }
+
+    /// <summary>Trung bình theo ô lưới step ngày (chuỗi dẫn xuất); ô không có số đo → null.</summary>
+    public static List<ObsPoint> Grid(IReadOnlyList<ObsPoint> s, DateTimeOffset from, DateTimeOffset to, int step)
     {
         var d0 = new DateTimeOffset(from.UtcDateTime.Date, TimeSpan.Zero);
-        var n = (int)Math.Floor((to - d0).TotalDays) + 1;
+        var n = (int)Math.Floor((to - d0).TotalDays / step) + 1;
         var sum = new double[Math.Max(0, n)]; var cnt = new int[Math.Max(0, n)];
         foreach (var p in s)
         {
             if (p.V is not { } v) continue;
-            var i = (int)Math.Floor((p.T - d0).TotalDays);
+            var i = (int)Math.Floor((p.T - d0).TotalDays / step);
             if (i >= 0 && i < n) { sum[i] += v; cnt[i]++; }
         }
-        return [.. Enumerable.Range(0, Math.Max(0, n)).Select(i => new ObsPoint(d0.AddDays(i + 0.5), cnt[i] > 0 ? sum[i] / cnt[i] : null))];
+        return [.. Enumerable.Range(0, Math.Max(0, n)).Select(i => new ObsPoint(d0.AddDays(i * step + step / 2.0), cnt[i] > 0 ? sum[i] / cnt[i] : null))];
     }
 }
 
@@ -284,8 +294,9 @@ public static class Arx
         var y0 = Align.Clean(data.Y.Where(p => p.T <= origin));
         if (y0.Count < 20) throw new ForecastException("INSUFFICIENT_DATA", Lx.T("ARX cần ≥ 20 lần đo.", "ARX needs ≥ 20 readings."));
         var from = y0[0].T; var to = y0[^1].T;
-        var yd = Align.Daily(y0, from, to);
-        var xd = drivers.ToDictionary(d => d, d => Align.Daily(Align.Clean(data.Drivers.TryGetValue(d, out var s) ? s : throw new ForecastException("MISSING_DRIVER", Lx.T($"Thiếu chuỗi điều khiển {d}.", $"Missing driver series {d}."))), from.AddDays(-10), to));
+        var st = Align.MedianStepDays(y0);
+        var yd = Align.Grid(y0, from, to, st);
+        var xd = drivers.ToDictionary(d => d, d => Align.Grid(Align.Clean(data.Drivers.TryGetValue(d, out var s) ? s : throw new ForecastException("MISSING_DRIVER", Lx.T($"Thiếu chuỗi điều khiển {d}.", $"Missing driver series {d}."))), from.AddDays(-10 * st), to, st));
         IFittedModel? best = null; double bestAic = double.MaxValue;
         foreach (var p in new[] { 1, 2 })
             foreach (var q in drivers.Count == 0 ? [0] : new[] { 0, 1, 2, 3, 5, 7 })
@@ -293,14 +304,14 @@ public static class Arx
                 var m = Try(yd, xd, drivers, p, q, from);
                 if (m is null) continue;
                 var aic = m.Value.N * Math.Log(Math.Max(1e-300, m.Value.S2)) + 2 * m.Value.Coef.Length;
-                if (aic < bestAic) { bestAic = aic; best = Build(m.Value, yd, xd, drivers, p, q, from, y0); }
+                if (aic < bestAic) { bestAic = aic; best = Build(m.Value, yd, xd, drivers, p, q, from, y0, st); }
             }
         return best ?? throw new ForecastException("INSUFFICIENT_DATA", Lx.T("Không đủ ngày liên tục để hiệu chỉnh ARX.", "Not enough consecutive days to fit ARX."));
     }
 
     private static (double[] Coef, double S2, int N, double R2)? Try(List<ObsPoint> yd, Dictionary<string, List<ObsPoint>> xd, IReadOnlyList<string> drv, int p, int q, DateTimeOffset from)
     {
-        var off = 10; // xd bắt đầu sớm hơn 10 ngày
+        var off = 10; // xd bắt đầu sớm hơn 10 ô lưới
         var rows = new List<double[]>(); var ys = new List<double>();
         for (var t = Math.Max(p, 0); t < yd.Count; t++)
         {
@@ -324,10 +335,10 @@ public static class Arx
         catch (ToolException) { return null; }
     }
 
-    private static IFittedModel Build((double[] Coef, double S2, int N, double R2) m, List<ObsPoint> yd, Dictionary<string, List<ObsPoint>> xd, IReadOnlyList<string> drv, int p, int q, DateTimeOffset from, List<ObsPoint> yRaw)
+    private static IFittedModel Build((double[] Coef, double S2, int N, double R2) m, List<ObsPoint> yd, Dictionary<string, List<ObsPoint>> xd, IReadOnlyList<string> drv, int p, int q, DateTimeOffset from, List<ObsPoint> yRaw, int st)
     {
         var c = m.Coef;
-        var notes = new List<string> { Lx.T($"ARX(p = {p}, q = {q}) trên trung bình ngày (chuỗi dẫn xuất).", $"ARX(p = {p}, q = {q}) on daily means (derived series).") };
+        var notes = new List<string> { Lx.T($"ARX(p = {p}, q = {q}) trên trung bình mỗi {st} ngày (chuỗi dẫn xuất; bước = khoảng đo trung vị).", $"ARX(p = {p}, q = {q}) on {st}-day means (derived series; step = median sampling interval).") };
         var phiSum = c.Skip(1).Take(p).Sum(Math.Abs);
         bool stable = p == 1 ? Math.Abs(c[1]) < 1 : Math.Abs(c[2]) < 1 && c[1] + c[2] < 1 && c[2] - c[1] < 1;
         if (!stable) notes.Add(Lx.T("Phần tự hồi quy KHÔNG ổn định (nghiệm ngoài vòng tròn đơn vị) – dự báo dài hạn không tin cậy.", "The autoregressive part is NOT stable (roots outside the unit circle) – long-range forecasts are unreliable."));
@@ -335,14 +346,14 @@ public static class Arx
         var lastDay = yd.Count - 1; var day0 = new DateTimeOffset(from.UtcDateTime.Date, TimeSpan.Zero);
         double[] F(IReadOnlyList<DateTimeOffset> times, Scenario sc)
         {
-            var maxT = times.Count == 0 ? lastDay : (int)Math.Floor((times.Max() - day0).TotalDays);
+            var maxT = times.Count == 0 ? lastDay : (int)Math.Floor((times.Max() - day0).TotalDays / st);
             var yy = new double?[Math.Max(maxT, lastDay) + 1];
             for (var i = 0; i < yd.Count; i++) yy[i] = yd[i].V;
             double X(string d, int day)
             {
                 var k = day + 10;
                 if (day <= lastDay && k >= 0 && k < xd[d].Count && xd[d][k].V is { } v) return v;
-                return sc(d, day0.AddDays(day + 0.5)) ?? throw new ForecastException("MISSING_DRIVER", Lx.T($"Kịch bản thiếu {d}.", $"The scenario lacks {d}."));
+                return sc(d, day0.AddDays(day * st + st / 2.0)) ?? throw new ForecastException("MISSING_DRIVER", Lx.T($"Kịch bản thiếu {d}.", $"The scenario lacks {d}."));
             }
             for (var t = lastDay + 1; t < yy.Length; t++)
             {
@@ -351,7 +362,7 @@ public static class Arx
                 foreach (var d in drv) for (var j = 0; j <= q; j++) v += c[idx++] * X(d, t - j);
                 yy[t] = v;
             }
-            return [.. times.Select(t => { var dd = (int)Math.Floor((t - day0).TotalDays); return dd <= lastDay ? yRaw[^1].V!.Value : yy[dd]!.Value; })];
+            return [.. times.Select(t => { var dd = (int)Math.Floor((t - day0).TotalDays / st); return dd <= lastDay ? yRaw[^1].V!.Value : yy[dd]!.Value; })];
         }
         return new Fitted(Code, yRaw[^1].T, yRaw[^1].V!.Value, [.. names.Select((n, i) => (n, c[i]))], Math.Sqrt(m.S2), m.R2, m.N, notes, drv, F);
     }

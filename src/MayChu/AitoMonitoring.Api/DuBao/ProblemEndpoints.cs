@@ -35,19 +35,22 @@ public static class ProblemEndpoints
                 return Results.Created($"/api/v1/forecast/models/{m.ModelId}", new { m.ModelId, m.ValidStatus, validLabel = ForecastStatus.Label(m.ValidStatus) });
             });
         });
-        g.MapPost("/projects/{projectId:guid}/analysis/snapshot", async (HttpContext http, Guid projectId, SnapshotRequest r, ProblemService svc, TimeProvider clock, CancellationToken ct) =>
+        // phân tích chỉ đọc → GET (khách hàng xem được, không phải thao tác ghi)
+        g.MapGet("/projects/{projectId:guid}/analysis/snapshot", async (HttpContext http, Guid projectId, string? groupCode, DateTimeOffset? at, double? rateDays, ProblemService svc, TimeProvider clock, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;
-            return await Guard(http, async () => Results.Ok(await svc.SnapshotAsync(projectId, string.IsNullOrWhiteSpace(r.GroupCode) ? null : r.GroupCode, r.At ?? clock.GetUtcNow(), Math.Clamp(r.RateDays, 1, 365), ct)));
+            return await Guard(http, async () => Results.Ok(await svc.SnapshotAsync(projectId, string.IsNullOrWhiteSpace(groupCode) ? null : groupCode, at ?? clock.GetUtcNow(), Math.Clamp(rateDays ?? 30, 1, 365), ct)));
         });
-        g.MapPost("/projects/{projectId:guid}/analysis/gradient", async (HttpContext http, Guid projectId, GradientRequest r, ProblemService svc, AitoDbContext db, CancellationToken ct) =>
+        g.MapGet("/projects/{projectId:guid}/analysis/gradient", async (HttpContext http, Guid projectId, Guid a, Guid b, DateTimeOffset from, DateTimeOffset to, ProblemService svc, AitoDbContext db, CancellationToken ct) =>
         {
+            var r = new GradientRequest(a, b, from, to);
             if (await Read(http, projectId) is { } d) return d;
             if (await db.Measurements.CountAsync(m => (m.MeasurementId == r.A || m.MeasurementId == r.B) && m.ProjectId == projectId, ct) != 2) return ApiProblem.NotFound(http);
             return await Guard(http, async () => Results.Ok(await svc.GradientAsync(projectId, r.A, r.B, r.From, r.To, ct)));
         });
-        g.MapPost("/projects/{projectId:guid}/analysis/lag", async (HttpContext http, Guid projectId, LagRequest r, ProblemService svc, AitoDbContext db, CancellationToken ct) =>
+        g.MapGet("/projects/{projectId:guid}/analysis/lag", async (HttpContext http, Guid projectId, Guid target, Guid driver, DateTimeOffset from, DateTimeOffset to, int? maxLagDays, ProblemService svc, AitoDbContext db, CancellationToken ct) =>
         {
+            var r = new LagRequest(target, driver, from, to, maxLagDays ?? 30);
             if (await Read(http, projectId) is { } d) return d;
             if (await db.Measurements.CountAsync(m => (m.MeasurementId == r.Target || m.MeasurementId == r.Driver) && m.ProjectId == projectId, ct) != 2) return ApiProblem.NotFound(http);
             return await Guard(http, async () => Results.Ok(await svc.LagAsync(projectId, r.Target, r.Driver, r.From, r.To, r.MaxLagDays, ct)));

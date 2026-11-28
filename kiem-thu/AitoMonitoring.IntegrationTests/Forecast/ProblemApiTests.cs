@@ -129,7 +129,7 @@ public sealed class ProblemApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var pdf = await a.GetAsync($"/api/v1/forecast/runs/{run.GetProperty("runId").GetGuid()}/report?format=pdf");
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         // tương quan trễ chuyển vị – mực nước
-        var lag = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/analysis/lag", new LagRequest(u, h, T0, T0.AddDays(days), 10))));
+        var lag = await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/analysis/lag?target={u}&driver={h}&from={Uri.EscapeDataString(T0.ToString("O"))}&to={Uri.EscapeDataString(T0.AddDays(days).ToString("O"))}&maxLagDays=10"));
         Assert.Equal(11, lag.GetProperty("lags").GetArrayLength());
     }
 
@@ -147,7 +147,7 @@ public sealed class ProblemApiTests(PostgresFixture fx) : IClassFixture<Postgres
             var pid = (await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/point-attrs"))).EnumerateArray().Single(p => p.GetProperty("code").GetString() == code).GetProperty("pointId").GetGuid();
             await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/point-attrs", new PointAttrRequest(pid, x, y, null, "LOCAL", "MC-1", x, null, null, null))));
         }
-        var snap = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/analysis/snapshot", new SnapshotRequest(null, T0.AddDays(131), 30))));
+        var snap = await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/analysis/snapshot?at={Uri.EscapeDataString(T0.AddDays(131).ToString("O"))}&rateDays=30"));
         var plane = snap.GetProperty("plane");
         Assert.Equal(2, plane.GetProperty("b").GetDouble(), 6); Assert.Equal(-1, plane.GetProperty("c").GetDouble(), 6);
         Assert.Equal(6, snap.GetProperty("differential").GetArrayLength());
@@ -164,7 +164,7 @@ public sealed class ProblemApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Guid Pid(string c) => all.EnumerateArray().Single(p => p.GetProperty("code").GetString() == c).GetProperty("pointId").GetGuid();
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/point-attrs", new PointAttrRequest(Pid("PZ-A"), 0, 0, 50, null, null, null, null, "Thân", null))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/point-attrs", new PointAttrRequest(Pid("PZ-B"), 20, 0, 50, null, null, null, null, "Thân", null))));
-        var gr = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/analysis/gradient", new GradientRequest(pa, pb, T0, T0.AddDays(5)))));
+        var gr = await Ok(await a.GetAsync($"/api/v1/projects/{fx.Seed.Project}/analysis/gradient?a={pa}&b={pb}&from={Uri.EscapeDataString(T0.ToString("O"))}&to={Uri.EscapeDataString(T0.AddDays(5).ToString("O"))}"));
         Assert.Equal(20, gr.GetProperty("l").GetDouble(), 9);
         Assert.Equal(0.25, gr.GetProperty("series")[0].GetProperty("i").GetDouble(), 9);
         // viewer không sửa thuộc tính điểm

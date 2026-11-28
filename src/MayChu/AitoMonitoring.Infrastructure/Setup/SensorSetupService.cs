@@ -619,6 +619,94 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         d.ConnectionConfig = JsonSerializer.SerializeToDocument(o);
     }
 
+    /// <summary>Một thiết bị RS-485 máy thu thập đang thấy: cổng, địa chỉ, loại (hồ sơ) và thông số đường truyền thực tế.</summary>
+    private sealed record SeenDevice(string Port, int Unit, string Profile, int Baud, string Parity, int StopBits, string Source);
+
+    /// <summary>Máy thu thập im lặng lâu hơn mốc này = không tính là "đang thấy" thiết bị (chống gán theo kết quả dò cũ).</summary>
+    public static readonly TimeSpan AutoBindMaxAge = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// TỰ GÁN theo thiết bị dò thấy (chủ dự án 28/11/2026: "sao lại phức tạp vậy?" → chọn "tự gán theo cổng dò thấy"):
+    /// datalogger RS-485 qua máy thu thập mà CHƯA gán máy, khai cổng + địa chỉ + loại trùng với thiết bị một máy đang thấy → gán ngay cho máy đó
+    /// (một máy – nhiều dự án), không cần chọn ở bước 3. Bằng chứng "đang thấy": (1) kết quả tự dò trên cổng trống (discovery.found);
+    /// (2) thiết bị cùng cổng + địa chỉ + loại mà máy đang đọc được cho dự án khác (cùng một thiết bị vật lý trên cùng đường RS-485).
+    /// Hai máy cùng thấy một cổng + địa chỉ → không đoán, để người dùng chọn. Thông số baud/parity/stop lấy theo thiết bị thật.
+    /// Trả số datalogger đã gán.
+    /// </summary>
+    public async Task<int> AutoBindDiscoveredAsync(Guid machineId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var m = await db.EdgeMachines.SingleOrDefaultAsync(x => x.MachineId == machineId, ct);
+        if (m?.Snapshot is null || now - m.LastSeenAt > AutoBindMaxAge) return 0;
+        var snap = m.Snapshot.RootElement;
+        var seen = new List<SeenDevice>();
+        if (snap.TryGetProperty("discovery.found", out var found) && found.ValueKind == JsonValueKind.Array)
+            foreach (var f in found.EnumerateArray())
+                if (f.ValueKind == JsonValueKind.Object && Gateway.GatewayService.Str(f, "port") is { } fp && Gateway.GatewayService.Int(f, "unitId") is { } fu
+                    && Gateway.GatewayService.Str(f, "profileCode") is { } fpc && Gateway.GatewayService.Int(f, "baudRate") is { } fb
+                    && Gateway.GatewayService.Str(f, "parity") is { } fpar && Gateway.GatewayService.Int(f, "stopBits") is { } fs)
+                    seen.Add(new(fp, fu, fpc, fb, fpar, fs, "DISCOVERY"));
+
+        var rs485 = await (from d in db.Dataloggers
+                           join a in db.StationDeviceAssignments on d.DataloggerId equals a.DeviceId
+                           join st in db.Stations on a.StationId equals st.StationId
+                           join pr in db.Projects on st.ProjectId equals pr.ProjectId
+                           where d.Transport == Transports.Rs485 && d.ConnectionConfig != null && a.DeviceKind == "DATALOGGER" && a.SupersededAt == null
+                                 && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now)
+                           select new { Logger = d, st.ProjectId, pr.Code }).ToListAsync(ct);
+        static string? Owner(Datalogger d) => Gateway.GatewayService.Str(d.ConnectionConfig!.RootElement, "sourceIdentityId");
+        var linked = (await db.EdgeMachineIdentities.Select(l => new { l.MachineId, l.SourceIdentityId }).ToListAsync(ct))
+            .ToDictionary(l => l.SourceIdentityId.ToString(), l => l.MachineId);
+        // (2) thiết bị máy này đang đọc ĐƯỢC cho dự án khác (trạng thái đọc gần nhất không lỗi)
+        foreach (var x in rs485.Where(x => Owner(x.Logger) is { } o && linked.TryGetValue(o, out var mm) && mm == machineId))
+        {
+            var c = x.Logger.ConnectionConfig!.RootElement;
+            if (Gateway.GatewayService.Str(c, "port") is not { } port || Gateway.GatewayService.Int(c, "unitId") is not { } unit || x.Logger.ProfileCode is not { } prof) continue;
+            if (!ReadOk(snap, x.Logger.SerialNumber)) continue;
+            seen.Add(new(port, unit, prof, Gateway.GatewayService.Int(c, "baudRate") ?? 38400, Gateway.GatewayService.Str(c, "parity") ?? "None",
+                Gateway.GatewayService.Int(c, "stopBits") ?? 1, "READING"));
+        }
+        if (seen.Count == 0) return 0;
+
+        // máy khác cũng đang thấy cùng cổng + địa chỉ + loại → mơ hồ, không tự gán
+        var others = await db.EdgeMachines.AsNoTracking().Where(x => x.MachineId != machineId && x.LastSeenAt >= now - AutoBindMaxAge && x.Snapshot != null)
+            .Select(x => x.Snapshot).ToListAsync(ct);
+        bool SeenElsewhere(SeenDevice v) => others.Any(o => o!.RootElement.TryGetProperty("discovery.found", out var ff) && ff.ValueKind == JsonValueKind.Array
+            && ff.EnumerateArray().Any(f => f.ValueKind == JsonValueKind.Object && string.Equals(Gateway.GatewayService.Str(f, "port"), v.Port, StringComparison.OrdinalIgnoreCase)
+                && Gateway.GatewayService.Int(f, "unitId") == v.Unit && Gateway.GatewayService.Str(f, "profileCode") == v.Profile));
+
+        var bound = 0;
+        foreach (var x in rs485)
+        {
+            var d = x.Logger; var c = d.ConnectionConfig!.RootElement;
+            if (Gateway.GatewayService.Str(c, "via") is { } via && via != Connections.Collector) continue;
+            if (Owner(d) is { } o && linked.ContainsKey(o)) continue;                 // đã gán máy (máy này hoặc máy khác)
+            var port = Gateway.GatewayService.Str(c, "port"); var unit = Gateway.GatewayService.Int(c, "unitId");
+            if (string.IsNullOrWhiteSpace(port) || unit is null || d.ProfileCode is null) continue;
+            var v = seen.FirstOrDefault(s => string.Equals(s.Port, port.Trim(), StringComparison.OrdinalIgnoreCase) && s.Unit == unit && s.Profile == d.ProfileCode);
+            if (v is null || SeenElsewhere(v)) continue;
+            var identity = await BindMachineAsync(x.ProjectId, d, m, ct);
+            var node = System.Text.Json.Nodes.JsonNode.Parse(c.GetRawText())!.AsObject();
+            node["via"] = Connections.Collector; node["port"] = v.Port; node["baudRate"] = v.Baud; node["parity"] = v.Parity; node["stopBits"] = v.StopBits;
+            node["sourceIdentityId"] = identity.ToString();
+            d.ConnectionConfig = JsonDocument.Parse(node.ToJsonString());
+            Audit("he-thong", "collector.autobind", "datalogger", d.DataloggerId, x.ProjectId,
+                new { machine = m.MachineId, m.Hostname, v.Port, unit = v.Unit, v.Profile, evidence = v.Source, project = x.Code });
+            await db.SaveChangesAsync(ct);
+            bound++;
+        }
+        return bound;
+    }
+
+    /// <summary>Lần đọc gần nhất của datalogger trên máy này không lỗi (khóa "&lt;bộ đọc&gt;.&lt;serial&gt;.comm" trong nhịp tim, code rỗng = đọc được).</summary>
+    private static bool ReadOk(JsonElement snap, string serial)
+    {
+        foreach (var p in snap.EnumerateObject())
+            if (p.Name.EndsWith($".{serial}.comm", StringComparison.Ordinal) && p.Value.ValueKind == JsonValueKind.Object)
+                return !p.Value.TryGetProperty("code", out var c) || c.ValueKind == JsonValueKind.Null || (c.ValueKind == JsonValueKind.String && c.GetString() is null or "" or "OK");
+        return false;
+    }
+
     /// <summary>
     /// Gán máy thu thập (tự đăng ký, không mã) vào dự án cho datalogger này. MỘT MÁY – NHIỀU DỰ ÁN (chủ dự án 28/11/2026): máy đang phục vụ
     /// dự án khác vẫn giữ dự án đó, chỉ THÊM dự án này. Danh tính của máy cho dự án này chọn theo thứ tự:

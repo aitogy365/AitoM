@@ -59,7 +59,7 @@ public sealed class CollectorOptions
     public long SpoolMaxBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     public int BatchMaxReadings { get; set; } = 500;
     public int UploadIntervalSeconds { get; set; } = 10;
-    public int ConfigRefreshSeconds { get; set; } = 300;
+    public int ConfigRefreshSeconds { get; set; } = 60; // 60 s: máy chủ tự gán datalogger (28/11/2026) → máy đọc ngay trong vòng 1 phút
     public int HeartbeatSeconds { get; set; } = 60;
     public int RetentionDays { get; set; } = 7;
     public int MaxBackoffSeconds { get; set; } = 900;

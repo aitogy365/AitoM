@@ -152,6 +152,56 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.Equal(["current"], seen1["Z8-RS-1"]);
     }
 
+    private static async Task Beat(HttpClient m, object snapshot) =>
+        Assert.Equal(HttpStatusCode.NoContent, (await m.PostAsJsonAsync("/api/v1/edge/heartbeats", new { reportedAt = DateTimeOffset.UtcNow, collectorVersion = "1.1.0", snapshot })).StatusCode);
+    private static object Found(string port, int unit, int baud) => new
+    {
+        port, baudRate = baud, parity = "None", stopBits = 1, unitId = unit, kind = "SENECA_Z8AI", profileCode = "SENECA_Z8AI_R02", machineId = 0x0E02, firmware = 756, seenAt = DateTimeOffset.UtcNow,
+    };
+
+    /// <summary>
+    /// Tự gán theo thiết bị dò thấy (chủ dự án 28/11/2026 "sao lại phức tạp vậy?"): khai Z-8AI COM + địa chỉ, KHÔNG chọn máy; máy thu thập dò thấy đúng
+    /// cổng + địa chỉ → tự gán (theo baud thật); dự án khác khai cùng thiết bị máy đang đọc được → cũng tự gán; hai máy cùng thấy → không đoán.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task TuGan_TheoThietBiDoThay_KhongCanChonMay()
+    {
+        var a = await Admin();
+        async Task<Guid> NewProject(string name, PlanDatalogger d)
+        {
+            var pr = new PlanProject(null, null, "Khách hàng tự gán", name, null, null, null, null, null, null, 3600);
+            return (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(pr, null, [], [d]))))).GetProperty("projectId").GetGuid();
+        }
+        async Task<string?> Owner(Guid p) => (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single().GetProperty("connection")
+            .TryGetProperty("sourceIdentityId", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString() : null;
+
+        var pX = await NewProject("Tự gán X", new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-TU-GAN-1", Rs485("COM41", 7), [Ma("TG-X", "1")]));
+        var pc = NewMachine("PC-TU-GAN");
+        Assert.Equal(0, (await Cfg(pc)).GetProperty("devices").GetArrayLength());
+        Assert.Null(await Owner(pX));
+
+        // (1) máy dò thấy Z-8AI ở COM41 địa chỉ 7 (baud thật 19200) → tự gán, máy đọc ngay, baud theo thiết bị
+        await Beat(pc, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM41", 7, 19200) } });
+        Assert.NotNull(await Owner(pX));
+        var dev = (await Cfg(pc)).GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("serialNumber").GetString() == "Z8-TU-GAN-1");
+        Assert.Equal(19200, dev.GetProperty("connectionConfig").GetProperty("baudRate").GetInt32());
+        Assert.Equal(["current"], Seen(await Cfg(pc))["Z8-TU-GAN-1"]);
+
+        // (2) dự án khác khai CÙNG thiết bị (COM41/7) – máy đang đọc được nó → tự gán thêm dự án này
+        var pY = await NewProject("Tự gán Y", new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-TU-GAN-2", Rs485("COM41", 7), [Ma("TG-Y", "1")]));
+        await Beat(pc, new Dictionary<string, object?> { ["seneca-z8ai.Z8-TU-GAN-1.comm"] = new { code = (string?)null, unitId = 7 } });
+        Assert.NotNull(await Owner(pY));
+        Assert.Equal(["Z8-TU-GAN-1", "Z8-TU-GAN-2"], Seen(await Cfg(pc)).Keys.Order());
+
+        // (3) hai máy cùng thấy COM42/7 → không đoán, chờ người dùng chọn ở bước 3
+        var pZ = await NewProject("Tự gán Z", new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-TU-GAN-3", Rs485("COM42", 7), [Ma("TG-Z", "1")]));
+        var pc2 = NewMachine("PC-TU-GAN-HAI");
+        await Cfg(pc2);
+        await Beat(pc2, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM42", 7, 38400) } });
+        await Beat(pc, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM42", 7, 38400) } });
+        Assert.Null(await Owner(pZ));
+    }
+
     /// <summary>
     /// Một máy – nhiều dự án (chủ dự án 28/11/2026, ảnh DEMO4 "Chưa gán" vì PC đang thuộc GIALAP-Z8AI): máy đã phục vụ dự án A vẫn chọn được ở dự án B;
     /// gán xong máy đọc CẢ HAI, số liệu mỗi dự án vào đúng dự án (khóa máy + sourceIdentityId của dự án), không gửi được cho dự án không gán;

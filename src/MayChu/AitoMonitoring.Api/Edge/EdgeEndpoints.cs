@@ -75,7 +75,8 @@ public static class EdgeEndpoints
             };
         }).WithMetadata(new RequestSizeLimitAttribute(12 * 1024 * 1024));
 
-        edge.MapPost("/heartbeats", async (HttpContext http, HeartbeatRequest req, EdgeService svc, CancellationToken ct) =>
+        edge.MapPost("/heartbeats", async (HttpContext http, HeartbeatRequest req, EdgeService svc, Infrastructure.Setup.SensorSetupService setup,
+            ILoggerFactory logs, CancellationToken ct) =>
         {
             var caller = await svc.ResolveAsync(Bearer(http), Machine(http), ct);
             if (caller is null) return Unauthorized(http);
@@ -83,6 +84,9 @@ public static class EdgeEndpoints
                 return ApiProblem.Of(http, 422, "CONTRACT_INVALID", "snapshot phải là đối tượng JSON ≤ 32000 ký tự.");
             await svc.RecordMachineSnapshotAsync(caller.Machine, req, ct);
             foreach (var id in caller.Identities) await svc.RecordHeartbeatAsync(id, req, ct); // sức khỏe máy hiện ở mọi dự án máy phục vụ
+            // tự gán datalogger chưa gán máy mà máy này đang thấy (28/11/2026) – lỗi ở đây không được làm hỏng nhịp tim
+            try { await setup.AutoBindDiscoveredAsync(caller.Machine.MachineId, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { logs.CreateLogger("AutoBind").LogWarning(ex, "Tự gán theo thiết bị dò thấy lỗi"); }
             return Results.NoContent();
         });
 

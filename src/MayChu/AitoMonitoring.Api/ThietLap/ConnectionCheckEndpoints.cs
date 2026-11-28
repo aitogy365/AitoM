@@ -71,7 +71,7 @@ public static class ConnectionCheckEndpoints
             {
                 var m = machineOf(G("sourceIdentityId"));
                 link = m.Hostname is null
-                    ? new("COLLECTOR", null, "NONE", "Dự án chưa có máy thu thập nào – cài và chạy phần mềm thu thập trên máy tính hiện trường, rồi chọn máy ở bước 3. Truyền tin và Lưu.", null)
+                    ? new("COLLECTOR", null, "NONE", "Chưa có máy thu thập nào nhận datalogger này – bật phần mềm thu thập trên máy tính cắm datalogger: máy thấy đúng cổng + địa chỉ là tự gán trong khoảng 1 phút (hoặc chọn máy ở bước 3. Truyền tin).", null)
                     : now - m.LastSeenAt <= MachineSilence
                         ? new("COLLECTOR", m.Hostname, "ONLINE", $"Máy thu thập {m.Hostname} đang chạy", m.LastSeenAt)
                         : new("COLLECTOR", m.Hostname, "OFFLINE", $"Máy thu thập {m.Hostname} không báo về từ {Ago(now, m.LastSeenAt)} – máy tắt, phần mềm thu thập không chạy hoặc mất Internet.", m.LastSeenAt);

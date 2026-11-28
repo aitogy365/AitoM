@@ -112,4 +112,73 @@ public static class ForecastReportBuilder
             new ReportSection("GIOI_HAN", L("Cảnh báo, giả định và giới hạn", "Warnings, assumptions and limits"), SectionStatus.HasData, notes),
         ], []) { En = Lx.En };
     }
+
+    private static readonly Dictionary<string, (string Vi, string En)> ProblemNames = new()
+    {
+        ["SETTLEMENT_EMBANKMENT"] = ("Lún nền đắp trên đất yếu", "Embankment settlement on soft ground"),
+        ["SETTLEMENT_STRUCTURE"] = ("Lún công trình", "Structure settlement"),
+        ["SETTLEMENT_EXCAVATION"] = ("Lún quanh hố đào sâu", "Settlement around a deep excavation"),
+        ["DAM_DISPLACEMENT"] = ("Chuyển vị đập", "Dam displacement"),
+        ["DAM_SEEPAGE"] = ("Thấm và áp lực nước lỗ rỗng", "Seepage and pore water pressure"),
+    };
+
+    /// <summary>Báo cáo lần dự báo cho các mô hình chung (tiệm cận, HST/HTT/HST động, ARX, Kalman).</summary>
+    public static ReportDocument Generic(Project project, string? customer, ModelVersion m, ForecastRun run, string measurementCode, string? pointCode, DateTimeOffset now)
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(project.Timezone);
+        var res = m.Result.RootElement; var fit = res.GetProperty("fit"); var val = res.GetProperty("validation"); var tgt = res.GetProperty("target"); var outs = run.Outputs.RootElement;
+        var unit = tgt.GetProperty("unit").GetString() ?? "";
+        var pn = ProblemNames.TryGetValue(m.Problem, out var nm) ? L(nm.Vi, nm.En) : m.Problem;
+        var drivers = res.TryGetProperty("driverMeasurements", out var dm) && dm.ValueKind == JsonValueKind.Object ? string.Join(", ", dm.EnumerateObject().Select(x => x.Name)) : "";
+        var kv = new KeyValueBlock([
+            new(L("Bài toán", "Problem"), pn),
+            new(L("Thuật toán", "Algorithm"), $"{m.Algorithm} ({m.AlgorithmVersion})"),
+            new(L("Điểm / phép đo mục tiêu", "Target point / measurement"), $"{pointCode ?? "—"} / {measurementCode} ({tgt.GetProperty("role").GetString()}, {unit})"),
+            new(L("Chuỗi điều khiển", "Driver series"), drivers.Length > 0 ? drivers : "—"),
+            new(L("Cửa sổ hiệu chỉnh", "Calibration window"), $"{Dt(m.WindowFrom, tz)} → {Dt(m.WindowTo, tz)}"),
+            new(L("Snapshot dữ liệu", "Data snapshot"), $"{Dt(m.DataCutoff, tz)} · {m.InputFingerprint[..16]}…"),
+            new(L("Mã mô hình / lần dự báo", "Model / run id"), $"{m.ModelId} / {run.RunId}"),
+            new(L("Trạng thái kiểm định", "Validation status"), ForecastStatus.Label(m.ValidStatus)),
+            new(L("Phê duyệt kỹ thuật", "Engineering approval"), m.ApprovalStatus == ApprovalStatuses.Approved ? L("ĐÃ DUYỆT", "APPROVED") : m.ApprovalStatus == ApprovalStatuses.Rejected ? L("TỪ CHỐI", "REJECTED") : L("CHƯA DUYỆT", "NOT APPROVED")),
+            new(L("Trạng thái lần dự báo", "Forecast status"), ForecastStatus.Label(run.Status)),
+            new(L("σ phần dư · R² · số mẫu", "Residual σ · R² · samples"), $"{N(D(fit, "sigma"), 3)} {unit} · {N(D(fit, "r2"), 4)} · {(fit.TryGetProperty("n", out var nn) ? nn.GetInt32() : 0)}"),
+        ]);
+        var coef = new TableBlock(L("Hệ số mô hình", "Model coefficients"), [L("Tham số", "Parameter"), L("Giá trị", "Value")],
+            [.. fit.GetProperty("coefficients").EnumerateArray().Select(c => new object?[] { c.GetProperty("name").GetString(), N(D(c, "value"), 6) })], [1]);
+        var notes = fit.GetProperty("notes").EnumerateArray().Select(x => (Block)new ParagraphBlock(x.GetString() ?? "", "note")).ToList();
+        var series = run.Series.RootElement.EnumerateArray().ToList();
+        var extra = new List<ChartExtraSeries> { new(L("Dự báo", "Forecast"), [new ChartPoint(run.OriginAt, D(outs, "originValue")), .. series.Select(q => new ChartPoint(q.GetProperty("t").GetDateTimeOffset(), D(q, "value")))], true) };
+        if (series.Any(q => D(q, "lower") is not null))
+        {
+            extra.Add(new(L("Cận dưới 90 %", "Lower 90 %"), [.. series.Select(q => new ChartPoint(q.GetProperty("t").GetDateTimeOffset(), D(q, "lower")))], true));
+            extra.Add(new(L("Cận trên 90 %", "Upper 90 %"), [.. series.Select(q => new ChartPoint(q.GetProperty("t").GetDateTimeOffset(), D(q, "upper")))], true));
+        }
+        var chart = new ChartBlock(L("Thực đo và dự báo", "Measured and forecast"), unit, L("Thực đo", "Measured"),
+            [.. tgt.GetProperty("points").EnumerateArray().Select(q => new ChartPoint(q.GetProperty("t").GetDateTimeOffset(), D(q, "v")))],
+            L("Nét đứt: dự báo theo kịch bản; khoảng 90 % chỉ khi độ phủ ngoài mẫu đạt tiêu chí kỹ sư.", "Dashed: scenario forecast; the 90 % interval only when out-of-sample coverage meets the engineer's criterion.")) { Extra = extra };
+        var fcTable = new TableBlock(L("Chuỗi dự báo", "Forecast series"), [L("Thời điểm", "Time"), L("Ngày", "Days"), $"{L("Dự báo", "Forecast")} ({unit})", L("Cận dưới", "Lower"), L("Cận trên", "Upper"), L("Ghi chú", "Note")],
+            [.. series.Select(q => new object?[] { Dt(q.GetProperty("t").GetDateTimeOffset(), tz), N(D(q, "stepsAhead"), 0), N(D(q, "value"), 3), N(D(q, "lower"), 3), N(D(q, "upper"), 3),
+                (q.GetProperty("outOfDomain").GetBoolean() ? L("NGOẠI SUY ", "EXTRAPOLATION ") : "") + (q.GetProperty("outOfScope").GetBoolean() ? L("ngoài thời hạn đã kiểm định", "outside the validated horizon") : "") })], [1, 2, 3, 4]);
+        var valTable = new TableBlock(L("Kiểm định cuốn chiếu (ngoài mẫu)", "Rolling-origin validation (out of sample)"),
+            [L("Thời hạn ≤ (ngày)", "Horizon ≤ (days)"), "n", "MAE", "RMSE", "Bias", L("RMSE đối chứng", "Baseline RMSE"), "q90", L("Độ phủ 90 %", "90 % coverage")],
+            [.. val.GetProperty("buckets").EnumerateArray().Select(b => new object?[] { N(D(b, "horizonDays"), 0), (long)b.GetProperty("n").GetInt32(), N(D(b, "mae"), 3), N(D(b, "rmse"), 3), N(D(b, "bias"), 3),
+                N(D(b, "baselineRmse"), 3), N(D(b, "q90"), 3), D(b, "coverage90") is { } c ? N(c * 100, 0) + " %" : "—" })], [0, 1, 2, 3, 4, 5, 6],
+            val.TryGetProperty("note", out var vn) ? vn.GetString() : null);
+        var lim = new List<Block>();
+        if (outs.TryGetProperty("assumptions", out var asm)) lim.AddRange(asm.EnumerateArray().Select(x => (Block)new ParagraphBlock(L("Giả định kịch bản: ", "Scenario assumption: ") + x.GetString())));
+        lim.AddRange(run.Warnings.RootElement.EnumerateArray().Select(w => (Block)new ParagraphBlock(w.GetProperty("message").GetString() ?? "", "note")));
+        lim.AddRange(res.GetProperty("acceptanceReasons").EnumerateArray().Select(x => (Block)new ParagraphBlock(x.GetString() ?? "", "note")));
+        lim.Add(new ParagraphBlock(L("Kết quả là ước lượng thống kê từ số liệu quan trắc – không phải kết luận an toàn công trình/đập; cần kỹ sư có thẩm quyền đánh giá trước khi dùng cho quyết định kỹ thuật.",
+            "These are statistical estimates from monitoring data – not a safety conclusion; they must be reviewed by an authorised engineer before any technical decision."), "expert"));
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, tz).DateTime);
+        var period = new ResolvedPeriod("FORECAST", today, today.AddDays(1), now, now, now, true, L("Lần dự báo", "Forecast run"), project.Timezone);
+        return new ReportDocument("DU_BAO_" + m.Algorithm, $"{L("Phân tích – dự báo", "Analysis & forecast")}: {pn}", project.Code, project.Name, customer, period, now, run.CreatedAt, "STANDARD",
+        [
+            new ReportSection("THONG_TIN", L("Thông tin và truy nguyên", "Information and traceability"), SectionStatus.HasData, [kv]),
+            new ReportSection("MO_HINH", L("Mô hình", "Model"), SectionStatus.HasData, [coef, .. notes]),
+            new ReportSection("DU_BAO", L("Dự báo", "Forecast"), SectionStatus.HasData, [chart, fcTable]),
+            new ReportSection("KIEM_DINH", L("Kiểm định", "Validation"), SectionStatus.HasData, [valTable]),
+            new ReportSection("GIOI_HAN", L("Giả định, cảnh báo và giới hạn", "Assumptions, warnings and limits"), SectionStatus.HasData, lim),
+        ], []) { En = Lx.En };
+    }
 }

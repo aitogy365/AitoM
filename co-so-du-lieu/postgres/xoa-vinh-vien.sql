@@ -93,6 +93,7 @@ BEGIN
   -- ---------------------------------------------------------------- 3. sao lưu + xóa (con → cha)
   FOR r IN SELECT * FROM (VALUES
     -- 28/11: nền phân tích – dự báo (schema fc, FC_001)
+    (-18, 'fc.point_attr',            'project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point)'),
     (-17, 'fc.forecast_run',          'project_id IN (SELECT id FROM xvv_project) OR model_id IN (SELECT model_id FROM fc.model_version WHERE measurement_id IN (SELECT id FROM xvv_meas))'),
     (-16, 'fc.model_version',         'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
     (-15, 'fc.scenario',              'project_id IN (SELECT id FROM xvv_project)'),

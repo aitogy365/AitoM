@@ -78,6 +78,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ForecastScenario> ForecastScenarios => Set<ForecastScenario>();
     public DbSet<ForecastRun> ForecastRuns => Set<ForecastRun>();
     public DbSet<ForecastJob> ForecastJobs => Set<ForecastJob>();
+    public DbSet<PointAttr> PointAttrs => Set<PointAttr>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -737,6 +738,15 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => x.ModelId);
             e.HasOne<ModelVersion>().WithMany().HasForeignKey(x => x.ModelId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ForecastScenario>().WithMany().HasForeignKey(x => x.ScenarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<PointAttr>(e =>
+        {
+            e.ToTable("point_attr", "fc");
+            e.HasKey(x => x.AttrId);
+            e.HasIndex(x => x.PointId).IsUnique().HasFilter("superseded_at IS NULL");
+            e.HasIndex(x => new { x.ProjectId, x.SectionCode });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<ForecastJob>(e =>
         {

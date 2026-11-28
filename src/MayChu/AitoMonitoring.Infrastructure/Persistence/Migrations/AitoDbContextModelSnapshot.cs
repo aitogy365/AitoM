@@ -3282,6 +3282,85 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("physical_sensor", "core");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.PointAttr", b =>
+                {
+                    b.Property<Guid>("AttrId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("attr_id");
+
+                    b.Property<string>("Chainage")
+                        .HasColumnType("text")
+                        .HasColumnName("chainage");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CrsCode")
+                        .HasColumnType("text")
+                        .HasColumnName("crs_code");
+
+                    b.Property<double?>("OffsetM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("offset_m");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("SectionCode")
+                        .HasColumnType("text")
+                        .HasColumnName("section_code");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<double?>("X")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x");
+
+                    b.Property<double?>("Y")
+                        .HasColumnType("double precision")
+                        .HasColumnName("y");
+
+                    b.Property<double?>("Z")
+                        .HasColumnType("double precision")
+                        .HasColumnName("z");
+
+                    b.Property<string>("Zone")
+                        .HasColumnType("text")
+                        .HasColumnName("zone");
+
+                    b.HasKey("AttrId")
+                        .HasName("pk_point_attr");
+
+                    b.HasIndex("PointId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_point_attr_point_id")
+                        .HasFilter("superseded_at IS NULL");
+
+                    b.HasIndex("ProjectId", "SectionCode")
+                        .HasDatabaseName("ix_point_attr_project_id_section_code");
+
+                    b.ToTable("point_attr", "fc");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Project", b =>
                 {
                     b.Property<Guid>("ProjectId")
@@ -5877,6 +5956,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SensorProfileCode")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_physical_sensor_sensor_profile_sensor_profile_code");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.PointAttr", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_attr_monitoring_point_point_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_point_attr_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Project", b =>

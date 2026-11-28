@@ -12,7 +12,8 @@ namespace AitoMonitoring.Api.DuBao;
 public sealed record ManualPointRole(string Role, string? Unit = null);
 public sealed record ManualPointRequest(string Code, string? Name, string PointType, List<ManualPointRole> Roles, string? GroupCode = null, Guid? StructureId = null);
 /// <summary>Một dòng mẫu Excel Việt Nam: STT · Ngày đo · Mã điểm · Cao độ (m) · Độ lún tích lũy (mm) · Chiều cao đắp (m) · Giai đoạn · Ghi chú.</summary>
-public sealed record ManualRowIn(string? PointCode, string? Date, string? Elevation, string? Settlement, string? FillHeight, string? Stage, string? Note);
+/// <remarks>Mẫu chung (đập, thấm…): Role + Value thay cho các cột cố định – Ngày | Mã điểm | Vai trò | Giá trị (đơn vị hiển thị của vai trò).</remarks>
+public sealed record ManualRowIn(string? PointCode, string? Date, string? Elevation, string? Settlement, string? FillHeight, string? Stage, string? Note, string? Role = null, string? Value = null);
 public sealed record ManualEntryRequest(string DateFormat, string Decimal, List<ManualRowIn> Rows, string? FileName = null, string? FileSha256 = null);
 public sealed record ManualParsedDto(int Row, string PointCode, Guid MeasurementId, string Role, DateTimeOffset MeasuredAt, double Value, string Unit, bool Exists);
 public sealed record ManualErrorDto(int Row, string Field, string Message);
@@ -33,6 +34,7 @@ public static class ManualEntryEndpoints
         ["MARK_ELEVATION"] = ("m", "H"), ["SETTLEMENT"] = ("mm", "S"), ["EMBANKMENT_HEIGHT"] = ("m", "FILL"), ["EXCAVATION_DEPTH"] = ("m", "DEPTH"),
         ["DISP_X"] = ("mm", "DX"), ["DISP_Y"] = ("mm", "DY"), ["DISP_Z"] = ("mm", "DZ"), ["WALL_DISP"] = ("mm", "WALL"), ["GROUNDWATER"] = ("m", "GW"),
         ["HEAD"] = ("m", "HEAD"), ["RESERVOIR_UP"] = ("m", "UP"), ["RESERVOIR_DOWN"] = ("m", "DOWN"), ["RAIN"] = ("mm", "RAIN"),
+        ["PORE_PRESSURE"] = ("kPa", "PP"), ["AIR_TEMP"] = ("°C", "TA"), ["CONCRETE_TEMP"] = ("°C", "TC"), ["LOAD"] = ("kPa", "LOAD"), ["BAROMETRIC"] = ("kPa", "BARO"),
     };
     private static readonly string[] PointTypes = ["SURVEY_MARK", "SETTLEMENT_PLATE", "PLUMB", "WATER_GAUGE", "OTHER"];
 
@@ -189,13 +191,19 @@ public static class ManualEntryEndpoints
         for (var i = 0; i < r.Rows.Count; i++)
         {
             var x = r.Rows[i]; var row = i + 1; var code = (x.PointCode ?? "").Trim();
-            if (code.Length == 0 && string.IsNullOrWhiteSpace(x.Date) && string.IsNullOrWhiteSpace(x.Elevation) && string.IsNullOrWhiteSpace(x.Settlement) && string.IsNullOrWhiteSpace(x.FillHeight)) continue;
+            if (code.Length == 0 && string.IsNullOrWhiteSpace(x.Date) && string.IsNullOrWhiteSpace(x.Elevation) && string.IsNullOrWhiteSpace(x.Settlement) && string.IsNullOrWhiteSpace(x.FillHeight) && string.IsNullOrWhiteSpace(x.Value)) continue;
             if (code.Length == 0) { errors.Add(new(row, "pointCode", "Thiếu mã điểm.")); continue; }
             DateTimeOffset t;
             try { t = ManualParse.Time(x.Date, r.DateFormat, tz); }
             catch (ForecastException e) { errors.Add(new(row, "date", e.Message)); continue; }
             var any = false;
-            foreach (var (field, text, role, unit) in new[] { ("elevation", x.Elevation, "MARK_ELEVATION", "m"), ("settlement", x.Settlement, "SETTLEMENT", "mm"), ("fillHeight", x.FillHeight, "EMBANKMENT_HEIGHT", "m") })
+            var cols = string.IsNullOrWhiteSpace(x.Role)
+                ? new[] { ("elevation", x.Elevation, "MARK_ELEVATION", "m"), ("settlement", x.Settlement, "SETTLEMENT", "mm"), ("fillHeight", x.FillHeight, "EMBANKMENT_HEIGHT", "m") }
+                : SeriesRoles.Dimension.ContainsKey(x.Role.Trim().ToUpperInvariant())
+                    ? [("value", x.Value, x.Role.Trim().ToUpperInvariant(), ProblemService.DisplayUnit(x.Role.Trim().ToUpperInvariant()))]
+                    : null;
+            if (cols is null) { errors.Add(new(row, "role", $"Vai trò không hợp lệ: {x.Role}.")); continue; }
+            foreach (var (field, text, role, unit) in cols)
             {
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 any = true;
@@ -206,7 +214,7 @@ public static class ManualEntryEndpoints
                 if (m is null) { errors.Add(new(row, field, $"Điểm {code} chưa có phép đo vai trò {role} (tạo điểm đo định kỳ hoặc gắn vai trò trước).")); continue; }
                 parsed.Add((row, code, m.MeasurementId, role, t, v, unit));
             }
-            if (!any) errors.Add(new(row, "value", "Dòng không có giá trị cao độ / độ lún / chiều cao đắp."));
+            if (!any) errors.Add(new(row, "value", "Dòng không có giá trị."));
         }
         var dups = parsed.GroupBy(p => (p.M, p.T)).Where(gp => gp.Count() > 1).SelectMany(gp => gp.Skip(1)).ToList();
         foreach (var dp in dups) errors.Add(new(dp.Row, "date", $"Trùng thời điểm với dòng khác cho điểm {dp.Code} ({dp.Role})."));

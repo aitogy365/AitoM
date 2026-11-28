@@ -114,6 +114,7 @@ app.MapPointEndpoints();
 app.MapStructureEndpoints();
 app.MapManualEntryEndpoints();
 app.MapForecastEndpoints();
+app.MapProblemEndpoints();
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();

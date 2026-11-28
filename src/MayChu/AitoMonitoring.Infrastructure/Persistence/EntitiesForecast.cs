@@ -218,3 +218,26 @@ public sealed class ForecastJob
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
 }
+
+/// <summary>
+/// Thuộc tính hình học của điểm cho phân tích không gian (FC_002, 28/11/2026): tọa độ phẳng x/y (m, hệ CrsCode), cao độ z (m – cao độ đầu đo / mốc),
+/// mặt cắt, khoảng cách tới mép hố đào hoặc trục đập (m, có dấu), lý trình, vùng (thân / nền / vai…). Phiên bản: dòng cũ có superseded_at.
+/// </summary>
+public sealed class PointAttr
+{
+    public Guid AttrId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid PointId { get; set; }
+    public double? X { get; set; }
+    public double? Y { get; set; }
+    public double? Z { get; set; }
+    public string? CrsCode { get; set; }
+    public string? SectionCode { get; set; }
+    public double? OffsetM { get; set; }
+    public string? Chainage { get; set; }
+    public string? Zone { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+    public DateTimeOffset? SupersededAt { get; set; }
+    public required string CreatedBy { get; set; }
+    public required string ChangeReason { get; set; }
+}

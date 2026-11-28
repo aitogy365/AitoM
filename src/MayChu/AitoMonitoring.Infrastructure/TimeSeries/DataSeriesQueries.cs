@@ -49,11 +49,13 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
             GROUP BY measured_at)
           """
         : $"""
-          SELECT measured_at, raw_number AS value, if(quality_source IS NULL, 'VALID', 'SUSPECT') AS quality, CAST([], 'Array(String)') AS ids
-          FROM {ch.Database}.raw_reading
-          WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
-            AND raw_kind = 'number'
-          ORDER BY measured_at LIMIT 1 BY sample_id
+          SELECT measured_at, value, quality, ids FROM (
+            SELECT measured_at, raw_number AS value, if(quality_source IS NULL, 'VALID', 'SUSPECT') AS quality, CAST([], 'Array(String)') AS ids,
+                   server_received_at AS rcv, {Analytics.AnalyticsService.ManualKey} AS mk
+            FROM {ch.Database}.raw_reading
+            WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
+              AND raw_kind = 'number'
+            ORDER BY rcv DESC LIMIT 1 BY mk)
           """ is var raw && mark is null ? raw
         // QĐ 25/11 – giá trị tại mốc: mỗi mốc chu kỳ (giờ dự án) một số đo gần mốc nhất; bằng nhau → số sớm hơn. Số đo gốc vẫn xem được (all=true).
         : $"""

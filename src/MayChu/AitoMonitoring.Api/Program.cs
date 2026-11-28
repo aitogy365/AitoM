@@ -112,6 +112,7 @@ app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();
 app.MapStructureEndpoints();
+app.MapManualEntryEndpoints();
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();

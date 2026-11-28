@@ -27,6 +27,12 @@ public sealed record SeriesPoint(string Key, DateTimeOffset MeasuredAt, DateTime
 public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, AlarmService alarms, TimeProvider clock)
 {
     public const string MethodVersion = "ANA-R01-1.0.0";
+
+    /// <summary>
+    /// Khóa khử trùng số đo (QĐ-G1-03, 28/11/2026): mẫu nhập tay (mã "M|…") có thể được SỬA bằng mẫu mới cùng thời điểm → chỉ lấy bản ghi nhận sau cùng
+    /// tại mỗi thời điểm; mẫu khác (logger, cổng thu) giữ nguyên mỗi sample_id một dòng như trước.
+    /// </summary>
+    public const string ManualKey = "if(startsWith(source_sample_id, 'M|'), concat('M|', toString(measured_at)), toString(sample_id))";
     public const int MaxPoints = 20000;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
 
@@ -56,12 +62,14 @@ public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, Alar
               ORDER BY measured_at, computed_at DESC LIMIT 1 BY measured_at LIMIT {MaxPoints + 1} FORMAT JSONEachRow
               """
             : $"""
-              SELECT toString(sample_id) AS k, measured_at, raw_number AS v, source_unit AS u, quality_source AS q, source_timestamp_quality AS tq,
-                     toString(ifNull(mapping_revision, 0)) AS seg, server_received_at AS rcv
-              FROM {ch.Database}.raw_reading
-              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
-                AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
-              ORDER BY measured_at, sample_id LIMIT {MaxPoints + 1} FORMAT JSONEachRow
+              SELECT k, measured_at, v, u, q, tq, seg, rcv FROM (
+                SELECT toString(sample_id) AS k, measured_at, raw_number AS v, source_unit AS u, quality_source AS q, source_timestamp_quality AS tq,
+                       toString(ifNull(mapping_revision, 0)) AS seg, server_received_at AS rcv, {ManualKey} AS mk
+                FROM {ch.Database}.raw_reading
+                WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
+                ORDER BY rcv DESC LIMIT 1 BY mk)
+              ORDER BY measured_at, k LIMIT {MaxPoints + 1} FORMAT JSONEachRow
               """;
         var text = await ch.QueryAsync(sql, prm, ct);
         var rows = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();

@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();
+        services.AddScoped<Forecast.ManualEntryService>();
         services.AddScoped<BaoCao.ReportBuilder>();
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
         {

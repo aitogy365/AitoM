@@ -158,12 +158,15 @@ public sealed class DiscoveryApiTests(PostgresFixture fx) : IClassFixture<Postgr
         var view = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("dataloggerId").GetGuid() == dlId);
         Assert.Equal("COM6", view.GetProperty("connection").GetProperty("port").GetString());
 
-        // 6. Chuyển máy 2 sang dự án khác: Thêm datalogger ở DA-02 bằng máy 2 → máy 2 thuộc DA-02, không còn thấy thiết bị DA-01
+        // 6. Máy 2 phục vụ THÊM dự án khác (một máy – nhiều dự án, chủ dự án 28/11/2026): Thêm datalogger ở DA-02 bằng máy 2 → máy 2 đọc cả
+        //    thiết bị DA-02 lẫn DA-01 (trước 28/11: máy chuyển hẳn sang DA-02, DA-01 mất số liệu)
         var other = fx.Seed.OtherProject;
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{other}/setup/dataloggers",
-            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-3", "Trạm khác", null, new ConnectionInput("COLLECTOR", null, "COM3", 2, 38400, "NONE", 1, MachineId: m2Id)))));
+        var dl3 = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{other}/setup/dataloggers",
+            new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-DISC-3", "Trạm khác", null, new ConnectionInput("COLLECTOR", null, "COM3", 2, 38400, "NONE", 1, MachineId: m2Id)))))).GetProperty("dataloggerId").GetGuid();
         var c2 = await Cfg(m2);
-        Assert.Equal(other, c2.GetProperty("projectId").GetGuid());
-        Assert.DoesNotContain(c2.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl2);
+        Assert.Equal(p, c2.GetProperty("projectId").GetGuid());                                              // dự án chính giữ nguyên
+        Assert.Equal(new[] { p, other }.Order(), c2.GetProperty("projects").EnumerateArray().Select(x => x.GetProperty("projectId").GetGuid()).Order());
+        Assert.Contains(c2.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl2);
+        Assert.Contains(c2.GetProperty("devices").EnumerateArray(), d => d.GetProperty("dataloggerId").GetGuid() == dl3);
     }
 }

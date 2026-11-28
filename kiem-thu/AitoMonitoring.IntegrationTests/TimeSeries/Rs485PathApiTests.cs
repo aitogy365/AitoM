@@ -206,14 +206,22 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.Equal(idB, Sig("Z8-NDA-B").GetProperty("sourceIdentityId").GetGuid());
 
         // gửi số liệu: cùng khóa máy, mỗi lô một dự án → nhận cả hai; khai sai dự án → 403
+        // giờ đo = vừa xong (sau thời điểm ánh xạ có hiệu lực, không ở tương lai); đơn vị đúng đơn vị chuẩn của nguồn đo
+        var at = DateTimeOffset.UtcNow.AddSeconds(-5).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
         StringContent Batch(Guid identity, Guid project, JsonElement sig, string tag) => new($$"""
-            {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{identity}}","projectId":"{{project}}","sentAt":"2026-11-28T07:00:00Z","readings":[
+            {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{identity}}","projectId":"{{project}}","sentAt":"{{at}}","readings":[
               {"sourceSampleId":"{{tag}}","signalSourceId":"{{sig.GetProperty("signalSourceId").GetGuid()}}","measurementId":"{{sig.GetProperty("measurementId").GetGuid()}}",
-               "measuredAt":"2026-11-28T06:00:00Z","rawValue":{"kind":"number","number":12.5},"sourceUnit":"mA","sourceTimestampQuality":"EDGE_ASSIGNED"}]}
+               "measuredAt":"{{at}}","rawValue":{"kind":"number","number":12.5},"sourceUnit":"{{sig.GetProperty("canonicalUnit").GetString()}}","sourceTimestampQuality":"EDGE_ASSIGNED"}]}
             """, System.Text.Encoding.UTF8, "application/json");
-        Assert.Equal(HttpStatusCode.Accepted, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idA, pA.Id, Sig("Z8-NDA-A"), "nda-a-1"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idB, pB.Id, Sig("Z8-NDA-B"), "nda-b-1"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await pc.PostAsync("/api/v1/ingestion/batches", Batch(idB, pA.Id, Sig("Z8-NDA-B"), "nda-x-1"))).StatusCode);
+        async Task<HttpStatusCode> Post(HttpClient m, StringContent body)
+        {
+            var r = await m.PostAsync("/api/v1/ingestion/batches", body);
+            if (r.StatusCode == HttpStatusCode.UnprocessableEntity) Assert.Fail(await r.Content.ReadAsStringAsync());
+            return r.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.Accepted, await Post(pc, Batch(idA, pA.Id, Sig("Z8-NDA-A"), "nda-a-1")));
+        Assert.Equal(HttpStatusCode.Accepted, await Post(pc, Batch(idB, pB.Id, Sig("Z8-NDA-B"), "nda-b-1")));
+        Assert.Equal(HttpStatusCode.Forbidden, await Post(pc, Batch(idB, pA.Id, Sig("Z8-NDA-B"), "nda-x-1")));
         var stranger = NewMachine("PC-LA");
         await Cfg(stranger);
         Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.PostAsync("/api/v1/ingestion/batches", Batch(idA, pA.Id, Sig("Z8-NDA-A"), "nda-l-1"))).StatusCode);

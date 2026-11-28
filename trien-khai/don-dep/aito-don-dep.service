@@ -1,0 +1,9 @@
+[Unit]
+Description=AitoMonitoring – don dep o dia (anh cu, ma nguon cu, build cache)
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aito-don-dep don
+Nice=10
+IOSchedulingClass=idle

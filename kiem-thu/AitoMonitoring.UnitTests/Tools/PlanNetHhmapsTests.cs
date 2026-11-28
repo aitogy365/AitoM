@@ -182,4 +182,84 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
                      ("TC1TC5TC6", 0.49), ("TC1TC6TC7", 1.10), ("TC2TC6TC7", 1.02), ("TC3TC4TC5", 0.14), ("TC4TC5TC8", -0.49) })
             Assert.True(Math.Abs(tri[k] - w) <= 0.006, $"{k}: {tri[k]:0.000}");
     }
+
+    /// <summary>Lưới lưới ô vuông n×n (cạnh ~300 m): góc tại mọi điểm giữa các hướng lân cận, cạnh tới điểm lân cận; trị đo không sai số.</summary>
+    private static (Dictionary<string, (double X, double Y)> P, List<PnAngle> A, List<PnDist> D) Grid(int n)
+    {
+        var rnd = new Random(7);
+        var p = new Dictionary<string, (double X, double Y)>();
+        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) p[$"P{i}_{j}"] = (1_500_000 + i * 300 + rnd.NextDouble() * 50, 500_000 + j * 300 + rnd.NextDouble() * 50);
+        var a = new List<PnAngle>(); var d = new List<PnDist>();
+        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++)
+        {
+            var m = $"P{i}_{j}"; var nb = new List<string>();
+            if (i + 1 < n) nb.Add($"P{i + 1}_{j}"); if (j + 1 < n) nb.Add($"P{i}_{j + 1}"); if (i > 0) nb.Add($"P{i - 1}_{j}"); if (j > 0) nb.Add($"P{i}_{j - 1}");
+            for (var k = 0; k + 1 < nb.Count; k++)
+            {
+                var v = PlanNet.Az(p[m], p[nb[k + 1]]) - PlanNet.Az(p[m], p[nb[k]]); if (v < 0) v += 360;
+                a.Add(new PnAngle(nb[k], m, nb[k + 1], v));
+            }
+            if (i + 1 < n) d.Add(new PnDist(m, $"P{i + 1}_{j}", Len(p[m], p[$"P{i + 1}_{j}"])));
+            if (j + 1 < n) d.Add(new PnDist(m, $"P{i}_{j + 1}", Len(p[m], p[$"P{i}_{j + 1}"])));
+        }
+        return (p, a, d);
+    }
+    private static double Len((double X, double Y) a, (double X, double Y) b) => Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+
+    /// <summary>
+    /// Lưới lớn (chủ dự án 28/11/2026: "tại sao lại giới hạn 1500"): 900 điểm, 4 380 trị đo, điểm gốc chỉ ở 4 góc lưới không ngắm thấy nhau –
+    /// tọa độ gần đúng phải tự tính được (hệ cục bộ + Helmert), giải hệ thưa nhanh và đúng; tự do cũng vậy.
+    /// </summary>
+    [Fact]
+    public void LuoiLon_900Diem_GocChiO4Goc_GiaiNhanhVaDung()
+    {
+        const int n = 30;
+        var (p, a, d) = Grid(n);
+        var known = new[] { "P0_0", $"P0_{n - 1}", $"P{n - 1}_0", $"P{n - 1}_{n - 1}" }.Select(k => new PnPoint(k, p[k].X, p[k].Y)).ToList();
+        foreach (var free in new[] { false, true })
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var r = PlanNet.Adjust(known, a, d, [], new PnOptions(free, 2, 2, 2));
+            log.WriteLine($"{(free ? "tự do" : "phụ thuộc")}: {a.Count + d.Count} trị đo, {sw.Elapsed.TotalSeconds:0.00} s, Mo = {r.Mo:0.000}, {r.Relative.Count} cặp tương hỗ");
+            Assert.True(sw.Elapsed.TotalSeconds < 20, $"quá chậm: {sw.Elapsed.TotalSeconds:0.0} s");
+            Assert.Equal(n * n - (free ? 0 : 4), r.Points.Count);
+            Assert.All(r.Points, x => Assert.True(Len((x.X, x.Y), p[x.Point]) < 1e-4, $"{x.Point} lệch {Len((x.X, x.Y), p[x.Point]) * 1000:0.000} mm"));
+            Assert.True(r.Mo < 1e-3);
+            Assert.All(r.Points, x => Assert.True(double.IsFinite(x.Mp)));
+        }
+    }
+
+    /// <summary>Cạnh nghiêng (chủ dự án 28/11/2026): quy về cạnh ngang theo góc thiên đỉnh hoặc chênh cao – kết quả phải trùng bình sai cạnh ngang.</summary>
+    [Fact]
+    public void CanhNghieng_QuyVeCanhNgang_TheoZHoacDh()
+    {
+        const int n = 6;
+        var (p, a, d) = Grid(n);
+        var known = new[] { "P0_0", "P1_0", $"P{n - 1}_{n - 1}" }.Select(k => new PnPoint(k, p[k].X, p[k].Y)).ToList();
+        var opt = new PnOptions(false, 2, 2, 2);
+        var h = PlanNet.Adjust(known, a, d, [], opt);
+        const double k = 0.13, A = (1 - k / 2) / PlanNet.EarthR;
+        // tạo cạnh nghiêng từ cạnh ngang: Δh xen kẽ, Z tương ứng; S giải ngược công thức D = S·sinZ − A·S²·sinZ·cosZ
+        var rnd = new Random(3);
+        var slope = d.Select((x, i) =>
+        {
+            var dh = (rnd.NextDouble() - 0.5) * 60;
+            if (i % 2 == 0) return x with { ValueM = Math.Sqrt(x.ValueM * x.ValueM + dh * dh), DhM = dh };
+            var z = Math.PI / 2 - Math.Atan2(dh, x.ValueM);
+            var s = x.ValueM / Math.Sin(z);
+            for (var it = 0; it < 20; it++) s = (x.ValueM + A * s * s * Math.Sin(z) * Math.Cos(z)) / Math.Sin(z);
+            return x with { ValueM = s, ZenithDeg = z * 180 / Math.PI };
+        }).ToList();
+        var r = PlanNet.Adjust(known, a, slope, [], opt with { Slope = true, RefractionK = k });
+        Assert.True(r.Slope);
+        foreach (var x in r.Points)
+        {
+            var y = h.Points.Single(q => q.Point == x.Point);
+            Assert.True(Math.Abs(x.X - y.X) < 1e-6 && Math.Abs(x.Y - y.Y) < 1e-6, $"{x.Point}");
+        }
+        Assert.All(r.DistRes, x => Assert.True(x.CorrSlope < 0 && Math.Abs(x.ObsM + x.CorrSlope!.Value - d[x.Index - 1].ValueM) < 1e-6));
+        // thiếu cả Z lẫn Δh → báo lỗi rõ ràng
+        var ex = Assert.Throws<ToolException>(() => PlanNet.Adjust(known, a, d, [], opt with { Slope = true }));
+        Assert.Contains("thiên đỉnh", ex.Message);
+    }
 }

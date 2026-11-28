@@ -35,13 +35,15 @@ public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmark
 /// </summary>
 public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnDist>? Distances, List<PnAzimuth>? Azimuths = null,
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
-    double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3);
+    double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
+    bool Slope = false, double RefractionK = 0.13);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
 
 /// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
-/// <summary>HzObs: số trị đo tối đa của lưới mặt bằng (nghiệm đặc O(n³) – trần thấp hơn lưới độ cao).</summary>
+/// <summary>HzObs: số trị đo tối đa của lưới mặt bằng. Lưới mặt bằng kiểu HHMaps giải hệ thưa (Cholesky trong bao): 3 600 điểm / 17 760 trị đo ≈ 1,3 s
+/// (đo 28/11/2026) – trần khách hàng 20 000 (chủ dự án hỏi "tại sao giới hạn 1500").</summary>
 public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo, int HzObs = 0);
 
 /// <summary>Đếm lượt dùng theo IP trong 1 giờ trượt (trong bộ nhớ – không ghi IP vào CSDL).</summary>
@@ -72,7 +74,7 @@ public static class ToolsEndpoints
     public const string KeyHeader = "X-Tools-Key";
     public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true, 80);
     public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 5000, 600, 3000, 200, true, false, 600);
-    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false, 1500);
+    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false, 20000);
     public static string PromoText => Lx.T("Tạo miễn phí bởi AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331",
         "Generated free by AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331");
 
@@ -314,6 +316,7 @@ public static class ToolsEndpoints
     private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
-            new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum));
+            new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
+                r.Slope, Math.Clamp(r.RefractionK, 0, 1)));
     private static SettleResult SolveSettle(SettleIn r) => SettlementForecast.Forecast([.. (r.Rows ?? []).Select(x => new SettleRow(x.Date, x.S))], SOpt(r));
 }

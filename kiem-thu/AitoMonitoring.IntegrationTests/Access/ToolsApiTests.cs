@@ -96,6 +96,35 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(HttpStatusCode.OK, ppdf.StatusCode);
         Assert.True((await ppdf.Content.ReadAsByteArrayAsync()).Length > 5_000);
 
+        // cạnh nghiêng (28/11/2026): cùng tứ giác, cạnh đo nghiêng kèm Δh hoặc Z → kết quả như cạnh ngang; PDF có cột "Cải chính nghiêng"
+        object PlanSlope() => new
+        {
+            name = "Tứ giác cạnh nghiêng",
+            points = new[] { new { point = "A", x = 1000.0, y = 1000.0 } },
+            angles = new[]
+            {
+                new { left = "B", mid = "A", right = "D", valueDeg = 90.0 }, new { left = "C", mid = "B", right = "A", valueDeg = 90.0 + 1.0 / 3600 },
+                new { left = "D", mid = "C", right = "B", valueDeg = 90.0 }, new { left = "A", mid = "D", right = "C", valueDeg = 90.0 - 1.0 / 3600 },
+            },
+            distances = new object[]
+            {
+                new { from = "A", to = "B", valueM = Math.Sqrt(100.0 * 100.0 + 4.0 * 4.0), dhM = 4.0 }, new { from = "B", to = "C", valueM = 100.001, zenithDeg = 90.0 },
+                new { from = "C", to = "D", valueM = Math.Sqrt(100.0 * 100.0 + 2.5 * 2.5), dhM = -2.5 }, new { from = "D", to = "A", valueM = 99.999, zenithDeg = 90.0 },
+            },
+            azimuths = new[] { new { from = "A", to = "B", valueDeg = 0.0 } },
+            sigmaAngleSec = 2.0, distAMm = 2.0, distBPpm = 2.0, sigmaAzSec = 0.5, slope = true,
+        };
+        var ps = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed", PlanSlope());
+        Assert.Equal(HttpStatusCode.OK, ps.StatusCode);
+        var psr = await ps.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(psr.GetProperty("slope").GetBoolean());
+        var psc = psr.GetProperty("points").EnumerateArray().Single(x => x.GetProperty("point").GetString() == "C");
+        Assert.Equal(pc.GetProperty("x").GetDouble(), psc.GetProperty("x").GetDouble(), 6);
+        Assert.Equal(pc.GetProperty("y").GetDouble(), psc.GetProperty("y").GetDouble(), 6);
+        Assert.InRange(psr.GetProperty("distRes")[0].GetProperty("corrSlope").GetDouble(), -0.0801, -0.0799);
+        var pspdf = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed/report?format=pdf", PlanSlope());
+        Assert.Equal(HttpStatusCode.OK, pspdf.StatusCode);
+
         var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
         Assert.Equal(HttpStatusCode.OK, lv.StatusCode);
         var lr = await lv.Content.ReadFromJsonAsync<JsonElement>();

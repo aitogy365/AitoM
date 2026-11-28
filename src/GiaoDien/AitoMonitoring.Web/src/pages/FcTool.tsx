@@ -47,6 +47,11 @@ const FC = {
     empNote: 'Hệ số mặc định theo dạng phổ biến – kỹ sư PHẢI đối chiếu bản gốc Peck (1969), Clough & O\'Rourke (1990), Hsieh & Ou (1998) và miền áp dụng theo loại đất.',
     fcMark: 'Dự báo cho mốc', pick: 'Chọn mốc', sample: 'Số liệu mẫu', clear: 'Xóa', export: 'Xuất báo cáo', locked: 'Để lại email (miễn phí) để xuất Word/Excel',
     caution: 'Kết quả là ước lượng thống kê/cơ học đơn giản từ số liệu bạn nhập – không phải kết luận an toàn; cần kỹ sư có thẩm quyền đánh giá.',
+    kMarks: 'Số mốc', kMax: 'Lún lớn nhất', kMean: 'Lún trung bình', kDiffMax: 'Độ dốc lún lệch lớn nhất', kBest: 'Đường kinh nghiệm khớp nhất', hist: 'Lún theo thời gian (6 mốc đầu)',
+    sigmaK: 'Độ lệch chuẩn phần dư σ', rmseK: 'RMSE kiểm định ngoài mẫu', maxV: 'Đã kiểm định tới', comp: 'Thành phần', term: 'Số hạng', val: 'Giá trị',
+    groups: { C: 'Hằng số', H: 'Thủy tĩnh', S: 'Mùa', R: 'Nhiệt độ', T: 'Thời gian', M: 'Tham số mô hình', D: 'Miền / độ trễ' } as Record<string, string>,
+    validHint: 'Dòng tô vàng: mô hình kém hơn đối chứng (giữ giá trị cuối) ở thời hạn đó. q90 = sai số tuyệt đối 90 % dùng cho khoảng dự báo.',
+    ratio: 'RMSE / đối chứng', ratioHint: 'Xếp theo RMSE kiểm định ngoài mẫu (nhỏ là tốt). Tỉ số < 1: tốt hơn đối chứng giữ giá trị cuối.', bestM: 'tốt nhất',
     badDate: 'Ngày không đọc được', badNum: 'Không phải số', profile: 'Mặt cắt lún và đường kinh nghiệm',
   },
   en: {
@@ -81,6 +86,11 @@ const FC = {
     empNote: 'Default coefficients in their common form – the engineer MUST check against Peck (1969), Clough & O\'Rourke (1990), Hsieh & Ou (1998) and the soil-type scope.',
     fcMark: 'Forecast for mark', pick: 'Pick a mark', sample: 'Sample data', clear: 'Clear', export: 'Export report', locked: 'Leave an email (free) to export Word/Excel',
     caution: 'Statistical/simplified-mechanics estimates from your data – not a safety conclusion; must be reviewed by an authorised engineer.',
+    kMarks: 'Marks', kMax: 'Max settlement', kMean: 'Mean settlement', kDiffMax: 'Largest differential slope', kBest: 'Best-fitting empirical profile', hist: 'Settlement history (first 6 marks)',
+    sigmaK: 'Residual standard deviation σ', rmseK: 'Out-of-sample RMSE', maxV: 'Validated up to', comp: 'Component', term: 'Term', val: 'Value',
+    groups: { C: 'Constant', H: 'Hydrostatic', S: 'Seasonal', R: 'Temperature', T: 'Time', M: 'Model parameters', D: 'Domain / lag' } as Record<string, string>,
+    validHint: 'Yellow rows: the model is worse than the baseline (hold last value) at that horizon. q90 = 90 % absolute error used for the forecast band.',
+    ratio: 'RMSE / baseline', ratioHint: 'Ranked by out-of-sample RMSE (smaller is better). Ratio < 1: better than the hold-last-value baseline.', bestM: 'best',
     badDate: 'Unreadable date', badNum: 'Not a number', profile: 'Settlement profile and empirical curves',
   },
 }
@@ -104,6 +114,35 @@ function isoT(s: string): string | null {
 }
 const n3 = (v: number | null | undefined, dp = 3) => v == null || !Number.isFinite(v) ? '—' : v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp })
 const dmy = (t: string) => new Date(t).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+/** Số có nghĩa (khoa học): 5 chữ số có nghĩa; |v| < 1e-3 hoặc ≥ 1e6 → dạng lũy thừa 1,2345·10⁻⁷. */
+function sig(v: number | null | undefined, digits = 5): string {
+  if (v == null || !Number.isFinite(v)) return '—'
+  if (v === 0) return '0'
+  const a = Math.abs(v)
+  if (a < 1e-3 || a >= 1e6) {
+    const e = Math.floor(Math.log10(a)); const m = v / Math.pow(10, e)
+    const sup = String(e).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d])
+    return `${m.toLocaleString(undefined, { minimumFractionDigits: digits - 1, maximumFractionDigits: digits - 1 })}·10${sup}`
+  }
+  const dp = Math.max(0, Math.min(6, digits - 1 - Math.floor(Math.log10(a))))
+  return v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp })
+}
+function Kp({ k, v, sub, cls }: { k: string; v: string; sub?: string; cls?: string }) {
+  return <div className={'tl-kpi ' + (cls ?? '')}><span>{k}</span><b>{v}</b>{sub && <i className="fc-sub">{sub}</i>}</div>
+}
+/** Nhóm hệ số theo thành phần của mô hình (hằng số, thủy tĩnh, mùa, nhiệt độ, thời gian, tham số, miền/độ trễ). */
+function groupCoef(list: { name: string; value: number }[], t: FcDict): { label: string; items: { name: string; value: number }[] }[] {
+  const key = (n: string) => /^a0/.test(n) ? 'C' : /z\^/.test(n) ? 'H' : /sin|cos/.test(n) ? 'S' : /^d1/.test(n) ? 'R' : /θ/.test(n) ? 'T' : /^(Hmin|Hmax|τ)$/.test(n) ? 'D' : 'M'
+  return ['C', 'H', 'S', 'R', 'T', 'M', 'D'].map(k => ({ label: t.groups[k], items: list.filter(c => key(c.name) === k) })).filter(g => g.items.length > 0)
+}
+/** Xếp hạng so sánh theo RMSE kiểm định tăng dần; mô hình không áp dụng được xuống cuối. */
+function rankCompare(list: Any[]): Any[] { return [...list].sort((a, b) => (a.rmse ?? Infinity) - (b.rmse ?? Infinity)) }
+const EMP: Record<'vi' | 'en', Record<string, string>> = {
+  vi: { CLOUGH_SAND: "Clough & O'Rourke – cát", CLOUGH_STIFF_CLAY: "Clough & O'Rourke – sét cứng", CLOUGH_SOFT_CLAY: "Clough & O'Rourke – sét mềm", HSIEH_OU_CONCAVE: 'Hsieh & Ou – dạng lõm',
+    HSIEH_OU_SPANDREL: 'Hsieh & Ou – dạng tam giác', PECK_I: 'Peck – vùng I', PECK_II: 'Peck – vùng II', PECK_III: 'Peck – vùng III' },
+  en: { CLOUGH_SAND: "Clough & O'Rourke – sand", CLOUGH_STIFF_CLAY: "Clough & O'Rourke – stiff clay", CLOUGH_SOFT_CLAY: "Clough & O'Rourke – soft clay", HSIEH_OU_CONCAVE: 'Hsieh & Ou – concave',
+    HSIEH_OU_SPANDREL: 'Hsieh & Ou – spandrel', PECK_I: 'Peck – zone I', PECK_II: 'Peck – zone II', PECK_III: 'Peck – zone III' },
+}
 const sp = (label: string, unit: string, pts: { t: string; v: number | null }[], dashed = false): ASeries =>
   ({ label, unit, points: pts.map(p => ({ t: p.t, v: p.v, q: 'OK', flags: [], inc: true })), gaps: [], dashed })
 
@@ -139,7 +178,7 @@ function sampleMarks(id: FcId): { marks: string[][]; reads: string[][]; depth: s
 }
 
 // ---------------------------------------------------------------- vẽ mặt cắt (SVG, không dùng thuộc tính style – CSP)
-function ProfilePlot({ prof, emp, t }: { prof: { d: number; s: number }[]; emp: Any[]; t: FcDict }) {
+function ProfilePlot({ prof, emp, t, lang }: { prof: { d: number; s: number }[]; emp: Any[]; t: FcDict; lang: string }) {
   const curves = emp.slice(0, 3)
   const xs = [...prof.map(p => p.d), ...curves.flatMap((e: Any) => e.curve.map((c: Any) => c.d))]
   const ys = [0, ...prof.map(p => p.s), ...curves.flatMap((e: Any) => e.curve.map((c: Any) => c.s))]
@@ -153,7 +192,7 @@ function ProfilePlot({ prof, emp, t }: { prof: { d: number; s: number }[]; emp: 
       {curves.map((e: Any, i: number) => <polyline key={e.method} className={'fc-curve ' + cls[i]} points={e.curve.map((c: Any) => `${X(c.d)},${Y(c.s)}`).join(' ')} />)}
       {prof.map((p, i) => <circle key={i} cx={X(p.d)} cy={Y(p.s)} r={4} className="fc-dot" />)}
     </svg>
-    <div className="fc-legend">{curves.map((e: Any, i: number) => <span key={e.method} className={cls[i]}>— {e.method}</span>)}<span className="fc-dotl">● {t.meas}</span></div>
+    <div className="fc-legend">{curves.map((e: Any, i: number) => <span key={e.method} className={cls[i]}>– – {EMP[lang === 'en' ? 'en' : 'vi'][e.method] ?? e.method}</span>)}<span className="fc-dotl">● {t.meas}</span></div>
   </figure>
 }
 
@@ -306,22 +345,37 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
 
     {spRes && <div className="tl-panel">
       <div className="tl-ph"><h3>{t.spatial}</h3><ExportBar path="fc/spatial" b={lastSp} /></div>
-      <table className="tbl"><caption>{t.rows}</caption><thead><tr><th>{t.mark}</th>{id === 'fc-structure' ? <><th>{t.x}</th><th>{t.y}</th></> : <th>{t.off}</th>}<th>{t.at}</th><th>{t.settle}</th><th>{t.rate}</th></tr></thead>
-        <tbody>{spRes.rows.map((r: Any) => <tr key={r.code}><td>{r.code}</td>{id === 'fc-structure' ? <><td className="num">{n3(r.x, 2)}</td><td className="num">{n3(r.y, 2)}</td></> : <td className="num">{n3(r.offset, 1)}</td>}
-          <td>{r.at ? dmy(r.at) : '—'}</td><td className="num">{n3(r.value, 1)}</td><td className="num">{n3(r.ratePerDay, 3)}</td></tr>)}</tbody></table>
-      {spRes.plane && <dl className="fc-kv"><dt>{t.plane}</dt><dd>{t.tilt} 1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}° · {t.dir} {n3(spRes.plane.directionDeg, 1)}</dd></dl>}
-      {spRes.differential.length > 0 && <table className="tbl"><caption>{t.diff}</caption><thead><tr><th>{t.a}</th><th>{t.b}</th><th>{t.l}</th><th>{t.dd}</th><th>{t.slope}</th></tr></thead>
-        <tbody>{spRes.differential.slice(0, 10).map((d: Any, i: number) => <tr key={i}><td>{d.a}</td><td>{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td></tr>)}</tbody></table>}
-      {spRes.empirical && <>
-        <ProfilePlot prof={spRes.profile} emp={spRes.empirical} t={t} />
-        <table className="tbl"><caption>{t.emp}</caption><thead><tr><th>{t.method}</th><th>δvm (mm)</th><th>RMSE (mm)</th><th>{t.env}</th></tr></thead>
-          <tbody>{spRes.empirical.map((e: Any) => <tr key={e.method}><td>{e.method}</td><td className="num">{n3(e.deltaVm, 1)}</td><td className="num">{n3(e.rmse, 2)}</td><td className="num">{n3(e.envelopeMm, 0)}</td></tr>)}</tbody></table>
-        <p className="alert warn small">{t.empNote}</p>
-      </>}
-      <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" series={spRes.history.slice(0, 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>
-      <ul className="fc-notes">{[...spRes.notes, spRes.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul>
+      <div className="tl-kpis">
+        <Kp k={t.kMarks} v={String(spRes.summary.count)} />
+        <Kp k={t.kMax} v={spRes.summary.max ? `${n3(spRes.summary.max.value, 1)} mm` : '—'} sub={spRes.summary.max?.code} cls="warn" />
+        <Kp k={t.kMean} v={spRes.summary.mean != null ? `${n3(spRes.summary.mean, 1)} mm` : '—'} />
+        {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir} ${n3(spRes.plane.directionDeg, 0)}°`} />}
+        {spRes.differential[0] && <Kp k={t.kDiffMax} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.differential[0].slope)), 0)}`} sub={`${spRes.differential[0].a} – ${spRes.differential[0].b}`} />}
+        {spRes.empirical?.[0] && <Kp k={t.kBest} v={EMP[lang === 'en' ? 'en' : 'vi'][spRes.empirical[0].method] ?? spRes.empirical[0].method} sub={`δvm ${n3(spRes.empirical[0].deltaVm, 1)} mm`} />}
+      </div>
+      <div className="fc-res">
+        <section><h4>{t.rows}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.mark}</th>{id === 'fc-structure' ? <><th className="num">{t.x}</th><th className="num">{t.y}</th></> : <th className="num">{t.off}</th>}
+          <th>{t.at}</th><th className="num">{t.settle}</th><th className="num">{t.rate}</th></tr></thead>
+          <tbody>{spRes.rows.map((r: Any) => <tr key={r.code}><td className="mono">{r.code}</td>{id === 'fc-structure' ? <><td className="num">{n3(r.x, 2)}</td><td className="num">{n3(r.y, 2)}</td></> : <td className="num">{n3(r.offset, 1)}</td>}
+            <td className="mono">{r.at ? dmy(r.at) : '—'}</td><td className="num">{n3(r.value, 1)}</td><td className="num">{n3(r.ratePerDay, 3)}</td></tr>)}</tbody></table></div></section>
+        {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th></tr></thead>
+          <tbody>{spRes.differential.slice(0, 15).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
+            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td></tr>)}</tbody></table></div></section>}
+      </div>
+      {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}: s = a + b·x + c·y</th></tr></thead><tbody>
+        <tr><td>a (mm)</td><td className="num">{sig(spRes.plane.a)}</td></tr><tr><td>b (mm/m)</td><td className="num">{sig(spRes.plane.b)}</td></tr><tr><td>c (mm/m)</td><td className="num">{sig(spRes.plane.c)}</td></tr>
+        <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°</td></tr>
+        <tr><td>{t.dir}</td><td className="num">{n3(spRes.plane.directionDeg, 1)}°</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
+      {spRes.empirical && <div className="fc-res">
+        <section><ProfilePlot prof={spRes.profile} emp={spRes.empirical} t={t} lang={lang} /></section>
+        <section><h4>{t.emp}</h4><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">δvm (mm)</th><th className="num">RMSE (mm)</th><th className="num">{t.env}</th></tr></thead>
+          <tbody>{spRes.empirical.map((e: Any, i: number) => <tr key={e.method} className={i === 0 ? 'sel' : ''}><td>{EMP[lang === 'en' ? 'en' : 'vi'][e.method] ?? e.method}</td><td className="num">{n3(e.deltaVm, 1)}</td><td className="num">{n3(e.rmse, 2)}</td><td className="num">{n3(e.envelopeMm, 0)}</td></tr>)}</tbody></table>
+          <p className="alert warn small">{t.empNote}</p></section>
+      </div>}
+      <h4>{t.hist}</h4>
+      <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ mm: t.settle }} series={spRes.history.slice(0, 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>
+      <div className="tl-notes"><h4>{t.notes}</h4><ul>{[...spRes.notes, spRes.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul><p className="tl-expert">▲ {tx.expert}</p></div>
     </div>}
-
     <div className="tl-panel">
       <div className="tl-ph"><h3>2. {t.algo}</h3></div>
       {spatial && <label className="fc-inline">{t.fcMark}<select value={mark || spParsed.codes[0] || ''} onChange={e => { setMark(e.target.value); setRes(null) }}>
@@ -369,32 +423,43 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
 
     {res && <div className="tl-panel">
       <div className="tl-ph"><h3>{tx.step3} – {res.algorithmName}</h3><ExportBar path="fc/model" b={lastBody} /></div>
-      <dl className="fc-kv">
-        <dt>{t.status}</dt><dd><b className={'fc-st st-' + res.status}>{res.statusLabel}</b></dd>
-        <dt>{t.origin}</dt><dd>{dmy(res.fit.origin)} · {n3(res.fit.originValue, 3)}</dd>
-        <dt>{t.n}</dt><dd>{res.fit.n} · σ = {n3(res.fit.sigma, 4)}{res.fit.r2 != null ? ` · R² = ${n3(res.fit.r2, 4)}` : ''}</dd>
-        <dt>RMSE</dt><dd>{n3(res.validation.rmse, 4)} ({t.base} {n3(res.validation.baselineRmse, 4)}) · {t.cov} {res.validation.coverage90 != null ? n3(res.validation.coverage90 * 100, 1) + ' %' : '—'}</dd>
-      </dl>
+      <div className="tl-kpis">
+        <Kp k={t.status} v={res.statusLabel} cls={/VALID/.test(res.status) && !/INVALID/.test(res.status) ? 'ok' : /INVALID|FAILED|NOT_APPLICABLE/.test(res.status) ? 'err' : 'warn'} />
+        <Kp k={t.origin} v={sig(res.fit.originValue)} sub={dmy(res.fit.origin)} />
+        <Kp k={t.n} v={String(res.fit.n)} />
+        <Kp k={t.sigmaK} v={sig(res.fit.sigma)} sub={res.fit.r2 != null ? `R² = ${n3(res.fit.r2, 4)}` : undefined} />
+        <Kp k={t.rmseK} v={sig(res.validation.rmse)} sub={`${t.base}: ${sig(res.validation.baselineRmse)}`}
+          cls={res.validation.rmse != null && res.validation.baselineRmse != null ? (res.validation.rmse < res.validation.baselineRmse ? 'ok' : 'err') : ''} />
+        <Kp k={t.cov} v={res.validation.coverage90 != null ? `${n3(res.validation.coverage90 * 100, 1)} %` : '—'} sub={`${t.maxV}: ${n3(res.validation.maxValidatedDays, 0)} ${t.days}`} />
+      </div>
       {res.warnings.map((w: string, i: number) => <div key={i} className="alert warn small">{w}</div>)}
       {res.reasons?.length > 0 && <ul className="fc-notes">{res.reasons.map((w: string, i: number) => <li key={i}>{w}</li>)}</ul>}
+      <h4>{t.meas} · {t.fcs}</h4>
       <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ [t.yName[id]]: t.yName[id] }} series={[
         sp(t.meas, '', res.measured), sp(t.fcs, '', res.forecast.map((p: Any) => ({ t: p.t, v: p.value })), true),
         ...(res.forecast.some((p: Any) => p.lower != null) ? [sp(t.band + ' −', '', res.forecast.map((p: Any) => ({ t: p.t, v: p.lower })), true), sp(t.band + ' +', '', res.forecast.map((p: Any) => ({ t: p.t, v: p.upper })), true)] : []),
       ]} /></Suspense>
-      <div className="fc-grid2">
-        <table className="tbl"><caption>{t.coef}</caption><tbody>{res.fit.coefficients.map((c: Any, i: number) => <tr key={i}><td>{c.name}</td><td className="num">{n3(c.value, 5)}</td></tr>)}</tbody></table>
-        <table className="tbl"><caption>{t.valid}</caption><thead><tr><th>{t.bucket}</th><th>n</th><th>MAE</th><th>RMSE</th><th>{t.base}</th><th>q90</th></tr></thead>
-          <tbody>{res.validation.buckets.map((b: Any) => <tr key={b.horizonDays}><td className="num">{n3(b.horizonDays, 0)}</td><td className="num">{b.n}</td><td className="num">{n3(b.mae, 3)}</td><td className="num">{n3(b.rmse, 3)}</td><td className="num">{n3(b.baselineRmse, 3)}</td><td className="num">{n3(b.q90, 3)}</td></tr>)}</tbody></table>
+      <div className="fc-res">
+        <section><h4>{t.coef}</h4><table className="grid small"><thead><tr><th>{t.comp}</th><th>{t.term}</th><th className="num">{t.val}</th></tr></thead>
+          <tbody>{groupCoef(res.fit.coefficients, t).map((g, gi) => g.items.map((c, i) => <tr key={gi + '-' + i} className={i === 0 && gi > 0 ? 'fc-gsep' : ''}>
+            {i === 0 && <td rowSpan={g.items.length} className="fc-grp">{g.label}</td>}<td className="mono">{c.name}</td><td className="num mono">{sig(c.value)}</td></tr>))}</tbody></table></section>
+        <section><h4>{t.valid}</h4><table className="grid small"><thead><tr><th className="num">{t.bucket}</th><th className="num">n</th><th className="num">MAE</th><th className="num">RMSE</th><th className="num">{t.base}</th><th className="num">q90</th></tr></thead>
+          <tbody>{res.validation.buckets.map((b: Any) => <tr key={b.horizonDays} className={b.rmse > b.baselineRmse ? 'warn' : ''}><td className="num">{n3(b.horizonDays, 0)}</td><td className="num">{b.n}</td>
+            <td className="num">{sig(b.mae)}</td><td className="num">{sig(b.rmse)}</td><td className="num">{sig(b.baselineRmse)}</td><td className="num">{sig(b.q90)}</td></tr>)}</tbody></table>
+          <p className="muted small">{t.validHint}</p></section>
       </div>
-      {res.compare && <table className="tbl"><caption>{t.cmp}</caption><thead><tr><th>{t.model}</th><th>RMSE</th><th>MAE</th><th>{t.base}</th><th>{t.cov}</th><th>{t.note}</th></tr></thead>
-        <tbody>{res.compare.map((c: Any) => <tr key={c.algorithm}><td>{c.name}</td><td className="num">{n3(c.rmse, 3)}</td><td className="num">{n3(c.mae, 3)}</td><td className="num">{n3(c.baselineRmse, 3)}</td><td className="num">{c.coverage90 != null ? n3(c.coverage90 * 100, 1) : '—'}</td><td className="small">{c.error ?? ''}</td></tr>)}</tbody></table>}
-      <details><summary>{t.fcTab} ({res.forecast.length})</summary>
-        <table className="tbl"><thead><tr><th>{t.at}</th><th>{t.fcs}</th><th>{t.lo}</th><th>{t.hi}</th><th>{t.note}</th></tr></thead>
-          <tbody>{res.forecast.map((p: Any) => <tr key={p.t}><td>{dmy(p.t)}</td><td className="num">{n3(p.value, 3)}</td><td className="num">{n3(p.lower, 3)}</td><td className="num">{n3(p.upper, 3)}</td>
-            <td className="small">{[p.outOfScope ? t.outV : '', p.outOfDomain ? t.outD : ''].filter(Boolean).join('; ')}</td></tr>)}</tbody></table></details>
-      <h4>{t.notes}</h4>
-      <ul className="fc-notes">{[...res.fit.notes, ...res.assumptions.map((a: string) => `${t.assume}: ${a}`), res.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul>
-      <p className="muted small">{tx.expert}</p>
+      {res.compare && <><h4>{t.cmp}</h4><div className="scroll-x"><table className="grid small"><thead><tr><th className="num">#</th><th>{t.model}</th><th className="num">RMSE</th><th className="num">MAE</th><th className="num">{t.base}</th><th className="num">{t.ratio}</th><th className="num">{t.cov}</th><th>{t.note}</th></tr></thead>
+        <tbody>{rankCompare(res.compare).map((c: Any, i: number) => <tr key={c.algorithm} className={c.algorithm === res.algorithm ? 'sel' : ''}>
+          <td className="num">{c.rmse != null ? i + 1 : '—'}</td><td>{c.name}{i === 0 && c.rmse != null && <span className="tag ok fc-best">{t.bestM}</span>}</td>
+          <td className="num">{sig(c.rmse)}</td><td className="num">{sig(c.mae)}</td><td className="num">{sig(c.baselineRmse)}</td>
+          <td className="num">{c.rmse != null && c.baselineRmse ? n3(c.rmse / c.baselineRmse, 2) : '—'}</td><td className="num">{c.coverage90 != null ? n3(c.coverage90 * 100, 1) + ' %' : '—'}</td><td className="small">{c.error ?? ''}</td></tr>)}</tbody></table></div>
+        <p className="muted small">{t.ratioHint}</p></>}
+      <details className="fc-det"><summary>{t.fcTab} ({res.forecast.length})</summary><div className="scroll-y">
+        <table className="grid small"><thead><tr><th>{t.at}</th><th className="num">{t.fcs}</th><th className="num">{t.lo}</th><th className="num">{t.hi}</th><th>{t.note}</th></tr></thead>
+          <tbody>{res.forecast.map((p: Any) => <tr key={p.t} className={p.outOfScope || p.outOfDomain ? 'warn' : ''}><td className="mono">{dmy(p.t)}</td><td className="num">{sig(p.value)}</td><td className="num">{sig(p.lower)}</td><td className="num">{sig(p.upper)}</td>
+            <td className="small">{[p.outOfScope ? t.outV : '', p.outOfDomain ? t.outD : ''].filter(Boolean).join('; ')}</td></tr>)}</tbody></table></div></details>
+      <div className="tl-notes"><h4>{t.notes}</h4><ul>{[...res.fit.notes, ...res.assumptions.map((a: string) => `${t.assume}: ${a}`), res.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul>
+        <p className="tl-expert">▲ {tx.expert}</p></div>
     </div>}
   </div>
 }

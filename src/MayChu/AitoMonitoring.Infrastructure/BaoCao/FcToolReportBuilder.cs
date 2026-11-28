@@ -15,6 +15,28 @@ public static partial class ToolReportBuilder
     private static DateTimeOffset Tt(JsonElement e, string p) => e.GetProperty(p).GetDateTimeOffset();
     private static string Dt(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).ToString(Lx.En ? "yyyy-MM-dd" : "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
+    private static string CoefGroup(string n) =>
+        n.StartsWith("a0") ? "C" : n.Contains("z^") ? "H" : n.Contains("sin") || n.Contains("cos") ? "S" : n.StartsWith("d1") ? "R" : n.Contains('θ') ? "T" : n is "Hmin" or "Hmax" or "τ" ? "D" : "M";
+    private static string GroupLabel(string g) => g switch
+    {
+        "C" => L("Hằng số", "Constant"), "H" => L("Thủy tĩnh", "Hydrostatic"), "S" => L("Mùa", "Seasonal"), "R" => L("Nhiệt độ", "Temperature"),
+        "T" => L("Thời gian", "Time"), "D" => L("Miền / độ trễ", "Domain / lag"), _ => L("Tham số mô hình", "Model parameters"),
+    };
+    /// <summary>5 chữ số có nghĩa; |v| &lt; 1e-3 hoặc ≥ 1e6 → m·10ⁿ.</summary>
+    private static string Sig(double? v)
+    {
+        if (v is not { } x || !double.IsFinite(x)) return "—";
+        if (x == 0) return "0";
+        var a = Math.Abs(x);
+        if (a < 1e-3 || a >= 1e6)
+        {
+            var e = (int)Math.Floor(Math.Log10(a)); var m = x / Math.Pow(10, e);
+            var sup = string.Concat(e.ToString(System.Globalization.CultureInfo.InvariantCulture).Select(ch => ch == '-' ? '⁻' : "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch - '0']));
+            return N(m, 4) + "·10" + sup;
+        }
+        return N(x, Math.Clamp(4 - (int)Math.Floor(Math.Log10(a)), 0, 6));
+    }
+
     public static ReportDocument FcModel(object result, string name, DateTimeOffset now, string? promo)
     {
         var r = J(result); var fit = r.GetProperty("fit"); var v = r.GetProperty("validation");
@@ -28,8 +50,11 @@ public static partial class ToolReportBuilder
         }
         var chart = new ChartBlock(L("Số đo và dự báo theo kịch bản", "Measurements and scenario forecast"), "", L("Số đo", "Measured"), measured,
             L("Nét đứt: dự báo (và khoảng 90 % nếu đã hiệu chỉnh).", "Dashed: forecast (and 90 % band when calibrated).")) { Extra = extra };
-        var coef = new TableBlock(L("Tham số mô hình", "Model parameters"), [L("Tham số", "Parameter"), L("Giá trị", "Value")],
-            [.. Arr(fit, "coefficients").Select(c => new object?[] { Sx(c, "name"), Dn(c, "value") })], [1]);
+        // hệ số nhóm theo thành phần mô hình, giá trị theo 5 chữ số có nghĩa (lũy thừa khi rất nhỏ/lớn) – 28/11/2026
+        var cl = Arr(fit, "coefficients").Select(c => (Name: Sx(c, "name") ?? "", V: Dn(c, "value"))).ToList();
+        var groups = new[] { "C", "H", "S", "R", "T", "M", "D" };
+        var coef = new TableBlock(L("Tham số mô hình", "Model parameters"), [L("Thành phần", "Component"), L("Số hạng", "Term"), L("Giá trị", "Value")],
+            [.. groups.SelectMany(g => cl.Where(c => CoefGroup(c.Name) == g).Select((c, i) => new object?[] { i == 0 ? GroupLabel(g) : "", c.Name, Sig(c.V) }))], []);
         var buckets = new TableBlock(L("Kiểm định cuộn theo thời hạn", "Rolling validation by horizon"),
             [L("Thời hạn (ngày)", "Horizon (days)"), "n", "MAE", "RMSE", L("RMSE đối chứng", "Baseline RMSE"), "q90"],
             [.. Arr(v, "buckets").Select(b => new object?[] { Dn(b, "horizonDays"), Dn(b, "n"), Dn(b, "mae"), Dn(b, "rmse"), Dn(b, "baselineRmse"), Dn(b, "q90") })], [0, 1, 2, 3, 4, 5]);

@@ -868,3 +868,20 @@ tr.tk-removed td { background: color-mix(in srgb, #f6c700 22%, transparent); }
 .fc-tab h3 { margin: 4px 0; }
 table.grid tr.sel td { background: var(--accent-soft, rgba(22,132,232,0.08)); }
 .fc-dl { margin-left: 6px; }
+
+/* Thẻ module có hình minh họa (chủ dự án 28/11/2026 – mẫu ảnh) */
+.art-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 8px 0 18px; }
+.art-card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; border: 3px solid var(--art); border-radius: 16px; overflow: hidden;
+  background: var(--surface); box-shadow: 0 2px 10px rgba(16,40,70,.08); transition: transform .15s ease, box-shadow .15s ease; }
+.art-card:hover, .art-card:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(16,40,70,.18); }
+.art-pic { position: relative; display: block; line-height: 0; }
+.art-svg { width: 100%; height: auto; display: block; }
+.art-name { background: var(--art); color: #fff; font-weight: 800; font-size: 17px; text-align: center; padding: 12px 10px; line-height: 1.25; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 66px; }
+.art-sub { font-size: 12px; color: var(--muted); padding: 8px 12px 10px; text-align: center; }
+.art-badge { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,.92); color: var(--art); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; line-height: 1.4; }
+.k-level { --art: #1f6fd1; } .k-plan { --art: #2e9e4a; } .k-tank { --art: #1d4f91; } .k-asaoka { --art: #f07c12; }
+.k-hst { --art: #14a08a; } .k-structure { --art: #6b4fc4; } .k-excavation { --art: #a0662b; } .k-seepage { --art: #0a8fc7; }
+.fc-pgroup h3 { margin: 12px 0 0; }
+.fc-off { color: var(--muted); margin: 0 0 8px; }
+progress.fc-bar { width: 160px; height: 10px; }
+.fc-attrs input { width: 90px; }

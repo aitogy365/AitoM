@@ -4,6 +4,9 @@ import { LangContext } from '../i18n'
 import { SheetGrid } from './SheetGrid'
 import { PlanNetTool } from './PlanNetTool'
 import { Tank653Tool } from './Tank653Tool'
+import { ArtCard, type ArtKind } from '../ModuleArt'
+
+const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -937,8 +940,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
-      <div className="tl-cards">{IDS.map(x => <button key={x} type="button" className="tl-card" onClick={() => go(x)}>
-        <span className="tl-field">{t.fields[x]}</span><b>{t.names[x]}</b><span className="tl-sum">{t.sums[x]}</span><span className="tl-go">{t.open}</span></button>)}</div>
+      <div className="art-cards">{IDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={t.names[x]} sub={t.fields[x]} onClick={() => go(x)} />)}</div>
     </> : <>
       <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{t.names[id]}</h2><span className="tl-field">{t.fields[id]}</span></div>
       <p className="muted">{t.sums[id]}</p>

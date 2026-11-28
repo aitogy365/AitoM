@@ -17,7 +17,7 @@ const vi = {
   // Menu
   m01: 'Tổng quan', m02: 'Bản đồ', m03: 'Điểm quan trắc', m04: 'Khách hàng & Dự án', m05: 'Trạm & Thiết bị', m06: 'Hồ sơ thiết bị',
   m07: 'Dữ liệu', m08: 'Kỹ thuật', m09: 'Phân tích', m10: 'Mô hình số', m11: 'Trợ lý AI', m12: 'Báo cáo', m13: 'Bảo trì',
-  m14: 'Hiện trường', m15: 'Cảnh báo', m16: 'Vận hành', m17: 'Hệ thống', mSetup: 'Cài đặt', mTools: 'Tools', mTransfer: 'Truyền dữ liệu', reasonOpt: 'Ghi chú (không bắt buộc)',
+  m14: 'Hiện trường', m15: 'Cảnh báo', m16: 'Vận hành', m17: 'Hệ thống', mSetup: 'Cài đặt', mTools: 'Tools', mForecast: 'Phân tích – dự báo', mTransfer: 'Truyền dữ liệu', reasonOpt: 'Ghi chú (không bắt buộc)',
   // Tổng quan
   yourProjects: 'Dự án', overviewNote: 'Bảng tổng quan đầy đủ (trạng thái, cảnh báo, dữ liệu mới nhất) thuộc giai đoạn G4.',
   code: 'Mã', name: 'Tên', timezone: 'Múi giờ', customer: 'Khách hàng', projects: 'Dự án', status: 'Trạng thái',
@@ -126,7 +126,7 @@ const en: Dict = {
   notYetDetail: 'Per the work order this menu is built in stages G2–G5. The entry is reserved to keep the 17/7 menu structure.',
   m01: 'Overview', m02: 'Map', m03: 'Monitoring points', m04: 'Customers & Projects', m05: 'Stations & Devices', m06: 'Device records',
   m07: 'Data', m08: 'Engineering', m09: 'Analysis', m10: 'Digital model', m11: 'AI assistant', m12: 'Reports', m13: 'Maintenance',
-  m14: 'Field', m15: 'Alarms', m16: 'Operations', m17: 'System', mSetup: 'Setup', mTools: 'Tools', mTransfer: 'Data transmission', reasonOpt: 'Note (optional)',
+  m14: 'Field', m15: 'Alarms', m16: 'Operations', m17: 'System', mSetup: 'Setup', mTools: 'Tools', mForecast: 'Analysis & forecasting', mTransfer: 'Data transmission', reasonOpt: 'Note (optional)',
   yourProjects: 'Projects', overviewNote: 'The full overview (status, alarms, latest data) is part of stage G4.',
   code: 'Code', name: 'Name', timezone: 'Time zone', customer: 'Customer', projects: 'Projects', status: 'Status',
   tabCustomers: 'Customers', tabProjects: 'Projects', newCustomer: 'Add customer', newProject: 'Add project',

@@ -19,6 +19,9 @@ const T = {
     ok: (n: number, e: number) => `${n} giá trị hợp lệ${e ? `, ${e} giá trị đã có (ghi lại = bỏ qua nếu trùng)` : ''}.`, done: (a: number, r: number) => `Đã ghi ${a} giá trị${r ? `, ${r} bị từ chối` : ''}.`,
     stages: 'Cột "Giai đoạn" chỉ để tham khảo – khai báo giai đoạn tải ở thẻ Nhật ký tải.', method: 'Phương pháp đo', src: 'Nguồn bình sai', software: 'Phần mềm',
     epPaste: 'Dán: Mã điểm | Cao độ H (m) | σH (mm) – cao độ đã bình sai của kỳ đo.', epAt: 'Thời điểm kỳ đo', points: 'Số điểm',
+    tAttr: 'Thuộc tính điểm', attrHelp: 'Tọa độ phẳng x/y (m, cùng hệ tọa độ), cao độ z (m), mặt cắt, khoảng cách tới mép hố đào / trục đập (m), lý trình, vùng (thân/nền/vai) – dùng cho lún lệch, mặt phẳng nghiêng, mặt cắt, gradient thấm.',
+    section: 'Mặt cắt', offsetM: 'Khoảng cách (m)', chainage: 'Lý trình', zone: 'Vùng', mode: 'Mẫu bảng', modeSettle: 'Mẫu lún (Ngày | Mã điểm | Cao độ | Lún | Chiều cao đắp | Giai đoạn | Ghi chú)',
+    modeGeneric: 'Mẫu chung (Ngày | Mã điểm | Vai trò | Giá trị) – mực nước, chuyển vị, áp lực, nhiệt độ, mưa…', saved: 'Đã lưu',
     kinds: { DAM_GRAVITY: 'Đập bê tông trọng lực', DAM_RCC: 'Đập RCC', DAM_ARCH: 'Đập vòm', DAM_EARTH: 'Đập đất', DAM_ROCKFILL: 'Đập đá đổ', DAM_CFRD: 'Đập CFRD', EXCAVATION: 'Hố đào sâu',
       EMBANKMENT_SOFT_GROUND: 'Nền đắp trên đất yếu', BUILDING: 'Nhà cao tầng', INDUSTRIAL: 'Nhà máy / nhà công nghiệp', EQUIPMENT_FOUNDATION: 'Móng thiết bị', TANK: 'Bồn bể', SILO: 'Silo' } as Record<string, string>,
     roleNames: { SETTLEMENT: 'Lún (mm, + xuống)', MARK_ELEVATION: 'Cao độ mốc (m)', EMBANKMENT_HEIGHT: 'Chiều cao đắp (m)', EXCAVATION_DEPTH: 'Chiều sâu đào (m)', LOAD: 'Tải trọng',
@@ -39,6 +42,9 @@ const T = {
     ok: (n: number, e: number) => `${n} valid values${e ? `, ${e} already stored (re-writing identical values is skipped)` : ''}.`, done: (a: number, r: number) => `${a} values written${r ? `, ${r} rejected` : ''}.`,
     stages: 'The "Stage" column is for reference only – declare load stages in the load log tab.', method: 'Survey method', src: 'Adjustment source', software: 'Software',
     epPaste: 'Paste: Point code | Height H (m) | σH (mm) – adjusted heights of the epoch.', epAt: 'Epoch time', points: 'Points',
+    tAttr: 'Point attributes', attrHelp: 'Plane coordinates x/y (m, same CRS), elevation z (m), section, distance to the excavation edge / dam axis (m), chainage, zone (body/foundation/abutment) – used for differential settlement, tilt plane, profile, seepage gradient.',
+    section: 'Section', offsetM: 'Distance (m)', chainage: 'Chainage', zone: 'Zone', mode: 'Table template', modeSettle: 'Settlement template (Date | Point | Elevation | Settlement | Fill height | Stage | Note)',
+    modeGeneric: 'Generic template (Date | Point | Role | Value) – water level, displacement, pressure, temperature, rain…', saved: 'Saved',
     kinds: { DAM_GRAVITY: 'Concrete gravity dam', DAM_RCC: 'RCC dam', DAM_ARCH: 'Arch dam', DAM_EARTH: 'Earth dam', DAM_ROCKFILL: 'Rockfill dam', DAM_CFRD: 'CFRD', EXCAVATION: 'Deep excavation',
       EMBANKMENT_SOFT_GROUND: 'Embankment on soft ground', BUILDING: 'High-rise building', INDUSTRIAL: 'Factory / industrial building', EQUIPMENT_FOUNDATION: 'Equipment foundation', TANK: 'Tank', SILO: 'Silo' } as Record<string, string>,
     roleNames: { SETTLEMENT: 'Settlement (mm, + down)', MARK_ELEVATION: 'Mark elevation (m)', EMBANKMENT_HEIGHT: 'Fill height (m)', EXCAVATION_DEPTH: 'Excavation depth (m)', LOAD: 'Load',
@@ -55,7 +61,7 @@ interface LoadEv { eventId: string; kind: string; startAt: string; endAt: string
 interface Parsed { row: number; pointCode: string; role: string; measuredAt: string; value: number; unit: string; exists: boolean }
 interface Preview { readings: Parsed[]; errors: { row: number; field: string; message: string }[]; stages: string[]; existing: number }
 interface Baseline { baselineId: string; value: number; unit: string; status: string }
-const SUBS = ['cong-trinh', 'vai-tro', 'nhat-ky-tai', 'diem', 'nhap', 'ky-do'] as const
+const SUBS = ['cong-trinh', 'vai-tro', 'nhat-ky-tai', 'diem', 'thuoc-tinh', 'nhap', 'ky-do'] as const
 type Sub = typeof SUBS[number]
 const dt = (s: string | null) => s ? new Date(s).toLocaleString() : '—'
 const isoLocal = (v: string) => v ? new Date(v).toISOString() : null
@@ -67,7 +73,7 @@ export function ForecastSetup({ projects }: { projects: Project[] }) {
   const [sub, setSub] = useState<Sub>('cong-trinh')
   const p = projects.find(x => x.projectId === project)?.projectId ?? projects[0]?.projectId
   if (!p) return <p className="muted">{L.none}</p>
-  const names: Record<Sub, string> = { 'cong-trinh': L.tStruct, 'vai-tro': L.tRole, 'nhat-ky-tai': L.tLoad, diem: L.tPoint, nhap: L.tEntry, 'ky-do': L.tEpoch }
+  const names: Record<Sub, string> = { 'cong-trinh': L.tStruct, 'vai-tro': L.tRole, 'nhat-ky-tai': L.tLoad, diem: L.tPoint, 'thuoc-tinh': L.tAttr, nhap: L.tEntry, 'ky-do': L.tEpoch }
   return <section className="card fc-setup">
     <div className="toolbar">
       {projects.length > 1 && <label className="inline">{L.project}<select value={p} onChange={e => setProject(e.target.value)}>
@@ -79,6 +85,7 @@ export function ForecastSetup({ projects }: { projects: Project[] }) {
     {sub === 'vai-tro' && <Roles p={p} L={L} />}
     {sub === 'nhat-ky-tai' && <Loads p={p} L={L} />}
     {sub === 'diem' && <Points p={p} L={L} />}
+    {sub === 'thuoc-tinh' && <Attrs p={p} L={L} />}
     {sub === 'nhap' && <Entry p={p} L={L} />}
     {sub === 'ky-do' && <Epochs p={p} L={L} />}
   </section>
@@ -202,7 +209,11 @@ function Points({ p, L }: { p: string; L: L }) {
 }
 
 /** Tách dòng dán từ Excel: tab (hoặc ;) – bỏ cột STT nếu cột đầu là số nguyên và cột 2 là ngày. */
-function rowsOf(text: string) {
+function rowsOf(text: string, generic: boolean) {
+  if (generic) return text.split(/\r?\n/).map(l => l.split(l.includes('\t') ? '\t' : ';').map(c => c.trim())).filter(c => c.some(x => x)).map(c => {
+    const d = /^\d+$/.test(c[0] ?? '') && /\d[/.-]\d/.test(c[1] ?? '') ? c.slice(1) : c
+    return { date: d[0] ?? '', pointCode: d[1] ?? '', role: d[2] ?? '', value: d[3] ?? '', elevation: null, settlement: null, fillHeight: null, stage: null, note: d[4] || null }
+  })
   return text.split(/\r?\n/).map(l => l.split(l.includes('\t') ? '\t' : ';').map(c => c.trim())).filter(c => c.some(x => x)).map(c => {
     const d = /^\d+$/.test(c[0] ?? '') && /\d[/.-]\d/.test(c[1] ?? '') ? c.slice(1) : c
     return { date: d[0] ?? '', pointCode: d[1] ?? '', elevation: d[2] || null, settlement: d[3] || null, fillHeight: d[4] || null, stage: d[5] || null, note: d[6] || null }
@@ -210,16 +221,18 @@ function rowsOf(text: string) {
 }
 
 function Entry({ p, L }: { p: string; L: L }) {
-  const [text, setText] = useState(''); const [dec, setDec] = useState(','); const [fmt, setFmt] = useState('DMY')
+  const [text, setText] = useState(''); const [dec, setDec] = useState(','); const [fmt, setFmt] = useState('DMY'); const [generic, setGeneric] = useState(false)
   const [pv, setPv] = useState<Preview | null>(null); const [err, setErr] = useState<unknown>(null); const [done, setDone] = useState('')
-  const body = () => ({ dateFormat: fmt, decimal: dec, rows: rowsOf(text) })
+  const body = () => ({ dateFormat: fmt, decimal: dec, rows: rowsOf(text, generic) })
   const preview = async () => { try { setDone(''); setPv(await http.post<Preview>(`/api/v1/projects/${p}/manual-entry/preview`, body())); setErr(null) } catch (e) { setErr(e) } }
   const commit = async () => {
     try { const r = await http.post<{ accepted: number; rejected: number }>(`/api/v1/projects/${p}/manual-entry/commit`, body()); setDone(L.done(r.accepted, r.rejected)); setPv(null) } catch (e) { setErr(e) }
   }
   return <>
     <ErrorBox error={err} />{done && <p className="alert ok">{done}</p>}
-    <p className="muted small">{L.paste}</p>
+    <div className="inline-form"><label>{L.mode}<select value={generic ? 'g' : 's'} onChange={e => { setGeneric(e.target.value === 'g'); setPv(null) }}>
+      <option value="s">{L.modeSettle}</option><option value="g">{L.modeGeneric}</option></select></label></div>
+    <p className="muted small">{generic ? L.modeGeneric : L.paste}</p>
     <div className="inline-form">
       <label>{L.dec}<select value={dec} onChange={e => { setDec(e.target.value); setPv(null) }}><option value=",">{L.comma}</option><option value=".">{L.dot}</option></select></label>
       <label>{L.dfmt}<select value={fmt} onChange={e => { setFmt(e.target.value); setPv(null) }}><option value="DMY">dd/MM/yyyy [HH:mm]</option><option value="ISO">yyyy-MM-dd [HH:mm]</option></select></label>
@@ -265,5 +278,31 @@ function Epochs({ p, L }: { p: string; L: L }) {
     <div className="toolbar"><button className="primary" disabled={!f.at || !f.text.trim()} onClick={() => void save()}>{L.add}</button></div>
     {rows && rows.length === 0 ? <p className="muted">{L.none}</p> : <table className="grid small"><thead><tr><th>{L.epAt}</th><th>{L.method}</th><th>{L.src}</th><th>{L.software}</th><th className="num">{L.points}</th></tr></thead>
       <tbody>{rows?.map(r => <tr key={r.epochId}><td>{dt(r.epochAt)}</td><td>{r.method}</td><td>{r.adjustmentSource}</td><td>{r.software ?? '—'}</td><td className="num">{r.points.length}</td></tr>)}</tbody></table>}
+  </>
+}
+
+interface AttrRow { pointId: string; code: string; name: string; x: number | null; y: number | null; z: number | null; crsCode: string | null; sectionCode: string | null; offsetM: number | null; chainage: string | null; zone: string | null }
+
+function Attrs({ p, L }: { p: string; L: L }) {
+  const { rows, err, load, setErr } = useList<AttrRow>(`/api/v1/projects/${p}/point-attrs`)
+  const [edit, setEdit] = useState<Record<string, Record<string, string>>>({}); const [ok, setOk] = useState('')
+  const val = (r: AttrRow, k: keyof AttrRow) => edit[r.pointId]?.[k] ?? (r[k] == null ? '' : String(r[k]))
+  const set = (r: AttrRow, k: string, v: string) => setEdit({ ...edit, [r.pointId]: { ...edit[r.pointId], [k]: v } })
+  const num = (s: string) => s.trim() ? Number(s.replace(',', '.')) : null
+  const save = async (r: AttrRow) => {
+    try {
+      await http.post(`/api/v1/projects/${p}/point-attrs`, { pointId: r.pointId, x: num(val(r, 'x')), y: num(val(r, 'y')), z: num(val(r, 'z')), crsCode: val(r, 'crsCode') || null,
+        sectionCode: val(r, 'sectionCode') || null, offsetM: num(val(r, 'offsetM')), chainage: val(r, 'chainage') || null, zone: val(r, 'zone') || null, reason: null })
+      setOk(`${L.saved}: ${r.code}`); setEdit(e => { const n = { ...e }; delete n[r.pointId]; return n }); await load()
+    } catch (e) { setErr(e) }
+  }
+  const cols: [keyof AttrRow, string][] = [['x', 'x (m)'], ['y', 'y (m)'], ['z', 'z (m)'], ['crsCode', L.crs], ['sectionCode', L.section], ['offsetM', L.offsetM], ['chainage', L.chainage], ['zone', L.zone]]
+  return <>
+    <ErrorBox error={err} />{ok && <p className="alert ok">{ok}</p>}
+    <p className="muted small">{L.attrHelp}</p>
+    {rows && rows.length === 0 ? <p className="muted">{L.none}</p> : <div className="scroll table-scroll"><table className="grid small sticky-head fc-attrs"><thead><tr><th>{L.code}</th>{cols.map(([k, t]) => <th key={k}>{t}</th>)}<th></th></tr></thead>
+      <tbody>{rows?.map(r => <tr key={r.pointId}><td className="mono">{r.code}</td>
+        {cols.map(([k]) => <td key={k}><input value={val(r, k)} onChange={e => set(r, k, e.target.value)} /></td>)}
+        <td><button className="small" disabled={!edit[r.pointId]} onClick={() => void save(r)}>{L.save}</button></td></tr>)}</tbody></table></div>}
   </>
 }

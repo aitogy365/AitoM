@@ -41,7 +41,7 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var c = Client();
         var cat = await (await c.GetAsync("/api/v1/tools/catalog")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("VANG_LAI", cat.GetProperty("tier").GetProperty("tier").GetString());
-        Assert.Equal(6, cat.GetProperty("tools").GetArrayLength());
+        Assert.Equal(7, cat.GetProperty("tools").GetArrayLength());
 
         // song ngữ (28/11/2026): Accept-Language en → danh mục, lỗi, nhận xét tiếng Anh; số theo văn hóa en
         var en = new HttpRequestMessage(HttpMethod.Get, "/api/v1/tools/catalog");

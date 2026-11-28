@@ -85,6 +85,12 @@ public sealed class ManualEntryService(AitoDbContext db, IngestionService ingest
             SourceTimestampQualities.ManualRecorded)).ToList();
         var canon = string.Join("\n", readings.Select(x => $"{x.SourceSampleId}|{x.RawValue.Number:R}|{x.SourceUnit}"));
         var batchId = DeterministicGuid($"{projectId:N}\n{canon}");
+        // cùng nội dung đã nhập (lô tất định) → trả "đã tiếp nhận" với số mẫu thật; không gửi lại (sentAt khác sẽ làm lệch băm lô → va chạm)
+        if (await db.IngestBatchJournals.AsNoTracking().AnyAsync(x => x.BatchId == batchId, ct))
+        {
+            var ok = await db.IngestSamples.AsNoTracking().CountAsync(x => x.BatchId == batchId && x.Status == ReadingStatuses.Accepted, ct);
+            return new(batchId, IngestionResultKind.AlreadyAccepted, ok, readings.Count - ok, []);
+        }
         var batch = new CanonicalReadingBatch("1.0.0", batchId, identity.SourceIdentityId, projectId, clock.GetUtcNow(), readings);
         var payload = JsonSerializer.SerializeToElement(batch, Json);
         var res = await ingestion.IngestAsync(identity, payload, ct);

@@ -1,0 +1,297 @@
+namespace AitoMonitoring.Domain.Tools;
+
+/// <summary>Trị đo chênh cao: H(To) − H(From) = DhM (m); Weight = số trạm máy (theo trạm) hoặc chiều dài km (theo chiều dài).</summary>
+public sealed record LnObs(string From, string To, double DhM, double Weight);
+/// <summary>Điểm độ cao gốc: phụ thuộc = mốc cố định; tự do = mốc chuẩn, độ cao chu kỳ trước (đánh giá ổn định).</summary>
+public sealed record LnBenchmark(string Point, double HM);
+/// <summary>Tuyến kiểm tra khép: dãy điểm (khép kín khi điểm đầu = điểm cuối; nối hai điểm gốc khác nhau = tuyến phụ thuộc).</summary>
+public sealed record LnRoute(IReadOnlyList<string> Points);
+
+/// <summary>
+/// Free: bình sai tự do + đánh giá ổn định mốc chuẩn. ByStation: trọng số p = 1/n (Mo mm/trạm) – false: p = 1/L (Mo mm/√km).
+/// ClosureCoef: hạn sai khép = ClosureCoef·√[n] (hoặc √L) mm. StabilityMm: tiêu chuẩn ổn định S (mm). AutoDatum: tự loại mốc không ổn định khỏi định vị.
+/// AutoRoutes: không khai tuyến → tự tạo các tuyến khép (≤ MaxRoutePoints điểm). CheckInvalid: báo điểm treo, đoạn đo lặp lệch lớn.
+/// </summary>
+public sealed record LnOptions(bool Free = false, bool ByStation = true, double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true,
+    bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true, bool PreferForward = true);
+
+public sealed record LnPoint(string Point, double HM, double SigmaMm, bool Benchmark);
+public sealed record LnResidual(int Index, string From, string To, double DhM, double VM, double AdjM, double SigmaMm, double Weight);
+/// <summary>Code: STABLE · SUBSIDENCE (lún) · UPLIFT (trồi). InDatum: dùng định vị lưới.</summary>
+public sealed record LnStability(string Point, double HM, double DevMm, double SigmaMm, string Code, string Status, bool InDatum);
+public sealed record LnRouteCheck(int Index, IReadOnlyList<string> Points, int Segments, double SumWeight, double? WhMm, double LimitMm, bool Ok,
+    IReadOnlyList<string> Suspects, string? Note);
+public sealed record LnResult(bool Free, bool ByStation, int Benchmarks, int NewPoints, int Observations, double ClosureCoef,
+    IReadOnlyList<LnBenchmark> Initial, IReadOnlyList<LnStability> Stability, double StabilityMm, IReadOnlyList<LnPoint> Points,
+    IReadOnlyList<LnResidual> Residuals, double Mo, int Dof, LnPoint? MaxH, LnPoint? MinH, LnResidual? MaxDh, LnResidual? MinDh,
+    int Stable, int Unstable, IReadOnlyList<LnRouteCheck> Routes, bool RoutesGenerated, IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps);
+
+/// <summary>
+/// Bình sai lưới độ cao theo mẫu HHMaps 2019 và TCVN 9360:2024 (chủ dự án 28/11/2026).
+/// Phụ thuộc: mốc gốc cố định, bình sai gián tiếp chặt chẽ (Phụ lục H). Tự do: lưới tự do định vị theo các mốc chuẩn ổn định –
+/// tổng độ lệch độ cao của các mốc ổn định so với độ cao chu kỳ trước bằng 0; mốc có |độ lệch| &gt; S bị loại khỏi định vị, lặp tới khi các mốc
+/// định vị đều ổn định (10.2.3 công thức (14)/(15), Phụ lục G). Sai số: Mo = √([pvv]/(n − k)) (16), m_H = Mo·√(1/P_H) (17).
+/// </summary>
+public static class LevelNet
+{
+    public static LnResult Adjust(IReadOnlyList<LnObs> obsIn, IReadOnlyList<LnBenchmark> benchIn, IReadOnlyList<LnRoute>? routesIn, LnOptions o)
+    {
+        if (!(o.ClosureCoef > 0)) throw new ToolException(Lx.T("Chỉ tiêu sai số khép phải dương.", "The closure tolerance coefficient must be positive."));
+        if (o.Free && !(o.StabilityMm > 0)) throw new ToolException(Lx.T("Tiêu chuẩn độ ổn định phải dương.", "The stability criterion must be positive."));
+        var obs = new List<LnObs>();
+        for (var i = 0; i < obsIn.Count; i++)
+        {
+            var b = obsIn[i];
+            var f = b.From?.Trim() ?? ""; var t = b.To?.Trim() ?? "";
+            if (f.Length == 0 || t.Length == 0) throw new ToolException(Lx.T($"Chênh cao {i + 1}: thiếu tên điểm.", $"Height difference {i + 1}: missing point name."));
+            if (f == t) throw new ToolException(Lx.T($"Chênh cao {i + 1}: điểm trước và điểm sau trùng nhau ({f}).", $"Height difference {i + 1}: from and to point are the same ({f})."));
+            if (!double.IsFinite(b.DhM)) throw new ToolException(Lx.T($"Chênh cao {i + 1}: giá trị không hợp lệ.", $"Height difference {i + 1}: invalid value."));
+            if (!(b.Weight > 0)) throw new ToolException(o.ByStation
+                ? Lx.T($"Chênh cao {i + 1} ({f}→{t}): số trạm máy phải dương.", $"Height difference {i + 1} ({f}→{t}): number of stations must be positive.")
+                : Lx.T($"Chênh cao {i + 1} ({f}→{t}): chiều dài phải dương.", $"Height difference {i + 1} ({f}→{t}): length must be positive."));
+            obs.Add(new LnObs(f, t, b.DhM, b.Weight));
+        }
+        if (obs.Count == 0) throw new ToolException(Lx.T("Chưa có chênh cao đo.", "No measured height differences."));
+        var bench = new List<LnBenchmark>();
+        foreach (var b in benchIn)
+        {
+            var p = b.Point?.Trim() ?? "";
+            if (p.Length == 0) continue;
+            if (!double.IsFinite(b.HM)) throw new ToolException(Lx.T($"Độ cao gốc {p} không hợp lệ.", $"Invalid reference height for {p}."));
+            if (bench.Any(x => x.Point == p)) throw new ToolException(Lx.T($"Điểm gốc {p} khai hai lần.", $"Reference point {p} is listed twice."));
+            bench.Add(new LnBenchmark(p, b.HM));
+        }
+        var names = obs.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
+        foreach (var b in bench) if (!names.Contains(b.Point)) throw new ToolException(Lx.T($"Điểm gốc {b.Point} không có trong chênh cao đo.", $"Reference point {b.Point} does not appear in the observations."));
+        if (bench.Count == 0) throw new ToolException(o.Free
+            ? Lx.T("Bình sai tự do cần ít nhất 1 mốc chuẩn có độ cao (chu kỳ trước) để định vị lưới.", "A free adjustment needs at least 1 benchmark with a (previous-epoch) height to position the network.")
+            : Lx.T("Bình sai phụ thuộc cần ít nhất 1 điểm gốc.", "A dependent adjustment needs at least 1 fixed point."));
+        Connected(names, obs);
+        var benchSet = bench.ToDictionary(b => b.Point, b => b.HM);
+        var warnings = new List<string>(); var steps = new List<string>();
+        if (o.CheckInvalid) warnings.AddRange(Check(obs, benchSet, o));
+
+        // ---------------- bình sai: phụ thuộc – ẩn = điểm mới; tự do – ẩn = mọi điểm trừ một mốc neo tạm (sau đó định vị theo mốc ổn định)
+        var anchor = o.Free ? bench[0].Point : null;
+        var fixedNow = o.Free ? new Dictionary<string, double> { [anchor!] = benchSet[anchor!] } : benchSet;
+        var unknown = names.Where(x => !fixedNow.ContainsKey(x)).OrderBy(x => x, NameOrder.Instance).ToList();
+        if (unknown.Count == 0) throw new ToolException(Lx.T("Không có điểm cần xác định độ cao.", "There is no point whose height needs to be determined."));
+        int n = obs.Count, u = unknown.Count;
+        if (n <= u) throw new ToolException(Lx.T($"Lưới không có trị đo thừa ({n} chênh cao, {u} ẩn) – không bình sai được.", $"The network has no redundant observations ({n} height differences, {u} unknowns) – it cannot be adjusted."));
+        var col = unknown.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
+        var a = new double[n, u]; var l = new double[n]; var pw = new double[n];
+        for (var i = 0; i < n; i++)
+        {
+            var b = obs[i]; var rhs = b.DhM * 1000;
+            if (col.TryGetValue(b.To, out var jt)) a[i, jt] = 1; else rhs -= fixedNow[b.To] * 1000;
+            if (col.TryGetValue(b.From, out var jf)) a[i, jf] = -1; else rhs += fixedNow[b.From] * 1000;
+            l[i] = rhs; pw[i] = 1 / b.Weight;
+        }
+        var ls = LinAlg.LeastSquares(a, l, pw);
+        var dof = ls.Dof;
+        var mo = Math.Sqrt(ls.Omega / dof);
+        var all = names.OrderBy(x => x, NameOrder.Instance).ToList();
+        int m = all.Count;
+        var idx = all.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
+        var h = new double[m]; var q = new double[m, m];
+        for (var i = 0; i < m; i++)
+        {
+            h[i] = col.TryGetValue(all[i], out var ci) ? ls.X[ci] : fixedNow[all[i]] * 1000;
+            for (var k = 0; k < m; k++)
+                if (col.TryGetValue(all[i], out var c1) && col.TryGetValue(all[k], out var c2)) q[i, k] = ls.Qxx[c1, c2];
+        }
+
+        var stab = new List<LnStability>();
+        var stable = 0; var unstableCount = 0;
+        if (o.Free)
+        {
+            // định vị theo tập mốc ổn định D: dịch toàn lưới sao cho Σ_D (H − H0) = 0; Q = S·Q·Sᵀ (S-chuyển đổi về trọng tâm D)
+            var datum = bench.Select(b => b.Point).ToList();
+            double Dev(string p, double shift) => h[idx[p]] + shift - benchSet[p] * 1000;
+            double Shift(List<string> d) => -d.Average(p => h[idx[p]] - benchSet[p] * 1000);
+            var shift = Shift(datum);
+            steps.Add(Lx.T($"Định vị lần 1 theo {datum.Count} mốc chuẩn ({string.Join(", ", datum)}).", $"Positioning 1 on {datum.Count} benchmarks ({string.Join(", ", datum)})."));
+            while (o.AutoDatum && datum.Count > 1)
+            {
+                var worst = datum.OrderByDescending(p => Math.Abs(Dev(p, shift))).First();
+                var dv = Dev(worst, shift);
+                if (Math.Abs(dv) <= o.StabilityMm) break;
+                datum.Remove(worst);
+                shift = Shift(datum);
+                steps.Add(Lx.T($"{worst} lệch {dv:0.00} mm > S = {o.StabilityMm:0.00} mm → loại khỏi định vị; định vị lại theo {string.Join(", ", datum)}.",
+                    $"{worst} deviates {dv:0.00} mm > S = {o.StabilityMm:0.00} mm → excluded; repositioned on {string.Join(", ", datum)}."));
+            }
+            for (var i = 0; i < m; i++) h[i] += shift;
+            q = LevelingNetwork.STransform(q, datum.Select(p => idx[p]).ToList());
+            foreach (var b in bench)
+            {
+                var i = idx[b.Point]; var dev = h[i] - b.HM * 1000;
+                var code = Math.Abs(dev) <= o.StabilityMm ? "STABLE" : dev < 0 ? "SUBSIDENCE" : "UPLIFT";
+                if (code == "STABLE") stable++; else unstableCount++;
+                stab.Add(new LnStability(b.Point, h[i] / 1000, dev, mo * Math.Sqrt(Math.Max(0, q[i, i])), code, StatusText(code), datum.Contains(b.Point)));
+            }
+            if (datum.Count == 1 && bench.Count > 1)
+                warnings.Add(Lx.T("Chỉ còn 1 mốc chuẩn dùng định vị – kết luận ổn định kém tin cậy, nên kiểm tra lại số liệu hoặc bổ sung mốc chuẩn.",
+                    "Only 1 benchmark is left for positioning – the stability conclusion is weak; check the data or add benchmarks."));
+        }
+
+        var pts = all.Select((p, i) => new LnPoint(p, h[i] / 1000, !o.Free && benchSet.ContainsKey(p) ? 0 : mo * Math.Sqrt(Math.Max(0, q[i, i])), benchSet.ContainsKey(p))).ToList();
+        var res = new List<LnResidual>();
+        for (var i = 0; i < n; i++)
+        {
+            var b = obs[i];
+            int it = idx[b.To], jf = idx[b.From];
+            var adj = (h[it] - h[jf]) / 1000;
+            var qq = q[it, it] + q[jf, jf] - 2 * q[it, jf];
+            res.Add(new LnResidual(i + 1, b.From, b.To, b.DhM, adj - b.DhM, adj, mo * Math.Sqrt(Math.Max(0, qq)), b.Weight));
+        }
+        // thành quả: phụ thuộc – điểm mới; tự do – mọi điểm (mốc chuẩn ở bảng ổn định, vẫn liệt kê để dùng làm gốc chu kỳ sau)
+        var newPts = pts.Where(p => !p.Benchmark).ToList();
+        var shown = o.Free ? pts : newPts;
+        var routes = routesIn is { Count: > 0 } ? routesIn.Select(r => r.Points.Select(x => x.Trim()).Where(x => x.Length > 0).ToList()).Where(r => r.Count >= 2).ToList()
+            : o.AutoRoutes ? AutoRoutes(obs, benchSet, o.MaxRoutePoints) : [];
+        var checks = Routes(routes, obs, benchSet, o);
+        return new LnResult(o.Free, o.ByStation, bench.Count, newPts.Count, n, o.ClosureCoef, bench, stab, o.StabilityMm,
+            o.Free ? pts : newPts, res, mo, dof,
+            shown.Count == 0 ? null : shown.MaxBy(p => p.SigmaMm), shown.Count == 0 ? null : shown.MinBy(p => p.SigmaMm),
+            res.MaxBy(r => r.SigmaMm), res.MinBy(r => r.SigmaMm), stable, unstableCount, checks, !(routesIn is { Count: > 0 }) && o.AutoRoutes, warnings, steps);
+    }
+
+    public static string StatusText(string code) => code switch
+    {
+        "STABLE" => Lx.T("Ổn định", "Stable"),
+        "SUBSIDENCE" => Lx.T("Lún", "Subsidence"),
+        _ => Lx.T("Trồi", "Uplift"),
+    };
+
+    /// <summary>Tiêu chuẩn ổn định mốc chuẩn theo TCVN 9360:2024 công thức (15): S = t·ms/√(1+k²), t = 2, k = 2.</summary>
+    public static double StabilityCriterion(double msMm, double t = 2, double k = 2) => t * msMm / Math.Sqrt(1 + k * k);
+
+    // ------------------------------------------------------------------ tuyến khép
+    private static List<LnRouteCheck> Routes(List<List<string>> routes, List<LnObs> obs, Dictionary<string, double> bench, LnOptions o)
+    {
+        var list = new List<(List<string> Pts, int Seg, double W, double? Wh, double Lim, string? Note, List<string> Segs)>();
+        foreach (var r in routes)
+        {
+            double sum = 0, w = 0; string? note = null; var segs = new List<string>();
+            for (var i = 0; i + 1 < r.Count; i++)
+            {
+                var (p1, p2) = (r[i], r[i + 1]);
+                var fw = obs.Where(b => b.From == p1 && b.To == p2).ToList();
+                var bw = obs.Where(b => b.From == p2 && b.To == p1).ToList();
+                if (fw.Count == 0 && bw.Count == 0) { note = Lx.T($"không có chênh cao đo giữa {p1} và {p2}", $"no measured height difference between {p1} and {p2}"); break; }
+                // ưu tiên trị đo thuận (đúng chiều tuyến); có cả hai chiều mà không ưu tiên → trung bình
+                double dh; double ww;
+                if (fw.Count > 0 && (o.PreferForward || bw.Count == 0)) { dh = fw[0].DhM; ww = fw[0].Weight; }
+                else if (fw.Count == 0) { dh = -bw[0].DhM; ww = bw[0].Weight; }
+                else { dh = (fw[0].DhM - bw[0].DhM) / 2; ww = (fw[0].Weight + bw[0].Weight) / 2; }
+                sum += dh; w += ww;
+                segs.Add($"{p1} → {p2}");
+            }
+            double? wh = null;
+            if (note is null)
+            {
+                var closed = r[0] == r[^1];
+                if (closed) wh = sum * 1000;
+                else if (bench.TryGetValue(r[0], out var h0) && bench.TryGetValue(r[^1], out var h1)) wh = (sum - (h1 - h0)) * 1000;
+                else note = Lx.T("tuyến hở, hai đầu không phải điểm gốc – không tính được sai số khép", "open route whose ends are not reference points – no closure computed");
+            }
+            list.Add((r, r.Count - 1, w, wh, o.ClosureCoef * Math.Sqrt(w), note, segs));
+        }
+        // đoạn đo nghi ngờ: xuất hiện ở ≥ 2 tuyến vượt hạn
+        var bad = list.Where(x => x.Wh is { } v && Math.Abs(v) > x.Lim).ToList();
+        string Key(string s) { var p = s.Split(" → "); return string.CompareOrdinal(p[0], p[1]) < 0 ? p[0] + "|" + p[1] : p[1] + "|" + p[0]; }
+        var counts = bad.SelectMany(x => x.Segs.Select(Key).Distinct()).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
+        return list.Select((x, i) =>
+        {
+            var ok = x.Wh is not { } v || Math.Abs(v) <= x.Lim;
+            var sus = ok ? [] : x.Segs.Where(s => counts.GetValueOrDefault(Key(s)) >= 2)
+                .Select(s => Lx.T($"Đoạn: {s}, lần xuất hiện: {counts[Key(s)]}", $"Segment: {s}, occurrences: {counts[Key(s)]}")).ToList();
+            return new LnRouteCheck(i + 1, x.Pts, x.Seg, x.W, x.Wh, x.Lim, ok, sus, x.Note);
+        }).ToList();
+    }
+
+    /// <summary>Tự tạo tuyến kiểm tra: các vòng khép cơ bản (cây khung theo số trạm) + đường nối các điểm gốc liên tiếp; mỗi tuyến ≤ maxPoints điểm.</summary>
+    private static List<List<string>> AutoRoutes(List<LnObs> obs, Dictionary<string, double> bench, int maxPoints)
+    {
+        var adj = new Dictionary<string, List<(string To, double W)>>();
+        foreach (var b in obs)
+        {
+            if (!adj.TryGetValue(b.From, out var x)) adj[b.From] = x = [];
+            if (!adj.TryGetValue(b.To, out var y)) adj[b.To] = y = [];
+            x.Add((b.To, b.Weight)); y.Add((b.From, b.Weight));
+        }
+        List<string>? Path(string s, string t, string? skipA = null, string? skipB = null)
+        {
+            var dist = new Dictionary<string, double> { [s] = 0 }; var prev = new Dictionary<string, string>();
+            var pq = new PriorityQueue<string, double>(); pq.Enqueue(s, 0);
+            while (pq.TryDequeue(out var v, out var dv))
+            {
+                if (dv > dist[v]) continue;
+                if (v == t) break;
+                foreach (var (w, ww) in adj[v])
+                {
+                    if ((v == skipA && w == skipB) || (v == skipB && w == skipA)) continue;
+                    var nd = dv + ww;
+                    if (!dist.TryGetValue(w, out var od) || nd < od) { dist[w] = nd; prev[w] = v; pq.Enqueue(w, nd); }
+                }
+            }
+            if (!dist.ContainsKey(t)) return null;
+            var path = new List<string> { t };
+            while (path[^1] != s) path.Add(prev[path[^1]]);
+            path.Reverse();
+            return path;
+        }
+        var routes = new List<List<string>>(); var seen = new HashSet<string>();
+        // vòng khép: mỗi cạnh (a,b) – đường ngắn nhất a→b không qua chính cạnh đó; bỏ vòng trùng (cùng tập điểm)
+        foreach (var b in obs)
+        {
+            var p = Path(b.To, b.From, b.From, b.To);
+            if (p is null) continue;
+            var loop = new List<string> { b.From }; loop.AddRange(p);
+            if (loop.Count - 1 > maxPoints || loop.Count < 4) continue;
+            var key = string.Join("|", loop.Skip(1).OrderBy(x => x, StringComparer.Ordinal));
+            if (seen.Add(key)) routes.Add(loop);
+        }
+        var bl = bench.Keys.OrderBy(x => x, NameOrder.Instance).ToList();
+        for (var i = 0; i + 1 < bl.Count; i++)
+            if (Path(bl[i], bl[i + 1]) is { } pp && pp.Count - 1 <= maxPoints) routes.Add(pp);
+        return routes;
+    }
+
+    /// <summary>Điểm treo (chỉ một chênh cao – không được kiểm tra) và đoạn đo lặp lệch nhau quá hạn sai.</summary>
+    private static List<string> Check(List<LnObs> obs, Dictionary<string, double> bench, LnOptions o)
+    {
+        var w = new List<string>();
+        var deg = obs.SelectMany(b => new[] { b.From, b.To }).GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
+        var hang = deg.Where(kv => kv.Value == 1 && !bench.ContainsKey(kv.Key)).Select(kv => kv.Key).OrderBy(x => x, NameOrder.Instance).ToList();
+        if (hang.Count > 0) w.Add(Lx.T($"Điểm treo (chỉ có một chênh cao, độ cao không được kiểm tra): {string.Join(", ", hang)}.",
+            $"Hanging points (single height difference, height not checked): {string.Join(", ", hang)}."));
+        foreach (var g in obs.GroupBy(b => string.CompareOrdinal(b.From, b.To) < 0 ? b.From + "|" + b.To : b.To + "|" + b.From).Where(g => g.Count() > 1))
+        {
+            var vals = g.Select(b => string.CompareOrdinal(b.From, b.To) < 0 ? b.DhM : -b.DhM).ToList();
+            var diff = (vals.Max() - vals.Min()) * 1000;
+            var lim = o.ClosureCoef * Math.Sqrt(2 * g.Average(b => b.Weight));
+            if (diff > lim) w.Add(Lx.T($"Đoạn {g.Key.Replace("|", " – ")} đo {g.Count()} lần lệch nhau {diff:0.00} mm > {lim:0.00} mm – kiểm tra sổ đo.",
+                $"Segment {g.Key.Replace("|", " – ")} measured {g.Count()} times differs by {diff:0.00} mm > {lim:0.00} mm – check the field book."));
+        }
+        return w;
+    }
+
+    private static void Connected(List<string> pts, List<LnObs> obs)
+    {
+        var adj = pts.ToDictionary(p => p, _ => new List<string>());
+        foreach (var b in obs) { adj[b.From].Add(b.To); adj[b.To].Add(b.From); }
+        var seen = new HashSet<string> { pts[0] }; var st = new Stack<string>(); st.Push(pts[0]);
+        while (st.Count > 0) foreach (var nb in adj[st.Pop()]) if (seen.Add(nb)) st.Push(nb);
+        var lost = pts.Where(p => !seen.Contains(p)).ToList();
+        if (lost.Count > 0) throw new ToolException(Lx.T($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.", $"The network is disconnected – points not linked to the rest: {string.Join(", ", lost.Take(10))}."));
+    }
+}
+
+/// <summary>Sắp xếp tên điểm như HHMaps ("Sắp xếp lại thứ tự theo tên điểm"): so sánh theo ký tự (N10 sau N1, trước N2).</summary>
+public sealed class NameOrder : IComparer<string>
+{
+    public static readonly NameOrder Instance = new();
+    public int Compare(string? x, string? y) => string.CompareOrdinal(x, y);
+}

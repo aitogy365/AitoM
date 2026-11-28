@@ -292,11 +292,13 @@ public static class PdfReportRenderer
         {
             var t = DateTimeOffset.FromUnixTimeMilliseconds(t0 + (t1 - t0) * i / NX);
             var x = X(t);
-            c.G.DrawSafe(TimeZoneInfo.ConvertTime(t, zone).ToString(t1 - t0 > 60L * 86_400_000 ? "dd/MM/yy" : "dd/MM HH:mm"), axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
+            var lbl = ch.NumericX ? (t.ToUnixTimeMilliseconds() / 1000.0).ToString((t1 - t0) / NX >= 10_000 ? "N0" : "N1", vi)
+                : TimeZoneInfo.ConvertTime(t, zone).ToString(t1 - t0 > 60L * 86_400_000 ? "dd/MM/yy" : "dd/MM HH:mm");
+            c.G.DrawSafe(lbl, axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
         }
         c.G.DrawRectangle(new XPen(Axis, 0.6), left, top, right - left, bottom - top);
         // tên trục
-        c.G.DrawSafe(c.En ? "Time" : "Thời gian", F(RS.Chart, true), new XSolidBrush(Axis), new XRect(left, bottom + 17, right - left, 12), XStringFormats.TopCenter);
+        c.G.DrawSafe(ch.XName ?? (c.En ? "Time" : "Thời gian"), F(RS.Chart, true), new XSolidBrush(Axis), new XRect(left, bottom + 17, right - left, 12), XStringFormats.TopCenter);
         var yName = $"{ch.YName ?? ch.SeriesLabel} ({ch.Unit})";
         var st = c.G.Save();
         c.G.RotateAtTransform(-90, new XPoint(ML + 4, (top + bottom) / 2));
@@ -311,21 +313,23 @@ public static class PdfReportRenderer
             Flush();
         }
         for (var i = 0; i < ch.Extra.Count; i++) Line(ch.Extra[i].Points, C(RS.ChartExtra[i % RS.ChartExtra.Length]), ch.Extra[i].Dashed);
-        Line(ch.Points, Series, false);
+        if (ch.Markers) { foreach (var p in ch.Points) if (p.V is { } v) c.G.DrawEllipse(new XSolidBrush(Series), X(p.T) - 2.2, Y(v) - 2.2, 4.4, 4.4); }
+        else Line(ch.Points, Series, false);
         c.Y = bottom + 34;
         if (ch.Extra.Count > 0)
         {
             // chú giải
             var lx = left; var lf = F(RS.Chart - 1);
-            void Key(string label, XColor col, bool dashed)
+            void Key(string label, XColor col, bool dashed, bool dot = false)
             {
                 var w = c.G.MeasureString(label, lf).Width;
                 if (lx + 26 + w > right) { lx = left; c.Y += 12; }
-                c.G.DrawLine(new XPen(col, 1.6) { DashStyle = dashed ? XDashStyle.Dash : XDashStyle.Solid }, lx, c.Y + 5, lx + 18, c.Y + 5);
+                if (dot) c.G.DrawEllipse(new XSolidBrush(col), lx + 6.8, c.Y + 2.8, 4.4, 4.4);
+                else c.G.DrawLine(new XPen(col, 1.6) { DashStyle = dashed ? XDashStyle.Dash : XDashStyle.Solid }, lx, c.Y + 5, lx + 18, c.Y + 5);
                 c.G.DrawSafe(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8));
                 lx += 30 + w;
             }
-            Key(ch.SeriesLabel, Series, false);
+            Key(ch.SeriesLabel, Series, false, ch.Markers);
             for (var i = 0; i < ch.Extra.Count; i++) Key(ch.Extra[i].Label, C(RS.ChartExtra[i % RS.ChartExtra.Length]), ch.Extra[i].Dashed);
             c.Y += 16;
         }

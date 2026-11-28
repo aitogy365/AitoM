@@ -3,6 +3,7 @@ import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
 import { SheetGrid } from './SheetGrid'
 import { PlanNetTool } from './PlanNetTool'
+import { Tank653Tool } from './Tank653Tool'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -13,9 +14,9 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
  * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
-export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement'
+export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653'
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
-const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement']
+const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653']
 const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
 const isHz = (id: ToolId) => id === 'horizontal' || id === 'hstability'
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
@@ -31,9 +32,9 @@ const L = {
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
     names: { hst: 'Mô hình HST số liệu đập', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', 'plan-fixed': 'Bình sai lưới mặt bằng phụ thuộc',
       'plan-free': 'Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn', horizontal: 'Bình sai lưới mặt bằng (2D)',
-      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo lún cố kết' } as Record<ToolId, string>,
+      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo lún cố kết', 'tank-653': 'Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn' } as Record<ToolId, string>,
     fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', 'plan-fixed': 'Trắc địa – chuyển dịch', 'plan-free': 'Trắc địa – chuyển dịch', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
-      settlement: 'Địa kỹ thuật – nền đất yếu' } as Record<ToolId, string>,
+      settlement: 'Địa kỹ thuật – nền đất yếu', 'tank-653': 'Bồn chứa – dầu khí' } as Record<ToolId, string>,
     sums: {
       hst: 'Hồi quy bội tách ảnh hưởng mực nước, mùa và thời gian; kiểm định thống kê; phát hiện lần đo bất thường.',
       'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.',
@@ -43,6 +44,7 @@ const L = {
       horizontal: 'Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô; tự tính tọa độ gần đúng.',
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
       settlement: 'Hyperbol · Asaoka · khớp Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %.',
+      'tank-653': 'API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (R² ≥ 0,9), lún lệch Si/Smax, lún mép Be/Bew, lún cục bộ đáy; độ thẳng đứng, độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR.',
     } as Record<ToolId, string>,
     step1: '1. Nhập số liệu', step2: '2. Tham số', step3: '3. Kết quả', sample: 'Dùng số liệu mẫu', clear: 'Xóa', solve: 'Tính toán', solving: 'Đang tính…',
     pasteHint: 'Dán trực tiếp từ Excel (mỗi dòng một bản ghi, các cột cách nhau bằng tab, chấm phẩy hoặc khoảng trắng). Dòng tiêu đề được bỏ qua.',
@@ -85,9 +87,9 @@ const L = {
     open: 'Open tool →', back: '← All tools',
     names: { hst: 'HST model for dam data', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', 'plan-fixed': 'Horizontal network – dependent adjustment',
       'plan-free': 'Horizontal network – free adjustment & benchmark stability', horizontal: 'Horizontal network adjustment (2D)',
-      hstability: '2D benchmark stability test', settlement: 'Consolidation settlement forecast' } as Record<ToolId, string>,
+      hstability: '2D benchmark stability test', settlement: 'Consolidation settlement forecast', 'tank-653': 'Storage tank per API 653 – settlement, plumbness, roundness' } as Record<ToolId, string>,
     fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', 'plan-fixed': 'Surveying – displacement', 'plan-free': 'Surveying – displacement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
-      settlement: 'Geotechnics – soft ground' } as Record<ToolId, string>,
+      settlement: 'Geotechnics – soft ground', 'tank-653': 'Tanks – oil & gas' } as Record<ToolId, string>,
     sums: {
       hst: 'Multiple regression separating water level, seasonal and time effects; statistical tests; outlier detection.',
       'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report.',
@@ -97,6 +99,7 @@ const L = {
       horizontal: 'Directions, angles, distances; fixed or free network, iterative least squares; error ellipses, χ² test, blunder detection; approximate coordinates computed automatically.',
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
       settlement: 'Hyperbolic · Asaoka · Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %.',
+      'tank-653': 'API 653 Annex B: survey points, optimum cosine curve (R² ≥ 0.9), Si vs Smax, edge settlement Be/Bew, localized bottom settlement; shell plumbness and roundness – Leica Cyclone 3DR-style report.',
     } as Record<ToolId, string>,
     step1: '1. Input data', step2: '2. Parameters', step3: '3. Results', sample: 'Use sample data', clear: 'Clear', solve: 'Calculate', solving: 'Calculating…',
     pasteHint: 'Paste straight from Excel (one record per line, columns separated by tab, semicolon or spaces). A header line is skipped.',
@@ -914,6 +917,9 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }}
           plot={(pts, links, vec) => <NetPlot pts={pts} links={links} vec={vec} t={t} />} />
+        : id === 'tank-653' ? <Tank653Tool office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
+          api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
+          tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }} />
         : <ToolView key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />}
     </>}
     {unlock && <Unlock t={t} tool={id ?? ''} onClose={() => setUnlock(false)} onDone={() => { setUnlock(false); setFlash(true); void load() }} />}

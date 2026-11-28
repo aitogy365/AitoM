@@ -835,3 +835,19 @@ tr.sg-cur .sg-n { color: var(--brand); font-weight: 700; }
   .tl-main { padding: 14px 12px 24px; } .tl-hero { padding: 30px 16px; }
   .tl-solve button { width: 100%; }
 }
+
+/* API 653 – biểu đồ kiểu Leica Cyclone 3DR (28/11/2026) */
+.tk-side .ln-inline input { width: 96px; }
+.tk-chart { width: 100%; max-width: 900px; height: auto; display: block; margin: 4px 0 12px; background: var(--card, #fff); border: 1px solid var(--line, #dde3ea); border-radius: 6px; }
+.tk-grid { stroke: var(--line, #dde3ea); stroke-width: 0.6; }
+.tk-ax { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted, #64748b); }
+.tk-cos { fill: none; stroke: #d32f2f; stroke-width: 1.8; }
+.tk-ui { stroke: #111; stroke-width: 1; }
+.tk-pt { fill: #111; }
+.tk-pt.tk-x { fill: #f6c700; stroke: #8a6d00; stroke-width: 1; }
+.tk-pt.bad, .tk-bar.bad { fill: #d32f2f; stroke: #d32f2f; }
+.tk-bar { stroke: #1f4e79; stroke-width: 1.4; }
+.tk-lim { fill: none; stroke: #c2410c; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.tk-leg text { font: 11px system-ui, sans-serif; fill: var(--ink, #1e293b); }
+.tk-plan small { display: block; margin: 2px 0; }
+tr.tk-removed td { background: color-mix(in srgb, #f6c700 22%, transparent); }

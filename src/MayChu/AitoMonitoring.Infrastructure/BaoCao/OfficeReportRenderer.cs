@@ -246,12 +246,15 @@ public static class OfficeReportRenderer
             for (var i = 0; i < pts.Count; i++)
             {
                 var p = pts[i];
-                xs.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{Serial(p.T, tz).ToString("R", Inv)}</c:v></c:pt>");
+                xs.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{(ch.NumericX ? p.X : Serial(p.T, tz)).ToString("R", Inv)}</c:v></c:pt>");
                 if (p.V is { } v) ys.Append(CultureInfo.InvariantCulture, $"<c:pt idx=\"{i}\"><c:v>{v.ToString("R", Inv)}</c:v></c:pt>");
             }
-            sers.Append(CultureInfo.InvariantCulture, $"<c:ser><c:idx val=\"{k}\"/><c:order val=\"{k}\"/><c:tx><c:v>{SecurityElement.Escape(label)}</c:v></c:tx>"
-                + $"<c:spPr><a:ln w=\"19050\"><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill>{(dashed ? "<a:prstDash val=\"dash\"/>" : "")}</a:ln></c:spPr><c:marker><c:symbol val=\"none\"/></c:marker>"
-                + $"<c:xVal><c:numLit><c:formatCode>dd/mm/yy</c:formatCode><c:ptCount val=\"{pts.Count}\"/>{xs}</c:numLit></c:xVal>"
+            var look = k == 0 && ch.Markers
+                ? $"<c:spPr><a:ln w=\"19050\"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val=\"circle\"/><c:size val=\"4\"/><c:spPr><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill></c:spPr></c:marker>"
+                : $"<c:spPr><a:ln w=\"19050\"><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill>{(dashed ? "<a:prstDash val=\"dash\"/>" : "")}</a:ln></c:spPr><c:marker><c:symbol val=\"none\"/></c:marker>";
+            var xfmt = ch.NumericX ? "General" : "dd/mm/yy";
+            sers.Append(CultureInfo.InvariantCulture, $"<c:ser><c:idx val=\"{k}\"/><c:order val=\"{k}\"/><c:tx><c:v>{SecurityElement.Escape(label)}</c:v></c:tx>{look}"
+                + $"<c:xVal><c:numLit><c:formatCode>{xfmt}</c:formatCode><c:ptCount val=\"{pts.Count}\"/>{xs}</c:numLit></c:xVal>"
                 + $"<c:yVal><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"{pts.Count}\"/>{ys}</c:numLit></c:yVal><c:smooth val=\"0\"/></c:ser>");
         }
         var xml = $"""
@@ -261,7 +264,7 @@ public static class OfficeReportRenderer
             <c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>
             {sers}
             <c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>
-            <c:valAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="dd/mm hh:mm" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
+            <c:valAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="{(ch.NumericX ? "General" : "dd/mm hh:mm")}" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
             <c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartGrid}"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:minorGridlines><c:spPr><a:ln w="3175"><a:solidFill><a:srgbClr val="{RS.ChartMinor}"/></a:solidFill></a:ln></c:spPr></c:minorGridlines>
             <c:title><c:tx><c:rich><a:bodyPr rot="-5400000" vert="horz"/><a:p><a:r><a:rPr b="1"><a:latin typeface="{RS.FamilyText}"/></a:rPr><a:t>{SecurityElement.Escape($"{ch.YName ?? ch.SeriesLabel} ({ch.Unit})")}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
             <c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>
@@ -344,9 +347,10 @@ public static class OfficeReportRenderer
                     Row(sh, [Str("Cảm biến", 1), Str("Thời điểm (giờ dự án)", 1), Str("Giá trị", 1), Str("Đơn vị", 1)]);
                     foreach (var ch in charts)
                     {
-                        foreach (var p in ch.Points) Row(sh, [Str(ch.SeriesLabel), Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
+                        Cell Xc(ChartPoint p) => ch.NumericX ? Num(p.X) : Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime);
+                        foreach (var p in ch.Points) Row(sh, [Str(ch.SeriesLabel), Xc(p), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
                         foreach (var e in ch.Extra)
-                            foreach (var p in e.Points) Row(sh, [Str(e.Label), Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
+                            foreach (var p in e.Points) Row(sh, [Str(e.Label), Xc(p), p.V is { } v ? Num(v) : Empty(), Str(ch.Unit)]);
                     }
                 }
             }

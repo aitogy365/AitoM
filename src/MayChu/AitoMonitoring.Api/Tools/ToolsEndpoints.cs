@@ -37,6 +37,10 @@ public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnD
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
     bool Slope = false, double RefractionK = 0.13);
+/// <summary>Lún bồn chứa API 653 Phụ lục B (28/11/2026). ElevUnit: m | mm cho cao độ điểm thành bồn; góc trống = chia đều từ StartAngleDeg.</summary>
+public sealed record TkIn(List<TkShellPoint>? Points, List<TkEdge>? Edges = null, List<TkBulge>? Bulges = null, double DiameterM = 0, double HeightM = 0,
+    double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
+    List<TkShapeReading>? Shape = null, bool NewConstruction = false, double? RefCircumferenceM = null);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
@@ -102,6 +106,7 @@ public static class ToolsEndpoints
         new { id = "plan-fixed", name = "Horizontal network – dependent adjustment", field = "Surveying – displacement", summary = "Angles, distances and azimuths on fixed points; UTM/Gauss distance reduction; coordinates, Mx/My/Mp, relative positions, angle/triangle closures (HHMaps-style report)." },
         new { id = "plan-free", name = "Horizontal network – free adjustment & benchmark stability", field = "Surveying – displacement", summary = "Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, closures." },
         new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka, Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %." },
+        new { id = "tank-653", name = "Storage tank settlement – API 653 Annex B", field = "Tanks – oil & gas", summary = "Minimum survey points, optimum cosine curve (uniform + planar tilt, R² ≥ 0.9), out-of-plane Si vs Smax, edge settlement Be/Bew, localized bottom settlement; Leica Cyclone 3DR-style report." },
     ];
     private static readonly object[] CatalogVi =
     [
@@ -111,6 +116,7 @@ public static class ToolsEndpoints
         new { id = "plan-fixed", name = "Bình sai lưới mặt bằng phụ thuộc", field = "Trắc địa – chuyển dịch", summary = "Góc, cạnh, phương vị theo điểm gốc; cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép vòng/tam giác (báo cáo như HHMaps)." },
         new { id = "plan-free", name = "Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn", field = "Trắc địa – chuyển dịch", summary = "Lưới tự do định vị theo các mốc chuẩn, loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép." },
         new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka, khớp lời giải Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %." },
+        new { id = "tank-653", name = "Lún bồn chứa theo API 653 Phụ lục B", field = "Bồn chứa – dầu khí", summary = "Số điểm đo tối thiểu, đường cosin tối ưu (lún đều + nghiêng phẳng, R² ≥ 0,9), lún lệch Si so với Smax, lún mép Be/Bew, lún cục bộ đáy; báo cáo kiểu Leica Cyclone 3DR." },
     ];
 
     public static IEndpointRouteBuilder MapToolsEndpoints(this IEndpointRouteBuilder app)
@@ -142,6 +148,8 @@ public static class ToolsEndpoints
             Run(http, db, rl, clock, "plan-fixed", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Ok(SolvePn(r, false)); }));
         g.MapPost("/plan-free", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "plan-free", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Ok(SolvePn(r, true)); }));
+        g.MapPost("/tank-653", (HttpContext http, TkIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "tank-653", ct, lim => { Check(TkCount(r), x => x.LevelObs, Readings, lim); return Results.Ok(SolveTk(r)); }));
         g.MapPost("/settlement", (HttpContext http, SettleIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "settlement", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim); return Results.Ok(SolveSettle(r)); }));
 
@@ -161,6 +169,7 @@ public static class ToolsEndpoints
                     "stability" => await http.Request.ReadFromJsonAsync<StabilityIn>(opts, ct), "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
                     "level-fixed" or "level-free" => await http.Request.ReadFromJsonAsync<LnIn>(opts, ct),
                     "plan-fixed" or "plan-free" => await http.Request.ReadFromJsonAsync<PnIn>(opts, ct),
+                    "tank-653" => await http.Request.ReadFromJsonAsync<TkIn>(opts, ct),
                     "horizontal" => await http.Request.ReadFromJsonAsync<HzIn>(opts, ct), "hstability" => await http.Request.ReadFromJsonAsync<HzStabilityIn>(opts, ct),
                     _ => null,
                 };
@@ -189,6 +198,8 @@ public static class ToolsEndpoints
                         doc = ToolReportBuilder.Horizontal(SolveHz(hz), HzOpt(hz.SigmaDirSec, hz.SigmaDistMm, hz.SigmaDistPpm), hz.Name ?? "", now, promo); break;
                     case HzStabilityIn hs: Check((hs.Epoch1?.Count ?? 0) + (hs.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim);
                         doc = ToolReportBuilder.HzStability(SolveHzStability(hs), HzOpt(hs.SigmaDirSec, hs.SigmaDistMm, hs.SigmaDistPpm), hs.Name ?? "", now, promo); break;
+                    case TkIn tk: Check(TkCount(tk), x => x.LevelObs, Readings, lim);
+                        doc = ToolReportBuilder.Tank653(SolveTk(tk), tk.Name ?? "", now, promo); break;
                     case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim);
                         var so = SOpt(st);
                         doc = ToolReportBuilder.Settlement(SolveSettle(st), so, [.. st.Rows!.Select(x => new SettleRow(x.Date, x.S))], st.Name ?? "", now, promo); break;
@@ -318,5 +329,12 @@ public static class ToolsEndpoints
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
                 r.Slope, Math.Clamp(r.RefractionK, 0, 1)));
+    private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Edges?.Count ?? 0) + (r.Bulges?.Count ?? 0) + (r.Shape?.Count ?? 0);
+    private static TkResult SolveTk(TkIn r)
+    {
+        var k = Unit(r.ElevUnit);
+        return Tank653.Evaluate([.. (r.Points ?? []).Select(x => x with { ElevM = x.ElevM * k, InitialM = x.InitialM * k })], r.Edges, r.Bulges,
+            new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise, r.NewConstruction, r.RefCircumferenceM), r.Shape);
+    }
     private static SettleResult SolveSettle(SettleIn r) => SettlementForecast.Forecast([.. (r.Rows ?? []).Select(x => new SettleRow(x.Date, x.S))], SOpt(r));
 }

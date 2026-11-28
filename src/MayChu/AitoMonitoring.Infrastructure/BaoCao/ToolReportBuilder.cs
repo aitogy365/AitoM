@@ -471,4 +471,104 @@ public static class ToolReportBuilder
             Sec("SO_LIEU", L("Số liệu đo", "Measured data"), new TableBlock(null, [L("Ngày", "Date"), L("Độ lún (mm)", "Settlement (mm)")], [.. rows.OrderBy(x => x.Date).Select(x => new object?[] { D(x.Date), x.S })], [1])),
         ], promo);
     }
+
+    // ============================================================ API 653 – lún bồn chứa (bố cục kết quả như Leica Cyclone 3DR "Differential Settlements")
+    /// <summary>Chuỗi theo góc khép kín 0–360°: thêm điểm đầu ở góc +360 để đường giới hạn phủ hết trục.</summary>
+    private static List<ChartPoint> Wrap(IEnumerable<(double A, double V)> pts)
+    {
+        var l = pts.OrderBy(p => p.A).ToList();
+        var o = l.Select(p => ChartPoint.Num(p.A, p.V)).ToList();
+        if (l.Count > 0 && l[^1].A < 360) o.Add(ChartPoint.Num(l[0].A + 360, l[0].V));
+        return o;
+    }
+
+    public static ReportDocument Tank653(TkResult r, string name, DateTimeOffset now, string? promo)
+    {
+        const double ft = Domain.Tools.Tank653.Ft, inch = Domain.Tools.Tank653.In;
+        string Ff(double m) => $"{N(m, 2)} m ({N(m / ft, 1)} ft)";
+        var info = Kv((L("Bài toán", "Problem"), L("Đánh giá bồn chứa thép theo API 653: lún (Phụ lục B – lún thành, lún mép, lún cục bộ đáy), độ thẳng đứng và độ tròn thành bồn",
+                "Steel storage tank evaluation per API 653: settlement (Annex B – shell, edge, localized bottom), shell plumbness and roundness")),
+            (L("Bồn chứa", "Tank"), Obj(name)), (L("Đường kính D", "Diameter D"), Ff(r.DiameterM)), (L("Chiều cao thành H", "Shell height H"), Ff(r.HeightM)),
+            (L("Giới hạn chảy Y", "Yield strength Y"), $"{N(r.YieldMPa, 1)} MPa ({N(r.YieldMPa * 145.0377, 0)} psi)"),
+            (L("Mô-đun đàn hồi E", "Elastic modulus E"), $"{N(r.EMPa, 0)} MPa ({N(r.EMPa * 145.0377 / 1e6, 1)}·10⁶ psi)"),
+            (L("Số liệu thành bồn", "Shell data"), r.Points.Count == 0 ? L("Không có", "None") : r.BySettlement ? L("Độ lún = cao độ đo − cao độ ban đầu", "Settlement = measured − initial elevation") : L("Cao độ đo (như Leica Cyclone 3DR)", "Measured elevations (as in Leica Cyclone 3DR)")),
+            (L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict)));
+        var plan = Kv((L("Điểm thành tối thiểu", "Minimum shell points"), $"N ≥ max(8, D/10 ft) = {I(r.Plan.ShellMin)} {L("điểm", "points")}, {L("khoảng cách", "spacing")} {N(r.Plan.ShellSpacingM, 2)} m ≤ 32 ft ({N(r.Plan.MaxSpacingM, 2)} m)"),
+            (L("Điểm thành đã đo", "Shell points measured"), I(r.Points.Count)),
+            (L("Lưới điểm đáy (B.2)", "Bottom grid (B.2)"), $"{I(r.Plan.Radii)} {L("bán kính", "radii")} ({I(r.Plan.Radii / 2)} {L("đường kính", "diameters")}) × {I(r.Plan.PointsPerRadius)} {L("điểm, cách", "points at")} {N(r.Plan.RadialSpacingM, 2)} m ≤ 10 ft → {I(r.Plan.BottomPoints)} {L("điểm (kể cả tâm)", "points (incl. centre)")}"));
+        var sections = new List<ReportSection>
+        {
+            Sec("THONG_TIN", L("Thông tin bồn chứa và số điểm đo (API 653 mục 12.5.2, Hình B.1, B.2)", "Tank data and survey points (API 653 §12.5.2, Figures B.1, B.2)"), info, plan),
+        };
+        if (r.Cosine is { } c && r.Points.Count > 0)
+        {
+            var mm = r.BySettlement; // giá trị dạng độ lún (mm) hay cao độ (m)
+            string V(double m) => mm ? N(m * 1000, 1) : N(m, 4);
+            var cos = Kv((L("Đường cosin tối ưu", "Optimum cosine curve"), $"U(θ) = A₀ + B·cosθ + C·sinθ; A₀ = {V(c.A0M)} {(mm ? "mm" : "m")}, B = {N(c.BM * 1000, 2)} mm, C = {N(c.CM * 1000, 2)} mm"),
+                (L("Nghiêng phẳng", "Planar tilt"), $"{L("biên độ", "amplitude")} {N(c.AmpM * 1000, 1)} mm · {L("độ nghiêng", "tilt")} 2A/D = {(c.Tilt > 0 ? $"1/{N(1 / c.Tilt, 0)}" : "0")} · {L("điểm thấp nhất ở góc", "lowest point at")} {N(c.LowDirDeg, 1)}°"),
+                (L("Hệ số xác định R²", "Coefficient of determination R²"), c.Removed.Count > 0 ? $"{N(c.R2All, 3)} → {N(c.R2, 3)}" : N(c.R2, 3)),
+                (L("Điểm dùng khớp / bỏ", "Points used / removed"), $"{I(c.Used)} / {(c.Removed.Count == 0 ? "0" : string.Join(", ", c.Removed))}"),
+                (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? L("Có", "Yes") : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
+            var table = new TableBlock(null,
+                [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
+                 mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
+                [.. r.Points.Select(x => new object?[] { (long)x.Index, x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
+                    x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
+                L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
+                  "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
+            double Sc(double m) => mm ? m * 1000 : m;
+            var curve = Enumerable.Range(0, 73).Select(k => k * 5.0).Select(a => ChartPoint.Num(a, Sc(c.A0M + c.BM * Math.Cos(a * Math.PI / 180) + c.CM * Math.Sin(a * Math.PI / 180)))).ToList();
+            var ch1 = new ChartBlock(L("Cao độ đo và mặt nghiêng (đường cosin tối ưu)", "Measured values and tilt plane (optimum cosine curve)"), mm ? "mm" : "m", mm ? L("Độ lún đo", "Measured settlement") : L("Cao độ đo", "Measured elevation"),
+                [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, Sc(x.ValueM)))], L("Chấm: giá trị đo · đường liền: mặt nghiêng (lún đều + nghiêng phẳng). Khoảng cách dọc giữa chấm và đường là Ui.",
+                    "Dots: measured · line: tilt plane (uniform + planar tilt). The vertical distance between dot and line is Ui."))
+                { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = mm ? L("Độ lún", "Settlement") : L("Cao độ", "Elevation"), Extra = [new ChartExtraSeries(L("Mặt nghiêng (cosin)", "Tilt plane (cosine)"), curve)] };
+            var ch2 = new ChartBlock(L("Lún lệch ngoài mặt phẳng Si và giới hạn ±Smax", "Out-of-plane settlement Si and ±Smax limits"), "mm", "Si",
+                [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, x.SiMm))], null)
+                { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = "Si",
+                  Extra = [new ChartExtraSeries("+Smax", Wrap(r.Points.Select(x => (x.AngleDeg, x.SmaxMm))), true), new ChartExtraSeries("−Smax", Wrap(r.Points.Select(x => (x.AngleDeg, -x.SmaxMm))), true)] };
+            sections.Add(Sec("COSIN", L("Lún thành bồn – đường cosin tối ưu và lún lệch từng điểm (API 653 B.2.2, B.3.2)", "Shell settlement – optimum cosine curve and differential settlement per point (API 653 B.2.2, B.3.2)"), cos, table));
+            sections.Add(Sec("BIEU_DO", L("Biểu đồ lún thành bồn", "Shell settlement charts"), ch1, ch2));
+        }
+        var bottom = new List<Block>();
+        if (r.Edges.Count > 0)
+            bottom.Add(new TableBlock(L("Lún mép (API 653 B.2.3, Hình B.11 – Bew, B.12 – Be)", "Edge settlement (API 653 B.2.3, Figures B.11 – Bew, B.12 – Be)"),
+                [L("Số TT", "No."), L("Vùng", "Area"), L("Góc (°)", "Angle (°)"), "R (m)", "R (ft)", "B (mm)", "B (in)", L("Loại", "Type"), L("Cho phép (mm)", "Allowable (mm)"), "B/Allow (%)", L("Kết quả", "Result")],
+                [.. r.Edges.Select(e => new object?[] { (long)e.Index, e.Area, e.AngleDeg is { } a ? N(a, 1) : "—", N(e.RM, 2), N(e.RM / ft, 2), N(e.BMm, 1), N(e.BMm / 1000 / inch, 2), e.Kind,
+                    e.AllowMm is { } al ? N(al, 1) : "—", e.Ratio is { } q ? N(q * 100, 0) : "—", e.Status })], [2, 3, 4, 5, 6, 8, 9],
+                L("Bew: có mối hàn chồng đáy gần song song (±20°) với thành; Be: không có mối hàn, chỉ hàn giáp mối, hoặc mối hàn chồng gần vuông góc. Giới hạn tra đồ thị theo R và đường kính bồn. ≥ 75 % giới hạn và > 2 in: kiểm tra VT + MT/PT mối hàn.",
+                  "Bew: bottom lap weld essentially parallel (±20°) to the shell; Be: no welds, butt welds only, or lap welds essentially perpendicular. Limits are read from the figures for R and the tank diameter. ≥ 75 % of the limit and > 2 in: VT + MT/PT of the welds.")));
+        if (r.Bulges.Count > 0)
+            bottom.Add(new TableBlock(L("Lún cục bộ đáy xa thành (API 653 B.2.5, B.3.3)", "Localized bottom settlement remote from the shell (API 653 B.2.5, B.3.3)"),
+                [L("Số TT", "No."), L("Vùng", "Area"), "R (m)", "R (ft)", "B (mm)", L("Cho phép 0,37·R (mm)", "Allowable 0.37·R (mm)"), "B/BB (%)", L("Kết quả", "Result")],
+                [.. r.Bulges.Select(b => new object?[] { (long)b.Index, b.Area, N(b.RM, 2), N(b.RM / ft, 2), N(b.BMm, 1), N(b.AllowMm, 1), N(b.Ratio * 100, 0), b.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6],
+                L("BB (in) = 0,37·R (ft) – R: bán kính vòng tròn nội tiếp vùng lõm/phồng.", "BB (in) = 0.37·R (ft) – R: radius of the inscribed circle of the depression/bulge.")));
+        if (bottom.Count > 0) sections.Add(Sec("LUN_DAY", L("Lún mép và lún cục bộ đáy bồn", "Edge and localized bottom settlement"), [.. bottom]));
+        if (r.Shape is { } sh)
+        {
+            var kv = Kv((L("Tiêu chí thẳng đứng", "Plumbness criterion"), sh.NewConstruction ? $"API 650 7.5.2: H/200 = {N(sh.PlumbLimitMm, 1)} mm" : $"API 653 10.5.2: H/100 ≤ 5 in → {N(sh.PlumbLimitMm, 1)} mm"),
+                (L("Dung sai bán kính", "Radius tolerance"), $"±{N(sh.TolMm, 0)} mm {L("ở 1 ft trên mối hàn chân (h ≤ 0,5 m)", "at 1 ft above the bottom weld (h ≤ 0.5 m)")}, ±{N(3 * sh.TolMm, 0)} mm {L("ở cao hơn", "higher")} ({L("D", "D")} = {N(r.DiameterM, 2)} m – API 650 7.5.3, API 653 10.5.3)"),
+                (L("Bán kính danh định", "Nominal radius"), $"{N(sh.RnomM, 4)} m"),
+                (L("Số trạm đo / tối thiểu", "Stations / minimum"), $"{I(sh.Stations.Count)} / {I(sh.MinStations)} (ISO 7507-2 {L("Bảng 1", "Table 1")}, ≤ 32 ft)"),
+                (L("Lớn nhất: nghiêng / lệch bán kính", "Largest: lean / radius deviation"), $"{N(sh.MaxPlumbMm, 1)} mm / {N(sh.MaxRoundMm, 1)} mm"));
+            var summary = new TableBlock(L("Tổng hợp theo trạm", "Summary per station"),
+                [L("Số TT", "No."), L("Trạm", "Station"), L("Góc (°)", "Angle (°)"), L("Chân (m)", "Bottom (m)"), L("Đỉnh (m)", "Top (m)"), L("Nghiêng (mm)", "Lean (mm)"), L("Thẳng đứng", "Plumbness"),
+                 L("|ΔR| max (mm)", "|ΔR| max (mm)"), L("Độ tròn", "Roundness")],
+                [.. sh.Stations.Select(x => new object?[] { (long)x.Index, x.Station, N(x.AngleDeg, 1), N(x.BottomM, 2), N(x.TopM, 2), N(x.PlumbMm, 1), x.PlumbOk ? L("Đạt", "OK") : L("Vượt", "Exceeds"),
+                    N(x.MaxRoundMm, 1), x.RoundOk ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 7],
+                L("Nghiêng = số đọc ở độ cao lớn nhất − số đọc thấp nhất (+ ra ngoài). ΔR = R(h) − R danh định, R(h) = x + d(h), x = R tham chiếu − d tham chiếu.",
+                  "Lean = highest reading − lowest reading (+ outward). ΔR = R(h) − nominal R, R(h) = x + d(h), x = reference R − reference d."));
+            var detail = new TableBlock(L("Số đọc chi tiết", "Detailed readings"),
+                [L("Trạm", "Station"), L("Độ cao h (m)", "Level h (m)"), "d (mm)", "R(h) (m)", "ΔR (mm)", L("Dung sai (mm)", "Tolerance (mm)"), L("Nghiêng (mm)", "Lean (mm)"), L("Độ tròn", "Roundness")],
+                [.. sh.Stations.SelectMany(x => x.Levels.Select(v => new object?[] { x.Station, N(v.LevelM, 2), N(v.DistMm, 1), N(v.RadiusM, 4), N(v.DevRMm, 1), "±" + N(v.TolMm, 0), N(v.LeanMm, 1), v.RoundOk ? L("Đạt", "OK") : L("Vượt", "Exceeds") }))], [1, 2, 3, 4, 5, 6]);
+            var chp = new ChartBlock(L("Độ nghiêng thành theo trạm và giới hạn", "Shell lean per station and limits"), "mm", L("Nghiêng", "Lean"),
+                [.. sh.Stations.Select(x => ChartPoint.Num(x.AngleDeg, x.PlumbMm))], null)
+                { XName = L("Góc trạm (°)", "Station angle (°)"), Markers = true, YName = L("Nghiêng", "Lean"),
+                  Extra = [new ChartExtraSeries(L("+Giới hạn", "+Limit"), [ChartPoint.Num(0, sh.PlumbLimitMm), ChartPoint.Num(360, sh.PlumbLimitMm)], true),
+                           new ChartExtraSeries(L("−Giới hạn", "−Limit"), [ChartPoint.Num(0, -sh.PlumbLimitMm), ChartPoint.Num(360, -sh.PlumbLimitMm)], true)] };
+            sections.Add(Sec("THANG_DUNG", L("Độ thẳng đứng và độ tròn thành bồn (API 653 10.5.2, 10.5.3 · API 650 7.5)", "Shell plumbness and roundness (API 653 10.5.2, 10.5.3 · API 650 7.5)"), kv, summary, chp, detail));
+        }
+        sections.Add(Sec("DANH_GIA", L("Đánh giá và kiến nghị", "Evaluation and recommendations"),
+            [Kv((L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict))), .. r.Conclusions.Select(Para), .. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
+        return Doc("TOOLS_API653", L("Đánh giá bồn chứa theo API 653 – lún, độ thẳng đứng, độ tròn", "Storage tank evaluation per API 653 – settlement, plumbness, roundness"), name, now, sections, promo, [.. r.Warnings]);
+    }
 }

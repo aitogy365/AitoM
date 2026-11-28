@@ -125,6 +125,26 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var pspdf = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed/report?format=pdf", PlanSlope());
         Assert.Equal(HttpStatusCode.OK, pspdf.StatusCode);
 
+        // API 653: lún thành (nghiêng phẳng thuần), lún mép, lún đáy, thẳng đứng/độ tròn; cao độ nhập mm
+        object Tank() => new
+        {
+            name = "T-01", diameterM = 30.0, heightM = 12.0, elevUnit = "mm",
+            points = Enumerable.Range(0, 10).Select(i => new { point = $"S{i + 1}", angleDeg = 36.0 * i, elevM = 1000 + 10 * Math.Cos(36.0 * i * Math.PI / 180), initialM = (double?)1000 }).ToArray(),
+            edges = new[] { new { area = "E1", rm = 1.0, bMm = 30.0, parallelWeld = true, allowMm = (double?)60 } },
+            bulges = new[] { new { area = "D1", rm = 1.0, bMm = 50.0 } },
+            shape = Enumerable.Range(0, 12).SelectMany(i => new[] { 0.3, 11.5 }.Select(h => new { station = $"T{i + 1}", angleDeg = 30.0 * i, levelM = h, distMm = h < 1 ? 500.0 : 520.0 })).ToArray(),
+        };
+        var tk = await c.PostAsJsonAsync("/api/v1/tools/tank-653", Tank());
+        Assert.Equal(HttpStatusCode.OK, tk.StatusCode);
+        var tkr = await tk.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("FAIL", tkr.GetProperty("verdict").GetString());   // D1: 50 mm > 0,37·R
+        Assert.True(tkr.GetProperty("cosine").GetProperty("r2").GetDouble() > 0.999);
+        Assert.Equal(20.0, tkr.GetProperty("shape").GetProperty("maxPlumbMm").GetDouble(), 6);
+        Assert.Equal(12, tkr.GetProperty("shape").GetProperty("minStations").GetInt32());
+        var tkpdf = await c.PostAsJsonAsync("/api/v1/tools/tank-653/report?format=pdf", Tank());
+        Assert.Equal(HttpStatusCode.OK, tkpdf.StatusCode);
+        Assert.True((await tkpdf.Content.ReadAsByteArrayAsync()).Length > 10_000);
+
         var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
         Assert.Equal(HttpStatusCode.OK, lv.StatusCode);
         var lr = await lv.Content.ReadFromJsonAsync<JsonElement>();

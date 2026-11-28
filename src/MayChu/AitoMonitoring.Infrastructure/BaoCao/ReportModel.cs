@@ -36,7 +36,12 @@ public sealed record ParagraphBlock(string Text, string Kind = "normal") : Block
 public sealed record KeyValueBlock(List<KeyValuePair<string, string>> Rows) : Block;
 /// <summary>Ô: string hoặc số (double) – null là THIẾU, không phải 0 (REP-B5-010). Numeric = chỉ số cột kiểu số.</summary>
 public sealed record TableBlock(string? Title, List<string> Columns, List<object?[]> Rows, List<int> Numeric, string? Note = null) : Block;
-public sealed record ChartPoint(DateTimeOffset T, double? V);
+public sealed record ChartPoint(DateTimeOffset T, double? V)
+{
+    /// <summary>Điểm biểu đồ trục X số (ChartBlock.XName): X lưu trong T dưới dạng mili-giây Unix = X·1000.</summary>
+    public static ChartPoint Num(double x, double? v) => new(DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Round(x * 1000)), v);
+    public double X => T.ToUnixTimeMilliseconds() / 1000.0;
+}
 /// <summary>Chuỗi đã rút gọn giữ min/max theo ô thời gian; V=null đánh dấu ngắt (khoảng thiếu) – không nối qua.</summary>
 public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, List<ChartPoint> Points, string? Note = null) : Block
 {
@@ -44,6 +49,11 @@ public sealed record ChartBlock(string Title, string Unit, string SeriesLabel, L
     public List<ChartExtraSeries> Extra { get; init; } = [];
     /// <summary>Tên trục Y (không kèm đơn vị); trống → dùng SeriesLabel.</summary>
     public string? YName { get; init; }
+    /// <summary>Trục X là SỐ thay vì thời gian (API 653 – góc vị trí điểm, 28/11/2026): giá trị X = T.ToUnixTimeMilliseconds()/1000 (dùng ChartPoint.Num); XName = tên trục X.</summary>
+    public string? XName { get; init; }
+    /// <summary>Chuỗi chính chỉ vẽ điểm (chấm), không nối – như "cao độ đo" của Leica Cyclone 3DR.</summary>
+    public bool Markers { get; init; }
+    public bool NumericX => XName is not null;
 }
 public sealed record ChartExtraSeries(string Label, List<ChartPoint> Points, bool Dashed = false);
 

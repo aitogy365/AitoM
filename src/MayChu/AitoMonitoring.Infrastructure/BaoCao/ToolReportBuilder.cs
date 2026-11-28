@@ -13,7 +13,7 @@ public sealed record LevelNetFormat(bool HMm = false, int HDec = 4, bool DhMm = 
 /// <summary>Định dạng kết quả lưới mặt bằng: số lẻ giây của góc/phương vị, số lẻ mét của tọa độ/cạnh (như HHMaps "0.00(″)", "0.000m").</summary>
 public sealed record PlanNetFormat(int SecDec = 2, int MDec = 3);
 
-public static class ToolReportBuilder
+public static partial class ToolReportBuilder
 {
     public const string TimeZone = "Asia/Ho_Chi_Minh";
     private static string L(string vi, string en) => Lx.T(vi, en);

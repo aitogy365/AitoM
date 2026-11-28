@@ -11,11 +11,10 @@ export interface MenuItem { id: string; label: Key; ready: boolean }
 const all: MenuItem[] = [
   { id: 'ban-do', label: 'm02', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
-  { id: 'du-bao', label: 'mForecast', ready: true }, // Phân tích – dự báo: 5 module ngoài Tools (chủ dự án 28/11/2026)
   { id: 'cai-dat', label: 'mSetup', ready: true },
   { id: 'tools', label: 'mTools', ready: true }, // Tools công khai miễn phí (chủ dự án 27/11/2026)
 ]
-const viewerOrder = ['ban-do', 'du-lieu', 'du-bao', 'tools']
+const viewerOrder = ['ban-do', 'du-lieu', 'tools']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)

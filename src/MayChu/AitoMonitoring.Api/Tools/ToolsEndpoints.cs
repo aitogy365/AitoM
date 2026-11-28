@@ -75,7 +75,7 @@ public sealed class ToolsRateLimiter
 /// KHÔNG lưu số liệu tính toán (tính xong trả về); chỉ đếm lượt dùng ẩn danh theo ngày/bài toán/bậc và lưu email người tự nguyện để lại.
 /// Miễn phí 3 bậc: VANG_LAI (không đăng nhập), EMAIL (để lại email – mã truy cập lưu bản băm), KHACH_HANG (tài khoản AitoMonitoring).
 /// </summary>
-public static class ToolsEndpoints
+public static partial class ToolsEndpoints
 {
     public const string KeyHeader = "X-Tools-Key";
     public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true, 80);

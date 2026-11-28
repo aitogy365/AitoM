@@ -5,8 +5,10 @@ import { SheetGrid } from './SheetGrid'
 import { PlanNetTool } from './PlanNetTool'
 import { Tank653Tool } from './Tank653Tool'
 import { ArtCard, type ArtKind } from '../ModuleArt'
+import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 
-const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank' }
+const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
+  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -17,9 +19,11 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
  * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
-export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653'
+export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | FcId
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
-const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653']
+/** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
+const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', ...FC_IDS]
+const isFc = (id: ToolId): id is FcId => (FC_IDS as string[]).includes(id)
 const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
 const isHz = (id: ToolId) => id === 'horizontal' || id === 'hstability'
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
@@ -929,6 +933,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   useEffect(() => { void load() }, [load])
   const id = IDS.includes(tool as ToolId) ? tool as ToolId : LEGACY[tool ?? ''] ?? null
   const lim = cat?.tier
+  const fcT = FC_TEXT[lang]
+  const nm = (x: ToolId) => isFc(x) ? fcT.names[x] : t.names[x], fl = (x: ToolId) => isFc(x) ? fcT.fields[x] : t.fields[x], su = (x: ToolId) => isFc(x) ? fcT.sums[x] : t.sums[x]
   return <div className="tl">
     <div className="tl-bar">
       <span className="tl-free">{t.free}</span>
@@ -940,15 +946,18 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
-      <div className="art-cards">{IDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={t.names[x]} sub={t.fields[x]} onClick={() => go(x)} />)}</div>
+      <div className="art-cards">{IDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
     </> : <>
-      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{t.names[id]}</h2><span className="tl-field">{t.fields[id]}</span></div>
-      <p className="muted">{t.sums[id]}</p>
+      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(id)}</h2><span className="tl-field">{fl(id)}</span></div>
+      <p className="muted">{su(id)}</p>
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
         : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }}
           plot={(pts, links, vec) => <NetPlot pts={pts} links={links} vec={vec} t={t} />} />
+        : isFc(id) ? <FcTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
+          api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
+          tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert }} />
         : id === 'tank-653' ? <Tank653Tool office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }} />

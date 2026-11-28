@@ -8,7 +8,6 @@ import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Modal } from './ui'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
-import { ForecastHub } from './pages/ForecastHub'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 import { PublicTools, ToolsPage } from './pages/Tools'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
@@ -206,7 +205,6 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
-  else if (current.id === 'du-bao') page = <ForecastHub me={me} sub={sub} go={go} />
   else if (current.id === 'tools') page = <ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 

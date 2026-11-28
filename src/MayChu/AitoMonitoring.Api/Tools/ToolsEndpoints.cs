@@ -48,6 +48,7 @@ public sealed record RegisterIn(string Email, string? Name, string? Organization
 /// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
 /// <summary>HzObs: số trị đo tối đa của lưới mặt bằng. Lưới mặt bằng kiểu HHMaps giải hệ thưa (Cholesky trong bao): 3 600 điểm / 17 760 trị đo ≈ 1,3 s
 /// (đo 28/11/2026) – trần khách hàng 20 000 (chủ dự án hỏi "tại sao giới hạn 1500").</summary>
+/// <remarks>API 653 (tank-653) tính theo số DÒNG bảng (HstRows: 500 / 5 000 / 20 000) – số liệu mẫu 82 dòng phải chạy được cho khách vãng lai.</remarks>
 public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo, int HzObs = 0);
 
 /// <summary>Đếm lượt dùng theo IP trong 1 giờ trượt (trong bộ nhớ – không ghi IP vào CSDL).</summary>
@@ -149,7 +150,7 @@ public static class ToolsEndpoints
         g.MapPost("/plan-free", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "plan-free", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Ok(SolvePn(r, true)); }));
         g.MapPost("/tank-653", (HttpContext http, TkIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "tank-653", ct, lim => { Check(TkCount(r), x => x.LevelObs, Readings, lim); return Results.Ok(SolveTk(r)); }));
+            Run(http, db, rl, clock, "tank-653", ct, lim => { Check(TkCount(r), x => x.HstRows, Readings, lim); return Results.Ok(SolveTk(r)); }));
         g.MapPost("/settlement", (HttpContext http, SettleIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "settlement", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim); return Results.Ok(SolveSettle(r)); }));
 
@@ -198,7 +199,7 @@ public static class ToolsEndpoints
                         doc = ToolReportBuilder.Horizontal(SolveHz(hz), HzOpt(hz.SigmaDirSec, hz.SigmaDistMm, hz.SigmaDistPpm), hz.Name ?? "", now, promo); break;
                     case HzStabilityIn hs: Check((hs.Epoch1?.Count ?? 0) + (hs.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim);
                         doc = ToolReportBuilder.HzStability(SolveHzStability(hs), HzOpt(hs.SigmaDirSec, hs.SigmaDistMm, hs.SigmaDistPpm), hs.Name ?? "", now, promo); break;
-                    case TkIn tk: Check(TkCount(tk), x => x.LevelObs, Readings, lim);
+                    case TkIn tk: Check(TkCount(tk), x => x.HstRows, Readings, lim);
                         doc = ToolReportBuilder.Tank653(SolveTk(tk), tk.Name ?? "", now, promo); break;
                     case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim);
                         var so = SOpt(st);

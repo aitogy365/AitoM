@@ -129,11 +129,11 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         object Tank() => new
         {
             name = "T-01", diameterM = 30.0, heightM = 12.0, elevUnit = "mm",
-            points = Enumerable.Range(0, 10).Select(i => new { point = $"S{i + 1}", angleDeg = 36.0 * i, elevM = 1000 + 10 * Math.Cos(36.0 * i * Math.PI / 180), initialM = (double?)1000 }).ToArray(),
+            points = Enumerable.Range(0, 20).Select(i => new { point = $"S{i + 1}", angleDeg = 18.0 * i, elevM = 1000 + 10 * Math.Cos(18.0 * i * Math.PI / 180), initialM = (double?)1000 }).ToArray(),
             edges = new[] { new { area = "E1", rm = 1.0, bMm = 30.0, parallelWeld = true, allowMm = (double?)60 } },
             bulges = new[] { new { area = "D1", rm = 1.0, bMm = 50.0 } },
-            shape = Enumerable.Range(0, 12).SelectMany(i => new[] { 0.3, 11.5 }.Select(h => new { station = $"T{i + 1}", angleDeg = 30.0 * i, levelM = h, distMm = h < 1 ? 500.0 : 520.0 })).ToArray(),
-        };
+            shape = Enumerable.Range(0, 30).SelectMany(i => new[] { 0.3, 11.5 }.Select(h => new { station = $"T{i + 1}", angleDeg = 12.0 * i, levelM = h, distMm = h < 1 ? 500.0 : 520.0 })).ToArray(),
+        };   // 20 + 1 + 1 + 60 = 82 dòng > 80 trị đo cũ: khách vãng lai vẫn tính được (giới hạn theo DÒNG, 500)
         var tk = await c.PostAsJsonAsync("/api/v1/tools/tank-653", Tank());
         Assert.Equal(HttpStatusCode.OK, tk.StatusCode);
         var tkr = await tk.Content.ReadFromJsonAsync<JsonElement>();

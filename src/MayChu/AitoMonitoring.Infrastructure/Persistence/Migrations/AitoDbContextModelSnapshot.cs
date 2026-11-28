@@ -1566,6 +1566,206 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("edge_machine_identity", "ops");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ForecastJob", b =>
+                {
+                    b.Property<Guid>("JobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<bool>("CancelRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancel_requested");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LeasedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leased_until");
+
+                    b.Property<JsonDocument>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<double>("Progress")
+                        .HasColumnType("double precision")
+                        .HasColumnName("progress");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid?>("ResultId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("result_id");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("JobId")
+                        .HasName("pk_job");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_job_project_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_job_status_created_at");
+
+                    b.ToTable("job", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_job_status", "status IN ('QUEUED','RUNNING','DONE','FAILED','CANCELLED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ForecastRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<double>("HorizonDays")
+                        .HasColumnType("double precision")
+                        .HasColumnName("horizon_days");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<DateTimeOffset>("OriginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("origin_at");
+
+                    b.Property<JsonDocument>("Outputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("outputs");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid?>("ScenarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scenario_id");
+
+                    b.Property<JsonDocument>("Series")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("series");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("u_confirmed_at");
+
+                    b.Property<string>("UConfirmedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("u_confirmed_by");
+
+                    b.Property<JsonDocument>("Warnings")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("warnings");
+
+                    b.HasKey("RunId")
+                        .HasName("pk_forecast_run");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_forecast_run_model_id");
+
+                    b.HasIndex("ScenarioId")
+                        .HasDatabaseName("ix_forecast_run_scenario_id");
+
+                    b.HasIndex("ProjectId", "CreatedAt")
+                        .HasDatabaseName("ix_forecast_run_project_id_created_at");
+
+                    b.ToTable("forecast_run", "fc");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ForecastScenario", b =>
+                {
+                    b.Property<Guid>("ScenarioId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("scenario_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<JsonDocument>("Inputs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inputs");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("ScenarioId")
+                        .HasName("pk_scenario");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_scenario_project_id");
+
+                    b.ToTable("scenario", "fc");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>
                 {
                     b.Property<Guid>("FormulaId")
@@ -2370,6 +2570,91 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.LoadEvent", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset?>("EndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.PrimitiveCollection<Guid[]>("PointIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("point_ids");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<DateTimeOffset>("StartAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<Guid?>("StructureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("structure_id");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<Guid?>("SupersededBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text")
+                        .HasColumnName("unit");
+
+                    b.Property<double?>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("EventId")
+                        .HasName("pk_load_event");
+
+                    b.HasIndex("ProjectId", "StartAt")
+                        .HasDatabaseName("ix_load_event_project_id_start_at");
+
+                    b.ToTable("load_event", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_load_event_interval", "end_at IS NULL OR end_at > start_at");
+
+                            t.HasCheckConstraint("ck_load_event_kind", "kind IN ('FILL','HOLD','UNLOAD','EXCAVATE','SUPPORT','DEWATER','LOAD')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.LocalCrs", b =>
                 {
                     b.Property<string>("Code")
@@ -2581,6 +2866,89 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ManualCorrection", b =>
+                {
+                    b.Property<Guid>("CorrectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("correction_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("measured_at");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<string>("NewSourceSampleId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("new_source_sample_id");
+
+                    b.Property<string>("OldSourceSampleId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("old_source_sample_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.HasKey("CorrectionId")
+                        .HasName("pk_manual_correction");
+
+                    b.HasIndex("OldSourceSampleId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_manual_correction_old_source_sample_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_manual_correction_project_id");
+
+                    b.HasIndex("MeasurementId", "MeasuredAt")
+                        .HasDatabaseName("ix_manual_correction_measurement_id_measured_at");
+
+                    b.ToTable("manual_correction", "fc");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ManualSource", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("SourceIdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_identity_id");
+
+                    b.HasKey("ProjectId")
+                        .HasName("pk_manual_source");
+
+                    b.HasIndex("SourceIdentityId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_manual_source_source_identity_id");
+
+                    b.ToTable("manual_source", "fc");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Measurement", b =>
                 {
                     b.Property<Guid>("MeasurementId")
@@ -2650,6 +3018,123 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_measurement_element_sensor_id_element_code");
 
                     b.ToTable("measurement_element", "core");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ModelVersion", b =>
+                {
+                    b.Property<Guid>("ModelId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
+
+                    b.Property<JsonDocument>("Acceptance")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("acceptance");
+
+                    b.Property<string>("Algorithm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("algorithm");
+
+                    b.Property<string>("AlgorithmVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("algorithm_version");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("approval_status");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("approved_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("DataCutoff")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_cutoff");
+
+                    b.Property<string>("DecisionNote")
+                        .HasColumnType("text")
+                        .HasColumnName("decision_note");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("InputFingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<Guid?>("LoadEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("load_event_id");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<JsonDocument>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("problem");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<JsonDocument>("Result")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("ValidStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valid_status");
+
+                    b.Property<DateTimeOffset>("WindowFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_from");
+
+                    b.Property<DateTimeOffset>("WindowTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_to");
+
+                    b.HasKey("ModelId")
+                        .HasName("pk_model_version");
+
+                    b.HasIndex("MeasurementId")
+                        .HasDatabaseName("ix_model_version_measurement_id");
+
+                    b.HasIndex("ProjectId", "MeasurementId", "CreatedAt")
+                        .HasDatabaseName("ix_model_version_project_id_measurement_id_created_at");
+
+                    b.ToTable("model_version", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_model_approval", "approval_status IN ('DRAFT','APPROVED','REJECTED')");
+
+                            t.HasCheckConstraint("ck_model_window", "window_to > window_from");
+                        });
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", b =>
@@ -3329,6 +3814,94 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SeriesRole", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.Property<Guid?>("BaselineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("baseline_id");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<string>("GroupCode")
+                        .HasColumnType("text")
+                        .HasColumnName("group_code");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<short>("Sign")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sign");
+
+                    b.Property<Guid?>("StructureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("structure_id");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.HasKey("RoleId")
+                        .HasName("pk_series_role");
+
+                    b.HasIndex("BaselineId")
+                        .HasDatabaseName("ix_series_role_baseline_id");
+
+                    b.HasIndex("MeasurementId")
+                        .HasDatabaseName("ix_series_role_measurement_id");
+
+                    b.HasIndex("ProjectId", "Role")
+                        .HasDatabaseName("ix_series_role_project_id_role");
+
+                    b.ToTable("series_role", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_series_role", "role IN ('SETTLEMENT','MARK_ELEVATION','EMBANKMENT_HEIGHT','EXCAVATION_DEPTH','LOAD','RESERVOIR_UP','RESERVOIR_DOWN','GROUNDWATER','PORE_PRESSURE','HEAD','AIR_TEMP','CONCRETE_TEMP','RAIN','BAROMETRIC','DISP_X','DISP_Y','DISP_Z','WALL_DISP')");
+
+                            t.HasCheckConstraint("ck_series_role_interval", "effective_to IS NULL OR effective_to > effective_from");
+
+                            t.HasCheckConstraint("ck_series_role_sign", "sign IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SignalSource", b =>
                 {
                     b.Property<Guid>("SignalSourceId")
@@ -3585,6 +4158,169 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_sda_interval", "effective_to IS NULL OR effective_to > effective_from");
 
                             t.HasCheckConstraint("ck_sda_kind", "device_kind IN ('DATALOGGER','COLLECTOR')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.StructureProfile", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CrsCode")
+                        .HasColumnType("text")
+                        .HasColumnName("crs_code");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<JsonDocument>("Params")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("params");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid>("StructureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("structure_id");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<string>("VerticalDatum")
+                        .HasColumnType("text")
+                        .HasColumnName("vertical_datum");
+
+                    b.HasKey("VersionId")
+                        .HasName("pk_structure_profile");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_structure_profile_project_id");
+
+                    b.HasIndex("StructureId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_structure_profile_structure_id")
+                        .HasFilter("superseded_at IS NULL AND deleted_at IS NULL");
+
+                    b.ToTable("structure_profile", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_structure_kind", "kind IN ('DAM_GRAVITY','DAM_RCC','DAM_ARCH','DAM_EARTH','DAM_ROCKFILL','DAM_CFRD','EXCAVATION','EMBANKMENT_SOFT_GROUND','BUILDING','INDUSTRIAL','EQUIPMENT_FOUNDATION','TANK','SILO')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SurveyEpoch", b =>
+                {
+                    b.Property<Guid>("EpochId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("epoch_id");
+
+                    b.Property<string>("AdjustmentSource")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("adjustment_source");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset>("EpochAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("epoch_at");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<JsonDocument>("Points")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("points");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("ReportSha256")
+                        .HasColumnType("text")
+                        .HasColumnName("report_sha256");
+
+                    b.Property<string>("Software")
+                        .HasColumnType("text")
+                        .HasColumnName("software");
+
+                    b.Property<JsonDocument>("Stats")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("stats");
+
+                    b.Property<Guid?>("StructureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("structure_id");
+
+                    b.HasKey("EpochId")
+                        .HasName("pk_survey_epoch");
+
+                    b.HasIndex("ProjectId", "EpochAt")
+                        .HasDatabaseName("ix_survey_epoch_project_id_epoch_at");
+
+                    b.ToTable("survey_epoch", "fc", t =>
+                        {
+                            t.HasCheckConstraint("ck_epoch_method", "method IN ('LEVELING','TOTAL_STATION','GNSS','PLUMB','MANUAL')");
+
+                            t.HasCheckConstraint("ck_epoch_source", "adjustment_source IN ('AITO_LEVELNET','AITO_PLANNET','EXTERNAL','NONE')");
                         });
                 });
 
@@ -4847,6 +5583,32 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_edge_machine_identity_source_identity_source_identity_id");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ForecastRun", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.ModelVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_run_model_version_model_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.ForecastScenario", null)
+                        .WithMany()
+                        .HasForeignKey("ScenarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_forecast_run_scenario_scenario_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ForecastScenario", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_scenario_project_project_id");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.FormulaVersion", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.Measurement", null)
@@ -5001,6 +5763,43 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_installation_version_physical_sensor_sensor_id");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.LoadEvent", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_load_event_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ManualCorrection", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manual_correction_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ManualSource", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manual_source_project_project_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.SourceIdentity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceIdentityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manual_source_source_identity_source_identity_id");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Measurement", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", null)
@@ -5032,6 +5831,23 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_measurement_element_physical_sensor_sensor_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ModelVersion", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Measurement", null)
+                        .WithMany()
+                        .HasForeignKey("MeasurementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_version_measurements_measurement_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_version_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", b =>
@@ -5117,6 +5933,29 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_raw_artifact_source_identity_source_identity_id");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SeriesRole", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.BaselineVersion", null)
+                        .WithMany()
+                        .HasForeignKey("BaselineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_series_role_baseline_version_baseline_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Measurement", null)
+                        .WithMany()
+                        .HasForeignKey("MeasurementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_role_measurements_measurement_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_series_role_project_project_id");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SignalSource", b =>
                 {
                     b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
@@ -5191,6 +6030,26 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_station_device_assignment_station_station_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.StructureProfile", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_structure_profile_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.SurveyEpoch", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_epoch_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.ThresholdRule", b =>

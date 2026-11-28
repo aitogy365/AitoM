@@ -3903,3 +3903,635 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'fc') THEN
+            CREATE SCHEMA fc;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.job (
+        job_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        kind text NOT NULL,
+        payload jsonb NOT NULL,
+        status text NOT NULL,
+        progress double precision NOT NULL,
+        cancel_requested boolean NOT NULL,
+        leased_until timestamp with time zone,
+        error text,
+        result_id uuid,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        started_at timestamp with time zone,
+        finished_at timestamp with time zone,
+        CONSTRAINT pk_job PRIMARY KEY (job_id),
+        CONSTRAINT ck_job_status CHECK (status IN ('QUEUED','RUNNING','DONE','FAILED','CANCELLED'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.load_event (
+        event_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        project_id uuid NOT NULL,
+        structure_id uuid,
+        kind text NOT NULL,
+        point_ids uuid[] NOT NULL,
+        start_at timestamp with time zone NOT NULL,
+        end_at timestamp with time zone,
+        value double precision,
+        unit text,
+        note text,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        superseded_by uuid,
+        created_by text NOT NULL,
+        change_reason text NOT NULL,
+        CONSTRAINT pk_load_event PRIMARY KEY (event_id),
+        CONSTRAINT ck_load_event_interval CHECK (end_at IS NULL OR end_at > start_at),
+        CONSTRAINT ck_load_event_kind CHECK (kind IN ('FILL','HOLD','UNLOAD','EXCAVATE','SUPPORT','DEWATER','LOAD')),
+        CONSTRAINT fk_load_event_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.manual_correction (
+        correction_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        measured_at timestamp with time zone NOT NULL,
+        old_source_sample_id text NOT NULL,
+        new_source_sample_id text NOT NULL,
+        reason text NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_manual_correction PRIMARY KEY (correction_id),
+        CONSTRAINT fk_manual_correction_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.manual_source (
+        project_id uuid NOT NULL,
+        source_identity_id uuid NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_manual_source PRIMARY KEY (project_id),
+        CONSTRAINT fk_manual_source_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_manual_source_source_identity_source_identity_id FOREIGN KEY (source_identity_id) REFERENCES core.source_identity (source_identity_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.model_version (
+        model_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        project_id uuid NOT NULL,
+        problem text NOT NULL,
+        algorithm text NOT NULL,
+        algorithm_version text NOT NULL,
+        measurement_id uuid NOT NULL,
+        window_from timestamp with time zone NOT NULL,
+        window_to timestamp with time zone NOT NULL,
+        load_event_id uuid,
+        params jsonb NOT NULL,
+        data_cutoff timestamp with time zone NOT NULL,
+        input_fingerprint text NOT NULL,
+        result jsonb NOT NULL,
+        acceptance jsonb,
+        valid_status text NOT NULL,
+        approval_status text NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        approved_by text,
+        approved_at timestamp with time zone,
+        decision_note text,
+        CONSTRAINT pk_model_version PRIMARY KEY (model_id),
+        CONSTRAINT ck_model_approval CHECK (approval_status IN ('DRAFT','APPROVED','REJECTED')),
+        CONSTRAINT ck_model_window CHECK (window_to > window_from),
+        CONSTRAINT fk_model_version_measurements_measurement_id FOREIGN KEY (measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_model_version_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.scenario (
+        scenario_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        kind text NOT NULL,
+        inputs jsonb NOT NULL,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_scenario PRIMARY KEY (scenario_id),
+        CONSTRAINT fk_scenario_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.series_role (
+        role_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        project_id uuid NOT NULL,
+        measurement_id uuid NOT NULL,
+        structure_id uuid,
+        role text NOT NULL,
+        sign smallint NOT NULL,
+        baseline_id uuid,
+        group_code text,
+        effective_from timestamp with time zone NOT NULL,
+        effective_to timestamp with time zone,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        created_by text NOT NULL,
+        change_reason text NOT NULL,
+        CONSTRAINT pk_series_role PRIMARY KEY (role_id),
+        CONSTRAINT ck_series_role CHECK (role IN ('SETTLEMENT','MARK_ELEVATION','EMBANKMENT_HEIGHT','EXCAVATION_DEPTH','LOAD','RESERVOIR_UP','RESERVOIR_DOWN','GROUNDWATER','PORE_PRESSURE','HEAD','AIR_TEMP','CONCRETE_TEMP','RAIN','BAROMETRIC','DISP_X','DISP_Y','DISP_Z','WALL_DISP')),
+        CONSTRAINT ck_series_role_interval CHECK (effective_to IS NULL OR effective_to > effective_from),
+        CONSTRAINT ck_series_role_sign CHECK (sign IN (-1, 1)),
+        CONSTRAINT fk_series_role_baseline_version_baseline_id FOREIGN KEY (baseline_id) REFERENCES eng.baseline_version (baseline_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_series_role_measurements_measurement_id FOREIGN KEY (measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_series_role_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.structure_profile (
+        version_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        structure_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        kind text NOT NULL,
+        name text NOT NULL,
+        vertical_datum text,
+        crs_code text,
+        params jsonb NOT NULL,
+        revision integer NOT NULL,
+        recorded_at timestamp with time zone NOT NULL,
+        superseded_at timestamp with time zone,
+        created_by text NOT NULL,
+        change_reason text NOT NULL,
+        CONSTRAINT pk_structure_profile PRIMARY KEY (version_id),
+        CONSTRAINT ck_structure_kind CHECK (kind IN ('DAM_GRAVITY','DAM_RCC','DAM_ARCH','DAM_EARTH','DAM_ROCKFILL','DAM_CFRD','EXCAVATION','EMBANKMENT_SOFT_GROUND','BUILDING','INDUSTRIAL','EQUIPMENT_FOUNDATION','TANK','SILO')),
+        CONSTRAINT fk_structure_profile_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.survey_epoch (
+        epoch_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        project_id uuid NOT NULL,
+        structure_id uuid,
+        epoch_at timestamp with time zone NOT NULL,
+        method text NOT NULL,
+        adjustment_source text NOT NULL,
+        software text,
+        report_sha256 text,
+        batch_id uuid,
+        stats jsonb NOT NULL,
+        points jsonb NOT NULL,
+        note text,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_survey_epoch PRIMARY KEY (epoch_id),
+        CONSTRAINT ck_epoch_method CHECK (method IN ('LEVELING','TOTAL_STATION','GNSS','PLUMB','MANUAL')),
+        CONSTRAINT ck_epoch_source CHECK (adjustment_source IN ('AITO_LEVELNET','AITO_PLANNET','EXTERNAL','NONE')),
+        CONSTRAINT fk_survey_epoch_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE TABLE fc.forecast_run (
+        run_id uuid NOT NULL,
+        deleted_at timestamp with time zone,
+        project_id uuid NOT NULL,
+        model_id uuid NOT NULL,
+        scenario_id uuid,
+        origin_at timestamp with time zone NOT NULL,
+        horizon_days double precision NOT NULL,
+        status text NOT NULL,
+        series jsonb NOT NULL,
+        outputs jsonb NOT NULL,
+        warnings jsonb NOT NULL,
+        u_confirmed_by text,
+        u_confirmed_at timestamp with time zone,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_forecast_run PRIMARY KEY (run_id),
+        CONSTRAINT fk_forecast_run_model_version_model_id FOREIGN KEY (model_id) REFERENCES fc.model_version (model_id) ON DELETE RESTRICT,
+        CONSTRAINT fk_forecast_run_scenario_scenario_id FOREIGN KEY (scenario_id) REFERENCES fc.scenario (scenario_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_forecast_run_model_id ON fc.forecast_run (model_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_forecast_run_project_id_created_at ON fc.forecast_run (project_id, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_forecast_run_scenario_id ON fc.forecast_run (scenario_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_job_project_id ON fc.job (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_job_status_created_at ON fc.job (status, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_load_event_project_id_start_at ON fc.load_event (project_id, start_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_manual_correction_measurement_id_measured_at ON fc.manual_correction (measurement_id, measured_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE UNIQUE INDEX ix_manual_correction_old_source_sample_id ON fc.manual_correction (old_source_sample_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_manual_correction_project_id ON fc.manual_correction (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE UNIQUE INDEX ix_manual_source_source_identity_id ON fc.manual_source (source_identity_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_model_version_measurement_id ON fc.model_version (measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_model_version_project_id_measurement_id_created_at ON fc.model_version (project_id, measurement_id, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_scenario_project_id ON fc.scenario (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_series_role_baseline_id ON fc.series_role (baseline_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_series_role_measurement_id ON fc.series_role (measurement_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_series_role_project_id_role ON fc.series_role (project_id, role);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_structure_profile_project_id ON fc.structure_profile (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE UNIQUE INDEX ix_structure_profile_structure_id ON fc.structure_profile (structure_id) WHERE superseded_at IS NULL AND deleted_at IS NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    CREATE INDEX ix_survey_epoch_project_id_epoch_at ON fc.survey_epoch (project_id, epoch_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    -- FC_001 (28/11/2026): ràng buộc, bất biến, quyền cho schema fc – G1-DOT1/03_THIET-KE-NEN.
+    -- Vai trò chuỗi: một phép đo không có hai vai trò hiệu lực chồng thời gian.
+    ALTER TABLE fc.series_role ADD CONSTRAINT ex_series_role_no_overlap EXCLUDE USING gist (
+      measurement_id WITH =, tstzrange(effective_from, effective_to, '[)') WITH &&
+    ) WHERE (superseded_at IS NULL AND deleted_at IS NULL);
+
+    -- Bất biến: phiên bản mô hình chỉ được cập nhật trường duyệt + deleted_at; lần dự báo chỉ được cập nhật xác nhận U + deleted_at; không DELETE.
+    CREATE OR REPLACE FUNCTION fc.chan_sua_mo_hinh() RETURNS trigger LANGUAGE plpgsql AS $fn$
+    BEGIN
+      IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'fc.model_version là bất biến – không xóa (dùng Thùng rác)' USING ERRCODE = 'check_violation'; END IF;
+      IF (to_jsonb(NEW) - ARRAY['approval_status','approved_by','approved_at','decision_note','deleted_at'])
+         IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['approval_status','approved_by','approved_at','decision_note','deleted_at']) THEN
+        RAISE EXCEPTION 'fc.model_version là bất biến – chỉ được ghi quyết định duyệt' USING ERRCODE = 'check_violation';
+      END IF;
+      RETURN NEW;
+    END $fn$;
+    CREATE TRIGGER tg_model_version_bat_bien BEFORE UPDATE OR DELETE ON fc.model_version FOR EACH ROW EXECUTE FUNCTION fc.chan_sua_mo_hinh();
+
+    CREATE OR REPLACE FUNCTION fc.chan_sua_du_bao() RETURNS trigger LANGUAGE plpgsql AS $fn$
+    BEGIN
+      IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'fc.forecast_run là bất biến – không xóa (dùng Thùng rác)' USING ERRCODE = 'check_violation'; END IF;
+      IF (to_jsonb(NEW) - ARRAY['u_confirmed_by','u_confirmed_at','deleted_at']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['u_confirmed_by','u_confirmed_at','deleted_at']) THEN
+        RAISE EXCEPTION 'fc.forecast_run là bất biến' USING ERRCODE = 'check_violation';
+      END IF;
+      RETURN NEW;
+    END $fn$;
+    CREATE TRIGGER tg_forecast_run_bat_bien BEFORE UPDATE OR DELETE ON fc.forecast_run FOR EACH ROW EXECUTE FUNCTION fc.chan_sua_du_bao();
+
+    CREATE OR REPLACE FUNCTION fc.chan_sua_kich_ban() RETURNS trigger LANGUAGE plpgsql AS $fn$
+    BEGIN
+      RAISE EXCEPTION 'fc.scenario là bất biến' USING ERRCODE = 'check_violation';
+    END $fn$;
+    CREATE TRIGGER tg_scenario_bat_bien BEFORE UPDATE OR DELETE ON fc.scenario FOR EACH ROW EXECUTE FUNCTION fc.chan_sua_kich_ban();
+
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA fc TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA fc TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    -- Xóa vĩnh viễn (QĐ chủ dự án 24/11/2026, 2a): xóa HẲN một đối tượng cùng mọi thứ thuộc về nó, kể cả số liệu đo trong PostgreSQL.
+    -- Trả về bản sao lưu (jsonb: mọi dòng đã xóa theo bảng) + danh sách phép đo để lớp ứng dụng xóa tiếp trong ClickHouse.
+    -- Ứng dụng GHI TỆP SAO LƯU rồi mới cam kết giao dịch → không bao giờ xóa mà chưa sao lưu được.
+    -- SECURITY DEFINER + session_replication_role=replica: vượt các trigger "bất biến" của sổ mẫu/nhật ký lô CHỈ trong hàm này;
+    -- thứ tự xóa con → cha nên không để lại dòng mồ côi. Nhật ký kiểm toán (ops.audit_event) KHÔNG xóa.
+    CREATE OR REPLACE FUNCTION ops.xoa_vinh_vien(p_kind text, p_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+    DECLARE
+      v_backup jsonb := '{}'::jsonb;
+      v_rows jsonb;
+      r record;
+    BEGIN
+      IF p_kind NOT IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN') THEN
+        RAISE EXCEPTION 'Loại không hợp lệ: %', p_kind USING ERRCODE = 'check_violation';
+      END IF;
+      SET LOCAL session_replication_role = replica;
+
+      DROP TABLE IF EXISTS xvv_customer, xvv_project, xvv_account, xvv_logger, xvv_channel, xvv_station, xvv_point, xvv_meas, xvv_sensor,
+        xvv_element, xvv_formula, xvv_rule, xvv_episode, xvv_run, xvv_case, xvv_wo, xvv_plan, xvv_source, xvv_batch, xvv_identity;
+      CREATE TEMP TABLE xvv_customer(id uuid PRIMARY KEY) ON COMMIT DROP;  CREATE TEMP TABLE xvv_project(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_account(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_logger(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_channel(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_station(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_point(id uuid PRIMARY KEY) ON COMMIT DROP;     CREATE TEMP TABLE xvv_meas(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_sensor(id uuid PRIMARY KEY) ON COMMIT DROP;    CREATE TEMP TABLE xvv_element(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_formula(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_rule(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_episode(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_run(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_case(id uuid PRIMARY KEY) ON COMMIT DROP;      CREATE TEMP TABLE xvv_wo(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_plan(id uuid PRIMARY KEY) ON COMMIT DROP;      CREATE TEMP TABLE xvv_source(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_batch(id uuid PRIMARY KEY) ON COMMIT DROP;     CREATE TEMP TABLE xvv_identity(id uuid PRIMARY KEY) ON COMMIT DROP;
+
+      -- ---------------------------------------------------------------- 1. tập đối tượng theo loại
+      IF p_kind = 'CUSTOMER' THEN
+        INSERT INTO xvv_customer VALUES (p_id);
+        INSERT INTO xvv_project SELECT project_id FROM core.project WHERE customer_id = p_id;
+        INSERT INTO xvv_account SELECT account_id FROM auth.account WHERE customer_id = p_id;
+      ELSIF p_kind = 'PROJECT' THEN
+        INSERT INTO xvv_project VALUES (p_id);
+      ELSIF p_kind = 'ACCOUNT' THEN
+        INSERT INTO xvv_account VALUES (p_id);
+      ELSIF p_kind = 'SENSOR' THEN
+        INSERT INTO xvv_point VALUES (p_id);
+      ELSIF p_kind = 'DATALOGGER' THEN
+        INSERT INTO xvv_logger VALUES (p_id);
+        INSERT INTO xvv_channel SELECT channel_id FROM core.physical_channel WHERE datalogger_id = p_id;
+        -- chuỗi thô chỉ từng nối vào kênh của datalogger này và không thuộc cảm biến nào (khai báo cũ / số đọc chưa lắp cảm biến)
+        INSERT INTO xvv_meas SELECT DISTINCT m.measurement_id FROM core.source_mapping_version mv JOIN core.measurement m ON m.measurement_id = mv.measurement_id
+          WHERE mv.channel_id IN (SELECT id FROM xvv_channel) AND m.point_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id NOT IN (SELECT id FROM xvv_channel))
+          ON CONFLICT DO NOTHING;
+      ELSIF p_kind = 'CHANNEL' THEN
+        -- số đọc thô (không thuộc cảm biến) đã bị xóa khỏi kênh này và không từng nối kênh khác
+        INSERT INTO xvv_meas SELECT DISTINCT m.measurement_id FROM core.source_mapping_version mv JOIN core.measurement m ON m.measurement_id = mv.measurement_id
+          WHERE mv.channel_id = p_id AND m.point_id IS NULL AND m.deleted_at IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id IS DISTINCT FROM p_id);
+      ELSIF p_kind = 'WORK_ORDER' THEN
+        INSERT INTO xvv_wo VALUES (p_id);
+      ELSIF p_kind = 'MAINTENANCE_PLAN' THEN
+        INSERT INTO xvv_plan VALUES (p_id);
+        INSERT INTO xvv_wo SELECT work_order_id FROM mnt.work_order WHERE plan_id = p_id;
+      ELSIF p_kind = 'ANALYSIS_RUN' THEN
+        INSERT INTO xvv_run VALUES (p_id);
+      END IF;
+
+      -- ---------------------------------------------------------------- 2. bao đóng theo quan hệ
+      INSERT INTO xvv_point SELECT point_id FROM core.monitoring_point WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_meas SELECT measurement_id FROM core.measurement WHERE project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_station SELECT station_id FROM core.station WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_logger SELECT a.device_id FROM core.station_device_assignment a WHERE a.device_kind = 'DATALOGGER' AND a.station_id IN (SELECT id FROM xvv_station)
+        AND NOT EXISTS (SELECT 1 FROM core.station_device_assignment o JOIN core.station s ON s.station_id = o.station_id
+                        WHERE o.device_id = a.device_id AND s.project_id NOT IN (SELECT id FROM xvv_project)) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_channel SELECT channel_id FROM core.physical_channel WHERE datalogger_id IN (SELECT id FROM xvv_logger) ON CONFLICT DO NOTHING;
+      -- serial cảm biến chỉ từng lắp tại các vị trí bị xóa
+      INSERT INTO xvv_sensor SELECT DISTINCT i.sensor_id FROM core.installation_version i WHERE i.point_id IN (SELECT id FROM xvv_point)
+        AND NOT EXISTS (SELECT 1 FROM core.installation_version o WHERE o.sensor_id = i.sensor_id AND o.point_id NOT IN (SELECT id FROM xvv_point)) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_element SELECT element_id FROM core.measurement_element WHERE sensor_id IN (SELECT id FROM xvv_sensor);
+      INSERT INTO xvv_formula SELECT formula_id FROM eng.formula_version WHERE project_id IN (SELECT id FROM xvv_project) OR sensor_id IN (SELECT id FROM xvv_sensor)
+        OR output_measurement_id IN (SELECT id FROM xvv_meas) OR frequency_measurement_id IN (SELECT id FROM xvv_meas) OR temperature_measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_rule SELECT rule_id FROM alm.threshold_rule WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_episode SELECT episode_id FROM alm.episode WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_run SELECT run_id FROM ana.analysis_run WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_case SELECT case_id FROM ana.anomaly_case WHERE run_id IN (SELECT id FROM xvv_run) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_plan SELECT plan_id FROM mnt.plan WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_wo SELECT work_order_id FROM mnt.work_order WHERE project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point)
+        OR plan_id IN (SELECT id FROM xvv_plan) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_source SELECT DISTINCT signal_source_id FROM core.source_mapping_version
+        WHERE measurement_id IN (SELECT id FROM xvv_meas) OR channel_id IN (SELECT id FROM xvv_channel) OR sensor_id IN (SELECT id FROM xvv_sensor);
+      INSERT INTO xvv_source SELECT signal_source_id FROM core.signal_source WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_identity SELECT source_identity_id FROM core.source_identity WHERE project_id IN (SELECT id FROM xvv_project);
+      INSERT INTO xvv_batch SELECT DISTINCT batch_id FROM ingest.sample_ledger WHERE measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_batch SELECT batch_id FROM ingest.batch_journal WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_account SELECT a.account_id FROM auth.account a WHERE a.customer_id IN (SELECT id FROM xvv_customer) ON CONFLICT DO NOTHING;
+
+      -- ---------------------------------------------------------------- 3. sao lưu + xóa (con → cha)
+      FOR r IN SELECT * FROM (VALUES
+        -- 28/11: nền phân tích – dự báo (schema fc, FC_001)
+        (-17, 'fc.forecast_run',          'project_id IN (SELECT id FROM xvv_project) OR model_id IN (SELECT model_id FROM fc.model_version WHERE measurement_id IN (SELECT id FROM xvv_meas))'),
+        (-16, 'fc.model_version',         'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-15, 'fc.scenario',              'project_id IN (SELECT id FROM xvv_project)'),
+        (-14, 'fc.job',                   'project_id IN (SELECT id FROM xvv_project)'),
+        (-13, 'fc.series_role',           'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-12, 'fc.manual_correction',     'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-11, 'fc.survey_epoch',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-10, 'fc.load_event',            'project_id IN (SELECT id FROM xvv_project)'),
+        (-9,  'fc.structure_profile',     'project_id IN (SELECT id FROM xvv_project)'),
+        (-8,  'fc.manual_source',         'project_id IN (SELECT id FROM xvv_project)'),
+        -- 25/11: truyền dữ liệu về cơ quan (xfer), gateway WECON, máy thu thập tự đăng ký của dự án bị xóa (máy tự đăng ký lại ở trạng thái chưa gán)
+        (-7, 'xfer.log',                  'project_id IN (SELECT id FROM xvv_project) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-6, 'xfer.item',                 'measurement_id IN (SELECT id FROM xvv_meas) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-5, 'xfer.destination',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-4, 'ops.gateway_sequence',      'gateway_id IN (SELECT gateway_id FROM core.gateway WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-3, 'core.gateway',              'project_id IN (SELECT id FROM xvv_project)'),
+        (-2, 'ops.edge_machine',          'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (1,  'ana.anomaly_review',        'case_id IN (SELECT id FROM xvv_case)'),
+        (2,  'ana.anomaly_case',          'case_id IN (SELECT id FROM xvv_case)'),
+        (3,  'ana.analysis_run',          'run_id IN (SELECT id FROM xvv_run)'),
+        (4,  'alm.read_receipt',          'episode_id IN (SELECT id FROM xvv_episode) OR account_id IN (SELECT id FROM xvv_account)'),
+        (5,  'alm.notification',          'episode_id IN (SELECT id FROM xvv_episode) OR project_id IN (SELECT id FROM xvv_project)'),
+        (6,  'alm.transition',            'episode_id IN (SELECT id FROM xvv_episode) OR rule_id IN (SELECT id FROM xvv_rule)'),
+        (7,  'alm.episode',               'episode_id IN (SELECT id FROM xvv_episode)'),
+        (8,  'alm.evaluation',            'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project) OR rule_id IN (SELECT id FROM xvv_rule)'),
+        (9,  'alm.measurement_state',     'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project)'),
+        (10, 'alm.threshold_rule',        'rule_id IN (SELECT id FROM xvv_rule)'),
+        (11, 'eng.calculation_run',       'formula_id IN (SELECT id FROM xvv_formula) OR project_id IN (SELECT id FROM xvv_project)'),
+        (12, 'eng.formula_watermark',     'formula_id IN (SELECT id FROM xvv_formula)'),
+        (13, 'eng.formula_version',       'formula_id IN (SELECT id FROM xvv_formula)'),
+        (14, 'eng.baseline_version',      'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (15, 'eng.calibration_version',   'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (16, 'eng.zero_reading',          'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (17, 'geo.depth_position',        'point_id IN (SELECT id FROM xvv_point) OR sensor_id IN (SELECT id FROM xvv_sensor) OR project_id IN (SELECT id FROM xvv_project)'),
+        (18, 'geo.geometry_version',      'object_id IN (SELECT id FROM xvv_point) OR object_id IN (SELECT id FROM xvv_station) OR project_id IN (SELECT id FROM xvv_project)'),
+        (19, 'geo.import_batch',          'project_id IN (SELECT id FROM xvv_project)'),
+        (20, 'mnt.evidence',              'work_order_id IN (SELECT id FROM xvv_wo) OR project_id IN (SELECT id FROM xvv_project)'),
+        (21, 'mnt.work_order',            'work_order_id IN (SELECT id FROM xvv_wo)'),
+        (22, 'mnt.plan',                  'plan_id IN (SELECT id FROM xvv_plan)'),
+        (23, 'ingest.sample_conflict',    'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (24, 'ingest.sample_ledger',      'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project)'),
+        (25, 'ingest.outbox',             'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (26, 'ingest.sample_conflict',    'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (27, 'ingest.batch_journal',      'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (28, 'ingest.raw_artifact',       'project_id IN (SELECT id FROM xvv_project)'),
+        (29, 'ingest.unregistered_device','project_id IN (SELECT id FROM xvv_project)'),
+        (30, 'core.source_mapping_version','measurement_id IN (SELECT id FROM xvv_meas) OR channel_id IN (SELECT id FROM xvv_channel) OR sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (31, 'core.signal_source',        'signal_source_id IN (SELECT id FROM xvv_source) AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.signal_source_id = t.signal_source_id)'),
+        (32, 'core.installation_version', 'point_id IN (SELECT id FROM xvv_point) OR sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (33, 'core.measurement_element',  'element_id IN (SELECT id FROM xvv_element)'),
+        (34, 'core.physical_sensor',      'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (35, 'core.measurement',          'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (36, 'core.monitoring_point',     'point_id IN (SELECT id FROM xvv_point)'),
+        (37, 'ops.collector_health',      'project_id IN (SELECT id FROM xvv_project)'),
+        (38, 'ops.edge_diagnostic',       'project_id IN (SELECT id FROM xvv_project)'),
+        (39, 'core.collector',            'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (40, 'core.source_identity',      'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (41, 'core.station_device_assignment', 'device_id IN (SELECT id FROM xvv_logger) OR station_id IN (SELECT id FROM xvv_station)'),
+        (42, 'core.physical_channel',     'channel_id IN (SELECT id FROM xvv_channel)'),
+        (43, 'core.datalogger',           'datalogger_id IN (SELECT id FROM xvv_logger)'),
+        (44, 'core.station',              'station_id IN (SELECT id FROM xvv_station)'),
+        (45, 'auth.project_grant',        'account_id IN (SELECT id FROM xvv_account) OR project_id IN (SELECT id FROM xvv_project)'),
+        (46, 'auth.account',              'account_id IN (SELECT id FROM xvv_account)'),
+        (47, 'core.project',              'project_id IN (SELECT id FROM xvv_project)'),
+        (48, 'core.customer',             'customer_id IN (SELECT id FROM xvv_customer)')
+      ) AS x(n, bang, dk) ORDER BY n
+      LOOP
+        EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) FROM %s t WHERE %s', r.bang, r.dk) INTO v_rows;
+        IF jsonb_array_length(v_rows) > 0 THEN
+          EXECUTE format('DELETE FROM %s t WHERE %s', r.bang, r.dk);
+          v_backup := jsonb_set(v_backup, ARRAY[r.bang], coalesce(v_backup -> r.bang, '[]'::jsonb) || v_rows);
+        END IF;
+      END LOOP;
+
+      RETURN jsonb_build_object('kind', p_kind, 'id', p_id, 'at', now(), 'tables', v_backup,
+        'measurements', (SELECT coalesce(jsonb_agg(id), '[]'::jsonb) FROM xvv_meas),
+        'projects', (SELECT coalesce(jsonb_agg(id), '[]'::jsonb) FROM xvv_project));
+    END $fn$;
+
+    REVOKE ALL ON FUNCTION ops.xoa_vinh_vien(text, uuid) FROM PUBLIC;
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT EXECUTE ON FUNCTION ops.xoa_vinh_vien(text, uuid) TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON ops.trash_item TO aito_app;
+        GRANT DELETE ON core.physical_channel TO aito_app; -- bớt kênh CHƯA từng dùng khi sửa datalogger
+        GRANT DELETE ON xfer.item TO aito_app; -- bỏ cảm biến khỏi danh sách gửi
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261128093015_FC_001_NenDuBao', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

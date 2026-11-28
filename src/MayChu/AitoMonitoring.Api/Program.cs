@@ -1,3 +1,4 @@
+using AitoMonitoring.Api.DuBao;
 using AitoMonitoring.Api.Gateway;
 using AitoMonitoring.Api.TruyenDuLieu;
 using AitoMonitoring.Api.ThietLap;
@@ -110,6 +111,7 @@ app.MapMaintenanceEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();
+app.MapStructureEndpoints();
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();

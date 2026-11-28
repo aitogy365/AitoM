@@ -92,6 +92,17 @@ BEGIN
 
   -- ---------------------------------------------------------------- 3. sao lưu + xóa (con → cha)
   FOR r IN SELECT * FROM (VALUES
+    -- 28/11: nền phân tích – dự báo (schema fc, FC_001)
+    (-17, 'fc.forecast_run',          'project_id IN (SELECT id FROM xvv_project) OR model_id IN (SELECT model_id FROM fc.model_version WHERE measurement_id IN (SELECT id FROM xvv_meas))'),
+    (-16, 'fc.model_version',         'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+    (-15, 'fc.scenario',              'project_id IN (SELECT id FROM xvv_project)'),
+    (-14, 'fc.job',                   'project_id IN (SELECT id FROM xvv_project)'),
+    (-13, 'fc.series_role',           'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+    (-12, 'fc.manual_correction',     'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+    (-11, 'fc.survey_epoch',          'project_id IN (SELECT id FROM xvv_project)'),
+    (-10, 'fc.load_event',            'project_id IN (SELECT id FROM xvv_project)'),
+    (-9,  'fc.structure_profile',     'project_id IN (SELECT id FROM xvv_project)'),
+    (-8,  'fc.manual_source',         'project_id IN (SELECT id FROM xvv_project)'),
     -- 25/11: truyền dữ liệu về cơ quan (xfer), gateway WECON, máy thu thập tự đăng ký của dự án bị xóa (máy tự đăng ký lại ở trạng thái chưa gán)
     (-7, 'xfer.log',                  'project_id IN (SELECT id FROM xvv_project) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
     (-6, 'xfer.item',                 'measurement_id IN (SELECT id FROM xvv_meas) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),

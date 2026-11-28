@@ -68,6 +68,16 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<TransferItem> TransferItems => Set<TransferItem>();
     public DbSet<TransferLog> TransferLogs => Set<TransferLog>();
     public DbSet<GatewaySequenceState> GatewaySequences => Set<GatewaySequenceState>();
+    public DbSet<StructureProfile> StructureProfiles => Set<StructureProfile>();
+    public DbSet<SeriesRole> SeriesRoleSet => Set<SeriesRole>();
+    public DbSet<LoadEvent> LoadEvents => Set<LoadEvent>();
+    public DbSet<ManualSource> ManualSources => Set<ManualSource>();
+    public DbSet<ManualCorrection> ManualCorrections => Set<ManualCorrection>();
+    public DbSet<SurveyEpoch> SurveyEpochs => Set<SurveyEpoch>();
+    public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();
+    public DbSet<ForecastScenario> ForecastScenarios => Set<ForecastScenario>();
+    public DbSet<ForecastRun> ForecastRuns => Set<ForecastRun>();
+    public DbSet<ForecastJob> ForecastJobs => Set<ForecastJob>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -110,6 +120,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         });
         ConfigureDevices(b);
         ConfigureAccess(b);
+        ConfigureForecast(b);
         ConfigureTrash(b);
         b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
@@ -614,6 +625,126 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.Snapshot).HasColumnType("jsonb");
             e.HasIndex(x => new { x.ProjectId, x.DeletedAt });
             e.HasIndex(x => new { x.Kind, x.ObjectId });
+        });
+    }
+
+    /// <summary>Schema fc – nền phân tích, dự báo (FC_001). Ràng buộc không chồng lấn, trigger bất biến, quyền: trong migration.</summary>
+    private static void ConfigureForecast(ModelBuilder b)
+    {
+        const string live = "deleted_at IS NULL";
+        static string In(IEnumerable<string> v) => string.Join(",", v.Select(k => "'" + k + "'"));
+        b.Entity<StructureProfile>(e =>
+        {
+            e.ToTable("structure_profile", "fc", t => t.HasCheckConstraint("ck_structure_kind", $"kind IN ({In(StructureKinds.All)})"));
+            e.HasKey(x => x.VersionId);
+            e.Property(x => x.Params).HasColumnType("jsonb");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => x.StructureId).IsUnique().HasFilter("superseded_at IS NULL AND " + live);
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SeriesRole>(e =>
+        {
+            e.ToTable("series_role", "fc", t =>
+            {
+                t.HasCheckConstraint("ck_series_role", $"role IN ({In(SeriesRoles.Dimension.Keys)})");
+                t.HasCheckConstraint("ck_series_role_sign", "sign IN (-1, 1)");
+                t.HasCheckConstraint("ck_series_role_interval", "effective_to IS NULL OR effective_to > effective_from");
+            });
+            e.HasKey(x => x.RoleId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.Role });
+            e.HasIndex(x => x.MeasurementId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<BaselineVersion>().WithMany().HasForeignKey(x => x.BaselineId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<LoadEvent>(e =>
+        {
+            e.ToTable("load_event", "fc", t =>
+            {
+                t.HasCheckConstraint("ck_load_event_kind", $"kind IN ({In(LoadEventKinds.All)})");
+                t.HasCheckConstraint("ck_load_event_interval", "end_at IS NULL OR end_at > start_at");
+            });
+            e.HasKey(x => x.EventId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.StartAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ManualSource>(e =>
+        {
+            e.ToTable("manual_source", "fc");
+            e.HasKey(x => x.ProjectId);
+            e.HasIndex(x => x.SourceIdentityId).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SourceIdentity>().WithMany().HasForeignKey(x => x.SourceIdentityId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ManualCorrection>(e =>
+        {
+            e.ToTable("manual_correction", "fc");
+            e.HasKey(x => x.CorrectionId);
+            e.HasIndex(x => new { x.MeasurementId, x.MeasuredAt });
+            e.HasIndex(x => x.OldSourceSampleId).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SurveyEpoch>(e =>
+        {
+            e.ToTable("survey_epoch", "fc", t =>
+            {
+                t.HasCheckConstraint("ck_epoch_method", "method IN ('LEVELING','TOTAL_STATION','GNSS','PLUMB','MANUAL')");
+                t.HasCheckConstraint("ck_epoch_source", "adjustment_source IN ('AITO_LEVELNET','AITO_PLANNET','EXTERNAL','NONE')");
+            });
+            e.HasKey(x => x.EpochId);
+            e.Property(x => x.Stats).HasColumnType("jsonb");
+            e.Property(x => x.Points).HasColumnType("jsonb");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.EpochAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ModelVersion>(e =>
+        {
+            e.ToTable("model_version", "fc", t =>
+            {
+                t.HasCheckConstraint("ck_model_approval", "approval_status IN ('DRAFT','APPROVED','REJECTED')");
+                t.HasCheckConstraint("ck_model_window", "window_to > window_from");
+            });
+            e.HasKey(x => x.ModelId);
+            e.Property(x => x.Params).HasColumnType("jsonb");
+            e.Property(x => x.Result).HasColumnType("jsonb");
+            e.Property(x => x.Acceptance).HasColumnType("jsonb");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.MeasurementId, x.CreatedAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ForecastScenario>(e =>
+        {
+            e.ToTable("scenario", "fc");
+            e.HasKey(x => x.ScenarioId);
+            e.Property(x => x.Inputs).HasColumnType("jsonb");
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ForecastRun>(e =>
+        {
+            e.ToTable("forecast_run", "fc");
+            e.HasKey(x => x.RunId);
+            e.Property(x => x.Series).HasColumnType("jsonb");
+            e.Property(x => x.Outputs).HasColumnType("jsonb");
+            e.Property(x => x.Warnings).HasColumnType("jsonb");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            e.HasIndex(x => x.ModelId);
+            e.HasOne<ModelVersion>().WithMany().HasForeignKey(x => x.ModelId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ForecastScenario>().WithMany().HasForeignKey(x => x.ScenarioId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<ForecastJob>(e =>
+        {
+            e.ToTable("job", "fc", t => t.HasCheckConstraint("ck_job_status", "status IN ('QUEUED','RUNNING','DONE','FAILED','CANCELLED')"));
+            e.HasKey(x => x.JobId);
+            e.Property(x => x.Payload).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasIndex(x => x.ProjectId);
         });
     }
 

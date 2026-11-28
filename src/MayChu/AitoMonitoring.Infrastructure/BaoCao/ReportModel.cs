@@ -58,4 +58,7 @@ public sealed record ReportDocument(string Template, string TemplateTitle, strin
     public bool Tool { get; init; }
     /// <summary>Dòng giới thiệu (bậc vãng lai): in ở bìa và mọi chân trang.</summary>
     public string? Promo { get; init; }
+    /// <summary>Khung báo cáo bằng tiếng Anh (chỉ báo cáo Tools – theo ngôn ngữ người dùng, 28/11/2026).</summary>
+    public bool En { get; init; }
+    public string L(string vi, string en) => En ? en : vi;
 }

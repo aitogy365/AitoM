@@ -1,7 +1,18 @@
 namespace AitoMonitoring.Domain.Tools;
 
-/// <summary>Lỗi đầu vào / bài toán không giải được – thông điệp tiếng Việt, hiển thị thẳng cho người dùng Tools.</summary>
+/// <summary>Lỗi đầu vào / bài toán không giải được – thông điệp theo ngôn ngữ người dùng (Lx), hiển thị thẳng cho người dùng Tools.</summary>
 public sealed class ToolException(string message) : Exception(message);
+
+/// <summary>
+/// Ngôn ngữ thông điệp Tools (chủ dự án 28/11/2026: thông báo lỗi và nhận xét theo VI/EN). API đặt Lx.En ĐẦU MỖI yêu cầu
+/// (AsyncLocal – không lẫn giữa các yêu cầu); mỗi chuỗi viết song ngữ tại chỗ: Lx.T("tiếng Việt", "English").
+/// </summary>
+public static class Lx
+{
+    private static readonly AsyncLocal<bool> Current = new();
+    public static bool En { get => Current.Value; set => Current.Value = value; }
+    public static string T(string vi, string en) => Current.Value ? en : vi;
+}
 
 /// <summary>Kết quả bình phương tối thiểu có trọng số: x, Qxx = (AᵀPA)⁻¹, phần dư v = A·x − l, Ω = vᵀPv, bậc tự do.</summary>
 public sealed record LsqResult(double[] X, double[,] Qxx, double[] V, double Omega, int Dof, double ConditionEstimate);
@@ -15,10 +26,10 @@ public static class LinAlg
     public static LsqResult LeastSquares(double[,] a, double[] l, double[]? p = null)
     {
         int n = a.GetLength(0), u = a.GetLength(1);
-        if (l.Length != n) throw new ArgumentException("Số dòng A và l khác nhau.");
-        if (n < u) throw new ToolException($"Thiếu số liệu: cần ít nhất {u} quan sát cho {u} ẩn, mới có {n}.");
+        if (l.Length != n) throw new ArgumentException(Lx.T("Số dòng A và l khác nhau.", "A and l have different row counts."));
+        if (n < u) throw new ToolException(Lx.T($"Thiếu số liệu: cần ít nhất {u} quan sát cho {u} ẩn, mới có {n}.", $"Not enough data: at least {u} observations are needed for {u} unknowns, got {n}."));
         var w = p ?? Enumerable.Repeat(1.0, n).ToArray();
-        if (w.Any(x => !(x > 0) || !double.IsFinite(x))) throw new ToolException("Trọng số phải dương.");
+        if (w.Any(x => !(x > 0) || !double.IsFinite(x))) throw new ToolException(Lx.T("Trọng số phải dương.", "Weights must be positive."));
         // √P·A, √P·l
         var m = new double[n, u]; var b = new double[n];
         for (var i = 0; i < n; i++)
@@ -55,7 +66,7 @@ public static class LinAlg
         }
         double maxR = 0, minR = double.MaxValue;
         for (var k = 0; k < u; k++) { var r = Math.Abs(m[k, k]); maxR = Math.Max(maxR, r); minR = Math.Min(minR, r); }
-        if (minR <= maxR * 1e-11) throw new ToolException("Hệ phương trình suy biến (thiếu số liệu hoặc ẩn không xác định được) – kiểm tra số liệu / điểm gốc.");
+        if (minR <= maxR * 1e-11) throw new ToolException(Lx.T("Hệ phương trình suy biến (thiếu số liệu hoặc ẩn không xác định được) – kiểm tra số liệu / điểm gốc.", "The equation system is singular (missing data or undetermined unknowns) – check the data / fixed points."));
         // giải R·x = Qᵀb
         var x = new double[u];
         for (var i = u - 1; i >= 0; i--)
@@ -107,7 +118,7 @@ public static class LinAlg
                 for (var k = 0; k < j; k++) sum -= l[i, k] * l[j, k];
                 if (i == j)
                 {
-                    if (sum <= 1e-300) throw new ToolException("Ma trận hiệp phương sai suy biến.");
+                    if (sum <= 1e-300) throw new ToolException(Lx.T("Ma trận hiệp phương sai suy biến.", "The covariance matrix is singular."));
                     l[i, i] = Math.Sqrt(sum);
                 }
                 else l[i, j] = sum / l[j, j];

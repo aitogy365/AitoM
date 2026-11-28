@@ -732,6 +732,17 @@ input[type=checkbox], input[type=radio] { min-height: 0; box-shadow: none; accen
 .tl-expert { margin: 8px 0 0; color: var(--red); font-size: 12px; font-weight: 600; }
 .tl-steps { margin: 0; padding-left: 20px; } .tl-steps li { margin: 4px 0; }
 tr.tl-bad td { background: var(--err-soft); }
+.tl-net { margin: 4px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; }
+.tl-net svg { display: block; width: 100%; max-height: 520px; }
+.tl-net figcaption { text-align: right; margin-top: 4px; }
+.tl-net-link { stroke: var(--muted); stroke-width: 1; opacity: .45; vector-effect: non-scaling-stroke; }
+.tl-net-ell { fill: color-mix(in srgb, var(--brand) 18%, transparent); stroke: var(--brand); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tl-net-vec { stroke: var(--muted); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.tl-net-vec.err { stroke: var(--err); } .tl-net-vec.ok { stroke: var(--ok); } .tl-net-vec.warn { stroke: var(--warn); }
+.tl-net-north { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tl-net-pt { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tl-net-fix { fill: var(--brand); stroke: var(--brand-hover); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tl-net-lbl { fill: var(--text); font-weight: 700; font-family: inherit; }
 .tl-modal { position: fixed; inset: 0; background: rgba(10,25,45,.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .tl-modal-box { background: var(--surface); border-radius: 14px; padding: 20px 22px; width: min(520px, 100%); box-shadow: 0 24px 60px rgba(0,0,0,.3); display: flex; flex-direction: column; }
 .tl-modal-box h3 { margin: 0 0 4px; color: var(--brand); }

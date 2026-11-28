@@ -16,12 +16,16 @@ public sealed record LevelObsIn(string From, string To, double Dh, double Length
 public sealed record LevelFixedIn(string Point, double Height);
 public sealed record LevelIn(List<LevelObsIn> Observations, List<LevelFixedIn>? Fixed = null, double SigmaKmMm = 1.0, double ApproxHeight = 0, string? Name = null);
 public sealed record StabilityIn(List<LevelObsIn> Epoch1, List<LevelObsIn> Epoch2, List<string>? Reference = null, double SigmaKmMm = 1.0, string? Name = null);
+public sealed record HzIn(List<HzPointIn>? Points, List<HzObs> Observations, double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
+public sealed record HzStabilityIn(List<HzPointIn>? Points, List<HzObs> Epoch1, List<HzObs> Epoch2, List<string>? Reference = null,
+    double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
 
 /// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
-public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo);
+/// <summary>HzObs: số trị đo tối đa của lưới mặt bằng (nghiệm đặc O(n³) – trần thấp hơn lưới độ cao).</summary>
+public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo, int HzObs = 0);
 
 /// <summary>Đếm lượt dùng theo IP trong 1 giờ trượt (trong bộ nhớ – không ghi IP vào CSDL).</summary>
 public sealed class ToolsRateLimiter
@@ -49,16 +53,44 @@ public sealed class ToolsRateLimiter
 public static class ToolsEndpoints
 {
     public const string KeyHeader = "X-Tools-Key";
-    public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true);
-    public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 5000, 600, 3000, 200, true, false);
-    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false);
-    public const string PromoText = "Tạo miễn phí bởi AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331";
+    public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true, 80);
+    public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 5000, 600, 3000, 200, true, false, 600);
+    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false, 1500);
+    public static string PromoText => Lx.T("Tạo miễn phí bởi AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331",
+        "Generated free by AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331");
 
-    public static readonly object[] Catalog =
+    /// <summary>Ngôn ngữ thông điệp theo yêu cầu: ?lang=en hoặc Accept-Language bắt đầu "en" (chủ dự án 28/11/2026). Đặt ĐẦU mỗi yêu cầu.</summary>
+    private static void UseLang(HttpContext http)
+    {
+        var q = http.Request.Query["lang"].ToString();
+        Lx.En = q.Length > 0 ? q.StartsWith("en", StringComparison.OrdinalIgnoreCase)
+            : http.Request.Headers.AcceptLanguage.ToString().TrimStart().StartsWith("en", StringComparison.OrdinalIgnoreCase);
+        // số trong thông điệp theo ngôn ngữ (30.471 / 30,471) – CurrentCulture chỉ ảnh hưởng luồng của yêu cầu này
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(Lx.En ? "en-US" : "vi-VN");
+    }
+
+    private static ToolLimits Localized(ToolLimits l) => l with
+    {
+        Label = l.Tier switch { "VANG_LAI" => Lx.T("Khách vãng lai", "Guest"), "EMAIL" => Lx.T("Đã để lại email", "Email registered"), _ => Lx.T("Khách hàng AitoMonitoring", "AitoMonitoring customer") },
+    };
+
+    public static object[] Catalog => Lx.En ? CatalogEn : CatalogVi;
+    private static readonly object[] CatalogEn =
+    [
+        new { id = "hst", name = "HST model for dam data", field = "Dams – reservoirs", summary = "Multiple regression separating water level (polynomial), seasonal (harmonic) and time (irreversible trend) effects; statistical tests and outlier detection." },
+        new { id = "leveling", name = "Levelling network adjustment", field = "Surveying – settlement", summary = "Weighted least squares, fixed or free network; standard deviations, χ² test, blunder detection (Baarda)." },
+        new { id = "stability", name = "Benchmark stability test", field = "Surveying – settlement", summary = "Two epochs: F congruence test, locating moved reference benchmarks, significant displacement of each point." },
+        new { id = "horizontal", name = "Horizontal network adjustment (2D)", field = "Surveying – displacement", summary = "Directions, angles and distances; fixed or free network, iterative least squares; error ellipses, χ² test, Baarda blunder detection; approximate coordinates computed automatically." },
+        new { id = "hstability", name = "2D benchmark stability test", field = "Surveying – displacement", summary = "Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point." },
+        new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka, Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %." },
+    ];
+    private static readonly object[] CatalogVi =
     [
         new { id = "hst", name = "Mô hình HST số liệu đập", field = "Đập – hồ chứa", summary = "Hồi quy bội tách ảnh hưởng mực nước (đa thức), mùa (điều hòa), thời gian (xu thế không hồi phục); kiểm định thống kê, phát hiện lần đo bất thường." },
         new { id = "leveling", name = "Bình sai lưới thủy chuẩn", field = "Trắc địa – lún", summary = "Bình phương nhỏ nhất có trọng số, lưới có gốc hoặc tự do; sai số trung phương, kiểm định χ², phát hiện sai số thô (Baarda)." },
         new { id = "stability", name = "Kiểm định ổn định mốc", field = "Trắc địa – lún", summary = "So hai chu kỳ đo: phép thử đồng dạng F, định vị mốc gốc dịch chuyển, chuyển dịch có ý nghĩa của từng điểm." },
+        new { id = "horizontal", name = "Bình sai lưới mặt bằng (2D)", field = "Trắc địa – chuyển dịch", summary = "Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô (Baarda); tự tính tọa độ gần đúng." },
+        new { id = "hstability", name = "Kiểm định ổn định mốc mặt bằng", field = "Trắc địa – chuyển dịch", summary = "Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, định vị mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm." },
         new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka, khớp lời giải Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %." },
     ];
 
@@ -68,24 +100,30 @@ public static class ToolsEndpoints
 
         g.MapGet("/catalog", async (HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
+            UseLang(http);
             var (lim, lead) = await TierAsync(http, db, clock, ct);
-            return Results.Ok(new { tier = lim, email = lead?.Email, tools = Catalog });
+            return Results.Ok(new { tier = Localized(lim), email = lead?.Email, tools = Catalog });
         });
 
         g.MapPost("/hst", (HttpContext http, HstIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "hst", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.HstRows, "lần đo", lim); return Results.Ok(SolveHst(r)); }));
+            Run(http, db, rl, clock, "hst", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.HstRows, Readings, lim); return Results.Ok(SolveHst(r)); }));
         g.MapPost("/leveling", (HttpContext http, LevelIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "leveling", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, "trị đo", lim); return Results.Ok(SolveLevel(r)); }));
+            Run(http, db, rl, clock, "leveling", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLevel(r)); }));
         g.MapPost("/stability", (HttpContext http, StabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "stability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.LevelObs * 2, "trị đo (hai chu kỳ)", lim); return Results.Ok(SolveStability(r)); }));
+            Run(http, db, rl, clock, "stability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim); return Results.Ok(SolveStability(r)); }));
+        g.MapPost("/horizontal", (HttpContext http, HzIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "horizontal", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.HzObs, Observations, lim); return Results.Ok(SolveHz(r)); }));
+        g.MapPost("/hstability", (HttpContext http, HzStabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
+            Run(http, db, rl, clock, "hstability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim); return Results.Ok(SolveHzStability(r)); }));
         g.MapPost("/settlement", (HttpContext http, SettleIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "settlement", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.SettleRows, "lần đo", lim); return Results.Ok(SolveSettle(r)); }));
+            Run(http, db, rl, clock, "settlement", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim); return Results.Ok(SolveSettle(r)); }));
 
         // Báo cáo: tính lại từ số liệu gửi lên (không lưu) → PDF (mọi bậc) / Word / Excel (bậc có email trở lên)
         g.MapPost("/{tool}/report", async (HttpContext http, string tool, string? format, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
         {
+            UseLang(http);
             var fmt = (format ?? "pdf").ToLowerInvariant();
-            if (fmt is not ("pdf" or "docx" or "xlsx")) return ApiProblem.Of(http, 422, "TOOL_INPUT", "Định dạng báo cáo: pdf, docx hoặc xlsx.");
+            if (fmt is not ("pdf" or "docx" or "xlsx")) return ApiProblem.Of(http, 422, "TOOL_INPUT", Lx.T("Định dạng báo cáo: pdf, docx hoặc xlsx.", "Report format: pdf, docx or xlsx."));
             var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
             object? body;
             try
@@ -94,29 +132,34 @@ public static class ToolsEndpoints
                 {
                     "hst" => await http.Request.ReadFromJsonAsync<HstIn>(opts, ct), "leveling" => await http.Request.ReadFromJsonAsync<LevelIn>(opts, ct),
                     "stability" => await http.Request.ReadFromJsonAsync<StabilityIn>(opts, ct), "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
+                    "horizontal" => await http.Request.ReadFromJsonAsync<HzIn>(opts, ct), "hstability" => await http.Request.ReadFromJsonAsync<HzStabilityIn>(opts, ct),
                     _ => null,
                 };
             }
-            catch (System.Text.Json.JsonException) { return ApiProblem.Of(http, 422, "TOOL_INPUT", "Số liệu gửi lên không đúng định dạng."); }
+            catch (System.Text.Json.JsonException) { return ApiProblem.Of(http, 422, "TOOL_INPUT", Lx.T("Số liệu gửi lên không đúng định dạng.", "The submitted data is not in the expected format.")); }
             if (body is null) return ApiProblem.NotFound(http);
             return await Run(http, db, rl, clock, tool + "-report", ct, lim =>
             {
-                if (fmt != "pdf" && !lim.Office) throw new ToolLimitException("Xuất Word / Excel dành cho người dùng đã để lại email (miễn phí). Bấm \"Mở khóa miễn phí\" để nhận.");
+                if (fmt != "pdf" && !lim.Office) throw new ToolLimitException(Lx.T("Xuất Word / Excel dành cho người dùng đã để lại email (miễn phí). Bấm \"Mở khóa miễn phí\" để nhận.", "Word / Excel export is for users who left an email (free). Click \"Unlock for free\"."));
                 var now = clock.GetUtcNow();
                 var promo = lim.Promo ? PromoText : null;
                 ReportDocument doc;
                 switch (body)
                 {
-                    case HstIn h: Check(h.Rows?.Count ?? 0, x => x.HstRows, "lần đo", lim);
-                        var (ho, hr) = SolveHstRaw(h); doc = ToolReportBuilder.Hst(hr, ho, h.Name ?? "", string.IsNullOrWhiteSpace(h.Unit) ? "đơn vị đo" : h.Unit!, now, promo); break;
-                    case LevelIn l: Check(l.Observations?.Count ?? 0, x => x.LevelObs, "trị đo", lim);
+                    case HstIn h: Check(h.Rows?.Count ?? 0, x => x.HstRows, Readings, lim);
+                        var (ho, hr) = SolveHstRaw(h); doc = ToolReportBuilder.Hst(hr, ho, h.Name ?? "", string.IsNullOrWhiteSpace(h.Unit) ? Lx.T("đơn vị đo", "unit") : h.Unit!, now, promo); break;
+                    case LevelIn l: Check(l.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim);
                         doc = ToolReportBuilder.Leveling(SolveLevel(l), LOpt(l.SigmaKmMm, l.ApproxHeight), l.Name ?? "", now, promo); break;
-                    case StabilityIn s: Check((s.Epoch1?.Count ?? 0) + (s.Epoch2?.Count ?? 0), x => x.LevelObs * 2, "trị đo (hai chu kỳ)", lim);
+                    case StabilityIn s: Check((s.Epoch1?.Count ?? 0) + (s.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim);
                         doc = ToolReportBuilder.Stability(SolveStability(s), LOpt(s.SigmaKmMm, 0), s.Name ?? "", now, promo); break;
-                    case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, "lần đo", lim);
+                    case HzIn hz: Check(hz.Observations?.Count ?? 0, x => x.HzObs, Observations, lim);
+                        doc = ToolReportBuilder.Horizontal(SolveHz(hz), HzOpt(hz.SigmaDirSec, hz.SigmaDistMm, hz.SigmaDistPpm), hz.Name ?? "", now, promo); break;
+                    case HzStabilityIn hs: Check((hs.Epoch1?.Count ?? 0) + (hs.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim);
+                        doc = ToolReportBuilder.HzStability(SolveHzStability(hs), HzOpt(hs.SigmaDirSec, hs.SigmaDistMm, hs.SigmaDistPpm), hs.Name ?? "", now, promo); break;
+                    case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim);
                         var so = SOpt(st);
                         doc = ToolReportBuilder.Settlement(SolveSettle(st), so, [.. st.Rows!.Select(x => new SettleRow(x.Date, x.S))], st.Name ?? "", now, promo); break;
-                    default: throw new ToolException("Bài toán không hỗ trợ.");
+                    default: throw new ToolException(Lx.T("Bài toán không hỗ trợ.", "Unsupported tool."));
                 }
                 var name = $"AitoMonitoring-Tools-{tool}-{now:yyyyMMdd-HHmm}";
                 return fmt switch
@@ -131,12 +174,13 @@ public static class ToolsEndpoints
         // Bậc 2: để lại email (tự nguyện, có đồng ý) → mã truy cập (chỉ lưu bản băm). Cùng email → cấp mã mới (mã cũ hết hiệu lực).
         g.MapPost("/register", async (HttpContext http, RegisterIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
         {
+            UseLang(http);
             var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
-            if (!rl.TryHit("reg|" + ip, 10, clock.GetUtcNow())) return ApiProblem.Of(http, 429, "TOOL_RATE_LIMIT", "Đăng ký quá nhiều lần – thử lại sau 1 giờ.");
+            if (!rl.TryHit("reg|" + ip, 10, clock.GetUtcNow())) return ApiProblem.Of(http, 429, "TOOL_RATE_LIMIT", Lx.T("Đăng ký quá nhiều lần – thử lại sau 1 giờ.", "Too many registrations – try again in 1 hour."));
             var email = (r.Email ?? "").Trim().ToLowerInvariant();
             if (email.Length is < 5 or > 200 || !MailAddress.TryCreate(email, out var ma) || ma.Address != email || !email.Contains('.'))
-                return ApiProblem.Of(http, 422, "TOOL_INPUT", "Email không hợp lệ.");
-            if (!r.Consent) return ApiProblem.Of(http, 422, "TOOL_INPUT", "Cần đồng ý để Aitogy liên hệ qua email này.");
+                return ApiProblem.Of(http, 422, "TOOL_INPUT", Lx.T("Email không hợp lệ.", "Invalid email."));
+            if (!r.Consent) return ApiProblem.Of(http, 422, "TOOL_INPUT", Lx.T("Cần đồng ý để Aitogy liên hệ qua email này.", "Consent is needed for Aitogy to contact you at this email."));
             static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(n, s.Trim().Length)];
             var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
             var now = clock.GetUtcNow();
@@ -149,7 +193,7 @@ public static class ToolsEndpoints
             else { lead.KeyHash = Hash(key); lead.LastSeenAt = now; lead.Consent = true; }
             lead.Name = Clip(r.Name, 120) ?? lead.Name; lead.Organization = Clip(r.Organization, 160) ?? lead.Organization; lead.Phone = Clip(r.Phone, 30) ?? lead.Phone;
             await db.SaveChangesAsync(ct);
-            return Results.Ok(new { key, tier = Email });
+            return Results.Ok(new { key, tier = Localized(Email) });
         });
         return app;
     }
@@ -159,19 +203,26 @@ public static class ToolsEndpoints
     private static void Check(int n, Func<ToolLimits, int> max, string what, ToolLimits lim)
     {
         if (n > max(lim)) throw new ToolLimitException(lim.Tier == Guest.Tier
-            ? $"Bậc miễn phí cho khách vãng lai: tối đa {max(lim)} {what} mỗi lần tính (đang có {n}). Để lại email (miễn phí) để tăng lên {max(Email)}."
-            : $"Tối đa {max(lim)} {what} mỗi lần tính (đang có {n}).");
+            ? Lx.T($"Bậc miễn phí cho khách vãng lai: tối đa {max(lim)} {what} mỗi lần tính (đang có {n}). Để lại email (miễn phí) để tăng lên {max(Email)}.",
+                   $"Free guest tier: at most {max(lim)} {what} per run (you have {n}). Leave an email (free) to raise it to {max(Email)}.")
+            : Lx.T($"Tối đa {max(lim)} {what} mỗi lần tính (đang có {n}).", $"At most {max(lim)} {what} per run (you have {n})."));
     }
+
+    private static string Readings => Lx.T("lần đo", "readings");
+    private static string Observations => Lx.T("trị đo", "observations");
+    private static string Observations2 => Lx.T("trị đo (hai chu kỳ)", "observations (two epochs)");
 
     private static async Task<IResult> Run(HttpContext http, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, string tool, CancellationToken ct, Func<ToolLimits, IResult> work)
     {
+        UseLang(http);
         var (lim, lead) = await TierAsync(http, db, clock, ct);
         var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
         var who = lead is not null ? "lead|" + lead.LeadId : lim.Tier == Customer.Tier ? "acct|" + http.User.AccountId() : "ip|" + ip;
         if (!rl.TryHit(who, lim.PerHour, clock.GetUtcNow()))
             return ApiProblem.Of(http, 429, "TOOL_RATE_LIMIT", lim.Tier == Guest.Tier
-                ? $"Đã dùng {lim.PerHour} lượt trong 1 giờ (bậc khách vãng lai). Để lại email (miễn phí) để dùng tới {Email.PerHour} lượt/giờ."
-                : $"Đã dùng {lim.PerHour} lượt trong 1 giờ – thử lại sau.");
+                ? Lx.T($"Đã dùng {lim.PerHour} lượt trong 1 giờ (bậc khách vãng lai). Để lại email (miễn phí) để dùng tới {Email.PerHour} lượt/giờ.",
+                       $"{lim.PerHour} runs used in the last hour (guest tier). Leave an email (free) to get {Email.PerHour} runs/hour.")
+                : Lx.T($"Đã dùng {lim.PerHour} lượt trong 1 giờ – thử lại sau.", $"{lim.PerHour} runs used in the last hour – try again later."));
         IResult res;
         try { res = work(lim); }
         catch (ToolLimitException e) { return ApiProblem.Of(http, 403, "TOOL_LIMIT", e.Message); }
@@ -218,5 +269,9 @@ public static class ToolsEndpoints
         LevelingNetwork.Adjust(Obs(r.Observations), [.. (r.Fixed ?? []).Where(f => !string.IsNullOrWhiteSpace(f.Point)).Select(f => new LevelFixed(f.Point.Trim(), f.Height))], LOpt(r.SigmaKmMm, r.ApproxHeight));
     private static StabilityResult SolveStability(StabilityIn r) =>
         LevelingNetwork.Stability(Obs(r.Epoch1), Obs(r.Epoch2), r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), LOpt(r.SigmaKmMm, 0));
+    private static HzOptions HzOpt(double dir, double a, double b) => new(dir, a, b);
+    private static HzResult SolveHz(HzIn r) => HorizontalNetwork.Adjust(r.Points ?? [], r.Observations ?? [], HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));
+    private static HzStabilityResult SolveHzStability(HzStabilityIn r) =>
+        HorizontalNetwork.Stability(r.Points ?? [], r.Epoch1 ?? [], r.Epoch2 ?? [], r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));
     private static SettleResult SolveSettle(SettleIn r) => SettlementForecast.Forecast([.. (r.Rows ?? []).Select(x => new SettleRow(x.Date, x.S))], SOpt(r));
 }

@@ -34,11 +34,11 @@ public static class OfficeReportRenderer
             body.Append(Para(d.TemplateTitle.ToUpperInvariant(), "Title"));
             body.Append(Para($"{d.ProjectCode} – {d.ProjectName}", "Subtitle"));
             if (d.CustomerName is { } cn) body.Append(Para(cn));
-            body.Append(Para(d.Tool ? $"Kết quả tính toán · lập lúc {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoMonitoring Tools"
+            body.Append(Para(d.Tool ? $"{d.L("Kết quả tính toán · lập lúc", "Calculation results · generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoMonitoring Tools"
                 : $"{d.Period.Label} · Dữ liệu chốt đến {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
             if (d.Promo is { } promo) body.Append(Para(promo, null, bold: true));
             foreach (var w in d.Warnings) body.Append(Para(w, null, italic: true));
-            if (toc) body.Append(TocField());
+            if (toc) body.Append(TocField(d.En));
             var n = 0; var chartNo = 0;
             foreach (var s in d.Sections)
             {
@@ -50,7 +50,7 @@ public static class OfficeReportRenderer
                     switch (b)
                     {
                         case ParagraphBlock p: body.Append(Para(p.Kind == "expert" ? "▲ " + p.Text : p.Text, null, bold: p.Kind == "expert", italic: p.Kind == "note")); break;
-                        case KeyValueBlock kv: body.Append(Table(["Mục", "Nội dung"], kv.Rows.Select(r => new object?[] { r.Key, r.Value }).ToList(), [])); break;
+                        case KeyValueBlock kv: body.Append(Table([d.L("Mục", "Item"), d.L("Nội dung", "Value")], kv.Rows.Select(r => new object?[] { r.Key, r.Value }).ToList(), [])); break;
                         case TableBlock t:
                             if (t.Title is { } tt) body.Append(Para(tt, "Heading2"));
                             body.Append(Table(t.Columns, t.Rows, t.Numeric));
@@ -63,7 +63,7 @@ public static class OfficeReportRenderer
                             break;
                     }
             }
-            body.Append(SignTable(a3, d.Tool ? RS.SignRolesTool : RS.SignRoles));
+            body.Append(SignTable(a3, RS.RolesFor(d), d.En));
             var (hid, fid) = HeaderFooter(main, d);
             body.Append(new W.SectionProperties(
                 new W.HeaderReference { Type = W.HeaderFooterValues.Default, Id = hid },
@@ -110,14 +110,14 @@ public static class OfficeReportRenderer
         return p;
     }
 
-    private static W.Paragraph TocField() => new(
+    private static W.Paragraph TocField(bool en) => new(
         new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
         new W.Run(new W.FieldCode(" TOC \\o \"1-2\" \\h \\z \\u ") { Space = SpaceProcessingModeValues.Preserve }),
         new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-        new W.Run(new W.Text("Mục lục – chọn Cập nhật trường (F9) nếu chưa hiển thị.")),
+        new W.Run(new W.Text(en ? "Table of contents – choose Update Field (F9) if it is not shown." : "Mục lục – chọn Cập nhật trường (F9) nếu chưa hiển thị.")),
         new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
 
-    private static string Cell(object? v) => v switch { null => "", double x => ReportBuilder.N(x), long l => l.ToString("#,##0", CultureInfo.GetCultureInfo("vi-VN")), int i => i.ToString(Inv), _ => v.ToString() ?? "" };
+    private static string Cell(object? v) => v switch { null => "", double x => ReportBuilder.N(x), long l => l.ToString("#,##0", ReportBuilder.Num), int i => i.ToString(Inv), _ => v.ToString() ?? "" };
 
     private static W.RunFonts Fonts(bool mono) => mono
         ? new W.RunFonts { Ascii = RS.FamilyMono, HighAnsi = RS.FamilyMono, ComplexScript = RS.FamilyMono, EastAsia = RS.FamilyMono }
@@ -159,7 +159,7 @@ public static class OfficeReportRenderer
     }
 
     /// <summary>Khối ký: mỗi bên vai trò (đậm) / "Họ tên và chữ ký" / chừa 1,5 cm; không viền, không tách trang.</summary>
-    private static W.Table SignTable(bool a3, string[] roles)
+    private static W.Table SignTable(bool a3, string[] roles, bool en = false)
     {
         var none = new W.TableBorders(new W.TopBorder { Val = W.BorderValues.Nil }, new W.LeftBorder { Val = W.BorderValues.Nil }, new W.BottomBorder { Val = W.BorderValues.Nil },
             new W.RightBorder { Val = W.BorderValues.Nil }, new W.InsideHorizontalBorder { Val = W.BorderValues.Nil }, new W.InsideVerticalBorder { Val = W.BorderValues.Nil });
@@ -175,7 +175,7 @@ public static class OfficeReportRenderer
                     new W.Run(new W.RunProperties(NonNull(bold ? new W.Bold() : null)), new W.Text(text(role)) { Space = SpaceProcessingModeValues.Preserve }))));
             return tr;
         }
-        t.Append(Row(r => r, true), Row(_ => RS.SignLine, false), Row(_ => "", false, RS.Twip(RS.SignSpaceCm)));
+        t.Append(Row(r => r, true), Row(_ => RS.SignLineFor(en), false), Row(_ => "", false, RS.Twip(RS.SignSpaceCm)));
         return t;
     }
 
@@ -195,9 +195,9 @@ public static class OfficeReportRenderer
         hp.Header = new W.Header(hl);
         var fp = main.AddNewPart<FooterPart>();
         var fl = Line();
-        var footText = d.Tool ? $"AitoMonitoring Tools • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? "Kết quả phụ thuộc số liệu người dùng nhập"}"
+        var footText = d.Tool ? $"AitoMonitoring Tools • {d.L("lập", "generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
             : $"AitoMonitoring • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành";
-        fl.Append(R(footText, size: RS.Footer), Tab(), R("Trang ", size: RS.Footer),
+        fl.Append(R(footText, size: RS.Footer), Tab(), R(d.L("Trang ", "Page "), size: RS.Footer),
             new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " PAGE " }, R(" / ", size: RS.Footer), new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " NUMPAGES " });
         fp.Footer = new W.Footer(fl);
         return (main.GetIdOfPart(hp), main.GetIdOfPart(fp));
@@ -316,12 +316,12 @@ public static class OfficeReportRenderer
                 return data;
             }
             // Thông tin + siêu dữ liệu nguồn
-            var info = Sheet("Thông tin");
-            Row(info, [Str("Mục", 1), Str("Nội dung", 1)]);
+            var info = Sheet(d.L("Thông tin", "Info"));
+            Row(info, [Str(d.L("Mục", "Item"), 1), Str(d.L("Nội dung", "Value"), 1)]);
             foreach (var kv in d.Sections.Where(s => s.Id == ReportSections.General).SelectMany(s => s.Blocks).OfType<KeyValueBlock>().SelectMany(b => b.Rows)) Row(info, [Str(kv.Key), Str(kv.Value)]);
-            Row(info, [Str("Thời điểm chốt (UTC)"), Date(d.Period.CutoffUtc.UtcDateTime)]);
-            Row(info, [Str("Múi giờ hiển thị"), Str(d.Period.TimeZone)]);
-            foreach (var w in d.Warnings) Row(info, [Str("Lưu ý"), Str(w)]);
+            Row(info, [Str(d.L("Thời điểm chốt (UTC)", "Cut-off (UTC)")), Date(d.Period.CutoffUtc.UtcDateTime)]);
+            Row(info, [Str(d.L("Múi giờ hiển thị", "Display time zone")), Str(d.Period.TimeZone)]);
+            foreach (var w in d.Warnings) Row(info, [Str(d.L("Lưu ý", "Note")), Str(w)]);
             foreach (var s in d.Sections.Where(s => s.Id != ReportSections.General))
             {
                 var tables = s.Blocks.OfType<TableBlock>().ToList();

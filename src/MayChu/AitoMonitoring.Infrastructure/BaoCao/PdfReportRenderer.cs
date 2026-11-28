@@ -21,6 +21,7 @@ public static class PdfReportRenderer
 
     private sealed class Ctx(PdfDocument doc, PageSize size)
     {
+        public bool En { get; init; }
         public PdfDocument Doc { get; } = doc;
         public PdfPage Page = null!;
         public XGraphics G = null!;
@@ -50,7 +51,7 @@ public static class PdfReportRenderer
         doc.Info.Title = $"{d.TemplateTitle} – {d.ProjectCode} – {d.Period.Label}";
         doc.Info.Author = "AitoMonitoring";
         var size = a3 ? PageSize.A3 : PageSize.A4;
-        var c = new Ctx(doc, size);
+        var c = new Ctx(doc, size) { En = d.En };
 
         // Bìa – lấy từ dự án hiện hành, không điền thông tin giả (REP-B4-003)
         c.NewPage();
@@ -62,8 +63,8 @@ public static class PdfReportRenderer
         c.Y += 18;
         if (d.Tool)
         {
-            Text(c, "Kết quả tính toán", F(RS.Heading + 1, true), Ink);
-            Text(c, $"Lập lúc {Local(d.GeneratedAt, d.Period.TimeZone)} ({d.Period.TimeZone}) · AitoMonitoring Tools", F(RS.Body), Muted);
+            Text(c, d.L("Kết quả tính toán", "Calculation results"), F(RS.Heading + 1, true), Ink);
+            Text(c, $"{d.L("Lập lúc", "Generated")} {Local(d.GeneratedAt, d.Period.TimeZone)} ({d.Period.TimeZone}) · AitoMonitoring Tools", F(RS.Body), Muted);
             if (d.Promo is { } promo) { c.Y += 10; Text(c, promo, F(RS.Body, true), C("1684E8")); }
             foreach (var w in d.Warnings) Text(c, w, F(RS.Note), Red);
         }
@@ -89,7 +90,7 @@ public static class PdfReportRenderer
                     F(RS.Note, true), Red);
             foreach (var b in s.Blocks) Draw(c, b, d.Period.TimeZone);
         }
-        Sign(c, d.Tool ? RS.SignRolesTool : RS.SignRoles);
+        Sign(c, RS.RolesFor(d));
         c.G.Dispose();
 
         if (toc)
@@ -98,18 +99,18 @@ public static class PdfReportRenderer
             page.Size = size;
             using var g = XGraphics.FromPdfPage(page);
             var y = MT;
-            g.DrawString("MỤC LỤC", F(RS.Title, true), new XSolidBrush(Ink), new XPoint(ML, y + RS.Title)); y += 40;
+            g.DrawSafe(d.L("MỤC LỤC", "CONTENTS"), F(RS.Title, true), new XSolidBrush(Ink), new XPoint(ML, y + RS.Title)); y += 40;
             foreach (var (t, p) in c.Toc)
             {
-                g.DrawString(t, F(RS.Body), new XSolidBrush(Ink), new XPoint(ML, y));
-                g.DrawString((p + 1).ToString(), M(RS.Body), new XSolidBrush(Ink), new XRect(ML, y - RS.Body, page.Width.Point - 2 * ML, 14), XStringFormats.TopRight);
+                g.DrawSafe(t, F(RS.Body), new XSolidBrush(Ink), new XPoint(ML, y));
+                g.DrawSafe((p + 1).ToString(), M(RS.Body), new XSolidBrush(Ink), new XRect(ML, y - RS.Body, page.Width.Point - 2 * ML, 14), XStringFormats.TopRight);
                 y += 20;
             }
         }
         // Đầu trang (mọi trang trừ bìa) + chân trang
         var head = d.Tool ? $"AitoMonitoring Tools  /  {d.ProjectName}" : $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}";
         var code = d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}";
-        var foot = d.Tool ? $"AitoMonitoring Tools • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? "Kết quả phụ thuộc số liệu người dùng nhập"}"
+        var foot = d.Tool ? $"AitoMonitoring Tools • {d.L("lập", "generated")} {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
             : $"AitoMonitoring • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
         for (var i = 0; i < doc.PageCount; i++)
         {
@@ -119,13 +120,13 @@ public static class PdfReportRenderer
             var top = RS.Pt(1.1) - RS.Header;
             if (i > 0)
             {
-                g.DrawString(head, F(RS.Header, true), new XSolidBrush(Ink), new XRect(ML, top, w * 0.62, 10), XStringFormats.TopLeft);
-                g.DrawString(code, M(RS.Header - 0.5), new XSolidBrush(Muted), new XRect(ML + w * 0.62, top, w * 0.38, 10), XStringFormats.TopRight);
+                g.DrawSafe(head, F(RS.Header, true), new XSolidBrush(Ink), new XRect(ML, top, w * 0.62, 10), XStringFormats.TopLeft);
+                g.DrawSafe(code, M(RS.Header - 0.5), new XSolidBrush(Muted), new XRect(ML + w * 0.62, top, w * 0.38, 10), XStringFormats.TopRight);
                 g.DrawLine(new XPen(GridC, 0.5), ML, top + 12, ML + w, top + 12);
             }
             var fy = p.Height.Point - RS.Pt(0.9) - RS.Footer;
-            g.DrawString(foot, F(RS.Footer), new XSolidBrush(Muted), new XRect(ML, fy, w * 0.75, 10), XStringFormats.TopLeft);
-            if (pageNumbers) g.DrawString($"Trang {i + 1} / {doc.PageCount}", F(RS.Footer), new XSolidBrush(Muted), new XRect(ML, fy, w, 10), XStringFormats.TopRight);
+            g.DrawSafe(foot, F(RS.Footer), new XSolidBrush(Muted), new XRect(ML, fy, w * 0.75, 10), XStringFormats.TopLeft);
+            if (pageNumbers) g.DrawSafe($"{d.L("Trang", "Page")} {i + 1} / {doc.PageCount}", F(RS.Footer), new XSolidBrush(Muted), new XRect(ML, fy, w, 10), XStringFormats.TopRight);
         }
         using var ms = new MemoryStream();
         doc.Save(ms, false);
@@ -142,8 +143,8 @@ public static class PdfReportRenderer
         for (var i = 0; i < roles.Length; i++)
         {
             var x = ML + i * colW;
-            c.G.DrawString(roles[i], F(RS.Body, true), new XSolidBrush(Ink), new XRect(x, c.Y, colW, 14), XStringFormats.TopCenter);
-            c.G.DrawString(RS.SignLine, F(RS.Body), new XSolidBrush(Muted), new XRect(x, c.Y + 15, colW, 14), XStringFormats.TopCenter);
+            c.G.DrawSafe(roles[i], F(RS.Body, true), new XSolidBrush(Ink), new XRect(x, c.Y, colW, 14), XStringFormats.TopCenter);
+            c.G.DrawSafe(RS.SignLineFor(c.En), F(RS.Body), new XSolidBrush(Muted), new XRect(x, c.Y + 15, colW, 14), XStringFormats.TopCenter);
         }
         c.Y += h;
     }
@@ -155,7 +156,7 @@ public static class PdfReportRenderer
         foreach (var l in lines)
         {
             c.Need(lh);
-            c.G.DrawString(l, f, new XSolidBrush(color), new XRect(ML + indent, c.Y, c.W - indent, lh), XStringFormats.TopLeft);
+            c.G.DrawSafe(l, f, new XSolidBrush(color), new XRect(ML + indent, c.Y, c.W - indent, lh), XStringFormats.TopLeft);
             c.Y += lh;
         }
     }
@@ -192,8 +193,8 @@ public static class PdfReportRenderer
                     var lh = RS.Body * 1.3;
                     var lines = Wrap(c.G, v, F(RS.Body), c.W * 0.68);
                     c.Need(lines.Count * lh + 4);
-                    c.G.DrawString(k, F(RS.Body, true), new XSolidBrush(Muted), new XRect(ML, c.Y, c.W * 0.3, lh), XStringFormats.TopLeft);
-                    foreach (var l in lines) { c.G.DrawString(l, F(RS.Body), new XSolidBrush(Ink), new XRect(ML + c.W * 0.32, c.Y, c.W * 0.68, lh), XStringFormats.TopLeft); c.Y += lh; }
+                    c.G.DrawSafe(k, F(RS.Body, true), new XSolidBrush(Muted), new XRect(ML, c.Y, c.W * 0.3, lh), XStringFormats.TopLeft);
+                    foreach (var l in lines) { c.G.DrawSafe(l, F(RS.Body), new XSolidBrush(Ink), new XRect(ML + c.W * 0.32, c.Y, c.W * 0.68, lh), XStringFormats.TopLeft); c.Y += lh; }
                     c.Y += 4;
                 }
                 break;
@@ -202,7 +203,7 @@ public static class PdfReportRenderer
         }
     }
 
-    private static string Cell(object? v) => v switch { null => "", double d => ReportBuilder.N(d), float f => ReportBuilder.N(f), long l => l.ToString("#,##0"), int i => i.ToString("#,##0"), _ => v.ToString() ?? "" };
+    private static string Cell(object? v) => v switch { null => "", double d => ReportBuilder.N(d), float f => ReportBuilder.N(f), long l => l.ToString("#,##0", ReportBuilder.Num), int i => i.ToString("#,##0", ReportBuilder.Num), _ => v.ToString() ?? "" };
 
     /// <summary>Bảng kiểu AitoGrout: đầu navy chữ trắng đậm (lặp mỗi trang), dòng xen kẽ, lưới mảnh; ô số Roboto Mono phải, ô mã/thời gian Roboto Mono giữa, chữ trái.</summary>
     private static void Table(Ctx c, TableBlock t)
@@ -227,7 +228,7 @@ public static class PdfReportRenderer
             for (var i = 0; i < widths.Length; i++)
             {
                 var yy = c.Y + 4;
-                foreach (var l in lines[i]) { c.G.DrawString(l, fh, new XSolidBrush(White), new XRect(x + 4, yy, widths[i] - 8, lh), XStringFormats.TopCenter); yy += lh; }
+                foreach (var l in lines[i]) { c.G.DrawSafe(l, fh, new XSolidBrush(White), new XRect(x + 4, yy, widths[i] - 8, lh), XStringFormats.TopCenter); yy += lh; }
                 x += widths[i];
             }
             Grid(c.Y, h);
@@ -246,7 +247,7 @@ public static class PdfReportRenderer
             for (var i = 0; i < widths.Length; i++)
             {
                 var yy = c.Y + 3;
-                foreach (var l in cells[i]) { c.G.DrawString(l, FontOf(i, texts[i]), new XSolidBrush(Ink), new XRect(x + 4, yy, widths[i] - 8, lh), AlignOf(i, texts[i])); yy += lh; }
+                foreach (var l in cells[i]) { c.G.DrawSafe(l, FontOf(i, texts[i]), new XSolidBrush(Ink), new XRect(x + 4, yy, widths[i] - 8, lh), AlignOf(i, texts[i])); yy += lh; }
                 x += widths[i];
             }
             Grid(c.Y, h);
@@ -265,7 +266,7 @@ public static class PdfReportRenderer
         var top = c.Y + 6; var left = ML + 62; var right = ML + c.W - 8; var bottom = top + h - 40;
         var allPts = ch.Points.Concat(ch.Extra.SelectMany(e => e.Points)).ToList();
         var pts = allPts.Where(p => p.V is not null).ToList();
-        if (pts.Count == 0) { Text(c, "Không có số đo hợp lệ.", F(RS.Note), Red); return; }
+        if (pts.Count == 0) { Text(c, c.En ? "No valid readings." : "Không có số đo hợp lệ.", F(RS.Note), Red); return; }
         double min = pts.Min(p => p.V!.Value), max = pts.Max(p => p.V!.Value);
         if (max - min < 1e-12) { min -= 1; max += 1; }
         var pad = (max - min) * 0.06; min -= pad; max += pad;
@@ -279,26 +280,26 @@ public static class PdfReportRenderer
         // số chữ số thập phân nhãn trục theo khoảng giá trị (313 thay vì 313,216)
         var step = (max - min) / NY;
         var dp = step >= 10 ? 0 : step >= 1 ? 1 : step >= 0.1 ? 2 : 3;
-        var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+        var vi = ReportBuilder.Num;
         for (var i = 0; i <= NY; i++)
         {
             var v = min + (max - min) * i / NY; var y = Y(v);
-            c.G.DrawString(v.ToString("N" + dp, vi), axisF, new XSolidBrush(Axis), new XRect(ML + 10, y - 5, 48, 10), XStringFormats.TopRight);
+            c.G.DrawSafe(v.ToString("N" + dp, vi), axisF, new XSolidBrush(Axis), new XRect(ML + 10, y - 5, 48, 10), XStringFormats.TopRight);
         }
         var zone = TimeZoneInfo.FindSystemTimeZoneById(tz);
         for (var i = 0; i <= NX; i++)
         {
             var t = DateTimeOffset.FromUnixTimeMilliseconds(t0 + (t1 - t0) * i / NX);
             var x = X(t);
-            c.G.DrawString(TimeZoneInfo.ConvertTime(t, zone).ToString(t1 - t0 > 60L * 86_400_000 ? "dd/MM/yy" : "dd/MM HH:mm"), axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
+            c.G.DrawSafe(TimeZoneInfo.ConvertTime(t, zone).ToString(t1 - t0 > 60L * 86_400_000 ? "dd/MM/yy" : "dd/MM HH:mm"), axisF, new XSolidBrush(Axis), new XRect(x - 34, bottom + 4, 68, 10), XStringFormats.TopCenter);
         }
         c.G.DrawRectangle(new XPen(Axis, 0.6), left, top, right - left, bottom - top);
         // tên trục
-        c.G.DrawString("Thời gian", F(RS.Chart, true), new XSolidBrush(Axis), new XRect(left, bottom + 17, right - left, 12), XStringFormats.TopCenter);
+        c.G.DrawSafe(c.En ? "Time" : "Thời gian", F(RS.Chart, true), new XSolidBrush(Axis), new XRect(left, bottom + 17, right - left, 12), XStringFormats.TopCenter);
         var yName = $"{ch.YName ?? ch.SeriesLabel} ({ch.Unit})";
         var st = c.G.Save();
         c.G.RotateAtTransform(-90, new XPoint(ML + 4, (top + bottom) / 2));
-        c.G.DrawString(yName, F(RS.Chart, true), new XSolidBrush(Axis), new XRect(ML + 4 - (bottom - top) / 2, (top + bottom) / 2 - 6, bottom - top, 12), XStringFormats.TopCenter);
+        c.G.DrawSafe(yName, F(RS.Chart, true), new XSolidBrush(Axis), new XRect(ML + 4 - (bottom - top) / 2, (top + bottom) / 2 - 6, bottom - top, 12), XStringFormats.TopCenter);
         c.G.Restore(st);
         void Line(List<ChartPoint> list, XColor col, bool dashed)
         {
@@ -320,7 +321,7 @@ public static class PdfReportRenderer
                 var w = c.G.MeasureString(label, lf).Width;
                 if (lx + 26 + w > right) { lx = left; c.Y += 12; }
                 c.G.DrawLine(new XPen(col, 1.6) { DashStyle = dashed ? XDashStyle.Dash : XDashStyle.Solid }, lx, c.Y + 5, lx + 18, c.Y + 5);
-                c.G.DrawString(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8));
+                c.G.DrawSafe(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8));
                 lx += 30 + w;
             }
             Key(ch.SeriesLabel, Series, false);
@@ -332,4 +333,12 @@ public static class PdfReportRenderer
     }
 
     private static string Local(DateTimeOffset t, string tz) => ReportBuilder.Fmt(t, TimeZoneInfo.FindSystemTimeZoneById(tz));
+}
+
+/// <summary>Phông Roboto nhúng thiếu một số ký hiệu (→ ⇒ ▲ …) – thay bằng ký tự có sẵn để PDF không hiện ô vuông (28/11/2026).</summary>
+internal static class PdfGlyphs
+{
+    public static string Safe(string s) => s.Replace("→", "»").Replace("⇒", "»").Replace("▲", "※").Replace("∈", "in");
+    public static void DrawSafe(this XGraphics g, string s, XFont f, XBrush b, XRect r, XStringFormat fmt) => g.DrawString(Safe(s), f, b, r, fmt);
+    public static void DrawSafe(this XGraphics g, string s, XFont f, XBrush b, XPoint p) => g.DrawString(Safe(s), f, b, p);
 }

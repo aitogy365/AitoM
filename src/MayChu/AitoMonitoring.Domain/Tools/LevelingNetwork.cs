@@ -18,7 +18,8 @@ public sealed record LevelResult(IReadOnlyList<LevelPoint> Points, IReadOnlyList
     [System.Text.Json.Serialization.JsonIgnore] public double Omega { get; init; }
 }
 
-public sealed record StabilityPoint(string Point, double D1, double D2, double DisplacementMm, double SigmaMm, double TestValue, double Critical, string Status);
+/// <summary>Code: STABLE (mốc ổn định – gốc) · REF_MOVED (mốc gốc dịch chuyển có ý nghĩa) · REF_SMALL (mốc gốc bị loại, dịch nhỏ) · MOVED · NOT_PROVEN.</summary>
+public sealed record StabilityPoint(string Point, double D1, double D2, double DisplacementMm, double SigmaMm, double TestValue, double Critical, string Status, string Code = "");
 public sealed record StabilityResult(LevelResult Epoch1, LevelResult Epoch2, IReadOnlyList<string> Datum, IReadOnlyList<string> Unstable,
     double GlobalT, double GlobalCritical, bool CongruentAfter, double S0Pooled, int DofPooled, IReadOnlyList<StabilityPoint> Points, IReadOnlyList<string> Steps, IReadOnlyList<string> Notes);
 
@@ -33,27 +34,37 @@ public static class LevelingNetwork
 {
     public const double WCritical = 3.29;
 
+    /// <summary>Tên kết luận theo mã (dùng chung lưới độ cao và lưới mặt bằng).</summary>
+    public static string StatusText(string code) => code switch
+    {
+        "STABLE" => Lx.T("Mốc ổn định (dùng làm gốc)", "Stable benchmark (reference)"),
+        "REF_MOVED" => Lx.T("Mốc gốc KHÔNG ổn định – dịch chuyển có ý nghĩa", "Reference NOT stable – significant displacement"),
+        "REF_SMALL" => Lx.T("Mốc gốc bị loại – dịch chuyển nhỏ", "Reference excluded – small displacement"),
+        "MOVED" => Lx.T("Dịch chuyển có ý nghĩa", "Significant displacement"),
+        _ => Lx.T("Chưa đủ căn cứ dịch chuyển", "No significant displacement"),
+    };
+
     public static LevelResult Adjust(IReadOnlyList<LevelObs> obs, IReadOnlyList<LevelFixed> fixedPts, LevelOptions o, IReadOnlyList<string>? order = null)
     {
-        if (!(o.SigmaKmMm > 0)) throw new ToolException("Sai số trung phương trên 1 km phải dương.");
-        if (obs.Count == 0) throw new ToolException("Chưa có trị đo chênh cao.");
+        if (!(o.SigmaKmMm > 0)) throw new ToolException(Lx.T("Sai số trung phương trên 1 km phải dương.", "The standard deviation per km must be positive."));
+        if (obs.Count == 0) throw new ToolException(Lx.T("Chưa có trị đo chênh cao.", "No height difference observations."));
         for (var i = 0; i < obs.Count; i++)
         {
             var b = obs[i];
-            if (string.IsNullOrWhiteSpace(b.From) || string.IsNullOrWhiteSpace(b.To)) throw new ToolException($"Trị đo {i + 1}: thiếu tên điểm.");
-            if (b.From == b.To) throw new ToolException($"Trị đo {i + 1}: điểm đầu và cuối trùng nhau ({b.From}).");
-            if (!(b.LengthKm > 0)) throw new ToolException($"Trị đo {i + 1} ({b.From}→{b.To}): chiều dài tuyến phải dương.");
-            if (!double.IsFinite(b.Dh)) throw new ToolException($"Trị đo {i + 1}: chênh cao không hợp lệ.");
+            if (string.IsNullOrWhiteSpace(b.From) || string.IsNullOrWhiteSpace(b.To)) throw new ToolException(Lx.T($"Trị đo {i + 1}: thiếu tên điểm.", $"Observation {i + 1}: missing point name."));
+            if (b.From == b.To) throw new ToolException(Lx.T($"Trị đo {i + 1}: điểm đầu và cuối trùng nhau ({b.From}).", $"Observation {i + 1}: start and end point are the same ({b.From})."));
+            if (!(b.LengthKm > 0)) throw new ToolException(Lx.T($"Trị đo {i + 1} ({b.From}→{b.To}): chiều dài tuyến phải dương.", $"Observation {i + 1} ({b.From}→{b.To}): line length must be positive."));
+            if (!double.IsFinite(b.Dh)) throw new ToolException(Lx.T($"Trị đo {i + 1}: chênh cao không hợp lệ.", $"Observation {i + 1}: invalid height difference."));
         }
         var all = order?.ToList() ?? obs.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
-        foreach (var f in fixedPts) if (!all.Contains(f.Point)) throw new ToolException($"Điểm gốc {f.Point} không có trong trị đo.");
+        foreach (var f in fixedPts) if (!all.Contains(f.Point)) throw new ToolException(Lx.T($"Điểm gốc {f.Point} không có trong trị đo.", $"Fixed point {f.Point} does not appear in the observations."));
         Connected(all, obs);
         var free = fixedPts.Count == 0;
         var fixedSet = fixedPts.ToDictionary(f => f.Point, f => f.Height);
         // lưới tự do: cố định tạm điểm đầu (0 mm), sau đó S-chuyển đổi về trọng tâm
         var anchor = free ? all[0] : null;
         var unknown = all.Where(x => !fixedSet.ContainsKey(x) && x != anchor).ToList();
-        if (unknown.Count == 0) throw new ToolException("Không có điểm cần xác định độ cao.");
+        if (unknown.Count == 0) throw new ToolException(Lx.T("Không có điểm cần xác định độ cao.", "There is no point whose height needs to be determined."));
         int n = obs.Count, u = unknown.Count;
         var col = unknown.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
         var a = new double[n, u]; var l = new double[n]; var pw = new double[n];
@@ -66,7 +77,7 @@ public static class LevelingNetwork
             l[i] = rhs;
             pw[i] = 1 / (o.SigmaKmMm * o.SigmaKmMm * b.LengthKm);
         }
-        var ls = n > u ? LinAlg.LeastSquares(a, l, pw) : throw new ToolException($"Lưới không có trị đo thừa ({n} trị đo, {u} ẩn) – không bình sai được, cần đo thêm tuyến khép.");
+        var ls = n > u ? LinAlg.LeastSquares(a, l, pw) : throw new ToolException(Lx.T($"Lưới không có trị đo thừa ({n} trị đo, {u} ẩn) – không bình sai được, cần đo thêm tuyến khép.", $"The network has no redundant observations ({n} observations, {u} unknowns) – it cannot be adjusted; measure closing lines."));
         // véc-tơ độ cao (mm) theo thứ tự all + Q đầy đủ
         int m = all.Count;
         var xh = new double[m]; var q = new double[m, m];
@@ -107,18 +118,24 @@ public static class LevelingNetwork
         if (top is not null) res[top.Index - 1] = top with { Suspect = true };
         var notes = new List<string>();
         if (!pass) notes.Add(chi2 > hi
-            ? $"Kiểm định toàn cục KHÔNG đạt: χ² = {chi2:0.00} > {hi:0.00} – sai số đo lớn hơn độ chính xác khai báo ({o.SigmaKmMm} mm/√km) hoặc có sai số thô."
-            : $"Kiểm định toàn cục: χ² = {chi2:0.00} < {lo:0.00} – độ chính xác khai báo ({o.SigmaKmMm} mm/√km) có thể quá bi quan.");
+            ? Lx.T($"Kiểm định toàn cục KHÔNG đạt: χ² = {chi2:0.00} > {hi:0.00} – sai số đo lớn hơn độ chính xác khai báo ({o.SigmaKmMm} mm/√km) hoặc có sai số thô.",
+                   $"Global test FAILED: χ² = {chi2:0.00} > {hi:0.00} – measurement errors exceed the declared precision ({o.SigmaKmMm} mm/√km) or there is a blunder.")
+            : Lx.T($"Kiểm định toàn cục: χ² = {chi2:0.00} < {lo:0.00} – độ chính xác khai báo ({o.SigmaKmMm} mm/√km) có thể quá bi quan.",
+                   $"Global test: χ² = {chi2:0.00} < {lo:0.00} – the declared precision ({o.SigmaKmMm} mm/√km) may be too pessimistic."));
         var worst = res.FirstOrDefault(r => r.Suspect);
         if (worst is not null)
         {
-            notes.Add($"Nghi sai số thô ở trị đo {worst.Index} ({worst.From}→{worst.To}): |w| = {Math.Abs(worst.W):0.00} > {WCritical}. Loại trị đo này rồi bình sai lại (mỗi lần chỉ loại một trị đo).");
+            notes.Add(Lx.T($"Nghi sai số thô ở trị đo {worst.Index} ({worst.From}→{worst.To}): |w| = {Math.Abs(worst.W):0.00} > {WCritical}. Loại trị đo này rồi bình sai lại (mỗi lần chỉ loại một trị đo).",
+                $"Suspected blunder in observation {worst.Index} ({worst.From}→{worst.To}): |w| = {Math.Abs(worst.W):0.00} > {WCritical}. Remove it and adjust again (one observation at a time)."));
             var spill = res.Count(r => r.OverCritical && !r.Suspect);
-            if (spill > 0) notes.Add($"{spill} trị đo khác cũng vượt tới hạn – thường do ảnh hưởng lan từ trị đo {worst.Index}; kiểm tra lại sau khi loại trị đo này.");
+            if (spill > 0) notes.Add(Lx.T($"{spill} trị đo khác cũng vượt tới hạn – thường do ảnh hưởng lan từ trị đo {worst.Index}; kiểm tra lại sau khi loại trị đo này.",
+                $"{spill} other observations also exceed the critical value – usually spill-over from observation {worst.Index}; re-check after removing it."));
         }
         var weak = res.Where(r => r.Redundancy < 0.1).ToList();
-        if (weak.Count > 0) notes.Add($"{weak.Count} trị đo có số dư thừa < 0,1 (ít được kiểm tra – sai số thô ở đó khó phát hiện): {string.Join(", ", weak.Take(6).Select(r => r.Index))}.");
-        if (free) notes.Add("Lưới tự do: độ cao xác định so với trọng tâm các điểm (cộng độ cao gần đúng khai báo) – dùng để so sánh chu kỳ, không phải độ cao tuyệt đối.");
+        if (weak.Count > 0) notes.Add(Lx.T($"{weak.Count} trị đo có số dư thừa < 0,1 (ít được kiểm tra – sai số thô ở đó khó phát hiện): {string.Join(", ", weak.Take(6).Select(r => r.Index))}.",
+            $"{weak.Count} observations have redundancy < 0.1 (poorly controlled – blunders there are hard to detect): {string.Join(", ", weak.Take(6).Select(r => r.Index))}."));
+        if (free) notes.Add(Lx.T("Lưới tự do: độ cao xác định so với trọng tâm các điểm (cộng độ cao gần đúng khai báo) – dùng để so sánh chu kỳ, không phải độ cao tuyệt đối.",
+            "Free network: heights refer to the centroid of all points (plus the declared approximate height) – for comparing epochs, not absolute heights."));
         return new LevelResult(pts, res, n, u, dof, free, s0, chi2, lo, hi, pass, WCritical, notes) { Q = q, Omega = ls.Omega };
     }
 
@@ -141,7 +158,7 @@ public static class LevelingNetwork
         var seen = new HashSet<string> { pts[0] }; var st = new Stack<string>(); st.Push(pts[0]);
         while (st.Count > 0) foreach (var nb in adj[st.Pop()]) if (seen.Add(nb)) st.Push(nb);
         var lost = pts.Where(p => !seen.Contains(p)).ToList();
-        if (lost.Count > 0) throw new ToolException($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.");
+        if (lost.Count > 0) throw new ToolException(Lx.T($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.", $"The network is disconnected – points not linked to the rest: {string.Join(", ", lost.Take(10))}."));
     }
 
     /// <summary>
@@ -155,7 +172,7 @@ public static class LevelingNetwork
         var p1 = e1.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
         var p2 = e2.SelectMany(b => new[] { b.From, b.To }).Distinct().ToHashSet();
         var common = p1.Where(p2.Contains).ToList();
-        if (common.Count < 3) throw new ToolException("Hai chu kỳ cần ít nhất 3 điểm chung để kiểm định ổn định.");
+        if (common.Count < 3) throw new ToolException(Lx.T("Hai chu kỳ cần ít nhất 3 điểm chung để kiểm định ổn định.", "The two epochs need at least 3 common points for the stability test."));
         // cùng thứ tự điểm: điểm chung trước (điểm neo tạm = điểm chung đầu tiên cho cả hai chu kỳ)
         List<string> Order(IEnumerable<string> pts) => common.Concat(pts.Where(x => !common.Contains(x))).ToList();
         var r1 = Adjust(e1, [], o with { ApproxHeight = 0 }, Order(p1));
@@ -170,7 +187,7 @@ public static class LevelingNetwork
         var f = r1.Dof + r2.Dof;
         var s02 = (r1.Omega + r2.Omega) / f;
         var datum = (reference is { Count: > 0 } ? reference.Where(common.Contains).Distinct().ToList() : common.ToList());
-        if (datum.Count < 2) throw new ToolException("Cần ít nhất 2 mốc gốc nằm trong cả hai chu kỳ.");
+        if (datum.Count < 2) throw new ToolException(Lx.T("Cần ít nhất 2 mốc gốc nằm trong cả hai chu kỳ.", "At least 2 reference benchmarks must be in both epochs."));
         var steps = new List<string>();
         var unstable = new List<string>();
         double T(List<string> dset)
@@ -187,16 +204,18 @@ public static class LevelingNetwork
         double Crit(int k) => Dist.FQuantile(1 - o.Alpha, k - 1, f);
         var t = T(datum); var crit = Crit(datum.Count);
         var t0 = t; var crit0 = crit;
-        steps.Add($"Kiểm định đồng dạng trên {datum.Count} mốc gốc ({string.Join(", ", datum)}): T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT – các mốc gốc ổn định" : "KHÔNG ĐẠT – có mốc gốc dịch chuyển")}.");
+        steps.Add(Lx.T($"Kiểm định đồng dạng trên {datum.Count} mốc gốc ({string.Join(", ", datum)}): T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT – các mốc gốc ổn định" : "KHÔNG ĐẠT – có mốc gốc dịch chuyển")}.",
+            $"Congruence test on {datum.Count} reference benchmarks ({string.Join(", ", datum)}): T = {t:0.000}, critical F = {crit:0.000} → {(t <= crit ? "PASSED – the references are stable" : "FAILED – a reference benchmark has moved")}."));
         while (t > crit && datum.Count > 2)
         {
             var best = datum.Select(x => (x, tv: T(datum.Where(y => y != x).ToList()))).OrderBy(z => z.tv).First();
             datum.Remove(best.x); unstable.Add(best.x);
             t = T(datum); crit = Crit(datum.Count);
-            steps.Add($"Loại {best.x} khỏi tập mốc gốc → T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT" : "vẫn chưa đạt")}.");
+            steps.Add(Lx.T($"Loại {best.x} khỏi tập mốc gốc → T = {t:0.000}, F tới hạn = {crit:0.000} → {(t <= crit ? "ĐẠT" : "vẫn chưa đạt")}.",
+                $"Exclude {best.x} from the references → T = {t:0.000}, critical F = {crit:0.000} → {(t <= crit ? "PASSED" : "still not passed")}."));
         }
         var notes = new List<string>();
-        if (t > crit) notes.Add("Chỉ còn 2 mốc gốc mà vẫn chưa đạt đồng dạng – không xác định được mốc ổn định; cần thêm mốc gốc hoặc kiểm tra số liệu.");
+        if (t > crit) notes.Add(Lx.T("Chỉ còn 2 mốc gốc mà vẫn chưa đạt đồng dạng – không xác định được mốc ổn định; cần thêm mốc gốc hoặc kiểm tra số liệu.", "Only 2 references left and congruence still fails – stable benchmarks cannot be identified; add references or check the data."));
         // S-chuyển đổi về tập mốc ổn định, thử từng điểm
         var didx = datum.Select(x => common.IndexOf(x)).ToList();
         var mu = didx.Average(i => d[i]);
@@ -206,12 +225,11 @@ public static class LevelingNetwork
         {
             var di = d[i] - mu; var qi = Math.Max(1e-15, qsf[i, i]);
             var ti = di * di / (s02 * qi);
-            var status = datum.Contains(pt) ? "Mốc ổn định (dùng làm gốc)" : unstable.Contains(pt) ? (ti > c1 ? "Mốc gốc KHÔNG ổn định – dịch chuyển có ý nghĩa" : "Mốc gốc bị loại – dịch chuyển nhỏ")
-                : ti > c1 ? "Dịch chuyển có ý nghĩa" : "Chưa đủ căn cứ dịch chuyển";
-            return new StabilityPoint(pt, r1.Points[i].Height * 1000, r2.Points[i].Height * 1000, di, Math.Sqrt(s02 * qi), ti, c1, status);
+            var code = datum.Contains(pt) ? "STABLE" : unstable.Contains(pt) ? (ti > c1 ? "REF_MOVED" : "REF_SMALL") : ti > c1 ? "MOVED" : "NOT_PROVEN";
+            return new StabilityPoint(pt, r1.Points[i].Height * 1000, r2.Points[i].Height * 1000, di, Math.Sqrt(s02 * qi), ti, c1, StatusText(code), code);
         }).ToList();
-        if (f == 0) notes.Add("Hai chu kỳ không có trị đo thừa – không kiểm định được.");
-        notes.Add($"Chuyển dịch tính so với trọng tâm các mốc ổn định ({string.Join(", ", datum)}); dương = điểm đi lên.");
+        if (f == 0) notes.Add(Lx.T("Hai chu kỳ không có trị đo thừa – không kiểm định được.", "The two epochs have no redundant observations – no test possible."));
+        notes.Add(Lx.T($"Chuyển dịch tính so với trọng tâm các mốc ổn định ({string.Join(", ", datum)}); dương = điểm đi lên.", $"Displacements refer to the centroid of the stable benchmarks ({string.Join(", ", datum)}); positive = upward."));
         return new StabilityResult(r1, r2, datum, unstable, t0, crit0, t <= crit, Math.Sqrt(s02), f, points, steps, notes);
     }
 }

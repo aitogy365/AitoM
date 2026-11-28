@@ -41,7 +41,34 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var c = Client();
         var cat = await (await c.GetAsync("/api/v1/tools/catalog")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("VANG_LAI", cat.GetProperty("tier").GetProperty("tier").GetString());
-        Assert.Equal(4, cat.GetProperty("tools").GetArrayLength());
+        Assert.Equal(6, cat.GetProperty("tools").GetArrayLength());
+
+        // song ngữ (28/11/2026): Accept-Language en → danh mục, lỗi, nhận xét tiếng Anh; số theo văn hóa en
+        var en = new HttpRequestMessage(HttpMethod.Get, "/api/v1/tools/catalog");
+        en.Headers.AcceptLanguage.ParseAdd("en");
+        var catEn = await (await c.SendAsync(en)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains(catEn.GetProperty("tools").EnumerateArray(), x => x.GetProperty("name").GetString() == "Horizontal network adjustment (2D)");
+        var badEn = await c.PostAsJsonAsync("/api/v1/tools/leveling?lang=en", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, lengthKm = 1.0 } } });
+        Assert.Contains("start and end point are the same", await badEn.Content.ReadAsStringAsync());
+
+        // lưới mặt bằng 2D: tam giác đo đủ hướng + cạnh, 2 điểm gốc, điểm P tự tính tọa độ gần đúng
+        var hz = await c.PostAsJsonAsync("/api/v1/tools/horizontal", new
+        {
+            points = new object[] { new { name = "A", e = 0.0, n = 0.0, @fixed = true }, new { name = "B", e = 100.0, n = 0.0, @fixed = true }, new { name = "P", e = (double?)null, n = (double?)null } },
+            observations = new object[]
+            {
+                new { kind = "DIR", at = "A", to = "B", value = 0.0 }, new { kind = "DIR", at = "A", to = "P", value = 315.0 + 1.0 / 3600 },
+                new { kind = "DIR", at = "B", to = "P", value = 0.0 }, new { kind = "DIR", at = "B", to = "A", value = 270.0 },
+                new { kind = "DIST", at = "A", to = "P", value = 141.4216 }, new { kind = "DIST", at = "B", to = "P", value = 100.0005 },
+            },
+            sigmaDirSec = 2.0, sigmaDistMm = 2.0, sigmaDistPpm = 0.0,
+        });
+        Assert.Equal(HttpStatusCode.OK, hz.StatusCode);
+        var hr = await hz.Content.ReadFromJsonAsync<JsonElement>();
+        var p = hr.GetProperty("points").EnumerateArray().Single(x => x.GetProperty("point").GetString() == "P");
+        Assert.InRange(p.GetProperty("e").GetDouble(), 99.99, 100.01);
+        Assert.InRange(p.GetProperty("n").GetDouble(), 99.99, 100.01);
+        Assert.True(p.GetProperty("provisional").GetBoolean());
 
         var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
         Assert.Equal(HttpStatusCode.OK, lv.StatusCode);

@@ -161,7 +161,7 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
 
     /// <summary>
     /// Tự gán theo thiết bị dò thấy (chủ dự án 28/11/2026 "sao lại phức tạp vậy?"): khai Z-8AI COM + địa chỉ, KHÔNG chọn máy; máy thu thập dò thấy đúng
-    /// cổng + địa chỉ → tự gán (theo baud thật); dự án khác khai cùng thiết bị máy đang đọc được → cũng tự gán; hai máy cùng thấy → không đoán.
+    /// cổng + địa chỉ → tự gán (theo baud thật); dự án khác khai cùng thiết bị máy đang đọc được → cũng tự gán; đã gán thì máy khác không giành lại.
     /// </summary>
     [ClickHouseFact]
     public async Task TuGan_TheoThietBiDoThay_KhongCanChonMay()
@@ -192,14 +192,14 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.True(await Has(pc, "Z8-TU-GAN-2"));
         Assert.Equal(["current"], Seen(await Cfg(pc))["Z8-TU-GAN-2"]);
 
-        // (3) hai máy cùng thấy COM42/7 → không đoán, chờ người dùng chọn ở bước 3
+        // (3) hai máy cùng thấy COM42/7: máy báo trước được gán, máy kia không giành lại (đổi máy thì chọn ở bước 3)
         var pZ = await NewProject("Tự gán Z", new PlanDatalogger(null, "SENECA_Z8AI_R02", "Z8-TU-GAN-3", Rs485("COM42", 7), [Ma("TG-Z", "1")]));
         var pc2 = NewMachine("PC-TU-GAN-HAI");
         await Cfg(pc2);
         await Beat(pc2, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM42", 7, 38400) } });
         await Beat(pc, new Dictionary<string, object?> { ["discovery.found"] = new[] { Found("COM42", 7, 38400) } });
-        Assert.False(await Has(pc, "Z8-TU-GAN-3"));
-        Assert.False(await Has(pc2, "Z8-TU-GAN-3"));
+        Assert.True(await Has(pc2, "Z8-TU-GAN-3"));   // máy báo thấy trước nhận
+        Assert.False(await Has(pc, "Z8-TU-GAN-3"));   // máy sau cũng thấy: không giành lại
         Assert.NotEqual(Guid.Empty, pZ);
     }
 

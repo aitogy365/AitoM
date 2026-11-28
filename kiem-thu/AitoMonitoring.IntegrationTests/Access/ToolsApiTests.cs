@@ -47,7 +47,7 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var en = new HttpRequestMessage(HttpMethod.Get, "/api/v1/tools/catalog");
         en.Headers.AcceptLanguage.ParseAdd("en");
         var catEn = await (await c.SendAsync(en)).Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Contains(catEn.GetProperty("tools").EnumerateArray(), x => x.GetProperty("name").GetString() == "Horizontal network adjustment (2D)");
+        Assert.Contains(catEn.GetProperty("tools").EnumerateArray(), x => x.GetProperty("name").GetString() == "Horizontal network – dependent adjustment");
         var badEn = await c.PostAsJsonAsync("/api/v1/tools/leveling?lang=en", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, lengthKm = 1.0 } } });
         Assert.Contains("start and end point are the same", await badEn.Content.ReadAsStringAsync());
 
@@ -69,6 +69,32 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.InRange(p.GetProperty("e").GetDouble(), 99.99, 100.01);
         Assert.InRange(p.GetProperty("n").GetDouble(), 99.99, 100.01);
         Assert.True(p.GetProperty("provisional").GetBoolean());
+
+        // lưới mặt bằng kiểu HHMaps (28/11/2026): gốc A + phương vị A→B, tứ giác đo góc + cạnh → tọa độ, báo cáo PDF
+        object Plan() => new
+        {
+            name = "Tứ giác thử",
+            points = new[] { new { point = "A", x = 1000.0, y = 1000.0 } },
+            angles = new[]
+            {
+                new { left = "B", mid = "A", right = "D", valueDeg = 90.0 }, new { left = "C", mid = "B", right = "A", valueDeg = 90.0 + 1.0 / 3600 },
+                new { left = "D", mid = "C", right = "B", valueDeg = 90.0 }, new { left = "A", mid = "D", right = "C", valueDeg = 90.0 - 1.0 / 3600 },
+            },
+            distances = new[] { new { from = "A", to = "B", valueM = 100.0 }, new { from = "B", to = "C", valueM = 100.001 }, new { from = "C", to = "D", valueM = 100.0 }, new { from = "D", to = "A", valueM = 99.999 } },
+            azimuths = new[] { new { from = "A", to = "B", valueDeg = 0.0 } },
+            sigmaAngleSec = 2.0, distAMm = 2.0, distBPpm = 2.0, sigmaAzSec = 0.5,
+        };
+        var pn = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed", Plan());
+        Assert.Equal(HttpStatusCode.OK, pn.StatusCode);
+        var pr = await pn.Content.ReadFromJsonAsync<JsonElement>();
+        var pc = pr.GetProperty("points").EnumerateArray().Single(x => x.GetProperty("point").GetString() == "C");
+        Assert.InRange(pc.GetProperty("x").GetDouble(), 1099.99, 1100.01);
+        Assert.InRange(pc.GetProperty("y").GetDouble(), 1099.99, 1100.01);
+        Assert.Equal(3, pr.GetProperty("dof").GetInt32()); // 4 góc + 4 cạnh + 1 phương vị − 2·3 tọa độ điểm mới
+        Assert.True(pr.GetProperty("mo").GetDouble() > 0);
+        var ppdf = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed/report?format=pdf", Plan());
+        Assert.Equal(HttpStatusCode.OK, ppdf.StatusCode);
+        Assert.True((await ppdf.Content.ReadAsByteArrayAsync()).Length > 5_000);
 
         var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
         Assert.Equal(HttpStatusCode.OK, lv.StatusCode);

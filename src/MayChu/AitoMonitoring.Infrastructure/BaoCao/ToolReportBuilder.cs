@@ -10,6 +10,8 @@ namespace AitoMonitoring.Infrastructure.BaoCao;
 /// </summary>
 /// <summary>Định dạng kết quả lưới độ cao: đơn vị (m/mm) và số chữ số lẻ của độ cao, chênh cao, sai số.</summary>
 public sealed record LevelNetFormat(bool HMm = false, int HDec = 4, bool DhMm = false, int DhDec = 4, int ErrDec = 2);
+/// <summary>Định dạng kết quả lưới mặt bằng: số lẻ giây của góc/phương vị, số lẻ mét của tọa độ/cạnh (như HHMaps "0.00(″)", "0.000m").</summary>
+public sealed record PlanNetFormat(int SecDec = 2, int MDec = 3);
 
 public static class ToolReportBuilder
 {
@@ -307,6 +309,130 @@ public static class ToolReportBuilder
         var title = L("Thành quả tính toán bình sai lưới độ cao", "Levelling network adjustment results");
         var doc = Doc(r.Free ? "TOOLS_LUOI_DO_CAO_TU_DO" : "TOOLS_LUOI_DO_CAO_PHU_THUOC", title,
             string.IsNullOrWhiteSpace(name) ? L("LƯỚI KHỐNG CHẾ ĐỘ CAO", "HEIGHT CONTROL NETWORK") : name, now, sections, promo);
+        return doc with { Continuous = true, Signers = Lx.En ? ["SURVEYOR", "CALCULATED BY", "CHECKED BY"] : ["NGƯỜI ĐO ĐẠC", "NGƯỜI TÍNH TOÁN", "NGƯỜI KIỂM TRA"] };
+    }
+
+    // ============================================================ Lưới mặt bằng kiểu HHMaps
+    /// <summary>Góc dạng HHMaps "171 14 52.61" (độ phút giây cách nhau dấu cách).</summary>
+    public static string DmsSp(double deg, int dec)
+    {
+        var unit = Math.Pow(10, dec);
+        var tot = Math.Round(Math.Abs(deg) * 3600 * unit) / unit;
+        var d = (long)Math.Floor(tot / 3600 + 1e-12); var rem = tot - d * 3600; var m = (long)Math.Floor(rem / 60 + 1e-12); var sec = Math.Max(0, rem - m * 60);
+        var ss = sec.ToString(dec > 0 ? "00." + new string('0', dec) : "00", CultureInfo.InvariantCulture);
+        return $"{(deg < 0 ? "-" : "")}{d % 360} {m:00} {ss}";
+    }
+
+    /// <summary>Góc dạng 43°06′59.00″.</summary>
+    private static string Dms2(double deg, int dec)
+    {
+        var p = DmsSp(deg, dec).Split(' ');
+        return $"{p[0]}°{p[1]}′{p[2]}″";
+    }
+
+    public static ReportDocument PlanNet(PnResult r, PlanNetFormat f, string name, string? grade, DateTimeOffset now, string? promo)
+    {
+        int sd = Math.Clamp(f.SecDec, 0, 4), md = Math.Clamp(f.MDec, 0, 5);
+        string M(double v) => F(Math.Round(v, md) == 0 ? 0 : v, md);   // không in "-0.000"
+        string S(double v) => F(Math.Round(v, sd) == 0 ? 0 : v, sd);
+        static string Inv(double x) => x.ToString(CultureInfo.InvariantCulture);
+        var info = new List<(string, string)>
+        {
+            (L("Số lượng điểm gốc", "Number of reference points"), I(r.Known)),
+            (L("Số lượng điểm mới lập", "Number of new points"), I(r.NewPoints)),
+            (L("Số lượng góc đo", "Number of measured angles"), I(r.Angles)),
+            (L("Số lượng cạnh đo", "Number of measured distances"), I(r.Distances)),
+            (L("Số phương vị đo", "Number of measured azimuths"), I(r.AzimuthCount)),
+            (L("Sai số trung phương đo góc", "Angle standard error"), F(r.SigmaAngleSec, 2) + "″"),
+            (L("Sai số trung phương đo cạnh", "Distance standard error"), $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
+        };
+        if (r.AzimuthCount > 0) info.Add((L("Sai số trung phương đo phương vị", "Azimuth standard error"), F(r.SigmaAzSec, 2) + "″"));
+        info.Add((L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do – định vị theo các điểm có tọa độ", "Free – positioned on the points with coordinates") : L("Phụ thuộc", "Dependent")));
+        if (r.K0 > 0) info.Add((L("Hệ tọa độ", "Coordinate system"), r.Projection switch
+        {
+            "utm3" => L($"VN-2000 (UTM múi chiếu 3°) K = {Inv(r.K0)}", $"VN-2000 (UTM 3° zone) K = {Inv(r.K0)}"),
+            "utm6" => L($"VN-2000 (UTM múi chiếu 6°) K = {Inv(r.K0)}", $"VN-2000 (UTM 6° zone) K = {Inv(r.K0)}"),
+            _ => "HN-72 (Gauss) K = 1",
+        }));
+        if (r.Surface != "none") info.Add((L("Cải chính cạnh về", "Distances reduced to"), r.Surface == "ellipsoid"
+            ? L($"mặt ellipsoid (độ cao trung bình {F(r.MeanHeightM, 1)} m)", $"the ellipsoid (mean height {F(r.MeanHeightM, 1)} m)")
+            : L($"mặt có độ cao {F(r.SurfaceHeightM, 1)} m (độ cao trung bình {F(r.MeanHeightM, 1)} m)", $"the {F(r.SurfaceHeightM, 1)} m surface (mean height {F(r.MeanHeightM, 1)} m)")));
+        if (!string.IsNullOrWhiteSpace(grade)) info.Insert(0, (L("Cấp lưới", "Network grade"), grade!));
+
+        var init = new List<Block> { new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", L("Ghi chú", "Note")],
+            [.. r.Initial.Select((b, i) => new object?[] { (long)(i + 1), b.Point, M(b.X), M(b.Y), "" })], [2, 3]) };
+        foreach (var z in r.AzimuthRes) init.Add(Para(L($"Phương vị gốc ({z.From}-{z.To}): {Dms2(z.ObsDeg, sd)}", $"Reference azimuth ({z.From}-{z.To}): {Dms2(z.ObsDeg, sd)}")));
+        var sections = new List<ReportSection>
+        {
+            Sec("THONG_TIN", L("Chỉ tiêu kỹ thuật lưới", "Network specifications"), Kv([.. info])),
+            Sec("KHOI_TINH", L("Số liệu tọa độ khởi tính", "Initial coordinates"), [.. init]),
+            Sec("THANH_QUA", L("Bảng thành quả tọa độ bình sai", "Adjusted coordinates"), new TableBlock(null,
+                [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", "Mx(m)", "My(m)", "Mp(m)"],
+                [.. r.Points.Select((p, i) => new object?[] { (long)(i + 1), p.Point, M(p.X), M(p.Y), M(p.Mx), M(p.My), M(p.Mp) })], [2, 3, 4, 5, 6])),
+        };
+        if (r.Free)
+        {
+            var blocks = new List<Block>
+            {
+                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
+                    [.. r.Stability.Select((s, i) => new object?[] { (long)(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4],
+                    L("D = tọa độ sau bình sai − tọa độ khởi tính (chu kỳ trước); Ds = √(Dx² + Dy²). Cột \"Định vị\" đánh dấu x: mốc dùng để định vị lưới tự do.",
+                      "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network.")),
+                Para(L($"Tiêu chuẩn đánh giá ổn định Ds: {F(r.StabilityMm, 1)} (mm)", $"Stability criterion Ds: {F(r.StabilityMm, 1)} (mm)")),
+            };
+            blocks.AddRange(r.Steps.Select(Para));
+            sections.Add(Sec("ON_DINH", L("Bảng kết quả đánh giá độ ổn định của mốc cơ sở", "Benchmark stability assessment"), [.. blocks]));
+        }
+        sections.Add(Sec("TUONG_HO", L("Bảng tương hỗ vị trí điểm", "Relative point positions"), new TableBlock(null,
+            [L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Chiều dài (m)", "Length (m)"), "ms(m)", "ms/S", L("Phương vị (° ′ ″)", "Azimuth (° ′ ″)"), "mα(″)"],
+            [.. r.Relative.Select(x => new object?[] { x.From, x.To, M(x.S), M(x.Ms), double.IsFinite(x.RelInv) ? $"1/ {x.RelInv:0}" : "—", DmsSp(x.AzDeg, sd), S(x.MaSec) })], [2, 3, 5, 6])));
+        var acc = new List<(string, string)> { (L("1. Sai số trung phương trọng số đơn vị", "1. Standard error of unit weight"), $"Mo = {F(r.Mo, 4)}") };
+        if (r.WeakPoint is { } wp) acc.Add((L("2. Sai số trung phương vị trí điểm yếu nhất", "2. Weakest point position error"), $"({wp.Point}) = {M(wp.Mp)}(m)"));
+        if (r.BestPoint is { } bp) acc.Add((L("3. Sai số trung phương vị trí điểm nhỏ nhất", "3. Smallest point position error"), $"({bp.Point}) = {M(bp.Mp)}(m)"));
+        if (r.WeakSide is { } ws) acc.Add((L("4. Sai số trung phương tương đối cạnh yếu nhất", "4. Weakest relative side error"), $"({ws.From} - {ws.To}) = 1/ {ws.RelInv:0}"));
+        if (r.BestSide is { } bs) acc.Add((L("5. Sai số trung phương tương đối cạnh nhỏ nhất", "5. Smallest relative side error"), $"({bs.From} - {bs.To}) = 1/ {bs.RelInv:0}"));
+        if (r.WeakAz is { } wa) acc.Add((L("6. Sai số trung phương phương vị yếu nhất", "6. Weakest azimuth error"), $"({wa.From} - {wa.To}) = {S(wa.MaSec)}(″)"));
+        if (r.BestAz is { } ba) acc.Add((L("7. Sai số trung phương phương vị nhỏ nhất", "7. Smallest azimuth error"), $"({ba.From} - {ba.To}) = {S(ba.MaSec)}(″)"));
+        if (r.Free) { acc.Add((L("Số mốc cơ sở ổn định", "Stable benchmarks"), I(r.Stable))); acc.Add((L("Số mốc cơ sở không ổn định", "Unstable benchmarks"), I(r.Unstable))); }
+        acc.Add((L("Bậc tự do", "Degrees of freedom"), I(r.Dof)));
+        sections.Add(Sec("DO_CHINH_XAC", L("Kết quả đánh giá độ chính xác lưới", "Network accuracy assessment"), Kv([.. acc])));
+        if (r.AngleRes.Count > 0)
+            sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
+                [.. r.AngleRes.Select(x => new object?[] { (long)x.Index, x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
+        if (r.DistRes.Count > 0)
+            sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh đo (m)", "Observed (m)"), L("Cải chính Elip", "Ellipsoid corr."), L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
+                [.. r.DistRes.Select(x => new object?[] { (long)x.Index, x.From, x.To, M(x.ObsM), x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7])));
+        if (r.AzimuthRes.Count > 0)
+            sections.Add(Sec("PHUONG_VI", L("Bảng trị đo, số hiệu chỉnh và trị bình sai phương vị", "Azimuths: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Phương vị đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Phương vị BS (° ′ ″)", "Adjusted (° ′ ″)")],
+                [.. r.AzimuthRes.Select(x => new object?[] { (long)x.Index, x.From, x.To, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [3, 4, 5])));
+        var kb = new List<Block>();
+        void Group(string kind, string title, Func<PnClosure, string> label)
+        {
+            var list = r.Closures.Where(c => c.Kind == kind).ToList();
+            if (list.Count == 0) return;
+            kb.Add(Para(title));
+            kb.Add(new TableBlock(null, [L("Số TT", "No."), L("Nội dung", "Item"), "W(″)", L("Giới hạn (″)", "Limit (″)"), L("Đánh giá", "Result")],
+                [.. list.Select((c, i) => new object?[] { (long)(i + 1), label(c), S(c.WSec), "±" + S(c.LimitSec),
+                    kind == "FIXED" ? (c.Ok ? L("Phù hợp", "Consistent") : L("Lệch – xem ổn định mốc", "Deviates – see benchmark stability")) : c.Ok ? L("Đạt", "Passed") : L("VƯỢT HẠN", "EXCEEDED") })], [2, 3]));
+        }
+        Group("STATION", L("Kiểm tra sai số khép vòng:", "Station (horizon) closures:"), c => L($"Khép vòng điểm: ({c.Points[0]})", $"Horizon closure at ({c.Points[0]})"));
+        Group("FIXED", L("Kiểm tra sai số khép góc cố định:", "Fixed-angle closures:"), c => L($"Góc cố định: ({string.Join("_", c.Points)})", $"Fixed angle: ({string.Join("_", c.Points)})"));
+        Group("TRIANGLE", L("Kiểm tra sai số khép tam giác:", "Triangle closures:"), c => L($"Tam giác: {string.Join("  ", c.Points)}", $"Triangle: {string.Join("  ", c.Points)}"));
+        if (kb.Count > 0)
+        {
+            kb.Add(new ParagraphBlock(L("Giới hạn = 2·m·√n (n: số góc tham gia) – sai số giới hạn bằng 2 lần sai số trung phương (TCVN 9398:2012 mục 4.5).",
+                "Limit = 2·m·√n (n: number of angles involved) – the limit error is twice the standard error (TCVN 9398:2012 §4.5)."), "note"));
+            sections.Add(Sec("KHEP", L("Kết quả kiểm tra sai số khép", "Closure checks"), [.. kb]));
+        }
+        if (r.Warnings.Count > 0) sections.Add(Sec("LUU_Y", L("Lưu ý về số liệu", "Data notes"), [.. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
+        else sections.Add(Sec("LUU_Y", L("Lưu ý", "Note"), Expert()));
+        var title = r.Free ? L("Thành quả tính toán bình sai lưới mặt bằng tự do và kiểm định mốc chuẩn", "Free horizontal network adjustment and benchmark verification")
+            : L("Thành quả tính toán bình sai lưới mặt bằng", "Horizontal network adjustment results");
+        var doc = Doc(r.Free ? "TOOLS_LUOI_MAT_BANG_TU_DO" : "TOOLS_LUOI_MAT_BANG_PHU_THUOC", title,
+            string.IsNullOrWhiteSpace(name) ? L("LƯỚI KHỐNG CHẾ MẶT BẰNG", "HORIZONTAL CONTROL NETWORK") : name, now, sections, promo);
         return doc with { Continuous = true, Signers = Lx.En ? ["SURVEYOR", "CALCULATED BY", "CHECKED BY"] : ["NGƯỜI ĐO ĐẠC", "NGƯỜI TÍNH TOÁN", "NGƯỜI KIỂM TRA"] };
     }
 

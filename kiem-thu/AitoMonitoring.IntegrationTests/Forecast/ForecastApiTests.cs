@@ -145,7 +145,9 @@ public sealed class ForecastApiTests(PostgresFixture fx) : IClassFixture<Postgre
         var m3 = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/forecast/asaoka/models", new AsaokaRequest(mid, holdId, null, null, 10))));
         Assert.Equal(ForecastStatus.DataInvalid, m3.GetProperty("validStatus").GetString());
         var again = await Ok(await a.GetAsync($"/api/v1/forecast/runs/{run.GetProperty("runId").GetGuid()}"));
-        Assert.Equal(run.GetProperty("series").GetRawText(), again.GetProperty("series").GetRawText());
+        // jsonb sắp lại thứ tự khóa khi lưu → so sánh theo NỘI DUNG
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(run.GetProperty("series").GetRawText()),
+            System.Text.Json.Nodes.JsonNode.Parse(again.GetProperty("series").GetRawText())), "lần dự báo đã phát hành bị thay đổi");
 
         // chuỗi cao độ chưa có mốc đã duyệt → từ chối, không tự lấy lần đo đầu
         var pt2 = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/manual-points", new ManualPointRequest("ML-NOREF", null, "SURVEY_MARK", [new("MARK_ELEVATION")]))));

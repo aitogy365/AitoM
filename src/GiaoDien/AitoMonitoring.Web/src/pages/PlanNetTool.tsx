@@ -1,0 +1,405 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SheetGrid } from './SheetGrid'
+import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
+import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
+import { CLASSES, preClosures, samplePn } from './plannet'
+
+/**
+ * Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026: "TRIỂN KHAI TIẾP LƯỚI MẶT BẰNG … BẢNG NHẬP LIỆU THÔNG MINH, CÁC CƠ CHẾ CHỌN ĐƠN VỊ ĐO GÓC THÔNG MINH").
+ * 4 bảng nhập kiểu Excel (tọa độ gốc, góc, cạnh, phương vị); đơn vị góc tự nhận theo cột (đpg, D.MMSS, độ-phút-giây, độ, gon) kèm cột "giá trị hiểu được";
+ * kiểm tra ngay khép vòng tại điểm và khép tam giác trước khi bình sai; tiêu chuẩn TCVN 9398:2012 (Bảng 2, mục 4.4, 4.5) và TCVN 9399:2012 (ổn định mốc).
+ * Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
+ */
+const PN = {
+  vi: {
+    project: 'Tên công trình', projectPh: 'LƯỚI KHỐNG CHẾ MẶT BẰNG', sample: 'Số liệu mẫu', cls: 'Cấp chính xác (TCVN 9398:2012 Bảng 2)', custom: 'Tùy chọn',
+    c1: 'Cấp 1 – mβ 3″, cạnh 1/25 000', c2: 'Cấp 2 – mβ 5″, cạnh 1/10 000', c3: 'Cấp 3 – mβ 10″, cạnh 1/5 000', c4: 'Cấp 4 – mβ 30″, cạnh 1/2 000',
+    method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)',
+    red: 'Cải chính cạnh', rNone: 'Không hiệu chỉnh', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
+    surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
+    angIn: 'Đơn vị góc nhập', angAuto: 'Tự động', uDpg: 'đpg liền (DDDMMSS.ss)', uDmmss: 'D.MMSS (máy tính)', uDms: 'Độ phút giây tách', uDeg: 'Độ thập phân', uGon: 'Gon (grad)',
+    forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – kiểm tra cột "Giá trị hiểu"',
+    why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường', none: 'chưa có số liệu' } as Record<string, string>,
+    outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
+    autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
+    tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo',
+    pt: 'Tên điểm', x: 'Tọa độ X (m)', y: 'Tọa độ Y (m)', note: 'Ghi chú', left: 'Điểm trái', mid: 'Điểm giữa', right: 'Điểm phải', ang: 'Góc bằng', sAng: 'Sai số riêng (″)',
+    from: 'Điểm đầu', to: 'Điểm cuối', dist: 'Cạnh đo (m)', sDist: 'Sai số riêng (mm)', az: 'Góc phương vị', sAz: 'Sai số riêng (″)', seen: 'Giá trị hiểu',
+    hintXyDep: 'Điểm gốc cố định. X – hướng Bắc, Y – hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m).',
+    hintXyFree: 'Các mốc chuẩn với tọa độ chu kỳ trước (hoặc gần đúng) – dùng để định vị lưới tự do và đánh giá ổn định.',
+    hintAng: 'Góc tại điểm giữa, đo từ hướng điểm trái quay thuận chiều kim đồng hồ tới điểm phải. Dán thẳng từ Excel / HHMaps.',
+    hintDist: 'Cạnh nằm ngang đã đo (m). Sai số riêng để trống = a + b·ppm.', hintAz: 'Phương vị đo (vd. thiên văn, con quay, GNSS) – định hướng lưới khi chỉ có 1 điểm gốc.',
+    iName: 'Thiếu tên điểm', iSame: 'Tên điểm trùng nhau trong cùng dòng', iNum: 'Không phải số', iPos: 'Phải là số dương', iDup: 'Trùng tên với dòng khác', iNotObs: 'Điểm không có trong trị đo',
+    iAng: { empty: 'Thiếu góc', format: 'Không đọc được góc theo đơn vị đang chọn', min: 'Phút ≥ 60', sec: 'Giây ≥ 60', range: 'Góc phải trong [0°, 360°)' } as Record<string, string>,
+    swapHint: 'Cột X và Y có vẻ bị đảo (VN-2000: X lớn hơn Y).', swap: 'Đổi X ↔ Y',
+    sumPts: (n: number) => `${n} điểm`, sumKnown: (n: number) => `${n} điểm có tọa độ`, sumNew: (n: number) => `${n} điểm mới`, sumObs: (a: number, d: number, z: number) => `${a} góc · ${d} cạnh · ${z} phương vị`,
+    sumRed: (n: number) => `số trị đo thừa ${n}`, connOk: 'lưới liên thông', connBad: (k: number) => `lưới tách thành ${k} phần`, errCells: (n: number) => `${n} ô cần sửa`,
+    needAz: 'Chỉ có 1 điểm gốc: cần thêm phương vị đo hoặc điểm gốc thứ hai.', needXy: 'Chưa có điểm gốc.', needXyFree: 'Cần ít nhất 2 mốc có tọa độ để định vị lưới tự do.', needDist: 'Cần ít nhất một cạnh đo (tỷ lệ lưới).',
+    pre: 'Kiểm tra sơ bộ (trước bình sai)', preTri: (ok: number, n: number) => `Khép tam giác: ${ok}/${n} đạt`, preSt: (ok: number, n: number) => `Khép vòng tại điểm: ${ok}/${n} đạt`,
+    preWorst: (s: string, w: string, l: string) => `lớn nhất ${s}: W = ${w}″ (giới hạn ±${l}″)`,
+    draft: 'Số liệu tự lưu nháp trong trình duyệt này (không gửi lên máy chủ).', wb: (n: number) => `Đã nhập ${n} trang tính vào các thẻ tương ứng.`,
+    solve: 'Bình sai', solving: 'Đang bình sai…', noObs: 'Chưa có trị đo.',
+    kMo: 'Mo – SSTP trọng số đơn vị', kWeakP: 'Điểm yếu nhất (Mp)', kWeakS: 'Cạnh yếu nhất', kWeakA: 'Phương vị yếu nhất', kClos: 'Sai số khép đạt', kStab: 'Mốc ổn định / không ổn định',
+    stabT: 'Bảng kết quả đánh giá độ ổn định của mốc cơ sở', result: 'Kết quả phân tích', inDatum: 'Định vị', stabCrit: (s: string) => `Tiêu chuẩn đánh giá ổn định Ds: ${s} (mm)`,
+    coordT: 'Bảng thành quả tọa độ bình sai', relT: 'Bảng tương hỗ vị trí điểm', len: 'Chiều dài (m)', azim: 'Phương vị', angT: 'Bảng trị đo, số hiệu chỉnh và trị bình sai góc',
+    obs: 'Góc đo', shc: 'SHC (″)', adjA: 'Góc sau BS', distT: 'Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh', ell: 'Cải chính Elip', utm: 'Cải chính UTM', shcM: 'SHC (m)', adjD: 'Cạnh BS (m)',
+    azT: 'Bảng trị đo, số hiệu chỉnh và trị bình sai phương vị', adjZ: 'PV sau BS', closT: 'Kết quả kiểm tra sai số khép', kind: { STATION: 'Khép vòng điểm', TRIANGLE: 'Tam giác', FIXED: 'Góc cố định' } as Record<string, string>,
+    lim: 'Giới hạn (″)', ok: 'Đạt', over: 'Vượt hạn', fixedOk: 'Phù hợp', fixedBad: 'Lệch – xem ổn định mốc', warnT: 'Lưu ý về số liệu', steps: 'Định vị lưới',
+    stable: 'Ổn định', unstable: 'Không ổn định', showAll: (n: number) => `Hiện cả ${n} dòng`, accT: 'Kết quả đánh giá độ chính xác lưới', dof: 'Bậc tự do',
+  },
+  en: {
+    project: 'Project name', projectPh: 'HORIZONTAL CONTROL NETWORK', sample: 'Sample data', cls: 'Accuracy class (TCVN 9398:2012 Table 2)', custom: 'Custom',
+    c1: 'Class 1 – mβ 3″, distance 1/25,000', c2: 'Class 2 – mβ 5″, distance 1/10,000', c3: 'Class 3 – mβ 10″, distance 1/5,000', c4: 'Class 4 – mβ 30″, distance 1/2,000',
+    method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)',
+    red: 'Distance reduction', rNone: 'None', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
+    surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
+    angIn: 'Input angle unit', angAuto: 'Automatic', uDpg: 'packed DDDMMSS.ss', uDmmss: 'D.MMSS (calculator)', uDms: 'Separate D M S', uDeg: 'Decimal degrees', uGon: 'Gon (grad)',
+    forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – check the "Read as" column',
+    why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals', none: 'no data yet' } as Record<string, string>,
+    outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
+    autoDatum: 'Remove unstable benchmarks from positioning step by step',
+    tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths',
+    pt: 'Point', x: 'X (m)', y: 'Y (m)', note: 'Note', left: 'Left point', mid: 'Middle point', right: 'Right point', ang: 'Horizontal angle', sAng: 'Own std. (″)',
+    from: 'From', to: 'To', dist: 'Distance (m)', sDist: 'Own std. (mm)', az: 'Azimuth', sAz: 'Own std. (″)', seen: 'Read as',
+    hintXyDep: 'Fixed points. X – North, Y – East (VN-2000: X ≈ 1,000,000 – 2,600,000 m).',
+    hintXyFree: 'Benchmarks with previous-epoch (or approximate) coordinates – used to position the free network and assess stability.',
+    hintAng: 'Angle at the middle point, clockwise from the left point to the right point. Paste straight from Excel / HHMaps.',
+    hintDist: 'Measured horizontal distances (m). Own std. empty = a + b·ppm.', hintAz: 'Measured azimuths (astronomic, gyro, GNSS) – orient the network when there is only 1 fixed point.',
+    iName: 'Missing point name', iSame: 'Repeated point name in the row', iNum: 'Not a number', iPos: 'Must be positive', iDup: 'Duplicate name', iNotObs: 'Point not in the observations',
+    iAng: { empty: 'Missing angle', format: 'Cannot read the angle in the selected unit', min: 'Minutes ≥ 60', sec: 'Seconds ≥ 60', range: 'Angle must be in [0°, 360°)' } as Record<string, string>,
+    swapHint: 'X and Y look swapped (VN-2000: X is larger than Y).', swap: 'Swap X ↔ Y',
+    sumPts: (n: number) => `${n} points`, sumKnown: (n: number) => `${n} with coordinates`, sumNew: (n: number) => `${n} new points`, sumObs: (a: number, d: number, z: number) => `${a} angles · ${d} distances · ${z} azimuths`,
+    sumRed: (n: number) => `redundancy ${n}`, connOk: 'network connected', connBad: (k: number) => `network split into ${k} parts`, errCells: (n: number) => `${n} cells to fix`,
+    needAz: 'Only 1 fixed point: add a measured azimuth or a second fixed point.', needXy: 'No fixed point yet.', needXyFree: 'At least 2 benchmarks with coordinates are needed to position a free network.', needDist: 'At least one distance is needed (network scale).',
+    pre: 'Pre-check (before adjustment)', preTri: (ok: number, n: number) => `Triangle closures: ${ok}/${n} passed`, preSt: (ok: number, n: number) => `Station closures: ${ok}/${n} passed`,
+    preWorst: (s: string, w: string, l: string) => `largest ${s}: W = ${w}″ (limit ±${l}″)`,
+    draft: 'Data is saved as a draft in this browser only (never sent to the server).', wb: (n: number) => `Imported ${n} sheets into the matching tabs.`,
+    solve: 'Adjust', solving: 'Adjusting…', noObs: 'No observations entered.',
+    kMo: 'Mo – std. error of unit weight', kWeakP: 'Weakest point (Mp)', kWeakS: 'Weakest side', kWeakA: 'Weakest azimuth', kClos: 'Closures passed', kStab: 'Stable / unstable benchmarks',
+    stabT: 'Benchmark stability assessment', result: 'Result', inDatum: 'Positioning', stabCrit: (s: string) => `Stability criterion Ds: ${s} (mm)`,
+    coordT: 'Adjusted coordinates', relT: 'Relative point positions', len: 'Length (m)', azim: 'Azimuth', angT: 'Angles: observed, corrections, adjusted',
+    obs: 'Observed', shc: 'Corr. (″)', adjA: 'Adjusted', distT: 'Distances: observed, corrections, adjusted', ell: 'Ellipsoid corr.', utm: 'Projection corr.', shcM: 'Corr. (m)', adjD: 'Adjusted (m)',
+    azT: 'Azimuths: observed, corrections, adjusted', adjZ: 'Adjusted', closT: 'Closure checks', kind: { STATION: 'Station closure', TRIANGLE: 'Triangle', FIXED: 'Fixed angle' } as Record<string, string>,
+    lim: 'Limit (″)', ok: 'Passed', over: 'Exceeded', fixedOk: 'Consistent', fixedBad: 'Deviates – see stability', warnT: 'Data notes', steps: 'Network positioning',
+    stable: 'Stable', unstable: 'Unstable', showAll: (n: number) => `Show all ${n} rows`, accT: 'Network accuracy assessment', dof: 'Degrees of freedom',
+  },
+}
+type PnDict = typeof PN.vi
+const UNITS: AngUnit[] = ['dpg', 'dmmss', 'dms', 'deg', 'gon']
+const uName = (u: AngUnit, L: PnDict) => ({ dpg: L.uDpg, dmmss: L.uDmmss, dms: L.uDms, deg: L.uDeg, gon: L.uGon })[u]
+
+export interface PnApi { post: (path: string, body: unknown) => Promise<unknown>; download: (tool: string, fmt: string, body: unknown) => Promise<void> }
+export interface PnCommon { step3: string; export: string; locked: string; expert: string; rows: (n: number) => string }
+interface PlotPt { name: string; e: number; n: number; fixed?: boolean }
+
+export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
+  id: 'plan-fixed' | 'plan-free'; office: boolean; onUnlock: () => void; lang: string; api: PnApi; tx: PnCommon
+  plot: (pts: PlotPt[], links: [string, string][], vec?: Record<string, { de: number; dn: number; code: string }>) => ReactNode
+}) {
+  const L: PnDict = lang === 'en' ? PN.en : PN.vi
+  const free = id === 'plan-free'
+  const [tab, setTab] = useState<'xy' | 'ang' | 'dist' | 'az'>('xy')
+  const DRAFT = `aito.tools.${id}.draft`
+  type Draft = { xy: string[][]; ang: string[][]; dist: string[][]; az: string[][] }
+  const d0 = useMemo(() => { try { return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null } catch { return null } }, [DRAFT])
+  const [xy, setXy] = useState<string[][]>(d0?.xy ?? []); const [ang, setAng] = useState<string[][]>(d0?.ang ?? [])
+  const [dist, setDist] = useState<string[][]>(d0?.dist ?? []); const [az, setAz] = useState<string[][]>(d0?.az ?? [])
+  useEffect(() => {
+    const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ xy, ang, dist, az })) } catch { /* trình duyệt chặn lưu */ } }, 400)
+    return () => window.clearTimeout(h)
+  }, [DRAFT, xy, ang, dist, az])
+  const [name, setName] = useState(''); const [cls, setCls] = useState('c2')
+  const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1')
+  const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
+  const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
+  const [angMode, setAngMode] = useState<AngMode>('auto'); const [azMode, setAzMode] = useState<AngMode>('auto')
+  const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
+  const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true)
+  const [wbInfo, setWbInfo] = useState(''); const [all, setAll] = useState(false)
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
+  const pickCls = (k: string) => { setCls(k); const c = CLASSES.find(x => x.key === k); if (c) setMb(String(c.mb)) }
+
+  const sample = () => {
+    const s = samplePn(free)
+    setXy(s.xy); setAng(s.ang); setDist(s.dist); setAz(s.az); setAngMode('auto'); setAzMode('auto'); setRes(null); setErr(null)
+    setName(free ? 'LƯỚI CƠ SỞ QUAN TRẮC CHUYỂN DỊCH – CHU KỲ 2 (MẪU)' : 'LƯỚI KHỐNG CHẾ MẶT BẰNG THI CÔNG (MẪU)')
+    pickCls('c1'); setDa('2'); setDb('2'); setProj('none'); setSurf('none'); setTab('ang')
+  }
+
+  /** Đơn vị góc: tự nhận theo cột hoặc người dùng ép. */
+  const angDet = useMemo(() => detectAngleUnit(ang.map(r => r[3] ?? '')), [ang])
+  const azDet = useMemo(() => detectAngleUnit(az.map(r => r[2] ?? '')), [az])
+  const angUnit: AngUnit = angMode === 'auto' ? angDet.unit : angMode
+  const azUnit: AngUnit = azMode === 'auto' ? azDet.unit : azMode
+
+  const parsed = useMemo(() => {
+    const filled = (r: string[]) => r.some(v => (v ?? '').trim() !== '')
+    const ix = new Map<string, string>(), ia = new Map<string, string>(), id2 = new Map<string, string>(), iz = new Map<string, string>()
+    const nm = (v: string | undefined) => (v ?? '').trim()
+    const optS = (raw: string | undefined, key: string, m: Map<string, string>) => {
+      const s = nm(raw); if (!s) return null
+      const v = toNum(s); if (!(v > 0)) { m.set(key, L.iPos); return NaN } return v
+    }
+    const angles = ang.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
+      const l = nm(raw[0]), m = nm(raw[1]), rr = nm(raw[2]); const p = parseAngle(raw[3] ?? '', angUnit)
+      if (!l) ia.set(`${i}-0`, L.iName); if (!m) ia.set(`${i}-1`, L.iName); if (!rr) ia.set(`${i}-2`, L.iName)
+      if (l && m && rr && (l === m || m === rr || l === rr)) ia.set(`${i}-1`, L.iSame)
+      if (p.err) ia.set(`${i}-3`, L.iAng[p.err])
+      const s = optS(raw[4], `${i}-4`, ia)
+      return { i, l, m, r: rr, v: p.deg, s, ok: !!(l && m && rr && l !== m && m !== rr && l !== rr && !p.err && s !== undefined && !Number.isNaN(s)) }
+    })
+    const dists = dist.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
+      const f = nm(raw[0]), t = nm(raw[1]); const v = toNum(raw[2] ?? '')
+      if (!f) id2.set(`${i}-0`, L.iName); if (!t) id2.set(`${i}-1`, L.iName); if (f && f === t) id2.set(`${i}-1`, L.iSame)
+      if (!(v > 0)) id2.set(`${i}-2`, Number.isFinite(v) ? L.iPos : L.iNum)
+      const s = optS(raw[3], `${i}-3`, id2)
+      return { i, f, t, v, s, ok: !!(f && t && f !== t && v > 0 && !Number.isNaN(s)) }
+    })
+    const azs = az.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
+      const f = nm(raw[0]), t = nm(raw[1]); const p = parseAngle(raw[2] ?? '', azUnit)
+      if (!f) iz.set(`${i}-0`, L.iName); if (!t) iz.set(`${i}-1`, L.iName); if (f && f === t) iz.set(`${i}-1`, L.iSame)
+      if (p.err) iz.set(`${i}-2`, L.iAng[p.err])
+      const s = optS(raw[3], `${i}-3`, iz)
+      return { i, f, t, v: p.deg, s, ok: !!(f && t && f !== t && !p.err && !Number.isNaN(s)) }
+    })
+    const okA = angles.filter(x => x.ok), okD = dists.filter(x => x.ok), okZ = azs.filter(x => x.ok)
+    const names = new Set<string>(); const links: [string, string][] = []
+    okA.forEach(a => { names.add(a.l); names.add(a.m); names.add(a.r); links.push([a.m, a.l], [a.m, a.r]) })
+    okD.forEach(d => { names.add(d.f); names.add(d.t); links.push([d.f, d.t]) })
+    okZ.forEach(d => { names.add(d.f); names.add(d.t); links.push([d.f, d.t]) })
+    const seen = new Set<string>()
+    const pts = xy.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
+      const p = nm(raw[0]), X = toNum(raw[1] ?? ''), Y = toNum(raw[2] ?? '')
+      if (!p) ix.set(`${i}-0`, L.iName)
+      else if (seen.has(p)) ix.set(`${i}-0`, L.iDup)
+      else if (names.size > 0 && !names.has(p)) ix.set(`${i}-0`, L.iNotObs)
+      if (p) seen.add(p)
+      if (!Number.isFinite(X)) ix.set(`${i}-1`, L.iNum); if (!Number.isFinite(Y)) ix.set(`${i}-2`, L.iNum)
+      return { p, X, Y, ok: !!p && Number.isFinite(X) && Number.isFinite(Y) && (names.size === 0 || names.has(p)) }
+    })
+    const okP = pts.filter(x => x.ok)
+    const swapped = okP.length >= 2 && okP.filter(p => p.Y > 1e6 && p.X < 1e6).length > okP.length / 2
+    // liên thông
+    const parent = new Map<string, string>(); const find = (x: string): string => { const q = parent.get(x) ?? x; if (q === x) return x; const r = find(q); parent.set(x, r); return r }
+    links.forEach(([a, b]) => parent.set(find(a), find(b)))
+    const comps = new Set([...names].map(find)).size
+    const known = okP.length
+    const newPts = [...names].filter(n => !okP.some(p => p.p === n)).length
+    const unknown = free ? names.size : newPts
+    const defect = free ? (okZ.length > 0 ? 2 : 3) : 0
+    const redundancy = okA.length + okD.length + okZ.length - 2 * unknown + defect
+    const need: string[] = []
+    if (!free && known === 0) need.push(L.needXy)
+    if (!free && known === 1 && okZ.length === 0) need.push(L.needAz)
+    if (free && known < 2) need.push(L.needXyFree)
+    if ((free || known < 2) && okD.length === 0 && names.size > 0) need.push(L.needDist)
+    const pre = okA.length > 0 ? preClosures(okA.map(a => ({ l: a.l, m: a.m, r: a.r, v: a.v, s: a.s ?? (toNum(mb) || 5) }))) : { station: [], tri: [] }
+    return { ix, ia, id2, iz, okA, okD, okZ, okP, names: [...names].sort(), links, comps, known, newPts, redundancy, need, swapped, pre,
+      errorCount: ix.size + ia.size + id2.size + iz.size }
+  }, [xy, ang, dist, az, angUnit, azUnit, L, free, mb])
+
+  const ptCols: ColSpec[] = [
+    { key: 'p', label: L.pt, kind: 'text', aliases: /ten diem|^diem$|point|^name|^ma |^moc/ },
+    { key: 'x', label: L.x, kind: 'num', aliases: /^x\b|toa do x|x ?\(m\)|north|^n\b|bac/ }, { key: 'y', label: L.y, kind: 'num', aliases: /^y\b|toa do y|y ?\(m\)|east|^e\b|dong/ },
+    { key: 'n', label: L.note, kind: 'text', aliases: /ghi chu|note/ }]
+  const angCols: ColSpec[] = [
+    { key: 'l', label: L.left, kind: 'text', aliases: /(diem|dinh) trai|^trai|left|back/ }, { key: 'm', label: L.mid, kind: 'text', aliases: /(diem|dinh) giua|^giua|tram|station|middle|^at$/ },
+    { key: 'r', label: L.right, kind: 'text', aliases: /(diem|dinh) phai|^phai|right|fore/ }, { key: 'v', label: `${L.ang} (${angUnit === 'dpg' ? 'đpg' : angUnit === 'gon' ? 'gon' : '°'})`, kind: 'angle', aliases: /goc( do| bang)?|angle|dpg|^gia tri/ },
+    { key: 's', label: L.sAng, kind: 'num', optional: true, aliases: /sai so|sigma|std/ }, { key: 'n', label: L.note, kind: 'text', aliases: /ghi chu|note/ }]
+  const distCols: ColSpec[] = [
+    { key: 'f', label: L.from, kind: 'text', aliases: /diem dau|^dau|from|start/ }, { key: 't', label: L.to, kind: 'text', aliases: /diem cuoi|^cuoi|^to\b|end/ },
+    { key: 'v', label: L.dist, kind: 'num', aliases: /canh( do)?|dist|length|chieu dai|^s\b/ }, { key: 's', label: L.sDist, kind: 'num', optional: true, aliases: /sai so|sigma|std|^ms/ },
+    { key: 'n', label: L.note, kind: 'text', aliases: /ghi chu|note/ }]
+  const azCols: ColSpec[] = [
+    { key: 'f', label: L.from, kind: 'text', aliases: /diem dau|^dau|from|start/ }, { key: 't', label: L.to, kind: 'text', aliases: /diem cuoi|^cuoi|^to\b|end/ },
+    { key: 'v', label: `${L.az} (${azUnit === 'dpg' ? 'đpg' : azUnit === 'gon' ? 'gon' : '°'})`, kind: 'angle', aliases: /phuong vi|pv|azimuth|bearing/ },
+    { key: 's', label: L.sAz, kind: 'num', optional: true, aliases: /sai so|sigma|std/ }]
+
+  const onWorkbook = (sheets: SheetData[]) => {
+    const put = (re: RegExp) => sheets.find(x => re.test(fold(x.name)))
+    const sx = put(/toa do|goc|xy|coord|point|diem/), sa = put(/goc do|angle|^goc/), sd = put(/canh|dist/), sz = put(/phuong vi|azim/)
+    if (!sa && !sd && !sz) return false
+    let n = 0
+    const to = (cells: string[][], cs: ColSpec[]) => { n++; return mapCells(cells, cs).rows }
+    if (sx && sx !== sa) setXy(to(sx.cells, ptCols)); if (sa) setAng(to(sa.cells, angCols)); if (sd) setDist(to(sd.cells, distCols)); if (sz) setAz(to(sz.cells, azCols))
+    setWbInfo(L.wb(n)); setRes(null)
+    return true
+  }
+
+  const body = () => ({
+    name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
+    sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
+    projection: proj, surface: surf, meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
+    points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
+    angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
+    distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s })),
+    azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
+  })
+  const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length
+  const solve = async () => {
+    if (nObs === 0) { setErr(L.noObs); setTab('ang'); return }
+    setBusy(true); setErr(null)
+    try { setRes(await api.post(`/${id}`, body())); setAll(false) } catch (e) { setRes(null); setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  const exp = async (fmt: string) => {
+    if (fmt !== 'pdf' && !office) { onUnlock(); return }
+    setBusy(true); setErr(null)
+    try { await api.download(id, fmt, body()) } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  const first = useRef(true)
+  useEffect(() => { if (first.current) { first.current = false; return } if (res != null) void solve() }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const radio = <T extends string>(v: T, cur: T, set: (x: T) => void, label: string) =>
+    <label className="ln-radio"><input type="radio" checked={v === cur} onChange={() => { set(v); setRes(null) }} />{label}</label>
+  const unitSel = (mode: AngMode, set: (m: AngMode) => void, det: ReturnType<typeof detectAngleUnit>, label: string) =>
+    <div className="pn-unit"><span>{label}</span>
+      <select value={mode} onChange={e => { set(e.target.value as AngMode); setRes(null) }} aria-label={label}>
+        <option value="auto">{L.angAuto}</option>{UNITS.map(u => <option key={u} value={u}>{uName(u, L)}</option>)}</select>
+      {mode === 'auto' && det.why !== 'none' && <small className={det.sure ? 'ok' : 'warn'} title={L.why[det.why]}>{det.sure ? '✓ ' : '⚠ '}{L.got(uName(det.unit, L))}{det.sure ? '' : ' – ' + L.unsure}</small>}
+    </div>
+  const S = (v: number) => (Math.abs(v) < 0.5 * Math.pow(10, -secDec) ? 0 : v).toFixed(secDec)
+  const M = (v: number) => (Math.abs(v) < 0.5 * Math.pow(10, -mDec) ? 0 : v).toFixed(mDec)
+  const angPrev = (r: number) => { const v = ang[r]?.[3]; if (!v?.trim()) return undefined; const p = parseAngle(v, angUnit); return p.err ? '✗' : fmtDms(p.deg, 2) }
+  const azPrev = (r: number) => { const v = az[r]?.[2]; if (!v?.trim()) return undefined; const p = parseAngle(v, azUnit); return p.err ? '✗' : fmtDms(p.deg, 2) }
+  const pre = parsed.pre
+  const worst = <T extends { w: number; lim: number }>(xs: T[]) => xs.reduce<T | null>((a, b) => !a || Math.abs(b.w) / b.lim > Math.abs(a.w) / a.lim ? b : a, null)
+  const wt = worst(pre.tri), ws = worst(pre.station)
+
+  /* eslint-disable @typescript-eslint/no-explicit-any -- kết quả máy chủ hiển thị trực tiếp */
+  const rel = res ? (all ? res.relative : res.relative.slice(0, 40)) : []
+  const closOk = res ? res.closures.filter((c: any) => c.kind !== 'FIXED' && c.ok).length : 0
+  const closN = res ? res.closures.filter((c: any) => c.kind !== 'FIXED').length : 0
+  const plotPts: PlotPt[] = res ? res.points.map((p: any) => ({ name: p.point, e: p.y, n: p.x, fixed: !free && p.known }))
+    .concat(free ? [] : res.initial.map((p: any) => ({ name: p.point, e: p.y, n: p.x, fixed: true }))) : []
+  const vec = res && free ? Object.fromEntries(res.stability.map((s: any) => [s.point, { de: s.dy * 1000, dn: s.dx * 1000, code: s.stable ? 'STABLE' : 'MOVED' }])) : undefined
+  return <div className="tl-tool">
+    <div className="tl-panel ln-panel">
+      <div className="ln-top">
+        <label>{L.cls}<select value={cls} onChange={e => pickCls(e.target.value)}>{CLASSES.map(c => <option key={c.key} value={c.key}>{L[c.key]}</option>)}<option value="custom">{L.custom}</option></select></label>
+        <label className="ln-name">{L.project}<input value={name} onChange={e => setName(e.target.value)} placeholder={L.projectPh} maxLength={120} /></label>
+        <span className="grow" /><button type="button" onClick={sample}>{L.sample}</button>
+      </div>
+      <div className="ln-body">
+        <aside className="ln-side">
+          <fieldset><legend>{L.method}</legend><b className="ln-mode">{free ? L.free : L.dep}</b>
+            {free && <>
+              <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L.autoDatum}</label>
+              <label>{L.stab}<input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" /></label>
+              <small className="muted">{L.stabHint}</small>
+            </>}
+          </fieldset>
+          <fieldset><legend>{L.acc}</legend>
+            <label className="ln-inline">{L.mb}<input className="num" value={mb} onChange={e => { setMb(e.target.value); setCls('custom') }} inputMode="decimal" /></label>
+            <label className="ln-inline">{L.ma}<input className="num" value={da} onChange={e => setDa(e.target.value)} inputMode="decimal" /></label>
+            <label className="ln-inline">{L.mbppm}<input className="num" value={db} onChange={e => setDb(e.target.value)} inputMode="decimal" /></label>
+            <label className="ln-inline">{L.maz}<input className="num" value={mz} onChange={e => setMz(e.target.value)} inputMode="decimal" /></label>
+          </fieldset>
+          <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}</fieldset>
+          <fieldset><legend>{L.red}</legend>
+            {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}</fieldset>
+          <fieldset><legend>{L.surf}</legend>
+            {radio('none', surf, setSurf, L.sNone)}{radio('ellipsoid', surf, setSurf, L.sEll)}{radio('height', surf, setSurf, L.sH)}
+            {surf === 'height' && <input className="num" value={h0} onChange={e => setH0(e.target.value)} inputMode="decimal" aria-label={L.sH} />}
+            {surf !== 'none' && <label className="ln-inline">{L.hMean}<input className="num" value={hMean} onChange={e => setHMean(e.target.value)} inputMode="decimal" /></label>}
+          </fieldset>
+          <fieldset><legend>{L.outFmt}</legend>
+            <div className="ln-row"><span>{L.secDec}</span><select value={secDec} onChange={e => setSecDec(+e.target.value)} aria-label={L.secDec}>{[1, 2, 3].map(d => <option key={d} value={d}>{(0).toFixed(d)}″</option>)}</select></div>
+            <div className="ln-row"><span>{L.mDec}</span><select value={mDec} onChange={e => setMDec(+e.target.value)} aria-label={L.mDec}>{[3, 4].map(d => <option key={d} value={d}>{(0).toFixed(d)} m</option>)}</select></div>
+          </fieldset>
+        </aside>
+        <section className="ln-main">
+          <div className="ln-tabs" role="tablist">{([['xy', 'XY ' + (free ? L.tabXyFree : L.tabXy), parsed.okP.length, parsed.ix.size], ['ang', '∠ ' + L.tabAng, parsed.okA.length, parsed.ia.size],
+            ['dist', '↔ ' + L.tabDist, parsed.okD.length, parsed.id2.size], ['az', '↗ ' + L.tabAz, parsed.okZ.length, parsed.iz.size]] as const).map(([k, label, cnt, bad]) =>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}
+              {cnt > 0 && <span className="ln-count">{cnt}</span>}{bad > 0 && <span className="ln-bad" title={L.errCells(bad)}>!</span>}</button>)}</div>
+          <p className="muted small">{tab === 'xy' ? (free ? L.hintXyFree : L.hintXyDep) : tab === 'ang' ? L.hintAng : tab === 'dist' ? L.hintDist : L.hintAz}</p>
+          {parsed.swapped && tab === 'xy' && <div className="ln-hints"><span>💡 {L.swapHint} <button type="button" className="small" onClick={() => setXy(xy.map(r => [r[0], r[2], r[1], ...r.slice(3)]))}>{L.swap}</button></span></div>}
+          {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
+          {tab === 'xy' && <SheetGrid id="x" lang={lang} cols={ptCols} rows={xy} setRows={r => { setXy(r); setRes(null) }} issues={parsed.ix} suggest={parsed.names}
+            example={[['TC1', '1429644.546', '277440.123', ''], ['TC3', '1430047.671', '277817.577', '']]} sheetHint={/toa do|xy|coord/} onWorkbook={onWorkbook} />}
+          {tab === 'ang' && <SheetGrid id="a" lang={lang} cols={angCols} rows={ang} setRows={r => { setAng(r); setRes(null) }} issues={parsed.ia} suggest={parsed.names} minRows={25}
+            example={[['TC2', 'TC1', 'TC3', '515207.17', '', ''], ['TC3', 'TC1', 'TC4', '784041.46', '', '']]} sheetHint={/goc|angle/} onWorkbook={onWorkbook}
+            preview={{ label: L.seen, value: angPrev }} />}
+          {tab === 'dist' && <SheetGrid id="d" lang={lang} cols={distCols} rows={dist} setRows={r => { setDist(r); setRes(null) }} issues={parsed.id2} suggest={parsed.names} minRows={20}
+            example={[['TC1', 'TC2', '630.578', '', ''], ['TC1', 'TC3', '552.205', '', '']]} sheetHint={/canh|dist/} onWorkbook={onWorkbook} />}
+          {tab === 'az' && <SheetGrid id="z" lang={lang} cols={azCols} rows={az} setRows={r => { setAz(r); setRes(null) }} issues={parsed.iz} suggest={parsed.names} minRows={8}
+            example={[['TC1', 'TC3', '430659.00', '']]} sheetHint={/phuong vi|azim/} onWorkbook={onWorkbook} preview={{ label: L.seen, value: azPrev }} />}
+          {parsed.names.length > 0 && <div className="ln-summary">
+            <span>{L.sumPts(parsed.names.length)}</span><span>{L.sumKnown(parsed.known)}</span><span>{L.sumNew(parsed.newPts)}</span>
+            <span>{L.sumObs(parsed.okA.length, parsed.okD.length, parsed.okZ.length)}</span>
+            <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L.sumRed(parsed.redundancy)}</span>
+            <span className={parsed.comps <= 1 ? 'ok' : 'bad'}>{parsed.comps <= 1 ? '✓ ' + L.connOk : '✗ ' + L.connBad(parsed.comps)}</span>
+            {parsed.need.map(s => <span key={s} className="bad">{s}</span>)}
+            {parsed.errorCount > 0 && <span className="bad">⚠ {L.errCells(parsed.errorCount)}</span>}
+          </div>}
+          {(pre.tri.length > 0 || pre.station.length > 0) && <div className="ln-summary pn-pre"><b>{L.pre}:</b>
+            {pre.tri.length > 0 && <span className={pre.tri.every(x => Math.abs(x.w) <= x.lim) ? 'ok' : 'bad'}>{L.preTri(pre.tri.filter(x => Math.abs(x.w) <= x.lim).length, pre.tri.length)}
+              {wt && ` · ${L.preWorst(wt.p.join('-'), wt.w.toFixed(2), wt.lim.toFixed(2))}`}</span>}
+            {pre.station.length > 0 && <span className={pre.station.every(x => Math.abs(x.w) <= x.lim) ? 'ok' : 'bad'}>{L.preSt(pre.station.filter(x => Math.abs(x.w) <= x.lim).length, pre.station.length)}
+              {ws && ` · ${L.preWorst(ws.st, ws.w.toFixed(2), ws.lim.toFixed(2))}`}</span>}
+          </div>}
+          <p className="muted small">💾 {L.draft}</p>
+          <div className="tl-solve"><span className="muted small">{tx.rows(nObs)}</span><button type="button" className="primary" disabled={busy || nObs === 0} onClick={() => void solve()}>{busy ? L.solving : L.solve}</button></div>
+          {err && <div className="alert err">{err}</div>}
+        </section>
+      </div>
+    </div>
+    {res && <div className="tl-panel">
+      <div className="tl-ph"><h3>{tx.step3}</h3><span className="grow" /><span className="muted small">{tx.export}</span>
+        {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
+          title={f !== 'pdf' && !office ? tx.locked : undefined}>{f !== 'pdf' && !office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
+      <div className="tl-kpis">{([
+        [L.kMo, `${res.mo.toFixed(4)}`, ''],
+        ...(res.weakPoint ? [[L.kWeakP, `${M(res.weakPoint.mp)} m · ${res.weakPoint.point}`, '']] : []),
+        ...(res.weakSide ? [[L.kWeakS, `1/${Math.round(res.weakSide.relInv).toLocaleString()} · ${res.weakSide.from}–${res.weakSide.to}`, res.weakSide.relInv < 25000 ? 'warn' : '']] : []),
+        ...(res.weakAz ? [[L.kWeakA, `${S(res.weakAz.maSec)}″ · ${res.weakAz.from}–${res.weakAz.to}`, '']] : []),
+        ...(closN > 0 ? [[L.kClos, `${closOk} / ${closN}`, closOk < closN ? 'err' : 'ok']] : []),
+        ...(free ? [[L.kStab, `${res.stable} / ${res.unstable}`, res.unstable > 0 ? 'err' : 'ok']] : []),
+      ] as [string, string, string][]).map(([k, v, c]) => <div key={k} className={'tl-kpi ' + c}><span>{k}</span><b>{v}</b></div>)}</div>
+      {plot(plotPts, parsed.links, vec)}
+      {free && <><h4>{L.stabT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">Dx (m)</th><th className="num">Dy (m)</th><th className="num">Ds (m)</th><th>{L.result}</th><th>{L.inDatum}</th></tr></thead>
+          <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{M(s.dx)}</td><td className="num mono">{M(s.dy)}</td>
+            <td className="num mono"><b>{M(s.ds)}</b></td><td><span className={'tag ' + (s.stable ? 'ok' : 'err')}>{s.status}</span></td><td>{s.inDatum ? '✓' : '—'}</td></tr>)}</tbody></table></div>
+        <p className="muted small">{L.stabCrit(res.stabilityMm.toFixed(1))}</p>
+        {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</>}
+      <h4>{L.coordT}</h4>
+      <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">X (m)</th><th className="num">Y (m)</th><th className="num">Mx (m)</th><th className="num">My (m)</th><th className="num">Mp (m)</th></tr></thead>
+        <tbody>{res.points.map((p: any, i: number) => <tr key={p.point}><td>{i + 1}</td><td className="mono">{p.point}</td><td className="num mono">{M(p.x)}</td><td className="num mono">{M(p.y)}</td>
+          <td className="num mono">{M(p.mx)}</td><td className="num mono">{M(p.my)}</td><td className="num mono"><b>{M(p.mp)}</b></td></tr>)}</tbody></table></div>
+      <h4>{L.accT}</h4>
+      <ul className="pn-acc">
+        <li>Mo = <b>{res.mo.toFixed(4)}</b> · {L.dof} {res.dof}</li>
+        {res.weakPoint && <li>{L.kWeakP}: ({res.weakPoint.point}) = {M(res.weakPoint.mp)} m · min ({res.bestPoint.point}) = {M(res.bestPoint.mp)} m</li>}
+        {res.weakSide && <li>{L.kWeakS}: ({res.weakSide.from} – {res.weakSide.to}) = 1/{Math.round(res.weakSide.relInv).toLocaleString()} · min ({res.bestSide.from} – {res.bestSide.to}) = 1/{Math.round(res.bestSide.relInv).toLocaleString()}</li>}
+        {res.weakAz && <li>{L.kWeakA}: ({res.weakAz.from} – {res.weakAz.to}) = {S(res.weakAz.maSec)}″ · min ({res.bestAz.from} – {res.bestAz.to}) = {S(res.bestAz.maSec)}″</li>}
+      </ul>
+      <h4>{L.relT}</h4>
+      <div className="scroll"><table className="grid small"><thead><tr><th>{L.from}</th><th>{L.to}</th><th className="num">{L.len}</th><th className="num">ms (m)</th><th className="num">ms/S</th><th className="num">{L.azim}</th><th className="num">mα (″)</th></tr></thead>
+        <tbody>{rel.map((x: any) => <tr key={x.from + '|' + x.to}><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{M(x.s)}</td><td className="num mono">{M(x.ms)}</td>
+          <td className="num mono">1/{Math.round(x.relInv).toLocaleString()}</td><td className="num mono">{fmtDmsSp(x.azDeg, secDec)}</td><td className="num mono">{S(x.maSec)}</td></tr>)}</tbody></table></div>
+      {!all && res.relative.length > 40 && <button type="button" className="small" onClick={() => setAll(true)}>{L.showAll(res.relative.length)}</button>}
+      {res.angleRes.length > 0 && <><h4>{L.angT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.left}</th><th>{L.mid}</th><th>{L.right}</th><th className="num">{L.obs}</th><th className="num">{L.shc}</th><th className="num">{L.adjA}</th></tr></thead>
+          <tbody>{res.angleRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.left}</td><td className="mono">{x.mid}</td><td className="mono">{x.right}</td>
+            <td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td><td className={'num mono' + (Math.abs(x.vSec) > 3 * x.sigmaSec ? ' err-text' : '')}>{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
+      {res.distRes.length > 0 && <><h4>{L.distT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{L.dist}</th><th className="num">{L.ell}</th><th className="num">{L.utm}</th><th className="num">{L.shcM}</th><th className="num">{L.adjD}</th></tr></thead>
+          <tbody>{res.distRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{M(x.obsM)}</td>
+            <td className="num mono">{x.corrEll == null ? '-----' : M(x.corrEll)}</td><td className="num mono">{x.corrProj == null ? '-----' : M(x.corrProj)}</td>
+            <td className={'num mono' + (Math.abs(x.vm * 1000) > 3 * x.sigmaMm ? ' err-text' : '')}>{M(x.vm)}</td><td className="num mono">{M(x.adjM)}</td></tr>)}</tbody></table></div></>}
+      {res.azimuthRes.length > 0 && <><h4>{L.azT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{L.az}</th><th className="num">{L.shc}</th><th className="num">{L.adjZ}</th></tr></thead>
+          <tbody>{res.azimuthRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td>
+            <td className="num mono">{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
+      {res.closures.length > 0 && <><h4>{L.closT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th /><th /><th className="num">W (″)</th><th className="num">{L.lim}</th><th /></tr></thead>
+          <tbody>{res.closures.map((c: any, i: number) => <tr key={i} className={c.ok || c.kind === 'FIXED' ? '' : 'tl-bad'}><td>{i + 1}</td><td>{L.kind[c.kind]}</td>
+            <td className="mono">{c.kind === 'FIXED' ? c.points.join('_') : c.points.join(' – ')}</td><td className="num mono"><b>{S(c.wSec)}</b></td><td className="num mono">±{S(c.limitSec)}</td>
+            <td><span className={'tag ' + (c.ok ? 'ok' : c.kind === 'FIXED' ? 'warn' : 'err')}>{c.kind === 'FIXED' ? (c.ok ? L.fixedOk : L.fixedBad) : c.ok ? L.ok : L.over}</span></td></tr>)}</tbody></table></div></>}
+      {res.warnings.length > 0 && <div className="tl-notes"><h4>{L.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
+      <p className="tl-expert">▲ {tx.expert}</p>
+    </div>}
+  </div>
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+}

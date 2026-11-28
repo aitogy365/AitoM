@@ -27,7 +27,7 @@ const T = {
 
 interface Pos { r: number; c: number }
 
-export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth }: {
+export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview }: {
   id: string; cols: ColSpec[]; rows: string[][]; setRows: (r: string[][]) => void; lang: string
   /** Lỗi theo ô: khóa "r-c" → lý do (tô đỏ + chú thích). */
   issues?: Map<string, string>
@@ -41,6 +41,8 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   onWorkbook?: (sheets: SheetData[]) => boolean
   /** Bảng không cố định số cột (tuyến kiểm tra khép): dán bao nhiêu cột giữ bấy nhiêu; nơi gọi tự thêm cột hiển thị. */
   autoWidth?: boolean
+  /** Cột chỉ đọc cuối bảng – giá trị hệ thống hiểu được từ dòng (vd. góc 51°52′07″ đọc từ "515207"). */
+  preview?: { label: string; value: (r: number) => string | undefined }
 }) {
   const L = lang === 'en' ? T.en : T.vi
   const [extra, setExtra] = useState(0)
@@ -192,7 +194,7 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     {suggest && <datalist id={listId}>{suggest.slice(0, 2000).map(s => <option key={s} value={s} />)}</datalist>}
     <div className="sg-wrap">
       <table className="sg-table">
-        <thead><tr><th className="sg-n">#</th>{cols.map((c, j) => <th key={c.key + j} className={c.kind !== 'text' ? 'num' : ''}>{c.label}</th>)}</tr></thead>
+        <thead><tr><th className="sg-n">#</th>{cols.map((c, j) => <th key={c.key + j} className={c.kind !== 'text' ? 'num' : ''}>{c.label}</th>)}{preview && <th className="sg-pv">{preview.label}</th>}</tr></thead>
         <tbody>{Array.from({ length: n }, (_, r) => <tr key={r} className={focus?.r === r ? 'sg-cur' : ''}>
           <td className="sg-n" onMouseDown={e => { e.preventDefault(); setAnchor({ r, c: 0 }); setFocus({ r, c: width - 1 }) }}>{r + 1}</td>
           {cols.map((col, c) => {
@@ -201,13 +203,13 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
               onMouseDown={e => { if (e.shiftKey) { e.preventDefault(); setFocus({ r, c }) } else { dragging.current = true; setAnchor({ r, c }); setFocus({ r, c }) } }}
               onMouseEnter={() => { if (dragging.current) setFocus({ r, c }) }}>
               <input data-cell={`${id}-${r}-${c}`} className={col.kind !== 'text' ? 'num' : ''} value={rows[r]?.[c] ?? ''} spellCheck={false} autoComplete="off"
-                list={col.kind === 'text' && suggest ? listId : undefined} inputMode={col.kind === 'text' ? 'text' : 'decimal'} aria-invalid={!!bad}
+                list={col.kind === 'text' && suggest ? listId : undefined} inputMode={col.kind === 'text' || col.kind === 'angle' ? 'text' : 'decimal'} aria-invalid={!!bad}
                 onFocus={() => { if (!moving.current && !dragging.current && !(fRef.current?.r === r && fRef.current?.c === c)) { setAnchor({ r, c }); setFocus({ r, c }) } }}
                 onChange={e => { const next = copyRows(); put(next, r, c, e.target.value); commit(next, `${r}-${c}`) }}
                 onPaste={e => { if (pasteText(e.clipboardData.getData('text'), { r, c })) e.preventDefault() }}
                 onKeyDown={e => onKey(r, c, e)} />
             </td>
-          })}</tr>)}</tbody>
+          })}{preview && <td className="sg-pv">{r < rows.length ? preview.value(r) ?? '' : ''}</td>}</tr>)}</tbody>
       </table>
       <button type="button" className="small sg-more" onClick={() => setExtra(extra + 20)}>{L.more}</button>
     </div>

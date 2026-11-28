@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, us
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
 import { SheetGrid } from './SheetGrid'
+import { PlanNetTool } from './PlanNetTool'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -12,8 +13,10 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
  * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
-export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'horizontal' | 'hstability' | 'settlement'
-const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'horizontal', 'hstability', 'settlement']
+export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement'
+/** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
+const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement']
+const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
 const isHz = (id: ToolId) => id === 'horizontal' || id === 'hstability'
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
 let LANG: 'vi' | 'en' = 'vi'
@@ -26,14 +29,17 @@ const L = {
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
-    names: { hst: 'Mô hình HST số liệu đập', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', horizontal: 'Bình sai lưới mặt bằng (2D)',
+    names: { hst: 'Mô hình HST số liệu đập', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', 'plan-fixed': 'Bình sai lưới mặt bằng phụ thuộc',
+      'plan-free': 'Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn', horizontal: 'Bình sai lưới mặt bằng (2D)',
       hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo lún cố kết' } as Record<ToolId, string>,
-    fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
+    fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', 'plan-fixed': 'Trắc địa – chuyển dịch', 'plan-free': 'Trắc địa – chuyển dịch', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
       settlement: 'Địa kỹ thuật – nền đất yếu' } as Record<ToolId, string>,
     sums: {
       hst: 'Hồi quy bội tách ảnh hưởng mực nước, mùa và thời gian; kiểm định thống kê; phát hiện lần đo bất thường.',
       'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.',
       'level-free': 'Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép.',
+      'plan-fixed': 'Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép (báo cáo như HHMaps).',
+      'plan-free': 'Lưới tự do định vị theo các mốc chuẩn, tự loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép góc cố định và tam giác.',
       horizontal: 'Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô; tự tính tọa độ gần đúng.',
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
       settlement: 'Hyperbol · Asaoka · khớp Terzaghi: độ lún cuối cùng, độ cố kết hiện tại, hệ số Cv, thời điểm đạt U = 90 %.',
@@ -77,14 +83,17 @@ const L = {
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
-    names: { hst: 'HST model for dam data', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', horizontal: 'Horizontal network adjustment (2D)',
+    names: { hst: 'HST model for dam data', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', 'plan-fixed': 'Horizontal network – dependent adjustment',
+      'plan-free': 'Horizontal network – free adjustment & benchmark stability', horizontal: 'Horizontal network adjustment (2D)',
       hstability: '2D benchmark stability test', settlement: 'Consolidation settlement forecast' } as Record<ToolId, string>,
-    fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
+    fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', 'plan-fixed': 'Surveying – displacement', 'plan-free': 'Surveying – displacement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
       settlement: 'Geotechnics – soft ground' } as Record<ToolId, string>,
     sums: {
       hst: 'Multiple regression separating water level, seasonal and time effects; statistical tests; outlier detection.',
       'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report.',
       'level-free': 'Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closures.',
+      'plan-fixed': 'Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures (HHMaps-style report).',
+      'plan-free': 'Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, fixed-angle and triangle closures.',
       horizontal: 'Directions, angles, distances; fixed or free network, iterative least squares; error ellipses, χ² test, blunder detection; approximate coordinates computed automatically.',
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
       settlement: 'Hyperbolic · Asaoka · Terzaghi fit: final settlement, current degree of consolidation, Cv, time to U = 90 %.',
@@ -882,7 +891,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     try { const r = await fetch('/api/v1/tools/catalog', { credentials: 'same-origin', headers: headers(false) }); if (r.ok) setCat(await r.json() as Catalog) } catch { /* bỏ qua */ }
   }, [])
   useEffect(() => { void load() }, [load])
-  const id = IDS.includes(tool as ToolId) ? tool as ToolId : null
+  const id = IDS.includes(tool as ToolId) ? tool as ToolId : LEGACY[tool ?? ''] ?? null
   const lim = cat?.tier
   return <div className="tl">
     <div className="tl-bar">
@@ -901,6 +910,10 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
       <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{t.names[id]}</h2><span className="tl-field">{t.fields[id]}</span></div>
       <p className="muted">{t.sums[id]}</p>
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
+        : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
+          api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
+          tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }}
+          plot={(pts, links, vec) => <NetPlot pts={pts} links={links} vec={vec} t={t} />} />
         : <ToolView key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />}
     </>}
     {unlock && <Unlock t={t} tool={id ?? ''} onClose={() => setUnlock(false)} onDone={() => { setUnlock(false); setFlash(true); void load() }} />}

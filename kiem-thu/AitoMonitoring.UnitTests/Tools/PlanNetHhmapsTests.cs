@@ -150,6 +150,11 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         // 3 điểm gốc: đỉnh TC1, TC3, TC5 thấy ≥ 2 điểm gốc → có khép góc cố định, gần 0 vì tọa độ gốc lấy từ chính lưới
         var r3 = PlanNet.Adjust([new("TC1",1429644.546,277440.123), Of("TC3"), Of("TC5")], Angles, Dists, [], DepOpt);
         Assert.Contains(r3.Closures, c => c.Kind == "FIXED");
+        // 2 điểm gốc KHÔNG ngắm thấy nhau (TC3, TC6): tọa độ gần đúng TC1 giao hội cạnh, chọn nghiệm theo góc ghép tại TC1 → tính tiếp được cả lưới
+        var r4 = PlanNet.Adjust([Of("TC3"), Of("TC6")], Angles, Dists, [], DepOpt);
+        Assert.Equal(6, r4.NewPoints);
+        var t1 = r4.Points.Single(p => p.Point == "TC1");
+        Assert.True(Math.Abs(t1.X - 1429644.546) < 0.01 && Math.Abs(t1.Y - 277440.123) < 0.01, $"TC1 {t1.X:0.000} {t1.Y:0.000}");
         Assert.All(r3.Closures.Where(c => c.Kind == "FIXED"), c => Assert.True(Math.Abs(c.WSec) < 5));
         var ex = Assert.Throws<ToolException>(() => PlanNet.Adjust([new("TC1",1429644.546,277440.123)], Angles, Dists, [], DepOpt));
         Assert.Contains("phương vị", ex.Message);

@@ -4,13 +4,16 @@
  * (kể cả tiêu đề 2 dòng có ô gộp), bỏ dòng tiêu đề/STT, chuẩn hóa số; đọc tệp .xlsx (giải nén bằng DecompressionStream của trình duyệt), .csv, .txt.
  */
 
-export type ColKind = 'text' | 'num' | 'int'
+/** angle: góc – giữ nguyên chuỗi người dùng gõ (030814, 51°52′07″…), đọc theo đơn vị ở angle.ts. */
+export type ColKind = 'text' | 'num' | 'int' | 'angle'
 export interface ColSpec {
   key: string
   label: string
   kind: ColKind
   /** Tên tiêu đề có thể gặp (đã bỏ dấu, chữ thường) – nhận cột khi dán/nhập tệp có dòng tiêu đề. */
   aliases?: RegExp
+  /** Cột thường để trống (sai số riêng, ghi chú số) – không tính khi nhận dòng tiêu đề. */
+  optional?: boolean
 }
 export interface PasteResult { rows: string[][]; mapped: string[]; skipped: number; delimiter: string }
 
@@ -59,7 +62,8 @@ export function splitCells(text: string): { cells: string[][]; delimiter: string
   else if (lines.every(l => l.trim().split(/\s+/).length < 2) && has(',')) delimiter = ','
   const cells = lines.map(l => {
     const parts = delimiter === 'ws' ? l.trim().split(/\s+/) : l.split(delimiter)
-    const c = parts.map(x => x.trim())
+    // ô "|TC2" khi bảng vừa có tab vừa có dấu | (báo cáo chuyển từ RTF/Word) → bỏ | thừa
+    const c = parts.map(x => x.trim().replace(/^\|+\s*/, '').replace(/\s*\|+$/, '').trim())
     if (delimiter === '|') { while (c.length && c[0] === '') c.shift(); while (c.length && c[c.length - 1] === '') c.pop() }
     return c
   })
@@ -68,6 +72,11 @@ export function splitCells(text: string): { cells: string[][]; delimiter: string
 
 const isNumCol = (c: ColSpec) => c.kind !== 'text'
 const looksNumeric = (s: string) => Number.isFinite(toNum(s))
+/** Góc có ký hiệu: 51°52'07", 51-52-07.5 – coi như ô số khi nhận dòng tiêu đề. */
+const looksAngle = (s: string) => /^\s*\d{1,3}\s*[°º:d-]\s*\d{1,2}/i.test(s)
+/** "51" "52" "07.17" do khoảng trắng chia → một ô góc. */
+const dmsTriple = (a?: string, b?: string, c?: string) => /^\d{1,3}$/.test(a ?? '') && /^\d{1,2}$/.test(b ?? '') && /^\d{1,2}([.,]\d+)?$/.test(c ?? '')
+  && Number(a) < 360 && Number(b) < 60 && Number((c ?? '').replace(',', '.')) < 60
 
 /**
  * Ánh xạ các ô đã tách vào cột của bảng.
@@ -76,10 +85,20 @@ const looksNumeric = (s: string) => Number.isFinite(toNum(s))
  */
 export function mapCells(cells: string[][], cols: ColSpec[]): { rows: string[][]; mapped: string[]; skipped: number } {
   if (cells.length === 0) return { rows: [], mapped: [], skipped: 0 }
-  const numericCount = (r: string[]) => r.filter(x => x !== '' && looksNumeric(x)).length
+  // cột góc: gộp "51 52 07.17" bị tách theo khoảng trắng (cột góc đứng sau các cột tên điểm)
+  const ai = cols.findIndex(c => c.kind === 'angle')
+  if (ai >= 0) {
+    const lead = cols.slice(0, ai).filter(c => c.kind === 'text').length
+    cells = cells.map(r => {
+      for (let i = lead; i + 2 < r.length + 0 && i <= lead + 1; i++)
+        if (dmsTriple(r[i], r[i + 1], r[i + 2])) return [...r.slice(0, i), `${r[i]} ${r[i + 1]} ${r[i + 2]}`, ...r.slice(i + 3)]
+      return r
+    })
+  }
+  const numericCount = (r: string[]) => r.filter(x => x !== '' && (looksNumeric(x) || looksAngle(x))).length
   let h = 0
   // dòng tiêu đề = dòng đầu có ít ô số hơn số cột số của bảng (bảng độ cao gốc chỉ 1 cột số; bảng chênh cao 2)
-  const need = Math.min(2, cols.filter(isNumCol).length)
+  const need = Math.min(2, cols.filter(c => isNumCol(c) && !c.optional).length)
   if (need > 0) while (h < Math.min(3, cells.length - 1) && numericCount(cells[h]) < need) h++
   else if (cols.some(c => c.aliases) && cells.length > 1 && cells[0].some(x => cols.some(c => c.aliases?.test(fold(x))))) h = 1
   const head = cells.slice(0, h).filter(r => r.filter(x => x.trim() !== '').length > 1)
@@ -109,7 +128,7 @@ export function mapCells(cells: string[][], cols: ColSpec[]): { rows: string[][]
   let skipped = h
   const rows: string[][] = []
   for (const r of body) {
-    const out = cols.map((c, j) => { const v = map![j] >= 0 ? (r[map![j]] ?? '') : ''; return isNumCol(c) && looksNumeric(v) ? cleanNum(v) : v })
+    const out = cols.map((c, j) => { const v = map![j] >= 0 ? (r[map![j]] ?? '') : ''; return c.kind !== 'angle' && isNumCol(c) && looksNumeric(v) ? cleanNum(v) : v.trim() })
     if (out.every(v => v === '')) { skipped++; continue }
     rows.push(out)
   }

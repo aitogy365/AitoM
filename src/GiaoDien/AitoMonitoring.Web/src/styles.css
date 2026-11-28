@@ -784,6 +784,7 @@ tr.tl-bad td { background: var(--err-soft); }
 .sg-table td.sg-bad::after { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 8px 8px 0; border-color: transparent var(--err) transparent transparent; }
 .sg-n { width: 44px; text-align: center; color: var(--muted); background: var(--brand-soft); font-size: 12px; cursor: pointer; position: sticky; left: 0; z-index: 1; }
 tr.sg-cur .sg-n { color: var(--brand); font-weight: 700; }
+.sg-table td.sg-pv, .sg-table th.sg-pv { padding: 4px 10px; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); background: color-mix(in srgb, var(--brand-soft) 50%, transparent); white-space: nowrap; text-align: right; min-width: 110px; }
 .sg-more { margin: 6px; }
 .sg-tips { margin: 0; }
 .ln-tabs .ln-count { margin-left: 6px; font-size: 11px; background: var(--select); color: var(--brand-text); border-radius: 10px; padding: 1px 7px; }

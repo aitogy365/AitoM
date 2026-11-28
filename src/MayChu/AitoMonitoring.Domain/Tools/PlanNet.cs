@@ -605,14 +605,26 @@ public static class PlanNet
                 var h = Math.Sqrt(Math.Max(0, ra * ra - aa * aa));
                 double mx = pa.X + aa * dx / dab, my = pa.Y + aa * dy / dab;
                 (double X, double Y)[] cand = [(mx + h * dy / dab, my - h * dx / dab), (mx - h * dy / dab, my + h * dx / dab)];
+                // chọn nghiệm khớp hướng đo – dùng cả góc ghép tại trạm (chuỗi góc liền nhau), kể cả khi hai điểm gốc không ngắm thấy nhau
                 double Score((double X, double Y) q)
                 {
                     double s = 0; var k = 0;
-                    (double, double) P(string z) => z == p ? q : c[z];
-                    foreach (var g in angles.Where(g => g.Left == p || g.Mid == p || g.Right == p))
+                    (double X, double Y) P(string z) => z == p ? q : c[z];
+                    if (dirs.TryGetValue(p, out var sp))
+                        foreach (var grp in sp.D.Where(kv => c.ContainsKey(kv.Key)).GroupBy(kv => kv.Value.grp))
+                        {
+                            var kn = grp.ToList();
+                            for (var i = 1; i < kn.Count; i++)
+                            {
+                                s += Math.Abs(Wrap180(Az(q, c[kn[i].Key]) - Az(q, c[kn[0].Key]) - (kn[i].Value.d - kn[0].Value.d))); k++;
+                            }
+                        }
+                    foreach (var (st, sd) in dirs)
                     {
-                        if (new[] { g.Left, g.Mid, g.Right }.Any(z => z != p && !c.ContainsKey(z))) continue;
-                        s += Math.Abs(Wrap180(Az(P(g.Mid), P(g.Right)) - Az(P(g.Mid), P(g.Left)) - g.ValueDeg)); k++;
+                        if (st == p || !c.ContainsKey(st) || !sd.D.TryGetValue(p, out var dp)) continue;
+                        var other = sd.D.FirstOrDefault(kv => kv.Key != p && kv.Value.grp == dp.grp && c.ContainsKey(kv.Key));
+                        if (other.Key is null) continue;
+                        s += Math.Abs(Wrap180(Az(c[st], q) - Az(c[st], P(other.Key)) - (dp.d - other.Value.d))); k++;
                     }
                     return k == 0 ? double.NaN : s;
                 }

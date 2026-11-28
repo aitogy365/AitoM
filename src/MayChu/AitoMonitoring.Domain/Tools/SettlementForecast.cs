@@ -65,17 +65,14 @@ public static class SettlementForecast
         // 1. Hyperbol: t/ΔS = α + β·t
         try
         {
-            var pts = used.Where(r => r.S - s0 > 1e-9).Select(r => (t: Dt(r.Date), y: Dt(r.Date) / (r.S - s0))).ToList();
-            if (pts.Count < 4) throw new ToolException(Lx.T("không đủ điểm có độ lún tăng", "not enough points with increasing settlement"));
-            var a = new double[pts.Count, 2]; var l = new double[pts.Count];
-            for (var i = 0; i < pts.Count; i++) { a[i, 0] = 1; a[i, 1] = pts[i].t; l[i] = pts[i].y; }
-            var ls = LinAlg.LeastSquares(a, l);
-            double al = ls.X[0], be = ls.X[1];
-            if (!(be > 0)) throw new ToolException(Lx.T("độ dốc β ≤ 0 – lún chưa có dấu hiệu tắt dần", "slope β ≤ 0 – settlement shows no sign of levelling off"));
-            var sult = s0 + 1 / be;
-            double F(double t) => t <= 0 ? s0 : s0 + t / (al + be * t);
-            // U = 90 %: t/(α+βt) = 0,9/β → t = 0,9·α/(0,1·β)
-            var t90 = al > 0 ? 9 * al / be : (double?)null;
+            // lõi dùng chung với mô hình dự báo HYPERBOLIC (Forecast/HyperbolicCurve – hợp nhất 28/11/2026)
+            AitoMonitoring.Domain.Forecast.HyperbolicCurve.Fit hf;
+            try { hf = AitoMonitoring.Domain.Forecast.HyperbolicCurve.Solve(used.Select(r => (Dt(r.Date), r.S)), s0); }
+            catch (AitoMonitoring.Domain.Forecast.ForecastException e) { throw new ToolException(e.Message.TrimEnd('.')); }
+            double al = hf.A, be = hf.B;
+            var sult = hf.YInf;
+            double F(double t) => hf.At(t);
+            var t90 = hf.T90;
             methods.Add(new SettleMethod(HyperName, true, sult, (last.S - s0) / (sult - s0), null, t90 is { } x ? Day(start, x) : null,
                 R2(F), Rmse(F), Lx.T($"t/ΔS = {al:0.####} + {be:0.######}·t (t: ngày, ΔS: mm)", $"t/ΔS = {al:0.####} + {be:0.######}·t (t: days, ΔS: mm)"), Curve(F, horizon)) { Code = "HYPERBOLIC" });
         }

@@ -25,44 +25,17 @@ public static class HstModel
 {
     public static HstResult Fit(IReadOnlyList<HstRow> input, HstOptions o)
     {
-        if (o.HDegree is < 1 or > 4) throw new ToolException(Lx.T("Bậc đa thức mực nước phải từ 1 đến 4.", "The water level polynomial degree must be 1 to 4."));
-        if (o.Harmonics is < 0 or > 2) throw new ToolException(Lx.T("Số cặp điều hòa mùa phải từ 0 đến 2.", "Seasonal harmonic pairs must be 0 to 2."));
         var rows = input.Where(r => double.IsFinite(r.H) && double.IsFinite(r.Y)).OrderBy(r => r.Date).ToList();
         var dup = rows.GroupBy(r => r.Date).FirstOrDefault(g => g.Count() > 1);
         if (dup is not null) throw new ToolException(Lx.T($"Ngày {dup.Key:dd/MM/yyyy} có nhiều hơn một lần đo – mỗi ngày một giá trị.", $"{dup.Key:yyyy-MM-dd} has more than one reading – one value per day."));
-        double hmin = rows.Count > 0 ? rows.Min(r => r.H) : 0, hmax = rows.Count > 0 ? rows.Max(r => r.H) : 0;
-        if (rows.Count > 0 && hmax - hmin < 1e-6) throw new ToolException(Lx.T("Mực nước không thay đổi – không tách được thành phần thủy tĩnh.", "The water level does not vary – the hydrostatic component cannot be separated."));
-        var t0 = rows.Count > 0 ? rows[0].Date : default;
-        var names = new List<(string Name, string Group)> { (Lx.T("a0 (hằng số)", "a0 (constant)"), "C") };
-        for (var i = 1; i <= o.HDegree; i++) names.Add(($"a{i} · z^{i}", "H"));
-        for (var j = 1; j <= o.Harmonics; j++) { names.Add(($"b{j} · sin({j}S)", "S")); names.Add(($"c{j} · cos({j}S)", "S")); }
-        if (o.TimeLinear) names.Add(("c1 · θ", "T"));
-        if (o.TimeLog) names.Add(("c2 · ln θ", "T"));
-        static string GroupName(string code) => code switch
-        {
-            "H" => Lx.T("Thủy tĩnh", "Hydrostatic"), "S" => Lx.T("Mùa", "Seasonal"), "T" => Lx.T("Thời gian", "Time"), _ => Lx.T("Hằng số", "Constant"),
-        };
-        var p = names.Count;
-        var spanYears = rows.Count > 0 ? (rows[^1].Date.DayNumber - t0.DayNumber) / 365.25 : 0;
-        if (o.Harmonics > 0 && spanYears < 1) throw new ToolException(Lx.T($"Số liệu chỉ dài {spanYears * 12:0.#} tháng – cần ít nhất 1 năm để tách thành phần mùa (hoặc đặt số cặp điều hòa = 0).", $"The data covers only {spanYears * 12:0.#} months – at least 1 year is needed to separate the seasonal component (or set harmonic pairs = 0)."));
-        if (rows.Count < p + 5) throw new ToolException(Lx.T($"Cần ít nhất {p + 5} lần đo cho {p} hệ số; hiện có {rows.Count}.", $"At least {p + 5} readings are needed for {p} coefficients; got {rows.Count}."));
-
-        double[] Row(HstRow r)
-        {
-            var z = (hmax - r.H) / (hmax - hmin);
-            var s = 2 * Math.PI * r.Date.DayOfYear / 365.25;
-            var th = (r.Date.DayNumber - t0.DayNumber + 1) / 100.0;
-            var x = new List<double> { 1 };
-            for (var i = 1; i <= o.HDegree; i++) x.Add(Math.Pow(z, i));
-            for (var j = 1; j <= o.Harmonics; j++) { x.Add(Math.Sin(j * s)); x.Add(Math.Cos(j * s)); }
-            if (o.TimeLinear) x.Add(th);
-            if (o.TimeLog) x.Add(Math.Log(th));
-            return [.. x];
-        }
-        int n = rows.Count;
-        var a = new double[n, p]; var y = new double[n];
-        for (var i = 0; i < n; i++) { var x = Row(rows[i]); for (var j = 0; j < p; j++) a[i, j] = x[j]; y[i] = rows[i].Y; }
-        var ls = LinAlg.LeastSquares(a, y);
+        // lõi dùng chung với mô hình dự báo HST/HTT/HST động (Forecast/HstCore – hợp nhất 28/11/2026)
+        static DateTimeOffset Utc(DateOnly d) => new(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        Forecast.HstCore.Fit core;
+        try { core = Forecast.HstCore.Solve(new Forecast.HstCore.Spec(o.HDegree, o.Harmonics, o.TimeLinear, o.TimeLog), [.. rows.Select(r => new Forecast.HstCore.Obs(Utc(r.Date), r.H, r.Y))]); }
+        catch (Forecast.ForecastException e) { throw new ToolException(e.Message); }
+        var ls = core.Ls; var names = core.Terms; var p = names.Count; int n = rows.Count;
+        double hmin = core.HMin, hmax = core.HMax; var t0 = rows[0].Date;
+        var y = rows.Select(r => r.Y).ToArray();
         var dof = ls.Dof;
         var s2 = ls.Omega / dof; var sigma = Math.Sqrt(s2);
         var tcrit = Dist.StudentTQuantile(1 - o.Alpha / 2, dof);
@@ -71,23 +44,22 @@ public static class HstModel
             var se = Math.Sqrt(s2 * ls.Qxx[j, j]);
             var t = se > 0 ? ls.X[j] / se : 0;
             var pv = 2 * (1 - Dist.StudentTCdf(Math.Abs(t), dof));
-            return new HstTerm(nm.Name, GroupName(nm.Group), ls.X[j], se, t, pv, Math.Abs(t) > tcrit, nm.Group);
+            return new HstTerm(nm.Name, Forecast.HstCore.GroupName(nm.GroupCode), ls.X[j], se, t, pv, Math.Abs(t) > tcrit, nm.GroupCode);
         }).ToList();
 
-        var fit = new double[n];
+        var fit = core.Fitted;
         var pts = new List<HstPoint>();
         // phương sai phần dư từng điểm: σ²(1 − hᵢᵢ), hᵢᵢ = xᵢᵀ Qxx xᵢ (đòn bẩy)
         for (var i = 0; i < n; i++)
         {
-            var x = Row(rows[i]);
+            var x = core.Row(Utc(rows[i].Date), rows[i].H);
             double hydro = 0, season = 0, time = 0, lev = 0;
             for (var j = 0; j < p; j++)
             {
                 var c = ls.X[j] * x[j];
-                switch (names[j].Group) { case "H": hydro += c; break; case "S": season += c; break; case "T": time += c; break; }
+                switch (names[j].GroupCode) { case "H": hydro += c; break; case "S": season += c; break; case "T": time += c; break; }
                 for (var k = 0; k < p; k++) lev += x[j] * ls.Qxx[j, k] * x[k];
             }
-            fit[i] = ls.X[0] + hydro + season + time;
             var res = rows[i].Y - fit[i];
             var sr = res / (sigma * Math.Sqrt(Math.Max(1e-12, 1 - lev)));
             pts.Add(new HstPoint(rows[i].Date, rows[i].H, rows[i].Y, fit[i], hydro, season, time, res, sr,

@@ -82,7 +82,7 @@ public sealed class ModelsTests
         var d2 = data with { Y = ys };
         var m = Hydrostatic.Fit(Hydrostatic.Hst, d2, T0.AddYears(10), new Hydrostatic.Options(2, 1, true, false));
         Assert.Equal(1, m.R2!.Value, 9);
-        Assert.Equal(5, m.Coefficients.Single(c => c.Name == "a1·z^1").Value, 6);
+        Assert.Equal(5, m.Coefficients.Single(c => c.Name == "a1 · z^1").Value, 6);
         var tf = ys[^1].T.AddDays(30);
         Assert.Equal(U(tf, 104), m.Forecast([tf], Hold(104))[0], 6);
         Assert.Throws<ForecastException>(() => m.Forecast([tf], (_, _) => null)); // thiếu kịch bản → lỗi, không 0

@@ -94,15 +94,11 @@ public static class Asymptotic
         {
             case Hyperbolic:
             {
+                // lõi dùng chung với Tools "Asaoka · Hyperbol · Terzaghi" (Forecast/HyperbolicCurve – hợp nhất 28/11/2026)
                 var y0 = ys[0];
-                var idx = Enumerable.Range(1, ts.Length - 1).Where(i => ys[i] - y0 > 1e-9 && ts[i] > 0).ToList();
-                if (idx.Count < 4) throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T("Chuỗi không tăng đủ để khớp hyperbol.", "The series does not increase enough for a hyperbolic fit."));
-                var a = new double[idx.Count, 2]; var l = new double[idx.Count];
-                for (var k = 0; k < idx.Count; k++) { a[k, 0] = 1; a[k, 1] = ts[idx[k]]; l[k] = ts[idx[k]] / (ys[idx[k]] - y0); }
-                var ls = LinAlg.LeastSquares(a, l);
-                double aa = ls.X[0], bb = ls.X[1];
-                if (!(bb > 0)) throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T("Hệ số b ≤ 0 – chuỗi chưa có dạng tiệm cận (không ép tiệm cận).", "Coefficient b ≤ 0 – the series is not asymptotic (no forced asymptote)."));
-                f = t => t <= 0 ? y0 : y0 + t / (aa + bb * t);
+                var hf = HyperbolicCurve.Solve(ts.Zip(ys), y0);
+                double aa = hf.A, bb = hf.B;
+                f = hf.At;
                 coef = [("y0", y0), ("a", aa), ("b", bb), ("y∞", y0 + 1 / bb)];
                 break;
             }
@@ -228,36 +224,15 @@ public static class Hydrostatic
             if (h is null || tc is null) { dropped++; continue; }
             rows.Add((p.T, p.V!.Value, h.Value, tc.Value));
         }
-        var nTerms = 1 + o.HDegree + (kind == Htt ? 1 : 2 * o.Harmonics) + (o.TimeLinear ? 1 : 0) + (o.TimeLog ? 1 : 0);
-        if (rows.Count < nTerms + 5) throw new ForecastException("INSUFFICIENT_DATA", Lx.T($"Cần ≥ {nTerms + 5} lần đo có mực nước đồng thời (±{data.ToleranceDays:0.#} ngày); có {rows.Count}.", $"≥ {nTerms + 5} readings with a simultaneous water level (±{data.ToleranceDays:0.#} d) are needed; got {rows.Count}."));
-        double hmin = rows.Min(r => r.H), hmax = rows.Max(r => r.H);
-        if (hmax - hmin < 1e-6) throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T("Mực nước không thay đổi – không tách được thành phần thủy tĩnh.", "The water level does not vary – the hydrostatic part cannot be separated."));
-        var span = (rows[^1].T - rows[0].T).TotalDays / 365.25;
-        if (kind != Htt && o.Harmonics > 0 && span < 1) throw new ForecastException("INSUFFICIENT_DATA", Lx.T($"Số liệu chỉ {span * 12:0.#} tháng – cần ≥ 1 năm để tách thành phần mùa.", $"Only {span * 12:0.#} months of data – ≥ 1 year is needed for the seasonal part."));
-        var t0 = rows[0].T;
-        var names = new List<string> { "a0" };
-        for (var i = 1; i <= o.HDegree; i++) names.Add($"a{i}·z^{i}");
-        if (kind == Htt) names.Add("d1·T"); else for (var j = 1; j <= o.Harmonics; j++) { names.Add($"b{j}·sin{j}S"); names.Add($"c{j}·cos{j}S"); }
-        if (o.TimeLinear) names.Add("c1·θ"); if (o.TimeLog) names.Add("c2·lnθ");
-        double[] X(DateTimeOffset t, double h, double tc)
-        {
-            var z = (hmax - h) / (hmax - hmin); var s = 2 * Math.PI * t.UtcDateTime.DayOfYear / 365.25; var th = Math.Max(0.01, ((t - t0).TotalDays + 1) / 100.0);
-            var x = new List<double> { 1 };
-            for (var i = 1; i <= o.HDegree; i++) x.Add(Math.Pow(z, i));
-            if (kind == Htt) x.Add(tc); else for (var j = 1; j <= o.Harmonics; j++) { x.Add(Math.Sin(j * s)); x.Add(Math.Cos(j * s)); }
-            if (o.TimeLinear) x.Add(th); if (o.TimeLog) x.Add(Math.Log(th));
-            return [.. x];
-        }
-        var a = new double[rows.Count, names.Count]; var l = new double[rows.Count];
-        for (var i = 0; i < rows.Count; i++) { var x = X(rows[i].T, rows[i].H, rows[i].Tc); for (var j = 0; j < names.Count; j++) a[i, j] = x[j]; l[i] = rows[i].Y; }
-        var ls = LinAlg.LeastSquares(a, l);
-        var fit = Enumerable.Range(0, rows.Count).Select(i => X(rows[i].T, rows[i].H, rows[i].Tc).Zip(ls.X).Sum(z => z.First * z.Second)).ToArray();
-        var sigma = Math.Sqrt(ls.Omega / Math.Max(1, ls.Dof));
+        // lõi dùng chung với Tools "Phân tích HST" (Forecast/HstCore – hợp nhất 28/11/2026)
+        var core = HstCore.Solve(new HstCore.Spec(o.HDegree, kind == Htt ? 0 : o.Harmonics, o.TimeLinear, o.TimeLog, kind == Htt), [.. rows.Select(r => new HstCore.Obs(r.T, r.H, r.Y, r.Tc))]);
+        var ls = core.Ls; double hmin = core.HMin, hmax = core.HMax;
+        var sigma = core.Sigma;
         var notes = new List<string> { Lx.T($"Miền mực nước huấn luyện: {hmin:0.00} – {hmax:0.00} m.", $"Training water level range: {hmin:0.00} – {hmax:0.00} m.") };
         if (dropped > 0) notes.Add(Lx.T($"{dropped} lần đo bị bỏ vì không có mực nước/nhiệt độ đồng thời.", $"{dropped} readings dropped for lack of a simultaneous level/temperature."));
         if (tau > 0) notes.Add(Lx.T($"HST động: τ = {tau:0} ngày (chọn theo AIC); bỏ 3τ đầu để khởi động bộ lọc.", $"Dynamic HST: τ = {tau:0} days (AIC); the first 3τ is skipped for filter warm-up."));
         if (ls.ConditionEstimate > 1e6) notes.Add(Lx.T("Biến giải thích gần cộng tuyến – nên giảm bậc mực nước.", "Explanatory variables are nearly collinear – reduce the level degree."));
-        var coef = names.Select((n, j) => (n, ls.X[j])).ToList();
+        var coef = core.Terms.Select((n, j) => (n.Name, ls.X[j])).ToList();
         coef.Add(("Hmin", hmin)); coef.Add(("Hmax", hmax)); if (tau > 0) coef.Add(("τ", tau));
         var lastH = hUse.LastOrDefault(p => p.T <= origin)?.V ?? hmin; var lastHT = hUse.LastOrDefault(p => p.T <= origin)?.T ?? origin;
         double[] F(IReadOnlyList<DateTimeOffset> times, Scenario sc)
@@ -269,11 +244,11 @@ public static class Hydrostatic
                 if (tau > 0) { var al = Math.Exp(-Math.Max(0, (times[i] - ht).TotalDays) / tau); hf = al * hf + (1 - al) * hv; ht = times[i]; hv = hf; }
                 double tc = 0;
                 if (kind == Htt) tc = sc(Temp, times[i]) ?? throw new ForecastException("MISSING_DRIVER", Lx.T("Kịch bản thiếu nhiệt độ tại thời điểm dự báo.", "The scenario lacks a temperature at a forecast time."));
-                outp[i] = X(times[i], hv, tc).Zip(ls.X).Sum(z => z.First * z.Second);
+                outp[i] = core.Predict(times[i], hv, tc);
             }
             return outp;
         }
-        return new Fitted(kind, rows[^1].T, rows[^1].Y, coef, sigma, LinAlg.R2(l, fit), rows.Count, notes, kind == Htt ? [H, Temp] : [H], F);
+        return new Fitted(kind, rows[^1].T, rows[^1].Y, coef, sigma, core.R2, rows.Count, notes, kind == Htt ? [H, Temp] : [H], F);
     }
 }
 

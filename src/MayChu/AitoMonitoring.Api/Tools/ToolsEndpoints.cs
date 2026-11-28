@@ -12,13 +12,6 @@ namespace AitoMonitoring.Api.Tools;
 
 public sealed record HstRowIn(DateOnly Date, double H, double Y);
 public sealed record HstIn(List<HstRowIn> Rows, int HDegree = 4, int Harmonics = 2, bool TimeLinear = true, bool TimeLog = true, string? Name = null, string? Unit = null);
-public sealed record LevelObsIn(string From, string To, double Dh, double LengthKm);
-public sealed record LevelFixedIn(string Point, double Height);
-public sealed record LevelIn(List<LevelObsIn> Observations, List<LevelFixedIn>? Fixed = null, double SigmaKmMm = 1.0, double ApproxHeight = 0, string? Name = null);
-public sealed record StabilityIn(List<LevelObsIn> Epoch1, List<LevelObsIn> Epoch2, List<string>? Reference = null, double SigmaKmMm = 1.0, string? Name = null);
-public sealed record HzIn(List<HzPointIn>? Points, List<HzObs> Observations, double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
-public sealed record HzStabilityIn(List<HzPointIn>? Points, List<HzObs> Epoch1, List<HzObs> Epoch2, List<string>? Reference = null,
-    double SigmaDirSec = 2, double SigmaDistMm = 2, double SigmaDistPpm = 2, string? Name = null);
 /// <summary>
 /// Lưới độ cao kiểu HHMaps (28/11/2026). HUnit/DhUnit: đơn vị số liệu nhập ("m" | "mm"). ByStation: trọng số theo số trạm (Weight = số trạm) –
 /// false: theo chiều dài (Weight = km). Định dạng kết quả (đơn vị + số lẻ) chỉ dùng cho báo cáo.
@@ -102,22 +95,22 @@ public static partial class ToolsEndpoints
     public static object[] Catalog => Lx.En ? CatalogEn : CatalogVi;
     private static readonly object[] CatalogEn =
     [
-        new { id = "hst", name = "HST model for dam data", field = "Dams – reservoirs", summary = "Multiple regression separating water level (polynomial), seasonal (harmonic) and time (irreversible trend) effects; statistical tests and outlier detection." },
+        new { id = "hst", name = "Dams – HST analysis and displacement forecast", field = "Dams – reservoirs", summary = "Multiple regression separating water level (polynomial), seasonal (harmonic) and time (irreversible trend) effects; statistical tests and outlier detection." },
         new { id = "level-fixed", name = "Levelling network – dependent adjustment", field = "Surveying – settlement", summary = "Rigorous least-squares adjustment on fixed benchmarks, weights by stations or length; heights, standard errors, closure checks of loops and routes (HHMaps-style report)." },
         new { id = "level-free", name = "Levelling network – free adjustment & benchmark stability", field = "Surveying – settlement", summary = "Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closure checks." },
         new { id = "plan-fixed", name = "Horizontal network – dependent adjustment", field = "Surveying – displacement", summary = "Angles, distances and azimuths on fixed points; UTM/Gauss distance reduction; coordinates, Mx/My/Mp, relative positions, angle/triangle closures (HHMaps-style report)." },
         new { id = "plan-free", name = "Horizontal network – free adjustment & benchmark stability", field = "Surveying – displacement", summary = "Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, closures." },
-        new { id = "settlement", name = "Consolidation settlement forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka (R02: real reading pairs, anchored at the last reading), Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %." },
+        new { id = "settlement", name = "Embankment settlement – Asaoka, hyperbolic and forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka (R02: real reading pairs, anchored at the last reading), Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %." },
         new { id = "tank-653", name = "Storage tank settlement – API 653 Annex B", field = "Tanks – oil & gas", summary = "Minimum survey points, optimum cosine curve (uniform + planar tilt, R² ≥ 0.9), out-of-plane Si vs Smax, edge settlement Be/Bew, localized bottom settlement; Leica Cyclone 3DR-style report." },
     ];
     private static readonly object[] CatalogVi =
     [
-        new { id = "hst", name = "Mô hình HST số liệu đập", field = "Đập – hồ chứa", summary = "Hồi quy bội tách ảnh hưởng mực nước (đa thức), mùa (điều hòa), thời gian (xu thế không hồi phục); kiểm định thống kê, phát hiện lần đo bất thường." },
+        new { id = "hst", name = "Đập – phân tích HST và dự báo chuyển vị", field = "Đập – hồ chứa", summary = "Hồi quy bội tách ảnh hưởng mực nước (đa thức), mùa (điều hòa), thời gian (xu thế không hồi phục); kiểm định thống kê, phát hiện lần đo bất thường." },
         new { id = "level-fixed", name = "Bình sai lưới độ cao phụ thuộc", field = "Trắc địa – lún", summary = "Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến (báo cáo như HHMaps)." },
         new { id = "level-free", name = "Bình sai lưới độ cao tự do – ổn định mốc chuẩn", field = "Trắc địa – lún", summary = "Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép." },
         new { id = "plan-fixed", name = "Bình sai lưới mặt bằng phụ thuộc", field = "Trắc địa – chuyển dịch", summary = "Góc, cạnh, phương vị theo điểm gốc; cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép vòng/tam giác (báo cáo như HHMaps)." },
         new { id = "plan-free", name = "Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn", field = "Trắc địa – chuyển dịch", summary = "Lưới tự do định vị theo các mốc chuẩn, loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép." },
-        new { id = "settlement", name = "Dự báo lún cố kết", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka (R02: cặp đo thật, neo lần đo cuối), khớp lời giải Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %." },
+        new { id = "settlement", name = "Lún nền đắp – Asaoka, Hyperbol và dự báo", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka (R02: cặp đo thật, neo lần đo cuối), khớp lời giải Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %." },
         new { id = "tank-653", name = "Lún bồn chứa theo API 653 Phụ lục B", field = "Bồn chứa – dầu khí", summary = "Số điểm đo tối thiểu, đường cosin tối ưu (lún đều + nghiêng phẳng, R² ≥ 0,9), lún lệch Si so với Smax, lún mép Be/Bew, lún cục bộ đáy; báo cáo kiểu Leica Cyclone 3DR." },
     ];
 
@@ -134,18 +127,10 @@ public static partial class ToolsEndpoints
 
         g.MapPost("/hst", (HttpContext http, HstIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "hst", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.HstRows, Readings, lim); return Results.Ok(SolveHst(r)); }));
-        g.MapPost("/leveling", (HttpContext http, LevelIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "leveling", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLevel(r)); }));
-        g.MapPost("/stability", (HttpContext http, StabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "stability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim); return Results.Ok(SolveStability(r)); }));
         g.MapPost("/level-fixed", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "level-fixed", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLn(r, false)); }));
         g.MapPost("/level-free", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "level-free", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveLn(r, true)); }));
-        g.MapPost("/horizontal", (HttpContext http, HzIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "horizontal", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.HzObs, Observations, lim); return Results.Ok(SolveHz(r)); }));
-        g.MapPost("/hstability", (HttpContext http, HzStabilityIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "hstability", ct, lim => { Check((r.Epoch1?.Count ?? 0) + (r.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim); return Results.Ok(SolveHzStability(r)); }));
         g.MapPost("/plan-fixed", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "plan-fixed", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Ok(SolvePn(r, false)); }));
         g.MapPost("/plan-free", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
@@ -167,12 +152,11 @@ public static partial class ToolsEndpoints
             {
                 body = tool switch
                 {
-                    "hst" => await http.Request.ReadFromJsonAsync<HstIn>(opts, ct), "leveling" => await http.Request.ReadFromJsonAsync<LevelIn>(opts, ct),
-                    "stability" => await http.Request.ReadFromJsonAsync<StabilityIn>(opts, ct), "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
+                    "hst" => await http.Request.ReadFromJsonAsync<HstIn>(opts, ct),
+                    "settlement" => await http.Request.ReadFromJsonAsync<SettleIn>(opts, ct),
                     "level-fixed" or "level-free" => await http.Request.ReadFromJsonAsync<LnIn>(opts, ct),
                     "plan-fixed" or "plan-free" => await http.Request.ReadFromJsonAsync<PnIn>(opts, ct),
                     "tank-653" => await http.Request.ReadFromJsonAsync<TkIn>(opts, ct),
-                    "horizontal" => await http.Request.ReadFromJsonAsync<HzIn>(opts, ct), "hstability" => await http.Request.ReadFromJsonAsync<HzStabilityIn>(opts, ct),
                     _ => null,
                 };
             }
@@ -188,18 +172,10 @@ public static partial class ToolsEndpoints
                 {
                     case HstIn h: Check(h.Rows?.Count ?? 0, x => x.HstRows, Readings, lim);
                         var (ho, hr) = SolveHstRaw(h); doc = ToolReportBuilder.Hst(hr, ho, h.Name ?? "", string.IsNullOrWhiteSpace(h.Unit) ? Lx.T("đơn vị đo", "unit") : h.Unit!, now, promo); break;
-                    case LevelIn l: Check(l.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim);
-                        doc = ToolReportBuilder.Leveling(SolveLevel(l), LOpt(l.SigmaKmMm, l.ApproxHeight), l.Name ?? "", now, promo); break;
-                    case StabilityIn s: Check((s.Epoch1?.Count ?? 0) + (s.Epoch2?.Count ?? 0), x => x.LevelObs * 2, Observations2, lim);
-                        doc = ToolReportBuilder.Stability(SolveStability(s), LOpt(s.SigmaKmMm, 0), s.Name ?? "", now, promo); break;
                     case LnIn ln: Check(ln.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim);
                         doc = ToolReportBuilder.LevelNet(SolveLn(ln, tool == "level-free"), LnFmt(ln), ln.Name ?? "", ln.Grade, now, promo); break;
                     case PnIn pn: Check(PnCount(pn), x => x.HzObs, Observations, lim);
                         doc = ToolReportBuilder.PlanNet(SolvePn(pn, tool == "plan-free"), new PlanNetFormat(pn.SecDec, pn.MDec), pn.Name ?? "", pn.Grade, now, promo); break;
-                    case HzIn hz: Check(hz.Observations?.Count ?? 0, x => x.HzObs, Observations, lim);
-                        doc = ToolReportBuilder.Horizontal(SolveHz(hz), HzOpt(hz.SigmaDirSec, hz.SigmaDistMm, hz.SigmaDistPpm), hz.Name ?? "", now, promo); break;
-                    case HzStabilityIn hs: Check((hs.Epoch1?.Count ?? 0) + (hs.Epoch2?.Count ?? 0), x => x.HzObs * 2, Observations2, lim);
-                        doc = ToolReportBuilder.HzStability(SolveHzStability(hs), HzOpt(hs.SigmaDirSec, hs.SigmaDistMm, hs.SigmaDistPpm), hs.Name ?? "", now, promo); break;
                     case TkIn tk: Check(TkCount(tk), x => x.HstRows, Readings, lim);
                         doc = ToolReportBuilder.Tank653(SolveTk(tk), tk.Name ?? "", now, promo); break;
                     case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim);
@@ -256,7 +232,6 @@ public static partial class ToolsEndpoints
 
     private static string Readings => Lx.T("lần đo", "readings");
     private static string Observations => Lx.T("trị đo", "observations");
-    private static string Observations2 => Lx.T("trị đo (hai chu kỳ)", "observations (two epochs)");
 
     private static async Task<IResult> Run(HttpContext http, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, string tool, CancellationToken ct, Func<ToolLimits, IResult> work)
     {
@@ -301,7 +276,6 @@ public static partial class ToolsEndpoints
 
     private static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 
-    private static LevelOptions LOpt(double sigma, double approx) => new(SigmaKmMm: sigma, ApproxHeight: approx);
     private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, Math.Clamp(r.AsaokaStepDays, 0, 3650), r.AsaokaFrom, r.AsaokaResample);
 
     private static (HstOptions, HstResult) SolveHstRaw(HstIn r)
@@ -310,12 +284,6 @@ public static partial class ToolsEndpoints
         return (o, HstModel.Fit([.. (r.Rows ?? []).Select(x => new HstRow(x.Date, x.H, x.Y))], o));
     }
     private static HstResult SolveHst(HstIn r) => SolveHstRaw(r).Item2;
-    private static List<LevelObs> Obs(List<LevelObsIn>? l) => [.. (l ?? []).Select(x => new LevelObs((x.From ?? "").Trim(), (x.To ?? "").Trim(), x.Dh, x.LengthKm))];
-    private static LevelResult SolveLevel(LevelIn r) =>
-        LevelingNetwork.Adjust(Obs(r.Observations), [.. (r.Fixed ?? []).Where(f => !string.IsNullOrWhiteSpace(f.Point)).Select(f => new LevelFixed(f.Point.Trim(), f.Height))], LOpt(r.SigmaKmMm, r.ApproxHeight));
-    private static StabilityResult SolveStability(StabilityIn r) =>
-        LevelingNetwork.Stability(Obs(r.Epoch1), Obs(r.Epoch2), r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), LOpt(r.SigmaKmMm, 0));
-    private static HzOptions HzOpt(double dir, double a, double b) => new(dir, a, b);
     private static double Unit(string? u) => string.Equals(u, "mm", StringComparison.OrdinalIgnoreCase) ? 0.001 : 1;
     private static LnResult SolveLn(LnIn r, bool free) =>
         LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Weight))],
@@ -323,9 +291,6 @@ public static partial class ToolsEndpoints
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
             new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward));
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
-    private static HzResult SolveHz(HzIn r) => HorizontalNetwork.Adjust(r.Points ?? [], r.Observations ?? [], HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));
-    private static HzStabilityResult SolveHzStability(HzStabilityIn r) =>
-        HorizontalNetwork.Stability(r.Points ?? [], r.Epoch1 ?? [], r.Epoch2 ?? [], r.Reference?.Select(x => x.Trim()).Where(x => x.Length > 0).ToList(), HzOpt(r.SigmaDirSec, r.SigmaDistMm, r.SigmaDistPpm));
     private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],

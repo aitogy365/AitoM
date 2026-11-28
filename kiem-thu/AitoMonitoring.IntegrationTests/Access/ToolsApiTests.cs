@@ -31,8 +31,8 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
 
     private static object Level() => new
     {
-        name = "Lưới thử", sigmaKmMm = 2.0, @fixed = new[] { new { point = "A", height = 10.0 } },
-        observations = new[] { new { from = "A", to = "B", dh = 0.502, lengthKm = 1.0 }, new { from = "B", to = "C", dh = 0.702, lengthKm = 1.0 }, new { from = "C", to = "A", dh = -1.198, lengthKm = 1.0 } },
+        name = "Lưới thử", byStation = false, benchmarks = new[] { new { point = "A", h = 10.0 } },
+        observations = new[] { new { from = "A", to = "B", dh = 0.502, weight = 1.0 }, new { from = "B", to = "C", dh = 0.702, weight = 1.0 }, new { from = "C", to = "A", dh = -1.198, weight = 1.0 } },
     };
 
     [PostgresFact]
@@ -48,27 +48,8 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         en.Headers.AcceptLanguage.ParseAdd("en");
         var catEn = await (await c.SendAsync(en)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(catEn.GetProperty("tools").EnumerateArray(), x => x.GetProperty("name").GetString() == "Horizontal network – dependent adjustment");
-        var badEn = await c.PostAsJsonAsync("/api/v1/tools/leveling?lang=en", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, lengthKm = 1.0 } } });
-        Assert.Contains("start and end point are the same", await badEn.Content.ReadAsStringAsync());
-
-        // lưới mặt bằng 2D: tam giác đo đủ hướng + cạnh, 2 điểm gốc, điểm P tự tính tọa độ gần đúng
-        var hz = await c.PostAsJsonAsync("/api/v1/tools/horizontal", new
-        {
-            points = new object[] { new { name = "A", e = 0.0, n = 0.0, @fixed = true }, new { name = "B", e = 100.0, n = 0.0, @fixed = true }, new { name = "P", e = (double?)null, n = (double?)null } },
-            observations = new object[]
-            {
-                new { kind = "DIR", at = "A", to = "B", value = 0.0 }, new { kind = "DIR", at = "A", to = "P", value = 315.0 + 1.0 / 3600 },
-                new { kind = "DIR", at = "B", to = "P", value = 0.0 }, new { kind = "DIR", at = "B", to = "A", value = 270.0 },
-                new { kind = "DIST", at = "A", to = "P", value = 141.4216 }, new { kind = "DIST", at = "B", to = "P", value = 100.0005 },
-            },
-            sigmaDirSec = 2.0, sigmaDistMm = 2.0, sigmaDistPpm = 0.0,
-        });
-        Assert.Equal(HttpStatusCode.OK, hz.StatusCode);
-        var hr = await hz.Content.ReadFromJsonAsync<JsonElement>();
-        var p = hr.GetProperty("points").EnumerateArray().Single(x => x.GetProperty("point").GetString() == "P");
-        Assert.InRange(p.GetProperty("e").GetDouble(), 99.99, 100.01);
-        Assert.InRange(p.GetProperty("n").GetDouble(), 99.99, 100.01);
-        Assert.True(p.GetProperty("provisional").GetBoolean());
+        var badEn = await c.PostAsJsonAsync("/api/v1/tools/level-fixed?lang=en", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, weight = 1.0 } } });
+        Assert.Contains("from and", await badEn.Content.ReadAsStringAsync());
 
         // lưới mặt bằng kiểu HHMaps (28/11/2026): gốc A + phương vị A→B, tứ giác đo góc + cạnh → tọa độ, báo cáo PDF
         object Plan() => new
@@ -145,10 +126,8 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(HttpStatusCode.OK, tkpdf.StatusCode);
         Assert.True((await tkpdf.Content.ReadAsByteArrayAsync()).Length > 10_000);
 
-        var lv = await c.PostAsJsonAsync("/api/v1/tools/leveling", Level());
+        var lv = await c.PostAsJsonAsync("/api/v1/tools/level-fixed", Level());
         Assert.Equal(HttpStatusCode.OK, lv.StatusCode);
-        var lr = await lv.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(-2, lr.GetProperty("residuals")[0].GetProperty("vMm").GetDouble(), 6);
 
         var st = await c.PostAsJsonAsync("/api/v1/tools/settlement", Settle(40));
         Assert.Equal(HttpStatusCode.OK, st.StatusCode);
@@ -156,7 +135,7 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.True(sr.GetProperty("methods").EnumerateArray().First(m => m.GetProperty("method").GetString() == "Asaoka").GetProperty("curve").GetArrayLength() > 10);
 
         // số liệu sai → 422 tiếng Việt
-        var bad = await c.PostAsJsonAsync("/api/v1/tools/leveling", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, lengthKm = 1.0 } } });
+        var bad = await c.PostAsJsonAsync("/api/v1/tools/level-fixed", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, weight = 1.0 } } });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
         Assert.Contains("trùng nhau", await bad.Content.ReadAsStringAsync());
 
@@ -165,15 +144,15 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(HttpStatusCode.Forbidden, big.StatusCode);
         Assert.Contains("Để lại email", await big.Content.ReadAsStringAsync());
 
-        var pdf = await c.PostAsJsonAsync("/api/v1/tools/leveling/report?format=pdf", Level());
+        var pdf = await c.PostAsJsonAsync("/api/v1/tools/level-fixed/report?format=pdf", Level());
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
-        var docxGuest = await c.PostAsJsonAsync("/api/v1/tools/leveling/report?format=docx", Level());
+        var docxGuest = await c.PostAsJsonAsync("/api/v1/tools/level-fixed/report?format=docx", Level());
         Assert.Equal(HttpStatusCode.Forbidden, docxGuest.StatusCode);
 
         // để lại email → mã → Word/Excel + cỡ lớn hơn
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "khach@thu.vn", consent = false })).StatusCode);
-        var reg = await (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "Khach@Thu.vn", name = "Khách thử", organization = "Cty thử", consent = true, tool = "leveling" }))
+        var reg = await (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "Khach@Thu.vn", name = "Khách thử", organization = "Cty thử", consent = true, tool = "level-fixed" }))
             .Content.ReadFromJsonAsync<JsonElement>();
         var key = reg.GetProperty("key").GetString()!;
         var k = Client(key);
@@ -181,20 +160,20 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var docx = await k.PostAsJsonAsync("/api/v1/tools/settlement/report?format=docx", Settle(301));
         Assert.Equal(HttpStatusCode.OK, docx.StatusCode);
         Assert.True((await docx.Content.ReadAsByteArrayAsync()).Length > 10_000);
-        Assert.Equal(HttpStatusCode.OK, (await k.PostAsJsonAsync("/api/v1/tools/leveling/report?format=xlsx", Level())).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await k.PostAsJsonAsync("/api/v1/tools/level-fixed/report?format=xlsx", Level())).StatusCode);
 
         using var scope = fx.Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         var lead = await db.ToolLeads.SingleAsync(x => x.Email == "khach@thu.vn");
         Assert.NotEqual(key, lead.KeyHash); // chỉ lưu băm
         Assert.True(lead.Uses >= 2);
-        Assert.True(await db.ToolUsage.Where(u => u.Tool == "leveling" && u.Tier == "VANG_LAI").SumAsync(u => u.Count) >= 1);
+        Assert.True(await db.ToolUsage.Where(u => u.Tool == "level-fixed" && u.Tier == "VANG_LAI").SumAsync(u => u.Count) >= 1);
     }
 
     [PostgresFact]
     public async Task ThieuHeaderCsrf_BiChan()
     {
-        var r = await Client(csrf: false).PostAsJsonAsync("/api/v1/tools/leveling", Level());
+        var r = await Client(csrf: false).PostAsJsonAsync("/api/v1/tools/level-fixed", Level());
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
     }
 }

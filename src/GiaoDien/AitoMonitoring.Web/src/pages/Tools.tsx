@@ -23,9 +23,12 @@ export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
 /** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
 const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', ...FC_IDS]
+/** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
+const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement' }
+const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'] }
+const CARDS = IDS.filter(x => !MERGED[x])
 const isFc = (id: ToolId): id is FcId => (FC_IDS as string[]).includes(id)
 const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
-const isHz = (id: ToolId) => id === 'horizontal' || id === 'hstability'
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
 let LANG: 'vi' | 'en' = 'vi'
 const KEY = 'aito.tools.key'
@@ -37,20 +40,21 @@ const L = {
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
-    names: { hst: 'Mô hình HST số liệu đập', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', 'plan-fixed': 'Bình sai lưới mặt bằng phụ thuộc',
+    sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình' } as Record<string, string>,
+    names: { hst: 'Đập – phân tích HST và dự báo chuyển vị', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', 'plan-fixed': 'Bình sai lưới mặt bằng phụ thuộc',
       'plan-free': 'Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn', horizontal: 'Bình sai lưới mặt bằng (2D)',
-      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo lún cố kết', 'tank-653': 'Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn' } as Record<ToolId, string>,
+      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Lún nền đắp – Asaoka, Hyperbol và dự báo', 'tank-653': 'Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn' } as Record<ToolId, string>,
     fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', 'plan-fixed': 'Trắc địa – chuyển dịch', 'plan-free': 'Trắc địa – chuyển dịch', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
       settlement: 'Địa kỹ thuật – nền đất yếu', 'tank-653': 'Bồn chứa – dầu khí' } as Record<ToolId, string>,
     sums: {
-      hst: 'Hồi quy bội tách ảnh hưởng mực nước, mùa và thời gian; kiểm định thống kê; phát hiện lần đo bất thường.',
+      hst: 'Phân tích HST: tách ảnh hưởng mực nước, mùa, thời gian, kiểm định thống kê, lần đo bất thường. Dự báo: HTT, HST động, ARX, Kalman, học máy, dầm công-xôn theo kịch bản mực nước.',
       'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.',
       'level-free': 'Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép.',
       'plan-fixed': 'Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép (báo cáo như HHMaps).',
       'plan-free': 'Lưới tự do định vị theo các mốc chuẩn, tự loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép góc cố định và tam giác.',
       horizontal: 'Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô; tự tính tọa độ gần đúng.',
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
-      settlement: 'Hyperbol · Asaoka (R02: cặp đo thật, neo lần đo cuối) · khớp Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %.',
+      settlement: 'Hyperbol · Asaoka (cặp đo thật, neo lần đo cuối) · Terzaghi: độ lún cuối cùng, Cv, thời điểm đạt 90 %. Dự báo nâng cao: Gompertz, ARX, Kalman, học máy, cố kết theo lịch đắp tải.',
       'tank-653': 'API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (R² ≥ 0,9), lún lệch Si/Smax, lún mép Be/Bew, lún cục bộ đáy; độ thẳng đứng, độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR.',
     } as Record<ToolId, string>,
     step1: '1. Nhập số liệu', step2: '2. Tham số', step3: '3. Kết quả', sample: 'Dùng số liệu mẫu', clear: 'Xóa', solve: 'Tính toán', solving: 'Đang tính…',
@@ -92,20 +96,21 @@ const L = {
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
-    names: { hst: 'HST model for dam data', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', 'plan-fixed': 'Horizontal network – dependent adjustment',
+    sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models' } as Record<string, string>,
+    names: { hst: 'Dams – HST analysis and displacement forecast', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', 'plan-fixed': 'Horizontal network – dependent adjustment',
       'plan-free': 'Horizontal network – free adjustment & benchmark stability', horizontal: 'Horizontal network adjustment (2D)',
-      hstability: '2D benchmark stability test', settlement: 'Consolidation settlement forecast', 'tank-653': 'Storage tank per API 653 – settlement, plumbness, roundness' } as Record<ToolId, string>,
+      hstability: '2D benchmark stability test', settlement: 'Embankment settlement – Asaoka, hyperbolic and forecast', 'tank-653': 'Storage tank per API 653 – settlement, plumbness, roundness' } as Record<ToolId, string>,
     fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', 'plan-fixed': 'Surveying – displacement', 'plan-free': 'Surveying – displacement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
       settlement: 'Geotechnics – soft ground', 'tank-653': 'Tanks – oil & gas' } as Record<ToolId, string>,
     sums: {
-      hst: 'Multiple regression separating water level, seasonal and time effects; statistical tests; outlier detection.',
+      hst: 'HST analysis: water level, seasonal and time effects, statistical tests, outliers. Forecast: HTT, dynamic HST, ARX, Kalman, ML, cantilever under a water level scenario.',
       'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report.',
       'level-free': 'Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closures.',
       'plan-fixed': 'Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures (HHMaps-style report).',
       'plan-free': 'Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, fixed-angle and triangle closures.',
       horizontal: 'Directions, angles, distances; fixed or free network, iterative least squares; error ellipses, χ² test, blunder detection; approximate coordinates computed automatically.',
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
-      settlement: 'Hyperbolic · Asaoka (R02: real reading pairs, anchored at the last reading) · Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %.',
+      settlement: 'Hyperbolic · Asaoka (real reading pairs, anchored at the last reading) · Terzaghi: final settlement, Cv, time to 90 %. Advanced forecast: Gompertz, ARX, Kalman, ML, consolidation with load history.',
       'tank-653': 'API 653 Annex B: survey points, optimum cosine curve (R² ≥ 0.9), Si vs Smax, edge settlement Be/Bew, localized bottom settlement; shell plumbness and roundness – Leica Cyclone 3DR-style report.',
     } as Record<ToolId, string>,
     step1: '1. Input data', step2: '2. Parameters', step3: '3. Results', sample: 'Use sample data', clear: 'Clear', solve: 'Calculate', solving: 'Calculating…',
@@ -209,61 +214,6 @@ function parse(text: string, kinds: string, t: Dict): { rows: (string | number)[
   return { rows, errors }
 }
 
-// ---------------------------------------------------------------- sổ đo lưới mặt bằng
-type HzUnit = 'dms' | 'deg' | 'gon'
-type HzMode = 'dir' | 'ang'
-interface HzObsIn { kind: 'DIR' | 'ANGLE' | 'DIST'; at: string; to: string; value: number; from?: string }
-interface HzPtIn { name: string; e: number | null; n: number | null; fixed: boolean }
-const blank = (v: string | undefined) => v == null || /^\s*[-—–]?\s*$/.test(v)
-/** Góc → độ thập phân. Có ký hiệu (123°45′12.3″, 123-45-12.3, 123:45:12.3) hoặc theo đơn vị chọn: DDD.MMSSs · độ thập phân · grad. */
-function angleDeg(raw: string, u: HzUnit): number {
-  const v = raw.trim().replace(/[′’]/g, "'").replace(/[″”]/g, '"').replace(/''/g, '"')
-  if (/\d\s*[°:'"-]/.test(v)) {
-    const p = v.split(/[°:'"\-\s]+/).filter(Boolean).map(num)
-    if (p.length === 0 || p.length > 3 || p.some(x => !Number.isFinite(x)) || (p[1] ?? 0) >= 60 || (p[2] ?? 0) >= 60) return NaN
-    return p[0] + (p[1] ?? 0) / 60 + (p[2] ?? 0) / 3600
-  }
-  const n = num(v)
-  if (!Number.isFinite(n)) return NaN
-  if (u === 'deg') return n
-  if (u === 'gon') return n * 0.9
-  const [ip, fp = ''] = v.replace(',', '.').split('.')
-  const f = fp.padEnd(4, '0'); const mm = Number(f.slice(0, 2)); const ss = Number(f.slice(2, 4) + '.' + (f.slice(4) || '0'))
-  if (!(mm < 60 && ss < 60)) return NaN
-  return Number(ip) + mm / 60 + ss / 3600
-}
-function parseHzPoints(text: string, t: Dict): { rows: HzPtIn[]; errors: string[] } {
-  const rows: HzPtIn[] = []; const errors: string[] = []
-  cells(text).forEach((r, idx) => {
-    const c = r.c.map(x => x.trim()); const name = c[0]
-    const e = blank(c[1]) ? null : num(c[1]); const n = blank(c[2]) ? null : num(c[2])
-    if ((e != null && !Number.isFinite(e)) || (n != null && !Number.isFinite(n)) || (e == null) !== (n == null)) { if (idx > 0) errors.push(t.parseErr(r.line, t.badNum)); return }
-    rows.push({ name, e, n, fixed: /^(1|x|\*|g|gốc|goc|fixed|f|true|y|yes|có)$/i.test(c[3] ?? '') })
-  })
-  return { rows, errors }
-}
-function parseHzObs(text: string, mode: HzMode, u: HzUnit, t: Dict): { rows: HzObsIn[]; errors: string[] } {
-  const rows: HzObsIn[] = []; const errors: string[] = []
-  cells(text).forEach((r, idx) => {
-    const c = r.c.map(x => x.trim()); const need = mode === 'dir' ? 3 : 4
-    const fail = (m: string) => { if (idx > 0) errors.push(t.parseErr(r.line, m)) }
-    if (c.length < need - 1 || !c[0] || !c[1]) return fail(t.fewCols)
-    const out: HzObsIn[] = []
-    if (mode === 'dir') {
-      if (!blank(c[2])) { const a = angleDeg(c[2], u); if (!Number.isFinite(a)) return fail(t.badAng); out.push({ kind: 'DIR', at: c[0], to: c[1], value: a }) }
-      if (!blank(c[3])) { const d = num(c[3]); if (!(d > 0)) return fail(t.badNum); out.push({ kind: 'DIST', at: c[0], to: c[1], value: d }) }
-    } else {
-      if (!c[2]) return fail(t.fewCols)
-      const a = angleDeg(c[3] ?? '', u); if (!Number.isFinite(a)) return fail(t.badAng)
-      out.push({ kind: 'ANGLE', at: c[0], from: c[1], to: c[2], value: a })
-      if (!blank(c[4])) { const d = num(c[4]); if (!(d > 0)) return fail(t.badNum); out.push({ kind: 'DIST', at: c[0], to: c[2], value: d }) }
-    }
-    if (out.length === 0) return fail(t.nothing)
-    rows.push(...out)
-  })
-  return { rows, errors }
-}
-
 // ---------------------------------------------------------------- số liệu mẫu (tổng hợp, có quy luật biết trước)
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (1664525 * s + 1013904223) >>> 0; return (s + 0.5) / 4294967296 } }
 function gauss(r: () => number, sd: number) { return sd * Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()) }
@@ -276,26 +226,6 @@ function sampleHst(): string {
     const y = 5 + 8 * z - 3 * z * z + 1.5 * Math.sin(s) + 0.8 * Math.cos(s) + 0.6 * th + 0.4 * Math.log(th) + gauss(r, 0.08) + (d === 707 ? 1.2 : 0)
     lines.push(`${fmtD(dt)}\t${h.toFixed(2)}\t${y.toFixed(3)}`)
   }
-  return lines.join('\n')
-}
-const HZ: Record<string, [number, number]> = { A: [1000, 1000], B: [1600, 1050], C: [1580, 1560], D: [1040, 1610], M1: [1310, 1290], M2: [1850, 1330] }
-const azDeg = (a: [number, number], b: [number, number]) => { const x = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; return x < 0 ? x + 360 : x }
-function dmsTxt(deg: number): string {
-  let t = Math.round((((deg % 360) + 360) % 360) * 36000) / 36000; let d = Math.floor(t); t = (t - d) * 60; let m = Math.floor(t + 1e-9); let sec = (t - m) * 60
-  if (sec >= 59.95) { sec = 0; m++ } if (m >= 60) { m = 0; d = (d + 1) % 360 }
-  return `${d}°${String(m).padStart(2, '0')}'${sec.toFixed(1).padStart(4, '0')}"`
-}
-function sampleHzPoints(fixed: boolean): string {
-  return ['Điểm\tE (m)\tN (m)\tGốc', ...Object.entries(HZ).map(([k, [e, n]]) => fixed ? (k === 'A' || k === 'B' ? `${k}\t${e.toFixed(3)}\t${n.toFixed(3)}\t1` : `${k}\t\t\t`)
-    : `${k}\t${Math.round(e)}\t${Math.round(n)}\t`)].join('\n')
-}
-function sampleHzObs(seed: number, moved: Record<string, [number, number]> = {}, blunder = false): string {
-  const r = rng(seed); const c = { ...HZ, ...moved }; const names = Object.keys(c); const lines = ['Trạm\tNgắm\tHướng\tCạnh (m)']
-  names.forEach((st, i) => names.filter(x => x !== st).forEach(to => {
-    const dir = azDeg(c[st], c[to]) - 41.7 * i + gauss(r, 1.5) / 3600 + (blunder && st === 'B' && to === 'M2' ? 12 / 3600 : 0)
-    const d = names.indexOf(to) > i ? (Math.hypot(c[to][0] - c[st][0], c[to][1] - c[st][1]) + gauss(r, 1.5) / 1000).toFixed(4) : ''
-    lines.push(`${st}\t${to}\t${dmsTxt(dir)}\t${d}`)
-  }))
   return lines.join('\n')
 }
 function sampleSettle(): string {
@@ -378,60 +308,7 @@ function NetPlot({ pts, links, ell, vec, t }: { pts: NetPt[]; links: [string, st
     <figcaption className="muted small">{ell ? t.ellScale(mag.toLocaleString()) : t.vecScale(mag.toLocaleString())}</figcaption>
   </figure>
 }
-const hzLinks = (res: any[]): [string, string][] => {
-  const seen = new Set<string>(); const out: [string, string][] = []
-  const add = (a: string, b: string) => { const key = a < b ? a + '|' + b : b + '|' + a; if (!seen.has(key)) { seen.add(key); out.push([a, b]) } }
-  res.forEach(x => { add(x.at, x.to); if (x.from) add(x.at, x.from) })
-  return out
-}
-const kindTxt = (k: string, t: Dict) => k === 'DIR' ? t.kDir : k === 'ANGLE' ? t.kAng : t.kDist
-function dmsShow(v: number) { return dmsTxt(v).replace("'", '′').replace('"', '″') }
-
-function HzTables({ r, t }: { r: any; t: Dict }) {
-  const maxW = Math.max(0, ...(r.residuals as any[]).map(x => Math.abs(x.w)))
-  return <>
-    <Kpis items={[[t.s0, n3(r.s0, 3)], [t.chi2, `${n3(r.chi2, 2)} → ${r.globalTestPassed ? t.pass : t.fail}`, r.globalTestPassed ? 'ok' : 'err'],
-      [t.maxw, n3(maxW, 2), maxW > r.wCritical ? 'err' : 'ok'], [t.dof, String(r.dof)], [t.iters, String(r.iterations)]]} />
-    <h4>{t.plot}</h4>
-    <NetPlot t={t} pts={(r.points as any[]).map(p => ({ name: p.point, e: p.e, n: p.n, fixed: p.fixed }))} links={hzLinks(r.residuals)}
-      ell={Object.fromEntries((r.points as any[]).filter(p => !p.fixed).map(p => [p.point, { a: p.ellAMm, b: p.ellBMm, az: p.ellAzDeg }]))} />
-    <h4>{t.coords}</h4>
-    <div className="scroll"><table className="grid small"><thead><tr><th>{t.point}</th><th className="num">E / Y (m)</th><th className="num">N / X (m)</th><th className="num">{t.mp}</th>
-      <th className="num">{t.ellA}</th><th className="num">{t.ellB}</th><th className="num">{t.ellAz}</th><th /></tr></thead>
-      <tbody>{(r.points as any[]).map(x => <tr key={x.point}><td className="mono">{x.point}</td><td className="num mono">{x.e.toFixed(4)}</td><td className="num mono">{x.n.toFixed(4)}</td>
-        <td className="num">{x.fixed ? '—' : n3(x.sigmaPMm, 2)}</td><td className="num">{x.fixed ? '—' : n3(x.ellAMm, 2)}</td><td className="num">{x.fixed ? '—' : n3(x.ellBMm, 2)}</td>
-        <td className="num">{x.fixed ? '—' : n3(x.ellAzDeg, 1)}</td>
-        <td>{x.fixed ? <span className="tag">{t.fixedPt}</span> : x.provisional ? <span className="tag none" title={t.approxPt}>{t.newPt} *</span> : <span className="tag none">{t.newPt}</span>}</td></tr>)}</tbody></table></div>
-    <h4>{t.obs}</h4>
-    <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{t.kind}</th><th>{t.station}</th><th>{t.backsight}</th><th>{t.to}</th><th className="num">{t.obsV}</th>
-      <th className="num">{t.vU}</th><th className="num">{t.r}</th><th className="num">{t.w}</th><th /></tr></thead>
-      <tbody>{(r.residuals as any[]).map(x => <tr key={x.index} className={x.suspect ? 'tl-bad' : ''}><td>{x.index}</td><td>{kindTxt(x.kind, t)}</td><td className="mono">{x.at}</td>
-        <td className="mono">{x.from ?? ''}</td><td className="mono">{x.to}</td><td className="num mono">{x.kind === 'DIST' ? x.observed.toFixed(4) : dmsShow(x.observed)}</td>
-        <td className="num">{n3(x.v, 2)}</td><td className="num">{n3(x.redundancy, 2)}</td><td className="num">{n3(x.w, 2)}</td>
-        <td>{x.suspect ? <span className="tag err">{t.suspect}</span> : x.overCritical ? <span className="tag warn">{t.spill}</span> : null}</td></tr>)}</tbody></table></div>
-  </>
-}
-
-function HzStabilityView({ r, t }: { r: any; t: Dict }) {
-  const e1 = r.epoch1
-  return <>
-    <Kpis items={[[t.datum, (r.datum as string[]).join(', '), 'ok'], [t.unstable, (r.unstable as string[]).length ? (r.unstable as string[]).join(', ') : t.none, (r.unstable as string[]).length ? 'err' : 'ok'],
-      [t.s0, n3(r.s0Pooled, 3)], [t.dof, String(r.dofPooled)]]} />
-    <h4>{t.steps}</h4><ol className="tl-steps">{(r.steps as string[]).map(s => <li key={s}>{s}</li>)}</ol>
-    <h4>{t.plot}</h4>
-    <NetPlot t={t} pts={(e1.points as any[]).map(p => ({ name: p.point, e: p.e, n: p.n, fixed: (r.datum as string[]).includes(p.point) }))} links={hzLinks(e1.residuals)}
-      vec={Object.fromEntries((r.points as any[]).map(p => [p.point, { de: p.deMm, dn: p.dnMm, code: p.code }]))} />
-    <div className="scroll"><table className="grid small"><thead><tr><th>{t.point}</th><th className="num">{t.de}</th><th className="num">{t.dn}</th><th className="num">{t.disp}</th><th className="num">{t.az}</th>
-      <th className="num">{t.sd}</th><th className="num">{t.test}</th><th className="num">{t.crit}</th><th>{t.status}</th></tr></thead>
-      <tbody>{(r.points as any[]).map(x => <tr key={x.point}><td className="mono">{x.point}</td><td className="num">{n3(x.deMm, 2)}</td><td className="num">{n3(x.dnMm, 2)}</td>
-        <td className="num"><b>{n3(x.displacementMm, 2)}</b></td><td className="num">{n3(x.azimuthDeg, 1)}</td><td className="num">{n3(x.sigmaMm, 2)}</td>
-        <td className="num">{n3(x.testValue, 2)}</td><td className="num">{n3(x.critical, 2)}</td><td><StatusTag code={x.code} text={x.status} /></td></tr>)}</tbody></table></div>
-    <Notes notes={r.notes} t={t} />
-  </>
-}
-
 const tagOf = (code: string) => code === 'STABLE' ? 'ok' : code === 'MOVED' || code === 'REF_MOVED' ? 'err' : code === 'REF_SMALL' ? 'warn' : 'none'
-function StatusTag({ code, text }: { code: string; text: string }) { return <span className={'tag ' + tagOf(code)}>{text}</span> }
 
 function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Dict }) {
   const ok = (r.methods as any[]).filter(m => m.ok && m.curve.length)
@@ -794,38 +671,22 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
 
 // ---------------------------------------------------------------- một công cụ
 function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | null; onUnlock: () => void; t: Dict; lang: string }) {
-  const [text, setText] = useState(''); const [text2, setText2] = useState('')
+  const [text, setText] = useState('');
   const [name, setName] = useState(''); const [unit, setUnit] = useState('mm')
   const [hdeg, setHdeg] = useState(4); const [harm, setHarm] = useState(2); const [tlin, setTlin] = useState(true); const [tlog, setTlog] = useState(true)
-  const [refs, setRefs] = useState('')
   const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
-  const [ptsTxt, setPtsTxt] = useState(''); const [mode, setMode] = useState<HzMode>('dir'); const [aUnit, setAUnit] = useState<HzUnit>('dms')
-  const [sigDir, setSigDir] = useState('2'); const [sigA, setSigA] = useState('2'); const [sigB, setSigB] = useState('2')
-  const hz = isHz(id)
-  const kinds = id === 'hst' ? 'dnn' : id === 'settlement' ? 'dn' : 'ssnn'
+  const kinds = id === 'hst' ? 'dnn' : 'dn'
   const p1 = useMemo(() => parse(text, kinds, t), [text, kinds, t])
-  const p2 = useMemo(() => parse(text2, kinds, t), [text2, kinds, t])
-  const h1 = useMemo(() => parseHzObs(text, mode, aUnit, t), [text, mode, aUnit, t])
-  const h2 = useMemo(() => parseHzObs(text2, mode, aUnit, t), [text2, mode, aUnit, t])
-  const hp = useMemo(() => parseHzPoints(ptsTxt, t), [ptsTxt, t])
-  const c1 = hz ? h1 : p1; const c2 = hz ? h2 : p2
+  const c1 = p1
   const sample = () => {
     setRes(null); setErr(null)
     if (id === 'hst') { setText(sampleHst()); setName('Con lắc thuận P1 – đập bê tông (mẫu)'); setUnit('mm'); setHdeg(2); setHarm(1) }
     if (id === 'settlement') { setText(sampleSettle()); setHdr('5'); setStart(''); setName('Mốc lún ML-01 – nền đất yếu (mẫu)') }
-    if (id === 'horizontal') { setPtsTxt(sampleHzPoints(true)); setText(sampleHzObs(5, {}, true)); setMode('dir'); setAUnit('dms'); setSigDir('1.5'); setSigA('1.5'); setSigB('1'); setName('Lưới khống chế mặt bằng đập (mẫu)') }
-    if (id === 'hstability') {
-      setPtsTxt(sampleHzPoints(false)); setText(sampleHzObs(7)); setText2(sampleHzObs(8, { D: [HZ.D[0] + 0.011, HZ.D[1] - 0.009], M1: [HZ.M1[0] - 0.006, HZ.M1[1] + 0.008] }))
-      setMode('dir'); setAUnit('dms'); setSigDir('1.5'); setSigA('1.5'); setSigB('1'); setRefs('A, B, C, D'); setName('Lưới quan trắc chuyển dịch ngang (mẫu)')
-    }
   }
   const body = (): unknown => {
     if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: p1.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    const sig = { sigmaDirSec: num(sigDir), sigmaDistMm: num(sigA), sigmaDistPpm: num(sigB) || 0 }
-    if (id === 'horizontal') return { name, ...sig, points: hp.rows, observations: h1.rows }
-    if (id === 'hstability') return { name, ...sig, points: hp.rows, epoch1: h1.rows, epoch2: h2.rows, reference: refs.split(/[,;\s]+/).filter(Boolean) }
     return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom) : null, asaokaResample: resample, rows: p1.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
@@ -843,8 +704,8 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
     if (first.current) { first.current = false; return }
     if (res != null) void solve()
   }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const errs = [...c1.errors, ...c2.errors, ...(hz ? hp.errors : [])]
-  const colsTxt = hz ? (mode === 'dir' ? t.hzObsDir : t.hzObsAng) : t.cols[id]
+  const errs = c1.errors
+  const colsTxt = t.cols[id]
   const ta = (v: string, set: (s: string) => void, label: string, parsed: { rows: unknown[] }) => <label className="tl-ta">{label}
     <textarea value={v} onChange={e => setText_(set, e.target.value)} spellCheck={false} rows={10} placeholder={colsTxt} />
     <span className="muted small">{t.rows(parsed.rows.length)}</span></label>
@@ -852,11 +713,9 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   return <div className="tl-tool">
     <div className="tl-panel">
       <div className="tl-ph"><h3>{t.step1}</h3><span className="grow" /><button type="button" onClick={sample}>{t.sample}</button>
-        <button type="button" className="small" onClick={() => { setText(''); setText2(''); setPtsTxt(''); setRes(null) }}>{t.clear}</button></div>
+        <button type="button" className="small" onClick={() => { setText(''); setRes(null) }}>{t.clear}</button></div>
       <p className="muted small">{t.pasteHint} <b>{colsTxt}</b></p>
-      {hz && <label className="tl-ta">{t.hzPts}<textarea value={ptsTxt} onChange={e => setText_(setPtsTxt, e.target.value)} spellCheck={false} rows={5} placeholder={t.hzPtsCols} />
-        <span className="muted small">{t.hzPtsCols} · {t.rows(hp.rows.length)}</span></label>}
-      {id === 'hstability' ? <div className="tl-two">{ta(text, setText, t.e1, c1)}{ta(text2, setText2, t.e2, c2)}</div> : ta(text, setText, '', c1)}
+      {ta(text, setText, '', c1)}
       {errs.length > 0 && <ul className="tl-perr">{errs.slice(0, 6).map(e => <li key={e}>{e}</li>)}{errs.length > 6 && <li>…</li>}</ul>}
       <h3>{t.step2}</h3>
       <div className="tl-params">
@@ -868,14 +727,6 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
           <label className="check"><input type="checkbox" checked={tlin} onChange={e => setTlin(e.target.checked)} />{t.tlin}</label>
           <label className="check"><input type="checkbox" checked={tlog} onChange={e => setTlog(e.target.checked)} />{t.tlog}</label>
         </>}
-        {hz && <>
-          <label>{t.hzMode}<select value={mode} onChange={e => { setMode(e.target.value as HzMode); setRes(null) }}><option value="dir">{t.modeDir}</option><option value="ang">{t.modeAng}</option></select></label>
-          <label>{t.angUnit}<select value={aUnit} onChange={e => { setAUnit(e.target.value as HzUnit); setRes(null) }}><option value="dms">{t.uDms}</option><option value="deg">{t.uDeg}</option><option value="gon">{t.uGon}</option></select></label>
-          <label>{t.sigDir}<input value={sigDir} onChange={e => setSigDir(e.target.value)} inputMode="decimal" /></label>
-          <label>{t.sigA}<input value={sigA} onChange={e => setSigA(e.target.value)} inputMode="decimal" /></label>
-          <label>{t.sigB}<input value={sigB} onChange={e => setSigB(e.target.value)} inputMode="decimal" /></label>
-        </>}
-        {id === 'hstability' && <label className="tl-wide">{t.refs}<input value={refs} onChange={e => setRefs(e.target.value)} placeholder="A, B, C, D" /></label>}
         {id === 'settlement' && <>
           <label>{t.start}<input value={start} onChange={e => setStart(e.target.value)} placeholder="dd/mm/yyyy" /></label>
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
@@ -892,8 +743,6 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
           title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       {id === 'hst' && <HstView r={res} unit={unit || '—'} t={t} />}
-      {id === 'horizontal' && <><HzTables r={res} t={t} /><Notes notes={(res as { notes: string[] }).notes} t={t} /></>}
-      {id === 'hstability' && <HzStabilityView r={res} t={t} />}
       {id === 'settlement' && <SettleView r={res} rows={usedRows} t={t} />}
     </div>}
   </div>
@@ -946,10 +795,11 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
-      <div className="art-cards">{IDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
+      <div className="art-cards">{CARDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
     </> : <>
-      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(id)}</h2><span className="tl-field">{fl(id)}</span></div>
-      <p className="muted">{su(id)}</p>
+      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2><span className="tl-field">{fl(MERGED[id] ?? id)}</span></div>
+      <p className="muted">{su(MERGED[id] ?? id)}</p>
+      {PAIR[id] && <div className="tabs subtabs" role="tablist">{PAIR[id]!.map(x => <button key={x} type="button" role="tab" aria-selected={x === id} className={x === id ? 'on' : ''} onClick={() => go(x)}>{t.sub[x]}</button>)}</div>}
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
         : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}

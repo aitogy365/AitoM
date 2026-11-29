@@ -4,7 +4,9 @@
     <ProjectReference Include="..\..\DungChung\AitoMonitoring.Contracts\AitoMonitoring.Contracts.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-  </PropertyGroup>
+  <ItemGroup>
+    <!-- AitoGeoConvert: tham số phép chuyển datum trích từ EPSG (PROJ proj.db) – dữ liệu có nguồn, không viết trong mã -->
+    <EmbeddedResource Include="GeoConvert\datum-operations.json" LogicalName="GeoConvert.datum-operations.json" />
+  </ItemGroup>
 
 </Project>

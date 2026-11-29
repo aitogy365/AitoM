@@ -1,0 +1,23 @@
+{
+  "source": "PROJ 9.9.0 proj.db – EPSG v13.102 (2026-08-27), trích bảng helmert_transformation_table 29/11/2026. Tham số đổi sang quy ước position vector như +towgs84 của PROJ (EPSG 9607 coordinate frame: đổi dấu rx, ry, rz).",
+  "operations": [
+    {
+      "id": "EPSG:6960", "name": "VN-2000 to WGS 84 (2) – toàn quốc", "datum": "VN-2000", "default": true,
+      "dx": -191.90441429, "dy": -39.30318279, "dz": -111.45032835, "rx": 0.00928836, "ry": -0.01975479, "rz": 0.00427372, "ds": 0.252906278,
+      "accuracyM": 1.0, "extent": { "name": "Vietnam - onshore", "south": 8.33, "north": 23.4, "west": 102.14, "east": 109.53 },
+      "note": "Bộ 7 tham số quốc gia (QĐ 05/2007/QĐ-BTNMT); trùng +towgs84 trong định nghĩa PROJ của EPSG:4756/3405/3406/5896–5899."
+    },
+    {
+      "id": "EPSG:5194", "name": "VN-2000 to WGS 84 (1) – ĐBSCL 02 và 03", "datum": "VN-2000", "default": false,
+      "dx": -192.873, "dy": -39.382, "dz": -111.202, "rx": -0.00205, "ry": -0.0005, "rz": 0.00335, "ds": 0.0188,
+      "accuracyM": 1.0, "extent": { "name": "Vietnam - DBSCL 02 and 03", "south": 9.35, "north": 11.04, "west": 104.24, "east": 107.11 },
+      "note": "Phép khu vực Đồng bằng sông Cửu Long. PROJ/PostGIS tự chọn phép này khi dùng mã EPSG trong vùng; lệch phép toàn quốc ~0,8 m."
+    },
+    {
+      "id": "EPSG:1065", "name": "Lao 1997 to WGS 84 (1)", "datum": "Lao 1997", "default": true,
+      "dx": 44.585, "dy": -131.212, "dz": -39.544, "rx": 0, "ry": 0, "rz": 0, "ds": 0,
+      "accuracyM": 5.0, "extent": { "name": "Laos", "south": 13.92, "north": 22.5, "west": 100.09, "east": 107.64 },
+      "note": "3 tham số dịch chuyển, độ chính xác 5 m."
+    }
+  ]
+}

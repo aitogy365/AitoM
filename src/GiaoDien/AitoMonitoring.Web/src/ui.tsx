@@ -28,7 +28,9 @@ export function ErrorBox({ error }: { error: unknown }) {
 /** Bước lùi lịch sử của hộp thoại vừa đóng – đã xong khi resolve. */
 let pendingBack: Promise<void> = Promise.resolve()
 
-export function Modal({ title, onClose, children, wide, dirty }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; dirty?: boolean }) {
+export function Modal({ title, onClose, children, wide, dirty, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; dirty?: boolean
+  /** Chân cố định của chuẩn biểu mẫu (29/11/2026): ghi chú trái – nút phải; nút gửi dùng thuộc tính form="…" */
+  footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const dirtyRef = useRef(dirty); dirtyRef.current = dirty
   const closeRef = useRef(onClose); closeRef.current = onClose
@@ -66,8 +68,62 @@ export function Modal({ title, onClose, children, wide, dirty }: { title: string
     <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onCancel={e => { e.preventDefault(); tryClose() }}>
       <header><h3>{title}</h3><button type="button" className="icon" aria-label={tx('Đóng')} onClick={tryClose}>×</button></header>
       <div className="modal-body">{children}</div>
+      {footer && <footer className="modal-foot">{footer}</footer>}
     </dialog>
   )
+}
+
+// ======================================================================= Chuẩn biểu mẫu (29/11/2026)
+const ICONS: Record<string, string> = {
+  sensor: 'M12 2a3 3 0 0 1 3 3v7.1a5 5 0 1 1-6 0V5a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v8.2l-.5.3a3 3 0 1 0 3 0l-.5-.3V5a1 1 0 0 0-1-1z',
+  formula: 'M5 4h14v2H8.4l5 6-5 6H19v2H5v-1.6L10.8 12 5 5.6z',
+  coef: 'M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l3 2-3 2z',
+  zero: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1 3h2v5h4v2h-6z',
+  alarm: 'M12 2l10 18H2zm0 4.2L5.4 18h13.2zM11 10h2v4h-2zm0 5h2v2h-2z',
+  pin: 'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  fetch: 'M12 3v9.6l3.3-3.3 1.4 1.4L11 16.4 5.3 10.7l1.4-1.4L10 12.6V3zM4 18h14v2H4z',
+  info: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v7h2v-7zm0-4v2h2V6z',
+  logger: 'M4 5h16v14H4zm2 2v10h12V7zm2 2h3v2H8zm0 4h8v2H8z',
+  link: 'M10.6 13.4a1 1 0 0 0 1.4 1.4l4.6-4.6a3 3 0 0 0-4.2-4.2L10 8.4l1.4 1.4 2.4-2.4a1 1 0 0 1 1.4 1.4zm2.8-2.8a1 1 0 0 0-1.4-1.4L7.4 13.8a3 3 0 0 0 4.2 4.2l2.4-2.4-1.4-1.4-2.4 2.4a1 1 0 0 1-1.4-1.4z',
+  project: 'M3 6h7l2 2h9v11H3zm2 4v7h14v-7z',
+}
+/** Biểu tượng nét đơn của chuẩn biểu mẫu (SVG nội bộ, theo màu chữ). */
+export function Ico({ name, size = 16 }: { name: keyof typeof ICONS | string; size?: number }) {
+  return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name] ?? ICONS.info} fill="currentColor" fillRule="evenodd" /></svg>
+}
+
+/** Ô số thông minh: đơn vị nằm trong ô; nhận dấu phẩy thập phân; không phải số → viền đỏ + gợi ý. */
+export function NumField({ label, unit, value, onChange, required, hint, className, title, placeholder }: { label: ReactNode; unit?: string; value: string
+  onChange: (v: string) => void; required?: boolean; hint?: ReactNode; className?: string; title?: string; placeholder?: string }) {
+  const v = value.trim()
+  const bad = v !== '' && !Number.isFinite(Number(v.replace(',', '.')))
+  return <label className={'field' + (className ? ' ' + className : '')} title={title}>
+    <span className="field-label">{label}{required && <span className="req">*</span>}</span>
+    <span className={'input-unit' + (bad ? ' bad' : '')}>
+      <input className="num" inputMode="decimal" value={value} placeholder={placeholder} aria-invalid={bad || undefined}
+        onChange={e => onChange(e.target.value)} onBlur={e => { const t = e.target.value.trim(); if (/^-?\d+,\d+$/.test(t)) onChange(t.replace(',', '.')) }} />
+      {unit && <em>{unit}</em>}
+    </span>
+    {bad ? <span className="hint err-text">{tx('Nhập số (vd. 0.1345 hoặc -1.2E-6).')}</span> : hint && <span className="hint">{hint}</span>}
+  </label>
+}
+
+export interface Tip { kind: 'todo' | 'err' | 'info' | 'ok'; text: string }
+/**
+ * "Đang ở đâu" + Trợ lý (chủ dự án 29/11/2026): đường dẫn vị trí hiện tại và danh sách việc cần làm tiếp, tính từ dữ liệu đang nhập.
+ * Thu gọn được; trạng thái thu/mở nhớ theo trình duyệt.
+ */
+export function Where({ path, tips }: { path: string[]; tips?: Tip[] }) {
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem('aito.assist') !== '0' } catch { return true } })
+  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('aito.assist', v ? '1' : '0') } catch { /* bỏ qua */ } }
+  const todo = (tips ?? []).filter(t => t.kind === 'todo' || t.kind === 'err').length
+  return <div className="where">
+    <nav className="crumbs" aria-label={tx('Bạn đang ở')}><span className="crumb-k">{tx('Bạn đang ở')}</span>
+      {path.map((p, i) => <span key={i} className={i === path.length - 1 ? 'crumb on' : 'crumb'}>{p}</span>)}</nav>
+    {tips && <button type="button" className={'assist-btn' + (todo ? ' has' : '')} aria-expanded={open} onClick={toggle}>
+      <Ico name="info" />{tx('Trợ lý')}{todo > 0 && <b>{todo}</b>}</button>}
+    {tips && open && <ul className="assist">{tips.map((t, i) => <li key={i} className={t.kind}>{t.text}</li>)}</ul>}
+  </div>
 }
 
 export function StatusTag({ status }: { status: string }) {

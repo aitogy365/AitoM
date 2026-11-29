@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
-import { ErrorBox, Modal } from '../ui'
+import { ErrorBox, Ico, Modal, NumField, Where, type Tip } from '../ui'
 import { notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
@@ -267,23 +267,59 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
 
   if (!lib || !tlib || !ready) return <section className="card"><ErrorBox error={error} /><p className="muted">…</p></section>
   const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load, conn }
-  return <section className="card">
-    <div className="toolbar"><h3 className="grow">{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
+  return <section className="card wizard">
+    <div className="wizard-head"><Ico name="project" size={20} /><h3>{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
       <button type="button" onClick={() => void onClose()}>{tx('Đóng')}</button></div>
     <ol className="steps">{STEPS.map((s, i) => <li key={s.vi} className={i === step ? 'on' : i < step ? 'done' : ''}>
-      <button type="button" onClick={() => setStep(i)}>{i + 1}. {tx(s)}</button></li>)}</ol>
+      <button type="button" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}><span className="n">{i < step ? '✓' : i + 1}</span>{tx(s)}</button></li>)}</ol>
+    <Where path={[tx('Thiết lập dự án'), p.name || tx('Dự án mới'), `${tx('Bước')} ${step + 1}/${STEPS.length} · ${tx(STEPS[step])}`]}
+      tips={wizardTips(step, p, loggers, gws, lib, !!projectId)} />
     {step === 0 && <StepProject {...props} customers={customers} />}
     {step === 1 && <StepLoggers {...props} />}
     {step === 2 && <StepTransport {...props} />}
     {step === 3 && <StepSensors {...props} />}
     {step === 4 && <StepReview {...props} customers={customers} />}
     <ErrorBox error={error} />
-    <div className="actions">
+    <div className="wizard-foot">
       {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('← Quay lại')}</button>}
-      {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => setStep(step + 1)}>{tx('Tiếp →')}</button>}
+      <span className="grow muted small">{tx('Bước')} {step + 1}/{STEPS.length}</span>
       {(step === STEPS.length - 1 || projectId) && <button type="button" className={step === STEPS.length - 1 ? 'primary' : ''} disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
+      {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => setStep(step + 1)}>{tx('Tiếp →')}</button>}
     </div>
   </section>
+}
+
+/** Trợ lý của trình thiết lập: việc còn thiếu ở bước đang đứng, tính từ dữ liệu đang nhập (chủ dự án 29/11/2026). */
+function wizardTips(step: number, p: WProject, loggers: WLogger[], gws: WGateway[], lib: SetupLibraryData, saved: boolean): Tip[] {
+  const out: Tip[] = []
+  const sensors = loggers.flatMap(l => l.sensors)
+  if (step === 0) {
+    if (!p.name.trim()) out.push({ kind: 'todo', text: tx('Nhập tên dự án.') })
+    if (p.customerId === 'NEW' && !p.newCustomer.trim()) out.push({ kind: 'todo', text: tx('Nhập tên khách hàng mới.') })
+    if (!p.lat.trim() || !p.lon.trim()) out.push({ kind: 'info', text: tx('Chưa có tọa độ dự án – bấm lên bản đồ để chọn vị trí.') })
+  } else if (step === 1) {
+    if (loggers.length === 0) out.push({ kind: 'todo', text: tx('Chọn loại datalogger, số lượng rồi bấm "+ Thêm".') })
+    const noSerial = loggers.filter(l => !l.serial.trim()).length
+    if (noSerial) out.push({ kind: 'todo', text: tx('Nhập serial cho {a} datalogger (ghi trên tem thiết bị).', { a: noSerial }) })
+  } else if (step === 2) {
+    for (const l of loggers) {
+      const name = `${l.profileCode} ${l.serial || '—'}`
+      if (l.conn.locked) continue
+      if (l.conn.kind === 'USR_M300' && (!l.conn.gatewayKey || !l.conn.port)) out.push({ kind: 'todo', text: tx('{a}: chọn USR-M300 và cổng COM.', { a: name }) })
+      else if (l.conn.kind !== 'USR_M300' && !l.conn.machineId) out.push({ kind: 'todo', text: tx('{a}: chọn máy thu thập (hoặc để gán sau).', { a: name }) })
+      else if (l.conn.kind === 'COLLECTOR' && !PUSH[l.profileCode] && !l.conn.port.trim()) out.push({ kind: 'todo', text: tx('{a}: nhập cổng COM (vd. COM3).', { a: name }) })
+    }
+    if (loggers.some(l => l.conn.kind === 'USR_M300') && gws.length === 0) out.push({ kind: 'todo', text: tx('Thêm USR-M300 trước khi gán datalogger.') })
+  } else if (step === 3) {
+    const empty = loggers.filter(l => l.sensors.length === 0)
+    if (empty.length) out.push({ kind: 'todo', text: tx('Gắn cảm biến cho: {a}.', { a: empty.map(l => l.serial || l.profileCode).join(', ') }) })
+    const wait = sensors.filter(s => waiting(lib, s)).map(s => s.name)
+    if (wait.length) out.push({ kind: 'todo', text: tx('Bổ sung hệ số / số đọc ban đầu: {a} (bấm tên cảm biến để mở).', { a: wait.slice(0, 8).join(', ') + (wait.length > 8 ? '…' : '') }) })
+  } else {
+    out.push({ kind: saved ? 'info' : 'todo', text: saved ? tx('Sửa xong ở bước nào cũng bấm Lưu; khung Kiểm tra kết nối cập nhật mỗi 10 giây.') : tx('Kiểm tra lại rồi bấm Lưu để tạo dự án.') })
+  }
+  if (out.length === 0) out.push({ kind: 'ok', text: step < STEPS.length - 1 ? tx('Bước này đã đủ – bấm "Tiếp →".') : tx('Đã đủ thông tin.') })
+  return out
 }
 
 function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
@@ -658,7 +694,7 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
   transferOn: boolean; names: string[]; onClose: () => void; onDone: (s: WSensor) => void }) {
   const [s, setS] = useState(init)
   // Lấy số đọc ban đầu (chủ dự án 29/11/2026): số đọc gốc mới nhất của kênh → R₀ (10³Hz² = digit) + nhiệt độ ban đầu; chỉ điền ô, bấm Xong/Lưu mới ghi
-  const [take, setTake] = useState<Record<number, { busy?: boolean; note?: string }>>({})
+  const [take, setTake] = useState<Record<number, { busy?: boolean; note?: string; ok?: boolean }>>({})
   const set = (x: Partial<WSensor>) => setS({ ...s, ...x })
   const setSig = (i: number, x: Partial<WSig>) => setS({ ...s, sigs: s.sigs.map((g, j) => j === i ? { ...g, ...x } : g) })
   const allowed = typesForLogger(lib, l)
@@ -681,72 +717,112 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       const at = r.readings.find(x => x.dimension === 'frequency')?.at
       if (r.digit == null) { setTake({ ...take, [i]: { note: tx('Kênh {a} chưa có số đọc.', { a: g.channel }) } }); return }
       setSig(i, { r0: r.digit.toFixed(2), t0: r.temperature != null ? r.temperature.toFixed(1) : g.t0 })
-      setTake({ ...take, [i]: { note: tx('Số đọc lúc {a}', { a: at ? new Date(at).toLocaleString() : '—' }) } })
+      setTake({ ...take, [i]: { ok: true, note: tx('Đã điền số đọc lúc {a} – kiểm tra rồi bấm Xong, Lưu.', { a: at ? new Date(at).toLocaleString() : '—' }) } })
     } catch (e) { setTake({ ...take, [i]: { note: e instanceof Error ? e.message : String(e) } }) }
   }
-  return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)}>
-    <form onSubmit={e => { e.preventDefault(); if (!dup) onDone(s) }}>
-      <fieldset><legend>{tx('Cảm biến')}</legend><div className="grid3">
-        <label>{tx('Tên')}<input value={s.name} onChange={e => set({ name: e.target.value })} required maxLength={40} /></label>
-        <label>{tx('Serial')}<input value={s.serial} onChange={e => set({ serial: e.target.value })} maxLength={64} placeholder={tx('để trống = bổ sung sau')} /></label>
-        <label>{tx('Hãng')}<select value={s.brand} onChange={e => {
+  const zeroLabel = aceAbc ? tx('Số đọc ban đầu') : ace ? tx('Zero Reading') : tx('Số đọc zero R₀')
+  const tLabel = ace ? tx('Nhiệt độ ban đầu Ti') : tx('Nhiệt độ lúc zero T₀')
+  const foot = <>
+    <span className="foot-note">{dup ? <span className="err-text">{tx('Tên {a} đã có trong dự án.', { a: s.name })}</span>
+      : tx('Ô trống bổ sung sau được: vẫn thu số gốc (Hz, °C, mA…); đủ hệ số thì hệ thống tự tính lại toàn bộ. Chưa nhập ngưỡng: chưa cảnh báo.')}</span>
+    <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
+      <button className="primary" form="sensor-form" disabled={dup}>{tx('Xong')}</button></div></>
+  return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)} footer={foot}>
+    <Where path={[tx('Thiết lập dự án'), tx('Bước 4 · Cảm biến'), `${l.serial || '—'} · ${tx('kênh')} ${s.sigs.map(g => g.channel || '—').join(', ')}`, s.name]}
+      tips={sensorTips(s, m, fields, dup)} />
+    <form id="sensor-form" className="sensor-form" onSubmit={e => { e.preventDefault(); if (!dup) onDone(s) }}>
+      <fieldset><legend><Ico name="sensor" />{tx('Thông tin cảm biến')}</legend><div className="form-grid">
+        <label><span className="field-label">{tx('Tên')}<span className="req">*</span></span>
+          <input value={s.name} onChange={e => set({ name: e.target.value })} required maxLength={40} aria-invalid={dup || undefined} /></label>
+        <label><span className="field-label">{tx('Serial')}</span><input value={s.serial} onChange={e => set({ serial: e.target.value })} maxLength={64} placeholder={tx('để trống = bổ sung sau')} /></label>
+        <label><span className="field-label">{tx('Hãng')}</span><select value={s.brand} onChange={e => {
           const b = e.target.value
           const mm = lib.brands.find(x => x.code === b)?.models.find(x => typesFor(lib, b, x.code, allowed).some(y => y.signals.length === t.signals.length))?.code ?? ''
           const tt = typesFor(lib, b, mm, allowed).find(y => y.signals.length === t.signals.length) ?? t
           const ms = methodsFor(lib, b, mm, tt)
           set({ brand: b, model: mm, type: tt.code, quantity: tt.quantities[0].code, unit: tt.quantities[0].units[0], method: (ms[0] ?? tt.methods[0]).code })
         }}>{lib.brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
-        {s.brand !== OTHER && <label>{tx('Model')}<select value={s.model} onChange={e => {
+        {s.brand !== OTHER ? <label><span className="field-label">{tx('Model')}</span><select value={s.model} onChange={e => {
           const tt = typesFor(lib, s.brand, e.target.value, allowed).find(y => y.signals.length === t.signals.length) ?? t
           const ms = methodsFor(lib, s.brand, e.target.value, tt); const mdd = modelOf(lib, s.brand, e.target.value)
           const qq = tt.quantities[0]
           set({ model: e.target.value, type: tt.code, quantity: qq.code, unit: mdd && qq.units.includes(mdd.defaultUnit) ? mdd.defaultUnit : qq.units[0], method: (ms[0] ?? tt.methods[0]).code })
         }}>{(lib.brands.find(b => b.code === s.brand)?.models ?? []).filter(x => typesFor(lib, s.brand, x.code, allowed).length > 0)
-          .map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>}
-        {t.quantities.length > 1 && <label>{tx('Đại lượng')}<select value={s.quantity} onChange={e => { const qq = t.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0] }) }}>
-          {t.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>}
-        <label>{tx('Đơn vị')}<select value={s.unit} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
-        <label>{tx('Công thức')}<select value={m.code} onChange={e => set({ method: e.target.value })}>{methods.map(x => <option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
-        <label>{tx('Dải đo')}<span className="row-line">
-          <input className="num" value={s.lo} onChange={e => set({ lo: e.target.value })} aria-label={tx('Nhỏ nhất')} />…
-          <input className="num" value={s.hi} onChange={e => set({ hi: e.target.value })} aria-label={tx('Lớn nhất')} /></span></label>
-        {md && md.presets.length > 0 && <label>{tx('Bộ hệ số theo dải đo của hãng')}<select value="" onChange={e => {
+          .map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label> : <span />}
+        <label><span className="field-label">{tx('Đại lượng')}</span><select value={s.quantity} disabled={t.quantities.length < 2}
+          onChange={e => { const qq = t.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0] }) }}>
+          {t.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>
+        <label><span className="field-label">{tx('Đơn vị')}</span><select value={s.unit} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
+        <div className="field span2"><span className="field-label">{tx('Dải đo')} <span className="unit">({s.unit})</span></span>
+          <div className="range-pair"><input className="num" value={s.lo} onChange={e => set({ lo: e.target.value })} aria-label={tx('Nhỏ nhất')} placeholder={tx('Nhỏ nhất')} />
+            <span>→</span><input className="num" value={s.hi} onChange={e => set({ hi: e.target.value })} aria-label={tx('Lớn nhất')} placeholder={tx('Lớn nhất')} /></div></div>
+        {transferOn && <label className="span2"><span className="field-label">{tx('Gửi cơ quan – ký hiệu thông số')}</span>
+          <input value={s.tp} onChange={e => set({ tp: e.target.value })} placeholder="MUCNUOC" maxLength={32} /></label>}
+      </div></fieldset>
+
+      <fieldset><legend><Ico name="formula" />{tx('Công thức tính')}{m.brand && <span className="legend-note">{tx('theo phiếu hiệu chuẩn của hãng')}</span>}</legend><div className="form-grid">
+        <label className="span3"><span className="field-label">{tx('Công thức')}</span>
+          <select value={m.code} onChange={e => set({ method: e.target.value })}>{methods.map(x => <option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
+        {md && md.presets.length > 0 && <label className="span2"><span className="field-label">{tx('Bộ hệ số theo dải đo của hãng')}</span><select value="" onChange={e => {
           const pr = md.presets[Number(e.target.value)]
           if (pr) setS({ ...s, sigs: s.sigs.map(g => g.role === 'AUX' ? g : { ...g, coef: { ...g.coef, ...Object.fromEntries(Object.entries(pr.coefficients).map(([k, v]) => [k, String(v)])) } }) })
-        }}><option value="">{tx('Chọn…')}</option>{md.presets.map((pr, i) => <option key={pr.labelVi} value={i}>{pr.labelVi}</option>)}</select></label>}
-        {transferOn && <label>{tx('Gửi cơ quan – ký hiệu thông số')}<input value={s.tp} onChange={e => set({ tp: e.target.value })} placeholder="MUCNUOC" maxLength={32} /></label>}
-      </div><p className="muted small mono">{m.formula}</p>
-        {m.brand && <p className="small">{tx('Nhập hệ số ĐÚNG như phiếu hiệu chuẩn của hãng (cùng ký hiệu, cùng dấu).')}</p>}</fieldset>
-      {s.sigs.map((g, i) => <fieldset key={g.code}><legend>{s.sigs.length > 1 ? g.label : tx('Hệ số, zero, ngưỡng')}</legend><div className="grid3">
-        {g.role !== 'AUX' && fields.map(x => x.name === 'PU_KPA'
-          ? <label key={x.name}>{tx('Đơn vị áp lực theo phiếu')}<select value={g.coef.PU_KPA ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, PU_KPA: e.target.value } })}>
-              <option value="">{tx('Chọn…')}</option>{lib.pressureUnits.map(u => <option key={u.unit} value={String(u.kpa)}>{u.unit}</option>)}</select></label>
-          : <label key={x.name}>{x.name} <span className="muted small">{x.unit.replace('{u}', s.unit)}</span>
-            <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} /></label>)}
-        {g.role !== 'AUX' && m.requiresZero && <>
-          <label>{aceAbc ? tx('Số đọc ban đầu (10³Hz²)') : ace ? tx('Zero Reading (10³Hz²)') : tx('Số đọc zero R₀ (digit)')}
-            <input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} /></label>
-          <label>{ace ? tx('Nhiệt độ ban đầu Ti (°C)') : tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label>
-          <div className="take-initial"><button type="button" className="small" disabled={take[i]?.busy} onClick={() => void takeInitial(i)}>
-            {take[i]?.busy ? tx('Đang lấy…') : tx('Lấy số đọc hiện tại làm số đọc ban đầu')}</button>
-            {take[i]?.note && <span className="muted small"> {take[i].note}</span>}</div></>}
-        {g.role === '' && <>
-          <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
-            <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>
-          <label className="lv-y">{tx('Vàng')}<input className="num" value={g.y} onChange={e => setSig(i, { y: e.target.value })} /></label>
-          <label className="lv-o">{tx('Cam')}<input className="num" value={g.o} onChange={e => setSig(i, { o: e.target.value })} /></label>
-          <label className="lv-r">{tx('Đỏ')}<input className="num" value={g.r} onChange={e => setSig(i, { r: e.target.value })} /></label></>}
-      </div></fieldset>)}
-      <fieldset><legend>{tx('Vị trí (để trống = vị trí dự án)')}</legend><div className="grid3">
-        <label>{tx('Vĩ độ')}<input className="num" value={s.lat} onChange={e => set({ lat: e.target.value })} /></label>
-        <label>{tx('Kinh độ')}<input className="num" value={s.lon} onChange={e => set({ lon: e.target.value })} /></label>
-        <label>{tx('Cao độ (m)')}<input className="num" value={s.elev} onChange={e => set({ elev: e.target.value })} /></label>
+        }}><option value="">{tx('Chọn để điền sẵn…')}</option>{md.presets.map((pr, i) => <option key={pr.labelVi} value={i}>{pr.labelVi}</option>)}</select></label>}
+      </div>
+        <div className="formula">{m.formula}</div>
+        {m.brand && <p className="formula-note">{tx('Nhập hệ số ĐÚNG như phiếu hiệu chuẩn của hãng (cùng ký hiệu, cùng dấu).')}</p>}
+        {md?.noteVi && <p className="hint">{md.noteVi}</p>}</fieldset>
+
+      {s.sigs.map((g, i) => <div key={g.code}>
+        {g.role !== 'AUX' && fields.length > 0 && <fieldset><legend><Ico name="coef" />{tx('Hệ số hiệu chuẩn')}{s.sigs.length > 1 && <span className="legend-note">{g.label}</span>}</legend>
+          <div className="form-grid">{fields.map(x => {
+            if (x.name === 'PU_KPA') return <label key={x.name}><span className="field-label">{tx('Đơn vị áp lực theo phiếu')}</span>
+              <select value={g.coef.PU_KPA ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, PU_KPA: e.target.value } })}>
+                <option value="">{tx('Chọn…')}</option>{lib.pressureUnits.map(u => <option key={u.unit} value={String(u.kpa)}>{u.unit}</option>)}</select></label>
+            const full = x.unit.replace('{u}', s.unit)
+            const unit = full.split(' – ')[0].replace(/\s*\(.*\)\s*$/, '')
+            return <NumField key={x.name} label={x.name} unit={unit} title={full} required={x.required} value={g.coef[x.name] ?? ''}
+              onChange={v => setSig(i, { coef: { ...g.coef, [x.name]: v } })} />
+          })}</div></fieldset>}
+        {g.role !== 'AUX' && m.requiresZero && <fieldset><legend><Ico name="zero" />{tx('Số đọc ban đầu')}{s.sigs.length > 1 && <span className="legend-note">{g.label}</span>}</legend>
+          <div className="form-grid">
+            <NumField label={zeroLabel} unit="10³Hz²" value={g.r0} onChange={v => setSig(i, { r0: v })} />
+            <NumField label={tLabel} unit="°C" value={g.t0} onChange={v => setSig(i, { t0: v })} />
+            <div className="field-action span2"><button type="button" disabled={take[i]?.busy} onClick={() => void takeInitial(i)}>
+              <Ico name="fetch" />{take[i]?.busy ? tx('Đang lấy…') : tx('Lấy số đọc hiện tại của kênh {a}', { a: g.channel || '—' })}</button></div>
+            {take[i]?.note && <p className={'take-note' + (take[i].ok ? ' ok' : '')}>{take[i].note}</p>}
+          </div></fieldset>}
+        {g.role === '' && <fieldset><legend><Ico name="alarm" />{tx('Ngưỡng cảnh báo')}{s.sigs.length > 1 && <span className="legend-note">{g.label}</span>}</legend>
+          <div className="form-grid">
+            <label><span className="field-label">{tx('Cảnh báo khi giá trị')}</span><select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
+              <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>
+            <NumField className="lv-y" label={tx('Vàng')} unit={s.unit} value={g.y} onChange={v => setSig(i, { y: v })} />
+            <NumField className="lv-o" label={tx('Cam')} unit={s.unit} value={g.o} onChange={v => setSig(i, { o: v })} />
+            <NumField className="lv-r" label={tx('Đỏ')} unit={s.unit} value={g.r} onChange={v => setSig(i, { r: v })} />
+          </div></fieldset>}
+      </div>)}
+
+      <fieldset><legend><Ico name="pin" />{tx('Vị trí')}<span className="legend-note">{tx('để trống = vị trí dự án')}</span></legend><div className="form-grid">
+        <NumField label={tx('Vĩ độ')} unit="°" value={s.lat} onChange={v => set({ lat: v })} placeholder="21.0285" />
+        <NumField label={tx('Kinh độ')} unit="°" value={s.lon} onChange={v => set({ lon: v })} placeholder="105.8542" />
+        <NumField label={tx('Cao độ')} unit="m" value={s.elev} onChange={v => set({ elev: v })} />
       </div></fieldset>
-      <p className="muted small">{tx('Mọi ô đều có thể để trống và bổ sung sau. Thiếu hệ số/zero: vẫn thu số gốc (Hz, °C, mA…), chưa tính giá trị kỹ thuật; nhập sau thì hệ thống tự tính lại từ đầu. Không nhập ngưỡng: chưa cảnh báo.')}</p>
-      {dup && <p className="error">{tx('Tên {a} đã có trong dự án.', { a: s.name })}</p>}
-      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button className="primary" disabled={dup}>{tx('Xong')}</button></div>
     </form>
   </Modal>
+}
+
+/** Trợ lý: việc cần làm tiếp theo của hộp Cảm biến, tính từ chính dữ liệu đang nhập (chủ dự án 29/11/2026). */
+function sensorTips(s: WSensor, m: LibMethod, fields: LibMethodField[], dup: boolean): Tip[] {
+  const out: Tip[] = []
+  if (dup) out.push({ kind: 'err', text: tx('Đổi tên: tên {a} đã có trong dự án.', { a: s.name }) })
+  if (!s.serial.trim()) out.push({ kind: 'todo', text: tx('Nhập Serial ghi trên tem cảm biến (để đối chiếu phiếu hiệu chuẩn).') })
+  const main = s.sigs.filter(g => g.role !== 'AUX')
+  const miss = fields.filter(x => x.required && main.some(g => !(g.coef[x.name] ?? '').trim())).map(x => x.name)
+  if (miss.length) out.push({ kind: 'todo', text: tx('Nhập hệ số {a} theo phiếu hiệu chuẩn – chưa đủ thì chỉ thu số gốc, chưa tính giá trị.', { a: miss.join(', ') }) })
+  if (m.requiresZero && main.some(g => !g.r0.trim())) out.push({ kind: 'todo', text: tx('Lấy số đọc ban đầu: bấm "Lấy số đọc hiện tại" khi cảm biến đã ổn định tại vị trí lắp.') })
+  if (main.some(g => g.role === '' && !g.y.trim() && !g.o.trim() && !g.r.trim())) out.push({ kind: 'info', text: tx('Chưa có ngưỡng cảnh báo – hệ thống chưa cảnh báo cho cảm biến này.') })
+  if (!s.lat.trim() || !s.lon.trim()) out.push({ kind: 'info', text: tx('Chưa có tọa độ – cảm biến hiện ở vị trí dự án trên bản đồ.') })
+  if (out.length === 0) out.push({ kind: 'ok', text: tx('Đã đủ thông tin. Bấm Xong, rồi Lưu ở cuối trình thiết lập.') })
+  return out
 }
 
 // ======================================================================= Bước 5 – Xem lại & Lưu

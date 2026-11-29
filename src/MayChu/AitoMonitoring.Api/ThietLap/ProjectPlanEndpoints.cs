@@ -129,14 +129,14 @@ public static class ProjectPlanEndpoints
         if (skip is null && (ck.Rows is not { Count: > 0 })) return; // chưa nhập gì – không ghi
         var basis = ck.Basis == SheetBases.Applied ? SheetBases.Applied : SheetBases.Calculated;
         var res = skip is null ? CalibrationCheck.Run(method, coef, ck.ReadingUnit, ck.Rows!, ck.FactoryZero, unit, basis) : null;
-        var rowsJson = JsonSerializer.SerializeToDocument(res?.Rows ?? (IReadOnlyList<SheetRowResult>)[]);
+        var rowsJson = JsonSerializer.SerializeToDocument(res?.Rows ?? (IReadOnlyList<SheetRowResult>)[], JsonSerializerOptions.Web); // khóa camelCase như API trả về
         var coefJson = JsonSerializer.SerializeToDocument(coef.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary());
         var last = await db.CalibrationChecks.AsNoTracking().Where(x => x.ProjectId == projectId && x.PointId == pointId && x.SignalCode == sg.Code)
             .OrderByDescending(x => x.At).FirstOrDefaultAsync(ct);
         var verdict = res?.Verdict ?? "SKIPPED";
+        // so theo GIÁ TRỊ (jsonb tự sắp lại khóa/khoảng trắng – so chuỗi thô luôn "khác", bài học GeoConvert 8983173)
         if (last is not null && last.Method == method && last.Verdict == verdict && last.SkipReason == skip && last.ReadingUnit == ck.ReadingUnit && last.Basis == basis
-            && last.FactoryZero == ck.FactoryZero && last.Coefficients.RootElement.GetRawText() == coefJson.RootElement.GetRawText()
-            && last.Rows.RootElement.GetRawText() == rowsJson.RootElement.GetRawText()) return;
+            && last.FactoryZero == ck.FactoryZero && SameCoef(last.Coefficients, coef) && SameRows(last.Rows, res?.Rows ?? [])) return;
         db.CalibrationChecks.Add(new CalibrationCheckRecord
         {
             CheckId = Guid.CreateVersion7(), ProjectId = projectId, PointId = pointId, SignalCode = sg.Code, Method = method, Coefficients = coefJson,
@@ -145,6 +145,18 @@ public static class ProjectPlanEndpoints
             SkipReason = skip, At = now, Actor = actor,
         });
         await db.SaveChangesAsync(ct);
+    }
+
+    private static bool SameCoef(JsonDocument stored, Dictionary<string, double> now)
+    {
+        var a = JsonSerializer.Deserialize<Dictionary<string, double>>(stored.RootElement.GetRawText()) ?? [];
+        return a.Count == now.Count && a.All(kv => now.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    }
+
+    private static bool SameRows(JsonDocument stored, IReadOnlyList<SheetRowResult> now)
+    {
+        var a = stored.RootElement.EnumerateArray().Select(e => (e.GetProperty("expected").GetDouble(), e.GetProperty("reading").GetDouble())).ToList();
+        return a.SequenceEqual(now.Select(r => (r.Expected, r.Reading)));
     }
 
     internal static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,

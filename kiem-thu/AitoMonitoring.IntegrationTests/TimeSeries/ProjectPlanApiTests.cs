@@ -317,6 +317,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Guid Pt(string name) => setup.EnumerateArray().SelectMany(d => d.GetProperty("sensors").EnumerateArray()).Single(x => x.GetProperty("name").GetString() == name).GetProperty("pointId").GetGuid();
         JsonElement Of(string name) => list.EnumerateArray().Single(x => x.GetProperty("pointId").GetGuid() == Pt(name));
         Assert.Equal("PASS", Of("PZ-01").GetProperty("verdict").GetString());
+        Assert.Equal(8153.1, Of("PZ-01").GetProperty("rows")[0].GetProperty("reading").GetDouble()); // giao diện nạp lại bảng đã lưu (khóa camelCase)
         Assert.True(Of("PZ-01").GetProperty("maxDiffPctFs").GetDouble() < 0.01);
         Assert.Equal("FAIL", Of("PZ-02").GetProperty("verdict").GetString()); // máy chủ tự tính lại – không tin kết quả trình duyệt
         Assert.Contains("chép sai", Of("PZ-02").GetProperty("diagnosis").GetString());

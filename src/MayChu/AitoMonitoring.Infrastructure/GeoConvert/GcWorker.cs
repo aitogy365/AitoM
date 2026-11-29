@@ -64,7 +64,7 @@ public sealed class GcWorker(IServiceScopeFactory scopes, GcStorage storage, ILo
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         var proc = scope.ServiceProvider.GetRequiredService<GcProcessor>();
         var claimed = await db.GcFiles.FromSqlRaw("""
-            UPDATE gc.file SET metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{inspect}', '"RUNNING"')
+            UPDATE gc.file SET metadata = coalesce(metadata, jsonb_build_object()) || jsonb_build_object('inspect', 'RUNNING')
             WHERE file_id = (SELECT file_id FROM gc.file WHERE upload_status = 'UPLOADED' AND metadata->>'inspect' = 'PENDING' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING *
             """).AsNoTracking().ToListAsync(ct);

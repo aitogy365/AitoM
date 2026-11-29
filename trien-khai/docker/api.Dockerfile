@@ -18,11 +18,15 @@ COPY src/ src/
 COPY co-so-du-lieu/ co-so-du-lieu/
 RUN dotnet restore src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj
 RUN dotnet publish src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
+# Máy thu thập Windows – MỘT tệp aito-collector.exe tự chứa (29/11/2026): tải ở website (/tai-ve/aito-collector.exe), mở lên bấm Yes
+# là tự cài dịch vụ, tự chạy lại sau mất điện. Phát hành cùng mỗi lần triển khai → máy thu thập mới luôn nhận bản khớp máy chủ.
+RUN dotnet publish src/Edge/AitoMonitoring.Collector/AitoMonitoring.Collector.csproj -c Release -r win-x64 --self-contained     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o /collector
 
 FROM mcr.microsoft.com/dotnet/aspnet@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586
 WORKDIR /app
 COPY --from=build /app ./
 COPY --from=web /web/dist ./wwwroot
+COPY --from=build /collector/aito-collector.exe ./wwwroot/tai-ve/aito-collector.exe
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
     DOTNET_gcServer=0
 # Chạy bằng người dùng không phải root có sẵn trong image chính thức.

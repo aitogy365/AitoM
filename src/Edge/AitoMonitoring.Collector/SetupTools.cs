@@ -16,8 +16,12 @@ public static class SetupTools
     public static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AitoCollector");
 
     /// <summary>Đường dẫn kiểu Linux trong appsettings (/etc/..., /var/lib/...) → thư mục ProgramData trên Windows.</summary>
+    public const string DefaultServerUrl = "https://monitoring.aitogy.vn";
+
     public static void ApplyPlatformDefaults(CollectorOptions o)
     {
+        // Bản phát hành một tệp (tải từ website) chạy không cần appsettings.json → mặc định máy chủ AitoMonitoring.
+        if (string.IsNullOrWhiteSpace(o.ServerUrl)) o.ServerUrl = DefaultServerUrl;
         if (!OperatingSystem.IsWindows()) return;
         if (string.IsNullOrWhiteSpace(o.TokenFile) || o.TokenFile.StartsWith('/')) o.TokenFile = Path.Combine(DataDir, "token");
         if (string.IsNullOrWhiteSpace(o.SpoolPath) || o.SpoolPath.StartsWith('/')) o.SpoolPath = Path.Combine(DataDir, "spool", "aito-collector.db");
@@ -61,7 +65,7 @@ public static class SetupTools
                 var appDir = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
                 if (!string.Equals(appDir, InstallDir, StringComparison.OrdinalIgnoreCase))
                 {
-                    CopyDirectory(appDir, InstallDir);
+                    CopyProgram(appDir, InstallDir);
                     exe = Path.Combine(InstallDir, Path.GetFileName(exe));
                     Console.WriteLine($"Đã chép chương trình vào {InstallDir}");
                 }
@@ -148,7 +152,7 @@ public static class SetupTools
         var appDir = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
         if (!string.Equals(appDir, UserInstallDir, StringComparison.OrdinalIgnoreCase))
         {
-            try { CopyDirectory(appDir, UserInstallDir); exe = Path.Combine(UserInstallDir, Path.GetFileName(exe)); }
+            try { CopyProgram(appDir, UserInstallDir); exe = Path.Combine(UserInstallDir, Path.GetFileName(exe)); }
             catch (IOException) { /* bản cũ đang chạy giữ tệp – đăng ký bản hiện tại */ }
         }
         using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
@@ -170,6 +174,20 @@ public static class SetupTools
     public static void HideConsoleIfAutostart(string[] args)
     {
         if (OperatingSystem.IsWindows() && args.Contains(AutostartFlag)) FreeConsole();
+    }
+
+    /// <summary>
+    /// Chép chương trình sang thư mục cài. Bản một tệp (tải từ website, thường nằm trong Downloads): CHỈ chép aito-collector.exe
+    /// (+ appsettings.json nếu có cạnh nó) – không bao giờ chép cả thư mục chứa. Bản publish/build nhiều tệp: chép cả thư mục chương trình.
+    /// </summary>
+    private static void CopyProgram(string from, string to)
+    {
+        var singleFile = !File.Exists(Path.Combine(from, "aito-collector.dll")); // bản nhiều tệp luôn có aito-collector.dll cạnh exe
+        if (!singleFile) { CopyDirectory(from, to); return; }
+        Directory.CreateDirectory(to);
+        File.Copy(Environment.ProcessPath!, Path.Combine(to, Path.GetFileName(Environment.ProcessPath!)), overwrite: true);
+        var cfg = Path.Combine(from, "appsettings.json");
+        if (File.Exists(cfg)) File.Copy(cfg, Path.Combine(to, "appsettings.json"), overwrite: true);
     }
 
     private static void CopyDirectory(string from, string to)

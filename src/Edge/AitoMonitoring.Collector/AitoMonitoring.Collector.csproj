@@ -3,8 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>aito-collector</AssemblyName>
-    <!-- 1.1.0 (28/11/2026): một máy – nhiều dự án; 1.1.1 (29/11/2026): cài dịch vụ Windows cài lại được, tự khởi động lại cả khi thoát có mã lỗi -->
-    <Version>1.1.1</Version>
+    <!-- 1.1.0 (28/11/2026): một máy – nhiều dự án; 1.1.1 (29/11/2026): cài dịch vụ Windows cài lại được, tự khởi động lại cả khi thoát có mã lỗi; 1.2.0: bản một tệp tải từ website, mở lên tự cài dịch vụ -->
+    <Version>1.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AitoMonitoring.Collector.Core\AitoMonitoring.Collector.Core.csproj" />

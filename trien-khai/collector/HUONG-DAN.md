@@ -29,6 +29,7 @@ sudo cp aito-collector.service /etc/systemd/system/ && sudo systemctl enable --n
 journalctl -u aito-collector -f                                         # xem nhật ký
 ```
 Windows (máy thu thập công trường – **bắt buộc chạy dạng dịch vụ** để tự đo lại sau mất điện/tắt máy, chủ dự án 29/11/2026):
+- **Lấy chương trình**: website › Cài đặt › Thiết lập › bước Truyền tin › khung "Máy thu thập (PC tại công trường)" › **Tải chương trình máy thu thập (Windows)** (hoặc https://monitoring.aitogy.vn/tai-ve/aito-collector.exe). Một tệp, không cần cài .NET; mỗi lần triển khai website tự phát hành bản mới khớp máy chủ.
 - Mở `aito-collector.exe` lần đầu → tự hỏi quyền quản trị (bấm **Yes**) → tự chép vào `C:\Program Files\AitoCollector`, cài dịch vụ `aito-collector` (tự chạy khi Windows khởi động, không cần đăng nhập; tự khởi động lại sau 10/30/60 s khi lỗi).
 - Không bấm Yes (không có quyền quản trị) → collector tự đặt **chạy khi đăng nhập Windows** (chép vào `%LOCALAPPDATA%\AitoCollector`, chạy ngầm); bật máy + đăng nhập là đo tiếp. Đặt thủ công: `aito-collector tu-chay-khi-dang-nhap`. Khi đã có dịch vụ, lối này tự gỡ.
 - Từ máy có mã nguồn: `powershell -ExecutionPolicy Bypass -File cong-cu\cai-collector-dich-vu.ps1` (publish bản tự chứa + cài dịch vụ).

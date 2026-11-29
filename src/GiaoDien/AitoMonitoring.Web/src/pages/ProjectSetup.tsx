@@ -498,6 +498,11 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
       <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M300')}</button>
       {gws.length > 0 && <p className="muted small">{tx('Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.')}</p>}
     </fieldset>
+    {/* Cài máy thu thập mới (29/11/2026): một tệp, mở lên bấm Yes là tự cài dịch vụ Windows – bật máy là tự đo tiếp, không thao tác gì thêm */}
+    <fieldset><legend>{tx('Máy thu thập (PC tại công trường)')}</legend>
+      <div className="row-line"><a className="button small" href="/tai-ve/aito-collector.exe" download>{tx('Tải chương trình máy thu thập (Windows)')}</a>
+        <span className="muted small">{tx('Mở tệp trên PC công trường, bấm Yes ở hộp thoại quản trị: chương trình tự cài thành dịch vụ, tự chạy mỗi khi bật máy (kể cả sau mất điện, không cần đăng nhập) và tự hiện trong danh sách máy thu thập.')}</span></div>
+    </fieldset>
     {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>}
     {loggers.length > 0 && <table className="grid">
       <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin qua')}</th><th>{tx('Chi tiết')}</th></tr></thead>

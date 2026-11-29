@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Ico, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
 import { sha256File, Sha256 } from './sha256'
+import { pal } from '../palette'
 
 /**
  * AitoGeoConvert R02 (chủ dự án 29/11/2026 – "lập trình module mới và để vào phần Tools").
@@ -133,7 +134,7 @@ function PreviewCanvas({ data, other, overlay, hidden }: { data: Preview | null;
     const v = view ?? { cx: (bb[0] + bb[2]) / 2, cy: (bb[1] + bb[3]) / 2, k: 0.92 * Math.min(w / Math.max(1e-9, (bb[2] - bb[0]) * kx), h / Math.max(1e-9, bb[3] - bb[1])) }
     const X = (x: number) => w / 2 + (x - v.cx) * v.k * kx, Y = (y: number) => h / 2 - (y - v.cy) * v.k
     sets.forEach((s, si) => {
-      const col = si === 0 ? (overlay ? '#d9480f' : '#0b5fae') : '#0b5fae'
+      const col = si === 0 && overlay ? pal().draft : pal().cluster
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1
       for (const f of s.features ?? []) {
         if (si === 0 && hidden.has(f.l)) continue

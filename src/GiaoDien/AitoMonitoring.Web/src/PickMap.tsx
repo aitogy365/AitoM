@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { buildStyle, ensureProtocol, type Basemap } from './pages/MapPage'
 import { tx } from './lang/tx'
+import { pal } from './palette'
 
 /**
  * Chọn tọa độ cảm biến trên bản đồ (kiểu Google Maps, WGS84): bấm để đặt điểm, kéo để chỉnh.
@@ -31,7 +32,7 @@ export function PickMap({ lat, lon, others, onPick }: { lat: number | null; lon:
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     m.on('load', () => {
       m.addSource('khac', { type: 'geojson', data: { type: 'FeatureCollection', features: pts.map(o => ({ type: 'Feature', properties: { name: o.name }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) } })
-      m.addLayer({ id: 'khac', type: 'circle', source: 'khac', paint: { 'circle-radius': 5, 'circle-color': '#8a96a3', 'circle-stroke-width': 1, 'circle-stroke-color': '#fff' } })
+      m.addLayer({ id: 'khac', type: 'circle', source: 'khac', paint: { 'circle-radius': 5, 'circle-color': pal().off, 'circle-stroke-width': 1, 'circle-stroke-color': '#fff' } })
     })
     m.on('click', e => pick.current(Number(e.lngLat.lat.toFixed(7)), Number(e.lngLat.lng.toFixed(7))))
     map.current = m
@@ -43,7 +44,7 @@ export function PickMap({ lat, lon, others, onPick }: { lat: number | null; lon:
     if (!m) return
     if (lat == null || lon == null) { marker.current?.remove(); marker.current = null; return }
     if (!marker.current) {
-      marker.current = new maplibregl.Marker({ draggable: true, color: '#c2620a' }).setLngLat([lon, lat]).addTo(m)
+      marker.current = new maplibregl.Marker({ draggable: true, color: pal().selected }).setLngLat([lon, lat]).addTo(m)
       marker.current.on('dragend', () => { const p = marker.current!.getLngLat(); pick.current(Number(p.lat.toFixed(7)), Number(p.lng.toFixed(7))) })
     } else marker.current.setLngLat([lon, lat])
   }, [lat, lon, basemap])

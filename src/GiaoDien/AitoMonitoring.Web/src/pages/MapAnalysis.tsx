@@ -3,6 +3,7 @@ import { http } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { so3 } from '../so'
+import { pal, RAMP } from '../palette'
 
 /**
  * GIS-W3 – phân tích không gian trong Menu 02 (GIS-R04, QĐ-GIS04-01…06).
@@ -77,9 +78,8 @@ export type AD = typeof T.vi
 export function useAD(): AD { return T[useContext(LangContext)] }
 
 // Thang màu tuần tự trung tính (cividis) – không dùng xanh/đỏ để tránh hiểu nhầm thành an toàn/cảnh báo (SRS-020/048).
-const RAMP = ['#00224e', '#35456c', '#666970', '#948e77', '#c8b866', '#fee838']
-export const NO_VALUE_COLOR = '#c3cad1'
-export const MULTI_COLOR = '#4a5560'
+export const NO_VALUE_COLOR = pal().noValue
+export const MULTI_COLOR = pal().multi
 export function colorFor(v: number, s: Scale) {
   const t = s.max > s.min ? Math.min(1, Math.max(0, (v - s.min) / (s.max - s.min))) : 0.5
   const x = t * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i

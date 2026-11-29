@@ -16,6 +16,7 @@ import { tx } from '../lang/tx'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
 import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, NearbyBlock, NO_VALUE_COLOR, RecsPanel, SnapshotReadings, useAD, ValueLegend,
   type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
+import { DARK, LIGHT, pal } from '../palette'
 
 /**
  * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
@@ -107,7 +108,8 @@ const L = {
 }
 type Dict = typeof L.vi
 
-const COLORS = { point: '#1684e8', pointNoData: '#8a97a3', station: '#7a3fb0', cluster: '#0b5fae', selected: '#e08a00', draft: '#d9480f' } // màu AitoGrout (27/11/2026)
+const P = pal() // bảng màu chung (palette.ts = token CSS chuẩn AitoGrout)
+const COLORS = { point: P.point, pointNoData: P.off, station: P.station, cluster: P.cluster, selected: P.selected, draft: P.draft }
 
 function fmt(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
@@ -121,7 +123,7 @@ function ageText(sec: number | null | undefined, d: Dict) {
 
 export function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleSpecification {
   const origin = window.location.origin
-  const bg: LayerSpecification = { id: 'nen-trong', type: 'background', paint: { 'background-color': dark ? '#1b252c' : '#eef1f3' } }
+  const bg: LayerSpecification = { id: 'nen-trong', type: 'background', paint: { 'background-color': (dark ? DARK : LIGHT).mapBg } }
   if (!b?.available || !b.tilesUrl) return { version: 8, sources: {}, layers: [bg], ...(b?.glyphsUrl ? { glyphs: origin + b.glyphsUrl } : {}) }
   const layers = (basemapLayers('nen', namedFlavor(dark ? 'dark' : 'light'), { lang }) as LayerSpecification[])
     .filter(l => (b.glyphsUrl || l.type !== 'symbol'))
@@ -226,7 +228,7 @@ export function MapPage({ me }: { me: Me }) {
           'circle-color': ['case', ['has', 'vcolor'], ['get', 'vcolor'], ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8],
           // Viền màu chỉ khi đang vượt ngưỡng THẬT (ALM-SRS-40); màu nền không phải mức an toàn
-          'circle-stroke-color': ['case', ['!=', ['get', 'alarmState'], 'ACTIVE'], '#ffffff', ['==', ['get', 'alarmLevel'], 'RED'], '#c62828', '#f2a900'],
+          'circle-stroke-color': ['case', ['!=', ['get', 'alarmState'], 'ACTIVE'], '#ffffff', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow],
           'circle-stroke-width': ['case', ['==', ['get', 'alarmState'], 'ACTIVE'], 4, 1.5],
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
@@ -238,8 +240,8 @@ export function MapPage({ me }: { me: Me }) {
       map.addLayer({ id: 'vung-dinh', type: 'circle', source: 'vung', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': COLORS.selected } })
       // Vùng bán kính 500 m quanh dự án (bấm dự án / cảm biến chưa định vị ở cột Tổng quan)
       map.addSource('vung-du-an', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'vung-du-an-nen', type: 'fill', source: 'vung-du-an', paint: { 'fill-color': '#e53935', 'fill-opacity': 0.08 } })
-      map.addLayer({ id: 'vung-du-an-vien', type: 'line', source: 'vung-du-an', paint: { 'line-color': '#e53935', 'line-width': 2, 'line-dasharray': [3, 2] } })
+      map.addLayer({ id: 'vung-du-an-nen', type: 'fill', source: 'vung-du-an', paint: { 'fill-color': P.area, 'fill-opacity': 0.08 } })
+      map.addLayer({ id: 'vung-du-an-vien', type: 'line', source: 'vung-du-an', paint: { 'line-color': P.area, 'line-width': 2, 'line-dasharray': [3, 2] } })
       map.addSource('mat-do', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'mat-do', type: 'heatmap', source: 'mat-do', layout: { visibility: 'none' },
         paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 12, 15, 40], 'heatmap-opacity': 0.65 } }, 'cum')
@@ -255,7 +257,7 @@ export function MapPage({ me }: { me: Me }) {
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
         map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
           layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
-          paint: { 'text-color': dark ? '#e3e9ee' : '#1d2733', 'text-halo-color': dark ? '#11181d' : '#ffffff', 'text-halo-width': 1.4 } })
+          paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 } })
       }
       map.on('click', 'cum', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0]
@@ -806,7 +808,7 @@ function DepthPanel({ depth, d }: { depth: DepthView | null; d: Dict }) {
           return <g key={i.depthId}>
             <circle cx={60} cy={yy} r={7} fill={COLORS.point} stroke="#ffffff" strokeWidth={1.5} />
             <text x={78} y={yy - 2} fontSize={12} fill="currentColor">{i.elementCode ?? i.serialNo}</text>
-            <text x={78} y={yy + 12} fontSize={11} fill="currentColor" fillOpacity={0.65}>
+            <text x={78} y={yy + 12} fontSize={12} fill="currentColor" fillOpacity={0.65}>
               {byElev ? `${i.tipElevationM} m · MD ${i.measuredDepthM} m` : `MD ${i.measuredDepthM} m`} · {i.modelCode}</text>
           </g>
         })}

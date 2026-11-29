@@ -4,6 +4,7 @@ import { DataZoomComponent, GridComponent, TooltipComponent } from 'echarts/comp
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { so3 } from './so'
+import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer])
 
@@ -11,8 +12,8 @@ echarts.use([LineChart, GridComponent, TooltipComponent, DataZoomComponent, Canv
 export interface ChartPoint { t: string; v: number | null }
 
 // Bảng màu tham chiếu (dataviz, ô 1 xanh) – đã kiểm bằng validate_palette.js cho nền sáng và nền tối.
-const LIGHT = { line: '#2a78d6', grid: '#e8ebee', axis: '#667585', text: '#1d2733', surface: '#ffffff' }
-const DARK = { line: '#3987e5', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', surface: '#182127' }
+const LIGHT = { line: PL.brand, grid: PL.grid, axis: PL.muted, text: PL.text, surface: PL.surface }
+const DARK = { line: PD.brand, grid: PD.grid, axis: PD.muted, text: PD.text, surface: PD.surface }
 
 function fmtTime(ms: number, tz: string, withDate: boolean) {
   try {
@@ -28,9 +29,9 @@ function fmtTime(ms: number, tz: string, withDate: boolean) {
  */
 export function TimeChart({ points, unit, tz, label }: { points: ChartPoint[]; unit: string; tz: string; label: string }) {
   const el = useRef<HTMLDivElement>(null)
+  const dark = useDarkScheme()
   useEffect(() => {
     if (!el.current) return
-    const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
     const c = dark ? DARK : LIGHT
     const chart = echarts.init(el.current, undefined, { renderer: 'canvas' })
     const data = [...points].sort((a, b) => a.t.localeCompare(b.t)).map(p => [new Date(p.t).getTime(), p.v] as [number, number | null])
@@ -72,6 +73,6 @@ export function TimeChart({ points, unit, tz, label }: { points: ChartPoint[]; u
     const ro = new ResizeObserver(() => chart.resize())
     ro.observe(el.current)
     return () => { ro.disconnect(); chart.dispose() }
-  }, [points, unit, tz, label])
+  }, [points, unit, tz, label, dark])
   return <div ref={el} className="chart" role="img" aria-label={`${label} (${unit})`} />
 }

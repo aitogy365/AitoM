@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
 import { so3 } from './so'
+import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, CanvasRenderer])
 
@@ -12,8 +13,8 @@ export interface APoint { t: string; v: number | null; q: string; flags: string[
 export interface ASeries { label: string; unit: string; points: APoint[]; gaps: { from: string; to: string; missing: number }[]; dashed?: boolean }
 
 // Bảng màu đã kiểm (dataviz): chuỗi 1 xanh, chuỗi 2 cam; điểm nghi vấn/loại dùng hình + màu trung tính đỏ – không phải mức an toàn.
-const LIGHT = { s: ['#1684e8', '#c38321', '#159447', '#7a3fb0', '#c64040'], flag: '#c62828', susp: '#8a6d00', grid: '#e8ebee', axis: '#667585', text: '#1d2733', gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
-const DARK = { s: ['#4ba3f0', '#f0b860', '#4cc27a', '#b48ae0', '#ff8a80'], flag: '#ef5350', susp: '#d4b000', grid: '#2a363e', axis: '#93a3b0', text: '#e3e9ee', gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
+const LIGHT = { s: PL.series, flag: PL.err, susp: '#8a6d00', grid: PL.grid, axis: PL.muted, text: PL.text, gap: 'rgba(120,130,140,0.15)', major: 'rgba(29,39,51,0.10)', minor: 'rgba(29,39,51,0.045)', frame: '#c9d2da' }
+const DARK = { s: PD.series, flag: PD.err, susp: '#d4b000', grid: PD.grid, axis: PD.muted, text: PD.text, gap: 'rgba(160,170,180,0.18)', major: 'rgba(227,233,238,0.12)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650' }
 
 /**
  * Biểu đồ phân tích (menu Phân tích): một hoặc hai chuỗi, KHOẢNG THIẾU tô nền (không nối thành số 0), điểm bị loại/nghi vấn/điểm lệch đánh dấu riêng,
@@ -23,9 +24,9 @@ const DARK = { s: ['#4ba3f0', '#f0b860', '#4cc27a', '#b48ae0', '#ff8a80'], flag:
  */
 export function AnalysisChart({ series, tz, yNames }: { series: ASeries[]; tz: string; yNames?: Record<string, string> }) {
   const el = useRef<HTMLDivElement>(null)
+  const dark = useDarkScheme()
   useEffect(() => {
     if (!el.current) return
-    const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
     const c = dark ? DARK : LIGHT
     const chart = echarts.init(el.current, undefined, { renderer: 'canvas' })
     const units = [...new Set(series.map(s => s.unit))]
@@ -73,6 +74,6 @@ export function AnalysisChart({ series, tz, yNames }: { series: ASeries[]; tz: s
     const ro = new ResizeObserver(() => chart.resize())
     ro.observe(el.current)
     return () => { ro.disconnect(); chart.dispose() }
-  }, [series, tz])
+  }, [series, tz, dark])
   return <div ref={el} className="chart" role="img" aria-label={series.map(s => s.label).join(', ')} />
 }

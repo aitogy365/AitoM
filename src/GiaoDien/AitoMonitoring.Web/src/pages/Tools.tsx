@@ -6,9 +6,10 @@ import { PlanNetTool } from './PlanNetTool'
 import { Tank653Tool } from './Tank653Tool'
 import { ArtCard, type ArtKind } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
+import { GeoConvertTool } from './GeoConvertTool'
 
 const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
-  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation' }
+  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -19,10 +20,10 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
  * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
-export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | FcId
+export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | 'geoconvert' | FcId
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
 /** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
-const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', ...FC_IDS]
+const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS]
 /** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
 const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement' }
 const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'] }
@@ -43,9 +44,9 @@ const L = {
     sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình' } as Record<string, string>,
     names: { hst: 'Đập – phân tích HST và dự báo chuyển vị', 'level-fixed': 'Bình sai lưới độ cao phụ thuộc', 'level-free': 'Bình sai lưới độ cao tự do – ổn định mốc chuẩn', 'plan-fixed': 'Bình sai lưới mặt bằng phụ thuộc',
       'plan-free': 'Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn', horizontal: 'Bình sai lưới mặt bằng (2D)',
-      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Lún nền đắp – Asaoka, Hyperbol và dự báo', 'tank-653': 'Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn' } as Record<ToolId, string>,
+      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Lún nền đắp – Asaoka, Hyperbol và dự báo', 'tank-653': 'Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn', geoconvert: 'AitoGeoConvert – chuyển DWG, KML/KMZ, bảng tọa độ' } as Record<ToolId, string>,
     fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', 'plan-fixed': 'Trắc địa – chuyển dịch', 'plan-free': 'Trắc địa – chuyển dịch', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
-      settlement: 'Địa kỹ thuật – nền đất yếu', 'tank-653': 'Bồn chứa – dầu khí' } as Record<ToolId, string>,
+      settlement: 'Địa kỹ thuật – nền đất yếu', 'tank-653': 'Bồn chứa – dầu khí', geoconvert: 'Trắc địa – hệ tọa độ' } as Record<ToolId, string>,
     sums: {
       hst: 'Phân tích HST: tách ảnh hưởng mực nước, mùa, thời gian, kiểm định thống kê, lần đo bất thường. Dự báo: HTT, HST động, ARX, Kalman, học máy, dầm công-xôn theo kịch bản mực nước.',
       'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.',
@@ -56,6 +57,7 @@ const L = {
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
       settlement: 'Hyperbol · Asaoka (cặp đo thật, neo lần đo cuối) · Terzaghi: độ lún cuối cùng, Cv, thời điểm đạt 90 %. Dự báo nâng cao: Gompertz, ARX, Kalman, học máy, cố kết theo lịch đắp tải.',
       'tank-653': 'API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (R² ≥ 0,9), lún lệch Si/Smax, lún mép Be/Bew, lún cục bộ đáy; độ thẳng đứng, độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR.',
+      geoconvert: 'DWG → DWG giữa hai hệ tọa độ, DWG ↔ KML/KMZ, DWG → bảng điểm, Excel/CSV → KML/DWG. VN-2000 ↔ WGS 84, UTM, múi 3°/6°, kinh tuyến trục tùy chỉnh; dời – xoay theo cặp điểm có điểm kiểm tra độc lập; giữ lớp, khối, chữ, góc xoay; xác minh đọc lại và đối chứng PROJ.',
     } as Record<ToolId, string>,
     step1: '1. Nhập số liệu', step2: '2. Tham số', step3: '3. Kết quả', sample: 'Dùng số liệu mẫu', clear: 'Xóa', solve: 'Tính toán', solving: 'Đang tính…',
     pasteHint: 'Dán trực tiếp từ Excel (mỗi dòng một bản ghi, các cột cách nhau bằng tab, chấm phẩy hoặc khoảng trắng). Dòng tiêu đề được bỏ qua.',
@@ -99,9 +101,9 @@ const L = {
     sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models' } as Record<string, string>,
     names: { hst: 'Dams – HST analysis and displacement forecast', 'level-fixed': 'Levelling network – dependent adjustment', 'level-free': 'Levelling network – free adjustment & benchmark stability', 'plan-fixed': 'Horizontal network – dependent adjustment',
       'plan-free': 'Horizontal network – free adjustment & benchmark stability', horizontal: 'Horizontal network adjustment (2D)',
-      hstability: '2D benchmark stability test', settlement: 'Embankment settlement – Asaoka, hyperbolic and forecast', 'tank-653': 'Storage tank per API 653 – settlement, plumbness, roundness' } as Record<ToolId, string>,
+      hstability: '2D benchmark stability test', settlement: 'Embankment settlement – Asaoka, hyperbolic and forecast', 'tank-653': 'Storage tank per API 653 – settlement, plumbness, roundness', geoconvert: 'AitoGeoConvert – DWG, KML/KMZ and coordinate tables' } as Record<ToolId, string>,
     fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', 'plan-fixed': 'Surveying – displacement', 'plan-free': 'Surveying – displacement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
-      settlement: 'Geotechnics – soft ground', 'tank-653': 'Tanks – oil & gas' } as Record<ToolId, string>,
+      settlement: 'Geotechnics – soft ground', 'tank-653': 'Tanks – oil & gas', geoconvert: 'Surveying – coordinate systems' } as Record<ToolId, string>,
     sums: {
       hst: 'HST analysis: water level, seasonal and time effects, statistical tests, outliers. Forecast: HTT, dynamic HST, ARX, Kalman, ML, cantilever under a water level scenario.',
       'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report.',
@@ -112,6 +114,7 @@ const L = {
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
       settlement: 'Hyperbolic · Asaoka (real reading pairs, anchored at the last reading) · Terzaghi: final settlement, Cv, time to 90 %. Advanced forecast: Gompertz, ARX, Kalman, ML, consolidation with load history.',
       'tank-653': 'API 653 Annex B: survey points, optimum cosine curve (R² ≥ 0.9), Si vs Smax, edge settlement Be/Bew, localized bottom settlement; shell plumbness and roundness – Leica Cyclone 3DR-style report.',
+      geoconvert: 'DWG → DWG between two CRSs, DWG ↔ KML/KMZ, DWG → point table, Excel/CSV → KML/DWG. VN-2000 ↔ WGS 84, UTM, 3°/6° zones, custom central meridian; move–rotate from point pairs with independent check points; layers, blocks, text and rotations preserved; verified by re-reading and a PROJ cross-check.',
     } as Record<ToolId, string>,
     step1: '1. Input data', step2: '2. Parameters', step3: '3. Results', sample: 'Use sample data', clear: 'Clear', solve: 'Calculate', solving: 'Calculating…',
     pasteHint: 'Paste straight from Excel (one record per line, columns separated by tab, semicolon or spaces). A header line is skipped.',
@@ -810,6 +813,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
         : isFc(id) ? <FcTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert }} />
+        : id === 'geoconvert' ? <GeoConvertTool lang={lang} />
         : id === 'tank-653' ? <Tank653Tool office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }} />

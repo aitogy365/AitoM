@@ -19,6 +19,8 @@ public sealed class GcOptions
     /// <summary>"process": chạy bộ xử lý trong tiến trình API (phát triển/kiểm thử) · "external": container geoconvert-worker riêng (VPS).</summary>
     public string Worker { get; set; } = "process";
     public int JobTimeoutMinutes { get; set; } = 60;
+    /// <summary>Giới hạn RAM của tiến trình xử lý (MB) – để cảnh báo trước tệp có nguy cơ hết bộ nhớ. Đo 29/11/2026: ACadSharp ≈ 120–180 MB RAM / 1 MB DWG dày đặc.</summary>
+    public int WorkerMemoryMb { get; set; } = 1536;
 
     public static GcOptions From(IConfiguration c) => c.GetSection("GeoConvert").Get<GcOptions>() ?? new GcOptions();
 }

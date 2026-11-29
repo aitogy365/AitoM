@@ -123,17 +123,30 @@ public static class CadVerifier
     public sealed record Result(bool Reopened, Dictionary<string, (int Before, int After)> Counts, int LayersBefore, int LayersAfter, int BlocksBefore, int BlocksAfter,
         int PointsChecked, double MaxPointError, List<string> Problems);
 
-    public static Result Verify(string sourcePath, bool sourceDxf, string outputPath, bool outDxf, IPlaneTransform t, double unitToMetre, CadTransformStats stats, double tol)
+    /// <summary>Tóm tắt nhẹ của một bản vẽ (để đối chiếu mà không giữ hai bản vẽ trong bộ nhớ cùng lúc).</summary>
+    public sealed record Summary(Dictionary<string, int> Counts, int Layers, int Blocks, Dictionary<ulong, (string Type, XYZ P)> Keys);
+
+    public static Summary Summarize(CadDocument d) => new(
+        d.ModelSpace.Entities.GroupBy(e => e.ObjectName).ToDictionary(g => g.Key, g => g.Count()), d.Layers.Count(), d.BlockRecords.Count(),
+        d.ModelSpace.Entities.Select(e => (e, k: CadIO.KeyPoint(e))).Where(x => x.k is not null).GroupBy(x => x.e.Handle).ToDictionary(g => g.Key, g => (g.First().e.ObjectName, g.First().k!.Value)));
+
+    /// <summary>Đọc tệp → tóm tắt → bỏ bản vẽ khỏi bộ nhớ (bản vẽ lớn tốn ~5–10 KB/đối tượng trong ACadSharp).</summary>
+    public static Summary SummarizeFile(string path, bool dxf)
+    {
+        var s = Summarize(CadIO.Read(path, dxf).Doc);
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        return s;
+    }
+
+    public static Result Verify(string sourcePath, bool sourceDxf, string outputPath, bool outDxf, IPlaneTransform t, double unitToMetre, CadTransformStats stats, double tol, Summary? source = null)
     {
         var problems = new List<string>();
-        CadDocument src, outp;
-        try { src = CadIO.Read(sourcePath, sourceDxf).Doc; }
+        Summary src, outp;
+        try { src = source ?? SummarizeFile(sourcePath, sourceDxf); }
         catch (Exception ex) { return new(false, [], 0, 0, 0, 0, 0, 0, ["Không đọc lại được tệp nguồn: " + ex.Message]); }
-        try { outp = CadIO.Read(outputPath, outDxf).Doc; }
+        try { outp = SummarizeFile(outputPath, outDxf); }
         catch (Exception ex) { return new(false, [], 0, 0, 0, 0, 0, 0, ["Tệp kết quả KHÔNG mở lại được: " + ex.Message]); }
-
-        var before = src.ModelSpace.Entities.GroupBy(e => e.ObjectName).ToDictionary(g => g.Key, g => g.Count());
-        var after = outp.ModelSpace.Entities.GroupBy(e => e.ObjectName).ToDictionary(g => g.Key, g => g.Count());
+        var before = src.Counts; var after = outp.Counts;
         var replaced = stats.IdMap.Count;
         var counts = before.Keys.Union(after.Keys).ToDictionary(k => k, k => (before.GetValueOrDefault(k), after.GetValueOrDefault(k)));
         int totalBefore = before.Values.Sum(), totalAfter = after.Values.Sum();
@@ -141,24 +154,20 @@ public static class CadVerifier
         foreach (var (k, (b, a)) in counts)
             if (b != a && !(k == "LWPOLYLINE" && a - b <= replaced) && !(replaced > 0 && a < b && stats.IdMap.Any(m => m.Reason.Contains(k, StringComparison.OrdinalIgnoreCase))))
                 problems.Add($"{k}: {b} → {a}");
-        int lb = src.Layers.Count(), la = outp.Layers.Count(), bb = src.BlockRecords.Count(), ba = outp.BlockRecords.Count();
-        if (lb != la) problems.Add($"Số lớp {lb} → {la}");
-        if (bb != ba) problems.Add($"Số khối {bb} → {ba}");
-
+        if (src.Layers != outp.Layers) problems.Add($"Số lớp {src.Layers} → {outp.Layers}");
+        if (src.Blocks != outp.Blocks) problems.Add($"Số khối {src.Blocks} → {outp.Blocks}");
         // vị trí điểm đặc trưng: so theo handle (handle được giữ khi ghi)
-        var outByHandle = outp.ModelSpace.Entities.GroupBy(e => e.Handle).ToDictionary(g => g.Key, g => g.First());
-        int n = 0; double maxErr = 0;
-        double u = unitToMetre;
-        foreach (var e in src.ModelSpace.Entities)
+        int n = 0; double maxErr = 0; double u = unitToMetre;
+        foreach (var (h, (type, kp)) in src.Keys)
         {
-            if (CadIO.KeyPoint(e) is not { } kp || !outByHandle.TryGetValue(e.Handle, out var o) || CadIO.KeyPoint(o) is not { } ko || o.ObjectName != e.ObjectName) continue;
+            if (!outp.Keys.TryGetValue(h, out var o) || o.Type != type) continue;
             var exp = t.IsLinear ? t.Apply(kp.X, kp.Y) : Scale(t.Apply(kp.X * u, kp.Y * u), 1 / u);
-            var err = Math.Sqrt(Math.Pow(ko.X - exp.X, 2) + Math.Pow(ko.Y - exp.Y, 2));
+            var err = Math.Sqrt(Math.Pow(o.P.X - exp.X, 2) + Math.Pow(o.P.Y - exp.Y, 2));
             maxErr = Math.Max(maxErr, err); n++;
-            if (Math.Abs(ko.Z - kp.Z) > 1e-9 && e is not LwPolyline) problems.Add($"Z của {e.ObjectName} {e.Handle:X} bị đổi {kp.Z} → {ko.Z} (không được đổi cao độ – CRS-007)");
+            if (Math.Abs(o.P.Z - kp.Z) > 1e-9 && type != "LWPOLYLINE") problems.Add($"Z của {type} {h:X} bị đổi {kp.Z} → {o.P.Z} (không được đổi cao độ – CRS-007)");
         }
         if (maxErr > tol) problems.Add($"Vị trí điểm đặc trưng lệch tối đa {maxErr:0.######} > dung sai {tol}");
-        return new(true, counts, lb, la, bb, ba, n, maxErr, problems.Take(50).ToList());
+        return new(true, counts, src.Layers, outp.Layers, src.Blocks, outp.Blocks, n, maxErr, problems.Take(50).ToList());
     }
     private static (double X, double Y) Scale((double X, double Y) p, double k) => (p.X * k, p.Y * k);
 }

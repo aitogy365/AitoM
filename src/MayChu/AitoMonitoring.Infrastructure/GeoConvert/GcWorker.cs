@@ -85,6 +85,7 @@ public sealed class GcWorker(IServiceScopeFactory scopes, GcStorage storage, ILo
             meta = new JsonObject { ["inspect"] = "FAILED", ["errorCode"] = code, ["error"] = msg };
             log.LogWarning(ex, "Kiểm tra tệp {File} lỗi", f.FileId);
         }
+        meta["byteSize"] = f.ByteSize;
         meta["inspectMs"] = sw.ElapsedMilliseconds;
         meta["peakWorkingSetMb"] = Process.GetCurrentProcess().PeakWorkingSet64 / 1048576;
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE gc.file SET metadata = {meta.ToJsonString(GcProcessor.J)}::jsonb WHERE file_id = {f.FileId}", ct);

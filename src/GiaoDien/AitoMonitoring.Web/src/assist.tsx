@@ -61,6 +61,17 @@ export const GUIDES: Record<string, Guide> = {
       g('Nhập tham số, bấm nút tính.', 'Enter parameters and run.'), g('Đọc kết quả, nhận xét; xuất PDF/Word/Excel.', 'Read results and notes; export PDF/Word/Excel.')],
     faq: [[g('Chọn mô hình dự báo nào?', 'Which forecast model?'), g('Bật "So sánh với các mô hình khác" và chọn mô hình có RMSE kiểm định thấp nhất, tỉ số với đối chứng < 1.', 'Tick "Compare with other models" and choose the lowest validation RMSE with ratio to baseline < 1.')]],
   },
+  'tools/geoconvert': { title: g('AitoGeoConvert – chuyển hệ tọa độ', 'AitoGeoConvert – coordinate conversion'),
+    purpose: g('Chuyển DWG giữa hai hệ tọa độ, DWG ↔ KML/KMZ, bảng tọa độ Excel/CSV. Không tự đoán hệ tọa độ – mục chưa chắc phải xác nhận.', 'Convert DWG between CRSs, DWG ↔ KML/KMZ and Excel/CSV coordinate tables. CRSs are never guessed – uncertain items must be confirmed.'),
+    steps: [g('Bước 1: kéo thả tệp (hoặc cả thư mục) – hệ thống tải lên, kiểm tra SHA-256 và đọc kiểm kê.', 'Step 1: drop files (or a folder) – upload, SHA-256 check and inventory.'),
+      g('Bước 2: chọn cách chuyển. Chuyển hệ: chọn hệ nguồn và đích theo hồ sơ; VN-2000 tỉnh dùng "Tùy chỉnh kinh tuyến trục". Dời – xoay: nhập tham số hoặc dán cặp điểm.', 'Step 2: choose the method. CRS change: pick source and target from the record; provincial VN-2000 uses "Custom central meridian". Move–rotate: enter parameters or paste point pairs.'),
+      g('Bước 3: kiểm tra đơn vị bản vẽ (m hay mm), dung sai, cách xử lý đối tượng không chuyển được.', 'Step 3: check drawing unit (m or mm), tolerance and the policy for unsupported objects.'),
+      g('Bước 4: xem trước bản vẽ, kiểm kê đối tượng và gợi ý khung tọa độ.', 'Step 4: preview the drawing, inventory and coordinate hints.'),
+      g('Bước 5: chọn định dạng đầu ra, bấm "Kiểm tra & chuyển đổi"; xác nhận các cảnh báo nếu có.', 'Step 5: choose outputs, press "Check & convert"; confirm warnings if asked.'),
+      g('Bước 6: tải ZIP kết quả (giữ cấu trúc thư mục) và báo cáo kiểm chứng.', 'Step 6: download the ZIP (folder structure kept) and the verification report.')],
+    faq: [[g('Vì sao phải chọn phép chuyển datum?', 'Why choose a datum transformation?'), g('VN-2000 có 2 phép EPSG: toàn quốc (EPSG:6960, QĐ 05/2007) và ĐBSCL (EPSG:5194), lệch nhau cỡ 0,8 m. Chọn theo hồ sơ dự án.', 'VN-2000 has two EPSG operations: national (EPSG:6960) and Mekong Delta (EPSG:5194), ~0.8 m apart. Choose per the project record.')],
+      [g('Bản vẽ Civil 3D báo đối tượng proxy?', 'Civil 3D drawing reports proxy objects?'), g('Đối tượng tùy biến không đọc được hình học sẽ không có trong DWG kết quả. Explode hoặc EXPORTTOAUTOCAD trước, hoặc chọn "Bỏ qua có báo cáo".', 'Custom objects without readable geometry cannot be written. Explode or EXPORTTOAUTOCAD first, or choose "Skip with report".')],
+      [g('Kết quả lưu bao lâu?', 'How long are results kept?'), g('Tệp tải lên và kết quả tự xóa sau 24 giờ; nhật ký tác vụ được giữ.', 'Uploads and results are deleted after 24 hours; the job log is kept.')]] },
 }
 const PAGE_ALIAS: Record<string, string> = { 'du-lieu/so-lieu': 'du-lieu' }
 export function guideKey(route: string): string {

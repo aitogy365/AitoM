@@ -1,8 +1,8 @@
 // Hình minh họa thẻ module (chủ dự án 28/11/2026 – mẫu ảnh: viền màu, hình vẽ phía trên, dải tên màu phía dưới). SVG nội tuyến, không tải ảnh ngoài.
-export type ArtKind = 'level' | 'plan' | 'tank' | 'asaoka' | 'hst' | 'structure' | 'excavation' | 'seepage'
+export type ArtKind = 'level' | 'plan' | 'tank' | 'asaoka' | 'hst' | 'structure' | 'excavation' | 'seepage' | 'convert'
 
 export const ART_COLOR: Record<ArtKind, string> = {
-  level: '#1f6fd1', plan: '#2e9e4a', tank: '#1d4f91', asaoka: '#f07c12', hst: '#14a08a', structure: '#6b4fc4', excavation: '#a0662b', seepage: '#0a8fc7',
+  level: '#1f6fd1', plan: '#2e9e4a', tank: '#1d4f91', asaoka: '#f07c12', hst: '#14a08a', structure: '#6b4fc4', excavation: '#a0662b', seepage: '#0a8fc7', convert: '#c2410c',
 }
 
 const sky = (id: string, a: string, b: string) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient>
@@ -14,6 +14,15 @@ export function ModuleArt({ kind }: { kind: ArtKind }) {
     <defs>{sky(`bg-${kind}`, '#f6fbff', '#e6f1fb')}{sky(`w-${kind}`, '#7cc3f2', '#2f8fd8')}
       <pattern id={`g-${kind}`} width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#cfe0ef" strokeWidth=".6" /></pattern></defs>
     <rect width="240" height="140" fill={`url(#bg-${kind})`} />
+    {kind === 'convert' && <>
+      <rect x="0" width="240" height="140" fill={`url(#g-${kind})`} />
+      <g transform="translate(26 30)"><rect width="74" height="80" rx="4" fill="#fff" stroke="#29527f" strokeWidth="2" /><path d="M12 62 L30 28 L48 50 L62 18" fill="none" stroke={c} strokeWidth="3" />
+        <text x="37" y="76" textAnchor="middle" fontSize="11" fontWeight="700" fill="#29527f">DWG</text></g>
+      <g transform="translate(140 30)"><path d="M0 4 L24 0 L50 6 L74 0 V80 L50 86 L24 80 L0 84Z" fill="#e8f5e9" stroke="#2e7d32" strokeWidth="2" /><path d="M10 60 C22 30 40 66 62 22" fill="none" stroke="#2e7d32" strokeWidth="3" />
+        <circle cx="62" cy="22" r="5" fill={c} /><text x="37" y="78" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2e7d32">KML</text></g>
+      <path d="M106 62 H134 M128 54 l8 8 -8 8 M134 82 H106 M112 74 l-8 8 8 8" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" />
+      <text x="120" y="22" textAnchor="middle" fontSize="12" fontWeight="700" fill={c}>VN-2000 ⇄ WGS 84</text>
+    </>}
     {kind === 'level' && <>
       <path d="M0 104 Q60 90 120 104 T240 104 V140 H0Z" fill="#a9d6f5" /><path d="M0 116 Q60 104 120 116 T240 116 V140 H0Z" fill={`url(#w-${kind})`} opacity=".8" />
       <path d="M118 30 L72 86 L170 86 Z" fill="none" stroke={c} strokeWidth="3" strokeDasharray="7 5" />

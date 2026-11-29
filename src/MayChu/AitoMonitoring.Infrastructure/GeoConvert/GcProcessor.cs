@@ -263,6 +263,14 @@ public sealed class GcProcessor(GcCatalog? catalog, GcStorage storage)
                 else checks.Add(new(GcErrors.CadProxyUnresolved, $"Chấp nhận KHÔNG có trong đầu ra {unsupported} đối tượng ({detail}) – liệt kê trong báo cáo.", false, fileId));
             }
             if (proxyObj > 0) checks.Add(new("CAD_CUSTOM_DATA", $"{proxyObj} đối tượng dữ liệu tùy biến (Civil 3D/ứng dụng khác, không hình học) sẽ không có trong DWG đầu ra.", false, fileId));
+            if (meta["byteSize"]?.GetValue<long>() is long bytes)
+            {
+                var perMb = s.Outputs.Any(GcFormats.IsKml) || t.Mode == GcModes.CrsOperation ? 180.0 : 130.0;
+                var need = bytes / 1048576.0 * perMb + 120;
+                if (need > storage.Options.WorkerMemoryMb)
+                    checks.Add(new(GcErrors.OutOfMemory, FormattableString.Invariant($"Ước tính cần ~{need:0} MB RAM (đo thực: {perMb:0} MB RAM cho mỗi MB DWG dày đặc) > giới hạn {storage.Options.WorkerMemoryMb} MB của máy xử lý – có thể thất bại do hết bộ nhớ."), false, fileId,
+                        "Tách bản vẽ nhỏ hơn (theo lớp/khu vực), PURGE/AUDIT trước khi tải, hoặc nâng cấp máy chủ."));
+            }
             var xr = inv?["XrefList"]?.AsArray().Count ?? 0;
             if (xr > 0) checks.Add(new(GcErrors.XrefMissing, $"{xr} tham chiếu ngoài (XREF) – chỉ biến đổi vị trí chèn, không mở tệp XREF.", false, fileId, "Tải tệp XREF cùng lô hoặc Bind trước."));
         }
@@ -331,6 +339,7 @@ public sealed class GcProcessor(GcCatalog? catalog, GcStorage storage)
             await progress("READ", 0.05);
             var (doc, pe, po, _) = CadIO.Read(path, format == "dxf");
             if (cancelled()) throw new OperationCanceledException();
+            var srcSummary = CadVerifier.Summarize(doc);   // ảnh chụp nguồn TRƯỚC biến đổi – không phải đọc lại tệp nguồn (tiết kiệm bộ nhớ)
             // điểm mẫu cho kiểm chứng PROJ (đơn vị mét, hệ nguồn)
             samples = doc.ModelSpace.Entities.Select(CadIO.KeyPoint).Where(p => p is not null).Take(50).Select(p => (p!.Value.X * unit, p.Value.Y * unit)).ToList();
             await progress("TRANSFORM", 0.25);
@@ -359,23 +368,34 @@ public sealed class GcProcessor(GcCatalog? catalog, GcStorage storage)
             if (cancelled()) throw new OperationCanceledException();
             try { var pb = CadIO.Inspect(doc, [], []).Bbox; WritePreview(Path.Combine(outDir, "preview.json"), CadToFeatures.Extract(doc, Math.Max(1e-9, Diag(pb) / 4000), new CadToFeatures.Options(), new FeatureStats()), "drawing"); } catch { /* xem trước không bắt buộc */ }
             await progress("WRITE", 0.5);
+            var written = new List<(string Fmt, string Path)>();
             foreach (var fmt in s.Outputs.Where(GcFormats.IsCad))
             {
                 var o = Out(fmt);
                 if (fmt == "dwg") { var (ver, warn) = CadIO.WriteDwg(doc, o); rep["dwgVersion"] = ver; if (warn is not null) run.Issues.Add(new("DWG_VERSION", "warning", warn)); }
                 else CadIO.WriteDxf(doc, o);
+                written.Add((fmt, o));
+            }
+            List<GcFeature>? feats = null; FeatureStats? fst = null;
+            if (s.Outputs.Any(f => GcFormats.IsKml(f) || GcFormats.IsTable(f)))
+            {
+                fst = new FeatureStats();
+                feats = CadToFeatures.Extract(doc, tolDu, new CadToFeatures.Options(s.IncludeTexts, s.IncludeBlocks, false, keepZ), fst);
+            }
+            doc = null!;                                         // giải phóng bản vẽ đã biến đổi trước khi đọc lại để xác minh
+            GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+            foreach (var (fmt, o) in written)
+            {
                 await progress("VERIFY", 0.65);
-                var v = CadVerifier.Verify(path, format == "dxf", o, fmt == "dxf", planeForCad, unit, stats, Math.Max(tolDu, 1e-6));
+                var v = CadVerifier.Verify(path, format == "dxf", o, fmt == "dxf", planeForCad, unit, stats, Math.Max(tolDu, 1e-6), srcSummary);
                 verify[fmt] = JsonSerializer.SerializeToNode(new { v.Reopened, Counts = v.Counts.ToDictionary(kv => kv.Key, kv => new[] { kv.Value.Before, kv.Value.After }), v.LayersBefore, v.LayersAfter, v.BlocksBefore, v.BlocksAfter, v.PointsChecked, MaxPointError = v.MaxPointError, MaxPointErrorM = v.MaxPointError * unit, v.Problems }, J);
                 if (!v.Reopened) { run.Failed = true; run.ErrorCode = GcErrors.FileCorrupt; run.Issues.Add(new(GcErrors.FileCorrupt, "error", "Tệp kết quả không mở lại được: " + string.Join("; ", v.Problems))); return run; }
                 foreach (var p in v.Problems) run.Issues.Add(new("VERIFY_MISMATCH", "warning", p));
                 run.Outputs.Add((fmt, o));
             }
-            if (s.Outputs.Any(f => GcFormats.IsKml(f) || GcFormats.IsTable(f)))
+            if (feats is not null)
             {
-                var fst = new FeatureStats();
-                var feats = CadToFeatures.Extract(doc, tolDu, new CadToFeatures.Options(s.IncludeTexts, s.IncludeBlocks, false, keepZ), fst);
-                run.Issues.AddRange(fst.Issues);
+                run.Issues.AddRange(fst!.Issues);
                 rep["features"] = new JsonObject { ["converted"] = JsonSerializer.SerializeToNode(fst.Converted, J), ["notRepresentable"] = JsonSerializer.SerializeToNode(fst.NotRepresentable, J) };
                 await WriteFeatureOutputs(s, t, feats, unit, keepZ, kmlAbs, Out, run, verify, baseName);
             }

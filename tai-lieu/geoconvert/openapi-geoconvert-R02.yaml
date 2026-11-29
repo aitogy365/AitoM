@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: AitoGeoConvert R02 API
+  version: "R02"
+  description: |
+    Module chuyển đổi DWG / KML / KMZ / bảng tọa độ của AitoMonitoring (Tools). Xác thực bằng phiên đăng nhập AitoMonitoring (cookie HttpOnly,
+    SameSite=Strict); mọi yêu cầu ghi phải có header `X-Aito-Csrf: 1`. Quyền theo dự án (`projectId`): không có quyền đọc → 404.
+    Lỗi trả `application/problem+json` với `code`, `messageVi`, `recoverable`, `correlationId`, `details?` – không lộ đường dẫn máy chủ.
+    Phiên bản lược đồ đặc tả tác vụ: `schemaVersion = "1"`. Tương thích ngược: chỉ THÊM trường mới (không đổi nghĩa trường cũ); đổi nghĩa → `schemaVersion` mới.
+    Mã trạng thái / chế độ / lỗi: đúng `04_Contracts_R02.json` (GET /geoconvert/contracts).
+servers:
+  - url: /api/v1
+security:
+  - cookieAuth: []
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: aito.sid }
+  parameters:
+    projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    jobId: { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    fileId: { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+    csrf: { name: X-Aito-Csrf, in: header, required: true, schema: { type: string, enum: ["1"] } }
+  schemas:
+    Problem:
+      type: object
+      properties:
+        code: { type: string, example: CRS_UNDEFINED }
+        messageVi: { type: string, example: "Chưa chọn hệ tọa độ nguồn – không tự đoán (FR-004)." }
+        recoverable: { type: boolean }
+        correlationId: { type: string }
+        details: { type: object }
+    CustomCrs:
+      type: object
+      description: Hệ do người dùng khai trên datum có sẵn – luôn USER_DECLARED_UNVERIFIED, phải xác nhận.
+      properties:
+        base: { type: string, enum: [VN-2000, WGS84] }
+        centralMeridian: { type: number, example: 105.5 }
+        scaleFactor: { type: number, example: 0.9999 }
+        falseEasting: { type: number, example: 500000 }
+        falseNorthing: { type: number, example: 0 }
+        latitudeOrigin: { type: number, example: 0 }
+    Point:
+      type: object
+      required: [id, x, y, xt, yt]
+      description: Tọa độ phẳng X = Đông (Easting), Y = Bắc (Northing) theo đơn vị nguồn; xt, yt = tọa độ đích.
+      properties: { id: { type: string }, x: { type: number }, y: { type: number }, xt: { type: number }, yt: { type: number } }
+    TransformSpec:
+      type: object
+      required: [mode, outputs]
+      properties:
+        schemaVersion: { type: string, example: "1" }
+        mode: { type: string, enum: [RIGID_2D, SIMILARITY_2D, CRS_OPERATION] }
+        sourceCrs: { type: string, nullable: true, example: "EPSG:5897", description: "EPSG:<mã> | LOCAL:<mã> | CUSTOM" }
+        targetCrs: { type: string, nullable: true, example: CUSTOM }
+        customSource: { $ref: '#/components/schemas/CustomCrs' }
+        customTarget: { $ref: '#/components/schemas/CustomCrs' }
+        datumOperation: { type: string, nullable: true, example: "EPSG:6960", description: "VN-2000: EPSG:6960 (toàn quốc, mặc định) | EPSG:5194 (ĐBSCL)" }
+        originX: { type: number }
+        originY: { type: number }
+        translateX: { type: number }
+        translateY: { type: number }
+        rotationDegrees: { type: number }
+        rotationConvention: { type: string, enum: [CCW, CW], description: "CCW = ngược chiều kim đồng hồ dương (quy ước CAD)" }
+        scale: { type: number, default: 1 }
+        fitFromPoints: { type: boolean, description: "Xác định tham số RIGID/SIMILARITY từ controlPoints (bình phương nhỏ nhất); bắt buộc ≥ 1 checkPoints" }
+        controlPoints: { type: array, items: { $ref: '#/components/schemas/Point' } }
+        checkPoints: { type: array, items: { $ref: '#/components/schemas/Point' }, description: "Điểm kiểm tra độc lập (CRS-006)" }
+        elevationPolicy: { type: string, enum: [KEEP, DROP], default: KEEP }
+        kmlAltitudeMode: { type: string, enum: [clampToGround, absolute], default: clampToGround }
+        verticalDatum: { type: string, nullable: true }
+        geometryToleranceM: { type: number, default: 0.001 }
+        unsupportedPolicy: { type: string, enum: [BLOCK_JOB, SKIP_WITH_REPORT, APPROXIMATE_WITH_REPORT], default: BLOCK_JOB }
+        outputs: { type: array, items: { type: string, enum: [dwg, dxf, kml, kmz, csv, xlsx] } }
+        drawingUnit: { type: string, enum: [auto, m, mm, cm, dm, km, ft], default: auto }
+        targetDrawingUnit: { type: string, enum: [m, mm], default: m }
+        table:
+          type: object
+          properties: { sheet: { type: string }, headerRow: { type: integer }, delimiter: { type: string }, encoding: { type: string }, decimal: { type: string, enum: [".", ","] },
+            idCol: { type: integer }, xCol: { type: integer, description: "cột Đông (E)" }, yCol: { type: integer, description: "cột Bắc (N)" }, zCol: { type: integer, nullable: true } }
+        labels: { type: boolean, default: true }
+        includeTexts: { type: boolean, default: true }
+        includeBlocks: { type: boolean, default: true }
+        addLonLat: { type: boolean, default: false }
+        confirmed: { type: array, items: { type: string }, description: "Mã các mục cần xác nhận mà người dùng đã xác nhận" }
+    Job:
+      type: object
+      properties:
+        jobId: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        fileIds: { type: array, items: { type: string, format: uuid } }
+        status: { type: string, enum: [UPLOADING, UPLOADED, INSPECTING, NEEDS_CONFIRMATION, READY, QUEUED, RUNNING, VERIFYING, COMPLETED, COMPLETED_WITH_WARNINGS, FAILED, CANCELLED] }
+        stage: { type: string, enum: [READ, TRANSFORM, WRITE, VERIFY, PACKAGE], nullable: true }
+        progress: { type: number, minimum: 0, maximum: 1 }
+        progressDescription: { type: string }
+        transformSpec: { $ref: '#/components/schemas/TransformSpec' }
+        confirmations: { type: object, description: "{ checks: [{code, message, blocking, fileId, fix}], confirmed: [] }" }
+        counts: { type: object }
+        warnings: { type: array, items: { type: object } }
+        errors: { type: array, items: { type: object } }
+        verification: { type: array, items: { type: object } }
+        resultAssets: { type: array, items: { type: object } }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        expiresAt: { type: string, format: date-time }
+paths:
+  /geoconvert/health:
+    get: { summary: Trạng thái dịch vụ, security: [], responses: { "200": { description: OK } } }
+  /geoconvert/contracts:
+    get: { summary: Danh mục trạng thái / chế độ / mã lỗi (04_Contracts_R02), responses: { "200": { description: OK } } }
+  /geoconvert/crs:
+    get: { summary: Danh mục CRS có nguồn tham số + phép chuyển datum (EPSG), responses: { "200": { description: OK } } }
+  /geoconvert/crs/validate:
+    post:
+      summary: Kiểm tra tính đầy đủ và phạm vi áp dụng của CRS
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { id: { type: string }, custom: { $ref: '#/components/schemas/CustomCrs' } } } } } }
+      responses: { "200": { description: "{ valid, code, message, missing[], crs, areaOfUse }" } }
+  /projects/{projectId}/geoconvert/uploads/initiate:
+    post:
+      summary: Bắt đầu tải lên nhiều phần (không nhận đường dẫn tùy ý)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, required: [fileName, size, sha256], properties: { fileName: { type: string }, size: { type: integer }, sha256: { type: string, minLength: 64, maxLength: 64 }, relativeDir: { type: string } } },
+          example: { fileName: "mat bang.dwg", size: 502410, sha256: "…64 hex…", relativeDir: "Du an/Mat bang" } } }
+      responses:
+        "200": { description: "{ uploadId, fileId, chunkSize, partCount, format, expiresAt }" }
+        "413": { description: Vượt giới hạn tệp / hạn mức dự án (DISK_QUOTA), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        "422": { description: Định dạng không hỗ trợ (SECURITY_REJECTED), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        "503": { description: Thiếu dung lượng đĩa máy chủ }
+  /projects/{projectId}/geoconvert/uploads/{fileId}:
+    get: { summary: Trạng thái tải (phần đã nhận – để tải tiếp), parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }], responses: { "200": { description: "{ status, partCount, received[] }" } } }
+  /projects/{projectId}/geoconvert/uploads/{fileId}/parts/{partNumber}:
+    put:
+      summary: Tải một phần (ghi lại cùng phần là idempotent)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }, { $ref: '#/components/parameters/csrf' }, { name: partNumber, in: path, required: true, schema: { type: integer, minimum: 1 } },
+        { name: X-Part-Sha256, in: header, required: false, schema: { type: string } }]
+      requestBody: { content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses: { "204": { description: Đã nhận }, "422": { description: Sai kích thước / CHECKSUM_MISMATCH }, "409": { description: Tệp đã hoàn tất } }
+  /projects/{projectId}/geoconvert/uploads/{fileId}/complete:
+    post:
+      summary: Ghép phần, xác minh SHA-256 toàn tệp, nhận dạng nội dung (magic bytes)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }, { $ref: '#/components/parameters/csrf' }]
+      responses: { "200": { description: FileAsset (uploadStatus = UPLOADED, kiểm tra tự động PENDING) }, "409": { description: UPLOAD_INCOMPLETE (details.missing) }, "422": { description: CHECKSUM_MISMATCH | SECURITY_REJECTED } }
+  /projects/{projectId}/geoconvert/files:
+    get: { summary: Tệp của tôi trong dự án, parameters: [{ $ref: '#/components/parameters/projectId' }], responses: { "200": { description: FileAsset[] } } }
+  /projects/{projectId}/geoconvert/files/{fileId}:
+    get: { summary: "FileAsset + metadata (inventory, crsHints, warnings, bbox)", parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }], responses: { "200": { description: OK } } }
+  /projects/{projectId}/geoconvert/files/{fileId}/inspect:
+    post:
+      summary: Yêu cầu kiểm tra lại (vd. đổi tùy chọn đọc bảng) – không tự gán CRS
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }, { $ref: '#/components/parameters/csrf' }]
+      responses: { "202": { description: Đã xếp hàng kiểm tra } }
+  /projects/{projectId}/geoconvert/files/{fileId}/preview:
+    get:
+      summary: Dữ liệu xem trước nhẹ (đơn giản hóa, lọc bbox/lớp, giới hạn số đối tượng)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/fileId' }, { name: bbox, in: query, schema: { type: string, example: "536400,2197400,536700,2197700" } },
+        { name: layer, in: query, schema: { type: string } }, { name: limit, in: query, schema: { type: integer, maximum: 60000 } }]
+      responses: { "200": { description: "{ ready, space, bbox, layers[], features[{l,k,c,n}], truncated }" } }
+  /projects/{projectId}/geoconvert/jobs:
+    get: { summary: Tác vụ gần đây của tôi, parameters: [{ $ref: '#/components/parameters/projectId' }], responses: { "200": { description: Job[] } } }
+    post:
+      summary: Tạo tác vụ (idempotencyKey bắt buộc)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [fileIds, spec, idempotencyKey], properties: { requestId: { type: string }, schemaVersion: { type: string }, fileIds: { type: array, items: { type: string, format: uuid } }, spec: { $ref: '#/components/schemas/TransformSpec' }, idempotencyKey: { type: string, maxLength: 100 }, start: { type: boolean } } }
+            example: { fileIds: ["7c9e…"], idempotencyKey: "b1f0…", start: true, spec: { mode: CRS_OPERATION, sourceCrs: "EPSG:5897", targetCrs: CUSTOM, customTarget: { base: VN-2000, centralMeridian: 105.5, scaleFactor: 0.9999, falseEasting: 500000, falseNorthing: 0 }, outputs: [dwg, kmz] } }
+      responses:
+        "202": { description: Job (INSPECTING | NEEDS_CONFIRMATION | READY | QUEUED), content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+        "409": { description: IDEMPOTENCY_CONFLICT (cùng khóa, khác đặc tả) | tệp chưa tải xong }
+        "422": { description: CRS_UNDEFINED (thiếu CRS) | VALIDATION_ERROR, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' }, example: { code: CRS_UNDEFINED, messageVi: "Chưa chọn hệ tọa độ nguồn – không tự đoán (FR-004).", recoverable: true, correlationId: "0HN…" } } } }
+        "429": { description: TOO_MANY_JOBS }
+  /projects/{projectId}/geoconvert/jobs/{jobId}:
+    get: { summary: Trạng thái, giai đoạn, tiến độ, thống kê, lỗi, parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }], responses: { "200": { description: Job } } }
+    patch:
+      summary: Sửa đặc tả / xác nhận (chưa chạy) rồi đánh giá lại; start = true để chạy luôn
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { spec: { $ref: '#/components/schemas/TransformSpec' }, start: { type: boolean } } } } } }
+      responses: { "200": { description: Job }, "409": { description: Đang chạy/đã xong } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/start:
+    post: { summary: READY → QUEUED, parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { $ref: '#/components/parameters/csrf' }], responses: { "202": { description: Job }, "409": { description: Còn mục chưa xác nhận } } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/cancel:
+    post: { summary: Hủy (đang chạy → cancelRequested; worker dừng an toàn, xóa tệp tạm), parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { $ref: '#/components/parameters/csrf' }], responses: { "200": { description: "{ status, cancelRequested }" } } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/preview:
+    get: { summary: Xem trước SAU chuyển đổi của tệp thứ `file`, parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { name: file, in: query, schema: { type: integer } }, { name: bbox, in: query, schema: { type: string } }], responses: { "200": { description: Preview } } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/results:
+    get: { summary: "Danh mục kết quả (kích thước, SHA-256) + liên kết tải ký HMAC hạn 15 phút", parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }], responses: { "200": { description: "{ assets[{assetId, name, format, size, sha256, kind, downloadUrl, linkExpiresAt}] }" }, "409": { description: Chưa xong } } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/download/{assetId}:
+    get:
+      summary: Tải kết quả (cần cả phiên đăng nhập + chữ ký còn hạn; ghi nhật ký truy cập)
+      parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { name: assetId, in: path, required: true, schema: { type: string } }, { name: exp, in: query, required: true, schema: { type: integer } }, { name: sig, in: query, required: true, schema: { type: string } }]
+      responses: { "200": { description: Tệp }, "403": { description: LINK_EXPIRED }, "404": { description: Hết hạn lưu } }
+  /projects/{projectId}/geoconvert/jobs/{jobId}/report:
+    get: { summary: Báo cáo JSON (mặc định) hoặc HTML (?format=html), parameters: [{ $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/jobId' }, { name: format, in: query, schema: { type: string, enum: [json, html] } }], responses: { "200": { description: Báo cáo } } }

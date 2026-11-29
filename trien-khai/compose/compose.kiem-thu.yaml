@@ -139,9 +139,15 @@ services:
       Mqtt__Username: "aito-api"
       Mqtt__Password: ${APP_MQTT_PASSWORD}
       Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
+      # AitoGeoConvert R02 (29/11/2026): API chỉ nhận tệp + điều phối; xử lý nặng ở container geoconvert-worker (RAM/CPU riêng).
+      GeoConvert__Worker: "external"
+      GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
+      GeoConvert__MaxFileMb: "50"
+      GeoConvert__WorkerMemoryMb: "1400"
     volumes:
       - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
       - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
+      - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m
@@ -150,6 +156,30 @@ services:
       interval: 60s
       timeout: 5s
       retries: 5
+
+  # ---- AitoGeoConvert R02 (29/11/2026): tiến trình xử lý DWG/KML/bảng – cùng image API, lệnh "geoconvert-worker".
+  # Giới hạn RAM/CPU riêng để tệp lớn không làm nghẽn hay làm sập API (NFR-003). ACadSharp nạp cả bản vẽ vào RAM (~120–180 MB / 1 MB DWG dày đặc).
+  # Thư mục /var/lib/aitomonitoring/geoconvert phải thuộc uid 1654 (APP_UID của image aspnet): sudo install -d -o 1654 -g 1654 -m 750 …
+  geoconvert-worker:
+    logging: *ghi-log
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    command: ["geoconvert-worker"]
+    depends_on:
+      postgis: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      DOTNET_ENVIRONMENT: "KiemThu"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
+      GeoConvert__WorkerMemoryMb: "1400"
+      DOTNET_GCHeapHardLimit: "0x52000000"
+    volumes:
+      - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
+    mem_limit: 1536m
+    cpus: "1.5"
+    healthcheck:
+      disable: true
 
   # ---- Dự án MẪU quảng cáo (chủ dự án duyệt 27/11/2026) – chỉ chạy khi bật profile "mau":
   #   docker compose --profile mau up -d mau-may-thu-thap mau-thiet-bi

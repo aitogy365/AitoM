@@ -117,7 +117,17 @@ export function mapCells(cells: string[][], cols: ColSpec[]): { rows: string[][]
       return i
     })
     if (m.filter(x => x >= 0).length >= Math.min(2, cols.filter(c => c.aliases).length)) {
-      map = m; mapped = cols.map((c, j) => m[j] >= 0 ? c.label : '').filter(Boolean)
+      // Cột không có aliases (vd. "Chuyển vị (mm)", "Nhiệt độ (°C)" ở thẻ Dự báo – lỗi 29/11/2026: bị bỏ trống khi dán có tiêu đề):
+      // khớp theo tên cột (bỏ phần trong ngoặc), không khớp thì lấy cột cùng vị trí nếu chưa dùng.
+      const key = (s: string) => fold(s).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()
+      cols.forEach((c, j) => {
+        if (m[j] >= 0) return
+        const k = key(c.label)
+        let i = k ? combo.findIndex((x, q) => !used.has(q) && x.length > 0 && (key(x) === k || key(x).startsWith(k) || k.startsWith(key(x)))) : -1
+        if (i < 0 && j < combo.length && !used.has(j)) i = j
+        if (i >= 0) { m[j] = i; used.add(i) }
+      })
+      map = m; mapped = cols.map((c, j) => m[j] >= 0 && c.aliases ? c.label : '').filter(Boolean)
     }
   }
   if (!map) {

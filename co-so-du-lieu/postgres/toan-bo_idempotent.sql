@@ -4787,3 +4787,127 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'gc') THEN
+            CREATE SCHEMA gc;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE TABLE gc.file (
+        file_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        owner_id uuid NOT NULL,
+        original_name text NOT NULL,
+        relative_dir text,
+        format text NOT NULL,
+        byte_size bigint NOT NULL,
+        sha256 text NOT NULL,
+        mime_detected text,
+        upload_status text NOT NULL,
+        storage_key text NOT NULL,
+        chunk_size integer NOT NULL,
+        part_count integer NOT NULL,
+        parts_received text NOT NULL,
+        metadata jsonb,
+        reject_reason text,
+        created_at timestamp with time zone NOT NULL,
+        expires_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_file PRIMARY KEY (file_id),
+        CONSTRAINT ck_gc_file_status CHECK (upload_status IN ('UPLOADING','UPLOADED','REJECTED','EXPIRED')),
+        CONSTRAINT fk_file_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE TABLE gc.job (
+        job_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        owner_id uuid NOT NULL,
+        idempotency_key text NOT NULL,
+        file_ids uuid[] NOT NULL,
+        spec jsonb NOT NULL,
+        status text NOT NULL,
+        stage text,
+        progress double precision NOT NULL,
+        progress_note text,
+        counts jsonb,
+        warnings jsonb,
+        errors jsonb,
+        result_assets jsonb,
+        verification jsonb,
+        confirmations jsonb,
+        cancel_requested boolean NOT NULL,
+        attempt integer NOT NULL,
+        worker_id text,
+        heartbeat_at timestamp with time zone,
+        created_at timestamp with time zone NOT NULL,
+        started_at timestamp with time zone,
+        completed_at timestamp with time zone,
+        expires_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_job1 PRIMARY KEY (job_id),
+        CONSTRAINT ck_gc_job_status CHECK (status IN ('UPLOADING','UPLOADED','INSPECTING','NEEDS_CONFIRMATION','READY','QUEUED','RUNNING','VERIFYING','COMPLETED','COMPLETED_WITH_WARNINGS','FAILED','CANCELLED')),
+        CONSTRAINT fk_job_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE INDEX ix_file_expires_at ON gc.file (expires_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE INDEX ix_file_project_id_created_at ON gc.file (project_id, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE UNIQUE INDEX ix_job_project_id_owner_id_idempotency_key ON gc.job (project_id, owner_id, idempotency_key);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    CREATE INDEX ix_job_status_created_at1 ON gc.job (status, created_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA gc TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA gc TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261129065534_GC_001_AitoGeoConvert', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

@@ -16,6 +16,20 @@ public sealed class Customer
     public required string Code { get; set; }
     public required string Name { get; set; }
     public string Status { get; set; } = "active";
+    /// <summary>Trợ lý AI (dịch vụ trả phí – chủ dự án 29/11/2026): khách hàng dùng chế độ AI đến hết thời điểm này; null = chỉ trợ lý ngoại tuyến.</summary>
+    public DateTimeOffset? AiAssistantUntil { get; set; }
+}
+
+/// <summary>Đếm lượt hỏi Trợ lý AI theo tháng (để tính phí): khóa = tháng + khách hàng ("AITOGY" cho quản trị nội bộ).</summary>
+public sealed class AssistantUsage
+{
+    public DateOnly Month { get; set; }
+    public required string CustomerKey { get; set; }
+    public int Questions { get; set; }
+    public long InputTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public long CacheReadTokens { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
 }
 
 public sealed class Project

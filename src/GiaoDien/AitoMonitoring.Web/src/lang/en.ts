@@ -662,6 +662,7 @@ export const EN = {
   'Nhật ký tiếp nhận': 'Ingestion log',
   'Nâng cao': 'Advanced',
   'Thùng rác': 'Trash',
+  'Trợ lý AI': 'AI Assistant',
   'Tài khoản & hệ thống': 'Accounts & system',
   '+ Thêm Z-8AI nhanh': '+ Quick add Z-8AI',
   'Cổng COM (vd. COM4)': 'COM port (e.g. COM4)',

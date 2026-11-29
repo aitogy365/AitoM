@@ -128,8 +128,7 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
 function Producer({ login }: { login?: boolean }) {
   return <div className={login ? 'producer login-producer' : 'producer'}>
     {/* Chân menu trái chỉ còn Hotline + bản quyền (chủ dự án 27/11/2026); logo AITOGY đã ở thanh trên cùng */}
-    {login && <><span className="producer-k">{tx('Phát triển bởi')}</span>
-      <div className="producer-card"><img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={160} height={60} /></div></>}
+    {/* 29/11/2026 chủ dự án: trang đăng nhập bỏ logo ("cầu kỳ quá") – chỉ còn hotline + bản quyền, nền phẳng */}
     <a className="producer-tel" href="tel:+84867751331" title={tx('Gọi đường dây nóng hỗ trợ')}>
       <span className="producer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor"
         d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
@@ -246,7 +245,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}
-      <Assistant route={path} crumbs={crumbs} />
+      <Assistant route={path} crumbs={crumbs} admin={me.role === 'AITOGY_ADMIN'} />
     </div>
     </AssistProvider>
   )

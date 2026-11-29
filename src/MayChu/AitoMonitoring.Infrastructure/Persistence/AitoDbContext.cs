@@ -81,6 +81,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<PointAttr> PointAttrs => Set<PointAttr>();
     public DbSet<GcFile> GcFiles => Set<GcFile>();
     public DbSet<GcJob> GcJobs => Set<GcJob>();
+    public DbSet<AssistantUsage> AssistantUsage => Set<AssistantUsage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -614,6 +615,11 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("tool_usage", "ops");
             e.HasKey(x => new { x.Day, x.Tool, x.Tier });
+        });
+        b.Entity<AssistantUsage>(e =>
+        {
+            e.ToTable("assistant_usage", "ops");
+            e.HasKey(x => new { x.Month, x.CustomerKey });
         });
         // AitoGeoConvert R02 (29/11/2026): tệp tải lên + tác vụ chuyển đổi – schema gc
         b.Entity<GcFile>(e =>

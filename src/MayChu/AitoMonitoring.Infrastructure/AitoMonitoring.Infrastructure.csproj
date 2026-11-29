@@ -11,6 +11,7 @@
     <PackageReference Include="MQTTnet" />
     <PackageReference Include="PDFsharp" />
     <PackageReference Include="ACadSharp" />
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="SSH.NET" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="EFCore.NamingConventions" />

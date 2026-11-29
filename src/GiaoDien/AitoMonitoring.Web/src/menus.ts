@@ -23,7 +23,7 @@ export function menusFor(role: Role): MenuItem[] {
 /** Tên thẻ con trên đường dẫn (#/menu/the-con) – nút "← Quay lại" ghi đúng tên màn hình trước. */
 export const SUB_LABELS: Record<string, MsgRef> = {
   'bao-cao': msg('Báo cáo'), 'canh-bao': msg('Cảnh báo'), 'lich-su-canh-bao': msg('Lịch sử cảnh báo'), 'bat-thuong': msg('Duyệt bất thường'),
-  'bao-tri': msg('Bảo trì'), 'thu-vien': msg('Thư viện'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'),
+  'bao-tri': msg('Bảo trì'), 'thu-vien': msg('Thư viện'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
 }
 
 /** Đường dẫn cũ (đã lưu dấu trang) → vị trí mới. */

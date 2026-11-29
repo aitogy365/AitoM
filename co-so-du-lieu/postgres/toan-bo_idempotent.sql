@@ -4911,3 +4911,48 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129082845_AI_001_TroLyAi') THEN
+    ALTER TABLE core.customer ADD ai_assistant_until timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129082845_AI_001_TroLyAi') THEN
+    CREATE TABLE ops.assistant_usage (
+        month date NOT NULL,
+        customer_key text NOT NULL,
+        questions integer NOT NULL,
+        input_tokens bigint NOT NULL,
+        output_tokens bigint NOT NULL,
+        cache_read_tokens bigint NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_assistant_usage PRIMARY KEY (month, customer_key)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129082845_AI_001_TroLyAi') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE ON ops.assistant_usage TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129082845_AI_001_TroLyAi') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261129082845_AI_001_TroLyAi', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

@@ -7,6 +7,7 @@ import { IngestLog } from './IngestLog'
 import { AnomalyReview } from './AnomalyReview'
 import { SetupLibraryView } from './SetupLibraryView'
 import { TrashPage } from './TrashPage'
+import { AssistantAdmin } from './AssistantAdmin'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 // Tái cấu trúc 26/11/2026 (QĐ chủ dự án): thẻ "Dự án" là MỘT luồng thiết lập (Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu),
@@ -18,7 +19,7 @@ const TABS: { id: string; label: MsgRef; subs?: Sub[] }[] = [
   { id: 'canh-bao', label: msg('Cảnh báo'), subs: [['canh-bao', msg('Đang cảnh báo')], ['lich-su-canh-bao', msg('Lịch sử')], ['bat-thuong', msg('Duyệt bất thường')]] },
   { id: 'bao-tri', label: msg('Bảo trì') },
   { id: 'thu-vien', label: msg('Thư viện') },
-  { id: 'tai-khoan', label: msg('Hệ thống'), subs: [['tai-khoan', msg('Tài khoản')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['thung-rac', msg('Thùng rác')]] },
+  { id: 'tai-khoan', label: msg('Hệ thống'), subs: [['tai-khoan', msg('Tài khoản')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['thung-rac', msg('Thùng rác')], ['tro-ly-ai', msg('Trợ lý AI')]] },
 ]
 
 /**
@@ -45,6 +46,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === 'nhat-ky' && <IngestLog />}
       {cur === 'thung-rac' && <TrashPage />}
       {cur === 'tai-khoan' && <SystemPage me={me} />}
+      {cur === 'tro-ly-ai' && <AssistantAdmin />}
     </>
   )
 }

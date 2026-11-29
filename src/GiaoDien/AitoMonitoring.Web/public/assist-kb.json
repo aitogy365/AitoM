@@ -1,0 +1,1170 @@
+{
+  "version": "2026-11-29",
+  "note": "Bộ tri thức Trợ lý AitoMonitoring – MỘT nguồn cho chế độ ngoại tuyến (trình duyệt) và chế độ AI (máy chủ đọc từ wwwroot). kind: screen | task | flow | trouble | term. route: đường dẫn sau #/. role: all | admin. tour: các bước chỉ tay {route?, text (nhãn nút/thẻ/menu cần chỉ), say}.",
+  "items": [
+    {
+      "id": "man-ban-do",
+      "kind": "screen",
+      "route": "ban-do",
+      "role": "all",
+      "title": {
+        "vi": "Bản đồ (màn hình chính)",
+        "en": "Map (home screen)"
+      },
+      "keys": [
+        "ban do",
+        "trang chu",
+        "man hinh chinh",
+        "tong quan",
+        "vi tri cam bien",
+        "xem tren ban do",
+        "map",
+        "overview",
+        "home"
+      ],
+      "answer": {
+        "vi": "Bản đồ là màn hình chính: mọi công trình, cảm biến và cảnh báo trên nền bản đồ. Cột bên phải là Tổng quan (số cảm biến, số cảnh báo, dự án có cảnh báo). Điểm nhấp nháy đỏ là đang vượt ngưỡng.",
+        "en": "The Map is the home screen: all sites, sensors and alarms on a basemap. The right column is the Overview (sensor count, alarms, projects in alarm). Blinking red points are in alarm."
+      },
+      "steps": [
+        {
+          "vi": "Chọn dự án ở ô trên cùng, hoặc gõ mã cảm biến vào ô tìm kiếm.",
+          "en": "Pick a project at the top, or type a sensor code in the search box."
+        },
+        {
+          "vi": "Bấm một điểm để xem số đo mới nhất và biểu đồ nhanh.",
+          "en": "Click a point to see its latest value and a quick chart."
+        },
+        {
+          "vi": "Bấm \"Xem dữ liệu\" để mở đầy đủ số liệu của cảm biến đó.",
+          "en": "Press \"View data\" to open the sensor's full data."
+        }
+      ],
+      "tour": [
+        {
+          "route": "ban-do",
+          "text": "Bản đồ",
+          "say": {
+            "vi": "Menu Bản đồ – màn hình chính.",
+            "en": "Map menu – the home screen."
+          }
+        },
+        {
+          "text": "Tổng quan",
+          "say": {
+            "vi": "Cột Tổng quan: cảm biến, cảnh báo, dự án có cảnh báo.",
+            "en": "Overview column: sensors, alarms, projects in alarm."
+          }
+        }
+      ]
+    },
+    {
+      "id": "man-du-lieu",
+      "kind": "screen",
+      "route": "du-lieu",
+      "role": "all",
+      "title": {
+        "vi": "Dữ liệu – số liệu cảm biến",
+        "en": "Data – sensor readings"
+      },
+      "keys": [
+        "du lieu",
+        "so lieu",
+        "xem so do",
+        "bieu do",
+        "do thi",
+        "bang so lieu",
+        "gia tri cam bien",
+        "so sanh cam bien",
+        "data",
+        "chart",
+        "readings"
+      ],
+      "answer": {
+        "vi": "Menu Dữ liệu cho xem số liệu từng cảm biến: số mới nhất, biểu đồ theo thời gian, so sánh nhiều cảm biến cùng loại, trạng thái dự án (đang truyền, trễ, cảnh báo). Từ đây mở Phân tích và Báo cáo.",
+        "en": "The Data menu shows each sensor's readings: latest value, time chart, comparison of same-type sensors, project status. Analysis and Reports open from here."
+      },
+      "steps": [
+        {
+          "vi": "Mở menu Dữ liệu, chọn dự án.",
+          "en": "Open the Data menu, pick the project."
+        },
+        {
+          "vi": "Cột trái: chọn loại cảm biến rồi điểm đo (tích nhiều ô để so sánh, tối đa vài cảm biến cùng loại).",
+          "en": "Left column: choose a sensor type then a point (tick several to compare)."
+        },
+        {
+          "vi": "Chọn khoảng thời gian: 24 giờ, 7 ngày, 30 ngày hoặc Tùy chọn (Từ – Đến).",
+          "en": "Choose a time range: 24 h, 7 days, 30 days or Custom (From – To)."
+        }
+      ],
+      "tour": [
+        {
+          "route": "du-lieu",
+          "text": "Dữ liệu",
+          "say": {
+            "vi": "Menu Dữ liệu.",
+            "en": "Data menu."
+          }
+        },
+        {
+          "text": "Loại cảm biến & điểm đo",
+          "say": {
+            "vi": "Chọn loại cảm biến và điểm đo ở đây.",
+            "en": "Pick sensor type and point here."
+          }
+        }
+      ]
+    },
+    {
+      "id": "man-phan-tich",
+      "kind": "screen",
+      "route": "du-lieu/phan-tich",
+      "role": "all",
+      "title": {
+        "vi": "Phân tích – xu thế và bất thường",
+        "en": "Analysis – trends and anomalies"
+      },
+      "keys": [
+        "phan tich",
+        "xu the",
+        "bat thuong",
+        "diem lech",
+        "ket so",
+        "mann kendall",
+        "theil sen",
+        "analysis",
+        "trend",
+        "anomaly"
+      ],
+      "answer": {
+        "vi": "Phân tích có 2 thẻ: Biểu đồ & So sánh, và Xu thế & Bất thường. Hệ thống tách đoạn tại các lần đổi hiệu chuẩn/zero, tính xu thế Theil–Sen, kiểm định Mann–Kendall, tìm điểm lệch, kẹt số, khoảng thiếu số liệu. Mục nghi vấn được đưa sang Duyệt bất thường để kỹ sư kết luận.",
+        "en": "Analysis has two tabs: Chart & Compare, and Trend & Anomalies (Theil–Sen trend, Mann–Kendall test, outliers, stuck values, gaps). Suspicious items go to Anomaly review for an engineer's conclusion."
+      },
+      "steps": [
+        {
+          "vi": "Dữ liệu › Phân tích, chọn dự án và cảm biến, chọn khoảng thời gian.",
+          "en": "Data › Analysis, pick project, sensor and range."
+        },
+        {
+          "vi": "Thẻ Xu thế & Bất thường → bấm Phân tích; đọc Mục cần xem xét.",
+          "en": "Trend & Anomalies tab → Analyse; read the items to review."
+        },
+        {
+          "vi": "Kết luận từng mục (lỗi thiết bị, dao động bình thường, ứng xử thật của công trình…).",
+          "en": "Conclude each item (device fault, normal variation, real structural behaviour…)."
+        }
+      ]
+    },
+    {
+      "id": "man-bao-cao",
+      "kind": "screen",
+      "route": "du-lieu/bao-cao",
+      "role": "all",
+      "title": {
+        "vi": "Báo cáo quan trắc",
+        "en": "Monitoring reports"
+      },
+      "keys": [
+        "bao cao",
+        "lap bao cao",
+        "xuat bao cao",
+        "pdf",
+        "word",
+        "bao cao dinh ky",
+        "bao cao thang",
+        "bao cao tuan",
+        "report",
+        "export report",
+        "export a report",
+        "monthly report"
+      ],
+      "answer": {
+        "vi": "Lập báo cáo quan trắc theo kỳ (ngày/tuần/tháng/tùy chọn), chọn phạm vi điểm, chọn nội dung, xem trước rồi xuất PDF hoặc Word. Có thể so sánh với kỳ liền trước, chọn khổ A3, mục lục, số trang.",
+        "en": "Build a periodic monitoring report, choose points and contents, preview and export PDF or Word; compare with the previous period, A3, TOC, page numbers."
+      },
+      "steps": [
+        {
+          "vi": "Dữ liệu › Báo cáo (hoặc nút Lập báo cáo trên màn Dữ liệu).",
+          "en": "Data › Reports (or the Build report button on the Data screen)."
+        },
+        {
+          "vi": "Chọn dự án, Từ ngày – Đến ngày, phạm vi điểm.",
+          "en": "Pick project, From – To dates, points."
+        },
+        {
+          "vi": "Chọn nội dung (Thông tin chung bắt buộc), bấm Tiếp theo để xem trước.",
+          "en": "Choose contents (General info is required), press Next to preview."
+        },
+        {
+          "vi": "Tùy chọn trình bày → Xuất báo cáo (PDF/Word).",
+          "en": "Presentation options → Export (PDF/Word)."
+        }
+      ],
+      "tour": [
+        {
+          "route": "du-lieu",
+          "text": "Lập báo cáo",
+          "say": {
+            "vi": "Bấm Lập báo cáo.",
+            "en": "Press Build report."
+          }
+        }
+      ]
+    },
+    {
+      "id": "xuat-excel",
+      "kind": "task",
+      "route": "du-lieu",
+      "role": "all",
+      "title": {
+        "vi": "Xuất số liệu ra Excel/CSV",
+        "en": "Export data to Excel/CSV"
+      },
+      "keys": [
+        "xuat excel",
+        "tai so lieu",
+        "download",
+        "csv",
+        "excel",
+        "xuat du lieu",
+        "export"
+      ],
+      "answer": {
+        "vi": "Số liệu xuất được ở màn Dữ liệu (bảng số liệu của cảm biến đang chọn) và trong Báo cáo (bảng kèm theo). Bảng tọa độ/điểm đo dùng Tools › AitoGeoConvert để xuất CSV/XLSX.",
+        "en": "Export from the Data screen (selected sensor's table) and in Reports. Coordinate tables: Tools › AitoGeoConvert exports CSV/XLSX."
+      },
+      "steps": [
+        {
+          "vi": "Mở Dữ liệu, chọn cảm biến và khoảng thời gian.",
+          "en": "Open Data, pick the sensor and range."
+        },
+        {
+          "vi": "Dùng nút xuất của bảng số liệu (hoặc Lập báo cáo nếu cần biểu mẫu đầy đủ).",
+          "en": "Use the table's export button (or Build report for a full document)."
+        }
+      ]
+    },
+    {
+      "id": "luong-du-an-moi",
+      "kind": "flow",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Quy trình đưa một công trình mới vào quan trắc",
+        "en": "Bringing a new site online (end-to-end)"
+      },
+      "keys": [
+        "du an moi",
+        "tao du an",
+        "bat dau",
+        "khoi tao",
+        "cong trinh moi",
+        "quy trinh",
+        "tu dau",
+        "lam the nao de bat dau",
+        "new project",
+        "getting started"
+      ],
+      "answer": {
+        "vi": "Trình tự đầy đủ: 1) Cài đặt › Thiết lập dự án (5 bước: Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu). 2) Cài máy thu thập (aito-collector.exe) hoặc USR-M300 tại công trường, kiểm tra kết nối 3 tầng. 3) Khai hệ số A, B, C và số đọc ban đầu cho từng cảm biến theo phiếu hiệu chuẩn. 4) Xem số liệu ở Dữ liệu. 5) Đặt ngưỡng ở Cài đặt › Cảnh báo. 6) Lập báo cáo định kỳ.",
+        "en": "1) Settings › Project setup (5 steps). 2) Install the collector or USR-M300, run the 3-layer connection check. 3) Enter A, B, C coefficients and initial readings. 4) View data. 5) Set alarm thresholds. 6) Build periodic reports."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Dự án › Thiết lập dự án mới.",
+          "en": "Settings › Project › New project setup."
+        },
+        {
+          "vi": "Bước 1 Dự án: tên, khách hàng, tần suất đo, vị trí (bấm lên bản đồ).",
+          "en": "Step 1 Project: name, customer, interval, location."
+        },
+        {
+          "vi": "Bước 2 Datalogger: chọn loại, số lượng, nhập serial trên tem.",
+          "en": "Step 2 Dataloggers: type, quantity, label serials."
+        },
+        {
+          "vi": "Bước 3 Truyền tin: chọn máy thu thập (PC công trường) hoặc USR-M300; cổng COM, ID/slave, tốc độ.",
+          "en": "Step 3 Transport: collector PC or USR-M300; COM port, ID/slave, baud."
+        },
+        {
+          "vi": "Bước 4 Cảm biến: gắn cảm biến vào kênh, chọn Hãng → Model → Công thức, nhập hệ số và số đọc ban đầu.",
+          "en": "Step 4 Sensors: attach to channels, Brand → Model → Formula, coefficients, initial reading."
+        },
+        {
+          "vi": "Bước 5 Xem lại & Lưu, chạy Kiểm tra kết nối.",
+          "en": "Step 5 Review & Save, run the connection check."
+        }
+      ],
+      "tour": [
+        {
+          "route": "cai-dat",
+          "text": "Cài đặt",
+          "say": {
+            "vi": "Menu Cài đặt.",
+            "en": "Settings menu."
+          }
+        },
+        {
+          "text": "Dự án",
+          "say": {
+            "vi": "Thẻ Dự án – thiết lập theo 5 bước.",
+            "en": "Project tab – 5-step setup."
+          }
+        }
+      ]
+    },
+    {
+      "id": "them-cam-bien",
+      "kind": "task",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Thêm / khai báo cảm biến",
+        "en": "Add / declare a sensor"
+      },
+      "keys": [
+        "them cam bien",
+        "khai bao cam bien",
+        "lap cam bien",
+        "gan cam bien",
+        "cam bien moi",
+        "kenh",
+        "piezometer",
+        "day rung",
+        "vw",
+        "add sensor"
+      ],
+      "answer": {
+        "vi": "Cảm biến được gắn vào một kênh của datalogger trong Thiết lập dự án, bước 4 Cảm biến. Chọn Hãng → Model → Công thức theo phiếu hãng; nhập đủ hệ số (A, B, C, Tct…) và số đọc ban đầu; có nút \"Lấy số đọc hiện tại của kênh\" để lấy số ban đầu từ thiết bị.",
+        "en": "Sensors are attached to a datalogger channel in Project setup, step 4. Pick Brand → Model → Formula per the calibration sheet, enter all coefficients and the initial reading (button to fetch the channel's current reading)."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Dự án → mở dự án → bước 4 Cảm biến.",
+          "en": "Settings › Project → open the project → step 4 Sensors."
+        },
+        {
+          "vi": "Bấm vào kênh trống của datalogger để mở hộp Cảm biến.",
+          "en": "Click a free channel to open the Sensor dialog."
+        },
+        {
+          "vi": "Thông tin cảm biến: mã điểm, loại, hãng, model, serial.",
+          "en": "Sensor info: point code, type, brand, model, serial."
+        },
+        {
+          "vi": "Công thức + Hệ số hiệu chuẩn: nhập đúng như phiếu hãng (không tự đổi).",
+          "en": "Formula + coefficients exactly as the calibration sheet."
+        },
+        {
+          "vi": "Số đọc ban đầu: nhập tay hoặc bấm Lấy số đọc hiện tại; nhập nhiệt độ ban đầu Ti nếu công thức có Tct.",
+          "en": "Initial reading: type it or fetch the current reading; enter Ti if the formula uses Tct."
+        },
+        {
+          "vi": "Ngưỡng cảnh báo (nếu có) và vị trí → Xong → Lưu ở bước 5.",
+          "en": "Thresholds and location → Done → Save at step 5."
+        }
+      ]
+    },
+    {
+      "id": "he-so-cam-bien",
+      "kind": "task",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Hệ số A, B, C, Tct và số đọc ban đầu",
+        "en": "Coefficients A, B, C, Tct and initial reading"
+      },
+      "keys": [
+        "he so",
+        "he so a",
+        "he so b",
+        "he so c",
+        "tct",
+        "gage factor",
+        "gf",
+        "zero reading",
+        "so doc ban dau",
+        "hieu chuan",
+        "phieu hieu chuan",
+        "cong thuc",
+        "coefficient",
+        "calibration"
+      ],
+      "answer": {
+        "vi": "Công thức theo đúng phiếu hãng, ví dụ ACE: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti). Đổi hệ số thì toàn bộ giá trị cũ của cảm biến được tính lại ngay theo hệ số mới. Số đọc ban đầu (zero) có thể lấy trực tiếp từ kênh.",
+        "en": "Formulas follow the manufacturer sheet, e.g. ACE: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti). Changing coefficients recalculates all past values immediately."
+      },
+      "steps": [
+        {
+          "vi": "Mở hộp Cảm biến (Thiết lập dự án › bước 4 › bấm cảm biến).",
+          "en": "Open the Sensor dialog (Project setup › step 4)."
+        },
+        {
+          "vi": "Khối Hệ số hiệu chuẩn: nhập A, B, C (dấu phẩy thập phân được tự đổi; số dạng 1.2E-6 được).",
+          "en": "Calibration block: A, B, C (decimal comma accepted; 1.2E-6 ok)."
+        },
+        {
+          "vi": "Khối Số đọc ban đầu: bấm Lấy số đọc hiện tại của kênh hoặc nhập tay.",
+          "en": "Initial reading block: fetch the channel reading or type it."
+        }
+      ]
+    },
+    {
+      "id": "ket-noi-collector",
+      "kind": "task",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Cài máy thu thập (aito-collector) và kiểm tra kết nối",
+        "en": "Install the collector and check the connection"
+      },
+      "keys": [
+        "may thu thap",
+        "collector",
+        "aito collector",
+        "cai dat may tinh cong truong",
+        "cong com",
+        "com3",
+        "rs485",
+        "ket noi",
+        "kiem tra ket noi",
+        "mat ket noi",
+        "usb",
+        "connection"
+      ],
+      "answer": {
+        "vi": "Máy tính tại công trường chạy aito-collector.exe (tải ở website, mở lên bấm Yes là tự cài dịch vụ, tự chạy lại sau mất điện). Một máy phục vụ được nhiều dự án. Thiết lập dự án bước 3 chọn máy thu thập, cổng COM, tốc độ, ID. Bước 5 có Kiểm tra kết nối 3 tầng: máy thu thập ↔ máy chủ, cổng COM, datalogger trả lời.",
+        "en": "The site PC runs aito-collector.exe (one click install as a service). Step 3 picks the collector, COM port, baud, ID; step 5 runs a 3-layer connection check."
+      },
+      "steps": [
+        {
+          "vi": "Tải aito-collector.exe tại /tai-ve/aito-collector.exe, chạy trên PC công trường.",
+          "en": "Download /tai-ve/aito-collector.exe and run it on the site PC."
+        },
+        {
+          "vi": "Thiết lập dự án › Truyền tin: chọn máy thu thập vừa hiện, cổng COM (vd. COM3), tốc độ (vd. 38400), ID datalogger.",
+          "en": "Project setup › Transport: pick the collector, COM port, baud, logger ID."
+        },
+        {
+          "vi": "Xem lại & Lưu → Kiểm tra kết nối; đọc tầng nào lỗi để xử lý.",
+          "en": "Review & Save → Connection check; fix the failing layer."
+        }
+      ]
+    },
+    {
+      "id": "usr-m300",
+      "kind": "task",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Gateway USR-M300 (truyền qua 4G/MQTT)",
+        "en": "USR-M300 gateway (4G/MQTT)"
+      },
+      "keys": [
+        "usr m300",
+        "m300",
+        "gateway",
+        "4g",
+        "mqtt",
+        "node red",
+        "truyen tin khong day"
+      ],
+      "answer": {
+        "vi": "USR-M300 đọc datalogger tại công trường và gửi về qua MQTT (ssl://mqtt.aitogy.vn:8883). Trong Thiết lập dự án bước Truyền tin chọn USR-M300, hệ thống cấp tài khoản MQTT và tệp cấu hình.",
+        "en": "USR-M300 reads loggers on site and publishes via MQTT. Choose USR-M300 in the Transport step; MQTT credentials and config are issued."
+      },
+      "steps": [
+        {
+          "vi": "Thiết lập dự án › Truyền tin › chọn USR-M300, lưu tài khoản MQTT hiện một lần.",
+          "en": "Project setup › Transport › USR-M300, save the MQTT credentials shown once."
+        }
+      ]
+    },
+    {
+      "id": "dat-nguong",
+      "kind": "task",
+      "route": "cai-dat/canh-bao",
+      "role": "admin",
+      "title": {
+        "vi": "Đặt ngưỡng cảnh báo",
+        "en": "Set alarm thresholds"
+      },
+      "keys": [
+        "nguong",
+        "dat nguong",
+        "canh bao",
+        "muc canh bao",
+        "vuot nguong",
+        "thong bao",
+        "threshold",
+        "alarm level"
+      ],
+      "answer": {
+        "vi": "Ngưỡng đặt theo từng cảm biến, nhiều mức (vd. Chú ý / Cảnh báo / Nguy hiểm), so sánh lớn hơn/nhỏ hơn, số lần liên tiếp. Mỗi lần sửa tạo phiên bản mới có hiệu lực từ thời điểm sửa; số liệu cũ giữ kết luận cũ.",
+        "en": "Thresholds per sensor, several levels, comparator, consecutive count. Each edit creates a new version effective from now."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảnh báo › Cài đặt ngưỡng (hoặc trong hộp Cảm biến khối Ngưỡng cảnh báo).",
+          "en": "Settings › Alarms › Thresholds (or the Sensor dialog's Thresholds block)."
+        },
+        {
+          "vi": "Chọn cảm biến → Đặt ngưỡng → nhập các mức → Lưu.",
+          "en": "Pick sensor → Set thresholds → enter levels → Save."
+        }
+      ],
+      "tour": [
+        {
+          "route": "cai-dat/canh-bao",
+          "text": "Cài đặt ngưỡng",
+          "say": {
+            "vi": "Bấm Cài đặt ngưỡng.",
+            "en": "Press Thresholds."
+          }
+        }
+      ]
+    },
+    {
+      "id": "man-canh-bao",
+      "kind": "screen",
+      "route": "cai-dat/canh-bao",
+      "role": "admin",
+      "title": {
+        "vi": "Cảnh báo đang vượt ngưỡng",
+        "en": "Active alarms"
+      },
+      "keys": [
+        "dang canh bao",
+        "dang vuot",
+        "danh sach canh bao",
+        "xu ly canh bao",
+        "active alarms"
+      ],
+      "answer": {
+        "vi": "Danh sách cảm biến đang vượt ngưỡng: giá trị/ngưỡng, thời điểm, trạng thái. Bấm Chi tiết để xem diễn biến, quy tắc, xem đồ thị hoặc vị trí trên bản đồ; có thể tạo phiếu bảo trì từ cảnh báo.",
+        "en": "Sensors currently in alarm: value/threshold, time, state. Details show the timeline, rule, chart and map position; a maintenance ticket can be created from an alarm."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảnh báo › Đang cảnh báo → Chi tiết.",
+          "en": "Settings › Alarms › Active → Details."
+        }
+      ]
+    },
+    {
+      "id": "man-lich-su-canh-bao",
+      "kind": "screen",
+      "route": "cai-dat/lich-su-canh-bao",
+      "role": "admin",
+      "title": {
+        "vi": "Lịch sử cảnh báo",
+        "en": "Alarm history"
+      },
+      "keys": [
+        "lich su canh bao",
+        "cac lan vuot nguong",
+        "het vuot",
+        "alarm history"
+      ],
+      "answer": {
+        "vi": "Toàn bộ sự kiện vượt ngưỡng đã qua, lọc chỉ chưa xem, xem lại diễn biến từng lần.",
+        "en": "All past threshold events; filter unread; review each episode."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảnh báo › Lịch sử.",
+          "en": "Settings › Alarms › History."
+        }
+      ]
+    },
+    {
+      "id": "man-bat-thuong",
+      "kind": "screen",
+      "route": "cai-dat/bat-thuong",
+      "role": "admin",
+      "title": {
+        "vi": "Duyệt bất thường",
+        "en": "Anomaly review"
+      },
+      "keys": [
+        "duyet bat thuong",
+        "nghi van",
+        "can xac minh",
+        "ket luan bat thuong",
+        "anomaly review"
+      ],
+      "answer": {
+        "vi": "Các mục nghi vấn từ Phân tích chờ kỹ sư xác minh và kết luận (lỗi thiết bị, dao động bình thường, ứng xử thật của công trình, nguyên nhân đã/đang tìm hiểu).",
+        "en": "Suspicious items from Analysis awaiting an engineer's conclusion."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảnh báo › Duyệt bất thường → chọn mục → Kết luận.",
+          "en": "Settings › Alarms › Anomaly review → item → Conclude."
+        }
+      ]
+    },
+    {
+      "id": "man-bao-tri",
+      "kind": "screen",
+      "route": "cai-dat/bao-tri",
+      "role": "admin",
+      "title": {
+        "vi": "Bảo trì thiết bị",
+        "en": "Maintenance"
+      },
+      "keys": [
+        "bao tri",
+        "phieu bao tri",
+        "sua chua",
+        "thay the",
+        "kiem tra dinh ky",
+        "ke hoach dinh ky",
+        "cong viec",
+        "maintenance",
+        "work order"
+      ],
+      "answer": {
+        "vi": "Quản lý công việc bảo trì: tạo phiếu (cảm biến, bộ ghi, trạm, khác), ưu tiên, hạn, người phụ trách; bắt đầu → hoàn thành có bằng chứng; kế hoạch định kỳ; lọc quá hạn, đến hạn 14 ngày. Phiếu có thể tạo từ cảnh báo.",
+        "en": "Maintenance work orders: create, prioritise, assign, start → complete with evidence; periodic plans; overdue filters."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Bảo trì → + Tạo công việc.",
+          "en": "Settings › Maintenance → + New work order."
+        },
+        {
+          "vi": "Chọn đối tượng, loại công việc, người phụ trách, mục tiêu → Lưu.",
+          "en": "Pick target, type, assignee, goal → Save."
+        },
+        {
+          "vi": "Khi làm: Bắt đầu → điền thông tin thực hiện → Hoàn thành.",
+          "en": "Start → fill execution info → Complete."
+        }
+      ],
+      "tour": [
+        {
+          "route": "cai-dat/bao-tri",
+          "text": "+ Tạo công việc",
+          "say": {
+            "vi": "Bấm để tạo phiếu bảo trì.",
+            "en": "Create a work order."
+          }
+        }
+      ]
+    },
+    {
+      "id": "man-thu-vien",
+      "kind": "screen",
+      "route": "cai-dat/thu-vien",
+      "role": "admin",
+      "title": {
+        "vi": "Thư viện thiết bị và công thức",
+        "en": "Device & formula library"
+      },
+      "keys": [
+        "thu vien",
+        "loai datalogger",
+        "loai cam bien",
+        "danh muc thiet bi",
+        "hang",
+        "model",
+        "library"
+      ],
+      "answer": {
+        "vi": "Danh mục loại datalogger (số kênh, loại kênh), loại cảm biến (tín hiệu, đại lượng, đơn vị) và công thức theo hãng (ACE, Geokon, GINTEC…).",
+        "en": "Catalogue of logger types, sensor types and brand formulas."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Thư viện.",
+          "en": "Settings › Library."
+        }
+      ]
+    },
+    {
+      "id": "tai-khoan",
+      "kind": "task",
+      "route": "cai-dat/tai-khoan",
+      "role": "admin",
+      "title": {
+        "vi": "Tạo tài khoản, phân quyền khách hàng",
+        "en": "Create accounts and grant project access"
+      },
+      "keys": [
+        "tai khoan",
+        "tao tai khoan",
+        "nguoi dung",
+        "phan quyen",
+        "cap quyen",
+        "khach hang xem",
+        "mat khau tam",
+        "user",
+        "account",
+        "permission"
+      ],
+      "answer": {
+        "vi": "Cài đặt › Hệ thống › Tài khoản: tạo tài khoản (quản trị AITOGY hoặc khách hàng chỉ xem), cấp quyền theo dự án, đặt lại mật khẩu (mật khẩu tạm hiện một lần), khóa/mở tài khoản.",
+        "en": "Settings › System › Accounts: create admin or viewer accounts, grant per-project access, reset passwords (temporary password shown once)."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Hệ thống › Tài khoản → Tạo tài khoản → chọn vai trò, dự án được xem.",
+          "en": "Settings › System › Accounts → Create → role, projects."
+        }
+      ]
+    },
+    {
+      "id": "doi-mat-khau",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đổi mật khẩu, bật xác thực 2 bước",
+        "en": "Change password, enable 2-step verification"
+      },
+      "keys": [
+        "doi mat khau",
+        "mat khau",
+        "quen mat khau",
+        "xac thuc 2 buoc",
+        "mfa",
+        "otp",
+        "bao mat",
+        "dang xuat",
+        "password",
+        "2fa"
+      ],
+      "answer": {
+        "vi": "Bấm vào tên của bạn ở góc phải trên cùng → Bảo mật (bật xác thực 2 bước bằng ứng dụng OTP) · Đổi mật khẩu · Đăng xuất. Quên mật khẩu: liên hệ quản trị AITOGY để được cấp mật khẩu tạm.",
+        "en": "Click your name (top right) → Security (enable OTP 2-step) · Change password · Sign out. Forgot password: ask an AITOGY admin for a temporary one."
+      },
+      "steps": [
+        {
+          "vi": "Góc phải trên → tên tài khoản → Bảo mật / Đổi mật khẩu.",
+          "en": "Top right → your name → Security / Change password."
+        }
+      ],
+      "tour": [
+        {
+          "selector": ".acct-btn",
+          "say": {
+            "vi": "Bấm vào tên của bạn.",
+            "en": "Click your name."
+          }
+        }
+      ]
+    },
+    {
+      "id": "nhat-ky",
+      "kind": "screen",
+      "route": "cai-dat/nhat-ky",
+      "role": "admin",
+      "title": {
+        "vi": "Nhật ký tiếp nhận số liệu",
+        "en": "Ingestion log"
+      },
+      "keys": [
+        "nhat ky tiep nhan",
+        "goi tin",
+        "ban tin",
+        "so lieu bi tu choi",
+        "cach ly",
+        "ingest log"
+      ],
+      "answer": {
+        "vi": "Các lô số liệu gửi lên từ máy thu thập/gateway: chấp nhận, cách ly (sai ánh xạ, sai đồng hồ…), để tìm vì sao số liệu không vào.",
+        "en": "Batches received from collectors/gateways: accepted or quarantined, to find why data did not arrive."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Hệ thống › Nhật ký tiếp nhận, chọn dự án.",
+          "en": "Settings › System › Ingestion log, pick project."
+        }
+      ]
+    },
+    {
+      "id": "thung-rac",
+      "kind": "screen",
+      "route": "cai-dat/thung-rac",
+      "role": "admin",
+      "title": {
+        "vi": "Thùng rác – khôi phục mục đã xóa",
+        "en": "Trash – restore deleted items"
+      },
+      "keys": [
+        "thung rac",
+        "khoi phuc",
+        "xoa nham",
+        "xoa vinh vien",
+        "restore",
+        "trash"
+      ],
+      "answer": {
+        "vi": "Mục đã xóa (khách hàng, dự án, datalogger, cảm biến…) nằm trong Thùng rác 30 ngày, khôi phục được kèm đối tượng con; sau 30 ngày tự xóa vĩnh viễn (có bản sao lưu).",
+        "en": "Deleted items stay 30 days and can be restored with their children; then purged (with a backup)."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Hệ thống › Thùng rác → Khôi phục.",
+          "en": "Settings › System › Trash → Restore."
+        }
+      ]
+    },
+    {
+      "id": "man-tools",
+      "kind": "screen",
+      "route": "tools",
+      "role": "all",
+      "title": {
+        "vi": "Tools – công cụ tính toán quan trắc",
+        "en": "Tools – monitoring calculators"
+      },
+      "keys": [
+        "tools",
+        "cong cu",
+        "binh sai",
+        "luoi do cao",
+        "luoi mat bang",
+        "hst",
+        "lun",
+        "asaoka",
+        "hyperbol",
+        "api 653",
+        "bon chua",
+        "du bao",
+        "calculator"
+      ],
+      "answer": {
+        "vi": "Các bài toán miễn phí: bình sai lưới độ cao (phụ thuộc/tự do, ổn định mốc), lưới mặt bằng (phụ thuộc/tự do), đập – HST và dự báo chuyển vị, lún nền đắp (Asaoka, Hyperbol, dự báo), bồn chứa API 653, dự báo thấm, kết cấu, hố đào, và AitoGeoConvert. Dán số liệu từ Excel, bấm tính, xuất báo cáo PDF/Word/Excel.",
+        "en": "Free calculators: levelling and horizontal networks, dam HST & forecast, embankment settlement, API 653 tanks, seepage, structures, excavations, and AitoGeoConvert."
+      },
+      "steps": [
+        {
+          "vi": "Menu Tools → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
+          "en": "Tools → pick a card → Sample data → paste → Solve → Export."
+        }
+      ]
+    },
+    {
+      "id": "geoconvert",
+      "kind": "task",
+      "route": "tools/geoconvert",
+      "role": "all",
+      "title": {
+        "vi": "Chuyển hệ tọa độ DWG / KML / Excel (AitoGeoConvert)",
+        "en": "Convert coordinates DWG / KML / Excel (AitoGeoConvert)"
+      },
+      "keys": [
+        "geoconvert",
+        "chuyen he toa do",
+        "vn2000",
+        "vn 2000",
+        "wgs84",
+        "utm",
+        "kinh tuyen truc",
+        "dwg",
+        "kml",
+        "kmz",
+        "google earth",
+        "doi xoay",
+        "chuyen toa do",
+        "autocad",
+        "coordinate conversion"
+      ],
+      "answer": {
+        "vi": "Tools › AitoGeoConvert: DWG ↔ DWG giữa hai hệ, DWG ↔ KML/KMZ, DWG → bảng điểm, Excel/CSV → KML/DWG. VN-2000 ↔ WGS 84, UTM, múi 3°/6°, kinh tuyến trục tùy chỉnh; dời–xoay theo cặp điểm có điểm kiểm tra độc lập. Không tự đoán hệ tọa độ – mục chưa chắc phải xác nhận. VN-2000 có 2 phép chuyển datum (toàn quốc EPSG:6960 và ĐBSCL EPSG:5194).",
+        "en": "Tools › AitoGeoConvert converts DWG/KML/Excel between CRSs (VN-2000, WGS 84, UTM, custom meridian) or by move–rotate from point pairs; CRSs are never guessed."
+      },
+      "steps": [
+        {
+          "vi": "1 Chọn tệp (kéo thả, cả thư mục).",
+          "en": "1 Choose files (drag & drop, folders ok)."
+        },
+        {
+          "vi": "2 Hệ tọa độ: chọn cách chuyển; hệ nguồn và đích theo hồ sơ.",
+          "en": "2 CRS: choose method; source and target from the record."
+        },
+        {
+          "vi": "3 Đơn vị bản vẽ (m/mm), dung sai, xử lý đối tượng không chuyển được.",
+          "en": "3 Drawing unit, tolerance, unsupported policy."
+        },
+        {
+          "vi": "4 Xem trước; 5 chọn đầu ra → Kiểm tra & chuyển đổi, xác nhận cảnh báo; 6 tải ZIP + báo cáo.",
+          "en": "4 Preview; 5 outputs → Check & convert, confirm; 6 download ZIP + report."
+        }
+      ]
+    },
+    {
+      "id": "ngon-ngu",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đổi ngôn ngữ Việt / Anh",
+        "en": "Switch language Vietnamese / English"
+      },
+      "keys": [
+        "ngon ngu",
+        "tieng anh",
+        "tieng viet",
+        "english",
+        "language",
+        "doi ngon ngu"
+      ],
+      "answer": {
+        "vi": "Bấm VI / EN ở thanh trên cùng. Báo cáo xuất theo ngôn ngữ đang chọn.",
+        "en": "Press VI / EN in the top bar. Reports follow the selected language."
+      },
+      "steps": [
+        {
+          "vi": "Thanh trên cùng → VI hoặc EN.",
+          "en": "Top bar → VI or EN."
+        }
+      ]
+    },
+    {
+      "id": "su-co-khong-co-so",
+      "kind": "trouble",
+      "route": "du-lieu",
+      "role": "all",
+      "title": {
+        "vi": "Cảm biến không có số / số không cập nhật",
+        "en": "Sensor has no data / not updating"
+      },
+      "keys": [
+        "khong co so",
+        "khong co du lieu",
+        "khong cap nhat",
+        "mat du lieu",
+        "tre",
+        "mat ket noi",
+        "so khong len",
+        "sao khong co so",
+        "khong thay so",
+        "no data",
+        "not updating",
+        "offline"
+      ],
+      "answer": {
+        "vi": "Kiểm tra theo thứ tự: 1) Dữ liệu › Trạng thái dự án: cảm biến 'Trễ / mất kết nối' là quá 3 chu kỳ chưa có số mới. 2) Máy thu thập/USR-M300 còn chạy, còn mạng (Thiết lập dự án › Kiểm tra kết nối). 3) Cổng COM/ID đúng, datalogger có điện. 4) Nhật ký tiếp nhận: lô có bị cách ly (sai đồng hồ, sai ánh xạ) không. 5) Giá trị 'chờ hệ số' nghĩa là thiếu hệ số hoặc số đọc ban đầu.",
+        "en": "Check: 1) Data › project status (late = no new value for 3 cycles). 2) Collector/gateway running and online (connection check). 3) COM/ID, logger power. 4) Ingestion log for quarantined batches. 5) 'Awaiting coefficients' = missing coefficients/initial reading."
+      },
+      "steps": [
+        {
+          "vi": "Mở Dữ liệu xem trạng thái cảm biến.",
+          "en": "Open Data and check the sensor status."
+        },
+        {
+          "vi": "Cài đặt › Dự án › mở dự án › Xem lại & Lưu › Kiểm tra kết nối.",
+          "en": "Settings › Project › Review & Save › Connection check."
+        },
+        {
+          "vi": "Cài đặt › Hệ thống › Nhật ký tiếp nhận nếu kết nối tốt mà vẫn không có số.",
+          "en": "Settings › System › Ingestion log if the connection is fine."
+        }
+      ]
+    },
+    {
+      "id": "su-co-cho-he-so",
+      "kind": "trouble",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Giá trị hiện \"chờ hệ số\" / sai đơn vị kỹ thuật",
+        "en": "Value shows \"awaiting coefficients\" / wrong engineering value"
+      },
+      "keys": [
+        "cho he so",
+        "gia tri sai",
+        "sai don vi",
+        "so am",
+        "lech so",
+        "tinh sai",
+        "ket qua sai",
+        "wrong value"
+      ],
+      "answer": {
+        "vi": "Thiếu hoặc sai hệ số/số đọc ban đầu. Mở hộp Cảm biến, đối chiếu từng hệ số với phiếu hiệu chuẩn (A, B, C, Tct, Ti, đơn vị). Sửa xong hệ thống tự tính lại toàn bộ lịch sử.",
+        "en": "Missing or wrong coefficients/initial reading. Check each coefficient against the sheet; all history recalculates after saving."
+      },
+      "steps": [
+        {
+          "vi": "Thiết lập dự án › bước 4 › bấm cảm biến › khối Hệ số và Số đọc ban đầu.",
+          "en": "Project setup › step 4 › sensor › Coefficients and Initial reading."
+        }
+      ]
+    },
+    {
+      "id": "su-co-dong-ho",
+      "kind": "trouble",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Đồng hồ datalogger lệch / số đo không đúng mốc",
+        "en": "Logger clock drift / readings off schedule"
+      },
+      "keys": [
+        "dong ho",
+        "lech gio",
+        "sai gio",
+        "dong bo gio",
+        "chu ky do",
+        "moc do",
+        "clock"
+      ],
+      "answer": {
+        "vi": "Hệ thống đo đúng mốc theo tần suất dự án và đồng bộ giờ datalogger. Lô có giờ tương lai quá ngưỡng bị cách ly (xem Nhật ký tiếp nhận). Kiểm tra tần suất đo ở Thiết lập dự án bước 1.",
+        "en": "Readings are taken on schedule and logger clocks are synchronised; future-dated batches are quarantined."
+      },
+      "steps": [
+        {
+          "vi": "Thiết lập dự án › Dự án: tần suất đo; Nhật ký tiếp nhận: lô bị cách ly.",
+          "en": "Project setup › interval; Ingestion log."
+        }
+      ]
+    },
+    {
+      "id": "su-co-khong-thay-cai-dat",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Không thấy menu Cài đặt",
+        "en": "Settings menu is missing"
+      },
+      "keys": [
+        "khong thay cai dat",
+        "khong co menu",
+        "an menu",
+        "quyen xem",
+        "khong sua duoc",
+        "missing settings"
+      ],
+      "answer": {
+        "vi": "Tài khoản khách hàng chỉ có Bản đồ, Dữ liệu và Tools (chỉ xem). Cài đặt dành cho quản trị AITOGY. Cần thay đổi thiết lập, liên hệ AITOGY qua đường dây nóng +84 867 751 331.",
+        "en": "Customer accounts see Map, Data and Tools (read-only). Settings is for AITOGY admins; call +84 867 751 331."
+      },
+      "steps": []
+    },
+    {
+      "id": "thuat-ngu-day-rung",
+      "kind": "term",
+      "role": "all",
+      "title": {
+        "vi": "Cảm biến dây rung (VW)",
+        "en": "Vibrating-wire (VW) sensor"
+      },
+      "keys": [
+        "day rung",
+        "vibrating wire",
+        "vw",
+        "tan so",
+        "hz",
+        "digit"
+      ],
+      "answer": {
+        "vi": "Cảm biến dây rung đo tần số (Hz) hoặc digit (Hz²/1000) của dây căng; đổi sang đại lượng kỹ thuật bằng công thức hãng (A·Hz² + B·Hz + C hoặc GF·(R − R0)) có hiệu chỉnh nhiệt độ Tct.",
+        "en": "VW sensors measure the wire frequency (Hz) or digits; converted by the manufacturer's formula with temperature correction."
+      },
+      "steps": []
+    },
+    {
+      "id": "thuat-ngu-trang-thai",
+      "kind": "term",
+      "role": "all",
+      "title": {
+        "vi": "Ý nghĩa trạng thái cảm biến",
+        "en": "Sensor status meanings"
+      },
+      "keys": [
+        "trang thai",
+        "dang truyen",
+        "tre",
+        "chua du can cu",
+        "can kiem tra du lieu",
+        "y nghia mau",
+        "status"
+      ],
+      "answer": {
+        "vi": "Đang truyền dữ liệu: có số trong 3 chu kỳ gần nhất. Trễ / mất kết nối: quá 3 chu kỳ chưa có số. Vượt ngưỡng: đang cảnh báo. Cần kiểm tra dữ liệu / Chưa đủ căn cứ: có ngưỡng nhưng chưa đủ số hợp lệ mới để kết luận. Bình thường: có ngưỡng và không vượt.",
+        "en": "Transmitting: data within 3 cycles. Late: none for over 3 cycles. In alarm. Needs data check / insufficient basis. Normal."
+      },
+      "steps": []
+    },
+    {
+      "id": "tro-ly",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Cách dùng Trợ lý (ngoại tuyến và AI)",
+        "en": "Using the Assistant (offline and AI)"
+      },
+      "keys": [
+        "tro ly",
+        "tro ly ai",
+        "chatbot",
+        "hoi dap",
+        "ai",
+        "claude",
+        "huong dan su dung",
+        "assistant",
+        "help"
+      ],
+      "answer": {
+        "vi": "Bấm nút Trợ lý (góc phải dưới) hoặc Ctrl + /. Gõ câu hỏi bình thường; Trợ lý trả lời, mở đúng màn hình (Mở màn hình) và chỉ tay từng bước (Chỉ cho tôi). Gõ mã cảm biến (vd. PZ101) để mở nhanh số liệu. Chế độ ngoại tuyến miễn phí; chế độ AI hiểu câu hỏi tự do tốt hơn – là dịch vụ trả phí, liên hệ AITOGY để đăng ký.",
+        "en": "Press the Assistant button (bottom right) or Ctrl + /. Ask in plain words; it answers, opens the screen and points the way. Type a sensor code to jump to its data. Offline mode is free; AI mode is a paid service – contact AITOGY."
+      },
+      "steps": [
+        {
+          "vi": "Mở Trợ lý → gõ câu hỏi → Gửi.",
+          "en": "Open the Assistant → type → Send."
+        },
+        {
+          "vi": "Bấm Mở màn hình hoặc Chỉ cho tôi để được dẫn từng bước.",
+          "en": "Press Open screen or Show me."
+        }
+      ]
+    },
+    {
+      "id": "quan-tri-ai",
+      "kind": "task",
+      "route": "cai-dat/tro-ly-ai",
+      "role": "admin",
+      "title": {
+        "vi": "Bật Trợ lý AI cho khách hàng (tính phí)",
+        "en": "Enable AI Assistant for a customer (billing)"
+      },
+      "keys": [
+        "bat ai",
+        "dang ky ai",
+        "tro ly ai khach hang",
+        "tinh phi ai",
+        "luot hoi ai",
+        "ai assistant billing"
+      ],
+      "answer": {
+        "vi": "Cài đặt › Hệ thống › Trợ lý AI: chọn ngày hết hạn cho khách hàng rồi Lưu; xem số lượt hỏi và token tháng này/tháng trước để tính phí. Máy chủ cần khóa API Claude (biến môi trường Assistant__ApiKey).",
+        "en": "Settings › System › AI Assistant: set an end date per customer and Save; see questions and tokens per month for billing."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Hệ thống › Trợ lý AI.",
+          "en": "Settings › System › AI Assistant."
+        },
+        {
+          "vi": "Chọn ngày ở cột AI đến hết ngày → Lưu.",
+          "en": "Pick the date → Save."
+        }
+      ],
+      "tour": [
+        {
+          "route": "cai-dat/tro-ly-ai",
+          "text": "Trợ lý AI",
+          "say": {
+            "vi": "Thẻ Trợ lý AI trong Hệ thống.",
+            "en": "AI Assistant tab under System."
+          }
+        }
+      ]
+    }
+  ]
+}

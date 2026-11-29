@@ -48,6 +48,10 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
+// Trợ lý AI (dịch vụ trả phí, 29/11/2026) – khóa API qua biến môi trường Assistant__ApiKey
+builder.Services.AddSingleton(AitoMonitoring.Infrastructure.Assistant.AssistantOptions.From(builder.Configuration));
+builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantLimiter>();
+builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantAi>();
 AitoMonitoring.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(builder.Services, builder.Configuration,
     hostWorker: AitoMonitoring.Infrastructure.GeoConvert.GcOptions.From(builder.Configuration).Worker == "process");
 builder.Services.AddAitoUserAuth();
@@ -135,6 +139,7 @@ app.MapGisEndpoints();
 app.MapBasemapEndpoints();
 app.MapAnalysisEndpoints();
 AitoMonitoring.Api.Tools.GeoConvertEndpoints.MapGeoConvertEndpoints(app);
+AitoMonitoring.Api.Access.AssistantEndpoints.MapAssistantEndpoints(app);
 
 await app.RunAsync();
 return 0;

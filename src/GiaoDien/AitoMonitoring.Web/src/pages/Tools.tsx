@@ -193,27 +193,6 @@ function isoDate(s: string): string | null {
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
-function cells(text: string): { line: number; c: string[] }[] {
-  return text.split(/\r?\n/).map((l, i) => ({ line: i + 1, l: l.trim() })).filter(x => x.l.length > 0)
-    .map(x => ({ line: x.line, c: x.l.includes('\t') ? x.l.split('\t') : x.l.includes(';') ? x.l.split(';') : x.l.split(/\s+/) }))
-}
-/** Kiểu cột: d = ngày, n = số, s = chữ. Dòng đầu không đọc được → coi là tiêu đề, bỏ qua. */
-function parse(text: string, kinds: string, t: Dict): { rows: (string | number)[][]; errors: string[] } {
-  const rows: (string | number)[][] = []; const errors: string[] = []
-  cells(text).forEach((r, idx) => {
-    if (r.c.length < kinds.length) { if (idx > 0) errors.push(t.parseErr(r.line, t.fewCols)); return }
-    const out: (string | number)[] = []; let err: string | null = null
-    for (let i = 0; i < kinds.length; i++) {
-      const v = r.c[i].trim()
-      if (kinds[i] === 'd') { const d = isoDate(v); if (!d) { err = t.badDate; break } out.push(d) }
-      else if (kinds[i] === 'n') { const n = num(v); if (!Number.isFinite(n)) { err = t.badNum; break } out.push(n) }
-      else out.push(v)
-    }
-    if (err) { if (idx > 0) errors.push(t.parseErr(r.line, err)) } else rows.push(out)
-  })
-  return { rows, errors }
-}
-
 // ---------------------------------------------------------------- số liệu mẫu (tổng hợp, có quy luật biết trước)
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (1664525 * s + 1013904223) >>> 0; return (s + 0.5) / 4294967296 } }
 function gauss(r: () => number, sd: number) { return sd * Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()) }
@@ -260,17 +239,21 @@ function HstView({ r, unit, t }: { r: any; unit: string; t: Dict }) {
       [t.share, `${Math.round(r.shareHydro * 100)} / ${Math.round(r.shareSeason * 100)} / ${Math.round(r.shareTime * 100)} %`]]} />
     <h4>{t.measured} · {t.model}</h4>
     <Chart series={[series('y', t.measured), series('fit', t.model, true)]} yNames={{ [unit]: t.value }} />
-    <h4>{t.hydro} · {t.season} · {t.time}</h4>
-    <Chart series={[series('hydro', t.hydro), series('season', t.season), series('time', t.time)]} yNames={{ [unit]: t.component }} />
-    <h4>{t.residual}</h4>
-    <Chart series={[series('residual', t.residual)]} yNames={{ [unit]: t.residual }} />
-    <h4>{t.coef}</h4>
+    <div className="fc-res">
+      <section><h4>{t.hydro} · {t.season} · {t.time}</h4>
+        <Chart series={[series('hydro', t.hydro), series('season', t.season), series('time', t.time)]} yNames={{ [unit]: t.component }} /></section>
+      <section><h4>{t.residual}</h4>
+        <Chart series={[series('residual', t.residual)]} yNames={{ [unit]: t.residual }} /></section>
+    </div>
+    <div className="fc-res">
+    <section><h4>{t.coef}</h4>
     <div className="scroll"><table className="grid small"><thead><tr><th>{t.term}</th><th>{t.group}</th><th className="num">{t.val}</th><th className="num">{t.se}</th><th className="num">t</th><th className="num">p</th><th>{t.sig}</th></tr></thead>
       <tbody>{(r.terms as any[]).map(x => <tr key={x.name}><td className="mono">{x.name}</td><td>{x.group}</td><td className="num">{n3(x.value, 4)}</td><td className="num">{n3(x.stdError, 4)}</td>
-        <td className="num">{n3(x.t, 2)}</td><td className="num">{x.pValue < 0.001 ? '< 0,001' : n3(x.pValue, 3)}</td><td>{x.significant ? <span className="tag ok">{t.yes}</span> : <span className="tag none">{t.no}</span>}</td></tr>)}</tbody></table></div>
-    {bad.length > 0 && <><h4>{t.anomalies}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{t.date}</th><th className="num">H</th><th className="num">{t.measured}</th><th className="num">{t.fit}</th><th className="num">{t.residual}</th><th>{t.flag}</th></tr></thead>
+        <td className="num">{n3(x.t, 2)}</td><td className="num">{x.pValue < 0.001 ? '< 0,001' : n3(x.pValue, 3)}</td><td>{x.significant ? <span className="tag ok">{t.yes}</span> : <span className="tag none">{t.no}</span>}</td></tr>)}</tbody></table></div></section>
+    {bad.length > 0 && <section><h4>{t.anomalies}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{t.date}</th><th className="num">H</th><th className="num">{t.measured}</th><th className="num">{t.fit}</th><th className="num">{t.residual}</th><th>{t.flag}</th></tr></thead>
       <tbody>{bad.map(x => <tr key={x.date}><td className="mono">{dmy(x.date)}</td><td className="num">{n3(x.h, 2)}</td><td className="num">{n3(x.y)}</td><td className="num">{n3(x.fit)}</td><td className="num">{n3(x.residual)}</td>
-        <td><span className={'tag ' + (x.level === 3 ? 'err' : 'warn')}>{x.flag}</span></td></tr>)}</tbody></table></div></>}
+        <td><span className={'tag ' + (x.level === 3 ? 'err' : 'warn')}>{x.flag}</span></td></tr>)}</tbody></table></div></section>}
+    </div>
     <Notes notes={r.notes} t={t} />
   </>
 }
@@ -318,12 +301,14 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
     <Kpis items={[[t.mean, r.ultimateMean == null ? '—' : `${n3(r.ultimateMean, 1)} mm`, 'ok'], [t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
       ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [t.measured, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
     <Chart series={series} yNames={{ mm: t.settle }} />
-    <div className="scroll"><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">{t.ult}</th><th className="num">{t.degree}</th><th className="num">{t.cv}</th><th>{t.t90}</th><th className="num">R²</th><th className="num">{t.rmse}</th></tr></thead>
+    <div className="fc-res">
+    <section><h4>{t.method}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">{t.ult}</th><th className="num">{t.degree}</th><th className="num">{t.cv}</th><th>{t.t90}</th><th className="num">R²</th><th className="num">{t.rmse}</th></tr></thead>
       <tbody>{(r.methods as any[]).map(m => <tr key={m.code || m.method}><td><b>{m.method}</b><div className="muted small">{m.detail}</div></td>
         <td className="num">{m.ultimate == null ? '—' : n3(m.ultimate, 1)}</td><td className="num">{m.degreeNow == null ? '—' : `${n3(m.degreeNow * 100, 1)} %`}</td>
         <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.t90 ? dmy(m.t90) : m.ok && m.degreeNow != null && m.degreeNow >= 0.9 ? t.reached : m.ok && m.ultimate != null ? t.over100 : '—'}</td>
-        <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div>
-    {r.asaokaPairs?.length > 0 && r.asaokaB0 != null && r.asaokaB1 != null && <AsaokaPlot r={r} t={t} />}
+        <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div></section>
+    {r.asaokaPairs?.length > 0 && r.asaokaB0 != null && r.asaokaB1 != null && <section><AsaokaPlot r={r} t={t} /></section>}
+    </div>
     <Notes notes={r.notes} t={t} />
   </>
 }
@@ -670,28 +655,47 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
 }
 
 // ---------------------------------------------------------------- một công cụ
+/** HST và lún nền đắp (Asaoka): cùng giao diện với các module khác (29/11/2026) – bảng nhập kiểu Excel, bảng tham số, kết quả hai cột. */
 function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | null; onUnlock: () => void; t: Dict; lang: string }) {
-  const [text, setText] = useState('');
+  const [rows, setRows] = useState<string[][]>([])
   const [name, setName] = useState(''); const [unit, setUnit] = useState('mm')
   const [hdeg, setHdeg] = useState(4); const [harm, setHarm] = useState(2); const [tlin, setTlin] = useState(true); const [tlog, setTlog] = useState(true)
   const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
-  const kinds = id === 'hst' ? 'dnn' : 'dn'
-  const p1 = useMemo(() => parse(text, kinds, t), [text, kinds, t])
-  const c1 = p1
+  const cols: ColSpec[] = useMemo(() => {
+    const heads = (t.cols[id] ?? '').split(' | ')
+    return id === 'hst'
+      ? [{ key: 'd', label: heads[0] ?? t.date, kind: 'text', aliases: /ngay|date|thoi gian|time/ }, { key: 'h', label: heads[1] ?? 'H', kind: 'num', aliases: /muc nuoc|water|level|^h\b/ },
+        { key: 'y', label: heads[2] ?? t.value, kind: 'num' }]
+      : [{ key: 'd', label: heads[0] ?? t.date, kind: 'text', aliases: /ngay|date|thoi gian|time/ }, { key: 's', label: heads[1] ?? t.settle, kind: 'num', aliases: /lun|settle/ }]
+  }, [id, t])
+  // bảng → dòng hợp lệ (ngày ISO + số); ô sai tô đỏ kèm lý do
+  const parsed = useMemo(() => {
+    const issues = new Map<string, string>(); const ok: (string | number)[][] = []
+    rows.forEach((r, i) => {
+      if (!r.some(c => (c ?? '').trim())) return
+      const d = isoDate((r[0] ?? '').trim()); if (!d) { issues.set(`${i}-0`, t.badDate); return }
+      const out: (string | number)[] = [d]; let bad = false
+      for (let c = 1; c < cols.length; c++) { const v = num(r[c] ?? ''); if (!Number.isFinite(v)) { issues.set(`${i}-${c}`, t.badNum); bad = true } else out.push(v) }
+      if (!bad) ok.push(out)
+    })
+    return { rows: ok, issues }
+  }, [rows, cols, t])
+  const fromText = (text: string) => text.split(/\r?\n/).slice(1).filter(l => l.trim()).map(l => l.split('\t'))
   const sample = () => {
     setRes(null); setErr(null)
-    if (id === 'hst') { setText(sampleHst()); setName('Con lắc thuận P1 – đập bê tông (mẫu)'); setUnit('mm'); setHdeg(2); setHarm(1) }
-    if (id === 'settlement') { setText(sampleSettle()); setHdr('5'); setStart(''); setName('Mốc lún ML-01 – nền đất yếu (mẫu)') }
+    if (id === 'hst') { setRows(fromText(sampleHst())); setName('Con lắc thuận P1 – đập bê tông (mẫu)'); setUnit('mm'); setHdeg(2); setHarm(1) }
+    if (id === 'settlement') { setRows(fromText(sampleSettle())); setHdr('5'); setStart(''); setName('Mốc lún ML-01 – nền đất yếu (mẫu)') }
   }
+  const clear = () => { setRows([]); setRes(null); setErr(null) }
   const body = (): unknown => {
-    if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: p1.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom) : null, asaokaResample: resample, rows: p1.rows.map(r => ({ date: r[0], s: r[1] })) }
+    if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: parsed.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
+    return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
-    try { const b = body(); setRes(await post(`/${id}`, b)); setUsedRows(p1.rows) } catch (e) { setRes(null); setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+    try { const b = body(); setRes(await post(`/${id}`, b)); setUsedRows(parsed.rows) } catch (e) { setRes(null); setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
   const exp = async (fmt: string) => {
     if (fmt !== 'pdf' && !cat?.tier.office) { onUnlock(); return }
@@ -704,38 +708,36 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
     if (first.current) { first.current = false; return }
     if (res != null) void solve()
   }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const errs = c1.errors
-  const colsTxt = t.cols[id]
-  const ta = (v: string, set: (s: string) => void, label: string, parsed: { rows: unknown[] }) => <label className="tl-ta">{label}
-    <textarea value={v} onChange={e => setText_(set, e.target.value)} spellCheck={false} rows={10} placeholder={colsTxt} />
-    <span className="muted small">{t.rows(parsed.rows.length)}</span></label>
-  function setText_(set: (s: string) => void, s: string) { set(s); setRes(null) }
-  return <div className="tl-tool">
+  const n = parsed.rows.length
+  return <div className="fc-tool">
     <div className="tl-panel">
-      <div className="tl-ph"><h3>{t.step1}</h3><span className="grow" /><button type="button" onClick={sample}>{t.sample}</button>
-        <button type="button" className="small" onClick={() => { setText(''); setRes(null) }}>{t.clear}</button></div>
-      <p className="muted small">{t.pasteHint} <b>{colsTxt}</b></p>
-      {ta(text, setText, '', c1)}
-      {errs.length > 0 && <ul className="tl-perr">{errs.slice(0, 6).map(e => <li key={e}>{e}</li>)}{errs.length > 6 && <li>…</li>}</ul>}
-      <h3>{t.step2}</h3>
-      <div className="tl-params">
-        <label>{t.name}<input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
+      <div className="tl-ph"><h3>{t.step1}</h3><span className="grow" /><button type="button" className="small" onClick={sample}>{t.sample}</button>
+        <button type="button" className="small" onClick={clear}>{t.clear}</button></div>
+      <label className="fc-name">{t.name}<input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
+      <SheetGrid id={id} lang={lang} cols={cols} rows={rows} setRows={r => { setRows(r); setRes(null) }} issues={parsed.issues} />
+      <p className="muted small">{t.rows(n)}</p>
+    </div>
+    <div className="tl-panel">
+      <div className="tl-ph"><h3>{t.step2}</h3></div>
+      <div className="fc-params">
         {id === 'hst' && <>
           <label>{t.unit}<input value={unit} onChange={e => setUnit(e.target.value)} maxLength={20} /></label>
           <label>{t.hdeg}<select value={hdeg} onChange={e => setHdeg(+e.target.value)}>{[1, 2, 3, 4].map(x => <option key={x}>{x}</option>)}</select></label>
           <label>{t.harm}<select value={harm} onChange={e => setHarm(+e.target.value)}>{[0, 1, 2].map(x => <option key={x}>{x}</option>)}</select></label>
-          <label className="check"><input type="checkbox" checked={tlin} onChange={e => setTlin(e.target.checked)} />{t.tlin}</label>
-          <label className="check"><input type="checkbox" checked={tlog} onChange={e => setTlog(e.target.checked)} />{t.tlog}</label>
         </>}
         {id === 'settlement' && <>
           <label>{t.start}<input value={start} onChange={e => setStart(e.target.value)} placeholder="dd/mm/yyyy" /></label>
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
           <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="numeric" /></label>
           <label>{t.asaFrom}<input value={asaFrom} onChange={e => setAsaFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
-          <label className="tl-check"><input type="checkbox" checked={resample} onChange={e => setResample(e.target.checked)} />{t.resample}</label>
         </>}
       </div>
-      <div className="tl-solve"><button type="button" className="primary" disabled={busy || c1.rows.length === 0} onClick={() => void solve()}>{busy ? t.solving : t.solve}</button></div>
+      {id === 'hst' && <>
+        <label className="tl-check"><input type="checkbox" checked={tlin} onChange={e => setTlin(e.target.checked)} />{t.tlin}</label>
+        <label className="tl-check"><input type="checkbox" checked={tlog} onChange={e => setTlog(e.target.checked)} />{t.tlog}</label>
+      </>}
+      {id === 'settlement' && <label className="tl-check"><input type="checkbox" checked={resample} onChange={e => setResample(e.target.checked)} />{t.resample}</label>}
+      <div className="tl-solve"><button type="button" className="primary" disabled={busy || n === 0} onClick={() => void solve()}>{busy ? t.solving : t.solve}</button></div>
       {err && <div className="alert err">{err}</div>}
     </div>
     {res != null && <div className="tl-panel">

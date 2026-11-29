@@ -1174,6 +1174,22 @@ export const EN = {
   'Bước này đã đủ – bấm "Tiếp".': 'This step is complete – click "Next".',
   'Phương pháp truyền dữ liệu': 'Data transmission method',
   'Xong, sang cảm biến kế tiếp': 'Done, next sensor',
+  'Bấm vào thẻ datalogger để thêm vào dự án.': 'Click a datalogger card to add it to the project.',
+  'Chọn datalogger': 'Choose datalogger',
+  'Datalogger của dự án': 'Project dataloggers',
+  'Serial thiết bị {a}': 'Serial of unit {a}',
+  'Sắp hỗ trợ': 'Coming soon',
+  'Số kênh mỗi thiết bị': 'Channels per unit',
+  'Thêm datalogger {a}': 'Add datalogger {a}',
+  'Thêm {a} datalogger': 'Add {a} datalogger(s)',
+  'bấm vào thẻ để thêm': 'click a card to add',
+  'cảm biến': 'sensors',
+  'ghi trên tem thiết bị': 'as printed on the label',
+  'ghi trên tem thiết bị – để trống = bổ sung sau': 'as printed on the label – leave blank to add later',
+  'gắn ở bước 4 · Cảm biến': 'attached in step 4 · Sensors',
+  'kênh analog 4–20 mA': '4–20 mA analog channels',
+  'thiết bị': 'units',
+  '{a} đã thêm': '{a} added',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

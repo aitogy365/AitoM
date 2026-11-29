@@ -1647,59 +1647,291 @@
    ]
   },
   {
-   "id": "ui-loai-datalogger-cai-dat",
+   "id": "ui-kenh-analog-4-20-ma-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Loại datalogger",
-    "en": "Datalogger type"
+    "vi": "kênh analog 4–20 mA",
+    "en": "4–20 mA analog channels"
    },
    "keys": [
-    "Loại datalogger",
-    "Datalogger type"
+    "kênh analog 4–20 mA",
+    "4–20 mA analog channels"
    ],
    "answer": {
-    "vi": "«Loại datalogger» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Datalogger type\" is on Settings › Project setup."
+    "vi": "«kênh analog 4–20 mA» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"4–20 mA analog channels\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Loại datalogger",
+     "text": "kênh analog 4–20 mA",
      "say": {
-      "vi": "Đây là «Loại datalogger» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Datalogger type\" (Settings › Project setup)."
+      "vi": "Đây là «kênh analog 4–20 mA» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"4–20 mA analog channels\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-loai-datalogger-cai-dat-thu-vien",
+   "id": "ui-kenh-day-rung-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "kênh dây rung",
+    "en": "vibrating-wire channel"
+   },
+   "keys": [
+    "kênh dây rung",
+    "vibrating-wire channel"
+   ],
+   "answer": {
+    "vi": "«kênh dây rung» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"vibrating-wire channel\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "kênh dây rung",
+     "say": {
+      "vi": "Đây là «kênh dây rung» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"vibrating-wire channel\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kenh-day-rung-cai-dat-thu-vien",
    "kind": "ui",
    "route": "cai-dat/thu-vien",
    "role": "admin",
    "title": {
-    "vi": "Loại datalogger",
-    "en": "Datalogger type"
+    "vi": "kênh dây rung",
+    "en": "vibrating-wire channel"
    },
    "keys": [
-    "Loại datalogger",
-    "Datalogger type"
+    "kênh dây rung",
+    "vibrating-wire channel"
    ],
    "answer": {
-    "vi": "«Loại datalogger» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Datalogger type\" is on Settings › Library."
+    "vi": "«kênh dây rung» nằm ở Cài đặt › Thư viện.",
+    "en": "\"vibrating-wire channel\" is on Settings › Library."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat/thu-vien",
-     "text": "Loại datalogger",
+     "text": "kênh dây rung",
      "say": {
-      "vi": "Đây là «Loại datalogger» (Cài đặt › Thư viện).",
-      "en": "This is \"Datalogger type\" (Settings › Library)."
+      "vi": "Đây là «kênh dây rung» (Cài đặt › Thư viện).",
+      "en": "This is \"vibrating-wire channel\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-datalogger-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chọn datalogger",
+    "en": "Choose datalogger"
+   },
+   "keys": [
+    "Chọn datalogger",
+    "Choose datalogger"
+   ],
+   "answer": {
+    "vi": "«Chọn datalogger» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Choose datalogger\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chọn datalogger",
+     "say": {
+      "vi": "Đây là «Chọn datalogger» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Choose datalogger\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bam-vao-the-de-them-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "bấm vào thẻ để thêm",
+    "en": "click a card to add"
+   },
+   "keys": [
+    "bấm vào thẻ để thêm",
+    "click a card to add"
+   ],
+   "answer": {
+    "vi": "«bấm vào thẻ để thêm» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"click a card to add\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "bấm vào thẻ để thêm",
+     "say": {
+      "vi": "Đây là «bấm vào thẻ để thêm» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"click a card to add\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sap-ho-tro-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Sắp hỗ trợ",
+    "en": "Coming soon"
+   },
+   "keys": [
+    "Sắp hỗ trợ",
+    "Coming soon"
+   ],
+   "answer": {
+    "vi": "«Sắp hỗ trợ» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Coming soon\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Sắp hỗ trợ",
+     "say": {
+      "vi": "Đây là «Sắp hỗ trợ» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Coming soon\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-them-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "đã thêm",
+    "en": "added"
+   },
+   "keys": [
+    "đã thêm",
+    "added"
+   ],
+   "answer": {
+    "vi": "«đã thêm» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"added\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "đã thêm",
+     "say": {
+      "vi": "Đây là «đã thêm» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"added\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-datalogger-cua-du-an-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Datalogger của dự án",
+    "en": "Project dataloggers"
+   },
+   "keys": [
+    "Datalogger của dự án",
+    "Project dataloggers"
+   ],
+   "answer": {
+    "vi": "«Datalogger của dự án» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Project dataloggers\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Datalogger của dự án",
+     "say": {
+      "vi": "Đây là «Datalogger của dự án» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Project dataloggers\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ghi-tren-tem-thiet-bi-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "ghi trên tem thiết bị",
+    "en": "as printed on the label"
+   },
+   "keys": [
+    "ghi trên tem thiết bị",
+    "as printed on the label"
+   ],
+   "answer": {
+    "vi": "«ghi trên tem thiết bị» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"as printed on the label\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "ghi trên tem thiết bị",
+     "say": {
+      "vi": "Đây là «ghi trên tem thiết bị» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"as printed on the label\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-datalogger-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm datalogger",
+    "en": "Add datalogger"
+   },
+   "keys": [
+    "Thêm datalogger",
+    "Add datalogger"
+   ],
+   "answer": {
+    "vi": "«Thêm datalogger» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Add datalogger\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Thêm datalogger",
+     "say": {
+      "vi": "Đây là «Thêm datalogger» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Add datalogger\" (Settings › Project setup)."
      }
     }
    ]
@@ -1734,117 +1966,117 @@
    ]
   },
   {
-   "id": "ui-them-cai-dat",
+   "id": "ui-thiet-bi-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "+ Thêm",
-    "en": "+ Add"
+    "vi": "thiết bị",
+    "en": "units"
    },
    "keys": [
-    "+ Thêm",
-    "+ Add"
+    "thiết bị",
+    "units"
    ],
    "answer": {
-    "vi": "«+ Thêm» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"+ Add\" is on Settings › Project setup."
+    "vi": "«thiết bị» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"units\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "+ Thêm",
+     "text": "thiết bị",
      "say": {
-      "vi": "Đây là «+ Thêm» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"+ Add\" (Settings › Project setup)."
+      "vi": "Đây là «thiết bị» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"units\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-serial-ghi-tren-tem-thiet-bi-cai-dat",
+   "id": "ui-so-kenh-moi-thiet-bi-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Serial (ghi trên tem thiết bị)",
-    "en": "Serial (on the device label)"
+    "vi": "Số kênh mỗi thiết bị",
+    "en": "Channels per unit"
    },
    "keys": [
-    "Serial (ghi trên tem thiết bị)",
-    "Serial (on the device label)"
+    "Số kênh mỗi thiết bị",
+    "Channels per unit"
    ],
    "answer": {
-    "vi": "«Serial (ghi trên tem thiết bị)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Serial (on the device label)\" is on Settings › Project setup."
+    "vi": "«Số kênh mỗi thiết bị» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Channels per unit\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Serial (ghi trên tem thiết bị)",
+     "text": "Số kênh mỗi thiết bị",
      "say": {
-      "vi": "Đây là «Serial (ghi trên tem thiết bị)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Serial (on the device label)\" (Settings › Project setup)."
+      "vi": "Đây là «Số kênh mỗi thiết bị» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Channels per unit\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-kenh-cai-dat",
+   "id": "ui-gan-o-buoc-4-cam-bien-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Số kênh",
-    "en": "Channels"
+    "vi": "gắn ở bước 4 · Cảm biến",
+    "en": "attached in step 4 · Sensors"
    },
    "keys": [
-    "Số kênh",
-    "Channels"
+    "gắn ở bước 4 · Cảm biến",
+    "attached in step 4 · Sensors"
    ],
    "answer": {
-    "vi": "«Số kênh» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Channels\" is on Settings › Project setup."
+    "vi": "«gắn ở bước 4 · Cảm biến» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"attached in step 4 · Sensors\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Số kênh",
+     "text": "gắn ở bước 4 · Cảm biến",
      "say": {
-      "vi": "Đây là «Số kênh» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Channels\" (Settings › Project setup)."
+      "vi": "Đây là «gắn ở bước 4 · Cảm biến» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"attached in step 4 · Sensors\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-kenh-cai-dat-thu-vien",
+   "id": "ui-serial-thiet-bi-cai-dat",
    "kind": "ui",
-   "route": "cai-dat/thu-vien",
+   "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Số kênh",
-    "en": "Channels"
+    "vi": "Serial thiết bị",
+    "en": "Serial of unit"
    },
    "keys": [
-    "Số kênh",
-    "Channels"
+    "Serial thiết bị",
+    "Serial of unit"
    ],
    "answer": {
-    "vi": "«Số kênh» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Channels\" is on Settings › Library."
+    "vi": "«Serial thiết bị» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Serial of unit\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
-     "route": "cai-dat/thu-vien",
-     "text": "Số kênh",
+     "route": "cai-dat",
+     "text": "Serial thiết bị",
      "say": {
-      "vi": "Đây là «Số kênh» (Cài đặt › Thư viện).",
-      "en": "This is \"Channels\" (Settings › Library)."
+      "vi": "Đây là «Serial thiết bị» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Serial of unit\" (Settings › Project setup)."
      }
     }
    ]
@@ -14401,35 +14633,6 @@
    ]
   },
   {
-   "id": "ui-kenh-day-rung-cai-dat-thu-vien",
-   "kind": "ui",
-   "route": "cai-dat/thu-vien",
-   "role": "admin",
-   "title": {
-    "vi": "kênh dây rung",
-    "en": "vibrating-wire channel"
-   },
-   "keys": [
-    "kênh dây rung",
-    "vibrating-wire channel"
-   ],
-   "answer": {
-    "vi": "«kênh dây rung» nằm ở Cài đặt › Thư viện.",
-    "en": "\"vibrating-wire channel\" is on Settings › Library."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/thu-vien",
-     "text": "kênh dây rung",
-     "say": {
-      "vi": "Đây là «kênh dây rung» (Cài đặt › Thư viện).",
-      "en": "This is \"vibrating-wire channel\" (Settings › Library)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-kenh-analog-cai-dat-thu-vien",
    "kind": "ui",
    "route": "cai-dat/thu-vien",
@@ -14483,6 +14686,64 @@
      "say": {
       "vi": "Đây là «A. Cảm biến dây rung» (Cài đặt › Thư viện).",
       "en": "This is \"A. Vibrating-wire sensors\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loai-datalogger-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Loại datalogger",
+    "en": "Datalogger type"
+   },
+   "keys": [
+    "Loại datalogger",
+    "Datalogger type"
+   ],
+   "answer": {
+    "vi": "«Loại datalogger» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Datalogger type\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Loại datalogger",
+     "say": {
+      "vi": "Đây là «Loại datalogger» (Cài đặt › Thư viện).",
+      "en": "This is \"Datalogger type\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-kenh-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Số kênh",
+    "en": "Channels"
+   },
+   "keys": [
+    "Số kênh",
+    "Channels"
+   ],
+   "answer": {
+    "vi": "«Số kênh» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Channels\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Số kênh",
+     "say": {
+      "vi": "Đây là «Số kênh» (Cài đặt › Thư viện).",
+      "en": "This is \"Channels\" (Settings › Library)."
      }
     }
    ]
@@ -35146,8 +35407,8 @@
      "en": "No project coordinates – click the map to pick the location."
     },
     {
-     "vi": "Chọn loại datalogger, số lượng rồi bấm \"+ Thêm\".",
-     "en": "Pick the datalogger type and quantity, then press \"+ Add\"."
+     "vi": "Bấm vào thẻ datalogger để thêm vào dự án.",
+     "en": "Click a datalogger card to add it to the project."
     },
     {
      "vi": "Nhập serial cho … datalogger (ghi trên tem thiết bị).",
@@ -35218,12 +35479,12 @@
      "en": "Pick the sensors to send in the Sensors step (\"Send to authority\" column – enter the parameter code, e.g. MUCNUOC). Sent right after measuring."
     },
     {
-     "vi": "Chưa có datalogger. Chọn loại, số lượng rồi bấm \"+ Thêm\".",
-     "en": "No dataloggers yet. Choose a type and quantity, then click \"+ Add\"."
-    },
-    {
      "vi": "Xóa datalogger đã lưu: vào Thùng rác ngay (hoàn tác được).",
      "en": "Deleting a saved datalogger moves it to the Trash immediately (can be undone)."
+    },
+    {
+     "vi": "ghi trên tem thiết bị – để trống = bổ sung sau",
+     "en": "as printed on the label – leave blank to add later"
     },
     {
      "vi": "ADL-200A và Z-8AI truyền qua USR-M300 (2 cổng COM1/COM2, mỗi cổng một loại datalogger, ADL-200A tối đa 7 logger/cổng) hoặc cắm RS-485 thẳng vào máy thu thập.",

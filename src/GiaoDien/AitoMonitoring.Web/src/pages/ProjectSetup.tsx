@@ -319,7 +319,7 @@ function wizardTips(step: number, p: WProject, loggers: WLogger[], gws: WGateway
     if (p.customerId === 'NEW' && !p.newCustomer.trim()) out.push({ kind: 'todo', text: tx('Nhập tên khách hàng mới.') })
     if (!p.lat.trim() || !p.lon.trim()) out.push({ kind: 'info', text: tx('Chưa có tọa độ dự án – bấm lên bản đồ để chọn vị trí.') })
   } else if (step === 1) {
-    if (loggers.length === 0) out.push({ kind: 'todo', text: tx('Chọn loại datalogger, số lượng rồi bấm "+ Thêm".') })
+    if (loggers.length === 0) out.push({ kind: 'todo', text: tx('Bấm vào thẻ datalogger để thêm vào dự án.') })
     const noSerial = loggers.filter(l => !l.serial.trim()).length
     if (noSerial) out.push({ kind: 'todo', text: tx('Nhập serial cho {a} datalogger (ghi trên tem thiết bị).', { a: noSerial }) })
   } else if (step === 2) {
@@ -446,43 +446,75 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
 }
 
 // ======================================================================= Bước 2 – Datalogger
+/** Tên gọn datalogger (chủ dự án 29/11/2026 – đúng tên hãng in trên thiết bị). Loại không có trong danh sách này không hiện. */
+export const LOGGER_SHORT: Record<string, string> = { SENECA_Z8AI_R02: 'Seneca', GEOSITER_VWRTU_R03: 'Geositer', HUASI_DCT20S_R02: 'DCT20S', HUASI_C2000_R02: 'C2000',
+  ACE_ADL200A_R01: 'ADL-200A' }
+const CH_KIND: Record<string, MsgRef> = { AI: msg('kênh analog 4–20 mA'), VW: msg('kênh dây rung') }
+export const loggerShort = (lib: SetupLibraryData, profile: string) => LOGGER_SHORT[profile] ?? lib.dataloggerTypes.find(t => t.profileCode === profile)?.model ?? profile
+const loggerModel = (lib: SetupLibraryData, profile: string) => { const t = lib.dataloggerTypes.find(x => x.profileCode === profile); return t ? `${t.manufacturer} ${t.model}` : profile }
+
 function StepLoggers({ lib, loggers, setLoggers, projectId, setError }: StepProps) {
-  const ready = lib.dataloggerTypes.filter(t => t.ready)
-  const [type, setType] = useState(ready[0]?.profileCode ?? '')
-  const [count, setCount] = useState('1')
+  const order = Object.keys(LOGGER_SHORT) // đúng thứ tự chủ dự án liệt kê
+  const cards = lib.dataloggerTypes.filter(t => LOGGER_SHORT[t.profileCode]).sort((x, y) => order.indexOf(x.profileCode) - order.indexOf(y.profileCode))
+  const [adding, setAdding] = useState<SetupLibraryData['dataloggerTypes'][number] | null>(null)
   const set = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
-  const add = () => {
-    const t = lib.dataloggerTypes.find(x => x.profileCode === type); if (!t) return
-    const n = Math.max(1, Math.min(20, Number(count) || 1))
+  const add = (t: SetupLibraryData['dataloggerTypes'][number], serials: string[]) => {
     const list = [...loggers]
-    for (let i = 0; i < n; i++)
-      list.push({ key: key(), dataloggerId: null, profileCode: t.profileCode, serial: '', conn: defaultConn(t.profileCode), sensors: [],
+    for (const sn of serials)
+      list.push({ key: key(), dataloggerId: null, profileCode: t.profileCode, serial: sn.trim(), conn: defaultConn(t.profileCode), sensors: [],
         channels: Array.from({ length: t.defaultChannels }, (_, j) => ({ code: String(j + 1), kind: t.channelKind })) })
     setLoggers(autoAssign(list))
   }
   return <>
-    <div className="toolbar">
-      <label>{tx('Loại datalogger')}<select value={type} onChange={e => setType(e.target.value)}>
-        {ready.map(t => <option key={t.profileCode} value={t.profileCode}>{t.nameVi}</option>)}</select></label>
-      <label>{tx('Số lượng')}<input className="num" type="number" min={1} max={20} value={count} onChange={e => setCount(e.target.value)} /></label>
-      <button type="button" className="primary" onClick={add}>{tx('+ Thêm')}</button>
-    </div>
-    {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger. Chọn loại, số lượng rồi bấm "+ Thêm".')}</p>}
-    {loggers.length > 0 && <table className="grid">
-      <thead><tr><th>#</th><th>{tx('Loại')}</th><th>{tx('Serial (ghi trên tem thiết bị)')}</th><th>{tx('Số kênh')}</th><th>{tx('Cảm biến')}</th><th></th></tr></thead>
-      <tbody>{loggers.map((l, i) => <tr key={l.key}>
-        <td>{i + 1}</td>
-        <td>{lib.dataloggerTypes.find(t => t.profileCode === l.profileCode)?.nameVi ?? l.profileCode}</td>
-        <td><input value={l.serial} onChange={e => set(l.key, { serial: e.target.value })} maxLength={64} placeholder={tx('Serial')} /></td>
-        <td>{l.channels.length}</td>
-        <td>{l.sensors.length}</td>
-        <td className="actions"><button type="button" className="small danger" onClick={async () => {
+    <fieldset><legend><Ico name="logger" />{tx('Chọn datalogger')}<span className="legend-note">{tx('bấm vào thẻ để thêm')}</span></legend>
+      <div className="dl-cards">{cards.map(t => {
+        const n = loggers.filter(l => l.profileCode === t.profileCode).length
+        return <button key={t.profileCode} type="button" className={'dl-card' + (t.ready ? '' : ' locked') + (n ? ' has' : '')} disabled={!t.ready}
+          title={t.ready ? undefined : t.notReadyReason ?? undefined} onClick={() => setAdding(t)}>
+          <span className="dl-name">{LOGGER_SHORT[t.profileCode]}</span>
+          <span className="dl-model">{t.manufacturer} {t.model}</span>
+          <span className="dl-spec">{t.defaultChannels} {tx(CH_KIND[t.channelKind] ?? CH_KIND.VW)}</span>
+          {!t.ready ? <span className="tag dl-badge">{tx('Sắp hỗ trợ')}</span> : n > 0 && <span className="tag ok dl-badge">{tx('{a} đã thêm', { a: n })}</span>}
+        </button>
+      })}</div>
+    </fieldset>
+    {loggers.length > 0 && <fieldset><legend><Ico name="logger" />{tx('Datalogger của dự án')}<span className="legend-note">{loggers.length}</span></legend>
+      <div className="dl-list">{loggers.map((l, i) => <div key={l.key} className="dl-item">
+        <span className="dl-no">{i + 1}</span>
+        <div className="dl-id"><b>{loggerShort(lib, l.profileCode)}</b><span className="muted small">{loggerModel(lib, l.profileCode)}</span></div>
+        <label className="dl-serial"><span className="field-label">{tx('Serial')}</span>
+          <input value={l.serial} onChange={e => set(l.key, { serial: e.target.value })} maxLength={64} placeholder={tx('ghi trên tem thiết bị')} /></label>
+        <div className="dl-stat"><b>{l.channels.length}</b><span>{tx('kênh')}</span></div>
+        <div className="dl-stat"><b>{l.sensors.length}</b><span>{tx('cảm biến')}</span></div>
+        <button type="button" className="small danger" onClick={async () => {
           if (!l.dataloggerId) { setLoggers(loggers.filter(x => x.key !== l.key)); return }
           try { await trashWithUndo('DATALOGGER', l.dataloggerId, `${l.serial}`, () => { setLoggers(loggers.filter(x => x.key !== l.key)) }) } catch (e) { setError(e) }
-        }}>{tx('Xóa')}</button></td>
-      </tr>)}</tbody></table>}
-    {projectId && <p className="muted small">{tx('Xóa datalogger đã lưu: vào Thùng rác ngay (hoàn tác được).')}</p>}
+        }}>{tx('Xóa')}</button>
+      </div>)}</div>
+      {projectId && <p className="hint">{tx('Xóa datalogger đã lưu: vào Thùng rác ngay (hoàn tác được).')}</p>}
+    </fieldset>}
+    {adding && <AddLogger t={adding} onClose={() => setAdding(null)} onAdd={sn => { add(adding, sn); setAdding(null) }} />}
   </>
+}
+
+/** Thêm datalogger: số lượng + serial từng thiết bị; số kênh theo thiết bị; cảm biến gắn ở bước 4. */
+function AddLogger({ t, onClose, onAdd }: { t: SetupLibraryData['dataloggerTypes'][number]; onClose: () => void; onAdd: (serials: string[]) => void }) {
+  const [count, setCount] = useState('1')
+  const [serials, setSerials] = useState<string[]>([''])
+  const n = Math.max(1, Math.min(20, Math.round(Number(count.replace(',', '.'))) || 1))
+  const list = Array.from({ length: n }, (_, i) => serials[i] ?? '')
+  return <Modal title={tx('Thêm datalogger {a}', { a: LOGGER_SHORT[t.profileCode] ?? t.model })} onClose={onClose} wide
+    footer={<div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
+      <button type="button" className="primary" onClick={() => onAdd(list)}>{tx('Thêm {a} datalogger', { a: n })}</button></div>}>
+    <fieldset><legend><Ico name="logger" />{t.manufacturer} {t.model}</legend><div className="form-grid">
+      <NumField label={tx('Số lượng')} unit={tx('thiết bị')} value={count} onChange={setCount} />
+      <div className="field"><span className="field-label">{tx('Số kênh mỗi thiết bị')}</span><div className="dl-fixed">{t.defaultChannels} {tx(CH_KIND[t.channelKind] ?? CH_KIND.VW)}</div></div>
+      <div className="field span2"><span className="field-label">{tx('Cảm biến')}</span><div className="dl-fixed muted">{tx('gắn ở bước 4 · Cảm biến')}</div></div>
+      {list.map((v, i) => <label key={i} className="span2"><span className="field-label">{tx('Serial thiết bị {a}', { a: i + 1 })}</span>
+        <input value={v} maxLength={64} placeholder={tx('ghi trên tem thiết bị – để trống = bổ sung sau')}
+          onChange={e => setSerials(list.map((x, j) => j === i ? e.target.value : x))} /></label>)}
+    </div></fieldset>
+  </Modal>
 }
 
 /** Tự chia ADL-200A vào USR-M300: lần lượt COM1, COM2, mỗi cổng tối đa 7 logger, ID 1–7. */

@@ -1202,3 +1202,26 @@ ol.steps button:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .wizard-foot { gap: 12px; }
 .wizard-count { text-align: center; color: var(--muted); font-size: var(--fs-sm); }
 .wizard-head .btn-nav { min-width: 104px; }
+
+/* ===== Bước Datalogger: thẻ chọn + danh sách (29/11/2026) ===== */
+.dl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.dl-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 108px; padding: 14px 16px; text-align: left;
+  border: 1px solid var(--line); border-bottom: 3px solid var(--btn-dark); border-radius: var(--r); background: linear-gradient(var(--surface), var(--brand-soft)); color: var(--text); font-weight: 400; }
+.dl-card:hover:not(:disabled) { border-color: var(--brand); box-shadow: 0 4px 14px rgba(22, 132, 232, .16); transform: translateY(-1px); }
+.dl-card.has { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.dl-card .dl-name { font-size: var(--fs-brand); font-weight: 700; color: var(--brand-text); line-height: 1.15; }
+.dl-card .dl-model { font-size: var(--fs-sm); color: var(--text); }
+.dl-card .dl-spec { font-size: var(--fs-cap); color: var(--muted); }
+.dl-card .dl-badge { margin-top: auto; }
+.dl-card.locked { opacity: .6; border-bottom-color: var(--dis-line); background: var(--dis-bg); cursor: not-allowed; }
+.dl-card.locked .dl-name { color: var(--dis-text); }
+.dl-list { display: flex; flex-direction: column; gap: 8px; }
+.dl-item { display: grid; grid-template-columns: 32px minmax(150px, 1.2fr) minmax(180px, 2fr) 70px 80px auto; align-items: center; gap: 14px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.dl-item.on { border-color: var(--brand); box-shadow: inset 4px 0 0 var(--brand); background: var(--brand-soft); }
+.dl-no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--select); color: var(--brand-text); font-weight: 700; font-size: var(--fs-sm); }
+.dl-id { display: flex; flex-direction: column; min-width: 0; } .dl-id b { font-size: var(--fs-group); color: var(--brand-text); }
+.dl-serial { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.dl-stat { display: flex; flex-direction: column; align-items: center; line-height: 1.1; } .dl-stat b { font-size: var(--fs-group); } .dl-stat span { font-size: var(--fs-cap); color: var(--muted); }
+.dl-fixed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: var(--field-h); display: flex; align-items: center; padding: 0 10px; border: 1px dashed var(--line); border-radius: var(--r-ctl); background: var(--bg); }
+@media (max-width: 760px) { .dl-item { grid-template-columns: 28px 1fr auto; } .dl-serial { grid-column: 1 / -1; } .dl-stat { display: none; } }

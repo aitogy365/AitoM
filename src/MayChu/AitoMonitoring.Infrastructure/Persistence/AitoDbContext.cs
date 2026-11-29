@@ -82,6 +82,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<GcFile> GcFiles => Set<GcFile>();
     public DbSet<GcJob> GcJobs => Set<GcJob>();
     public DbSet<AssistantUsage> AssistantUsage => Set<AssistantUsage>();
+    public DbSet<AssistantQuestion> AssistantQuestions => Set<AssistantQuestion>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -615,6 +616,12 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("tool_usage", "ops");
             e.HasKey(x => new { x.Day, x.Tool, x.Tier });
+        });
+        b.Entity<AssistantQuestion>(e =>
+        {
+            e.ToTable("assistant_question", "ops");
+            e.HasKey(x => x.QuestionId);
+            e.HasIndex(x => x.At);
         });
         b.Entity<AssistantUsage>(e =>
         {

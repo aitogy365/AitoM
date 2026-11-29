@@ -1,0 +1,145 @@
+{
+ "synonyms": {
+  "piezometer": [
+   "do ap",
+   "dau do ap",
+   "ap ke",
+   "ap luc nuoc lo rong",
+   "pz",
+   "piezo"
+  ],
+  "cam bien": [
+   "sensor",
+   "dau do",
+   "thiet bi do",
+   "dau cam bien"
+  ],
+  "datalogger": [
+   "logger",
+   "bo ghi",
+   "bo thu",
+   "dau ghi",
+   "data logger"
+  ],
+  "may thu thap": [
+   "collector",
+   "aito collector",
+   "pc cong truong",
+   "may tinh cong truong"
+  ],
+  "nguong": [
+   "muc canh bao",
+   "gioi han canh bao",
+   "threshold",
+   "nguong canh bao"
+  ],
+  "xuat": [
+   "tai ve",
+   "download",
+   "export",
+   "ket xuat"
+  ],
+  "bao cao": [
+   "report",
+   "bc"
+  ],
+  "du bao": [
+   "forecast",
+   "du doan",
+   "uoc tinh tuong lai"
+  ],
+  "lun": [
+   "settlement",
+   "do lun",
+   "lun nen"
+  ],
+  "chuyen vi": [
+   "displacement",
+   "dich chuyen",
+   "bien dang ngang"
+  ],
+  "he so": [
+   "coefficient",
+   "hs",
+   "thong so hieu chuan"
+  ],
+  "so doc ban dau": [
+   "zero",
+   "zero reading",
+   "so doc goc",
+   "gia tri ban dau",
+   "doc ban dau",
+   "initial reading"
+  ],
+  "khong co so": [
+   "khong co so lieu",
+   "khong len so",
+   "mat so",
+   "khong thay du lieu",
+   "no data",
+   "khong co data",
+   "khong cap nhat so"
+  ],
+  "mat khau": [
+   "password",
+   "pass",
+   "mk"
+  ],
+  "tai khoan": [
+   "account",
+   "user",
+   "nguoi dung",
+   "tk"
+  ],
+  "binh sai": [
+   "adjustment",
+   "tinh binh sai"
+  ],
+  "thuy chuan": [
+   "leveling",
+   "levelling",
+   "do cao hinh hoc"
+  ],
+  "toa do": [
+   "coordinate",
+   "coordinates",
+   "toa do vn2000"
+  ],
+  "vn 2000": [
+   "vn2000",
+   "vn 2k"
+  ],
+  "chuyen he toa do": [
+   "doi he toa do",
+   "chuyen toa do",
+   "doi toa do",
+   "convert toa do"
+  ],
+  "dap": [
+   "dam",
+   "dap be tong",
+   "dap thuy dien"
+  ],
+  "bao tri": [
+   "maintenance",
+   "sua chua thiet bi",
+   "bao duong"
+  ],
+  "thung rac": [
+   "trash",
+   "da xoa"
+  ],
+  "canh bao": [
+   "alarm",
+   "bao dong"
+  ],
+  "mo hinh": [
+   "model",
+   "thuat toan"
+  ],
+  "excel": [
+   "xlsx",
+   "bang tinh"
+  ]
+ }
+}

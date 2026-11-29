@@ -4956,3 +4956,50 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129085446_AI_002_CauHoiTroLy') THEN
+    CREATE TABLE ops.assistant_question (
+        question_id uuid NOT NULL,
+        at timestamp with time zone NOT NULL,
+        role text NOT NULL,
+        route text,
+        question text NOT NULL,
+        matched text,
+        score double precision,
+        helpful boolean,
+        mode text NOT NULL,
+        CONSTRAINT pk_assistant_question PRIMARY KEY (question_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129085446_AI_002_CauHoiTroLy') THEN
+    CREATE INDEX ix_assistant_question_at ON ops.assistant_question (at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129085446_AI_002_CauHoiTroLy') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT ON ops.assistant_question TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129085446_AI_002_CauHoiTroLy') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261129085446_AI_002_CauHoiTroLy', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

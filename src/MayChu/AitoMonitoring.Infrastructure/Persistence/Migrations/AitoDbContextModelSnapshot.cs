@@ -710,6 +710,57 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AssistantQuestion", b =>
+                {
+                    b.Property<Guid>("QuestionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<bool?>("Helpful")
+                        .HasColumnType("boolean")
+                        .HasColumnName("helpful");
+
+                    b.Property<string>("Matched")
+                        .HasColumnType("text")
+                        .HasColumnName("matched");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("question");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Route")
+                        .HasColumnType("text")
+                        .HasColumnName("route");
+
+                    b.Property<double?>("Score")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score");
+
+                    b.HasKey("QuestionId")
+                        .HasName("pk_assistant_question");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_assistant_question_at");
+
+                    b.ToTable("assistant_question", "ops");
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.AssistantUsage", b =>
                 {
                     b.Property<DateOnly>("Month")

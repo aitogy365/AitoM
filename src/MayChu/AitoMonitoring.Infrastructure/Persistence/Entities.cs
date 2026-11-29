@@ -32,6 +32,21 @@ public sealed class AssistantUsage
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>Câu hỏi Trợ lý để cải thiện bộ tri thức (giai đoạn 1, 29/11/2026): câu chưa hiểu (matched = null) và đánh giá 👍/👎.
+/// Không lưu tài khoản/tên – chỉ vai trò, màn hình, câu hỏi (cắt 300 ký tự).</summary>
+public sealed class AssistantQuestion
+{
+    public Guid QuestionId { get; set; }
+    public DateTimeOffset At { get; set; }
+    public required string Role { get; set; }
+    public string? Route { get; set; }
+    public required string Question { get; set; }
+    public string? Matched { get; set; }
+    public double? Score { get; set; }
+    public bool? Helpful { get; set; }
+    public required string Mode { get; set; }
+}
+
 public sealed class Project
 {
     /// <summary>Thùng rác (QĐ 24/11/2026): khác null = đã xóa – ẩn khỏi mọi truy vấn (bộ lọc toàn cục), khôi phục được trong 30 ngày.</summary>

@@ -1,0 +1,457 @@
+{
+ "module": "01-man-hinh",
+ "items": [
+  {
+   "id": "man-ban-do",
+   "kind": "screen",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Bản đồ (màn hình chính)",
+    "en": "Map (home screen)"
+   },
+   "keys": [
+    "ban do",
+    "trang chu",
+    "man hinh chinh",
+    "tong quan",
+    "vi tri cam bien",
+    "xem tren ban do",
+    "map",
+    "overview",
+    "home"
+   ],
+   "answer": {
+    "vi": "Bản đồ là màn hình chính: mọi công trình, cảm biến và cảnh báo trên nền bản đồ. Cột bên phải là Tổng quan (số cảm biến, số cảnh báo, dự án có cảnh báo). Điểm nhấp nháy đỏ là đang vượt ngưỡng.",
+    "en": "The Map is the home screen: all sites, sensors and alarms on a basemap. The right column is the Overview (sensor count, alarms, projects in alarm). Blinking red points are in alarm."
+   },
+   "steps": [
+    {
+     "vi": "Chọn dự án ở ô trên cùng, hoặc gõ mã cảm biến vào ô tìm kiếm.",
+     "en": "Pick a project at the top, or type a sensor code in the search box."
+    },
+    {
+     "vi": "Bấm một điểm để xem số đo mới nhất và biểu đồ nhanh.",
+     "en": "Click a point to see its latest value and a quick chart."
+    },
+    {
+     "vi": "Bấm \"Xem dữ liệu\" để mở đầy đủ số liệu của cảm biến đó.",
+     "en": "Press \"View data\" to open the sensor's full data."
+    }
+   ],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Bản đồ",
+     "say": {
+      "vi": "Menu Bản đồ – màn hình chính.",
+      "en": "Map menu – the home screen."
+     }
+    },
+    {
+     "text": "Tổng quan",
+     "say": {
+      "vi": "Cột Tổng quan: cảm biến, cảnh báo, dự án có cảnh báo.",
+      "en": "Overview column: sensors, alarms, projects in alarm."
+     }
+    }
+   ]
+  },
+  {
+   "id": "man-du-lieu",
+   "kind": "screen",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Dữ liệu – số liệu cảm biến",
+    "en": "Data – sensor readings"
+   },
+   "keys": [
+    "du lieu",
+    "so lieu",
+    "xem so do",
+    "bieu do",
+    "do thi",
+    "bang so lieu",
+    "gia tri cam bien",
+    "so sanh cam bien",
+    "data",
+    "chart",
+    "readings"
+   ],
+   "answer": {
+    "vi": "Menu Dữ liệu cho xem số liệu từng cảm biến: số mới nhất, biểu đồ theo thời gian, so sánh nhiều cảm biến cùng loại, trạng thái dự án (đang truyền, trễ, cảnh báo). Từ đây mở Phân tích và Báo cáo.",
+    "en": "The Data menu shows each sensor's readings: latest value, time chart, comparison of same-type sensors, project status. Analysis and Reports open from here."
+   },
+   "steps": [
+    {
+     "vi": "Mở menu Dữ liệu, chọn dự án.",
+     "en": "Open the Data menu, pick the project."
+    },
+    {
+     "vi": "Cột trái: chọn loại cảm biến rồi điểm đo (tích nhiều ô để so sánh, tối đa vài cảm biến cùng loại).",
+     "en": "Left column: choose a sensor type then a point (tick several to compare)."
+    },
+    {
+     "vi": "Chọn khoảng thời gian: 24 giờ, 7 ngày, 30 ngày hoặc Tùy chọn (Từ – Đến).",
+     "en": "Choose a time range: 24 h, 7 days, 30 days or Custom (From – To)."
+    }
+   ],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Dữ liệu",
+     "say": {
+      "vi": "Menu Dữ liệu.",
+      "en": "Data menu."
+     }
+    },
+    {
+     "text": "Loại cảm biến & điểm đo",
+     "say": {
+      "vi": "Chọn loại cảm biến và điểm đo ở đây.",
+      "en": "Pick sensor type and point here."
+     }
+    }
+   ]
+  },
+  {
+   "id": "man-phan-tich",
+   "kind": "screen",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phân tích – xu thế và bất thường",
+    "en": "Analysis – trends and anomalies"
+   },
+   "keys": [
+    "phan tich",
+    "xu the",
+    "bat thuong",
+    "diem lech",
+    "ket so",
+    "mann kendall",
+    "theil sen",
+    "analysis",
+    "trend",
+    "anomaly"
+   ],
+   "answer": {
+    "vi": "Phân tích có 2 thẻ: Biểu đồ & So sánh, và Xu thế & Bất thường. Hệ thống tách đoạn tại các lần đổi hiệu chuẩn/zero, tính xu thế Theil–Sen, kiểm định Mann–Kendall, tìm điểm lệch, kẹt số, khoảng thiếu số liệu. Mục nghi vấn được đưa sang Duyệt bất thường để kỹ sư kết luận.",
+    "en": "Analysis has two tabs: Chart & Compare, and Trend & Anomalies (Theil–Sen trend, Mann–Kendall test, outliers, stuck values, gaps). Suspicious items go to Anomaly review for an engineer's conclusion."
+   },
+   "steps": [
+    {
+     "vi": "Dữ liệu › Phân tích, chọn dự án và cảm biến, chọn khoảng thời gian.",
+     "en": "Data › Analysis, pick project, sensor and range."
+    },
+    {
+     "vi": "Thẻ Xu thế & Bất thường → bấm Phân tích; đọc Mục cần xem xét.",
+     "en": "Trend & Anomalies tab → Analyse; read the items to review."
+    },
+    {
+     "vi": "Kết luận từng mục (lỗi thiết bị, dao động bình thường, ứng xử thật của công trình…).",
+     "en": "Conclude each item (device fault, normal variation, real structural behaviour…)."
+    }
+   ]
+  },
+  {
+   "id": "man-bao-cao",
+   "kind": "screen",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo quan trắc",
+    "en": "Monitoring reports"
+   },
+   "keys": [
+    "bao cao",
+    "lap bao cao",
+    "xuat bao cao",
+    "pdf",
+    "word",
+    "bao cao dinh ky",
+    "bao cao thang",
+    "bao cao tuan",
+    "report",
+    "export report",
+    "export a report",
+    "monthly report"
+   ],
+   "answer": {
+    "vi": "Lập báo cáo quan trắc theo kỳ (ngày/tuần/tháng/tùy chọn), chọn phạm vi điểm, chọn nội dung, xem trước rồi xuất PDF hoặc Word. Có thể so sánh với kỳ liền trước, chọn khổ A3, mục lục, số trang.",
+    "en": "Build a periodic monitoring report, choose points and contents, preview and export PDF or Word; compare with the previous period, A3, TOC, page numbers."
+   },
+   "steps": [
+    {
+     "vi": "Dữ liệu › Báo cáo (hoặc nút Lập báo cáo trên màn Dữ liệu).",
+     "en": "Data › Reports (or the Build report button on the Data screen)."
+    },
+    {
+     "vi": "Chọn dự án, Từ ngày – Đến ngày, phạm vi điểm.",
+     "en": "Pick project, From – To dates, points."
+    },
+    {
+     "vi": "Chọn nội dung (Thông tin chung bắt buộc), bấm Tiếp theo để xem trước.",
+     "en": "Choose contents (General info is required), press Next to preview."
+    },
+    {
+     "vi": "Tùy chọn trình bày → Xuất báo cáo (PDF/Word).",
+     "en": "Presentation options → Export (PDF/Word)."
+    }
+   ],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Lập báo cáo",
+     "say": {
+      "vi": "Bấm Lập báo cáo.",
+      "en": "Press Build report."
+     }
+    }
+   ]
+  },
+  {
+   "id": "man-canh-bao",
+   "kind": "screen",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Cảnh báo đang vượt ngưỡng",
+    "en": "Active alarms"
+   },
+   "keys": [
+    "dang canh bao",
+    "dang vuot",
+    "danh sach canh bao",
+    "xu ly canh bao",
+    "active alarms"
+   ],
+   "answer": {
+    "vi": "Danh sách cảm biến đang vượt ngưỡng: giá trị/ngưỡng, thời điểm, trạng thái. Bấm Chi tiết để xem diễn biến, quy tắc, xem đồ thị hoặc vị trí trên bản đồ; có thể tạo phiếu bảo trì từ cảnh báo.",
+    "en": "Sensors currently in alarm: value/threshold, time, state. Details show the timeline, rule, chart and map position; a maintenance ticket can be created from an alarm."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Cảnh báo › Đang cảnh báo → Chi tiết.",
+     "en": "Settings › Alarms › Active → Details."
+    }
+   ]
+  },
+  {
+   "id": "man-lich-su-canh-bao",
+   "kind": "screen",
+   "route": "cai-dat/lich-su-canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Lịch sử cảnh báo",
+    "en": "Alarm history"
+   },
+   "keys": [
+    "lich su canh bao",
+    "cac lan vuot nguong",
+    "het vuot",
+    "alarm history",
+    "lan vuot nguong",
+    "vuot nguong truoc day"
+   ],
+   "answer": {
+    "vi": "Toàn bộ sự kiện vượt ngưỡng đã qua, lọc chỉ chưa xem, xem lại diễn biến từng lần.",
+    "en": "All past threshold events; filter unread; review each episode."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Cảnh báo › Lịch sử.",
+     "en": "Settings › Alarms › History."
+    }
+   ]
+  },
+  {
+   "id": "man-bat-thuong",
+   "kind": "screen",
+   "route": "cai-dat/bat-thuong",
+   "role": "admin",
+   "title": {
+    "vi": "Duyệt bất thường",
+    "en": "Anomaly review"
+   },
+   "keys": [
+    "duyet bat thuong",
+    "nghi van",
+    "can xac minh",
+    "ket luan bat thuong",
+    "anomaly review",
+    "muc can xac minh"
+   ],
+   "answer": {
+    "vi": "Các mục nghi vấn từ Phân tích chờ kỹ sư xác minh và kết luận (lỗi thiết bị, dao động bình thường, ứng xử thật của công trình, nguyên nhân đã/đang tìm hiểu).",
+    "en": "Suspicious items from Analysis awaiting an engineer's conclusion."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Cảnh báo › Duyệt bất thường → chọn mục → Kết luận.",
+     "en": "Settings › Alarms › Anomaly review → item → Conclude."
+    }
+   ]
+  },
+  {
+   "id": "man-bao-tri",
+   "kind": "screen",
+   "route": "cai-dat/bao-tri",
+   "role": "admin",
+   "title": {
+    "vi": "Bảo trì thiết bị",
+    "en": "Maintenance"
+   },
+   "keys": [
+    "bao tri",
+    "phieu bao tri",
+    "sua chua",
+    "thay the",
+    "kiem tra dinh ky",
+    "ke hoach dinh ky",
+    "cong viec",
+    "maintenance",
+    "work order"
+   ],
+   "answer": {
+    "vi": "Quản lý công việc bảo trì: tạo phiếu (cảm biến, bộ ghi, trạm, khác), ưu tiên, hạn, người phụ trách; bắt đầu → hoàn thành có bằng chứng; kế hoạch định kỳ; lọc quá hạn, đến hạn 14 ngày. Phiếu có thể tạo từ cảnh báo.",
+    "en": "Maintenance work orders: create, prioritise, assign, start → complete with evidence; periodic plans; overdue filters."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Bảo trì → + Tạo công việc.",
+     "en": "Settings › Maintenance → + New work order."
+    },
+    {
+     "vi": "Chọn đối tượng, loại công việc, người phụ trách, mục tiêu → Lưu.",
+     "en": "Pick target, type, assignee, goal → Save."
+    },
+    {
+     "vi": "Khi làm: Bắt đầu → điền thông tin thực hiện → Hoàn thành.",
+     "en": "Start → fill execution info → Complete."
+    }
+   ],
+   "tour": [
+    {
+     "route": "cai-dat/bao-tri",
+     "text": "+ Tạo công việc",
+     "say": {
+      "vi": "Bấm để tạo phiếu bảo trì.",
+      "en": "Create a work order."
+     }
+    }
+   ]
+  },
+  {
+   "id": "man-thu-vien",
+   "kind": "screen",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Thư viện thiết bị và công thức",
+    "en": "Device & formula library"
+   },
+   "keys": [
+    "thu vien",
+    "loai datalogger",
+    "loai cam bien",
+    "danh muc thiet bi",
+    "hang",
+    "model",
+    "library"
+   ],
+   "answer": {
+    "vi": "Danh mục loại datalogger (số kênh, loại kênh), loại cảm biến (tín hiệu, đại lượng, đơn vị) và công thức theo hãng (ACE, Geokon, GINTEC…).",
+    "en": "Catalogue of logger types, sensor types and brand formulas."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Thư viện.",
+     "en": "Settings › Library."
+    }
+   ]
+  },
+  {
+   "id": "nhat-ky",
+   "kind": "screen",
+   "route": "cai-dat/nhat-ky",
+   "role": "admin",
+   "title": {
+    "vi": "Nhật ký tiếp nhận số liệu",
+    "en": "Ingestion log"
+   },
+   "keys": [
+    "nhat ky tiep nhan",
+    "goi tin",
+    "ban tin",
+    "so lieu bi tu choi",
+    "cach ly",
+    "ingest log"
+   ],
+   "answer": {
+    "vi": "Các lô số liệu gửi lên từ máy thu thập/gateway: chấp nhận, cách ly (sai ánh xạ, sai đồng hồ…), để tìm vì sao số liệu không vào.",
+    "en": "Batches received from collectors/gateways: accepted or quarantined, to find why data did not arrive."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Hệ thống › Nhật ký tiếp nhận, chọn dự án.",
+     "en": "Settings › System › Ingestion log, pick project."
+    }
+   ]
+  },
+  {
+   "id": "thung-rac",
+   "kind": "screen",
+   "route": "cai-dat/thung-rac",
+   "role": "admin",
+   "title": {
+    "vi": "Thùng rác – khôi phục mục đã xóa",
+    "en": "Trash – restore deleted items"
+   },
+   "keys": [
+    "thung rac",
+    "khoi phuc",
+    "xoa nham",
+    "xoa vinh vien",
+    "restore",
+    "trash"
+   ],
+   "answer": {
+    "vi": "Mục đã xóa (khách hàng, dự án, datalogger, cảm biến…) nằm trong Thùng rác 30 ngày, khôi phục được kèm đối tượng con; sau 30 ngày tự xóa vĩnh viễn (có bản sao lưu).",
+    "en": "Deleted items stay 30 days and can be restored with their children; then purged (with a backup)."
+   },
+   "steps": [
+    {
+     "vi": "Cài đặt › Hệ thống › Thùng rác → Khôi phục.",
+     "en": "Settings › System › Trash → Restore."
+    }
+   ]
+  },
+  {
+   "id": "man-tools",
+   "kind": "screen",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tools – công cụ tính toán quan trắc",
+    "en": "Tools – monitoring calculators"
+   },
+   "keys": [
+    "tools",
+    "cong cu",
+    "calculator"
+   ],
+   "answer": {
+    "vi": "Các bài toán miễn phí: bình sai lưới độ cao (phụ thuộc/tự do, ổn định mốc), lưới mặt bằng (phụ thuộc/tự do), đập – HST và dự báo chuyển vị, lún nền đắp (Asaoka, Hyperbol, dự báo), bồn chứa API 653, dự báo thấm, kết cấu, hố đào, và AitoGeoConvert. Dán số liệu từ Excel, bấm tính, xuất báo cáo PDF/Word/Excel.",
+    "en": "Free calculators: levelling and horizontal networks, dam HST & forecast, embankment settlement, API 653 tanks, seepage, structures, excavations, and AitoGeoConvert."
+   },
+   "steps": [
+    {
+     "vi": "Menu Tools → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
+     "en": "Tools → pick a card → Sample data → paste → Solve → Export."
+    }
+   ]
+  }
+ ]
+}

@@ -33,9 +33,10 @@ public sealed record AiAnswer(string Answer, List<string> Steps, List<AiAction> 
 public sealed class AssistantLimiter
 {
     private readonly ConcurrentDictionary<string, int> _n = new();
-    public bool TryHit(Guid account, DateOnly day, int limit)
+    public bool TryHit(Guid account, DateOnly day, int limit) => TryHit($"ai:{account:N}", day, limit);
+    public bool TryHit(string key, DateOnly day, int limit)
     {
-        var k = $"{day:yyyyMMdd}:{account:N}";
+        var k = $"{day:yyyyMMdd}:{key}";
         var v = _n.AddOrUpdate(k, 1, (_, x) => x + 1);
         if (_n.Count > 20_000) foreach (var old in _n.Keys.Where(x => !x.StartsWith($"{day:yyyyMMdd}:", StringComparison.Ordinal)).ToList()) _n.TryRemove(old, out _);
         return v <= limit;
@@ -70,7 +71,9 @@ public sealed class AssistantAi(AssistantOptions o, ILogger<AssistantAi> log)
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var it in root["items"]!.AsArray())
             {
-                var id = it!["id"]!.GetValue<string>(); ids.Add(id);
+                var kind = it!["kind"]!.GetValue<string>();
+                if (kind is "ui" or "note") continue; // nhãn giao diện tự động – quá nhiều cho system prompt; trợ lý ngoại tuyến vẫn dùng
+                var id = it["id"]!.GetValue<string>(); ids.Add(id);
                 var route = it["route"]?.GetValue<string>();
                 if (route is not null) routes.Add(route);
                 sb.Append("## [").Append(id).Append("] ").Append(it["title"]!["vi"]).Append(" | ").Append(it["title"]!["en"]).Append('\n');

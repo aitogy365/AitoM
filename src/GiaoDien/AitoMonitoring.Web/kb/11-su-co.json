@@ -1,0 +1,131 @@
+{
+ "module": "11-su-co",
+ "items": [
+  {
+   "id": "su-co-khong-co-so",
+   "kind": "trouble",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Cảm biến không có số / số không cập nhật",
+    "en": "Sensor has no data / not updating"
+   },
+   "keys": [
+    "khong co so",
+    "khong co du lieu",
+    "khong cap nhat",
+    "mat du lieu",
+    "tre",
+    "mat ket noi",
+    "so khong len",
+    "sao khong co so",
+    "khong thay so",
+    "no data",
+    "not updating",
+    "offline",
+    "cam bien khong co du lieu",
+    "mat ket noi datalogger",
+    "datalogger mat ket noi"
+   ],
+   "answer": {
+    "vi": "Kiểm tra theo thứ tự: 1) Dữ liệu › Trạng thái dự án: cảm biến 'Trễ / mất kết nối' là quá 3 chu kỳ chưa có số mới. 2) Máy thu thập/USR-M300 còn chạy, còn mạng (Thiết lập dự án › Kiểm tra kết nối). 3) Cổng COM/ID đúng, datalogger có điện. 4) Nhật ký tiếp nhận: lô có bị cách ly (sai đồng hồ, sai ánh xạ) không. 5) Giá trị 'chờ hệ số' nghĩa là thiếu hệ số hoặc số đọc ban đầu.",
+    "en": "Check: 1) Data › project status (late = no new value for 3 cycles). 2) Collector/gateway running and online (connection check). 3) COM/ID, logger power. 4) Ingestion log for quarantined batches. 5) 'Awaiting coefficients' = missing coefficients/initial reading."
+   },
+   "steps": [
+    {
+     "vi": "Mở Dữ liệu xem trạng thái cảm biến.",
+     "en": "Open Data and check the sensor status."
+    },
+    {
+     "vi": "Cài đặt › Dự án › mở dự án › Xem lại & Lưu › Kiểm tra kết nối.",
+     "en": "Settings › Project › Review & Save › Connection check."
+    },
+    {
+     "vi": "Cài đặt › Hệ thống › Nhật ký tiếp nhận nếu kết nối tốt mà vẫn không có số.",
+     "en": "Settings › System › Ingestion log if the connection is fine."
+    }
+   ]
+  },
+  {
+   "id": "su-co-cho-he-so",
+   "kind": "trouble",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Giá trị hiện \"chờ hệ số\" / sai đơn vị kỹ thuật",
+    "en": "Value shows \"awaiting coefficients\" / wrong engineering value"
+   },
+   "keys": [
+    "cho he so",
+    "gia tri sai",
+    "sai don vi",
+    "so am",
+    "lech so",
+    "tinh sai",
+    "ket qua sai",
+    "wrong value"
+   ],
+   "answer": {
+    "vi": "Thiếu hoặc sai hệ số/số đọc ban đầu. Mở hộp Cảm biến, đối chiếu từng hệ số với phiếu hiệu chuẩn (A, B, C, Tct, Ti, đơn vị). Sửa xong hệ thống tự tính lại toàn bộ lịch sử.",
+    "en": "Missing or wrong coefficients/initial reading. Check each coefficient against the sheet; all history recalculates after saving."
+   },
+   "steps": [
+    {
+     "vi": "Thiết lập dự án › bước 4 › bấm cảm biến › khối Hệ số và Số đọc ban đầu.",
+     "en": "Project setup › step 4 › sensor › Coefficients and Initial reading."
+    }
+   ]
+  },
+  {
+   "id": "su-co-dong-ho",
+   "kind": "trouble",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đồng hồ datalogger lệch / số đo không đúng mốc",
+    "en": "Logger clock drift / readings off schedule"
+   },
+   "keys": [
+    "dong ho",
+    "lech gio",
+    "sai gio",
+    "dong bo gio",
+    "chu ky do",
+    "moc do",
+    "clock"
+   ],
+   "answer": {
+    "vi": "Hệ thống đo đúng mốc theo tần suất dự án và đồng bộ giờ datalogger. Lô có giờ tương lai quá ngưỡng bị cách ly (xem Nhật ký tiếp nhận). Kiểm tra tần suất đo ở Thiết lập dự án bước 1.",
+    "en": "Readings are taken on schedule and logger clocks are synchronised; future-dated batches are quarantined."
+   },
+   "steps": [
+    {
+     "vi": "Thiết lập dự án › Dự án: tần suất đo; Nhật ký tiếp nhận: lô bị cách ly.",
+     "en": "Project setup › interval; Ingestion log."
+    }
+   ]
+  },
+  {
+   "id": "su-co-khong-thay-cai-dat",
+   "kind": "trouble",
+   "role": "all",
+   "title": {
+    "vi": "Không thấy menu Cài đặt",
+    "en": "Settings menu is missing"
+   },
+   "keys": [
+    "khong thay cai dat",
+    "khong co menu",
+    "an menu",
+    "quyen xem",
+    "khong sua duoc",
+    "missing settings"
+   ],
+   "answer": {
+    "vi": "Tài khoản khách hàng chỉ có Bản đồ, Dữ liệu và Tools (chỉ xem). Cài đặt dành cho quản trị AITOGY. Cần thay đổi thiết lập, liên hệ AITOGY qua đường dây nóng +84 867 751 331.",
+    "en": "Customer accounts see Map, Data and Tools (read-only). Settings is for AITOGY admins; call +84 867 751 331."
+   },
+   "steps": []
+  }
+ ]
+}

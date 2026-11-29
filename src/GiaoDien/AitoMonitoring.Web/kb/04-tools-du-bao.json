@@ -1,0 +1,1517 @@
+{
+ "module": "04-tools-du-bao",
+ "items": [
+  {
+   "id": "db-thoi-han-du-bao",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Thời hạn dự báo (ngày)",
+    "en": "Forecast horizon (days)"
+   },
+   "keys": [
+    "thoi han du bao",
+    "du bao bao nhieu ngay",
+    "du bao bao xa",
+    "horizon",
+    "forecast horizon",
+    "so ngay du bao"
+   ],
+   "answer": {
+    "vi": "Thời hạn dự báo là số ngày tính từ lần đo cuối mà công cụ vẽ giá trị dự báo và khoảng 90 %. Càng xa càng kém chắc chắn; với ARX/Kalman nên ≤ 30 ngày, với đường cong lún có thể vài trăm ngày khi đã đủ tải.",
+    "en": "Number of days after the last reading to forecast, with a 90 % band. ARX/Kalman: keep ≤ 30 days; settlement curves can go further once fully loaded."
+   },
+   "steps": [
+    {
+     "vi": "Nhập ô \"Thời hạn dự báo (ngày)\" ở khối tham số của thẻ dự báo."
+    },
+    {
+     "vi": "Phần vượt quá thời hạn kiểm định được ghi chú \"ngoài thời hạn kiểm định\" – độ tin cậy chưa được đo."
+    }
+   ],
+   "route": "tools",
+   "related": [
+    "db-thoi-han-kiem-dinh",
+    "db-do-phu-90"
+   ]
+  },
+  {
+   "id": "db-thoi-han-kiem-dinh",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Thời hạn kiểm định (ngày) – kiểm định cuộn",
+    "en": "Validation horizon – rolling validation"
+   },
+   "keys": [
+    "thoi han kiem dinh",
+    "kiem dinh cuon",
+    "validation horizon",
+    "rolling validation",
+    "kiem dinh ngoai mau"
+   ],
+   "answer": {
+    "vi": "Kiểm định cuộn: công cụ lùi về nhiều gốc dự báo trong quá khứ, chỉ cho mô hình thấy số liệu TRƯỚC gốc đó, dự báo tới \"thời hạn kiểm định\" rồi so với số đo thật. Kết quả là RMSE kiểm định ngoài mẫu theo từng thời hạn (bucket) – thước đo thật của khả năng dự báo.",
+    "en": "Rolling validation re-fits from many past origins using only earlier data and compares forecasts up to the validation horizon with what was measured."
+   },
+   "steps": [
+    {
+     "vi": "Thời hạn kiểm định nên bằng hoặc gần thời hạn dự báo."
+    },
+    {
+     "vi": "Số liệu thưa/không đều (đo tháng) thì ARX/Kalman không kiểm định được – dùng HST/đường cong."
+    }
+   ],
+   "route": "tools",
+   "related": [
+    "db-rmse",
+    "db-doi-chung"
+   ]
+  },
+  {
+   "id": "db-rmse",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "RMSE kiểm định ngoài mẫu",
+    "en": "Out-of-sample validation RMSE"
+   },
+   "keys": [
+    "rmse",
+    "sai so trung phuong",
+    "rmse kiem dinh",
+    "sai so du bao",
+    "rmse toi da"
+   ],
+   "answer": {
+    "vi": "RMSE kiểm định ngoài mẫu = căn trung bình bình phương sai số dự báo trong kiểm định cuộn. Đây là tiêu chí chọn mô hình (nhỏ là tốt), KHÔNG dùng R² trên số liệu đã khớp. Ô \"RMSE tối đa\" trong Tiêu chí chấp nhận: mô hình vượt ngưỡng này bị đánh dấu không đạt.",
+    "en": "Root-mean-square error of rolling out-of-sample forecasts – the model selection criterion (smaller is better). \"Max RMSE\" flags models above your limit."
+   },
+   "steps": [
+    {
+     "vi": "Xem cột RMSE trong bảng \"So sánh mô hình\" và bảng \"Kiểm định cuộn\"."
+    }
+   ],
+   "route": "tools",
+   "related": [
+    "db-doi-chung",
+    "db-khong-dung-r2"
+   ]
+  },
+  {
+   "id": "db-doi-chung",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Đối chứng \"giữ giá trị cuối\" và tỉ số RMSE / đối chứng",
+    "en": "Persistence baseline and RMSE ratio"
+   },
+   "keys": [
+    "doi chung",
+    "giu gia tri cuoi",
+    "ti so rmse",
+    "rmse doi chung",
+    "baseline",
+    "persistence",
+    "dong to vang"
+   ],
+   "answer": {
+    "vi": "Đối chứng là cách dự báo ngây thơ nhất: coi như giá trị giữ nguyên số đo cuối. Tỉ số RMSE / đối chứng < 1 nghĩa là mô hình tốt hơn đối chứng; ≥ 1 là mô hình không có ích ở thời hạn đó. Dòng tô vàng trong bảng kiểm định = mô hình kém hơn đối chứng.",
+    "en": "The naive \"hold last value\" forecast. RMSE ratio < 1 means the model beats it; yellow rows are worse than the baseline."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "db-rmse"
+   ]
+  },
+  {
+   "id": "db-do-phu-90",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Độ phủ 90 % và khoảng dự báo",
+    "en": "90 % coverage and prediction band"
+   },
+   "keys": [
+    "do phu 90",
+    "do phu",
+    "khoang du bao",
+    "khoang tin cay",
+    "can tren can duoi",
+    "coverage",
+    "q90",
+    "do phu toi thieu"
+   ],
+   "answer": {
+    "vi": "Khoảng 90 % lấy từ sai số tuyệt đối 90 % (q90) của kiểm định cuộn theo từng thời hạn. Độ phủ 90 % = tỉ lệ số đo thật nằm trong khoảng khi kiểm định; gần 90 % là khoảng đáng tin, thấp hơn nhiều là khoảng quá hẹp. \"Độ phủ 90 % tối thiểu (%)\" là ngưỡng chấp nhận do bạn đặt.",
+    "en": "The band comes from the 90 % absolute error (q90) of rolling validation. Coverage near 90 % means a trustworthy band."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "db-rmse"
+   ]
+  },
+  {
+   "id": "db-so-sanh",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "So sánh với các mô hình khác (kiểm định cuộn)",
+    "en": "Compare with other models"
+   },
+   "keys": [
+    "so sanh mo hinh",
+    "so sanh voi cac mo hinh khac",
+    "bang so sanh",
+    "mo hinh nao tot nhat",
+    "compare models",
+    "xep hang mo hinh"
+   ],
+   "answer": {
+    "vi": "Bật ô \"So sánh với các mô hình khác\" để công cụ chạy thêm các mô hình thống kê, động lực, đường cong, vật lý trên cùng số liệu và xếp theo RMSE kiểm định ngoài mẫu. Học máy và Lai KHÔNG có trong bảng so sánh (vì chậm 10–40 giây) – phải chọn và chạy từng mô hình.",
+    "en": "Runs statistical, dynamic, curve and physics models on the same data, ranked by validation RMSE. ML and hybrid models are not included – run them one by one."
+   },
+   "steps": [
+    {
+     "vi": "Ưu tiên mô hình đơn giản, giải thích được khi RMSE chênh không đáng kể."
+    }
+   ],
+   "route": "tools",
+   "related": [
+    "db-khong-dung-r2"
+   ]
+  },
+  {
+   "id": "db-khong-dung-r2",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Vì sao không chọn mô hình theo R²",
+    "en": "Why not choose by R²"
+   },
+   "keys": [
+    "r2",
+    "r binh phuong",
+    "he so xac dinh",
+    "r2 cao",
+    "chon mo hinh theo r2"
+   ],
+   "answer": {
+    "vi": "Trên số liệu đã khớp hầu hết mô hình đều có R² > 0,98 nên R² không phân biệt được. Chỉ RMSE kiểm định ngoài mẫu (mô hình chưa thấy số liệu đó) cho biết mô hình dự báo tốt đến đâu.",
+    "en": "Nearly all models fit with R² > 0.98; only out-of-sample RMSE distinguishes them."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "db-rmse"
+   ]
+  },
+  {
+   "id": "db-kich-ban",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Kịch bản điều khiển (mực nước, tải, độ sâu đào)",
+    "en": "Driver scenarios"
+   },
+   "keys": [
+    "kich ban",
+    "kich ban muc nuoc",
+    "giu gia tri cuoi",
+    "tuyen tinh toi",
+    "trung binh nhieu nam",
+    "scenario",
+    "kich ban tai"
+   ],
+   "answer": {
+    "vi": "Mô hình có biến điều khiển (H, nhiệt độ, mưa, tải, độ sâu đào) cần biết biến đó trong tương lai. Chọn: Giữ giá trị cuối · Tuyến tính tới (nhập giá trị cuối kỳ) · Trung bình nhiều năm (theo mùa). Báo cáo ghi rõ \"Giả định kịch bản\".",
+    "en": "Driver models need future drivers: hold last, linear to a target, or multi-year average."
+   },
+   "steps": [
+    {
+     "vi": "Ví dụ đập: \"Tuyến tính tới 214\" m để xem chuyển vị khi hồ dâng."
+    }
+   ],
+   "route": "tools",
+   "related": [
+    "md-hst"
+   ]
+  },
+  {
+   "id": "db-bien-dieu-khien",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Biến điều khiển cần nhập theo ngày",
+    "en": "Drivers must be daily"
+   },
+   "keys": [
+    "bien dieu khien",
+    "muc nuoc ho",
+    "nhat ky dap",
+    "tai theo ngay",
+    "cot muc nuoc",
+    "do sau dao theo ngay",
+    "khong co rmse kiem dinh"
+   ],
+   "answer": {
+    "vi": "Mô hình vật lý và ARX cần biến điều khiển ở từng ngày để kiểm định. Nếu chỉ nhập tải vào đúng ngày đo lún thì không có RMSE kiểm định – hãy nhập nhật ký đắp/đào hằng ngày.",
+    "en": "Physics and ARX models need drivers on every day to be validated."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "db-thoi-han-kiem-dinh"
+   ]
+  },
+  {
+   "id": "md-hst",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Mô hình HST (thủy tĩnh – mùa – thời gian)",
+    "en": "HST model"
+   },
+   "keys": [
+    "hst",
+    "thuy tinh mua thoi gian",
+    "hydrostatic season time",
+    "bac da thuc h",
+    "cap dieu hoa mua",
+    "theta",
+    "ln theta"
+   ],
+   "answer": {
+    "vi": "HST là chuẩn ngành đập (ICOLD): chuyển vị = đa thức mực nước H (bậc tới 4) + điều hòa mùa (sin/cos, 1–2 cặp) + hàm thời gian (θ, ln θ). Có kiểm định t, F, Durbin–Watson và phát hiện lần đo bất thường (> 3σ). Hạn chế: giả thiết mùa lặp đều, không có trễ; phần dư tự tương quan làm khoảng tin cậy quá hẹp. Dùng khi đập bê tông có ≥ 3 năm số liệu đều, báo cáo định kỳ, lọc số đo sai.",
+    "en": "Dam-industry standard: polynomial in water level + seasonal harmonics + time terms, with t/F/Durbin–Watson tests and outlier detection."
+   },
+   "steps": [
+    {
+     "vi": "Tools › Đập – phân tích HST: dán Ngày · H · Chuyển vị, Bậc H = 4, cặp mùa = 2, bật θ và ln θ → Tính toán."
+    }
+   ],
+   "route": "tools/hst",
+   "related": [
+    "md-htt",
+    "md-hst-dong"
+   ]
+  },
+  {
+   "id": "md-htt",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Mô hình HTT (thay mùa bằng nhiệt độ đo)",
+    "en": "HTT model"
+   },
+   "keys": [
+    "htt",
+    "nhiet do be tong",
+    "nhiet ke",
+    "thoi tiet bat thuong",
+    "ret dam nang nong"
+   ],
+   "answer": {
+    "vi": "HTT thay thành phần mùa bằng nhiệt độ đo (bê tông hoặc không khí) nên đúng cả năm thời tiết bất thường (rét đậm, nắng nóng). Cần chuỗi nhiệt độ liên tục, không tự lấp chỗ thiếu. Kiểm chứng bộ 1B: HTT RMSE 0,079 mm, hệ số nhiệt −0,552 mm/°C (thật −0,55).",
+    "en": "Replaces seasons with measured temperature – right in abnormal-weather years; needs continuous thermometers."
+   },
+   "steps": [],
+   "route": "tools/fc-dam",
+   "related": [
+    "md-hst"
+   ]
+  },
+  {
+   "id": "md-hst-dong",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "HST động (có độ trễ τ theo mực nước)",
+    "en": "Dynamic HST (lag τ)"
+   },
+   "keys": [
+    "hst dong",
+    "do tre",
+    "tau",
+    "tre theo muc nuoc",
+    "loc mu",
+    "dap ung cham"
+   ],
+   "answer": {
+    "vi": "HST động lọc mũ mực nước với độ trễ τ (tự chọn theo AIC) – cho đập trên nền nứt nẻ, đẩy nổi, khe, mực nước thay đổi nhanh. Chỉ một τ chung, bỏ 3τ đầu để khởi động. Bộ 1C: τ = 30 ngày tìm đúng, RMSE 0,077 mm.",
+    "en": "Exponential filter on water level with lag τ chosen by AIC."
+   },
+   "steps": [],
+   "route": "tools/fc-dam",
+   "related": [
+    "md-hst"
+   ]
+  },
+  {
+   "id": "md-arx",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "ARX / ARIMAX (dự báo ngắn hạn)",
+    "en": "ARX / ARIMAX"
+   },
+   "keys": [
+    "arx",
+    "arimax",
+    "du bao ngan han",
+    "tu hoi quy",
+    "du bao vai ngay"
+   ],
+   "answer": {
+    "vi": "ARX dùng chính giá trị vừa đo + biến ngoại sinh (H, mưa, độ sâu đào). Rất tốt cho vài ngày – vài tuần, cảnh báo sớm, đo áp chịu mưa; kém ở thời hạn dài và không tách thành phần vật lý. Cần chuỗi đo đều.",
+    "en": "Uses recent values plus exogenous drivers; best for days–weeks ahead."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-kalman"
+   ]
+  },
+  {
+   "id": "md-kalman",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Kalman (không gian trạng thái)",
+    "en": "Kalman (state space)"
+   },
+   "keys": [
+    "kalman",
+    "khong gian trang thai",
+    "nhay bac",
+    "troi cham",
+    "sau khoan phut",
+    "sau sua chua"
+   ],
+   "answer": {
+    "vi": "Kalman theo dõi mức trôi chậm và tự thích nghi sau nhảy bậc (sửa chữa, khoan phụt, động đất). Dự báo dài hạn gần như \"giữ mức\"; nhạy với nhiễu đo khai báo. Bộ 1D (trôi + nhảy bậc): ARX 0,225 và Kalman 0,261 mm thắng HST 0,606 mm.",
+    "en": "Tracks slow drift and adapts after level shifts; long-range forecast ≈ hold."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-arx"
+   ]
+  },
+  {
+   "id": "md-gpr",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "GPR (hồi quy quá trình Gauss)",
+    "en": "GPR"
+   },
+   "keys": [
+    "gpr",
+    "gauss",
+    "qua trinh gauss",
+    "gaussian process"
+   ],
+   "answer": {
+    "vi": "Học máy có khoảng tin cậy tự nhiên, tốt với số liệu vừa (≥ 2–3 năm) và quan hệ phi tuyến; chậm khi chuỗi dài, ngoại suy kém. Bộ 1E (khe phi tuyến H × T): Lai 0,270 < GPR 0,323 mm, tốt hơn HTT và mạng sâu.",
+    "en": "ML with natural uncertainty; good for moderate non-linear data; weak extrapolation."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-lai"
+   ]
+  },
+  {
+   "id": "md-xgboost",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "XGBoost / LightGBM",
+    "en": "XGBoost / LightGBM"
+   },
+   "keys": [
+    "xgboost",
+    "lightgbm",
+    "cay quyet dinh",
+    "gradient boosting"
+   ],
+   "answer": {
+    "vi": "Bắt phi tuyến và tương tác (H × T), nhanh, nhưng KHÔNG ngoại suy ra ngoài miền đã thấy và khó giải thích. Chỉ nên dùng khi ≥ 5 năm số liệu dày có hiện tượng ngưỡng.",
+    "en": "Captures interactions, cannot extrapolate."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-gpr"
+   ]
+  },
+  {
+   "id": "md-lstm",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "LSTM / GRU / Transformer (mạng sâu)",
+    "en": "LSTM / GRU / Transformer"
+   },
+   "keys": [
+    "lstm",
+    "gru",
+    "transformer",
+    "mang sau",
+    "deep learning",
+    "mang no ron"
+   ],
+   "answer": {
+    "vi": "Học quán tính và trễ phức tạp nhưng cần rất nhiều số liệu, chậm (10–40 giây), dễ quá khớp. Kiểm chứng bộ 1E: LSTM 2,03 mm ≈ đối chứng 2,04 mm – thường không thắng; dùng làm đối chứng.",
+    "en": "Need lots of data, slow, overfit easily; rarely win here."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-gpr"
+   ]
+  },
+  {
+   "id": "md-cong-xon",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Dầm công-xôn (mô hình cơ học đập)",
+    "en": "Cantilever beam model"
+   },
+   "keys": [
+    "dam cong xon",
+    "cong xon",
+    "cantilever",
+    "chieu cao dap hd",
+    "cao trinh day",
+    "diem do cach day",
+    "muc nuoc lu cuc han"
+   ],
+   "answer": {
+    "vi": "Liên hệ trực tiếp áp lực nước – độ võng của đập coi như dầm công-xôn; ngoại suy ra ngoài miền mực nước đã đo hợp lý hơn đa thức. Cần chiều cao đập Hd, cao trình đáy, điểm đo cách đáy z; đàn hồi tuyến tính. Bộ 1A: công-xôn 0,179 mm tốt hơn HST 0,263 mm (Hd 75 m, đáy 140 m, z 70 m).",
+    "en": "Links water pressure to deflection; extrapolates beyond measured levels."
+   },
+   "steps": [],
+   "route": "tools/fc-dam",
+   "related": [
+    "md-lai"
+   ]
+  },
+  {
+   "id": "md-lai",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Mô hình Lai (vật lý + GPR phần dư)",
+    "en": "Hybrid model"
+   },
+   "keys": [
+    "lai",
+    "mo hinh lai",
+    "hybrid",
+    "gpr phan du",
+    "vat ly ket hop hoc may"
+   ],
+   "answer": {
+    "vi": "Giữ phần giải thích được bằng cơ học, học máy (GPR) chỉ sửa phần dư. Nếu phần dư chiếm ưu thế thì mô hình vật lý sai – công cụ cảnh báo. Dùng khi có mô hình cơ học hợp lý nhưng còn sai lệch có quy luật.",
+    "en": "Physics model plus GPR on residuals."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-gpr",
+    "md-cong-xon"
+   ]
+  },
+  {
+   "id": "md-hyperbol",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Hyperbol (lún)",
+    "en": "Hyperbolic settlement"
+   },
+   "keys": [
+    "hyperbol",
+    "hyperbol lun",
+    "hyperbolic",
+    "lun cuoi cung",
+    "s vo cung",
+    "1 b",
+    "lun tat dan"
+   ],
+   "answer": {
+    "vi": "Đường cong t/s = a + b·t; lún cuối s∞ = 1/b. Đơn giản, ổn định, quen thuộc; chỉ đúng SAU khi đắp xong, thường ước lớn hơn khi có lún thứ cấp. Bộ 3C (đắp một lần): s∞ = 677 mm (thật 675).",
+    "en": "s∞ = 1/b; valid only after loading ends."
+   },
+   "steps": [],
+   "route": "tools/settlement",
+   "related": [
+    "md-asaoka",
+    "md-ham-mu"
+   ]
+  },
+  {
+   "id": "md-ham-mu",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Hàm mũ (một hằng số thời gian τ)",
+    "en": "Exponential curve"
+   },
+   "keys": [
+    "ham mu",
+    "exponential",
+    "hang so thoi gian"
+   ],
+   "answer": {
+    "vi": "Một hằng số thời gian τ, dễ giải thích; ước lún cuối nhỏ nếu số liệu có đuôi thứ cấp. Hợp lún công trình sau hoàn thiện, cố kết đơn.",
+    "en": "Single time constant; underestimates with secondary compression."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-hyperbol"
+   ]
+  },
+  {
+   "id": "md-gompertz",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Gompertz (đường chữ S)",
+    "en": "Gompertz (S-curve)"
+   },
+   "keys": [
+    "gompertz",
+    "chu s",
+    "duong chu s",
+    "s curve",
+    "diem uon"
+   ],
+   "answer": {
+    "vi": "Mô tả chữ S (tăng tốc rồi chậm dần) – đắp chậm theo lớp, lún theo tiến độ đào. Cần thấy điểm uốn. Gompertz từ chối chuỗi có giá trị ≤ 0 (lần đo gốc = 0, nhiễu âm đầu chuỗi) – bỏ đoạn đầu đó trước khi tính.",
+    "en": "S-shaped curve; rejects series with values ≤ 0."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "md-hyperbol"
+   ]
+  },
+  {
+   "id": "md-asaoka",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Phương pháp Asaoka (R02)",
+    "en": "Asaoka method"
+   },
+   "keys": [
+    "asaoka",
+    "do thi asaoka",
+    "delta t",
+    "buoc thoi gian",
+    "cua so asaoka",
+    "do lun cuoi asaoka",
+    "do gia tai",
+    "khi nao do gia tai",
+    "phuong phap asaoka"
+   ],
+   "answer": {
+    "vi": "Không cần thông số đất, chỉ cần chuỗi đo đều bước Δt: vẽ s(i) theo s(i−1), đường thẳng cắt đường 45° cho lún cuối. Bản R02 dùng cặp đo thật, neo dự báo ở lần đo cuối. Chỉ đúng giai đoạn GIỮ TẢI; nếu số liệu không có dạng cố kết, công cụ báo \"không nhận dạng\" (đúng, không phải lỗi). Dùng để quyết định dỡ gia tải, nghiệm thu xử lý nền.",
+    "en": "Plots s(i) vs s(i−1) at equal Δt; valid during constant load only."
+   },
+   "steps": [
+    {
+     "vi": "Nhập Ngày bắt đầu cố kết, chiều dày thoát nước H, Δt (vd. 7 ngày), cửa sổ Asaoka từ ngày… → Tính toán."
+    }
+   ],
+   "route": "tools/settlement",
+   "related": [
+    "md-hyperbol",
+    "md-terzaghi"
+   ]
+  },
+  {
+   "id": "md-terzaghi",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Cố kết Terzaghi theo lịch đắp tải",
+    "en": "Terzaghi consolidation with load history"
+   },
+   "keys": [
+    "terzaghi",
+    "co ket",
+    "lich dap tai",
+    "dap nhieu giai doan",
+    "gia tai truoc",
+    "cv",
+    "c v",
+    "h dr",
+    "duong tham"
+   ],
+   "answer": {
+    "vi": "Dự báo theo KẾ HOẠCH đắp tiếp: ra m (lún trên đơn vị tải, mm/m) và T → c_v tương đương (cần đường thấm H_dr). Tuyến tính, 1D, đồng nhất; cần nhật ký đắp hằng ngày. Bộ 3B (đắp 4 giai đoạn): m = 231 mm/m (thật 230), T = 145 ngày (thật 140), RMSE 4,15 mm so với Hyperbol 366 mm.",
+    "en": "Forecasts along the planned fill schedule; returns m and T → equivalent c_v."
+   },
+   "steps": [],
+   "route": "tools/fc-embankment",
+   "related": [
+    "md-asaoka"
+   ]
+  },
+  {
+   "id": "md-tham-1d",
+   "kind": "model",
+   "role": "all",
+   "title": {
+    "vi": "Thấm khuếch tán 1D",
+    "en": "1D diffusion seepage"
+   },
+   "keys": [
+    "tham 1d",
+    "khuech tan",
+    "tham khuech tan",
+    "he so khuech tan d",
+    "chieu dai tham l",
+    "tau l2 4d"
+   ],
+   "answer": {
+    "vi": "Cột nước đo áp theo mực hồ với độ trễ do khuếch tán: τ = L²/4D, ra D (m²/ngày) có ý nghĩa vật lý, ngoại suy tốt theo kịch bản mực nước. Không có mưa, một chiều. Bộ 2A: τ = 45,2 ngày (thật 45), D = 0,796 m²/ngày (thật 0,80) với L = 12 m.",
+    "en": "τ = L²/4D; physically meaningful D."
+   },
+   "steps": [],
+   "route": "tools/fc-seepage",
+   "related": [
+    "tool-tham"
+   ]
+  },
+  {
+   "id": "tool-hst",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Đập – phân tích HST và dự báo chuyển vị",
+    "en": "Dam – HST analysis and forecast"
+   },
+   "keys": [
+    "phan tich hst",
+    "dap be tong",
+    "chuyen vi dap",
+    "con lac",
+    "du bao chuyen vi dap",
+    "tach thanh phan"
+   ],
+   "answer": {
+    "vi": "Thẻ gồm 2 thẻ con: Phân tích HST (tách thủy tĩnh/mùa/thời gian, kiểm định, lần đo bất thường) và Dự báo theo kịch bản (HST, HTT, HST động, ARX, Kalman, GPR, XGBoost, LSTM, GRU, Transformer, dầm công-xôn, lai). LUÔN chạy Phân tích HST trước để lọc lần đo sai.",
+    "en": "Two sub-tabs: HST analysis and scenario forecast. Always run HST analysis first."
+   },
+   "steps": [
+    {
+     "vi": "Tools › thẻ Đập – phân tích HST và dự báo chuyển vị."
+    },
+    {
+     "vi": "Dán số liệu (Ngày, H, chuyển vị; tùy chọn nhiệt độ) hoặc kéo thả tệp Excel."
+    },
+    {
+     "vi": "Phân tích HST → đọc R², thành phần, lần đo bất thường."
+    },
+    {
+     "vi": "Sang Dự báo theo kịch bản → chọn thuật toán, kịch bản H, bật So sánh."
+    }
+   ],
+   "route": "tools/hst",
+   "related": [
+    "md-hst",
+    "tv-chon-mo-hinh-dap"
+   ]
+  },
+  {
+   "id": "tool-tham",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Thấm và áp lực nước lỗ rỗng",
+    "en": "Seepage and pore pressure"
+   },
+   "keys": [
+    "tham",
+    "ap luc nuoc lo rong",
+    "do ap",
+    "cot nuoc",
+    "piezometer",
+    "tuong quan tre",
+    "gradient tham"
+   ],
+   "answer": {
+    "vi": "Dự báo áp lực/cột nước theo mực hồ, mưa (ARX, Kalman, HST, học máy, thấm khuếch tán 1D, lai). Nút \"Tính tương quan trễ\" tìm độ trễ mạnh nhất với mực nước; \"Tính gradient\" (nhập L giữa A–B) theo dõi gradient thấm A→B có tăng không.",
+    "en": "Pressure/head forecasts; lag correlation and hydraulic gradient between two points."
+   },
+   "steps": [
+    {
+     "vi": "Đo áp trong lõi/nền, trễ do khuếch tán → Thấm 1D (nhập L)."
+    },
+    {
+     "vi": "Đo áp chịu mưa → ARX (thêm cột Mưa)."
+    },
+    {
+     "vi": "Gradient tăng dần → cần kiểm tra hiện trường."
+    }
+   ],
+   "route": "tools/fc-seepage",
+   "related": [
+    "md-tham-1d"
+   ]
+  },
+  {
+   "id": "tool-lun-nen-dap",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Lún nền đắp – Asaoka, Hyperbol và dự báo",
+    "en": "Embankment settlement"
+   },
+   "keys": [
+    "lun nen dap",
+    "ban do lun",
+    "nen dat yeu",
+    "bac tham",
+    "do lun nen",
+    "du bao lun nen dap",
+    "do lun cuoi cung"
+   ],
+   "answer": {
+    "vi": "Hai thẻ con: (1) Asaoka · Hyperbol · Terzaghi: lún cuối cùng, c_v, thời điểm đạt 90 % cố kết; (2) Dự báo nâng cao: Gompertz, ARX, Kalman, học máy, cố kết theo lịch đắp tải. Đắp nhiều giai đoạn dùng Cố kết theo lịch tải; đắp một lần dùng Hyperbol; chữ S dùng Gompertz; đang giữ tải dùng Asaoka.",
+    "en": "Two sub-tabs: Asaoka/Hyperbolic/Terzaghi and advanced forecast."
+   },
+   "steps": [],
+   "route": "tools/settlement",
+   "related": [
+    "md-asaoka",
+    "md-terzaghi",
+    "tv-chon-mo-hinh-lun"
+   ]
+  },
+  {
+   "id": "tool-lun-cong-trinh",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Lún công trình – lún lệch, nghiêng, dự báo",
+    "en": "Structure settlement"
+   },
+   "keys": [
+    "lun cong trinh",
+    "lun lech",
+    "nghieng",
+    "mat phang nghieng",
+    "moc lun",
+    "nha cao tang",
+    "do doc lun lech",
+    "du bao moc"
+   ],
+   "answer": {
+    "vi": "Bảng Mốc (tên, x, y) + bảng Số đo (Cao độ hoặc Độ lún). \"Phân tích lún theo mốc\": lún theo kỳ gốc, tốc độ, lún lệch từng cặp (độ dốc dây cung), mặt phẳng nghiêng (độ nghiêng, hướng dốc). \"Dự báo cho mốc\": chọn mốc bất lợi rồi dự báo bằng Hyperbol/Hàm mũ… Bộ 4: lún lớn nhất M5 ≈ 74 mm, σ mặt phẳng 5,6 mm → có lún cục bộ.",
+    "en": "Marks with coordinates: settlement, rate, differential, tilt plane; forecast per mark."
+   },
+   "steps": [
+    {
+     "vi": "\"Số đo là\": Cao độ (m) – lún = Z gốc − Z, hoặc Độ lún (mm, xuống là dương)."
+    },
+    {
+     "vi": "Dùng đường cong chỉ khi công trình đã đủ tải."
+    }
+   ],
+   "route": "tools/fc-structure",
+   "related": [
+    "md-hyperbol"
+   ]
+  },
+  {
+   "id": "tool-ho-dao",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Lún quanh hố đào sâu",
+    "en": "Deep excavation settlement"
+   },
+   "keys": [
+    "ho dao",
+    "ho dao sau",
+    "tuong vay",
+    "peck",
+    "clough",
+    "hsieh",
+    "hsieh ou",
+    "mat cat lun",
+    "do sau dao",
+    "he",
+    "delta vm"
+   ],
+   "answer": {
+    "vi": "Mốc theo khoảng cách tới mép hố: mặt cắt lún + đường kinh nghiệm Peck, Clough & O'Rourke (cát, sét cứng, sét mềm), Hsieh & Ou (dạng lõm/tam giác); nhập chiều sâu đào He, δvm (để trống = khớp theo số đo). Dự báo lún mốc theo độ sâu đào (ARX, Gompertz). Hệ số mặc định phải được kỹ sư đối chiếu bản gốc. Bộ 5: Hsieh–Ou dạng lõm khớp nhất, δvm ≈ 67 mm, lún lớn nhất ở ≈ 0,6 He.",
+    "en": "Settlement profile vs empirical envelopes; forecast vs excavation depth."
+   },
+   "steps": [],
+   "route": "tools/fc-excavation",
+   "related": [
+    "md-arx",
+    "md-gompertz"
+   ]
+  },
+  {
+   "id": "tool-api653",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn",
+    "en": "API 653 tank"
+   },
+   "keys": [
+    "api 653",
+    "bon chua",
+    "bon dau",
+    "lun bon",
+    "duong cos",
+    "cosin toi uu",
+    "smax",
+    "lun mep",
+    "be bew",
+    "do tron",
+    "thang dung",
+    "phong lom day",
+    "hinh b 11"
+   ],
+   "answer": {
+    "vi": "API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (đạt khi R² ≥ 0,9), lún ngoài mặt phẳng Si so với Smax, lún mép Be/Bew (tra Hình B.11/B.12), lún cục bộ đáy; độ thẳng đứng và độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR. Nhập đường kính D, chiều cao, đơn vị cao độ (m/mm), góc bắt đầu và chiều đánh số.",
+    "en": "API 653 Annex B: optimum cosine, Si vs Smax, edge settlement, bottom bulges; plumbness and roundness."
+   },
+   "steps": [
+    {
+     "vi": "Bộ mẫu 6: D = 40 m, 24 điểm; biên độ ≈ 55 mm, hướng thấp ≈ 207°; P7–P8 vượt Smax."
+    }
+   ],
+   "route": "tools/tank-653"
+  },
+  {
+   "id": "tool-luoi-do-cao",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Bình sai lưới độ cao (phụ thuộc / tự do)",
+    "en": "Levelling network adjustment"
+   },
+   "keys": [
+    "binh sai luoi do cao",
+    "luoi do cao",
+    "thuy chuan",
+    "chenh cao",
+    "moc goc",
+    "so tram",
+    "sai so khep",
+    "luoi tu do",
+    "on dinh moc chuan",
+    "tcvn 9360",
+    "hhmaps"
+   ],
+   "answer": {
+    "vi": "Phụ thuộc: bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài (km); độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps. Tự do: định vị theo các mốc chuẩn ổn định, đánh giá ổn định mốc (ổn định/lún/trồi) theo TCVN 9360:2024. Đơn vị số liệu m hoặc mm; cấp lưới quy định hệ số sai số khép.",
+    "en": "Fixed or free levelling network, HHMaps-style input and report; benchmark stability per TCVN 9360:2024."
+   },
+   "steps": [
+    {
+     "vi": "Bảng Trị đo: Điểm đầu · Điểm cuối · Chênh cao · Số trạm (hoặc km)."
+    },
+    {
+     "vi": "Bảng Điểm gốc: tên, độ cao (lưới phụ thuộc)."
+    },
+    {
+     "vi": "Tính toán → bảng độ cao, SSTP, sai số khép tuyến; xuất báo cáo."
+    }
+   ],
+   "route": "tools/level-fixed"
+  },
+  {
+   "id": "tool-luoi-mat-bang",
+   "kind": "tool",
+   "role": "all",
+   "title": {
+    "vi": "Bình sai lưới mặt bằng (phụ thuộc / tự do)",
+    "en": "Horizontal network adjustment"
+   },
+   "keys": [
+    "binh sai luoi mat bang",
+    "luoi mat bang",
+    "goc canh",
+    "phuong vi",
+    "duong chuyen",
+    "dpg",
+    "d mmss",
+    "gon",
+    "cai chinh canh",
+    "utm",
+    "gauss",
+    "tcvn 9399",
+    "dx dy ds",
+    "mx my mp"
+   ],
+   "answer": {
+    "vi": "Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (độ-phút-giây, D.MMSS, độ thập phân, gon); cải chính cạnh về mặt phẳng chiếu (HN-72 Gauss, VN-2000 UTM 3°/6°) và mặt quy chiếu; tọa độ, Mx/My/Mp, elip sai số, sai số khép. Lưới tự do: định vị theo mốc chuẩn, tự loại dần mốc không ổn định, đánh giá Dx/Dy/Ds theo TCVN 9399:2012. Hệ thưa giải được lưới tới vài nghìn điểm.",
+    "en": "Angles, distances, azimuths; auto angle units; projection reduction; free network stability per TCVN 9399:2012."
+   },
+   "steps": [
+    {
+     "vi": "X là hướng Bắc, Y là hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m). Nếu cột bị đảo, công cụ nhắc \"Đổi X ↔ Y\"."
+    }
+   ],
+   "route": "tools/plan-fixed"
+  },
+  {
+   "id": "tools-nhap-so-lieu",
+   "kind": "task",
+   "role": "all",
+   "title": {
+    "vi": "Cách nhập số liệu vào Tools (dán từ Excel, kéo thả tệp)",
+    "en": "Entering data in Tools"
+   },
+   "keys": [
+    "nhap so lieu",
+    "dan tu excel",
+    "keo tha tep",
+    "ctrl v",
+    "dong tieu de",
+    "bang nhap",
+    "so lieu mau",
+    "paste excel"
+   ],
+   "answer": {
+    "vi": "Mở trang tính, chọn khối số liệu KÈM dòng tiêu đề, Ctrl+C → bấm ô đầu bảng nhập → Ctrl+V; hoặc kéo thả cả tệp .xlsx vào bảng rồi chọn trang. Cột được tự nhận theo tên tiêu đề. \"Dùng số liệu mẫu\" để xem đúng định dạng.",
+    "en": "Copy the block with its header row and paste into the grid, or drop an .xlsx file."
+   },
+   "steps": [],
+   "route": "tools",
+   "related": [
+    "tools-gioi-han"
+   ]
+  },
+  {
+   "id": "tools-gioi-han",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Giới hạn và 3 bậc sử dụng Tools (miễn phí)",
+    "en": "Tools tiers and limits"
+   },
+   "keys": [
+    "gioi han dong",
+    "gioi han so dong",
+    "so dong tools",
+    "bac su dung",
+    "khach vang lai",
+    "de lai email",
+    "mo khoa",
+    "luot gio",
+    "gioi han tools",
+    "xuat word excel bi khoa",
+    "20000 dong"
+   ],
+   "answer": {
+    "vi": "Tools miễn phí, KHÔNG lưu số liệu trên máy chủ. Khách vãng lai: 500 dòng HST, 80 trị đo lưới độ cao, 300 dòng lún, 80 trị đo lưới mặt bằng, 30 lượt/giờ, chỉ xuất PDF (có dòng giới thiệu). Để lại email: 5 000 / 600 / 3 000 / 600, 200 lượt/giờ, xuất Word/Excel. Khách hàng AitoMonitoring (đăng nhập): 20 000 / 5 000 / 20 000 / 20 000, 1 000 lượt/giờ. Học máy mất 10–40 giây mỗi mô hình.",
+    "en": "Free, nothing stored. Guest: 500/80/300/80 rows, 30 runs/h, PDF only. Email: 5 000/600/3 000/600, 200/h, Word/Excel. Customer: 20 000/5 000/20 000/20 000, 1 000/h."
+   },
+   "steps": [
+    {
+     "vi": "Bấm \"Mở khóa miễn phí\" để để lại email."
+    }
+   ],
+   "route": "tools"
+  },
+  {
+   "id": "tv-chon-mo-hinh-dap",
+   "kind": "advisor",
+   "route": "tools/fc-dam",
+   "role": "all",
+   "title": {
+    "vi": "Tư vấn chọn mô hình dự báo chuyển vị đập",
+    "en": "Advisor: choose a dam displacement model"
+   },
+   "keys": [
+    "chon mo hinh du bao",
+    "nen dung mo hinh nao",
+    "mo hinh nao cho dap",
+    "tu van mo hinh",
+    "which model",
+    "chon thuat toan"
+   ],
+   "answer": {
+    "vi": "Tôi hỏi vài câu để chọn mô hình hợp cơ chế của chuỗi số liệu (nguyên tắc: chọn theo RMSE kiểm định, không theo R²).",
+    "en": "A few questions to match the model to the mechanism."
+   },
+   "steps": [],
+   "ask": [
+    {
+     "id": "nhiet",
+     "q": {
+      "vi": "Có nhiệt kế (bê tông hoặc không khí) đo liên tục không?",
+      "en": "Continuous thermometer data?"
+     },
+     "opts": [
+      {
+       "v": "co",
+       "l": {
+        "vi": "Có",
+        "en": "Yes"
+       }
+      },
+      {
+       "v": "khong",
+       "l": {
+        "vi": "Không",
+        "en": "No"
+       }
+      }
+     ]
+    },
+    {
+     "id": "muc",
+     "q": {
+      "vi": "Mục tiêu dự báo?",
+      "en": "Forecast goal?"
+     },
+     "opts": [
+      {
+       "v": "ngan",
+       "l": {
+        "vi": "Ngắn (ngày – tuần), cảnh báo sớm",
+        "en": "Short (days–weeks)"
+       }
+      },
+      {
+       "v": "kichban",
+       "l": {
+        "vi": "Theo kịch bản mực nước (dài hạn)",
+        "en": "Water-level scenario"
+       }
+      },
+      {
+       "v": "lu",
+       "l": {
+        "vi": "Mực nước vượt miền đã đo (lũ cực hạn)",
+        "en": "Beyond measured levels"
+       }
+      }
+     ]
+    },
+    {
+     "id": "dulieu",
+     "q": {
+      "vi": "Số liệu thế nào?",
+      "en": "Data?"
+     },
+     "opts": [
+      {
+       "v": "deu",
+       "l": {
+        "vi": "≥ 3 năm, đo đều",
+        "en": "≥ 3 years regular"
+       }
+      },
+      {
+       "v": "tre",
+       "l": {
+        "vi": "Đáp ứng chậm sau mực nước (nền, khe)",
+        "en": "Lagged response"
+       }
+      },
+      {
+       "v": "nhay",
+       "l": {
+        "vi": "Có trôi / nhảy bậc sau sửa chữa",
+        "en": "Drift / level shifts"
+       }
+      },
+      {
+       "v": "nhieu",
+       "l": {
+        "vi": "≥ 5 năm dày, phi tuyến H × T",
+        "en": "≥ 5 years dense, non-linear"
+       }
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "when": {
+      "muc": "lu"
+     },
+     "go": "md-cong-xon",
+     "why": {
+      "vi": "Ngoài miền mực nước đã đo, mô hình cơ học (dầm công-xôn) ngoại suy hợp lý hơn đa thức.",
+      "en": "Mechanics extrapolates better."
+     }
+    },
+    {
+     "when": {
+      "muc": "ngan",
+      "dulieu": "nhay"
+     },
+     "go": "md-kalman",
+     "why": {
+      "vi": "Ngắn hạn có nhảy bậc: Kalman tự thích nghi; so thêm ARX.",
+      "en": "Kalman adapts to shifts."
+     }
+    },
+    {
+     "when": {
+      "muc": "ngan"
+     },
+     "go": "md-arx",
+     "why": {
+      "vi": "Dự báo ngắn dựa vào giá trị vừa đo + mực nước: ARX thường thắng.",
+      "en": "ARX wins short-term."
+     }
+    },
+    {
+     "when": {
+      "nhiet": "co"
+     },
+     "go": "md-htt",
+     "why": {
+      "vi": "Có nhiệt độ đo: HTT đúng cả năm thời tiết bất thường.",
+      "en": "Measured temperature → HTT."
+     }
+    },
+    {
+     "when": {
+      "dulieu": "tre"
+     },
+     "go": "md-hst-dong",
+     "why": {
+      "vi": "Đáp ứng chậm: HST động với độ trễ τ.",
+      "en": "Lag → dynamic HST."
+     }
+    },
+    {
+     "when": {
+      "dulieu": "nhieu"
+     },
+     "go": "md-lai",
+     "why": {
+      "vi": "Phi tuyến thật và nhiều số liệu: Lai hoặc GPR; mạng sâu thường không thắng.",
+      "en": "Hybrid or GPR."
+     }
+    },
+    {
+     "when": {
+      "muc": "*"
+     },
+     "go": "md-hst",
+     "why": {
+      "vi": "Đo định kỳ, mùa ổn định: HST chuẩn ngành.",
+      "en": "Standard HST."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tv-chon-mo-hinh-lun",
+   "kind": "advisor",
+   "route": "tools/settlement",
+   "role": "all",
+   "title": {
+    "vi": "Tư vấn chọn phương pháp lún nền đắp",
+    "en": "Advisor: embankment settlement method"
+   },
+   "keys": [
+    "chon phuong phap lun",
+    "nen dung asaoka hay hyperbol",
+    "du bao lun bang gi",
+    "tu van lun",
+    "mo hinh lun nao",
+    "khi nao do tai"
+   ],
+   "answer": {
+    "vi": "Chọn phương pháp theo giai đoạn đắp và dạng đường lún.",
+    "en": "Pick by loading stage and curve shape."
+   },
+   "steps": [],
+   "ask": [
+    {
+     "id": "giai",
+     "q": {
+      "vi": "Nền đang ở giai đoạn nào?",
+      "en": "Loading stage?"
+     },
+     "opts": [
+      {
+       "v": "giu",
+       "l": {
+        "vi": "Đã đắp xong, đang giữ tải / chờ cố kết",
+        "en": "Holding load"
+       }
+      },
+      {
+       "v": "nhieu",
+       "l": {
+        "vi": "Còn đắp nhiều giai đoạn theo kế hoạch",
+        "en": "Staged filling continues"
+       }
+      },
+      {
+       "v": "mot",
+       "l": {
+        "vi": "Đắp một lần, lún tắt dần",
+        "en": "Single fill"
+       }
+      },
+      {
+       "v": "s",
+       "l": {
+        "vi": "Đắp chậm theo lớp (đường chữ S)",
+        "en": "Slow layered (S-curve)"
+       }
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "when": {
+      "giai": "giu"
+     },
+     "go": "md-asaoka",
+     "why": {
+      "vi": "Giữ tải, đo đều: Asaoka (đối chiếu Hyperbol, Terzaghi) để quyết định dỡ gia tải.",
+      "en": "Asaoka during holding."
+     }
+    },
+    {
+     "when": {
+      "giai": "nhieu"
+     },
+     "go": "md-terzaghi",
+     "why": {
+      "vi": "Tải còn thay đổi: Cố kết Terzaghi theo lịch đắp tải (nhập nhật ký đắp hằng ngày).",
+      "en": "Consolidation with load history."
+     }
+    },
+    {
+     "when": {
+      "giai": "mot"
+     },
+     "go": "md-hyperbol",
+     "why": {
+      "vi": "Đắp một lần: Hyperbol (hoặc Hàm mũ).",
+      "en": "Hyperbolic."
+     }
+    },
+    {
+     "when": {
+      "giai": "s"
+     },
+     "go": "md-gompertz",
+     "why": {
+      "vi": "Đường chữ S: Gompertz.",
+      "en": "Gompertz."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tv-chon-cong-cu",
+   "kind": "advisor",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tư vấn chọn công cụ theo đại lượng đo",
+    "en": "Advisor: choose a tool by measured quantity"
+   },
+   "keys": [
+    "dung cong cu nao",
+    "chon cong cu",
+    "bai toan nao",
+    "toi co so lieu",
+    "tinh cai gi",
+    "which tool"
+   ],
+   "answer": {
+    "vi": "Cho tôi biết bạn có số liệu gì, tôi chỉ đúng công cụ.",
+    "en": "Tell me what you measured."
+   },
+   "steps": [],
+   "ask": [
+    {
+     "id": "dl",
+     "q": {
+      "vi": "Đại lượng đo là gì?",
+      "en": "What is measured?"
+     },
+     "opts": [
+      {
+       "v": "dap",
+       "l": {
+        "vi": "Chuyển vị đập bê tông",
+        "en": "Concrete dam displacement"
+       }
+      },
+      {
+       "v": "ap",
+       "l": {
+        "vi": "Áp lực nước / cột nước đo áp",
+        "en": "Pore pressure / head"
+       }
+      },
+      {
+       "v": "lun",
+       "l": {
+        "vi": "Lún nền đắp (bàn đo lún)",
+        "en": "Embankment settlement"
+       }
+      },
+      {
+       "v": "ct",
+       "l": {
+        "vi": "Lún công trình (mốc có tọa độ)",
+        "en": "Building settlement"
+       }
+      },
+      {
+       "v": "ho",
+       "l": {
+        "vi": "Lún quanh hố đào",
+        "en": "Excavation settlement"
+       }
+      },
+      {
+       "v": "bon",
+       "l": {
+        "vi": "Bồn chứa",
+        "en": "Storage tank"
+       }
+      },
+      {
+       "v": "cao",
+       "l": {
+        "vi": "Lưới thủy chuẩn (độ cao)",
+        "en": "Levelling network"
+       }
+      },
+      {
+       "v": "mb",
+       "l": {
+        "vi": "Lưới góc–cạnh (mặt bằng)",
+        "en": "Horizontal network"
+       }
+      },
+      {
+       "v": "toado",
+       "l": {
+        "vi": "Chuyển hệ tọa độ bản vẽ/KML/Excel",
+        "en": "Coordinate conversion"
+       }
+      }
+     ]
+    }
+   ],
+   "rules": [
+    {
+     "when": {
+      "dl": "dap"
+     },
+     "go": "tool-hst",
+     "why": {
+      "vi": "Chạy Phân tích HST trước, sau đó Dự báo theo kịch bản.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "ap"
+     },
+     "go": "tool-tham",
+     "why": {
+      "vi": "Thấm 1D khi trễ do khuếch tán; ARX khi chịu mưa.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "lun"
+     },
+     "go": "tool-lun-nen-dap",
+     "why": {
+      "vi": "Asaoka khi giữ tải; Cố kết theo lịch khi đắp nhiều giai đoạn.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "ct"
+     },
+     "go": "tool-lun-cong-trinh",
+     "why": {
+      "vi": "Phân tích lún lệch, nghiêng rồi dự báo mốc bất lợi.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "ho"
+     },
+     "go": "tool-ho-dao",
+     "why": {
+      "vi": "Mặt cắt + đường kinh nghiệm, dự báo theo độ sâu đào.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "bon"
+     },
+     "go": "tool-api653",
+     "why": {
+      "vi": "API 653 Phụ lục B.",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "cao"
+     },
+     "go": "tool-luoi-do-cao",
+     "why": {
+      "vi": "Phụ thuộc hoặc tự do (ổn định mốc).",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "mb"
+     },
+     "go": "tool-luoi-mat-bang",
+     "why": {
+      "vi": "Phụ thuộc hoặc tự do (Dx/Dy/Ds).",
+      "en": ""
+     }
+    },
+    {
+     "when": {
+      "dl": "toado"
+     },
+     "go": "geoconvert",
+     "why": {
+      "vi": "AitoGeoConvert.",
+      "en": ""
+     }
+    }
+   ]
+  }
+ ]
+}

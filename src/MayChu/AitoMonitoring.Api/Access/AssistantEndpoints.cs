@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.Access;
 
 public sealed record AssistantPlanIn(DateTimeOffset? Until);
+public sealed record AssistantFeedbackIn(string Question, string? Route, string? Matched, double? Score, bool? Helpful, string? Mode);
 
 /// <summary>
 /// Trợ lý (29/11/2026): chế độ ngoại tuyến miễn phí chạy trên trình duyệt (/assist-kb.json); chế độ AI (Claude) là dịch vụ TRẢ PHÍ theo khách hàng
@@ -36,6 +37,39 @@ public static class AssistantEndpoints
             var r = await ai.AskAsync(q, scope!.IsAitogy ? "admin" : "viewer", env.WebRootPath, ct);
             if (r.InputTokens > 0) await AssistantAi.RecordAsync(db, key!, now, r, ct);
             return r.Answer is null ? ApiProblem.Of(http, 503, "AI_UNAVAILABLE", r.Error ?? "Dịch vụ AI tạm thời không dùng được") : Results.Ok(r.Answer);
+        });
+
+        // ---------- vòng học: câu chưa hiểu + 👍/👎 (không lưu tài khoản)
+        g.MapPost("/assistant/feedback", async (HttpContext http, AssistantFeedbackIn r, AitoDbContext db, AssistantLimiter lim, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            var q = (r.Question ?? "").Trim();
+            if (q.Length is 0) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Câu hỏi trống");
+            var now = clock.GetUtcNow();
+            var day = DateOnly.FromDateTime(now.UtcDateTime);
+            if (!lim.TryHit($"fb:{scope.AccountId:N}", day, 300) || !lim.TryHit("fb:all", day, 20000)) return Results.NoContent(); // chống ghi tràn
+            db.AssistantQuestions.Add(new AssistantQuestion
+            {
+                QuestionId = Guid.CreateVersion7(), At = now, Role = scope.IsAitogy ? "admin" : "viewer", Route = r.Route?[..Math.Min(r.Route.Length, 80)],
+                Question = q[..Math.Min(q.Length, 300)], Matched = r.Matched?[..Math.Min(r.Matched.Length, 100)], Score = r.Score, Helpful = r.Helpful,
+                Mode = r.Mode == "ai" ? "ai" : "offline",
+            });
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+        g.MapGet("/assistant/questions", async (HttpContext http, int? days, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if ((await http.ScopeAsync())?.IsAitogy != true) return ApiProblem.Forbidden(http);
+            var from = clock.GetUtcNow().AddDays(-Math.Clamp(days ?? 30, 1, 365));
+            var rows = await db.AssistantQuestions.AsNoTracking().Where(x => x.At >= from).OrderByDescending(x => x.At).Take(5000).ToListAsync(ct);
+            var groups = rows.GroupBy(x => x.Question.Trim().ToLowerInvariant()).Select(g => new
+            {
+                question = g.First().Question, count = g.Count(), last = g.Max(x => x.At), matched = g.Select(x => x.Matched).FirstOrDefault(m => m != null),
+                unanswered = g.Count(x => x.Matched == null), up = g.Count(x => x.Helpful == true), down = g.Count(x => x.Helpful == false),
+                routes = g.Select(x => x.Route).Where(x => x != null).Distinct().Take(3), mode = g.First().Mode,
+            }).OrderByDescending(x => x.unanswered + x.down).ThenByDescending(x => x.count).Take(300);
+            return Results.Ok(new { total = rows.Count, unanswered = rows.Count(x => x.Matched == null), down = rows.Count(x => x.Helpful == false), up = rows.Count(x => x.Helpful == true), items = groups });
         });
 
         // ---------- quản trị: bật AI theo khách hàng + lượt dùng để tính phí ----------

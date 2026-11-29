@@ -51,4 +51,19 @@ public sealed class AssistantApiTests(PostgresFixture fx) : IClassFixture<Postgr
         // tắt lại
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"/api/v1/customers/{fx.Seed.Customer}/assistant", new { until = (DateTimeOffset?)null })).StatusCode);
     }
+
+    [PostgresFact]
+    public async Task Unanswered_and_rated_questions_are_logged_without_account_and_only_admin_reads_them()
+    {
+        var v = await LoginAs(fx.Seed.Viewer);
+        Assert.Equal(HttpStatusCode.NoContent, (await v.PostAsJsonAsync("/api/v1/assistant/feedback", new { question = "câu hỏi lạ chưa có trong tri thức", route = "du-lieu", matched = (string?)null, mode = "offline" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await v.PostAsJsonAsync("/api/v1/assistant/feedback", new { question = "đặt ngưỡng", route = "ban-do", matched = "dat-nguong", score = 20.5, helpful = false, mode = "offline" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await v.GetAsync("/api/v1/assistant/questions")).StatusCode);
+        var admin = await LoginAs(fx.Seed.Admin);
+        var q = await (await admin.GetAsync("/api/v1/assistant/questions?days=7")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(q.GetProperty("unanswered").GetInt32() >= 1);
+        Assert.True(q.GetProperty("down").GetInt32() >= 1);
+        await using var db = fx.CreateDb();
+        Assert.All(await db.AssistantQuestions.ToListAsync(), x => Assert.Equal("viewer", x.Role));
+    }
 }

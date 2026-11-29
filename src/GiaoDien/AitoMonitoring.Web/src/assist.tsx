@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { txLang } from './lang/tx'
 import { Ico, type Tip } from './ui'
 import { navPush, openDataPage, openOnMap, readProject } from './nav'
-import { norm, search } from './assist-engine'
+import { advise, norm, search } from './assist-engine'
 
 /**
  * TRỢ LÝ AitoMonitoring – bản 3 (chủ dự án 29/11/2026: "trợ lý chạy theo con trỏ làm rối mắt; cần trợ lý thông minh hiểu mọi ngóc ngách,
@@ -101,7 +101,9 @@ function Spotlight({ steps, onClose }: { steps: TourStep[]; onClose: () => void 
 
 // ======================================================================= khung Trợ lý
 interface Action { label: string; run: () => void }
-interface Msg { from: 'me' | 'bot'; text: string; title?: string; steps?: string[]; actions?: Action[]; chips?: KbItem[]; ai?: boolean }
+interface Msg { from: 'me' | 'bot'; text: string; title?: string; steps?: string[]; actions?: Action[]; chips?: KbItem[]; ai?: boolean
+  /** câu hỏi gốc + mục đã trả lời → cho phép đánh giá 👍/👎 (vòng học) */
+  q?: string; matched?: string; score?: number; fb?: boolean }
 
 const CSRF = { 'X-Aito-Csrf': '1', 'Content-Type': 'application/json', Accept: 'application/json' }
 
@@ -137,14 +139,36 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
   /** Mục tri thức của màn hình đang mở (gợi ý khi chưa hỏi). */
   const here = useMemo(() => !kb ? [] : kb.items.filter(it => (admin || it.role === 'all') && it.route && (path === it.route || path.startsWith(it.route + '/') || it.route.startsWith(path + '/') || it.route === path.split('/')[0])).slice(0, 5), [kb, path, admin])
 
-  const answerOf = useCallback((it: KbItem): Msg => {
+  function answerOf(it: KbItem): Msg {
+    if (it.kind === 'advisor') return advMsg(it, {})
     const acts: Action[] = []
     if (it.route && it.route !== path) acts.push({ label: T('Mở màn hình', 'Open screen'), run: () => navPush(it.route!) })
     if (it.tour?.length) acts.push({ label: T('Chỉ cho tôi', 'Show me'), run: () => { setTour(it.tour!); setOpen(false) } })
     return { from: 'bot', title: t2(it.title), text: t2(it.answer), steps: it.steps.map(t2), actions: acts }
-  }, [path])
+  }
 
-  const show = (it: KbItem) => setMsgs(m => [...m, { from: 'me', text: t2(it.title) }, answerOf(it)])
+  /** Tư vấn có hỏi lại: hỏi lần lượt từng câu (nút chọn), đủ thì chọn mục khuyến nghị theo luật và giải thích vì sao. */
+  function advMsg(it: KbItem, answers: Record<string, string>): Msg {
+    const next = it.ask?.find(a => !(a.id in answers))
+    if (next) return { from: 'bot', title: t2(it.title), text: (Object.keys(answers).length ? '' : t2(it.answer) + ' ') + t2(next.q),
+      actions: next.opts.map(o => ({ label: t2(o.l), run: () => setMsgs(m => [...m, { from: 'me', text: t2(o.l) }, advMsg(it, { ...answers, [next.id]: o.v })]) })) }
+    const rule = advise(it, answers)
+    const target = rule && kb?.items.find(x => x.id === rule.go)
+    if (!target) return { from: 'bot', text: T('Chưa có khuyến nghị cho lựa chọn này – gọi hỗ trợ +84 867 751 331.', 'No recommendation yet – call +84 867 751 331.') }
+    const a = answerOf(target)
+    return { ...a, title: `${T('Khuyến nghị', 'Recommendation')}: ${t2(target.title)}`, text: `${t2(rule!.why) || ''} ${a.text}`.trim(), q: t2(it.title), matched: it.id }
+  }
+
+  const feedback = (q: string, matched: string | null, score: number | null, helpful: boolean | null, mode: 'offline' | 'ai') => {
+    void fetch('/api/v1/assistant/feedback', { method: 'POST', credentials: 'same-origin', headers: CSRF, body: JSON.stringify({ question: q, route: path, matched, score, helpful, mode }) }).catch(() => { /* bỏ qua */ })
+  }
+  const rate = (i: number, helpful: boolean) => setMsgs(ms => ms.map((m, j) => {
+    if (j !== i || m.fb !== undefined || !m.q) return m
+    feedback(m.q, m.matched ?? null, m.score ?? null, helpful, m.ai ? 'ai' : 'offline')
+    return { ...m, fb: helpful }
+  }))
+
+  const show = (it: KbItem) => setMsgs(m => [...m, { from: 'me', text: t2(it.title) }, { ...answerOf(it), q: t2(it.title), matched: it.id }])
 
   const ask = async (text: string) => {
     const qq = text.trim(); if (!qq || busy) return
@@ -179,7 +203,7 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
               if (it?.tour) return [{ label: x.label, run: () => { setTour(it.tour!); setOpen(false) } }]
               return []
             })
-            setMsgs(m => [...m, ...extra, { from: 'bot', text: a.answer, steps: a.steps, actions: acts, ai: true }])
+            setMsgs(m => [...m, ...extra, { from: 'bot', text: a.answer, steps: a.steps, actions: acts, ai: true, q: qq, matched: 'ai' }])
             return
           }
           if (r.status === 402 || r.status === 403) setAi({ ai: false, reason: (await r.json().catch(() => null))?.detail })
@@ -188,12 +212,12 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
       // 3) ngoại tuyến
       const hits = search(k, qq, path, admin)
       if (hits.length && hits[0].score >= 3) {
-        const main = answerOf(hits[0].item)
+        const main = { ...answerOf(hits[0].item), q: qq, matched: hits[0].item.id, score: Math.round(hits[0].score * 10) / 10 }
         main.chips = hits.slice(1).filter(h => h.score >= 2).map(h => h.item)
         setMsgs(m => [...m, ...extra, main])
       } else if (extra.length) setMsgs(m => [...m, ...extra])
-      else setMsgs(m => [...m, { from: 'bot', text: T('Tôi chưa hiểu rõ câu hỏi. Thử diễn đạt khác (vd. "thêm cảm biến", "đặt ngưỡng", "xuất báo cáo", "cảm biến không có số"), chọn một gợi ý bên dưới, hoặc gọi hỗ trợ +84 867 751 331.',
-        'I did not quite get that. Try other words (e.g. "add sensor", "set thresholds", "export report"), pick a suggestion, or call +84 867 751 331.'), chips: hits.map(h => h.item).concat(here).slice(0, 4) }])
+      else { feedback(qq, null, hits[0]?.score ?? null, null, 'offline'); setMsgs(m => [...m, { from: 'bot', text: T('Tôi chưa hiểu rõ câu hỏi. Thử diễn đạt khác (vd. "thêm cảm biến", "đặt ngưỡng", "xuất báo cáo", "cảm biến không có số"), chọn một gợi ý bên dưới, hoặc gọi hỗ trợ +84 867 751 331.',
+        'I did not quite get that. Try other words (e.g. "add sensor", "set thresholds", "export report"), pick a suggestion, or call +84 867 751 331.'), chips: hits.map(h => h.item).concat(here).slice(0, 4) }]) }
     } finally { setBusy(false) }
   }
 
@@ -229,6 +253,9 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
             {m.actions && m.actions.length > 0 && <div className="assist-acts">{m.actions.map((a, j) => <button key={j} type="button" className={j === 0 ? 'small primary' : 'small'} onClick={a.run}>{a.label}</button>)}</div>}
             {m.chips && m.chips.length > 0 && <div className="assist-chips"><span className="small muted">{T('Liên quan:', 'Related:')}</span>{m.chips.map(it => <button key={it.id} type="button" onClick={() => show(it)}>{t2(it.title)}</button>)}</div>}
             {m.ai && <span className="assist-ai-tag">AI</span>}
+            {m.q && <div className="assist-fb">{m.fb === undefined
+              ? <><span>{T('Trả lời này có đúng ý bạn?', 'Was this helpful?')}</span><button type="button" onClick={() => rate(i, true)} aria-label="👍">👍</button><button type="button" onClick={() => rate(i, false)} aria-label="👎">👎</button></>
+              : <span>{m.fb ? T('Cảm ơn bạn!', 'Thanks!') : T('Đã ghi nhận – AITOGY sẽ bổ sung hướng dẫn.', 'Noted – we will improve this answer.')}</span>}</div>}
           </div>)}
         {busy && <div className="assist-bot assist-typing"><span /><span /><span /></div>}
       </div>

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, http, type CrsInfo, type GeometryV, type ImportBatch, type Me, type NewGeometry, type PointSummary, type Station } from '../api'
 import { LangContext } from '../i18n'
-import { ErrorBox } from '../ui'
+import { ErrorBox, Ico } from '../ui'
 import { tx } from '../lang/tx'
 
 /**
@@ -14,6 +14,7 @@ export type ManageTab = 'duyet' | 'tay' | 'lo' | 'sau' | 'chua' | 'viec'
 
 const T = {
   vi: {
+    secObj: 'Đối tượng và hệ tọa độ', secCoord: 'Tọa độ', secElev: 'Độ cao và độ chính xác', secMeta: 'Nguồn và hiệu lực', secFile: 'Tệp vị trí',
     title: 'Quản lý vị trí', pending: 'Chờ duyệt', manual: 'Nhập tay', batch: 'Nhập lô', close: 'Đóng',
     none: 'Không có vị trí nào đang chờ duyệt.', show: 'Xem trên bản đồ', approve: 'Duyệt', reject: 'Từ chối', reason: 'Lý do từ chối',
     notTransformable: 'Không chuyển được sang WGS84 – nếu duyệt sẽ nằm ở danh sách chưa định vị', byYou: 'bạn nhập',
@@ -35,6 +36,7 @@ const T = {
     confirmed: 'Đã tạo bản nháp', showAll: 'Xem các dòng OK trên bản đồ', sod: 'Khi có từ 2 tài khoản AITOGY, người duyệt phải khác người nhập.',
   },
   en: {
+    secObj: 'Object and coordinate reference system', secCoord: 'Coordinates', secElev: 'Elevation and accuracy', secMeta: 'Source and validity', secFile: 'Location file',
     title: 'Location management', pending: 'Pending', manual: 'Manual entry', batch: 'Batch import', close: 'Close',
     none: 'No locations awaiting approval.', show: 'Show on map', approve: 'Approve', reject: 'Reject', reason: 'Rejection reason',
     notTransformable: 'Cannot transform to WGS84 – if approved it stays in the not-located list', byYou: 'entered by you',
@@ -149,31 +151,29 @@ function Pending({ d, me, projectId, objs, onPreview, onChanged }: { d: D; me: M
 
 function CrsSelect({ d, crs, value, onChange }: { d: D; crs: CrsInfo[]; value: string; onChange: (v: string) => void }) {
   return (
-    <label>{d.crs}
+    <label className="span2">{d.crs}
       <select required value={value} onChange={e => onChange(e.target.value)}>
         <option value="">{d.choose}</option>
         {crs.map(c => <option key={c.code} value={c.code}>{c.code} – {c.name}{c.transformable ? '' : ` (${d.crsBad})`}</option>)}
       </select>
-      <span className="small muted block">{crs.find(c => c.code === value)?.reason ?? d.crsHint}</span>
+      <span className="hint">{crs.find(c => c.code === value)?.reason ?? d.crsHint}</span>
     </label>
   )
 }
 
 function MetaFields({ d, m, set }: { d: D; m: Meta; set: (m: Meta) => void }) {
   return (
-    <>
-      <div className="grid2">
+    <fieldset><legend><Ico name="info" />{d.secMeta}</legend>
+      <div className="form-grid">
         <label>{d.kind}<select value={m.kind} onChange={e => set({ ...m, kind: e.target.value as Meta['kind'] })}>
           <option value="DESIGN">{d.design}</option><option value="AS_BUILT">{d.asBuilt}</option></select></label>
         <label>{d.method}<input required list="geo-methods" maxLength={64} value={m.method} onChange={e => set({ ...m, method: e.target.value })} />
           <datalist id="geo-methods">{METHODS.map(x => <option key={x} value={x} />)}</datalist></label>
-      </div>
-      <label>{d.doc}<input required maxLength={500} value={m.doc} onChange={e => set({ ...m, doc: e.target.value })} /></label>
-      <div className="grid2">
         <label>{d.docDate}<input type="date" required={m.kind === 'AS_BUILT'} value={m.docDate} onChange={e => set({ ...m, docDate: e.target.value })} /></label>
         <label>{d.from}<input type="datetime-local" required value={m.from} onChange={e => set({ ...m, from: e.target.value })} /></label>
+        <label className="span4">{d.doc}<input required maxLength={500} value={m.doc} onChange={e => set({ ...m, doc: e.target.value })} /></label>
       </div>
-    </>
+    </fieldset>
   )
 }
 interface Meta { kind: 'DESIGN' | 'AS_BUILT'; method: string; doc: string; docDate: string; from: string }
@@ -214,29 +214,34 @@ function Manual({ d, projectId, objs, crs, preselect, onPreview, onSaved }: { d:
         if (g.lon != null) onPreview([{ lon: g.lon, lat: g.lat!, label: o.code }])
       } catch (err) { setError(err) } finally { setBusy(false) }
     }}>
-      <label>{d.object}<select required value={obj} onChange={ev => setObj(ev.target.value)}>
+      <fieldset><legend><Ico name="pin" />{d.secObj}</legend><div className="form-grid">
+      <label className="span2">{d.object}<select required value={obj} onChange={ev => setObj(ev.target.value)}>
         <option value="">{d.choose}</option>
         <optgroup label={d.point}>{objs.filter(x => x.kind === 'POINT').map(x => <option key={x.id} value={x.id}>{x.code} – {x.name}</option>)}</optgroup>
         <optgroup label={d.station}>{objs.filter(x => x.kind === 'STATION').map(x => <option key={x.id} value={x.id}>{x.code} – {x.name}</option>)}</optgroup>
       </select></label>
       <CrsSelect d={d} crs={crs} value={src} onChange={setSrc} />
+      </div></fieldset>
+      <fieldset><legend><Ico name="pin" />{d.secCoord}</legend>
       <p className="small alert warn">{d.axisHint}</p>
-      <div className="grid2">
-        <label>{!c ? d.east : c.geographic ? d.lon : d.eM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={e} onChange={ev => setE(ev.target.value)} /></label>
-        <label>{!c ? d.north : c.geographic ? d.lat : d.nM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={n} onChange={ev => setN(ev.target.value)} /></label>
+      <div className="form-grid">
+        <label className="span2">{!c ? d.east : c.geographic ? d.lon : d.eM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={e} onChange={ev => setE(ev.target.value)} /></label>
+        <label className="span2">{!c ? d.north : c.geographic ? d.lat : d.nM}<input required inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={n} onChange={ev => setN(ev.target.value)} /></label>
       </div>
       {warn && <p className="small alert err">{warn}</p>}
-      <div className="grid2">
+      </fieldset>
+      <fieldset><legend><Ico name="zero" />{d.secElev}</legend>
+      <div className="form-grid">
         <label>{d.elev}<input inputMode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" value={el} onChange={ev => setEl(ev.target.value)} /></label>
         <label>{d.elevType}<select value={elType} onChange={ev => setElType(ev.target.value)} required={el.trim() !== ''}>
           <option value="">{d.elevNone}</option><option value="ENGINEERING">{d.eng}</option><option value="ELLIPSOIDAL">{d.ell}</option></select></label>
-      </div>
-      <div className="grid2">
         <label>{d.datum}<input maxLength={100} required={elType === 'ENGINEERING'} value={datum} onChange={ev => setDatum(ev.target.value)} /></label>
         <label>{d.acc}<input inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" value={acc} onChange={ev => setAcc(ev.target.value)} /></label>
       </div>
+      </fieldset>
       <MetaFields d={d} m={m} set={setM} />
-      <label>{d.note}<input maxLength={500} value={note} onChange={ev => setNote(ev.target.value)} /></label>
+      <fieldset><legend><Ico name="info" />{d.note}</legend><div className="form-grid">
+        <label className="span4">{d.note}<input maxLength={500} value={note} onChange={ev => setNote(ev.target.value)} /></label></div></fieldset>
       <ErrorBox error={error} />
       {saved && <div className="alert ok small">{d.saved}<div className="mono">{saved.lon != null ? `WGS84 ${saved.lon.toFixed(7)}, ${saved.lat?.toFixed(7)}` : d.notTransformable}</div>
         {saved.transformNote && <div className="muted">{saved.transformNote}</div>}</div>}
@@ -285,8 +290,10 @@ function Batch({ d, projectId, crs, onPreview, onDone }: { d: D; projectId: stri
           onPreview(b.preview.rows.filter(r => r.status === 'OK' && r.lon != null).map(r => ({ lon: r.lon!, lat: r.lat!, label: r.code ?? '' })))
         } catch (err) { setError(err) } finally { setBusy(false) }
       }}>
-        <label>{d.file}<input type="file" required accept=".csv,.geojson,.json,text/csv,application/geo+json" onChange={ev => setFile(ev.target.files?.[0] ?? null)} /></label>
+        <fieldset><legend><Ico name="fetch" />{d.secFile}</legend><div className="form-grid">
+        <label className="span2">{d.file}<input type="file" required accept=".csv,.geojson,.json,text/csv,application/geo+json" onChange={ev => setFile(ev.target.files?.[0] ?? null)} /></label>
         {!isGeo && <CrsSelect d={d} crs={crs} value={src} onChange={setSrc} />}
+        </div></fieldset>
         <MetaFields d={d} m={m} set={setM} />
         <ErrorBox error={error} />
         <div className="actions"><button type="submit" className="primary" disabled={busy || !file}>{d.check}</button></div>

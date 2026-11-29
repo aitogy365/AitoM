@@ -6606,6 +6606,64 @@
    ]
   },
   {
+   "id": "ui-da-luu-cai-dat-bao-tri",
+   "kind": "ui",
+   "route": "cai-dat/bao-tri",
+   "role": "admin",
+   "title": {
+    "vi": "✓ Đã lưu",
+    "en": "✓ Saved"
+   },
+   "keys": [
+    "✓ Đã lưu",
+    "✓ Saved"
+   ],
+   "answer": {
+    "vi": "«✓ Đã lưu» nằm ở Cài đặt › Bảo trì.",
+    "en": "\"✓ Saved\" is on Settings › Maintenance."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/bao-tri",
+     "text": "✓ Đã lưu",
+     "say": {
+      "vi": "Đây là «✓ Đã lưu» (Cài đặt › Bảo trì).",
+      "en": "This is \"✓ Saved\" (Settings › Maintenance)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-luu-phieu-cai-dat-bao-tri",
+   "kind": "ui",
+   "route": "cai-dat/bao-tri",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu phiếu",
+    "en": "Save work order"
+   },
+   "keys": [
+    "Lưu phiếu",
+    "Save work order"
+   ],
+   "answer": {
+    "vi": "«Lưu phiếu» nằm ở Cài đặt › Bảo trì.",
+    "en": "\"Save work order\" is on Settings › Maintenance."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/bao-tri",
+     "text": "Lưu phiếu",
+     "say": {
+      "vi": "Đây là «Lưu phiếu» (Cài đặt › Bảo trì).",
+      "en": "This is \"Save work order\" (Settings › Maintenance)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-uu-tien-han-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -7445,64 +7503,6 @@
    ]
   },
   {
-   "id": "ui-da-luu-cai-dat-bao-tri",
-   "kind": "ui",
-   "route": "cai-dat/bao-tri",
-   "role": "admin",
-   "title": {
-    "vi": "✓ Đã lưu",
-    "en": "✓ Saved"
-   },
-   "keys": [
-    "✓ Đã lưu",
-    "✓ Saved"
-   ],
-   "answer": {
-    "vi": "«✓ Đã lưu» nằm ở Cài đặt › Bảo trì.",
-    "en": "\"✓ Saved\" is on Settings › Maintenance."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/bao-tri",
-     "text": "✓ Đã lưu",
-     "say": {
-      "vi": "Đây là «✓ Đã lưu» (Cài đặt › Bảo trì).",
-      "en": "This is \"✓ Saved\" (Settings › Maintenance)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-luu-phieu-cai-dat-bao-tri",
-   "kind": "ui",
-   "route": "cai-dat/bao-tri",
-   "role": "admin",
-   "title": {
-    "vi": "Lưu phiếu",
-    "en": "Save work order"
-   },
-   "keys": [
-    "Lưu phiếu",
-    "Save work order"
-   ],
-   "answer": {
-    "vi": "«Lưu phiếu» nằm ở Cài đặt › Bảo trì.",
-    "en": "\"Save work order\" is on Settings › Maintenance."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/bao-tri",
-     "text": "Lưu phiếu",
-     "say": {
-      "vi": "Đây là «Lưu phiếu» (Cài đặt › Bảo trì).",
-      "en": "This is \"Save work order\" (Settings › Maintenance)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-bien-ban-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -7648,6 +7648,35 @@
    ]
   },
   {
+   "id": "ui-them-ke-hoach-cai-dat-bao-tri",
+   "kind": "ui",
+   "route": "cai-dat/bao-tri",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm kế hoạch",
+    "en": "Add plan"
+   },
+   "keys": [
+    "Thêm kế hoạch",
+    "Add plan"
+   ],
+   "answer": {
+    "vi": "«Thêm kế hoạch» nằm ở Cài đặt › Bảo trì.",
+    "en": "\"Add plan\" is on Settings › Maintenance."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/bao-tri",
+     "text": "Thêm kế hoạch",
+     "say": {
+      "vi": "Đây là «Thêm kế hoạch» (Cài đặt › Bảo trì).",
+      "en": "This is \"Add plan\" (Settings › Maintenance)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chu-ky-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -7730,64 +7759,6 @@
      "say": {
       "vi": "Đây là «Hạn tiếp theo» (Cài đặt › Bảo trì).",
       "en": "This is \"Next due\" (Settings › Maintenance)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-them-ke-hoach-cai-dat-bao-tri",
-   "kind": "ui",
-   "route": "cai-dat/bao-tri",
-   "role": "admin",
-   "title": {
-    "vi": "Thêm kế hoạch",
-    "en": "Add plan"
-   },
-   "keys": [
-    "Thêm kế hoạch",
-    "Add plan"
-   ],
-   "answer": {
-    "vi": "«Thêm kế hoạch» nằm ở Cài đặt › Bảo trì.",
-    "en": "\"Add plan\" is on Settings › Maintenance."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/bao-tri",
-     "text": "Thêm kế hoạch",
-     "say": {
-      "vi": "Đây là «Thêm kế hoạch» (Cài đặt › Bảo trì).",
-      "en": "This is \"Add plan\" (Settings › Maintenance)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chu-ky-ngay-cai-dat-bao-tri",
-   "kind": "ui",
-   "route": "cai-dat/bao-tri",
-   "role": "admin",
-   "title": {
-    "vi": "Chu kỳ (ngày)",
-    "en": "Interval (days)"
-   },
-   "keys": [
-    "Chu kỳ (ngày)",
-    "Interval (days)"
-   ],
-   "answer": {
-    "vi": "«Chu kỳ (ngày)» nằm ở Cài đặt › Bảo trì.",
-    "en": "\"Interval (days)\" is on Settings › Maintenance."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/bao-tri",
-     "text": "Chu kỳ (ngày)",
-     "say": {
-      "vi": "Đây là «Chu kỳ (ngày)» (Cài đặt › Bảo trì).",
-      "en": "This is \"Interval (days)\" (Settings › Maintenance)."
      }
     }
    ]
@@ -10519,6 +10490,93 @@
    ]
   },
   {
+   "id": "ui-xem-do-thi-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Xem đồ thị",
+    "en": "View chart"
+   },
+   "keys": [
+    "Xem đồ thị",
+    "View chart"
+   ],
+   "answer": {
+    "vi": "«Xem đồ thị» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"View chart\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Xem đồ thị",
+     "say": {
+      "vi": "Đây là «Xem đồ thị» (Cài đặt › Cảnh báo).",
+      "en": "This is \"View chart\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-tren-ban-do-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Xem trên bản đồ",
+    "en": "View on map"
+   },
+   "keys": [
+    "Xem trên bản đồ",
+    "View on map"
+   ],
+   "answer": {
+    "vi": "«Xem trên bản đồ» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"View on map\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Xem trên bản đồ",
+     "say": {
+      "vi": "Đây là «Xem trên bản đồ» (Cài đặt › Cảnh báo).",
+      "en": "This is \"View on map\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-tren-ban-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Xem trên bản đồ",
+    "en": "View on map"
+   },
+   "keys": [
+    "Xem trên bản đồ",
+    "View on map"
+   ],
+   "answer": {
+    "vi": "«Xem trên bản đồ» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"View on map\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Xem trên bản đồ",
+     "say": {
+      "vi": "Đây là «Xem trên bản đồ» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"View on map\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-da-het-vuot-luc-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
@@ -10866,93 +10924,6 @@
    ]
   },
   {
-   "id": "ui-xem-do-thi-cai-dat-canh-bao",
-   "kind": "ui",
-   "route": "cai-dat/canh-bao",
-   "role": "admin",
-   "title": {
-    "vi": "Xem đồ thị",
-    "en": "View chart"
-   },
-   "keys": [
-    "Xem đồ thị",
-    "View chart"
-   ],
-   "answer": {
-    "vi": "«Xem đồ thị» nằm ở Cài đặt › Cảnh báo.",
-    "en": "\"View chart\" is on Settings › Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/canh-bao",
-     "text": "Xem đồ thị",
-     "say": {
-      "vi": "Đây là «Xem đồ thị» (Cài đặt › Cảnh báo).",
-      "en": "This is \"View chart\" (Settings › Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-tren-ban-do-cai-dat-canh-bao",
-   "kind": "ui",
-   "route": "cai-dat/canh-bao",
-   "role": "admin",
-   "title": {
-    "vi": "Xem trên bản đồ",
-    "en": "View on map"
-   },
-   "keys": [
-    "Xem trên bản đồ",
-    "View on map"
-   ],
-   "answer": {
-    "vi": "«Xem trên bản đồ» nằm ở Cài đặt › Cảnh báo.",
-    "en": "\"View on map\" is on Settings › Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/canh-bao",
-     "text": "Xem trên bản đồ",
-     "say": {
-      "vi": "Đây là «Xem trên bản đồ» (Cài đặt › Cảnh báo).",
-      "en": "This is \"View on map\" (Settings › Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-tren-ban-do-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "admin",
-   "title": {
-    "vi": "Xem trên bản đồ",
-    "en": "View on map"
-   },
-   "keys": [
-    "Xem trên bản đồ",
-    "View on map"
-   ],
-   "answer": {
-    "vi": "«Xem trên bản đồ» nằm ở Bản đồ › khai báo vị trí.",
-    "en": "\"View on map\" is on Map › locations."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Xem trên bản đồ",
-     "say": {
-      "vi": "Đây là «Xem trên bản đồ» (Bản đồ › khai báo vị trí).",
-      "en": "This is \"View on map\" (Map › locations)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-nguong-hien-hanh-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
@@ -11098,6 +11069,35 @@
    ]
   },
   {
+   "id": "ui-luu-nguong-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu ngưỡng",
+    "en": "Save threshold"
+   },
+   "keys": [
+    "Lưu ngưỡng",
+    "Save threshold"
+   ],
+   "answer": {
+    "vi": "«Lưu ngưỡng» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Save threshold\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Lưu ngưỡng",
+     "say": {
+      "vi": "Đây là «Lưu ngưỡng» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Save threshold\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-nguong-canh-bao-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
@@ -11214,6 +11214,35 @@
    ]
   },
   {
+   "id": "ui-dung-muc-nay-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Dùng mức này",
+    "en": "Use this level"
+   },
+   "keys": [
+    "Dùng mức này",
+    "Use this level"
+   ],
+   "answer": {
+    "vi": "«Dùng mức này» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Use this level\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Dùng mức này",
+     "say": {
+      "vi": "Đây là «Dùng mức này» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Use this level\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-nguong-tren-vuot-khi-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
@@ -11301,30 +11330,88 @@
    ]
   },
   {
-   "id": "ui-luu-nguong-cai-dat-canh-bao",
+   "id": "ui-can-cu-nguong-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
    "role": "admin",
    "title": {
-    "vi": "Lưu ngưỡng",
-    "en": "Save threshold"
+    "vi": "Căn cứ ngưỡng",
+    "en": "Threshold basis"
    },
    "keys": [
-    "Lưu ngưỡng",
-    "Save threshold"
+    "Căn cứ ngưỡng",
+    "Threshold basis"
    ],
    "answer": {
-    "vi": "«Lưu ngưỡng» nằm ở Cài đặt › Cảnh báo.",
-    "en": "\"Save threshold\" is on Settings › Alarms."
+    "vi": "«Căn cứ ngưỡng» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Threshold basis\" is on Settings › Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat/canh-bao",
-     "text": "Lưu ngưỡng",
+     "text": "Căn cứ ngưỡng",
      "say": {
-      "vi": "Đây là «Lưu ngưỡng» (Cài đặt › Cảnh báo).",
-      "en": "This is \"Save threshold\" (Settings › Alarms)."
+      "vi": "Đây là «Căn cứ ngưỡng» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Threshold basis\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Lý do",
+    "en": "Reason"
+   },
+   "keys": [
+    "Lý do",
+    "Reason"
+   ],
+   "answer": {
+    "vi": "«Lý do» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Reason\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Lý do",
+     "say": {
+      "vi": "Đây là «Lý do» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Reason\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Lý do",
+    "en": "Reason"
+   },
+   "keys": [
+    "Lý do",
+    "Reason"
+   ],
+   "answer": {
+    "vi": "«Lý do» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Reason\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Lý do",
+     "say": {
+      "vi": "Đây là «Lý do» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Reason\" (Settings › System › Accounts)."
      }
     }
    ]
@@ -11875,6 +11962,35 @@
      "say": {
       "vi": "Đây là «Tùy chỉnh» (Dữ liệu › Phân tích).",
       "en": "This is \"Customize\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tham-so-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Tham số phân tích",
+    "en": "Analysis parameters"
+   },
+   "keys": [
+    "Tham số phân tích",
+    "Analysis parameters"
+   ],
+   "answer": {
+    "vi": "«Tham số phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Analysis parameters\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Tham số phân tích",
+     "say": {
+      "vi": "Đây là «Tham số phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Analysis parameters\" (Data › Analysis)."
      }
     }
    ]
@@ -12460,35 +12576,6 @@
    ]
   },
   {
-   "id": "ui-can-cu-bat-buoc-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Căn cứ (bắt buộc)",
-    "en": "Basis (required)"
-   },
-   "keys": [
-    "Căn cứ (bắt buộc)",
-    "Basis (required)"
-   ],
-   "answer": {
-    "vi": "«Căn cứ (bắt buộc)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Basis (required)\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Căn cứ (bắt buộc)",
-     "say": {
-      "vi": "Đây là «Căn cứ (bắt buộc)» (Dữ liệu › Phân tích).",
-      "en": "This is \"Basis (required)\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-luu-ket-luan-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
@@ -12513,6 +12600,93 @@
      "say": {
       "vi": "Đây là «Lưu kết luận» (Dữ liệu › Phân tích).",
       "en": "This is \"Save conclusion\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-chung-da-co-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Bằng chứng đã có",
+    "en": "Evidence available"
+   },
+   "keys": [
+    "Bằng chứng đã có",
+    "Evidence available"
+   ],
+   "answer": {
+    "vi": "«Bằng chứng đã có» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Evidence available\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Bằng chứng đã có",
+     "say": {
+      "vi": "Đây là «Bằng chứng đã có» (Dữ liệu › Phân tích).",
+      "en": "This is \"Evidence available\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-can-cu-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Căn cứ",
+    "en": "Basis"
+   },
+   "keys": [
+    "Căn cứ",
+    "Basis"
+   ],
+   "answer": {
+    "vi": "«Căn cứ» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Basis\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Căn cứ",
+     "say": {
+      "vi": "Đây là «Căn cứ» (Dữ liệu › Phân tích).",
+      "en": "This is \"Basis\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-can-cu-bat-buoc-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Căn cứ (bắt buộc)",
+    "en": "Basis (required)"
+   },
+   "keys": [
+    "Căn cứ (bắt buộc)",
+    "Basis (required)"
+   ],
+   "answer": {
+    "vi": "«Căn cứ (bắt buộc)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Basis (required)\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Căn cứ (bắt buộc)",
+     "say": {
+      "vi": "Đây là «Căn cứ (bắt buộc)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Basis (required)\" (Data › Analysis)."
      }
     }
    ]
@@ -12953,6 +13127,35 @@
    ]
   },
   {
+   "id": "ui-mau-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Mẫu báo cáo",
+    "en": "Report template"
+   },
+   "keys": [
+    "Mẫu báo cáo",
+    "Report template"
+   ],
+   "answer": {
+    "vi": "«Mẫu báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Report template\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Mẫu báo cáo",
+     "say": {
+      "vi": "Đây là «Mẫu báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Report template\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-xuat-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -12977,6 +13180,35 @@
      "say": {
       "vi": "Đây là «· xuất» (Dữ liệu › Báo cáo).",
       "en": "This is \"· exports\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ky-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Kỳ báo cáo",
+    "en": "Reporting period"
+   },
+   "keys": [
+    "Kỳ báo cáo",
+    "Reporting period"
+   ],
+   "answer": {
+    "vi": "«Kỳ báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Reporting period\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Kỳ báo cáo",
+     "say": {
+      "vi": "Đây là «Kỳ báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Reporting period\" (Data › Reports)."
      }
     }
    ]
@@ -13671,6 +13903,35 @@
      "say": {
       "vi": "Đây là «Tài khoản» (Cài đặt › Hệ thống › Thùng rác).",
       "en": "This is \"Account\" (Settings › System › Trash)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tai-khoan-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Tài khoản",
+    "en": "Account"
+   },
+   "keys": [
+    "Tài khoản",
+    "Account"
+   ],
+   "answer": {
+    "vi": "«Tài khoản» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Account\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Tài khoản",
+     "say": {
+      "vi": "Đây là «Tài khoản» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Account\" (Settings › System › Accounts)."
      }
     }
    ]
@@ -14955,34 +15216,6 @@
    ]
   },
   {
-   "id": "ui-ly-do-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Lý do",
-    "en": "Lý do"
-   },
-   "keys": [
-    "Lý do"
-   ],
-   "answer": {
-    "vi": "«Lý do» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Lý do\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Lý do",
-     "say": {
-      "vi": "Đây là «Lý do» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Lý do\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-cap-quyen-cai-dat-tai-khoan",
    "kind": "ui",
    "route": "cai-dat/tai-khoan",
@@ -16166,6 +16399,151 @@
      "say": {
       "vi": "Đây là «Việc cần xem xét» (Bản đồ › khai báo vị trí).",
       "en": "This is \"Items to review\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-doi-tuong-va-he-toa-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Đối tượng và hệ tọa độ",
+    "en": "Object and coordinate reference system"
+   },
+   "keys": [
+    "Đối tượng và hệ tọa độ",
+    "Object and coordinate reference system"
+   ],
+   "answer": {
+    "vi": "«Đối tượng và hệ tọa độ» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Object and coordinate reference system\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đối tượng và hệ tọa độ",
+     "say": {
+      "vi": "Đây là «Đối tượng và hệ tọa độ» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Object and coordinate reference system\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-toa-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Tọa độ",
+    "en": "Coordinates"
+   },
+   "keys": [
+    "Tọa độ",
+    "Coordinates"
+   ],
+   "answer": {
+    "vi": "«Tọa độ» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Coordinates\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tọa độ",
+     "say": {
+      "vi": "Đây là «Tọa độ» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Coordinates\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-cao-va-do-chinh-xac-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Độ cao và độ chính xác",
+    "en": "Elevation and accuracy"
+   },
+   "keys": [
+    "Độ cao và độ chính xác",
+    "Elevation and accuracy"
+   ],
+   "answer": {
+    "vi": "«Độ cao và độ chính xác» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Elevation and accuracy\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Độ cao và độ chính xác",
+     "say": {
+      "vi": "Đây là «Độ cao và độ chính xác» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Elevation and accuracy\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nguon-va-hieu-luc-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Nguồn và hiệu lực",
+    "en": "Source and validity"
+   },
+   "keys": [
+    "Nguồn và hiệu lực",
+    "Source and validity"
+   ],
+   "answer": {
+    "vi": "«Nguồn và hiệu lực» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Source and validity\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Nguồn và hiệu lực",
+     "say": {
+      "vi": "Đây là «Nguồn và hiệu lực» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Source and validity\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tep-vi-tri-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Tệp vị trí",
+    "en": "Location file"
+   },
+   "keys": [
+    "Tệp vị trí",
+    "Location file"
+   ],
+   "answer": {
+    "vi": "«Tệp vị trí» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Location file\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tệp vị trí",
+     "say": {
+      "vi": "Đây là «Tệp vị trí» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Location file\" (Map › locations)."
      }
     }
    ]
@@ -35311,6 +35689,10 @@
      "en": "Each enabled level needs an upper or lower limit."
     },
     {
+     "vi": "Lưu sẽ tạo phiên bản …; phiên bản cũ kết thúc từ bây giờ, cảnh báo đã có giữ nguyên lịch sử.",
+     "en": "Saving creates revision …; the old one ends now, existing alarms keep their history."
+    },
+    {
      "vi": "(điền một hoặc cả hai). Mức Đỏ phải xa hơn mức Vàng.",
      "en": "(fill one or both). Red must be further out than Yellow."
     },
@@ -35325,10 +35707,6 @@
     {
      "vi": "Căn cứ ngưỡng (tài liệu thiết kế, văn bản…)",
      "en": "Threshold basis (design document, letter…)"
-    },
-    {
-     "vi": "Lưu sẽ tạo phiên bản …; phiên bản cũ kết thúc từ bây giờ, cảnh báo đã có giữ nguyên lịch sử.",
-     "en": "Saving creates revision …; the old one ends now, existing alarms keep their history."
     },
     {
      "vi": "Cảm biến sẽ chuyển về \"Chưa cấu hình ngưỡng\". Cảnh báo đang mở không tự đóng.",

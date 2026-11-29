@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project, type ThresholdLevelDef } from '../api'
 import { useSharedProject, openDataPage, openOnMap } from '../nav'
-import { ErrorBox, Modal } from '../ui'
+import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
 
@@ -83,7 +83,8 @@ function AlarmDetail({ id, project, onClose, onRead }: { id: string; project: st
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const a = d?.alarm
   return (
-    <Modal title={a ? `${a.measurementCode} – ${a.levelLabel}` : tx('Cảnh báo')} onClose={onClose}>
+    <Modal title={a ? `${a.measurementCode} – ${a.levelLabel}` : tx('Cảnh báo')} onClose={onClose} wide
+      footer={a && <div className="actions"><button type="button" onClick={() => openDataPage(project, { measurement: a.measurementId })}>{tx('Xem đồ thị')}</button>{a.pointId && <button type="button" onClick={() => openOnMap(project, a.pointId)}>{tx('Xem trên bản đồ')}</button>}<button type="button" className="primary" onClick={onClose}>{tx('Đóng')}</button></div>}>
       <ErrorBox error={error} />
       {a && d && <>
         <dl>
@@ -95,14 +96,13 @@ function AlarmDetail({ id, project, onClose, onRead }: { id: string; project: st
           <dt>{tx('Quy tắc')}</dt><dd>{tx('Phiên bản {a}', { a: d.rule.revision })} · {d.rule.levels.map(l => `${l.labelVi}: ${l.conditions.map(c => `${c.comparator} ${c.limit}`).join(` ${tx('hoặc')} `)} ${d.rule.unit}`).join(' · ')}</dd>
         </dl>
         <h4>{tx('Diễn biến')}</h4>
-        <table className="grid small"><thead><tr><th>#</th><th>{tx('Từ')}</th><th>Sang</th><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th></tr></thead>
+        <table className="grid small"><thead><tr><th>#</th><th>{tx('Từ')}</th><th>{tx('Sang')}</th><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th></tr></thead>
           <tbody>{d.transitions.map(t => <tr key={t.seq}><td>{t.seq}</td><td>{t.fromLevel ?? tx('Bình thường')}</td><td>{t.toLevel ?? tx('Hết vượt')}</td><td>{fmt(t.changedAt)}</td><td className="mono">{num(t.value)}</td></tr>)}</tbody></table>
         <h4>{tx('Số đo đã đánh giá')}</h4>
         <div className="scroll-y"><table className="grid small"><thead><tr><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th><th>{tx('Chất lượng')}</th><th>{tx('Kết quả')}</th></tr></thead>
           <tbody>{d.evaluations.slice(0, 60).map((e, i) => <tr key={i} className={e.historicalOnly ? 'muted' : undefined}><td>{fmt(e.measuredAt)}</td><td className="mono">{num(e.value)} {e.unit}</td>
             <td>{e.quality}</td><td>{e.state === 'ACTIVE' ? e.level : e.state === 'NORMAL' ? tx('Không vượt') : tx('Chưa đủ căn cứ')}{e.historicalOnly && tx(' (gửi bù – chỉ lưu lịch sử)')}</td></tr>)}</tbody></table></div>
-        <div className="actions"><button onClick={() => openDataPage(project, { measurement: a.measurementId })}>{tx('Xem đồ thị')}</button>{a.pointId && <button onClick={() => openOnMap(project, a.pointId)}>{tx('Xem trên bản đồ')}</button>}<button className="primary" onClick={onClose}>{tx('Đóng')}</button></div>
-      </>}
+        </>}
     </Modal>
   )
 }
@@ -156,35 +156,44 @@ function RuleForm({ project, m, current, onClose, onDone }: { project: string; m
   const [source, setSource] = useState(current?.sourceDocument ?? '')
   const [error, setError] = useState<unknown>(null)
   const set = (i: number, p: Partial<LevelForm>) => setLevels(ls => ls.map((l, j) => j === i ? { ...l, ...p } : l))
+  const save = async () => {
+    setError(null)
+    const body: ThresholdLevelDef[] = levels.filter(l => l.on).map((l, i) => {
+      const conds = [...(l.upper.trim() ? [{ comparator: '>', limit: Number(l.upper) }] : []), ...(l.lower.trim() ? [{ comparator: '<', limit: Number(l.lower) }] : [])]
+      const up = l.upper.trim() !== ''
+      return { code: l.code, rank: i + 1, labelVi: l.label, kind: 'ABSOLUTE', conditions: conds, consecutiveValidCount: Number(l.n) || 1, immediate: l.immediate,
+        clear: l.clear.trim() ? { comparator: up ? '<' : '>', limit: Number(l.clear) } : null, consecutiveClearCount: 1 }
+    })
+    if (body.some(b => b.conditions.length === 0)) { setError(tx('Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.')); return }
+    try { await api.createAlarmRule(project, { measurementId: m.measurementId, levels: body, effectiveFrom: null, phase: null, sourceDocument: source.trim() || null, note: null }); onClose(); await onDone() }
+    catch (err) { setError(err) }
+  }
+  const foot = <>
+    <span className="foot-note">{current ? tx('Lưu sẽ tạo phiên bản {a}; phiên bản cũ kết thúc từ bây giờ, cảnh báo đã có giữ nguyên lịch sử.', { a: current.revision + 1 }) : ''}</span>
+    <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" form="rule-form" className="primary">{tx('Lưu ngưỡng')}</button></div>
+  </>
   return (
-    <Modal title={tx('Ngưỡng cảnh báo – {a} ({b})', { a: m.code, b: m.canonicalUnit })} onClose={onClose}>
-      <form onSubmit={async e => {
-        e.preventDefault(); setError(null)
-        const body: ThresholdLevelDef[] = levels.filter(l => l.on).map((l, i) => {
-          const conds = [...(l.upper.trim() ? [{ comparator: '>', limit: Number(l.upper) }] : []), ...(l.lower.trim() ? [{ comparator: '<', limit: Number(l.lower) }] : [])]
-          const up = l.upper.trim() !== ''
-          return { code: l.code, rank: i + 1, labelVi: l.label, kind: 'ABSOLUTE', conditions: conds, consecutiveValidCount: Number(l.n) || 1, immediate: l.immediate,
-            clear: l.clear.trim() ? { comparator: up ? '<' : '>', limit: Number(l.clear) } : null, consecutiveClearCount: 1 }
-        })
-        if (body.some(b => b.conditions.length === 0)) { setError(tx('Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.')); return }
-        try { await api.createAlarmRule(project, { measurementId: m.measurementId, levels: body, effectiveFrom: null, phase: null, sourceDocument: source.trim() || null, note: null }); onClose(); await onDone() }
-        catch (err) { setError(err) }
-      }}>
+    <Modal title={tx('Ngưỡng cảnh báo – {a} ({b})', { a: m.code, b: m.canonicalUnit })} onClose={onClose} wide footer={foot}>
+      <form id="rule-form" className="modal-form" onSubmit={e => { e.preventDefault(); void save() }}>
         <p className="muted small">{tx('Vượt khi giá trị')} <b>{tx('lớn hơn ngưỡng trên')}</b> {tx('hoặc')} <b>{tx('nhỏ hơn ngưỡng dưới')}</b> {tx('(điền một hoặc cả hai). Mức Đỏ phải xa hơn mức Vàng.')}</p>
-        {levels.map((l, i) => <div key={l.code} className="subcard">
-          <label className="check"><input type="checkbox" checked={l.on} disabled={i === 0} onChange={e => set(i, { on: e.target.checked })} /> <b>{tx('Mức {a}', { a: l.label })}</b></label>
-          {l.on && <div className="grid2">
-            <label>{tx('Ngưỡng trên (vượt khi >)')}<input type="number" step="any" value={l.upper} onChange={e => set(i, { upper: e.target.value })} /></label>
-            <label>{tx('Ngưỡng dưới (vượt khi <)')}<input type="number" step="any" value={l.lower} onChange={e => set(i, { lower: e.target.value })} /></label>
-            <label>{tx('Số lần đọc liên tiếp để xác nhận')}<input type="number" min={1} value={l.n} onChange={e => set(i, { n: e.target.value })} /></label>
-            <label>{tx('Hết vượt khi trở lại (tùy chọn, chống nhấp nháy)')}<input type="number" step="any" value={l.clear} onChange={e => set(i, { clear: e.target.value })} /></label>
-            <label className="check"><input type="checkbox" checked={l.immediate} onChange={e => set(i, { immediate: e.target.checked })} /> {tx('Báo ngay ở lần vượt đầu tiên')}</label>
+        {levels.map((l, i) => <fieldset key={l.code} className={l.code === 'RED' ? 'lv-r' : 'lv-y'}>
+          <legend><Ico name="alarm" />{tx('Mức {a}', { a: l.label })}
+            {i > 0 && <label className="legend-note check"><input type="checkbox" checked={l.on} onChange={e => set(i, { on: e.target.checked })} /> {tx('Dùng mức này')}</label>}</legend>
+          {l.on && <div className="form-grid">
+            <NumField label={tx('Ngưỡng trên (vượt khi >)')} unit={m.canonicalUnit} value={l.upper} onChange={v => set(i, { upper: v })} />
+            <NumField label={tx('Ngưỡng dưới (vượt khi <)')} unit={m.canonicalUnit} value={l.lower} onChange={v => set(i, { lower: v })} />
+            <NumField label={tx('Số lần đọc liên tiếp để xác nhận')} unit={tx('lần')} value={l.n} onChange={v => set(i, { n: v })} />
+            <NumField label={tx('Hết vượt khi trở lại (tùy chọn, chống nhấp nháy)')} unit={m.canonicalUnit} value={l.clear} onChange={v => set(i, { clear: v })} />
+            <label className="check span4"><input type="checkbox" checked={l.immediate} onChange={e => set(i, { immediate: e.target.checked })} /> {tx('Báo ngay ở lần vượt đầu tiên')}</label>
           </div>}
-        </div>)}
-        <label>{tx('Căn cứ ngưỡng (tài liệu thiết kế, văn bản…)')}<input maxLength={300} value={source} onChange={e => setSource(e.target.value)} /></label>
-        {current && <p className="muted small">{tx('Lưu sẽ tạo phiên bản {a}; phiên bản cũ kết thúc từ bây giờ, cảnh báo đã có giữ nguyên lịch sử.', { a: current.revision + 1 })}</p>}
+        </fieldset>)}
+        <fieldset>
+          <legend><Ico name="info" />{tx('Căn cứ ngưỡng')}</legend>
+          <div className="form-grid">
+            <label className="span4">{tx('Căn cứ ngưỡng (tài liệu thiết kế, văn bản…)')}<input maxLength={300} value={source} onChange={e => setSource(e.target.value)} /></label>
+          </div>
+        </fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="primary">{tx('Lưu ngưỡng')}</button></div>
       </form>
     </Modal>
   )
@@ -194,12 +203,15 @@ function RevokeForm({ rule, onClose, onDone }: { rule: AlarmRule; onClose: () =>
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)
   return (
-    <Modal title={tx('Bỏ ngưỡng – {a}', { a: rule.measurementCode })} onClose={onClose}>
-      <form onSubmit={async e => { e.preventDefault(); try { await api.revokeAlarmRule(rule.ruleId, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) } }}>
-        <p>{tx('Cảm biến sẽ chuyển về "Chưa cấu hình ngưỡng". Cảnh báo đang mở không tự đóng.')}</p>
-        <label>{tx('Lý do (bắt buộc – thay đổi cách cảnh báo)')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+    <Modal title={tx('Bỏ ngưỡng – {a}', { a: rule.measurementCode })} onClose={onClose}
+      footer={<><span className="foot-note">{tx('Cảm biến sẽ chuyển về "Chưa cấu hình ngưỡng". Cảnh báo đang mở không tự đóng.')}</span>
+        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" form="revoke-form" className="primary danger">{tx('Bỏ ngưỡng')}</button></div></>}>
+      <form id="revoke-form" className="modal-form" onSubmit={async e => { e.preventDefault(); try { await api.revokeAlarmRule(rule.ruleId, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) } }}>
+        <fieldset>
+          <legend><Ico name="alarm" />{tx('Lý do')}</legend>
+          <div className="form-grid"><label className="span4">{tx('Lý do (bắt buộc – thay đổi cách cảnh báo)')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label></div>
+        </fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="primary">{tx('Bỏ ngưỡng')}</button></div>
       </form>
     </Modal>
   )

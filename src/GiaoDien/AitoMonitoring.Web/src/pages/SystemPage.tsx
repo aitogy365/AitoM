@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Account, type Customer, type IssuedPassword, type Lang, type Me, type Project, type Role } from '../api'
 import { useT } from '../i18n'
-import { ErrorBox, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
+import { ErrorBox, Ico, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
 import { tx } from '../lang/tx'
 import { DeleteButton, EditDialog } from '../actions'
 
@@ -128,17 +128,17 @@ function ResetPassword({ account, onClose, onIssued }: { account: Account; onClo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   return (
-    <Modal title={`${t('resetPassword')}: ${account.email}`} onClose={onClose}>
-      <p>{t('confirmReset')}</p>
-      <ErrorBox error={error} />
-      <div className="actions">
+    <Modal title={`${t('resetPassword')}: ${account.email}`} onClose={onClose}
+      footer={<div className="actions">
         <button type="button" onClick={onClose}>{tx('Hủy')}</button>
         <button type="button" className="primary" disabled={busy} onClick={async () => {
           setBusy(true); setError(null)
           try { const issued = await api.resetPassword(account.accountId); onClose(); onIssued(issued) }
           catch (e) { setError(e); setBusy(false) }
         }}>{t('resetPassword')}</button>
-      </div>
+      </div>}>
+      <fieldset><legend><Ico name="info" />{t('resetPassword')}</legend><p>{t('confirmReset')}</p></fieldset>
+      <ErrorBox error={error} />
     </Modal>
   )
 }
@@ -151,32 +151,34 @@ function CreateAccount({ customers, onClose, onCreated }: { customers: Customer[
   const [lang, setLang] = useState<Lang>('vi')
   const [error, setError] = useState<unknown>(null)
   return (
-    <Modal title={t('newAccount')} onClose={onClose}>
-      <form onSubmit={async e => {
+    <Modal title={t('newAccount')} onClose={onClose} wide
+      footer={<><span className="foot-note">{t('roleHelp')}</span>
+        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" form="account-form" className="primary">{t('create')}</button></div></>}>
+      <form id="account-form" className="modal-form" onSubmit={async e => {
         e.preventDefault(); setError(null)
         try {
           const issued = await api.createAccount(email, name, role, role === 'CUSTOMER_VIEWER' ? customerId : null, lang)
           onClose(); await onCreated(issued)
         } catch (err) { setError(err) }
       }}>
-        <label>{t('email')}<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label>{t('displayName')}<input required maxLength={128} value={name} onChange={e => setName(e.target.value)} /></label>
+        <fieldset><legend><Ico name="project" />{tx('Tài khoản')}</legend><div className="form-grid">
+        <label className="span2">{t('email')}<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label className="span2">{t('displayName')}<input required maxLength={128} value={name} onChange={e => setName(e.target.value)} /></label>
         <label>{t('role')}
           <select value={role} onChange={e => setRole(e.target.value as Role)}>
             <option value="CUSTOMER_VIEWER">{t('roleViewer')}</option>
             <option value="AITOGY_ADMIN">{t('roleAdmin')}</option>
           </select>
         </label>
-        {role === 'CUSTOMER_VIEWER' && <label>{t('customer')}
+        {role === 'CUSTOMER_VIEWER' && <label className="span2">{t('customer')}
           <select required value={customerId} onChange={e => setCustomerId(e.target.value)}>
             {customers.map(c => <option key={c.customerId} value={c.customerId}>{c.code} – {c.name}</option>)}
           </select></label>}
         <label>{t('language')}
           <select value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="vi">{tx('Tiếng Việt')}</option><option value="en">English</option></select>
         </label>
-        <p className="muted small">{t('roleHelp')}</p>
+        </div></fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('create')}</button></div>
       </form>
     </Modal>
   )
@@ -190,20 +192,23 @@ function GrantDialog({ account, projects, onClose, onDone }: { account: Account;
   const [reason, setReason] = useState('')
   const [error, setError] = useState<unknown>(null)
   return (
-    <Modal title={`${t('grantProject')}: ${account.email}`} onClose={onClose}>
-      {options.length === 0 ? <><p className="muted">{t('noProjectsForCustomer')}</p><div className="actions"><button onClick={onClose}>{t('close')}</button></div></> :
-        <form onSubmit={async e => {
+    <Modal title={`${t('grantProject')}: ${account.email}`} onClose={onClose}
+      footer={options.length === 0 ? <div className="actions"><button type="button" onClick={onClose}>{t('close')}</button></div>
+        : <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" form="grant-form" className="primary">{t('grant')}</button></div>}>
+      {options.length === 0 ? <p className="muted">{t('noProjectsForCustomer')}</p> :
+        <form id="grant-form" className="modal-form" onSubmit={async e => {
           e.preventDefault(); setError(null)
           if (!reason.trim()) { setError(t('reasonRequired')); return }
           try { await api.grant(account.accountId, projectId, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) }
         }}>
-          <label>{t('projects')}
+          <fieldset><legend><Ico name="project" />{t('grantProject')}</legend><div className="form-grid">
+          <label className="span4">{t('projects')}
             <select value={projectId} onChange={e => setProjectId(e.target.value)}>
               {options.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}
             </select></label>
-          <label>{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <label className="span4">{t('reason')}<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
+          </div></fieldset>
           <ErrorBox error={error} />
-          <div className="actions"><button type="button" onClick={onClose}>{t('cancel')}</button><button type="submit" className="primary">{t('grant')}</button></div>
         </form>}
     </Modal>
   )

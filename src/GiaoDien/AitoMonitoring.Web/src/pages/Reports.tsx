@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
 import { useSharedProject } from '../nav'
-import { ErrorBox } from '../ui'
+import { ErrorBox, Ico } from '../ui'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { so3 } from '../so'
 
@@ -98,35 +98,38 @@ export function ReportsPage() {
         <button type="button" disabled={i > step && !(i === step + 1 && canNext)} onClick={() => setStep(i)}>{i + 1}. {tx(s)}</button></li>)}</ol>
       <ErrorBox error={error} />
 
-      {step === 0 && <section className="card">
+      {step === 0 && <section className="card"><fieldset><legend><Ico name="formula" />{tx('Mẫu báo cáo')}</legend>
         {templates.map(t => <label key={t.code} className="check big"><input type="radio" checked={template === t.code} onChange={() => setTemplate(t.code)} /> <b>{t.title}</b>
           <span className="muted small"> {tx('· xuất {a}', { a: t.formats.join(', ') })}</span></label>)}
-      </section>}
+      </fieldset></section>}
 
-      {step === 1 && <section className="card">
+      {step === 1 && <section className="card"><fieldset><legend><Ico name="zero" />{tx('Kỳ báo cáo')}</legend>
         <div className="toolbar">{PERIODS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={ptype === v} onChange={() => setPtype(v)} /> {tx(l)}</label>)}</div>
-        <div className="grid2">
+        <div className="form-grid">
           <label>{ptype === 'CUSTOM' ? tx('Từ ngày') : tx('Ngày bất kỳ trong kỳ')}<input type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /></label>
           {ptype === 'CUSTOM' && <label>{tx('Đến ngày (bao gồm)')}<input type="date" value={to} min={anchor} onChange={e => setTo(e.target.value)} /></label>}
         </div>
         {ptype === 'CUSTOM' && anchor > to && <div className="alert err">{tx('Từ ngày không được sau Đến ngày.')}</div>}
         <label className="check"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} /> {tx('So sánh với kỳ liền trước')}</label>
-        <p className="muted small">{tx('Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.')}</p>
-      </section>}
+        <p className="hint">{tx('Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.')}</p>
+      </fieldset></section>}
 
       {step === 2 && <section className="card">
-        <h4>{tx('Phạm vi')}</h4>
+        <fieldset><legend><Ico name="pin" />{tx('Phạm vi')}</legend>
         <label className="check"><input type="radio" checked={scopeAll} onChange={() => setScopeAll(true)} /> {tx('Toàn bộ điểm quan trắc của dự án')}</label>
         <label className="check"><input type="radio" checked={!scopeAll} onChange={() => setScopeAll(false)} /> {tx('Chọn điểm')}</label>
         {!scopeAll && <div className="toolbar wrap">{points.map(p => <label key={p.pointId} className="inline check"><input type="checkbox" checked={picked.includes(p.pointId)}
           onChange={e => setPicked(e.target.checked ? [...picked, p.pointId] : picked.filter(x => x !== p.pointId))} /> {p.code}</label>)}
           {points.length === 0 && <span className="muted">{tx('Dự án chưa có điểm quan trắc.')}</span>}</div>}
-        <h4>{tx('Nội dung')}</h4>
+        </fieldset>
+        <fieldset><legend><Ico name="coef" />{tx('Nội dung')}</legend>
         {tpl?.sections.map(s => <label key={s.id} className="check"><input type="checkbox" disabled={s.required} checked={s.required || sections.includes(s.id)}
           onChange={e => setSections(e.target.checked ? [...sections, s.id] : sections.filter(x => x !== s.id))} /> {s.title}{s.required && <span className="muted small"> {tx('(bắt buộc)')}</span>}{!s.default && <span className="muted small"> {tx('(tùy chọn)')}</span>}</label>)}
         {!sections.some(s => s !== 'THONG_TIN_CHUNG') && <div className="alert warn">{tx('Chọn ít nhất một nội dung ngoài Thông tin chung.')}</div>}
-        <h4>{tx('Mức trình bày')}</h4>
+        </fieldset>
+        <fieldset><legend><Ico name="info" />{tx('Mức trình bày')}</legend>
         <div className="toolbar">{LEVELS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={level === v} onChange={() => setLevel(v)} /> {tx(l)}</label>)}</div>
+        </fieldset>
       </section>}
 
       {step === 3 && <section className="card report-preview">

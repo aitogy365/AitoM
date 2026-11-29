@@ -1102,6 +1102,20 @@ export const EN = {
   'Hotline hỗ trợ': 'Support hotline',
   'Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331': 'Developed by Aitogy Co.,Ltd · +84 867 751 331',
   'Dùng thử công cụ tính toán quan trắc miễn phí': 'Try the free monitoring calculation tools',
+  'Bằng chứng đã có': 'Evidence available',
+  'Căn cứ ngưỡng': 'Threshold basis',
+  'Căn cứ': 'Basis',
+  'Dùng mức này': 'Use this level',
+  'Firmware sau': 'Firmware after',
+  'Kỳ báo cáo': 'Reporting period',
+  'Lý do': 'Reason',
+  'Mẫu báo cáo': 'Report template',
+  'Sang': 'To',
+  'Tham số phân tích': 'Analysis parameters',
+  'giá trị': 'values',
+  'lần': 'times',
+  'ngày': 'days',
+  'điểm': 'points',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

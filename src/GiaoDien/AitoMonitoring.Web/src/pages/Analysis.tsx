@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, type AnalysisRunData, type AnomalyCaseItem, type MeasurementDef, type Project } from '../api'
 import { useSharedProject } from '../nav'
 import type { ASeries } from '../AnalysisChart'
-import { ErrorBox, Modal } from '../ui'
+import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
@@ -108,12 +108,13 @@ export function TrendTab({ project, m, code, from, to, admin }: { project: strin
       <section className="card">
         <div className="toolbar">
           <button className="primary" disabled={busy} onClick={() => void go()}>{busy ? tx('Đang phân tích…') : tx('Phân tích {a}', { a: code })}</button>
-          <details className="grow"><summary className="small">{tx('Tùy chỉnh')}</summary><div className="grid2">
-            <label>{tx('Cửa sổ điểm lệch (số lẻ)')}<input type="number" min={3} step={2} value={win} onChange={e => setWin(e.target.value)} /></label>
-            <label>{tx('Độ nhạy k (lớn hơn = ít báo hơn)')}<input type="number" step="0.5" min={0.5} value={k} onChange={e => setK(e.target.value)} /></label>
-            <label>{tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')}<input type="number" min={2} value={stuck} onChange={e => setStuck(e.target.value)} /></label>
-            <label>{tx('Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)')}<input type="number" step="any" min={0} value={rep} onChange={e => setRep(e.target.value)} /></label>
-          </div></details>
+          <details className="grow"><summary className="small">{tx('Tùy chỉnh')}</summary>
+            <fieldset><legend><Ico name="coef" />{tx('Tham số phân tích')}</legend><div className="form-grid">
+              <NumField label={tx('Cửa sổ điểm lệch (số lẻ)')} unit={tx('điểm')} value={win} onChange={setWin} />
+              <NumField label={tx('Độ nhạy k (lớn hơn = ít báo hơn)')} value={k} onChange={setK} />
+              <NumField label={tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')} unit={tx('giá trị')} value={stuck} onChange={setStuck} />
+              <NumField label={tx('Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)')} unit={r?.unit} value={rep} onChange={setRep} />
+            </div></fieldset></details>
         </div>
         <ErrorBox error={error} />
         {!r && !busy && <p className="muted small">{tx('Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).')}</p>}
@@ -160,13 +161,17 @@ export function ReviewForm({ c, onClose, onDone }: { c: AnomalyCaseItem; onClose
     ['physicalResponseVerified', tx('Xác nhận là ứng xử thật của công trình')], ['causeDocumented', tx('Nguyên nhân đã có tài liệu')], ['causeResearched', tx('Nguyên nhân đang nghiên cứu')],
   ]
   return (
-    <Modal title={tx('Kết luận – {a} {b}', { a: txOr(KIND[c.kind], c.kind), b: new Date(c.onsetAt).toLocaleString() })} onClose={onClose}>
-      <form onSubmit={async ev => { ev.preventDefault(); try { await api.reviewCase(c.caseId, e, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) } }}>
-        <p className="muted small">{tx('Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là "Cần xác minh".')}</p>
-        {items.map(([k, l]) => <label key={k} className="check"><input type="checkbox" checked={e[k]} onChange={x => setE({ ...e, [k]: x.target.checked })} /> {l}</label>)}
-        <label>{tx('Căn cứ (bắt buộc)')}<input required maxLength={500} value={reason} onChange={x => setReason(x.target.value)} /></label>
+    <Modal title={tx('Kết luận – {a} {b}', { a: txOr(KIND[c.kind], c.kind), b: new Date(c.onsetAt).toLocaleString() })} onClose={onClose}
+      footer={<><span className="foot-note">{tx('Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là "Cần xác minh".')}</span>
+        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" form="review-form" className="primary">{tx('Lưu kết luận')}</button></div></>}>
+      <form id="review-form" className="modal-form" onSubmit={async ev => { ev.preventDefault(); try { await api.reviewCase(c.caseId, e, reason.trim()); onClose(); await onDone() } catch (err) { setError(err) } }}>
+        <fieldset><legend><Ico name="info" />{tx('Bằng chứng đã có')}</legend>
+          <div className="form-grid">{items.map(([k, l]) => <label key={k} className="check span2"><input type="checkbox" checked={e[k]} onChange={x => setE({ ...e, [k]: x.target.checked })} /> {l}</label>)}</div>
+        </fieldset>
+        <fieldset><legend><Ico name="formula" />{tx('Căn cứ')}</legend>
+          <div className="form-grid"><label className="span4">{tx('Căn cứ (bắt buộc)')}<input required maxLength={500} value={reason} onChange={x => setReason(x.target.value)} /></label></div>
+        </fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="primary">{tx('Lưu kết luận')}</button></div>
       </form>
     </Modal>
   )

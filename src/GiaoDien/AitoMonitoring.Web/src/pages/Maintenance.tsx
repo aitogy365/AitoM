@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type MntTarget, type MntWorkOrder, type Project } from '../api'
 import { useSharedProject } from '../nav'
-import { ErrorBox, Modal } from '../ui'
+import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 
@@ -97,8 +97,9 @@ export function CreateJob({ project, onClose, onDone, source }: { project: strin
   useEffect(() => { api.mntTargets(project).then(t => { setTargets(t); setTarget(t.find(x => source?.targetHint && x.serial === source.targetHint)?.id ?? t[0]?.id ?? 'OTHER') }, setError) }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
   const t = targets.find(x => x.id === target)
   return (
-    <Modal title={tx('Tạo công việc bảo trì')} onClose={onClose}>
-      <form onSubmit={async e => {
+    <Modal title={tx('Tạo công việc bảo trì')} onClose={onClose} wide
+      footer={<div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" form="job-form" className="primary">{tx('Tạo')}</button></div>}>
+      <form id="job-form" className="modal-form" onSubmit={async e => {
         e.preventDefault(); setError(null)
         try {
           const w = await api.createWorkOrder(project, { targetKind: t?.kind ?? 'OTHER', targetId: t?.id ?? null, targetLabel: t ? null : other, category: cat, priority: pri, reason,
@@ -106,19 +107,20 @@ export function CreateJob({ project, onClose, onDone, source }: { project: strin
           await onDone(w.workOrderId)
         } catch (err) { setError(err) }
       }}>
-        <label>{tx('Thiết bị / đối tượng')}<select value={target} onChange={e => setTarget(e.target.value)}>
+        <fieldset><legend><Ico name="sensor" />{tx('Thiết bị / đối tượng')}</legend><div className="form-grid">
+        <label className="span2">{tx('Thiết bị / đối tượng')}<select value={target} onChange={e => setTarget(e.target.value)}>
           {targets.map(x => <option key={x.id} value={x.id}>{x.kind === 'SENSOR' ? tx('Cảm biến') : x.kind === 'DATALOGGER' ? tx('Bộ ghi') : tx('Trạm')}: {x.label}{x.serial ? ` – ${x.serial}` : ''}{x.point ? ` (${x.point})` : ''}</option>)}
           <option value="OTHER">{tx('Khác (modem, nguồn, cáp, tủ…)')}</option></select></label>
-        {target === 'OTHER' && <label>{tx('Tên đối tượng')}<input required value={other} onChange={e => setOther(e.target.value)} /></label>}
-        <div className="grid2">
+        {target === 'OTHER' && <label className="span2">{tx('Tên đối tượng')}<input required value={other} onChange={e => setOther(e.target.value)} /></label>}
+        </div></fieldset>
+        <fieldset><legend><Ico name="coef" />{tx('Công việc')}</legend><div className="form-grid">
           <label>{tx('Loại công việc')}<select value={cat} onChange={e => setCat(e.target.value)}>{Object.entries(MNT_CAT).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
           <label>{tx('Ưu tiên')}<select value={pri} onChange={e => setPri(e.target.value)}>{Object.entries(PRI).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
           <label>{tx('Hạn')}<input type="datetime-local" value={dueAt} onChange={e => setDueAt(e.target.value)} /></label>
           <label>{tx('Người phụ trách')}<input value={assignee} onChange={e => setAssignee(e.target.value)} /></label>
-        </div>
-        <label>{tx('Mục tiêu / lý do')}<input required value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <label className="span4">{tx('Mục tiêu / lý do')}<input required value={reason} onChange={e => setReason(e.target.value)} /></label>
+        </div></fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="primary">{tx('Tạo')}</button></div>
       </form>
     </Modal>
   )
@@ -149,7 +151,9 @@ function JobDetail({ id, onClose, onChanged }: { id: string; onClose: () => void
   const meas = (k: 'before' | 'after') => w[k] ?? []
   const setMeas = (k: 'before' | 'after', i: number, p: Partial<NonNullable<MntWorkOrder['before']>[number]>) => set({ [k]: meas(k).map((m, j) => j === i ? { ...m, ...p } : m) } as Partial<MntWorkOrder>)
   return (
-    <Modal title={`${w.code} – ${txOr(MNT_CAT[w.category], w.category)}`} onClose={onClose}>
+    <Modal title={`${w.code} – ${txOr(MNT_CAT[w.category], w.category)}`} onClose={onClose} wide
+      footer={<><span className="foot-note">{saved ? tx('✓ Đã lưu') : ''}</span>
+        <div className="actions"><button type="button" onClick={onClose}>{tx('Đóng')}</button>{!ro && <button type="button" className="primary" onClick={() => void save()}>{tx('Lưu phiếu')}</button>}</div></>}>
       <p><b>{w.targetLabel}</b> · <span className={'tag ' + ST[w.status][0]}>{tx(ST[w.status][1])}</span> {tx('· ưu tiên {a} · hạn {b}', { a: txOr(PRI[w.priority], w.priority), b: fmt(w.dueAt) })}</p>
       <p className="muted small">{w.reason}{w.sourceKind === 'ALARM' && tx(' · tạo từ cảnh báo (cảnh báo giữ nguyên)')}{w.cancelReason && tx(' · Lý do hủy: {a}', { a: w.cancelReason })}</p>
       {!ro && <div className="actions left">
@@ -157,54 +161,54 @@ function JobDetail({ id, onClose, onChanged }: { id: string; onClose: () => void
         {w.status !== 'HOAN_THANH' && <button onClick={() => void go('HOAN_THANH')}>{tx('Hoàn thành')}</button>}
         {w.status !== 'HOAN_THANH' && <button onClick={() => setCancel('')}>{tx('Hủy phiếu')}</button>}
       </div>}
-      {cancel !== null && <div className="subcard"><label>{tx('Lý do hủy')}<input value={cancel} onChange={e => setCancel(e.target.value)} /></label>
-        <button disabled={!cancel.trim()} onClick={() => void go('DA_HUY', cancel)}>{tx('Xác nhận hủy')}</button></div>}
+      {cancel !== null && <fieldset><legend><Ico name="alarm" />{tx('Hủy phiếu')}</legend><div className="form-grid">
+        <label className="span3">{tx('Lý do hủy')}<input value={cancel} onChange={e => setCancel(e.target.value)} /></label>
+        <div className="field-action"><button type="button" className="danger" disabled={!cancel.trim()} onClick={() => void go('DA_HUY', cancel)}>{tx('Xác nhận hủy')}</button></div></div></fieldset>}
 
-      <details open><summary><b>{tx('1. Thông tin thực hiện')}</b></summary><div className="grid2">
-        <label>{tx('Người thực hiện')}<input disabled={ro} value={w.assignee ?? ''} onChange={e => set({ assignee: e.target.value })} /></label>
-        <span />
+      <fieldset><legend><Ico name="info" />{tx('1. Thông tin thực hiện')}</legend><div className="form-grid">
+        <label className="span2">{tx('Người thực hiện')}<input disabled={ro} value={w.assignee ?? ''} onChange={e => set({ assignee: e.target.value })} /></label>
         <label>{tx('Bắt đầu thực tế')}<input disabled={ro} type="datetime-local" value={localInput(w.actualFrom)} onChange={e => set({ actualFrom: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
         <label>{tx('Kết thúc thực tế')}<input disabled={ro} type="datetime-local" value={localInput(w.actualTo)} onChange={e => set({ actualTo: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
-      </div>
-        <label>{tx('Thao tác đã làm')}<textarea disabled={ro} rows={2} value={w.actions ?? ''} onChange={e => set({ actions: e.target.value })} /></label></details>
+        <label className="span4">{tx('Thao tác đã làm')}<textarea disabled={ro} rows={2} value={w.actions ?? ''} onChange={e => set({ actions: e.target.value })} /></label>
+      </div></fieldset>
 
-      <details><summary><b>{tx('2. Kiểm tra trước – sau và danh mục')}</b></summary>
-        {(['before', 'after'] as const).map(k => <div key={k} className="subcard"><h4>{k === 'before' ? tx('Đo / kiểm tra trước can thiệp') : tx('Đo / xác minh sau can thiệp')}</h4>
-          {meas(k).map((m, i) => <div key={i} className="grid2">
+      <fieldset><legend><Ico name="zero" />{tx('2. Kiểm tra trước – sau và danh mục')}</legend>
+        {(['before', 'after'] as const).map(k => <div key={k}><h4 className="sub-head">{k === 'before' ? tx('Đo / kiểm tra trước can thiệp') : tx('Đo / xác minh sau can thiệp')}</h4>
+          {meas(k).map((m, i) => <div key={i} className="form-grid">
             <label>{tx('Hạng mục')}<input disabled={ro} value={m.item} onChange={e => setMeas(k, i, { item: e.target.value })} /></label>
             <label>{tx('Giá trị (để trống nếu không đo được)')}<input disabled={ro} type="number" step="any" value={m.value ?? ''} onChange={e => setMeas(k, i, { value: e.target.value === '' ? null : Number(e.target.value) })} /></label>
             <label>{tx('Đơn vị')}<input disabled={ro} value={m.unit ?? ''} onChange={e => setMeas(k, i, { unit: e.target.value })} /></label>
             <label>{tx('Nguồn / dụng cụ')}<input disabled={ro} value={m.source ?? ''} onChange={e => setMeas(k, i, { source: e.target.value })} /></label>
           </div>)}
-          {!ro && <button type="button" className="small" onClick={() => set({ [k]: [...meas(k), { at: new Date().toISOString(), item: '', value: null, unit: null, source: null, quality: null, note: null }] } as Partial<MntWorkOrder>)}>{tx('+ Thêm số đo')}</button>}
+          {!ro && <p><button type="button" className="small" onClick={() => set({ [k]: [...meas(k), { at: new Date().toISOString(), item: '', value: null, unit: null, source: null, quality: null, note: null }] } as Partial<MntWorkOrder>)}>{tx('+ Thêm số đo')}</button></p>}
         </div>)}
         <table className="grid small"><thead><tr><th>{tx('Mục kiểm tra')}</th><th>{tx('Kết quả')}</th><th>{tx('Ghi chú')}</th></tr></thead>
           <tbody>{(w.checklist ?? []).map((c, i) => <tr key={c.code}><td>{c.label}</td>
             <td><select disabled={ro} value={c.response ?? ''} onChange={e => set({ checklist: w.checklist!.map((x, j) => j === i ? { ...x, response: e.target.value || null } : x) })}>
               <option value="">—</option><option value="DAT">{tx('Đạt')}</option><option value="KHONG_DAT">{tx('Không đạt')}</option><option value="KHONG_AP_DUNG">{tx('Không áp dụng')}</option></select></td>
             <td><input disabled={ro} value={c.remarks ?? ''} onChange={e => set({ checklist: w.checklist!.map((x, j) => j === i ? { ...x, remarks: e.target.value } : x) })} /></td></tr>)}</tbody></table>
-        {w.category === 'CAP_NHAT_FIRMWARE' && <div className="grid2"><label>{tx('Firmware trước')}<input disabled={ro} value={w.firmwareBefore ?? ''} onChange={e => set({ firmwareBefore: e.target.value })} /></label>
-          <label>Firmware sau<input disabled={ro} value={w.firmwareAfter ?? ''} onChange={e => set({ firmwareAfter: e.target.value })} /></label></div>}
-      </details>
+        {w.category === 'CAP_NHAT_FIRMWARE' && <div className="form-grid"><label className="span2">{tx('Firmware trước')}<input disabled={ro} value={w.firmwareBefore ?? ''} onChange={e => set({ firmwareBefore: e.target.value })} /></label>
+          <label className="span2">{tx('Firmware sau')}<input disabled={ro} value={w.firmwareAfter ?? ''} onChange={e => set({ firmwareAfter: e.target.value })} /></label></div>}
+      </fieldset>
 
-      <details><summary><b>{tx('3. Ảnh hưởng, kết quả và trở lại vận hành')}</b></summary>
-        <div className="grid2">
+      <fieldset><legend><Ico name="alarm" />{tx('3. Ảnh hưởng, kết quả và trở lại vận hành')}</legend>
+        <div className="form-grid">
           <label>{tx('Số liệu nghi vấn từ')}<input disabled={ro} type="datetime-local" value={localInput(w.impact?.suspectFrom)} onChange={e => set({ impact: { ...(w.impact ?? Imp()), suspectFrom: e.target.value ? new Date(e.target.value).toISOString() : null } })} /></label>
           <label>{tx('đến')}<input disabled={ro} type="datetime-local" value={localInput(w.impact?.suspectTo)} onChange={e => set({ impact: { ...(w.impact ?? Imp()), suspectTo: e.target.value ? new Date(e.target.value).toISOString() : null } })} /></label>
           <label>{tx('Mất giám sát từ')}<input disabled={ro} type="datetime-local" value={localInput(w.impact?.downtimeFrom)} onChange={e => set({ impact: { ...(w.impact ?? Imp()), downtimeFrom: e.target.value ? new Date(e.target.value).toISOString() : null } })} /></label>
           <label>{tx('đến')}<input disabled={ro} type="datetime-local" value={localInput(w.impact?.downtimeTo)} onChange={e => set({ impact: { ...(w.impact ?? Imp()), downtimeTo: e.target.value ? new Date(e.target.value).toISOString() : null } })} /></label>
+          <label className="span4">{tx('Ảnh hưởng zero / baseline / hiệu chuẩn')}<input disabled={ro} value={w.impact?.zeroBaselineCalibration ?? ''} onChange={e => set({ impact: { ...(w.impact ?? Imp()), zeroBaselineCalibration: e.target.value } })} /></label>
         </div>
-        <label>{tx('Ảnh hưởng zero / baseline / hiệu chuẩn')}<input disabled={ro} value={w.impact?.zeroBaselineCalibration ?? ''} onChange={e => set({ impact: { ...(w.impact ?? Imp()), zeroBaselineCalibration: e.target.value } })} /></label>
         <label className="check"><input disabled={ro} type="checkbox" checked={w.impact?.needRecalculation ?? false} onChange={e => set({ impact: { ...(w.impact ?? Imp()), needRecalculation: e.target.checked } })} /> {tx('Cần tính lại kết quả kỹ thuật (thực hiện tại Hệ số & công thức)')}</label>
         <label>{tx('Kết quả công việc')}<textarea disabled={ro} rows={2} value={w.result ?? ''} onChange={e => set({ result: e.target.value })} /></label>
-        <div className="subcard"><h4>{tx('Trở lại vận hành (đánh giá riêng, không tự đạt khi phiếu hoàn thành)')}</h4>
+        <div><h4 className="sub-head">{tx('Trở lại vận hành (đánh giá riêng, không tự đạt khi phiếu hoàn thành)')}</h4>
           <div className="toolbar">{Object.entries(RTS).map(([k, [, l]]) => <label key={k} className="inline check"><input disabled={ro} type="radio" checked={w.returnToService?.outcome === k}
             onChange={() => set({ returnToService: { outcome: k, restrictions: w.returnToService?.restrictions ?? null, checks: w.returnToService?.checks ?? [], assessor: w.returnToService?.assessor ?? null, assessedAt: null } })} /> {tx(l)}</label>)}</div>
           {w.returnToService?.outcome === 'CO_HAN_CHE' && <label>{tx('Hạn chế còn lại')}<input disabled={ro} value={w.returnToService.restrictions ?? ''} onChange={e => set({ returnToService: { ...w.returnToService!, restrictions: e.target.value } })} /></label>}
           {w.returnToService && <div className="toolbar wrap">{[tx('Nguồn đo'), tx('Đơn vị'), tx('Cấu hình'), 'Baseline', tx('Cảnh báo'), tx('Chuỗi số liệu sau can thiệp')].map(c => <label key={c} className="inline check">
             <input disabled={ro} type="checkbox" checked={w.returnToService!.checks.includes(c)} onChange={e => set({ returnToService: { ...w.returnToService!, checks: e.target.checked ? [...w.returnToService!.checks, c] : w.returnToService!.checks.filter(x => x !== c) } })} /> {c}</label>)}</div>}
         </div>
-      </details>
+      </fieldset>
 
       <details><summary><b>{tx('Bằng chứng ({a})', { a: d.evidence.length })}</b></summary>
         <ul className="plain">{d.evidence.map(e => <li key={e.evidenceId}><a href={`/api/v1/maintenance/evidence/${e.evidenceId}`}>{e.fileName}</a> <span className="muted small">{e.kind} · {(e.size / 1024).toFixed(0)} KB · {fmt(e.uploadedAt)}</span></li>)}</ul>
@@ -214,8 +218,6 @@ function JobDetail({ id, onClose, onChanged }: { id: string; onClose: () => void
         <ul className="plain small">{d.audit.map((a, i) => <li key={i}>{fmt(a.at)} · {a.action}</li>)}</ul></details>
       {w.status === 'HOAN_THANH' && <label>{tx('Lý do sửa phiếu đã hoàn thành')}<input value={editReason} onChange={e => setEditReason(e.target.value)} /></label>}
       <ErrorBox error={error} />
-      {saved && <div className="alert ok">{tx('✓ Đã lưu')}</div>}
-      <div className="actions"><button onClick={onClose}>{tx('Đóng')}</button>{!ro && <button className="primary" onClick={() => void save()}>{tx('Lưu phiếu')}</button>}</div>
     </Modal>
   )
 }
@@ -242,29 +244,29 @@ function Plans({ project, onClose, onChanged }: { project: string; onClose: () =
   useEffect(() => { void load(); api.mntTargets(project).then(setTargets, setError) }, [load, project])
   const t = targets.find(x => x.id === f.target)
   return (
-    <Modal title={tx('Kế hoạch bảo trì định kỳ')} onClose={onClose}>
+    <Modal title={tx('Kế hoạch bảo trì định kỳ')} onClose={onClose} wide
+      footer={<div className="actions"><button type="button" onClick={onClose}>{tx('Đóng')}</button><button type="submit" form="plan-form" className="primary">{tx('Thêm kế hoạch')}</button></div>}>
       <table className="grid small"><thead><tr><th>{tx('Đối tượng')}</th><th>{tx('Loại')}</th><th>{tx('Chu kỳ')}</th><th>{tx('Nguồn chu kỳ')}</th><th>{tx('Hạn tiếp theo')}</th><th></th></tr></thead>
         <tbody>{plans.map(p => <tr key={p.planId}><td>{p.targetLabel}</td><td>{txOr(MNT_CAT[p.category], p.category)}</td><td>{tx('{a} ngày', { a: p.intervalDays })}</td><td>{p.intervalSource}</td>
           <td>{p.nextDue}{p.overdue && <span className="tag err small"> {tx('quá hạn')}</span>}<div className="muted small">{p.dueRule}</div></td>
           <td><DeleteButton kind="MAINTENANCE_PLAN" id={p.planId} label={`${p.category} · ${p.targetLabel}`} after={async () => { await load(); await onChanged() }} onError={setError} /></td></tr>)}</tbody></table>
       <div className="actions left"><button onClick={async () => { try { const r = await api.generateFromPlans(project, 14); setMsg(tx('Đã tạo {a} công việc đến hạn trong 14 ngày (không tạo trùng).', { a: r.created })); await onChanged() } catch (e) { setError(e) } }}>{tx('Tạo công việc cho kế hoạch đến hạn (14 ngày)')}</button></div>
       {msg && <div className="alert ok">{msg}</div>}
-      <form className="subcard" onSubmit={async e => {
+      <form id="plan-form" onSubmit={async e => {
         e.preventDefault(); setError(null)
         try { await api.createPlan(project, { targetKind: t?.kind ?? 'OTHER', targetId: t?.id ?? null, targetLabel: t ? null : f.other, category: f.cat, intervalDays: Number(f.days), intervalSource: f.source, startDate: f.start, lastCompleted: null, assignee: null, enabled: true, expectedVersion: null }); await load() }
         catch (err) { setError(err) }
       }}>
-        <h4>{tx('Thêm kế hoạch')}</h4>
-        <div className="grid2">
+        <fieldset><legend><Ico name="coef" />{tx('Thêm kế hoạch')}</legend>
+        <div className="form-grid">
           <label>{tx('Đối tượng')}<select value={f.target} onChange={e => setF({ ...f, target: e.target.value })}><option value="">{tx('Khác…')}</option>{targets.map(x => <option key={x.id} value={x.id}>{x.label}{x.serial ? ` – ${x.serial}` : ''}</option>)}</select></label>
           {!f.target && <label>{tx('Tên đối tượng')}<input required value={f.other} onChange={e => setF({ ...f, other: e.target.value })} /></label>}
           <label>{tx('Loại công việc')}<select value={f.cat} onChange={e => setF({ ...f, cat: e.target.value })}>{Object.entries(MNT_CAT).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
-          <label>{tx('Chu kỳ (ngày)')}<input required type="number" min={1} value={f.days} onChange={e => setF({ ...f, days: e.target.value })} /></label>
+          <NumField label={tx('Chu kỳ')} unit={tx('ngày')} required value={f.days} onChange={v => setF({ ...f, days: v })} />
           <label>{tx('Ngày bắt đầu')}<input type="date" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /></label>
-        </div>
-        <label>{tx('Nguồn của chu kỳ (hướng dẫn hãng, tiêu chuẩn, yêu cầu dự án…)')}<input required value={f.source} onChange={e => setF({ ...f, source: e.target.value })} /></label>
+          <label className="span4">{tx('Nguồn của chu kỳ (hướng dẫn hãng, tiêu chuẩn, yêu cầu dự án…)')}<input required value={f.source} onChange={e => setF({ ...f, source: e.target.value })} /></label>
+        </div></fieldset>
         <ErrorBox error={error} />
-        <div className="actions"><button type="submit" className="primary">{tx('Thêm kế hoạch')}</button></div>
       </form>
     </Modal>
   )

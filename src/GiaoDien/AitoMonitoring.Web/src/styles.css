@@ -997,7 +997,7 @@ label { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .modal-body fieldset:last-child { margin-bottom: 0; }
 .modal-foot { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
 .modal-foot .foot-note { flex: 1; font-size: var(--fs-cap); color: var(--muted); line-height: 1.45; }
-.modal-foot .actions { margin: 0; flex: none; }
+.modal-foot .actions { margin: 0 0 0 auto; flex: none; } /* nút luôn bên phải, kể cả khi không có ghi chú */
 .modal-foot button { min-width: 96px; }
 .modal-form { display: contents; }
 

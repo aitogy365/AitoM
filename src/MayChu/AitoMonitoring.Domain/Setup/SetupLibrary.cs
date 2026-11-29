@@ -285,8 +285,9 @@ public static class SetupLibrary
         new("GEOSITER", "Geositer (Geositter)", [
             new("GS-P01", "GS-P01 / OG-SY01 – VW Piezometer", ["VW_PIEZOMETER"], [EngineeringMethods.GeositerLinear, EngineeringMethods.GeositerPoly], "kPa"),
             new("GS-PC01", "GS-PC01 – Earth Pressure Cell", ["VW_EARTH_PRESSURE"], [EngineeringMethods.GeositerLinear], "MPa"),
-            new("GS-RSM01", "GS-RSM01 – Rebar Strain Meter", ["VW_REBAR"], [EngineeringMethods.GeositerLinear], "kN",
-                "Theo tài liệu GS-RSM01: F = G·(R1 − R0) + K·(T1 − T0) – chiều THUẬN (S1a)."),
+            new("GS-RSM01", "GS-RSM01 – Rebar Strain Meter", ["VW_REBAR"], [EngineeringMethods.GeositerLinear, EngineeringMethods.VwLinearKbReversed], "kN",
+                "Chiều do người dùng tự chốt theo phiếu hiệu chuẩn (chủ dự án 30/11/2026): thuận F = G·(R1 − R0) + K·(T1 − T0) (tài liệu GS-RSM01 §4.1) "
+                + "hoặc ngược N = K·(F0 − Fi) + b·(Ti − T0). Bảng Check báo \"ngược dấu\" nếu chọn sai chiều."),
             new("CRACK", "Vibrating Wire Crack Meter", ["VW_CRACKMETER"], [EngineeringMethods.GeositerLinear], "mm"),
             new("OG-YB01", "OG-YB01 – Surface Strain Gauge (Ougan)", ["VW_STRAIN"], [EngineeringMethods.GeositerOgYb01], "µε",
                 "Theo tài liệu OG-YB01: µε = G·C·(R1 − R0). Gắn trên bê tông: nhập Y2 = giãn nở bê tông (Y1 trống = 12,2) → cộng (Y1 − Y2)·(T1 − T0). Gắn trên thép: để trống Y2."),

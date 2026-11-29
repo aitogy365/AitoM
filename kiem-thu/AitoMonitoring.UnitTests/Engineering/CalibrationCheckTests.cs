@@ -184,4 +184,18 @@ public sealed class CalibrationCheckTests
         var wrong = CalibrationCheck.Run(EngineeringMethods.GintecXtp, C(("k", 0.0125)), SheetReadingUnits.Digit, rows, null, "mm");
         Assert.Contains("NGƯỢC DẤU", wrong.Diagnosis);
     }
+
+    [Fact]
+    public void Geositer_rebar_direction_is_chosen_by_user_and_check_shows_which_matches()
+    {
+        // GS-RSM01 §4.1: G = 0,039876 kN/digit, R0 = 4 980 – bảng chiều thuận (số đọc tăng khi kéo)
+        SheetRow[] fwd = [new(0, 4980), new(19.539, 5470), new(39.078, 5960)];
+        Assert.Equal(CalibrationCheck.Pass, CalibrationCheck.Run(EngineeringMethods.GeositerLinear, C(("G", 0.039876)), SheetReadingUnits.Digit, fwd, null, "kN").Verdict);
+        // cùng bảng mà người dùng chốt chiều ngược → Check báo ngược dấu
+        var rev = CalibrationCheck.Run(EngineeringMethods.VwLinearKbReversed, C(("K", 0.039876)), SheetReadingUnits.Digit, fwd, null, "kN");
+        Assert.Contains("NGƯỢC DẤU", rev.Diagnosis);
+        // phiếu chiều ngược (số đọc giảm khi kéo) → công thức ngược khớp
+        SheetRow[] back = [new(0, 4980), new(19.539, 4490), new(39.078, 4000)];
+        Assert.Equal(CalibrationCheck.Pass, CalibrationCheck.Run(EngineeringMethods.VwLinearKbReversed, C(("K", 0.039876)), SheetReadingUnits.Digit, back, null, "kN").Verdict);
+    }
 }

@@ -9,7 +9,7 @@
  *
  * Nguồn: Geositer GS-P01 – phiếu thật số 22035230710011 (tài liệu GS-P01 VW Piezometer, Bảng 2.1). Các model khác – ký hiệu theo sổ tay/phiếu đã dùng
  * khi lập thư viện công thức (25/11/2026, SetupLibrary.Brands); bố cục chỉnh lại khi có ảnh phiếu thật của từng model. Model có công thức đặc thù
- * (Geokon 4400/4430 tra M, B, L; 4200; 4911; 4900; 6300; GINTEC XTS; OG-YB01) và GS-RSM01 (chờ phiếu chốt chiều) chưa có mẫu → khai theo form công thức.
+ * (Geokon 4400/4430 tra M, B, L; 4200; 4911; 4900; 6300; GINTEC XTS; OG-YB01) chưa có mẫu → khai theo form công thức.
  */
 import { msg, type MsgRef } from './lang/tx'
 
@@ -134,6 +134,17 @@ export const SHEETS: Record<string, SheetTemplate> = {
   // ---- Strain Gauge / Stressmeter
   'ACE:1240': ace('ACE Instrument – Calibration Sheet, VW Embedment Strain Gage Model 1240', 'Microstrain', { gf: false, tct: false }),
   'ACE:1265': ace('ACE Instrument – Calibration Sheet, VW Rebar Stressmeter Model 1265', 'Microstrain', { gf: false, tct: false }),
+  // ---- Rebar – chiều thuận/ngược do người dùng tự chốt theo phiếu (chủ dự án 30/11/2026)
+  'GEOSITER:GS-RSM01': {
+    title: 'GS-RSM01 Vibrating Wire Rebar Strain Meter – Calibration table', appliedColumn: 'Standard force', readingColumn: 'Mean (B)',
+    formulas: [
+      { method: 'GEOSITER_LINEAR', section: msg('Chiều thuận – số đọc tăng khi kéo'), printed: 'F = G(R₁ − R₀) + K(T₁ − T₀)', reading: 'DIGIT', calcColumn: 'Calculate the force line',
+        fields: [{ name: 'G', label: 'G' }, { name: 'K', label: 'Temperature coefficient K' }] },
+      { method: 'VW_LINEAR_KB_REVERSED', section: msg('Chiều ngược – số đọc giảm khi kéo'), printed: 'N = K(F₀ − Fᵢ) + b(Tᵢ − T₀)', reading: 'DIGIT', calcColumn: 'Calculate the force line',
+        fields: [{ name: 'K', label: 'K' }, { name: 'b', label: 'b' }] },
+    ],
+    hint: msg('Chiều thuận hay ngược do người dùng tự chốt theo phiếu hiệu chuẩn của cảm biến. Chọn sai chiều thì bảng Check báo "ngược dấu".'),
+  },
   'GINTEC:XTR': gintec('GINTEC XTR – Steel Bar Gauge, calibration data', 'Stress', 'σm', GINTEC_SELF_COMP),
 }
 

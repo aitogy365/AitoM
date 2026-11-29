@@ -342,6 +342,9 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                     f.TemperatureMeasurementId, f.EffectiveFrom, f.Revision + 1, StoredExtras(f));
                 nf.EffectiveTo = f.EffectiveTo;
                 db.Formulas.Add(nf);
+                // Chủ dự án 29/11/2026: đổi hệ số → TOÀN BỘ giá trị của cảm biến cập nhật ngay. Lượt AUTO bỏ qua mốc đã có kết quả (của công thức cũ)
+                // → phải tính lại tường minh toàn khoảng hiệu lực bằng công thức mới, không chờ AUTO.
+                recalc.Add(nf.FormulaId);
             }
             else if (calChanged || zeroChanged || quantityChanged) recalc.Add(f.FormulaId);
             AddRule(c, s.Output.MeasurementId, unit, input, await ActiveRuleAsync(s.Output.MeasurementId, ct));

@@ -145,7 +145,9 @@ public sealed class GcService(AitoDbContext db, GcStorage storage, GcProcessor p
         var existing = await db.GcJobs.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.OwnerId == owner && x.IdempotencyKey == idemKey, ct);
         if (existing is not null)
         {
-            if (existing.Spec.RootElement.GetRawText() != JsonDocument.Parse(specJson).RootElement.GetRawText() || !existing.FileIds.Order().SequenceEqual(fileIds.Order()))
+            // jsonb của PostgreSQL đổi thứ tự khóa → so theo nội dung (đọc lại thành GcSpecIn rồi tuần tự hóa cùng một cách)
+            var stored = JsonSerializer.Serialize(existing.Spec.Deserialize<GcSpecIn>(GcSpecIn.Json), GcSpecIn.Json);
+            if (stored != specJson || !existing.FileIds.Order().SequenceEqual(fileIds.Order()))
                 throw new GcProblem(409, "IDEMPOTENCY_CONFLICT", "idempotencyKey đã dùng cho một tác vụ khác");
             return (existing, true);
         }

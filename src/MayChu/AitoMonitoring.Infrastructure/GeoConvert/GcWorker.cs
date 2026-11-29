@@ -293,12 +293,12 @@ public sealed class GcWorker(IServiceScopeFactory scopes, GcStorage storage, ILo
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         var now = clock.GetUtcNow();
-        foreach (var f in await db.GcFiles.Where(f => f.ExpiresAt < now && f.UploadStatus != "EXPIRED").Take(500).ToListAsync(ct))
+        foreach (var f in await db.GcFiles.Where(f => f.ExpiresAt < now && f.UploadStatus != "EXPIRED").OrderBy(f => f.ExpiresAt).Take(500).ToListAsync(ct))
         {
             GcStorage.DeleteFile(storage.FilePath(f.ProjectId, f.FileId)); GcStorage.DeleteDir(storage.PartsDir(f.ProjectId, f.FileId)); GcStorage.DeleteDir(storage.InspectDir(f.ProjectId, f.FileId));
             f.UploadStatus = "EXPIRED";
         }
-        foreach (var j in await db.GcJobs.Where(j => j.ExpiresAt < now && j.ResultAssets != null).Take(500).ToListAsync(ct))
+        foreach (var j in await db.GcJobs.Where(j => j.ExpiresAt < now && j.ResultAssets != null).OrderBy(j => j.ExpiresAt).Take(500).ToListAsync(ct))
         {
             GcStorage.DeleteDir(Path.GetDirectoryName(storage.JobDir(j.ProjectId, j.JobId, "out"))!);
             j.ResultAssets = null; j.ProgressNote = "Kết quả đã hết hạn lưu và được xóa";

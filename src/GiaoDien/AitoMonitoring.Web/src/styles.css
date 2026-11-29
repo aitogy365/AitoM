@@ -1172,3 +1172,20 @@ p.muted:only-child, .card > p.muted:first-child:last-child { padding: 20px; text
 .assist-fb { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--fs-cap); color: var(--muted); }
 .assist-fb button { min-height: 0; padding: 1px 6px; border-radius: var(--r); font-size: var(--fs-sm); background: transparent; border: 1px solid var(--line); }
 .assist-fb button:hover { border-color: var(--brand); }
+
+/* ===== Tờ phiếu hiệu chuẩn + bảng Check (29/11/2026) ===== */
+.sheet-formulas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 0 0 var(--gap-y); }
+.sheet-formula { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; font-weight: 400; }
+.sheet-formula.on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand) inset; }
+.sheet-formula input { margin-top: 3px; width: auto; height: auto; min-height: 0; flex: none; }
+.sheet-formula > span { flex: 1; min-width: 0; text-align: left; }
+.sheet-formula b { display: block; color: var(--brand-text); font-size: var(--fs-sm); }
+.sheet-formula code { display: block; margin-top: 4px; font: var(--fs-sm)/1.45 var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.sheet-only input { border-style: dashed; }
+.sheet-table td input { height: 30px; min-height: 30px; width: 100%; min-width: 90px; }
+.sheet-table th { white-space: normal; }
+.sheet-table tr.chk-pass td:last-child { color: var(--ok); font-weight: 700; }
+.sheet-table tr.chk-warn td:last-child { color: var(--warn); font-weight: 700; }
+.sheet-table tr.chk-fail td { background: var(--err-soft); }
+.sheet-table tr.chk-fail td:last-child { color: var(--err); font-weight: 700; }
+fieldset > legend .tag { margin-left: 10px; font-weight: 600; }

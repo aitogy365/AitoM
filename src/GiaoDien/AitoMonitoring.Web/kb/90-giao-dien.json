@@ -2749,35 +2749,6 @@
    ]
   },
   {
-   "id": "ui-khac-cong-thuc-chung-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Khác (công thức chung)",
-    "en": "Other (generic formulas)"
-   },
-   "keys": [
-    "Khác (công thức chung)",
-    "Other (generic formulas)"
-   ],
-   "answer": {
-    "vi": "«Khác (công thức chung)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Other (generic formulas)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Khác (công thức chung)",
-     "say": {
-      "vi": "Đây là «Khác (công thức chung)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Other (generic formulas)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-loai-cam-bien-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2836,6 +2807,35 @@
    ]
   },
   {
+   "id": "ui-khac-cong-thuc-chung-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Khác (công thức chung)",
+    "en": "Other (generic formulas)"
+   },
+   "keys": [
+    "Khác (công thức chung)",
+    "Other (generic formulas)"
+   ],
+   "answer": {
+    "vi": "«Khác (công thức chung)» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Other (generic formulas)\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Khác (công thức chung)",
+     "say": {
+      "vi": "Đây là «Khác (công thức chung)» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Other (generic formulas)\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tien-to-ten-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2889,6 +2889,35 @@
      "say": {
       "vi": "Đây là «+ Thêm cảm biến» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"+ Add sensors\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phieu-hieu-chuan-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Phiếu hiệu chuẩn",
+    "en": "Calibration sheet"
+   },
+   "keys": [
+    "Phiếu hiệu chuẩn",
+    "Calibration sheet"
+   ],
+   "answer": {
+    "vi": "«Phiếu hiệu chuẩn» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Calibration sheet\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Phiếu hiệu chuẩn",
+     "say": {
+      "vi": "Đây là «Phiếu hiệu chuẩn» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Calibration sheet\" (Settings › Project setup)."
      }
     }
    ]
@@ -3121,6 +3150,35 @@
      "say": {
       "vi": "Đây là «Nhiệt độ lúc zero T₀» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Temperature at zero T₀\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xong-cam-bien-ke-tiep-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Xong → cảm biến kế tiếp",
+    "en": "Done → next sensor"
+   },
+   "keys": [
+    "Xong → cảm biến kế tiếp",
+    "Done → next sensor"
+   ],
+   "answer": {
+    "vi": "«Xong → cảm biến kế tiếp» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Done → next sensor\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Xong → cảm biến kế tiếp",
+     "say": {
+      "vi": "Đây là «Xong → cảm biến kế tiếp» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Done → next sensor\" (Settings › Project setup)."
      }
     }
    ]
@@ -3556,6 +3614,35 @@
      "say": {
       "vi": "Đây là «Chọn để điền sẵn» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Pick to prefill…\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-quy-doi-ra-muc-nuoc-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Quy đổi ra mực nước",
+    "en": "Conversion to water level"
+   },
+   "keys": [
+    "Quy đổi ra mực nước",
+    "Conversion to water level"
+   ],
+   "answer": {
+    "vi": "«Quy đổi ra mực nước» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Conversion to water level\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Quy đổi ra mực nước",
+     "say": {
+      "vi": "Đây là «Quy đổi ra mực nước» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Conversion to water level\" (Settings › Project setup)."
      }
     }
    ]
@@ -35271,6 +35358,10 @@
     {
      "vi": "Tên … đã có trong dự án.",
      "en": "Name … already exists in the project."
+    },
+    {
+     "vi": "Hệ số chưa khớp phiếu: sửa theo bảng Check, hoặc ghi lý do bỏ qua Check.",
+     "en": "Coefficients do not match the sheet: fix them using the Check table, or give a reason to skip the Check."
     },
     {
      "vi": "Ô trống bổ sung sau được: vẫn thu số gốc (Hz, °C, mA…); đủ hệ số thì hệ thống tự tính lại toàn bộ. Chưa nhập ngưỡng: chưa cảnh báo.",

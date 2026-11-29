@@ -83,6 +83,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<GcJob> GcJobs => Set<GcJob>();
     public DbSet<AssistantUsage> AssistantUsage => Set<AssistantUsage>();
     public DbSet<AssistantQuestion> AssistantQuestions => Set<AssistantQuestion>();
+    public DbSet<CalibrationCheckRecord> CalibrationChecks => Set<CalibrationCheckRecord>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -616,6 +617,14 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("tool_usage", "ops");
             e.HasKey(x => new { x.Day, x.Tool, x.Tier });
+        });
+        b.Entity<CalibrationCheckRecord>(e =>
+        {
+            e.ToTable("calibration_check", "eng", t => t.HasCheckConstraint("ck_calibration_check_verdict", "verdict IN ('PASS','WARN','FAIL','SKIPPED')"));
+            e.HasKey(x => x.CheckId);
+            e.Property(x => x.Coefficients).HasColumnType("jsonb");
+            e.Property(x => x.Rows).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.PointId, x.SignalCode, x.At });
         });
         b.Entity<AssistantQuestion>(e =>
         {

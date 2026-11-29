@@ -1023,6 +1023,93 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CalibrationCheckRecord", b =>
+                {
+                    b.Property<Guid>("CheckId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("check_id");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("basis");
+
+                    b.Property<JsonDocument>("Coefficients")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("coefficients");
+
+                    b.Property<string>("Diagnosis")
+                        .HasColumnType("text")
+                        .HasColumnName("diagnosis");
+
+                    b.Property<double?>("FactoryZero")
+                        .HasColumnType("double precision")
+                        .HasColumnName("factory_zero");
+
+                    b.Property<double?>("MaxDiffPctFs")
+                        .HasColumnType("double precision")
+                        .HasColumnName("max_diff_pct_fs");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("ReadingUnit")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reading_unit");
+
+                    b.Property<JsonDocument>("Rows")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rows");
+
+                    b.Property<string>("SignalCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signal_code");
+
+                    b.Property<string>("SkipReason")
+                        .HasColumnType("text")
+                        .HasColumnName("skip_reason");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("verdict");
+
+                    b.HasKey("CheckId")
+                        .HasName("pk_calibration_check");
+
+                    b.HasIndex("ProjectId", "PointId", "SignalCode", "At")
+                        .HasDatabaseName("ix_calibration_check_project_id_point_id_signal_code_at");
+
+                    b.ToTable("calibration_check", "eng", t =>
+                        {
+                            t.HasCheckConstraint("ck_calibration_check_verdict", "verdict IN ('PASS','WARN','FAIL','SKIPPED')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CalibrationVersion", b =>
                 {
                     b.Property<Guid>("CalibrationId")

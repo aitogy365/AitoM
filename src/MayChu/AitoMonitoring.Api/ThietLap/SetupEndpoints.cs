@@ -15,11 +15,33 @@ public sealed record AddDataloggerRequest(string ProfileCode, string Serial, str
 /// Cài đặt › Thiết lập (QĐ 24/11/2026): Datalogger → kênh → Lắp cảm biến (một lần Lưu là hoàn tất). Chỉ AITOGY.
 /// Thư viện (loại cảm biến, loại datalogger, công thức) lập sẵn bằng lập trình – người dùng chỉ chọn.
 /// </summary>
+/// <summary>Yêu cầu Check theo phiếu hiệu chuẩn.</summary>
+public sealed record SheetCheckIn(string Method, Dictionary<string, double>? Coefficients, string ReadingUnit, List<SheetRow> Rows, double? FactoryZero, string? Unit, string? Basis);
+
 public static class SetupEndpoints
 {
     public static IEndpointRouteBuilder MapSetupEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
+
+        // ---- Check theo phiếu hiệu chuẩn (29/11/2026): tính lại bảng trên phiếu bằng lõi tính thật – trả từng dòng, kết luận, chẩn đoán
+        g.MapPost("/setup/calibration-check", async (HttpContext http, SheetCheckIn r) =>
+        {
+            if ((await http.ScopeAsync())?.IsAitogy != true) return ApiProblem.Forbidden(http);
+            if (r.Rows is not { Count: <= 50 }) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Bảng tối đa 50 dòng.");
+            return Results.Ok(CalibrationCheck.Run(r.Method, r.Coefficients ?? [], r.ReadingUnit, r.Rows, r.FactoryZero, r.Unit ?? "",
+                r.Basis == SheetBases.Applied ? SheetBases.Applied : SheetBases.Calculated));
+        });
+        g.MapGet("/projects/{projectId:guid}/calibration-checks", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        {
+            if ((await http.ScopeAsync())?.IsAitogy != true) return ApiProblem.Forbidden(http);
+            var rows = await db.CalibrationChecks.AsNoTracking().Where(x => x.ProjectId == projectId).OrderByDescending(x => x.At).ToListAsync(ct);
+            return Results.Ok(rows.GroupBy(x => (x.PointId, x.SignalCode)).Select(g => g.First()).Select(x => new
+            {
+                x.PointId, x.SignalCode, x.Method, x.Verdict, x.MaxDiffPctFs, x.Diagnosis, x.SkipReason, x.ReadingUnit, x.Basis, x.FactoryZero, x.At,
+                coefficients = x.Coefficients.RootElement, rows = x.Rows.RootElement,
+            }));
+        });
 
         g.MapGet("/setup/library", async (HttpContext http) =>
         {

@@ -227,7 +227,16 @@ export interface TransferRow extends Omit<TransferBody, 'secret' | 'items'> { de
   lastRunAt: string | null; lastSuccessAt: string | null; lastError: string | null; gap12h: boolean; items: (TransferItemBody & { sensor: string })[] }
 // Thiết lập dự án một luồng (QĐ 26/11/2026): Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu (một giao dịch)
 export interface PlanSignalBody { code: string; channel: string | null; coefficients: Record<string, number> | null; zeroR0: number | null; zeroT0: number | null
-  direction: string | null; yellow: number | null; orange: number | null; red: number | null }
+  direction: string | null; yellow: number | null; orange: number | null; red: number | null; check?: PlanSheetCheck | null }
+/** Bảng Check theo phiếu hiệu chuẩn (29/11/2026). Rows: giá trị trên phiếu + số đọc; máy chủ tự tính lại khi lưu. */
+export interface PlanSheetCheck { readingUnit: string; basis: string; factoryZero: number | null; rows: { expected: number; reading: number }[]; skipReason: string | null
+  /** Hệ số in trên phiếu chỉ dùng để Check (vd. C của đa thức). */
+  sheetOnly?: Record<string, number> | null }
+export interface SheetRowResult { expected: number; reading: number; readingHz: number; computed: number | null; diffPctFs: number | null; verdict: string }
+export interface SheetCheckResult { verdict: 'PASS' | 'WARN' | 'FAIL'; maxDiffPctFs: number | null; diagnosis: string | null; rows: SheetRowResult[]; factoryZeroDigit: number | null
+  basis: string; passPct: number; warnPct: number }
+export interface StoredSheetCheck { pointId: string; signalCode: string; method: string; verdict: string; maxDiffPctFs: number | null; diagnosis: string | null; skipReason: string | null
+  readingUnit: string; basis: string; factoryZero: number | null; at: string; coefficients: Record<string, number>; rows: SheetRowResult[] }
 export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
 export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
@@ -295,6 +304,9 @@ export const api = {
   updateProject: (id: string, body: { code: string; name: string; timezone: string }) => call<void>('PUT', `/api/v1/projects/${id}`, body),
   updateAccount: (id: string, body: { displayName: string }) => call<void>('PUT', `/api/v1/accounts/${id}`, body),
   setupLibrary: () => call<SetupLibraryData>('GET', '/api/v1/setup/library'),
+  calibrationCheck: (b: { method: string; coefficients: Record<string, number>; readingUnit: string; rows: { expected: number; reading: number }[]; factoryZero: number | null; unit: string; basis: string }) =>
+    call<SheetCheckResult>('POST', '/api/v1/setup/calibration-check', b),
+  calibrationChecks: (p: string) => call<StoredSheetCheck[]>('GET', `/api/v1/projects/${p}/calibration-checks`),
   setupConnection: (p: string) => call<ConnCheck>('GET', `/api/v1/projects/${p}/setup/connection`),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),

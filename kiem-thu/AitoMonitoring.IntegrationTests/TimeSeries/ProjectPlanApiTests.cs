@@ -291,4 +291,50 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         return (await db.Projects.CountAsync(), await db.Customers.CountAsync(), await db.Gateways.CountAsync());
     }
+
+    // ===== Check theo phiếu hiệu chuẩn (29/11/2026) – phiếu THẬT Geositer GS-P01 số 22035230710011
+    private static readonly double[] GsMean = [8153.1, 7363.0, 6573.0, 5785.6, 5006.6, 4241.9];
+    private static readonly double[] GsLine = [-0.694, 69.914, 140.52, 210.89, 280.51, 348.86];
+
+    [ClickHouseFact]
+    public async Task CheckPhieuHieuChuan_LuuLamBangChung_MayChuTuTinhLai_KhongGhiTrungLap()
+    {
+        var a = await Admin();
+        var rows = GsLine.Select((x, i) => new AitoMonitoring.Domain.Engineering.SheetRow(x, GsMean[i])).ToList();
+        var good = new Dictionary<string, double> { ["G"] = -0.0893715, ["K"] = -0.03364106 };
+        var typo = new Dictionary<string, double> { ["G"] = -0.0839715, ["K"] = -0.03364106 };
+        PlanSensor S(string name, string ch, Dictionary<string, double> coef, PlanSheetCheck ck) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOSITER_LINEAR",
+            0, 350, null, null, null, [new PlanSignal("", ch, coef, 8153.1, 25, null, null, null, null, ck)]);
+        var dct = new PlanDatalogger(null, "HUASI_DCT20S_R02", "GLCHECK000001", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null, 5031, "Asia/Ho_Chi_Minh"),
+            [S("PZ-01", "1", good, new PlanSheetCheck("DIGIT", "CALCULATED", null, rows, null)),
+             S("PZ-02", "2", typo, new PlanSheetCheck("DIGIT", "CALCULATED", null, rows, null)),
+             S("PZ-03", "3", good, new PlanSheetCheck("DIGIT", "CALCULATED", null, null, "Phiếu bản chụp mờ, chờ bản gốc"))]);
+        var plan = new ProjectPlan(new PlanProject(null, null, "Khách hàng thử Check", "Đập thử Check phiếu", null, null, null, null, 21.0, 105.8, 3600), null, [], [dct]);
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", plan)))).GetProperty("projectId").GetGuid();
+
+        var list = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/calibration-checks"));
+        var setup = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"));
+        Guid Pt(string name) => setup.EnumerateArray().SelectMany(d => d.GetProperty("sensors").EnumerateArray()).Single(x => x.GetProperty("name").GetString() == name).GetProperty("pointId").GetGuid();
+        JsonElement Of(string name) => list.EnumerateArray().Single(x => x.GetProperty("pointId").GetGuid() == Pt(name));
+        Assert.Equal("PASS", Of("PZ-01").GetProperty("verdict").GetString());
+        Assert.True(Of("PZ-01").GetProperty("maxDiffPctFs").GetDouble() < 0.01);
+        Assert.Equal("FAIL", Of("PZ-02").GetProperty("verdict").GetString()); // máy chủ tự tính lại – không tin kết quả trình duyệt
+        Assert.Contains("chép sai", Of("PZ-02").GetProperty("diagnosis").GetString());
+        Assert.Equal("SKIPPED", Of("PZ-03").GetProperty("verdict").GetString());
+        Assert.Equal("Phiếu bản chụp mờ, chờ bản gốc", Of("PZ-03").GetProperty("skipReason").GetString());
+
+        // Lưu lại y nguyên → không ghi trùng bằng chứng
+        var sensors = setup.EnumerateArray().Single().GetProperty("sensors").EnumerateArray().ToList();
+        var again = plan with { Project = plan.Project with { ProjectId = pid }, Dataloggers = [dct with {
+            DataloggerId = setup.EnumerateArray().Single().GetProperty("dataloggerId").GetGuid(),
+            Sensors = [.. dct.Sensors.Select(x => x with { PointId = Pt(x.Name) })] }] };
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", again)));
+        await using var db = fx.CreateDb();
+        Assert.Equal(3, await db.CalibrationChecks.CountAsync(x => x.ProjectId == pid));
+
+        // Check tức thời (không lưu) + chỉ AITOGY
+        var now = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/setup/calibration-check",
+            new { method = "GEOSITER_LINEAR", coefficients = good, readingUnit = "DIGIT", rows, factoryZero = (double?)null, unit = "kPa", basis = "CALCULATED" })));
+        Assert.Equal("PASS", now.GetProperty("verdict").GetString());
+    }
 }

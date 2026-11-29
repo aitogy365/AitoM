@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Engineering;
 using AitoMonitoring.Contracts.Devices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -44,7 +45,10 @@ public sealed record PlanConnection(string Kind, string? GatewayKey, string? Por
 
 /// <summary>Tín hiệu của cảm biến: kênh theo SỐ KÊNH (datalogger mới chưa có Id kênh). Hệ số, zero, ngưỡng đều không bắt buộc.</summary>
 public sealed record PlanSignal(string Code, string? Channel, Dictionary<string, double>? Coefficients, double? ZeroR0, double? ZeroT0, string? Direction,
-    double? Yellow, double? Orange, double? Red);
+    double? Yellow, double? Orange, double? Red, PlanSheetCheck? Check = null);
+
+/// <summary>Bảng "Check theo phiếu hiệu chuẩn" của một tín hiệu (29/11/2026): đơn vị số đọc trên phiếu, cột so sánh, số đọc zero nhà máy, các dòng; hoặc lý do bỏ qua.</summary>
+public sealed record PlanSheetCheck(string ReadingUnit, string? Basis, double? FactoryZero, List<SheetRow>? Rows, string? SkipReason, Dictionary<string, double>? SheetOnly = null);
 
 public sealed record PlanSensor(Guid? PointId, string Name, string? Serial, string SensorType, string Quantity, string Unit, string Method, double? RangeMin,
     double? RangeMax, double? Lat, double? Lon, double? Elevation, List<PlanSignal> Signals, string? TransferParameter = null);
@@ -111,6 +115,36 @@ public static class ProjectPlanEndpoints
             catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho chuỗi thời gian chưa sẵn sàng – thử lại sau."); }
         });
         return app;
+    }
+
+    /// <summary>Lưu bằng chứng Check (máy chủ tự tính lại); bỏ qua nếu giống hệt lần gần nhất của cùng tín hiệu.</summary>
+    internal static async Task SaveSheetCheckAsync(AitoDbContext db, Guid projectId, Guid pointId, string method, PlanSignal sg, string unit, string actor, DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var ck = sg.Check!;
+        // hệ số dùng tại công trường + hệ số in trên phiếu chỉ để Check (vd. C của đa thức) – lưu cả hai làm bằng chứng
+        var coef = new Dictionary<string, double>(sg.Coefficients ?? []);
+        foreach (var (k, v) in ck.SheetOnly ?? []) if (double.IsFinite(v)) coef[k] = v;
+        var skip = ck.SkipReason?.Trim() is { Length: > 0 } sr ? (sr.Length > 300 ? sr[..300] : sr) : null;
+        if (skip is null && (ck.Rows is not { Count: > 0 })) return; // chưa nhập gì – không ghi
+        var basis = ck.Basis == SheetBases.Applied ? SheetBases.Applied : SheetBases.Calculated;
+        var res = skip is null ? CalibrationCheck.Run(method, coef, ck.ReadingUnit, ck.Rows!, ck.FactoryZero, unit, basis) : null;
+        var rowsJson = JsonSerializer.SerializeToDocument(res?.Rows ?? (IReadOnlyList<SheetRowResult>)[]);
+        var coefJson = JsonSerializer.SerializeToDocument(coef.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary());
+        var last = await db.CalibrationChecks.AsNoTracking().Where(x => x.ProjectId == projectId && x.PointId == pointId && x.SignalCode == sg.Code)
+            .OrderByDescending(x => x.At).FirstOrDefaultAsync(ct);
+        var verdict = res?.Verdict ?? "SKIPPED";
+        if (last is not null && last.Method == method && last.Verdict == verdict && last.SkipReason == skip && last.ReadingUnit == ck.ReadingUnit && last.Basis == basis
+            && last.FactoryZero == ck.FactoryZero && last.Coefficients.RootElement.GetRawText() == coefJson.RootElement.GetRawText()
+            && last.Rows.RootElement.GetRawText() == rowsJson.RootElement.GetRawText()) return;
+        db.CalibrationChecks.Add(new CalibrationCheckRecord
+        {
+            CheckId = Guid.CreateVersion7(), ProjectId = projectId, PointId = pointId, SignalCode = sg.Code, Method = method, Coefficients = coefJson,
+            ReadingUnit = SheetReadingUnits.All.Contains(ck.ReadingUnit) ? ck.ReadingUnit : SheetReadingUnits.Digit, Basis = basis, FactoryZero = ck.FactoryZero,
+            Rows = rowsJson, Verdict = verdict, MaxDiffPctFs = res?.MaxDiffPctFs, Diagnosis = res?.Diagnosis is { } dg ? (dg.Length > 500 ? dg[..500] : dg) : null,
+            SkipReason = skip, At = now, Actor = actor,
+        });
+        await db.SaveChangesAsync(ct);
     }
 
     internal static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
@@ -312,6 +346,8 @@ public static class ProjectPlanEndpoints
                         s.RangeMin, s.RangeMax, s.Lat, s.Lon, s.Elevation, signals), actor, ct);
                 }
                 if (s.TransferParameter?.Trim() is { Length: > 0 } tp) transferPoints.Add((pointId, tp, s.Unit));
+                foreach (var sg in s.Signals.Where(x => x.Check is not null))
+                    await SaveSheetCheckAsync(db, projectId, pointId, s.Method, sg, s.Unit, actor, now, ct);
             }
         }
 

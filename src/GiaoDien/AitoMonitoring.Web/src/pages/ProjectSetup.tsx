@@ -1,6 +1,8 @@
+import { CalSheet, emptySheet, sheetOk, sheetStatus, STATUS_TAG, type SheetState } from './CalSheet'
+import { sheetOf } from '../sheets'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
-  type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
+  type PlanSheetCheck, type SetupDatalogger, type StoredSheetCheck, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
@@ -63,12 +65,17 @@ const NIL = '00000000-0000-0000-0000-000000000000'
 /** Thiết bị tự gửi qua mạng TCP tới máy thu thập (B2): cổng nhận mặc định + múi giờ đồng hồ mặc định (Geositer: giờ Bắc Kinh UTC+8 cố định). */
 const PUSH: Record<string, { port: number; tz: string }> = { GEOSITER_VWRTU_R03: { port: 5020, tz: 'Asia/Shanghai' }, HUASI_DCT20S_R02: { port: 5021, tz: '' } }
 const OTHER = 'OTHER'
+/** Tiền tố tên gợi ý theo loại cảm biến. */
+const PREFIX: Record<string, string> = { VW_PIEZOMETER: 'PZ-', VW_EARTH_PRESSURE: 'EP-', VW_STRAIN: 'SG-', VW_CRACKMETER: 'JM-', VW_SETTLEMENT: 'SC-', VW_SETTLEMENT_REF: 'SC-',
+  VW_LOAD_CELL: 'LC-', VW_REBAR: 'RB-', VW_TILTMETER: 'TM-', VW_INCLINOMETER: 'IPI-', VW_TEMPERATURE: 'TE-', MA_WATER_LEVEL: 'WL-', VW_EXTENSOMETER: 'EX-' }
 /** ETHERNET: Z-8AI qua bộ chuyển Z-KEY (Modbus TCP) – máy thu thập đọc qua mạng (26/11/2026). */
 type ConnKind = 'USR_M300' | 'COLLECTOR' | 'ETHERNET'
 /** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
 interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: string; baud: string; parity: string; stopBits: string; machineId: string; locked?: string
   listenPort: string; clockTz: string; host: string; tcpPort: string }
-interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
+interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string
+  /** Tờ phiếu + bảng Check (29/11/2026). */
+  chk?: SheetState }
 interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
   lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null }
 interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
@@ -146,6 +153,19 @@ function fromExisting(lib: SetupLibraryData, s: SetupSensor, tp: string): WSenso
   }
 }
 
+/** Gắn bảng Check đã lưu (lần gần nhất của từng tín hiệu) vào cảm biến đang có. */
+function withChecks(s: WSensor, checks: StoredSheetCheck[]): WSensor {
+  return { ...s, sigs: s.sigs.map(g => {
+    const c = checks.find(x => x.pointId === s.pointId && x.signalCode === g.code)
+    if (!c) return g
+    const unit = (['HZ', 'DIGIT', 'PERIOD'].includes(c.readingUnit) ? c.readingUnit : 'DIGIT') as SheetState['unit']
+    const so = Object.fromEntries(Object.entries(c.coefficients).filter(([k]) => !(k in g.coef)).map(([k, v]) => [k, String(v)]))
+    return { ...g, chk: { unit, basis: c.basis === 'APPLIED' ? 'APPLIED' : 'CALCULATED', zero: c.factoryZero != null ? String(c.factoryZero) : '',
+      rows: c.rows.length ? c.rows.map(x => ({ e: String(x.expected), r: String(x.reading) })) : [{ e: '', r: '' }, { e: '', r: '' }],
+      skipOn: !!c.skipReason, skip: c.skipReason ?? '', sheetOnly: so, stored: { verdict: c.verdict, at: c.at } } }
+  }) }
+}
+
 /** Cảm biến chưa đủ hệ số / zero → hiện "Chờ hệ số" (vẫn thu số gốc, chưa tính kỹ thuật). */
 function waiting(lib: SetupLibraryData, s: WSensor): boolean {
   const t = lib.sensorTypes.find(x => x.code === s.type); if (!t) return false
@@ -190,8 +210,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       const ms = await api.collectorMachines(projectId ?? NIL).catch(() => [] as CollectorMachine[])
       setMachines(ms)
       if (!projectId) { setReady(true); return }
-      const [projects, setup, gwRows, transfers, d] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
-        api.discoveries(projectId).catch(() => [] as Discovery[])])
+      const [projects, setup, gwRows, transfers, d, checks] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
+        api.discoveries(projectId).catch(() => [] as Discovery[]), api.calibrationChecks(projectId).catch(() => [] as StoredSheetCheck[])])
       const pr = projects.find(x => x.projectId === projectId)
       if (pr) setP({ projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
         lat: s2(pr.latitude), lon: s2(pr.longitude), effectiveFrom: '', interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
@@ -220,7 +240,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         if (owner) conn.machineId = owner.machineId
         return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
           channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '', channelId: ch.channelId })).sort((a, b) => chNum(a.code) - chNum(b.code)),
-          sensors: x.sensors.map(s => fromExisting(l, s, tpOf.get(s.name) ?? '')) }
+          sensors: x.sensors.map(s => withChecks(fromExisting(l, s, tpOf.get(s.name) ?? ''), checks)) }
       }))
       setDisc(d)
       setReady(true)
@@ -335,9 +355,20 @@ function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
       return { code: g.code, channel: g.channel || null,
         coefficients: aux ? {} : Object.fromEntries(f.filter(x => (g.coef[x.name] ?? '').trim() !== '').map(x => [x.name, num(g.coef[x.name]) ?? NaN])),
         zeroR0: m.requiresZero && !aux ? num(g.r0) : null, zeroT0: m.requiresZero && !aux ? num(g.t0) : null,
-        direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r) }
+        direction: g.dir, yellow: num(g.y), orange: num(g.o), red: num(g.r), check: aux ? null : checkBody(g.chk) }
     }),
   }
+}
+
+/** Bảng Check gửi kèm khi Lưu – máy chủ tính lại và lưu làm bằng chứng (chỉ khi đã điền dòng hoặc ghi lý do bỏ qua). */
+function checkBody(c: SheetState | undefined): PlanSheetCheck | null {
+  if (!c) return null
+  const rows = c.rows.map(x => ({ expected: num(x.e), reading: num(x.r) })).filter((x): x is { expected: number; reading: number } => x.expected != null && x.reading != null
+    && Number.isFinite(x.expected) && Number.isFinite(x.reading))
+  const skip = c.skipOn && c.skip.trim() ? c.skip.trim() : null
+  if (!skip && rows.length < 2) return null
+  const so = Object.fromEntries(Object.entries(c.sheetOnly).map(([k, v]) => [k, num(v)]).filter(([, v]) => v != null && Number.isFinite(v))) as Record<string, number>
+  return { readingUnit: c.unit, basis: c.basis, factoryZero: num(c.zero), rows: skip ? [] : rows, skipReason: skip, sheetOnly: so }
 }
 
 interface StepProps {
@@ -613,25 +644,41 @@ function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn, pro
   return <>
     {conn && <ConnBanner conn={conn} />}
     {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError}
+      onAdded={(list, first) => { setL(l.key, { sensors: list }); setEdit({ lk: l.key, s: first }) }}
       conn={conn?.dataloggers.find(d => d.dataloggerId === l.dataloggerId) ?? null} />)}
     {edit && <SensorEditor lib={lib} projectId={projectId} l={loggers.find(x => x.key === edit.lk)!} s={edit.s} transferOn={transferOn} names={all.filter(x => x.key !== edit.s.key).map(x => x.name)}
       onClose={() => setEdit(null)}
-      onDone={s => { const l = loggers.find(x => x.key === edit.lk)!; setL(l.key, { sensors: l.sensors.map(x => x.key === s.key ? s : x) }); setEdit(null) }} />}
+      onDone={(s, next) => {
+        const l = loggers.find(x => x.key === edit.lk)!
+        const list = l.sensors.map(x => x.key === s.key ? s : x)
+        setL(l.key, { sensors: list })
+        // "Xong → cảm biến kế tiếp": mở cảm biến sau theo thứ tự kênh (cùng datalogger)
+        const order = [...list].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? ''))
+        const nx = next ? order[order.findIndex(x => x.key === s.key) + 1] : undefined
+        setEdit(nx ? { lk: l.key, s: nx } : null)
+      }} />}
   </>
 }
 
-function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, conn }: { conn: ConnCheck['dataloggers'][number] | null; lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
-  onChange: (x: Partial<WLogger>) => void; onEdit: (s: WSensor) => void; setError: (e: unknown) => void }) {
+function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, setError, conn }: { conn: ConnCheck['dataloggers'][number] | null; lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
+  onChange: (x: Partial<WLogger>) => void; onEdit: (s: WSensor) => void; onAdded: (list: WSensor[], first: WSensor) => void; setError: (e: unknown) => void }) {
+  // Chủ dự án 29/11/2026: chọn LOẠI cảm biến → HÃNG → MODEL, thêm xong mở ngay tờ phiếu hiệu chuẩn của cảm biến đầu tiên
   const allowed = useMemo(() => typesForLogger(lib, l), [lib, l])
-  const brands = lib.brands.filter(b => b.models.some(m => typesFor(lib, b.code, m.code, allowed).length > 0))
+  const [type, setType] = useState(allowed.find(x => x.code === 'VW_PIEZOMETER')?.code ?? allowed[0]?.code ?? '')
+  const brandsFor = (tp: string) => lib.brands.filter(b => b.models.some(m => m.sensorTypes.includes(tp)))
+  const modelsFor = (b: string, tp: string) => lib.brands.find(x => x.code === b)?.models.filter(m => m.sensorTypes.includes(tp)) ?? []
+  const brands = brandsFor(type)
   const [brand, setBrand] = useState(brands[0]?.code ?? OTHER)
-  const models = lib.brands.find(b => b.code === brand)?.models.filter(m => typesFor(lib, brand, m.code, allowed).length > 0) ?? []
+  const models = modelsFor(brand, type)
   const [model, setModel] = useState(models[0]?.code ?? '')
-  const types = typesFor(lib, brand, brand === OTHER ? '' : model, allowed)
-  const [type, setType] = useState(types[0]?.code ?? '')
   const [count, setCount] = useState('1')
   const [prefix, setPrefix] = useState('PZ-')
-  const t = types.find(x => x.code === type) ?? types[0]
+  const t = allowed.find(x => x.code === type)
+  const pickType = (tp: string) => {
+    setType(tp)
+    const b = brandsFor(tp)[0]?.code ?? OTHER; setBrand(b); setModel(modelsFor(b, tp)[0]?.code ?? '')
+    setPrefix(PREFIX[tp] ?? PREFIX[tp.replace(/_\d+$/, '')] ?? 'CB-')
+  }
   const used = new Set(l.sensors.flatMap(s => s.sigs.map(g => g.channel)).filter(Boolean))
   const free = (kind: string) => l.channels.filter(c => !used.has(c.code) && fits(kind, c.kind, l.profileCode)).map(c => c.code)
 
@@ -650,27 +697,25 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, co
       const s = newSensor(lib, l, brand, brand === OTHER ? '' : model, t.code, name, chans)
       if (s) { list.push(s); names.add(name); name = nextName(name) }
     }
-    onChange({ sensors: list })
+    const first = list[l.sensors.length]
+    if (first) onAdded(list, first); else onChange({ sensors: list })
   }
   const dt = lib.dataloggerTypes.find(x => x.profileCode === l.profileCode)
   return <fieldset><legend>{dt?.model ?? l.profileCode} · {l.serial || '—'} <span className="muted small">({tx('{a}/{b} kênh đã dùng', { a: used.size, b: l.channels.length })})</span>
       {conn && <span className={'tag ' + DL_STATE[conn.state][0]} title={conn.reason}> {tx(DL_STATE[conn.state][1])}</span>}</legend>
     <div className="toolbar">
-      <label>{tx('Hãng')}<select value={brand} onChange={e => {
-        const b = e.target.value; setBrand(b)
-        const ms = lib.brands.find(x => x.code === b)?.models.filter(m => typesFor(lib, b, m.code, allowed).length > 0) ?? []
-        setModel(ms[0]?.code ?? ''); setType(typesFor(lib, b, ms[0]?.code ?? '', allowed)[0]?.code ?? '')
-      }}>{brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
-      {brand !== OTHER && <label>{tx('Model')}<select value={model} onChange={e => { setModel(e.target.value); setType(typesFor(lib, brand, e.target.value, allowed)[0]?.code ?? '') }}>
+      <label>{tx('Loại cảm biến')}<select value={type} onChange={e => pickType(e.target.value)}>
+        {allowed.map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>
+      <label>{tx('Hãng')}<select value={brand} onChange={e => { const b = e.target.value; setBrand(b); setModel(modelsFor(b, type)[0]?.code ?? '') }}>
+        {brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
+      {brand !== OTHER && <label>{tx('Model')}<select value={model} onChange={e => setModel(e.target.value)}>
         {models.map(m => <option key={m.code} value={m.code}>{m.nameVi}</option>)}</select></label>}
-      {(brand === OTHER || types.length > 1) && <label>{tx('Loại cảm biến')}<select value={t?.code ?? ''} onChange={e => setType(e.target.value)}>
-        {types.map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>}
       <label>{tx('Số lượng')}<input className="num" type="number" min={1} max={64} value={count} onChange={e => setCount(e.target.value)} /></label>
       <label>{tx('Tiền tố tên')}<input value={prefix} onChange={e => setPrefix(e.target.value)} maxLength={20} style={{ width: 90 }} /></label>
       <button type="button" className="primary" disabled={!t} onClick={add}>{tx('+ Thêm cảm biến')}</button>
     </div>
     {l.sensors.length > 0 && <table className="grid small">
-      <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
+      <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Phiếu hiệu chuẩn')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
       <tbody>{[...l.sensors].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? '')).map(s => <tr key={s.key} className="link" title={tx('Bấm để xem hệ số & chi tiết')}
         onClick={e => { if (!(e.target as HTMLElement).closest('input,select,button,a')) onEdit(s) }}>
         <td>{s.sigs.map(g => <select key={g.code} value={g.channel} aria-label={tx('Kênh')} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key
@@ -679,6 +724,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, co
         <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} /></td>
         <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
         <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
+        <td>{sheetOf(s.type, s.brand, s.model) ? (() => { const g = s.sigs.find(x => x.role !== 'AUX'); const st = g ? sheetStatus(s.method, g.coef, g.chk) : 'none'
+          return <span className={'tag ' + STATUS_TAG[st][0]}>{tx(STATUS_TAG[st][1])}</span> })() : <span className="muted small">—</span>}</td>
         <td>{(() => { const c = conn?.sensors.find(x => x.pointId === s.pointId); return c ? <SensorConn c={c} /> : null })() ?? (s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
           : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>)}</td>
         {transferOn && <td><input value={s.tp} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, tp: e.target.value } : x) })} placeholder="MUCNUOC" maxLength={32} style={{ width: 100 }} /></td>}
@@ -692,7 +739,7 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, co
 
 /** Hệ số & chi tiết một cảm biến – sửa trong bản thiết lập (chưa ghi máy chủ cho tới khi Lưu ở bước cuối). Mọi ô đều không bắt buộc. */
 function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, onDone }: { lib: SetupLibraryData; projectId: string | null; l: WLogger; s: WSensor
-  transferOn: boolean; names: string[]; onClose: () => void; onDone: (s: WSensor) => void }) {
+  transferOn: boolean; names: string[]; onClose: () => void; onDone: (s: WSensor, next?: boolean) => void }) {
   const [s, setS] = useState(init)
   // Lấy số đọc ban đầu (chủ dự án 29/11/2026): số đọc gốc mới nhất của kênh → R₀ (10³Hz² = digit) + nhiệt độ ban đầu; chỉ điền ô, bấm Xong/Lưu mới ghi
   const [take, setTake] = useState<Record<number, { busy?: boolean; note?: string; ok?: boolean }>>({})
@@ -721,17 +768,28 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       setTake({ ...take, [i]: { ok: true, note: tx('Đã điền số đọc lúc {a} – kiểm tra rồi bấm Xong, Lưu.', { a: at ? new Date(at).toLocaleString() : '—' }) } })
     } catch (e) { setTake({ ...take, [i]: { note: e instanceof Error ? e.message : String(e) } }) }
   }
+  // Tờ phiếu hiệu chuẩn theo hãng (đợt 1: Piezometer)
+  const sheet = sheetOf(s.type, s.brand, s.brand === OTHER ? '' : s.model)
+  const sheetFormulas = sheet ? sheet.formulas.filter(f => methods.some(x => x.code === f.method)) : []
+  const formula = sheetFormulas.find(f => f.method === m.code)
+  const useSheet = !!sheet && !!formula
+  const sheetFieldNames = new Set([...(formula?.fields ?? []), ...(formula?.sheetOnly ?? [])].map(f => f.name))
+  const otherFields = useSheet ? fields.filter(x => !sheetFieldNames.has(x.name)) : fields
+  const statuses = useSheet ? s.sigs.filter(g => g.role !== 'AUX').map(g => sheetStatus(m.code, g.coef, g.chk)) : []
+  const canDone = statuses.every(sheetOk)
   const zeroLabel = aceAbc ? tx('Số đọc ban đầu') : ace ? tx('Zero Reading') : tx('Số đọc zero R₀')
   const tLabel = ace ? tx('Nhiệt độ ban đầu Ti') : tx('Nhiệt độ lúc zero T₀')
   const foot = <>
     <span className="foot-note">{dup ? <span className="err-text">{tx('Tên {a} đã có trong dự án.', { a: s.name })}</span>
+      : !canDone ? <span className="err-text">{tx('Hệ số chưa khớp phiếu: sửa theo bảng Check, hoặc ghi lý do bỏ qua Check.')}</span>
       : tx('Ô trống bổ sung sau được: vẫn thu số gốc (Hz, °C, mA…); đủ hệ số thì hệ thống tự tính lại toàn bộ. Chưa nhập ngưỡng: chưa cảnh báo.')}</span>
     <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
-      <button className="primary" form="sensor-form" disabled={dup}>{tx('Xong')}</button></div></>
+      <button type="button" disabled={dup || !canDone} onClick={() => { if (!dup && canDone) onDone(s, true) }}>{tx('Xong → cảm biến kế tiếp')}</button>
+      <button className="primary" form="sensor-form" disabled={dup || !canDone}>{tx('Xong')}</button></div></>
   return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)} footer={foot}>
     <Where path={[tx('Thiết lập dự án'), tx('Bước 4 · Cảm biến'), `${l.serial || '—'} · ${tx('kênh')} ${s.sigs.map(g => g.channel || '—').join(', ')}`, s.name]}
       tips={sensorTips(s, m, fields, dup)} />
-    <form id="sensor-form" className="sensor-form" onSubmit={e => { e.preventDefault(); if (!dup) onDone(s) }}>
+    <form id="sensor-form" className="sensor-form" onSubmit={e => { e.preventDefault(); if (!dup && canDone) onDone(s) }}>
       <fieldset><legend><Ico name="sensor" />{tx('Thông tin cảm biến')}</legend><div className="form-grid">
         <label><span className="field-label">{tx('Tên')}<span className="req">*</span></span>
           <input value={s.name} onChange={e => set({ name: e.target.value })} required maxLength={40} aria-invalid={dup || undefined} /></label>
@@ -761,7 +819,7 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
           <input value={s.tp} onChange={e => set({ tp: e.target.value })} placeholder="MUCNUOC" maxLength={32} /></label>}
       </div></fieldset>
 
-      <fieldset><legend><Ico name="formula" />{tx('Công thức tính')}{m.brand && <span className="legend-note">{tx('theo phiếu hiệu chuẩn của hãng')}</span>}</legend><div className="form-grid">
+      {!useSheet && <fieldset><legend><Ico name="formula" />{tx('Công thức tính')}{m.brand && <span className="legend-note">{tx('theo phiếu hiệu chuẩn của hãng')}</span>}</legend><div className="form-grid">
         <label className="span3"><span className="field-label">{tx('Công thức')}</span>
           <select value={m.code} onChange={e => set({ method: e.target.value })}>{methods.map(x => <option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
         {md && md.presets.length > 0 && <label className="span2"><span className="field-label">{tx('Bộ hệ số theo dải đo của hãng')}</span><select value="" onChange={e => {
@@ -771,11 +829,17 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       </div>
         <div className="formula">{m.formula}</div>
         {m.brand && <p className="formula-note">{tx('Nhập hệ số ĐÚNG như phiếu hiệu chuẩn của hãng (cùng ký hiệu, cùng dấu).')}</p>}
-        {md?.noteVi && <p className="hint">{md.noteVi}</p>}</fieldset>
+        {md?.noteVi && <p className="hint">{md.noteVi}</p>}</fieldset>}
 
       {s.sigs.map((g, i) => <div key={g.code}>
-        {g.role !== 'AUX' && fields.length > 0 && <fieldset><legend><Ico name="coef" />{tx('Hệ số hiệu chuẩn')}{s.sigs.length > 1 && <span className="legend-note">{g.label}</span>}</legend>
-          <div className="form-grid">{fields.map(x => {
+        {g.role !== 'AUX' && useSheet && sheet && formula && <CalSheet sheet={sheet} formulas={sheetFormulas} formula={formula} fields={fields} unit={s.unit} coef={g.coef}
+          onMethod={code => {
+            const f2 = sheetFormulas.find(f => f.method === code)!
+            setS({ ...s, method: code, sigs: s.sigs.map(y => y.role === 'AUX' ? y : { ...y, chk: { ...(y.chk ?? emptySheet(f2)), unit: f2.reading, res: null, resKey: undefined } }) })
+          }}
+          setCoef={(name, v) => setSig(i, { coef: { ...g.coef, [name]: v } })} st={g.chk ?? emptySheet(formula)} setSt={st => setSig(i, { chk: st })} />}
+        {g.role !== 'AUX' && otherFields.length > 0 && <fieldset><legend><Ico name="coef" />{useSheet ? tx('Quy đổi ra mực nước') : tx('Hệ số hiệu chuẩn')}{s.sigs.length > 1 && <span className="legend-note">{g.label}</span>}</legend>
+          <div className="form-grid">{otherFields.map(x => {
             if (x.name === 'PU_KPA') return <label key={x.name}><span className="field-label">{tx('Đơn vị áp lực theo phiếu')}</span>
               <select value={g.coef.PU_KPA ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, PU_KPA: e.target.value } })}>
                 <option value="">{tx('Chọn…')}</option>{lib.pressureUnits.map(u => <option key={u.unit} value={String(u.kpa)}>{u.unit}</option>)}</select></label>

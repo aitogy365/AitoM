@@ -5003,3 +5003,58 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129103906_CAL_001_CheckPhieuHieuChuan') THEN
+    CREATE TABLE eng.calibration_check (
+        check_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        point_id uuid NOT NULL,
+        signal_code text NOT NULL,
+        method text NOT NULL,
+        coefficients jsonb NOT NULL,
+        reading_unit text NOT NULL,
+        basis text NOT NULL,
+        factory_zero double precision,
+        rows jsonb NOT NULL,
+        verdict text NOT NULL,
+        max_diff_pct_fs double precision,
+        diagnosis text,
+        skip_reason text,
+        at timestamp with time zone NOT NULL,
+        actor text NOT NULL,
+        CONSTRAINT pk_calibration_check PRIMARY KEY (check_id),
+        CONSTRAINT ck_calibration_check_verdict CHECK (verdict IN ('PASS','WARN','FAIL','SKIPPED'))
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129103906_CAL_001_CheckPhieuHieuChuan') THEN
+    CREATE INDEX ix_calibration_check_project_id_point_id_signal_code_at ON eng.calibration_check (project_id, point_id, signal_code, at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129103906_CAL_001_CheckPhieuHieuChuan') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT ON eng.calibration_check TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129103906_CAL_001_CheckPhieuHieuChuan') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261129103906_CAL_001_CheckPhieuHieuChuan', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

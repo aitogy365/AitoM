@@ -34,6 +34,32 @@ public sealed class AssistantUsage
 
 /// <summary>Câu hỏi Trợ lý để cải thiện bộ tri thức (giai đoạn 1, 29/11/2026): câu chưa hiểu (matched = null) và đánh giá 👍/👎.
 /// Không lưu tài khoản/tên – chỉ vai trò, màn hình, câu hỏi (cắt 300 ký tự).</summary>
+/// <summary>
+/// Bằng chứng "Check theo phiếu hiệu chuẩn" (chủ dự án 29/11/2026): khai báo hệ số đã được tính lại theo bảng số trên phiếu của hãng trước khi dùng.
+/// Chỉ ghi thêm (mỗi lần Check khác lần trước = một bản ghi); máy chủ tự tính lại kết quả, không tin kết quả do trình duyệt gửi.
+/// </summary>
+public sealed class CalibrationCheckRecord
+{
+    public Guid CheckId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid PointId { get; set; }
+    public required string SignalCode { get; set; }
+    public required string Method { get; set; }
+    public required JsonDocument Coefficients { get; set; }
+    public required string ReadingUnit { get; set; }
+    public required string Basis { get; set; }
+    public double? FactoryZero { get; set; }
+    /// <summary>Các dòng của bảng + giá trị tính lại + % lệch (JSON).</summary>
+    public required JsonDocument Rows { get; set; }
+    /// <summary>PASS / WARN / FAIL / SKIPPED.</summary>
+    public required string Verdict { get; set; }
+    public double? MaxDiffPctFs { get; set; }
+    public string? Diagnosis { get; set; }
+    public string? SkipReason { get; set; }
+    public DateTimeOffset At { get; set; }
+    public required string Actor { get; set; }
+}
+
 public sealed class AssistantQuestion
 {
     public Guid QuestionId { get; set; }

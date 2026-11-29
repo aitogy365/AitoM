@@ -289,7 +289,7 @@
    },
    "steps": [
     {
-     "vi": "Tools › Đập – phân tích HST: dán Ngày · H · Chuyển vị, Bậc H = 4, cặp mùa = 2, bật θ và ln θ → Tính toán."
+     "vi": "Tools › Chuyển vị đập (HST): dán Ngày · H · Chuyển vị, Bậc H = 4, cặp mùa = 2, bật θ và ln θ → Tính toán."
     }
    ],
    "route": "tools/hst",
@@ -697,8 +697,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Đập – phân tích HST và dự báo chuyển vị",
-    "en": "Dam – HST analysis and forecast"
+    "vi": "Chuyển vị đập (HST)",
+    "en": "Hydrostatic Seasonal Time (HST)"
    },
    "keys": [
     "phan tich hst",
@@ -706,7 +706,9 @@
     "chuyen vi dap",
     "con lac",
     "du bao chuyen vi dap",
-    "tach thanh phan"
+    "tach thanh phan",
+    "Đập – phân tích HST và dự báo chuyển vị",
+    "Dam – HST analysis and forecast"
    ],
    "answer": {
     "vi": "Thẻ gồm 2 thẻ con: Phân tích HST (tách thủy tĩnh/mùa/thời gian, kiểm định, lần đo bất thường) và Dự báo theo kịch bản (HST, HTT, HST động, ARX, Kalman, GPR, XGBoost, LSTM, GRU, Transformer, dầm công-xôn, lai). LUÔN chạy Phân tích HST trước để lọc lần đo sai.",
@@ -714,7 +716,7 @@
    },
    "steps": [
     {
-     "vi": "Tools › thẻ Đập – phân tích HST và dự báo chuyển vị."
+     "vi": "Tools › thẻ Chuyển vị đập (HST)."
     },
     {
      "vi": "Dán số liệu (Ngày, H, chuyển vị; tùy chọn nhiệt độ) hoặc kéo thả tệp Excel."
@@ -737,8 +739,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Thấm và áp lực nước lỗ rỗng",
-    "en": "Seepage and Pore Water Pressure"
+    "vi": "Áp lực nước lỗ rỗng",
+    "en": "Seepage Analysis and Prediction"
    },
    "keys": [
     "tham",
@@ -747,7 +749,9 @@
     "cot nuoc",
     "piezometer",
     "tuong quan tre",
-    "gradient tham"
+    "gradient tham",
+    "Thấm và áp lực nước lỗ rỗng",
+    "Seepage and Pore Water Pressure"
    ],
    "answer": {
     "vi": "Dự báo áp lực/cột nước theo mực hồ, mưa (ARX, Kalman, HST, học máy, thấm khuếch tán 1D, lai). Nút \"Tính tương quan trễ\" tìm độ trễ mạnh nhất với mực nước; \"Tính gradient\" (nhập L giữa A–B) theo dõi gradient thấm A→B có tăng không.",
@@ -774,8 +778,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Lún nền đắp – Asaoka, Hyperbol và dự báo",
-    "en": "Embankment settlement"
+    "vi": "Dự báo độ lún cố kết",
+    "en": "Consolidation Settlement"
    },
    "keys": [
     "lun nen dap",
@@ -784,7 +788,9 @@
     "bac tham",
     "do lun nen",
     "du bao lun nen dap",
-    "do lun cuoi cung"
+    "do lun cuoi cung",
+    "Lún nền đắp – Asaoka, Hyperbol và dự báo",
+    "Embankment settlement"
    ],
    "answer": {
     "vi": "Hai thẻ con: (1) Asaoka · Hyperbol · Terzaghi: lún cuối cùng, c_v, thời điểm đạt 90 % cố kết; (2) Dự báo nâng cao: Gompertz, ARX, Kalman, học máy, cố kết theo lịch đắp tải. Đắp nhiều giai đoạn dùng Cố kết theo lịch tải; đắp một lần dùng Hyperbol; chữ S dùng Gompertz; đang giữ tải dùng Asaoka.",
@@ -803,8 +809,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Lún công trình – lún lệch, nghiêng, dự báo",
-    "en": "Structure settlement"
+    "vi": "Dự báo lún công trình",
+    "en": "Structure Settlement"
    },
    "keys": [
     "lun cong trinh",
@@ -814,7 +820,9 @@
     "moc lun",
     "nha cao tang",
     "do doc lun lech",
-    "du bao moc"
+    "du bao moc",
+    "Lún công trình – lún lệch, nghiêng, dự báo",
+    "Structure settlement"
    ],
    "answer": {
     "vi": "Bảng Mốc (tên, x, y) + bảng Số đo (Cao độ hoặc Độ lún). \"Phân tích lún theo mốc\": lún theo kỳ gốc, tốc độ, lún lệch từng cặp (độ dốc dây cung), mặt phẳng nghiêng (độ nghiêng, hướng dốc). \"Dự báo cho mốc\": chọn mốc bất lợi rồi dự báo bằng Hyperbol/Hàm mũ… Bộ 4: lún lớn nhất M5 ≈ 74 mm, σ mặt phẳng 5,6 mm → có lún cục bộ.",
@@ -838,7 +846,7 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Lún quanh hố đào sâu",
+    "vi": "Lún quanh hố đào",
     "en": "Deep excavation settlement"
    },
    "keys": [
@@ -852,7 +860,8 @@
     "mat cat lun",
     "do sau dao",
     "he",
-    "delta vm"
+    "delta vm",
+    "Lún quanh hố đào sâu"
    ],
    "answer": {
     "vi": "Mốc theo khoảng cách tới mép hố: mặt cắt lún + đường kinh nghiệm Peck, Clough & O'Rourke (cát, sét cứng, sét mềm), Hsieh & Ou (dạng lõm/tam giác); nhập chiều sâu đào He, δvm (để trống = khớp theo số đo). Dự báo lún mốc theo độ sâu đào (ARX, Gompertz). Hệ số mặc định phải được kỹ sư đối chiếu bản gốc. Bộ 5: Hsieh–Ou dạng lõm khớp nhất, δvm ≈ 67 mm, lún lớn nhất ở ≈ 0,6 He.",
@@ -870,8 +879,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn",
-    "en": "API 653 tank"
+    "vi": "API 653",
+    "en": "API 653"
    },
    "keys": [
     "api 653",
@@ -886,7 +895,9 @@
     "do tron",
     "thang dung",
     "phong lom day",
-    "hinh b 11"
+    "hinh b 11",
+    "Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn",
+    "API 653 tank"
    ],
    "answer": {
     "vi": "API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (đạt khi R² ≥ 0,9), lún ngoài mặt phẳng Si so với Smax, lún mép Be/Bew (tra Hình B.11/B.12), lún cục bộ đáy; độ thẳng đứng và độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR. Nhập đường kính D, chiều cao, đơn vị cao độ (m/mm), góc bắt đầu và chiều đánh số.",
@@ -904,8 +915,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Bình sai lưới độ cao (phụ thuộc / tự do)",
-    "en": "Levelling network adjustment"
+    "vi": "Bình sai lưới độ cao · Bình sai tự do lưới độ cao",
+    "en": "Leveling Network Adjustment · Free Leveling Network Adjustment"
    },
    "keys": [
     "binh sai luoi do cao",
@@ -918,7 +929,9 @@
     "luoi tu do",
     "on dinh moc chuan",
     "tcvn 9360",
-    "hhmaps"
+    "hhmaps",
+    "Bình sai lưới độ cao (phụ thuộc / tự do)",
+    "Levelling network adjustment"
    ],
    "answer": {
     "vi": "Phụ thuộc: bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài (km); độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps. Tự do: định vị theo các mốc chuẩn ổn định, đánh giá ổn định mốc (ổn định/lún/trồi) theo TCVN 9360:2024. Đơn vị số liệu m hoặc mm; cấp lưới quy định hệ số sai số khép.",
@@ -942,8 +955,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Bình sai lưới mặt bằng (phụ thuộc / tự do)",
-    "en": "Horizontal network adjustment"
+    "vi": "Bình sai lưới mặt bằng · Bình sai tự do lưới mặt bằng",
+    "en": "Geodetic Network Adjustment · Free Geodetic Network Adjustment"
    },
    "keys": [
     "binh sai luoi mat bang",
@@ -959,7 +972,9 @@
     "gauss",
     "tcvn 9399",
     "dx dy ds",
-    "mx my mp"
+    "mx my mp",
+    "Bình sai lưới mặt bằng (phụ thuộc / tự do)",
+    "Horizontal network adjustment"
    ],
    "answer": {
     "vi": "Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (độ-phút-giây, D.MMSS, độ thập phân, gon); cải chính cạnh về mặt phẳng chiếu (HN-72 Gauss, VN-2000 UTM 3°/6°) và mặt quy chiếu; tọa độ, Mx/My/Mp, elip sai số, sai số khép. Lưới tự do: định vị theo mốc chuẩn, tự loại dần mốc không ổn định, đánh giá Dx/Dy/Ds theo TCVN 9399:2012. Hệ thưa giải được lưới tới vài nghìn điểm.",

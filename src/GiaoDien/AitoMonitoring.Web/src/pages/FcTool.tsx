@@ -16,7 +16,7 @@ const MODULE: Record<FcId, string> = { 'fc-dam': 'DAM_DISPLACEMENT', 'fc-seepage
 
 const FC = {
   vi: {
-    names: { 'fc-dam': 'Dự báo chuyển vị đập', 'fc-seepage': 'Thấm và áp lực nước lỗ rỗng', 'fc-embankment': 'Dự báo lún nền đắp', 'fc-structure': 'Lún công trình – lún lệch, nghiêng, dự báo', 'fc-excavation': 'Lún quanh hố đào sâu' } as Record<FcId, string>,
+    names: { 'fc-dam': 'Dự báo chuyển vị đập', 'fc-seepage': 'Áp lực nước lỗ rỗng', 'fc-embankment': 'Dự báo lún nền đắp', 'fc-structure': 'Dự báo lún công trình', 'fc-excavation': 'Lún quanh hố đào' } as Record<FcId, string>,
     fields: { 'fc-dam': 'Đập – hồ chứa', 'fc-seepage': 'Đập – thấm', 'fc-embankment': 'Địa kỹ thuật – nền đất yếu', 'fc-structure': 'Kết cấu – lún', 'fc-excavation': 'Địa kỹ thuật – hố đào' } as Record<FcId, string>,
     sums: {
       'fc-dam': 'HST · HTT · HST động · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · dầm công-xôn · lai: dự báo theo kịch bản mực nước, kiểm định cuộn, so sánh đối chứng.',
@@ -55,7 +55,7 @@ const FC = {
     badDate: 'Ngày không đọc được', badNum: 'Không phải số', profile: 'Mặt cắt lún và đường kinh nghiệm',
   },
   en: {
-    names: { 'fc-dam': 'Dam displacement forecast', 'fc-seepage': 'Seepage and Pore Water Pressure', 'fc-embankment': 'Embankment settlement forecast', 'fc-structure': 'Structure settlement – differential, tilt, forecast', 'fc-excavation': 'Deep excavation settlement' } as Record<FcId, string>,
+    names: { 'fc-dam': 'Dam displacement forecast', 'fc-seepage': 'Seepage Analysis and Prediction', 'fc-embankment': 'Embankment settlement forecast', 'fc-structure': 'Structure Settlement', 'fc-excavation': 'Deep excavation settlement' } as Record<FcId, string>,
     fields: { 'fc-dam': 'Dams – reservoirs', 'fc-seepage': 'Dams – seepage', 'fc-embankment': 'Geotechnics – soft ground', 'fc-structure': 'Structures – settlement', 'fc-excavation': 'Geotechnics – excavation' } as Record<FcId, string>,
     sums: {
       'fc-dam': 'HST · HTT · dynamic HST · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · cantilever · hybrid: water-level scenario forecast, rolling validation, baseline comparison.',

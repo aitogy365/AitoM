@@ -11,7 +11,8 @@ using AitoMonitoring.Collector.Core.Upload;
 if (args.Length > 0 && Rs485Tools.Commands.Contains(args[0])) return await Rs485Tools.RunAsync(args);
 // Máy thu thập công trường phải tự đo lại sau khi máy tính mở lại (29/11/2026): mở tay lần đầu → tự cài dịch vụ Windows. Gỡ lỗi: --chay-tay
 if (args.Length == 0 || args[0].StartsWith('-')) { if (SetupTools.EnsureServiceOnWindows(args) is { } exit) return exit; }
-args = args.Where(a => a != "--chay-tay").ToArray();
+SetupTools.HideConsoleIfAutostart(args);
+args = args.Where(a => a != "--chay-tay" && a != SetupTools.AutostartFlag).ToArray();
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = "aito-collector");

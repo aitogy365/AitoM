@@ -11,7 +11,7 @@ namespace AitoMonitoring.Collector;
 /// </summary>
 public static class SetupTools
 {
-    public static readonly string[] Commands = ["cai-dich-vu", "go-dich-vu"];
+    public static readonly string[] Commands = ["cai-dich-vu", "go-dich-vu", "tu-chay-khi-dang-nhap"];
     public const string ServiceName = "aito-collector";
     public static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AitoCollector");
 
@@ -74,9 +74,14 @@ public static class SetupTools
                 Sc($"failure {ServiceName} reset= 86400 actions= restart/10000/restart/30000/restart/60000");
                 Sc($"failureflag {ServiceName} 1");
                 Sc($"start {ServiceName}");
+                RemoveUserAutostart();
                 Console.WriteLine("Đã cài và khởi động dịch vụ 'aito-collector' (tự chạy khi bật máy kể cả chưa đăng nhập, tự khởi động lại khi lỗi).");
                 return 0;
             }
+            case "tu-chay-khi-dang-nhap":
+                if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("Lệnh này dành cho Windows."); return 64; }
+                Console.WriteLine($"Đã đặt collector tự chạy khi đăng nhập Windows: {InstallUserAutostart()}");
+                return 0;
             case "go-dich-vu":
                 Sc($"stop {ServiceName}");
                 return Sc($"delete {ServiceName}");
@@ -98,29 +103,73 @@ public static class SetupTools
             Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService()) return null;
         var exe = Environment.ProcessPath!;
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase)) return null;
+        var autostart = args.Contains(AutostartFlag);
 
         if (Sc($"query {ServiceName}", quiet: true) == 0)
         {
+            if (autostart) { RemoveUserAutostart(); return 0; } // dịch vụ đã lo – lối tự chạy khi đăng nhập không cần nữa
             if (!ScOutput($"query {ServiceName}").Contains("RUNNING")) Sc($"start {ServiceName}", quiet: true);
             Console.WriteLine("Dịch vụ 'aito-collector' đã được cài và đang chạy nền (tự chạy lại mỗi khi bật máy). Cửa sổ này không cần mở.");
             Console.WriteLine("Muốn chạy tay để gỡ lỗi: dừng dịch vụ rồi chạy 'aito-collector --chay-tay'.");
             return 0;
         }
+        if (autostart) return null; // tự chạy khi đăng nhập (chưa có dịch vụ) → đo luôn, không hỏi gì
 
         Console.WriteLine("Lần đầu chạy: cài collector thành dịch vụ Windows để tự đo lại sau khi máy tính mở lại – bấm Yes ở hộp thoại quản trị.");
         try
         {
             using var p = Process.Start(new ProcessStartInfo(exe, "cai-dich-vu") { UseShellExecute = true, Verb = "runas" })!;
             p.WaitForExit();
-            if (p.ExitCode == 0) { Console.WriteLine("Đã cài dịch vụ – collector chạy nền từ bây giờ."); return 0; }
+            if (p.ExitCode == 0) { RemoveUserAutostart(); Console.WriteLine("Đã cài dịch vụ – collector chạy nền từ bây giờ."); return 0; }
             Console.Error.WriteLine($"Cài dịch vụ không thành công (mã {p.ExitCode}).");
         }
         catch (System.ComponentModel.Win32Exception)
         {
             Console.Error.WriteLine("Không được cấp quyền quản trị.");
         }
-        Console.Error.WriteLine("CẢNH BÁO: collector chạy tạm trong cửa sổ này – tắt máy/mất điện sẽ KHÔNG tự đo lại. Chạy lại và bấm Yes để cài dịch vụ.");
+        // Dự phòng không cần quyền quản trị: tự chạy mỗi khi đăng nhập Windows (bật máy → đăng nhập → đo tiếp, không thao tác gì).
+        var target = InstallUserAutostart();
+        Console.Error.WriteLine($"Chưa có dịch vụ: đã đặt collector TỰ CHẠY KHI ĐĂNG NHẬP Windows ({target}). Muốn đo cả khi chưa đăng nhập: chạy lại và bấm Yes.");
         return null;
+    }
+
+    public const string AutostartFlag = "--tu-khoi-dong";
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    public static string UserInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AitoCollector");
+
+    /// <summary>
+    /// Tự chạy khi đăng nhập (HKCU\…\Run – không cần quyền quản trị): chép chương trình vào %LOCALAPPDATA%\AitoCollector (không phụ thuộc
+    /// thư mục build/giải nén) rồi ghi lệnh "&lt;exe&gt; --tu-khoi-dong". Bản tự chạy sẽ tự thoát khi máy đã có dịch vụ. Trả về đường dẫn exe đã đăng ký.
+    /// </summary>
+    public static string InstallUserAutostart()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        var exe = Environment.ProcessPath!;
+        var appDir = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
+        if (!string.Equals(appDir, UserInstallDir, StringComparison.OrdinalIgnoreCase))
+        {
+            try { CopyDirectory(appDir, UserInstallDir); exe = Path.Combine(UserInstallDir, Path.GetFileName(exe)); }
+            catch (IOException) { /* bản cũ đang chạy giữ tệp – đăng ký bản hiện tại */ }
+        }
+        using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
+        key.SetValue(ServiceName, $"\"{exe}\" {AutostartFlag}");
+        return exe;
+    }
+
+    public static void RemoveUserAutostart()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+        key?.DeleteValue(ServiceName, throwOnMissingValue: false);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool FreeConsole();
+
+    /// <summary>Bản tự chạy khi đăng nhập chạy NGẦM: bỏ cửa sổ console để người dùng không vô tình đóng làm dừng đo.</summary>
+    public static void HideConsoleIfAutostart(string[] args)
+    {
+        if (OperatingSystem.IsWindows() && args.Contains(AutostartFlag)) FreeConsole();
     }
 
     private static void CopyDirectory(string from, string to)

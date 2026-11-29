@@ -30,6 +30,7 @@ journalctl -u aito-collector -f                                         # xem nh
 ```
 Windows (máy thu thập công trường – **bắt buộc chạy dạng dịch vụ** để tự đo lại sau mất điện/tắt máy, chủ dự án 29/11/2026):
 - Mở `aito-collector.exe` lần đầu → tự hỏi quyền quản trị (bấm **Yes**) → tự chép vào `C:\Program Files\AitoCollector`, cài dịch vụ `aito-collector` (tự chạy khi Windows khởi động, không cần đăng nhập; tự khởi động lại sau 10/30/60 s khi lỗi).
+- Không bấm Yes (không có quyền quản trị) → collector tự đặt **chạy khi đăng nhập Windows** (chép vào `%LOCALAPPDATA%\AitoCollector`, chạy ngầm); bật máy + đăng nhập là đo tiếp. Đặt thủ công: `aito-collector tu-chay-khi-dang-nhap`. Khi đã có dịch vụ, lối này tự gỡ.
 - Từ máy có mã nguồn: `powershell -ExecutionPolicy Bypass -File cong-cu\cai-collector-dich-vu.ps1` (publish bản tự chứa + cài dịch vụ).
 - Khóa máy, kho đệm ở `C:\ProgramData\AitoCollector` (giữ nguyên khi cài lại). Chạy tay để gỡ lỗi: dừng dịch vụ, `aito-collector --chay-tay`.
 - Mất điện thật: vào BIOS bật **Restore on AC Power Loss = Power On** để máy tự bật khi có điện; nên cắm UPS.

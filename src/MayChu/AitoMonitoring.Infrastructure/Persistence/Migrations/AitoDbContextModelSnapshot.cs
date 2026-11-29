@@ -2010,6 +2010,221 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.ToTable("gateway_sequence", "ops");
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GcFile", b =>
+                {
+                    b.Property<Guid>("FileId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<long>("ByteSize")
+                        .HasColumnType("bigint")
+                        .HasColumnName("byte_size");
+
+                    b.Property<int>("ChunkSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_size");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("format");
+
+                    b.Property<JsonDocument>("Metadata")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("metadata");
+
+                    b.Property<string>("MimeDetected")
+                        .HasColumnType("text")
+                        .HasColumnName("mime_detected");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("original_name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("PartCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("part_count");
+
+                    b.Property<string>("PartsReceived")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("parts_received");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("text")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("RelativeDir")
+                        .HasColumnType("text")
+                        .HasColumnName("relative_dir");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sha256");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("storage_key");
+
+                    b.Property<string>("UploadStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("upload_status");
+
+                    b.HasKey("FileId")
+                        .HasName("pk_file");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_file_expires_at");
+
+                    b.HasIndex("ProjectId", "CreatedAt")
+                        .HasDatabaseName("ix_file_project_id_created_at");
+
+                    b.ToTable("file", "gc", t =>
+                        {
+                            t.HasCheckConstraint("ck_gc_file_status", "upload_status IN ('UPLOADING','UPLOADED','REJECTED','EXPIRED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GcJob", b =>
+                {
+                    b.Property<Guid>("JobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt");
+
+                    b.Property<bool>("CancelRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancel_requested");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<JsonDocument>("Confirmations")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("confirmations");
+
+                    b.Property<JsonDocument>("Counts")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("counts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<JsonDocument>("Errors")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("errors");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.PrimitiveCollection<Guid[]>("FileIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("file_ids");
+
+                    b.Property<DateTimeOffset?>("HeartbeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("heartbeat_at");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<double>("Progress")
+                        .HasColumnType("double precision")
+                        .HasColumnName("progress");
+
+                    b.Property<string>("ProgressNote")
+                        .HasColumnType("text")
+                        .HasColumnName("progress_note");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<JsonDocument>("ResultAssets")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_assets");
+
+                    b.Property<JsonDocument>("Spec")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("spec");
+
+                    b.Property<string>("Stage")
+                        .HasColumnType("text")
+                        .HasColumnName("stage");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<JsonDocument>("Verification")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("verification");
+
+                    b.Property<JsonDocument>("Warnings")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("warnings");
+
+                    b.Property<string>("WorkerId")
+                        .HasColumnType("text")
+                        .HasColumnName("worker_id");
+
+                    b.HasKey("JobId")
+                        .HasName("pk_job1");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_job_status_created_at1");
+
+                    b.HasIndex("ProjectId", "OwnerId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_job_project_id_owner_id_idempotency_key");
+
+                    b.ToTable("job", "gc", t =>
+                        {
+                            t.HasCheckConstraint("ck_gc_job_status", "status IN ('UPLOADING','UPLOADED','INSPECTING','NEEDS_CONFIRMATION','READY','QUEUED','RUNNING','VERIFYING','COMPLETED','COMPLETED_WITH_WARNINGS','FAILED','CANCELLED')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>
                 {
                     b.Property<Guid>("BatchId")
@@ -5750,6 +5965,26 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_gateway_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GcFile", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_file_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GcJob", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_project_project_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.GeoImportBatch", b =>

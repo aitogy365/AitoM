@@ -29,6 +29,18 @@ if (args.Length > 0 && args[0] == "kiem-tra-suc-khoe")
     catch (Exception) { return 1; }
 }
 
+// AitoGeoConvert R02: tiến trình xử lý nền riêng (container geoconvert-worker, giới hạn RAM/CPU riêng – không làm nghẽn API)
+if (args.Length > 0 && args[0] == "geoconvert-worker")
+{
+    var wb = Host.CreateApplicationBuilder(args.Skip(1).ToArray());
+    // chỉ CSDL + GeoConvert: tắt mọi worker khác của AitoMonitoring trong tiến trình này
+    wb.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["ClickHouse:WorkerEnabled"] = "false", ["Mqtt:Enabled"] = "false", ["ClickHouse:Url"] = "" });
+    wb.Services.AddAitoInfrastructure(wb.Configuration);
+    AitoMonitoring.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(wb.Services, wb.Configuration, hostWorker: true);
+    await wb.Build().RunAsync();
+    return 0;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
@@ -36,6 +48,8 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
+AitoMonitoring.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(builder.Services, builder.Configuration,
+    hostWorker: AitoMonitoring.Infrastructure.GeoConvert.GcOptions.From(builder.Configuration).Worker == "process");
 builder.Services.AddAitoUserAuth();
 builder.Services.AddAitoRateLimits(builder.Configuration);
 builder.Services.AddSingleton<AitoMonitoring.Api.Tools.ToolsRateLimiter>();
@@ -120,6 +134,7 @@ app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();
 app.MapAnalysisEndpoints();
+AitoMonitoring.Api.Tools.GeoConvertEndpoints.MapGeoConvertEndpoints(app);
 
 await app.RunAsync();
 return 0;

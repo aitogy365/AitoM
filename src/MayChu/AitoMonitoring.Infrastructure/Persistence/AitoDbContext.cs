@@ -79,6 +79,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ForecastRun> ForecastRuns => Set<ForecastRun>();
     public DbSet<ForecastJob> ForecastJobs => Set<ForecastJob>();
     public DbSet<PointAttr> PointAttrs => Set<PointAttr>();
+    public DbSet<GcFile> GcFiles => Set<GcFile>();
+    public DbSet<GcJob> GcJobs => Set<GcJob>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -612,6 +614,27 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("tool_usage", "ops");
             e.HasKey(x => new { x.Day, x.Tool, x.Tier });
+        });
+        // AitoGeoConvert R02 (29/11/2026): tệp tải lên + tác vụ chuyển đổi – schema gc
+        b.Entity<GcFile>(e =>
+        {
+            e.ToTable("file", "gc", t => t.HasCheckConstraint("ck_gc_file_status", "upload_status IN ('UPLOADING','UPLOADED','REJECTED','EXPIRED')"));
+            e.HasKey(x => x.FileId);
+            e.Property(x => x.Metadata).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<GcJob>(e =>
+        {
+            e.ToTable("job", "gc", t => t.HasCheckConstraint("ck_gc_job_status",
+                "status IN ('UPLOADING','UPLOADED','INSPECTING','NEEDS_CONFIRMATION','READY','QUEUED','RUNNING','VERIFYING','COMPLETED','COMPLETED_WITH_WARNINGS','FAILED','CANCELLED')"));
+            e.HasKey(x => x.JobId);
+            foreach (var p in new[] { nameof(GcJob.Spec), nameof(GcJob.Counts), nameof(GcJob.Warnings), nameof(GcJob.Errors), nameof(GcJob.ResultAssets), nameof(GcJob.Verification), nameof(GcJob.Confirmations) })
+                e.Property(p).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.OwnerId, x.IdempotencyKey }).IsUnique();
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<GatewaySequenceState>(e =>
         {

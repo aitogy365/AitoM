@@ -45,11 +45,28 @@ public static class SetupTools
                 if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("Lệnh này dành cho Windows (Linux dùng systemd)."); return 64; }
                 EnsureMachineKey(o.TokenFile);
                 var exe = Environment.ProcessPath!;
-                var r = Sc($"create {ServiceName} binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"");
+                if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.Error.WriteLine("Hãy chạy lệnh từ bản đã publish (aito-collector.exe), không qua 'dotnet run'.");
+                    return 64;
+                }
+                var bin = $"binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"";
+                // Cài lại được: dịch vụ đã có (vd. bản cũ) → dừng, cập nhật đường dẫn; chưa có → tạo mới.
+                var exists = Sc($"query {ServiceName}", quiet: true) == 0;
+                if (exists)
+                {
+                    Sc($"stop {ServiceName}", quiet: true);
+                    for (var i = 0; i < 30 && !ScOutput($"query {ServiceName}").Contains("STOPPED"); i++) Thread.Sleep(1000);
+                }
+                var r = exists ? Sc($"config {ServiceName} {bin}") : Sc($"create {ServiceName} {bin}");
                 if (r != 0) { Console.Error.WriteLine("Không cài được dịch vụ – chạy lại trong cửa sổ PowerShell 'Run as administrator'."); return r; }
-                Sc($"failure {ServiceName} reset= 86400 actions= restart/60000/restart/60000/restart/60000");
+                Sc($"description {ServiceName} \"AitoMonitoring – thu thập số liệu datalogger, lưu bền tại chỗ, gửi về máy chủ\"", quiet: true);
+                // Mất điện/tắt máy/đăng xuất: dịch vụ tự chạy khi Windows khởi động (không cần đăng nhập).
+                // Lỗi: khởi động lại sau 10 s / 30 s / 60 s; failureflag 1 = cả khi tiến trình tự thoát với mã lỗi (không chỉ khi sập).
+                Sc($"failure {ServiceName} reset= 86400 actions= restart/10000/restart/30000/restart/60000");
+                Sc($"failureflag {ServiceName} 1");
                 Sc($"start {ServiceName}");
-                Console.WriteLine("Đã cài và khởi động dịch vụ 'aito-collector' (tự chạy khi bật máy, tự khởi động lại khi lỗi).");
+                Console.WriteLine("Đã cài và khởi động dịch vụ 'aito-collector' (tự chạy khi bật máy kể cả chưa đăng nhập, tự khởi động lại khi lỗi).");
                 return 0;
             }
             case "go-dich-vu":
@@ -59,9 +76,18 @@ public static class SetupTools
         return 64;
     }
 
-    private static int Sc(string arguments)
+    private static string ScOutput(string arguments)
     {
-        using var p = Process.Start(new ProcessStartInfo("sc.exe", arguments) { UseShellExecute = false })!;
+        using var p = Process.Start(new ProcessStartInfo("sc.exe", arguments) { UseShellExecute = false, RedirectStandardOutput = true })!;
+        var s = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return s;
+    }
+
+    private static int Sc(string arguments, bool quiet = false)
+    {
+        using var p = Process.Start(new ProcessStartInfo("sc.exe", arguments) { UseShellExecute = false, RedirectStandardOutput = quiet, RedirectStandardError = quiet })!;
+        if (quiet) { p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd(); }
         p.WaitForExit();
         return p.ExitCode;
     }

@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type SetupDatalogger, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
-import { ErrorBox, Ico, Modal, NumField, Where, type Tip } from '../ui'
+import { ErrorBox, Ico, Modal, NumField, type Tip } from '../ui'
+import { Where } from '../assist'
 import { notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'

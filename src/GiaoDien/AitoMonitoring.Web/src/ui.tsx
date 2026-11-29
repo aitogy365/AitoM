@@ -86,6 +86,8 @@ const ICONS: Record<string, string> = {
   logger: 'M4 5h16v14H4zm2 2v10h12V7zm2 2h3v2H8zm0 4h8v2H8z',
   link: 'M10.6 13.4a1 1 0 0 0 1.4 1.4l4.6-4.6a3 3 0 0 0-4.2-4.2L10 8.4l1.4 1.4 2.4-2.4a1 1 0 0 1 1.4 1.4zm2.8-2.8a1 1 0 0 0-1.4-1.4L7.4 13.8a3 3 0 0 0 4.2 4.2l2.4-2.4-1.4-1.4-2.4 2.4a1 1 0 0 1-1.4-1.4z',
   project: 'M3 6h7l2 2h9v11H3zm2 4v7h14v-7z',
+  assist: 'M12 2a8 8 0 0 1 8 8c0 3-1.6 5.2-4 6.5V20l-4-2h-.1A8 8 0 1 1 12 2zm-1 4v2h2V6zm0 4v6h2v-6z',
+  phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z',
 }
 /** Biểu tượng nét đơn của chuẩn biểu mẫu (SVG nội bộ, theo màu chữ). */
 export function Ico({ name, size = 16 }: { name: keyof typeof ICONS | string; size?: number }) {
@@ -109,23 +111,6 @@ export function NumField({ label, unit, value, onChange, required, hint, classNa
 }
 
 export interface Tip { kind: 'todo' | 'err' | 'info' | 'ok'; text: string }
-/**
- * "Đang ở đâu" + Trợ lý (chủ dự án 29/11/2026): đường dẫn vị trí hiện tại và danh sách việc cần làm tiếp, tính từ dữ liệu đang nhập.
- * Thu gọn được; trạng thái thu/mở nhớ theo trình duyệt.
- */
-export function Where({ path, tips }: { path: string[]; tips?: Tip[] }) {
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem('aito.assist') !== '0' } catch { return true } })
-  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('aito.assist', v ? '1' : '0') } catch { /* bỏ qua */ } }
-  const todo = (tips ?? []).filter(t => t.kind === 'todo' || t.kind === 'err').length
-  return <div className="where">
-    <nav className="crumbs" aria-label={tx('Bạn đang ở')}><span className="crumb-k">{tx('Bạn đang ở')}</span>
-      {path.map((p, i) => <span key={i} className={i === path.length - 1 ? 'crumb on' : 'crumb'}>{p}</span>)}</nav>
-    {tips && <button type="button" className={'assist-btn' + (todo ? ' has' : '')} aria-expanded={open} onClick={toggle}>
-      <Ico name="info" />{tx('Trợ lý')}{todo > 0 && <b>{todo}</b>}</button>}
-    {tips && open && <ul className="assist">{tips.map((t, i) => <li key={i} className={t.kind}>{t.text}</li>)}</ul>}
-  </div>
-}
-
 export function StatusTag({ status }: { status: string }) {
   const t = useT()
   return status === 'active'

@@ -1,3 +1,4 @@
+import { AssistProvider, Assistant } from './assist'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
@@ -208,7 +209,10 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'tools') page = <ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
+  const subLabel = sub && SUB_LABELS[sub] ? tx(SUB_LABELS[sub]) : sub && current.id === 'tools' ? sub : ''
+  const crumbs = [t(current.label), ...(subLabel ? [subLabel] : [])]
   return (
+    <AssistProvider>
     <div className={'shell' + (navOpen ? ' nav-open' : '') + (mini ? ' nav-mini' : '')}>
       <aside className="sidebar">
         <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
@@ -229,7 +233,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}>☰</button>
           {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
             title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}>← {backLabel}</button>}
-          <h2 className="page-title">{t(current.label)}</h2>
+          <h2 className="page-title">{t(current.label)}{subLabel && <span className="page-sub">› {subLabel}</span>}</h2>
           <div className="spacer" />
           {/* Logo đơn vị phát triển luôn hiện trên thanh trên cùng (chủ dự án 27/11/2026) */}
           <span className="topbar-maker" title={tx('Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331')}>
@@ -242,7 +246,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}
+      <Assistant route={path} crumbs={crumbs} />
     </div>
+    </AssistProvider>
   )
 }
 

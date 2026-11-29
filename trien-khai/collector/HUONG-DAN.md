@@ -28,7 +28,11 @@ sudo usermod -aG dialout aito-collector                                # quyền
 sudo cp aito-collector.service /etc/systemd/system/ && sudo systemctl enable --now aito-collector
 journalctl -u aito-collector -f                                         # xem nhật ký
 ```
-Windows: `sc.exe create aito-collector binPath= "C:\aito-collector\aito-collector.exe" start= auto`; tệp khóa máy (C:\ProgramData\AitoCollector	oken) chỉ cho tài khoản dịch vụ đọc.
+Windows (máy thu thập công trường – **bắt buộc chạy dạng dịch vụ** để tự đo lại sau mất điện/tắt máy, chủ dự án 29/11/2026):
+- Mở `aito-collector.exe` lần đầu → tự hỏi quyền quản trị (bấm **Yes**) → tự chép vào `C:\Program Files\AitoCollector`, cài dịch vụ `aito-collector` (tự chạy khi Windows khởi động, không cần đăng nhập; tự khởi động lại sau 10/30/60 s khi lỗi).
+- Từ máy có mã nguồn: `powershell -ExecutionPolicy Bypass -File cong-cu\cai-collector-dich-vu.ps1` (publish bản tự chứa + cài dịch vụ).
+- Khóa máy, kho đệm ở `C:\ProgramData\AitoCollector` (giữ nguyên khi cài lại). Chạy tay để gỡ lỗi: dừng dịch vụ, `aito-collector --chay-tay`.
+- Mất điện thật: vào BIOS bật **Restore on AC Power Loss = Power On** để máy tự bật khi có điện; nên cắm UPS.
 
 ## 3. Kiểm tra
 - Menu 05 → Thiết bị → Collector → **Sức khỏe**: heartbeat, số mẫu chờ gửi, lần xác nhận cuối, chẩn đoán, thiết bị chưa đăng ký.

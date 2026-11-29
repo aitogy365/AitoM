@@ -6,9 +6,12 @@ using AitoMonitoring.Collector.Core.Upload;
 // aito-collector – thu nhận dữ liệu thiết bị, đệm bền, gửi về AitoMonitoring (ICD-R01-03).
 // Cấu hình: appsettings.json (+ biến môi trường AITO__...). Token máy đọc từ tệp riêng (Collector:TokenFile), không nằm trong cấu hình.
 // QĐ 25/11: KHÔNG còn mã kết nối – lần đầu chạy tự sinh khóa máy (ngầm), tự đăng ký lên website; AITOGY bấm Gán ở "Phát hiện thiết bị".
-// Thiết lập tại máy trạm: cai-dich-vu | go-dich-vu
+// Thiết lập tại máy trạm: cai-dich-vu | go-dich-vu (Windows: mở exe lần đầu là tự cài dịch vụ; chạy tay gỡ lỗi: --chay-tay)
 // Công cụ kiểm tra RS485 tại chỗ (không cần máy chủ/token, chỉ đọc): cong-com | quet-rs485 | kiem-tra-rs485
 if (args.Length > 0 && Rs485Tools.Commands.Contains(args[0])) return await Rs485Tools.RunAsync(args);
+// Máy thu thập công trường phải tự đo lại sau khi máy tính mở lại (29/11/2026): mở tay lần đầu → tự cài dịch vụ Windows. Gỡ lỗi: --chay-tay
+if (args.Length == 0 || args[0].StartsWith('-')) { if (SetupTools.EnsureServiceOnWindows(args) is { } exit) return exit; }
+args = args.Where(a => a != "--chay-tay").ToArray();
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = "aito-collector");

@@ -2,7 +2,7 @@
 # Sau khi cài: mất điện / tắt máy / đăng xuất rồi bật lại → collector tự chạy khi Windows khởi động, không cần đăng nhập.
 # Cách dùng (tự xin quyền quản trị):  powershell -ExecutionPolicy Bypass -File cong-cu\cai-collector-dich-vu.ps1
 # Không đụng khóa máy và kho đệm tại C:\ProgramData\AitoCollector (máy giữ nguyên dự án đã gán, số liệu chưa gửi vẫn còn).
-param([string]$ThuMuc = 'C:\AitoCollector')
+param([string]$ThuMuc = (Join-Path $env:ProgramFiles 'AitoCollector'))
 $ErrorActionPreference = 'Stop'
 
 $laQuanTri = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)

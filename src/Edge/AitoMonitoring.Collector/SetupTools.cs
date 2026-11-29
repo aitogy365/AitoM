@@ -47,10 +47,9 @@ public static class SetupTools
                 var exe = Environment.ProcessPath!;
                 if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.Error.WriteLine("Hãy chạy lệnh từ bản đã publish (aito-collector.exe), không qua 'dotnet run'.");
+                    Console.Error.WriteLine("Hãy chạy lệnh từ aito-collector.exe, không qua 'dotnet run'.");
                     return 64;
                 }
-                var bin = $"binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"";
                 // Cài lại được: dịch vụ đã có (vd. bản cũ) → dừng, cập nhật đường dẫn; chưa có → tạo mới.
                 var exists = Sc($"query {ServiceName}", quiet: true) == 0;
                 if (exists)
@@ -58,6 +57,15 @@ public static class SetupTools
                     Sc($"stop {ServiceName}", quiet: true);
                     for (var i = 0; i < 30 && !ScOutput($"query {ServiceName}").Contains("STOPPED"); i++) Thread.Sleep(1000);
                 }
+                // Chép chương trình vào thư mục cố định (Program Files\AitoCollector) – dịch vụ không phụ thuộc nơi giải nén/thư mục build.
+                var appDir = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\');
+                if (!string.Equals(appDir, InstallDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    CopyDirectory(appDir, InstallDir);
+                    exe = Path.Combine(InstallDir, Path.GetFileName(exe));
+                    Console.WriteLine($"Đã chép chương trình vào {InstallDir}");
+                }
+                var bin = $"binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"";
                 var r = exists ? Sc($"config {ServiceName} {bin}") : Sc($"create {ServiceName} {bin}");
                 if (r != 0) { Console.Error.WriteLine("Không cài được dịch vụ – chạy lại trong cửa sổ PowerShell 'Run as administrator'."); return r; }
                 Sc($"description {ServiceName} \"AitoMonitoring – thu thập số liệu datalogger, lưu bền tại chỗ, gửi về máy chủ\"", quiet: true);
@@ -74,6 +82,54 @@ public static class SetupTools
                 return Sc($"delete {ServiceName}");
         }
         return 64;
+    }
+
+    public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "AitoCollector");
+
+    /// <summary>
+    /// Máy thu thập tại công trường phải TỰ ĐO LẠI sau khi máy tính mở lại (chủ dự án 29/11/2026) → trên Windows, mở aito-collector.exe
+    /// bằng tay mà chưa có dịch vụ thì tự cài thành dịch vụ (xin quyền quản trị một lần qua UAC) rồi để dịch vụ chạy.
+    /// Trả về mã thoát nếu tiến trình này nên dừng (dịch vụ đã/đang chạy thay), null nếu cứ chạy tay trong cửa sổ.
+    /// Chạy tay để gỡ lỗi: thêm tham số --chay-tay.
+    /// </summary>
+    public static int? EnsureServiceOnWindows(string[] args)
+    {
+        if (!OperatingSystem.IsWindows() || args.Contains("--chay-tay") ||
+            Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService()) return null;
+        var exe = Environment.ProcessPath!;
+        if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase)) return null;
+
+        if (Sc($"query {ServiceName}", quiet: true) == 0)
+        {
+            if (!ScOutput($"query {ServiceName}").Contains("RUNNING")) Sc($"start {ServiceName}", quiet: true);
+            Console.WriteLine("Dịch vụ 'aito-collector' đã được cài và đang chạy nền (tự chạy lại mỗi khi bật máy). Cửa sổ này không cần mở.");
+            Console.WriteLine("Muốn chạy tay để gỡ lỗi: dừng dịch vụ rồi chạy 'aito-collector --chay-tay'.");
+            return 0;
+        }
+
+        Console.WriteLine("Lần đầu chạy: cài collector thành dịch vụ Windows để tự đo lại sau khi máy tính mở lại – bấm Yes ở hộp thoại quản trị.");
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(exe, "cai-dich-vu") { UseShellExecute = true, Verb = "runas" })!;
+            p.WaitForExit();
+            if (p.ExitCode == 0) { Console.WriteLine("Đã cài dịch vụ – collector chạy nền từ bây giờ."); return 0; }
+            Console.Error.WriteLine($"Cài dịch vụ không thành công (mã {p.ExitCode}).");
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            Console.Error.WriteLine("Không được cấp quyền quản trị.");
+        }
+        Console.Error.WriteLine("CẢNH BÁO: collector chạy tạm trong cửa sổ này – tắt máy/mất điện sẽ KHÔNG tự đo lại. Chạy lại và bấm Yes để cài dịch vụ.");
+        return null;
+    }
+
+    private static void CopyDirectory(string from, string to)
+    {
+        foreach (var dir in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, dir)));
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            File.Copy(file, Path.Combine(to, Path.GetRelativePath(from, file)), overwrite: true);
     }
 
     private static string ScOutput(string arguments)

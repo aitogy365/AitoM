@@ -119,7 +119,7 @@ public static class ForecastReportBuilder
         ["SETTLEMENT_STRUCTURE"] = ("Lún công trình", "Structure settlement"),
         ["SETTLEMENT_EXCAVATION"] = ("Lún quanh hố đào sâu", "Settlement around a deep excavation"),
         ["DAM_DISPLACEMENT"] = ("Chuyển vị đập", "Dam displacement"),
-        ["DAM_SEEPAGE"] = ("Thấm và áp lực nước lỗ rỗng", "Seepage and pore water pressure"),
+        ["DAM_SEEPAGE"] = ("Thấm và áp lực nước lỗ rỗng", "Seepage and Pore Water Pressure"),
     };
 
     /// <summary>Báo cáo lần dự báo cho các mô hình chung (tiệm cận, HST/HTT/HST động, ARX, Kalman).</summary>

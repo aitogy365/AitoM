@@ -60,7 +60,7 @@
     "0 10 v"
    ],
    "answer": {
-    "vi": "Dây rung: Piezometer (áp lực nước lỗ rỗng), Inclinometer đặt cố định 1/2 trục, Strain Gauge, Settlement (lún thủy tĩnh, có cảm biến chuẩn), Pressure Cell (áp lực đất), Load Cell, Rebar Stress Meter, Tiltmeter 1/2 trục, Stressmeter, Weir Monitor (đập tràn chữ V, chữ nhật, máng Parshall). Analog: mực nước, inclinometer, áp suất, lưu lượng, khoảng cách (4–20 mA), cảm biến 4–20 mA/0–10 V tự chọn đại lượng. Hãng có công thức riêng: Geokon (4500, 4800, 4200, 4911, 4400, 4430, 4700, 4900, 4650/4660, 6300, 6350), ACE (1510/1560, 1910, 1810, 1240, 1265, 1010, 1310/1320, 1380…), GINTEC.",
+    "vi": "Dây rung: Piezometer (áp lực nước lỗ rỗng), Inclinometer đặt cố định 1/2 trục, Strain Gauge, Settlement (chuyển vị đứng, đo thủy tĩnh, có cảm biến chuẩn), Pressure Cell (áp lực nền đắp), Load Cell, Rebar Stress Meter, Tiltmeter 1/2 trục, Stressmeter, Weir Monitor (đập tràn chữ V, chữ nhật, máng Parshall). Analog: mực nước, inclinometer, áp suất, lưu lượng, khoảng cách (4–20 mA), cảm biến 4–20 mA/0–10 V tự chọn đại lượng. Hãng có công thức riêng: Geokon (4500, 4800, 4200, 4911, 4400, 4430, 4700, 4900, 4650/4660, 6300, 6350), ACE (1510/1560, 1910, 1810, 1240, 1265, 1010, 1310/1320, 1380…), GINTEC.",
     "en": "VW and analog sensor families; brand formulas for Geokon, ACE and GINTEC."
    },
    "steps": [],

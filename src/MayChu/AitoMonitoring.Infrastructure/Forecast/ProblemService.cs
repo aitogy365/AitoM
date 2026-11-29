@@ -57,7 +57,7 @@ public sealed class ProblemService(AitoDbContext db, AnalyticsService analytics,
             [new(Hydrostatic.Hst, "HST", true, null, ["RESERVOIR_UP"]), new(Hydrostatic.Htt, "HTT", true, null, ["RESERVOIR_UP", "AIR_TEMP|CONCRETE_TEMP"]), new(Hydrostatic.HstDynamic, L("HST động (độ trễ τ)", "Dynamic HST (lag τ)"), true, null, ["RESERVOIR_UP"]),
              new(Arx.Code, "ARX", true, null, ["RESERVOIR_UP"]), new(Kalman.Code, L("Không gian trạng thái (A06, thử nghiệm)", "State space (A06, experimental)"), true, null, ["RESERVOIR_UP"]), .. Disabled()],
             ["LAG"]),
-        new("DAM_SEEPAGE", L("Thấm và áp lực nước lỗ rỗng", "Seepage and pore water pressure"), "DAP", ["PORE_PRESSURE", "HEAD", "GROUNDWATER"], ["RESERVOIR_UP", "RESERVOIR_DOWN", "RAIN"],
+        new("DAM_SEEPAGE", L("Thấm và áp lực nước lỗ rỗng", "Seepage and Pore Water Pressure"), "DAP", ["PORE_PRESSURE", "HEAD", "GROUNDWATER"], ["RESERVOIR_UP", "RESERVOIR_DOWN", "RAIN"],
             [new(Arx.Code, "ARX / ARIMAX (M01)", true, null, ["RESERVOIR_UP"]), new(Kalman.Code, "Kalman (M02)", true, null, ["RESERVOIR_UP"]), new(Hydrostatic.Hst, "HST", true, null, ["RESERVOIR_UP"]),
              new(Hydrostatic.HstDynamic, L("HST động (độ trễ τ)", "Dynamic HST (lag τ)"), true, null, ["RESERVOIR_UP"]), .. Disabled()],
             ["GRADIENT", "LAG"]),
@@ -317,7 +317,7 @@ public sealed class ProblemService(AitoDbContext db, AnalyticsService analytics,
         if (ua != "m" || ub != "m") throw new ForecastException("INVALID_UNIT", L("Gradient cần cao độ cột nước (vai trò HEAD, m) – so sánh cột nước, không so sánh kPa.", "The gradient needs piezometric head (role HEAD, m) – compare heads, not kPa."));
         var da = Align.Daily(sa, from, to); var dbs = Align.Daily(sb, from, to);
         var series = da.Zip(dbs).Where(z => z.First.V is not null && z.Second.V is not null).Select(z => new { t = z.First.T, ha = z.First.V, hb = z.Second.V, i = Spatial.Gradient(z.First.V!.Value, z.Second.V!.Value, l) }).ToList();
-        return new { l, roles = new[] { ra, rb }, series, caution = L("Chỉ có ý nghĩa khi hai điểm cùng miền thủy lực và L đúng hướng phân tích – không suy diễn mặt thấm từ điểm rời rạc.", "Meaningful only if both points share a hydraulic domain and L follows the analysis direction – no phreatic surface is inferred from discrete points.") };
+        return new { l, roles = new[] { ra, rb }, series, caution = L("Chỉ có ý nghĩa khi hai điểm cùng miền thủy lực và L đúng hướng phân tích – không suy diễn đường bão hòa từ điểm rời rạc.", "Meaningful only if both points share a hydraulic domain and L follows the analysis direction – no Phreatic Line is inferred from discrete points.") };
     }
 
     public async Task<object> LagAsync(Guid projectId, Guid target, Guid driver, DateTimeOffset from, DateTimeOffset to, int maxLag, CancellationToken ct)

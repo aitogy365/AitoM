@@ -104,7 +104,7 @@ public static class Physics
     public static IFittedModel FitCantilever(SeriesSet data, DateTimeOffset origin, double hd, double baseEl, double z)
     {
         if (!(hd > 0) || !(z > 0)) throw new ForecastException("MISSING_GEOMETRY", Lx.T("Cần chiều cao đập Hd và cao độ điểm đo z trên đáy (m).", "Dam height Hd and sensor height z above the base (m) are required."));
-        if (!data.Drivers.TryGetValue(Hydrostatic.H, out var hs0)) throw new ForecastException("MISSING_DRIVER", Lx.T("Thiếu mực nước thượng lưu.", "Missing the upstream water level."));
+        if (!data.Drivers.TryGetValue(Hydrostatic.H, out var hs0)) throw new ForecastException("MISSING_DRIVER", Lx.T("Thiếu mực nước hồ.", "Missing the Reservoir Water Level."));
         var hs = Align.Clean(hs0); var rows = new List<(DateTimeOffset T, double Y, double F)>();
         var t0 = data.Y.Count > 0 ? Align.Clean(data.Y)[0].T : origin;
         foreach (var p in Align.Clean(data.Y.Where(q => q.T <= origin)))

@@ -194,7 +194,7 @@ public static class Hydrostatic
 
     public static IFittedModel Fit(string kind, SeriesSet data, DateTimeOffset origin, Options o)
     {
-        if (!data.Drivers.TryGetValue(H, out var hRaw)) throw new ForecastException("MISSING_DRIVER", Lx.T("Thiếu chuỗi mực nước thượng lưu (vai trò RESERVOIR_UP).", "Missing the upstream water level series (role RESERVOIR_UP)."));
+        if (!data.Drivers.TryGetValue(H, out var hRaw)) throw new ForecastException("MISSING_DRIVER", Lx.T("Thiếu chuỗi mực nước hồ (vai trò RESERVOIR_UP).", "Missing the Reservoir Water Level series (role RESERVOIR_UP)."));
         var hs = Align.Clean(hRaw);
         if (kind == Htt && !data.Drivers.ContainsKey(Temp)) throw new ForecastException("MISSING_DRIVER", Lx.T("HTT cần chuỗi nhiệt độ (AIR_TEMP/CONCRETE_TEMP) – không tự thay bằng 0.", "HTT needs a temperature series (AIR_TEMP/CONCRETE_TEMP) – never replaced by 0."));
         var taus = kind == HstDynamic ? new[] { 3.0, 7, 15, 30, 60, 90 } : [0.0];

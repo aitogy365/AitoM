@@ -31,7 +31,7 @@ public static class OfficeReportRenderer
             main.Document = new W.Document(new W.Body());
             var body = main.Document.Body!;
             AddStyles(main);
-            body.Append(Para(d.TemplateTitle.ToUpperInvariant(), "Title"));
+            body.Append(Para(d.TemplateTitle, "Title"));
             body.Append(Para($"{d.ProjectCode} – {d.ProjectName}", "Subtitle"));
             if (d.CustomerName is { } cn) body.Append(Para(cn));
             body.Append(Para(d.Tool ? $"{d.L("Kết quả tính toán · lập lúc", "Calculation results · generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoMonitoring Tools"

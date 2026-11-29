@@ -738,7 +738,7 @@
    "role": "all",
    "title": {
     "vi": "Thấm và áp lực nước lỗ rỗng",
-    "en": "Seepage and pore pressure"
+    "en": "Seepage and Pore Water Pressure"
    },
    "keys": [
     "tham",
@@ -1365,7 +1365,7 @@
        "v": "ap",
        "l": {
         "vi": "Áp lực nước / cột nước đo áp",
-        "en": "Pore pressure / head"
+        "en": "Pore Water Pressure / head"
        }
       },
       {

@@ -27,7 +27,7 @@ const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg(
 /** Tên loại cảm biến theo thứ nguyên của đại lượng (nhóm cột trái – bản mẫu chủ dự án 27/11/2026); chưa có tên → mã đại lượng. */
 const DIM: Record<string, MsgRef> = {
   PRESSURE: msg('Áp lực'), TEMPERATURE: msg('Nhiệt độ'), STRAIN: msg('Biến dạng'), DISPLACEMENT: msg('Chuyển vị'), LENGTH: msg('Chuyển vị'), FORCE: msg('Lực'),
-  ANGLE: msg('Góc nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'),
+  ANGLE: msg('Nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'),
 }
 const typeName = (m: DataMeasurement) => DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
 const DEV: Record<string, [string, MsgRef]> = {

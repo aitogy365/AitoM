@@ -56,7 +56,7 @@ public static class PdfReportRenderer
         // Bìa – lấy từ dự án hiện hành, không điền thông tin giả (REP-B4-003)
         c.NewPage();
         c.Y = c.Page.Height.Point * 0.28;
-        Text(c, d.TemplateTitle.ToUpperInvariant(), F(RS.Title + 4, true), Navy);
+        Text(c, d.TemplateTitle, F(RS.Title + 4, true), Navy);
         c.Y += 6;
         Text(c, $"{d.ProjectCode} – {d.ProjectName}", F(RS.Title - 2, true), Ink);
         if (d.CustomerName is { } cn) Text(c, cn, F(RS.Subtitle), Muted);

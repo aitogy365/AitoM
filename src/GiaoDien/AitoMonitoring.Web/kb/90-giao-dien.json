@@ -8576,35 +8576,6 @@
    ]
   },
   {
-   "id": "ui-goc-nghieng-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Góc nghiêng",
-    "en": "Tilt"
-   },
-   "keys": [
-    "Góc nghiêng",
-    "Tilt"
-   ],
-   "answer": {
-    "vi": "«Góc nghiêng» nằm ở Dữ liệu.",
-    "en": "\"Tilt\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Góc nghiêng",
-     "say": {
-      "vi": "Đây là «Góc nghiêng» (Dữ liệu).",
-      "en": "This is \"Tilt\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-muc-nuoc-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -24210,15 +24181,15 @@
    "role": "all",
    "title": {
     "vi": "Thấm và áp lực nước lỗ rỗng",
-    "en": "Seepage and pore pressure"
+    "en": "Seepage and Pore Water Pressure"
    },
    "keys": [
     "Thấm và áp lực nước lỗ rỗng",
-    "Seepage and pore pressure"
+    "Seepage and Pore Water Pressure"
    ],
    "answer": {
     "vi": "«Thấm và áp lực nước lỗ rỗng» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Seepage and pore pressure\" is on Tools › analysis & forecast."
+    "en": "\"Seepage and Pore Water Pressure\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
@@ -24227,7 +24198,7 @@
      "text": "Thấm và áp lực nước lỗ rỗng",
      "say": {
       "vi": "Đây là «Thấm và áp lực nước lỗ rỗng» (Tools › phân tích – dự báo).",
-      "en": "This is \"Seepage and pore pressure\" (Tools › analysis & forecast)."
+      "en": "This is \"Seepage and Pore Water Pressure\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -24558,15 +24529,15 @@
    "role": "all",
    "title": {
     "vi": "Mực nước hồ H (m)",
-    "en": "Reservoir level H (m)"
+    "en": "Reservoir Water Level H (m)"
    },
    "keys": [
     "Mực nước hồ H (m)",
-    "Reservoir level H (m)"
+    "Reservoir Water Level H (m)"
    ],
    "answer": {
     "vi": "«Mực nước hồ H (m)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Reservoir level H (m)\" is on Tools › analysis & forecast."
+    "en": "\"Reservoir Water Level H (m)\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
@@ -24575,7 +24546,7 @@
      "text": "Mực nước hồ H (m)",
      "say": {
       "vi": "Đây là «Mực nước hồ H (m)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Reservoir level H (m)\" (Tools › analysis & forecast)."
+      "en": "This is \"Reservoir Water Level H (m)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -24610,30 +24581,30 @@
    ]
   },
   {
-   "id": "ui-mua-mm-tools",
+   "id": "ui-luong-mua-mm-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Mưa (mm)",
-    "en": "Rain (mm)"
+    "vi": "Lượng mưa (mm)",
+    "en": "Rainfall (mm)"
    },
    "keys": [
-    "Mưa (mm)",
-    "Rain (mm)"
+    "Lượng mưa (mm)",
+    "Rainfall (mm)"
    ],
    "answer": {
-    "vi": "«Mưa (mm)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Rain (mm)\" is on Tools › analysis & forecast."
+    "vi": "«Lượng mưa (mm)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Rainfall (mm)\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Mưa (mm)",
+     "text": "Lượng mưa (mm)",
      "say": {
-      "vi": "Đây là «Mưa (mm)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Rain (mm)\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Lượng mưa (mm)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Rainfall (mm)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -35889,7 +35860,7 @@
     },
     {
      "vi": "Ngày | Mực nước hồ H (m) | Giá trị quan trắc",
-     "en": "Date | Reservoir level H (m) | Measured value"
+     "en": "Date | Reservoir Water Level H (m) | Measured value"
     },
     {
      "vi": "Từ điểm | Đến điểm | Chênh cao (m) | Chiều dài tuyến (km)",
@@ -36316,8 +36287,8 @@
      "en": "HST · HTT · dynamic HST · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · cantilever · hybrid: water-level scenario forecast, rolling validation, baseline comparison."
     },
     {
-     "vi": "Áp lực/cột nước theo mực hồ, mưa: ARX · Kalman · HST · học máy · thấm khuếch tán 1D · lai; tương quan trễ, gradient thấm giữa hai điểm.",
-     "en": "Pressure/head versus reservoir level, rain: ARX · Kalman · HST · ML · 1D diffusion seepage · hybrid; lag correlation, hydraulic gradient between two points."
+     "vi": "Áp lực/cột nước theo mực nước hồ, lượng mưa: ARX · Kalman · HST · học máy · thấm khuếch tán 1D · lai; tương quan trễ, gradient thấm giữa hai điểm.",
+     "en": "Pressure/head versus Reservoir Water Level, Rainfall: ARX · Kalman · HST · ML · 1D diffusion seepage · hybrid; lag correlation, hydraulic gradient between two points."
     },
     {
      "vi": "Hyperbol · hàm mũ · Gompertz · ARX · Kalman · học máy · cố kết Terzaghi theo lịch đắp tải · lai; kiểm định cuộn và khoảng dự báo hiệu chỉnh.",

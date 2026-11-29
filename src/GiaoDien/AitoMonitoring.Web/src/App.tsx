@@ -79,7 +79,7 @@ function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void 
   return (
     <div className="lang" role="group" aria-label="language">
       {(['vi', 'en'] as const).map(l => (
-        <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+        <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>
       ))}
     </div>
   )

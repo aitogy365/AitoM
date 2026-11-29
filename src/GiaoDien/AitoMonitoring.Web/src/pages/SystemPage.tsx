@@ -79,7 +79,7 @@ function Accounts({ me }: { me: Me }) {
             <dl>
               <dt>{t('email')}</dt><dd>{sel.email}</dd>
               <dt>{t('role')}</dt><dd>{sel.role === 'AITOGY_ADMIN' ? t('roleAdmin') : `${t('roleViewer')} – ${sel.customerName}`}</dd>
-              <dt>{t('language')}</dt><dd>{sel.preferredLanguage.toUpperCase()}</dd>
+              <dt>{t('language')}</dt><dd>{sel.preferredLanguage === 'en' ? 'English' : 'Tiếng Việt'}</dd>
               <dt>{t('status')}</dt><dd><StatusTag status={sel.status} /></dd>
               <dt>{t('mfaTitle')}</dt><dd><span className={'tag ' + (sel.mfaEnabled ? 'ok' : 'off')}>{sel.mfaEnabled ? t('mfaOn') : t('mfaOff')}</span></dd>
             </dl>

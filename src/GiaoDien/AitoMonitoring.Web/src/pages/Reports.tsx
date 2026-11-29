@@ -136,7 +136,7 @@ export function ReportsPage() {
             <button type="button" className="small" disabled={busy} onClick={() => { setDoc(null) }}>{tx('Làm mới dữ liệu')}</button></div>
           <nav className="toc small">{doc.sections.map((s, i) => <a key={s.id} href={`#bc-${s.id}`} onClick={e => { e.preventDefault(); document.getElementById(`bc-${s.id}`)?.scrollIntoView() }}>{i + 1}. {s.title}</a>)}</nav>
           <article className="page">
-            <h2>{doc.templateTitle.toUpperCase()}</h2>
+            <h2>{doc.templateTitle}</h2>
             <p><b>{doc.projectCode} – {doc.projectName}</b>{doc.customerName && <> · {doc.customerName}</>}</p>
             <p>{doc.period.label}</p>
             {doc.warnings.map(w => <div key={w} className="alert warn">{w}</div>)}

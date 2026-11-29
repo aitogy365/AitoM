@@ -119,7 +119,7 @@ const L = {
     step1: '1. Input data', step2: '2. Parameters', step3: '3. Results', sample: 'Use sample data', clear: 'Clear', solve: 'Calculate', solving: 'Calculating…',
     pasteHint: 'Paste straight from Excel (one record per line, columns separated by tab, semicolon or spaces). A header line is skipped.',
     cols: {
-      hst: 'Date | Reservoir level H (m) | Measured value', leveling: 'From | To | Height difference (m) | Line length (km)', settlement: 'Date | Settlement (mm, downward positive)',
+      hst: 'Date | Reservoir Water Level H (m) | Measured value', leveling: 'From | To | Height difference (m) | Line length (km)', settlement: 'Date | Settlement (mm, downward positive)',
     } as Record<string, string>,
     name: 'Object name (printed on the report)', unit: 'Unit of the measured value', hdeg: 'Water level polynomial degree', harm: 'Seasonal harmonic pairs', tlin: 'Linear time θ', tlog: 'Log time ln θ',
     fixed: 'Fixed benchmarks (one per line: name  height m) – empty = free network', sigma: 'Std. dev. per km (mm/√km)', approx: 'Approximate height (free network, m)',
@@ -834,7 +834,7 @@ export function PublicTools({ lang, setLang, onLogin }: { lang: 'vi' | 'en'; set
       <a href="#/tools" className="tl-brand"><img src="/favicon.svg" alt="" width={34} height={34} /><span><b>AitoMonitoring</b> Tools</span></a>
       <span className="grow" />
       <img className="tl-maker" src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={92} height={35} />
-      <div className="lang" role="group" aria-label="language">{(['vi', 'en'] as const).map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+      <div className="lang" role="group" aria-label="language">{(['vi', 'en'] as const).map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>)}</div>
       <button type="button" className="primary" onClick={onLogin}>{t.login}</button>
     </header>
     {!sub && <section className="tl-hero">

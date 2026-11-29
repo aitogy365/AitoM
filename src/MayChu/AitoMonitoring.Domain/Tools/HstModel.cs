@@ -85,7 +85,7 @@ public static class HstModel
         trend *= 3.6525; // dθ = 1 ↔ 100 ngày → theo năm
 
         var notes = new List<string>();
-        if (r2 < 0.7) notes.Add(Lx.T($"R² = {r2:0.000} thấp: mô hình giải thích được ít biến thiên – có thể thiếu yếu tố (nhiệt độ bê tông, mưa…) hoặc số liệu nhiễu.", $"R² = {r2:0.000} is low: the model explains little of the variation – a factor may be missing (concrete temperature, rainfall…) or the data is noisy."));
+        if (r2 < 0.7) notes.Add(Lx.T($"R² = {r2:0.000} thấp: mô hình giải thích được ít biến thiên – có thể thiếu yếu tố (nhiệt độ bê tông, mưa…) hoặc số liệu nhiễu.", $"R² = {r2:0.000} is low: the model explains little of the variation – a factor may be missing (Concrete Temperature, Rainfall…) or the data is noisy."));
         if (dw < 1.2) notes.Add(Lx.T($"Durbin–Watson = {dw:0.00} < 1,2: phần dư tự tương quan mạnh – sai số chuẩn có thể bị đánh giá thấp, nên xem lại thành phần còn thiếu.", $"Durbin–Watson = {dw:0.00} < 1.2: residuals are strongly autocorrelated – standard errors may be underestimated; check for missing components."));
         if (ls.ConditionEstimate > 1e6) notes.Add(Lx.T("Các biến giải thích gần cộng tuyến – nên giảm bậc đa thức mực nước.", "The explanatory variables are nearly collinear – reduce the water level polynomial degree."));
         var bad = pts.Count(q => q.Level == 3);

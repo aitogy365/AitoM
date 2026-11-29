@@ -1042,7 +1042,7 @@ export const EN = {
   'Dòng điện': 'Current',
   'Dữ liệu trong 24 giờ': 'Data in the last 24 hours',
   'Giá trị {a} ({b})': '{a} value ({b})',
-  'Góc nghiêng': 'Tilt',
+  'Nghiêng': 'Tilt',
   'Loại cảm biến & điểm đo': 'Sensor types & points',
   'Lực': 'Force',
   'Mẫu hợp lệ': 'Valid samples',

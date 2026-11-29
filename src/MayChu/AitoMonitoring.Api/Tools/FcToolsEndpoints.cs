@@ -33,7 +33,7 @@ public static partial class ToolsEndpoints
             new("HST", "HST", "STAT", ["H"]), new("HTT", "HTT", "STAT", ["H", "T"]), new("HST_DYNAMIC", L2("HST động (độ trễ τ)", "Dynamic HST (lag τ)"), "STAT", ["H"]),
             new("ARX", "ARX", "DYN", []), new("KALMAN", L2("Không gian trạng thái / Kalman", "State space / Kalman"), "DYN", []),
             .. MlAlgos(), new(Physics.Cantilever, L2("Cơ học: dầm công-xôn", "Mechanics: cantilever"), "PHYS", ["H"]), new(Physics.Hybrid, L2("Lai: công-xôn + GPR phần dư", "Hybrid: cantilever + GPR residual"), "PHYS", ["H"])]),
-        ("DAM_SEEPAGE", L2("Thấm và áp lực nước lỗ rỗng", "Seepage and pore pressure"), [
+        ("DAM_SEEPAGE", L2("Thấm và áp lực nước lỗ rỗng", "Seepage and Pore Water Pressure"), [
             new("ARX", "ARX / ARIMAX", "DYN", []), new("KALMAN", "Kalman", "DYN", []), new("HST", "HST", "STAT", ["H"]), new("HST_DYNAMIC", L2("HST động", "Dynamic HST"), "STAT", ["H"]),
             .. MlAlgos(), new(Physics.Seepage, L2("Vật lý: thấm khuếch tán 1D", "Physics: 1D diffusion seepage"), "PHYS", ["H"]), new(Physics.Hybrid, L2("Lai: thấm + GPR phần dư", "Hybrid: seepage + GPR residual"), "PHYS", ["H"])]),
         ("SETTLEMENT_EMBANKMENT", L2("Lún nền đắp trên đất yếu", "Embankment settlement"), SettleAlgos()),

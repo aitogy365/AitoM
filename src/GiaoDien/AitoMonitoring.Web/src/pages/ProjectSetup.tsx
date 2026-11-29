@@ -70,7 +70,7 @@ interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: str
 interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string }
 interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
   lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null }
-interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string }[]; sensors: WSensor[] }
+interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
 interface WGateway { key: string; gatewayId: string | null; name: string; row?: GatewayRow }
 interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
   url: string; authMode: string; username: string; secret: string; emailTo: string; separator: string }
@@ -218,7 +218,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         const owner = sid && !conn.locked && conn.kind !== 'USR_M300' ? ms.find(m => m.identities?.includes(sid)) : undefined
         if (owner) conn.machineId = owner.machineId
         return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
-          channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '' })).sort((a, b) => chNum(a.code) - chNum(b.code)),
+          channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '', channelId: ch.channelId })).sort((a, b) => chNum(a.code) - chNum(b.code)),
           sensors: x.sensors.map(s => fromExisting(l, s, tpOf.get(s.name) ?? '')) }
       }))
       setDisc(d)
@@ -568,7 +568,7 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
 }
 
 // ======================================================================= Bước 4 – Cảm biến
-function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn }: StepProps) {
+function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn, projectId }: StepProps) {
   const [edit, setEdit] = useState<{ lk: string; s: WSensor } | null>(null)
   const setL = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
   const all = loggers.flatMap(l => l.sensors)
@@ -577,7 +577,7 @@ function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn }: S
     {conn && <ConnBanner conn={conn} />}
     {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError}
       conn={conn?.dataloggers.find(d => d.dataloggerId === l.dataloggerId) ?? null} />)}
-    {edit && <SensorEditor lib={lib} l={loggers.find(x => x.key === edit.lk)!} s={edit.s} transferOn={transferOn} names={all.filter(x => x.key !== edit.s.key).map(x => x.name)}
+    {edit && <SensorEditor lib={lib} projectId={projectId} l={loggers.find(x => x.key === edit.lk)!} s={edit.s} transferOn={transferOn} names={all.filter(x => x.key !== edit.s.key).map(x => x.name)}
       onClose={() => setEdit(null)}
       onDone={s => { const l = loggers.find(x => x.key === edit.lk)!; setL(l.key, { sensors: l.sensors.map(x => x.key === s.key ? s : x) }); setEdit(null) }} />}
   </>
@@ -654,9 +654,11 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, setError, co
 }
 
 /** Hệ số & chi tiết một cảm biến – sửa trong bản thiết lập (chưa ghi máy chủ cho tới khi Lưu ở bước cuối). Mọi ô đều không bắt buộc. */
-function SensorEditor({ lib, l, s: init, transferOn, names, onClose, onDone }: { lib: SetupLibraryData; l: WLogger; s: WSensor; transferOn: boolean; names: string[]
-  onClose: () => void; onDone: (s: WSensor) => void }) {
+function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, onDone }: { lib: SetupLibraryData; projectId: string | null; l: WLogger; s: WSensor
+  transferOn: boolean; names: string[]; onClose: () => void; onDone: (s: WSensor) => void }) {
   const [s, setS] = useState(init)
+  // Lấy số đọc ban đầu (chủ dự án 29/11/2026): số đọc gốc mới nhất của kênh → R₀ (10³Hz² = digit) + nhiệt độ ban đầu; chỉ điền ô, bấm Xong/Lưu mới ghi
+  const [take, setTake] = useState<Record<number, { busy?: boolean; note?: string }>>({})
   const set = (x: Partial<WSensor>) => setS({ ...s, ...x })
   const setSig = (i: number, x: Partial<WSig>) => setS({ ...s, sigs: s.sigs.map((g, j) => j === i ? { ...g, ...x } : g) })
   const allowed = typesForLogger(lib, l)
@@ -667,6 +669,21 @@ function SensorEditor({ lib, l, s: init, transferOn, names, onClose, onDone }: {
   const md = modelOf(lib, s.brand, s.model)
   const fields = fieldsOf(t, q.code, m)
   const dup = names.includes(s.name.trim())
+  const ace = m.brand === 'ACE'
+  const aceAbc = ace && m.fields.some(x => x.name === 'C')
+  const takeInitial = async (i: number) => {
+    const g = s.sigs[i]
+    const ch = l.channels.find(c => c.code === g.channel)?.channelId
+    if (!projectId || !ch) { setTake({ ...take, [i]: { note: tx('Chọn kênh và Lưu dự án trước – kênh chưa có trên máy chủ.') } }); return }
+    setTake({ ...take, [i]: { busy: true } })
+    try {
+      const r = await api.channelLatest(projectId, ch)
+      const at = r.readings.find(x => x.dimension === 'frequency')?.at
+      if (r.digit == null) { setTake({ ...take, [i]: { note: tx('Kênh {a} chưa có số đọc.', { a: g.channel }) } }); return }
+      setSig(i, { r0: r.digit.toFixed(2), t0: r.temperature != null ? r.temperature.toFixed(1) : g.t0 })
+      setTake({ ...take, [i]: { note: tx('Số đọc lúc {a}', { a: at ? new Date(at).toLocaleString() : '—' }) } })
+    } catch (e) { setTake({ ...take, [i]: { note: e instanceof Error ? e.message : String(e) } }) }
+  }
   return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)}>
     <form onSubmit={e => { e.preventDefault(); if (!dup) onDone(s) }}>
       <fieldset><legend>{tx('Cảm biến')}</legend><div className="grid3">
@@ -707,8 +724,12 @@ function SensorEditor({ lib, l, s: init, transferOn, names, onClose, onDone }: {
           : <label key={x.name}>{x.name} <span className="muted small">{x.unit.replace('{u}', s.unit)}</span>
             <input className="num" value={g.coef[x.name] ?? ''} onChange={e => setSig(i, { coef: { ...g.coef, [x.name]: e.target.value } })} /></label>)}
         {g.role !== 'AUX' && m.requiresZero && <>
-          <label>{tx('Số đọc zero R₀ (digit)')}<input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} /></label>
-          <label>{tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label></>}
+          <label>{aceAbc ? tx('Số đọc ban đầu (10³Hz²)') : ace ? tx('Zero Reading (10³Hz²)') : tx('Số đọc zero R₀ (digit)')}
+            <input className="num" value={g.r0} onChange={e => setSig(i, { r0: e.target.value })} /></label>
+          <label>{ace ? tx('Nhiệt độ ban đầu Ti (°C)') : tx('Nhiệt độ lúc zero T₀ (°C)')}<input className="num" value={g.t0} onChange={e => setSig(i, { t0: e.target.value })} /></label>
+          <div className="take-initial"><button type="button" className="small" disabled={take[i]?.busy} onClick={() => void takeInitial(i)}>
+            {take[i]?.busy ? tx('Đang lấy…') : tx('Lấy số đọc hiện tại làm số đọc ban đầu')}</button>
+            {take[i]?.note && <span className="muted small"> {take[i].note}</span>}</div></>}
         {g.role === '' && <>
           <label>{tx('Cảnh báo khi giá trị')}<select value={g.dir} onChange={e => setSig(i, { dir: e.target.value })}>
             <option value=">">{tx('lớn hơn ngưỡng')}</option><option value="<">{tx('nhỏ hơn ngưỡng')}</option></select></label>

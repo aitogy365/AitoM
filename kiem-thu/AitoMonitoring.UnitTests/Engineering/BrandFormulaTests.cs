@@ -26,17 +26,35 @@ public sealed class BrandFormulaTests
         Assert.Equal(-0.00118 * (Digit(2424.1) - 8843.99), V(r), 9);
     }
 
-    [Fact] // Phiếu ACE 1510 số 572594, ABC theo Hz: A = −0,0000013328, B = 0,0008181386 – zero hiện trường tại 2973,0 Hz → 3,5 kg/cm² (sai số phiếu −0,013 %FS)
+    [Fact] // Phiếu ACE 1510 số 572594: Pressure = A·Hz² + B·Hz + C − Tct·(Tc − Ti); A = −0,0000013328, B = 0,0008181386, C = 9,3478710120 – ĐÚNG phiếu (C không triệt tiêu)
     public void Ace1510_DaThucTheoHz_PhieuHieuChuan()
     {
-        var cal = Cal("kg/cm²", ("A", -0.0000013328), ("B", 0.0008181386));
+        var cal = Cal("kg/cm²", ("A", -0.0000013328), ("B", 0.0008181386), ("C", 9.3478710120));
         var z = new ZeroReading(Digit(2973.0), 16);
+        double Sheet(double hz) => -0.0000013328 * hz * hz + 0.0008181386 * hz + 9.3478710120;
         var r = M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Pressure), new MethodInput(2424.1, null));
-        Assert.Equal(3.5, V(r), 2);
-        Assert.Equal(0.0, V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Pressure), new MethodInput(2973.0, null))), 9);
+        Assert.Equal(Sheet(2424.1), V(r), 12);
+        Assert.Equal(3.5, V(r), 2);                     // bảng phiếu: 2424,1 Hz ↔ 3,5 kg/cm²
+        Assert.Equal(0.0, V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Pressure), new MethodInput(2973.0, null))), 2); // 2973,0 Hz ↔ 0,0
+        // Số đọc ban đầu KHÔNG tham gia công thức của hãng: đổi số đọc ban đầu không đổi kết quả
+        Assert.Equal(V(r), V(M.Compute(M.AcePolyHz, cal, new ZeroReading(Digit(2900.0), 16), P(OutputKinds.Pressure), new MethodInput(2424.1, null))), 12);
+        // Thiếu C → không tính (hệ số bắt buộc theo phiếu)
+        Assert.Contains("Hồ sơ hiệu chuẩn thiếu hệ số C", M.Validate(M.AcePolyHz, Cal("kg/cm²", ("A", -0.0000013328), ("B", 0.0008181386)), z, P(OutputKinds.Pressure)));
         // Đa thức nhập nhầm theo digit (cách của Geokon) cho kết quả SAI hẳn → hai công thức phải tách riêng
-        var wrong = M.Compute(M.GeokonPoly, cal, z, new FormulaParameters(OutputKinds.Pressure, false, ZeroPolicy: ZeroPolicies.FieldZeroDelta), new MethodInput(2424.1, null));
+        var wrong = M.Compute(M.GeokonPoly, Cal("kg/cm²", ("A", -0.0000013328), ("B", 0.0008181386)), z,
+            new FormulaParameters(OutputKinds.Pressure, false, ZeroPolicy: ZeroPolicies.FieldZeroDelta), new MethodInput(2424.1, null));
         Assert.True(Math.Abs(V(wrong) - 3.5) > 1);
+    }
+
+    [Fact] // Phiếu ACE 1910 số 572599: A = −0,0000016894, B = −0,0000223365, C = 14,5839793867, Tct = −0,001079; 2375,5 Hz ↔ 5,0 kg/cm²; Tc − Ti = +10 °C → cộng +0,01079
+    public void Ace1910_DaThuc_BuNhiet_PhieuHieuChuan()
+    {
+        var cal = Cal("kg/cm²", ("A", -0.0000016894), ("B", -0.0000223365), ("C", 14.5839793867), ("Tct", -0.001079));
+        var z = new ZeroReading(Digit(2931.4), 14);
+        var a = V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Pressure), new MethodInput(2375.5, 24)));
+        Assert.Equal(5.0, a, 1);
+        var b = V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Pressure, true), new MethodInput(2375.5, 24)));
+        Assert.Equal(0.01079, b - a, 9);
     }
 
     [Fact] // Dấu bù nhiệt ACE: − Tct·(Tc − Ti). Phiếu 572594: Tct = −0,001042 kg/cm²/°C; Tc − Ti = +10 °C → cộng +0,01042
@@ -48,11 +66,44 @@ public sealed class BrandFormulaTests
         Assert.Equal(0.01042, b - a, 9);
     }
 
-    [Fact] // Phiếu ACE 1240 số 375645: zero 549,9 Hz; 1098,5 Hz → 2999,4 µε (A = 0,00330859; B = 0,01341819 theo Hz)
+    [Fact] // Phiếu ACE 1240 số 375645: Microstrain = A·Hz² + B·Hz + C; A = 0,00330859, B = 0,01341819, C = −1007,85188619; 1098,5 Hz → 2999,4 µε; 549,9 Hz → 0,0
     public void Ace1240_BienDang_PhieuHieuChuan()
     {
-        var r = M.Compute(M.AcePolyHz, Cal("µε", ("A", 0.00330859), ("B", 0.01341819)), new ZeroReading(Digit(549.9), null), P(OutputKinds.Strain), new MethodInput(1098.5, null));
-        Assert.InRange(V(r), 2999.2, 2999.6);
+        var cal = Cal("µε", ("A", 0.00330859), ("B", 0.01341819), ("C", -1007.85188619));
+        var z = new ZeroReading(Digit(549.9), null);
+        Assert.InRange(V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Strain), new MethodInput(1098.5, null))), 2999.2, 2999.6);
+        Assert.InRange(V(M.Compute(M.AcePolyHz, cal, z, P(OutputKinds.Strain), new MethodInput(549.9, null))), -0.5, 0.5);
+    }
+
+    [Fact] // Phiếu ACE 1265 số 375648: A = 0,00042614, B = −0,14962840, C = −862,50052278; 3191,2 Hz → 2999,8 µε (bảng "Calculated Strain")
+    public void Ace1265_BienDang_PhieuHieuChuan()
+    {
+        var r = M.Compute(M.AcePolyHz, Cal("µε", ("A", 0.00042614), ("B", -0.14962840), ("C", -862.50052278)), new ZeroReading(Digit(1609.2), null),
+            P(OutputKinds.Strain), new MethodInput(3191.2, null));
+        Assert.Equal(2999.8, V(r), 0);
+    }
+
+    [Fact] // Phiếu ACE 1010 số 572602 (ABC theo Hz): T = A·Hz² + B·Hz + C; A = 0,00001714, B = 0,07552180, C = −277,55358593; 2539,6 Hz ≈ 25 °C
+    public void Ace1010_Abc_PhieuHieuChuan()
+    {
+        Assert.False(M.Find(M.Ace1010Abc)!.RequiresZero);
+        var r = M.Compute(M.Ace1010Abc, Cal("°C", ("A", 0.00001714), ("B", 0.07552180), ("C", -277.55358593)), null, P(OutputKinds.Temperature), new MethodInput(2539.6, null));
+        Assert.Equal(0.00001714 * 2539.6 * 2539.6 + 0.07552180 * 2539.6 - 277.55358593, V(r), 9);
+        Assert.InRange(V(r), 24.5, 25.5);
+        Assert.Equal("°C", r.Unit);
+    }
+
+    [Fact] // Phiếu ACE 1810 số 766570 (ABC): A = −0,0000007561, B = 0,0002545585, C = 5,9702764969; 2466,0 Hz ↔ 2,0 kg/cm²; chuẩn 2983,4 Hz ↔ 0 → lún ≈ 20 000 mm
+    public void Ace1810_Abc_TruCamBienChuan()
+    {
+        var c = new Dictionary<string, double> { ["A"] = -0.0000007561, ["B"] = 0.0002545585, ["C"] = 5.9702764969 };
+        var ex = new FormulaExtra("REF", null, Guid.NewGuid(), null);
+        var refIn = new ExtraInput("REF", 2983.4, null, c, new ZeroReading(Digit(2983.4), 19.4));
+        var r = M.Compute(M.AceSettlementRefAbc, new Calibration(c, "mm"), new ZeroReading(Digit(2983.4), 19.4), P(OutputKinds.Displacement, extras: [ex]),
+            new MethodInput(2466.0, null, Extras: [refIn]));
+        double Pk(double hz) => -0.0000007561 * hz * hz + 0.0002545585 * hz + 5.9702764969;
+        Assert.Equal((Pk(2466.0) - Pk(2983.4)) * 10000, V(r), 6);
+        Assert.InRange(V(r), 19900, 20100);
     }
 
     [Fact] // ACE 1010 số 572602: T = GF·(R − Z·R), GF = 0,03209, Z·R = 5697,63955 – không cần zero hiện trường; 2539,6 Hz ≈ 25 °C
@@ -81,17 +132,18 @@ public sealed class BrandFormulaTests
         Assert.Equal(800 / 1.04, V(sg), 6);
     }
 
-    [Fact] // ACE 1380: đoạn n = điểm n − điểm 1 (điểm 1 giữ nguyên) – hệ số HƯ CẤU
+    [Fact] // ACE 1380 sổ tay §5: D = A·F² + B·F + C − Tct·(Tc − Ti) mỗi điểm; đoạn n = điểm n − điểm 1 (điểm 1 giữ nguyên) – hệ số HƯ CẤU
     public void Ace1380_ChuyenViDoan()
     {
-        var c = new Dictionary<string, double> { ["A"] = 0.00001, ["B"] = 0.01 };
-        double D(double f, double f0) => 0.00001 * (f * f - f0 * f0) + 0.01 * (f - f0);
-        var p1 = M.Compute(M.AceMpbx, new Calibration(c, "mm"), new ZeroReading(Digit(1500), null), P(OutputKinds.Displacement), new MethodInput(1600, null));
-        Assert.Equal(D(1600, 1500), V(p1), 9);
-        var e1 = new ExtraInput("P1", 1600, null, c, new ZeroReading(Digit(1500), null));
-        var p3 = M.Compute(M.AceMpbx, new Calibration(c, "mm"), new ZeroReading(Digit(1800), null), P(OutputKinds.Displacement, extras: [new("P1", null, Guid.NewGuid(), null)]),
-            new MethodInput(2000, null, Extras: [e1, new ExtraInput("P2", 1700, null, c, new ZeroReading(Digit(1700), null))]));
-        Assert.Equal(D(2000, 1800) - D(1600, 1500), V(p3), 9);
+        var c1 = new Dictionary<string, double> { ["A"] = 0.00001, ["B"] = 0.01, ["C"] = -38.5 };
+        var c3 = new Dictionary<string, double> { ["A"] = 0.000012, ["B"] = 0.008, ["C"] = -52.0 };
+        double D(IReadOnlyDictionary<string, double> c, double f) => c["A"] * f * f + c["B"] * f + c["C"];
+        var p1 = M.Compute(M.AceMpbx, new Calibration(c1, "mm"), new ZeroReading(Digit(1500), null), P(OutputKinds.Displacement), new MethodInput(1600, null));
+        Assert.Equal(D(c1, 1600), V(p1), 9);
+        var e1 = new ExtraInput("P1", 1600, null, c1, new ZeroReading(Digit(1500), null));
+        var p3 = M.Compute(M.AceMpbx, new Calibration(c3, "mm"), new ZeroReading(Digit(1800), null), P(OutputKinds.Displacement, extras: [new("P1", null, Guid.NewGuid(), null)]),
+            new MethodInput(2000, null, Extras: [e1, new ExtraInput("P2", 1700, null, c1, new ZeroReading(Digit(1700), null))]));
+        Assert.Equal(D(c3, 2000) - D(c1, 1600), V(p3), 9);
     }
 
     [Fact] // ACE 4490MS số 577732: Degree = (Reading − Offset)/Sensitivity; 2187 mV → 10,004° (Sensitivity 217,95; Offset 6,545)

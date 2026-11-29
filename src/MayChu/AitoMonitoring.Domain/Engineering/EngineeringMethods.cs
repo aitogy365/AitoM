@@ -207,12 +207,19 @@ public static class EngineeringMethods
     public const string Geokon4700 = "GEOKON_4700";
     /// <summary>ACE: GF·(R − Zero Reading) − Tct·(Tc − Ti) [− Bcb·(Bc − Bi)]; R = 10³Hz² (digit).</summary>
     public const string AceLinear = "ACE_LINEAR";
-    /// <summary>ACE: A·Hz² + B·Hz + C − Tct·(Tc − Ti); biến là Hz (KHÔNG phải digit); trừ giá trị tại zero hiện trường f(F0).</summary>
+    /// <summary>
+    /// ACE (phiếu hiệu chuẩn 1510/1560/1910/1810/1240/1265, sổ tay 1310/1320): V = A·Hz² + B·Hz + C − Tct·(Tc − Ti) − Bcb·(Bc − Bi); biến là Hz (KHÔNG phải digit).
+    /// Chủ dự án 29/11/2026: công thức và hệ số ĐÚNG như hãng – C lấy theo phiếu (không tự triệt tiêu), Ti = nhiệt độ ban đầu (đo lúc lấy số đọc ban đầu).
+    /// </summary>
     public const string AcePolyHz = "ACE_POLY_HZ";
     /// <summary>ACE 1010: T = GF·(R − Z·R), Z·R trên phiếu.</summary>
     public const string Ace1010 = "ACE_1010";
+    /// <summary>ACE 1010 (phiếu, ABC Factor theo Hz): T = A·Hz² + B·Hz + C (°C).</summary>
+    public const string Ace1010Abc = "ACE_1010_ABC";
     /// <summary>ACE 1810: áp lực (kg/cm²) cảm biến đo − cảm biến chuẩn → lún = ΔP·10 000/SG (mm cột chất lỏng).</summary>
     public const string AceSettlementRef = "ACE_SETTLEMENT_REF";
+    /// <summary>ACE 1810 (phiếu, ABC Factor theo Hz): P = A·Hz² + B·Hz + C − Tct·(Tc − Ti) mỗi cảm biến → lún = ΔP·10 000/SG.</summary>
+    public const string AceSettlementRefAbc = "ACE_SETTLEMENT_REF_ABC";
     /// <summary>ACE 1380 MPBX: chuyển vị điểm (đa thức Hz) – đoạn n = điểm n − điểm 1.</summary>
     public const string AceMpbx = "ACE_MPBX_SECTION";
     /// <summary>Geositer: G·(R1 − R0) + K·(T1 − T0) (bí danh VW_LINEAR, ký hiệu Geositer).</summary>
@@ -352,24 +359,36 @@ public static class EngineeringMethods
             "1", ["ACE-GF"], InputKinds.Frequency, true,
             new Dictionary<string, string> { ["GF"] = "đơn vị đầu ra / 10³Hz² (Gage Factor)", ["Tct"] = "đơn vị đầu ra / °C – nhập ĐÚNG như phiếu (hệ thống tự trừ)",
                 ["Bcb"] = "Baro. Coefficient – áp dụng khi có kênh khí áp kế (chưa có)" }, TemperatureCoefficient: "Tct"),
-        new(AcePolyHz, "VW", "ACE: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti); biến là Hz; trừ giá trị tại zero hiện trường", ["A", "B"], ["Tct", "Bcb"], VwOuts,
+        new(AcePolyHz, "VW", "ACE: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti) − Bcb·(Bc − Bi); biến là Hz; A, B, C, Tct đúng như phiếu; Ti = nhiệt độ ban đầu", ["A", "B", "C"], ["Tct", "Bcb"], VwOuts,
             "ACE Instrument Calibration Sheet: Pressure / Microstrain = A × Hz² + B × Hz + C − Tct × (Tc − Ti) − Bcb × (Bc − Bi) (ABC Factor: Measuring [Hz]); "
-            + "Model 1310/1320/1380 manual: Displacement = A·F² + B·F + C − Tct·(Tc − Ti)", "1", ["ACE-ABC-HZ"], InputKinds.Frequency, true,
-            new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / Hz²", ["B"] = "đơn vị đầu ra / Hz", ["Tct"] = "đơn vị đầu ra / °C – nhập ĐÚNG như phiếu (hệ thống tự trừ)",
+            + "Model 1310/1320 manual §5: Real displacement (mm) = A × F² + B × F + C − Tct × (Tc − Ti) (\"initial value must be measured\")", "2", ["ACE-ABC-HZ"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["A"] = "đơn vị đầu ra / Hz² (A Factor)", ["B"] = "đơn vị đầu ra / Hz (B Factor)", ["C"] = "đơn vị đầu ra (C Factor)",
+                ["Tct"] = "đơn vị đầu ra / °C – nhập ĐÚNG như phiếu (công thức trừ Tct·(Tc − Ti))",
                 ["Bcb"] = "Baro. Coefficient – áp dụng khi có kênh khí áp kế (chưa có)" }, TemperatureCoefficient: "Tct"),
         new(Ace1010, "VW-TEMP", "ACE 1010: T = GF·(R − Z·R) (°C); Z·R trên phiếu", ["GF", "ZR"], [], [OutputKinds.Temperature],
             "ACE Instrument Calibration Sheet VW Temperature Gage Model 1010: Temp.(°C) = G·F × (Current Reading − Z·R) [10³Hz²]", "1", ["ACE-1010"], InputKinds.Frequency, false,
             new Dictionary<string, string> { ["GF"] = "°C / 10³Hz² (Gage Factor)", ["ZR"] = "10³Hz² (Zero Reading trên phiếu)" }, TemperatureCoefficient: "-"),
+        new(Ace1010Abc, "VW-TEMP", "ACE 1010: T = A·Hz² + B·Hz + C (°C); A, B, C theo phiếu (ABC Factor – Measuring Hz)", ["A", "B", "C"], [], [OutputKinds.Temperature],
+            "ACE Instrument Calibration Sheet VW Temperature Gage Model 1010: Temp.(°C) = A × Hz² + B × Hz + C (Where, ABC factor is reading frequency)", "1", ["ACE-1010-ABC"],
+            InputKinds.Frequency, false,
+            new Dictionary<string, string> { ["A"] = "°C / Hz² (A Factor)", ["B"] = "°C / Hz (B Factor)", ["C"] = "°C (C Factor)" }, TemperatureCoefficient: "-"),
+        new(AceSettlementRefAbc, "VW-SETTLE", "ACE 1810: P = A·Hz² + B·Hz + C − Tct·(Tc − Ti) (kg/cm²) mỗi cảm biến; lún = (P_đo − P_chuẩn)·10 000/SG (mm)", ["A", "B", "C"], ["Tct", "SG"],
+            [OutputKinds.Displacement],
+            "ACE Instrument Calibration Sheet VW Settlement gage Model 1810: Pressure(kg/cm²) = A × Hz² + B × Hz + C − Tct × (Tc − Ti) − Bcb × (Bc − Bi); 1 kg/cm² = 10 m cột nước; SG = tỷ trọng chất lỏng (mặc định 1)",
+            "1", ["ACE-1810-ABC"], InputKinds.Frequency, true,
+            new Dictionary<string, string> { ["A"] = "kg/cm² / Hz² (A Factor)", ["B"] = "kg/cm² / Hz (B Factor)", ["C"] = "kg/cm² (C Factor)",
+                ["Tct"] = "kg/cm² / °C – nhập ĐÚNG như phiếu", ["SG"] = "tỷ trọng chất lỏng (trống = 1)" }, TemperatureCoefficient: "Tct"),
         new(AceSettlementRef, "VW-SETTLE", "ACE 1810: P = GF·(R − Zero Reading) − Tct·(Tc − Ti) (kg/cm²) mỗi cảm biến; lún = (P_đo − P_chuẩn)·10 000/SG (mm)", ["GF"], ["Tct", "SG"],
             [OutputKinds.Displacement],
             "ACE Instrument Calibration Sheet VW Settlement gage Model 1810 (kg/cm²); 1 kg/cm² = 10 m cột nước; SG = tỷ trọng chất lỏng (mặc định 1)", "1", ["ACE-1810"],
             InputKinds.Frequency, true,
             new Dictionary<string, string> { ["GF"] = "kg/cm² / 10³Hz² (Gage Factor)", ["Tct"] = "kg/cm² / °C – nhập ĐÚNG như phiếu", ["SG"] = "tỷ trọng chất lỏng (trống = 1)" },
             TemperatureCoefficient: "Tct"),
-        new(AceMpbx, "VW-EXT", "ACE 1380: chuyển vị điểm D = A·Hz² + B·Hz + C − Tct·(Tc − Ti) (trừ zero); đoạn n = điểm n − điểm 1", ["A", "B"], ["Tct"], [OutputKinds.Displacement],
-            "ACE Model 1380 VW Borehole Rod Extensometer manual – Displacement = A·F² + B·F + C − Tct·(Tc − Ti); n section = n Point − 1 Point", "1", ["ACE-1380"],
+        new(AceMpbx, "VW-EXT", "ACE 1380: chuyển vị điểm D = A·Hz² + B·Hz + C − Tct·(Tc − Ti); đoạn n = điểm n − điểm 1", ["A", "B", "C"], ["Tct"], [OutputKinds.Displacement],
+            "ACE Model 1380 VW Borehole Rod Extensometer manual §5 – The actual displacement (mm) = A·F² + B·F + C − Tct·(Tc − Ti); n section = n Point − 1 Point", "2", ["ACE-1380"],
             InputKinds.Frequency, true,
-            new Dictionary<string, string> { ["A"] = "mm / Hz²", ["B"] = "mm / Hz", ["Tct"] = "mm / °C – nhập ĐÚNG như phiếu" }, TemperatureCoefficient: "Tct"),
+            new Dictionary<string, string> { ["A"] = "mm / Hz² (A Factor)", ["B"] = "mm / Hz (B Factor)", ["C"] = "mm (C Factor)", ["Tct"] = "mm / °C – nhập ĐÚNG như phiếu" },
+            TemperatureCoefficient: "Tct"),
         new(GeositerLinear, "VW", "Geositer: V = G·(R1 − R0) + K·(T1 − T0); R = Hz²/1000", ["G"], ["K", "F"], VwOuts,
             "Geositter GS-P01 / GS-PC01 / GS-RSM01 / Crack Meter User Manual – P = G·(R1 − R0) + K·(T1 − T0) [− F·(S1 − S0)]", "1", ["GEOSITER-LINEAR"],
             InputKinds.Frequency, true, new Dictionary<string, string> { ["G"] = "đơn vị đầu ra / digit", ["K"] = "đơn vị đầu ra / °C",
@@ -463,12 +482,12 @@ public static class EngineeringMethods
                 errors.Add("Geokon 4911 tính lực cần E (GPa) và A (mm²)");
             if (exec == GintecStrain && p.Output == OutputKinds.Pressure && !cc.ContainsKey("E")) errors.Add("GINTEC XTS tính ứng suất cần mô đun đàn hồi E (GPa)");
             if (exec == GintecXtp && p.Output == OutputKinds.Value && !cc.ContainsKey("H")) errors.Add("GINTEC XTP tính mực nước cần cao độ đặt đầu đo H (m)");
-            if (exec == AceSettlementRef && cc.TryGetValue("SG", out var sg) && !(sg > 0)) errors.Add("Tỷ trọng chất lỏng SG phải > 0");
+            if (exec is AceSettlementRef or AceSettlementRefAbc && cc.TryGetValue("SG", out var sg) && !(sg > 0)) errors.Add("Tỷ trọng chất lỏng SG phải > 0");
             if (exec is GintecXtlRect or GintecXtlTrap && cc.TryGetValue("B", out var xb) && !(xb > 0)) errors.Add("Bề rộng tràn b phải > 0");
             if (exec == GintecXtlRect && cc.TryGetValue("P", out var xp) && !(xp > 0)) errors.Add("Chiều cao đỉnh tràn p phải > 0");
             if (exec == AnalogMvOffset && cc.TryGetValue("SENS", out var sens) && sens == 0) errors.Add("Sensitivity phải khác 0");
         }
-        if (exec == AceSettlementRef && p.Extras is { Count: not 1 }) errors.Add("Settlement ACE cần đúng một cảm biến chuẩn");
+        if (exec is AceSettlementRef or AceSettlementRefAbc && p.Extras is { Count: not 1 }) errors.Add("Settlement ACE cần đúng một cảm biến chuẩn");
         var usesTemp = exec is Geokon4420 or ConcreteStrain || TemperatureOptional(exec);
         if (exec == VwSettlementRef && p.Extras is { Count: not 1 }) errors.Add("Settlement có cảm biến chuẩn cần đúng một cảm biến chuẩn");
         if (exec is VwLoadCellAvg or VwLoadCellAvgPoly && p.Extras is { Count: 0 }) errors.Add("Load Cell nhiều dây cần ít nhất hai dây");
@@ -784,7 +803,7 @@ public static class EngineeringMethods
     /// <summary>Phương pháp có bù nhiệt TÙY CHỌN (bật khi hồ sơ có hệ số nhiệt của phương pháp).</summary>
     public static bool TemperatureOptional(string exec) =>
         exec is VwLinear or VwPoly2 or VwLinearKb or VwLinearKbReversed or VwTiltDeflection or VwLoadCellAvg or VwLoadCellAvgPoly or VwSettlementRef or VwIpiCumulative
-            or Geokon4200 or GeositerOgYb01 or Geokon4911 or AceLinear or AcePolyHz or AceSettlementRef or AceMpbx or GintecLinear or GintecXtp or GintecStrain
+            or Geokon4200 or GeositerOgYb01 or Geokon4911 or AceLinear or AcePolyHz or AceSettlementRef or AceSettlementRefAbc or AceMpbx or GintecLinear or GintecXtp or GintecStrain
         || (WeirShape(exec) is not null && exec.StartsWith("VW_", StringComparison.Ordinal));
 
     /// <summary>Lưu lượng (m³/s) từ cột nước H (mm) theo kiểu đập tràn/máng. Mực nước dưới ngưỡng (H ≤ 0) → Q = 0.</summary>
@@ -897,11 +916,12 @@ public static class EngineeringMethods
         }
     }
 
-    /// <summary>Đa thức ACE theo Hz: A·F² + B·F (C triệt tiêu khi trừ giá trị tại zero).</summary>
-    private static double AcePoly(IReadOnlyDictionary<string, double> c, double hz) => c["A"] * hz * hz + c["B"] * hz;
+    /// <summary>Đa thức ACE theo Hz ĐÚNG phiếu: A·F² + B·F + C (C Factor theo phiếu – chủ dự án 29/11/2026).</summary>
+    private static double AceAbc(IReadOnlyDictionary<string, double> c, double hz) => c["A"] * hz * hz + c["B"] * hz + c["C"];
 
     private static readonly string[] BrandFrequencyMethods =
-        [Geokon4200, GeositerOgYb01, Geokon4911, Geokon4700, AceLinear, AcePolyHz, Ace1010, AceSettlementRef, AceMpbx, GintecLinear, GintecXtp, GintecStrain, GintecXtlV90, GintecXtlRect, GintecXtlTrap];
+        [Geokon4200, GeositerOgYb01, Geokon4911, Geokon4700, AceLinear, AcePolyHz, Ace1010, Ace1010Abc, AceSettlementRef, AceSettlementRefAbc, AceMpbx,
+            GintecLinear, GintecXtp, GintecStrain, GintecXtlV90, GintecXtlRect, GintecXtlTrap];
 
     /// <summary>Công thức theo hãng (đầu vào Hz). Trả (giá trị, lý do lỗi, chất lượng); unit đổi khi công thức tính theo đơn vị cố định.</summary>
     private static (double Value, string? Error, string Quality) Brand(string exec, IReadOnlyDictionary<string, double> c, ZeroReading? zero, FormulaParameters p, double f1,
@@ -924,8 +944,8 @@ public static class EngineeringMethods
                 if (!ec.ContainsKey("GF")) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
                 return ec["GF"] * (ef * ef * DefaultDigitScale - ez.R0Digit) - ec.GetValueOrDefault("Tct") * dTe;
             }
-            if (!ec.ContainsKey("A") || !ec.ContainsKey("B")) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
-            return AcePoly(ec, ef) - AcePoly(ec, Math.Sqrt(ez.R0Digit / DefaultDigitScale)) - ec.GetValueOrDefault("Tct") * dTe;
+            if (!ec.ContainsKey("A") || !ec.ContainsKey("B") || !ec.ContainsKey("C")) { err = $"REFERENCE_NOT_CONFIGURED {e.Code}"; return 0; }
+            return AceAbc(ec, ef) - ec.GetValueOrDefault("Tct") * dTe; // ACE 1810 (ABC) / 1380: đúng phiếu, Ti = nhiệt độ ban đầu của dây đó
         }
         switch (exec)
         {
@@ -949,26 +969,25 @@ public static class EngineeringMethods
                 return (c["GF"] * (r1 - c["ZR"]), null, ResultQuality.Valid);
             case AceLinear:
                 return (c["GF"] * (r1 - r0) - c.GetValueOrDefault("Tct") * dT, null, ResultQuality.Valid);
-            case AcePolyHz:
-            {
-                var f0 = Math.Sqrt(r0 / DefaultDigitScale);
-                mid["F0_Hz"] = f0;
-                return (AcePoly(c, f1) - AcePoly(c, f0) - c.GetValueOrDefault("Tct") * dT, null, ResultQuality.Valid);
-            }
-            case AceSettlementRef:
+            case AcePolyHz: // phiếu ACE: A·Hz² + B·Hz + C − Tct·(Tc − Ti) – KHÔNG trừ giá trị tại số đọc ban đầu (chủ dự án 29/11/2026)
+                return (AceAbc(c, f1) - c.GetValueOrDefault("Tct") * dT, null, ResultQuality.Valid);
+            case Ace1010Abc:
+                unit = "°C";
+                return (AceAbc(c, f1), null, ResultQuality.Valid);
+            case AceSettlementRef or AceSettlementRefAbc:
             {
                 var e = (input.Extras ?? []).SingleOrDefault();
                 if (e is null) return (0, "REFERENCE_NOT_CONFIGURED", ResultQuality.Unavailable);
                 var pr = Ref(e, out var err);
                 if (err is not null) return (0, err, err.StartsWith("INPUT_EXTRA_NOT", StringComparison.Ordinal) ? ResultQuality.Invalid : ResultQuality.Unavailable);
-                var pm = c["GF"] * (r1 - r0) - c.GetValueOrDefault("Tct") * dT;
+                var pm = (exec == AceSettlementRefAbc ? AceAbc(c, f1) : c["GF"] * (r1 - r0)) - c.GetValueOrDefault("Tct") * dT;
                 mid["P_sensor"] = pm; mid["P_reference"] = pr;
                 unit = "mm";
                 return ((pm - pr) * 10000.0 / c.GetValueOrDefault("SG", 1.0), null, ResultQuality.Valid);
             }
             case AceMpbx:
             {
-                var own = AcePoly(c, f1) - AcePoly(c, Math.Sqrt(r0 / DefaultDigitScale)) - c.GetValueOrDefault("Tct") * dT;
+                var own = AceAbc(c, f1) - c.GetValueOrDefault("Tct") * dT;
                 mid["D_point"] = own;
                 if (input.Extras is not { Count: > 0 } ex) return (own, null, ResultQuality.Valid); // điểm 1: đoạn 1 = điểm 1
                 var d1 = Ref(ex[0], out var err);

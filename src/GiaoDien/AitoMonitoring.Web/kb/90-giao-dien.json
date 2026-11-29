@@ -2169,6 +2169,586 @@
    ]
   },
   {
+   "id": "ui-ethernet-4g-rs-485-cong-com1-com2-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Ethernet + 4G · RS-485 cổng COM1/COM2",
+    "en": "Ethernet + 4G · RS-485 ports COM1/COM2"
+   },
+   "keys": [
+    "Ethernet + 4G · RS-485 cổng COM1/COM2",
+    "Ethernet + 4G · RS-485 ports COM1/COM2"
+   ],
+   "answer": {
+    "vi": "«Ethernet + 4G · RS-485 cổng COM1/COM2» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Ethernet + 4G · RS-485 ports COM1/COM2\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Ethernet + 4G · RS-485 cổng COM1/COM2",
+     "say": {
+      "vi": "Đây là «Ethernet + 4G · RS-485 cổng COM1/COM2» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Ethernet + 4G · RS-485 ports COM1/COM2\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-rs-485-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập – RS-485",
+    "en": "Collector – RS-485"
+   },
+   "keys": [
+    "Máy thu thập – RS-485",
+    "Collector – RS-485"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập – RS-485» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Collector – RS-485\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Máy thu thập – RS-485",
+     "say": {
+      "vi": "Đây là «Máy thu thập – RS-485» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Collector – RS-485\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-ethernet-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập – Ethernet",
+    "en": "Collector – Ethernet"
+   },
+   "keys": [
+    "Máy thu thập – Ethernet",
+    "Collector – Ethernet"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập – Ethernet» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Collector – Ethernet\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Máy thu thập – Ethernet",
+     "say": {
+      "vi": "Đây là «Máy thu thập – Ethernet» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Collector – Ethernet\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-qua-bo-chuyen-z-key-modbus-tcp-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Qua bộ chuyển Z-KEY (Modbus TCP)",
+    "en": "Via a Z-KEY converter (Modbus TCP)"
+   },
+   "keys": [
+    "Qua bộ chuyển Z-KEY (Modbus TCP)",
+    "Via a Z-KEY converter (Modbus TCP)"
+   ],
+   "answer": {
+    "vi": "«Qua bộ chuyển Z-KEY (Modbus TCP)» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Via a Z-KEY converter (Modbus TCP)\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Qua bộ chuyển Z-KEY (Modbus TCP)",
+     "say": {
+      "vi": "Đây là «Qua bộ chuyển Z-KEY (Modbus TCP)» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Via a Z-KEY converter (Modbus TCP)\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-nhan-qua-mang-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập – nhận qua mạng",
+    "en": "Collector – network receive"
+   },
+   "keys": [
+    "Máy thu thập – nhận qua mạng",
+    "Collector – network receive"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập – nhận qua mạng» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Collector – network receive\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Máy thu thập – nhận qua mạng",
+     "say": {
+      "vi": "Đây là «Máy thu thập – nhận qua mạng» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Collector – network receive\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-datalogger-de-cai-phuong-phap-truyen-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "chọn datalogger để cài phương pháp truyền",
+    "en": "choose a datalogger to set its transmission method"
+   },
+   "keys": [
+    "chọn datalogger để cài phương pháp truyền",
+    "choose a datalogger to set its transmission method"
+   ],
+   "answer": {
+    "vi": "«chọn datalogger để cài phương pháp truyền» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"choose a datalogger to set its transmission method\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "chọn datalogger để cài phương pháp truyền",
+     "say": {
+      "vi": "Đây là «chọn datalogger để cài phương pháp truyền» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"choose a datalogger to set its transmission method\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-cai-dat-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đã cài đặt",
+    "en": "Configured"
+   },
+   "keys": [
+    "Đã cài đặt",
+    "Configured"
+   ],
+   "answer": {
+    "vi": "«Đã cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Configured\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đã cài đặt",
+     "say": {
+      "vi": "Đây là «Đã cài đặt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Configured\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-cai-dat-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa cài đặt",
+    "en": "Not configured"
+   },
+   "keys": [
+    "Chưa cài đặt",
+    "Not configured"
+   ],
+   "answer": {
+    "vi": "«Chưa cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Not configured\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chưa cài đặt",
+     "say": {
+      "vi": "Đây là «Chưa cài đặt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Not configured\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-serial-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "chưa có serial",
+    "en": "no serial yet"
+   },
+   "keys": [
+    "chưa có serial",
+    "no serial yet"
+   ],
+   "answer": {
+    "vi": "«chưa có serial» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"no serial yet\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "chưa có serial",
+     "say": {
+      "vi": "Đây là «chưa có serial» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"no serial yet\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-dung-da-cai-dat-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đang dùng · đã cài đặt",
+    "en": "In use · configured"
+   },
+   "keys": [
+    "Đang dùng · đã cài đặt",
+    "In use · configured"
+   ],
+   "answer": {
+    "vi": "«Đang dùng · đã cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"In use · configured\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đang dùng · đã cài đặt",
+     "say": {
+      "vi": "Đây là «Đang dùng · đã cài đặt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"In use · configured\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-dung-can-cai-dat-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đang dùng · cần cài đặt",
+    "en": "In use · needs setup"
+   },
+   "keys": [
+    "Đang dùng · cần cài đặt",
+    "In use · needs setup"
+   ],
+   "answer": {
+    "vi": "«Đang dùng · cần cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"In use · needs setup\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đang dùng · cần cài đặt",
+     "say": {
+      "vi": "Đây là «Đang dùng · cần cài đặt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"In use · needs setup\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-pc-tai-cong-truong-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập (PC tại công trường)",
+    "en": "Collector machine (site PC)"
+   },
+   "keys": [
+    "Máy thu thập (PC tại công trường)",
+    "Collector machine (site PC)"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập (PC tại công trường)» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Collector machine (site PC)\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Máy thu thập (PC tại công trường)",
+     "say": {
+      "vi": "Đây là «Máy thu thập (PC tại công trường)» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Collector machine (site PC)\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tai-bo-cai-may-thu-thap-windows-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Tải bộ cài máy thu thập (Windows)",
+    "en": "Download the collector installer (Windows)"
+   },
+   "keys": [
+    "Tải bộ cài máy thu thập (Windows)",
+    "Download the collector installer (Windows)"
+   ],
+   "answer": {
+    "vi": "«Tải bộ cài máy thu thập (Windows)» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Download the collector installer (Windows)\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Tải bộ cài máy thu thập (Windows)",
+     "say": {
+      "vi": "Đây là «Tải bộ cài máy thu thập (Windows)» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Download the collector installer (Windows)\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-chep-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đã chép",
+    "en": "Copied"
+   },
+   "keys": [
+    "Đã chép",
+    "Copied"
+   ],
+   "answer": {
+    "vi": "«Đã chép» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Copied\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đã chép",
+     "say": {
+      "vi": "Đây là «Đã chép» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Copied\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chep-duong-link-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chép đường link",
+    "en": "Copy link"
+   },
+   "keys": [
+    "Chép đường link",
+    "Copy link"
+   ],
+   "answer": {
+    "vi": "«Chép đường link» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Copy link\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chép đường link",
+     "say": {
+      "vi": "Đây là «Chép đường link» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Copy link\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-luu-kiem-tra-ket-noi-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu & kiểm tra kết nối",
+    "en": "Save & check connection"
+   },
+   "keys": [
+    "Lưu & kiểm tra kết nối",
+    "Save & check connection"
+   ],
+   "answer": {
+    "vi": "«Lưu & kiểm tra kết nối» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Save & check connection\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Lưu & kiểm tra kết nối",
+     "say": {
+      "vi": "Đây là «Lưu & kiểm tra kết nối» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Save & check connection\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thong-so-cai-dat-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Thông số cài đặt",
+    "en": "Device settings"
+   },
+   "keys": [
+    "Thông số cài đặt",
+    "Device settings"
+   ],
+   "answer": {
+    "vi": "«Thông số cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Device settings\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Thông số cài đặt",
+     "say": {
+      "vi": "Đây là «Thông số cài đặt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Device settings\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập",
+    "en": "Collector"
+   },
+   "keys": [
+    "Máy thu thập",
+    "Collector"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Collector\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Máy thu thập",
+     "say": {
+      "vi": "Đây là «Máy thu thập» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Collector\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-may-thu-thap-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chọn máy thu thập",
+    "en": "Choose a collector…"
+   },
+   "keys": [
+    "Chọn máy thu thập",
+    "Choose a collector…"
+   ],
+   "answer": {
+    "vi": "«Chọn máy thu thập» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Choose a collector…\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chọn máy thu thập",
+     "say": {
+      "vi": "Đây là «Chọn máy thu thập» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Choose a collector…\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-toc-do-baud-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Tốc độ baud",
+    "en": "Baud rate"
+   },
+   "keys": [
+    "Tốc độ baud",
+    "Baud rate"
+   ],
+   "answer": {
+    "vi": "«Tốc độ baud» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Baud rate\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Tốc độ baud",
+     "say": {
+      "vi": "Đây là «Tốc độ baud» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Baud rate\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-ma-tu-cap-khi-luu-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2285,35 +2865,6 @@
    ]
   },
   {
-   "id": "ui-thong-so-cai-dat-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Thông số cài đặt",
-    "en": "Device settings"
-   },
-   "keys": [
-    "Thông số cài đặt",
-    "Device settings"
-   ],
-   "answer": {
-    "vi": "«Thông số cài đặt» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Device settings\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Thông số cài đặt",
-     "say": {
-      "vi": "Đây là «Thông số cài đặt» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Device settings\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-cap-lai-mat-khau-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2372,175 +2923,30 @@
    ]
   },
   {
-   "id": "ui-may-thu-thap-pc-tai-cong-truong-cai-dat",
+   "id": "ui-noi-datalogger-vao-gateway-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Máy thu thập (PC tại công trường)",
-    "en": "Collector machine (site PC)"
+    "vi": "Nối datalogger vào gateway",
+    "en": "Connect the datalogger to the gateway"
    },
    "keys": [
-    "Máy thu thập (PC tại công trường)",
-    "Collector machine (site PC)"
+    "Nối datalogger vào gateway",
+    "Connect the datalogger to the gateway"
    ],
    "answer": {
-    "vi": "«Máy thu thập (PC tại công trường)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector machine (site PC)\" is on Settings › Project setup."
+    "vi": "«Nối datalogger vào gateway» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Connect the datalogger to the gateway\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Máy thu thập (PC tại công trường)",
+     "text": "Nối datalogger vào gateway",
      "say": {
-      "vi": "Đây là «Máy thu thập (PC tại công trường)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector machine (site PC)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tai-chuong-trinh-may-thu-thap-windows-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Tải chương trình máy thu thập (Windows)",
-    "en": "Download collector program (Windows)"
-   },
-   "keys": [
-    "Tải chương trình máy thu thập (Windows)",
-    "Download collector program (Windows)"
-   ],
-   "answer": {
-    "vi": "«Tải chương trình máy thu thập (Windows)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Download collector program (Windows)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Tải chương trình máy thu thập (Windows)",
-     "say": {
-      "vi": "Đây là «Tải chương trình máy thu thập (Windows)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Download collector program (Windows)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-truyen-tin-qua-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Truyền tin qua",
-    "en": "Transmits via"
-   },
-   "keys": [
-    "Truyền tin qua",
-    "Transmits via"
-   ],
-   "answer": {
-    "vi": "«Truyền tin qua» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Transmits via\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Truyền tin qua",
-     "say": {
-      "vi": "Đây là «Truyền tin qua» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Transmits via\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-may-thu-thap-rs-485-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Máy thu thập (RS-485)",
-    "en": "Collector (RS-485)"
-   },
-   "keys": [
-    "Máy thu thập (RS-485)",
-    "Collector (RS-485)"
-   ],
-   "answer": {
-    "vi": "«Máy thu thập (RS-485)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector (RS-485)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Máy thu thập (RS-485)",
-     "say": {
-      "vi": "Đây là «Máy thu thập (RS-485)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector (RS-485)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-may-thu-thap-qua-ethernet-z-key-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Máy thu thập qua Ethernet (Z-KEY)",
-    "en": "Collector via Ethernet (Z-KEY)"
-   },
-   "keys": [
-    "Máy thu thập qua Ethernet (Z-KEY)",
-    "Collector via Ethernet (Z-KEY)"
-   ],
-   "answer": {
-    "vi": "«Máy thu thập qua Ethernet (Z-KEY)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector via Ethernet (Z-KEY)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Máy thu thập qua Ethernet (Z-KEY)",
-     "say": {
-      "vi": "Đây là «Máy thu thập qua Ethernet (Z-KEY)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector via Ethernet (Z-KEY)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-may-thu-thap-pc-tai-tram-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Máy thu thập (PC tại trạm)",
-    "en": "Collector (PC at site)"
-   },
-   "keys": [
-    "Máy thu thập (PC tại trạm)",
-    "Collector (PC at site)"
-   ],
-   "answer": {
-    "vi": "«Máy thu thập (PC tại trạm)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector (PC at site)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Máy thu thập (PC tại trạm)",
-     "say": {
-      "vi": "Đây là «Máy thu thập (PC tại trạm)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector (PC at site)\" (Settings › Project setup)."
+      "vi": "Đây là «Nối datalogger vào gateway» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Connect the datalogger to the gateway\" (Settings › Project setup)."
      }
     }
    ]
@@ -2575,88 +2981,30 @@
    ]
   },
   {
-   "id": "ui-may-thu-thap-cai-dat",
+   "id": "ui-dia-chi-ip-bo-chuyen-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Máy thu thập",
-    "en": "Collector"
+    "vi": "Địa chỉ IP bộ chuyển",
+    "en": "Converter IP address"
    },
    "keys": [
-    "Máy thu thập",
-    "Collector"
+    "Địa chỉ IP bộ chuyển",
+    "Converter IP address"
    ],
    "answer": {
-    "vi": "«Máy thu thập» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector\" is on Settings › Project setup."
+    "vi": "«Địa chỉ IP bộ chuyển» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Converter IP address\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Máy thu thập",
+     "text": "Địa chỉ IP bộ chuyển",
      "say": {
-      "vi": "Đây là «Máy thu thập» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-may-thu-thap-gan-sau-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Máy thu thập: gán sau",
-    "en": "Collector: assign later"
-   },
-   "keys": [
-    "Máy thu thập: gán sau",
-    "Collector: assign later"
-   ],
-   "answer": {
-    "vi": "«Máy thu thập: gán sau» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Collector: assign later\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Máy thu thập: gán sau",
-     "say": {
-      "vi": "Đây là «Máy thu thập: gán sau» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Collector: assign later\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dia-chi-ip-bo-chuyen-vd-192-168-1-50-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Địa chỉ IP bộ chuyển (vd. 192.168.1.50)",
-    "en": "Converter IP address (e.g. 192.168.1.50)"
-   },
-   "keys": [
-    "Địa chỉ IP bộ chuyển (vd. 192.168.1.50)",
-    "Converter IP address (e.g. 192.168.1.50)"
-   ],
-   "answer": {
-    "vi": "«Địa chỉ IP bộ chuyển (vd. 192.168.1.50)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Converter IP address (e.g. 192.168.1.50)\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Địa chỉ IP bộ chuyển (vd. 192.168.1.50)",
-     "say": {
-      "vi": "Đây là «Địa chỉ IP bộ chuyển (vd. 192.168.1.50)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Converter IP address (e.g. 192.168.1.50)\" (Settings › Project setup)."
+      "vi": "Đây là «Địa chỉ IP bộ chuyển» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Converter IP address\" (Settings › Project setup)."
      }
     }
    ]
@@ -2749,6 +3097,35 @@
    ]
   },
   {
+   "id": "ui-chua-xac-minh-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa xác minh",
+    "en": "Not verified"
+   },
+   "keys": [
+    "Chưa xác minh",
+    "Not verified"
+   ],
+   "answer": {
+    "vi": "«Chưa xác minh» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Not verified\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chưa xác minh",
+     "say": {
+      "vi": "Đây là «Chưa xác minh» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Not verified\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-gio-bac-kinh-utc-8-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2807,59 +3184,30 @@
    ]
   },
   {
-   "id": "ui-cong-com-de-trong-gan-sau-cai-dat",
+   "id": "ui-cong-com-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Cổng COM (để trống = gán sau)",
-    "en": "COM port (blank = assign later)"
+    "vi": "Cổng COM",
+    "en": "COM port"
    },
    "keys": [
-    "Cổng COM (để trống = gán sau)",
-    "COM port (blank = assign later)"
+    "Cổng COM",
+    "COM port"
    ],
    "answer": {
-    "vi": "«Cổng COM (để trống = gán sau)» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"COM port (blank = assign later)\" is on Settings › Project setup."
+    "vi": "«Cổng COM» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"COM port\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Cổng COM (để trống = gán sau)",
+     "text": "Cổng COM",
      "say": {
-      "vi": "Đây là «Cổng COM (để trống = gán sau)» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"COM port (blank = assign later)\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thiet-bi-phat-hien-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Thiết bị phát hiện",
-    "en": "Discovered device"
-   },
-   "keys": [
-    "Thiết bị phát hiện",
-    "Discovered device"
-   ],
-   "answer": {
-    "vi": "«Thiết bị phát hiện» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Discovered device\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Thiết bị phát hiện",
-     "say": {
-      "vi": "Đây là «Thiết bị phát hiện» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Discovered device\" (Settings › Project setup)."
+      "vi": "Đây là «Cổng COM» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"COM port\" (Settings › Project setup)."
      }
     }
    ]
@@ -2871,15 +3219,15 @@
    "role": "admin",
    "title": {
     "vi": "Lấy từ thiết bị đã phát hiện",
-    "en": "Fill from a discovered device…"
+    "en": "Take from a discovered device"
    },
    "keys": [
     "Lấy từ thiết bị đã phát hiện",
-    "Fill from a discovered device…"
+    "Take from a discovered device"
    ],
    "answer": {
     "vi": "«Lấy từ thiết bị đã phát hiện» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Fill from a discovered device…\" is on Settings › Project setup."
+    "en": "\"Take from a discovered device\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
@@ -2888,7 +3236,65 @@
      "text": "Lấy từ thiết bị đã phát hiện",
      "say": {
       "vi": "Đây là «Lấy từ thiết bị đã phát hiện» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Fill from a discovered device…\" (Settings › Project setup)."
+      "en": "This is \"Take from a discovered device\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-ket-noi-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Kiểm tra kết nối",
+    "en": "Check connection"
+   },
+   "keys": [
+    "Kiểm tra kết nối",
+    "Check connection"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra kết nối» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Check connection\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Kiểm tra kết nối",
+     "say": {
+      "vi": "Đây là «Kiểm tra kết nối» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Check connection\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-duong-truyen-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đường truyền",
+    "en": "Link"
+   },
+   "keys": [
+    "Đường truyền",
+    "Link"
+   ],
+   "answer": {
+    "vi": "«Đường truyền» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Link\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đường truyền",
+     "say": {
+      "vi": "Đây là «Đường truyền» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Link\" (Settings › Project setup)."
      }
     }
    ]
@@ -4745,35 +5151,6 @@
      "say": {
       "vi": "Đây là «Đang kiểm tra kết nối» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Checking connection…\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-kiem-tra-ket-noi-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Kiểm tra kết nối",
-    "en": "Check connection"
-   },
-   "keys": [
-    "Kiểm tra kết nối",
-    "Check connection"
-   ],
-   "answer": {
-    "vi": "«Kiểm tra kết nối» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Check connection\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Kiểm tra kết nối",
-     "say": {
-      "vi": "Đây là «Kiểm tra kết nối» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Check connection\" (Settings › Project setup)."
      }
     }
    ]
@@ -35415,20 +35792,8 @@
      "en": "Enter the serial for … datalogger(s) (printed on the label)."
     },
     {
-     "vi": "…: chọn USR-M300 và cổng COM.",
-     "en": "…: pick the USR-M300 and COM port."
-    },
-    {
-     "vi": "…: chọn máy thu thập (hoặc để gán sau).",
-     "en": "…: pick the collector PC (or assign later)."
-    },
-    {
-     "vi": "…: nhập cổng COM (vd. COM3).",
-     "en": "…: enter the COM port (e.g. COM3)."
-    },
-    {
-     "vi": "Thêm USR-M300 trước khi gán datalogger.",
-     "en": "Add a USR-M300 before assigning dataloggers."
+     "vi": "Cài phương pháp truyền dữ liệu cho: ….",
+     "en": "Set the data transmission method for: …."
     },
     {
      "vi": "Gắn cảm biến cho: ….",
@@ -35487,28 +35852,28 @@
      "en": "as printed on the label – leave blank to add later"
     },
     {
-     "vi": "ADL-200A và Z-8AI truyền qua USR-M300 (2 cổng COM1/COM2, mỗi cổng một loại datalogger, ADL-200A tối đa 7 logger/cổng) hoặc cắm RS-485 thẳng vào máy thu thập.",
-     "en": "ADL-200A and Z-8AI transmit via USR-M300 (2 ports COM1/COM2, one datalogger type per port, up to 7 ADL-200A per port) or plug RS-485 straight into the collector."
+     "vi": "PC tại công trường đọc trực tiếp cổng COM",
+     "en": "The site PC reads the COM port directly"
     },
     {
-     "vi": "Cấp mật khẩu MQTT mới cho …? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.",
-     "en": "Issue a new MQTT password for …? The old one stops working immediately; the USR-M300 fetches the new one over HTTPS within 10 minutes."
-    },
-    {
-     "vi": "Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.",
-     "en": "On the M300: switch to Node-RED mode, Import the downloaded program file, drag in the M300 serial nodes as the notes in the program describe, then Deploy. New gateway: save the project first, then the program can be downloaded."
-    },
-    {
-     "vi": "Mở tệp trên PC công trường, bấm Yes ở hộp thoại quản trị: chương trình tự cài thành dịch vụ, tự chạy mỗi khi bật máy (kể cả sau mất điện, không cần đăng nhập) và tự hiện trong danh sách máy thu thập.",
-     "en": "Open the file on the site PC and click Yes at the administrator prompt: it installs itself as a service, starts every time the PC is switched on (including after a power cut, no login needed) and appears in the collector list."
+     "vi": "Datalogger tự gửi số liệu (TCP) về PC",
+     "en": "The datalogger pushes data (TCP) to the PC"
     },
     {
      "vi": "Chưa có datalogger – quay lại bước Datalogger.",
      "en": "No dataloggers – go back to the Datalogger step."
     },
     {
-     "vi": "Máy thu thập – nhận qua mạng (TCP)",
-     "en": "Collector – receives over the network (TCP)"
+     "vi": "Mở tệp trên PC công trường, bấm Yes: chương trình tự cài thành dịch vụ, tự chạy khi bật máy và tự hiện trong danh sách máy thu thập.",
+     "en": "Open the file on the site PC and click Yes: it installs itself as a service, starts with the PC and appears in the collector list."
+    },
+    {
+     "vi": "Điền đủ các ô bắt buộc rồi kiểm tra kết nối.",
+     "en": "Fill in the required fields, then check the connection."
+    },
+    {
+     "vi": "Chưa có máy thu thập nào – cài chương trình trên PC công trường, máy tự hiện ở đây.",
+     "en": "No collector yet – install the program on the site PC; it will appear here."
     },
     {
      "vi": "Máy phục vụ thêm dự án này; … vẫn chạy bình thường.",
@@ -35519,12 +35884,24 @@
      "en": "The machine runs collector … – install version 1.1.0 or later so it also reads this project (… keeps running)."
     },
     {
-     "vi": "Múi giờ đồng hồ thiết bị: chưa xác minh",
-     "en": "Device clock time zone: not verified"
+     "vi": "Cấp mật khẩu MQTT mới cho …? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.",
+     "en": "Issue a new MQTT password for …? The old one stops working immediately; the USR-M300 fetches the new one over HTTPS within 10 minutes."
+    },
+    {
+     "vi": "Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.",
+     "en": "On the M300: switch to Node-RED mode, Import the downloaded program file, drag in the M300 serial nodes as the notes in the program describe, then Deploy. New gateway: save the project first, then the program can be downloaded."
     },
     {
      "vi": "Đặt datalogger gửi tới địa chỉ IP của máy thu thập, cổng ….",
      "en": "Set the datalogger to send to the collector's IP address, port …."
+    },
+    {
+     "vi": "Chưa có kết quả – bấm \"Lưu & kiểm tra kết nối\"; kết quả tự cập nhật mỗi 10 giây.",
+     "en": "No result yet – click \"Save & check connection\"; the result refreshes every 10 seconds."
+    },
+    {
+     "vi": "Dự án chưa lưu – bấm \"Lưu & kiểm tra kết nối\" để tạo dự án, rồi xem kết quả tại đây.",
+     "en": "Project not saved – click \"Save & check connection\" to create it, then see the result here."
     },
     {
      "vi": "Datalogger … hết kênh trống phù hợp.",

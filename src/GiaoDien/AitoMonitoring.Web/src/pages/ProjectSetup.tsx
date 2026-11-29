@@ -2,7 +2,7 @@ import { CalSheet, emptySheet, sheetOk, sheetStatus, STATUS_TAG, type SheetState
 import { sheetOf } from '../sheets'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
-  type PlanSheetCheck, type SetupDatalogger, type StoredSheetCheck, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
+  type ConnDatalogger, type PlanSheetCheck, type SetupDatalogger, type StoredSheetCheck, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
@@ -252,7 +252,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const intervals = INTERVALS.filter(s => !hasAce || s >= 300)
   const transferOn = tr.protocol !== ''
 
-  const save = async () => {
+  const save = async (stay = false) => {
     setBusy(true); setError(null)
     try {
       const body: PlanBody = {
@@ -282,19 +282,20 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       if (r.mqttNotes.length > 0) setError(new Error(r.mqttNotes.join(' · ')))
       await onSaved(r.projectId)
       setConnTick(t => t + 1)
-      setStep(STEPS.length - 1) // sang "Xem lại & Lưu" – nơi có khung Kiểm tra kết nối
+      if (!stay) setStep(STEPS.length - 1) // sang "Xem lại & Lưu" – nơi có khung Kiểm tra kết nối
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
   if (!lib || !tlib || !ready) return <section className="card"><ErrorBox error={error} /><p className="muted">…</p></section>
-  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load, conn }
+  const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load, conn,
+    saveStay: async () => { await save(true) }, busy }
   return <section className="card wizard">
     <div className="wizard-head"><Ico name="project" size={20} /><h3>{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
       <NavButton kind="close" onClick={() => void onClose()}>{tx('Đóng')}</NavButton></div>
     <ol className="steps">{STEPS.map((s, i) => <li key={s.vi} className={i === step ? 'on' : i < step ? 'done' : ''}>
       <button type="button" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}><span className="n">{i < step ? "✓" : i + 1}</span><span className="lbl">{tx(s)}</span></button></li>)}</ol>
     <Where path={[tx('Thiết lập dự án'), p.name || tx('Dự án mới'), `${tx('Bước')} ${step + 1}/${STEPS.length} · ${tx(STEPS[step])}`]}
-      tips={wizardTips(step, p, loggers, gws, lib, !!projectId)} />
+      tips={wizardTips(step, p, loggers, lib, !!projectId)} />
     {step === 0 && <StepProject {...props} customers={customers} />}
     {step === 1 && <StepLoggers {...props} />}
     {step === 2 && <StepTransport {...props} />}
@@ -311,7 +312,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
 }
 
 /** Trợ lý của trình thiết lập: việc còn thiếu ở bước đang đứng, tính từ dữ liệu đang nhập (chủ dự án 29/11/2026). */
-function wizardTips(step: number, p: WProject, loggers: WLogger[], gws: WGateway[], lib: SetupLibraryData, saved: boolean): Tip[] {
+function wizardTips(step: number, p: WProject, loggers: WLogger[], lib: SetupLibraryData, saved: boolean): Tip[] {
   const out: Tip[] = []
   const sensors = loggers.flatMap(l => l.sensors)
   if (step === 0) {
@@ -323,14 +324,8 @@ function wizardTips(step: number, p: WProject, loggers: WLogger[], gws: WGateway
     const noSerial = loggers.filter(l => !l.serial.trim()).length
     if (noSerial) out.push({ kind: 'todo', text: tx('Nhập serial cho {a} datalogger (ghi trên tem thiết bị).', { a: noSerial }) })
   } else if (step === 2) {
-    for (const l of loggers) {
-      const name = `${l.profileCode} ${l.serial || '—'}`
-      if (l.conn.locked) continue
-      if (l.conn.kind === 'USR_M300' && (!l.conn.gatewayKey || !l.conn.port)) out.push({ kind: 'todo', text: tx('{a}: chọn USR-M300 và cổng COM.', { a: name }) })
-      else if (l.conn.kind !== 'USR_M300' && !l.conn.machineId) out.push({ kind: 'todo', text: tx('{a}: chọn máy thu thập (hoặc để gán sau).', { a: name }) })
-      else if (l.conn.kind === 'COLLECTOR' && !PUSH[l.profileCode] && !l.conn.port.trim()) out.push({ kind: 'todo', text: tx('{a}: nhập cổng COM (vd. COM3).', { a: name }) })
-    }
-    if (loggers.some(l => l.conn.kind === 'USR_M300') && gws.length === 0) out.push({ kind: 'todo', text: tx('Thêm USR-M300 trước khi gán datalogger.') })
+    const todo = loggers.filter(l => !l.conn.locked && !connReady(l)).map(l => `${loggerShort(lib, l.profileCode)}${l.serial ? ' ' + l.serial : ''}`)
+    if (todo.length) out.push({ kind: 'todo', text: tx('Cài phương pháp truyền dữ liệu cho: {a}.', { a: todo.join(', ') }) })
   } else if (step === 3) {
     const empty = loggers.filter(l => l.sensors.length === 0)
     if (empty.length) out.push({ kind: 'todo', text: tx('Gắn cảm biến cho: {a}.', { a: empty.map(l => l.serial || l.profileCode).join(', ') }) })
@@ -376,6 +371,8 @@ interface StepProps {
   gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void; disc: Discovery[]; machines: CollectorMachine[]
   projectId: string | null
   setError: (e: unknown) => void; intervals: number[]; transferOn: boolean; reload: () => Promise<void>; conn: ConnCheck | null
+  /** Lưu dự án nhưng ở lại bước đang đứng (Truyền tin: "Lưu & kiểm tra kết nối"). */
+  saveStay: () => Promise<void>; busy: boolean
 }
 
 // ======================================================================= Bước 1 – Dự án
@@ -548,10 +545,30 @@ function machineLabel(m: CollectorMachine, me: string | undefined) {
   return `${m.hostname} · ${machineOnline(m) ? tx('đang chạy') : tx('đang tắt')}${others.length ? ' · ' + tx('đang phục vụ: {a}', { a: others.join(', ') }) : ''}`
 }
 
-function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, projectId, setError, reload, p }: StepProps) {
+/** Phương pháp truyền dữ liệu áp dụng được cho từng loại datalogger (chủ dự án 29/11/2026: liệt kê phương pháp, chọn → hộp cài đặt riêng). */
+type TMethod = 'USR_M300' | 'COLLECTOR' | 'ETHERNET' | 'PUSH'
+const methodsOf = (profile: string): TMethod[] => profile === Z8 ? ['USR_M300', 'COLLECTOR', 'ETHERNET'] : VIA_M300.includes(profile) ? ['USR_M300', 'COLLECTOR']
+  : PUSH[profile] ? ['PUSH'] : ['COLLECTOR']
+const methodOf = (l: WLogger): TMethod => l.conn.kind === 'USR_M300' ? 'USR_M300' : l.conn.kind === 'ETHERNET' ? 'ETHERNET' : PUSH[l.profileCode] ? 'PUSH' : 'COLLECTOR'
+const T_METHOD: Record<TMethod, { title: MsgRef; sub: MsgRef; icon: string }> = {
+  USR_M300: { title: msg('Gateway USR-M300'), sub: msg('Ethernet + 4G · RS-485 cổng COM1/COM2'), icon: 'link' },
+  COLLECTOR: { title: msg('Máy thu thập – RS-485'), sub: msg('PC tại công trường đọc trực tiếp cổng COM'), icon: 'logger' },
+  ETHERNET: { title: msg('Máy thu thập – Ethernet'), sub: msg('Qua bộ chuyển Z-KEY (Modbus TCP)'), icon: 'link' },
+  PUSH: { title: msg('Máy thu thập – nhận qua mạng'), sub: msg('Datalogger tự gửi số liệu (TCP) về PC'), icon: 'fetch' },
+}
+const COLLECTOR_URL = '/tai-ve/aito-collector.exe'
+
+/** Đã điền đủ cài đặt tối thiểu của phương pháp đang chọn chưa (chưa tính kết nối thật). */
+function connReady(l: WLogger): boolean {
+  if (l.conn.locked) return true
+  const m = methodOf(l)
+  return m === 'USR_M300' ? !!(l.conn.gatewayKey && l.conn.port) : m === 'ETHERNET' ? !!(l.conn.machineId && l.conn.host.trim())
+    : m === 'PUSH' ? !!(l.conn.machineId && l.conn.listenPort) : !!(l.conn.machineId && l.conn.port.trim())
+}
+
+function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, projectId, setError, reload, p, conn, saveStay, busy }: StepProps) {
   const set = (k: string, c: Partial<WConn>) => setLoggers(loggers.map(l => l.key === k ? { ...l, conn: { ...l.conn, ...c } } : l))
-  // Chọn datalogger là gán máy ngay (chủ dự án 27/11/2026): chỉ có MỘT máy thu thập đang chạy → tự chọn sẵn cho datalogger đi qua máy thu thập
-  // – mỗi datalogger tự chọn MỘT lần (chọn lại "gán sau" thì giữ nguyên ý người dùng)
+  // Chọn datalogger là gán máy ngay (27/11/2026): chỉ có MỘT máy thu thập đang chạy → tự chọn sẵn (mỗi datalogger một lần)
   const autoDone = useRef(new Set<string>())
   useEffect(() => {
     const on = machines.filter(machineOnline)
@@ -561,108 +578,175 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
     need.forEach(l => autoDone.current.add(l.key))
     setLoggers(loggers.map(l => need.includes(l) ? { ...l, conn: { ...l.conn, machineId: on[0].machineId } } : l))
   }, [machines, loggers, setLoggers])
+  // chọn theo THỨ TỰ (sau khi Lưu danh sách được nạp lại – khóa đổi, thứ tự giữ nguyên)
+  const [selIdx, setSelIdx] = useState(0)
+  const [dlg, setDlg] = useState<TMethod | null>(null)
   const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
-  const addGw = () => {
-    const g: WGateway = { key: key(), gatewayId: null, name: `USR-M300 ${gws.length + 1}` }
-    setGws([...gws, g])
-    setLoggers(autoAssign(loggers, g.key))
+  const [copied, setCopied] = useState(false)
+  if (loggers.length === 0) return <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>
+  const l = loggers[Math.min(selIdx, loggers.length - 1)]
+  const cur = methodOf(l)
+  const live = (x: WLogger) => conn?.dataloggers.find(d => d.dataloggerId === x.dataloggerId)
+  const choose = (m: TMethod) => {
+    if (m !== cur) {
+      const k: ConnKind = m === 'USR_M300' ? 'USR_M300' : m === 'ETHERNET' ? 'ETHERNET' : 'COLLECTOR'
+      setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(l.profileCode), kind: k, machineId: k === 'USR_M300' ? '' : x.conn.machineId,
+        gatewayKey: k === 'USR_M300' ? gws[0]?.key ?? '' : '' } } : x), gws[0]?.key))
+    }
+    setDlg(m)
   }
+  const url = typeof window !== 'undefined' ? new URL(COLLECTOR_URL, window.location.origin).href : COLLECTOR_URL
   return <>
-    <fieldset><legend>{tx('Gateway USR-M300 (Ethernet + 4G)')}</legend>
-      {gws.length === 0 && <p className="muted small">{tx('ADL-200A và Z-8AI truyền qua USR-M300 (2 cổng COM1/COM2, mỗi cổng một loại datalogger, ADL-200A tối đa 7 logger/cổng) hoặc cắm RS-485 thẳng vào máy thu thập.')}</p>}
-      <table className="grid small"><tbody>{gws.map(g => {
-        const pw = g.row?.config && (g.row.config as unknown as Record<string, unknown>).mqttPassword as string | undefined
-        return <tr key={g.key}>
-          <td><input value={g.name} onChange={e => setGws(gws.map(x => x.key === g.key ? { ...x, name: e.target.value } : x))} maxLength={80} /></td>
-          <td className="mono">{g.row ? g.row.code : tx('(mã tự cấp khi lưu)')}</td>
-          <td className="mono">{g.row ? <>{tx('Tài khoản MQTT')}: {g.row.mqttUser}<br />{tx('Mật khẩu')}: {pw ?? <span className="muted">{tx('chưa lưu – bấm Cấp lại')}</span>}</> : ''}</td>
-          <td className="actions">{g.row && projectId && <>
-            <a className="button small" href={`/api/v1/projects/${projectId}/gateways/${g.row!.gatewayId}/node-red-flow`} download>{tx('Tải chương trình Node-RED')}</a>
-            <details className="more"><summary className="button small" aria-label={tx('Khác')} title={tx('Khác')}>⋯</summary><div className="more-menu">
-            <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
-            <button type="button" className="small" onClick={async () => {
-              if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
-              try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
-            }}>{tx('Cấp lại mật khẩu')}</button></div></details></>}
-            {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
-              setGws(gws.filter(x => x.key !== g.key))
-              setLoggers(loggers.map(l => l.conn.gatewayKey === g.key ? { ...l, conn: { ...l.conn, gatewayKey: '', port: '' } } : l))
-            }}>{tx('Xóa')}</button>}
-            {g.gatewayId && projectId && <button type="button" className="small danger" onClick={async () => {
-              try { await trashWithUndo('GATEWAY', g.gatewayId!, g.name, reload) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>}
-          </td></tr>
-      })}</tbody></table>
-      <button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M300')}</button>
-      {gws.length > 0 && <p className="muted small">{tx('Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.')}</p>}
+    <fieldset><legend><Ico name="logger" />{tx('Datalogger')}<span className="legend-note">{tx('chọn datalogger để cài phương pháp truyền')}</span></legend>
+      <div className="dl-list">{loggers.map((x, i) => {
+        const lv = live(x)
+        const st = x.conn.locked ? null : lv ? DL_STATE[lv.state] : connReady(x) ? ['ok', msg('Đã cài đặt')] as [string, MsgRef] : ['warn', msg('Chưa cài đặt')] as [string, MsgRef]
+        return <button key={x.key} type="button" className={'dl-item dl-pick' + (x === l ? ' on' : '')} onClick={() => setSelIdx(i)} aria-pressed={x === l}>
+          <span className="dl-no">{i + 1}</span>
+          <span className="dl-id"><b>{loggerShort(lib, x.profileCode)}</b><span className="muted small">{x.serial || tx('chưa có serial')}</span></span>
+          <span className="dl-method">{x.conn.locked ? 'WECON' : tx(T_METHOD[methodOf(x)].title)}</span>
+          <span>{st && <span className={'tag ' + st[0]} title={lv?.reason}>{tx(st[1])}</span>}</span>
+        </button>
+      })}</div>
     </fieldset>
-    {/* Cài máy thu thập mới (29/11/2026): một tệp, mở lên bấm Yes là tự cài dịch vụ Windows – bật máy là tự đo tiếp, không thao tác gì thêm */}
-    <fieldset><legend>{tx('Máy thu thập (PC tại công trường)')}</legend>
-      <div className="row-line"><a className="button small" href="/tai-ve/aito-collector.exe" download>{tx('Tải chương trình máy thu thập (Windows)')}</a>
-        <span className="muted small">{tx('Mở tệp trên PC công trường, bấm Yes ở hộp thoại quản trị: chương trình tự cài thành dịch vụ, tự chạy mỗi khi bật máy (kể cả sau mất điện, không cần đăng nhập) và tự hiện trong danh sách máy thu thập.')}</span></div>
-    </fieldset>
-    {loggers.length === 0 && <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>}
-    {loggers.length > 0 && <table className="grid">
-      <thead><tr><th>{tx('Datalogger')}</th><th>{tx('Truyền tin qua')}</th><th>{tx('Chi tiết')}</th></tr></thead>
-      <tbody>{loggers.map(l => {
-        const t = lib.dataloggerTypes.find(x => x.profileCode === l.profileCode)
-        const ace = l.profileCode === ACE
-        return <tr key={l.key}>
-          <td>{t?.model ?? l.profileCode} · <span className="mono">{l.serial || '—'}</span></td>
-          <td>{l.conn.locked ? 'WECON' : VIA_M300.includes(l.profileCode)
-            ? <select value={l.conn.kind} aria-label={tx('Truyền tin qua')} onChange={e => {
-              const k = e.target.value as ConnKind
-              setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...defaultConn(l.profileCode), kind: k, gatewayKey: k === 'USR_M300' ? gws[0]?.key ?? '' : '' } } : x), gws[0]?.key))
-            }}><option value="USR_M300">USR-M300</option><option value="COLLECTOR">{tx('Máy thu thập (RS-485)')}</option>
-              {l.profileCode === Z8 && <option value="ETHERNET">{tx('Máy thu thập qua Ethernet (Z-KEY)')}</option>}</select>
-            : PUSH[l.profileCode] ? tx('Máy thu thập – nhận qua mạng (TCP)') : tx('Máy thu thập (PC tại trạm)')}</td>
-          <td>{l.conn.locked ? <span className="muted">{l.conn.locked}</span> : l.conn.kind === 'USR_M300'
-            ? <div className="row-line">
-              <select value={l.conn.gatewayKey} onChange={e => set(l.key, { gatewayKey: e.target.value })} aria-label="USR-M300">
-                <option value="">{tx('Chọn USR-M300…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select>
-              <select value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} aria-label={tx('Cổng')}>
-                <option value="">{tx('Cổng…')}</option><option value="COM1">COM1</option><option value="COM2">COM2</option></select>
-              <label className="inline">{ace ? tx('ID') : tx('Slave')}<input className="num" type="number" min={1} max={ace ? 7 : 247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
-              {!ace && <select value={l.conn.baud} onChange={e => set(l.key, { baud: e.target.value })} aria-label="Baud">
-                {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select>}
-            </div>
-            : <div className="row-line">
-              <select value={l.conn.machineId} onChange={e => set(l.key, { machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
-                <option value="">{tx('Máy thu thập: gán sau')}</option>{machines.map(m => <option key={m.machineId} value={m.machineId}>{machineLabel(m, p.code)}</option>)}</select>
-              {(() => {
-                const m = machines.find(x => x.machineId === l.conn.machineId)
-                if (!m || m.assigned) return null
-                const others = (m.projects ?? []).filter(c => c !== p.code)
-                return others.length > 0 && <span className={'small ' + (multiProjectReady(m.collectorVersion) ? 'muted' : 'err-text')}>
-                  {multiProjectReady(m.collectorVersion) ? tx('Máy phục vụ thêm dự án này; {a} vẫn chạy bình thường.', { a: others.join(', ') })
-                    : tx('Máy đang chạy phần mềm thu thập {a} – cài bản 1.1.0 trở lên để máy đọc được cả dự án này ({b} vẫn chạy).', { a: m.collectorVersion ?? '?', b: others.join(', ') })}</span>
-              })()}
-              {l.conn.kind === 'ETHERNET' ? <>
-                <input value={l.conn.host} onChange={e => set(l.key, { host: e.target.value })} placeholder={tx('Địa chỉ IP bộ chuyển (vd. 192.168.1.50)')} maxLength={253} />
-                <label className="inline">{tx('Cổng TCP')}<input className="num" type="number" min={1} max={65535} value={l.conn.tcpPort} onChange={e => set(l.key, { tcpPort: e.target.value })} /></label>
-                <label className="inline">{tx('Slave')}<input className="num" type="number" min={1} max={247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
-              </> : PUSH[l.profileCode] ? <>
-                <label className="inline">{tx('Cổng nhận')}<input className="num" type="number" min={1024} max={65535} value={l.conn.listenPort} onChange={e => set(l.key, { listenPort: e.target.value })} /></label>
-                <select value={l.conn.clockTz} onChange={e => set(l.key, { clockTz: e.target.value })} aria-label={tx('Múi giờ đồng hồ thiết bị')}>
-                  <option value="">{tx('Múi giờ đồng hồ thiết bị: chưa xác minh')}</option>
-                  <option value="Asia/Shanghai">{tx('Giờ Bắc Kinh (UTC+8)')}</option><option value="Asia/Ho_Chi_Minh">{tx('Giờ Việt Nam (UTC+7)')}</option><option value="Etc/UTC">UTC</option></select>
-                <span className="muted small">{tx('Đặt datalogger gửi tới địa chỉ IP của máy thu thập, cổng {a}.', { a: l.conn.listenPort || '—' })}</span>
-              </> : <>
-              <input value={l.conn.port} onChange={e => set(l.key, { port: e.target.value })} placeholder={tx('Cổng COM (để trống = gán sau)')} maxLength={40} />
-              <label className="inline">{ace ? tx('ID') : tx('Slave')}<input className="num" type="number" min={1} max={ace ? 7 : 247} value={l.conn.slaveId} onChange={e => set(l.key, { slaveId: e.target.value })} /></label>
-              <select value={l.conn.baud} onChange={e => set(l.key, { baud: e.target.value })} aria-label="Baud">
-                {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select>
-              <select value={l.conn.parity} onChange={e => set(l.key, { parity: e.target.value })} aria-label="Parity"><option>NONE</option><option>EVEN</option><option>ODD</option></select></>}
-              {!ace && disc.length > 0 && <select value="" onChange={e => {
-                const d = disc[Number(e.target.value)]
-                if (d) set(l.key, { machineId: d.machineId, port: d.port, slaveId: String(d.unitId), baud: String(d.baudRate), parity: d.parity.toUpperCase(), stopBits: String(d.stopBits) })
-              }} aria-label={tx('Thiết bị phát hiện')}><option value="">{tx('Lấy từ thiết bị đã phát hiện…')}</option>
-                {disc.map((d, i) => <option key={i} value={i}>{d.collectorName} · {d.port} · slave {d.unitId}</option>)}</select>}
-            </div>}</td>
-        </tr>
-      })}</tbody></table>}
+
+    {!l.conn.locked ? <fieldset><legend><Ico name="link" />{tx('Phương pháp truyền dữ liệu')}<span className="legend-note">{loggerShort(lib, l.profileCode)} · {l.serial || '—'}</span></legend>
+      <div className="tm-cards">{methodsOf(l.profileCode).map(m => <button key={m} type="button" className={'tm-card' + (m === cur ? ' on' : '')} onClick={() => choose(m)}>
+        <Ico name={T_METHOD[m].icon} size={22} />
+        <span className="tm-title">{tx(T_METHOD[m].title)}</span>
+        <span className="tm-sub">{tx(T_METHOD[m].sub)}</span>
+        {m === cur && <span className={'tag ' + (connReady(l) ? 'ok' : 'warn')}>{connReady(l) ? tx('Đang dùng · đã cài đặt') : tx('Đang dùng · cần cài đặt')}</span>}
+      </button>)}</div>
+    </fieldset> : <p className="muted">{l.conn.locked}</p>}
+
+    {loggers.some(x => methodOf(x) !== 'USR_M300') && <fieldset><legend><Ico name="fetch" />{tx('Máy thu thập (PC tại công trường)')}</legend>
+      <div className="dl-download">
+        <a className="button primary" href={COLLECTOR_URL} download><Ico name="fetch" />{tx('Tải bộ cài máy thu thập (Windows)')}</a>
+        <code className="dl-url">{url}</code>
+        <button type="button" className="small" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { /* bỏ qua */ } }}>
+          {copied ? tx('Đã chép') : tx('Chép đường link')}</button>
+      </div>
+      <p className="hint">{tx('Mở tệp trên PC công trường, bấm Yes: chương trình tự cài thành dịch vụ, tự chạy khi bật máy và tự hiện trong danh sách máy thu thập.')}</p>
+    </fieldset>}
+
+    {dlg && <Modal title={`${tx(T_METHOD[dlg].title)} – ${loggerShort(lib, l.profileCode)} ${l.serial || ''}`} onClose={() => setDlg(null)} wide
+      footer={<>
+        <span className="foot-note">{(() => {
+          const lv = live(l)
+          if (!connReady(l)) return <span className="err-text">{tx('Điền đủ các ô bắt buộc rồi kiểm tra kết nối.')}</span>
+          if (!lv) return ''
+          return <span><span className={'tag ' + DL_STATE[lv.state][0]}>{tx(DL_STATE[lv.state][1])}</span> {lv.reason}</span>
+        })()}</span>
+        <div className="actions"><button type="button" onClick={() => setDlg(null)}>{tx('Xong')}</button>
+          <button type="button" className="primary" disabled={busy || !connReady(l)} onClick={() => void saveStay()}>{busy ? tx('Đang lưu…') : tx('Lưu & kiểm tra kết nối')}</button></div>
+      </>}>
+      <TransportForm m={dlg} l={l} set={c => set(l.key, c)} gws={gws} setGws={setGws} loggers={loggers} setLoggers={setLoggers} machines={machines} disc={disc}
+        projectId={projectId} p={p} setError={setError} reload={reload} setCfg={setCfg} live={live(l) ?? null} />
+    </Modal>}
     {cfg && <Modal title={tx('Thông số cài đặt {a}', { a: cfg.title })} onClose={() => setCfg(null)} wide><pre className="small">{cfg.text}</pre></Modal>}
   </>
 }
+
+/** Ô cài đặt của MỘT phương pháp truyền (nội dung hộp thoại). */
+function TransportForm({ m, l, set, gws, setGws, loggers, setLoggers, machines, disc, projectId, p, setError, reload, setCfg, live }: {
+  m: TMethod; l: WLogger; set: (c: Partial<WConn>) => void; gws: WGateway[]; setGws: (g: WGateway[]) => void; loggers: WLogger[]; setLoggers: (l: WLogger[]) => void
+  machines: CollectorMachine[]; disc: Discovery[]; projectId: string | null; p: WProject; setError: (e: unknown) => void; reload: () => Promise<void>
+  setCfg: (c: { title: string; text: string } | null) => void; live: ConnDatalogger | null
+}) {
+  const ace = l.profileCode === ACE
+  const addGw = () => {
+    const g: WGateway = { key: key(), gatewayId: null, name: `USR-M300 ${gws.length + 1}` }
+    setGws([...gws, g])
+    setLoggers(autoAssign(loggers.map(x => x.key === l.key ? { ...x, conn: { ...x.conn, gatewayKey: g.key } } : x), g.key))
+  }
+  const machine = <label className="span2"><span className="field-label">{tx('Máy thu thập')}<span className="req">*</span></span>
+    <select value={l.conn.machineId} onChange={e => set({ machineId: e.target.value })} aria-label={tx('Máy thu thập')}>
+      <option value="">{tx('Chọn máy thu thập…')}</option>{machines.map(x => <option key={x.machineId} value={x.machineId}>{machineLabel(x, p.code)}</option>)}</select>
+    {(() => {
+      const mm = machines.find(x => x.machineId === l.conn.machineId)
+      if (!mm || mm.assigned) return machines.length === 0 ? <span className="hint">{tx('Chưa có máy thu thập nào – cài chương trình trên PC công trường, máy tự hiện ở đây.')}</span> : null
+      const others = (mm.projects ?? []).filter(c => c !== p.code)
+      return others.length > 0 && <span className={'hint ' + (multiProjectReady(mm.collectorVersion) ? '' : 'err-text')}>
+        {multiProjectReady(mm.collectorVersion) ? tx('Máy phục vụ thêm dự án này; {a} vẫn chạy bình thường.', { a: others.join(', ') })
+          : tx('Máy đang chạy phần mềm thu thập {a} – cài bản 1.1.0 trở lên để máy đọc được cả dự án này ({b} vẫn chạy).', { a: mm.collectorVersion ?? '?', b: others.join(', ') })}</span>
+    })()}</label>
+  const serialFields = <>
+    <label><span className="field-label">{ace ? tx('ID') : tx('Slave')}</span><input className="num" type="number" min={1} max={ace ? 7 : 247} value={l.conn.slaveId} onChange={e => set({ slaveId: e.target.value })} /></label>
+    {!ace && <label><span className="field-label">{tx('Tốc độ baud')}</span><select value={l.conn.baud} onChange={e => set({ baud: e.target.value })}>
+      {[9600, 19200, 38400, 57600, 115200].map(b => <option key={b} value={b}>{b}</option>)}</select></label>}
+  </>
+  return <>
+    {m === 'USR_M300' && <>
+      <fieldset><legend><Ico name="link" />{tx('Gateway USR-M300')}</legend>
+        {gws.length > 0 && <div className="table-wrap"><table className="grid small"><tbody>{gws.map(g => {
+          const pw = g.row?.config && (g.row.config as unknown as Record<string, unknown>).mqttPassword as string | undefined
+          return <tr key={g.key}>
+            <td><input value={g.name} aria-label={tx('Tên')} onChange={e => setGws(gws.map(x => x.key === g.key ? { ...x, name: e.target.value } : x))} maxLength={80} /></td>
+            <td className="mono">{g.row ? g.row.code : tx('(mã tự cấp khi lưu)')}</td>
+            <td className="mono">{g.row ? <>{tx('Tài khoản MQTT')}: {g.row.mqttUser}<br />{tx('Mật khẩu')}: {pw ?? <span className="muted">{tx('chưa lưu – bấm Cấp lại')}</span>}</> : ''}</td>
+            <td className="actions">{g.row && projectId && <>
+              <a className="button small" href={`/api/v1/projects/${projectId}/gateways/${g.row!.gatewayId}/node-red-flow`} download>{tx('Tải chương trình Node-RED')}</a>
+              <details className="more"><summary className="button small" aria-label={tx('Khác')} title={tx('Khác')}>⋯</summary><div className="more-menu">
+                <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
+                <button type="button" className="small" onClick={async () => {
+                  if (!window.confirm(tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
+                  try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
+                }}>{tx('Cấp lại mật khẩu')}</button></div></details></>}
+              {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
+                setGws(gws.filter(x => x.key !== g.key))
+                setLoggers(loggers.map(x => x.conn.gatewayKey === g.key ? { ...x, conn: { ...x.conn, gatewayKey: '', port: '' } } : x))
+              }}>{tx('Xóa')}</button>}
+              {g.gatewayId && projectId && <button type="button" className="small danger" onClick={async () => {
+                try { await trashWithUndo('GATEWAY', g.gatewayId!, g.name, reload) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>}
+            </td></tr>
+        })}</tbody></table></div>}
+        <p><button type="button" className="small" onClick={addGw}>{tx('+ Thêm USR-M300')}</button></p>
+        {gws.length > 0 && <p className="hint">{tx('Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.')}</p>}
+      </fieldset>
+      <fieldset><legend><Ico name="logger" />{tx('Nối datalogger vào gateway')}</legend><div className="form-grid">
+        <label><span className="field-label">USR-M300<span className="req">*</span></span><select value={l.conn.gatewayKey} onChange={e => set({ gatewayKey: e.target.value })}>
+          <option value="">{tx('Chọn USR-M300…')}</option>{gws.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}</select></label>
+        <label><span className="field-label">{tx('Cổng')}<span className="req">*</span></span><select value={l.conn.port} onChange={e => set({ port: e.target.value })}>
+          <option value="">{tx('Chọn…')}</option><option value="COM1">COM1</option><option value="COM2">COM2</option></select></label>
+        {serialFields}
+      </div></fieldset>
+    </>}
+    {m !== 'USR_M300' && <fieldset><legend><Ico name="logger" />{tx(T_METHOD[m].title)}</legend><div className="form-grid">
+      {machine}
+      {m === 'ETHERNET' && <>
+        <label><span className="field-label">{tx('Địa chỉ IP bộ chuyển')}<span className="req">*</span></span>
+          <input value={l.conn.host} onChange={e => set({ host: e.target.value })} placeholder="192.168.1.50" maxLength={253} /></label>
+        <label><span className="field-label">{tx('Cổng TCP')}</span><input className="num" type="number" min={1} max={65535} value={l.conn.tcpPort} onChange={e => set({ tcpPort: e.target.value })} /></label>
+        <label><span className="field-label">{tx('Slave')}</span><input className="num" type="number" min={1} max={247} value={l.conn.slaveId} onChange={e => set({ slaveId: e.target.value })} /></label>
+      </>}
+      {m === 'PUSH' && <>
+        <label><span className="field-label">{tx('Cổng nhận')}<span className="req">*</span></span>
+          <input className="num" type="number" min={1024} max={65535} value={l.conn.listenPort} onChange={e => set({ listenPort: e.target.value })} /></label>
+        <label><span className="field-label">{tx('Múi giờ đồng hồ thiết bị')}</span><select value={l.conn.clockTz} onChange={e => set({ clockTz: e.target.value })}>
+          <option value="">{tx('Chưa xác minh')}</option>
+          <option value="Asia/Shanghai">{tx('Giờ Bắc Kinh (UTC+8)')}</option><option value="Asia/Ho_Chi_Minh">{tx('Giờ Việt Nam (UTC+7)')}</option><option value="Etc/UTC">UTC</option></select></label>
+        <p className="hint span4">{tx('Đặt datalogger gửi tới địa chỉ IP của máy thu thập, cổng {a}.', { a: l.conn.listenPort || '—' })}</p>
+      </>}
+      {m === 'COLLECTOR' && <>
+        <label><span className="field-label">{tx('Cổng COM')}<span className="req">*</span></span>
+          <input value={l.conn.port} onChange={e => set({ port: e.target.value })} placeholder="COM3" maxLength={40} /></label>
+        {serialFields}
+        {!ace && <label><span className="field-label">Parity</span><select value={l.conn.parity} onChange={e => set({ parity: e.target.value })}><option>NONE</option><option>EVEN</option><option>ODD</option></select></label>}
+        {!ace && disc.length > 0 && <label className="span2"><span className="field-label">{tx('Lấy từ thiết bị đã phát hiện')}</span><select value="" onChange={e => {
+          const d = disc[Number(e.target.value)]
+          if (d) set({ machineId: d.machineId, port: d.port, slaveId: String(d.unitId), baud: String(d.baudRate), parity: d.parity.toUpperCase(), stopBits: String(d.stopBits) })
+        }}><option value="">{tx('Chọn…')}</option>{disc.map((d, i) => <option key={i} value={i}>{d.collectorName} · {d.port} · slave {d.unitId}</option>)}</select></label>}
+      </>}
+    </div></fieldset>}
+    <fieldset><legend><Ico name="zero" />{tx('Kiểm tra kết nối')}</legend>
+      {live ? <div className="conn-chain-mini">
+        <div><span className="muted small">{tx('Đường truyền')}</span><span className={'tag ' + LINK_STATE[live.link.state][0]}>{tx(LINK_STATE[live.link.state][1])}</span><span className="small">{live.link.name ?? ''} {live.link.reason}</span></div>
+        <div><span className="muted small">{tx('Datalogger')}</span><span className={'tag ' + DL_STATE[live.state][0]}>{tx(DL_STATE[live.state][1])}</span><span className="small">{live.reason}</span></div>
+      </div> : <p className="muted small">{projectId ? tx('Chưa có kết quả – bấm "Lưu & kiểm tra kết nối"; kết quả tự cập nhật mỗi 10 giây.') : tx('Dự án chưa lưu – bấm "Lưu & kiểm tra kết nối" để tạo dự án, rồi xem kết quả tại đây.')}</p>}
+    </fieldset>
+  </>
+}
+
 
 // ======================================================================= Bước 4 – Cảm biến
 function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn, projectId }: StepProps) {

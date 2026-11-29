@@ -136,4 +136,52 @@ public sealed class CalibrationCheckTests
         Assert.Equal(CalibrationCheck.Fail, r.Verdict);
         Assert.Contains("chép sai", r.Diagnosis);
     }
+
+    // ---- Đợt 2 (30/11/2026): tờ phiếu cho Pressure Cell, Displacement Transducer, Strain Gauge, Stressmeter
+
+    [Fact]
+    public void Geositer_pressure_cell_linear_in_mpa_passes_and_wrong_digit_is_caught()
+    {
+        // GS-PC01: P[MPa] = G·(R1 − R0), G = 0,000412 MPa/digit, R0 = 5 200
+        SheetRow[] rows = [new(0, 5200), new(1.0, 5200 + 1.0 / 0.000412), new(2.0, 5200 + 2.0 / 0.000412)];
+        Assert.Equal(CalibrationCheck.Pass, CalibrationCheck.Run(EngineeringMethods.GeositerLinear, C(("G", 0.000412)), SheetReadingUnits.Digit, rows, null, "MPa").Verdict);
+        var bad = CalibrationCheck.Run(EngineeringMethods.GeositerLinear, C(("G", 0.000421)), SheetReadingUnits.Digit, rows, null, "MPa");
+        Assert.Equal(CalibrationCheck.Fail, bad.Verdict);
+        Assert.Contains("chép sai", bad.Diagnosis);
+    }
+
+    [Fact]
+    public void Ace_jointmeter_abc_in_hz_gives_displacement_from_certificate_c()
+    {
+        // ACE 1310: D[mm] = A·Hz² + B·Hz + C
+        double a = 3.1e-6, b = 0.0021, c = -(3.1e-6 * 2400 * 2400 + 0.0021 * 2400);
+        double D(double hz) => a * hz * hz + b * hz + c;
+        SheetRow[] rows = [new(D(2400), 2400), new(D(2700), 2700), new(D(3000), 3000)];
+        var r = CalibrationCheck.Run(EngineeringMethods.AcePolyHz, C(("A", a), ("B", b), ("C", c), ("Tct", 0.002)), SheetReadingUnits.Hz, rows, null, "mm");
+        Assert.Equal(CalibrationCheck.Pass, r.Verdict);
+        Assert.Equal(D(3000), r.Rows[2].Computed!.Value, 9);
+    }
+
+    [Fact]
+    public void Ace_strain_gage_without_tct_and_hz_digit_mix_up_is_diagnosed()
+    {
+        // ACE 1240: Microstrain = A·Hz² + B·Hz + C (phiếu không có Tct)
+        double a = 4.06e-3, b = 0, c = -4.06e-3 * 800 * 800;
+        double E(double hz) => a * hz * hz + b * hz + c;
+        SheetRow[] rows = [new(E(800), 800), new(E(900), 900), new(E(1000), 1000)];
+        Assert.Equal(CalibrationCheck.Pass, CalibrationCheck.Run(EngineeringMethods.AcePolyHz, C(("A", a), ("B", b), ("C", c)), SheetReadingUnits.Hz, rows, null, "µε").Verdict);
+        // bảng in theo Hz nhưng chọn "digit" → số đọc bị hiểu sai đơn vị
+        var bad = CalibrationCheck.Run(EngineeringMethods.AcePolyHz, C(("A", a), ("B", b), ("C", c)), SheetReadingUnits.Digit, rows, null, "µε");
+        Assert.Equal(CalibrationCheck.Fail, bad.Verdict);
+    }
+
+    [Fact]
+    public void Gintec_xtd_forward_formula_matches_and_reversed_choice_is_flagged()
+    {
+        // GINTEC XTD: Jm = k·(F − F0), k = 0,0125 mm/F, F0 = 4 000
+        SheetRow[] rows = [new(0, 4000), new(25, 6000), new(50, 8000)];
+        Assert.Equal(CalibrationCheck.Pass, CalibrationCheck.Run(EngineeringMethods.GintecLinear, C(("k", 0.0125)), SheetReadingUnits.Digit, rows, null, "mm").Verdict);
+        var wrong = CalibrationCheck.Run(EngineeringMethods.GintecXtp, C(("k", 0.0125)), SheetReadingUnits.Digit, rows, null, "mm");
+        Assert.Contains("NGƯỢC DẤU", wrong.Diagnosis);
+    }
 }

@@ -1,13 +1,15 @@
 /**
  * Mẫu "tờ phiếu hiệu chuẩn" theo hãng – model (chủ dự án 29/11/2026: chọn Loại → Hãng → Model là hiện ngay bảng tham số ĐÚNG mẫu của hãng, điền vào,
- * có bảng Check trước khi sang cảm biến khác). Đợt 1: PIEZOMETER.
+ * có bảng Check trước khi sang cảm biến khác). Đợt 1: Piezometer; đợt 2 (30/11/2026): Pressure Cell, Displacement Transducer / Extensometer, Tiltmeter,
+ * Strain Gauge, Stressmeter.
  *
  * Mỗi mẫu ghi đúng chữ in trên phiếu: tên khối hệ số, ký hiệu ô, công thức nguyên văn, tên cột bảng hiệu chuẩn, đơn vị số đọc của bảng.
  * Ô "chỉ để Check" (sheetOnly): hệ số in trên phiếu nhưng hệ thống không dùng khi tính tại công trường (vd. C của đa thức Geokon/Geositer – tính lại
  * từ số đọc ban đầu hiện trường), chỉ dùng để tính lại bảng của phiếu.
  *
- * Nguồn: Geositer GS-P01 – phiếu thật số 22035230710011 (tài liệu GS-P01 VW Piezometer, Bảng 2.1). Geokon 4500, ACE 1510/1560, GINTEC XTP – ký hiệu theo
- * sổ tay/phiếu đã dùng khi lập thư viện công thức (25/11/2026); bố cục chỉnh lại khi có ảnh phiếu thật của từng model.
+ * Nguồn: Geositer GS-P01 – phiếu thật số 22035230710011 (tài liệu GS-P01 VW Piezometer, Bảng 2.1). Các model khác – ký hiệu theo sổ tay/phiếu đã dùng
+ * khi lập thư viện công thức (25/11/2026, SetupLibrary.Brands); bố cục chỉnh lại khi có ảnh phiếu thật của từng model. Model có công thức đặc thù
+ * (Geokon 4400/4430 tra M, B, L; 4200; 4911; 4900; 6300; GINTEC XTS; OG-YB01) và GS-RSM01 (chờ phiếu chốt chiều) chưa có mẫu → khai theo form công thức.
  */
 import { msg, type MsgRef } from './lang/tx'
 
@@ -41,7 +43,58 @@ export interface SheetTemplate {
 
 const BARO_NOTE = msg('Hệ số khí áp trên phiếu (S1 − S0)·F: chưa áp dụng – cảm biến thông hơi, hoặc dự án chưa có kênh khí áp kế.')
 
+/** Geokon – bảng phiếu (Linear Gage Factor G + Polynomial A, B, C + Thermal Factor K) dùng chung cho 4500 / 4800 / 4450. */
+function geokon(title: string, quantity: string, linearNote?: MsgRef): SheetTemplate {
+  return {
+    title, appliedColumn: `Applied ${quantity}`, readingColumn: 'Average Gage Reading (digits)', factoryZero: 'Factory Zero Reading',
+    formulas: [
+      { method: 'GEOKON_LINEAR', section: 'Linear Gage Factor', printed: 'Linear  V = G(R₁ − R₀) + K(T₁ − T₀)', reading: 'DIGIT', calcColumn: `Calculated ${quantity} – Linear`,
+        fields: [{ name: 'G', label: 'Linear Gage Factor G' }, { name: 'K', label: 'Thermal Factor K' }], note: linearNote },
+      { method: 'GEOKON_POLY', section: 'Polynomial Gage Factors', printed: 'Polynomial  V = AR₁² + BR₁ + C + K(T₁ − T₀)', reading: 'DIGIT', calcColumn: `Calculated ${quantity} – Polynomial`,
+        fields: [{ name: 'A', label: 'A' }, { name: 'B', label: 'B' }, { name: 'K', label: 'Thermal Factor K' }], sheetOnly: [{ name: 'C', label: 'C' }],
+        note: msg('C trên phiếu chỉ dùng để Check. Tại công trường C tính lại từ số đọc ban đầu (Geokon 4500 §5).') },
+    ],
+  }
+}
+
+/** ACE – khối "ABC Factor (Measuring: Hz)" và (nếu phiếu có) "Gage Factor" theo 10³Hz². */
+function ace(title: string, quantity: string, opts: { gf?: boolean; tct?: boolean; note?: MsgRef; gfNote?: MsgRef } = {}): SheetTemplate {
+  const { gf = true, tct = true, note, gfNote = msg('Số đọc ACE theo 10³Hz² (= digit).') } = opts
+  const tail = tct ? ' − Tct × (Tc − Ti)' : ''
+  const tctField: SheetField[] = tct ? [{ name: 'Tct', label: 'Tct' }] : []
+  const formulas: SheetFormula[] = [
+    { method: 'ACE_POLY_HZ', section: 'ABC Factor (Measuring: Hz)', printed: `${quantity} = A × Hz² + B × Hz + C${tail}`, reading: 'HZ', calcColumn: 'Calculated (ABC)',
+      fields: [{ name: 'A', label: 'A Factor' }, { name: 'B', label: 'B Factor' }, { name: 'C', label: 'C Factor' }, ...tctField], note },
+  ]
+  if (gf) formulas.push({ method: 'ACE_LINEAR', section: 'Gage Factor', printed: `${quantity} = G.F × (Current Reading − Zero Reading)${tail}`, reading: 'DIGIT',
+    calcColumn: 'Calculated (G.F)', fields: [{ name: 'GF', label: 'Gage Factor (G.F)' }, ...tctField], note: gfNote })
+  return { title, appliedColumn: quantity, readingColumn: 'Reading', factoryZero: 'Zero Reading', formulas }
+}
+
+/** Geositer – khối hệ số tuyến tính V = G(R₁ − R₀) + K(T₁ − T₀), R = Hz²/1000. */
+function geositerLinear(title: string, applied: string, symbol: string, calcColumn: string): SheetTemplate {
+  return {
+    title, appliedColumn: applied, readingColumn: 'Mean (B)',
+    formulas: [{ method: 'GEOSITER_LINEAR', section: 'Linear coefficient', printed: `${symbol} = G(R₁ − R₀) + K(T₁ − T₀)`, reading: 'DIGIT', calcColumn,
+      fields: [{ name: 'G', label: 'G' }, { name: 'K', label: 'Temperature coefficient K' }] }],
+    hint: OG801,
+  }
+}
+
+/** GINTEC – chiều thuận V = k(F − F₀) + b(T − T₀), F = Hz² × 10⁻³ (XTE / XTR / XTD). */
+function gintec(title: string, applied: string, symbol: string, note?: MsgRef): SheetTemplate {
+  return {
+    title, appliedColumn: applied, readingColumn: 'F (Hz² × 10⁻³)', factoryZero: 'F₀',
+    formulas: [{ method: 'GINTEC_LINEAR', section: 'Calibration coefficients', printed: `${symbol} = k × (F − F₀) + b × (T − T₀)`, reading: 'DIGIT', calcColumn: `Calculated ${symbol}`,
+      fields: [{ name: 'k', label: 'k (sensitivity)' }, { name: 'b', label: 'b (temperature)' }], note }],
+  }
+}
+const OG801 = msg('Đọc bằng máy OG-801 ở thang "B" (digit = Hz²/1000).')
+const GINTEC_SELF_COMP = msg('Tài liệu GINTEC: đầu đo đã tự bù nhiệt – b để trống nếu phiếu không ghi.')
+
+/** Khóa "HÃNG:MODEL" – dùng cho mọi loại cảm biến của model (sheetOf tra "HÃNG:MODEL:LOẠI" trước nếu cần mẫu riêng theo loại). */
 export const SHEETS: Record<string, SheetTemplate> = {
+  // ---- Piezometer
   'GEOSITER:GS-P01': {
     title: 'GS-P01 Vibrating Wire Piezometer – Calibration table',
     appliedColumn: 'Standard pressure (kPa)', readingColumn: 'Mean (B)',
@@ -52,31 +105,12 @@ export const SHEETS: Record<string, SheetTemplate> = {
         fields: [{ name: 'A', label: 'A' }, { name: 'B', label: 'B' }, { name: 'K', label: 'Temperature coefficient K' }], sheetOnly: [{ name: 'C', label: 'C' }],
         note: msg('C trên phiếu chỉ dùng để Check. Tại công trường C tính lại từ số đọc ban đầu: C = −AR₀² − BR₀ (theo tài liệu GS-P01, mục 3).') },
     ],
-    hint: msg('Đọc bằng máy OG-801 ở thang "B" (digit = Hz²/1000).'),
+    hint: OG801,
   },
-  'GEOKON:4500': {
-    title: 'Geokon Model 4500 – Vibrating Wire Pressure Transducer Calibration Report',
-    appliedColumn: 'Applied Pressure', readingColumn: 'Average Gage Reading (digits)', factoryZero: 'Factory Zero Reading',
-    formulas: [
-      { method: 'GEOKON_LINEAR', section: 'Linear Gage Factor', printed: 'Linear  P = G(R₁ − R₀) + K(T₁ − T₀)', reading: 'DIGIT', calcColumn: 'Calculated Pressure – Linear',
-        fields: [{ name: 'G', label: 'Linear Gage Factor G' }, { name: 'K', label: 'Thermal Factor K' }], note: BARO_NOTE },
-      { method: 'GEOKON_POLY', section: 'Polynomial Gage Factors', printed: 'Polynomial  P = AR₁² + BR₁ + C + K(T₁ − T₀)', reading: 'DIGIT', calcColumn: 'Calculated Pressure – Polynomial',
-        fields: [{ name: 'A', label: 'A' }, { name: 'B', label: 'B' }, { name: 'K', label: 'Thermal Factor K' }], sheetOnly: [{ name: 'C', label: 'C' }],
-        note: msg('C trên phiếu chỉ dùng để Check. Tại công trường C tính lại từ số đọc ban đầu (Geokon 4500 §5).') },
-    ],
-  },
-  'ACE:1510': {
-    title: 'ACE Instrument – Calibration Sheet, VW Piezometer Model 1510 / 1560',
-    appliedColumn: 'Pressure', readingColumn: 'Reading', factoryZero: 'Zero Reading',
-    formulas: [
-      { method: 'ACE_POLY_HZ', section: 'ABC Factor (Measuring: Hz)', printed: 'Pressure = A × Hz² + B × Hz + C − Tct × (Tc − Ti) − Bcb × (Bc − Bi)', reading: 'HZ',
-        calcColumn: 'Calculated (ABC)', fields: [{ name: 'A', label: 'A Factor' }, { name: 'B', label: 'B Factor' }, { name: 'C', label: 'C Factor' }, { name: 'Tct', label: 'Tct' }],
-        note: msg('Bcb (Baro. Coefficient): chưa áp dụng – piezometer 1510/1560 thông hơi (vented).') },
-      { method: 'ACE_LINEAR', section: 'Gage Factor', printed: 'Pressure = G.F × (Current Reading − Zero Reading) − Tct × (Tc − Ti) − Bcb × (Bc − Bi)', reading: 'DIGIT',
-        calcColumn: 'Calculated (G.F)', fields: [{ name: 'GF', label: 'Gage Factor (G.F)' }, { name: 'Tct', label: 'Tct' }],
-        note: msg('Số đọc ACE theo 10³Hz² (= digit). Bcb: chưa áp dụng – piezometer thông hơi.') },
-    ],
-  },
+  'GEOKON:4500': geokon('Geokon Model 4500 – Vibrating Wire Pressure Transducer Calibration Report', 'Pressure', BARO_NOTE),
+  'ACE:1510': ace('ACE Instrument – Calibration Sheet, VW Piezometer Model 1510 / 1560', 'Pressure',
+    { note: msg('Bcb (Baro. Coefficient): chưa áp dụng – piezometer 1510/1560 thông hơi (vented).'),
+      gfNote: msg('Số đọc ACE theo 10³Hz² (= digit). Bcb: chưa áp dụng – piezometer thông hơi.') }),
   'GINTEC:XTP': {
     title: 'GINTEC XTP – Vibrating Wire Piezometer, calibration data',
     appliedColumn: 'Pressure (kPa)', readingColumn: 'F (Hz² × 10⁻³)', factoryZero: 'F₀',
@@ -86,6 +120,21 @@ export const SHEETS: Record<string, SheetTemplate> = {
         note: msg('Chiều số đọc NGƯỢC: áp lực tăng thì F giảm – nhập k đúng như phiếu (thường dương).') },
     ],
   },
+  // ---- Pressure Cell
+  'GEOKON:4800': geokon('Geokon Model 4800 – Vibrating Wire Earth Pressure Cell Calibration Report', 'Pressure'),
+  'ACE:1910': ace('ACE Instrument – Calibration Sheet, VW Earth Pressure Cell Model 1910', 'Pressure'),
+  'GEOSITER:GS-PC01': geositerLinear('GS-PC01 Vibrating Wire Earth Pressure Cell – Calibration table', 'Standard pressure', 'P', 'Calculate the pressure line'),
+  'GINTEC:XTE': gintec('GINTEC XTE – Soil Pressure Gauge, calibration data', 'Pressure', 'Pm'),
+  // ---- Displacement Transducer / Extensometer / Tiltmeter
+  'GEOKON:4450': geokon('Geokon Model 4450 – Vibrating Wire Displacement Transducer Calibration Report', 'Displacement'),
+  'GEOKON:6350': geokon('Geokon Model 6350 – Vibrating Wire Tiltmeter Calibration Report', 'Tilt'),
+  'ACE:1310': ace('ACE Instrument – Calibration Sheet, VW Jointmeter Model 1310 / 1320', 'Displacement'),
+  'GEOSITER:CRACK': geositerLinear('Vibrating Wire Crack Meter – Calibration table', 'Standard displacement', 'L', 'Calculate the displacement line'),
+  'GINTEC:XTD': gintec('GINTEC XTD – Joint / Seam Gauge, calibration data', 'Displacement', 'Jm', GINTEC_SELF_COMP),
+  // ---- Strain Gauge / Stressmeter
+  'ACE:1240': ace('ACE Instrument – Calibration Sheet, VW Embedment Strain Gage Model 1240', 'Microstrain', { gf: false, tct: false }),
+  'ACE:1265': ace('ACE Instrument – Calibration Sheet, VW Rebar Stressmeter Model 1265', 'Microstrain', { gf: false, tct: false }),
+  'GINTEC:XTR': gintec('GINTEC XTR – Steel Bar Gauge, calibration data', 'Stress', 'σm', GINTEC_SELF_COMP),
 }
 
 /** "Khác" – không có mẫu hãng: diễn đạt bằng lời theo dạng công thức trên phiếu. */
@@ -105,15 +154,17 @@ export const GENERIC: Record<string, SheetFormula> = {
     calcColumn: msg('Giá trị tính trên phiếu'), fields: [{ name: 'K', label: msg('K – hệ số') }, { name: 'b', label: msg('b – hệ số nhiệt') }] },
 }
 
-/** Loại cảm biến đã có tờ phiếu (đợt 1: Piezometer). */
-export const SHEET_TYPES = ['VW_PIEZOMETER']
+/** Loại cảm biến có tờ phiếu. Công thức không có khối trên tờ phiếu thì hộp cảm biến tự quay về form công thức (ProjectSetup). */
+export const SHEET_TYPES = ['VW_PIEZOMETER', 'VW_EARTH_PRESSURE', 'VW_CRACKMETER', 'VW_STRAIN', 'VW_STRESSMETER', 'VW_REBAR', 'VW_TILTMETER_1', 'VW_TILTMETER_2',
+  ...[1, 2, 3, 4, 5, 6].map(n => `VW_EXTENSOMETER_${n}`)]
 
 export const READING_LABEL: Record<ReadingUnit, string | MsgRef> = { HZ: 'Hz', DIGIT: 'digit (Hz²/1000)', PERIOD: msg('chu kỳ × 10⁷') }
 
-/** Mẫu của cảm biến (null = loại chưa có tờ phiếu). Hãng "Khác" → mẫu chung theo công thức. */
+/** Mẫu của cảm biến (null = loại / model chưa có tờ phiếu). Hãng "Khác" (model = '') → mẫu chung theo công thức. */
 export function sheetOf(type: string, brand: string, model: string): SheetTemplate | null {
   if (!SHEET_TYPES.includes(type)) return null
-  return SHEETS[`${brand}:${model}`] ?? {
+  if (model) return SHEETS[`${brand}:${model}:${type}`] ?? SHEETS[`${brand}:${model}`] ?? null
+  return {
     title: msg('Phiếu hiệu chuẩn (hãng khác)'), appliedColumn: msg('Giá trị chuẩn'), readingColumn: msg('Số đọc'), factoryZero: msg('Số đọc zero trên phiếu'),
     formulas: Object.values(GENERIC),
     hint: msg('Chọn khối công thức GIỐNG phiếu: hệ số nhân hiệu số đọc, hay đa thức A·R² + B·R + C; số đọc theo Hz, digit hay chu kỳ; hệ số nhiệt đứng sau dấu + hay −.'),

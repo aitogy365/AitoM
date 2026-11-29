@@ -1163,6 +1163,8 @@ export const EN = {
   'K – hệ số nhiệt (dấu như phiếu)': 'K – temperature factor (sign as on the sheet)',
   'Phiếu hiệu chuẩn (hãng khác)': 'Calibration sheet (other manufacturer)',
   'Số đọc': 'Reading',
+  'Số đọc ACE theo 10³Hz² (= digit).': 'ACE readings are in 10³Hz² (= digits).',
+  'Tài liệu GINTEC: đầu đo đã tự bù nhiệt – b để trống nếu phiếu không ghi.': 'GINTEC manual: the gauge is self temperature-compensated – leave b empty if the sheet does not give it.',
   'Số đọc ACE theo 10³Hz² (= digit). Bcb: chưa áp dụng – piezometer thông hơi.': 'ACE readings are in 10³Hz² (= digits). Bcb: not applied – vented piezometer.',
   'Số đọc zero trên phiếu': 'Zero reading on the sheet',
   'Theo chu kỳ (period units)': 'By period (period units)',

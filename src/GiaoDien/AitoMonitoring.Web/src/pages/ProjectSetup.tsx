@@ -839,7 +839,7 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
         <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} /></td>
         <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
         <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
-        <td>{sheetOf(s.type, s.brand, s.model) ? (() => { const g = s.sigs.find(x => x.role !== 'AUX'); const st = g ? sheetStatus(s.method, g.coef, g.chk) : 'none'
+        <td>{sheetOf(s.type, s.brand, s.brand === OTHER ? '' : s.model) ? (() => { const g = s.sigs.find(x => x.role !== 'AUX'); const st = g ? sheetStatus(s.method, g.coef, g.chk) : 'none'
           return <span className={'tag ' + STATUS_TAG[st][0]}>{tx(STATUS_TAG[st][1])}</span> })() : <span className="muted small">—</span>}</td>
         <td>{(() => { const c = conn?.sensors.find(x => x.pointId === s.pointId); return c ? <SensorConn c={c} /> : null })() ?? (s.value ? <span className="mono">{s.value}</span> : waiting(lib, s) ? <span className="tag warn">{tx('Chờ hệ số')}</span>
           : s.pointId ? <span className="muted small">{s.reason ?? tx('Chưa có số đo')}</span> : <span className="tag">{tx('Mới')}</span>)}</td>
@@ -883,7 +883,7 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       setTake({ ...take, [i]: { ok: true, note: tx('Đã điền số đọc lúc {a} – kiểm tra rồi bấm Xong, Lưu.', { a: at ? new Date(at).toLocaleString() : '—' }) } })
     } catch (e) { setTake({ ...take, [i]: { note: e instanceof Error ? e.message : String(e) } }) }
   }
-  // Tờ phiếu hiệu chuẩn theo hãng (đợt 1: Piezometer)
+  // Tờ phiếu hiệu chuẩn theo hãng (SHEET_TYPES trong sheets.ts)
   const sheet = sheetOf(s.type, s.brand, s.brand === OTHER ? '' : s.model)
   const sheetFormulas = sheet ? sheet.formulas.filter(f => methods.some(x => x.code === f.method)) : []
   const formula = sheetFormulas.find(f => f.method === m.code)

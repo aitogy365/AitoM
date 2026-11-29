@@ -19855,59 +19855,146 @@
    ]
   },
   {
-   "id": "ui-binh-sai-luoi-do-cao-phu-thuoc-tools",
+   "id": "ui-chuyen-vi-dap-hst-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Bình sai lưới độ cao phụ thuộc",
-    "en": "Levelling network – dependent adjustment"
+    "vi": "Chuyển vị đập (HST)",
+    "en": "Hydrostatic Seasonal Time (HST)"
    },
    "keys": [
-    "Bình sai lưới độ cao phụ thuộc",
-    "Levelling network – dependent adjustment"
+    "Chuyển vị đập (HST)",
+    "Hydrostatic Seasonal Time (HST)"
    ],
    "answer": {
-    "vi": "«Bình sai lưới độ cao phụ thuộc» nằm ở Tools.",
-    "en": "\"Levelling network – dependent adjustment\" is on Tools."
+    "vi": "«Chuyển vị đập (HST)» nằm ở Tools.",
+    "en": "\"Hydrostatic Seasonal Time (HST)\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Bình sai lưới độ cao phụ thuộc",
+     "text": "Chuyển vị đập (HST)",
      "say": {
-      "vi": "Đây là «Bình sai lưới độ cao phụ thuộc» (Tools).",
-      "en": "This is \"Levelling network – dependent adjustment\" (Tools)."
+      "vi": "Đây là «Chuyển vị đập (HST)» (Tools).",
+      "en": "This is \"Hydrostatic Seasonal Time (HST)\" (Tools)."
      }
     }
    ]
   },
   {
-   "id": "ui-binh-sai-luoi-mat-bang-phu-thuoc-tools",
+   "id": "ui-binh-sai-luoi-do-cao-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Bình sai lưới mặt bằng phụ thuộc",
-    "en": "Horizontal network – dependent adjustment"
+    "vi": "Bình sai lưới độ cao",
+    "en": "Leveling Network Adjustment"
    },
    "keys": [
-    "Bình sai lưới mặt bằng phụ thuộc",
-    "Horizontal network – dependent adjustment"
+    "Bình sai lưới độ cao",
+    "Leveling Network Adjustment"
    ],
    "answer": {
-    "vi": "«Bình sai lưới mặt bằng phụ thuộc» nằm ở Tools.",
-    "en": "\"Horizontal network – dependent adjustment\" is on Tools."
+    "vi": "«Bình sai lưới độ cao» nằm ở Tools.",
+    "en": "\"Leveling Network Adjustment\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Bình sai lưới mặt bằng phụ thuộc",
+     "text": "Bình sai lưới độ cao",
      "say": {
-      "vi": "Đây là «Bình sai lưới mặt bằng phụ thuộc» (Tools).",
-      "en": "This is \"Horizontal network – dependent adjustment\" (Tools)."
+      "vi": "Đây là «Bình sai lưới độ cao» (Tools).",
+      "en": "This is \"Leveling Network Adjustment\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-binh-sai-tu-do-luoi-do-cao-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bình sai tự do lưới độ cao",
+    "en": "Free Leveling Network Adjustment"
+   },
+   "keys": [
+    "Bình sai tự do lưới độ cao",
+    "Free Leveling Network Adjustment"
+   ],
+   "answer": {
+    "vi": "«Bình sai tự do lưới độ cao» nằm ở Tools.",
+    "en": "\"Free Leveling Network Adjustment\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bình sai tự do lưới độ cao",
+     "say": {
+      "vi": "Đây là «Bình sai tự do lưới độ cao» (Tools).",
+      "en": "This is \"Free Leveling Network Adjustment\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-binh-sai-luoi-mat-bang-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bình sai lưới mặt bằng",
+    "en": "Geodetic Network Adjustment"
+   },
+   "keys": [
+    "Bình sai lưới mặt bằng",
+    "Geodetic Network Adjustment"
+   ],
+   "answer": {
+    "vi": "«Bình sai lưới mặt bằng» nằm ở Tools.",
+    "en": "\"Geodetic Network Adjustment\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bình sai lưới mặt bằng",
+     "say": {
+      "vi": "Đây là «Bình sai lưới mặt bằng» (Tools).",
+      "en": "This is \"Geodetic Network Adjustment\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-binh-sai-tu-do-luoi-mat-bang-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bình sai tự do lưới mặt bằng",
+    "en": "Free Geodetic Network Adjustment"
+   },
+   "keys": [
+    "Bình sai tự do lưới mặt bằng",
+    "Free Geodetic Network Adjustment"
+   ],
+   "answer": {
+    "vi": "«Bình sai tự do lưới mặt bằng» nằm ở Tools.",
+    "en": "\"Free Geodetic Network Adjustment\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bình sai tự do lưới mặt bằng",
+     "say": {
+      "vi": "Đây là «Bình sai tự do lưới mặt bằng» (Tools).",
+      "en": "This is \"Free Geodetic Network Adjustment\" (Tools)."
      }
     }
    ]
@@ -19966,6 +20053,35 @@
      "say": {
       "vi": "Đây là «Kiểm định ổn định mốc mặt bằng» (Tools).",
       "en": "This is \"2D benchmark stability test\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-du-bao-do-lun-co-ket-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dự báo độ lún cố kết",
+    "en": "Consolidation Settlement"
+   },
+   "keys": [
+    "Dự báo độ lún cố kết",
+    "Consolidation Settlement"
+   ],
+   "answer": {
+    "vi": "«Dự báo độ lún cố kết» nằm ở Tools.",
+    "en": "\"Consolidation Settlement\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dự báo độ lún cố kết",
+     "say": {
+      "vi": "Đây là «Dự báo độ lún cố kết» (Tools).",
+      "en": "This is \"Consolidation Settlement\" (Tools)."
      }
     }
    ]
@@ -25336,30 +25452,30 @@
    ]
   },
   {
-   "id": "ui-tham-va-ap-luc-nuoc-lo-rong-tools",
+   "id": "ui-ap-luc-nuoc-lo-rong-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Thấm và áp lực nước lỗ rỗng",
-    "en": "Seepage and Pore Water Pressure"
+    "vi": "Áp lực nước lỗ rỗng",
+    "en": "Seepage Analysis and Prediction"
    },
    "keys": [
-    "Thấm và áp lực nước lỗ rỗng",
-    "Seepage and Pore Water Pressure"
+    "Áp lực nước lỗ rỗng",
+    "Seepage Analysis and Prediction"
    ],
    "answer": {
-    "vi": "«Thấm và áp lực nước lỗ rỗng» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Seepage and Pore Water Pressure\" is on Tools › analysis & forecast."
+    "vi": "«Áp lực nước lỗ rỗng» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Seepage Analysis and Prediction\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Thấm và áp lực nước lỗ rỗng",
+     "text": "Áp lực nước lỗ rỗng",
      "say": {
-      "vi": "Đây là «Thấm và áp lực nước lỗ rỗng» (Tools › phân tích – dự báo).",
-      "en": "This is \"Seepage and Pore Water Pressure\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Áp lực nước lỗ rỗng» (Tools › phân tích – dự báo).",
+      "en": "This is \"Seepage Analysis and Prediction\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -25394,29 +25510,58 @@
    ]
   },
   {
-   "id": "ui-lun-quanh-ho-dao-sau-tools",
+   "id": "ui-du-bao-lun-cong-trinh-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Lún quanh hố đào sâu",
+    "vi": "Dự báo lún công trình",
+    "en": "Structure Settlement"
+   },
+   "keys": [
+    "Dự báo lún công trình",
+    "Structure Settlement"
+   ],
+   "answer": {
+    "vi": "«Dự báo lún công trình» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Structure Settlement\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dự báo lún công trình",
+     "say": {
+      "vi": "Đây là «Dự báo lún công trình» (Tools › phân tích – dự báo).",
+      "en": "This is \"Structure Settlement\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lun-quanh-ho-dao-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Lún quanh hố đào",
     "en": "Deep excavation settlement"
    },
    "keys": [
-    "Lún quanh hố đào sâu",
+    "Lún quanh hố đào",
     "Deep excavation settlement"
    ],
    "answer": {
-    "vi": "«Lún quanh hố đào sâu» nằm ở Tools › phân tích – dự báo.",
+    "vi": "«Lún quanh hố đào» nằm ở Tools › phân tích – dự báo.",
     "en": "\"Deep excavation settlement\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Lún quanh hố đào sâu",
+     "text": "Lún quanh hố đào",
      "say": {
-      "vi": "Đây là «Lún quanh hố đào sâu» (Tools › phân tích – dự báo).",
+      "vi": "Đây là «Lún quanh hố đào» (Tools › phân tích – dự báo).",
       "en": "This is \"Deep excavation settlement\" (Tools › analysis & forecast)."
      }
     }
@@ -36952,30 +37097,6 @@
      "en": "Advanced forecast – multiple models"
     },
     {
-     "vi": "Đập – phân tích HST và dự báo chuyển vị",
-     "en": "Dams – HST analysis and displacement forecast"
-    },
-    {
-     "vi": "Bình sai lưới độ cao tự do – ổn định mốc chuẩn",
-     "en": "Levelling network – free adjustment & benchmark stability"
-    },
-    {
-     "vi": "Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn",
-     "en": "Horizontal network – free adjustment & benchmark stability"
-    },
-    {
-     "vi": "Lún nền đắp – Asaoka, Hyperbol và dự báo",
-     "en": "Embankment settlement – Asaoka, hyperbolic and forecast"
-    },
-    {
-     "vi": "Bồn chứa theo API 653 – lún, thẳng đứng, độ tròn",
-     "en": "Storage tank per API 653 – settlement, plumbness, roundness"
-    },
-    {
-     "vi": "AitoGeoConvert – chuyển DWG, KML/KMZ, bảng tọa độ",
-     "en": "AitoGeoConvert – DWG, KML/KMZ and coordinate tables"
-    },
-    {
      "vi": "Phân tích HST: tách ảnh hưởng mực nước, mùa, thời gian, kiểm định thống kê, lần đo bất thường. Dự báo: HTT, HST động, ARX, Kalman, học máy, dầm công-xôn theo kịch bản mực nước.",
      "en": "HST analysis: water level, seasonal and time effects, statistical tests, outliers. Forecast: HTT, dynamic HST, ARX, Kalman, ML, cantilever under a water level scenario."
     },
@@ -37435,10 +37556,6 @@
     "en": "Explanations and messages shown on Tools › analysis & forecast:"
    },
    "steps": [
-    {
-     "vi": "Lún công trình – lún lệch, nghiêng, dự báo",
-     "en": "Structure settlement – differential, tilt, forecast"
-    },
     {
      "vi": "HST · HTT · HST động · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · dầm công-xôn · lai: dự báo theo kịch bản mực nước, kiểm định cuộn, so sánh đối chứng.",
      "en": "HST · HTT · dynamic HST · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · cantilever · hybrid: water-level scenario forecast, rolling validation, baseline comparison."

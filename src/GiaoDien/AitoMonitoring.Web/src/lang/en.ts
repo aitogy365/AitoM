@@ -1223,6 +1223,12 @@ export const EN = {
   'Đường truyền': 'Link',
   'Địa chỉ IP bộ chuyển': 'Converter IP address',
   'Cài phương pháp truyền dữ liệu cho: {a}.': 'Set the data transmission method for: {a}.',
+  'Chọn theo bảng thuật ngữ…': 'Choose from the approved terms…',
+  'Chọn Đại lượng quan trắc theo bảng thuật ngữ – menu Dữ liệu nhóm và thống kê theo tên này.': 'Choose the monitored quantity from the approved terms – the Data menu groups and summarises by this name.',
+  'Giá trị tính ra': 'Computed value',
+  'Gợi ý cho loại cảm biến này': 'Suggested for this sensor type',
+  'Tất cả thuật ngữ': 'All terms',
+  'Đại lượng quan trắc': 'Monitored quantity',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

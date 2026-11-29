@@ -55,7 +55,10 @@ public static class SetupEndpoints
                     quantities = t.Quantities.Select(q => new { q.Code, q.LabelVi, q.Units, q.Ranges, q.OnlyMethods, q.NativeMethods,
                         extraFields = q.HeadFields ? SetupLibrary.HeadFieldList.Select(f => new { f.Name, f.Required, f.Unit }) : null }),
                     methods = t.Methods.Select(m => Method(m)),
+                    // thuật ngữ đại lượng gợi ý theo loại + tự gán (tn.xlsx 29/11/2026)
+                    suggestTerms = QuantityTerms.Suggest(t.Code), defaultTerm = QuantityTerms.DefaultFor(t.Code),
                 }),
+                quantityTerms = QuantityTerms.All,
                 dataloggerTypes = SetupLibrary.DataloggerTypes,
                 // Đơn vị áp lực theo phiếu → kPa (ô PU_KPA khi đại lượng mực nước – Q1a 26/11/2026)
                 pressureUnits = EngineeringMethods.PressureUnitKPa.Select(x => new { unit = x.Key, kpa = x.Value }),

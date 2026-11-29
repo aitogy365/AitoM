@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.Data;
 
 public sealed record DataMeasurementDto(Guid MeasurementId, string Code, string QuantityCode, string Dimension, string CanonicalUnit,
-    Guid? PointId, string? PointCode, string? PointName, long AcceptedSamples, long QuarantinedSamples, DateTimeOffset? LastMeasuredAt, string Role = "RAW");
+    Guid? PointId, string? PointCode, string? PointName, long AcceptedSamples, long QuarantinedSamples, DateTimeOffset? LastMeasuredAt, string Role = "RAW", string? QuantityTerm = null, string? QuantityTermVi = null, string? QuantityTermEn = null);
 public sealed record ReadingDto(Guid SampleId, string SourceSampleId, DateTimeOffset MeasuredAt, DateTimeOffset ServerReceivedAt, string Kind,
     double? Number, string? Text, bool? Boolean, string Unit, string TimestampQuality, string? QualitySource, int? MappingRevision);
 public sealed record ReadingsDto(Guid MeasurementId, string Timezone, string Resolution, DateTimeOffset From, DateTimeOffset To, long Total, bool Truncated,
@@ -55,11 +55,13 @@ public static class DataEndpoints
             var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             return Results.Ok(list.Select(x =>
             {
+                // Đại lượng theo bảng thuật ngữ (29/11/2026): đã chọn, hoặc tự gán theo loại cảm biến khi xác định được – null = nhóm theo thứ nguyên như cũ
+                var term = AitoMonitoring.Domain.Setup.QuantityTerms.Find(AitoMonitoring.Domain.Setup.QuantityTerms.Effective(x.p?.QuantityTerm, x.p?.PointType));
                 // Giá trị kỹ thuật không có mẫu tiếp nhận riêng → thống kê theo số đọc thô đầu vào của công thức.
                 var sid = roles.PrimaryOf.TryGetValue(x.m.MeasurementId, out var prim) ? prim : x.m.MeasurementId;
                 stats.TryGetValue(sid, out var s);
                 return new DataMeasurementDto(x.m.MeasurementId, x.m.Code, x.q.Code, x.q.Dimension, x.q.CanonicalUnit, x.m.PointId, x.p?.Code, x.p?.Name,
-                    s?.Acc ?? 0, s?.Qua ?? 0, s?.Last, roles.RoleOf(x.m.MeasurementId));
+                    s?.Acc ?? 0, s?.Qua ?? 0, s?.Last, roles.RoleOf(x.m.MeasurementId), term?.Code, term?.Vi, term?.En);
             }));
         });
 

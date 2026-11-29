@@ -3851,59 +3851,146 @@
    ]
   },
   {
-   "id": "ui-dai-luong-cai-dat",
+   "id": "ui-dai-luong-quan-trac-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Đại lượng",
-    "en": "Quantity"
+    "vi": "Đại lượng quan trắc",
+    "en": "Monitored quantity"
    },
    "keys": [
-    "Đại lượng",
-    "Quantity"
+    "Đại lượng quan trắc",
+    "Monitored quantity"
    ],
    "answer": {
-    "vi": "«Đại lượng» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Quantity\" is on Settings › Project setup."
+    "vi": "«Đại lượng quan trắc» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Monitored quantity\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Đại lượng",
+     "text": "Đại lượng quan trắc",
      "say": {
-      "vi": "Đây là «Đại lượng» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Quantity\" (Settings › Project setup)."
+      "vi": "Đây là «Đại lượng quan trắc» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Monitored quantity\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-dai-luong-ban-do",
+   "id": "ui-chon-theo-bang-thuat-ngu-cai-dat",
    "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
+   "route": "cai-dat",
+   "role": "admin",
    "title": {
-    "vi": "Đại lượng",
-    "en": "Quantity"
+    "vi": "Chọn theo bảng thuật ngữ",
+    "en": "Choose from the approved terms…"
    },
    "keys": [
-    "Đại lượng",
-    "Quantity"
+    "Chọn theo bảng thuật ngữ",
+    "Choose from the approved terms…"
    ],
    "answer": {
-    "vi": "«Đại lượng» nằm ở Bản đồ › phân tích không gian.",
-    "en": "\"Quantity\" is on Map › spatial analysis."
+    "vi": "«Chọn theo bảng thuật ngữ» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Choose from the approved terms…\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
-     "route": "ban-do",
-     "text": "Đại lượng",
+     "route": "cai-dat",
+     "text": "Chọn theo bảng thuật ngữ",
      "say": {
-      "vi": "Đây là «Đại lượng» (Bản đồ › phân tích không gian).",
-      "en": "This is \"Quantity\" (Map › spatial analysis)."
+      "vi": "Đây là «Chọn theo bảng thuật ngữ» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Choose from the approved terms…\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-goi-y-cho-loai-cam-bien-nay-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Gợi ý cho loại cảm biến này",
+    "en": "Suggested for this sensor type"
+   },
+   "keys": [
+    "Gợi ý cho loại cảm biến này",
+    "Suggested for this sensor type"
+   ],
+   "answer": {
+    "vi": "«Gợi ý cho loại cảm biến này» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Suggested for this sensor type\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Gợi ý cho loại cảm biến này",
+     "say": {
+      "vi": "Đây là «Gợi ý cho loại cảm biến này» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Suggested for this sensor type\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tat-ca-thuat-ngu-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Tất cả thuật ngữ",
+    "en": "All terms"
+   },
+   "keys": [
+    "Tất cả thuật ngữ",
+    "All terms"
+   ],
+   "answer": {
+    "vi": "«Tất cả thuật ngữ» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"All terms\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Tất cả thuật ngữ",
+     "say": {
+      "vi": "Đây là «Tất cả thuật ngữ» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"All terms\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gia-tri-tinh-ra-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Giá trị tính ra",
+    "en": "Computed value"
+   },
+   "keys": [
+    "Giá trị tính ra",
+    "Computed value"
+   ],
+   "answer": {
+    "vi": "«Giá trị tính ra» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Computed value\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Giá trị tính ra",
+     "say": {
+      "vi": "Đây là «Giá trị tính ra» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Computed value\" (Settings › Project setup)."
      }
     }
    ]
@@ -18255,6 +18342,35 @@
      "say": {
       "vi": "Đây là «Theo thời gian» (Bản đồ › phân tích không gian).",
       "en": "This is \"Over time\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dai-luong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đại lượng",
+    "en": "Quantity"
+   },
+   "keys": [
+    "Đại lượng",
+    "Quantity"
+   ],
+   "answer": {
+    "vi": "«Đại lượng» nằm ở Bản đồ › phân tích không gian.",
+    "en": "\"Quantity\" is on Map › spatial analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đại lượng",
+     "say": {
+      "vi": "Đây là «Đại lượng» (Bản đồ › phân tích không gian).",
+      "en": "This is \"Quantity\" (Map › spatial analysis)."
      }
     }
    ]
@@ -35950,6 +36066,10 @@
     {
      "vi": "Đổi tên: tên … đã có trong dự án.",
      "en": "Rename: … already exists in this project."
+    },
+    {
+     "vi": "Chọn Đại lượng quan trắc theo bảng thuật ngữ – menu Dữ liệu nhóm và thống kê theo tên này.",
+     "en": "Choose the monitored quantity from the approved terms – the Data menu groups and summarises by this name."
     },
     {
      "vi": "Nhập Serial ghi trên tem cảm biến (để đối chiếu phiếu hiệu chuẩn).",

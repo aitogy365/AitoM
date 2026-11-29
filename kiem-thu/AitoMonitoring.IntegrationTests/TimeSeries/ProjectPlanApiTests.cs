@@ -338,4 +338,28 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
             new { method = "GEOSITER_LINEAR", coefficients = good, readingUnit = "DIGIT", rows, factoryZero = (double?)null, unit = "kPa", basis = "CALCULATED" })));
         Assert.Equal("PASS", now.GetProperty("verdict").GetString());
     }
+
+    [ClickHouseFact] // Đại lượng theo bảng thuật ngữ (tn.xlsx 29/11/2026): khai → lưu → menu Dữ liệu nhóm đúng tên, đồng bộ ngay
+    public async Task DaiLuongTheoThuatNgu_KhaiCamBien_DongBoMenuDuLieu()
+    {
+        var a = await Admin();
+        PlanSensor S(string name, string ch, string? term) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOSITER_LINEAR", null, null, null, null, null,
+            [new PlanSignal("", ch, null, null, null, null, null, null, null)], null, term);
+        PlanDatalogger D(params PlanSensor[] ss) => new(null, "HUASI_DCT20S_R02", "GLTERM0000001", new PlanConnection("COLLECTOR", null, null, null, null, null, null, null, 5032, "Asia/Ho_Chi_Minh"), [.. ss]);
+        var project = new PlanProject(null, null, "Khách hàng thử thuật ngữ", "Đập thử thuật ngữ", null, null, null, null, 21.0, 105.8, 3600);
+        Assert.Contains("bảng thuật ngữ", await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [D(S("PZ-09", "1", "AP_LUC_LA"))])))));
+
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [D(S("PZ-01", "1", "UPLIFT_PRESSURE"), S("PZ-02", "2", null))]))))).GetProperty("projectId").GetGuid();
+        var data = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/data/measurements"));
+        string? Term(string point, string field) => data.EnumerateArray().Where(x => x.GetProperty("pointCode").GetString() == point).Select(x => x.GetProperty(field).GetString()).First();
+        Assert.Equal("Áp lực đẩy nổi", Term("PZ-01", "quantityTermVi"));
+        Assert.Equal("Uplift Pressure", Term("PZ-01", "quantityTermEn"));
+        Assert.Equal("PORE_WATER_PRESSURE", Term("PZ-02", "quantityTerm")); // chưa chọn → tự gán theo loại Piezometer
+
+        var setup = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"));
+        var pz1 = setup.EnumerateArray().Single().GetProperty("sensors").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "PZ-01");
+        Assert.Equal("UPLIFT_PRESSURE", pz1.GetProperty("quantityTerm").GetString());
+        var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
+        Assert.Equal(27, lib.GetProperty("quantityTerms").GetArrayLength());
+    }
 }

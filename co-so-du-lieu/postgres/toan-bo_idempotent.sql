@@ -5058,3 +5058,21 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129112854_PT_001_ThuatNguDaiLuong') THEN
+    ALTER TABLE core.monitoring_point ADD quantity_term text;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129112854_PT_001_ThuatNguDaiLuong') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261129112854_PT_001_ThuatNguDaiLuong', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

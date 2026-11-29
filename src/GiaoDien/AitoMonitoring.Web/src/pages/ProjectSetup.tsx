@@ -3,7 +3,7 @@ import { sheetOf } from '../sheets'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type ConnDatalogger, type PlanSheetCheck, type SetupDatalogger, type StoredSheetCheck, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
-import { msg, tx, type MsgRef } from '../lang/tx'
+import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
 import { notify, trashWithUndo } from '../actions'
@@ -77,7 +77,9 @@ interface WSig { code: string; label: string; role: string; kind: string; channe
   /** Tờ phiếu + bảng Check (29/11/2026). */
   chk?: SheetState }
 interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
-  lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null }
+  lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null
+  /** Đại lượng quan trắc theo bảng thuật ngữ (tn.xlsx 29/11/2026) – '' = chưa chọn. */
+  term: string }
 interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
 interface WGateway { key: string; gatewayId: string | null; name: string; row?: GatewayRow }
 interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
@@ -133,7 +135,7 @@ function newSensor(lib: SetupLibraryData, l: WLogger, brand: string, model: stri
   const ms = methodsFor(lib, brand, model, t)
   return {
     key: key(), pointId: null, name, serial: '', brand, model, type: t.code, quantity: q.code, unit: md && q.units.includes(md.defaultUnit) ? md.defaultUnit : q.units[0],
-    method: (ms[0] ?? t.methods[0]).code, lo: s2(q.ranges[0]?.[0]), hi: s2(q.ranges[0]?.[1]), lat: '', lon: '', elev: '', tp: '',
+    method: (ms[0] ?? t.methods[0]).code, lo: s2(q.ranges[0]?.[0]), hi: s2(q.ranges[0]?.[1]), lat: '', lon: '', elev: '', tp: '', term: t.defaultTerm ?? '',
     sigs: t.signals.map((s, i) => ({ code: s.code, label: s.labelVi, role: s.role ?? '', kind: s.kind, channel: channels[i] ?? '', coef: {}, r0: '', t0: '', dir: '>', y: '', o: '', r: '' })),
   }
 }
@@ -143,7 +145,7 @@ function fromExisting(lib: SetupLibraryData, s: SetupSensor, tp: string): WSenso
   const b = brandOf(lib, s.type, s.method)
   return {
     key: key(), pointId: s.pointId, name: s.name, serial: s.serial.startsWith('CHUA-CO-') ? '' : s.serial, ...b, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
-    lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation), tp,
+    lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation), tp, term: s.quantityTerm ?? '',
     value: s.signals[0]?.value != null ? `${so3(s.signals[0].value)} ${s.signals[0].unit}` : undefined, reason: s.signals[0]?.value == null ? s.signals[0]?.reason : null,
     sigs: s.signals.map(g => {
       const sd = t?.signals.find(x => x.code === g.code)
@@ -344,7 +346,7 @@ function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
   const f = fieldsOf(t, s.quantity, m)
   return {
     pointId: s.pointId, name: s.name.trim(), serial: s.serial.trim() || null, sensorType: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
-    rangeMin: num(s.lo), rangeMax: num(s.hi), lat: num(s.lat), lon: num(s.lon), elevation: num(s.elev), transferParameter: s.tp.trim() || null,
+    rangeMin: num(s.lo), rangeMax: num(s.hi), lat: num(s.lat), lon: num(s.lon), elevation: num(s.elev), transferParameter: s.tp.trim() || null, quantityTerm: s.term || null,
     signals: s.sigs.map(g => {
       const aux = g.role === 'AUX'
       return { code: g.code, channel: g.channel || null,
@@ -921,7 +923,16 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
           set({ model: e.target.value, type: tt.code, quantity: qq.code, unit: mdd && qq.units.includes(mdd.defaultUnit) ? mdd.defaultUnit : qq.units[0], method: (ms[0] ?? tt.methods[0]).code })
         }}>{(lib.brands.find(b => b.code === s.brand)?.models ?? []).filter(x => typesFor(lib, s.brand, x.code, allowed).length > 0)
           .map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label> : <span />}
-        <label><span className="field-label">{tx('Đại lượng')}</span><select value={s.quantity} disabled={t.quantities.length < 2}
+        <label className="span2"><span className="field-label">{tx('Đại lượng quan trắc')}<span className="req">*</span></span>
+          <select value={s.term} onChange={e => set({ term: e.target.value })} aria-invalid={!s.term || undefined}>
+            <option value="">{tx('Chọn theo bảng thuật ngữ…')}</option>
+            {(() => {
+              const all = lib.quantityTerms ?? []; const sug = (t.suggestTerms ?? []).map(c => all.find(x => x.code === c)).filter(x => !!x) as typeof all
+              const name = (x: typeof all[number]) => txLang() === 'en' ? x.en : x.vi
+              return <>{sug.length > 0 && <optgroup label={tx('Gợi ý cho loại cảm biến này')}>{sug.map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup>}
+                <optgroup label={tx('Tất cả thuật ngữ')}>{all.filter(x => !sug.includes(x)).map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup></>
+            })()}</select></label>
+        <label><span className="field-label">{tx('Giá trị tính ra')}</span><select value={s.quantity} disabled={t.quantities.length < 2}
           onChange={e => { const qq = t.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0] }) }}>
           {t.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>
         <label><span className="field-label">{tx('Đơn vị')}</span><select value={s.unit} onChange={e => set({ unit: e.target.value })}>{q.units.map(u => <option key={u}>{u}</option>)}</select></label>
@@ -992,6 +1003,7 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
 function sensorTips(s: WSensor, m: LibMethod, fields: LibMethodField[], dup: boolean): Tip[] {
   const out: Tip[] = []
   if (dup) out.push({ kind: 'err', text: tx('Đổi tên: tên {a} đã có trong dự án.', { a: s.name }) })
+  if (!s.term) out.push({ kind: 'todo', text: tx('Chọn Đại lượng quan trắc theo bảng thuật ngữ – menu Dữ liệu nhóm và thống kê theo tên này.') })
   if (!s.serial.trim()) out.push({ kind: 'todo', text: tx('Nhập Serial ghi trên tem cảm biến (để đối chiếu phiếu hiệu chuẩn).') })
   const main = s.sigs.filter(g => g.role !== 'AUX')
   const miss = fields.filter(x => x.required && main.some(g => !(g.coef[x.name] ?? '').trim())).map(x => x.name)

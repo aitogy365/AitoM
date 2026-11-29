@@ -72,7 +72,8 @@ export interface SignalLink { signalSourceId: string; sourceIdentityId: string; 
 export interface CollectorHealth { sourceIdentityId: string; reportedAt: string | null; receivedAt: string | null; collectorVersion: string | null; snapshot: Record<string, unknown> | null; recentDiagnostics: { occurredAt: string; code: string; deviceSerial: string | null }[]; unregisteredDevices: { manufacturer: string; serialNumber: string; lastSeenAt: string; seenCount: number }[]; clock?: ClockStatus }
 /** Đồng hồ (QĐ 25/11): skew = giờ trên heartbeat − giờ máy chủ nhận; pcOffset = máy tính bộ thu lệch (đã tự hiệu chỉnh khi corrected). */
 export interface ClockStatus { state: 'OK' | 'WARN' | 'BAD' | 'UNKNOWN'; timestampSkewMs: number | null; pcOffsetMs: number | null; corrected: boolean }
-export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null; role?: 'OUTPUT' | 'INPUT' | 'RAW' }
+export interface DataMeasurement { measurementId: string; code: string; quantityCode: string; dimension: string; canonicalUnit: string; pointId: string | null; pointCode: string | null; pointName: string | null; acceptedSamples: number; quarantinedSamples: number; lastMeasuredAt: string | null; role?: 'OUTPUT' | 'INPUT' | 'RAW' 
+  /** Đại lượng theo bảng thuật ngữ (đã chọn hoặc tự gán theo loại). */ quantityTerm?: string | null; quantityTermVi?: string | null; quantityTermEn?: string | null }
 export interface Reading { sampleId: string; sourceSampleId: string; measuredAt: string; serverReceivedAt: string; kind: string; number: number | null; text: string | null; boolean: boolean | null; unit: string; timestampQuality: string; qualitySource: string | null; mappingRevision: number | null }
 export interface Readings { measurementId: string; timezone: string; resolution: string; from: string; to: string; total: number; truncated: boolean; rows: Reading[] }
 export interface DataLog { from: string; to: string; postgresAccepted: number; clickHouseRows: number | null; clickHouseError: string | null
@@ -169,18 +170,22 @@ export interface LibBrand { code: string; nameVi: string; models: LibBrandModel[
 export interface LibSensorType { code: string; nameVi: string; group: string; extras?: string | null; signals: { code: string; labelVi: string; kind: string; withTemperature: boolean; role?: string }[]
   /** extraFields: ô thêm của đại lượng mực nước (PU_KPA đơn vị áp lực theo phiếu, H cao độ đặt đầu đo) – trừ công thức nativeMethods (GINTEC XTP). */
   quantities: { code: string; labelVi: string; units: string[]; ranges: number[][]; onlyMethods?: string[] | null; nativeMethods?: string[] | null
-    extraFields?: LibMethodField[] | null }[]; methods: LibMethod[] }
+    extraFields?: LibMethodField[] | null }[]; methods: LibMethod[]
+  /** Thuật ngữ đại lượng gợi ý theo loại + tự gán (tn.xlsx 29/11/2026). */
+  suggestTerms?: string[]; defaultTerm?: string | null }
 export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
 export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[]; brands: LibBrand[]
   /** Đơn vị áp lực theo phiếu → kPa (ô PU_KPA). */
-  pressureUnits: { unit: string; kpa: number }[] }
+  pressureUnits: { unit: string; kpa: number }[]
+  /** Bộ thuật ngữ đại lượng đã duyệt (27 cặp vi/en). */
+  quantityTerms?: { code: string; vi: string; en: string }[] }
 export interface SetupChannelRaw { measurementId: string; code: string; dimension: string; value: number | null; unit: string | null; at: string | null; sensorId: string | null }
 export interface SetupChannel { channelId: string; code: string; kind: string | null; raw: SetupChannelRaw[]; pointId: string | null; signalCode: string | null; legacy: boolean }
 export interface SetupSignal { code: string; label: string; channelId: string; channelCode: string; outputMeasurementId: string; outputCode: string; value: number | null; unit: string
   quality: string | null; reason: string | null; at: string | null; raw: number | null; rawUnit: string | null; temperature: number | null
   coefficients: Record<string, number>; zeroR0: number | null; zeroT0: number | null; direction: string | null; yellow: number | null; orange: number | null; red: number | null }
 export interface SetupSensor { pointId: string; sensorId: string; name: string; type: string; typeName: string; serial: string; quantity: string; method: string
-  rangeMin: number | null; rangeMax: number | null; unit: string; lat: number | null; lon: number | null; elevation: number | null; signals: SetupSignal[] }
+  rangeMin: number | null; rangeMax: number | null; unit: string; lat: number | null; lon: number | null; elevation: number | null; quantityTerm?: string | null; signals: SetupSignal[] }
 export interface SetupDatalogger { dataloggerId: string; profileCode: string | null; typeName: string; manufacturer: string; model: string; serial: string; station: string | null
   ready: boolean; channels: SetupChannel[]; sensors: SetupSensor[]; transport?: string | null; connection?: Record<string, unknown> | null; clockTimezone?: string | null }
 export interface SignalInputBody { code: string; channelId?: string | null; coefficients?: Record<string, number>; zeroR0?: number | null; zeroT0?: number | null
@@ -238,7 +243,8 @@ export interface SheetCheckResult { verdict: 'PASS' | 'WARN' | 'FAIL'; maxDiffPc
 export interface StoredSheetCheck { pointId: string; signalCode: string; method: string; verdict: string; maxDiffPctFs: number | null; diagnosis: string | null; skipReason: string | null
   readingUnit: string; basis: string; factoryZero: number | null; at: string; coefficients: Record<string, number>; rows: SheetRowResult[] }
 export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
-  rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null }
+  rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null
+  quantityTerm?: string | null }
 export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
   parity: string | null; stopBits: number | null; machineId: string | null
   /** Z-8AI qua Ethernet (Z-KEY / bộ chuyển Modbus TCP): địa chỉ + cổng TCP. */

@@ -51,7 +51,7 @@ public sealed record PlanSignal(string Code, string? Channel, Dictionary<string,
 public sealed record PlanSheetCheck(string ReadingUnit, string? Basis, double? FactoryZero, List<SheetRow>? Rows, string? SkipReason, Dictionary<string, double>? SheetOnly = null);
 
 public sealed record PlanSensor(Guid? PointId, string Name, string? Serial, string SensorType, string Quantity, string Unit, string Method, double? RangeMin,
-    double? RangeMax, double? Lat, double? Lon, double? Elevation, List<PlanSignal> Signals, string? TransferParameter = null);
+    double? RangeMax, double? Lat, double? Lon, double? Elevation, List<PlanSignal> Signals, string? TransferParameter = null, string? QuantityTerm = null);
 
 public sealed record PlanDatalogger(Guid? DataloggerId, string ProfileCode, string Serial, PlanConnection? Connection, List<PlanSensor> Sensors);
 
@@ -358,6 +358,10 @@ public static class ProjectPlanEndpoints
                         s.RangeMin, s.RangeMax, s.Lat, s.Lon, s.Elevation, signals), actor, ct);
                 }
                 if (s.TransferParameter?.Trim() is { Length: > 0 } tp) transferPoints.Add((pointId, tp, s.Unit));
+                // Thuật ngữ đại lượng (tn.xlsx 29/11/2026): menu Dữ liệu nhóm theo tên này – đồng bộ ngay khi lưu
+                if (s.QuantityTerm is { } qt && AitoMonitoring.Domain.Setup.QuantityTerms.Find(qt) is null) throw new SetupValidationException([$"{s.Name}: đại lượng '{qt}' không có trong bảng thuật ngữ."]);
+                if (await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == pointId, ct) is { } mp && mp.QuantityTerm != s.QuantityTerm)
+                { mp.QuantityTerm = s.QuantityTerm; await db.SaveChangesAsync(ct); }
                 foreach (var sg in s.Signals.Where(x => x.Check is not null))
                     await SaveSheetCheckAsync(db, projectId, pointId, s.Method, sg, s.Unit, actor, now, ct);
             }

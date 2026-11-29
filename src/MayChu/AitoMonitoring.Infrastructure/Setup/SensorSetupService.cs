@@ -1066,13 +1066,14 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         double? Value, string Unit, string? Quality, string? Reason, DateTimeOffset? At, double? Raw, string? RawUnit, double? Temperature,
         Dictionary<string, double> Coefficients, double? ZeroR0, double? ZeroT0, string? Direction, double? Yellow, double? Orange, double? Red);
     public sealed record SensorView(Guid PointId, Guid SensorId, string Name, string Type, string TypeName, string Serial, string Quantity, string Method,
-        double? RangeMin, double? RangeMax, string Unit, double? Lat, double? Lon, double? Elevation, IReadOnlyList<SignalView> Signals);
+        double? RangeMin, double? RangeMax, string Unit, double? Lat, double? Lon, double? Elevation, IReadOnlyList<SignalView> Signals, string? QuantityTerm = null);
     public sealed record DataloggerView(Guid DataloggerId, string? ProfileCode, string TypeName, string Manufacturer, string Model, string Serial, string? Station,
         bool Ready, IReadOnlyList<ChannelView> Channels, IReadOnlyList<SensorView> Sensors, string? Transport = null, JsonElement? Connection = null, string? ClockTimezone = null);
 
     public async Task<IReadOnlyList<DataloggerView>> ProjectAsync(Guid projectId, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
+        var terms = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).ToDictionaryAsync(p => p.PointId, p => p.QuantityTerm, ct);
         var loggers = await (from a in db.StationDeviceAssignments.AsNoTracking()
                              join s in db.Stations.AsNoTracking() on a.StationId equals s.StationId
                              join d in db.Dataloggers.AsNoTracking() on a.DeviceId equals d.DataloggerId
@@ -1126,7 +1127,7 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
                 return new ChannelView(ch.ChannelId, ch.ChannelCode, ch.SignalKind, raw, cur?.PointId, sig?.Code, owner is not null && cur is null);
             }).ToList();
             var sViews = sensors.Values.Where(s => s.Signals.Any(sg => sg.Maps.Any(m => mine.Any(ch => ch.ChannelId == m.ChannelId))))
-                .DistinctBy(s => s.PointId).Select(s => View(s, mine, raws, engs)).OrderBy(s => s.Signals.Min(g => int.TryParse(g.ChannelCode, out var n) ? n : 999)).ToList();
+                .DistinctBy(s => s.PointId).Select(s => View(s, mine, raws, engs)).Select(v => v with { QuantityTerm = QuantityTerms.Effective(terms.GetValueOrDefault(v.PointId), v.Type) }).OrderBy(s => s.Signals.Min(g => int.TryParse(g.ChannelCode, out var n) ? n : 999)).ToList();
             result.Add(new DataloggerView(x.d.DataloggerId, x.d.ProfileCode, lib?.NameVi ?? $"{x.d.Manufacturer} {x.d.ModelCode}", x.d.Manufacturer, x.d.ModelCode,
                 x.d.SerialNumber, x.Name, lib?.Ready ?? false, chViews, sViews, x.d.Transport,
                 x.d.ConnectionConfig?.RootElement.Clone(), x.d.ClockTimezone)); // không chứa bí mật (kiểm khi ghi)

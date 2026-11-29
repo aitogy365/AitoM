@@ -3560,6 +3560,10 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
 
+                    b.Property<string>("QuantityTerm")
+                        .HasColumnType("text")
+                        .HasColumnName("quantity_term");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")

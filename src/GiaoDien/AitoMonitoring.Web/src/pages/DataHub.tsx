@@ -3,7 +3,7 @@ import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewD
   type SeriesSummary } from '../api'
 import { useSharedProject, readNav, navPush, navReplace, routeOf, type NavParams } from '../nav'
 import type { ASeries } from '../AnalysisChart'
-import { msg, tx, type MsgRef } from '../lang/tx'
+import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
@@ -29,7 +29,10 @@ const DIM: Record<string, MsgRef> = {
   PRESSURE: msg('Áp lực'), TEMPERATURE: msg('Nhiệt độ'), STRAIN: msg('Biến dạng'), DISPLACEMENT: msg('Chuyển vị'), LENGTH: msg('Chuyển vị'), FORCE: msg('Lực'),
   ANGLE: msg('Nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'),
 }
-const typeName = (m: DataMeasurement) => DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
+/** Tên nhóm: đại lượng theo bảng thuật ngữ đã duyệt (tn.xlsx 29/11/2026) khi cảm biến đã có; chưa có → theo thứ nguyên như cũ. */
+const typeName = (m: DataMeasurement) => m.quantityTermVi ? (txLang() === 'en' ? m.quantityTermEn ?? m.quantityTermVi : m.quantityTermVi)
+  : DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
+const groupKey = (m: DataMeasurement) => m.quantityTerm ? `${m.quantityTerm}|${m.canonicalUnit}` : m.quantityCode
 const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
 }
@@ -162,7 +165,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     if (preset !== 'custom' && view === 'bieu-do' && list) setTick(t => t + 1)
   }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
   // tích so sánh: thay bước hiện tại (không chồng lịch sử mỗi lần tích); bấm chọn một cảm biến / đổi khung xem: bước mới
-  const qOf = (id: string) => list?.find(m => m.measurementId === id)?.quantityCode
+  const qOf = (id: string) => { const m = list?.find(x => x.measurementId === id); return m ? groupKey(m) : undefined } // cùng nhóm đại lượng + đơn vị
   // So sánh chỉ trong CÙNG loại (bản mẫu): tích cảm biến khác loại → bắt đầu lựa chọn mới với cảm biến đó
   const toggle = (id: string) => {
     const s = sel.includes(id) ? (sel.length > 1 ? sel.filter(x => x !== id) : sel)
@@ -191,15 +194,16 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const groups = useMemo(() => {
     const g = new Map<string, { key: string; name: string; unit: string; items: DataMeasurement[]; total: number }>()
     for (const m of list ?? []) {
-      const k = m.quantityCode
+      const k = groupKey(m)
       if (!g.has(k)) g.set(k, { key: k, name: typeName(m), unit: m.canonicalUnit, items: [], total: 0 })
       g.get(k)!.total++
     }
-    for (const m of shown) g.get(m.quantityCode)?.items.push(m)
+    for (const m of shown) g.get(groupKey(m))?.items.push(m)
     return [...g.values()].sort((x, y) => x.name.localeCompare(y.name) || x.unit.localeCompare(y.unit))
   }, [list, shown])
   const [open, setOpen] = useState<Set<string>>(new Set())
-  useEffect(() => { const k = primary?.quantityCode; if (k) setOpen(o => o.has(k) ? o : new Set([...o, k])) }, [primary?.quantityCode])
+  const pk = primary ? groupKey(primary) : undefined
+  useEffect(() => { if (pk) setOpen(o => o.has(pk) ? o : new Set([...o, pk])) }, [pk])
   const devOf = (id: string) => { const d = latest(id)?.device; return d ? ov?.devices.find(x => x.serial === d) : undefined }
   const rangeText = `${fmtT(range.from.toISOString(), tz, 'HOUR')} – ${fmtT(range.to.toISOString(), tz, 'HOUR')}`
   const unitOf = (id: string) => latest(id)?.unit ?? list?.find(m => m.measurementId === id)?.canonicalUnit ?? ''
@@ -252,7 +256,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 : a?.state === 'NOT_CONFIGURED' ? tx('Chưa đặt ngưỡng') : a ? tx('Chưa đủ căn cứ') : null
               return <div className="dh-head">
                 <div className="dh-who">
-                  <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.quantityCode}` : ''}</div>
+                  <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''}</div>
                   <h2>{sel.length > 1 ? tx('So sánh {a}', { a: sel.map(label).join(' · ') })
                     : <>{label(id)}{primary?.pointName && primary.pointName !== primary.pointCode ? <span className="muted"> · {primary.pointName}</span> : null}</>}</h2>
                   <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>

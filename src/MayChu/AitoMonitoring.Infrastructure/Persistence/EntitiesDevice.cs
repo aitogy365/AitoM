@@ -34,6 +34,8 @@ public sealed class MonitoringPoint
     public required string PointType { get; set; }
     public string? StructureElement { get; set; }
     public string Status { get; set; } = "active";
+    /// <summary>Thuật ngữ đại lượng đã duyệt (QuantityTerms – tn.xlsx, 29/11/2026); null = chưa chọn (tự gán theo loại nếu xác định được).</summary>
+    public string? QuantityTerm { get; set; }
 }
 
 /// <summary>Trạm – đơn vị tổ chức thu thập, không sở hữu Point (REQ-ORG-004).</summary>

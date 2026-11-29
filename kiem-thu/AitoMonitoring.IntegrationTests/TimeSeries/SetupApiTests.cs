@@ -568,10 +568,11 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
             Sig("", Ch(lg, "2"), 200, 300, 400, new() { ["k"] = 0.15, ["H"] = 100 }, r0: 8000)))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("T-1010", "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "ACE_1010", "SN-1010-1", -40, 150,
             Sig("", Ch(lg, "3"), 40, 50, 60, new() { ["GF"] = 0.03209, ["ZR"] = 5697.63955 })))));
-        Dictionary<string, double> ab() => new() { ["A"] = 0.00001, ["B"] = 0.01 };
+        // ACE 1380 theo phiếu (QĐ 29/11/2026): A·Hz² + B·Hz + C, C ĐÚNG như phiếu – ở đây C của từng điểm làm giá trị = 0 tại số đọc lắp đặt f0
+        Dictionary<string, double> ab(double f0) => new() { ["A"] = 0.00001, ["B"] = 0.01, ["C"] = -(0.00001 * f0 * f0 + 0.01 * f0) };
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("MPBX-1", "VW_MPBX_SECTION_3", "DISPLACEMENT", "mm", "ACE_MPBX_SECTION", "SN-MPBX-1", 0, 100,
-            Sig("P1", Ch(lg, "4"), 20, 30, 40, ab(), r0: 1500.0 * 1500 / 1000), Sig("P2", Ch(lg, "5"), 20, 30, 40, ab(), r0: 1700.0 * 1700 / 1000),
-            Sig("P3", Ch(lg, "6"), 20, 30, 40, ab(), r0: 1800.0 * 1800 / 1000)))));
+            Sig("P1", Ch(lg, "4"), 20, 30, 40, ab(1500), r0: 1500.0 * 1500 / 1000), Sig("P2", Ch(lg, "5"), 20, 30, 40, ab(1700), r0: 1700.0 * 1700 / 1000),
+            Sig("P3", Ch(lg, "6"), 20, 30, 40, ab(1800), r0: 1800.0 * 1800 / 1000)))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, Install("LUN-ACE", "VW_SETTLEMENT_REF", "SETTLEMENT", "mm", "ACE_SETTLEMENT_REF", "SN-1810-1", 0, 3500,
             Sig("S", Ch(lg, "7"), 1000, 2000, 3000, new() { ["GF"] = -0.00071 }, r0: 8900), Sig("REF", Ch(lg, "8"), coef: new() { ["GF"] = -0.00075 }, r0: 8900)))));
 
@@ -582,7 +583,12 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         await RunEngine();
         lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
         var s = lg.GetProperty("sensors").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!, x => x.GetProperty("signals"));
-        double Val(string n, int i = 0) => s[n][i].GetProperty("value").GetDouble();
+        double Val(string n, int i = 0)
+        {
+            var g = s[n][i].GetProperty("value");
+            Assert.True(g.ValueKind == JsonValueKind.Number, $"{n}[{i}] chưa có giá trị kỹ thuật: {s[n][i]}"); // in lý do (reason) khi lõi tính không ra số
+            return g.GetDouble();
+        }
         Assert.Equal(-0.00118 * (2424.1 * 2424.1 / 1000 - 8843.99), Val("ACE-PZ"), 6);   // ≈ 3,50 kg/cm² (phiếu 572594)
         Assert.Equal(150.0 / 9.81 + 100, Val("XTP-H"), 6);                                  // số đọc giảm → áp lực dương → mực nước
         Assert.Equal(0.03209 * (2539.6 * 2539.6 / 1000 - 5697.63955), Val("T-1010"), 6);

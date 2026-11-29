@@ -6,7 +6,7 @@ import { LEGACY, menusFor, SUB_LABELS } from './menus'
 import { currentRoute, navPush, navReplace, previousRoute, trackRoute } from './nav'
 import { setTxLang, tx } from './lang/tx'
 import { ContextMenuHost, UndoHost } from './actions'
-import { ErrorBox, Modal } from './ui'
+import { ErrorBox, Ico, Modal } from './ui'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
@@ -231,7 +231,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
         <header className="topbar">
           <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}>☰</button>
           {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
-            title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}>← {backLabel}</button>}
+            title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}><Ico name="back" size={16} />{backLabel}</button>}
           <h2 className="page-title">{t(current.label)}{subLabel && <span className="page-sub">› {subLabel}</span>}</h2>
           <div className="spacer" />
           {/* Logo đơn vị phát triển luôn hiện trên thanh trên cùng (chủ dự án 27/11/2026) */}

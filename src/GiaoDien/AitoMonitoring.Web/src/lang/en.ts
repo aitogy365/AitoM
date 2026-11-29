@@ -1170,6 +1170,10 @@ export const EN = {
   'chu kỳ × 10⁷': 'period × 10⁷',
   'Đa thức A·R² + B·R + C': 'Polynomial A·R² + B·R + C',
   'Đọc bằng máy OG-801 ở thang "B" (digit = Hz²/1000).': 'Read with the OG-801 readout on scale "B" (digit = Hz²/1000).',
+  'Tiếp': 'Next',
+  'Bước này đã đủ – bấm "Tiếp".': 'This step is complete – click "Next".',
+  'Phương pháp truyền dữ liệu': 'Data transmission method',
+  'Xong, sang cảm biến kế tiếp': 'Done, next sensor',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, http, type CrsInfo, type GeometryV, type ImportBatch, type Me, type NewGeometry, type PointSummary, type Station } from '../api'
 import { LangContext } from '../i18n'
-import { ErrorBox, Ico } from '../ui'
+import { ErrorBox, Ico, NavButton } from '../ui'
 import { tx } from '../lang/tx'
 
 /**
@@ -246,7 +246,7 @@ function Manual({ d, projectId, objs, crs, preselect, onPreview, onSaved }: { d:
       {saved && <div className="alert ok small">{d.saved}<div className="mono">{saved.lon != null ? `WGS84 ${saved.lon.toFixed(7)}, ${saved.lat?.toFixed(7)}` : d.notTransformable}</div>
         {saved.transformNote && <div className="muted">{saved.transformNote}</div>}</div>}
       <div className="actions">
-        {saved && <button type="button" onClick={onSaved}>{d.pending} →</button>}
+        {saved && <NavButton kind="next" primary={false} onClick={onSaved}>{d.pending}</NavButton>}
         <button type="submit" className="primary" disabled={busy}>{d.save}</button>
       </div>
     </form>
@@ -317,7 +317,7 @@ function Batch({ d, projectId, crs, onPreview, onDone }: { d: D; projectId: stri
           {!result && batch.rowCount > batch.errorCount && <button type="button" className="primary" disabled={busy} onClick={async () => {
             setBusy(true); try { setResult(await api.geoImportConfirm(projectId, batch.batchId)) } catch (e) { setError(e) } finally { setBusy(false) }
           }}>{d.confirm}</button>}
-          {result && <button type="button" className="primary" onClick={onDone}>{d.pending} →</button>}
+          {result && <NavButton kind="next" onClick={onDone}>{d.pending}</NavButton>}
         </div>
       </>}
     </>

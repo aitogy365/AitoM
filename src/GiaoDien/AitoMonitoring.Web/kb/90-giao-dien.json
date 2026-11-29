@@ -748,35 +748,6 @@
    ]
   },
   {
-   "id": "ui-quay-lai-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "← Quay lại",
-    "en": "← Back"
-   },
-   "keys": [
-    "← Quay lại",
-    "← Back"
-   ],
-   "answer": {
-    "vi": "«← Quay lại» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"← Back\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "← Quay lại",
-     "say": {
-      "vi": "Đây là «← Quay lại» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"← Back\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-dang-luu-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -801,35 +772,6 @@
      "say": {
       "vi": "Đây là «Đang lưu» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Saving…\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tiep-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Tiếp →",
-    "en": "Next →"
-   },
-   "keys": [
-    "Tiếp →",
-    "Next →"
-   ],
-   "answer": {
-    "vi": "«Tiếp →» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Next →\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Tiếp →",
-     "say": {
-      "vi": "Đây là «Tiếp →» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Next →\" (Settings › Project setup)."
      }
     }
    ]
@@ -1241,30 +1183,30 @@
    ]
   },
   {
-   "id": "ui-cach-truyen-cai-dat",
+   "id": "ui-phuong-phap-truyen-du-lieu-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Cách truyền",
-    "en": "Transport"
+    "vi": "Phương pháp truyền dữ liệu",
+    "en": "Data transmission method"
    },
    "keys": [
-    "Cách truyền",
-    "Transport"
+    "Phương pháp truyền dữ liệu",
+    "Data transmission method"
    ],
    "answer": {
-    "vi": "«Cách truyền» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Transport\" is on Settings › Project setup."
+    "vi": "«Phương pháp truyền dữ liệu» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Data transmission method\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Cách truyền",
+     "text": "Phương pháp truyền dữ liệu",
      "say": {
-      "vi": "Đây là «Cách truyền» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Transport\" (Settings › Project setup)."
+      "vi": "Đây là «Phương pháp truyền dữ liệu» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Data transmission method\" (Settings › Project setup)."
      }
     }
    ]
@@ -3155,30 +3097,30 @@
    ]
   },
   {
-   "id": "ui-xong-cam-bien-ke-tiep-cai-dat",
+   "id": "ui-xong-sang-cam-bien-ke-tiep-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Xong → cảm biến kế tiếp",
-    "en": "Done → next sensor"
+    "vi": "Xong, sang cảm biến kế tiếp",
+    "en": "Done, next sensor"
    },
    "keys": [
-    "Xong → cảm biến kế tiếp",
-    "Done → next sensor"
+    "Xong, sang cảm biến kế tiếp",
+    "Done, next sensor"
    ],
    "answer": {
-    "vi": "«Xong → cảm biến kế tiếp» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Done → next sensor\" is on Settings › Project setup."
+    "vi": "«Xong, sang cảm biến kế tiếp» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Done, next sensor\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Xong → cảm biến kế tiếp",
+     "text": "Xong, sang cảm biến kế tiếp",
      "say": {
-      "vi": "Đây là «Xong → cảm biến kế tiếp» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Done → next sensor\" (Settings › Project setup)."
+      "vi": "Đây là «Xong, sang cảm biến kế tiếp» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Done, next sensor\" (Settings › Project setup)."
      }
     }
    ]
@@ -35244,8 +35186,8 @@
      "en": "Review, then press Save to create the project."
     },
     {
-     "vi": "Bước này đã đủ – bấm \"Tiếp →\".",
-     "en": "This step is complete – press \"Next →\"."
+     "vi": "Bước này đã đủ – bấm \"Tiếp\".",
+     "en": "This step is complete – click \"Next\"."
     },
     {
      "vi": "Đã đủ thông tin.",
@@ -35264,16 +35206,8 @@
      "en": "New projects only: the datalogger already holds older data – all setup takes effect from this date so the old data is accepted (up to 13 months back). Empty = from the moment of saving."
     },
     {
-     "vi": "Mọi datalogger trong dự án đo cùng mốc theo giờ dự án (vd. 1 giờ: 08:00, 09:00…), đo xong gửi về ngay.",
-     "en": "Every datalogger in the project measures at the same marks in project time (e.g. hourly: 08:00, 09:00…) and sends right after measuring."
-    },
-    {
      "vi": "Có ACE ADL-200A: tần suất ít nhất 5 phút.",
      "en": "With ACE ADL-200A: interval at least 5 minutes."
-    },
-    {
-     "vi": "Cảm biến chưa nhập tọa độ sẽ lấy vị trí dự án.",
-     "en": "Sensors without coordinates use the project location."
     },
     {
      "vi": "Truyền dữ liệu về cơ quan quản lý",
@@ -35282,10 +35216,6 @@
     {
      "vi": "Chọn cảm biến gửi đi ở bước Cảm biến (cột \"Gửi cơ quan\" – nhập ký hiệu thông số, vd. MUCNUOC). Đo xong là gửi.",
      "en": "Pick the sensors to send in the Sensors step (\"Send to authority\" column – enter the parameter code, e.g. MUCNUOC). Sent right after measuring."
-    },
-    {
-     "vi": "Để \"Không truyền\" nếu dự án không phải gửi số liệu cho cơ quan quản lý.",
-     "en": "Leave \"No transfer\" if the project does not report data to an authority."
     },
     {
      "vi": "Chưa có datalogger. Chọn loại, số lượng rồi bấm \"+ Thêm\".",

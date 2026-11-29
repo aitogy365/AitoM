@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type TransferRow, type CollectorMachine, type Customer, type Discovery, type GatewayRow, type LibMethod, type LibMethodField, type LibSensorType, type PlanBody, type PlanSensorBody, type Project,
   type PlanSheetCheck, type SetupDatalogger, type StoredSheetCheck, type SetupLibraryData, type SetupSensor, type TransferLibrary } from '../api'
 import { msg, tx, type MsgRef } from '../lang/tx'
-import { ErrorBox, Ico, Modal, NumField, type Tip } from '../ui'
+import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
 import { notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
@@ -290,9 +290,9 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const props = { lib, p, setP, tr, setTr, tlib, gws, setGws, loggers, setLoggers, disc, machines, projectId, setError, intervals, transferOn, reload: load, conn }
   return <section className="card wizard">
     <div className="wizard-head"><Ico name="project" size={20} /><h3>{projectId ? tx('Dự án {a}', { a: p.name }) : tx('Tạo dự án mới')}</h3>
-      <button type="button" onClick={() => void onClose()}>{tx('Đóng')}</button></div>
+      <NavButton kind="close" onClick={() => void onClose()}>{tx('Đóng')}</NavButton></div>
     <ol className="steps">{STEPS.map((s, i) => <li key={s.vi} className={i === step ? 'on' : i < step ? 'done' : ''}>
-      <button type="button" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}><span className="n">{i < step ? '✓' : i + 1}</span>{tx(s)}</button></li>)}</ol>
+      <button type="button" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}><span className="n">{i < step ? "✓" : i + 1}</span><span className="lbl">{tx(s)}</span></button></li>)}</ol>
     <Where path={[tx('Thiết lập dự án'), p.name || tx('Dự án mới'), `${tx('Bước')} ${step + 1}/${STEPS.length} · ${tx(STEPS[step])}`]}
       tips={wizardTips(step, p, loggers, gws, lib, !!projectId)} />
     {step === 0 && <StepProject {...props} customers={customers} />}
@@ -302,10 +302,10 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
     {step === 4 && <StepReview {...props} customers={customers} />}
     <ErrorBox error={error} />
     <div className="wizard-foot">
-      {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('← Quay lại')}</button>}
-      <span className="grow muted small">{tx('Bước')} {step + 1}/{STEPS.length}</span>
+      {step > 0 ? <NavButton kind="back" onClick={() => setStep(step - 1)}>{tx('Quay lại')}</NavButton> : <span className="btn-nav-gap" />}
+      <span className="grow wizard-count">{tx('Bước')} {step + 1}/{STEPS.length}</span>
       {(step === STEPS.length - 1 || projectId) && <button type="button" className={step === STEPS.length - 1 ? 'primary' : ''} disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
-      {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => setStep(step + 1)}>{tx('Tiếp →')}</button>}
+      {step < STEPS.length - 1 && <NavButton kind="next" onClick={() => setStep(step + 1)}>{tx('Tiếp')}</NavButton>}
     </div>
   </section>
 }
@@ -339,7 +339,7 @@ function wizardTips(step: number, p: WProject, loggers: WLogger[], gws: WGateway
   } else {
     out.push({ kind: saved ? 'info' : 'todo', text: saved ? tx('Sửa xong ở bước nào cũng bấm Lưu; khung Kiểm tra kết nối cập nhật mỗi 10 giây.') : tx('Kiểm tra lại rồi bấm Lưu để tạo dự án.') })
   }
-  if (out.length === 0) out.push({ kind: 'ok', text: step < STEPS.length - 1 ? tx('Bước này đã đủ – bấm "Tiếp →".') : tx('Đã đủ thông tin.') })
+  if (out.length === 0) out.push({ kind: 'ok', text: step < STEPS.length - 1 ? tx('Bước này đã đủ – bấm "Tiếp".') : tx('Đã đủ thông tin.') })
   return out
 }
 
@@ -405,8 +405,7 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
           max={new Date().toISOString().slice(0, 10)} /></label>}
       <label className="span3">{tx('Thông tin dự án')}<textarea rows={2} value={p.description} onChange={e => set({ description: e.target.value })} /></label>
     </div>
-      <p className="muted small">{tx('Mọi datalogger trong dự án đo cùng mốc theo giờ dự án (vd. 1 giờ: 08:00, 09:00…), đo xong gửi về ngay.')}
-        {loggers.some(l => l.profileCode === ACE) ? ' ' + tx('Có ACE ADL-200A: tần suất ít nhất 5 phút.') : ''}</p>
+      {loggers.some(l => l.profileCode === ACE) && <p className="hint">{tx('Có ACE ADL-200A: tần suất ít nhất 5 phút.')}</p>}
     </fieldset>
     <fieldset><legend>{tx('Vị trí')}</legend><div className="grid3">
       <label className="span3">{tx('Địa chỉ')}<input value={p.address} onChange={e => set({ address: e.target.value })} /></label>
@@ -414,11 +413,10 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
       <label>{tx('Kinh độ')}<input className="num" value={p.lon} onChange={e => set({ lon: e.target.value })} placeholder="105.8542" /></label>
     </div>
       <Suspense fallback={<div className="pick-map" />}><PickMap lat={num(p.lat)} lon={num(p.lon)} others={[]} onPick={(la, lo) => set({ lat: String(la), lon: String(lo) })} /></Suspense>
-      <p className="muted small">{tx('Cảm biến chưa nhập tọa độ sẽ lấy vị trí dự án.')}</p>
     </fieldset>
     <fieldset><legend>{tx('Truyền dữ liệu về cơ quan quản lý')}</legend>
       <div className="grid3">
-        <label>{tx('Cách truyền')}<select value={tr.protocol} onChange={e => st({ protocol: e.target.value, format: tr.format || tlib.formats[0] || '' })}>
+        <label>{tx('Phương pháp truyền dữ liệu')}<select value={tr.protocol} onChange={e => st({ protocol: e.target.value, format: tr.format || tlib.formats[0] || '' })}>
           <option value="">{tx('Không truyền')}</option>{tlib.protocols.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {tr.protocol && <>
           <label>{tx('Cơ quan tiếp nhận')} *<input value={tr.agency} onChange={e => st({ agency: e.target.value })} maxLength={160} /></label>
@@ -441,8 +439,7 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
           {tr.protocol === 'EMAIL' && <label className="span3">{tx('Email nhận (cách nhau bằng dấu phẩy)')} *<input value={tr.emailTo} onChange={e => st({ emailTo: e.target.value })} /></label>}
         </>}
       </div>
-      <p className="muted small">{tr.protocol ? tx('Chọn cảm biến gửi đi ở bước Cảm biến (cột "Gửi cơ quan" – nhập ký hiệu thông số, vd. MUCNUOC). Đo xong là gửi.')
-        : tx('Để "Không truyền" nếu dự án không phải gửi số liệu cho cơ quan quản lý.')}</p>
+      {tr.protocol && <p className="hint">{tx('Chọn cảm biến gửi đi ở bước Cảm biến (cột "Gửi cơ quan" – nhập ký hiệu thông số, vd. MUCNUOC). Đo xong là gửi.')}</p>}
       {projectId && <TransferOps project={projectId} setError={setError} />}
     </fieldset>
   </>
@@ -784,7 +781,7 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       : !canDone ? <span className="err-text">{tx('Hệ số chưa khớp phiếu: sửa theo bảng Check, hoặc ghi lý do bỏ qua Check.')}</span>
       : tx('Ô trống bổ sung sau được: vẫn thu số gốc (Hz, °C, mA…); đủ hệ số thì hệ thống tự tính lại toàn bộ. Chưa nhập ngưỡng: chưa cảnh báo.')}</span>
     <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
-      <button type="button" disabled={dup || !canDone} onClick={() => { if (!dup && canDone) onDone(s, true) }}>{tx('Xong → cảm biến kế tiếp')}</button>
+      <NavButton kind="next" primary={false} disabled={dup || !canDone} onClick={() => { if (!dup && canDone) onDone(s, true) }}>{tx('Xong, sang cảm biến kế tiếp')}</NavButton>
       <button className="primary" form="sensor-form" disabled={dup || !canDone}>{tx('Xong')}</button></div></>
   return <Modal title={tx('Cảm biến {a}', { a: s.name })} onClose={onClose} wide dirty={JSON.stringify(s) !== JSON.stringify(init)} footer={foot}>
     <Where path={[tx('Thiết lập dự án'), tx('Bước 4 · Cảm biến'), `${l.serial || '—'} · ${tx('kênh')} ${s.sigs.map(g => g.channel || '—').join(', ')}`, s.name]}

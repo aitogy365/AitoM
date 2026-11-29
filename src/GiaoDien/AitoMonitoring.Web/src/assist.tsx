@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { txLang } from './lang/tx'
-import { Ico, type Tip } from './ui'
+import { Ico, NavButton, type Tip } from './ui'
 import { navPush, openDataPage, openOnMap, readProject } from './nav'
 import { advise, norm, search } from './assist-engine'
 
@@ -91,8 +91,8 @@ function Spotlight({ steps, onClose }: { steps: TourStep[]; onClose: () => void 
       {missing && <p className="small muted">{T('Chưa thấy mục này trên màn hình – có thể cần chọn dự án trước hoặc tài khoản không có quyền.', 'Not visible yet – you may need to pick a project first or lack permission.')}</p>}
       <div className="assist-tip-act">
         <button type="button" className="small" onClick={onClose}>{T('Đóng', 'Close')}</button>
-        {i > 0 && <button type="button" className="small" onClick={() => setI(i - 1)}>{T('← Trước', '← Back')}</button>}
-        {i < steps.length - 1 ? <button type="button" className="small primary" onClick={() => setI(i + 1)}>{T('Tiếp →', 'Next →')}</button>
+        {i > 0 && <NavButton kind="back" small onClick={() => setI(i - 1)}>{T('Trước', 'Back')}</NavButton>}
+        {i < steps.length - 1 ? <NavButton kind="next" small onClick={() => setI(i + 1)}>{T('Tiếp', 'Next')}</NavButton>
           : <button type="button" className="small primary" onClick={onClose}>{T('Xong', 'Done')}</button>}
       </div>
     </div>

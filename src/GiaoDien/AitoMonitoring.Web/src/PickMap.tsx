@@ -51,7 +51,7 @@ export function PickMap({ lat, lon, others, onPick }: { lat: number | null; lon:
 
   return <div>
     <div ref={el} className="pick-map" role="application" aria-label={tx('Bản đồ chọn vị trí cảm biến')} />
-    <p className="muted small">{tx('Bấm lên bản đồ để đặt vị trí, kéo điểm cam để chỉnh. Chấm xám: các cảm biến khác của dự án.')}
+    <p className="muted small">
       {basemap === null || (basemap && !basemap.available) ? ' ' + tx('Bản đồ nền chưa cài trên máy chủ – vẫn chọn được tọa độ hoặc nhập tay.') : ''}</p>
   </div>
 }

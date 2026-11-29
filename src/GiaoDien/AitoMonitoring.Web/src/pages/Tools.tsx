@@ -7,6 +7,7 @@ import { Tank653Tool } from './Tank653Tool'
 import { ArtCard, type ArtKind } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { GeoConvertTool } from './GeoConvertTool'
+import { NavButton } from '../ui'
 
 const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
   'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert' }
@@ -845,7 +846,7 @@ export function PublicTools({ lang, setLang, onLogin }: { lang: 'vi' | 'en'; set
     <footer className="tl-foot">
       <span>{t.dev} <b>Aitogy Co.,Ltd</b> · <a href="tel:+84867751331">+84 867 751 331</a></span>
       <span className="grow" />
-      <button type="button" className="small" onClick={onLogin}>{t.tryPlatform} →</button>
+      <NavButton kind="next" small primary={false} onClick={onLogin}>{t.tryPlatform}</NavButton>
     </footer>
   </div>
 }

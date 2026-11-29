@@ -87,11 +87,24 @@ const ICONS: Record<string, string> = {
   link: 'M10.6 13.4a1 1 0 0 0 1.4 1.4l4.6-4.6a3 3 0 0 0-4.2-4.2L10 8.4l1.4 1.4 2.4-2.4a1 1 0 0 1 1.4 1.4zm2.8-2.8a1 1 0 0 0-1.4-1.4L7.4 13.8a3 3 0 0 0 4.2 4.2l2.4-2.4-1.4-1.4-2.4 2.4a1 1 0 0 1-1.4-1.4z',
   project: 'M3 6h7l2 2h9v11H3zm2 4v7h14v-7z',
   assist: 'M12 2a8 8 0 0 1 8 8c0 3-1.6 5.2-4 6.5V20l-4-2h-.1A8 8 0 1 1 12 2zm-1 4v2h2V6zm0 4v6h2v-6z',
+  back: 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z',
+  next: 'M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z',
+  close: 'M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7l4.9 4.9-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z',
   phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z',
 }
 /** Biểu tượng nét đơn của chuẩn biểu mẫu (SVG nội bộ, theo màu chữ). */
 export function Ico({ name, size = 16 }: { name: keyof typeof ICONS | string; size?: number }) {
   return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name] ?? ICONS.info} fill="currentColor" fillRule="evenodd" /></svg>
+}
+
+/**
+ * Nút điều hướng CHUẨN toàn dự án (chủ dự án 29/11/2026: "Tiếp, Quay lại, Đóng thiết kế chuẩn màu, mũi tên và nút cân đối"):
+ * cùng chiều cao/độ rộng tối thiểu, mũi tên là biểu tượng (không phải ký tự), Tiếp = nút chính (mũi tên bên phải), Quay lại/Đóng = nút phụ (biểu tượng bên trái).
+ */
+export function NavButton({ kind, onClick, children, disabled, primary, small }: { kind: 'back' | 'next' | 'close'; onClick: () => void; children: ReactNode; disabled?: boolean
+  primary?: boolean; small?: boolean }) {
+  return <button type="button" className={'btn-nav btn-' + kind + (primary ?? kind === 'next' ? ' primary' : '') + (small ? ' small' : '')} disabled={disabled} onClick={onClick}>
+    {kind !== 'next' && <Ico name={kind} size={18} />}<span>{children}</span>{kind === 'next' && <Ico name="next" size={18} />}</button>
 }
 
 /** Ô số thông minh: đơn vị nằm trong ô; nhận dấu phẩy thập phân; không phải số → viền đỏ + gợi ý. */

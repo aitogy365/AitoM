@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { txLang } from './lang/tx'
 import { Ico, type Tip } from './ui'
 
@@ -97,6 +97,35 @@ export function useAssist(tips: Tip[], where: string[] = []) {
 
 // ======================================================================= nút nổi + khung trợ lý
 const seenKey = (k: string) => `aito.assist.seen.${k}`
+const PIN_KEY = 'aito.assist.pin'
+const lsGet = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
+const lsSet = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* bỏ qua */ } }
+const ORB = 30, GAP = 18, STAY = 140
+
+/** Gợi ý ngắn cho phần tử dưới con trỏ / đang nhập: data-tip → nhãn ô + gợi ý → title. */
+function hintOf(el: Element | null): string | null {
+  if (!el || el.closest('.assist-orb, .assist-pop')) return null
+  const dt = el.closest('[data-tip]')?.getAttribute('data-tip'); if (dt) return dt
+  const lab = el.closest('label')
+  if (lab) {
+    const name = (lab.querySelector('.field-label')?.textContent ?? lab.childNodes[0]?.textContent ?? '').replace('*', '').trim()
+    const hint = lab.querySelector('.hint')?.textContent?.trim() || lab.getAttribute('title') || (lab.querySelector('input,select,textarea') as HTMLInputElement | null)?.placeholder
+    if (name && hint) return `${name}: ${hint}`
+    if (hint) return hint
+  }
+  const ti = el.closest('[title]')?.getAttribute('title'); if (ti) return ti
+  return null
+}
+const clip = (s: string) => (s.length > 150 ? s.slice(0, 147) + '…' : s)
+
+/**
+ * Trợ lý nhỏ gọn (chủ dự án 29/11/2026: "nhỏ gọn xinh xắn, hiện theo con trỏ, lúc nào cần mới mở rộng").
+ * · Chấm tròn 30 px đi theo con trỏ (trễ nhẹ); dừng tay ~0,7 s → đứng yên bên cạnh và hiện một dòng gợi ý cho chỗ đang trỏ.
+ *   Đã đứng yên thì con trỏ tiến lại gần (< 140 px) KHÔNG làm nó chạy – bấm được ngay.
+ * · Đang nhập một ô → chấm đứng cạnh ô đó và nhắc ô cần nhập gì.
+ * · Bấm chấm → khung nhỏ mở ngay cạnh: Bạn đang ở · Việc cần làm · Các bước · Hỏi nhanh · Tìm hướng dẫn · Hotline.
+ * · Ghim vào góc (nhớ theo trình duyệt); màn hình cảm ứng luôn ở góc.
+ */
 export function Assistant({ route, crumbs }: { route: string; crumbs: string[] }) {
   const items = useContext(StateCtx)
   const key = guideKey(route)
@@ -105,20 +134,81 @@ export function Assistant({ route, crumbs }: { route: string; crumbs: string[] }
   const tips = live.flatMap(x => x.tips)
   const where = [...crumbs, ...(live.map(x => x.where).sort((a, b) => b.length - a.length)[0] ?? [])]
   const todo = tips.filter(t => t.kind === 'todo' || t.kind === 'err').length
+  const en = txLang() === 'en'
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [faq, setFaq] = useState<number | null>(null)
-  // Lần đầu vào màn hình: tự mở giới thiệu một lần
+  const [bubble, setBubble] = useState<string | null>(null)
+  const [pinned, setPinned] = useState(() => lsGet(PIN_KEY) === '1' || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches))
+  const orbRef = useRef<HTMLButtonElement>(null)
+  const pos = useRef({ x: -100, y: -100 })
+  const parked = useRef(false)
+  const openRef = useRef(open); openRef.current = open
+
+  const place = (x: number, y: number) => {
+    const w = window.innerWidth, h = window.innerHeight
+    x = Math.min(Math.max(6, x), w - ORB - 6); y = Math.min(Math.max(6, y), h - ORB - 6)
+    pos.current = { x, y }
+    if (orbRef.current) orbRef.current.style.transform = `translate(${x}px, ${y}px)`
+  }
+
+  // Lần đầu vào màn hình: không bật khung to – chỉ một dòng giới thiệu bên cạnh chấm.
   useEffect(() => {
-    try { if (!localStorage.getItem(seenKey(key))) { localStorage.setItem(seenKey(key), '1'); setOpen(true) } } catch { /* bỏ qua */ }
-    setFaq(null); setQ('')
+    setFaq(null); setQ(''); setOpen(false)
+    if (!lsGet(seenKey(key))) { lsSet(seenKey(key), '1'); setBubble(t2(guide.purpose)) }
   }, [key])
+  useEffect(() => { if (!bubble) return; const t = setTimeout(() => setBubble(null), 6000); return () => clearTimeout(t) }, [bubble])
+
+  // Đi theo con trỏ / đứng cạnh ô đang nhập
+  useEffect(() => {
+    if (pinned) { if (orbRef.current) orbRef.current.style.transform = ''; return }
+    place(window.innerWidth - ORB - 24, window.innerHeight - ORB - 24)
+    let idle = 0, raf = 0, last: MouseEvent | null = null
+    const step = () => {
+      raf = 0
+      const e = last; if (!e || openRef.current) return
+      const t = e.target as Element | null
+      if (t?.closest?.('.assist-orb, .assist-pop')) return
+      const p = pos.current
+      if (parked.current && Math.hypot(e.clientX - (p.x + ORB / 2), e.clientY - (p.y + ORB / 2)) < STAY) return
+      parked.current = false
+      setBubble(null)
+      place(e.clientX + GAP, e.clientY + GAP)
+      clearTimeout(idle)
+      idle = window.setTimeout(() => {
+        parked.current = true
+        const h = hintOf(document.elementFromPoint(e.clientX, e.clientY))
+        if (h) setBubble(clip(h))
+      }, 700)
+    }
+    const onMove = (e: MouseEvent) => { last = e; if (!raf) raf = requestAnimationFrame(step) }
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement
+      if (!el.matches?.('input, select, textarea') || el.closest('.assist-pop')) return
+      const r = el.getBoundingClientRect()
+      parked.current = true; clearTimeout(idle)
+      place(r.right + 8, r.top + (r.height - ORB) / 2)
+      const h = hintOf(el)
+      setBubble(h ? clip(h) : null)
+    }
+    const onResize = () => place(pos.current.x, pos.current.y)
+    document.addEventListener('mousemove', onMove, { passive: true })
+    document.addEventListener('focusin', onFocus)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.removeEventListener('mousemove', onMove); document.removeEventListener('focusin', onFocus)
+      window.removeEventListener('resize', onResize); clearTimeout(idle); if (raf) cancelAnimationFrame(raf)
+    }
+  }, [pinned])
+
   useEffect(() => {
     if (!open) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k)
+    const out = (e: MouseEvent) => { if (!(e.target as Element).closest?.('.assist-pop, .assist-orb')) setOpen(false) }
+    document.addEventListener('keydown', k); document.addEventListener('mousedown', out)
+    return () => { document.removeEventListener('keydown', k); document.removeEventListener('mousedown', out) }
   }, [open])
-  const en = txLang() === 'en'
+
   const hits = q.trim().length < 2 ? [] : Object.entries(GUIDES).flatMap(([k, gd]) => {
     const needle = q.trim().toLowerCase()
     const rows: { k: string; title: string; text: string }[] = []
@@ -126,33 +216,45 @@ export function Assistant({ route, crumbs }: { route: string; crumbs: string[] }
     for (const [a, b] of gd.faq ?? []) if ((t2(a) + t2(b)).toLowerCase().includes(needle)) rows.push({ k, title: t2(gd.title), text: `${t2(a)} – ${t2(b)}` })
     if (t2(gd.title).toLowerCase().includes(needle) || t2(gd.purpose).toLowerCase().includes(needle)) rows.unshift({ k, title: t2(gd.title), text: t2(gd.purpose) })
     return rows
-  }).slice(0, 12)
+  }).slice(0, 8)
+
+  // Khung nhỏ mở cạnh chấm, tự lật trái/phải – trên/dưới cho vừa màn hình
+  const PW = 330
+  const popStyle = (): CSSProperties => {
+    if (pinned) return { right: 16, bottom: 16 + 36 + 10 }
+    const { x, y } = pos.current, w = window.innerWidth, h = window.innerHeight
+    const left = x + ORB + 8 + PW < w ? x + ORB + 8 : Math.max(8, x - PW - 8)
+    return y > h / 2 ? { left, bottom: Math.max(8, h - y - ORB) } : { left, top: Math.max(8, y) }
+  }
+  const togglePin = () => { const v = !pinned; setPinned(v); lsSet(PIN_KEY, v ? '1' : null) }
+
   return <>
-    <button type="button" className={'assist-fab' + (todo ? ' has' : '') + (open ? ' on' : '')} onClick={() => setOpen(o => !o)}
-      aria-expanded={open} title={en ? 'Assistant – what to do here' : 'Trợ lý – hướng dẫn việc cần làm'}>
-      <Ico name="assist" size={22} /><span>{en ? 'Assistant' : 'Trợ lý'}</span>{todo > 0 && <b>{todo}</b>}</button>
-    {open && <aside className="assist-panel" role="complementary" aria-label={en ? 'Assistant' : 'Trợ lý'}>
-      <header><Ico name="assist" size={20} /><h3>{en ? 'Assistant' : 'Trợ lý AitoMonitoring'}</h3>
+    <button ref={orbRef} type="button" className={'assist-orb' + (pinned ? ' pinned' : '') + (open ? ' on' : '') + (todo ? ' has' : '')}
+      onClick={() => { setBubble(null); setOpen(o => !o) }} aria-expanded={open}
+      title={bubble ? undefined : (en ? 'Assistant – click for help' : 'Trợ lý – bấm để được hướng dẫn')} aria-label={en ? 'Assistant' : 'Trợ lý'}>
+      <Ico name="assist" size={16} />{todo > 0 && <b>{todo}</b>}
+      {bubble && !open && <span className="assist-bubble" role="status">{bubble}</span>}
+    </button>
+    {open && <aside className="assist-pop" style={popStyle()} role="dialog" aria-label={en ? 'Assistant' : 'Trợ lý'}>
+      <header><Ico name="assist" size={15} /><b>{en ? 'Assistant' : 'Trợ lý'}</b>
+        <span className="assist-where">{where.map((w, i) => <span key={i}>{w}</span>)}</span>
+        <button type="button" className="icon" title={pinned ? (en ? 'Follow the pointer' : 'Đi theo con trỏ') : (en ? 'Pin to corner' : 'Ghim vào góc')} onClick={togglePin}>{pinned ? '⇱' : '⇲'}</button>
         <button type="button" className="icon" aria-label={en ? 'Close' : 'Đóng'} onClick={() => setOpen(false)}>×</button></header>
       <div className="assist-body">
-        <section><h4>{en ? 'You are here' : 'Bạn đang ở'}</h4>
-          <p className="assist-where">{where.map((w, i) => <span key={i}>{w}</span>)}</p>
-          <p className="assist-purpose">{t2(guide.purpose)}</p></section>
-        {tips.length > 0 && <section><h4>{en ? 'To do now' : 'Việc cần làm ngay'}</h4>
-          <ul className="assist">{tips.map((t, i) => <li key={i} className={t.kind}>{t.text}</li>)}</ul></section>}
-        <section><h4>{en ? 'How to' : 'Các bước thực hiện'}</h4>
-          <ol className="assist-steps">{guide.steps.map((s, i) => <li key={i}>{t2(s)}</li>)}</ol></section>
-        {guide.faq && <section><h4>{en ? 'Quick questions' : 'Hỏi nhanh'}</h4>
+        <p className="assist-purpose">{t2(guide.purpose)}</p>
+        {tips.length > 0 && <ul className="assist">{tips.map((t, i) => <li key={i} className={t.kind}>{t.text}</li>)}</ul>}
+        <details open={tips.length === 0}><summary>{en ? 'How to' : 'Các bước thực hiện'}</summary>
+          <ol className="assist-steps">{guide.steps.map((s, i) => <li key={i}>{t2(s)}</li>)}</ol></details>
+        {guide.faq && <details><summary>{en ? 'Quick questions' : 'Hỏi nhanh'}</summary>
           {guide.faq.map(([a, b], i) => <div key={i} className="assist-faq">
             <button type="button" className="link" aria-expanded={faq === i} onClick={() => setFaq(faq === i ? null : i)}>{t2(a)}</button>
-            {faq === i && <p>{t2(b)}</p>}</div>)}</section>}
-        <section><h4>{en ? 'Search the guide' : 'Tìm hướng dẫn'}</h4>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder={en ? 'e.g. coefficient, COM, export…' : 'vd. hệ số, cổng COM, xuất Excel…'} />
-          {hits.length > 0 && <ul className="assist-hits">{hits.map((h, i) => <li key={i}>
-            <a href={'#/' + h.k}><b>{h.title}</b></a><span>{h.text}</span></li>)}</ul>}
-          {q.trim().length >= 2 && hits.length === 0 && <p className="muted small">{en ? 'Nothing found – call the hotline below.' : 'Chưa có hướng dẫn phù hợp – gọi đường dây nóng bên dưới.'}</p>}</section>
+            {faq === i && <p>{t2(b)}</p>}</div>)}</details>}
+        <input className="assist-q" value={q} onChange={e => setQ(e.target.value)} placeholder={en ? 'Search help: coefficient, COM, export…' : 'Tìm hướng dẫn: hệ số, cổng COM, xuất Excel…'} />
+        {hits.length > 0 && <ul className="assist-hits">{hits.map((h, i) => <li key={i}>
+          <a href={'#/' + h.k} onClick={() => setOpen(false)}><b>{h.title}</b></a><span>{h.text}</span></li>)}</ul>}
+        {q.trim().length >= 2 && hits.length === 0 && <p className="muted small">{en ? 'Nothing found – call the hotline below.' : 'Chưa có hướng dẫn phù hợp – gọi đường dây nóng bên dưới.'}</p>}
       </div>
-      <footer><a href="tel:+84867751331"><Ico name="phone" />{en ? 'Hotline' : 'Hỗ trợ trực tiếp'}: +84 867 751 331</a></footer>
+      <footer><a href="tel:+84867751331"><Ico name="phone" size={14} />{en ? 'Hotline' : 'Hỗ trợ'}: +84 867 751 331</a></footer>
     </aside>}
   </>
 }

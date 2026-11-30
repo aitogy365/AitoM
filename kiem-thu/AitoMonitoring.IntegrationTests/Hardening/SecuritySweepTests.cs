@@ -29,9 +29,10 @@ public sealed class SecuritySweepTests(PostgresFixture fx) : IClassFixture<Postg
     private ClickHouseOptions _opts = null!;
     private AitoApiFactory? _api;
 
-    /// <summary>Thao tác ghi mà khách hàng chỉ xem ĐƯỢC phép (tài khoản của chính mình / đánh dấu đã xem / xem trước báo cáo – NFR-SEC-01 "View + Download").</summary>
+    /// <summary>Thao tác ghi mà khách hàng chỉ xem ĐƯỢC phép (tài khoản của chính mình / đánh dấu đã xem / xem trước báo cáo – NFR-SEC-01 "View + Download";
+/// mở / gia hạn / đóng phiên xem Camera của chính mình – AitoCamera R04, QĐ Q5).</summary>
     private static readonly Regex ViewerWriteAllowed = new(
-        @"^(POST|PUT|DELETE) /api/v1/(auth/.*|me(/.*)?|account/.*|mfa/.*|alarms/.*/read|alarms/read.*|projects/\{projectId\}/alarms/.*read.*|projects/\{projectId\}/reports/(preview|export).*|reports/.*/(preview|export).*)$",
+        @"^(POST|PUT|DELETE) /api/v1/(auth/.*|me(/.*)?|account/.*|mfa/.*|alarms/.*/read|alarms/read.*|projects/\{projectId\}/alarms/.*read.*|projects/\{projectId\}/reports/(preview|export).*|reports/.*/(preview|export).*|projects/\{projectId\}/cameras/\{cameraId\}/view-sessions|view-sessions/\{token\}(/keepalive)?)$",
         RegexOptions.CultureInvariant);
 
     public async Task InitializeAsync()

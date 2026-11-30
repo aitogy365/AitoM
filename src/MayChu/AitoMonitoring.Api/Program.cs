@@ -91,6 +91,8 @@ if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == ResetMfaCli.Command)
     return await ResetMfaCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoMonitoring.Api.ThietLap.PurgeProjectCli.Command)
+    return await AitoMonitoring.Api.ThietLap.PurgeProjectCli.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == AitoMonitoring.Api.ThietLap.ImportProjectCli.Command)
     return await AitoMonitoring.Api.ThietLap.ImportProjectCli.RunAsync(app.Services, args);
 

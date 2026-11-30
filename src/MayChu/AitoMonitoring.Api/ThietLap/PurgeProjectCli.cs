@@ -20,6 +20,7 @@ public static class PurgeProjectCli
         if (args.Length < 2 || string.IsNullOrWhiteSpace(reason)) { Console.Error.WriteLine($"Cách dùng: AITO_LY_DO=\"lý do\" {Command} <mã dự án>"); return 2; }
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        db.Database.SetCommandTimeout(TimeSpan.FromHours(1)); // dự án lớn (hàng triệu dòng sổ mẫu) – chạy với ClickHouse__TimeoutSeconds lớn
         var p = await db.Projects.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(x => x.Code == args[1]);
         if (p is null) { Console.WriteLine($"Không có dự án {args[1]} – không làm gì."); return 0; }
         var admin = await db.Accounts.AsNoTracking().Where(a => a.Role == Roles.AitogyAdmin).OrderBy(a => a.AccountId).Select(a => a.AccountId).FirstAsync();

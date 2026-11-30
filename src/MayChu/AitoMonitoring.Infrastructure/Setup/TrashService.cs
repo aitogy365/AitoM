@@ -315,6 +315,7 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                 await using var cmd = conn.CreateCommand();
                 cmd.Transaction = tx.GetDbTransaction();
                 cmd.CommandText = "SELECT ops.xoa_vinh_vien(@k, @id)::text";
+                cmd.CommandTimeout = db.Database.GetCommandTimeout() ?? 30; // lệnh quản trị xoa-du-an đặt dài hơn cho dự án lớn
                 var k = cmd.CreateParameter(); k.ParameterName = "k"; k.Value = t.Kind; cmd.Parameters.Add(k);
                 var i = cmd.CreateParameter(); i.ParameterName = "id"; i.Value = t.ObjectId; cmd.Parameters.Add(i);
                 var json = (string)(await cmd.ExecuteScalarAsync(ct))!;

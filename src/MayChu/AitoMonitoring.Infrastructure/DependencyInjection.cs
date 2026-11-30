@@ -30,7 +30,7 @@ public static class DependencyInjection
         var chOptions = config.GetSection("ClickHouse").Get<TimeSeries.ClickHouseOptions>() ?? new TimeSeries.ClickHouseOptions();
         services.AddSingleton(chOptions);
         services.AddSingleton(RetryPolicy.Default);
-        services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(config.GetValue("ClickHouse:TimeoutSeconds", 30))); // lệnh quản trị dài (xoa-du-an) đặt lớn hơn
         services.AddScoped<TimeSeries.ClickHouseSchema>();
         services.AddScoped<TimeSeries.RawPersistenceService>();
         services.AddScoped<TimeSeries.DataQueryService>();

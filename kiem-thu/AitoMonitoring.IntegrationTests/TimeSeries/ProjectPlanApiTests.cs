@@ -269,19 +269,23 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(3600, p.MeasureIntervalSeconds);
         Assert.NotNull((await d.EdgeMachines.AsNoTracking().SingleAsync(m => m.Hostname == "gia-lap-demo")).SourceIdentityId);   // đã gán máy thu thập
         var points = d.MonitoringPoints.Where(x => x.ProjectId == p.ProjectId).Select(x => x.PointId);
-        Assert.Equal(100, await points.CountAsync());
+        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Sensors.Count, await points.CountAsync());
         var sources = d.SignalSources.Where(s => s.ProjectId == p.ProjectId).Select(s => s.SignalSourceId);
         var maps = await d.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync();
         Assert.All(maps, v => Assert.Equal(start, v.EffectiveFrom));
         Assert.All(await d.Formulas.AsNoTracking().Where(v => v.ProjectId == p.ProjectId && v.SupersededAt == null).ToListAsync(), v => Assert.Equal(start, v.EffectiveFrom));
-        Assert.Equal(40, await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        // Dam Safe (30/11/2026): hồ sơ đập + cấu hình phiên bản 1, mọi cảm biến gán vai trò đã đổi sang phép đo kết quả kỹ thuật
+        var dam = Assert.Single(await d.StructureProfiles.AsNoTracking().Where(x => x.ProjectId == p.ProjectId && x.Kind == "DAM_GRAVITY").ToListAsync());
+        var dcfg = Assert.Single(await d.DamConfigs.AsNoTracking().Where(x => x.DamId == dam.StructureId).ToListAsync());
+        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Sensors.Count, dcfg.Config.RootElement.GetProperty("instruments").GetArrayLength());
         var w = Assert.Single(await d.WorkOrders.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync());
         Assert.Equal(("HOAN_THANH", "DATALOGGER"), (w.Status, w.TargetKind));
         Assert.Equal(AitoMonitoring.GiaLap.DemoModel.LoggerSerial(AitoMonitoring.GiaLap.DemoModel.MaintenanceLogger), w.TargetSerial);
         Assert.True(await d.AuditEvents.AnyAsync(e => e.Action == "project.import_cli" && e.ProjectId == p.ProjectId));
         // cấu hình gửi cho máy thu thập: 7 DCT20S, cổng 5021, đồng hồ giờ Việt Nam, liên kết hiệu lực từ ngày bắt đầu lịch sử
         var setup = (await Ok(await (await Admin()).GetAsync($"/api/v1/projects/{p.ProjectId}/setup"))).EnumerateArray().ToList();
-        Assert.Equal(7, setup.Count);
+        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Loggers, setup.Count);
         Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
     }
 

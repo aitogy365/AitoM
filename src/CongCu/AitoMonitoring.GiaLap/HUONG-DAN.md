@@ -261,6 +261,6 @@ Số liệu gửi bù cho quá khứ chỉ được lưu làm lịch sử, máy 
 
 ## 30/11/2026 – Bộ thử nghiệm Dam Safe (thay dự án mẫu "đập 100 VW")
 Chủ dự án quyết định (QĐ Q7): dự án mẫu MAU-HO-SUOI-NGOC được XÓA, thay bằng `MAU-DAP-THAC-BAC` – đập bê tông trọng lực giả định, 48 kênh trên 4 DCT20S,
-2 năm lịch sử (từ 01/12/2024) với dị thường cài sẵn (thoát nước mặt cắt B suy giảm, khe JM-4 mở dần, chuyển vị CL-B1 tăng tốc, thấm DT-2 tăng ở cùng cột nước,
+13 tháng lịch sử (từ 01/11/2025 – giới hạn hiệu lực lùi 13 tháng) với dị thường cài sẵn (thoát nước mặt cắt B suy giảm, khe JM-4 mở dần, chuyển vị CL-B1 tăng tốc, thấm DT-2 tăng ở cùng cột nước,
 PZ-A4 kẹt số, PZ-B6 đứt dây, PZ-A1 vượt ngưỡng mỗi thứ Ba khi chạy thật). Gói nhập (`xuat-du-an-mau`) có thêm phần `damSafe`: lệnh máy chủ `nhap-du-an`
-tạo luôn hồ sơ đập + cấu hình Dam Safe (thông số sức kháng / hệ số yêu cầu là GIẢ ĐỊNH cho thử nghiệm). Chạy lại thiết bị ảo với `--bat-dau 2024-12-01`.
+tạo luôn hồ sơ đập + cấu hình Dam Safe (thông số sức kháng / hệ số yêu cầu là GIẢ ĐỊNH cho thử nghiệm). Chạy lại thiết bị ảo với `--bat-dau 2025-11-01`.

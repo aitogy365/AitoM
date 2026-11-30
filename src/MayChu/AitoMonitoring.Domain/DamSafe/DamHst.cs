@@ -6,7 +6,8 @@ namespace AitoMonitoring.Domain.DamSafe;
 /// <summary>
 /// M01 – CHUYỂN VỊ ĐẬP HST chính thức (R07.1). Lõi HstCore HST-2 (dùng chung, QĐ Q5). Quy trình:
 /// 1) dữ liệu: chỉ đoạn SAU lần đổi mốc / thay cảm biến gần nhất (không nối xuyên điểm gãy – T05); thiếu mực nước đồng bộ → không kết luận thủy tĩnh (T06);
-/// 2) ứng viên tối thiểu R07.1 §3: p ∈ {1, 2, 3} × m ∈ {1, 2} × thời gian {tuyến tính, tuyến tính + log}; chưa đủ 1 năm → m = 0 (mô hình TẠM THỜI);
+/// 2) ứng viên tối thiểu R07.1 §3: p ∈ {1, 2, 3} × m ∈ {0, 1, 2} × thời gian {tuyến tính, tuyến tính + log}; chưa đủ 1 năm → chỉ m = 0 (mô hình TẠM THỜI);
+///    đoạn khớp đầu tiên của kiểm định cuốn chiếu ≥ 1 năm khi số liệu cho phép (mùa cần một chu kỳ);
 /// 3) mỗi ứng viên: kiểm định cuốn chiếu (ModelValidation.Rolling) – CHỌN theo RMSE ngoài mẫu, ưu tiên mô hình ĐƠN GIẢN hơn khi kém không quá 5 %;
 ///    phải tốt hơn đối chứng "giữ giá trị gần nhất"; không chọn theo R² (T10); kiểm tra hạng, số điều kiện, VIF (T08);
 /// 4) tách H/S/T, phần dư, khoảng dự báo theo q90 ngoài mẫu; phần dư ngoài khoảng → CẦN XÁC MINH (T15), không tự sinh cấp cảnh báo;
@@ -48,7 +49,7 @@ public static class DamHst
         var data = new SeriesSet([.. rows.Select(r => new ObsPoint(r.T, r.Y))], new Dictionary<string, IReadOnlyList<ObsPoint>> { [Hydrostatic.H] = h }, toleranceDays);
         var cands = new List<(Candidate C, HstCore.Spec S)>();
         foreach (var p in new[] { 1, 2, 3 })
-            foreach (var m in provisional ? new[] { 0 } : [1, 2])
+            foreach (var m in provisional ? new[] { 0 } : [0, 1, 2]) // m = 0 luôn có làm phương án dự phòng
                 foreach (var lg in new[] { false, true })
                 {
                     var spec = new HstCore.Spec(p, m, true, lg);
@@ -58,7 +59,9 @@ public static class DamHst
                     var vif = MaxVif(fit);
                     var cond = fit.Ls.ConditionEstimate;
                     string? rej = cond > 1e8 ? "Ma trận gần suy biến (số điều kiện > 1e8)" : vif > 1000 ? $"Đa cộng tuyến nặng (VIF max {vif:0})" : null;
-                    var v = ModelValidation.Rolling(Hydrostatic.Fitter(Hydrostatic.Hst, new Hydrostatic.Options(p, m, true, lg)), data, validationHorizonDays);
+                    // đoạn khớp đầu tiên ≥ 1 năm khi có thể (thành phần mùa cần đủ một chu kỳ) – chuỗi ngắn thì gốc kiểm định dồn về cuối
+                    var frac = Math.Clamp(366.0 / Math.Max(1, (rows[^1].T - rows[0].T).TotalDays), 0.6, 0.95);
+                    var v = ModelValidation.Rolling(Hydrostatic.Fitter(Hydrostatic.Hst, new Hydrostatic.Options(p, m, true, lg)), data, validationHorizonDays, minTrainFraction: frac);
                     var q90 = v.Buckets.Where(b => b.Q90 is not null).Select(b => b.Q90!.Value).DefaultIfEmpty(double.NaN).Max();
                     if (rej is null && v.Rmse is null) rej = "Không kiểm định được ngoài mẫu";
                     cands.Add((new(p, m, lg, v.Rmse, v.Mae, v.BaselineRmse, v.Coverage90, double.IsFinite(q90) ? q90 : null, cond, vif, fit.Terms.Count, rej), spec));

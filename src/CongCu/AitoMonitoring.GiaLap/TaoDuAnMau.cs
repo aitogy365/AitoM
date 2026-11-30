@@ -17,15 +17,15 @@ public static class TaoDuAnMau
     public const string ProjectFile = "du-an-mau.json";
     public const string MachineHost = "GIA-LAP-DEMO";
     public const int ListenPort = 5021;
-    /// <summary>Ngày bắt đầu lịch sử mặc định: 01/12/2024 00:00 giờ Việt Nam (2 năm – đủ cho HST có thành phần mùa và kiểm định ngoài mẫu).</summary>
-    public static readonly DateTimeOffset DefaultStart = new(2024, 12, 1, 0, 0, 0, TimeSpan.FromHours(7));
+    /// <summary>Ngày bắt đầu lịch sử mặc định: 01/11/2025 00:00 giờ Việt Nam (13 tháng – giới hạn "hiệu lực từ ngày" của máy chủ; đủ một chu kỳ năm cho HST).</summary>
+    public static readonly DateTimeOffset DefaultStart = new(2025, 11, 1, 0, 0, 0, TimeSpan.FromHours(7));
 
     public static object Plan(string? machineId, DateTimeOffset effectiveFrom) => new
     {
         project = new
         {
             projectId = (Guid?)null, customerId = (Guid?)null, newCustomerName = CustomerName, name = ProjectName, code = ProjectCode, timezone = DemoModel.Zone,
-            description = "BỘ THỬ NGHIỆM DAM SAFE: đập bê tông trọng lực (tên giả định), 49 kênh dây rung, đo mỗi giờ, 2 năm lịch sử có dị thường cài sẵn. Số liệu do bộ giả lập tạo ra – không phải số liệu thật.",
+            description = "BỘ THỬ NGHIỆM DAM SAFE: đập bê tông trọng lực (tên giả định), 49 kênh dây rung, đo mỗi giờ, 13 tháng lịch sử có dị thường cài sẵn. Số liệu do bộ giả lập tạo ra – không phải số liệu thật.",
             address = "Công trình giả định", latitude = DemoModel.Lat0, longitude = DemoModel.Lon0, measureIntervalSeconds = DemoModel.IntervalSeconds, effectiveFrom,
         },
         transfer = (object?)null, gateways = Array.Empty<object>(),
@@ -185,7 +185,7 @@ public static class TaoDuAnMau
         if (!string.IsNullOrWhiteSpace(o.ViewerEmail))
             try { await ViewerAsync(api, pid, o.ViewerEmail, ct); }
             catch (InvalidOperationException e) { Console.WriteLine("Chưa tạo được tài khoản xem (tạo tay ở Cài đặt › Hệ thống): " + e.Message); }
-        Console.WriteLine("Máy thu thập trên VPS nhận cấu hình trong vòng 30 giây rồi bộ giả lập bắt đầu gửi 2 năm lịch sử (vài giờ tùy --toc-do), sau đó đo mỗi giờ tròn.");
+        Console.WriteLine("Máy thu thập trên VPS nhận cấu hình trong vòng 30 giây rồi bộ giả lập bắt đầu gửi 13 tháng lịch sử (vài giờ tùy --toc-do), sau đó đo mỗi giờ tròn.");
         return 0;
     }
 

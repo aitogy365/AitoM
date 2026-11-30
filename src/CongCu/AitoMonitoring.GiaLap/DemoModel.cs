@@ -7,16 +7,16 @@ public sealed record DemoPlace(string Zone, double K, double LagDays, double P0,
 
 /// <summary>
 /// BỘ THỬ NGHIỆM DAM SAFE (chủ dự án 30/11/2026, QĐ Q7 – thay dự án mẫu "đập 100 VW"): đập BÊ TÔNG TRỌNG LỰC giả định "Thác Bạc", cao 60 m, đáy rộng 48 m,
-/// 48 kênh dây rung trên 4 Huasi DCT20S, đo mỗi giờ tròn, 2 năm lịch sử. Giá trị kỹ thuật "thật" theo mô hình vật lý (mực nước hồ, mùa, nhiệt độ) → tính NGƯỢC ra Hz
+/// 48 kênh dây rung trên 4 Huasi DCT20S, đo mỗi giờ tròn, 13 tháng lịch sử. Giá trị kỹ thuật "thật" theo mô hình vật lý (mực nước hồ, mùa, nhiệt độ) → tính NGƯỢC ra Hz
 /// bằng đúng công thức hãng (như Phase 2). Tên công trình là GIẢ ĐỊNH – số liệu do bộ giả lập tạo ra.
 /// </summary>
 /// <remarks>
 /// DỊ THƯỜNG CÀI SẴN (để kiểm thử từng cơ chế Dam Safe – R07.1…R07.6):
-/// • THOÁT NƯỚC SUY GIẢM mặt cắt B từ ngày 500 (hiệu quả 0,6 → 0,2 trong 120 ngày): PZD-B và áp lực đáy B tăng ở cùng mực nước (SP-06, SP-03, DS-01);
-/// • KHE MỞ DẦN JM-4 từ ngày 400 (+0,8 mm/năm sau khi tách nhiệt – TC-05);
-/// • CHUYỂN VỊ TĂNG TỐC CL-B1 từ ngày 450 (+6 mm/năm không hồi phục – R07.1 phần dư);
-/// • THẤM TĂNG Ở CÙNG CỘT NƯỚC đập tràn DT-2 từ ngày 450 (+50 %/năm – SP-01, SP-08);
-/// • KẸT SỐ PZ-A4 ngày 300–310 (lỗi thiết bị – R07.5 TC-08); ĐỨT DÂY PZ-B6 12–14/5 hằng năm (mất dữ liệu – R07.6 T01);
+/// • THOÁT NƯỚC SUY GIẢM mặt cắt B từ ngày 220 (hiệu quả 0,6 → 0,2 trong 100 ngày): PZD-B và áp lực đáy B tăng ở cùng mực nước (SP-06, SP-03, DS-01);
+/// • KHE MỞ DẦN JM-4 từ ngày 150 (+1,2 mm/năm sau khi tách nhiệt – TC-05);
+/// • CHUYỂN VỊ TĂNG TỐC CL-B1 từ ngày 200 (+8 mm/năm không hồi phục – R07.1 phần dư);
+/// • THẤM TĂNG Ở CÙNG CỘT NƯỚC đập tràn DT-2 từ ngày 200 (+60 %/năm – SP-01, SP-08);
+/// • KẸT SỐ PZ-A4 ngày 100–110 (lỗi thiết bị – R07.5 TC-08); ĐỨT DÂY PZ-B6 12–14/5 hằng năm (mất dữ liệu – R07.6 T01);
 /// • LŨ 15–25/9 (mực nước hồ lên 163,5 m); bảo trì datalogger #3 sáng 8/7; khi chạy thật: PZ-A1 vượt ngưỡng vàng mỗi thứ Ba 10–13 giờ (cảnh báo khẩn – AC-01),
 ///   DCT20S #4 mất kết nối Chủ nhật đầu tháng 02–08 giờ rồi gửi bù.
 /// </remarks>
@@ -203,8 +203,8 @@ public static class DemoModel
             var l = Local(now); return l.DayOfWeek == DayOfWeek.Sunday && l.Day <= 7 && l.Hour is >= 2 and < 8;
         }
         public double Days(DateTimeOffset t) => Math.Max(0, (t - Start).TotalDays);
-        /// <summary>Hiệu quả thoát nước mặt cắt B: 0,6 → 0,2 trong 120 ngày từ ngày 500.</summary>
-        public double DrainEff(string sec, DateTimeOffset t) => sec == "B" ? 0.6 - 0.4 * Math.Clamp((Days(t) - 500) / 120, 0, 1) : 0.6;
+        /// <summary>Hiệu quả thoát nước mặt cắt B: 0,6 → 0,2 trong 100 ngày từ ngày 220.</summary>
+        public double DrainEff(string sec, DateTimeOffset t) => sec == "B" ? 0.6 - 0.4 * Math.Clamp((Days(t) - 220) / 100, 0, 1) : 0.6;
     }
 
     public static double SensorTemperature(Scenario sc, VwSignal s, DateTimeOffset t)
@@ -235,7 +235,7 @@ public static class DemoModel
             {
                 var h = ReservoirLevel(t); var z = (h - 145) / 18.5; var tc = ConcreteTemperature(t, 4, p.Y) - 21;
                 var v = p.K * (2.5 + 9 * z + 4 * z * z * z) - 0.35 * p.K * tc + 0.8 * p.K * Math.Log(1 + d / 60);
-                if (s.Sensor == "CL-B1" && d > 450) v += 6 * (d - 450) / 365.25;
+                if (s.Sensor == "CL-B1" && d > 200) v += 8 * (d - 200) / 365.25;
                 return v + n * 0.08;
             }
             case "BASE" or "DRAIN":
@@ -249,7 +249,7 @@ public static class DemoModel
             {
                 var dh = ReservoirLevel(t - TimeSpan.FromDays(4)) - TailLevel(t);
                 var q = (p.K == 1 ? 0.035 : 0.042) * Math.Pow(Math.Max(1, dh), 1.5) * (1 + 0.04 * Math.Sin(2 * Math.PI * Doy(Local(t)) / 365.25));
-                if (s.Sensor == "DT-2" && d > 450) q *= 1 + 0.5 * (d - 450) / 365.25;
+                if (s.Sensor == "DT-2" && d > 200) q *= 1 + 0.6 * (d - 200) / 365.25;
                 return Math.Max(0.05, q * (1 + n * 0.02));
             }
             case "CONC": return ConcreteTemperature(t, p.X, p.Y) + n * 0.04;
@@ -263,7 +263,7 @@ public static class DemoModel
             case "JOINT":
             {
                 var v = p.P0 + 0.022 * (21 - ConcreteTemperature(t, 20, p.Y)) + 0.05 * (ReservoirLevel(t) - 150) / 10;
-                if (s.Sensor == "JM-4" && d > 400) v += 0.8 * (d - 400) / 365.25;
+                if (s.Sensor == "JM-4" && d > 150) v += 1.2 * (d - 150) / 365.25;
                 return v + n * 0.01;
             }
             default: throw new ArgumentOutOfRangeException(nameof(s), s.Sensor);
@@ -274,7 +274,7 @@ public static class DemoModel
     public static VwModel.Reading Read(Scenario sc, VwSignal s, DateTimeOffset mark)
     {
         var d0 = sc.Days(mark);
-        if (s.Sensor == StuckSensor && d0 is >= 300 and < 310) mark = sc.Start.AddDays(300); // kẹt số: thiết bị trả lại đúng một số đọc
+        if (s.Sensor == StuckSensor && d0 is >= 100 and < 110) mark = sc.Start.AddDays(100); // kẹt số: thiết bị trả lại đúng một số đọc
         var e = Engineering(sc, s, mark);
         var t = SensorTemperature(sc, s, mark);
         if (Scenario.WireBroken(s.Sensor, mark)) return new(s, null, null, e);

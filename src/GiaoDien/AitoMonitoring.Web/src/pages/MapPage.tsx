@@ -223,6 +223,11 @@ export function MapPage({ me }: { me: Me }) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     map.on('load', () => {
+      // Quầng nhấp nháy dưới điểm đang vượt ngưỡng (30/11/2026) – nguồn riêng KHÔNG gom cụm: điểm nằm trong cụm khi thu nhỏ vẫn nhấp nháy
+      map.addSource('canh-bao', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'canh-bao-nhay', type: 'circle', source: 'canh-bao',
+        paint: { 'circle-color': ['case', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow],
+          'circle-radius': 16, 'circle-opacity': 0.5, 'circle-blur': 0.35, 'circle-pitch-alignment': 'map' } })
       map.addSource('doi-tuong', { type: 'geojson', data: EMPTY as unknown as SourceData, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 })
       map.addLayer({ id: 'cum', type: 'circle', source: 'doi-tuong', filter: ['has', 'point_count'],
         paint: { 'circle-color': COLORS.cluster, 'circle-opacity': 0.85, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
@@ -426,6 +431,30 @@ export function MapPage({ me }: { me: Me }) {
     map.on('moveend', on)
     return () => { map.off('moveend', on); window.clearTimeout(timer) }
   }, [ready, fc.truncated, loadFeatures])
+
+  // Nhấp nháy trên bản đồ khi có cảm biến vượt ngưỡng (cùng nhịp với cột thông tin bên phải); giảm chuyển động → quầng tĩnh
+  useEffect(() => {
+    const map = mapRef.current
+    const src = map?.getSource('canh-bao') as GeoJSONSource | undefined
+    if (!map || !src) return
+    const hot = fc.features.filter(f => f.properties.alarmState === 'ACTIVE')
+    src.setData({ type: 'FeatureCollection', features: hot.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { alarmLevel: f.properties.alarmLevel ?? 'YELLOW' } })) } as unknown as SourceData)
+    if (hot.length === 0) return
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (still) { map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.45); map.setPaintProperty('canh-bao-nhay', 'circle-radius', 16); return }
+    let raf = 0; let last = 0
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick)
+      if (t - last < 60) return // ~16 khung/giây là đủ, không tốn CPU
+      last = t
+      const k = (Math.sin(t / 1000 * Math.PI * 2) + 1) / 2 // chu kỳ 1 s
+      if (!map.getLayer('canh-bao-nhay')) return
+      map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.15 + 0.6 * k)
+      map.setPaintProperty('canh-bao-nhay', 'circle-radius', 12 + 10 * k)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [fc, ready])
 
   // Đổ dữ liệu + lọc vào nguồn bản đồ
   useEffect(() => {

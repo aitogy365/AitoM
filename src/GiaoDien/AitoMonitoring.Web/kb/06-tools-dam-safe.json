@@ -50,7 +50,9 @@
     "tach thanh phan thuy tinh mua thoi gian",
     "chuyen vi dap nhap tay",
     "con lac thuan",
-    "hst-2"
+    "hst-2",
+    "hst nhap tay",
+    "hst o dau"
    ],
    "answer": {
     "vi": "Nhập Ngày | Mực nước hồ H | Giá trị chuyển vị. Lõi HST-2 tự thử 18 mô hình, chọn theo sai số kiểm định ngoài mẫu (không theo R²), cho phương trình, các thành phần thủy tĩnh – mùa – thời gian, khoảng dự kiến, lần đo bất thường và dự báo theo kịch bản mực nước (lặp năm trước hoặc giữ mức). Cần ≥ 20 lần đo; dưới 1 năm số liệu chỉ cho mô hình tạm thời.",

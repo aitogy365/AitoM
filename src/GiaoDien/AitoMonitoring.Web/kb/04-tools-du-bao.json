@@ -711,18 +711,18 @@
     "Dam – HST analysis and forecast"
    ],
    "answer": {
-    "vi": "Từ 30/11/2026 HST chuyển từ Tools sang menu Dam Safe và chạy TỰ ĐỘNG trên số liệu dự án: mỗi cảm biến chuyển vị được tách thủy tĩnh / mùa / thời gian, chọn mô hình theo sai số ngoài mẫu (không theo R²), có khoảng dự kiến; lần đo ngoài khoảng → CẦN XÁC MINH, không tự kết luận mất an toàn.",
-    "en": "Since 30/11/2026 HST moved from Tools to the Dam Safe menu and runs AUTOMATICALLY on project data, choosing the model by out-of-sample error, with an expected band."
+    "vi": "HST có ở hai nơi, cùng lõi HST-2 của Dam Safe: (1) Tools › Chuyển vị đập (HST) – nhập tay Ngày | Mực nước H | Chuyển vị, có dự báo theo kịch bản mực nước; (2) Dam Safe – chạy TỰ ĐỘNG trên số liệu dự án. Lõi tách thủy tĩnh / mùa / thời gian, chọn mô hình theo sai số ngoài mẫu (không theo R²), có khoảng dự kiến; lần đo ngoài khoảng → CẦN XÁC MINH, không tự kết luận mất an toàn.",
+    "en": "HST is in Tools (manual data, with a level-scenario forecast) and in Dam Safe (automatic on project data), both with the HST-2 core."
    },
    "steps": [
     {
-     "vi": "Dam Safe › Cấu hình đập: gán cảm biến chuyển vị (vai trò Chuyển vị) và mực nước thượng lưu."
+     "vi": "Tools › Chuyển vị đập (HST) › dán 3 cột › Tính."
     },
     {
-     "vi": "Dam Safe › Phân tích › Chuyển vị đập (HST): xem đo – mô hình, thành phần, ứng viên."
+     "vi": "Hoặc Dam Safe › Phân tích › Chuyển vị đập (HST) cho số liệu dự án."
     }
    ],
-   "route": "dam-safe/phan-tich",
+   "route": "tools/ds-hst",
    "related": [
     "md-hst",
     "tv-chon-mo-hinh-dap"
@@ -819,7 +819,7 @@
     "Structure settlement"
    ],
    "answer": {
-    "vi": "Bảng Mốc (tên, x, y) + bảng Số đo (Cao độ hoặc Độ lún). \"Phân tích lún theo mốc\": lún theo kỳ gốc, tốc độ, lún lệch từng cặp (độ dốc dây cung), mặt phẳng nghiêng (độ nghiêng, hướng dốc). \"Dự báo cho mốc\": chọn mốc bất lợi rồi dự báo bằng Hyperbol/Hàm mũ… Bộ 4: lún lớn nhất M5 ≈ 74 mm, σ mặt phẳng 5,6 mm → có lún cục bộ.",
+    "vi": "Một bảng kiểu sổ đo lún: Mốc | x | y | Độ lún (mặc định một kỳ; «+ Thêm kỳ» để có nhiều kỳ, ngày đo ở tiêu đề cột). «Phân tích lún theo mốc»: lún, tốc độ, lún lệch từng cặp (độ dốc dây cung 1/N), mặt phẳng lún in thành phương trình s = a + b·x + c·y kèm độ nghiêng 1/N và hướng (Đông Bắc…). «Dự báo cho mốc» (cần nhiều kỳ): chọn mốc bất lợi rồi dự báo bằng Hyperbol/Hàm mũ…, có khung kết luận dễ hiểu.",
     "en": "Marks with coordinates: settlement, rate, differential, tilt plane; forecast per mark."
    },
    "steps": [
@@ -1000,7 +1000,7 @@
     "paste excel"
    ],
    "answer": {
-    "vi": "Mở trang tính, chọn khối số liệu KÈM dòng tiêu đề, Ctrl+C → bấm ô đầu bảng nhập → Ctrl+V; hoặc kéo thả cả tệp .xlsx vào bảng rồi chọn trang. Cột được tự nhận theo tên tiêu đề. \"Dùng số liệu mẫu\" để xem đúng định dạng.",
+    "vi": "Copy khối số liệu KÈM dòng tiêu đề (Excel, Word, PDF) → bấm Ô ĐẦU TIÊN của bảng → Ctrl+V: cả bảng được thay, cột tự nhận theo tên tiêu đề; hoặc kéo thả tệp .xlsx/.csv. Ô «Kiểu ngày» cho biết ngày được hiểu ra sao. «Dùng số liệu mẫu» để xem đúng định dạng.",
     "en": "Copy the block with its header row and paste into the grid, or drop an .xlsx file."
    },
    "steps": [],

@@ -1,0 +1,481 @@
+{
+ "module": "07-giai-doan-30-11",
+ "items": [
+  {
+   "id": "gd-kieu-ngay",
+   "kind": "task",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chọn kiểu ngày khi nhập số liệu",
+    "en": "Choosing the date format"
+   },
+   "keys": [
+    "kieu ngay",
+    "ngay khong doc duoc",
+    "dinh dang ngay",
+    "23/sep/11",
+    "ngay thang nam",
+    "thang ngay nam",
+    "so ngay excel",
+    "nham ngay thang"
+   ],
+   "answer": {
+    "vi": "Ô «Kiểu ngày» trên bảng nhập: Tự nhận (mặc định) hoặc Ngày/Tháng/Năm, Tháng/Ngày/Năm, Năm/Tháng/Ngày, Số ngày Excel. Tự nhận xét CẢ CỘT: chọn kiểu đọc được nhiều ô nhất, hòa thì chọn kiểu cho ngày tăng dần, vẫn hòa thì theo kiểu Việt Nam. Đọc được tên tháng (Sep, tháng 9, T9), năm 2 chữ số (11 → 2011), giờ AM/PM, ISO. Dòng «Đang hiểu: 23/Sep/11 → 23/09/2011» cho biết hệ thống hiểu thế nào; nhãn vàng «Có thể nhầm ngày ↔ tháng» thì chọn kiểu ngày cho đúng.",
+    "en": "The «Date format» box: Auto-detect (default) or D/M/Y, M/D/Y, Y/M/D, Excel serial. Auto-detect checks the whole column. Month names, 2-digit years, AM/PM and ISO are read. A yellow tag warns when day and month may be swapped."
+   },
+   "steps": [
+    {
+     "vi": "Dán số liệu vào bảng."
+    },
+    {
+     "vi": "Xem dòng «Đang hiểu: … → …»."
+    },
+    {
+     "vi": "Nếu sai hoặc có nhãn vàng, chọn kiểu ngày đúng trong ô «Kiểu ngày»."
+    }
+   ],
+   "related": [
+    "gd-dan-bang"
+   ]
+  },
+  {
+   "id": "gd-dan-bang",
+   "kind": "task",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dán bảng từ Excel / Word / PDF vào Tools",
+    "en": "Pasting tables from Excel / Word / PDF"
+   },
+   "keys": [
+    "dan bang",
+    "copy paste",
+    "dan sai cot",
+    "con dong cu",
+    "dan tu word",
+    "dan tu pdf",
+    "lech cot",
+    "cot stt",
+    "ctrl v"
+   ],
+   "answer": {
+    "vi": "Bấm vào Ô ĐẦU TIÊN của bảng rồi Ctrl+V: cả bảng được THAY (không sót dòng cũ ở dưới; Ctrl+Z để hoàn tác). Có dòng tiêu đề thì cột được nhận theo tên. Từ Word/PDF/Notepad: bảng căn cột bằng ≥ 2 dấu cách được tách đúng, «Mốc ML 01» hay «23/09/2011 07:30» không bị cắt. Cột STT chỉ bị bỏ khi bảng dán THỪA một cột – mốc đặt tên 1, 2, 3 vẫn giữ. Dán vào ô giữa bảng = chỉ ghi đè từ ô đó. Dán một ô số «1.234,5» tự chuẩn hóa thành 1234.5.",
+    "en": "Click the FIRST cell and Ctrl+V: the whole table is REPLACED (Ctrl+Z undoes). Headers map columns by name; Word/PDF tables split on ≥ 2 spaces; STT columns are dropped only when there is an extra column."
+   },
+   "steps": [
+    {
+     "vi": "Copy khối số liệu (kèm dòng tiêu đề) ở Excel/Word."
+    },
+    {
+     "vi": "Bấm ô đầu tiên của bảng → Ctrl+V."
+    },
+    {
+     "vi": "Đọc dòng thông báo phía trên bảng (số dòng, cột nhận theo tiêu đề)."
+    }
+   ],
+   "related": [
+    "gd-kieu-ngay",
+    "tools-nhap-so-lieu"
+   ]
+  },
+  {
+   "id": "gd-bang-moc",
+   "kind": "task",
+   "route": "tools/fc-structure",
+   "role": "all",
+   "title": {
+    "vi": "Bảng số đo mốc: Mốc | x | y | Độ lún (+ thêm kỳ)",
+    "en": "Mark table: Mark | x | y | Settlement (+ epochs)"
+   },
+   "keys": [
+    "bang moc lun",
+    "moc x y do lun",
+    "them ky do",
+    "nhieu ky do lun",
+    "bo cot ngay gio",
+    "cao do moc",
+    "4 cot moc"
+   ],
+   "answer": {
+    "vi": "Lún công trình / lún quanh hố đào dùng MỘT bảng kiểu sổ đo lún: mặc định 4 cột Mốc | x (m) | y (m) | Độ lún (mm) – một kỳ, ngày đo trống = hôm nay; đủ để tính lún lệch và mặt phẳng lún. Muốn dự báo theo thời gian: bấm «+ Thêm kỳ», mỗi kỳ thêm một cột, ngày đo ghi ở dòng «Ngày đo từng kỳ» (tiêu đề cột). Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ. Chọn «Số đo là: Cao độ» nếu nhập cao độ (lún = Z gốc − Z, mm). Hố đào: cột thứ hai là Cách mép hố (m).",
+    "en": "One table: Mark | x | y | Settlement (one epoch by default). Click «+ Add epoch» for time forecasts; survey dates go in the column headers; pasting a header row of dates creates epochs automatically."
+   },
+   "steps": [
+    {
+     "vi": "Tools › Dự báo lún công trình."
+    },
+    {
+     "vi": "Nhập/dán Mốc | x | y | Độ lún."
+    },
+    {
+     "vi": "Cần dự báo: «+ Thêm kỳ» và nhập ngày đo từng kỳ."
+    }
+   ],
+   "related": [
+    "gd-mat-phang"
+   ]
+  },
+  {
+   "id": "gd-mat-phang",
+   "kind": "concept",
+   "route": "tools/fc-structure",
+   "role": "all",
+   "title": {
+    "vi": "Đọc mặt phẳng lún (phương trình s = a + b·x + c·y)",
+    "en": "Reading the settlement plane (s = a + b·x + c·y)"
+   },
+   "keys": [
+    "mat phang lun",
+    "phuong trinh mat phang",
+    "do nghieng",
+    "huong lun",
+    "tiltratio",
+    "directiondeg",
+    "sigma mat phang",
+    "1/n",
+    "dong bac",
+    "a b c la gi"
+   ],
+   "answer": {
+    "vi": "Mặt phẳng lún khớp bình phương nhỏ nhất qua các mốc: s = a + b·x + c·y (s mm; x Đông, y Bắc, m). b, c: lún tăng bao nhiêu mm mỗi mét theo trục x, y. Độ nghiêng = √(b² + c²) mm/m, viết dạng 1/N (ví dụ 0,452 mm/m ≈ 1/2 212) – so với giới hạn nghiêng cho phép. Hướng lún nhiều hơn tính từ Bắc theo chiều kim đồng hồ (55° = Đông Bắc). σ: các mốc lệch khỏi mặt phẳng trung bình bao nhiêu; mốc lệch quá ≈ 2,5σ là lún cục bộ hoặc nghi số đo. Hệ số a chỉ là hằng số tại gốc tọa độ – không có ý nghĩa vật lý riêng. Lún trung bình = phần lún đều.",
+    "en": "Least-squares plane s = a + b·x + c·y: b, c are mm/m slopes along x (East) and y (North); tilt = √(b²+c²) as 1/N; direction of greater settlement from North clockwise; σ = scatter about the plane; a is only a constant."
+   },
+   "steps": [
+    {
+     "vi": "Xem khung «Mặt phẳng lún» trong kết quả hoặc báo cáo."
+    },
+    {
+     "vi": "So độ nghiêng 1/N với giới hạn cho phép của công trình."
+    },
+    {
+     "vi": "Mốc có phần dư lớn → kiểm tra lún cục bộ / số đo."
+    }
+   ],
+   "related": [
+    "gd-bang-moc"
+   ]
+  },
+  {
+   "id": "gd-ket-luan-du-bao",
+   "kind": "concept",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đọc «Kết quả dự báo – tóm tắt dễ hiểu»",
+    "en": "Reading the plain forecast summary"
+   },
+   "keys": [
+    "ket luan du bao",
+    "tom tat de hieu",
+    "phuong trinh mo hinh",
+    "du bao sau 1 thang",
+    "do tin cay du bao",
+    "ngoai thoi han kiem dinh",
+    "gia tri cuoi cung",
+    "da dat bao nhieu phan tram"
+   ],
+   "answer": {
+    "vi": "Mỗi kết quả dự báo có khung tóm tắt: phương trình mô hình bằng số (Hyperbol, hàm mũ, Gompertz, HST) kèm ký hiệu; giá trị hiện tại; dự báo sau 1/3/6 tháng, 1 năm, cuối kỳ (có khoảng tin cậy 90 % nếu đã hiệu chỉnh); tốc độ trung bình/tháng; giá trị cuối cùng và % đã đạt (dưới 60 % là còn kém tin cậy); độ tin cậy so với cách «giữ nguyên giá trị hiện tại»; số ngày dự báo còn đáng tin (thời hạn kiểm định). Mốc ghi «NGOÀI thời hạn đã kiểm định» chỉ để tham khảo. Học máy, ARX, Kalman không có phương trình gọn.",
+    "en": "Each forecast has a plain summary: numeric model equation, current value, 1/3/6/12-month and end values (90 % band when calibrated), monthly rate, final value and % reached, reliability vs ‘keep the value’, validated horizon."
+   },
+   "steps": [
+    {
+     "vi": "Tools › thẻ dự báo › Tính."
+    },
+    {
+     "vi": "Đọc khung «Kết quả dự báo – tóm tắt dễ hiểu»."
+    },
+    {
+     "vi": "Chỉ dùng các mốc trong thời hạn đã kiểm định."
+    }
+   ],
+   "related": [
+    "db-thoi-han-kiem-dinh",
+    "db-doi-chung"
+   ]
+  },
+  {
+   "id": "gd-bao-cao-lun-co-ket",
+   "kind": "tool",
+   "route": "tools/settlement",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo Dự báo độ lún cố kết (Asaoka · Hyperbol · Terzaghi)",
+    "en": "Consolidation settlement report"
+   },
+   "keys": [
+    "bao cao lun co ket",
+    "asaoka hyperbol terzaghi",
+    "do co ket u",
+    "do thi asaoka",
+    "t chia ds",
+    "bang tinh lun",
+    "moc du bao lun",
+    "thoi diem dat 90"
+   ],
+   "answer": {
+    "vi": "Báo cáo 8 mục: thông tin bài toán; cơ sở tính toán (công thức); số liệu nhập + bảng tính từng lần đo (t, S, ΔS, t/ΔS, S và U theo Hyperbol/Terzaghi); Hyperbol (α, β, R² đường thẳng t/ΔS – t, S∞, Đồ thị 2); Asaoka (β₀, β₁ + khoảng tin cậy 95 %, S∞ ± σ, bảng cặp, Đồ thị 3); Terzaghi (Cv, A); tổng hợp (so sánh phương pháp, thời điểm đạt U 50–95 %, dự báo +1 tháng → +5 năm, Đồ thị 1 S–t và Đồ thị 4 U–t); nhận xét. Asaoka dùng tỷ lệ S/S∞ theo mô hình (chỉ gọi là độ cố kết khi cùng cấp tải). Nhập chiều dài đường thấm H để có Terzaghi và Cv.",
+    "en": "8-section report: inputs and formulas, calculation table, hyperbolic (α, β, chart 2), Asaoka (β₀, β₁ CI, S∞ ± σ, pairs, chart 3), Terzaghi (Cv), method comparison, time to U, forecast milestones, charts 1 and 4."
+   },
+   "steps": [
+    {
+     "vi": "Tools › Dự báo độ lún cố kết."
+    },
+    {
+     "vi": "Nhập Ngày | Độ lún, chiều dài đường thấm H."
+    },
+    {
+     "vi": "Tính → xuất PDF/Word/Excel."
+    }
+   ],
+   "related": [
+    "tool-lun-nen-dap",
+    "md-asaoka"
+   ]
+  },
+  {
+   "id": "gd-u-va-ty-le",
+   "kind": "term",
+   "route": "tools/settlement",
+   "role": "all",
+   "title": {
+    "vi": "Độ cố kết U và tỷ lệ S/S∞ (Asaoka) khác nhau thế nào",
+    "en": "Degree of consolidation U vs Asaoka ratio S/S∞"
+   },
+   "keys": [
+    "do co ket",
+    "ty le s s vo cung",
+    "u hyperbol",
+    "khac nhau u va ty le",
+    "asaoka co phai do co ket"
+   ],
+   "answer": {
+    "vi": "U = (S − S₀)/(S∞ − S₀): phần lún cố kết đã xảy ra kể từ mốc bắt đầu cố kết (Hyperbol, Terzaghi). Asaoka cho tỷ lệ S_n/S∞ theo mô hình – chỉ coi là độ cố kết khi chứng minh cùng một cấp tải; báo cáo ghi rõ điều này. U < 60 % thì độ lún cuối cùng dự báo còn kém tin cậy.",
+    "en": "U = (S − S₀)/(S∞ − S₀) (hyperbolic, Terzaghi); Asaoka gives the model ratio S_n/S∞, a degree of consolidation only for the same load stage."
+   },
+   "steps": [
+    {
+     "vi": "Xem cột U / S/S∞ trong bảng so sánh phương pháp."
+    }
+   ],
+   "related": [
+    "gd-bao-cao-lun-co-ket"
+   ]
+  },
+  {
+   "id": "gd-nhap-nhay",
+   "kind": "concept",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Điểm nhấp nháy trên bản đồ",
+    "en": "Blinking points on the map"
+   },
+   "keys": [
+    "nhap nhay ban do",
+    "quang mau",
+    "vong song",
+    "diem dang vuot nguong",
+    "canh bao tren ban do",
+    "chop do"
+   ],
+   "answer": {
+    "vi": "Cảm biến đang vượt ngưỡng nhấp nháy trên Bản đồ: vầng sáng và vòng sóng lan tỏa mỗi giây, màu theo cấp Vàng / Cam / Đỏ – thấy cả khi thu nhỏ và điểm bị gom cụm. Cột thông tin bên phải nhấp nháy cùng nhịp. Máy bật «giảm chuyển động» thì quầng đứng yên. Bấm điểm để xem chi tiết; số đo về dưới ngưỡng thì hết nhấp nháy.",
+    "en": "Points currently above a threshold blink on the Map (glow + ripple each second, colour by level), visible even inside clusters."
+   },
+   "steps": [
+    {
+     "vi": "Mở Bản đồ."
+    },
+    {
+     "vi": "Bấm điểm nhấp nháy → xem chi tiết và cảnh báo."
+    }
+   ],
+   "related": [
+    "man-canh-bao"
+   ]
+  },
+  {
+   "id": "gd-ds-chua-du-bang-chung",
+   "kind": "trouble",
+   "route": "dam-safe",
+   "role": "all",
+   "title": {
+    "vi": "Dam Safe báo «có dấu hiệu nhưng chưa đủ bằng chứng độc lập»",
+    "en": "Dam Safe: «signs but not enough independent evidence»"
+   },
+   "keys": [
+    "chua du bang chung doc lap",
+    "inconclusive",
+    "bang chung doc lap",
+    "co dau hieu",
+    "evidence gap",
+    "cung datalogger"
+   ],
+   "answer": {
+    "vi": "Một cơ chế (trượt, thoát nước suy giảm…) chỉ lên mức «Có bằng chứng» khi ≥ 2 nguồn ĐỘC LẬP cùng ủng hộ và không có bằng chứng ngược chiều. Cảm biến chung một datalogger được coi là một nguồn (lỗi chung có thể làm sai tất cả). «Chưa đủ số liệu» = thiếu loại bằng chứng cần thiết (HST, đẩy nổi, ổn định…). Đây là cách thận trọng có chủ đích – kỹ sư xác minh hiện trường.",
+    "en": "A mechanism is «Supported» only with ≥ 2 independent sources and no contrary evidence; sensors on one datalogger count as one source."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Phân tích › Bằng chứng: xem nguồn ủng hộ / ngược chiều / còn thiếu."
+    }
+   ],
+   "related": [
+    "ds-phan-tich"
+   ]
+  },
+  {
+   "id": "gd-ds-mat-so-lieu",
+   "kind": "trouble",
+   "route": "dam-safe/su-kien",
+   "role": "admin",
+   "title": {
+    "vi": "Dam Safe: nhiều sự kiện «Mất dữ liệu» sau khi nạp bù",
+    "en": "Dam Safe: many «Data loss» events after a backfill"
+   },
+   "keys": [
+    "mat du lieu dam safe",
+    "loi thiet bi hang loat",
+    "nap bu",
+    "dieu kien ket thuc",
+    "su kien mat so lieu"
+   ],
+   "answer": {
+    "vi": "Khi số liệu bị trễ (đang nạp bù, mất truyền), lượt phân tích tạo sự kiện «lỗi thiết bị / mất dữ liệu» – không bao giờ coi thiếu số liệu là bình thường. Khi số liệu về đủ, lượt phân tích sau tự ghi «điều kiện kết thúc»; sự kiện vẫn mở để AITOGY xem rồi đóng (đóng không xóa lịch sử).",
+    "en": "Late data raises instrument-fault / data-loss events; once data is back the next run marks the condition ended – AITOGY reviews and closes."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Cảnh báo & sự kiện › lọc «Mất dữ liệu»."
+    },
+    {
+     "vi": "Kiểm tra số liệu đã về → đóng sự kiện."
+    }
+   ],
+   "related": [
+    "ds-su-kien"
+   ]
+  },
+  {
+   "id": "gd-ds-hst-ngan",
+   "kind": "trouble",
+   "route": "tools/ds-hst",
+   "role": "all",
+   "title": {
+    "vi": "HST báo tạm thời / không ứng viên đạt",
+    "en": "HST provisional / no candidate passes"
+   },
+   "keys": [
+    "hst tam thoi",
+    "mo hinh tam thoi",
+    "khong ung vien hst",
+    "hst can 1 nam",
+    "provisional hst",
+    "model invalid hst"
+   ],
+   "answer": {
+    "vi": "HST cần ≥ 20 lần đo có mực nước đồng thời; số liệu < 1 năm chỉ cho mô hình TẠM THỜI không có thành phần mùa. «Không ứng viên đạt»: ma trận suy biến, đa cộng tuyến nặng hoặc không kiểm định được ngoài mẫu – thường do mực nước ít thay đổi hoặc chuỗi quá ngắn; tiếp tục quan trắc qua một mùa mực nước.",
+    "en": "HST needs ≥ 20 readings with level; < 1 year gives a provisional model without seasonal terms; no candidate usually means little level variation or a short record."
+   },
+   "steps": [
+    {
+     "vi": "Bổ sung số liệu ≥ 1 năm có mực nước thay đổi rõ."
+    }
+   ],
+   "related": [
+    "dst-hst"
+   ]
+  },
+  {
+   "id": "gd-fs-truot",
+   "kind": "term",
+   "route": "tools/ds-stability",
+   "role": "all",
+   "title": {
+    "vi": "Hệ số trượt FS, lõi giữa, đáy nứt",
+    "en": "Sliding FS, middle third, cracked base"
+   },
+   "keys": [
+    "loi giua",
+    "day nut",
+    "do lech tam",
+    "ung suat got",
+    "ung suat mui",
+    "hop luc ngoai day"
+   ],
+   "answer": {
+    "vi": "FS trượt = (c·L_nén + N′·tanφ)/ΣH, N′ = ΣV − U (đẩy nổi). So với FS yêu cầu của tổ hợp (theo hồ sơ thiết kế). Lõi giữa: hợp lực nằm trong 1/3 giữa đáy (|e| ≤ B/6) → toàn đáy chịu nén; ngoài lõi giữa → gót có thể kéo, đáy nứt: chương trình tính lặp chiều dài vùng nén và đẩy nổi trong vết nứt, lực dính chỉ tính trên phần nén. σ gót/mũi: ứng suất đáy (âm = kéo).",
+    "en": "Sliding FS = (c·L_comp + N′·tanφ)/ΣH; middle third |e| ≤ B/6; outside it the base may crack and cohesion counts only on the compressed length."
+   },
+   "steps": [
+    {
+     "vi": "Tools › Ổn định đập trọng lực › bảng kết quả theo tổ hợp."
+    }
+   ],
+   "related": [
+    "dst-stab"
+   ]
+  },
+  {
+   "id": "gd-day-noi",
+   "kind": "term",
+   "route": "tools/ds-seepage",
+   "role": "all",
+   "title": {
+    "vi": "Đẩy nổi thực đo so với thiết kế",
+    "en": "Measured vs design uplift"
+   },
+   "keys": [
+    "day noi thuc do",
+    "day noi thiet ke",
+    "hieu qua thoat nuoc e",
+    "ty le day noi",
+    "uplift"
+   ],
+   "answer": {
+    "vi": "Đẩy nổi thực đo: tích phân áp lực các đầu đo dọc đáy (thêm biên γw·H₁ ở gót, γw·H₂ ở mũi nếu chưa có). Thiết kế: tuyến tính từ gót tới mũi; có hàng thoát nước tại x_d với hiệu quả E thì cột nước tại x_d giảm theo E. Tỷ lệ > 100 %: đẩy nổi lớn hơn giả thiết thiết kế → kiểm tra giếng giảm áp / màn chống thấm và tính lại ổn định với đẩy nổi thực đo (cột «Dùng đẩy nổi thực đo» ở thẻ Ổn định).",
+    "en": "Measured uplift integrates piezometer pressures along the base; design is linear with drain efficiency E; > 100 % means uplift above the design assumption."
+   },
+   "steps": [
+    {
+     "vi": "Tools › Thấm và áp lực đẩy nổi › phần Đẩy nổi đáy."
+    }
+   ],
+   "related": [
+    "dst-seep"
+   ]
+  },
+  {
+   "id": "gd-tieng-anh",
+   "kind": "task",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tools bằng tiếng Anh",
+    "en": "Tools in English"
+   },
+   "keys": [
+    "tieng anh tools",
+    "tools tieng anh",
+    "bao cao tools tieng anh",
+    "xuat bao cao tieng anh",
+    "english report",
+    "chuyen ngu tools"
+   ],
+   "answer": {
+    "vi": "Bấm EN ở góc trên: giao diện, kết luận, bảng, ghi chú và báo cáo PDF/Word/Excel của Tools ra tiếng Anh (gồm cả thông điệp của lõi Dam Safe). Dam Safe chạy nền trên dự án vẫn ghi tiếng Việt.",
+    "en": "Click EN: Tools interface, conclusions, tables, notes and reports are in English, including Dam Safe core messages."
+   },
+   "steps": [
+    {
+     "vi": "Bấm EN → tính lại / xuất báo cáo."
+    }
+   ],
+   "related": [
+    "ngon-ngu"
+   ]
+  }
+ ]
+}

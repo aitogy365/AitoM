@@ -1,0 +1,84 @@
+{
+ "tests": [
+  {
+   "q": "ngày 23/Sep/11 báo lỗi không đọc được",
+   "want": "gd-kieu-ngay"
+  },
+  {
+   "q": "nhầm ngày với tháng khi dán",
+   "want": "gd-kieu-ngay"
+  },
+  {
+   "q": "dán bảng mới vẫn còn dòng cũ",
+   "want": "gd-dan-bang"
+  },
+  {
+   "q": "copy từ word bị lệch cột",
+   "want": "gd-dan-bang"
+  },
+  {
+   "q": "thêm kỳ đo cho mốc lún",
+   "want": "gd-bang-moc"
+  },
+  {
+   "q": "bảng mốc x y độ lún",
+   "want": "gd-bang-moc"
+  },
+  {
+   "q": "giải thích tiltRatio directionDeg mặt phẳng",
+   "want": "gd-mat-phang"
+  },
+  {
+   "q": "độ nghiêng 1/2212 nghĩa là gì",
+   "want": "gd-mat-phang"
+  },
+  {
+   "q": "đọc kết luận dự báo thế nào",
+   "want": "gd-ket-luan-du-bao"
+  },
+  {
+   "q": "khung tóm tắt dễ hiểu của dự báo",
+   "want": "gd-ket-luan-du-bao"
+  },
+  {
+   "q": "báo cáo asaoka hyperbol terzaghi gồm những gì",
+   "want": "gd-bao-cao-lun-co-ket"
+  },
+  {
+   "q": "độ cố kết u khác tỷ lệ asaoka",
+   "want": "gd-u-va-ty-le"
+  },
+  {
+   "q": "điểm nhấp nháy trên bản đồ",
+   "want": "gd-nhap-nhay"
+  },
+  {
+   "q": "chưa đủ bằng chứng độc lập là sao",
+   "want": "gd-ds-chua-du-bang-chung"
+  },
+  {
+   "q": "nhiều sự kiện mất dữ liệu sau nạp bù",
+   "want": "gd-ds-mat-so-lieu"
+  },
+  {
+   "q": "hst chỉ ra mô hình tạm thời",
+   "want": "gd-ds-hst-ngan"
+  },
+  {
+   "q": "lõi giữa và đáy nứt",
+   "want": "gd-fs-truot"
+  },
+  {
+   "q": "đẩy nổi thực đo lớn hơn thiết kế",
+   "want": "gd-day-noi"
+  },
+  {
+   "q": "xuất báo cáo tools tiếng anh",
+   "want": "gd-tieng-anh"
+  },
+  {
+   "q": "hst nhập tay ở đâu",
+   "want": "dst-hst"
+  }
+ ]
+}

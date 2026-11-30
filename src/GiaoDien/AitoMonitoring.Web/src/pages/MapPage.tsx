@@ -227,7 +227,7 @@ export function MapPage({ me }: { me: Me }) {
       map.addSource('canh-bao', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'canh-bao-nhay', type: 'circle', source: 'canh-bao',
         paint: { 'circle-color': ['case', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow],
-          'circle-radius': 16, 'circle-opacity': 0.5, 'circle-blur': 0.35, 'circle-pitch-alignment': 'map' } })
+          'circle-radius': 24, 'circle-opacity': 0.5, 'circle-blur': 0.5, 'circle-pitch-alignment': 'map' } })
       map.addSource('doi-tuong', { type: 'geojson', data: EMPTY as unknown as SourceData, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 })
       map.addLayer({ id: 'cum', type: 'circle', source: 'doi-tuong', filter: ['has', 'point_count'],
         paint: { 'circle-color': COLORS.cluster, 'circle-opacity': 0.85, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
@@ -242,6 +242,10 @@ export function MapPage({ me }: { me: Me }) {
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
         paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
+      // Vòng sóng lan tỏa TRÊN cùng (không bị cụm điểm che) – viền màu theo cấp cảnh báo
+      map.addLayer({ id: 'canh-bao-vong', type: 'circle', source: 'canh-bao',
+        paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 20, 'circle-stroke-width': 4, 'circle-stroke-opacity': 0.9, 'circle-pitch-alignment': 'map',
+          'circle-stroke-color': ['case', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow] } })
       // Thống kê vùng (đa giác người dùng vẽ) và mật độ điểm (tắt mặc định – QĐ-GIS04-01)
       map.addSource('vung', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'vung-nen', type: 'fill', source: 'vung', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': COLORS.selected, 'fill-opacity': 0.12 } })
@@ -441,16 +445,19 @@ export function MapPage({ me }: { me: Me }) {
     src.setData({ type: 'FeatureCollection', features: hot.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { alarmLevel: f.properties.alarmLevel ?? 'YELLOW' } })) } as unknown as SourceData)
     if (hot.length === 0) return
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (still) { map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.45); map.setPaintProperty('canh-bao-nhay', 'circle-radius', 16); return }
+    if (still) { map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.5); map.setPaintProperty('canh-bao-vong', 'circle-radius', 22); return }
     let raf = 0; let last = 0
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick)
       if (t - last < 60) return // ~16 khung/giây là đủ, không tốn CPU
       last = t
-      const k = (Math.sin(t / 1000 * Math.PI * 2) + 1) / 2 // chu kỳ 1 s
-      if (!map.getLayer('canh-bao-nhay')) return
-      map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.15 + 0.6 * k)
-      map.setPaintProperty('canh-bao-nhay', 'circle-radius', 12 + 10 * k)
+      const k = (Math.sin(t / 1000 * Math.PI * 2) + 1) / 2 // chu kỳ 1 s – vầng sáng
+      const w = (t % 1000) / 1000 // sóng lan tỏa 0 → 1 mỗi giây
+      if (!map.getLayer('canh-bao-nhay') || !map.getLayer('canh-bao-vong')) return
+      map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.2 + 0.55 * k)
+      map.setPaintProperty('canh-bao-nhay', 'circle-radius', 18 + 24 * k)
+      map.setPaintProperty('canh-bao-vong', 'circle-radius', 12 + 28 * w)
+      map.setPaintProperty('canh-bao-vong', 'circle-stroke-opacity', 1 - w)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)

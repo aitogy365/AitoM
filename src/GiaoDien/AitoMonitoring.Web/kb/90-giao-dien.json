@@ -17797,6 +17797,35 @@
    ]
   },
   {
+   "id": "ui-cao-do-m-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Cao độ (m)",
+    "en": "Elevation (m)"
+   },
+   "keys": [
+    "Cao độ (m)",
+    "Elevation (m)"
+   ],
+   "answer": {
+    "vi": "«Cao độ (m)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Elevation (m)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Cao độ (m)",
+     "say": {
+      "vi": "Đây là «Cao độ (m)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Elevation (m)\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-loai-cao-do-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -27710,6 +27739,35 @@
      "say": {
       "vi": "Đây là «Số đo mốc» (Tools › phân tích – dự báo).",
       "en": "This is \"Mark readings\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ngay-do-trong-hom-nay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Ngày đo (trống = hôm nay)",
+    "en": "Survey date (empty = today)"
+   },
+   "keys": [
+    "Ngày đo (trống = hôm nay)",
+    "Survey date (empty = today)"
+   ],
+   "answer": {
+    "vi": "«Ngày đo (trống = hôm nay)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Survey date (empty = today)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Ngày đo (trống = hôm nay)",
+     "say": {
+      "vi": "Đây là «Ngày đo (trống = hôm nay)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Survey date (empty = today)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -38173,8 +38231,12 @@
      "en": "Survey date of each epoch (column headers)"
     },
     {
-     "vi": "Mỗi dòng một mốc, mỗi cột một kỳ đo. Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ.",
-     "en": "One row per mark, one column per survey epoch. Paste from Excel with a header row of survey dates → epochs are detected automatically."
+     "vi": "Một kỳ đo: tính lún lệch, mặt phẳng lún. Muốn dự báo theo thời gian, bấm \"+ Thêm kỳ\" và nhập độ lún các kỳ.",
+     "en": "One epoch: differential settlement and settlement plane. To forecast over time, click \"+ Add epoch\" and enter each epoch."
+    },
+    {
+     "vi": "Mỗi dòng một mốc: Mốc | tọa độ | độ lún. Nhiều kỳ: mỗi kỳ thêm một cột độ lún (ngày đo ở tiêu đề). Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ.",
+     "en": "One row per mark: Mark | coordinates | settlement. Several epochs: one settlement column per epoch (survey date in the header). Paste from Excel with a header row of survey dates → epochs are detected automatically."
     },
     {
      "vi": "Cao độ (m) – lún = Z gốc − Z",

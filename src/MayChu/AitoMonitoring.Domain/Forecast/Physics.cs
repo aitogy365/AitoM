@@ -128,7 +128,8 @@ public static class Physics
     {
         var ph = physics(data, origin);
         var y = Align.Clean(data.Y.Where(p => p.T <= origin));
-        var phPast = ph.Forecast([.. y.Select(p => p.T)], (d, t) => data.Drivers.TryGetValue(d, out var s) ? Align.Nearest(Align.Clean(s), t, 3) : null);
+        var drv = data.Drivers.ToDictionary(kv => kv.Key, kv => Align.Clean(kv.Value));
+        var phPast = ph.Forecast([.. y.Select(p => p.T)], (d, t) => drv.TryGetValue(d, out var s) ? Align.Nearest(s, t, 3) : null);
         var res = y.Select((p, i) => new ObsPoint(p.T, p.V!.Value - phPast[i])).ToList();
         var g = new Gpr().Fit(data with { Y = res }, origin, drivers);
         var notes = ph.Notes.Concat(g.Notes).Append(Lx.T($"Lai = {ph.Code} + GPR(phần dư). σ vật lý {ph.Sigma:0.###} → σ lai {g.Sigma:0.###}.", $"Hybrid = {ph.Code} + GPR(residual). Physics σ {ph.Sigma:0.###} → hybrid σ {g.Sigma:0.###}.")).ToList();

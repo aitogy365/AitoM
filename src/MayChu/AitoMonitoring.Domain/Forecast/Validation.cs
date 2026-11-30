@@ -22,6 +22,8 @@ public static class ModelValidation
         var start = y[(int)(y.Count * minTrainFraction)].T; var end = y[^1].T.AddDays(-Math.Min(maxHorizonDays, (y[^1].T - start).TotalDays / 2));
         var origins = y.Where(p => p.T >= start && p.T <= end).Select(p => p.T).ToList();
         if (origins.Count > maxOrigins) origins = [.. Enumerable.Range(0, maxOrigins).Select(i => origins[(int)Math.Round(i * (origins.Count - 1) / (double)(maxOrigins - 1))]).Distinct()];
+        // chuỗi điều khiển làm sạch MỘT lần (trước đây làm sạch lại ở mỗi lần đo tương lai – chuỗi giờ dài 1 năm mất hàng chục phút)
+        var drivers = data.Drivers.ToDictionary(kv => kv.Key, kv => Align.Clean(kv.Value));
         var nb = 5; var bw = maxHorizonDays / nb;
         var errs = new List<(int Origin, int B, double E, double Eb)>(); var failed = 0;
         for (var oi = 0; oi < origins.Count; oi++)
@@ -32,7 +34,7 @@ public static class ModelValidation
             var fut = y.Where(p => p.T > o && (p.T - o).TotalDays <= maxHorizonDays).ToList();
             if (fut.Count == 0) continue;
             double[] pr;
-            try { pr = m.Forecast([.. fut.Select(p => p.T)], (d, t) => data.Drivers.TryGetValue(d, out var s) ? Align.Nearest(Align.Clean(s), t, data.ToleranceDays) : null); }
+            try { pr = m.Forecast([.. fut.Select(p => p.T)], (d, t) => drivers.TryGetValue(d, out var s) ? Align.Nearest(s, t, data.ToleranceDays) : null); }
             catch (ForecastException) { failed++; continue; }
             for (var i = 0; i < fut.Count; i++)
             {

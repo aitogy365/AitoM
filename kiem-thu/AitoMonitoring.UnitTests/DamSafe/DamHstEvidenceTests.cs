@@ -41,6 +41,23 @@ public sealed class DamHstEvidenceTests
         Assert.All(r.Points, p => Assert.True(Math.Abs(p.Residual) < 1e-6));
     }
 
+    [Fact] // hiệu năng: 13 tháng đo mỗi giờ (≈ 9 500 lần) – 18 ứng viên × kiểm định cuốn chiếu phải xong trong thời gian hợp lý (lỗi 30/11: làm sạch chuỗi mực nước lặp lại ở mỗi lần đo)
+    public void HourlyThirteenMonths_FinishesQuickly()
+    {
+        var y = new List<ObsPoint>(); var h = new List<ObsPoint>();
+        for (var i = 0; i < 395 * 24; i++)
+        {
+            var t = T0.AddHours(i); var d = i / 24.0;
+            var hv = 290 + 8 * Math.Sin(2 * Math.PI * d / 365.2425 + 0.7) + 2 * Math.Sin(d / 23.0);
+            h.Add(new(t, hv)); y.Add(new(t, Truth(t, hv, 280, 300) + 0.01 * Math.Sin(i * 0.7)));
+        }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var r = DamHst.Analyze(y, h, null);
+        sw.Stop();
+        Assert.NotEqual(ResultStatus.ModelInvalid, r.Status);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(60), $"HST mất {sw.Elapsed.TotalSeconds:0} s");
+    }
+
     [Fact] // T03: mm và m → cùng kết quả sau quy đổi
     public void T03_UnitInvariance()
     {

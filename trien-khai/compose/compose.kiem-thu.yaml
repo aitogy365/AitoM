@@ -144,6 +144,13 @@ services:
       GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
       GeoConvert__MaxFileMb: "50"
       GeoConvert__WorkerMemoryMb: "1400"
+      # AitoDam Safety (30/11/2026): luồng cảnh báo khẩn 15 s chạy trong API; thông báo Email (Smtp:*) + Telegram (QĐ Q6). Trống = chưa cấu hình (ghi lỗi giao nhận).
+      DamSafe__TelegramBotToken: ${DAMSAFE_TELEGRAM_TOKEN:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
     volumes:
       - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
       - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
@@ -178,6 +185,35 @@ services:
       - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
     mem_limit: 1536m
     cpus: "1.5"
+    healthcheck:
+      disable: true
+
+  # ---- AitoDam Safety (30/11/2026): tiến trình phân tích nặng (HST, thấm, FEM mặt cắt, vòm 3D, ổn định) – cùng image API, lệnh "damsafe-worker".
+  # Tách khỏi API và luồng cảnh báo khẩn (R08 §04): lỗi / quá tải ở đây KHÔNG làm dừng thu thập hay cảnh báo. Đọc PostgreSQL + ClickHouse, không mở cổng.
+  damsafe-worker:
+    logging: *ghi-log
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    command: ["damsafe-worker"]
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      DOTNET_ENVIRONMENT: "KiemThu"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      DamSafe__TelegramBotToken: ${DAMSAFE_TELEGRAM_TOKEN:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+    mem_limit: 768m
+    cpus: "1.0"
     healthcheck:
       disable: true
 

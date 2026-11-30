@@ -41,6 +41,18 @@ if (args.Length > 0 && args[0] == "geoconvert-worker")
     return 0;
 }
 
+// AitoDam Safety: tiến trình phân tích nặng riêng (container damsafe-worker) – tách khỏi API và luồng cảnh báo khẩn (R08 §04, R07.4/R07.5)
+if (args.Length > 0 && args[0] == "damsafe-worker")
+{
+    var wb = Host.CreateApplicationBuilder(args.Skip(1).ToArray());
+    // đọc ClickHouse (chuỗi số đo) nhưng tắt mọi worker tiếp nhận / tính / cảnh báo của AitoMonitoring trong tiến trình này
+    wb.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["ClickHouse:WorkerEnabled"] = "false", ["Mqtt:Enabled"] = "false" });
+    wb.Services.AddAitoInfrastructure(wb.Configuration);
+    AitoMonitoring.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(wb.Services, wb.Configuration, analysisWorker: true);
+    await wb.Build().RunAsync();
+    return 0;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
@@ -48,6 +60,7 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
+AitoMonitoring.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(builder.Services, builder.Configuration, analysisWorker: false); // Dam Safe: luồng cảnh báo khẩn 15 s
 // Trợ lý AI (dịch vụ trả phí, 29/11/2026) – khóa API qua biến môi trường Assistant__ApiKey
 builder.Services.AddSingleton(AitoMonitoring.Infrastructure.Assistant.AssistantOptions.From(builder.Configuration));
 builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantLimiter>();
@@ -134,6 +147,7 @@ app.MapStructureEndpoints();
 app.MapManualEntryEndpoints();
 app.MapForecastEndpoints();
 app.MapProblemEndpoints();
+AitoMonitoring.Api.DamSafe.DamSafeEndpoints.MapDamSafeEndpoints(app); // AitoDam Safety R09 (30/11/2026)
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();

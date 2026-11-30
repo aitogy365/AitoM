@@ -78,6 +78,16 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ForecastScenario> ForecastScenarios => Set<ForecastScenario>();
     public DbSet<ForecastRun> ForecastRuns => Set<ForecastRun>();
     public DbSet<ForecastJob> ForecastJobs => Set<ForecastJob>();
+    // AitoDam Safety (schema ds, DS_001)
+    public DbSet<DamConfig> DamConfigs => Set<DamConfig>();
+    public DbSet<DsAnalysisRun> DsRuns => Set<DsAnalysisRun>();
+    public DbSet<SafetyEvent> SafetyEvents => Set<SafetyEvent>();
+    public DbSet<SafetyEventAction> SafetyEventActions => Set<SafetyEventAction>();
+    public DbSet<NotifyChannel> NotifyChannels => Set<NotifyChannel>();
+    public DbSet<NotifyDelivery> NotifyDeliveries => Set<NotifyDelivery>();
+    public DbSet<DsReport> DsReports => Set<DsReport>();
+    public DbSet<FieldLog> FieldLogs => Set<FieldLog>();
+    public DbSet<DsAttachment> DsAttachments => Set<DsAttachment>();
     public DbSet<PointAttr> PointAttrs => Set<PointAttr>();
     public DbSet<GcFile> GcFiles => Set<GcFile>();
     public DbSet<GcJob> GcJobs => Set<GcJob>();
@@ -127,6 +137,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         ConfigureDevices(b);
         ConfigureAccess(b);
         ConfigureForecast(b);
+        ConfigureDamSafe(b);
         ConfigureTrash(b);
         b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
@@ -671,6 +682,90 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.Snapshot).HasColumnType("jsonb");
             e.HasIndex(x => new { x.ProjectId, x.DeletedAt });
             e.HasIndex(x => new { x.Kind, x.ObjectId });
+        });
+    }
+
+    /// <summary>Schema ds – AitoDam Safety (DS_001). Trigger bất biến + quyền: trong migration.</summary>
+    private static void ConfigureDamSafe(ModelBuilder b)
+    {
+        static string In(IEnumerable<string> v) => string.Join(",", v.Select(k => "'" + k + "'"));
+        b.Entity<DamConfig>(e =>
+        {
+            e.ToTable("dam_config", "ds");
+            e.HasKey(x => x.ConfigId);
+            e.Property(x => x.Config).HasColumnType("jsonb");
+            e.HasIndex(x => x.DamId).IsUnique().HasFilter("superseded_at IS NULL").HasDatabaseName("ux_dam_config_current");
+            e.HasIndex(x => new { x.DamId, x.Revision }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<DsAnalysisRun>(e =>
+        {
+            e.ToTable("analysis_run", "ds", t => t.HasCheckConstraint("ck_ds_run_module", $"module IN ({In(DsModules.All)})"));
+            e.HasKey(x => x.RunId);
+            e.Property(x => x.Result).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.DamId, x.Module, x.Subject, x.CalculatedAt });
+            e.HasIndex(x => new { x.DamId, x.Module, x.Subject, x.InputFingerprint, x.ConfigRevision, x.AlgorithmVersion }).IsUnique(); // chống trùng kết quả
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SafetyEvent>(e =>
+        {
+            e.ToTable("safety_event", "ds", t =>
+            {
+                t.HasCheckConstraint("ck_ds_event_status", $"status IN ({In(AitoMonitoring.Domain.DamSafe.EventStatus.All)})");
+                t.HasCheckConstraint("ck_ds_event_source", "source IN ('ALARM','ANALYSIS','FIELD','DATA_LOSS')");
+            });
+            e.HasKey(x => x.EventId);
+            e.Property(x => x.Evidence).HasColumnType("jsonb");
+            e.HasIndex(x => x.DedupKey).IsUnique().HasFilter("status NOT IN ('CLOSED','DUPLICATE_LINKED')").HasDatabaseName("ux_ds_event_open_dedup");
+            e.HasIndex(x => new { x.ProjectId, x.Status, x.LevelRank });
+            e.HasIndex(x => x.AlarmEpisodeId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SafetyEventAction>(e =>
+        {
+            e.ToTable("event_action", "ds");
+            e.HasKey(x => x.ActionId);
+            e.Property(x => x.Data).HasColumnType("jsonb");
+            e.HasIndex(x => x.IdempotencyKey).IsUnique();
+            e.HasIndex(x => new { x.EventId, x.At });
+            e.HasOne<SafetyEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<NotifyChannel>(e =>
+        {
+            e.ToTable("notify_channel", "ds", t => t.HasCheckConstraint("ck_ds_channel_kind", "kind IN ('EMAIL','TELEGRAM')"));
+            e.HasKey(x => x.ChannelId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<NotifyDelivery>(e =>
+        {
+            e.ToTable("notify_delivery", "ds");
+            e.HasKey(x => x.DeliveryId);
+            e.HasIndex(x => new { x.EventId, x.At });
+        });
+        b.Entity<DsReport>(e =>
+        {
+            e.ToTable("report", "ds", t => t.HasCheckConstraint("ck_ds_report_scope", "scope IN ('SHIFT','DAY','MONTH','EVENT')"));
+            e.HasKey(x => x.ReportId);
+            e.Property(x => x.SourceRevisions).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.DamId, x.Scope, x.PeriodStart, x.Layer, x.Version }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<FieldLog>(e =>
+        {
+            e.ToTable("field_log", "ds", t => t.HasCheckConstraint("ck_ds_field_kind", "kind IN ('SHIFT','FIELD_CHECK')"));
+            e.HasKey(x => x.EntryId);
+            e.Property(x => x.Checklist).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.DamId, x.At });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<DsAttachment>(e =>
+        {
+            e.ToTable("attachment", "ds");
+            e.HasKey(x => x.AttachmentId);
+            e.HasIndex(x => x.EventId); e.HasIndex(x => x.EntryId);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

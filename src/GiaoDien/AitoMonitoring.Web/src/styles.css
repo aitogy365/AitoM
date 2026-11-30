@@ -1253,3 +1253,45 @@ a.button.primary { color: #fff; border-color: var(--btn-dark); background: linea
 a.button.primary:hover { background: linear-gradient(#55aaf4, var(--brand-hover)); }
 a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) a.button:not(.primary) { background: linear-gradient(#1d2a37, #17222d); } }
+
+/* ===================== Dam Safe (30/11/2026) – dùng token màu chung; mức cảnh báo luôn có nhãn + biểu tượng, không chỉ màu ===================== */
+.ds-page { display: grid; gap: 12px; }
+.ds-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; padding: 12px 16px; }
+.ds-pick { display: flex; flex-wrap: wrap; gap: 12px; } .ds-pick label { min-width: 220px; }
+.ds-page .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; flex-wrap: wrap; }
+.ds-page .seg button { border: none; border-radius: 0; padding: 6px 14px; background: var(--surface); }
+.ds-page .seg button.on { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.ds-kpis b { display: block; font-size: var(--fs-metric); line-height: 1.2; } .ds-kpis b.small { font-size: var(--fs-body); } .ds-kpis small { color: var(--muted); font-size: var(--fs-cap); }
+.ds-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .ds-todo li { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.ds-page .tag .ico { vertical-align: -2px; }
+.ds-page tr.clickable { cursor: pointer; } .ds-page tr.clickable:hover { background: var(--brand-soft); }
+.ds-page .toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; } .ds-page .toolbar label { min-width: 180px; }
+.ds-msg .tag { margin-right: 6px; }
+.ds-worker { white-space: pre-wrap; font-family: var(--font); font-size: var(--fs-group); line-height: 1.6; background: var(--brand-soft); border-left: 4px solid var(--brand);
+  padding: 10px 14px; border-radius: var(--r-sm); margin: 10px 0; }
+.ds-json { max-height: 320px; overflow: auto; font-family: var(--font-mono); font-size: var(--fs-cap); background: var(--bg); padding: 8px; border-radius: var(--r-sm); }
+.ds-timeline { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: grid; gap: 8px; }
+.ds-timeline li { position: relative; } .ds-timeline li::before { content: ""; position: absolute; left: -18px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+.ds-act { margin-top: 12px; } .ds-act textarea, .ds-config textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 9px; background: var(--surface); color: var(--text); font: inherit; }
+.ds-page .file-btn { display: inline-flex; align-items: center; border: 1px solid var(--line); padding: 6px 12px; border-radius: var(--r-sm); cursor: pointer; }
+.ds-page .file-btn input { display: none; }
+.ds-page .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; margin: 10px 0; }
+.ds-page .kv > div { display: grid; } .ds-page .kv span { color: var(--muted); font-size: var(--fs-cap); }
+.ds-analysis { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 12px; align-items: start; }
+@media (max-width: 900px) { .ds-analysis { grid-template-columns: 1fr; } }
+.ds-runs { max-height: calc(100vh - 220px); overflow: auto; } .ds-group h4 { margin: 12px 0 4px; font-size: var(--fs-sm); color: var(--muted); }
+.ds-run { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; margin: 2px 0; border-color: transparent; }
+.ds-run small { grid-column: 1 / -1; } .ds-run.on { border-color: var(--brand); background: var(--select); }
+.ds-run-view { min-width: 0; } .ds-run-view tr.on { background: var(--select); }
+.ds-svg { width: 100%; height: auto; max-height: 460px; display: block; margin: 8px 0; }
+.ds-axis { stroke: var(--muted); stroke-width: 1; } .ds-lbl { fill: var(--muted); font-size: 11px; }
+.ds-line { fill: none; stroke: var(--brand); stroke-width: 2; } .ds-line.dash { stroke: var(--warn); stroke-dasharray: 6 4; } .ds-dot { fill: var(--brand); }
+.ds-tri { stroke: var(--surface); stroke-width: .3; }
+.ds-water { fill: var(--brand-soft); } .ds-concrete { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
+.ds-pt { cursor: pointer; } .ds-pt circle { stroke: var(--surface); stroke-width: 2; } .ds-pt.ok circle { fill: var(--ok); } .ds-pt.warn circle { fill: var(--warn); } .ds-pt.err circle { fill: var(--err); }
+.ds-config .seg { margin: 8px 0 12px; } .ds-cfg select { min-width: 150px; }
+.ds-sec { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; margin: 10px 0; }
+.ds-poly { display: grid; grid-template-columns: minmax(220px, 1fr) 280px; gap: 12px; align-items: start; } .ds-poly p { grid-column: 1 / -1; }
+@media (max-width: 700px) { .ds-poly { grid-template-columns: 1fr; } }
+.ds-poly-svg { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+.ds-save { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; } .ds-save label { flex: 1; min-width: 240px; }

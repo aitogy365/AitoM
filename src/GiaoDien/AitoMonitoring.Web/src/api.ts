@@ -155,6 +155,16 @@ export interface ImportBatch { batchId: string; format: string; fileName: string
 export const http = {
   get: <T,>(url: string) => call<T>('GET', url),
   post: <T,>(url: string, body?: unknown) => call<T>('POST', url, body),
+  put: <T,>(url: string, body?: unknown) => call<T>('PUT', url, body),
+  del: <T,>(url: string) => call<T>('DELETE', url),
+  /** Tải tệp multipart (ảnh / PDF) – trả JSON. */
+  upload: async <T,>(url: string, file: File): Promise<T> => {
+    const form = new FormData(); form.append('file', file)
+    const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-Aito-Csrf': '1' }, body: form })
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? res.statusText, d?.violations ?? [])
+    return d as T
+  },
 }
 
 

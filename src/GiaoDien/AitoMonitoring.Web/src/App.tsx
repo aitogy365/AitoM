@@ -9,6 +9,7 @@ import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Ico, Modal } from './ui'
 import { Setup } from './pages/Setup'
 import { DataHub } from './pages/DataHub'
+import { DamSafePage } from './pages/damsafe/DamSafe'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 import { PublicTools, ToolsPage } from './pages/Tools'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
@@ -206,6 +207,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
   else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
   else if (current.id === 'tools') page = <ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} />
+  else if (current.id === 'dam-safe') page = <DamSafePage me={me} tab={sub} go={go} />
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   const subLabel = sub && SUB_LABELS[sub] ? tx(SUB_LABELS[sub]) : sub && current.id === 'tools' ? sub : ''

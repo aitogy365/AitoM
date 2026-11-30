@@ -289,10 +289,10 @@
    },
    "steps": [
     {
-     "vi": "Tools › Chuyển vị đập (HST): dán Ngày · H · Chuyển vị, Bậc H = 4, cặp mùa = 2, bật θ và ln θ → Tính toán."
+     "vi": "Dam Safe › Phân tích › Chuyển vị đập (HST): dán Ngày · H · Chuyển vị, Bậc H = 4, cặp mùa = 2, bật θ và ln θ → Tính toán."
     }
    ],
-   "route": "tools/hst",
+   "route": "dam-safe/phan-tich",
    "related": [
     "md-htt",
     "md-hst-dong"
@@ -697,8 +697,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Chuyển vị đập (HST)",
-    "en": "Hydrostatic Seasonal Time (HST)"
+    "vi": "Chuyển vị đập (HST) – Dam Safe",
+    "en": "Hydrostatic Seasonal Time (HST) – Dam Safe"
    },
    "keys": [
     "phan tich hst",
@@ -711,24 +711,18 @@
     "Dam – HST analysis and forecast"
    ],
    "answer": {
-    "vi": "Thẻ gồm 2 thẻ con: Phân tích HST (tách thủy tĩnh/mùa/thời gian, kiểm định, lần đo bất thường) và Dự báo theo kịch bản (HST, HTT, HST động, ARX, Kalman, GPR, XGBoost, LSTM, GRU, Transformer, dầm công-xôn, lai). LUÔN chạy Phân tích HST trước để lọc lần đo sai.",
-    "en": "Two sub-tabs: HST analysis and scenario forecast. Always run HST analysis first."
+    "vi": "Từ 30/11/2026 HST chuyển từ Tools sang menu Dam Safe và chạy TỰ ĐỘNG trên số liệu dự án: mỗi cảm biến chuyển vị được tách thủy tĩnh / mùa / thời gian, chọn mô hình theo sai số ngoài mẫu (không theo R²), có khoảng dự kiến; lần đo ngoài khoảng → CẦN XÁC MINH, không tự kết luận mất an toàn.",
+    "en": "Since 30/11/2026 HST moved from Tools to the Dam Safe menu and runs AUTOMATICALLY on project data, choosing the model by out-of-sample error, with an expected band."
    },
    "steps": [
     {
-     "vi": "Tools › thẻ Chuyển vị đập (HST)."
+     "vi": "Dam Safe › Cấu hình đập: gán cảm biến chuyển vị (vai trò Chuyển vị) và mực nước thượng lưu."
     },
     {
-     "vi": "Dán số liệu (Ngày, H, chuyển vị; tùy chọn nhiệt độ) hoặc kéo thả tệp Excel."
-    },
-    {
-     "vi": "Phân tích HST → đọc R², thành phần, lần đo bất thường."
-    },
-    {
-     "vi": "Sang Dự báo theo kịch bản → chọn thuật toán, kịch bản H, bật So sánh."
+     "vi": "Dam Safe › Phân tích › Chuyển vị đập (HST): xem đo – mô hình, thành phần, ứng viên."
     }
    ],
-   "route": "tools/hst",
+   "route": "dam-safe/phan-tich",
    "related": [
     "md-hst",
     "tv-chon-mo-hinh-dap"
@@ -1526,6 +1520,168 @@
       "en": ""
      }
     }
+   ]
+  },
+  {
+   "id": "ds-man-hinh",
+   "kind": "screen",
+   "role": "all",
+   "title": {
+    "vi": "Dam Safe – an toàn đập",
+    "en": "Dam Safe – dam safety"
+   },
+   "keys": [
+    "dam safe",
+    "an toan dap",
+    "aitodam",
+    "trung tam dieu hanh",
+    "dap be tong",
+    "dap vom",
+    "rcc",
+    "cong nhan ky su quan ly"
+   ],
+   "answer": {
+    "vi": "Menu Dam Safe (đập bê tông trọng lực, RCC, vòm): Tổng quan, Cảnh báo & sự kiện, Sơ đồ, Phân tích, Hiện trường & ca trực, Báo cáo. Ba lớp hiển thị Công nhân / Kỹ sư / Quản lý trên cùng nguồn sự kiện. Không bao giờ hiển thị \"an toàn\" – thiếu dữ liệu được báo riêng.",
+    "en": "Dam Safe menu: overview, alarms & events, diagram, analysis, field & shifts, reports; worker / engineer / manager layers."
+   },
+   "steps": [
+    {
+     "vi": "Chọn dự án và đập ở đầu trang; chọn lớp hiển thị."
+    },
+    {
+     "vi": "Tổng quan: việc cần làm ngay, tình trạng dữ liệu cảm biến."
+    }
+   ],
+   "route": "dam-safe",
+   "related": [
+    "ds-su-kien",
+    "ds-cau-hinh"
+   ]
+  },
+  {
+   "id": "ds-su-kien",
+   "kind": "task",
+   "role": "all",
+   "title": {
+    "vi": "Xử lý sự kiện an toàn đập",
+    "en": "Handling dam safety events"
+   },
+   "keys": [
+    "su kien dap",
+    "tiep nhan canh bao",
+    "xac minh hien truong",
+    "chuyen cap",
+    "dong su kien",
+    "canh bao dap"
+   ],
+   "answer": {
+    "vi": "Mỗi sự kiện ghi: hiện tượng – vị trí – thời điểm – mức – việc cần làm – người nhận. Tiếp nhận KHÔNG hạ cấp; quá hạn chưa tiếp nhận thì tự chuyển cấp thông báo; đóng sự kiện không xóa điều kiện vượt ngưỡng nếu số đo vẫn vượt.",
+    "en": "Each event states phenomenon, location, time, level, action and recipient; acknowledging never lowers the level."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Cảnh báo & sự kiện › bấm sự kiện."
+    },
+    {
+     "vi": "Đã nhận – tiếp nhận → Ghi kiểm tra hiện trường (ảnh, ghi chú) → Cập nhật trạng thái."
+    }
+   ],
+   "route": "dam-safe/su-kien",
+   "related": [
+    "ds-man-hinh"
+   ]
+  },
+  {
+   "id": "ds-cau-hinh",
+   "kind": "task",
+   "role": "admin",
+   "title": {
+    "vi": "Cấu hình đập (Dam Safe)",
+    "en": "Dam configuration (Dam Safe)"
+   },
+   "keys": [
+    "cau hinh dap",
+    "mat cat dap",
+    "to hop tai",
+    "he so on dinh",
+    "luc dinh goc ma sat",
+    "hieu qua thoat nuoc",
+    "gan cam bien dap"
+   ],
+   "answer": {
+    "vi": "Nhập theo hồ sơ thiết kế của chính đập (hệ thống không tự điền): gán cảm biến theo vai trò, mặt cắt (đa giác), c, φ, hiệu quả thoát nước, tổ hợp tải và FS yêu cầu, vật liệu, mô hình vòm 3D + khối nêm, hướng dẫn ứng phó đã duyệt. Mỗi lần lưu là một phiên bản.",
+    "en": "Enter from the dam's own design documents: sensor roles, sections, strength, drainage, load cases, materials, arch model, approved responses."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Cấu hình đập › Cảm biến / Mặt cắt & ổn định / Vật liệu / Đập vòm 3D / Ứng phó / Chung → Lưu cấu hình."
+    }
+   ],
+   "route": "dam-safe/cau-hinh",
+   "related": [
+    "ds-man-hinh"
+   ]
+  },
+  {
+   "id": "ds-phan-tich",
+   "kind": "concept",
+   "role": "all",
+   "title": {
+    "vi": "Phân tích Dam Safe – thấm, đẩy nổi, ổn định, FEM",
+    "en": "Dam Safe analyses – seepage, uplift, stability, FEM"
+   },
+   "keys": [
+    "day noi thuc do",
+    "on dinh truot",
+    "dap nut",
+    "fem mat cat",
+    "dap vom 3d",
+    "khoi nem vai",
+    "gradient tham",
+    "luu luong tham chuan hoa",
+    "khe nhiet"
+   ],
+   "answer": {
+    "vi": "Máy chủ tự chạy (tiến trình riêng): HST, cột nước và gradient (chỉ cùng vùng thủy lực), đẩy nổi thực đo so thiết kế, lưu lượng thấm chuẩn hóa theo cột nước, chỉ số thoát nước, khe – nhiệt, ổn định trượt/lật có đáy nứt, FEM nhiệt – đàn hồi mặt cắt, vòm 3D và khối nêm vai. Kết quả là bằng chứng cho kỹ sư, không phải kết luận an toàn.",
+    "en": "Server-side analyses produce evidence for engineers, not safety conclusions."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Phân tích: chọn kết quả ở cột trái."
+    }
+   ],
+   "route": "dam-safe/phan-tich",
+   "related": [
+    "tool-hst"
+   ]
+  },
+  {
+   "id": "ds-thong-bao",
+   "kind": "task",
+   "role": "admin",
+   "title": {
+    "vi": "Kênh thông báo Email / Telegram",
+    "en": "Email / Telegram notification channels"
+   },
+   "keys": [
+    "kenh thong bao",
+    "telegram",
+    "email canh bao",
+    "kenh du phong",
+    "gui tin thu"
+   ],
+   "answer": {
+    "vi": "Khai báo kênh Email hoặc Telegram (chat id nhóm) với cấp gửi tối thiểu; kênh dự phòng chỉ dùng khi mọi kênh chính thất bại hoặc khi chuyển cấp. Mỗi lần gửi đều ghi nhật ký giao nhận.",
+    "en": "Email or Telegram channels with a minimum level; backup channels are used on failure or escalation."
+   },
+   "steps": [
+    {
+     "vi": "Dam Safe › Kênh thông báo → Thêm kênh → Gửi tin thử."
+    }
+   ],
+   "route": "dam-safe/thong-bao",
+   "related": [
+    "ds-su-kien"
    ]
   }
  ]

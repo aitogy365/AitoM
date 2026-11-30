@@ -12,9 +12,10 @@ const all: MenuItem[] = [
   { id: 'ban-do', label: 'm02', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
+  { id: 'dam-safe', label: 'mDamSafe', ready: true }, // AitoDam Safety (chủ dự án 30/11/2026, QĐ Q4) – khách hàng xem đầy đủ (Q2)
   { id: 'tools', label: 'mTools', ready: true }, // Tools công khai miễn phí (chủ dự án 27/11/2026)
 ]
-const viewerOrder = ['ban-do', 'du-lieu', 'tools']
+const viewerOrder = ['ban-do', 'du-lieu', 'dam-safe', 'tools']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)
@@ -24,6 +25,8 @@ export function menusFor(role: Role): MenuItem[] {
 export const SUB_LABELS: Record<string, MsgRef> = {
   'bao-cao': msg('Báo cáo'), 'canh-bao': msg('Cảnh báo'), 'lich-su-canh-bao': msg('Lịch sử cảnh báo'), 'bat-thuong': msg('Duyệt bất thường'),
   'bao-tri': msg('Bảo trì'), 'thu-vien': msg('Thư viện'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
+  'tong-quan': msg('Tổng quan'), 'su-kien': msg('Cảnh báo & sự kiện'), 'so-do': msg('Sơ đồ'), 'phan-tich': msg('Phân tích'), 'hien-truong': msg('Hiện trường & ca trực'),
+  'cau-hinh': msg('Cấu hình đập'), 'thong-bao': msg('Kênh thông báo'),
 }
 
 /** Đường dẫn cũ (đã lưu dấu trang) → vị trí mới. */
@@ -33,4 +36,5 @@ export const LEGACY: Record<string, string> = {
   'ho-so-thiet-bi': 'cai-dat/thu-vien', 'ky-thuat': 'cai-dat/he-so',
   'phan-tich': 'du-lieu/phan-tich', 'bao-cao': 'du-lieu/bao-cao', 'he-thong': 'cai-dat/tai-khoan',
   'canh-bao': 'cai-dat/canh-bao', 'bao-tri': 'cai-dat/bao-tri',
+  'tools/hst': 'dam-safe/phan-tich', 'tools/fc-dam': 'dam-safe/phan-tich', // 30/11/2026 (Q5): HST chuyển sang Dam Safe
 }

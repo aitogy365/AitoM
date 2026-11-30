@@ -24,7 +24,8 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
 export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | 'geoconvert' | FcId
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
 /** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
-const IDS: ToolId[] = ['hst', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS]
+/** 30/11/2026 (chủ dự án Q5): HST – chuyển vị đập chuyển sang menu Dam Safe (lõi HST-2 dùng chung), bỏ khỏi Tools. */
+const IDS: ToolId[] = ['level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS.filter(x => x !== 'fc-dam')]
 /** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
 const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement' }
 const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'] }

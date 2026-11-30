@@ -15534,14 +15534,15 @@
    "role": "admin",
    "title": {
     "vi": "Vai trò",
-    "en": "Vai trò"
+    "en": "Role"
    },
    "keys": [
-    "Vai trò"
+    "Vai trò",
+    "Role"
    ],
    "answer": {
     "vi": "«Vai trò» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Vai trò\" is on Settings › System › Accounts."
+    "en": "\"Role\" is on Settings › System › Accounts."
    },
    "steps": [],
    "tour": [
@@ -15550,7 +15551,7 @@
      "text": "Vai trò",
      "say": {
       "vi": "Đây là «Vai trò» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Vai trò\" (Settings › System › Accounts)."
+      "en": "This is \"Role\" (Settings › System › Accounts)."
      }
     }
    ]

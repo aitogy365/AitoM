@@ -80,7 +80,7 @@ const L = {
     heights: 'Độ cao sau bình sai', point: 'Điểm', height: 'Độ cao (m)', sd: 'σ (mm)', obs: 'Trị đo & phép thử sai số thô', from: 'Từ', to: 'Đến', dh: 'Chênh cao (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Nghi sai số thô', spill: 'Vượt tới hạn – có thể do ảnh hưởng lan', fixedPt: 'Gốc', dof: 'Bậc tự do',
     datum: 'Mốc ổn định', unstable: 'Mốc gốc bị loại', steps: 'Các bước kiểm định', disp: 'Chuyển dịch (mm)', test: 'T', crit: 'F tới hạn', status: 'Kết luận', none: 'Không',
-    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị Asaoka S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
+    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
     over100: '> 100 năm', expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.',
     email: 'Email', fullName: 'Họ tên', org: 'Đơn vị / công ty', phone: 'Điện thoại', consent: 'Tôi đồng ý để Aitogy Co.,Ltd liên hệ qua thông tin này. Số liệu tính toán không được lưu.',
     send: 'Mở khóa', cancel: 'Đóng', unlocked: 'Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.', forget: 'Đăng xuất email',
@@ -137,7 +137,7 @@ const L = {
     heights: 'Adjusted heights', point: 'Point', height: 'Height (m)', sd: 'σ (mm)', obs: 'Observations & blunder test', from: 'From', to: 'To', dh: 'Δh (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Suspected blunder', spill: 'Over critical – may be spill-over', fixedPt: 'Fixed', dof: 'Degrees of freedom',
     datum: 'Stable benchmarks', unstable: 'Excluded benchmarks', steps: 'Test steps', disp: 'Displacement (mm)', test: 'T', crit: 'Critical F', status: 'Conclusion', none: 'None',
-    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Asaoka plot S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
+    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Chart 3 – Asaoka: S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
     over100: '> 100 years', expert: 'Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions.',
     email: 'Email', fullName: 'Full name', org: 'Organisation / company', phone: 'Phone', consent: 'I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored.',
     send: 'Unlock', cancel: 'Close', unlocked: 'Unlocked – you can export Word/Excel and process larger data.', forget: 'Forget email',
@@ -296,24 +296,118 @@ function NetPlot({ pts, links, ell, vec, t }: { pts: NetPt[]; links: [string, st
 }
 const tagOf = (code: string) => code === 'STABLE' ? 'ok' : code === 'MOVED' || code === 'REF_MOVED' ? 'err' : code === 'REF_SMALL' ? 'warn' : 'none'
 
+const SL = {
+  vi: {
+    kU: 'Độ cố kết hiện tại (Hyperbol)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
+    ch4: 'Đồ thị 4 – Độ cố kết U theo thời gian', coef: 'Hệ số và hàm số nội suy', ttu: 'Thời điểm đạt các mức cố kết', fc: 'Dự báo theo mốc thời gian', calc: 'Bảng số liệu nhập và bảng tính',
+    pairs: 'Bảng cặp Asaoka', milestone: 'Mốc', date: 'Ngày', fn: 'Hàm số', na: 'Không áp dụng', points: 'Điểm đo', line: 'Hồi quy', days: 'ngày', ratio: 'S/S∞',
+    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
+    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm',
+  },
+  en: {
+    kU: 'Current degree of consolidation (hyperbolic)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
+    ch4: 'Chart 4 – Degree of consolidation U versus time', coef: 'Coefficients and fitted functions', ttu: 'Time to reach degrees of consolidation', fc: 'Forecast at milestones', calc: 'Input data and calculation table',
+    pairs: 'Asaoka pairs', milestone: 'Milestone', date: 'Date', fn: 'Function', na: 'Not applicable', points: 'Readings', line: 'Regression', days: 'days', ratio: 'S/S∞',
+    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
+    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year',
+  },
+}
+const pc = (v: number | null | undefined) => v == null ? '—' : `${n3(v * 100, 1)} %`
 function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Dict }) {
+  const s = t === L.vi ? SL.vi : SL.en
   const ok = (r.methods as any[]).filter(m => m.ok && m.curve.length)
+  const M = (code: string) => (r.methods as any[]).find(m => m.code === code)
+  const hyp = M('HYPERBOLIC'), asa = M('ASAOKA'), ter = M('TERZAGHI')
+  const terz = r.terzCv != null
+  const dd = (d: string | null, m: any) => d ? dmy(d) : m?.ok && m?.degreeNow != null && m.degreeNow >= 0.9 ? t.reached : m?.ok ? t.over100 : '—'
   const series: ASeries[] = [{ label: t.measured, unit: 'mm', gaps: [], points: pts(rows.map(x => ({ date: String(x[0]), v: Number(x[1]) }))) },
     ...ok.map(m => ({ label: m.method, unit: 'mm', gaps: [], dashed: true, points: pts((m.curve as any[]).map(c => ({ date: c.date, v: c.s }))) }))]
+  const useries: ASeries[] = ok.filter(m => m.ultimate != null).map(m => {
+    const su = m.ultimate as number; const a = m.code === 'ASAOKA'
+    return { label: a ? `${m.method} (${s.ratio})` : m.method, unit: '%', gaps: [], dashed: a,
+      points: pts((m.curve as any[]).map(c => ({ date: c.date, v: a ? c.s / su * 100 : (c.s - r.s0) / (su - r.s0) * 100 }))) }
+  })
   return <>
     <Kpis items={[[t.mean, r.ultimateMean == null ? '—' : `${n3(r.ultimateMean, 1)} mm`, 'ok'], [t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
-      ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [t.measured, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
+      [s.kU, pc(hyp?.degreeNow), hyp?.degreeNow != null && hyp.degreeNow < 0.6 ? 'warn' : ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
+    <p className="muted small">{s.basis}</p>
+    <h4>{s.ch1}</h4>
     <Chart series={series} yNames={{ mm: t.settle }} />
     <div className="fc-res">
-    <section><h4>{t.method}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">{t.ult}</th><th className="num">{t.degree}</th><th className="num">{t.cv}</th><th>{t.t90}</th><th className="num">R²</th><th className="num">{t.rmse}</th></tr></thead>
-      <tbody>{(r.methods as any[]).map(m => <tr key={m.code || m.method}><td><b>{m.method}</b><div className="muted small">{m.detail}</div></td>
-        <td className="num">{m.ultimate == null ? '—' : n3(m.ultimate, 1)}</td><td className="num">{m.degreeNow == null ? '—' : `${n3(m.degreeNow * 100, 1)} %`}</td>
-        <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.t90 ? dmy(m.t90) : m.ok && m.degreeNow != null && m.degreeNow >= 0.9 ? t.reached : m.ok && m.ultimate != null ? t.over100 : '—'}</td>
-        <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div></section>
-    {r.asaokaPairs?.length > 0 && r.asaokaB0 != null && r.asaokaB1 != null && <section><AsaokaPlot r={r} t={t} /></section>}
+      {r.hyperPoints?.length > 0 && r.hyperAlpha != null && <section><HyperPlot r={r} s={s} /></section>}
+      {r.asaokaPairs?.length > 0 && r.asaokaB0 != null && r.asaokaB1 != null && <section><AsaokaPlot r={r} t={t} /></section>}
     </div>
+    {useries.length > 0 && <><h4>{s.ch4}</h4><Chart series={useries} yNames={{ '%': 'U' }} /></>}
+
+    <h4>{s.coef}</h4>
+    <div className="fc-res">
+      <section><h5>{hyp?.method}</h5>{hyp?.ok && r.hyperAlpha != null ? <table className="grid small"><tbody>
+        <tr><th>{s.fn}</th><td className="mono">t/ΔS = {n3(r.hyperAlpha, 4)} + {n3(r.hyperBeta, 6)}·t</td></tr>
+        <tr><th>α · β</th><td className="mono">{n3(r.hyperAlpha, 5)} {s.days}/mm · {n3(r.hyperBeta, 7)} 1/mm</td></tr>
+        <tr><th>R² (t/ΔS) · R² (S) · RMSE</th><td className="mono">{n3(r.hyperR2Lin, 4)} · {n3(hyp.r2, 4)} · {n3(hyp.rmseMm, 2)} mm</td></tr>
+        <tr><th>ΔS∞ = 1/β · S∞</th><td className="mono">{n3(1 / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm</td></tr>
+        <tr><th>U · t₉₀</th><td className="mono">{pc(hyp.degreeNow)} · {dd(hyp.t90, hyp)}</td></tr></tbody></table> : <p className="muted small">{hyp?.detail}</p>}</section>
+      <section><h5>Asaoka</h5>{asa?.ok && r.asaokaB0 != null ? <table className="grid small"><tbody>
+        <tr><th>{s.fn}</th><td className="mono">S(k) = {n3(r.asaokaB0, 3)} + {n3(r.asaokaB1, 5)}·S(k−1)</td></tr>
+        <tr><th>β₁ (95 %)</th><td className="mono">{n3(r.asaokaB1, 5)} [{n3(r.asaokaB1Lo, 5)}; {n3(r.asaokaB1Hi, 5)}]</td></tr>
+        <tr><th>S∞</th><td className="mono">{n3(asa.ultimate, 1)} ± {n3(r.asaokaSInfSigma, 1)} mm</td></tr>
+        <tr><th>Δt · R² · σ · DW</th><td className="mono">{r.asaokaStep} {s.days} · {n3(r.asaokaR2, 4)} · {n3(r.asaokaSigma, 3)} mm · {n3(r.asaokaDurbinWatson, 2)}</td></tr>
+        <tr><th>{s.ratio} · 90 % · Cv</th><td className="mono">{pc(asa.degreeNow)} · {dd(asa.t90, asa)} · {asa.cvM2PerYear == null ? '—' : `${n3(asa.cvM2PerYear, 3)} ${s.cvU}`}</td></tr></tbody></table> : <p className="muted small">{asa?.detail}</p>}</section>
+      <section><h5>{ter?.method}</h5>{terz ? <table className="grid small"><tbody>
+        <tr><th>{s.fn}</th><td className="mono">S = {n3(r.s0, 1)} + {n3(r.terzAmplitude, 2)}·U(Tv), Tv = Cv·t/H²</td></tr>
+        <tr><th>Cv · H</th><td className="mono">{n3(r.terzCv, 4)} {s.cvU} · {n3(r.drainageM, 2)} m</td></tr>
+        <tr><th>S∞ · R² · RMSE</th><td className="mono">{n3(ter.ultimate, 1)} mm · {n3(ter.r2, 4)} · {n3(ter.rmseMm, 2)} mm</td></tr>
+        <tr><th>U · t₉₀</th><td className="mono">{pc(ter.degreeNow)} · {dd(ter.t90, ter)}</td></tr></tbody></table> : <p className="muted small">{ter?.detail}</p>}</section>
+    </div>
+
+    <section><h4>{t.method}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">{t.ult}</th><th className="num">{t.degree}</th><th className="num">{t.cv}</th><th>{t.t90}</th><th className="num">R²</th><th className="num">{t.rmse}</th></tr></thead>
+      <tbody>{(r.methods as any[]).map(m => <tr key={m.code || m.method}><td><b>{m.method}</b>{!m.ok && <div className="muted small">{s.na}</div>}</td>
+        <td className="num">{m.ultimate == null ? '—' : n3(m.ultimate, 1)}</td><td className="num">{pc(m.degreeNow)}</td>
+        <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.ok ? dd(m.t90, m) : '—'}</td>
+        <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div></section>
+
+    <div className="fc-res">
+      <section><h4>{s.ttu}</h4><table className="grid small"><thead><tr><th>U</th><th>Hyperbol</th><th>Asaoka ({s.ratio})</th><th>Terzaghi</th></tr></thead>
+        <tbody>{(r.timeToU as any[] ?? []).map(x => <tr key={x.u}><td className="num">{n3(x.u * 100, 0)} %</td><td className="mono">{dd(x.hyp, hyp)}</td><td className="mono">{dd(x.asa, asa)}</td><td className="mono">{terz ? dd(x.terz, ter) : '—'}</td></tr>)}</tbody></table></section>
+      <section><h4>{s.fc}</h4><div className="scroll"><table className="grid small"><thead><tr><th>{s.milestone}</th><th>{s.date}</th><th className="num">S Hyp</th><th className="num">U Hyp</th><th className="num">S Asaoka</th><th className="num">{s.ratio}</th>
+        {terz && <><th className="num">S Terz</th><th className="num">U Terz</th></>}</tr></thead>
+        <tbody>{(r.milestones as any[] ?? []).map(x => <tr key={x.label}><td>{x.label}</td><td className="mono">{dmy(x.date)}</td><td className="num">{x.sHyp == null ? '—' : n3(x.sHyp, 1)}</td><td className="num">{pc(x.uHyp)}</td>
+          <td className="num">{x.sAsa == null ? '—' : n3(x.sAsa, 1)}</td><td className="num">{pc(x.rAsa)}</td>
+          {terz && <><td className="num">{x.sTerz == null ? '—' : n3(x.sTerz, 1)}</td><td className="num">{pc(x.uTerz)}</td></>}</tr>)}</tbody></table></div></section>
+    </div>
+
+    <details><summary><b>{s.calc}</b> ({(r.table as any[] ?? []).length})</summary><div className="scroll tall"><table className="grid small"><thead><tr><th>#</th><th>{s.date}</th><th className="num">t ({s.days})</th><th className="num">S (mm)</th><th className="num">ΔS (mm)</th><th className="num">t/ΔS</th>
+      <th className="num">S Hyp</th><th className="num">U Hyp</th>{terz && <><th className="num">S Terz</th><th className="num">U Terz</th></>}</tr></thead>
+      <tbody>{(r.table as any[] ?? []).map((x, i) => <tr key={i} className={x.t < 0 ? 'muted' : ''}><td>{i + 1}</td><td className="mono">{dmy(x.date)}</td><td className="num">{n3(x.t, 0)}</td><td className="num">{n3(x.s, 1)}</td><td className="num">{n3(x.ds, 1)}</td>
+        <td className="num">{x.tOverDs == null ? '—' : n3(x.tOverDs, 4)}</td><td className="num">{x.sHyp == null ? '—' : n3(x.sHyp, 1)}</td><td className="num">{pc(x.uHyp)}</td>
+        {terz && <><td className="num">{x.sTerz == null ? '—' : n3(x.sTerz, 1)}</td><td className="num">{pc(x.uTerz)}</td></>}</tr>)}</tbody></table></div></details>
+    {(r.asaokaRows as any[] ?? []).length > 0 && <details><summary><b>{s.pairs}</b> ({r.asaokaRows.length})</summary><div className="scroll tall"><table className="grid small"><thead><tr><th>k</th><th>S(k−1)</th><th>S(k)</th><th className="num">S(k−1) (mm)</th><th className="num">S(k) (mm)</th><th className="num">{s.fit}</th><th className="num">{s.res}</th><th>{s.note}</th></tr></thead>
+      <tbody>{(r.asaokaRows as any[]).map(q => <tr key={q.k}><td>{q.k}</td><td className="mono">{dmy(q.dPrev)}</td><td className="mono">{dmy(q.d)}</td><td className="num">{n3(q.sPrev, 1)}</td><td className="num">{n3(q.s, 1)}</td>
+        <td className="num">{n3(q.fit, 1)}</td><td className="num">{n3(q.residual, 2)}</td><td>{q.resampled ? s.interp : ''}</td></tr>)}</tbody></table></div></details>}
     <Notes notes={r.notes} t={t} />
   </>
+}
+/** Đồ thị 2 – Hyperbol: điểm (t, t/ΔS) và đường hồi quy t/ΔS = α + β·t (SVG nhẹ). */
+function HyperPlot({ r, s }: { r: any; s: typeof SL.vi }) {
+  const p = r.hyperPoints as { x: number; y: number }[]; const a = r.hyperAlpha as number, b = r.hyperBeta as number
+  const x1 = Math.max(...p.map(q => q.x)); const ys = [...p.map(q => q.y), a, a + b * x1]; let ylo = Math.min(...ys), yhi = Math.max(...ys)
+  const pad = (yhi - ylo) * 0.06 || 1; ylo -= pad; yhi += pad
+  const W = 520, H = 360, Lm = 56, B = 40, R = 12, T = 12
+  const X = (v: number) => Lm + v / x1 * (W - Lm - R), Y = (v: number) => H - B - (v - ylo) / (yhi - ylo) * (H - B - T)
+  const tx = Array.from({ length: 6 }, (_, i) => x1 * i / 5), ty = Array.from({ length: 6 }, (_, i) => ylo + (yhi - ylo) * i / 5)
+  return <figure className="tl-asaoka">
+    <figcaption><b>{s.ch2}</b> · t/ΔS = {n3(a, 4)} + {n3(b, 6)}·t · R² = {n3(r.hyperR2Lin, 4)}</figcaption>
+    <svg viewBox={`0 0 ${W} ${H}`} className="tk-chart" role="img" aria-label={s.ch2}>
+      {tx.map((v, i) => <g key={'x' + i}><line className="tk-grid" x1={X(v)} x2={X(v)} y1={T} y2={H - B} /><text className="tk-ax" x={X(v)} y={H - B + 14} textAnchor="middle">{n3(v, 0)}</text></g>)}
+      {ty.map((v, i) => <g key={'y' + i}><line className="tk-grid" x1={Lm} x2={W - R} y1={Y(v)} y2={Y(v)} /><text className="tk-ax" x={Lm - 6} y={Y(v) + 4} textAnchor="end">{n3(v, 2)}</text></g>)}
+      <text className="tk-ax" x={(Lm + W - R) / 2} y={H - 6} textAnchor="middle">t ({s.days})</text>
+      <text className="tk-ax" x={14} y={(T + H - B) / 2} textAnchor="middle" transform={`rotate(-90 14 ${(T + H - B) / 2})`}>t/ΔS ({s.days}/mm)</text>
+      <line className="tk-cos" x1={X(0)} y1={Y(a)} x2={X(x1)} y2={Y(a + b * x1)} />
+      {p.map((q, i) => <circle key={i} className="tk-pt" cx={X(q.x)} cy={Y(q.y)} r={3} />)}
+      <g className="tk-leg" transform={`translate(${Lm + 10},${T + 10})`}><circle r={3} cx={4} cy={0} className="tk-pt" /><text x={12} y={4}>{s.points}</text>
+        <line x1={80} x2={102} y1={0} y2={0} className="tk-cos" /><text x={106} y={4}>{s.line}</text></g>
+    </svg>
+  </figure>
 }
 /** Đồ thị Asaoka (R02 §5): cặp đo, đường hồi quy, đường 45°, giao điểm S∞ – SVG nhẹ, không cần thư viện. */
 function AsaokaPlot({ r, t }: { r: any; t: Dict }) {
@@ -723,7 +817,11 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
       <label className="fc-name">{t.name}<input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
       <DatePick mode={dateMode} setMode={m => { setDateMode(m); setRes(null) }} det={det} cells={dateCells} />
       <SheetGrid id={id} lang={lang} cols={cols} rows={rows} setRows={r => { setRows(r); setRes(null) }} issues={parsed.issues} />
-      <p className="muted small">{t.rows(n)}</p>
+      <p className="muted small">{t.rows(n)}{id === 'settlement' && n > 1 && (() => {
+        const ds = parsed.rows.map(r => String(r[0])).sort(); const sv = parsed.rows.map(r => Number(r[1])); const sl = SL[lang === 'en' ? 'en' : 'vi']
+        const days = Math.round((Date.parse(ds[ds.length - 1]) - Date.parse(ds[0])) / 86400000)
+        return ` · ${sl.summary}: ${dmy(ds[0])} → ${dmy(ds[ds.length - 1])} (${days} ${sl.span}) · ${sl.maxS} = ${n3(Math.max(...sv), 1)} mm`
+      })()}</p>
     </div>
     <div className="tl-panel">
       <div className="tl-ph"><h3>{t.step2}</h3></div>

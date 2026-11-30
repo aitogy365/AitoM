@@ -30,7 +30,33 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public double? AsaokaB1Lo { get; init; }
     public double? AsaokaB1Hi { get; init; }
     public IReadOnlyList<string> AsaokaCodes { get; init; } = [];
+    // ---- báo cáo khoa học (30/11/2026): hệ số, bảng tính, mốc dự báo, thời điểm đạt U
+    /// <summary>Hyperbol t/ΔS = α + β·t: α (ngày/mm), β (1/mm), R² của đường thẳng hóa, điểm (t, t/ΔS).</summary>
+    public double? HyperAlpha { get; init; }
+    public double? HyperBeta { get; init; }
+    public double? HyperR2Lin { get; init; }
+    public IReadOnlyList<XY> HyperPoints { get; init; } = [];
+    public double? AsaokaSInfSigma { get; init; }
+    public double? AsaokaR2 { get; init; }
+    public double? AsaokaSigma { get; init; }
+    public double? AsaokaDurbinWatson { get; init; }
+    public IReadOnlyList<AsaokaRow> AsaokaRows { get; init; } = [];
+    public double? TerzCv { get; init; }
+    public double? TerzAmplitude { get; init; }
+    public double? DrainageM { get; init; }
+    public IReadOnlyList<SettleCalcRow> Table { get; init; } = [];
+    public IReadOnlyList<SettleMilestone> Milestones { get; init; } = [];
+    public IReadOnlyList<SettleTimeToU> TimeToU { get; init; } = [];
 }
+
+/// <summary>Bảng tính theo từng lần đo: t kể từ bắt đầu cố kết, ΔS = S − S₀, t/ΔS, độ lún và độ cố kết theo Hyperbol / Terzaghi.</summary>
+public sealed record SettleCalcRow(DateOnly Date, double T, double S, double DS, double? TOverDs, double? SHyp, double? UHyp, double? STerz, double? UTerz);
+/// <summary>Cặp Asaoka: k, ngày S(k−1), ngày S(k), S(k−1), S(k), S(k) tính, phần dư, nút nội suy.</summary>
+public sealed record AsaokaRow(int K, DateOnly DPrev, DateOnly D, double SPrev, double S, double Fit, double Residual, bool Resampled);
+/// <summary>Dự báo tại mốc: độ lún và độ cố kết (Hyperbol, Terzaghi) / tỷ lệ S/S∞ (Asaoka).</summary>
+public sealed record SettleMilestone(string Label, DateOnly Date, double T, double? SHyp, double? UHyp, double? SAsa, double? RAsa, double? STerz, double? UTerz);
+/// <summary>Thời điểm đạt mức U (Hyperbol, Terzaghi) / tỷ lệ (Asaoka); null = không áp dụng / đã vượt / quá 100 năm.</summary>
+public sealed record SettleTimeToU(double U, DateOnly? Hyp, DateOnly? Asa, DateOnly? Terz);
 
 /// <summary>
 /// Dự báo lún cố kết từ số liệu quan trắc: Hyperbol (Tan &amp; cs.), Asaoka (1978) và khớp lời giải cố kết một chiều Terzaghi
@@ -57,6 +83,9 @@ public static class SettlementForecast
         var horizon = Math.Max(Dt(last.Date) * 2.5, Dt(last.Date) + 365);
         var methods = new List<SettleMethod>();
         var notes = new List<string>();
+        AitoMonitoring.Domain.Forecast.HyperbolicCurve.Fit? hyp = null;
+        AitoMonitoring.Domain.Forecast.AsaokaFit? asa = null; double asaTn = 0;
+        double? terzCv = null, terzAmp = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
             Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
         double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
@@ -69,7 +98,7 @@ public static class SettlementForecast
             AitoMonitoring.Domain.Forecast.HyperbolicCurve.Fit hf;
             try { hf = AitoMonitoring.Domain.Forecast.HyperbolicCurve.Solve(used.Select(r => (Dt(r.Date), r.S)), s0); }
             catch (AitoMonitoring.Domain.Forecast.ForecastException e) { throw new ToolException(e.Message.TrimEnd('.')); }
-            double al = hf.A, be = hf.B;
+            double al = hf.A, be = hf.B; hyp = hf;
             var sult = hf.YInf;
             double F(double t) => hf.At(t);
             var t90 = hf.T90;
@@ -104,7 +133,7 @@ public static class SettlementForecast
                 throw new ToolException(string.Join(" ", fa.Warnings.Where(w => w.Code is "INSUFFICIENT_PAIRS" or "UNSTABLE_BETA" or "RANK_DEFICIENT").Select(w => w.Message.TrimEnd('.'))));
             var sult = fa.SInf!.Value; var bb1 = fa.Beta1!.Value;
             var tn = DateOnly.FromDateTime(fa.Tn!.Value.UtcDateTime); var sn = fa.Sn!.Value;
-            var tnD = Dt(tn);
+            var tnD = Dt(tn); asa = fa; asaTn = tnD;
             // dự báo neo tại S_n: Ŝ(t) = S∞ + β1^((t − t_n)/Δt)·(S_n − S∞)
             double F(double t) => t <= tnD ? sn : sult + Math.Pow(bb1, (t - tnD) / step) * (sn - sult);
             var hEnd = Math.Max(horizon, tnD + 1);
@@ -153,6 +182,7 @@ public static class SettlementForecast
             if (amp > 0 && (lo + hi) / 2 is > -3.95 and < 3.95)
             {
                 var sult = s0 + amp;
+                if (cvDay2 * span / H2 >= 0.2) { terzCv = cvYear; terzAmp = amp; }
                 double F(double t) => s0 + amp * U(cvDay2 * Math.Max(0, t) / H2);
                 var t90 = 0.848 * H2 / cvDay2;
                 var tvEnd = cvDay2 * span / H2;
@@ -178,8 +208,46 @@ public static class SettlementForecast
             $"The final settlement differs by {spread:0}% between methods – the record may be too short (low consolidation) or include creep; keep monitoring."));
         var dmin = ok.Where(m => m.DegreeNow is not null).Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
         if (dmin < 0.6) notes.Add(Lx.T($"Tỷ lệ lún đã xảy ra (theo mô hình) chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).", $"The settlement ratio reached (model) is only about {dmin * 100:0}% – the final settlement forecast is still unreliable (usually U ≥ 60 % is needed)."));
+        // ---- hàm số từng phương pháp → bảng tính, mốc dự báo, thời điểm đạt U
+        Func<double, double>? fh = hyp is { } hh ? hh.At : null;
+        var hdrv = o.DrainageM ?? 0;
+        Func<double, double>? ft = terzCv is { } cvy && terzAmp is { } ta ? t => s0 + ta * U(cvy / 365.25 * Math.Max(0, t) / (hdrv * hdrv)) : null;
+        double? Uh(double t) => hyp is { } h1 && fh is not null ? (fh(t) - s0) / (h1.YInf - s0) : null;
+        double? Ut(double t) => ft is not null && terzAmp is { } a1 ? (ft(t) - s0) / a1 : null;
+        double? Sa(double t) => asa is { } a2 && t >= asaTn ? a2.SInf!.Value + Math.Pow(a2.Beta1!.Value, (t - asaTn) / step) * (a2.Sn!.Value - a2.SInf.Value) : null;
+        double? Ra(double t) => asa is { } a3 && Sa(t) is { } v2 && a3.SInf is { } si && si != 0 ? v2 / si : null;
+        var table = rows.Select(r =>
+        {
+            var t = Dt(r.Date); var ds = r.S - s0;
+            return new SettleCalcRow(r.Date, t, r.S, ds, t > 0 && ds > 1e-9 ? t / ds : null, t >= 0 ? fh?.Invoke(t) : null, t >= 0 ? Uh(t) : null,
+                t >= 0 ? ft?.Invoke(t) : null, t >= 0 ? Ut(t) : null);
+        }).ToList();
+        var hpts = rows.Where(r => Dt(r.Date) > 0 && r.S - s0 > 1e-9).Select(r => new XY(Dt(r.Date), Dt(r.Date) / (r.S - s0))).ToList();
+        double? r2lin = hyp is { } h2 && hpts.Count >= 3 ? LinAlg.R2([.. hpts.Select(q => q.Y)], [.. hpts.Select(q => h2.A + h2.B * q.X)]) : null;
+        var asaRows = asa is { } a4 ? a4.Pairs.Select(q => new AsaokaRow(q.K, DateOnly.FromDateTime(q.TPrev.UtcDateTime), DateOnly.FromDateTime(q.T.UtcDateTime), q.SPrev, q.S, q.Fit, q.Residual, q.Resampled)).ToList() : [];
+        var tl = Dt(last.Date);
+        var marks = new (string Vi, string En, double Add)[] { ("Lần đo cuối", "Last reading", 0), ("+1 tháng", "+1 month", 30), ("+3 tháng", "+3 months", 91), ("+6 tháng", "+6 months", 182),
+            ("+1 năm", "+1 year", 365), ("+2 năm", "+2 years", 730), ("+5 năm", "+5 years", 1826) };
+        var milestones = marks.Select(m =>
+        {
+            var t = tl + m.Add;
+            return new SettleMilestone(Lx.T(m.Vi, m.En), DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), t, fh?.Invoke(t), Uh(t),
+                m.Add == 0 ? asa?.Sn : Sa(t), m.Add == 0 ? asa?.Ratio : Ra(t), ft?.Invoke(t), Ut(t));
+        }).ToList();
+        var ttu = new[] { 0.5, 0.7, 0.8, 0.9, 0.95 }.Select(u =>
+        {
+            DateOnly? th = hyp is { } h3 && h3.A > 0 && h3.B > 0 ? Day(start, h3.A * u / (h3.B * (1 - u))) : null;
+            DateOnly? tz = terzCv is { } cv3 && hdrv > 0 ? Day(start, TvOf(u) * hdrv * hdrv / (cv3 / 365.25)) : null;
+            DateOnly? taa = asa is { } a5 && AitoMonitoring.Domain.Forecast.Asaoka.TimeToRatio(a5, u) is { } dd ? DateOnly.FromDateTime(dd.UtcDateTime) : null;
+            return new SettleTimeToU(u, th, taa, tz);
+        }).ToList();
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
-            { AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes };
+        {
+            AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes,
+            HyperAlpha = hyp?.A, HyperBeta = hyp?.B, HyperR2Lin = r2lin, HyperPoints = hpts,
+            AsaokaSInfSigma = asa?.SInfSigma, AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
+            TerzCv = terzCv, TerzAmplitude = terzAmp, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
+        };
     }
 
     private static string HyperName => Lx.T("Hyperbol", "Hyperbolic");
@@ -187,6 +255,14 @@ public static class SettlementForecast
 
     /// <summary>Ngày sau mốc bắt đầu t ngày; xa hơn 100 năm → null (hiển thị "> 100 năm").</summary>
     private static DateOnly? Day(DateOnly start, double t) => double.IsFinite(t) && t >= 0 && t <= 36525 ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)) : null;
+
+    /// <summary>Tv ứng với độ cố kết U (nghịch đảo U(Tv) – chia đôi trên [0; 10]).</summary>
+    public static double TvOf(double u)
+    {
+        double lo = 0, hi = 10;
+        for (var i = 0; i < 80; i++) { var m = (lo + hi) / 2; if (U(m) < u) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+    }
 
     /// <summary>Độ cố kết trung bình U(Tv) – lời giải chuỗi Terzaghi; Tv nhỏ dùng U = √(4Tv/π).</summary>
     public static double U(double tv)

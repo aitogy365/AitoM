@@ -7938,6 +7938,35 @@
    ]
   },
   {
+   "id": "ui-khong-ap-dung-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Không áp dụng",
+    "en": "Not applicable"
+   },
+   "keys": [
+    "Không áp dụng",
+    "Not applicable"
+   ],
+   "answer": {
+    "vi": "«Không áp dụng» nằm ở Tools.",
+    "en": "\"Not applicable\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Không áp dụng",
+     "say": {
+      "vi": "Đây là «Không áp dụng» (Tools).",
+      "en": "This is \"Not applicable\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-firmware-truoc-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -18319,6 +18348,35 @@
    ]
   },
   {
+   "id": "ui-diem-do-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Điểm đo",
+    "en": "Points"
+   },
+   "keys": [
+    "Điểm đo",
+    "Points"
+   ],
+   "answer": {
+    "vi": "«Điểm đo» nằm ở Tools.",
+    "en": "\"Points\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Điểm đo",
+     "say": {
+      "vi": "Đây là «Điểm đo» (Tools).",
+      "en": "This is \"Points\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-theo-thoi-gian-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -21799,35 +21857,6 @@
    ]
   },
   {
-   "id": "ui-do-thi-asaoka-s-k-theo-s-k-1-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Đồ thị Asaoka S(k) theo S(k−1)",
-    "en": "Asaoka plot S(k) versus S(k−1)"
-   },
-   "keys": [
-    "Đồ thị Asaoka S(k) theo S(k−1)",
-    "Asaoka plot S(k) versus S(k−1)"
-   ],
-   "answer": {
-    "vi": "«Đồ thị Asaoka S(k) theo S(k−1)» nằm ở Tools.",
-    "en": "\"Asaoka plot S(k) versus S(k−1)\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Đồ thị Asaoka S(k) theo S(k−1)",
-     "say": {
-      "vi": "Đây là «Đồ thị Asaoka S(k) theo S(k−1)» (Tools).",
-      "en": "This is \"Asaoka plot S(k) versus S(k−1)\" (Tools)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-duong-45-tools",
    "kind": "ui",
    "route": "tools",
@@ -22954,6 +22983,354 @@
      "say": {
       "vi": "Đây là «Phương vị (°)» (Tools).",
       "en": "This is \"Azimuth (°)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-co-ket-hien-tai-hyperbol-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Độ cố kết hiện tại (Hyperbol)",
+    "en": "Current degree of consolidation (hyperbolic)"
+   },
+   "keys": [
+    "Độ cố kết hiện tại (Hyperbol)",
+    "Current degree of consolidation (hyperbolic)"
+   ],
+   "answer": {
+    "vi": "«Độ cố kết hiện tại (Hyperbol)» nằm ở Tools.",
+    "en": "\"Current degree of consolidation (hyperbolic)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Độ cố kết hiện tại (Hyperbol)",
+     "say": {
+      "vi": "Đây là «Độ cố kết hiện tại (Hyperbol)» (Tools).",
+      "en": "This is \"Current degree of consolidation (hyperbolic)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lan-do-cuoi-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Lần đo cuối",
+    "en": "Last reading"
+   },
+   "keys": [
+    "Lần đo cuối",
+    "Last reading"
+   ],
+   "answer": {
+    "vi": "«Lần đo cuối» nằm ở Tools.",
+    "en": "\"Last reading\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Lần đo cuối",
+     "say": {
+      "vi": "Đây là «Lần đo cuối» (Tools).",
+      "en": "This is \"Last reading\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-he-so-va-ham-so-noi-suy-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hệ số và hàm số nội suy",
+    "en": "Coefficients and fitted functions"
+   },
+   "keys": [
+    "Hệ số và hàm số nội suy",
+    "Coefficients and fitted functions"
+   ],
+   "answer": {
+    "vi": "«Hệ số và hàm số nội suy» nằm ở Tools.",
+    "en": "\"Coefficients and fitted functions\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hệ số và hàm số nội suy",
+     "say": {
+      "vi": "Đây là «Hệ số và hàm số nội suy» (Tools).",
+      "en": "This is \"Coefficients and fitted functions\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-diem-dat-cac-muc-co-ket-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Thời điểm đạt các mức cố kết",
+    "en": "Time to reach degrees of consolidation"
+   },
+   "keys": [
+    "Thời điểm đạt các mức cố kết",
+    "Time to reach degrees of consolidation"
+   ],
+   "answer": {
+    "vi": "«Thời điểm đạt các mức cố kết» nằm ở Tools.",
+    "en": "\"Time to reach degrees of consolidation\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Thời điểm đạt các mức cố kết",
+     "say": {
+      "vi": "Đây là «Thời điểm đạt các mức cố kết» (Tools).",
+      "en": "This is \"Time to reach degrees of consolidation\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-du-bao-theo-moc-thoi-gian-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dự báo theo mốc thời gian",
+    "en": "Forecast at milestones"
+   },
+   "keys": [
+    "Dự báo theo mốc thời gian",
+    "Forecast at milestones"
+   ],
+   "answer": {
+    "vi": "«Dự báo theo mốc thời gian» nằm ở Tools.",
+    "en": "\"Forecast at milestones\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dự báo theo mốc thời gian",
+     "say": {
+      "vi": "Đây là «Dự báo theo mốc thời gian» (Tools).",
+      "en": "This is \"Forecast at milestones\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-so-lieu-nhap-va-bang-tinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bảng số liệu nhập và bảng tính",
+    "en": "Input data and calculation table"
+   },
+   "keys": [
+    "Bảng số liệu nhập và bảng tính",
+    "Input data and calculation table"
+   ],
+   "answer": {
+    "vi": "«Bảng số liệu nhập và bảng tính» nằm ở Tools.",
+    "en": "\"Input data and calculation table\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bảng số liệu nhập và bảng tính",
+     "say": {
+      "vi": "Đây là «Bảng số liệu nhập và bảng tính» (Tools).",
+      "en": "This is \"Input data and calculation table\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-cap-asaoka-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bảng cặp Asaoka",
+    "en": "Asaoka pairs"
+   },
+   "keys": [
+    "Bảng cặp Asaoka",
+    "Asaoka pairs"
+   ],
+   "answer": {
+    "vi": "«Bảng cặp Asaoka» nằm ở Tools.",
+    "en": "\"Asaoka pairs\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bảng cặp Asaoka",
+     "say": {
+      "vi": "Đây là «Bảng cặp Asaoka» (Tools).",
+      "en": "This is \"Asaoka pairs\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ham-so-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hàm số",
+    "en": "Function"
+   },
+   "keys": [
+    "Hàm số",
+    "Function"
+   ],
+   "answer": {
+    "vi": "«Hàm số» nằm ở Tools.",
+    "en": "\"Function\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hàm số",
+     "say": {
+      "vi": "Đây là «Hàm số» (Tools).",
+      "en": "This is \"Function\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-noi-suy-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "nội suy",
+    "en": "interpolated"
+   },
+   "keys": [
+    "nội suy",
+    "interpolated"
+   ],
+   "answer": {
+    "vi": "«nội suy» nằm ở Tools.",
+    "en": "\"interpolated\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "nội suy",
+     "say": {
+      "vi": "Đây là «nội suy» (Tools).",
+      "en": "This is \"interpolated\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-s-k-tinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "S(k) tính",
+    "en": "S(k) fitted"
+   },
+   "keys": [
+    "S(k) tính",
+    "S(k) fitted"
+   ],
+   "answer": {
+    "vi": "«S(k) tính» nằm ở Tools.",
+    "en": "\"S(k) fitted\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "S(k) tính",
+     "say": {
+      "vi": "Đây là «S(k) tính» (Tools).",
+      "en": "This is \"S(k) fitted\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lan-do-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "lần đo",
+    "en": "readings"
+   },
+   "keys": [
+    "lần đo",
+    "readings"
+   ],
+   "answer": {
+    "vi": "«lần đo» nằm ở Tools.",
+    "en": "\"readings\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "lần đo",
+     "say": {
+      "vi": "Đây là «lần đo» (Tools).",
+      "en": "This is \"readings\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-s-lon-nhat-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "S lớn nhất",
+    "en": "max S"
+   },
+   "keys": [
+    "S lớn nhất",
+    "max S"
+   ],
+   "answer": {
+    "vi": "«S lớn nhất» nằm ở Tools.",
+    "en": "\"max S\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "S lớn nhất",
+     "say": {
+      "vi": "Đây là «S lớn nhất» (Tools).",
+      "en": "This is \"max S\" (Tools)."
      }
     }
    ]
@@ -37194,6 +37571,10 @@
      "en": "Asaoka: allow interpolation at missing nodes (flagged – not original readings)"
     },
     {
+     "vi": "Đồ thị 3 – Asaoka: S(k) theo S(k−1)",
+     "en": "Chart 3 – Asaoka: S(k) versus S(k−1)"
+    },
+    {
      "vi": "Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.",
      "en": "Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions."
     },
@@ -37228,6 +37609,22 @@
     {
      "vi": "Tọa độ sau bình sai và elip sai số",
      "en": "Adjusted coordinates and error ellipses"
+    },
+    {
+     "vi": "Đồ thị 1 – Độ lún theo thời gian",
+     "en": "Chart 1 – Settlement versus time"
+    },
+    {
+     "vi": "Đồ thị 2 – Hyperbol: t/ΔS theo t",
+     "en": "Chart 2 – Hyperbolic: t/ΔS versus t"
+    },
+    {
+     "vi": "Đồ thị 4 – Độ cố kết U theo thời gian",
+     "en": "Chart 4 – Degree of consolidation U versus time"
+    },
+    {
+     "vi": "Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.",
+     "en": "Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞."
     },
     {
      "vi": "Kiểm tra chênh cao không hợp lệ, điểm treo",

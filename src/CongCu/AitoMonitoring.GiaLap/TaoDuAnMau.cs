@@ -10,21 +10,22 @@ namespace AitoMonitoring.GiaLap;
 /// </summary>
 public static class TaoDuAnMau
 {
-    public const string ProjectCode = "MAU-HO-SUOI-NGOC";
-    public const string ProjectName = "Hồ chứa nước Suối Ngọc (dự án mẫu)";
+    /// <summary>30/11/2026 (QĐ Q7): bộ thử nghiệm Dam Safe thay dự án mẫu "đập 100 VW" (MAU-HO-SUOI-NGOC).</summary>
+    public const string ProjectCode = "MAU-DAP-THAC-BAC";
+    public const string ProjectName = "Đập bê tông Thác Bạc (bộ thử nghiệm Dam Safe)";
     public const string CustomerName = "Khách hàng mẫu";
     public const string ProjectFile = "du-an-mau.json";
     public const string MachineHost = "GIA-LAP-DEMO";
     public const int ListenPort = 5021;
-    /// <summary>Ngày bắt đầu lịch sử mặc định: 27/01/2026 00:00 giờ Việt Nam (10 tháng trước ngày duyệt 27/11/2026).</summary>
-    public static readonly DateTimeOffset DefaultStart = new(2026, 1, 27, 0, 0, 0, TimeSpan.FromHours(7));
+    /// <summary>Ngày bắt đầu lịch sử mặc định: 01/12/2024 00:00 giờ Việt Nam (2 năm – đủ cho HST có thành phần mùa và kiểm định ngoài mẫu).</summary>
+    public static readonly DateTimeOffset DefaultStart = new(2024, 12, 1, 0, 0, 0, TimeSpan.FromHours(7));
 
     public static object Plan(string? machineId, DateTimeOffset effectiveFrom) => new
     {
         project = new
         {
             projectId = (Guid?)null, customerId = (Guid?)null, newCustomerName = CustomerName, name = ProjectName, code = ProjectCode, timezone = DemoModel.Zone,
-            description = "DỰ ÁN MẪU để giới thiệu AitoMonitoring: đập đất hồ chứa (tên giả định), 100 cảm biến dây rung, đo mỗi giờ. Số liệu do bộ giả lập tạo ra – không phải số liệu thật.",
+            description = "BỘ THỬ NGHIỆM DAM SAFE: đập bê tông trọng lực (tên giả định), 49 kênh dây rung, đo mỗi giờ, 2 năm lịch sử có dị thường cài sẵn. Số liệu do bộ giả lập tạo ra – không phải số liệu thật.",
             address = "Công trình giả định", latitude = DemoModel.Lat0, longitude = DemoModel.Lon0, measureIntervalSeconds = DemoModel.IntervalSeconds, effectiveFrom,
         },
         transfer = (object?)null, gateways = Array.Empty<object>(),
@@ -63,6 +64,7 @@ public static class TaoDuAnMau
         {
             plan = Plan(null, start),
             machineHostname = MachineHost,
+            damSafe = DamSafe(),
             maintenance = new[]
             {
                 new
@@ -73,6 +75,70 @@ public static class TaoDuAnMau
                     actions = "Tắt datalogger, vệ sinh hộp và đầu nối, thay pin dự phòng, kiểm tra 16 kênh bằng máy đọc cầm tay. Không đo 3 mốc 08, 09, 10 giờ.",
                     result = "Đạt – các kênh đọc ổn định, sai khác với máy đọc cầm tay < 0,5 Hz.", assignee = "Tổ quan trắc",
                 },
+            },
+        };
+    }
+
+    /// <summary>
+    /// Hồ sơ Dam Safe của bộ thử nghiệm: hồ sơ đập + cấu hình (cảm biến theo TÊN, đổi sang phép đo khi nhập). Thông số sức kháng, hiệu quả thoát nước,
+    /// hệ số yêu cầu là GIẢ ĐỊNH CHO BỘ THỬ NGHIỆM (ghi rõ trong nguồn) – công trình thật phải nhập theo hồ sơ thiết kế của chính đập (QĐ Q9).
+    /// </summary>
+    public static object DamSafe()
+    {
+        const string src = "GIẢ ĐỊNH cho bộ thử nghiệm – không phải số liệu thiết kế";
+        var inst = new List<object>
+        {
+            new { sensor = "MN-TL", role = "RESERVOIR_UP" }, new { sensor = "MN-HL", role = "RESERVOIR_DOWN" }, new { sensor = "NK-KK", role = "AIR_TEMP" },
+        };
+        foreach (var s in DemoModel.Sensors)
+        {
+            var p = DemoModel.Places[s.Name];
+            switch (p.Zone)
+            {
+                case "DISP": inst.Add(new { sensor = s.Name, role = "DISPLACEMENT", section = p.Section, x = p.X, y = p.Y, component = "X" }); break;
+                case "BASE": inst.Add(new { sensor = s.Name, role = "PIEZOMETER", section = p.Section, zone = "NEN-" + p.Section, tipElevation = p.Elevation, x = p.X, y = p.Y }); break;
+                case "DRAIN": inst.Add(new { sensor = s.Name, role = "DRAIN_PIEZOMETER", section = p.Section, zone = "NEN-" + p.Section, tipElevation = p.Elevation, x = p.X, y = p.Y }); break;
+                case "DEEP": inst.Add(new { sensor = s.Name, role = "PIEZOMETER", section = p.Section, zone = "NEN-SAU", tipElevation = p.Elevation, x = p.X }); break;
+                case "WEIR": inst.Add(new { sensor = s.Name, role = "SEEPAGE_FLOW", section = p.Section }); break;
+                case "CONC": inst.Add(new { sensor = s.Name, role = "CONCRETE_TEMP", section = p.Section, x = p.X, y = p.Y }); break;
+                case "STRAIN": inst.Add(new { sensor = s.Name, role = "STRAIN", section = p.Section, zone = "BT1", x = p.X, y = p.Y, paired = "NS-1" }); break;
+                case "NOSTRESS": inst.Add(new { sensor = s.Name, role = "NO_STRESS", section = p.Section, zone = "BT1", x = p.X, y = p.Y }); break;
+                case "JOINT": inst.Add(new { sensor = s.Name, role = "JOINT", section = p.Section, x = p.X, y = p.Y, paired = "NK-A5" }); break;
+            }
+        }
+        object Case(string code, string name, string kind, double? hu, double? hd, bool cur, double? e, double kh, double? fs) =>
+            new { code, name, kind, headUp = hu, headDown = hd, useCurrentLevels = cur, drainEfficiencyOverride = e, kh, siltHeight = cur ? 0.0 : 5.0, requiredSlidingFs = fs, source = src };
+        object Section(string code, string name) => new
+        {
+            code, name, polygon = DemoModel.SectionPolygon, baseElevation = DemoModel.BaseEl, concreteUnitWeight = 24.0, cohesionKpa = 300.0, frictionDeg = 45.0, strengthSource = src,
+            drainX = DemoModel.DrainX, drainEfficiency = 0.6, siltEquivalentFluid = 0.0,
+            loadCases = new[]
+            {
+                Case("HT", "Mực nước hiện tại", "USUAL", null, null, true, null, 0, 3.0),
+                Case("MNDBT", "Mực nước dâng bình thường 160 m", "USUAL", 60, 5, false, null, 0, 3.0),
+                Case("LU", "Lũ kiểm tra 164 m", "UNUSUAL", 64, 8, false, null, 0, 2.0),
+                Case("MATTN", "Mất thoát nước (E = 0)", "UNUSUAL", 60, 5, false, 0, 0, 2.0),
+                Case("DD", "Động đất giả tĩnh kh = 0,1", "EXTREME", 60, 5, false, null, 0.1, 1.3),
+            },
+            conductivity = 2.5, heatCapacity = 2.3e6, eGpa = 25.0, poisson = 0.2, alphaPerC = 1e-5, waterHtc = 500.0, airHtc = 15.0, foundationTemp = 21.0, meshSize = 3.0,
+        };
+        return new
+        {
+            name = "Đập Thác Bạc (giả định)", kind = "DAM_GRAVITY", verticalDatum = "Hòn Dấu – VN-2000 (giả định)",
+            config = new
+            {
+                damType = "DAM_GRAVITY", crestElevation = DemoModel.CrestEl, normalWaterLevel = 160.0, instruments = inst,
+                sections = new[] { Section("A", "Mặt cắt A – khối tràn K0+080"), Section("B", "Mặt cắt B – khối không tràn K0+160") },
+                materials = new[] { new { zone = "BT1", eGpa = 25.0, poisson = 0.2, alphaPerC = 1e-5, creepCoefficient = (double?)1.5, source = src } },
+                responses = new[]
+                {
+                    new { mechanism = "*", actionVi = "Kiểm tra thiết bị và hiện trường tại vị trí; đo đối chứng bằng máy đọc cầm tay; báo ngay kỹ sư trực theo kế hoạch ứng phó (bộ thử nghiệm).", responsible = "Kỹ sư trực ca", dueMinutes = 60 },
+                    new { mechanism = "DRAINAGE_DEGRADATION", actionVi = "Kiểm tra giếng giảm áp hành lang mặt cắt B: tắc, bùn lắng, lưu lượng chảy ra; ghi ảnh và báo kỹ sư trực.", responsible = "Tổ vận hành hành lang", dueMinutes = 120 },
+                    new { mechanism = "INTERNAL_EROSION", actionVi = "Quan sát ngay vị trí thấm: màu nước, vật liệu cuốn theo; chụp ảnh có thước; giữ khoảng cách an toàn; báo lãnh đạo ca.", responsible = "Lãnh đạo ca trực", dueMinutes = 15 },
+                },
+                staleHours = 6.0, analysisEveryHours = 6.0, defaultDueMinutes = 60, defaultResponsible = "Kỹ sư trực ca",
+                standardReferences = new[] { "TCVN 9137:2012 Công trình thủy lợi – Thiết kế đập bê tông và bê tông cốt thép", "QCVN 04-05:2022/BNNPTNT",
+                    "USACE EM 1110-2-2100 (2005) Stability Analysis of Concrete Structures", "FERC Engineering Guidelines, Chapter 3 – Gravity Dams" },
             },
         };
     }
@@ -119,7 +185,7 @@ public static class TaoDuAnMau
         if (!string.IsNullOrWhiteSpace(o.ViewerEmail))
             try { await ViewerAsync(api, pid, o.ViewerEmail, ct); }
             catch (InvalidOperationException e) { Console.WriteLine("Chưa tạo được tài khoản xem (tạo tay ở Cài đặt › Hệ thống): " + e.Message); }
-        Console.WriteLine("Máy thu thập trên VPS nhận cấu hình trong vòng 30 giây rồi bộ giả lập bắt đầu gửi 10 tháng lịch sử (khoảng 1 giờ), sau đó đo mỗi giờ tròn.");
+        Console.WriteLine("Máy thu thập trên VPS nhận cấu hình trong vòng 30 giây rồi bộ giả lập bắt đầu gửi 2 năm lịch sử (vài giờ tùy --toc-do), sau đó đo mỗi giờ tròn.");
         return 0;
     }
 

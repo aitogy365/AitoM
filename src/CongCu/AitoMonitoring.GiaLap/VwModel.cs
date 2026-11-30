@@ -3,7 +3,7 @@ using System.Globalization;
 namespace AitoMonitoring.GiaLap;
 
 /// <summary>Loại công thức dây rung mà giả lập Phase 2 dùng – tự cài đặt lại theo tài liệu hãng (KHÔNG gọi mã máy chủ) để đáp án độc lập.</summary>
-public enum VwFormula { GintecXtp, GeokonLinear, AceLinear, Geokon4200, GeokonJoint, VwLinear, Geokon4700, Ace1010 }
+public enum VwFormula { GintecXtp, GeokonLinear, AceLinear, Geokon4200, GeokonJoint, VwLinear, Geokon4700, Ace1010, WeirVNotch }
 
 /// <summary>Một tín hiệu dây rung (một kênh): cảm biến 2 trục có 2 tín hiệu A/B trên 2 kênh liền nhau.</summary>
 public sealed record VwSignal(string Sensor, string Code, int Logger, int Channel, VwFormula Formula, IReadOnlyDictionary<string, double> Coef,
@@ -14,7 +14,7 @@ public sealed record VwSignal(string Sensor, string Code, int Logger, int Channe
     public bool UsesTemperature => Formula switch
     {
         VwFormula.GeokonJoint or VwFormula.Geokon4200 => true,
-        VwFormula.Geokon4700 or VwFormula.Ace1010 => false,
+        VwFormula.Geokon4700 or VwFormula.Ace1010 or VwFormula.WeirVNotch => false,
         VwFormula.GintecXtp or VwFormula.AceLinear => Coef.ContainsKey(VwModel.TempCoef(Formula)),
         _ => Coef.ContainsKey(VwModel.TempCoef(Formula)),
     };
@@ -206,9 +206,15 @@ public static class VwModel
             VwFormula.GeokonJoint => (e + c["G"] * r0 - c["B"] * c["G"] * dT - JointLc * c.GetValueOrDefault("L") * dT) / (c["G"] * (1 + c["M"] * dT)),
             VwFormula.Geokon4700 => c["R0"] + e / c["G"],
             VwFormula.Ace1010 => c["ZR"] + e / c["GF"],
+            // đập tràn chữ V (ISO 1438): Q (L/s) → cột nước h (mm) → digit; H = G·(R1 − R0) + E
+            VwFormula.WeirVNotch => r0 + (WeirHeadMm(c, e) - c["E"]) / c["G"],
             _ => throw new ArgumentOutOfRangeException(nameof(s)),
         };
     }
+
+    private static double WeirK(IReadOnlyDictionary<string, double> c) => c["CD"] * 8.0 / 15.0 * Math.Tan(c["THETA"] * Math.PI / 360.0) * Math.Sqrt(2 * 9.80665);
+    /// <summary>Q (L/s) → cột nước h (mm): Q/1000 = k·((h + kh)/1000)^2,5.</summary>
+    public static double WeirHeadMm(IReadOnlyDictionary<string, double> c, double qLs) => qLs <= 0 ? 0 : 1000.0 * Math.Pow(qLs / 1000.0 / WeirK(c), 0.4) - c["KH"];
 
     /// <summary>
     /// Công thức xuôi (tài liệu hãng) – đáp án giá trị kỹ thuật từ đúng Hz/°C mà thiết bị ảo đã gửi. null = không được công bố
@@ -231,6 +237,7 @@ public static class VwModel
             VwFormula.GeokonJoint => c["G"] * (r1 - r0) + (r1 * c["M"] + c["B"]) * c["G"] * dT + JointLc * c.GetValueOrDefault("L") * dT,
             VwFormula.Geokon4700 => c["G"] * (r1 - c["R0"]),
             VwFormula.Ace1010 => c["GF"] * (r1 - c["ZR"]),
+            VwFormula.WeirVNotch => (c["G"] * (r1 - r0) + c["E"]) is var h && h > 0 ? 1000.0 * WeirK(c) * Math.Pow((h + c["KH"]) / 1000.0, 2.5) : 0,
             _ => throw new ArgumentOutOfRangeException(nameof(s)),
         };
     }

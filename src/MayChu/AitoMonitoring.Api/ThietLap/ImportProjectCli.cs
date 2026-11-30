@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoMonitoring.Api.ThietLap;
 
 /// <summary>Gói nhập dự án: bản thiết lập (như trình hướng dẫn gửi lên), tên máy thu thập để gán, phiếu bảo trì đã làm (tùy chọn).</summary>
-public sealed record ImportBundle(ProjectPlan Plan, string? MachineHostname, List<ImportMaintenance>? Maintenance);
+public sealed record ImportBundle(ProjectPlan Plan, string? MachineHostname, List<ImportMaintenance>? Maintenance, ImportDamSafe? DamSafe = null);
+/// <summary>Dam Safe (30/11/2026): hồ sơ đập + cấu hình; cảm biến ghi theo TÊN ("sensor") – đổi sang phép đo kết quả kỹ thuật của điểm cùng tên khi nhập.</summary>
+public sealed record ImportDamSafe(string Name, string Kind, string? VerticalDatum, JsonElement Config);
 public sealed record ImportMaintenance(string DataloggerSerial, string Category, string Reason, DateTimeOffset From, DateTimeOffset To, string? Actions, string? Result, string? Assignee);
 
 /// <summary>
@@ -78,7 +80,8 @@ public static class ImportProjectCli
             n++;
         }
         await db.SaveChangesAsync(ct);
-        Console.WriteLine($"Đã tạo dự án {plan.Project.Name} ({projectId}){(n > 0 ? $", {n} phiếu bảo trì đã hoàn thành" : "")}.");
+        if (bundle.DamSafe is { } dsb) await AitoMonitoring.Api.DamSafe.DamSafeImport.RunAsync(db, projectId, dsb, Actor, clock.GetUtcNow(), ct);
+        Console.WriteLine($"Đã tạo dự án {plan.Project.Name} ({projectId}){(n > 0 ? $", {n} phiếu bảo trì đã hoàn thành" : "")}{(bundle.DamSafe is null ? "" : ", hồ sơ Dam Safe")}.");
         return 0;
     }
 }

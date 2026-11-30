@@ -2,31 +2,35 @@ using System.Globalization;
 
 namespace AitoMonitoring.GiaLap;
 
-/// <summary>Vị trí và đặc tính của một cảm biến trên đập mẫu (để tính giá trị "thật" theo mùa / mực nước hồ).</summary>
-/// <param name="Zone">Thuong = mái thượng lưu, Loi = lõi, Ha = hạ lưu, Tran = bê tông tràn, Than = thân đập.</param>
-/// <param name="K">Hệ số truyền áp (PZ), tỉ lệ ảnh hưởng mực nước (EP) …</param>
-/// <param name="LagDays">Độ trễ phản ứng theo mực nước hồ (ngày).</param>
-/// <param name="P0">Giá trị nền (đơn vị đầu ra của cảm biến; PZ ACE vẫn tính bằng kPa rồi đổi).</param>
-public sealed record DemoPlace(string Zone, double K, double LagDays, double P0, double Lat, double Lon, double Elevation);
+/// <summary>Vị trí cảm biến trên đập mẫu: mặt cắt, tọa độ trong mặt cắt (x từ gót thượng lưu, y từ đáy – m), cao độ đầu đo, vùng.</summary>
+public sealed record DemoPlace(string Zone, double K, double LagDays, double P0, double Lat, double Lon, double Elevation, string? Section = null, double X = 0, double Y = 0);
 
 /// <summary>
-/// Dự án MẪU để quảng cáo (chủ dự án duyệt 27/11/2026): đập đất hồ chứa giả định, 100 cảm biến dây rung trên 7 Huasi DCT20S (16 kênh/bộ, dùng 105 kênh),
-/// đo mỗi giờ tròn. 10 tháng lịch sử nạp một lần rồi chạy mãi. Giá trị kỹ thuật "thật" chọn trước theo mùa / mực nước hồ → tính NGƯỢC ra Hz như Phase 2
-/// (cùng loại cảm biến, hãng, công thức, hệ số đã kiểm thử khớp lõi tính máy chủ). Tên công trình là GIẢ ĐỊNH.
+/// BỘ THỬ NGHIỆM DAM SAFE (chủ dự án 30/11/2026, QĐ Q7 – thay dự án mẫu "đập 100 VW"): đập BÊ TÔNG TRỌNG LỰC giả định "Thác Bạc", cao 60 m, đáy rộng 48 m,
+/// 48 kênh dây rung trên 4 Huasi DCT20S, đo mỗi giờ tròn, 2 năm lịch sử. Giá trị kỹ thuật "thật" theo mô hình vật lý (mực nước hồ, mùa, nhiệt độ) → tính NGƯỢC ra Hz
+/// bằng đúng công thức hãng (như Phase 2). Tên công trình là GIẢ ĐỊNH – số liệu do bộ giả lập tạo ra.
 /// </summary>
 /// <remarks>
-/// Sự kiện: lũ 15–25/9 (mực nước hồ lên 36,6 m – PZ thượng lưu vượt vàng/cam, lõi vượt vàng); PZ-17 đứt dây 12–14/5; bảo trì datalogger #3 sáng 8/7 (3 giờ không đo).
-/// Chỉ khi chạy THẬT (từ LiveFrom): PZ-05 vượt ngưỡng vàng mỗi thứ Ba 10–13 giờ; DCT20S #4 mất kết nối Chủ nhật đầu tháng 02–08 giờ rồi gửi bù.
+/// DỊ THƯỜNG CÀI SẴN (để kiểm thử từng cơ chế Dam Safe – R07.1…R07.6):
+/// • THOÁT NƯỚC SUY GIẢM mặt cắt B từ ngày 500 (hiệu quả 0,6 → 0,2 trong 120 ngày): PZD-B và áp lực đáy B tăng ở cùng mực nước (SP-06, SP-03, DS-01);
+/// • KHE MỞ DẦN JM-4 từ ngày 400 (+0,8 mm/năm sau khi tách nhiệt – TC-05);
+/// • CHUYỂN VỊ TĂNG TỐC CL-B1 từ ngày 450 (+6 mm/năm không hồi phục – R07.1 phần dư);
+/// • THẤM TĂNG Ở CÙNG CỘT NƯỚC đập tràn DT-2 từ ngày 450 (+50 %/năm – SP-01, SP-08);
+/// • KẸT SỐ PZ-A4 ngày 300–310 (lỗi thiết bị – R07.5 TC-08); ĐỨT DÂY PZ-B6 12–14/5 hằng năm (mất dữ liệu – R07.6 T01);
+/// • LŨ 15–25/9 (mực nước hồ lên 163,5 m); bảo trì datalogger #3 sáng 8/7; khi chạy thật: PZ-A1 vượt ngưỡng vàng mỗi thứ Ba 10–13 giờ (cảnh báo khẩn – AC-01),
+///   DCT20S #4 mất kết nối Chủ nhật đầu tháng 02–08 giờ rồi gửi bù.
 /// </remarks>
 public static class DemoModel
 {
-    public const int Loggers = 7, ChannelsPerLogger = 16, IntervalSeconds = 3600;
+    public const int Loggers = 4, ChannelsPerLogger = 16, IntervalSeconds = 3600;
     public const string Zone = "Asia/Ho_Chi_Minh", ProfileCode = "HUASI_DCT20S_R02";
     public static readonly TimeZoneInfo Tz = TimeZoneInfo.FindSystemTimeZoneById(Zone);
-    public const string AlarmSensor = "PZ-05", WireBreakSensor = "PZ-17";
+    public const string AlarmSensor = "PZ-A1", WireBreakSensor = "PZ-B6", StuckSensor = "PZ-A4";
     public const int MaintenanceLogger = 3, OutageLogger = 4;
-    /// <summary>Tim đập (giả định) – trục đập chạy Tây–Đông, thượng lưu phía Bắc.</summary>
-    public const double Lat0 = 21.1540, Lon0 = 105.4120;
+    /// <summary>Tim đập (giả định) – trục đập Tây–Đông, thượng lưu phía Bắc.</summary>
+    public const double Lat0 = 21.6620, Lon0 = 104.8810;
+    /// <summary>Cao độ đáy đập, đỉnh đập (m).</summary>
+    public const double BaseEl = 100, CrestEl = 165, BaseWidth = 48, DrainX = 6;
 
     public static string LoggerSerial(int logger) => $"MAUDCT20S{logger:00000}";
     public static string LoggerName(int logger) => $"DCT20S #{logger}";
@@ -45,133 +49,104 @@ public static class DemoModel
     public static IEnumerable<VwSignal> OnLogger(int logger) => Signals.Where(s => s.Logger == logger).OrderBy(s => s.Channel);
 
     // ============================================================================ bố trí
+    /// <summary>Hai mặt cắt: A (khối tràn K0+080) và B (khối không tràn K0+160).</summary>
+    public static readonly double[][] SectionPolygon = [[0, 0], [BaseWidth, 0], [8, 60], [0, 60]];
     private static (List<VwSensor>, Dictionary<string, DemoPlace>) Build()
     {
-        var list = new List<VwSensor>();
-        var places = new Dictionary<string, DemoPlace>();
-        var slot = 0;
+        var list = new List<VwSensor>(); var places = new Dictionary<string, DemoPlace>(); var slot = 0;
         (int Logger, int Channel) Next() { var x = slot++; return (x / ChannelsPerLogger + 1, x % ChannelsPerLogger + 1); }
         static Dictionary<string, double> C(params (string K, double V)[] kv) => kv.ToDictionary(x => x.K, x => x.V);
-        // mặt cắt K0+100 … K0+400 dọc trục đập (~ 100 m/mặt cắt); thượng lưu lệch Bắc, hạ lưu lệch Nam
-        (double Lat, double Lon) At(int section, double offsetNorthM, double alongM = 0) =>
-            (Lat0 + offsetNorthM / 111320.0, Lon0 + (section * 100 - 250 + alongM) / (111320.0 * Math.Cos(Lat0 * Math.PI / 180)));
+        (double Lat, double Lon) At(string sec, double x) =>
+            (Lat0 + (24 - x) / 111320.0, Lon0 + ((sec == "A" ? 80 : 160) - 120) / (111320.0 * Math.Cos(Lat0 * Math.PI / 180)));
         void Add(VwSensor s, DemoPlace pl) { list.Add(s); places[s.Name] = pl; }
+        VwSignal Pz(string name, double r0, (double, double, double)? thr) { var (l, ch) = Next(); return new(name, "", l, ch, VwFormula.GeokonLinear, C(("G", -0.155), ("K", 0.12)), r0, 25, 150, 4, thr); }
 
-        // ---- 40 áp lực nước lỗ rỗng: thượng lưu 1–10, lõi 11–25, hạ lưu 26–40; hãng GINTEC XTP 1–12, Geokon 4500 13–28, ACE 29–40
-        for (var i = 1; i <= 40; i++)
+        // ---- mực nước thượng lưu / hạ lưu: piezometer đo cột nước (đại lượng Mực nước, H = P·0,10197 + cao độ đầu đo)
+        { var (l, ch) = Next(); var (la, lo) = At("A", -5);
+          Add(new("MN-TL", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "Geokon 4500", [new("MN-TL", "", l, ch, VwFormula.GeokonLinear, C(("G", -0.155), ("K", 0.12), ("H", 120), ("PU_KPA", 1)), 9600, 25, 300, 4, null)]),
+              new("RES", 1, 0, 0, la, lo, 120, null)); }
+        { var (l, ch) = Next(); var (la, lo) = At("A", 60);
+          Add(new("MN-HL", "VW_PIEZOMETER", "HEAD", "m", "GEOKON_LINEAR", "Geokon 4500", [new("MN-HL", "", l, ch, VwFormula.GeokonLinear, C(("G", -0.155), ("K", 0.12), ("H", 100), ("PU_KPA", 1)), 9400, 25, 60, 2, null)]),
+              new("TAIL", 1, 0, 0, la, lo, 100, null)); }
+        // ---- con lắc thuận (đầu đọc chuyển vị Geokon 4450): A1/B1 đỉnh, A2/B2 giữa, A3/B3 gần đáy
+        foreach (var sec in new[] { "A", "B" })
+            for (var i = 1; i <= 3; i++)
+            {
+                var (l, ch) = Next(); var name = $"CL-{sec}{i}"; var (la, lo) = At(sec, 4); var y = i == 1 ? 58 : i == 2 ? 35 : 8;
+                (double, double, double)? thr = i == 1 ? (sec == "A" ? (18, 22, 26) : (18, 22, 26)) : null;
+                Add(new(name, "VW_CRACKMETER", "DISPLACEMENT", "mm", "GEOKON_LINEAR", "Geokon 4450", [new(name, "", l, ch, VwFormula.GeokonLinear, C(("G", 0.0125), ("K", 0.0)), 5200 + 30 * i, 25, 10, 0.5, thr)]),
+                    new("DISP", (4 - i) / 3.0, 0, 0, la, lo, BaseEl + y, sec, 4, y));
+            }
+        // ---- áp lực đẩy nổi dưới đáy: 6 đầu đo mỗi mặt cắt (x = 2, 6 (hàng thoát nước), 12, 20, 32, 44)
+        double[] xs = [2, 6, 12, 20, 32, 44];
+        foreach (var sec in new[] { "A", "B" })
+            for (var i = 1; i <= 6; i++)
+            {
+                var name = $"PZ-{sec}{i}"; var (la, lo) = At(sec, xs[i - 1]);
+                (double, double, double)? thr = sec == "A" && i == 1 ? (520, 560, 600) : sec == "B" && i == 3 ? (260, 300, 340) : null;
+                Add(new(name, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", "Geokon 4500", [Pz(name, 8800 + 25 * i, thr)]), new("BASE", 1, 2 + i, 0, la, lo, BaseEl, sec, xs[i - 1], 0));
+            }
+        // ---- hàng thoát nước (giếng giảm áp) + nền sâu (vùng thủy lực khác)
+        foreach (var sec in new[] { "A", "B" }) { var name = $"PZD-{sec}"; var (la, lo) = At(sec, DrainX); Add(new(name, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", "Geokon 4500", [Pz(name, 8700, null)]), new("DRAIN", 1, 2, 0, la, lo, BaseEl, sec, DrainX, 0)); }
+        for (var i = 1; i <= 4; i++) { var name = $"PZN-{i}"; var sec = i <= 2 ? "A" : "B"; var x = i % 2 == 1 ? 10 : 30; var (la, lo) = At(sec, x);
+            Add(new(name, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", "Geokon 4500", [Pz(name, 9100 + 20 * i, null)]), new("DEEP", 1, 15 + 3 * i, 0, la, lo, 85, sec, x, -15)); }
+        // ---- đập tràn đo thấm chữ V 90° (hành lang A, B)
+        foreach (var k in new[] { 1, 2 })
         {
-            var (l, ch) = Next();
-            var name = $"PZ-{i:00}";
-            var sec = (i - 1) % 4 + 1;
-            var (zone, k, lag, p0, north, elev) = i <= 10 ? ("Thuong", 0.86 + 0.01 * (i % 5), 0.5 + 0.3 * (i % 4), 40 + 4 * (i % 5), 18.0, 12.0)
-                : i <= 25 ? ("Loi", 0.55 + 0.02 * (i % 6), 3 + 0.8 * (i % 5), 30 + 3 * (i % 6), 0.0, 10.0)
-                : ("Ha", 0.22 + 0.02 * (i % 5), 8 + 1.2 * (i % 6), 20 + 2 * (i % 5), -22.0, 8.0);
-            var (la, lo) = At(sec, north, 6 * (i % 3));
-            var pl = new DemoPlace(zone, k, lag, p0, la, lo, elev);
-            var thr = PzThresholds(pl);
-            VwSensor s = i <= 12
-                ? new(name, "VW_PIEZOMETER", "PRESSURE", "kPa", "GINTEC_XTP", "GINTEC XTP",
-                    [new(name, "", l, ch, VwFormula.GintecXtp, C(("k", 0.16), ("b", 0.08)), 8600 + 40 * i, 25, 150, 5, thr)])
-                : i <= 28
-                ? new(name, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", "Geokon 4500",
-                    [new(name, "", l, ch, VwFormula.GeokonLinear, C(("G", -0.155), ("K", 0.12)), 8800 + 30 * i, 25, 120, 4, thr)])
-                : new(name, "VW_PIEZOMETER", "PRESSURE", "kg/cm²", "ACE_LINEAR", "ACE 1510",
-                    [new(name, "", l, ch, VwFormula.AceLinear, C(("GF", -0.0016), ("Tct", 0.0004)), 9000 + 20 * i, 25, 1.0, 0.04,
-                        thr is { } t ? (t.Y / KpaPerKgCm2, t.O / KpaPerKgCm2, t.R / KpaPerKgCm2) : null)]);
-            Add(s, pl);
+            var (l, ch) = Next(); var name = $"DT-{k}"; var (la, lo) = At(k == 1 ? "A" : "B", 30);
+            (double, double, double)? thr = k == 2 ? (22.0, 26.0, 30.0) : null;
+            Add(new(name, "VW_WEIR_V", "FLOW", "L/s", "VW_WEIR_VNOTCH", "Đập tràn chữ V 90°",
+                [new(name, "", l, ch, VwFormula.WeirVNotch, C(("G", 0.021), ("E", 0), ("CD", 0.578), ("THETA", 90), ("KH", 0.85)), 3000, 25, 3, 0.3, thr)]),
+                new("WEIR", k, 0, 0, la, lo, BaseEl + 3, k == 1 ? "A" : "B", 30, 3));
         }
-        // ---- 15 áp lực đất (Geokon 4800) trong lõi và nền
-        for (var i = 1; i <= 15; i++)
-        {
-            var (l, ch) = Next();
-            var (la, lo) = At((i - 1) % 4 + 1, i % 2 == 0 ? 4 : -4, 3 * (i % 3));
-            Add(new($"EP-{i:00}", "VW_EARTH_PRESSURE", "PRESSURE", "kPa", "GEOKON_LINEAR", "Geokon 4800",
-                [new($"EP-{i:00}", "", l, ch, VwFormula.GeokonLinear, C(("G", -0.25), ("K", 0.15)), 7500 + 40 * i, 25, 200, 3, null)]),
-                new DemoPlace("Than", 0.3 + 0.05 * (i % 5), 5, 140 + 9 * i, la, lo, 6 + i % 4));
-        }
-        // ---- 15 biến dạng bê tông tràn xả lũ (Geokon 4200) – tràn ở vai phải đập
-        for (var i = 1; i <= 15; i++)
-        {
-            var (l, ch) = Next();
-            var (la, lo) = At(5, -30 - 3 * (i % 5), 10 + 4 * i);
-            Add(new($"SG-{i:00}", "VW_STRAIN", "STRAIN", "µε", "GEOKON_4200", "Geokon 4200",
-                [new($"SG-{i:00}", "", l, ch, VwFormula.Geokon4200, C(("B", 0.96), ("G", 3.304), ("C1", 12.2)), 2500 + 20 * i, 25, -40, 20, null)]),
-                new DemoPlace("Tran", 1, 0, -110 + 12 * i, la, lo, 30));
-        }
-        // ---- 10 đo khe nối tràn (Geokon 4400)
-        for (var i = 1; i <= 10; i++)
-        {
-            var (l, ch) = Next();
-            var (la, lo) = At(5, -32, 8 + 7 * i);
-            Add(new($"KN-{i:00}", "VW_CRACKMETER", "DISPLACEMENT", "mm", "GEOKON_JOINT", "Geokon 4400 (50 mm)",
-                [new($"KN-{i:00}", "", l, ch, VwFormula.GeokonJoint, C(("G", 0.0125), ("M", 0.000376), ("B", 0.328), ("L", 162)), 3000 + 25 * i, 25, 2, 0.3, null)]),
-                new DemoPlace("Tran", 1, 0, 0.8 + 0.25 * i, la, lo, 30));
-        }
-        // ---- 5 nghiêng 2 trục (Geokon 6350) trên tường tràn – 2 kênh liền nhau, cùng datalogger
+        // ---- nhiệt kế bê tông mặt cắt A: lưới 3 × 3 (Geokon 4700) + nhiệt độ không khí
+        int nk = 0;
+        foreach (var y in new[] { 5.0, 25, 45 })
+            foreach (var x in new[] { 3.0, 12, 30 })
+            {
+                if (x > BaseWidth - (BaseWidth - 8) * y / 60 - 1) continue; // ngoài mặt cắt (mái hạ lưu)
+                var (l, ch) = Next(); var name = $"NK-A{++nk}"; var (la, lo) = At("A", x);
+                Add(new(name, "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "GEOKON_4700", "Geokon 4700", [new(name, "", l, ch, VwFormula.Geokon4700, C(("G", 0.012), ("R0", 1000 + 10 * nk)), null, null, 0, 0, null)]),
+                    new("CONC", 1, 0, 0, la, lo, BaseEl + y, "A", x, y));
+            }
+        { var (l, ch) = Next(); var (la, lo) = At("A", 50);
+          Add(new("NK-KK", "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "GEOKON_4700", "Geokon 4700", [new("NK-KK", "", l, ch, VwFormula.Geokon4700, C(("G", 0.012), ("R0", 1100)), null, null, 0, 0, null)]),
+              new("AIR", 1, 0, 0, la, lo, CrestEl, null)); }
+        // ---- biến dạng bê tông (Geokon 4200) + đầu đo không ứng suất
         for (var i = 1; i <= 5; i++)
         {
-            var (la1, ch1) = Next(); var (lb, chb) = Next();
-            var name = $"NG-{i:00}";
-            var (la, lo) = At(5, -26, 12 * i);
-            Add(new(name, "VW_TILTMETER_2", "TILT", "°", "GEOKON_LINEAR", "Geokon 6350",
-            [
-                new(name, "A", la1, ch1, VwFormula.GeokonLinear, C(("G", 0.00045), ("K", 0.0002)), 7000 + 40 * i, 25, 0.1, 0.05, null),
-                new(name, "B", lb, chb, VwFormula.GeokonLinear, C(("G", 0.00045), ("K", 0.0002)), 7100 + 40 * i, 25, 0.1, 0.05, null),
-            ]), new DemoPlace("Tran", 1, 0, 0.05 * i - 0.12, la, lo, 32));
+            var (l, ch) = Next(); var name = i <= 4 ? $"SG-{i}" : "NS-1"; var x = i <= 4 ? 4 + 8 * i : 20; var y = i <= 4 ? 10 : 12; var (la, lo) = At("A", x);
+            Add(new(name, "VW_STRAIN", "STRAIN", "µε", "GEOKON_4200", "Geokon 4200", [new(name, "", l, ch, VwFormula.Geokon4200, C(("B", 0.96), ("G", 3.304), ("C1", 12.2)), 2500 + 20 * i, 25, -40, 20, null)]),
+                new(i <= 4 ? "STRAIN" : "NOSTRESS", 1, 0, -60 - 15 * i, la, lo, BaseEl + y, "A", x, y));
         }
-        // ---- 5 lực neo tường tràn
-        for (var i = 1; i <= 5; i++)
+        // ---- khe nối giữa các khối (Geokon 4400, 25 mm)
+        for (var i = 1; i <= 6; i++)
         {
-            var (l, ch) = Next();
-            var (la, lo) = At(5, -28, 6 + 12 * i);
-            Add(new($"LN-{i:00}", "VW_LOAD_CELL", "FORCE", "kN", "VW_LINEAR", "Load cell – công thức chung",
-                [new($"LN-{i:00}", "", l, ch, VwFormula.VwLinear, C(("G", -0.4), ("K", 0.3)), 7600 + 60 * i, 25, 500, 10, null)]),
-                new DemoPlace("Tran", 1, 0, 460 + 35 * i, la, lo, 31));
-        }
-        // ---- 10 nhiệt kế dây rung: 1–5 thân đập (Geokon 4700), 6–10 bê tông tràn (ACE 1010)
-        for (var i = 1; i <= 10; i++)
-        {
-            var (l, ch) = Next();
-            var name = $"NK-{i:00}";
-            var (la, lo) = i <= 5 ? At(i % 4 + 1, 2, 5) : At(5, -31, 10 * (i - 5));
-            Add(i <= 5
-                ? new(name, "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "GEOKON_4700", "Geokon 4700",
-                    [new(name, "", l, ch, VwFormula.Geokon4700, C(("G", 0.012), ("R0", 1000 + 10 * i)), null, null, 0, 0, null)])
-                : new(name, "VW_TEMPERATURE_VW", "TEMPERATURE", "°C", "ACE_1010", "ACE 1010",
-                    [new(name, "", l, ch, VwFormula.Ace1010, C(("GF", 0.011), ("ZR", 1200 + 10 * i)), null, null, 0, 0, null)]),
-                new DemoPlace(i <= 5 ? "Than" : "Tran", 1, 0, 0, la, lo, i <= 5 ? 10 : 30));
+            var (l, ch) = Next(); var name = $"JM-{i}"; var (la, lo) = At(i <= 3 ? "A" : "B", 20);
+            (double, double, double)? thr = i == 4 ? (3.0, 3.6, 4.2) : null;
+            Add(new(name, "VW_CRACKMETER", "DISPLACEMENT", "mm", "GEOKON_JOINT", "Geokon 4400 (25 mm)",
+                [new(name, "", l, ch, VwFormula.GeokonJoint, C(("G", 0.0062), ("M", 0.000369), ("B", 0.572), ("L", 259)), 3000 + 25 * i, 25, 2, 0.3, thr)]),
+                new("JOINT", 1, 0, 1.2 + 0.3 * i, la, lo, BaseEl + 15 * ((i - 1) % 3 + 1), i <= 3 ? "A" : "B", 20, 15 * ((i - 1) % 3 + 1)));
         }
         return (list, places);
     }
 
     public const double KpaPerKgCm2 = 98.0665;
-    private const double Gamma = 9.81, H0 = 20;
-
-    /// <summary>Ngưỡng PZ theo mực nước hồ tương ứng: vàng 34,5 / 35,3 / 36,2 m (thượng lưu / lõi / hạ lưu), cam +1,2 m, đỏ +3 m.</summary>
-    private static (double Y, double O, double R) PzThresholds(DemoPlace p)
-    {
-        var hy = p.Zone switch { "Thuong" => 34.5, "Loi" => 35.3, _ => 36.2 };
-        double P(double h) => Math.Round(p.P0 + p.K * Gamma * (h - H0), 1);
-        return (P(hy), P(hy + 1.2), P(hy + 3));
-    }
+    private const double Gamma = 9.80665;
 
     // ============================================================================ môi trường
-    private static readonly double[] AirMonthly = [16.4, 17.0, 20.2, 23.7, 27.3, 28.8, 28.9, 28.2, 27.2, 24.6, 21.4, 18.2];
-    /// <summary>Mực nước hồ (m) theo ngày trong năm: mùa khô hạ dần, mùa mưa lên, lũ 15–25/9 đỉnh 36,6 m ngày 19/9.</summary>
+    private static readonly double[] AirMonthly = [15.8, 17.1, 20.4, 24.0, 27.1, 28.6, 28.7, 28.2, 26.9, 24.3, 20.8, 17.2];
+    /// <summary>Mực nước hồ (m) theo ngày trong năm: hạ dần mùa khô, lên mùa mưa, lũ 15–25/9 đỉnh 163,5 m ngày 19/9.</summary>
     private static readonly (double Doy, double H)[] Reservoir =
-        [(1, 32.0), (60, 29.0), (120, 25.5), (165, 24.0), (190, 25.0), (213, 28.0), (243, 31.5), (255, 32.5), (258, 34.0), (262, 36.6), (266, 35.8),
-         (273, 34.6), (290, 34.0), (320, 33.6), (367, 32.0)];
+        [(1, 158.0), (60, 154.5), (120, 148.0), (165, 145.0), (190, 146.5), (213, 151.0), (243, 156.5), (255, 158.5), (258, 161.0), (262, 163.5), (266, 162.6),
+         (273, 160.8), (290, 159.8), (320, 159.2), (367, 158.0)];
 
     public static DateTime Local(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Tz).DateTime;
     private static double Doy(DateTime local) => local.DayOfYear + local.TimeOfDay.TotalDays;
 
-    /// <summary>Nhiệt độ không khí (°C): trung bình tháng (nội suy) + biên độ ngày ±3 °C, cao nhất 14 giờ.</summary>
     public static double AirTemperature(DateTimeOffset t)
     {
-        var l = Local(t);
-        var m = (Doy(l) - 15.0) / 30.44;
-        var i0 = (int)Math.Floor(m);
-        var f = m - i0;
+        var l = Local(t); var m = (Doy(l) - 15.0) / 30.44; var i0 = (int)Math.Floor(m); var f = m - i0;
         var a = AirMonthly[((i0 % 12) + 12) % 12]; var b = AirMonthly[(((i0 + 1) % 12) + 12) % 12];
         return a + (b - a) * f + 3 * Math.Cos(2 * Math.PI * (l.TimeOfDay.TotalHours - 14) / 24);
     }
@@ -182,127 +157,139 @@ public static class DemoModel
         for (var i = 1; i < Reservoir.Length; i++)
             if (d <= Reservoir[i].Doy)
             {
-                var (d0, h0) = Reservoir[i - 1]; var (d1, h1) = Reservoir[i];
-                var x = (d - d0) / (d1 - d0);
-                return h0 + (h1 - h0) * (0.5 - 0.5 * Math.Cos(Math.PI * x)); // nối mềm giữa các mốc
+                var (d0, h0) = Reservoir[i - 1]; var (d1, h1) = Reservoir[i]; var x = (d - d0) / (d1 - d0);
+                return h0 + (h1 - h0) * (0.5 - 0.5 * Math.Cos(Math.PI * x));
             }
         return Reservoir[^1].H;
     }
 
-    /// <summary>Nhiệt độ bê tông tràn: theo nhiệt độ không khí trễ 7 ngày (trung bình ngày) + biên độ ngày 1,2 °C (cao nhất 16 giờ).</summary>
-    public static double ConcreteTemperature(DateTimeOffset t)
+    public static double TailLevel(DateTimeOffset t) => 104.5 + 1.2 * Math.Max(0, (ReservoirLevel(t) - 158) / 5.5) + 0.3 * Math.Sin(2 * Math.PI * Doy(Local(t)) / 365.25);
+
+    /// <summary>Nhiệt độ bê tông tại (x, y) mặt cắt: gần mặt hạ lưu / đỉnh theo không khí trễ 10 ngày; sâu trong thân ổn định 21 °C; mặt thượng lưu theo nước hồ.</summary>
+    public static double ConcreteTemperature(DateTimeOffset t, double x = 12, double y = 30)
     {
-        var lagged = 0.0;
-        for (var k = 0; k < 4; k++) lagged += AirTemperature(t - TimeSpan.FromDays(7 + k * 0.25)) / 4;
-        return lagged + 1.2 * Math.Cos(2 * Math.PI * (Local(t).TimeOfDay.TotalHours - 16) / 24);
+        var face = BaseWidth - (BaseWidth - 8) * y / 60; var dDown = Math.Max(0.5, face - x); var dUp = Math.Max(0.5, x); var depth = Math.Min(dDown, dUp);
+        var air = 0.0; for (var k = 0; k < 4; k++) air += AirTemperature(t - TimeSpan.FromDays(10 + 2 * k)) / 4;
+        var water = 20 + 4 * Math.Sin(2 * Math.PI * (Doy(Local(t)) - 150) / 365.25);
+        var surf = dUp < dDown ? water : air;
+        var w = Math.Exp(-depth / 6.0);
+        return 21 * (1 - w) + surf * w;
     }
 
-    /// <summary>Nhiệt độ trong thân đập đất: dao động mùa nhỏ, trễ 2 tháng.</summary>
-    public static double BodyTemperature(DateTimeOffset t) => 23.5 + 1.6 * Math.Sin(2 * Math.PI * (Doy(Local(t)) - 140) / 365.25);
-
     // ============================================================================ kịch bản
-    /// <summary>Kịch bản: lịch sử từ <paramref name="Start"/>; từ <paramref name="LiveFrom"/> là chạy thật (cảnh báo hằng tuần, mất kết nối hằng tháng).</summary>
-    public sealed record Scenario(DateTimeOffset Start, DateTimeOffset LiveFrom, int Seed = 20261127)
+    public sealed record Scenario(DateTimeOffset Start, DateTimeOffset LiveFrom, int Seed = 20261130)
     {
-        /// <summary>PZ-05 vượt vàng mỗi thứ Ba: 0 lúc 9 giờ và 14 giờ, 1 từ 10 tới 13 giờ (giờ Việt Nam) – chỉ khi chạy thật.</summary>
         public double WeeklyAlarm(string sensor, DateTimeOffset t)
         {
             if (sensor != AlarmSensor || t < LiveFrom) return 0;
-            var l = Local(t);
-            if (l.DayOfWeek != DayOfWeek.Tuesday) return 0;
+            var l = Local(t); if (l.DayOfWeek != DayOfWeek.Tuesday) return 0;
             var h = l.TimeOfDay.TotalHours;
             return h is >= 10 and <= 13 ? 1 : h is > 9 and < 10 ? h - 9 : h is > 13 and < 14 ? 14 - h : 0;
         }
-
-        /// <summary>Đứt dây PZ-17: 12/5 08:00 → 14/5 08:00 (mọi năm trong khoảng chạy).</summary>
         public static bool WireBroken(string sensor, DateTimeOffset t)
         {
             if (sensor != WireBreakSensor) return false;
-            var l = Local(t);
-            var a = new DateTime(l.Year, 5, 12, 8, 0, 0); var b = a.AddDays(2);
-            return l >= a && l < b;
+            var l = Local(t); var a = new DateTime(l.Year, 5, 12, 8, 0, 0); return l >= a && l < a.AddDays(2);
         }
-
-        /// <summary>Bảo trì datalogger #3: 8/7 08:00 → 11:00 không đo (mốc 08, 09, 10 giờ).</summary>
         public static bool InMaintenance(int logger, DateTimeOffset mark)
         {
             if (logger != MaintenanceLogger) return false;
-            var l = Local(mark);
-            return l.Month == 7 && l.Day == 8 && l.Hour is >= 8 and < 11;
+            var l = Local(mark); return l.Month == 7 && l.Day == 8 && l.Hour is >= 8 and < 11;
         }
-
         public static (DateTime From, DateTime To) Maintenance(int year) => (new DateTime(year, 7, 8, 8, 0, 0), new DateTime(year, 7, 8, 11, 0, 0));
-
-        /// <summary>DCT20S #4 mất kết nối Chủ nhật đầu tháng 02:00–08:00 rồi gửi bù – chỉ khi chạy thật.</summary>
         public bool InOutage(int logger, DateTimeOffset now)
         {
             if (logger != OutageLogger || now < LiveFrom) return false;
-            var l = Local(now);
-            return l.DayOfWeek == DayOfWeek.Sunday && l.Day <= 7 && l.Hour is >= 2 and < 8;
+            var l = Local(now); return l.DayOfWeek == DayOfWeek.Sunday && l.Day <= 7 && l.Hour is >= 2 and < 8;
         }
-
         public double Days(DateTimeOffset t) => Math.Max(0, (t - Start).TotalDays);
+        /// <summary>Hiệu quả thoát nước mặt cắt B: 0,6 → 0,2 trong 120 ngày từ ngày 500.</summary>
+        public double DrainEff(string sec, DateTimeOffset t) => sec == "B" ? 0.6 - 0.4 * Math.Clamp((Days(t) - 500) / 120, 0, 1) : 0.6;
     }
 
-    /// <summary>Nhiệt độ tại cảm biến (nhiệt điện trở kênh), °C.</summary>
     public static double SensorTemperature(Scenario sc, VwSignal s, DateTimeOffset t)
     {
         var p = Places[s.Sensor];
-        var baseT = p.Zone == "Tran" ? ConcreteTemperature(t) : BodyTemperature(t);
-        return baseT + 0.15 * ((s.Channel + s.Logger) % 5 - 2) + (Hash01(sc.Seed, s.Output + "T", Slot(t)) - 0.5) * 0.04;
+        var baseT = p.Zone is "CONC" or "STRAIN" or "NOSTRESS" or "JOINT" or "DISP" ? ConcreteTemperature(t, p.X, p.Y) : p.Zone == "AIR" ? AirTemperature(t) : 20 + 2 * Math.Sin(2 * Math.PI * (Doy(Local(t)) - 150) / 365.25);
+        return baseT + 0.1 * ((s.Channel + s.Logger) % 5 - 2) + (Hash01(sc.Seed, s.Output + "T", Slot(t)) - 0.5) * 0.04;
+    }
+
+    /// <summary>Cột nước đẩy nổi (m trên đáy) tại x theo phân bố có hàng thoát nước (hiệu quả E) – mực nước làm mềm theo độ trễ của đầu đo.</summary>
+    private static double UpliftHead(Scenario sc, string sec, double x, DateTimeOffset t, double lag)
+    {
+        var hu = (ReservoirLevel(t - TimeSpan.FromDays(lag)) + ReservoirLevel(t - TimeSpan.FromDays(lag * 2))) / 2 - BaseEl;
+        var hd = TailLevel(t) - BaseEl; var e = sc.DrainEff(sec, t);
+        var hLinD = hu + (hd - hu) * DrainX / BaseWidth; var hDrain = hd + (1 - e) * (hLinD - hd);
+        return x <= DrainX ? hu + (hDrain - hu) * x / DrainX : hDrain + (hd - hDrain) * (x - DrainX) / (BaseWidth - DrainX);
     }
 
     /// <summary>Giá trị kỹ thuật thật (đơn vị đầu ra của cảm biến).</summary>
     public static double Engineering(Scenario sc, VwSignal s, DateTimeOffset t)
     {
-        var p = Places[s.Sensor];
-        var d = sc.Days(t);
-        var n = Hash01(sc.Seed, s.Output, Slot(t)) - 0.5;
-        switch (s.Sensor[..2])
+        var p = Places[s.Sensor]; var d = sc.Days(t); var n = Hash01(sc.Seed, s.Output, Slot(t)) - 0.5;
+        switch (p.Zone)
         {
-            case "PZ":
+            case "RES": return ReservoirLevel(t) + n * 0.02;
+            case "TAIL": return TailLevel(t) + n * 0.02;
+            case "DISP":
             {
-                double Hs(double lag) => (ReservoirLevel(t - TimeSpan.FromDays(lag)) + ReservoirLevel(t - TimeSpan.FromDays(lag * 1.5))
-                    + ReservoirLevel(t - TimeSpan.FromDays(lag * 2))) / 3; // trễ + làm mềm theo vị trí
-                var h = Hs(p.LagDays);
-                if (sc.WeeklyAlarm(s.Sensor, t) is var w and > 0)
-                {
-                    var target = 34.5 + 0.5; // giữa vàng (34,5 m) và cam (35,7 m) của PZ thượng lưu
-                    h += (Math.Max(h, target) - h) * w;
-                }
-                var kpa = p.P0 + p.K * Gamma * (h - H0) + n * 0.6;
-                return s.Formula == VwFormula.AceLinear ? kpa / KpaPerKgCm2 : kpa;
+                var h = ReservoirLevel(t); var z = (h - 145) / 18.5; var tc = ConcreteTemperature(t, 4, p.Y) - 21;
+                var v = p.K * (2.5 + 9 * z + 4 * z * z * z) - 0.35 * p.K * tc + 0.8 * p.K * Math.Log(1 + d / 60);
+                if (s.Sensor == "CL-B1" && d > 450) v += 6 * (d - 450) / 365.25;
+                return v + n * 0.08;
             }
-            case "EP":
-                return p.P0 * (0.85 + 0.15 * (1 - Math.Exp(-d / 45))) + p.K * Gamma * (ReservoirLevel(t - TimeSpan.FromDays(p.LagDays)) - 28) + n * 1.0;
-            case "SG":
-                return p.P0 - 8.5 * (ConcreteTemperature(t) - 24) - 45 * Math.Log(1 + d / 20) / Math.Log(16) + n * 1.6;
-            case "KN":
-                return p.P0 + 0.018 * (24 - ConcreteTemperature(t)) + 0.06 * d / 300 + n * 0.01;
-            case "NG":
-                return s.Code == "A"
-                    ? p.P0 + 0.0009 * (ReservoirLevel(t) - 28) + 0.0004 * d / 30 + n * 0.0004
-                    : p.P0 / 2 + 0.00035 * (ConcreteTemperature(t) - 24) + n * 0.0004;
-            case "LN":
-                return p.P0 * (1 - 0.02 * Math.Log(1 + d / 5)) + 0.6 * (ConcreteTemperature(t) - 24) + n * 1.0;
-            case "NK":
-                return (p.Zone == "Tran" ? ConcreteTemperature(t) : BodyTemperature(t)) + n * 0.04;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(s), s.Sensor);
+            case "BASE" or "DRAIN":
+            {
+                var hb = UpliftHead(sc, p.Section!, p.X, t, p.LagDays);
+                if (sc.WeeklyAlarm(s.Sensor, t) is var w and > 0) hb += (Math.Max(hb, 54.5) - hb) * w; // vượt ngưỡng vàng (520 kPa ≈ 53 m)
+                return Gamma * Math.Max(0, hb) + n * 0.8;
+            }
+            case "DEEP": return Gamma * (0.45 * (ReservoirLevel(t - TimeSpan.FromDays(p.LagDays)) - 85) + 0.55 * (TailLevel(t) - 85)) + n * 0.8;
+            case "WEIR":
+            {
+                var dh = ReservoirLevel(t - TimeSpan.FromDays(4)) - TailLevel(t);
+                var q = (p.K == 1 ? 0.035 : 0.042) * Math.Pow(Math.Max(1, dh), 1.5) * (1 + 0.04 * Math.Sin(2 * Math.PI * Doy(Local(t)) / 365.25));
+                if (s.Sensor == "DT-2" && d > 450) q *= 1 + 0.5 * (d - 450) / 365.25;
+                return Math.Max(0.05, q * (1 + n * 0.02));
+            }
+            case "CONC": return ConcreteTemperature(t, p.X, p.Y) + n * 0.04;
+            case "AIR": return AirTemperature(t) + n * 0.1;
+            case "STRAIN" or "NOSTRESS":
+            {
+                // biến dạng toàn phần (đã bù nhiệt theo hãng): co ngót + từ biến dưới tải nước (chỉ gauge chịu tải)
+                var shrink = -120 * (1 - Math.Exp(-d / 220)); var load = p.Zone == "STRAIN" ? -6 * (ReservoirLevel(t) - 150) - 40 * Math.Log(1 + d / 90) : 0;
+                return p.P0 + shrink + load + n * 1.5;
+            }
+            case "JOINT":
+            {
+                var v = p.P0 + 0.022 * (21 - ConcreteTemperature(t, 20, p.Y)) + 0.05 * (ReservoirLevel(t) - 150) / 10;
+                if (s.Sensor == "JM-4" && d > 400) v += 0.8 * (d - 400) / 365.25;
+                return v + n * 0.01;
+            }
+            default: throw new ArgumentOutOfRangeException(nameof(s), s.Sensor);
         }
     }
 
-    /// <summary>Một lần đo: Hz làm tròn 0,1; °C làm tròn 0,01 (DCT20S). Đứt dây → không có kênh trong bản tin (Hz, °C = null).</summary>
+    /// <summary>Một lần đo: Hz làm tròn 0,1; °C làm tròn 0,01. Đứt dây → không có kênh. Piezometer đo mực nước: đổi m → kPa trước khi tính ngược.</summary>
     public static VwModel.Reading Read(Scenario sc, VwSignal s, DateTimeOffset mark)
     {
+        var d0 = sc.Days(mark);
+        if (s.Sensor == StuckSensor && d0 is >= 300 and < 310) mark = sc.Start.AddDays(300); // kẹt số: thiết bị trả lại đúng một số đọc
         var e = Engineering(sc, s, mark);
         var t = SensorTemperature(sc, s, mark);
         if (Scenario.WireBroken(s.Sensor, mark)) return new(s, null, null, e);
-        var hz = Math.Round(Math.Sqrt(VwModel.InvertDigit(s, e, t) * 1000.0), 1, MidpointRounding.AwayFromZero);
+        var inv = Places[s.Sensor].Zone is "RES" or "TAIL" ? (e - s.Coef["H"]) * Gamma / s.Coef["PU_KPA"] : e;
+        var hz = Math.Round(Math.Sqrt(VwModel.InvertDigit(s, inv, t) * 1000.0), 1, MidpointRounding.AwayFromZero);
         return new(s, hz, Math.Round(t, 2, MidpointRounding.AwayFromZero), e);
     }
 
-    /// <summary>Các mốc giờ tròn trong [from, to] (UTC).</summary>
+    /// <summary>Đáp án giá trị kỹ thuật từ Hz/°C đã gửi (công thức hãng tự cài); piezometer đo mực nước: H = cao độ đầu đo + P·PU/9,80665 (QĐ Q1a).</summary>
+    public static double? Expected(VwSignal s, double? hz, double? t)
+    {
+        var v = VwModel.Forward(s, hz, t);
+        return v is { } kpa && Places[s.Sensor].Zone is "RES" or "TAIL" ? s.Coef["H"] + kpa * s.Coef["PU_KPA"] / Gamma : v;
+    }
+
     public static IEnumerable<DateTimeOffset> Marks(DateTimeOffset from, DateTimeOffset to)
     {
         var p = TimeSpan.FromSeconds(IntervalSeconds).Ticks;

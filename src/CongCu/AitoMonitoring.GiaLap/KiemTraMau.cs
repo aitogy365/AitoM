@@ -55,7 +55,7 @@ public static class KiemTraMau
                 var skipTarget = s.Sensor == DemoModel.AlarmSensor && DemoModel.Local(m).DayOfWeek == DayOfWeek.Tuesday && DemoModel.Local(m).Hour is >= 9 and <= 14;
                 if (!skipTarget && Math.Abs(hz[m]!.Value - r.Hz!.Value) > 0.01) { hzBad++; bad.Add(Row(s, m, "HZ", hz[m], r.Hz)); }
                 var t = tc.GetValueOrDefault(m);
-                var mine = VwModel.Forward(s, hz[m], t);
+                var mine = DemoModel.Expected(s, hz[m], t);
                 var server = eng.GetValueOrDefault(m);
                 if (mine is not null)
                 {

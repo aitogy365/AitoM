@@ -123,7 +123,14 @@ public static partial class ToolsEndpoints
         ResultStatus.ModelInvalid => Lx.T("Mô hình không hợp lệ", "Model invalid"), ResultStatus.CalculationFailed => Lx.T("Tính toán lỗi", "Calculation failed"), _ => s,
     };
 
+    /// <summary>Gói kết quả + làm sạch: ô không xác định (NaN/∞) → trống (null, không phải 0); điểm đồ thị không xác định → bỏ (JSON không chứa NaN).</summary>
     private static DsOut Out(string tool, string title, string status, List<string[]> inputs, List<DsKpi> kpis, string? eq, List<string> defs, List<string> summary,
-        List<DsTable> tables, List<DsChart> charts, List<string> notes) =>
-        new(tool, title, status, StatusLabel(status), inputs, kpis, eq, defs, summary, tables, charts, notes);
+        List<DsTable> tables, List<DsChart> charts, List<string> notes)
+    {
+        static object? Cell(object? v) => v is double d && !double.IsFinite(d) ? null : v;
+        var t2 = tables.Select(t => t with { Rows = [.. t.Rows.Select(r => r.Select(Cell).ToArray())] }).ToList();
+        var c2 = charts.Select(c => c with { Series = [.. c.Series.Select(s => s with { Points = [.. s.Points.Where(p => p.All(double.IsFinite))] }).Where(s => s.Points.Count > 0)] })
+            .Where(c => c.Series.Count > 0).ToList();
+        return new(tool, title, status, StatusLabel(status), inputs, kpis, eq, defs, summary, t2, c2, notes);
+    }
 }

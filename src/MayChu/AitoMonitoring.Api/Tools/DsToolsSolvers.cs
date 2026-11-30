@@ -505,6 +505,6 @@ public static partial class ToolsEndpoints
         else notes.Add(res.Reason ?? "");
         notes.Add(Lx.T("FEM mặt cắt 2D: hỗ trợ đánh giá, không thay thẩm định thiết kế; nền cứng làm ứng suất gót lớn hơn thực tế.", "2D section FEM: supports assessment, not a design review; the rigid base overstates heel stresses."));
         return Out("ds-fem", Lx.T("FEM nhiệt – ứng suất mặt cắt 2D – lõi Dam Safe", "2D section thermal–stress FEM – Dam Safe core"), res.Status, inputs, kpis, null, defs, summary, tables, charts, notes)
-            with { Mesh = res.Status == ResultStatus.Valid ? new DsMesh(mesh.X, mesh.Y, mesh.Tri, [.. res.S1.Select(v => Math.Round(v / 1e6, 4))], "σ₁", "MPa") : null };
+            with { Mesh = res.Status == ResultStatus.Valid ? new DsMesh(mesh.X, mesh.Y, mesh.Tri, [.. res.S1.Select(v => double.IsFinite(v) ? Math.Round(v / 1e6, 4) : 0)], "σ₁", "MPa") : null };
     }
 }

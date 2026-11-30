@@ -26062,30 +26062,30 @@
    ]
   },
   {
-   "id": "ui-ngay-gio-tools",
+   "id": "ui-ngay-do-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Ngày (giờ)",
-    "en": "Date (time)"
+    "vi": "Ngày đo",
+    "en": "Date"
    },
    "keys": [
-    "Ngày (giờ)",
-    "Date (time)"
+    "Ngày đo",
+    "Date"
    ],
    "answer": {
-    "vi": "«Ngày (giờ)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Date (time)\" is on Tools › analysis & forecast."
+    "vi": "«Ngày đo» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Date\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Ngày (giờ)",
+     "text": "Ngày đo",
      "say": {
-      "vi": "Đây là «Ngày (giờ)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Date (time)\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Ngày đo» (Tools › phân tích – dự báo).",
+      "en": "This is \"Date\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -27710,6 +27710,93 @@
      "say": {
       "vi": "Đây là «Số đo mốc» (Tools › phân tích – dự báo).",
       "en": "This is \"Mark readings\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-ky-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "+ Thêm kỳ",
+    "en": "+ Add epoch"
+   },
+   "keys": [
+    "+ Thêm kỳ",
+    "+ Add epoch"
+   ],
+   "answer": {
+    "vi": "«+ Thêm kỳ» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"+ Add epoch\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "+ Thêm kỳ",
+     "say": {
+      "vi": "Đây là «+ Thêm kỳ» (Tools › phân tích – dự báo).",
+      "en": "This is \"+ Add epoch\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bot-ky-cuoi-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "− Bớt kỳ cuối",
+    "en": "− Remove last epoch"
+   },
+   "keys": [
+    "− Bớt kỳ cuối",
+    "− Remove last epoch"
+   ],
+   "answer": {
+    "vi": "«− Bớt kỳ cuối» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"− Remove last epoch\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "− Bớt kỳ cuối",
+     "say": {
+      "vi": "Đây là «− Bớt kỳ cuối» (Tools › phân tích – dự báo).",
+      "en": "This is \"− Remove last epoch\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ngay-ky-chua-doc-duoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Ngày kỳ chưa đọc được",
+    "en": "Epoch date not readable"
+   },
+   "keys": [
+    "Ngày kỳ chưa đọc được",
+    "Epoch date not readable"
+   ],
+   "answer": {
+    "vi": "«Ngày kỳ chưa đọc được» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Epoch date not readable\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Ngày kỳ chưa đọc được",
+     "say": {
+      "vi": "Đây là «Ngày kỳ chưa đọc được» (Tools › phân tích – dự báo).",
+      "en": "This is \"Epoch date not readable\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -38082,6 +38169,14 @@
      "en": "No data yet."
     },
     {
+     "vi": "Ngày đo từng kỳ (tiêu đề cột của bảng)",
+     "en": "Survey date of each epoch (column headers)"
+    },
+    {
+     "vi": "Mỗi dòng một mốc, mỗi cột một kỳ đo. Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ.",
+     "en": "One row per mark, one column per survey epoch. Paste from Excel with a header row of survey dates → epochs are detected automatically."
+    },
+    {
      "vi": "Cao độ (m) – lún = Z gốc − Z",
      "en": "Elevation (m) – settlement = Z base − Z"
     },
@@ -38272,6 +38367,10 @@
     {
      "vi": "Thả tệp Excel (.xlsx), .csv, .txt vào đây",
      "en": "Drop an Excel (.xlsx), .csv or .txt file here"
+    },
+    {
+     "vi": "Đã thay toàn bộ bảng bằng số liệu vừa dán (Ctrl+Z để hoàn tác).",
+     "en": "The whole table was replaced by the pasted data (Ctrl+Z to undo)."
     },
     {
      "vi": "Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.",

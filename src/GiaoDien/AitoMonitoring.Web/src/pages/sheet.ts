@@ -60,14 +60,31 @@ export function splitCells(text: string): { cells: string[][]; delimiter: string
   else if (has(';')) delimiter = ';'
   else if (has('|')) delimiter = '|'
   else if (lines.every(l => l.trim().split(/\s+/).length < 2) && has(',')) delimiter = ','
+  // khoảng trắng: nếu mọi dòng tách được bằng ≥ 2 dấu cách (bảng căn cột từ Word/PDF/Notepad) thì tách theo đó – giữ "Mốc ML 01", "23/09/2011 07:30"
+  const wide2 = delimiter === 'ws' && lines.every(l => l.trim().split(/\s{2,}/).length >= 2)
   const cells = lines.map(l => {
-    const parts = delimiter === 'ws' ? l.trim().split(/\s+/) : l.split(delimiter)
+    const parts = delimiter === 'ws' ? (wide2 ? l.trim().split(/\s{2,}/) : joinDateTime(l.trim().split(/\s+/))) : l.split(delimiter)
     // ô "|TC2" khi bảng vừa có tab vừa có dấu | (báo cáo chuyển từ RTF/Word) → bỏ | thừa
     const c = parts.map(x => x.trim().replace(/^\|+\s*/, '').replace(/\s*\|+$/, '').trim())
     if (delimiter === '|') { while (c.length && c[0] === '') c.shift(); while (c.length && c[c.length - 1] === '') c.pop() }
     return c
   })
   return { cells, delimiter: delimiter === 'ws' ? ' ' : delimiter }
+}
+
+/** Ghép lại ngày + giờ (+ SA/CH, AM/PM) bị tách theo dấu cách: "23/09/2011" "07:30" → "23/09/2011 07:30". */
+function joinDateTime(parts: string[]): string[] {
+  const out: string[] = []
+  const isDate = (x: string) => /^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}$/.test(x) || /^\d{1,2}[/.-][A-Za-z]{3,9}[/.-]\d{2,4}$/.test(x)
+  for (let i = 0; i < parts.length; i++) {
+    let v = parts[i]
+    if (isDate(v) && /^\d{1,2}:\d{2}(:\d{2})?$/.test(parts[i + 1] ?? '')) {
+      v += ' ' + parts[++i]
+      if (/^(am|pm|sa|ch)$/i.test(parts[i + 1] ?? '')) v += ' ' + parts[++i]
+    }
+    out.push(v)
+  }
+  return out
 }
 
 const isNumCol = (c: ColSpec) => c.kind !== 'text'
@@ -132,7 +149,8 @@ export function mapCells(cells: string[][], cols: ColSpec[]): { rows: string[][]
   }
   if (!map) {
     const stt = body.length > 1 && body.slice(0, Math.min(body.length, 20)).every((r, i, a) => /^\d+$/.test(r[0] ?? '') && (i === 0 || Number(r[0]) === Number(a[i - 1][0]) + 1))
-    const shift = stt && (W > cols.length || cols[0].kind === 'text') ? 1 : 0
+    // chỉ bỏ cột STT khi bảng dán THỪA một cột – mốc đặt tên 1, 2, 3… không bị xóa nhầm
+    const shift = stt && W > cols.length ? 1 : 0
     map = cols.map((_, j) => j + shift)
   }
   let skipped = h

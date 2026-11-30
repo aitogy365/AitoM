@@ -27,7 +27,7 @@ const FC = {
       'fc-structure': 'Mốc lún có tọa độ: lún theo kỳ gốc, tốc độ, lún lệch từng cặp, mặt phẳng nghiêng; dự báo lún từng mốc bằng các mô hình chung.',
       'fc-excavation': 'Mốc theo khoảng cách tới mép hố đào: mặt cắt lún, Peck · Clough & O\'Rourke · Hsieh & Ou; dự báo lún theo độ sâu đào.',
     } as Record<FcId, string>,
-    project: 'Tên đối tượng (in trên báo cáo)', series: 'Chuỗi số liệu', date: 'Ngày (giờ)', value: 'Giá trị',
+    project: 'Tên đối tượng (in trên báo cáo)', series: 'Chuỗi số liệu', date: 'Ngày đo', value: 'Giá trị',
     yName: { 'fc-dam': 'Chuyển vị (mm)', 'fc-seepage': 'Cột nước / áp lực', 'fc-embankment': 'Độ lún (mm)', 'fc-structure': 'Độ lún (mm)', 'fc-excavation': 'Độ lún (mm)' } as Record<FcId, string>,
     drv: { H: 'Mực nước hồ H (m)', T: 'Nhiệt độ (°C)', RAIN: 'Lượng mưa (mm)', LOAD: 'Tải / chiều cao đắp', D: 'Độ sâu đào (m)', B: 'Cột nước điểm B (m)' } as Record<string, string>,
     opt: '(tùy chọn)', algo: 'Thuật toán', fam: { CURVE: 'Đường cong', STAT: 'Thống kê', DYN: 'Động lực', ML: 'Học máy', PHYS: 'Vật lý – lai' } as Record<string, string>,
@@ -42,7 +42,7 @@ const FC = {
     meas: 'Số đo', fcs: 'Dự báo', band: 'Khoảng 90 %', notes: 'Nhận xét', assume: 'Giả định kịch bản',
     lag: 'Tương quan trễ với mực nước', lagRun: 'Tính tương quan trễ', best: 'Trễ tương quan mạnh nhất', days: 'ngày',
     grad: 'Gradient thấm A→B', gradL: 'Khoảng cách A–B L (m)', gradRun: 'Tính gradient', gradLast: 'Gradient gần nhất',
-    marks: 'Mốc', reads: 'Số đo mốc', mark: 'Mốc', x: 'x (m)', y: 'y (m)', off: 'Cách mép hố (m)', kind: 'Số đo là', elev: 'Cao độ (m) – lún = Z gốc − Z', settle: 'Độ lún (mm, xuống là dương)',
+    marks: 'Mốc', reads: 'Số đo mốc', epochs: 'Ngày đo từng kỳ (tiêu đề cột của bảng)', epoch: 'Kỳ', addEp: '+ Thêm kỳ', delEp: '− Bớt kỳ cuối', wideHint: 'Mỗi dòng một mốc, mỗi cột một kỳ đo. Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ.', badEp: 'Ngày kỳ chưa đọc được', mark: 'Mốc', x: 'x (m)', y: 'y (m)', off: 'Cách mép hố (m)', kind: 'Số đo là', elev: 'Cao độ (m) – lún = Z gốc − Z', settle: 'Độ lún (mm, xuống là dương)',
     he: 'Chiều sâu đào He (m)', dvm: 'δvm cố định (mm, trống = khớp theo số đo)', depthTab: 'Độ sâu đào theo ngày (tùy chọn)', spatial: 'Phân tích không gian', spRun: 'Phân tích lún theo mốc',
     rows: 'Lún theo mốc', rate: 'Tốc độ (mm/ngày)', at: 'Ngày', plane: 'Mặt phẳng lún', conclT: 'Kết quả dự báo – tóm tắt dễ hiểu', eqT: 'Phương trình mô hình (hệ số đã khớp):', tilt: 'Độ nghiêng', dir: 'Hướng lún nhiều hơn', eqUnits: 's: độ lún (mm); x, y: tọa độ mốc (m) – x hướng Đông, y hướng Bắc', compass: ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'], perM: 'mm mỗi mét', alongX: 'Theo trục x (Đông)', alongY: 'Theo trục y (Bắc)', diff: 'Lún lệch lớn nhất (độ dốc dây cung)',
     a: 'Mốc A', b: 'Mốc B', l: 'L (m)', dd: 'Lún lệch (mm)', slope: 'Độ dốc', emp: 'Đường lún kinh nghiệm', method: 'Phương pháp', env: 'Giới hạn tham khảo (mm)',
@@ -66,7 +66,7 @@ const FC = {
       'fc-structure': 'Settlement marks with coordinates: settlement since base epoch, rate, pairwise differential, tilt plane; per-mark forecast with the shared models.',
       'fc-excavation': 'Marks by distance to the excavation edge: settlement profile, Peck · Clough & O\'Rourke · Hsieh & Ou; settlement forecast against excavation depth.',
     } as Record<FcId, string>,
-    project: 'Object name (printed on the report)', series: 'Data series', date: 'Date (time)', value: 'Value',
+    project: 'Object name (printed on the report)', series: 'Data series', date: 'Date', value: 'Value',
     yName: { 'fc-dam': 'Displacement (mm)', 'fc-seepage': 'Head / pressure', 'fc-embankment': 'Settlement (mm)', 'fc-structure': 'Settlement (mm)', 'fc-excavation': 'Settlement (mm)' } as Record<FcId, string>,
     drv: { H: 'Reservoir Water Level H (m)', T: 'Temperature (°C)', RAIN: 'Rainfall (mm)', LOAD: 'Load / fill height', D: 'Excavation depth (m)', B: 'Head at point B (m)' } as Record<string, string>,
     opt: '(optional)', algo: 'Algorithm', fam: { CURVE: 'Curves', STAT: 'Statistical', DYN: 'Dynamic', ML: 'Machine learning', PHYS: 'Physics – hybrid' } as Record<string, string>,
@@ -81,7 +81,7 @@ const FC = {
     meas: 'Measured', fcs: 'Forecast', band: '90 % band', notes: 'Notes', assume: 'Scenario assumptions',
     lag: 'Lag correlation with water level', lagRun: 'Compute lag correlation', best: 'Strongest lag', days: 'days',
     grad: 'Hydraulic gradient A→B', gradL: 'Distance A–B L (m)', gradRun: 'Compute gradient', gradLast: 'Latest gradient',
-    marks: 'Marks', reads: 'Mark readings', mark: 'Mark', x: 'x (m)', y: 'y (m)', off: 'Offset from edge (m)', kind: 'Readings are', elev: 'Elevation (m) – settlement = Z base − Z', settle: 'Settlement (mm, down positive)',
+    marks: 'Marks', reads: 'Mark readings', epochs: 'Survey date of each epoch (column headers)', epoch: 'Epoch', addEp: '+ Add epoch', delEp: '− Remove last epoch', wideHint: 'One row per mark, one column per survey epoch. Paste from Excel with a header row of survey dates → epochs are detected automatically.', badEp: 'Epoch date not readable', mark: 'Mark', x: 'x (m)', y: 'y (m)', off: 'Offset from edge (m)', kind: 'Readings are', elev: 'Elevation (m) – settlement = Z base − Z', settle: 'Settlement (mm, down positive)',
     he: 'Excavation depth He (m)', dvm: 'Fixed δvm (mm, empty = fit to data)', depthTab: 'Excavation depth by date (optional)', spatial: 'Spatial analysis', spRun: 'Analyse settlement by mark',
     rows: 'Settlement by mark', rate: 'Rate (mm/day)', at: 'Date', plane: 'Settlement plane', conclT: 'Forecast result – plain summary', eqT: 'Model equation (fitted coefficients):', tilt: 'Tilt', dir: 'Direction of greater settlement', eqUnits: 's: settlement (mm); x, y: mark coordinates (m) – x East, y North', compass: ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'], perM: 'mm per metre', alongX: 'Along x (East)', alongY: 'Along y (North)', diff: 'Largest differential settlement (chord slope)',
     a: 'Mark A', b: 'Mark B', l: 'L (m)', dd: 'Differential (mm)', slope: 'Slope', emp: 'Empirical profiles', method: 'Method', env: 'Reference envelope (mm)',
@@ -157,18 +157,21 @@ function sampleSeries(id: FcId): string[][] {
     const s = 60 * (i > 15 ? 2 * U((i - 15) / 220) : 0) + 60 * (i > 105 ? 2 * U((i - 105) / 220) : 0); out.push([day(i), (s + 0.8 * g(r)).toFixed(1), load.toFixed(2)]) }
   return out
 }
-function sampleMarks(id: FcId): { marks: string[][]; reads: string[][]; depth: string[][] } {
-  const r = rng(5); const marks: string[][] = []; const reads: string[][] = []; const depth: string[][] = []
+/** Mẫu dạng sổ đo lún: mỗi dòng một mốc (mã + tọa độ / khoảng cách), mỗi cột một kỳ đo (ngày ở tiêu đề). */
+function sampleMarks(id: FcId): { wide: string[][]; epochs: string[]; depth: string[][] } {
+  const r = rng(5); const wide: string[][] = []; const depth: string[][] = []
   if (id === 'fc-structure') {
+    const epochs = Array.from({ length: 17 }, (_, k) => day(k * 30))
     const pts = [['M1', 0, 0], ['M2', 30, 0], ['M3', 60, 0], ['M4', 0, 20], ['M5', 30, 20], ['M6', 60, 20]] as [string, number, number][]
-    for (const [c, x, y] of pts) { marks.push([c, String(x), String(y)]); for (let k = 0; k <= 16; k++) { const s = (25 + 0.4 * x + 0.3 * y) * (1 - Math.exp(-k * 30 / 180)); reads.push([c, day(k * 30), (12.5 - s / 1000 + 0.0005 * g(r)).toFixed(4)]) } }
-  } else {
-    const offs = [1, 3, 6, 9, 12, 16, 22, 30, 40]
-    offs.forEach((o, j) => { const c = `L${j + 1}`; marks.push([c, String(o)]); for (let k = 0; k <= 20; k++) { const he = Math.min(15, k * 1.2); const x = o / 15; const ratio = x <= 0.5 ? 1.6 * x + 0.2 : x <= 2 ? -0.6 * x + 1.3 : x <= 4 ? -0.05 * x + 0.2 : 0
-      reads.push([c, day(k * 10), (40 * he / 15 * ratio + 0.4 * g(r)).toFixed(1)]) } })
-    for (let k = 0; k <= 20; k++) depth.push([day(k * 10), Math.min(15, k * 1.2).toFixed(1)])
+    for (const [c, x, y] of pts) wide.push([c, String(x), String(y), ...epochs.map((_, k) => { const s = (25 + 0.4 * x + 0.3 * y) * (1 - Math.exp(-k * 30 / 180)); return (12.5 - s / 1000 + 0.0005 * g(r)).toFixed(4) })])
+    return { wide, epochs, depth }
   }
-  return { marks, reads, depth }
+  const epochs = Array.from({ length: 21 }, (_, k) => day(k * 10))
+  const offs = [1, 3, 6, 9, 12, 16, 22, 30, 40]
+  offs.forEach((o, j) => wide.push([`L${j + 1}`, String(o), ...epochs.map((_, k) => { const he = Math.min(15, k * 1.2); const x = o / 15; const ratio = x <= 0.5 ? 1.6 * x + 0.2 : x <= 2 ? -0.6 * x + 1.3 : x <= 4 ? -0.05 * x + 0.2 : 0
+    return (40 * he / 15 * ratio + 0.4 * g(r)).toFixed(1) })]))
+  for (let k = 0; k <= 20; k++) depth.push([day(k * 10), Math.min(15, k * 1.2).toFixed(1)])
+  return { wide, epochs, depth }
 }
 
 // ---------------------------------------------------------------- vẽ mặt cắt (SVG, không dùng thuộc tính style – CSP)
@@ -199,10 +202,10 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const [cat, setCat] = useState<Mod[]>([])
   const [name, setName] = useState('')
   const [rows, setRows] = useState<string[][]>([])
-  const [marks, setMarks] = useState<string[][]>([]); const [reads, setReads] = useState<string[][]>([]); const [depth, setDepth] = useState<string[][]>([])
+  const [wide, setWide] = useState<string[][]>([]); const [epochs, setEpochs] = useState<string[]>(['', '', '']); const [depth, setDepth] = useState<string[][]>([])
   const [kind, setKind] = useState(id === 'fc-structure' ? 'ELEVATION' : 'SETTLEMENT')
   const [dateMode, setDateMode] = useState<DateMode>('auto')
-  const dateCells = useMemo(() => spatial ? reads.map(r => r[1] ?? '') : rows.map(r => r[0] ?? ''), [spatial, reads, rows])
+  const dateCells = useMemo(() => spatial ? epochs : rows.map(r => r[0] ?? ''), [spatial, epochs, rows])
   const det = useMemo(() => resolveOrder(dateMode, dateCells), [dateMode, dateCells])
   const depthOrder = useMemo(() => resolveOrder(dateMode, depth.map(r => r[0] ?? '')).order, [dateMode, depth])
   const [he, setHe] = useState(''); const [dvm, setDvm] = useState(''); const [mark, setMark] = useState('')
@@ -228,7 +231,28 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const markCols: ColSpec[] = id === 'fc-structure'
     ? [{ key: 'c', label: t.mark, kind: 'text' }, { key: 'x', label: t.x, kind: 'num' }, { key: 'y', label: t.y, kind: 'num' }]
     : [{ key: 'c', label: t.mark, kind: 'text' }, { key: 'o', label: t.off, kind: 'num' }]
-  const readCols: ColSpec[] = [{ key: 'c', label: t.mark, kind: 'text' }, { key: 'd', label: t.date, kind: 'text' }, { key: 'v', label: kind === 'ELEVATION' ? t.elev : t.settle, kind: 'num' }]
+  const fixedN = markCols.length
+  const wideCols: ColSpec[] = useMemo(() => [...markCols, ...epochs.map((d, i) => ({ key: 'e' + i, label: d.trim() ? d.trim() : `${t.epoch} ${i + 1}`, kind: 'num' as const }))],
+    [epochs, id, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** Dán / nhập tệp bảng gộp: dòng tiêu đề có ngày → tự đặt các kỳ; bỏ cột STT thừa; trả dữ liệu theo vị trí cột. */
+  const wideCells = (cells: string[][]): string[][] | null => {
+    if (cells.length === 0) return null
+    const isD = (x: string) => !!x && (parseWith(x, 'dmy') ?? parseWith(x, 'ymd') ?? parseWith(x, 'mdy')) != null && !Number.isFinite(toNum(x))
+    const hi = cells.slice(0, 3).findIndex(r => r.filter(isD).length >= 1)
+    const body = hi >= 0 ? cells.slice(hi + 1) : cells
+    const stt = body.length > 1 && body.slice(0, 20).every((r, i, a) => /^\d+$/.test(r[0] ?? '') && (i === 0 || Number(r[0]) === Number(a[i - 1][0]) + 1))
+    let off = 0
+    if (hi >= 0) {
+      const head = cells[hi]; const first = head.findIndex(isD)
+      off = Math.max(0, first - fixedN) // cột thừa (STT…) đứng trước các cột cố định
+      setEpochs(head.slice(first).map(x => x.trim()).filter((x, k, a) => x !== '' || k < a.length - 1))
+    } else {
+      if (stt && (body[0]?.length ?? 0) > fixedN + epochs.length) off = 1
+      const w = Math.max(...body.map(r => r.length)) - off - fixedN
+      if (w > epochs.length) setEpochs(e => [...e, ...Array.from({ length: w - e.length }, () => '')])
+    }
+    return body.map(r => r.slice(off)).filter(r => r.some(x => (x ?? '').trim() !== ''))
+  }
   const depthCols: ColSpec[] = [{ key: 'd', label: t.date, kind: 'text' }, { key: 'D', label: t.drv.D, kind: 'num' }]
 
   // ---- đọc bảng → chuỗi
@@ -245,17 +269,25 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   }, [rows, drvKeys, t, det.order])
   const spParsed = useMemo(() => {
     const issues = new Map<string, string>(); const rd: { code: string; t: string; v: number }[] = []
-    reads.forEach((r, i) => {
-      if (!r.some(c => (c ?? '').trim())) return
-      const tt = isoT(r[1], det.order); const v = toNum(r[2] ?? '')
-      if (!tt) issues.set(`${i}-1`, t.badDate); else if (!Number.isFinite(v)) issues.set(`${i}-2`, t.badNum); else if ((r[0] ?? '').trim()) rd.push({ code: r[0].trim(), t: tt, v })
+    const et = epochs.map(d => d.trim() ? isoT(d, det.order) : null)
+    const badEpochs = epochs.map((d, j) => d.trim() && !et[j] ? j : -1).filter(j => j >= 0)
+    wide.forEach((r, i) => {
+      const code = (r[0] ?? '').trim(); if (!code) return
+      for (let c = 1; c < fixedN; c++) if ((r[c] ?? '').trim() && !Number.isFinite(toNum(r[c]))) issues.set(`${i}-${c}`, t.badNum)
+      et.forEach((tt, j) => {
+        const raw = (r[fixedN + j] ?? '').trim(); if (!raw) return
+        const v = toNum(raw)
+        if (!Number.isFinite(v)) issues.set(`${i}-${fixedN + j}`, t.badNum)
+        else if (!tt) issues.set(`${i}-${fixedN + j}`, t.badEp)
+        else rd.push({ code, t: tt, v })
+      })
     })
-    const mk = marks.filter(r => (r[0] ?? '').trim()).map(r => id === 'fc-structure' ? { code: r[0].trim(), x: toNum(r[1] ?? ''), y: toNum(r[2] ?? '') } : { code: r[0].trim(), offset: toNum(r[1] ?? '') })
+    const mk = wide.filter(r => (r[0] ?? '').trim()).map(r => id === 'fc-structure' ? { code: r[0].trim(), x: toNum(r[1] ?? ''), y: toNum(r[2] ?? '') } : { code: r[0].trim(), offset: toNum(r[1] ?? '') })
       .map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' && !Number.isFinite(v) ? null : v])))
     const dp = depth.map(r => ({ t: isoT(r[0], depthOrder), v: toNum(r[1] ?? '') })).filter(p => p.t && Number.isFinite(p.v)) as Pt[]
     const codes = [...new Set(rd.map(x => x.code))]
-    return { issues, rd, mk, dp, codes }
-  }, [reads, marks, depth, id, t, det.order, depthOrder])
+    return { issues, rd, mk, dp, codes, badEpochs }
+  }, [wide, epochs, depth, id, t, det.order, depthOrder, fixedN])
 
   // ---- chuỗi mục tiêu + điều khiển cho mô hình
   const modelSeries = (): { series: { name: string; points: Pt[] }[]; drivers: Record<string, string> } => {
@@ -310,10 +342,10 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   }
   const sample = () => {
     setRes(null); setSpRes(null); setLagRes(null); setGradRes(null)
-    if (spatial) { const s = sampleMarks(id); setMarks(s.marks); setReads(s.reads); setDepth(s.depth); setKind(id === 'fc-structure' ? 'ELEVATION' : 'SETTLEMENT'); if (id === 'fc-excavation') setHe('15') }
+    if (spatial) { const s = sampleMarks(id); setWide(s.wide); setEpochs(s.epochs); setDepth(s.depth); setKind(id === 'fc-structure' ? 'ELEVATION' : 'SETTLEMENT'); if (id === 'fc-excavation') setHe('15') }
     else { setRows(sampleSeries(id)); if (id === 'fc-dam') { setDamH('60'); setBaseEl('100'); setSensorH('50') } if (id === 'fc-seepage') setGradL('5'); if (id === 'fc-embankment') setLen('5') }
   }
-  const clear = () => { setRows([]); setMarks([]); setReads([]); setDepth([]); setRes(null); setSpRes(null); setLagRes(null); setGradRes(null) }
+  const clear = () => { setRows([]); setWide([]); setEpochs(['', '', '']); setDepth([]); setRes(null); setSpRes(null); setLagRes(null); setGradRes(null) }
   const ExportBar = ({ path, b }: { path: string; b: unknown }) => <>
     <span className="grow" /><span className="muted small">{tx.export}</span>
     {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(path, f, b)}
@@ -329,12 +361,16 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
       <DatePick mode={dateMode} setMode={m => { setDateMode(m); setRes(null) }} det={det} cells={dateCells} />
       {!spatial && <SheetGrid id={id} lang={lang} cols={seriesCols} rows={rows} setRows={r => { setRows(r); setRes(null) }} issues={parsed.issues} />}
       {spatial && <>
-        <div className="fc-grid2">
-          <div><h4>{t.marks}</h4><SheetGrid id={id + '-m'} lang={lang} cols={markCols} rows={marks} setRows={r => { setMarks(r); setSpRes(null) }} minRows={8} /></div>
-          <div><h4>{t.reads}</h4>
-            <label className="fc-inline">{t.kind}<select value={kind} onChange={e => setKind(e.target.value)}><option value="ELEVATION">{t.elev}</option><option value="SETTLEMENT">{t.settle}</option></select></label>
-            <SheetGrid id={id + '-r'} lang={lang} cols={readCols} rows={reads} setRows={r => { setReads(r); setSpRes(null); setRes(null) }} issues={spParsed.issues} /></div>
-        </div>
+        <h4>{t.reads}</h4>
+        <p className="muted small">{t.wideHint}</p>
+        <label className="fc-inline">{t.kind}<select value={kind} onChange={e => setKind(e.target.value)}><option value="ELEVATION">{t.elev}</option><option value="SETTLEMENT">{t.settle}</option></select></label>
+        <fieldset className="fc-epochs"><legend>{t.epochs}</legend>
+          {epochs.map((d, j) => <label key={j} className={spParsed.badEpochs.includes(j) ? 'bad' : ''}>{t.epoch} {j + 1}
+            <input value={d} placeholder="dd/mm/yyyy" onChange={e => { const v = e.target.value; setEpochs(x => x.map((y, k) => k === j ? v : y)); setSpRes(null); setRes(null) }} /></label>)}
+          <button type="button" className="small" onClick={() => setEpochs(x => [...x, ''])}>{t.addEp}</button>
+          <button type="button" className="small" disabled={epochs.length <= 1} onClick={() => { setEpochs(x => x.slice(0, -1)); setWide(w => w.map(r => r.slice(0, fixedN + epochs.length - 1))) }}>{t.delEp}</button>
+        </fieldset>
+        <SheetGrid id={id + '-w'} lang={lang} cols={wideCols} rows={wide} setRows={r => { setWide(r); setSpRes(null); setRes(null) }} issues={spParsed.issues} minRows={10} onCells={wideCells} />
         {id === 'fc-excavation' && <div className="fc-grid2">
           <div className="fc-params"><label>{t.he}<input value={he} onChange={e => setHe(e.target.value)} inputMode="decimal" /></label><label>{t.dvm}<input value={dvm} onChange={e => setDvm(e.target.value)} inputMode="decimal" /></label></div>
           <div><h4>{t.depthTab}</h4><SheetGrid id={id + '-d'} lang={lang} cols={depthCols} rows={depth} setRows={r => { setDepth(r); setRes(null) }} minRows={6} /></div>

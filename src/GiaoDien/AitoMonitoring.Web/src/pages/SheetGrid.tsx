@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fold, readTextFile, readXlsx, smartPaste, splitCells, toCsv, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
+import { cleanNum, fold, readTextFile, readXlsx, smartPaste, splitCells, toCsv, toNum, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
 
 /**
  * Bảng nhập kiểu Excel cho Tools (chủ dự án 28/11/2026): dán thông minh (nhận cột theo tiêu đề, bỏ STT/tiêu đề, chuẩn hóa số),
@@ -11,6 +11,7 @@ const T = {
     paste: 'Dán', file: 'Nhập tệp', template: 'Tải mẫu', export: 'Xuất CSV', insert: 'Chèn dòng', del: 'Xóa dòng', undo: 'Hoàn tác', redo: 'Làm lại', clear: 'Xóa bảng',
     more: '+ 20 dòng', drop: 'Thả tệp Excel (.xlsx), .csv, .txt vào đây',
     pasted: (n: number, how: string, skip: number) => `Đã nhập ${n} dòng${how ? ' · nhận cột theo tiêu đề: ' + how : ''}${skip ? ` · bỏ ${skip} dòng tiêu đề / trống` : ''}.`,
+    replaced: 'Đã thay toàn bộ bảng bằng số liệu vừa dán (Ctrl+Z để hoàn tác).',
     filled: (n: number) => `Đã điền ${n} ô.`, cleared: (n: number) => `Đã xóa ${n} ô.`, copied: (n: number) => `Đã copy ${n} ô (dán được vào Excel).`,
     fileErr: 'Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.', clipErr: 'Trình duyệt chưa cho đọc clipboard – bấm vào một ô rồi nhấn Ctrl+V.',
     sheetUsed: (s: string) => `Trang tính "${s}"`, tips: 'Mẹo: Ctrl+V dán khối từ Excel/Word/PDF · kéo chuột hoặc Shift+mũi tên để chọn nhiều ô · Delete xóa · Ctrl+Z hoàn tác.',
@@ -19,6 +20,7 @@ const T = {
     paste: 'Paste', file: 'Import file', template: 'Template', export: 'Export CSV', insert: 'Insert row', del: 'Delete rows', undo: 'Undo', redo: 'Redo', clear: 'Clear table',
     more: '+ 20 rows', drop: 'Drop an Excel (.xlsx), .csv or .txt file here',
     pasted: (n: number, how: string, skip: number) => `Imported ${n} rows${how ? ' · columns matched by header: ' + how : ''}${skip ? ` · skipped ${skip} header / empty rows` : ''}.`,
+    replaced: 'The whole table was replaced by the pasted data (Ctrl+Z to undo).',
     filled: (n: number) => `Filled ${n} cells.`, cleared: (n: number) => `Cleared ${n} cells.`, copied: (n: number) => `Copied ${n} cells (paste into Excel).`,
     fileErr: 'Cannot read the file – use .xlsx, .csv or .txt.', clipErr: 'The browser does not allow reading the clipboard – click a cell and press Ctrl+V.',
     sheetUsed: (s: string) => `Sheet "${s}"`, tips: 'Tip: Ctrl+V pastes a block from Excel/Word/PDF · drag or Shift+arrows to select cells · Delete clears · Ctrl+Z undoes.',
@@ -27,7 +29,7 @@ const T = {
 
 interface Pos { r: number; c: number }
 
-export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview }: {
+export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview, onCells }: {
   id: string; cols: ColSpec[]; rows: string[][]; setRows: (r: string[][]) => void; lang: string
   /** Lỗi theo ô: khóa "r-c" → lý do (tô đỏ + chú thích). */
   issues?: Map<string, string>
@@ -43,6 +45,8 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   autoWidth?: boolean
   /** Cột chỉ đọc cuối bảng – giá trị hệ thống hiểu được từ dòng (vd. góc 51°52′07″ đọc từ "515207"). */
   preview?: { label: string; value: (r: number) => string | undefined }
+  /** Bảng có tiêu đề động (vd. các kỳ đo theo ngày): nhận ô đã tách khi dán / nhập tệp, tự đọc dòng tiêu đề; trả các dòng dữ liệu theo vị trí cột, hoặc null để dán thông minh như thường. */
+  onCells?: (cells: string[][]) => string[][] | null
 }) {
   const L = lang === 'en' ? T.en : T.vi
   const [extra, setExtra] = useState(0)
@@ -64,8 +68,14 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     while (x.length && x[x.length - 1].every(v => !v.trim())) x.pop()
     return x
   }, [cols, autoWidth])
-  const parse = (text: string, cs: ColSpec[]): PasteResult => autoWidth
-    ? { rows: splitCells(text).cells, mapped: [], skipped: 0, delimiter: '' } : smartPaste(text, cs)
+  const parse = (text: string, cs: ColSpec[]): PasteResult => {
+    if (autoWidth) return { rows: splitCells(text).cells, mapped: [], skipped: 0, delimiter: '' }
+    if (onCells && cs.length === cols.length) {
+      const sp = splitCells(text); const got = onCells(sp.cells)
+      if (got) return { rows: got.map(r => r.map((v, j) => cols[j] && cols[j].kind !== 'text' && cols[j].kind !== 'angle' && Number.isFinite(toNum(v)) ? cleanNum(v) : (v ?? '').trim())), mapped: [], skipped: sp.cells.length - got.length, delimiter: sp.delimiter }
+    }
+    return smartPaste(text, cs)
+  }
   /** Ghi thay đổi (lưu bản cũ để hoàn tác). coalesce: gõ liên tục trong cùng một ô = một bước hoàn tác. */
   const commit = useCallback((next: string[][], coalesce?: string) => {
     if (!coalesce || coalesce !== lastCell.current) { past.current.push(rows); if (past.current.length > 100) past.current.shift(); future.current = [] }
@@ -100,12 +110,19 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
       for (let r = sel.r0; r <= sel.r1; r++) for (let c = sel.c0; c <= sel.c1; c++) put(next, r, c, text.trim())
       commit(next); setInfo(L.filled(selCount)); return true
     }
-    if (single) return false
+    if (single) {
+      // một ô số: chuẩn hóa như khi dán khối ("1.234,5" → 1234.5)
+      const col = cols[at.c]; const v = text.trim()
+      if (col && col.kind !== 'text' && col.kind !== 'angle' && Number.isFinite(toNum(v))) { const next = copyRows(); put(next, at.r, at.c, cleanNum(v)); commit(next); return true }
+      return false
+    }
     const res = parse(text, at.c === 0 ? cols : cols.slice(at.c))
-    const next = copyRows()
+    // dán cả bảng (nhiều dòng) vào ô đầu tiên → THAY toàn bộ bảng: không để sót dòng cũ ở dưới
+    const whole = at.r === 0 && at.c === 0 && res.rows.length > 1
+    const next = whole ? [] : copyRows()
     res.rows.forEach((row, i) => row.forEach((v, j) => { if (autoWidth || at.c + j < width) put(next, at.r + i, at.c + j, v) }))
     commit(next)
-    setInfo(L.pasted(res.rows.length, res.mapped.join(', '), res.skipped))
+    setInfo(L.pasted(res.rows.length, res.mapped.join(', '), res.skipped) + (whole && rows.length > res.rows.length ? ' ' + L.replaced : ''))
     setAnchor({ r: at.r, c: at.c }); setFocus({ r: at.r + Math.max(0, res.rows.length - 1), c: Math.min(width - 1, at.c + Math.max(0, (res.rows[0]?.length ?? 1) - 1)) })
     return true
   }

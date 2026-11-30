@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe.Fem;
 
 /// <summary>Điều kiện biên nhiệt trên một cạnh đa giác: đối lưu h(T − T∞) (h W/m²K, T∞ °C), nhiệt độ áp đặt, hoặc cách nhiệt (null).</summary>
@@ -128,7 +129,7 @@ public static class Section2D
             if ((mask & 1) != 0) fix[2 * i] = 0;
             if ((mask & 2) != 0) fix[2 * i + 1] = 0;
         }
-        if (fix.Count == 0) return new([], [], [], [], [], [], [], [], new(0, double.NaN, false), ResultStatus.ModelInvalid, "Không có nút ngàm – hệ biến hình");
+        if (fix.Count == 0) return new([], [], [], [], [], [], [], [], new(0, double.NaN, false), ResultStatus.ModelInvalid, Lx.T("Không có nút ngàm – hệ biến hình", "No fixed nodes – the system is a mechanism"));
         k.ApplyDirichlet(f, fix);
         var (u, info) = Solver.Cg(k.Build(), f, 1e-11);
         var ne = m.Tri.Length; double[] sx = new double[ne], sy = new double[ne], txy = new double[ne], sz = new double[ne], s1 = new double[ne], s3 = new double[ne];
@@ -145,6 +146,6 @@ public static class Section2D
             s1[e] = cc + rr; s3[e] = cc - rr;
         }
         return new([.. Enumerable.Range(0, n).Select(i => u[2 * i])], [.. Enumerable.Range(0, n).Select(i => u[2 * i + 1])], sx, sy, txy, sz, s1, s3, info,
-            info.Converged ? ResultStatus.Valid : ResultStatus.CalculationFailed, info.Converged ? null : "Bộ giải không hội tụ – không phát hành kết quả (R07.3 T13)");
+            info.Converged ? ResultStatus.Valid : ResultStatus.CalculationFailed, info.Converged ? null : Lx.T("Bộ giải không hội tụ – không phát hành kết quả (R07.3 T13)", "The solver did not converge – no result issued (R07.3 T13)"));
     }
 }

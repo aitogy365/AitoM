@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe.Fem;
 
 /// <summary>
@@ -217,7 +218,7 @@ public static class ArchDam
     public static Result Solve(Geometry g, Material mat, Mesh mesh, double waterLevel, double deltaT, bool selfWeight, double gammaW = 9810)
     {
         if (!(g.ExtradosRadius > 0 && g.HalfAngleDeg > 0 && g.HalfAngleDeg < 90 && g.Height > 0 && g.ThicknessBase > 0 && g.ThicknessCrest > 0))
-            return Fail("Hình học vòm chưa đủ / không hợp lệ (R, góc, chiều cao, chiều dày)");
+            return Fail(Lx.T("Hình học vòm chưa đủ / không hợp lệ (R, góc, chiều cao, chiều dày)", "Arch geometry incomplete / invalid (R, angle, height, thickness)"));
         int na = mesh.Arc, nt = mesh.Through, nz = mesh.Up;
         var th = g.HalfAngleDeg * Math.PI / 180;
         int Id(int i, int j, int k) => (k * (nt + 1) + j) * (na + 1) + i;
@@ -249,7 +250,7 @@ public static class ArchDam
         foreach (var n in left.Concat(right).Concat(bottom)) { fixedD.Add(3 * n); fixedD.Add(3 * n + 1); fixedD.Add(3 * n + 2); }
         double[]? dts = deltaT != 0 ? [.. Enumerable.Repeat(deltaT, elems.Count)] : null;
         var sol = hx.Solve(dts, loads, fixedD);
-        if (!sol.Info.Converged) return Fail("Bộ giải 3D không hội tụ – không phát hành kết quả (R07.3 T13)", sol.Info);
+        if (!sol.Info.Converged) return Fail(Lx.T("Bộ giải 3D không hội tụ – không phát hành kết quả (R07.3 T13)", "The 3D solver did not converge – no result issued (R07.3 T13)"), sol.Info);
         double Ur(int n) { var p = nodes[n]; var r = Math.Sqrt(p[0] * p[0] + p[1] * p[1]); return (sol.U[3 * n] * p[0] + sol.U[3 * n + 1] * p[1]) / r; }
         var mid = na / 2; var kc = nz / 2;
         // ứng suất vòng / đứng theo phần tử (đổi sang trụ tại tâm phần tử)
@@ -269,7 +270,7 @@ public static class ArchDam
         var pts = new List<double[]>(); var rd = new List<double>();
         for (var k = 0; k <= nz; k++) for (var i = 0; i <= na; i++) { var n = Id(i, nt, k); pts.Add(nodes[n]); rd.Add(Ur(n)); }
         return new(Ur(Id(mid, nt, kc)), Ur(Id(mid, nt, nz)), hoopMinC, hoopMaxT, vertMaxT, lt, rt, bz, sol.Info, ResultStatus.Valid,
-            "Giả thiết nền và vai cứng (ngàm) – chuyển vị thực tế lớn hơn khi nền biến dạng; dùng để so sánh xu thế và lực đẩy vai, không thay thẩm định thiết kế.",
+            Lx.T("Giả thiết nền và vai cứng (ngàm) – chuyển vị thực tế lớn hơn khi nền biến dạng; dùng để so sánh xu thế và lực đẩy vai, không thay thẩm định thiết kế.", "Rigid (fixed) foundation and abutments assumed – real displacements are larger with a deformable foundation; use for trends and abutment thrust, not as a design review."),
             [.. pts], [.. rd]);
     }
 

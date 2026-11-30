@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe;
 
 /// <summary>
@@ -28,13 +29,16 @@ public static class Evidence
         [Mechanisms.AbnormalDisplacement] = ["HST"],
     };
 
-    private static readonly Dictionary<string, string> MechVi = new()
+    private static readonly Dictionary<string, (string Vi, string En)> MechVi = new()
     {
-        [Mechanisms.Sliding] = "trượt thân đập", [Mechanisms.BaseContactLoss] = "mất tiếp xúc đáy đập", [Mechanisms.AbnormalSeepage] = "thấm bất thường",
-        [Mechanisms.DrainageDegradation] = "suy giảm thoát nước", [Mechanisms.InternalErosion] = "xói ngầm", [Mechanisms.ThermalCracking] = "nứt / biến dạng nhiệt",
-        [Mechanisms.AbutmentInstability] = "mất ổn định vai đập", [Mechanisms.AbnormalDisplacement] = "chuyển vị bất thường", [Mechanisms.InstrumentFault] = "lỗi thiết bị",
+        [Mechanisms.Sliding] = ("trượt thân đập", "dam body sliding"), [Mechanisms.BaseContactLoss] = ("mất tiếp xúc đáy đập", "loss of base contact"),
+        [Mechanisms.AbnormalSeepage] = ("thấm bất thường", "abnormal seepage"), [Mechanisms.DrainageDegradation] = ("suy giảm thoát nước", "drainage degradation"),
+        [Mechanisms.InternalErosion] = ("xói ngầm", "internal erosion"), [Mechanisms.ThermalCracking] = ("nứt / biến dạng nhiệt", "thermal cracking / deformation"),
+        [Mechanisms.AbutmentInstability] = ("mất ổn định vai đập", "abutment instability"), [Mechanisms.AbnormalDisplacement] = ("chuyển vị bất thường", "abnormal displacement"),
+        [Mechanisms.InstrumentFault] = ("lỗi thiết bị", "instrument fault"),
     };
-    public static string NameVi(string mech) => MechVi.GetValueOrDefault(mech, mech);
+    /// <summary>Tên cơ chế theo ngôn ngữ hiện hành (Lx – Dam Safe chạy nền mặc định tiếng Việt).</summary>
+    public static string NameVi(string mech) => MechVi.TryGetValue(mech, out var v) ? Lx.T(v.Vi, v.En) : mech;
 
     public static IReadOnlyList<Assessment> Assess(IEnumerable<Finding> findings)
     {
@@ -50,8 +54,8 @@ public static class Evidence
             var indepClean = sup.Where(f => !faultKeys.Contains(f.IndependenceKey)).Select(f => f.IndependenceKey).Distinct().Count();
             var gaps = new List<string>();
             var have = all.Select(f => f.SourceModule).ToHashSet();
-            foreach (var need in Needs.GetValueOrDefault(g.Key.Mechanism, [])) if (!have.Contains(need)) gaps.Add($"Thiếu bằng chứng {need}");
-            var poorQ = all.Count(f => f.Quality != "ACCEPTED"); if (poorQ > 0) gaps.Add($"{poorQ} phát hiện có chất lượng dữ liệu chưa đạt – không tính");
+            foreach (var need in Needs.GetValueOrDefault(g.Key.Mechanism, [])) if (!have.Contains(need)) gaps.Add(Lx.T($"Thiếu bằng chứng {need}", $"Missing {need} evidence"));
+            var poorQ = all.Count(f => f.Quality != "ACCEPTED"); if (poorQ > 0) gaps.Add(Lx.T($"{poorQ} phát hiện có chất lượng dữ liệu chưa đạt – không tính", $"{poorQ} findings have unacceptable data quality – not counted"));
             var conflict = indepClean > 0 && aga.Count > 0;
             string status = indepClean >= 2 && aga.Count == 0 ? EvidenceStatus.Supported
                 : indepClean >= 1 ? EvidenceStatus.Inconclusive
@@ -59,16 +63,16 @@ public static class Evidence
             var interp = new List<string>();
             if (indepClean > 0)
             {
-                interp.Add($"Ứng xử thật của công trình liên quan {NameVi(g.Key.Mechanism)}");
-                interp.Add(faultKeys.Count > 0 || indep > indepClean ? "Lỗi / trôi thiết bị ở nguồn chung của các cảm biến" : "Lỗi / trôi thiết bị đo (cần kiểm tra hiện trường, đo đối chứng)");
-                interp.Add("Ảnh hưởng tải trọng / vận hành chưa được mô hình hóa (mực nước, nhiệt độ, sự kiện vận hành)");
+                interp.Add(Lx.T($"Ứng xử thật của công trình liên quan {NameVi(g.Key.Mechanism)}", $"Real structural behaviour related to {NameVi(g.Key.Mechanism)}"));
+                interp.Add(faultKeys.Count > 0 || indep > indepClean ? Lx.T("Lỗi / trôi thiết bị ở nguồn chung của các cảm biến", "Fault / drift at the common source of the sensors") : Lx.T("Lỗi / trôi thiết bị đo (cần kiểm tra hiện trường, đo đối chứng)", "Instrument fault / drift (field check and reference reading needed)"));
+                interp.Add(Lx.T("Ảnh hưởng tải trọng / vận hành chưa được mô hình hóa (mực nước, nhiệt độ, sự kiện vận hành)", "Unmodelled load / operating effects (water level, temperature, operating events)"));
             }
             var plain = status switch
             {
-                EvidenceStatus.Supported => $"Có {indepClean} nguồn độc lập cùng cho thấy dấu hiệu {NameVi(g.Key.Mechanism)} tại {g.Key.Location} – cần kỹ sư xác minh.",
-                EvidenceStatus.Inconclusive => $"Có dấu hiệu {NameVi(g.Key.Mechanism)} tại {g.Key.Location} nhưng chưa đủ bằng chứng độc lập" + (conflict ? " và có bằng chứng ngược chiều." : "."),
-                EvidenceStatus.Refuted => $"Các số liệu hiện có không ủng hộ {NameVi(g.Key.Mechanism)} tại {g.Key.Location}.",
-                _ => $"Chưa đủ số liệu để đánh giá {NameVi(g.Key.Mechanism)} tại {g.Key.Location}.",
+                EvidenceStatus.Supported => Lx.T($"Có {indepClean} nguồn độc lập cùng cho thấy dấu hiệu {NameVi(g.Key.Mechanism)} tại {g.Key.Location} – cần kỹ sư xác minh.", $"{indepClean} independent sources indicate {NameVi(g.Key.Mechanism)} at {g.Key.Location} – engineering verification needed."),
+                EvidenceStatus.Inconclusive => Lx.T($"Có dấu hiệu {NameVi(g.Key.Mechanism)} tại {g.Key.Location} nhưng chưa đủ bằng chứng độc lập", $"Signs of {NameVi(g.Key.Mechanism)} at {g.Key.Location} but not enough independent evidence") + (conflict ? Lx.T(" và có bằng chứng ngược chiều.", " and there is contrary evidence.") : "."),
+                EvidenceStatus.Refuted => Lx.T($"Các số liệu hiện có không ủng hộ {NameVi(g.Key.Mechanism)} tại {g.Key.Location}.", $"The available data do not support {NameVi(g.Key.Mechanism)} at {g.Key.Location}."),
+                _ => Lx.T($"Chưa đủ số liệu để đánh giá {NameVi(g.Key.Mechanism)} tại {g.Key.Location}.", $"Not enough data to assess {NameVi(g.Key.Mechanism)} at {g.Key.Location}."),
             };
             res.Add(new(g.Key.Mechanism, g.Key.Location, status, indepClean, aga.Count, sup, aga, gaps, interp, conflict, plain));
         }

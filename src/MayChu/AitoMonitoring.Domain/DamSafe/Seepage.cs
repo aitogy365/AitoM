@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe;
 
 /// <summary>Một kết quả số có trạng thái + lý do (null khi không tính được – không bao giờ 0 giả).</summary>
@@ -22,17 +23,17 @@ public static class Seepage
     /// <summary>Đổi áp suất đo (kPa) sang áp lực dư: tuyệt đối → trừ khí quyển (bắt buộc có số đo khí quyển).</summary>
     public static Calc<double> GaugePressure(double pressureKpa, bool absolute, double? atmosphericKpa)
     {
-        if (!double.IsFinite(pressureKpa)) return Calc<double>.No(ResultStatus.InsufficientData, "Thiếu số đo áp lực");
+        if (!double.IsFinite(pressureKpa)) return Calc<double>.No(ResultStatus.InsufficientData, Lx.T("Thiếu số đo áp lực", "Missing pressure reading"));
         if (!absolute) return Calc<double>.Ok(pressureKpa);
         return atmosphericKpa is { } a && double.IsFinite(a) ? Calc<double>.Ok(pressureKpa - a)
-            : Calc<double>.No(ResultStatus.InsufficientData, "Cảm biến áp suất tuyệt đối: thiếu số đo khí quyển đồng thời – không quy đổi (R07.2 T07)");
+            : Calc<double>.No(ResultStatus.InsufficientData, Lx.T("Cảm biến áp suất tuyệt đối: thiếu số đo khí quyển đồng thời – không quy đổi (R07.2 T07)", "Absolute pressure sensor: no simultaneous atmospheric reading – not converted (R07.2 T07)"));
     }
 
     /// <summary>Cột nước tổng H = z + u/γw (m). Thiếu cao độ đầu đo → chặn kết luận (T06).</summary>
     public static Calc<double> Head(double? gaugeKpa, double? tipElevation, double gammaW = GammaW)
     {
-        if (tipElevation is not { } z || !double.IsFinite(z)) return Calc<double>.No(ResultStatus.InsufficientData, "Thiếu cao độ đầu đo – không tính cột nước tổng (R07.2 T06)");
-        if (gaugeKpa is not { } u || !double.IsFinite(u)) return Calc<double>.No(ResultStatus.InsufficientData, "Thiếu áp lực");
+        if (tipElevation is not { } z || !double.IsFinite(z)) return Calc<double>.No(ResultStatus.InsufficientData, Lx.T("Thiếu cao độ đầu đo – không tính cột nước tổng (R07.2 T06)", "Missing tip elevation – total head not computed (R07.2 T06)"));
+        if (gaugeKpa is not { } u || !double.IsFinite(u)) return Calc<double>.No(ResultStatus.InsufficientData, Lx.T("Thiếu áp lực", "Missing pressure"));
         return Calc<double>.Ok(z + u / gammaW);
     }
 
@@ -40,10 +41,10 @@ public static class Seepage
     public static Calc<double> Gradient(double h1, double h2, double lengthM, string? zone1, string? zone2)
     {
         if (string.IsNullOrWhiteSpace(zone1) || string.IsNullOrWhiteSpace(zone2))
-            return Calc<double>.No(ResultStatus.InsufficientData, "Chưa khai báo vùng thủy lực của hai đầu đo");
+            return Calc<double>.No(ResultStatus.InsufficientData, Lx.T("Chưa khai báo vùng thủy lực của hai đầu đo", "Hydraulic zone of the two piezometers not declared"));
         if (!string.Equals(zone1, zone2, StringComparison.OrdinalIgnoreCase))
-            return Calc<double>.No(ResultStatus.NotApplicable, $"Hai đầu đo khác vùng thủy lực ({zone1} ≠ {zone2}) – không tính gradient (R07.2 T05)");
-        if (!(lengthM > 0)) return Calc<double>.No(ResultStatus.NotApplicable, "Khoảng cách đường thấm phải > 0");
+            return Calc<double>.No(ResultStatus.NotApplicable, Lx.T($"Hai đầu đo khác vùng thủy lực ({zone1} ≠ {zone2}) – không tính gradient (R07.2 T05)", $"The two piezometers are in different hydraulic zones ({zone1} ≠ {zone2}) – no gradient (R07.2 T05)"));
+        if (!(lengthM > 0)) return Calc<double>.No(ResultStatus.NotApplicable, Lx.T("Khoảng cách đường thấm phải > 0", "The seepage path length must be > 0"));
         return Calc<double>.Ok((h1 - h2) / lengthM);
     }
 
@@ -57,10 +58,10 @@ public static class Seepage
     public static UpliftResult UpliftHorizontal(IReadOnlyList<(double X, double U)> pts, double baseLength)
     {
         var p = pts.Where(q => double.IsFinite(q.X) && double.IsFinite(q.U)).OrderBy(q => q.X).ToList();
-        if (p.Count < 2) return new(double.NaN, double.NaN, null, ResultStatus.InsufficientData, "Cần ≥ 2 điểm áp lực trên đáy");
+        if (p.Count < 2) return new(double.NaN, double.NaN, null, ResultStatus.InsufficientData, Lx.T("Cần ≥ 2 điểm áp lực trên đáy", "At least 2 pressure points on the base are needed"));
         if (Math.Abs(p[0].X) > 1e-9 || Math.Abs(p[^1].X - baseLength) > 1e-9)
             return new(double.NaN, double.NaN, null, ResultStatus.InsufficientData,
-                $"Phân bố áp lực phải phủ toàn đáy 0 – {baseLength} m (hình học chưa đủ – R08 P1-04); bổ sung giá trị biên thượng/hạ lưu");
+                Lx.T($"Phân bố áp lực phải phủ toàn đáy 0 – {baseLength} m (hình học chưa đủ – R08 P1-04); bổ sung giá trị biên thượng/hạ lưu", $"The pressure distribution must cover the whole base 0 – {baseLength} m (geometry incomplete – R08 P1-04); add upstream/downstream boundary values"));
         double U = 0, M = 0;
         for (var i = 0; i + 1 < p.Count; i++)
         {
@@ -79,7 +80,7 @@ public static class Seepage
     /// </summary>
     public static SurfaceForce PressureOnSurface(IReadOnlyList<(double X, double Y, double U)> nodes)
     {
-        if (nodes.Count < 2) return new(double.NaN, double.NaN, double.NaN, ResultStatus.InsufficientData, "Cần ≥ 2 nút");
+        if (nodes.Count < 2) return new(double.NaN, double.NaN, double.NaN, ResultStatus.InsufficientData, Lx.T("Cần ≥ 2 nút", "At least 2 nodes are needed"));
         double fx = 0, fy = 0, mz = 0;
         for (var i = 0; i + 1 < nodes.Count; i++)
         {
@@ -123,10 +124,10 @@ public static class Seepage
     public static FlowFit NormalizeFlow(IReadOnlyList<(DateTimeOffset T, double Q, double DeltaH)> data, int minPoints = 12)
     {
         var p = data.Where(d => d.Q > 0 && d.DeltaH > 0 && double.IsFinite(d.Q) && double.IsFinite(d.DeltaH)).OrderBy(d => d.T).ToList();
-        if (p.Count < minPoints) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.InsufficientData, $"Cần ≥ {minPoints} cặp Q, ΔH dương; có {p.Count}");
+        if (p.Count < minPoints) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.InsufficientData, Lx.T($"Cần ≥ {minPoints} cặp Q, ΔH dương; có {p.Count}", $"At least {minPoints} positive Q, ΔH pairs are needed; got {p.Count}"));
         var lx = p.Select(d => Math.Log(d.DeltaH)).ToArray(); var ly = p.Select(d => Math.Log(d.Q)).ToArray();
         double mx = lx.Average(), my = ly.Average(), sxx = lx.Sum(v => (v - mx) * (v - mx));
-        if (sxx < 1e-10) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.NotApplicable, "Cột nước gần như không đổi – không tách được ảnh hưởng ΔH");
+        if (sxx < 1e-10) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.NotApplicable, Lx.T("Cột nước gần như không đổi – không tách được ảnh hưởng ΔH", "The head is almost constant – the ΔH effect cannot be separated"));
         var n = lx.Zip(ly).Sum(z => (z.First - mx) * (z.Second - my)) / sxx; var c0 = my - n * mx;
         var res = lx.Zip(ly).Select(z => z.Second - (c0 + n * z.First)).ToArray();
         double sst = ly.Sum(v => (v - my) * (v - my)), sse = res.Sum(v => v * v);
@@ -152,13 +153,13 @@ public static class Seepage
     public static DrainIndex DrainEffectiveness(IReadOnlyList<(DateTimeOffset T, double HUp, double HDrain, double HDown)> data, double levelTol = 1.0, double recentFraction = 0.25)
     {
         var p = data.Where(d => double.IsFinite(d.HUp) && double.IsFinite(d.HDrain) && double.IsFinite(d.HDown) && d.HUp - d.HDown > 0.5).OrderBy(d => d.T).ToList();
-        if (p.Count < 16) return new(null, null, null, 0, 0, ResultStatus.InsufficientData, "Cần ≥ 16 lần đo đồng thời thượng lưu – hàng thoát nước – hạ lưu");
+        if (p.Count < 16) return new(null, null, null, 0, 0, ResultStatus.InsufficientData, Lx.T("Cần ≥ 16 lần đo đồng thời thượng lưu – hàng thoát nước – hạ lưu", "At least 16 simultaneous upstream – drain – downstream readings are needed"));
         var cut = (int)(p.Count * (1 - recentFraction));
         var recent = p.Skip(cut).ToList(); var hRef = recent.Select(d => d.HUp).OrderBy(v => v).ElementAt(recent.Count / 2);
         static double R((DateTimeOffset T, double HUp, double HDrain, double HDown) d) => (d.HUp - d.HDrain) / (d.HUp - d.HDown);
         var rb = p.Take(cut).Where(d => Math.Abs(d.HUp - hRef) <= levelTol).Select(R).ToList();
         var rr = recent.Where(d => Math.Abs(d.HUp - hRef) <= levelTol).Select(R).ToList();
-        if (rb.Count < 4 || rr.Count < 4) return new(null, null, null, rb.Count, rr.Count, ResultStatus.InsufficientData, $"Không đủ lần đo ở cùng mực nước hồ ≈ {hRef:0.00} ± {levelTol} m để so sánh");
+        if (rb.Count < 4 || rr.Count < 4) return new(null, null, null, rb.Count, rr.Count, ResultStatus.InsufficientData, Lx.T($"Không đủ lần đo ở cùng mực nước hồ ≈ {hRef:0.00} ± {levelTol} m để so sánh", $"Not enough readings at the same reservoir level ≈ {hRef:0.00} ± {levelTol} m to compare"));
         var b = Anomaly.RobustScale(rb).Median; var r = Anomaly.RobustScale(rr).Median;
         return new(b, r, r - b, rb.Count, rr.Count, ResultStatus.Valid, null);
     }
@@ -175,11 +176,11 @@ public static class Seepage
     {
         var sup = new List<string>(); var ag = new List<string>(); var gap = new List<string>();
         void Add(bool? v, string yes, string no, string unknown) { if (v is true) sup.Add(yes); else if (v is false) ag.Add(no); else gap.Add(unknown); }
-        Add(x.FlowRisingAtSameHead, "Lưu lượng thấm tăng ở cùng cột nước", "Lưu lượng ổn định ở cùng cột nước", "Chưa có quan hệ lưu lượng – cột nước đủ tin cậy");
-        Add(x.GradientRising, "Gradient thấm tăng", "Gradient thấm ổn định", "Chưa tính được gradient cùng vùng thủy lực");
-        Add(x.DeformationNearby, "Biến dạng bất thường lân cận", "Không có biến dạng bất thường lân cận", "Chưa có số liệu biến dạng lân cận");
-        if (x.FieldTurbidOrMaterial) sup.Add("Hiện trường ghi nhận nước đục / mang vật liệu");
-        if (x.FieldSinkholeOrWetSpot) sup.Add("Hiện trường ghi nhận hố sụt / vùng ẩm mới");
+        Add(x.FlowRisingAtSameHead, Lx.T("Lưu lượng thấm tăng ở cùng cột nước", "Seepage flow rising at the same head"), Lx.T("Lưu lượng ổn định ở cùng cột nước", "Seepage flow stable at the same head"), Lx.T("Chưa có quan hệ lưu lượng – cột nước đủ tin cậy", "No reliable flow – head relation yet"));
+        Add(x.GradientRising, Lx.T("Gradient thấm tăng", "Seepage gradient rising"), Lx.T("Gradient thấm ổn định", "Seepage gradient stable"), Lx.T("Chưa tính được gradient cùng vùng thủy lực", "No same-zone gradient computed yet"));
+        Add(x.DeformationNearby, Lx.T("Biến dạng bất thường lân cận", "Abnormal deformation nearby"), Lx.T("Không có biến dạng bất thường lân cận", "No abnormal deformation nearby"), Lx.T("Chưa có số liệu biến dạng lân cận", "No nearby deformation data yet"));
+        if (x.FieldTurbidOrMaterial) sup.Add(Lx.T("Hiện trường ghi nhận nước đục / mang vật liệu", "Field: turbid water / transported material observed"));
+        if (x.FieldSinkholeOrWetSpot) sup.Add(Lx.T("Hiện trường ghi nhận hố sụt / vùng ẩm mới", "Field: sinkhole / new wet area observed"));
         var urgent = x.FieldTurbidOrMaterial || x.FieldSinkholeOrWetSpot;
         var ev = urgent || sup.Count >= 2 ? EvidenceStatus.Supported : sup.Count == 1 ? EvidenceStatus.Inconclusive : gap.Count >= 2 ? EvidenceStatus.EvidenceGap : EvidenceStatus.Refuted;
         return new(ev, urgent, sup, ag, gap);

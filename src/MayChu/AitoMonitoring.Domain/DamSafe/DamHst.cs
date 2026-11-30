@@ -36,16 +36,16 @@ public static class DamHst
         var warn = new List<string>();
         var y = Align.Clean(displacement.Where(p => segmentStart is null || p.T >= segmentStart));
         if (segmentStart is not null && displacement.Any(p => p.T < segmentStart))
-            warn.Add($"Đã bỏ số liệu trước {segmentStart:dd/MM/yyyy} (đổi mốc / thay cảm biến) – không nối chuỗi xuyên điểm gián đoạn (R07.1 T05).");
+            warn.Add(Lx.T($"Đã bỏ số liệu trước {segmentStart:dd/MM/yyyy} (đổi mốc / thay cảm biến) – không nối chuỗi xuyên điểm gián đoạn (R07.1 T05).", $"Data before {segmentStart:yyyy-MM-dd} dropped (re-zeroing / sensor replacement) – series not joined across the break (R07.1 T05)."));
         var h = Align.Clean(level);
-        if (h.Count == 0) return Fail(ResultStatus.InsufficientData, "Thiếu chuỗi mực nước hồ đồng bộ – không tách thành phần thủy tĩnh (R07.1 T06).", warn);
+        if (h.Count == 0) return Fail(ResultStatus.InsufficientData, Lx.T("Thiếu chuỗi mực nước hồ đồng bộ – không tách thành phần thủy tĩnh (R07.1 T06).", "No synchronous reservoir level series – the hydrostatic component cannot be separated (R07.1 T06)."), warn);
         var rows = new List<HstCore.Obs>(); var dropped = 0;
         foreach (var p in y) { var hv = Align.Nearest(h, p.T, toleranceDays); if (hv is null) { dropped++; continue; } rows.Add(new(p.T, hv.Value, p.V!.Value)); }
-        if (dropped > 0) warn.Add($"{dropped} lần đo không có mực nước đồng thời (± {toleranceDays} ngày) – không dùng.");
-        if (rows.Count < 20) return Fail(ResultStatus.InsufficientData, $"Cần ≥ 20 lần đo có mực nước đồng thời; có {rows.Count}.", warn);
+        if (dropped > 0) warn.Add(Lx.T($"{dropped} lần đo không có mực nước đồng thời (± {toleranceDays} ngày) – không dùng.", $"{dropped} readings have no simultaneous level (± {toleranceDays} days) – not used."));
+        if (rows.Count < 20) return Fail(ResultStatus.InsufficientData, Lx.T($"Cần ≥ 20 lần đo có mực nước đồng thời; có {rows.Count}.", $"At least 20 readings with a simultaneous level are needed; got {rows.Count}."), warn);
         var span = (rows[^1].T - rows[0].T).TotalDays / 365.2425;
         var provisional = span < 1;
-        if (provisional) warn.Add($"Số liệu dài {span * 12:0.#} tháng < 1 năm: chỉ mô hình TẠM THỜI không có thành phần mùa (R07.1 §4).");
+        if (provisional) warn.Add(Lx.T($"Số liệu dài {span * 12:0.#} tháng < 1 năm: chỉ mô hình TẠM THỜI không có thành phần mùa (R07.1 §4).", $"Record of {span * 12:0.#} months < 1 year: PROVISIONAL model only, without seasonal terms (R07.1 §4)."));
         var data = new SeriesSet([.. rows.Select(r => new ObsPoint(r.T, r.Y))], new Dictionary<string, IReadOnlyList<ObsPoint>> { [Hydrostatic.H] = h }, toleranceDays);
         var cands = new List<(Candidate C, HstCore.Spec S)>();
         foreach (var p in new[] { 1, 2, 3 })
@@ -58,24 +58,24 @@ public static class DamHst
                     catch (Exception ex) when (ex is ForecastException or ToolException) { cands.Add((new(p, m, lg, null, null, null, null, null, double.NaN, double.NaN, 0, ex.Message), spec)); continue; }
                     var vif = MaxVif(fit);
                     var cond = fit.Ls.ConditionEstimate;
-                    string? rej = cond > 1e8 ? "Ma trận gần suy biến (số điều kiện > 1e8)" : vif > 1000 ? $"Đa cộng tuyến nặng (VIF max {vif:0})" : null;
+                    string? rej = cond > 1e8 ? Lx.T("Ma trận gần suy biến (số điều kiện > 1e8)", "Near-singular matrix (condition number > 1e8)") : vif > 1000 ? Lx.T($"Đa cộng tuyến nặng (VIF max {vif:0})", $"Severe multicollinearity (max VIF {vif:0})") : null;
                     // đoạn khớp đầu tiên ≥ 1 năm khi có thể (thành phần mùa cần đủ một chu kỳ) – chuỗi ngắn thì gốc kiểm định dồn về cuối
                     var frac = Math.Clamp(366.0 / Math.Max(1, (rows[^1].T - rows[0].T).TotalDays), 0.6, 0.95);
                     var v = ModelValidation.Rolling(Hydrostatic.Fitter(Hydrostatic.Hst, new Hydrostatic.Options(p, m, true, lg)), data, validationHorizonDays, minTrainFraction: frac);
                     var q90 = v.Buckets.Where(b => b.Q90 is not null).Select(b => b.Q90!.Value).DefaultIfEmpty(double.NaN).Max();
-                    if (rej is null && v.Rmse is null) rej = "Không kiểm định được ngoài mẫu";
+                    if (rej is null && v.Rmse is null) rej = Lx.T("Không kiểm định được ngoài mẫu", "Out-of-sample validation not possible");
                     cands.Add((new(p, m, lg, v.Rmse, v.Mae, v.BaselineRmse, v.Coverage90, double.IsFinite(q90) ? q90 : null, cond, vif, fit.Terms.Count, rej), spec));
                 }
         var ok = cands.Where(c => c.C.Rejected is null && c.C.Rmse is not null).ToList();
-        if (ok.Count == 0) return Fail(ResultStatus.ModelInvalid, "Không ứng viên HST nào đạt điều kiện hạng / kiểm định – không phê duyệt tự động (R07.1 T08).", warn, [.. cands.Select(c => c.C)]);
+        if (ok.Count == 0) return Fail(ResultStatus.ModelInvalid, Lx.T("Không ứng viên HST nào đạt điều kiện hạng / kiểm định – không phê duyệt tự động (R07.1 T08).", "No HST candidate passes the rank / validation checks – no automatic approval (R07.1 T08)."), warn, [.. cands.Select(c => c.C)]);
         var best = ok.Min(c => c.C.Rmse!.Value);
         // đơn giản nhất trong phạm vi 5 % RMSE tốt nhất (R07.1 §3)
         var chosen = ok.Where(c => c.C.Rmse <= best * 1.05).OrderBy(c => c.C.Params).ThenBy(c => c.C.Rmse).First();
         var beatsBaseline = chosen.C.Rmse < chosen.C.BaselineRmse;
-        if (!beatsBaseline) warn.Add("Mô hình được chọn KHÔNG tốt hơn đối chứng \"giữ giá trị gần nhất\" – chỉ dùng tham khảo (REVIEW_REQUIRED).");
+        if (!beatsBaseline) warn.Add(Lx.T("Mô hình được chọn KHÔNG tốt hơn đối chứng \"giữ giá trị gần nhất\" – chỉ dùng tham khảo (REVIEW_REQUIRED).", "The selected model is NOT better than the \"keep the last value\" baseline – reference only (REVIEW_REQUIRED)."));
         var core = HstCore.Solve(chosen.S, rows);
         var sigma = core.Sigma; var q = chosen.C.Q90 ?? 1.645 * sigma;
-        if (chosen.C.Q90 is null) warn.Add("Khoảng dự báo chưa hiệu chỉnh ngoài mẫu – dùng ±1,645σ phần dư (không cam kết độ phủ lý thuyết – T12).");
+        if (chosen.C.Q90 is null) warn.Add(Lx.T("Khoảng dự báo chưa hiệu chỉnh ngoài mẫu – dùng ±1,645σ phần dư (không cam kết độ phủ lý thuyết – T12).", "Band not calibrated out of sample – using ±1.645σ of residuals (no theoretical coverage guaranteed – T12)."));
         var pts = new List<Point>(); double dwN = 0, dwD = 0; double? prev = null;
         for (var i = 0; i < rows.Count; i++)
         {
@@ -91,14 +91,14 @@ public static class DamHst
             dwD += r * r; if (prev is { } pr) dwN += (r - pr) * (r - pr); prev = r;
         }
         var dw = dwD > 0 ? dwN / dwD : (double?)null;
-        if (dw < 1.2) warn.Add($"Durbin–Watson = {dw:0.00}: phần dư tự tương quan – sai số chuẩn có thể bị đánh giá thấp.");
+        if (dw < 1.2) warn.Add(Lx.T($"Durbin–Watson = {dw:0.00}: phần dư tự tương quan – sai số chuẩn có thể bị đánh giá thấp.", $"Durbin–Watson = {dw:0.00}: autocorrelated residuals – standard errors may be underestimated."));
         // xu thế thời gian hiện tại (đơn vị/năm)
         var tEnd = (rows[^1].T - rows[0].T).TotalDays / HstCore.TauRef; double trend = 0; var idx = core.Terms.Count;
         if (chosen.S.TimeLog) { idx--; trend += core.Ls.X[idx] / (1 + tEnd); }
         if (chosen.S.TimeLinear) { idx--; trend += core.Ls.X[idx]; }
         trend *= HstCore.Year / HstCore.TauRef;
         var flagged = pts.Count(p => p.Flag);
-        if (flagged > 0) warn.Add($"{flagged} lần đo nằm ngoài khoảng dự kiến – CẦN XÁC MINH (thiết bị / sự kiện vận hành / điểm lân cận), không tự kết luận mất an toàn (R07.1 T15).");
+        if (flagged > 0) warn.Add(Lx.T($"{flagged} lần đo nằm ngoài khoảng dự kiến – CẦN XÁC MINH (thiết bị / sự kiện vận hành / điểm lân cận), không tự kết luận mất an toàn (R07.1 T15).", $"{flagged} readings fall outside the expected band – VERIFY (instrument / operating event / nearby points); no automatic unsafe conclusion (R07.1 T15)."));
         var coef = core.Terms.Select((t, j) => (t.Name, core.Ls.X[j])).ToList();
         var status = provisional ? ResultStatus.Provisional : beatsBaseline ? ResultStatus.Valid : ResultStatus.ReviewRequired;
         return new(status, null, HstCore.Version, chosen.C, [.. cands.Select(c => c.C)], coef, core.HMin, core.HMax, rows[0].T, rows[^1].T, rows.Count, pts, sigma, dw, trend, warn);

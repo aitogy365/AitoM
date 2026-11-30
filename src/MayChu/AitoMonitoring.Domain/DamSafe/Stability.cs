@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe;
 
 /// <summary>
@@ -88,31 +89,31 @@ public static class Stability
     {
         var notes = new List<string>();
         if (damType == "DAM_ARCH")
-            return Empty(c, ResultStatus.NotApplicable, "Đập vòm: không dùng kiểm tra trượt/lật mặt cắt 2D làm kết luận chính (R08 P1-07, R07.4 DS-02) – dùng mô hình 3D vòm.");
-        if (s.Polygon.Count < 3) return Empty(c, ResultStatus.InsufficientData, "Chưa khai báo hình học mặt cắt");
+            return Empty(c, ResultStatus.NotApplicable, Lx.T("Đập vòm: không dùng kiểm tra trượt/lật mặt cắt 2D làm kết luận chính (R08 P1-07, R07.4 DS-02) – dùng mô hình 3D vòm.", "Arch dam: a 2D sliding/overturning section check is not the main conclusion (R08 P1-07, R07.4 DS-02) – use the 3D arch model."));
+        if (s.Polygon.Count < 3) return Empty(c, ResultStatus.InsufficientData, Lx.T("Chưa khai báo hình học mặt cắt", "Section geometry not declared"));
         var (area, cx, cy) = Geometry(s.Polygon);
-        if (!(area > 0)) return Empty(c, ResultStatus.ModelInvalid, "Đa giác mặt cắt phải ngược chiều kim đồng hồ, diện tích dương");
+        if (!(area > 0)) return Empty(c, ResultStatus.ModelInvalid, Lx.T("Đa giác mặt cắt phải ngược chiều kim đồng hồ, diện tích dương", "The section polygon must be counter-clockwise with positive area"));
         var baseNodes = s.Polygon.Where(p => Math.Abs(p.Y) < 1e-9).Select(p => p.X).ToList();
-        if (baseNodes.Count < 2) return Empty(c, ResultStatus.ModelInvalid, "Mặt cắt cần đáy nằm trên y = 0");
+        if (baseNodes.Count < 2) return Empty(c, ResultStatus.ModelInvalid, Lx.T("Mặt cắt cần đáy nằm trên y = 0", "The section base must lie on y = 0"));
         double x0 = baseNodes.Min(), B = baseNodes.Max() - x0;
-        if (Math.Abs(x0) > 1e-9) return Empty(c, ResultStatus.ModelInvalid, "Gót thượng lưu phải ở x = 0");
-        if (!(s.ConcreteUnitWeight > 0)) return Empty(c, ResultStatus.InsufficientData, "Chưa nhập trọng lượng riêng bê tông");
-        if (!(c.FrictionDeg >= 0 && c.FrictionDeg < 90) || !(c.CohesionKpa >= 0)) return Empty(c, ResultStatus.InsufficientData, "Chưa nhập thông số sức kháng c, φ của mặt trượt (Q9)");
+        if (Math.Abs(x0) > 1e-9) return Empty(c, ResultStatus.ModelInvalid, Lx.T("Gót thượng lưu phải ở x = 0", "The upstream heel must be at x = 0"));
+        if (!(s.ConcreteUnitWeight > 0)) return Empty(c, ResultStatus.InsufficientData, Lx.T("Chưa nhập trọng lượng riêng bê tông", "Concrete unit weight not entered"));
+        if (!(c.FrictionDeg >= 0 && c.FrictionDeg < 90) || !(c.CohesionKpa >= 0)) return Empty(c, ResultStatus.InsufficientData, Lx.T("Chưa nhập thông số sức kháng c, φ của mặt trượt (Q9)", "Sliding plane strength c, φ not entered (Q9)"));
 
         var forces = new List<Force>();
         var W = s.ConcreteUnitWeight * area;
-        forces.Add(new("Trọng lượng bản thân", 0, -W, cx, cy));
-        if (c.HeadUp > 0) forces.Add(FaceWater(s.Polygon, c.HeadUp, true, c.GammaW, "Áp lực nước thượng lưu"));
-        if (c.HeadDown > 0) forces.Add(FaceWater(s.Polygon, c.HeadDown, false, c.GammaW, "Áp lực nước hạ lưu"));
+        forces.Add(new(Lx.T("Trọng lượng bản thân", "Self-weight"), 0, -W, cx, cy));
+        if (c.HeadUp > 0) forces.Add(FaceWater(s.Polygon, c.HeadUp, true, c.GammaW, Lx.T("Áp lực nước thượng lưu", "Upstream water pressure")));
+        if (c.HeadDown > 0) forces.Add(FaceWater(s.Polygon, c.HeadDown, false, c.GammaW, Lx.T("Áp lực nước hạ lưu", "Downstream water pressure")));
         if (c.SiltHeight > 0 && c.SiltEquivalentFluid > 0)
-            forces.Add(new("Bùn cát", 0.5 * c.SiltEquivalentFluid * c.SiltHeight * c.SiltHeight, 0, 0, c.SiltHeight / 3));
+            forces.Add(new(Lx.T("Bùn cát", "Silt"), 0.5 * c.SiltEquivalentFluid * c.SiltHeight * c.SiltHeight, 0, 0, c.SiltHeight / 3));
         if (c.Kh > 0)
         {
-            forces.Add(new("Quán tính động đất (giả tĩnh)", c.Kh * W, 0, cx, cy));
-            if (c.HeadUp > 0) forces.Add(new("Áp lực nước động (Westergaard)", 7.0 / 12 * c.Kh * c.GammaW * c.HeadUp * c.HeadUp, 0, 0, 0.4 * c.HeadUp));
-            notes.Add("Động đất giả tĩnh: kh do kỹ sư nhập theo hồ sơ động đất của dự án; áp lực nước động theo Westergaard (USBR).");
+            forces.Add(new(Lx.T("Quán tính động đất (giả tĩnh)", "Seismic inertia (pseudo-static)"), c.Kh * W, 0, cx, cy));
+            if (c.HeadUp > 0) forces.Add(new(Lx.T("Áp lực nước động (Westergaard)", "Hydrodynamic pressure (Westergaard)"), 7.0 / 12 * c.Kh * c.GammaW * c.HeadUp * c.HeadUp, 0, 0, 0.4 * c.HeadUp));
+            notes.Add(Lx.T("Động đất giả tĩnh: kh do kỹ sư nhập theo hồ sơ động đất của dự án; áp lực nước động theo Westergaard (USBR).", "Pseudo-static earthquake: kh entered by the engineer from the project seismic study; hydrodynamic pressure per Westergaard (USBR)."));
         }
-        foreach (var (fx, fy, x, y) in c.ExtraLoads ?? []) forces.Add(new("Tải bổ sung", fx, fy, x, y));
+        foreach (var (fx, fy, x, y) in c.ExtraLoads ?? []) forces.Add(new(Lx.T("Tải bổ sung", "Additional load"), fx, fy, x, y));
 
         // tổng hợp không kể đẩy nổi; mômen quanh mũi hạ lưu (x = B, y = 0), dương = chống lật (quay về thượng lưu)
         double H = forces.Sum(f => f.Fx), Vdown = -forces.Sum(f => f.Fy);
@@ -149,7 +150,7 @@ public static class Stability
             crack = crack + 0.5 * (newCrack - crack);
         }
         if (N <= 0)
-            return new(c.Code, ResultStatus.ReviewRequired, "Lực pháp tuyến hữu hiệu ≤ 0 (đẩy nổi ≥ trọng lượng) – không tính được hệ số trượt; kiểm tra số liệu đẩy nổi / hình học (R07.4 TC-03)",
+            return new(c.Code, ResultStatus.ReviewRequired, Lx.T("Lực pháp tuyến hữu hiệu ≤ 0 (đẩy nổi ≥ trọng lượng) – không tính được hệ số trượt; kiểm tra số liệu đẩy nổi / hình học (R07.4 TC-03)", "Effective normal force ≤ 0 (uplift ≥ weight) – no sliding factor; check uplift data / geometry (R07.4 TC-03)"),
                 forces, H, Vdown, U, N, double.NaN, Req(c), null, double.NaN, double.NaN, false, crack, double.NaN, double.NaN, double.NaN, double.NaN, notes);
 
         var e = B / 2 - xr;
@@ -158,16 +159,16 @@ public static class Stability
         if (inMiddle) { sh = N / B * (1 - 6 * e / B); st = N / B * (1 + 6 * e / B); lc = B; }
         else if (xr > 0 && xr < B / 2) { lc = Math.Min(B, 3 * xr); st = 2 * N / lc; sh = 0; }
         else if (xr >= B / 2 && xr < B) { lc = Math.Min(B, 3 * (B - xr)); sh = 2 * N / lc; st = 0; }
-        else { lc = 0; sh = st = double.NaN; notes.Add("Hợp lực nằm ngoài đáy – lật."); }
+        else { lc = 0; sh = st = double.NaN; notes.Add(Lx.T("Hợp lực nằm ngoài đáy – lật.", "The resultant falls outside the base – overturning.")); }
         var tanPhi = Math.Tan(c.FrictionDeg * Math.PI / 180);
         var T = Math.Abs(H);
         var fs = T > 1e-9 ? (c.CohesionKpa * lc + N * tanPhi) / T : double.PositiveInfinity;
         var req = Req(c);
         var mUplift = -(xU - B) * U; // mômen lật của đẩy nổi quanh mũi
         var otr = (Mover + Math.Max(0, mUplift)) > 0 ? Mresist / (Mover + Math.Max(0, mUplift)) : double.PositiveInfinity;
-        if (crack > 0) notes.Add($"Đáy nứt dài {crack:0.00} m từ gót – lực dính chỉ tính trên chiều dài nén {lc:0.00} m.");
-        if (measured) notes.Add("Đẩy nổi theo phân bố THỰC ĐO (nội suy giữa các đầu đo – có nhãn INTERPOLATED).");
-        else notes.Add(c.DrainX is not null ? $"Đẩy nổi thiết kế có hàng thoát nước tại x = {c.DrainX:0.##} m, hiệu quả E = {c.DrainEfficiency:0.##} (kỹ sư nhập)." : "Đẩy nổi thiết kế tuyến tính (không kể thoát nước).");
+        if (crack > 0) notes.Add(Lx.T($"Đáy nứt dài {crack:0.00} m từ gót – lực dính chỉ tính trên chiều dài nén {lc:0.00} m.", $"Base cracked {crack:0.00} m from the heel – cohesion counted only on the compressed length {lc:0.00} m."));
+        if (measured) notes.Add(Lx.T("Đẩy nổi theo phân bố THỰC ĐO (nội suy giữa các đầu đo – có nhãn INTERPOLATED).", "Uplift from the MEASURED distribution (interpolated between piezometers – labelled INTERPOLATED)."));
+        else notes.Add(c.DrainX is not null ? Lx.T($"Đẩy nổi thiết kế có hàng thoát nước tại x = {c.DrainX:0.##} m, hiệu quả E = {c.DrainEfficiency:0.##} (kỹ sư nhập).", $"Design uplift with a drain line at x = {c.DrainX:0.##} m, efficiency E = {c.DrainEfficiency:0.##} (engineer input).") : Lx.T("Đẩy nổi thiết kế tuyến tính (không kể thoát nước).", "Linear design uplift (drains ignored)."));
         return new(c.Code, ResultStatus.Valid, null, forces, H, Vdown, U, N, fs, req, req is { } r ? fs >= r : null, xr, e, inMiddle, crack, lc, sh, st, otr, notes);
     }
 
@@ -193,7 +194,7 @@ public static class Stability
         static (double, double, double) Cross((double X, double Y, double Z) a, (double X, double Y, double Z) b) => (a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
         static double Dot((double X, double Y, double Z) a, (double X, double Y, double Z) b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
         var d = Cross(n1, n2); var dl = Math.Sqrt(Dot(d, d));
-        if (dl < 1e-9) return new(double.NaN, 0, 0, false, false, ResultStatus.ModelInvalid, "Hai mặt song song – không tạo khối nêm");
+        if (dl < 1e-9) return new(double.NaN, 0, 0, false, false, ResultStatus.ModelInvalid, Lx.T("Hai mặt song song – không tạo khối nêm", "The two planes are parallel – no wedge"));
         d = (d.Item1 / dl, d.Item2 / dl, d.Item3 / dl);
         if (Dot(F, d) < 0) d = (-d.Item1, -d.Item2, -d.Item3); // hướng trượt theo thành phần lực
         // giải 3x3: [n1 n2 d]·[N1 N2 S]ᵀ = −F (Cramer)
@@ -209,11 +210,11 @@ public static class Stability
             return new(fs, N1, N2, true, true, ResultStatus.Valid, null);
         }
         // một mặt: trượt phẳng trên mặt còn tiếp xúc
-        if (!k1 && !k2) return new(0, N1, N2, false, false, ResultStatus.ReviewRequired, "Khối nêm mất tiếp xúc cả hai mặt (lực nâng) – FS = 0");
+        if (!k1 && !k2) return new(0, N1, N2, false, false, ResultStatus.ReviewRequired, Lx.T("Khối nêm mất tiếp xúc cả hai mặt (lực nâng) – FS = 0", "The wedge loses contact on both planes (lifting) – FS = 0"));
         var (n, a, cc, tf) = k1 ? (n1, a1, c1, tf1) : (n2, a2, c2, tf2);
         var Nn = -Dot(F, n); var Ft = (F.X + Nn * n.X, F.Y + Nn * n.Y, F.Z + Nn * n.Z); var St = Math.Sqrt(Dot(Ft, Ft));
-        if (Nn <= 0) return new(0, k1 ? Nn : 0, k2 ? Nn : 0, false, false, ResultStatus.ReviewRequired, "Mất tiếp xúc");
+        if (Nn <= 0) return new(0, k1 ? Nn : 0, k2 ? Nn : 0, false, false, ResultStatus.ReviewRequired, Lx.T("Mất tiếp xúc", "Contact lost"));
         var fsp = St > 1e-9 ? (cc * a + Nn * tf) / St : double.PositiveInfinity;
-        return new(fsp, k1 ? Nn : 0, k2 ? Nn : 0, k1, k2, ResultStatus.Valid, "Một mặt mất tiếp xúc – trượt phẳng trên mặt còn lại");
+        return new(fsp, k1 ? Nn : 0, k2 ? Nn : 0, k1, k2, ResultStatus.Valid, Lx.T("Một mặt mất tiếp xúc – trượt phẳng trên mặt còn lại", "One plane loses contact – planar sliding on the other"));
     }
 }

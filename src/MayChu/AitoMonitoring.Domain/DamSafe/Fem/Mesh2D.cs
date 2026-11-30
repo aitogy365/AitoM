@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe.Fem;
 
 /// <summary>
@@ -17,8 +18,8 @@ public sealed class Mesh2D
 
     public static Mesh2D Build(IReadOnlyList<(double X, double Y)> poly, double h)
     {
-        if (poly.Count < 3) throw new ArgumentException("Đa giác cần ≥ 3 đỉnh");
-        if (!(h > 0)) throw new ArgumentException("Bước lưới phải > 0");
+        if (poly.Count < 3) throw new ArgumentException(Lx.T("Đa giác cần ≥ 3 đỉnh", "The polygon needs ≥ 3 vertices"));
+        if (!(h > 0)) throw new ArgumentException(Lx.T("Bước lưới phải > 0", "The mesh size must be > 0"));
         var pts = new List<(double X, double Y)>(); var onEdge = new List<int>();
         for (var e = 0; e < poly.Count; e++)
         {

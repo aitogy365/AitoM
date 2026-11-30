@@ -1,3 +1,4 @@
+using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.Domain.DamSafe;
 
 /// <summary>
@@ -20,13 +21,13 @@ public static class ThermoMech
     public static StrainSplit Split(double totalMicro, double deltaT, double? noStressMicro, Material? m)
     {
         if (m is null)
-            return new(totalMicro, double.NaN, noStressMicro, double.NaN, null, ResultStatus.InsufficientData, "Chưa có mô hình vật liệu đã duyệt – chỉ hiển thị biến dạng đo, không suy ứng suất (R07.3 TC-03)");
+            return new(totalMicro, double.NaN, noStressMicro, double.NaN, null, ResultStatus.InsufficientData, Lx.T("Chưa có mô hình vật liệu đã duyệt – chỉ hiển thị biến dạng đo, không suy ứng suất (R07.3 TC-03)", "No approved material model – measured strain only, no stress inferred (R07.3 TC-03)"));
         var th = m.AlphaPerC * 1e6 * deltaT;
         var mech = noStressMicro is { } ns ? totalMicro - ns : totalMicro - th;
         var eEff = m.EGpa * 1e3 / (1 + (m.CreepCoefficient ?? 0)); // MPa
         var sigma = eEff * mech * 1e-6;
         var status = noStressMicro is not null && m.CreepCoefficient is not null ? ResultStatus.Valid : ResultStatus.Provisional;
-        var note = noStressMicro is null ? "Chưa có đầu đo không ứng suất – co ngót/tự sinh chưa được trừ; ứng suất là tạm tính." : m.CreepCoefficient is null ? "Chưa khai báo hệ số từ biến – ứng suất đàn hồi tức thời, tạm tính." : null;
+        var note = noStressMicro is null ? Lx.T("Chưa có đầu đo không ứng suất – co ngót/tự sinh chưa được trừ; ứng suất là tạm tính.", "No no-stress gauge – shrinkage/autogenous strain not removed; stress is provisional.") : m.CreepCoefficient is null ? Lx.T("Chưa khai báo hệ số từ biến – ứng suất đàn hồi tức thời, tạm tính.", "No creep coefficient – instantaneous elastic stress, provisional.") : null;
         return new(totalMicro, th, noStressMicro, mech, sigma, status, note);
     }
 
@@ -35,10 +36,10 @@ public static class ThermoMech
     /// <summary>TC-04: σs = Es·ε_mech trong miền đàn hồi; |σs| ≥ fy (kỹ sư nhập) → OUT_OF_DOMAIN, không ngoại suy.</summary>
     public static RebarStress Rebar(double mechMicro, double esGpa, double? yieldMpa)
     {
-        if (!(esGpa > 0)) return new(null, ResultStatus.InsufficientData, "Chưa nhập mô đun đàn hồi thép Es");
+        if (!(esGpa > 0)) return new(null, ResultStatus.InsufficientData, Lx.T("Chưa nhập mô đun đàn hồi thép Es", "Steel modulus Es not entered"));
         var s = esGpa * 1e3 * mechMicro * 1e-6;
-        if (yieldMpa is not { } fy || !(fy > 0)) return new(s, ResultStatus.Provisional, "Chưa nhập giới hạn chảy – không kiểm tra miền đàn hồi");
-        return Math.Abs(s) >= fy ? new(null, ResultStatus.OutOfDomain, $"Biến dạng tương ứng ≥ giới hạn chảy {fy:0} MPa – không dùng công thức đàn hồi (R07.3 T09)") : new(s, ResultStatus.Valid, null);
+        if (yieldMpa is not { } fy || !(fy > 0)) return new(s, ResultStatus.Provisional, Lx.T("Chưa nhập giới hạn chảy – không kiểm tra miền đàn hồi", "Yield strength not entered – elastic range not checked"));
+        return Math.Abs(s) >= fy ? new(null, ResultStatus.OutOfDomain, Lx.T($"Biến dạng tương ứng ≥ giới hạn chảy {fy:0} MPa – không dùng công thức đàn hồi (R07.3 T09)", $"The strain corresponds to ≥ yield {fy:0} MPa – elastic formula not used (R07.3 T09)")) : new(s, ResultStatus.Valid, null);
     }
 
     public sealed record JointFit(double A, double BTemp, double CTimePerYear, double Sigma, double R2, double RecentRatePerYear, double ThermalAmplitude,
@@ -51,7 +52,7 @@ public static class ThermoMech
     public static JointFit Joint(IReadOnlyList<(DateTimeOffset T, double W, double Temp)> data, int minPoints = 20)
     {
         var p = data.Where(d => double.IsFinite(d.W) && double.IsFinite(d.Temp)).OrderBy(d => d.T).ToList();
-        if (p.Count < minPoints) return new(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, "", ResultStatus.InsufficientData, $"Cần ≥ {minPoints} lần đo có nhiệt độ đồng thời", []);
+        if (p.Count < minPoints) return new(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, "", ResultStatus.InsufficientData, Lx.T($"Cần ≥ {minPoints} lần đo có nhiệt độ đồng thời", $"At least {minPoints} readings with simultaneous temperature are needed"), []);
         var span = (p[^1].T - p[0].T).TotalDays / 365.2425;
         var a = new double[p.Count, 3]; var l = new double[p.Count];
         for (var i = 0; i < p.Count; i++) { a[i, 0] = 1; a[i, 1] = p[i].Temp; a[i, 2] = (p[i].T - p[0].T).TotalDays / 365.2425; l[i] = p[i].W; }
@@ -70,7 +71,7 @@ public static class ThermoMech
         else if (ls.X[2] < -2 * sigma) cls = "DONG_DAN";
         else cls = amp > 2 * sigma ? "KHE_NHIET_CHU_KY" : "ON_DINH";
         var status = span < 1 ? ResultStatus.Provisional : ResultStatus.Valid;
-        return new(ls.X[0], ls.X[1], ls.X[2], sigma, r2, rate, amp, cls, status, span < 1 ? "Số liệu chưa đủ một chu kỳ năm – chưa tách được nhiệt mùa" : null, res);
+        return new(ls.X[0], ls.X[1], ls.X[2], sigma, r2, rate, amp, cls, status, span < 1 ? Lx.T("Số liệu chưa đủ một chu kỳ năm – chưa tách được nhiệt mùa", "Less than one year of data – the seasonal temperature effect cannot be separated yet") : null, res);
     }
 
     /// <summary>TC-01 (số đo): nội suy nhiệt độ theo khoảng cách nghịch đảo – kết quả có nhãn INTERPOLATED, không thay số đo (R07.3 TC-01 giới hạn).</summary>

@@ -349,8 +349,8 @@ public static partial class ToolsEndpoints
                 defs.Add(Lx.T("w – độ mở khe (mm); T – nhiệt độ (°C); τ – thời gian (năm) kể từ lần đo đầu; b·T phần NHIỆT thuận nghịch, c·τ phần KHÔNG hồi phục", "w – joint opening (mm); T – temperature (°C); τ – time (years) since first reading; b·T reversible THERMAL part, c·τ IRREVERSIBLE part"));
                 kpis.Add(new(Lx.T("Mở dần (không hồi phục)", "Irreversible opening"), $"{Fm(jf.CTimePerYear, 3)} mm/{Lx.T("năm", "year")}", jf.CTimePerYear > 2 * jf.Sigma ? "warn" : "ok"));
                 kpis.Add(new(Lx.T("Biên độ do nhiệt", "Thermal amplitude"), $"{Fm(jf.ThermalAmplitude, 3)} mm"));
-                summary.Add(Lx.T($"Khe: độ mở phụ thuộc nhiệt độ {Fm(jf.BTemp, 4)} mm/°C (biên độ nhiệt {Fm(jf.ThermalAmplitude, 3)} mm); sau khi tách nhiệt, xu thế không hồi phục {Fm(jf.CTimePerYear, 3)} mm/năm (gần đây {Fm(jf.RecentRatePerYear, 3)} mm/năm) → {jf.Classification}.",
-                    $"Joint: temperature sensitivity {Fm(jf.BTemp, 4)} mm/°C (thermal amplitude {Fm(jf.ThermalAmplitude, 3)} mm); after removing temperature, irreversible trend {Fm(jf.CTimePerYear, 3)} mm/year (recent {Fm(jf.RecentRatePerYear, 3)}) → {jf.Classification}."));
+                summary.Add(Lx.T($"Khe: độ mở phụ thuộc nhiệt độ {Fm(jf.BTemp, 4)} mm/°C (biên độ nhiệt {Fm(jf.ThermalAmplitude, 3)} mm); sau khi tách nhiệt, xu thế không hồi phục {Fm(jf.CTimePerYear, 3)} mm/năm (gần đây {Fm(jf.RecentRatePerYear, 3)} mm/năm) → {JointClass(jf.Classification)}.",
+                    $"Joint: temperature sensitivity {Fm(jf.BTemp, 4)} mm/°C (thermal amplitude {Fm(jf.ThermalAmplitude, 3)} mm); after removing temperature, irreversible trend {Fm(jf.CTimePerYear, 3)} mm/year (recent {Fm(jf.RecentRatePerYear, 3)}) → {JointClass(jf.Classification)}."));
                 summary.Add(Lx.T($"Độ khớp: R² = {Fm(jf.R2, 3)}, σ = {Fm(jf.Sigma, 3)} mm. Khe thi công mở theo nhiệt là bình thường – chỉ đáng chú ý khi mở dần vượt 2σ/năm.", $"Fit: R² = {Fm(jf.R2, 3)}, σ = {Fm(jf.Sigma, 3)} mm. Construction joints opening with temperature is normal – only progressive opening > 2σ/year matters."));
                 var jo = jn.OrderBy(x => x.T).ToList(); var t0 = jo[0].T;
                 charts.Add(new(Lx.T("Độ mở khe: đo, mô hình và phần nhiệt", "Joint opening: measured, model and thermal part"), "time", "", Lx.T("Độ mở", "Opening"), "mm",
@@ -413,6 +413,14 @@ public static partial class ToolsEndpoints
         notes.Add(Lx.T("Lõi Khe & biến dạng nhiệt của Dam Safe (ACI 207.1R, ACI 209R, USACE EM 1110-2-2201): ứng suất chỉ tính khi có mô hình vật liệu do kỹ sư nhập; không dùng E·ε tổng làm ứng suất.", "Dam Safe joint & thermal strain core: stress only with an engineer-supplied material model; E·ε_total is never used as stress."));
         return Out("ds-thermal", Lx.T("Khe và biến dạng nhiệt – lõi Dam Safe", "Joints and thermal strain – Dam Safe core"), status, inputs, kpis, eq, defs, summary, tables, charts, notes);
     }
+
+    /// <summary>Mã phân loại khe (lõi) → chữ theo ngôn ngữ.</summary>
+    private static string JointClass(string code) => code switch
+    {
+        "MO_DAN" => Lx.T("MỞ DẦN (không hồi phục) – cần kỹ sư đánh giá", "PROGRESSIVE OPENING (irreversible) – engineering review needed"),
+        "DONG_DAN" => Lx.T("khép dần", "progressive closing"), "KHE_NHIET_CHU_KY" => Lx.T("khe dao động theo nhiệt (chu kỳ, bình thường)", "thermal cyclic joint (normal)"),
+        "ON_DINH" => Lx.T("ổn định", "stable"), "CHUA_DU_CHU_KY" => Lx.T("chưa đủ một chu kỳ năm để kết luận", "less than one annual cycle – no conclusion yet"), _ => code,
+    };
 
     // ================================================================ 5. FEM mặt cắt 2D / đập vòm 3D
     public static DsOut SolveDsFem(DsFemIn r, int maxNodes)

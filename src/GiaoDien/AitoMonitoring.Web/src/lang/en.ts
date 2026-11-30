@@ -1594,6 +1594,15 @@ export const EN = {
   'Ứng viên (chọn theo sai số ngoài mẫu, ưu tiên đơn giản – không theo R²)': 'Candidates (chosen by out-of-sample error, simplest preferred – not by R²)',
   'vd. Hòn Dấu – VN-2000': 'e.g. Hon Dau – VN-2000',
   'Mặt cắt {a}': 'Section {a}',
+  'Ngày/Tháng/Năm': 'Day/Month/Year',
+  'Tháng/Ngày/Năm': 'Month/Day/Year',
+  'Năm/Tháng/Ngày': 'Year/Month/Day',
+  'Số ngày Excel': 'Excel serial day',
+  'Kiểu ngày': 'Date format',
+  'Tự nhận': 'Auto-detect',
+  'Đang hiểu': 'Read as',
+  '{a}/{b} ô ngày đọc được': '{a}/{b} date cells readable',
+  'Có thể nhầm ngày ↔ tháng – hãy chọn đúng kiểu ngày': 'Day and month may be swapped – please choose the correct date format',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

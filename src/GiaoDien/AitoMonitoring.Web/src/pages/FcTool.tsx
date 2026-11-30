@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
+import { isoVn, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
+import { DatePick } from './DatePick'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 
@@ -102,16 +104,8 @@ type Pt = { t: string; v: number }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any
 
-/** Ngày "dd/mm/yyyy[ hh:mm]" hoặc ISO → ISO giờ Việt Nam (+07:00). */
-function isoT(s: string): string | null {
-  const t = (s ?? '').trim(); if (!t) return null
-  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(t)
-  let y: number, mo: number, d: number
-  if (m) { y = +m[1]; mo = +m[2]; d = +m[3] } else if ((m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(t))) { d = +m[1]; mo = +m[2]; y = +m[3] } else return null
-  const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${y}-${p(mo)}-${p(d)}T${p(+(m[4] ?? 0))}:${p(+(m[5] ?? 0))}:${p(+(m[6] ?? 0))}+07:00`
-}
+/** Ngày theo thứ tự đã chọn / tự nhận (ngay.ts) → ISO giờ Việt Nam (+07:00). */
+function isoT(s: string, order: DateOrder): string | null { const p = parseWith(s ?? '', order); return p ? isoVn(p) : null }
 const n3 = (v: number | null | undefined, dp = 3) => v == null || !Number.isFinite(v) ? '—' : v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp })
 const dmy = (t: string) => new Date(t).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 /** Số có nghĩa (khoa học): 5 chữ số có nghĩa; |v| < 1e-3 hoặc ≥ 1e6 → dạng lũy thừa 1,2345·10⁻⁷. */
@@ -206,6 +200,10 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const [rows, setRows] = useState<string[][]>([])
   const [marks, setMarks] = useState<string[][]>([]); const [reads, setReads] = useState<string[][]>([]); const [depth, setDepth] = useState<string[][]>([])
   const [kind, setKind] = useState(id === 'fc-structure' ? 'ELEVATION' : 'SETTLEMENT')
+  const [dateMode, setDateMode] = useState<DateMode>('auto')
+  const dateCells = useMemo(() => spatial ? reads.map(r => r[1] ?? '') : rows.map(r => r[0] ?? ''), [spatial, reads, rows])
+  const det = useMemo(() => resolveOrder(dateMode, dateCells), [dateMode, dateCells])
+  const depthOrder = useMemo(() => resolveOrder(dateMode, depth.map(r => r[0] ?? '')).order, [dateMode, depth])
   const [he, setHe] = useState(''); const [dvm, setDvm] = useState(''); const [mark, setMark] = useState('')
   const [algo, setAlgo] = useState(''); const [horizon, setHorizon] = useState('90'); const [vh, setVh] = useState('30'); const [compare, setCompare] = useState(true)
   const [scen, setScen] = useState<Record<string, { kind: string; value: string }>>({})
@@ -238,25 +236,25 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     drvKeys.forEach(k => { ser[k] = [] })
     rows.forEach((r, i) => {
       if (!r.some(c => (c ?? '').trim())) return
-      const tt = isoT(r[0]); if (!tt) { issues.set(`${i}-0`, t.badDate); return }
+      const tt = isoT(r[0], det.order); if (!tt) { issues.set(`${i}-0`, t.badDate); return }
       const y = toNum(r[1] ?? ''); if (Number.isFinite(y)) ser.y.push({ t: tt, v: y }); else if ((r[1] ?? '').trim()) issues.set(`${i}-1`, t.badNum)
       drvKeys.forEach((k, j) => { const raw = r[2 + j] ?? ''; const v = toNum(raw); if (Number.isFinite(v)) ser[k].push({ t: tt, v }); else if (raw.trim()) issues.set(`${i}-${2 + j}`, t.badNum) })
     })
     return { issues, ser }
-  }, [rows, drvKeys, t])
+  }, [rows, drvKeys, t, det.order])
   const spParsed = useMemo(() => {
     const issues = new Map<string, string>(); const rd: { code: string; t: string; v: number }[] = []
     reads.forEach((r, i) => {
       if (!r.some(c => (c ?? '').trim())) return
-      const tt = isoT(r[1]); const v = toNum(r[2] ?? '')
+      const tt = isoT(r[1], det.order); const v = toNum(r[2] ?? '')
       if (!tt) issues.set(`${i}-1`, t.badDate); else if (!Number.isFinite(v)) issues.set(`${i}-2`, t.badNum); else if ((r[0] ?? '').trim()) rd.push({ code: r[0].trim(), t: tt, v })
     })
     const mk = marks.filter(r => (r[0] ?? '').trim()).map(r => id === 'fc-structure' ? { code: r[0].trim(), x: toNum(r[1] ?? ''), y: toNum(r[2] ?? '') } : { code: r[0].trim(), offset: toNum(r[1] ?? '') })
       .map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' && !Number.isFinite(v) ? null : v])))
-    const dp = depth.map(r => ({ t: isoT(r[0]), v: toNum(r[1] ?? '') })).filter(p => p.t && Number.isFinite(p.v)) as Pt[]
+    const dp = depth.map(r => ({ t: isoT(r[0], depthOrder), v: toNum(r[1] ?? '') })).filter(p => p.t && Number.isFinite(p.v)) as Pt[]
     const codes = [...new Set(rd.map(x => x.code))]
     return { issues, rd, mk, dp, codes }
-  }, [reads, marks, depth, id, t])
+  }, [reads, marks, depth, id, t, det.order, depthOrder])
 
   // ---- chuỗi mục tiêu + điều khiển cho mô hình
   const modelSeries = (): { series: { name: string; points: Pt[] }[]; drivers: Record<string, string> } => {
@@ -327,6 +325,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     <div className="tl-panel">
       <div className="tl-ph"><h3>1. {t.series}</h3><span className="grow" /><button type="button" className="small" onClick={sample}>{t.sample}</button><button type="button" className="small" onClick={clear}>{t.clear}</button></div>
       <label className="fc-name">{t.project}<input value={name} onChange={e => setName(e.target.value)} /></label>
+      <DatePick mode={dateMode} setMode={m => { setDateMode(m); setRes(null) }} det={det} cells={dateCells} />
       {!spatial && <SheetGrid id={id} lang={lang} cols={seriesCols} rows={rows} setRows={r => { setRows(r); setRes(null) }} issues={parsed.issues} />}
       {spatial && <>
         <div className="fc-grid2">

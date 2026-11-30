@@ -12,6 +12,8 @@ import { NavButton } from '../ui'
 const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
   'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
+import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
+import { DatePick } from './DatePick'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 
@@ -189,14 +191,10 @@ function num(s: string): number {
   else if (t.includes(',')) t = t.replace(',', '.')
   return t === '' ? NaN : Number(t)
 }
-function isoDate(s: string): string | null {
-  const t = s.trim().split(/[ T]/)[0]
-  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(t)
-  let y: number, mo: number, d: number
-  if (m) { y = +m[1]; mo = +m[2]; d = +m[3] } else if ((m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(t))) { d = +m[1]; mo = +m[2]; y = +m[3] } else return null
-  const dt = new Date(Date.UTC(y, mo - 1, d))
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null
-  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+/** Ngày theo thứ tự đã chọn / tự nhận (ngay.ts) → yyyy-mm-dd; ô lẻ (ngày bắt đầu…) không đọc được theo thứ tự cột thì tự nhận riêng. */
+function isoDate(s: string, order: DateOrder = 'dmy'): string | null {
+  const p = parseWith(s, order) ?? parseWith(s, detect([s]).order)
+  return p ? isoDay(p) : null
 }
 // ---------------------------------------------------------------- số liệu mẫu (tổng hợp, có quy luật biết trước)
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (1664525 * s + 1013904223) >>> 0; return (s + 0.5) / 4294967296 } }
@@ -668,6 +666,9 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
+  const [dateMode, setDateMode] = useState<DateMode>('auto')
+  const dateCells = useMemo(() => rows.map(r => r[0] ?? ''), [rows])
+  const det = useMemo(() => resolveOrder(dateMode, dateCells), [dateMode, dateCells])
   const cols: ColSpec[] = useMemo(() => {
     const heads = (t.cols[id] ?? '').split(' | ')
     return id === 'hst'
@@ -680,13 +681,14 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
     const issues = new Map<string, string>(); const ok: (string | number)[][] = []
     rows.forEach((r, i) => {
       if (!r.some(c => (c ?? '').trim())) return
-      const d = isoDate((r[0] ?? '').trim()); if (!d) { issues.set(`${i}-0`, t.badDate); return }
+      const p = parseWith(r[0] ?? '', det.order); if (!p) { issues.set(`${i}-0`, t.badDate); return }
+      const d = isoDay(p)
       const out: (string | number)[] = [d]; let bad = false
       for (let c = 1; c < cols.length; c++) { const v = num(r[c] ?? ''); if (!Number.isFinite(v)) { issues.set(`${i}-${c}`, t.badNum); bad = true } else out.push(v) }
       if (!bad) ok.push(out)
     })
     return { rows: ok, issues }
-  }, [rows, cols, t])
+  }, [rows, cols, t, det.order])
   const fromText = (text: string) => text.split(/\r?\n/).slice(1).filter(l => l.trim()).map(l => l.split('\t'))
   const sample = () => {
     setRes(null); setErr(null)
@@ -696,7 +698,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const clear = () => { setRows([]); setRes(null); setErr(null) }
   const body = (): unknown => {
     if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: parsed.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    return { name, start: start ? isoDate(start) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
+    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
@@ -719,6 +721,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
       <div className="tl-ph"><h3>{t.step1}</h3><span className="grow" /><button type="button" className="small" onClick={sample}>{t.sample}</button>
         <button type="button" className="small" onClick={clear}>{t.clear}</button></div>
       <label className="fc-name">{t.name}<input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
+      <DatePick mode={dateMode} setMode={m => { setDateMode(m); setRes(null) }} det={det} cells={dateCells} />
       <SheetGrid id={id} lang={lang} cols={cols} rows={rows} setRows={r => { setRows(r); setRes(null) }} issues={parsed.issues} />
       <p className="muted small">{t.rows(n)}</p>
     </div>

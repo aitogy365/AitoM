@@ -73,7 +73,7 @@ public static class CameraEndpoints
         // ================================================================ máy chủ video (MediaMTX) hỏi quyền – chỉ trong mạng docker
         // nginx chặn /api/v1/internal/ từ Internet; thêm lớp chặn: yêu cầu đi qua nginx (có X-Forwarded-For) → 404
         app.MapPost("/api/v1/internal/mediamtx/auth", (HttpContext http, MediaMtxAuth a, CameraVideo video) =>
-            http.Request.Headers.ContainsKey("X-Forwarded-For") ? Results.NotFound()
+            !FromDockerNetwork(http) ? Results.NotFound()
             : video.Authorize(a.Action, a.Path, a.User, a.Password, a.Query) ? Results.NoContent() : Results.Unauthorized());
 
         // ================================================================ người dùng
@@ -317,6 +317,16 @@ public static class CameraEndpoints
     {
         var id = http.User.AccountId();
         return await db.Accounts.AsNoTracking().Where(a => a.AccountId == id).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? id.ToString();
+    }
+
+    /// <summary>Gọi trực tiếp trong mạng docker: không có dấu vết proxy (X-Forwarded-For / X-Original-For do UseForwardedHeaders để lại) và địa chỉ nguồn là mạng riêng / loopback.</summary>
+    private static bool FromDockerNetwork(HttpContext http)
+    {
+        if (http.Request.Headers.ContainsKey("X-Forwarded-For") || http.Request.Headers.ContainsKey("X-Original-For")) return false;
+        var ip = http.Connection.RemoteIpAddress;
+        if (ip is null) return true; // máy chủ kiểm thử trong tiến trình
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        return System.Net.IPAddress.IsLoopback(ip) || NetScope.IsPrivate(ip);
     }
 
     private static string? Bearer(HttpContext http)

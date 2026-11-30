@@ -51,6 +51,24 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
             At = clock.GetUtcNow(),
         });
 
+    /// <summary>Sự kiện phân tích / mất số liệu đang có điều kiện nhưng lượt phân tích mới không còn phát hiện → điều kiện kết thúc (không đóng sự kiện).
+    /// <paramref name="includeEvidence"/> = false khi chạy một phần mô-đun (bằng chứng chưa đủ để kết luận đã hết).</summary>
+    public async Task<int> EndConditionsAsync(Guid damId, IReadOnlyCollection<string> stillRaised, bool includeEvidence, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow(); var keep = stillRaised.ToHashSet();
+        var list = await db.SafetyEvents.Where(e => e.DamId == damId && e.ConditionActive && (e.Source == "DATA_LOSS" || (includeEvidence && e.Source == "ANALYSIS"))).ToListAsync(ct);
+        var n = 0;
+        foreach (var e in list.Where(e => !keep.Contains(e.DedupKey)))
+        {
+            e.ConditionActive = false; e.UpdatedAt = now; n++;
+            Log(e, "CONDITION", Sys, e.Status, e.Status, e.Source == "DATA_LOSS"
+                ? "Số liệu đã về đủ / đúng hạn ở lượt phân tích mới (điều kiện kết thúc) – sự kiện vẫn cần xem xét và đóng"
+                : "Lượt phân tích mới không còn đủ bằng chứng (điều kiện kết thúc) – sự kiện vẫn cần xem xét và đóng", null);
+        }
+        if (n > 0) await db.SaveChangesAsync(ct);
+        return n;
+    }
+
     /// <summary>Sự kiện từ phân tích (bằng chứng) – cấp 0 "Cần xác minh" (không phải cấp cảnh báo ngưỡng). Đã mở cùng khóa → cập nhật bằng chứng.</summary>
     public async Task<SafetyEvent> RaiseAnalysisAsync(Guid projectId, Guid damId, string mechanism, string location, string dedupKey, int rank, string phenomenon,
         JsonDocument evidence, DamSafeConfig cfg, CancellationToken ct, bool urgent = false, string source = "ANALYSIS")

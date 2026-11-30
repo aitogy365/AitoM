@@ -22,7 +22,7 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
 
     private sealed class Ctx
     {
-        public required Guid ProjectId; public required Guid DamId; public required DamSafeConfig Cfg; public required int Rev;
+        public required Guid ProjectId; public required Guid DamId; public required DamSafeConfig Cfg; public required int Rev; public bool Full;
         public readonly List<RunSummary> Runs = []; public readonly List<Evidence.Finding> Findings = [];
         public readonly Dictionary<Guid, DamSeries> Series = []; public readonly Dictionary<Guid, string> Keys = [];
     }
@@ -30,7 +30,7 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
     public async Task<List<RunSummary>> RunAsync(Guid projectId, Guid damId, string actor, CancellationToken ct, string[]? modules = null)
     {
         var (dam, row, cfg) = await data.DamAsync(projectId, damId, ct);
-        var c = new Ctx { ProjectId = projectId, DamId = damId, Cfg = cfg, Rev = row?.Revision ?? 0 };
+        var c = new Ctx { ProjectId = projectId, DamId = damId, Cfg = cfg, Rev = row?.Revision ?? 0, Full = modules is null };
         var to = clock.GetUtcNow(); var from = to.AddYears(-12);
         foreach (var b in cfg.Instruments)
         {
@@ -396,12 +396,15 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
         var a = Evidence.Assess(c.Findings);
         var now = clock.GetUtcNow();
         await SaveAsync(c, DsModules.Evidence, "*", ResultStatus.Valid, EvidenceVersion, new { assessments = a, findings = c.Findings }, null, now, actor, ct);
+        var raised = new List<string>();
         foreach (var x in a.Where(x => x.Status is EvidenceStatus.Supported))
-            await events.RaiseAnalysisAsync(c.ProjectId, c.DamId, x.Mechanism, x.Location, $"EVIDENCE:{x.Mechanism}:{x.Location}", 0, x.PlainVi,
-                JsonSerializer.SerializeToDocument(x, DamSafeConfig.Json), c.Cfg, ct);
+            raised.Add((await events.RaiseAnalysisAsync(c.ProjectId, c.DamId, x.Mechanism, x.Location, $"EVIDENCE:{x.Mechanism}:{x.Location}", 0, x.PlainVi,
+                JsonSerializer.SerializeToDocument(x, DamSafeConfig.Json), c.Cfg, ct)).DedupKey);
         foreach (var f in c.Findings.Where(f => f.Mechanism == Mechanisms.InstrumentFault).GroupBy(f => f.Location))
-            await events.RaiseAnalysisAsync(c.ProjectId, c.DamId, Mechanisms.InstrumentFault, f.Key, $"DATA:{f.Key}", 0,
+            raised.Add((await events.RaiseAnalysisAsync(c.ProjectId, c.DamId, Mechanisms.InstrumentFault, f.Key, $"DATA:{f.Key}", 0,
                 f.First().Description + " – kiểm tra thiết bị / truyền tin. Không có số liệu KHÔNG có nghĩa là bình thường.",
-                JsonSerializer.SerializeToDocument(f.ToList(), DamSafeConfig.Json), c.Cfg, ct, source: "DATA_LOSS");
+                JsonSerializer.SerializeToDocument(f.ToList(), DamSafeConfig.Json), c.Cfg, ct, source: "DATA_LOSS")).DedupKey);
+        // phát hiện không còn ở lượt này → điều kiện kết thúc (sự kiện vẫn mở chờ xử lý / đóng – R07.6 T08). Chạy một phần mô-đun: chỉ xét mất số liệu.
+        await events.EndConditionsAsync(c.DamId, raised, c.Full, ct);
     }
 }

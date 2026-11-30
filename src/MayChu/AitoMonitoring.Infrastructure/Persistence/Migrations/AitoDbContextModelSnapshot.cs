@@ -1208,6 +1208,542 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Camera", b =>
+                {
+                    b.Property<Guid>("CameraId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("brand");
+
+                    b.Property<JsonDocument>("Capabilities")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("capabilities");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DeviceKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("device_kind");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Firmware")
+                        .HasColumnType("text")
+                        .HasColumnName("firmware");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("LastFrameAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_frame_at");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<Guid?>("LocationPointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_point_id");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("Model")
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("SerialHash")
+                        .HasColumnType("text")
+                        .HasColumnName("serial_hash");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("verified_by");
+
+                    b.HasKey("CameraId")
+                        .HasName("pk_camera");
+
+                    b.HasIndex("LocationPointId")
+                        .HasDatabaseName("ix_camera_location_point_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_camera_project_id");
+
+                    b.HasIndex("ProjectId", "SerialHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cam_serial")
+                        .HasFilter("serial_hash IS NOT NULL");
+
+                    b.ToTable("camera", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_brand", "brand IN ('HIKVISION','DAHUA','KBVISION','IMOU','ONVIF')");
+
+                            t.HasCheckConstraint("ck_cam_kind", "device_kind IN ('IP','NVR_CHANNEL','CLOUD')");
+
+                            t.HasCheckConstraint("ck_cam_status", "status IN ('DISCOVERING','FOUND','AUTH_REQUIRED','TESTING','VERIFIED','UNVERIFIED','OFFLINE','UNSUPPORTED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraAudit", b =>
+                {
+                    b.Property<Guid>("AuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("audit_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid?>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<JsonDocument>("Detail")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("result");
+
+                    b.HasKey("AuditId")
+                        .HasName("pk_audit");
+
+                    b.HasIndex("ProjectId", "At")
+                        .HasDatabaseName("ix_audit_project_id_at");
+
+                    b.ToTable("audit", "cam");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraCloudAccount", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("AppId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("app_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Endpoint")
+                        .HasColumnType("text")
+                        .HasColumnName("endpoint");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<byte[]>("SecretProtected")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("secret_protected");
+
+                    b.HasKey("AccountId")
+                        .HasName("pk_cloud_account");
+
+                    b.HasIndex("ProjectId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cloud_account_project_id_provider");
+
+                    b.ToTable("cloud_account", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_cloud_provider", "provider IN ('IMOU')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraConnection", b =>
+                {
+                    b.Property<Guid>("ConnectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<Guid>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<int?>("ChannelNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel_number");
+
+                    b.Property<string>("CloudDeviceId")
+                        .HasColumnType("text")
+                        .HasColumnName("cloud_device_id");
+
+                    b.Property<byte[]>("CredentialProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("credential_protected");
+
+                    b.Property<int>("FailCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("fail_count");
+
+                    b.Property<string>("Host")
+                        .HasColumnType("text")
+                        .HasColumnName("host");
+
+                    b.Property<DateTimeOffset?>("LastSuccessAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_success_at");
+
+                    b.Property<Guid?>("MachineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("machine_id");
+
+                    b.Property<DateTimeOffset?>("NextCheckAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_check_at");
+
+                    b.Property<string>("OnvifPath")
+                        .HasColumnType("text")
+                        .HasColumnName("onvif_path");
+
+                    b.Property<int>("OnvifPort")
+                        .HasColumnType("integer")
+                        .HasColumnName("onvif_port");
+
+                    b.Property<string>("ProfileMain")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_main");
+
+                    b.Property<string>("ProfileSub")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_sub");
+
+                    b.Property<string>("Protocol")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("protocol");
+
+                    b.Property<string>("RtspMainPath")
+                        .HasColumnType("text")
+                        .HasColumnName("rtsp_main_path");
+
+                    b.Property<int>("RtspPort")
+                        .HasColumnType("integer")
+                        .HasColumnName("rtsp_port");
+
+                    b.Property<string>("RtspSubPath")
+                        .HasColumnType("text")
+                        .HasColumnName("rtsp_sub_path");
+
+                    b.Property<string>("SourceKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_kind");
+
+                    b.Property<string>("TransportKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transport_kind");
+
+                    b.HasKey("ConnectionId")
+                        .HasName("pk_connection");
+
+                    b.HasIndex("CameraId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_connection_camera_id");
+
+                    b.HasIndex("MachineId", "Host", "ChannelNumber")
+                        .HasDatabaseName("ix_connection_machine_id_host_channel_number");
+
+                    b.ToTable("connection", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_protocol", "protocol IN ('ONVIF','RTSP','CLOUD')");
+
+                            t.HasCheckConstraint("ck_cam_source", "source_kind IN ('DIRECT','NVR','CLOUD')");
+
+                            t.HasCheckConstraint("ck_cam_transport", "transport_kind IN ('FIXED_INTERNET','FIBER','CELLULAR','LAN','CLOUD')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraConnectionTest", b =>
+                {
+                    b.Property<Guid>("TestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("test_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<byte[]>("CredentialProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("credential_protected");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("FrameConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("frame_confirmed_at");
+
+                    b.Property<Guid?>("MachineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("machine_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<JsonDocument>("Result")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("TestId")
+                        .HasName("pk_connection_test");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_connection_test_expires_at");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_connection_test_project_id");
+
+                    b.ToTable("connection_test", "cam");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraDiscoverySession", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<JsonDocument>("Candidates")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("candidates");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("InitiatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("initiated_by");
+
+                    b.Property<Guid>("MachineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("machine_id");
+
+                    b.Property<JsonDocument>("Networks")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("networks");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("SessionId")
+                        .HasName("pk_discovery_session");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_discovery_session_expires_at");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_discovery_session_project_id");
+
+                    b.ToTable("discovery_session", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_disc_status", "status IN ('DISCOVERING','DONE','FAILED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraEventLink", b =>
+                {
+                    b.Property<Guid>("LinkId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("link_id");
+
+                    b.Property<Guid>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EpisodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("episode_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasColumnType("text")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset>("EventTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("event_time");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<byte[]>("Snapshot")
+                        .HasColumnType("bytea")
+                        .HasColumnName("snapshot");
+
+                    b.Property<string>("SnapshotType")
+                        .HasColumnType("text")
+                        .HasColumnName("snapshot_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("LinkId")
+                        .HasName("pk_event_link");
+
+                    b.HasIndex("EpisodeId")
+                        .HasDatabaseName("ix_event_link_episode_id");
+
+                    b.HasIndex("CameraId", "EpisodeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_event_link_camera_id_episode_id");
+
+                    b.ToTable("event_link", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_evt_status", "status IN ('OK','FAILED')");
+                        });
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraSensorLink", b =>
+                {
+                    b.Property<Guid>("CameraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("camera_id");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("RelationKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("relation_kind");
+
+                    b.HasKey("CameraId", "PointId")
+                        .HasName("pk_sensor_link");
+
+                    b.HasIndex("PointId")
+                        .HasDatabaseName("ix_sensor_link_point_id");
+
+                    b.ToTable("sensor_link", "cam", t =>
+                        {
+                            t.HasCheckConstraint("ck_cam_rel", "relation_kind IN ('VIEW_OF','NEARBY')");
+                        });
+                });
+
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Collector", b =>
                 {
                     b.Property<Guid>("CollectorId")
@@ -6666,6 +7202,102 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_calibration_version_physical_sensor_sensor_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Camera", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", null)
+                        .WithMany()
+                        .HasForeignKey("LocationPointId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_camera_monitoring_point_location_point_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_camera_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraCloudAccount", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cloud_account_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraConnection", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Camera", null)
+                        .WithMany()
+                        .HasForeignKey("CameraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_connection_camera_camera_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.EdgeMachine", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_connection_edge_machine_machine_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraConnectionTest", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_connection_test_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraDiscoverySession", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_discovery_session_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraEventLink", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Camera", null)
+                        .WithMany()
+                        .HasForeignKey("CameraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_link_camera_camera_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.AlarmEpisode", null)
+                        .WithMany()
+                        .HasForeignKey("EpisodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_link_episode_episode_id");
+                });
+
+            modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.CameraSensorLink", b =>
+                {
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.Camera", null)
+                        .WithMany()
+                        .HasForeignKey("CameraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sensor_link_camera_camera_id");
+
+                    b.HasOne("AitoMonitoring.Infrastructure.Persistence.MonitoringPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sensor_link_monitoring_point_point_id");
                 });
 
             modelBuilder.Entity("AitoMonitoring.Infrastructure.Persistence.Collector", b =>

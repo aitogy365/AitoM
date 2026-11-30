@@ -61,6 +61,7 @@ builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptio
 builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
 AitoMonitoring.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(builder.Services, builder.Configuration, analysisWorker: false); // Dam Safe: luồng cảnh báo khẩn 15 s
+AitoMonitoring.Infrastructure.Camera.CameraRegistration.AddAitoCamera(builder.Services, builder.Configuration, worker: true); // AitoCamera R04 (30/11/2026)
 // Trợ lý AI (dịch vụ trả phí, 29/11/2026) – khóa API qua biến môi trường Assistant__ApiKey
 builder.Services.AddSingleton(AitoMonitoring.Infrastructure.Assistant.AssistantOptions.From(builder.Configuration));
 builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantLimiter>();
@@ -115,6 +116,7 @@ app.UseStaticFiles(new StaticFileOptions
         ctx.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
 });
 
+app.UseWebSockets(); // đường hầm camera của máy thu thập (AitoCamera R04)
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -150,6 +152,7 @@ app.MapManualEntryEndpoints();
 app.MapForecastEndpoints();
 app.MapProblemEndpoints();
 AitoMonitoring.Api.DamSafe.DamSafeEndpoints.MapDamSafeEndpoints(app); // AitoDam Safety R09 (30/11/2026)
+AitoMonitoring.Api.Camera.CameraEndpoints.MapCameraEndpoints(app); // AitoCamera R04 (30/11/2026)
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();

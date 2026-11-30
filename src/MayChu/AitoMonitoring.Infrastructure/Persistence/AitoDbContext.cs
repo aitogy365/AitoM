@@ -80,6 +80,14 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ForecastJob> ForecastJobs => Set<ForecastJob>();
     // AitoDam Safety (schema ds, DS_001)
     public DbSet<DamConfig> DamConfigs => Set<DamConfig>();
+    public DbSet<Camera> Cameras => Set<Camera>();
+    public DbSet<CameraConnection> CameraConnections => Set<CameraConnection>();
+    public DbSet<CameraSensorLink> CameraSensorLinks => Set<CameraSensorLink>();
+    public DbSet<CameraDiscoverySession> CameraDiscoverySessions => Set<CameraDiscoverySession>();
+    public DbSet<CameraConnectionTest> CameraConnectionTests => Set<CameraConnectionTest>();
+    public DbSet<CameraEventLink> CameraEventLinks => Set<CameraEventLink>();
+    public DbSet<CameraAudit> CameraAudits => Set<CameraAudit>();
+    public DbSet<CameraCloudAccount> CameraCloudAccounts => Set<CameraCloudAccount>();
     public DbSet<DsAnalysisRun> DsRuns => Set<DsAnalysisRun>();
     public DbSet<SafetyEvent> SafetyEvents => Set<SafetyEvent>();
     public DbSet<SafetyEventAction> SafetyEventActions => Set<SafetyEventAction>();
@@ -138,6 +146,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         ConfigureAccess(b);
         ConfigureForecast(b);
         ConfigureDamSafe(b);
+        ConfigureCamera(b);
         ConfigureTrash(b);
         b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
@@ -686,6 +695,87 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     }
 
     /// <summary>Schema ds – AitoDam Safety (DS_001). Trigger bất biến + quyền: trong migration.</summary>
+    private static void ConfigureCamera(ModelBuilder b)
+    {
+        static string In(IEnumerable<string> v) => string.Join(",", v.Select(k => "'" + k + "'"));
+        b.Entity<Camera>(e =>
+        {
+            e.ToTable("camera", "cam", t =>
+            {
+                t.HasCheckConstraint("ck_cam_status", $"status IN ({In(AitoMonitoring.Domain.Camera.CamStatus.All)})");
+                t.HasCheckConstraint("ck_cam_kind", "device_kind IN ('IP','NVR_CHANNEL','CLOUD')");
+                t.HasCheckConstraint("ck_cam_brand", $"brand IN ({In(AitoMonitoring.Domain.Camera.Brands.All)})");
+            });
+            e.HasKey(x => x.CameraId);
+            e.Property(x => x.Capabilities).HasColumnType("jsonb");
+            e.HasIndex(x => x.ProjectId);
+            e.HasIndex(x => new { x.ProjectId, x.SerialHash }).IsUnique().HasFilter("serial_hash IS NOT NULL").HasDatabaseName("ux_cam_serial");
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.LocationPointId).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<CameraConnection>(e =>
+        {
+            e.ToTable("connection", "cam", t =>
+            {
+                t.HasCheckConstraint("ck_cam_transport", "transport_kind IN ('FIXED_INTERNET','FIBER','CELLULAR','LAN','CLOUD')");
+                t.HasCheckConstraint("ck_cam_source", "source_kind IN ('DIRECT','NVR','CLOUD')");
+                t.HasCheckConstraint("ck_cam_protocol", "protocol IN ('ONVIF','RTSP','CLOUD')");
+            });
+            e.HasKey(x => x.ConnectionId);
+            e.HasIndex(x => x.CameraId).IsUnique();
+            e.HasIndex(x => new { x.MachineId, x.Host, x.ChannelNumber });
+            e.HasOne<Camera>().WithMany().HasForeignKey(x => x.CameraId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<EdgeMachine>().WithMany().HasForeignKey(x => x.MachineId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CameraSensorLink>(e =>
+        {
+            e.ToTable("sensor_link", "cam", t => t.HasCheckConstraint("ck_cam_rel", "relation_kind IN ('VIEW_OF','NEARBY')"));
+            e.HasKey(x => new { x.CameraId, x.PointId });
+            e.HasIndex(x => x.PointId);
+            e.HasOne<Camera>().WithMany().HasForeignKey(x => x.CameraId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CameraDiscoverySession>(e =>
+        {
+            e.ToTable("discovery_session", "cam", t => t.HasCheckConstraint("ck_cam_disc_status", "status IN ('DISCOVERING','DONE','FAILED')"));
+            e.HasKey(x => x.SessionId);
+            e.Property(x => x.Networks).HasColumnType("jsonb"); e.Property(x => x.Candidates).HasColumnType("jsonb");
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CameraConnectionTest>(e =>
+        {
+            e.ToTable("connection_test", "cam");
+            e.HasKey(x => x.TestId);
+            e.Property(x => x.Result).HasColumnType("jsonb");
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CameraEventLink>(e =>
+        {
+            e.ToTable("event_link", "cam", t => t.HasCheckConstraint("ck_cam_evt_status", "status IN ('OK','FAILED')"));
+            e.HasKey(x => x.LinkId);
+            e.HasIndex(x => new { x.CameraId, x.EpisodeId }).IsUnique();
+            e.HasIndex(x => x.EpisodeId);
+            e.HasOne<Camera>().WithMany().HasForeignKey(x => x.CameraId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AlarmEpisode>().WithMany().HasForeignKey(x => x.EpisodeId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CameraAudit>(e =>
+        {
+            e.ToTable("audit", "cam");
+            e.HasKey(x => x.AuditId);
+            e.Property(x => x.Detail).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.At });
+        });
+        b.Entity<CameraCloudAccount>(e =>
+        {
+            e.ToTable("cloud_account", "cam", t => t.HasCheckConstraint("ck_cam_cloud_provider", "provider IN ('IMOU')"));
+            e.HasKey(x => x.AccountId);
+            e.HasIndex(x => new { x.ProjectId, x.Provider }).IsUnique();
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
     private static void ConfigureDamSafe(ModelBuilder b)
     {
         static string In(IEnumerable<string> v) => string.Join(",", v.Select(k => "'" + k + "'"));

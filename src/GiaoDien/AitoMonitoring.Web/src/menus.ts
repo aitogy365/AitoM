@@ -36,5 +36,5 @@ export const LEGACY: Record<string, string> = {
   'ho-so-thiet-bi': 'cai-dat/thu-vien', 'ky-thuat': 'cai-dat/he-so',
   'phan-tich': 'du-lieu/phan-tich', 'bao-cao': 'du-lieu/bao-cao', 'he-thong': 'cai-dat/tai-khoan',
   'canh-bao': 'cai-dat/canh-bao', 'bao-tri': 'cai-dat/bao-tri',
-  'tools/hst': 'dam-safe/phan-tich', 'tools/fc-dam': 'dam-safe/phan-tich', // 30/11/2026 (Q5): HST chuyển sang Dam Safe
+  'tools/hst': 'tools/ds-hst', 'tools/fc-dam': 'tools/ds-hst', // 30/11/2026: HST có lại trong Tools (lõi HST-2 của Dam Safe, nhập tay)
 }

@@ -1,0 +1,24 @@
+{
+ "tests": [
+  {
+   "q": "tính đẩy nổi đáy đập nhập tay",
+   "want": "dst-seep"
+  },
+  {
+   "q": "hệ số trượt đập trọng lực",
+   "want": "dst-stab"
+  },
+  {
+   "q": "tách ảnh hưởng nhiệt độ mở khe",
+   "want": "dst-therm"
+  },
+  {
+   "q": "ứng suất mặt cắt đập fem",
+   "want": "dst-fem"
+  },
+  {
+   "q": "hst nhập tay tools",
+   "want": "dst-hst"
+  }
+ ]
+}

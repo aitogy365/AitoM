@@ -7,10 +7,11 @@ import { Tank653Tool } from './Tank653Tool'
 import { ArtCard, type ArtKind } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { GeoConvertTool } from './GeoConvertTool'
+import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { NavButton } from '../ui'
 
 const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
-  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert' }
+  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'ds-hst': 'hst', 'ds-seepage': 'seepage', 'ds-stability': 'structure', 'ds-thermal': 'structure', 'ds-fem': 'structure', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
@@ -23,16 +24,18 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
  * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
-export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | 'geoconvert' | FcId
+export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | 'geoconvert' | FcId | DsId
 /** 28/11/2026: lưới mặt bằng kiểu HHMaps (plan-fixed, plan-free) thay 2 thẻ 2D cũ; liên kết cũ #/tools/horizontal, hstability chuyển sang thẻ mới. */
 /** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
 /** 30/11/2026 (chủ dự án Q5): HST – chuyển vị đập chuyển sang menu Dam Safe (lõi HST-2 dùng chung), bỏ khỏi Tools. */
-const IDS: ToolId[] = ['level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS.filter(x => x !== 'fc-dam')]
+// 30/11/2026: nhóm "Đập – hồ chứa" dùng lõi Dam Safe (nhập tay) – mỗi lõi một thẻ, HST đưa lại với lõi HST-2
+const IDS: ToolId[] = [...DS_IDS, 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS.filter(x => x !== 'fc-dam')]
 /** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
 const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement' }
 const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'] }
 const CARDS = IDS.filter(x => !MERGED[x])
 const isFc = (id: ToolId): id is FcId => (FC_IDS as string[]).includes(id)
+const isDs = (id: ToolId): id is DsId => (DS_IDS as readonly string[]).includes(id)
 const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
 let LANG: 'vi' | 'en' = 'vi'
@@ -891,7 +894,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   const id = IDS.includes(tool as ToolId) ? tool as ToolId : LEGACY[tool ?? ''] ?? null
   const lim = cat?.tier
   const fcT = FC_TEXT[lang]
-  const nm = (x: ToolId) => isFc(x) ? fcT.names[x] : t.names[x], fl = (x: ToolId) => isFc(x) ? fcT.fields[x] : t.fields[x], su = (x: ToolId) => isFc(x) ? fcT.sums[x] : t.sums[x]
+  const dsT = lang === 'en' ? DS_TEXT.en : DS_TEXT.vi
+  const nm = (x: ToolId) => isDs(x) ? dsT.names[x] : isFc(x) ? fcT.names[x] : t.names[x], fl = (x: ToolId) => isDs(x) ? dsT.fields[x] : isFc(x) ? fcT.fields[x] : t.fields[x], su = (x: ToolId) => isDs(x) ? dsT.sums[x] : isFc(x) ? fcT.sums[x] : t.sums[x]
   return <div className="tl">
     <div className="tl-bar">
       <span className="tl-free">{t.free}</span>
@@ -916,6 +920,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
         : isFc(id) ? <FcTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert }} />
+        : isDs(id) ? <DsTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
+          api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }} />
         : id === 'geoconvert' ? <GeoConvertTool lang={lang} />
         : id === 'tank-653' ? <Tank653Tool office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
           api={{ post: (path, body) => post(path, body), download: (tool, fmt, body) => download(tool as ToolId, fmt, body) }}

@@ -92,7 +92,7 @@ public sealed class ProblemApiTests(PostgresFixture fx) : IClassFixture<Postgres
         await Write(Enumerable.Range(0, days).Select(d => new ManualReading(h, T0.AddDays(d), H(d), "m")), h, days);
         double hmin = double.MaxValue, hmax = double.MinValue;
         for (var d = 0; d < days; d += 3) { hmin = Math.Min(hmin, H(d)); hmax = Math.Max(hmax, H(d)); }
-        double U(int d) { var z = (hmax - H(d)) / (hmax - hmin); var s = 2 * Math.PI * T0.AddDays(d).UtcDateTime.DayOfYear / 365.25; return 2 + 5 * z + 3 * z * z + 1.2 * Math.Sin(s) - 0.7 * Math.Cos(s) + 0.5 * (d + 1) / 100.0; }
+        double U(int d) { var z = (hmax - H(d)) / (hmax - hmin); var s = HstCore.SeasonPhase(T0.AddDays(d)); return 2 + 5 * z + 3 * z * z + 1.2 * Math.Sin(s) - 0.7 * Math.Cos(s) + 0.5 * d / 100.0; } // HST-2 (30/11/2026)
         await Write(Enumerable.Range(0, days / 3).Select(i => new ManualReading(u, T0.AddDays(3 * i), U(3 * i), "mm")), u, days / 3);
 
         var cat = await Ok(await a.GetAsync("/api/v1/forecast/catalog"));

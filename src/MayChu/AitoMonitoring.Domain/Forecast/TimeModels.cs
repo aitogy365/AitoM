@@ -167,7 +167,7 @@ public sealed record Fitted(string Code, DateTimeOffset Origin, double OriginVal
 
 // ============================================================ A03–A05 – HST / HTT / HST động (đập)
 /// <summary>
-/// y = a0 + Σ aᵢ·zⁱ + [mùa: Σ bⱼ sin jS + cⱼ cos jS | HTT: d1·T] + c1·θ + c2·ln θ;
+/// y = a0 + Σ aᵢ·zⁱ + [mùa: Σ bⱼ sin jS + cⱼ cos jS | HTT: d1·T] + c1·θ + c2·ln(1 + θ) (HstCore HST-2);
 /// z = (Hmax − H)/(Hmax − Hmin) theo miền H của TẬP HUẤN LUYỆN (lưu lại để dự báo); HST động: H thay bằng H lọc mũ
 /// Hf_k = e^(−Δt/τ)·Hf_(k−1) + (1 − e^(−Δt/τ))·H_k trên chuỗi mực nước (trạng thái khởi tạo = H đầu, bỏ 3τ khởi động); τ chọn theo AIC.
 /// Ngoài miền H huấn luyện → dự báo gắn cờ ngoài miền (dịch vụ kiểm tra).

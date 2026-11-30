@@ -4,12 +4,24 @@ namespace AitoMonitoring.Domain.Forecast;
 
 /// <summary>
 /// LÕI DÙNG CHUNG HST (chủ dự án 28/11/2026: "hợp nhất mã trùng HST cũ với HST mới") – một nơi duy nhất định nghĩa mô hình
-/// y = a0 + Σ aᵢ·zⁱ + [Σ (bⱼ·sin jS + cⱼ·cos jS) | d1·T] + c1·θ + c2·ln θ,
-/// z = (Hmax − H)/(Hmax − Hmin), S = 2π·(ngày trong năm)/365,25, θ = (ngày kể từ lần đo đầu + 1)/100.
+/// y = a0 + Σ aᵢ·zⁱ + [Σ (bⱼ·sin jS + cⱼ·cos jS) | d1·T] + c1·θ + c2·ln(1 + θ),
+/// z = (Hmax − H)/(Hmax − Hmin) (Hmin, Hmax CHỈ từ tập huấn luyện; tương đương h/h_ref của R07.1 sau một phép biến đổi tuyến tính),
+/// S = 2π·t/P theo THỜI GIAN LỊCH LIÊN TỤC (t = ngày kể từ 01/01/2000 00:00 UTC, P = 365,2425 ngày – đúng pha qua năm nhuận, không nhảy tại 31/12),
+/// θ = τ/τ_ref, τ = ngày kể từ lần đo đầu (≥ 0), τ_ref = 100 ngày (R07.1 §2: d1·τ + d2·log(1 + τ/τ_ref)).
+/// Phiên bản thuật toán <see cref="Version"/> (HST-2, 30/11/2026 – chủ dự án Q5 "sửa lõi"; HST-1 dùng ngày-trong-năm/365,25 và ln θ).
 /// Dùng bởi: Tools "Phân tích HST" (HstModel – thêm kiểm định t, F, Durbin–Watson, đòn bẩy) và mô hình dự báo HST/HTT/HST động (Hydrostatic).
 /// </summary>
 public static class HstCore
 {
+    public const string Version = "HST-2";
+    /// <summary>Chu kỳ năm (ngày) – năm Gregory trung bình.</summary>
+    public const double Year = 365.2425;
+    /// <summary>τ_ref (ngày) của thành phần thời gian.</summary>
+    public const double TauRef = 100.0;
+    private static readonly DateTimeOffset Epoch = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    /// <summary>Pha mùa S (rad) theo thời gian lịch liên tục.</summary>
+    public static double SeasonPhase(DateTimeOffset t) => 2 * Math.PI * ((t - Epoch).TotalDays / Year);
+
     /// <param name="Temperature">true = HTT: thay thành phần mùa bằng nhiệt độ d1·T.</param>
     public sealed record Spec(int HDegree, int Harmonics, bool TimeLinear, bool TimeLog, bool Temperature = false);
     public sealed record Obs(DateTimeOffset T, double H, double Y, double Tc = 0);
@@ -36,21 +48,21 @@ public static class HstCore
         if (s.Temperature) t.Add(new("d1 · T", "R"));
         else for (var j = 1; j <= s.Harmonics; j++) { t.Add(new($"b{j} · sin({j}S)", "S")); t.Add(new($"c{j} · cos({j}S)", "S")); }
         if (s.TimeLinear) t.Add(new("c1 · θ", "T"));
-        if (s.TimeLog) t.Add(new("c2 · ln θ", "T"));
+        if (s.TimeLog) t.Add(new("c2 · ln(1 + θ)", "T"));
         return t;
     }
 
     public static double[] Row(Spec s, double hmin, double hmax, DateTimeOffset t0, DateTimeOffset t, double h, double tc)
     {
         var z = (hmax - h) / (hmax - hmin);
-        var sa = 2 * Math.PI * t.UtcDateTime.DayOfYear / 365.25;
-        var th = Math.Max(0.01, ((t - t0).TotalDays + 1) / 100.0);
+        var sa = SeasonPhase(t);
+        var th = Math.Max(0, (t - t0).TotalDays) / TauRef;
         var x = new List<double>(12) { 1 };
         for (var i = 1; i <= s.HDegree; i++) x.Add(Math.Pow(z, i));
         if (s.Temperature) x.Add(tc);
         else for (var j = 1; j <= s.Harmonics; j++) { x.Add(Math.Sin(j * sa)); x.Add(Math.Cos(j * sa)); }
         if (s.TimeLinear) x.Add(th);
-        if (s.TimeLog) x.Add(Math.Log(th));
+        if (s.TimeLog) x.Add(Math.Log(1 + th));
         return [.. x];
     }
 

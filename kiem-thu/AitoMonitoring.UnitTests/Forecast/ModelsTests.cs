@@ -77,7 +77,7 @@ public sealed class ModelsTests
         var (data, _) = Dam((t, h, _) => 0);
         var hh = data.Drivers[Hydrostatic.H]; double hmin = double.MaxValue, hmax = double.MinValue;
         foreach (var p in data.Y) { var hv = Align.Nearest(hh, p.T, 1)!.Value; hmin = Math.Min(hmin, hv); hmax = Math.Max(hmax, hv); }
-        double U(DateTimeOffset t, double h) { var z = (hmax - h) / (hmax - hmin); var s = 2 * Math.PI * t.UtcDateTime.DayOfYear / 365.25; var th = ((t - T0).TotalDays + 1) / 100.0; return 2 + 5 * z + 3 * z * z + 1.2 * Math.Sin(s) - 0.7 * Math.Cos(s) + 0.5 * th; }
+        double U(DateTimeOffset t, double h) { var z = (hmax - h) / (hmax - hmin); var s = HstCore.SeasonPhase(t); var th = (t - data.Y[0].T).TotalDays / 100.0; return 2 + 5 * z + 3 * z * z + 1.2 * Math.Sin(s) - 0.7 * Math.Cos(s) + 0.5 * th; }
         var ys = data.Y.Select(p => new ObsPoint(p.T, U(p.T, Align.Nearest(hh, p.T, 1)!.Value))).ToList();
         var d2 = data with { Y = ys };
         var m = Hydrostatic.Fit(Hydrostatic.Hst, d2, T0.AddYears(10), new Hydrostatic.Options(2, 1, true, false));

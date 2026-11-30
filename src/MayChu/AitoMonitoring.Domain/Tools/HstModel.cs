@@ -3,7 +3,7 @@ namespace AitoMonitoring.Domain.Tools;
 /// <summary>Một lần đo: ngày, mực nước hồ H (m), giá trị quan trắc y (chuyển vị, áp lực, thấm…).</summary>
 public sealed record HstRow(DateOnly Date, double H, double Y);
 
-/// <summary>Tùy chọn mô hình: bậc đa thức mực nước (1–4), số cặp điều hòa mùa (0–2), thành phần thời gian (θ, ln θ).</summary>
+/// <summary>Tùy chọn mô hình: bậc đa thức mực nước (1–4), số cặp điều hòa mùa (0–2), thành phần thời gian (θ, ln(1 + θ)).</summary>
 public sealed record HstOptions(int HDegree = 4, int Harmonics = 2, bool TimeLinear = true, bool TimeLog = true, double Alpha = 0.05);
 
 /// <summary>GroupCode: C hằng số · H thủy tĩnh · S mùa · T thời gian; Group là tên hiển thị theo ngôn ngữ.</summary>
@@ -16,7 +16,7 @@ public sealed record HstResult(int N, int P, int Dof, double R2, double AdjR2, d
 
 /// <summary>
 /// Mô hình thống kê HST (Hydrostatic – Seasonal – Time) cho số liệu quan trắc đập (Willm &amp; Beaujoint 1967, dùng rộng rãi ICOLD):
-///   y = a0 + Σ aᵢ·zⁱ + Σ (bⱼ·sin jS + cⱼ·cos jS) + c1·θ + c2·ln θ
+///   y = a0 + Σ aᵢ·zⁱ + Σ (bⱼ·sin jS + cⱼ·cos jS) + c1·θ + c2·ln(1 + θ)   (lõi HstCore HST-2)
 /// z = (Hmax − H)/(Hmax − Hmin) chiều sâu nước chuẩn hóa [0..1]; S = 2π·(ngày trong năm)/365,25; θ = (ngày kể từ lần đo đầu + 1)/100.
 /// Giải bình phương tối thiểu (QR). Ra hệ số ± sai số, kiểm định t, R², F, Durbin–Watson, các thành phần tách riêng,
 /// phần dư chuẩn hóa và cờ bất thường (|r| &gt; 2σ: cần xem lại, &gt; 3σ: bất thường).
@@ -78,11 +78,11 @@ public static class HstModel
         double rh = Range(pts.Select(q => q.Hydro)), rs = Range(pts.Select(q => q.Season)), rt = Range(pts.Select(q => q.Time));
         var tot = Math.Max(1e-12, rh + rs + rt);
         // xu thế thời gian hiện tại (đạo hàm theo năm tại lần đo cuối)
-        var thEnd = (rows[^1].Date.DayNumber - t0.DayNumber + 1) / 100.0;
+        var thEnd = (rows[^1].Date.DayNumber - t0.DayNumber) / Forecast.HstCore.TauRef;
         double trend = 0; var idx = p;
-        if (o.TimeLog) { idx--; trend += ls.X[idx] / thEnd; }
+        if (o.TimeLog) { idx--; trend += ls.X[idx] / (1 + thEnd); }
         if (o.TimeLinear) { idx--; trend += ls.X[idx]; }
-        trend *= 3.6525; // dθ = 1 ↔ 100 ngày → theo năm
+        trend *= Forecast.HstCore.Year / Forecast.HstCore.TauRef; // dθ = 1 ↔ τ_ref ngày → theo năm
 
         var notes = new List<string>();
         if (r2 < 0.7) notes.Add(Lx.T($"R² = {r2:0.000} thấp: mô hình giải thích được ít biến thiên – có thể thiếu yếu tố (nhiệt độ bê tông, mưa…) hoặc số liệu nhiễu.", $"R² = {r2:0.000} is low: the model explains little of the variation – a factor may be missing (Concrete Temperature, Rainfall…) or the data is noisy."));

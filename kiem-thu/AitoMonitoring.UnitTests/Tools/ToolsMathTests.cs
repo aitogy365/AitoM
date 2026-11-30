@@ -54,11 +54,11 @@ public sealed class ToolsMathTests
             rows.Add(new HstRow(date, h, 0));
         }
         double hmin = rows.Min(r => r.H), hmax = rows.Max(r => r.H);
-        // y thật = 5 + 8z − 3z² + 1,5·sin S + 0,8·cos S + 0,6·θ + 0,4·ln θ + nhiễu 0,05
+        // y thật = 5 + 8z − 3z² + 1,5·sin S + 0,8·cos S + 0,6·θ + 0,4·ln(1 + θ) + nhiễu 0,05 (HST-2: S lịch liên tục, θ = τ/100)
         rows = rows.Select(r =>
         {
-            var z = (hmax - r.H) / (hmax - hmin); var s = 2 * Math.PI * r.Date.DayOfYear / 365.25; var th = (r.Date.DayNumber - t0.DayNumber + 1) / 100.0;
-            return r with { Y = 5 + 8 * z - 3 * z * z + 1.5 * Math.Sin(s) + 0.8 * Math.Cos(s) + 0.6 * th + 0.4 * Math.Log(th) + nz.Gauss(0.05) };
+            var z = (hmax - r.H) / (hmax - hmin); var s = AitoMonitoring.Domain.Forecast.HstCore.SeasonPhase(new DateTimeOffset(r.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)); var th = (r.Date.DayNumber - t0.DayNumber) / 100.0;
+            return r with { Y = 5 + 8 * z - 3 * z * z + 1.5 * Math.Sin(s) + 0.8 * Math.Cos(s) + 0.6 * th + 0.4 * Math.Log(1 + th) + nz.Gauss(0.05) };
         }).ToList();
         var k = rows.Count / 2;
         rows[k] = rows[k] with { Y = rows[k].Y + 1.0 }; // một lần đo bất thường (+20σ)
@@ -71,7 +71,7 @@ public sealed class ToolsMathTests
         var flagged = res.Points.Where(p => p.Flag.StartsWith("Bất thường", StringComparison.Ordinal)).ToList();
         Assert.Contains(flagged, p => p.Date == rows[k].Date);
         Assert.True(flagged.Count <= 2);
-        Assert.InRange(res.TimeTrendPerYear, 2.0, 2.6); // 0,6·3,6525 + 0,4·3,6525/θ_cuối
+        Assert.InRange(res.TimeTrendPerYear, 2.0, 2.6); // 0,6·3,652425 + 0,4·3,652425/(1 + θ_cuối)
     }
 
     [Fact]

@@ -65,6 +65,16 @@ public static partial class ToolReportBuilder
         if (r.TryGetProperty("compare", out var cmp) && cmp.ValueKind == JsonValueKind.Array)
             blocks.Add(new TableBlock(L("So sánh các mô hình (kiểm định cuộn)", "Model comparison (rolling validation)"), [L("Mô hình", "Model"), "RMSE", "MAE", L("RMSE đối chứng", "Baseline RMSE"), L("Độ phủ 90 %", "Coverage 90 %"), L("Ghi chú", "Note")],
                 [.. cmp.EnumerateArray().Select(c => new object?[] { Sx(c, "name"), Dn(c, "rmse"), Dn(c, "mae"), Dn(c, "baselineRmse"), Dn(c, "coverage90") is { } cv ? cv * 100 : null, Sx(c, "error") })], [1, 2, 3, 4]));
+        var concl = new List<Block>();
+        if (Sx(r, "equation") is { } eq)
+        {
+            concl.Add(Para(L("Phương trình mô hình (hệ số đã khớp):", "Model equation (fitted coefficients):")));
+            concl.Add(Para(eq));
+        }
+        var defs = Arr(r, "equationDefs").Select(d => d.GetString() ?? "").Where(d => d.Length > 0).ToList();
+        if (defs.Count > 0) concl.Add(Kv([.. defs.Select((d, i) => (i == 0 && Sx(r, "equation") is not null ? L("Ký hiệu", "Symbols") : "", d))]));
+        var sm = Arr(r, "summary").Select(d => d.GetString() ?? "").Where(d => d.Length > 0).ToList();
+        if (sm.Count > 0) concl.Add(new TableBlock(L("Kết luận dự báo", "Forecast conclusions"), [L("STT", "No."), L("Nội dung", "Statement")], [.. sm.Select((x, i) => new object?[] { (double)(i + 1), x })], [0]));
         return Doc("TOOLS_DU_BAO_" + (Sx(r, "module") ?? ""), L("Phân tích – dự báo: ", "Analysis – forecast: ") + Sx(r, "moduleName"), name, now,
         [
             Sec("THONG_TIN", L("Thông tin bài toán", "Problem"), Kv((L("Module", "Module"), Sx(r, "moduleName") ?? ""), (L("Thuật toán", "Algorithm"), Sx(r, "algorithmName") ?? ""),
@@ -72,11 +82,46 @@ public static partial class ToolReportBuilder
                 (L("Số mẫu", "Samples"), N(Dn(fit, "n"), 0)), ("σ", N(Dn(fit, "sigma"), 4)), ("R²", N(Dn(fit, "r2"), 4)),
                 (L("Trạng thái", "Status"), Sx(r, "statusLabel") ?? ""), (L("RMSE kiểm định / đối chứng", "Validation / baseline RMSE"), $"{N(Dn(v, "rmse"), 4)} / {N(Dn(v, "baselineRmse"), 4)}"),
                 (L("Độ phủ 90 %", "Coverage 90 %"), Dn(v, "coverage90") is { } c9 ? $"{N(c9 * 100, 1)} %" : "—"))),
+            Sec("KET_LUAN", L("Kết quả dự báo – tóm tắt dễ hiểu", "Forecast result – plain summary"), [.. concl]),
             Sec("MO_HINH", L("Mô hình và kiểm định", "Model and validation"), [.. blocks, .. Arr(fit, "notes").Select(n => Para(n.GetString() ?? ""))]),
             Sec("BIEU_DO", L("Biểu đồ", "Chart"), chart),
             Sec("DU_BAO", L("Dự báo theo kịch bản", "Scenario forecast"), [table, .. Arr(r, "assumptions").Select(a => Para(a.GetString() ?? ""))]),
             Sec("DANH_GIA", L("Nhận xét", "Notes"), [.. Arr(r, "warnings").Select(w => (Block)new ParagraphBlock(w.GetString() ?? "", "note")), .. Arr(r, "reasons").Select(w => Para(w.GetString() ?? "")), Para(Sx(r, "caution") ?? ""), Expert()]),
         ], promo);
+    }
+
+    /// <summary>Hướng theo phương vị (từ Bắc, theo chiều kim đồng hồ) → tên 8 hướng.</summary>
+    public static string Compass(double deg)
+    {
+        string[] vi = ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"], en = ["North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West"];
+        var i = (int)Math.Round(((deg % 360) + 360) % 360 / 45.0) % 8;
+        return Lx.En ? en[i] : vi[i];
+    }
+
+    /// <summary>Mặt phẳng lún s = a + b·x + c·y in thành PHƯƠNG TRÌNH bằng số + diễn giải dễ hiểu (30/11/2026 – thay bảng tên biến).</summary>
+    private static IEnumerable<Block> PlaneBlocks(JsonElement pl)
+    {
+        double a = Dn(pl, "a") ?? 0, b = Dn(pl, "b") ?? 0, c = Dn(pl, "c") ?? 0;
+        var grad = Math.Sqrt(b * b + c * c); var dir = Dn(pl, "directionDeg"); var n = (int)(Dn(pl, "n") ?? 0); var sigma = Dn(pl, "sigma");
+        string Sg(double v, int dp) => (v < 0 ? " − " : " + ") + N(Math.Abs(v), dp);
+        string Trend(double v, string axis) => Math.Abs(v) < 1e-9 ? L($"không đổi theo trục {axis}", $"constant along the {axis} axis")
+            : v > 0 ? L($"tăng {N(v, 3)} mm mỗi mét theo chiều dương trục {axis}", $"increases {N(v, 3)} mm per metre along +{axis}")
+                    : L($"giảm {N(-v, 3)} mm mỗi mét theo chiều dương trục {axis}", $"decreases {N(-v, 3)} mm per metre along +{axis}");
+        yield return new ParagraphBlock(L("Mặt phẳng lún khớp theo bình phương nhỏ nhất qua các mốc – tách phần lún đều và phần lún nghiêng của công trình:",
+            "Settlement plane fitted by least squares through the marks – separates uniform settlement from tilt:"));
+        yield return new ParagraphBlock($"s = {N(a, 3)}{Sg(b, 4)}·x{Sg(c, 4)}·y        " + L("(s: độ lún, mm; x, y: tọa độ mốc, m)", "(s: settlement, mm; x, y: mark coordinates, m)"));
+        yield return Kv(
+            (L("Theo trục x (Đông)", "Along x (East)"), L("Độ lún ", "Settlement ") + Trend(b, "x")),
+            (L("Theo trục y (Bắc)", "Along y (North)"), L("Độ lún ", "Settlement ") + Trend(c, "y")),
+            (L("Độ nghiêng của mặt lún", "Tilt of the settlement plane"), grad < 1e-9 ? L("Không nghiêng (lún đều)", "No tilt (uniform settlement)")
+                : $"√(b² + c²) = {N(grad, 3)} mm/m ≈ 1/{N(1000 / grad, 0)} (θ = {N(Math.Atan(grad / 1000) * 180 / Math.PI, 4)}°)"),
+            (L("Hướng lún nhiều hơn", "Direction of greater settlement"), dir is { } d && double.IsFinite(d) ? $"{Compass(d)} – {L("phương vị", "azimuth")} {N(d, 1)}° " + L("(tính từ trục y theo chiều kim đồng hồ)", "(from the y axis, clockwise)") : "—"),
+            (L("Lún trung bình / lớn nhất", "Mean / maximum settlement"), $"{N(Dn(pl, "meanValue"), 1)} mm / {N(Dn(pl, "maxValue"), 1)} mm " + L($"(mốc {Sx(pl, "maxPoint")})", $"(mark {Sx(pl, "maxPoint")})")),
+            (L("Sai lệch các mốc so với mặt phẳng", "Deviation of marks from the plane"), sigma is { } sg ? $"σ = ±{N(sg, 2)} mm ({n} {L("mốc", "marks")}, {L("bậc dư", "redundancy")} {n - 3}); " +
+                L($"mốc lệch quá ±{N(2.5 * sg, 1)} mm (≈ 2,5σ) là lún cục bộ hoặc nghi số đo", $"marks beyond ±{N(2.5 * sg, 1)} mm (≈ 2.5σ) indicate local settlement or suspect readings")
+                : L($"{n} mốc – mặt phẳng đi qua đúng các mốc, không có độ dư", $"{n} marks – the plane passes exactly through the marks, no redundancy")));
+        yield return new ParagraphBlock(L("Hệ số a là độ lún của mặt phẳng tại gốc tọa độ (x = 0, y = 0) – chỉ là hằng số của phương trình; hướng chỉ đúng khi x hướng Đông, y hướng Bắc.",
+            "Coefficient a is the plane's settlement at the coordinate origin (x = 0, y = 0) – only an equation constant; the direction is correct when x points East and y North."), "note");
     }
 
     public static ReportDocument FcSpatial(object result, string name, DateTimeOffset now, string? promo)
@@ -88,8 +133,7 @@ public static partial class ToolReportBuilder
             [L("Mốc A", "Mark A"), L("Mốc B", "Mark B"), L("Khoảng cách (m)", "Distance (m)"), L("Lún lệch (mm)", "Differential (mm)"), L("Độ dốc", "Slope")],
             [.. Arr(r, "differential").Take(30).Select(d => new object?[] { Sx(d, "a"), Sx(d, "b"), Dn(d, "l"), Dn(d, "delta"), Dn(d, "slope") is { } s ? $"1/{N(1 / Math.Max(1e-12, Math.Abs(s)), 0)}" : "—" })], [2, 3]);
         var blocks = new List<Block> { rows, diff };
-        if (r.TryGetProperty("plane", out var pl) && pl.ValueKind == JsonValueKind.Object)
-            blocks.Add(Kv([.. pl.EnumerateObject().Where(p => p.Value.ValueKind is JsonValueKind.Number or JsonValueKind.String).Select(p => (L("Mặt phẳng: ", "Plane: ") + p.Name, p.Value.ValueKind == JsonValueKind.Number ? N(p.Value.GetDouble(), 6) : p.Value.GetString() ?? ""))]));
+        if (r.TryGetProperty("plane", out var pl) && pl.ValueKind == JsonValueKind.Object) blocks.AddRange(PlaneBlocks(pl));
         var hist = new ChartBlock(L("Lún theo thời gian từng mốc", "Settlement history per mark"), "mm", "", [], null)
             { Extra = [.. Arr(r, "history").Take(12).Select(h => new ChartExtraSeries(Sx(h, "code") ?? "", [.. Arr(h, "points").Select(p => new ChartPoint(Tt(p, "t"), Dn(p, "v")))]))] };
         var charts = new List<Block> { hist };

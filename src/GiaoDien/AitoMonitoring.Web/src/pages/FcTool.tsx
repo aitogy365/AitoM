@@ -44,7 +44,7 @@ const FC = {
     grad: 'Gradient thấm A→B', gradL: 'Khoảng cách A–B L (m)', gradRun: 'Tính gradient', gradLast: 'Gradient gần nhất',
     marks: 'Mốc', reads: 'Số đo mốc', mark: 'Mốc', x: 'x (m)', y: 'y (m)', off: 'Cách mép hố (m)', kind: 'Số đo là', elev: 'Cao độ (m) – lún = Z gốc − Z', settle: 'Độ lún (mm, xuống là dương)',
     he: 'Chiều sâu đào He (m)', dvm: 'δvm cố định (mm, trống = khớp theo số đo)', depthTab: 'Độ sâu đào theo ngày (tùy chọn)', spatial: 'Phân tích không gian', spRun: 'Phân tích lún theo mốc',
-    rows: 'Lún theo mốc', rate: 'Tốc độ (mm/ngày)', at: 'Ngày', plane: 'Mặt phẳng nghiêng', tilt: 'Độ nghiêng', dir: 'Hướng dốc (°)', diff: 'Lún lệch lớn nhất (độ dốc dây cung)',
+    rows: 'Lún theo mốc', rate: 'Tốc độ (mm/ngày)', at: 'Ngày', plane: 'Mặt phẳng lún', conclT: 'Kết quả dự báo – tóm tắt dễ hiểu', eqT: 'Phương trình mô hình (hệ số đã khớp):', tilt: 'Độ nghiêng', dir: 'Hướng lún nhiều hơn', eqUnits: 's: độ lún (mm); x, y: tọa độ mốc (m) – x hướng Đông, y hướng Bắc', compass: ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'], perM: 'mm mỗi mét', alongX: 'Theo trục x (Đông)', alongY: 'Theo trục y (Bắc)', diff: 'Lún lệch lớn nhất (độ dốc dây cung)',
     a: 'Mốc A', b: 'Mốc B', l: 'L (m)', dd: 'Lún lệch (mm)', slope: 'Độ dốc', emp: 'Đường lún kinh nghiệm', method: 'Phương pháp', env: 'Giới hạn tham khảo (mm)',
     empNote: 'Hệ số mặc định theo dạng phổ biến – kỹ sư PHẢI đối chiếu bản gốc Peck (1969), Clough & O\'Rourke (1990), Hsieh & Ou (1998) và miền áp dụng theo loại đất.',
     fcMark: 'Dự báo cho mốc', pick: 'Chọn mốc', sample: 'Số liệu mẫu', clear: 'Xóa', export: 'Xuất báo cáo', locked: 'Để lại email (miễn phí) để xuất Word/Excel',
@@ -83,7 +83,7 @@ const FC = {
     grad: 'Hydraulic gradient A→B', gradL: 'Distance A–B L (m)', gradRun: 'Compute gradient', gradLast: 'Latest gradient',
     marks: 'Marks', reads: 'Mark readings', mark: 'Mark', x: 'x (m)', y: 'y (m)', off: 'Offset from edge (m)', kind: 'Readings are', elev: 'Elevation (m) – settlement = Z base − Z', settle: 'Settlement (mm, down positive)',
     he: 'Excavation depth He (m)', dvm: 'Fixed δvm (mm, empty = fit to data)', depthTab: 'Excavation depth by date (optional)', spatial: 'Spatial analysis', spRun: 'Analyse settlement by mark',
-    rows: 'Settlement by mark', rate: 'Rate (mm/day)', at: 'Date', plane: 'Tilt plane', tilt: 'Tilt', dir: 'Dip direction (°)', diff: 'Largest differential settlement (chord slope)',
+    rows: 'Settlement by mark', rate: 'Rate (mm/day)', at: 'Date', plane: 'Settlement plane', conclT: 'Forecast result – plain summary', eqT: 'Model equation (fitted coefficients):', tilt: 'Tilt', dir: 'Direction of greater settlement', eqUnits: 's: settlement (mm); x, y: mark coordinates (m) – x East, y North', compass: ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'], perM: 'mm per metre', alongX: 'Along x (East)', alongY: 'Along y (North)', diff: 'Largest differential settlement (chord slope)',
     a: 'Mark A', b: 'Mark B', l: 'L (m)', dd: 'Differential (mm)', slope: 'Slope', emp: 'Empirical profiles', method: 'Method', env: 'Reference envelope (mm)',
     empNote: 'Default coefficients in their common form – the engineer MUST check against Peck (1969), Clough & O\'Rourke (1990), Hsieh & Ou (1998) and the soil-type scope.',
     fcMark: 'Forecast for mark', pick: 'Pick a mark', sample: 'Sample data', clear: 'Clear', export: 'Export report', locked: 'Leave an email (free) to export Word/Excel',
@@ -193,6 +193,7 @@ function ProfilePlot({ prof, emp, t, lang }: { prof: { d: number; s: number }[];
 // ---------------------------------------------------------------- công cụ
 export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; office: boolean; onUnlock: () => void; lang: string; api: FcApi; tx: { step3: string; export: string; locked: string; expert: string } }) {
   const t: FcDict = lang === 'en' ? FC.en : FC.vi
+  const cmp = (deg: number | null | undefined) => deg == null || !Number.isFinite(deg) ? '—' : t.compass[Math.round((((deg % 360) + 360) % 360) / 45) % 8]
   const spatial = id === 'fc-structure' || id === 'fc-excavation'
   const drvKeys = DRIVERS[id]
   const [cat, setCat] = useState<Mod[]>([])
@@ -348,7 +349,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <Kp k={t.kMarks} v={String(spRes.summary.count)} />
         <Kp k={t.kMax} v={spRes.summary.max ? `${n3(spRes.summary.max.value, 1)} mm` : '—'} sub={spRes.summary.max?.code} cls="warn" />
         <Kp k={t.kMean} v={spRes.summary.mean != null ? `${n3(spRes.summary.mean, 1)} mm` : '—'} />
-        {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir} ${n3(spRes.plane.directionDeg, 0)}°`} />}
+        {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir}: ${cmp(spRes.plane.directionDeg)} (${n3(spRes.plane.directionDeg, 0)}°)`} />}
         {spRes.differential[0] && <Kp k={t.kDiffMax} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.differential[0].slope)), 0)}`} sub={`${spRes.differential[0].a} – ${spRes.differential[0].b}`} />}
         {spRes.empirical?.[0] && <Kp k={t.kBest} v={EMP[lang === 'en' ? 'en' : 'vi'][spRes.empirical[0].method] ?? spRes.empirical[0].method} sub={`δvm ${n3(spRes.empirical[0].deltaVm, 1)} mm`} />}
       </div>
@@ -361,10 +362,13 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
           <tbody>{spRes.differential.slice(0, 15).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
             <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td></tr>)}</tbody></table></div></section>}
       </div>
-      {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}: s = a + b·x + c·y</th></tr></thead><tbody>
-        <tr><td>a (mm)</td><td className="num">{sig(spRes.plane.a)}</td></tr><tr><td>b (mm/m)</td><td className="num">{sig(spRes.plane.b)}</td></tr><tr><td>c (mm/m)</td><td className="num">{sig(spRes.plane.c)}</td></tr>
+      {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}</th></tr></thead><tbody>
+        <tr><td colSpan={2}><b className="mono">s = {n3(spRes.plane.a, 3)} {spRes.plane.b < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.b), 4)}·x {spRes.plane.c < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.c), 4)}·y</b>
+          <div className="muted small">{t.eqUnits}</div></td></tr>
+        <tr><td>{t.alongX}</td><td className="num">{spRes.plane.b >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.b), 3)} {t.perM}</td></tr>
+        <tr><td>{t.alongY}</td><td className="num">{spRes.plane.c >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.c), 3)} {t.perM}</td></tr>
         <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°</td></tr>
-        <tr><td>{t.dir}</td><td className="num">{n3(spRes.plane.directionDeg, 1)}°</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
+        <tr><td>{t.dir}</td><td className="num">{cmp(spRes.plane.directionDeg)} · {n3(spRes.plane.directionDeg, 1)}°</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
       {spRes.empirical && <div className="fc-res">
         <section><ProfilePlot prof={spRes.profile} emp={spRes.empirical} t={t} lang={lang} /></section>
         <section><h4>{t.emp}</h4><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">δvm (mm)</th><th className="num">RMSE (mm)</th><th className="num">{t.env}</th></tr></thead>
@@ -431,6 +435,12 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
           cls={res.validation.rmse != null && res.validation.baselineRmse != null ? (res.validation.rmse < res.validation.baselineRmse ? 'ok' : 'err') : ''} />
         <Kp k={t.cov} v={res.validation.coverage90 != null ? `${n3(res.validation.coverage90 * 100, 1)} %` : '—'} sub={`${t.maxV}: ${n3(res.validation.maxValidatedDays, 0)} ${t.days}`} />
       </div>
+      {(res.equation || res.summary?.length > 0) && <section className="fc-concl">
+        <h4>{t.conclT}</h4>
+        {res.equation && <p className="fc-eq"><span className="muted small">{t.eqT}</span><br /><b className="mono">{res.equation}</b></p>}
+        {res.equationDefs?.length > 0 && <ul className="small muted">{res.equationDefs.map((d: string, i: number) => <li key={i}>{d}</li>)}</ul>}
+        {res.summary?.length > 0 && <ol className="fc-sum">{res.summary.map((d: string, i: number) => <li key={i}>{d}</li>)}</ol>}
+      </section>}
       {res.warnings.map((w: string, i: number) => <div key={i} className="alert warn small">{w}</div>)}
       {res.reasons?.length > 0 && <ul className="fc-notes">{res.reasons.map((w: string, i: number) => <li key={i}>{w}</li>)}</ul>}
       <h4>{t.meas} · {t.fcs}</h4>

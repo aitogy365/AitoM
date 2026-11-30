@@ -27976,30 +27976,30 @@
    ]
   },
   {
-   "id": "ui-mat-phang-nghieng-tools",
+   "id": "ui-mat-phang-lun-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Mặt phẳng nghiêng",
-    "en": "Tilt plane"
+    "vi": "Mặt phẳng lún",
+    "en": "Settlement plane"
    },
    "keys": [
-    "Mặt phẳng nghiêng",
-    "Tilt plane"
+    "Mặt phẳng lún",
+    "Settlement plane"
    ],
    "answer": {
-    "vi": "«Mặt phẳng nghiêng» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Tilt plane\" is on Tools › analysis & forecast."
+    "vi": "«Mặt phẳng lún» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Settlement plane\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Mặt phẳng nghiêng",
+     "text": "Mặt phẳng lún",
      "say": {
-      "vi": "Đây là «Mặt phẳng nghiêng» (Tools › phân tích – dự báo).",
-      "en": "This is \"Tilt plane\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Mặt phẳng lún» (Tools › phân tích – dự báo).",
+      "en": "This is \"Settlement plane\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -28034,30 +28034,117 @@
    ]
   },
   {
-   "id": "ui-huong-doc-tools",
+   "id": "ui-huong-lun-nhieu-hon-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Hướng dốc (°)",
-    "en": "Dip direction (°)"
+    "vi": "Hướng lún nhiều hơn",
+    "en": "Direction of greater settlement"
    },
    "keys": [
-    "Hướng dốc (°)",
-    "Dip direction (°)"
+    "Hướng lún nhiều hơn",
+    "Direction of greater settlement"
    ],
    "answer": {
-    "vi": "«Hướng dốc (°)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Dip direction (°)\" is on Tools › analysis & forecast."
+    "vi": "«Hướng lún nhiều hơn» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Direction of greater settlement\" is on Tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Hướng dốc (°)",
+     "text": "Hướng lún nhiều hơn",
      "say": {
-      "vi": "Đây là «Hướng dốc (°)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Dip direction (°)\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Hướng lún nhiều hơn» (Tools › phân tích – dự báo).",
+      "en": "This is \"Direction of greater settlement\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mm-moi-met-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "mm mỗi mét",
+    "en": "mm per metre"
+   },
+   "keys": [
+    "mm mỗi mét",
+    "mm per metre"
+   ],
+   "answer": {
+    "vi": "«mm mỗi mét» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"mm per metre\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "mm mỗi mét",
+     "say": {
+      "vi": "Đây là «mm mỗi mét» (Tools › phân tích – dự báo).",
+      "en": "This is \"mm per metre\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-x-dong-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục x (Đông)",
+    "en": "Along x (East)"
+   },
+   "keys": [
+    "Theo trục x (Đông)",
+    "Along x (East)"
+   ],
+   "answer": {
+    "vi": "«Theo trục x (Đông)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Along x (East)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục x (Đông)",
+     "say": {
+      "vi": "Đây là «Theo trục x (Đông)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Along x (East)\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-y-bac-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục y (Bắc)",
+    "en": "Along y (North)"
+   },
+   "keys": [
+    "Theo trục y (Bắc)",
+    "Along y (North)"
+   ],
+   "answer": {
+    "vi": "«Theo trục y (Bắc)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Along y (North)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục y (Bắc)",
+     "say": {
+      "vi": "Đây là «Theo trục y (Bắc)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Along y (North)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -38001,6 +38088,18 @@
     {
      "vi": "δvm cố định (mm, trống = khớp theo số đo)",
      "en": "Fixed δvm (mm, empty = fit to data)"
+    },
+    {
+     "vi": "Kết quả dự báo – tóm tắt dễ hiểu",
+     "en": "Forecast result – plain summary"
+    },
+    {
+     "vi": "Phương trình mô hình (hệ số đã khớp):",
+     "en": "Model equation (fitted coefficients):"
+    },
+    {
+     "vi": "s: độ lún (mm); x, y: tọa độ mốc (m) – x hướng Đông, y hướng Bắc",
+     "en": "s: settlement (mm); x, y: mark coordinates (m) – x East, y North"
     },
     {
      "vi": "Lún lệch lớn nhất (độ dốc dây cung)",

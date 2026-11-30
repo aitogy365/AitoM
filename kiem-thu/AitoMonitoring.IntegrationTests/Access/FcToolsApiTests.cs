@@ -48,6 +48,13 @@ public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.True(j.GetProperty("validation").GetProperty("samples").GetInt32() > 0);
         Assert.True(j.GetProperty("compare").GetArrayLength() >= 4);
         Assert.Contains(j.GetProperty("assumptions").EnumerateArray(), a => a.GetString()!.Contains("155"));
+        // kết quả tường minh (30/11/2026): phương trình bằng số + câu kết luận (hiện tại, các mốc, độ tin cậy, thời hạn kiểm định)
+        Assert.StartsWith("y = ", j.GetProperty("equation").GetString());
+        Assert.Contains("z^1", j.GetProperty("equation").GetString());
+        Assert.True(j.GetProperty("equationDefs").GetArrayLength() >= 1);
+        var sm = j.GetProperty("summary").EnumerateArray().Select(x => x.GetString()!).ToList();
+        Assert.True(sm.Count >= 4, string.Join(" | ", sm));
+        Assert.StartsWith("Giá trị hiện tại", sm[0]);
 
         foreach (var algo in new[] { "GPR", "PHYSICS_CANTILEVER" })
         {

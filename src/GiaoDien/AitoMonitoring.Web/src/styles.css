@@ -1339,3 +1339,9 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .cam-point summary { cursor: pointer; font-weight: 600; }
 .cam-point ul li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .link-btn { background: none; border: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; }
+/* Dự báo – kết quả tường minh (30/11/2026) */
+.fc-concl { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius); padding: 10px 14px; margin: 10px 0; background: var(--surface); }
+.fc-concl h4 { margin: 0 0 6px; }
+.fc-eq { margin: 4px 0 6px; overflow-x: auto; }
+.fc-sum { margin: 6px 0 0; padding-left: 20px; }
+.fc-sum li { margin: 3px 0; }

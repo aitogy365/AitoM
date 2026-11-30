@@ -151,8 +151,10 @@ public static partial class ToolsEndpoints
                 catch (Exception e) when (e is ForecastException or ToolException) { return new { algorithm = a.Code, name = a.Name, Rmse = (double?)null, Mae = (double?)null, BaselineRmse = (double?)null, Coverage90 = (double?)null, Samples = 0, error = (string?)e.Message }; }
             }).ToList();
         var st2 = Math.Max(1, y.Count / 800);
+        var (equation, defs, summary) = Explain(algo, m, y[0].T, origin, series.Select(x => (x.t, x.value, x.lower, x.upper, x.outOfScope)).ToList(), v, r.Unit);
         return new
         {
+            unit = r.Unit, equation, equationDefs = defs, summary,
             module = mod.Code, moduleName = mod.Name, algorithm = algo.Code, algorithmName = algo.Name, family = algo.Family,
             fit = new { m.Code, origin, originValue = m.OriginValue, coefficients = m.Coefficients.Select(c => new { name = c.Name, value = c.Value }), m.Sigma, m.R2, m.N, m.Notes, drivers = m.Drivers },
             validation = v, status, statusLabel = ForecastStatus.Label(anyOut ? ForecastStatus.OutOfDomain : status), reasons, forecast = series, assumptions, warnings, compare,
@@ -160,6 +162,102 @@ public static partial class ToolsEndpoints
             caution = L2("Kết quả là ước lượng thống kê/cơ học đơn giản từ số liệu bạn nhập – không phải kết luận an toàn; cần kỹ sư có thẩm quyền đánh giá.",
                 "Statistical/simplified-mechanics estimates from your data – not a safety conclusion; must be reviewed by an authorised engineer."),
         };
+    }
+
+    /// <summary>
+    /// Kết quả dự báo TƯỜNG MINH (30/11/2026): phương trình bằng số của mô hình (khi có dạng đóng), định nghĩa ký hiệu, và các câu kết luận
+    /// dễ hiểu – giá trị hiện tại, dự báo sau 1/3/6/12 tháng và cuối kỳ, giá trị tiệm cận + mức đã đạt, độ tin cậy so với đối chứng, thời hạn đã kiểm định.
+    /// </summary>
+    public static (string? Equation, List<string> Defs, List<string> Summary) Explain(FcAlgo algo, IFittedModel m, DateTimeOffset t0, DateTimeOffset origin,
+        List<(DateTimeOffset T, double V, double? Lo, double? Hi, bool Out)> fc, ValidationReport v, string? unit)
+    {
+        // đơn vị: "Độ lún (mm)" → "mm"; nhãn không có đơn vị trong ngoặc ("Cột nước / áp lực") → bỏ
+        var um = System.Text.RegularExpressions.Regex.Match(unit ?? "", @"\(([^()]{1,12})\)\s*$");
+        var u = um.Success ? " " + um.Groups[1].Value.Trim() : (unit ?? "").Trim() is { Length: > 0 and <= 8 } uu && !uu.Contains(' ') ? " " + uu : "";
+        var ci = System.Globalization.CultureInfo.GetCultureInfo(Lx.En ? "en-US" : "vi-VN");
+        string F(double x, int dp = 3) => x.ToString("N" + dp, ci);
+        string Sg(double x, int dp = 4) => (x < 0 ? " − " : " + ") + F(Math.Abs(x), dp);
+        string D(DateTimeOffset t) => t.ToOffset(TimeSpan.FromHours(7)).ToString(Lx.En ? "yyyy-MM-dd" : "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        var c = m.Coefficients.ToDictionary(k => k.Name, k => k.Value);
+        double? C(string k) => c.TryGetValue(k, out var x) ? x : null;
+        string? eq = null; var defs = new List<string>(); double? yInf = null, y0 = null;
+        var tDef = Lx.T($"t – số ngày kể từ lần đo đầu ({D(t0)})", $"t – days since the first reading ({D(t0)})");
+        switch (algo.Code)
+        {
+            case Asymptotic.Hyperbolic when C("a") is { } a && C("b") is { } b && C("y0") is { } yy0:
+                eq = $"y(t) = {F(yy0, 3)} + t / ({F(a, 5)}{Sg(b, 7)}·t)"; yInf = C("y∞"); y0 = yy0;
+                defs.Add(tDef); defs.Add(Lx.T($"Giá trị cuối cùng (tiệm cận) y∞ = y₀ + 1/b = {F(yInf ?? 0, 2)}{u}", $"Final (asymptotic) value y∞ = y₀ + 1/b = {F(yInf ?? 0, 2)}{u}"));
+                break;
+            case Asymptotic.Exponential when C("A (y∞)") is { } A && C("B") is { } B && C("τ (ngày)") is { } tau:
+                eq = $"y(t) = {F(A, 3)} − {F(B, 3)}·e^(−t / {F(tau, 1)})"; yInf = A; y0 = A - B;
+                defs.Add(tDef); defs.Add(Lx.T($"Giá trị cuối cùng y∞ = {F(A, 2)}{u}; hằng số thời gian τ = {F(tau, 1)} ngày (sau τ ngày đạt 63 % phần còn lại)",
+                    $"Final value y∞ = {F(A, 2)}{u}; time constant τ = {F(tau, 1)} days (63 % of the remainder after τ days)"));
+                break;
+            case Asymptotic.Gompertz when C("A (y∞)") is { } A2 && C("B") is { } B2 && C("c (1/ngày)") is { } cc:
+                eq = $"y(t) = {F(A2, 3)}·exp(−{F(B2, 4)}·e^(−{F(cc, 6)}·t))"; yInf = A2; y0 = A2 * Math.Exp(-B2);
+                defs.Add(tDef); defs.Add(Lx.T($"Giá trị cuối cùng y∞ = {F(A2, 2)}{u}", $"Final value y∞ = {F(A2, 2)}{u}"));
+                break;
+            case "HST" or "HTT" or "HST_DYNAMIC":
+            {
+                var terms = m.Coefficients.Where(k => k.Name is not ("Hmin" or "Hmax") && !k.Name.StartsWith("τ", StringComparison.Ordinal)).ToList();
+                var sb = new System.Text.StringBuilder("y = ");
+                for (var i = 0; i < terms.Count; i++)
+                {
+                    var (name, val) = terms[i]; var dot = name.IndexOf("· ", StringComparison.Ordinal);
+                    var term = dot >= 0 ? name[(dot + 2)..].Trim() : "";
+                    sb.Append(i == 0 ? F(val, 4) : Sg(val, 4)).Append(term.Length > 0 ? "·" + term : "");
+                }
+                eq = sb.ToString();
+                if (C("Hmin") is { } hmin && C("Hmax") is { } hmax) defs.Add(Lx.T($"z = (Hmax − H)/(Hmax − Hmin), Hmin = {F(hmin, 2)} m, Hmax = {F(hmax, 2)} m (H: mực nước hồ)",
+                    $"z = (Hmax − H)/(Hmax − Hmin), Hmin = {F(hmin, 2)} m, Hmax = {F(hmax, 2)} m (H: reservoir level)"));
+                defs.Add(Lx.T("S = 2π·(ngày trong năm)/365,25 – thành phần mùa; θ = số ngày từ lần đo đầu / 100 – thành phần thời gian (không hồi phục)",
+                    "S = 2π·(day of year)/365.25 – seasonal term; θ = days since the first reading / 100 – irreversible time term"));
+                if (algo.Code == "HTT") defs.Add(Lx.T("T – nhiệt độ đo (thay thành phần mùa)", "T – measured temperature (replaces the seasonal term)"));
+                break;
+            }
+            default:
+                defs.Add(Lx.T($"Mô hình {algo.Name} không có một phương trình dạng đóng đơn giản – tham số liệt kê ở bảng tham số; dùng kết quả dự báo bên dưới.",
+                    $"The {algo.Name} model has no simple closed-form equation – parameters are listed in the parameter table; use the forecast below."));
+                break;
+        }
+
+        var sum = new List<string>();
+        sum.Add(Lx.T($"Giá trị hiện tại (lần đo cuối {D(origin)}): {F(m.OriginValue, 2)}{u}.", $"Current value (last reading {D(origin)}): {F(m.OriginValue, 2)}{u}."));
+        string Pt((DateTimeOffset T, double V, double? Lo, double? Hi, bool Out) p, string label) =>
+            Lx.T($"{label} ({D(p.T)}): dự báo {F(p.V, 2)}{u}", $"{label} ({D(p.T)}): forecast {F(p.V, 2)}{u}")
+            + (p.Lo is { } lo && p.Hi is { } hi ? Lx.T($", khoảng tin cậy 90 %: {F(lo, 2)} – {F(hi, 2)}{u}", $", 90 % interval: {F(lo, 2)} – {F(hi, 2)}{u}") : "")
+            + $" ({(p.V - m.OriginValue >= 0 ? "+" : "−")}{F(Math.Abs(p.V - m.OriginValue), 2)}{u} {Lx.T("so với hiện tại", "vs. now")})"
+            + (p.Out ? Lx.T(" – NGOÀI thời hạn đã kiểm định, chỉ tham khảo", " – BEYOND the validated horizon, reference only") : "") + ".";
+        if (fc.Count > 0)
+        {
+            var used = new HashSet<int>();
+            foreach (var (days, vi, en) in new[] { (30, "Sau 1 tháng", "After 1 month"), (91, "Sau 3 tháng", "After 3 months"), (182, "Sau 6 tháng", "After 6 months"), (365, "Sau 1 năm", "After 1 year") })
+            {
+                var i = fc.Select((p, k) => (k, d: Math.Abs((p.T - origin).TotalDays - days))).MinBy(z => z.d);
+                if (i.d <= Math.Max(3, days * 0.1) && used.Add(i.k)) sum.Add(Pt(fc[i.k], Lx.T(vi, en)));
+            }
+            if (used.Add(fc.Count - 1)) sum.Add(Pt(fc[^1], Lx.T("Cuối kỳ dự báo", "End of the forecast period")));
+            var days2 = Math.Max(1, (fc[^1].T - origin).TotalDays);
+            sum.Add(Lx.T($"Tốc độ thay đổi trung bình đến cuối kỳ: {F((fc[^1].V - m.OriginValue) / days2 * 30.44, 3)}{u}/tháng.",
+                $"Average rate of change to the end of the period: {F((fc[^1].V - m.OriginValue) / days2 * 30.44, 3)}{u}/month."));
+        }
+        if (yInf is { } yi && y0 is { } yb && Math.Abs(yi - yb) > 1e-9)
+        {
+            var pct = (m.OriginValue - yb) / (yi - yb) * 100;
+            sum.Add(Lx.T($"Giá trị cuối cùng theo mô hình: {F(yi, 2)}{u}; hiện đã đạt khoảng {F(pct, 0)} % mức thay đổi tổng (còn {F(yi - m.OriginValue, 2)}{u}).",
+                $"Final value per the model: {F(yi, 2)}{u}; about {F(pct, 0)} % of the total change has occurred (remaining {F(yi - m.OriginValue, 2)}{u})."));
+            if (pct < 60) sum.Add(Lx.T("Mức đã đạt còn thấp (< 60 %) – giá trị cuối cùng còn kém tin cậy, nên tiếp tục quan trắc.", "The level reached is still low (< 60 %) – the final value is not yet reliable; keep monitoring."));
+        }
+        if (v.Rmse is { } rm && v.BaselineRmse is { } br && br > 0)
+            sum.Add(rm < br
+                ? Lx.T($"Độ tin cậy: sai số kiểm định ngoài mẫu RMSE = {F(rm, 3)}{u}, nhỏ hơn {F((1 - rm / br) * 100, 0)} % so với cách «giữ nguyên giá trị hiện tại» ({F(br, 3)}{u}) – mô hình có giá trị dự báo.",
+                       $"Reliability: out-of-sample RMSE = {F(rm, 3)}{u}, {F((1 - rm / br) * 100, 0)} % lower than ‘keep the current value’ ({F(br, 3)}{u}) – the model adds forecasting value.")
+                : Lx.T($"Độ tin cậy: sai số kiểm định RMSE = {F(rm, 3)}{u} KHÔNG nhỏ hơn cách «giữ nguyên giá trị hiện tại» ({F(br, 3)}{u}) – chỉ dùng tham khảo.",
+                       $"Reliability: validation RMSE = {F(rm, 3)}{u} is NOT lower than ‘keep the current value’ ({F(br, 3)}{u}) – reference only."));
+        if (v.Coverage90 is { } cov) sum.Add(Lx.T($"Khoảng tin cậy 90 % đã kiểm chứng phủ {F(cov * 100, 0)} % số đo thật.", $"The 90 % interval covered {F(cov * 100, 0)} % of actual readings in validation."));
+        if (v.MaxValidatedDays > 0) sum.Add(Lx.T($"Dự báo chỉ đáng tin trong {F(v.MaxValidatedDays, 0)} ngày đầu (thời hạn đã kiểm định); xa hơn là ngoại suy.",
+            $"The forecast is trustworthy only for the first {F(v.MaxValidatedDays, 0)} days (validated horizon); beyond that it is extrapolation."));
+        return (eq, defs, sum);
     }
 
     /// <summary>Lún không gian theo mốc (ST01–ST03, EX04, EX05): lún mỗi mốc theo thời gian (cao độ → lún theo kỳ gốc), tốc độ, lún lệch, mặt phẳng, mặt cắt + đường lún kinh nghiệm.</summary>

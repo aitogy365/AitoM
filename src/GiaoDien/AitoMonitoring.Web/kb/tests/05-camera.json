@@ -1,0 +1,44 @@
+{
+ "tests": [
+  {
+   "q": "không biết IP camera thì thêm thế nào",
+   "want": "cam-them"
+  },
+  {
+   "q": "xem camera ở đâu",
+   "want": "cam-man-hinh"
+  },
+  {
+   "q": "chưa có bộ kết nối công trường",
+   "want": "cam-khong-ket-noi"
+  },
+  {
+   "q": "tìm thấy nhiều camera chọn cái nào",
+   "want": "cam-nhieu"
+  },
+  {
+   "q": "camera báo sai mật khẩu",
+   "want": "cam-sai-mat-khau"
+  },
+  {
+   "q": "camera imou không tìm thấy",
+   "want": "cam-imou"
+  },
+  {
+   "q": "camera qua đầu ghi chọn kênh",
+   "want": "cam-dau-ghi"
+  },
+  {
+   "q": "4g yếu camera giật",
+   "want": "cam-4g-yeu"
+  },
+  {
+   "q": "mất hình camera nhưng cảm biến vẫn chạy",
+   "want": "cam-mat-hinh"
+  },
+  {
+   "q": "gắn camera cho cảm biến",
+   "want": "cam-cam-bien"
+  }
+ ]
+}

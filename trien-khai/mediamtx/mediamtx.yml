@@ -1,0 +1,41 @@
+# AitoCamera R04 (30/11/2026) – máy chủ video MediaMTX 1.21.3 (QĐ Q1). Chỉ HLS qua nginx :443 (QĐ Q4) – KHÔNG publish cổng nào ra ngoài.
+# Không chuyển mã, không ghi hình (SRS-PERF-03). Luồng do API đăng ký qua API điều khiển (:9997, chỉ mạng docker), kéo RTSP khi có người xem.
+# Mọi lần đọc / gọi API đều hỏi API AitoMonitoring (authMethod http): chỉ vé xem còn hạn, đúng luồng mới được phát.
+logLevel: info
+logDestinations: [stdout]
+readTimeout: 15s
+writeTimeout: 15s
+
+authMethod: http
+authHTTPAddress: http://api:8080/api/v1/internal/mediamtx/auth
+authHTTPExclude: []
+
+api: yes
+apiAddress: :9997
+metrics: no
+pprof: no
+playback: no
+
+rtsp: no
+rtmp: no
+webrtc: no
+srt: no
+
+hls: yes
+hlsAddress: :8888
+hlsEncryption: no
+hlsAllowOrigins: []
+hlsTrustedProxies: []
+hlsAlwaysRemux: no
+# fMP4: hls.js phát được H.264 mọi trình duyệt, H.265 trên máy có hỗ trợ
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentMaxSize: 50M
+hlsMuxerCloseAfter: 60s
+
+pathDefaults:
+  record: no
+
+paths: {}

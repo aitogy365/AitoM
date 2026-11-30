@@ -151,6 +151,10 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # AitoCamera R04 (30/11/2026): máy chủ video MediaMTX nội bộ + bí mật chung API ↔ MediaMTX (sinh trên VPS vào .env: openssl rand -hex 32).
+      Camera__MediaMtxApi: "http://mediamtx:9997"
+      Camera__RelayHost: "api"
+      Camera__InternalSecret: ${CAMERA_INTERNAL_SECRET:-}
     volumes:
       - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
       - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
@@ -217,6 +221,18 @@ services:
     healthcheck:
       disable: true
 
+  # ---- AitoCamera R04 (30/11/2026, QĐ Q1): máy chủ video MediaMTX 1.21.3 – chỉ HLS qua nginx (QĐ Q4), KHÔNG publish cổng.
+  # Kéo RTSP từ cổng chuyển tiếp nội bộ của API (20000–20063, chỉ mạng docker) khi có người xem; không chuyển mã, không ghi hình.
+  mediamtx:
+    logging: *ghi-log
+    image: bluenviron/mediamtx:1.21.3
+    restart: unless-stopped
+    depends_on: [api]
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    mem_limit: 256m
+    cpus: "1.0"
+
   # ---- Dự án MẪU quảng cáo (chủ dự án duyệt 27/11/2026) – chỉ chạy khi bật profile "mau":
   #   docker compose --profile mau up -d mau-may-thu-thap mau-thiet-bi
   # Máy thu thập THẬT tên "GIA-LAP-DEMO" (tự đăng ký lên website, gán bằng "aito-gia-lap tao-du-an-mau") + 7 Huasi DCT20S ảo gửi TCP tới nó.
@@ -244,6 +260,19 @@ services:
     volumes:
       - mau-thiet-bi:/data/mau
     mem_limit: 192m
+
+  # Camera GIẢ LẬP AITO-SIM (AitoCamera R04, QĐ Q7) cùng mạng với máy thu thập mẫu: WS-Discovery + ONVIF :8080 + RTSP H.264 :8554.
+  # KHÔNG thay thiết bị thật – AT-11…AT-16 vẫn CHƯA KIỂM CHỨNG THIẾT BỊ. Mật khẩu lấy từ .env (CAM_SIM_PASSWORD).
+  mau-camera:
+    logging: *ghi-log
+    profiles: ["mau"]
+    image: aitomonitoring/gia-lap-mau:${MAU_TAG}
+    restart: unless-stopped
+    command: ["/app/gia-lap/aito-gia-lap.dll", "camera-gia-lap", "--http", "8080", "--rtsp", "8554", "--tai-khoan", "aito", "--ten", "Camera dap Thac Bac (gia lap)"]
+    environment:
+      CAM_MAT_KHAU: ${CAM_SIM_PASSWORD:-AitoSim-2026}
+    mem_limit: 128m
+    cpus: "0.5"
 
 volumes:
   pg_du_lieu:

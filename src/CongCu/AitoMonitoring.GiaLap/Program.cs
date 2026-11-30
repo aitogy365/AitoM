@@ -17,6 +17,15 @@ using AitoMonitoring.GiaLap;
 //   kiem-tra-mau  : đối chiếu số liệu trên website với đáp án
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+// AitoCamera R04 (30/11/2026): camera giả lập ONVIF + RTSP H.264 cho kiểm thử (KHÔNG thay thiết bị thật)
+//   camera-gia-lap [--http 80] [--rtsp 554] [--tai-khoan aito] [--mat-khau ...] [--ten "Camera gia lap"]
+if (args.Length > 0 && args[0] == "camera-gia-lap")
+{
+    string A(string k, string d) { var i = Array.IndexOf(args, k); return i > 0 && i + 1 < args.Length ? args[i + 1] : Environment.GetEnvironmentVariable("CAM_" + k.TrimStart('-').Replace('-', '_').ToUpperInvariant()) ?? d; }
+    using var cc = new CancellationTokenSource(); Console.CancelKeyPress += (_, e) => { e.Cancel = true; cc.Cancel(); };
+    return await CameraGiaLap.RunAsync(new CameraGiaLap.Config(int.Parse(A("--http", "80")), int.Parse(A("--rtsp", "554")), A("--tai-khoan", "aito"),
+        A("--mat-khau", "AitoSim-2026"), A("--ten", "Camera gia lap")), cc.Token);
+}
 var o = Options.Parse(args);
 if (o is null) { Console.WriteLine(Options.Help); return 1; }
 using var cts = new CancellationTokenSource();

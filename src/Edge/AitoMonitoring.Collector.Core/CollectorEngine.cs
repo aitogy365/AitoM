@@ -212,6 +212,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         var snapshot = await spool.StatsAsync(ct);
         foreach (var (k, v) in AdapterStatus) snapshot[k] = v;
         snapshot["configRevision"] = Configuration?.ConfigRevision;
+        snapshot["camera"] = Camera.CameraConnector.Snapshot(); // mạng con được phép cho camera (AitoCamera R04)
         if (clock is AitoMonitoring.Collector.Core.Clock.ServerSyncedClock sc)
         {
             snapshot["clock"] = sc.Snapshot();

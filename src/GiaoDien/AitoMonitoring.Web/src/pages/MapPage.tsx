@@ -14,6 +14,8 @@ import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { tx } from '../lang/tx'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
+import { CameraPanel, PointCameras } from './camera/CameraPanel'
+import { camApi, type Cam } from '../camera'
 import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, NearbyBlock, NO_VALUE_COLOR, RecsPanel, SnapshotReadings, useAD, ValueLegend,
   type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
 import { DARK, LIGHT, pal } from '../palette'
@@ -157,7 +159,9 @@ export function MapPage({ me }: { me: Me }) {
   const [fc, setFc] = useState<FeatureCollection>(EMPTY)
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
-  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | null>(null)
+  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | 'camera' | null>(null)
+  const [camFocus, setCamFocus] = useState<string | null>(null)
+  const [cams, setCams] = useState<Cam[]>([])
   const [overview, setOverview] = useState(() => { try { const v = localStorage.getItem(OVERVIEW_KEY); return v === null ? window.innerWidth >= 1280 : v !== '0' } catch { return true } })
   /** B5: thanh giá trị theo thời gian ẩn mặc định – mở ở Phân tích › Giá trị theo thời gian. */
   const [valuesBar, setValuesBar] = useState(false)
@@ -259,6 +263,19 @@ export function MapPage({ me }: { me: Me }) {
           layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
           paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 } })
       }
+      // AitoCamera R04: lớp Camera (vị trí riêng hoặc theo điểm đo liên kết) – bấm để xem
+      map.addSource('camera', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'camera-diem', type: 'circle', source: 'camera', paint: { 'circle-radius': 7, 'circle-color': P.selected, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+        'circle-opacity': ['case', ['get', 'ok'], 1, 0.45] } })
+      if (basemap.glyphsUrl) map.addLayer({ id: 'camera-nhan', type: 'symbol', source: 'camera', minzoom: 13,
+        layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, -1.4], 'text-anchor': 'bottom', 'text-optional': true },
+        paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 } })
+      map.on('click', 'camera-diem', (e: MapLayerMouseEvent) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined
+        if (id) { setCamFocus(id); setPanel('camera') }
+      })
+      map.on('mouseenter', 'camera-diem', () => { map.getCanvas().classList.add('pointer') })
+      map.on('mouseleave', 'camera-diem', () => { map.getCanvas().classList.remove('pointer') })
       map.on('click', 'cum', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0]
         if (!f) return
@@ -293,6 +310,21 @@ export function MapPage({ me }: { me: Me }) {
     mapRef.current = map
     return () => { map.remove(); mapRef.current = null; setReady(false) }
   }, [basemap]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- lớp Camera (AitoCamera R04)
+  useEffect(() => {
+    if (!project) { setCams([]); return }
+    camApi.list(project).then(setCams, () => setCams([]))
+  }, [project])
+  useEffect(() => {
+    const src = mapRef.current?.getSource('camera') as GeoJSONSource | undefined
+    if (!src) return
+    const pos = (c: Cam): [number, number] | null => c.longitude != null && c.latitude != null ? [c.longitude, c.latitude]
+      : (() => { const pid = c.location?.pointId ?? c.links[0]?.pointId; const f = pid ? fc.features.find(x => x.properties.pointId === pid) : undefined; return f ? f.geometry.coordinates : null })()
+    const feats = cams.map(c => ({ c, xy: pos(c) })).filter(x => x.xy).map(({ c, xy }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: xy },
+      properties: { id: c.cameraId, name: c.displayName, ok: c.status === 'VERIFIED' } }))
+    src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
+  }, [cams, fc, ready])
 
   // ---------------------------------------------------------------- tải dữ liệu dự án
   const loadFeatures = useCallback(async (bbox?: string) => {
@@ -578,6 +610,7 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
           <button type="button" aria-expanded={pop === 'analysis'} className={density || valuesBar || panel === 'area' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
           {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
+          {project && <button type="button" className={panel === 'camera' ? 'on' : ''} onClick={() => { setCamFocus(null); setPanel(x => x === 'camera' ? null : 'camera') }}>{tx('Camera')}</button>}
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div>
         {pop === 'layers' && <div className="map-pop" role="dialog" aria-label={d.layers}>
@@ -651,6 +684,8 @@ export function MapPage({ me }: { me: Me }) {
         <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}>×</button></header>
         {unlocatedList}
       </aside>}
+
+      {panel === 'camera' && project && <CameraPanel projectId={project} admin={admin} focus={camFocus} onClose={() => { setPanel(null); setCamFocus(null) }} onChanged={setCams} />}
 
       {panel === 'manage' && admin && project && <aside className="map-panel wide" aria-label={d.manage}>
         <LocationManager me={me} projectId={project} tab={manageTab} setTab={setManageTab} preselect={preselect}
@@ -753,6 +788,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
           <ul className="plain small">{data.geometryHistory.map(g => <li key={g.geometryId}>r{g.revision} · {g.status} · {g.geometryStatus} · {fmt(g.effectiveFrom, tz).slice(0, 10)}{g.effectiveTo && ` → ${fmt(g.effectiveTo, tz).slice(0, 10)}`}</li>)}</ul>
         </details>}
         <NearbyBlock projectId={project.projectId} pointId={pid} onPick={onPick} />
+        <PointCameras projectId={project.projectId} pointId={pid} admin={admin} />
         <div className="actions left"><button type="button" className="primary" onClick={() => onOpenPoint(pid)}>{d.openData}</button>
           <button type="button" onClick={onCompare}>{isVi(d) ? 'So sánh' : 'Compare'}</button></div>
       </> : <DepthPanel depth={depth} d={d} />}

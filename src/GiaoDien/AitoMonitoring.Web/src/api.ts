@@ -156,6 +156,7 @@ export const http = {
   get: <T,>(url: string) => call<T>('GET', url),
   post: <T,>(url: string, body?: unknown) => call<T>('POST', url, body),
   put: <T,>(url: string, body?: unknown) => call<T>('PUT', url, body),
+  patch: <T,>(url: string, body?: unknown) => call<T>('PATCH', url, body),
   del: <T,>(url: string) => call<T>('DELETE', url),
   /** Tải tệp multipart (ảnh / PDF) – trả JSON. */
   upload: async <T,>(url: string, file: File): Promise<T> => {

@@ -12,6 +12,7 @@
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",
     "echarts": "6.1.0",
+    "hls.js": "1.7.3",
     "maplibre-gl": "6.17.0",
     "pmtiles": "4.5.0",
     "qrcode-generator": "1.4.4",

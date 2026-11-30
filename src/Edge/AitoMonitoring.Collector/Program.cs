@@ -39,6 +39,20 @@ builder.Services.AddHttpClient<IPlatformClient, PlatformClient>(c =>
 builder.Services.AddSingleton<IEnumerable<IDeviceAdapter>>(sp => AdapterFactory.Create(builder.Configuration.GetSection("Adapters"), sp,
     discovery: builder.Configuration.GetValue("Discovery:Enabled", true)));
 builder.Services.AddHostedService<CollectorHost>();
+// AitoCamera R04 (collector 1.3): bộ kết nối camera – tiến trình nền riêng, tắt được bằng Camera:Enabled = false
+if (builder.Configuration.GetValue("Camera:Enabled", true))
+{
+    builder.Services.AddHttpClient("camera", c =>
+    {
+        c.BaseAddress = new Uri(server, "/");
+        c.Timeout = TimeSpan.FromSeconds(45); // hỏi việc dài 25 s
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"aito-collector/{CollectorHost.Version}");
+        c.DefaultRequestHeaders.TryAddWithoutValidation("X-Aito-Machine", Uri.EscapeDataString(Environment.MachineName));
+    });
+    builder.Services.AddHostedService(sp => new CameraHost(new AitoMonitoring.Collector.Core.Camera.CameraConnector(
+        sp.GetRequiredService<IHttpClientFactory>().CreateClient("camera"), () => File.ReadAllText(options.TokenFile).Trim(),
+        Uri.EscapeDataString(Environment.MachineName), sp.GetRequiredService<ILogger<CameraHost>>())));
+}
 
 await builder.Build().RunAsync();
 return 0;

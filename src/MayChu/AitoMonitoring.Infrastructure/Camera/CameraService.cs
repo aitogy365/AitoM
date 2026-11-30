@@ -34,11 +34,10 @@ public sealed class CameraService(AitoDbContext db, CameraTunnelBroker broker, C
 
     public async Task<IReadOnlyList<Connector>> ConnectorsAsync(Guid projectId, CancellationToken ct)
     {
-        var machines = await (from mi in db.EdgeMachineIdentities.AsNoTracking()
-                              join si in db.SourceIdentities.AsNoTracking() on mi.SourceIdentityId equals si.SourceIdentityId
-                              join m in db.EdgeMachines.AsNoTracking() on mi.MachineId equals m.MachineId
-                              where si.ProjectId == projectId
-                              select m).Distinct().ToListAsync(ct);
+        var ids = await (from mi in db.EdgeMachineIdentities.AsNoTracking()
+                         join si in db.SourceIdentities.AsNoTracking() on mi.SourceIdentityId equals si.SourceIdentityId
+                         where si.ProjectId == projectId select mi.MachineId).Distinct().ToListAsync(ct);
+        var machines = await db.EdgeMachines.AsNoTracking().Where(m => ids.Contains(m.MachineId)).ToListAsync(ct);
         return [.. machines.Select(m =>
         {
             var capable = Version.TryParse(m.CollectorVersion, out var v) && v >= MinCollector;

@@ -11,6 +11,7 @@ import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
 import { so3 } from '../so'
 import { leaveTo, navPush, navReplace, readNav, routeOf } from '../nav'
+import { PointCameras } from './camera/CameraPanel'
 
 const PickMap = lazy(() => import('../PickMap').then(m => ({ default: m.PickMap })))
 
@@ -996,6 +997,8 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
         <NumField label={tx('Cao độ')} unit="m" value={s.elev} onChange={v => set({ elev: v })} />
       </div></fieldset>
     </form>
+    {/* AitoCamera R04: mục Camera TÙY CHỌN, thu gọn mặc định – không đổi cách lưu cảm biến (AT-01). Cảm biến mới: lưu trước rồi gắn Camera. */}
+    {projectId && s.pointId && <PointCameras projectId={projectId} pointId={s.pointId} admin />}
   </Modal>
 }
 

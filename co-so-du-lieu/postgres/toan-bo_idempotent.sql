@@ -5659,3 +5659,531 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'cam') THEN
+            CREATE SCHEMA cam;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.audit (
+        audit_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        camera_id uuid,
+        actor text NOT NULL,
+        action text NOT NULL,
+        result text NOT NULL,
+        detail jsonb,
+        at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_audit PRIMARY KEY (audit_id)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.camera (
+        camera_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        display_name text NOT NULL,
+        brand text NOT NULL,
+        model text,
+        firmware text,
+        serial_hash text,
+        device_kind text NOT NULL,
+        location_point_id uuid,
+        latitude double precision,
+        longitude double precision,
+        capabilities jsonb NOT NULL,
+        status text NOT NULL,
+        last_error text,
+        verified_at timestamp with time zone,
+        verified_by text,
+        last_frame_at timestamp with time zone,
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        created_by text NOT NULL,
+        CONSTRAINT pk_camera PRIMARY KEY (camera_id),
+        CONSTRAINT ck_cam_brand CHECK (brand IN ('HIKVISION','DAHUA','KBVISION','IMOU','ONVIF')),
+        CONSTRAINT ck_cam_kind CHECK (device_kind IN ('IP','NVR_CHANNEL','CLOUD')),
+        CONSTRAINT ck_cam_status CHECK (status IN ('DISCOVERING','FOUND','AUTH_REQUIRED','TESTING','VERIFIED','UNVERIFIED','OFFLINE','UNSUPPORTED')),
+        CONSTRAINT fk_camera_monitoring_point_location_point_id FOREIGN KEY (location_point_id) REFERENCES core.monitoring_point (point_id) ON DELETE SET NULL,
+        CONSTRAINT fk_camera_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.cloud_account (
+        account_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        provider text NOT NULL,
+        app_id text NOT NULL,
+        secret_protected bytea NOT NULL,
+        endpoint text,
+        created_at timestamp with time zone NOT NULL,
+        created_by text NOT NULL,
+        CONSTRAINT pk_cloud_account PRIMARY KEY (account_id),
+        CONSTRAINT ck_cam_cloud_provider CHECK (provider IN ('IMOU')),
+        CONSTRAINT fk_cloud_account_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.connection_test (
+        test_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        machine_id uuid,
+        status text NOT NULL,
+        error_code text,
+        result jsonb NOT NULL,
+        credential_protected bytea,
+        frame_confirmed_at timestamp with time zone,
+        created_by text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        expires_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_connection_test PRIMARY KEY (test_id),
+        CONSTRAINT fk_connection_test_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.discovery_session (
+        session_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        machine_id uuid NOT NULL,
+        initiated_by text NOT NULL,
+        started_at timestamp with time zone NOT NULL,
+        expires_at timestamp with time zone NOT NULL,
+        status text NOT NULL,
+        error_code text,
+        networks jsonb,
+        candidates jsonb,
+        CONSTRAINT pk_discovery_session PRIMARY KEY (session_id),
+        CONSTRAINT ck_cam_disc_status CHECK (status IN ('DISCOVERING','DONE','FAILED')),
+        CONSTRAINT fk_discovery_session_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.connection (
+        connection_id uuid NOT NULL,
+        camera_id uuid NOT NULL,
+        transport_kind text NOT NULL,
+        source_kind text NOT NULL,
+        machine_id uuid,
+        protocol text NOT NULL,
+        host text,
+        onvif_port integer NOT NULL,
+        rtsp_port integer NOT NULL,
+        onvif_path text,
+        profile_main text,
+        profile_sub text,
+        rtsp_main_path text,
+        rtsp_sub_path text,
+        channel_number integer,
+        cloud_device_id text,
+        credential_protected bytea,
+        last_success_at timestamp with time zone,
+        fail_count integer NOT NULL,
+        next_check_at timestamp with time zone,
+        CONSTRAINT pk_connection PRIMARY KEY (connection_id),
+        CONSTRAINT ck_cam_protocol CHECK (protocol IN ('ONVIF','RTSP','CLOUD')),
+        CONSTRAINT ck_cam_source CHECK (source_kind IN ('DIRECT','NVR','CLOUD')),
+        CONSTRAINT ck_cam_transport CHECK (transport_kind IN ('FIXED_INTERNET','FIBER','CELLULAR','LAN','CLOUD')),
+        CONSTRAINT fk_connection_camera_camera_id FOREIGN KEY (camera_id) REFERENCES cam.camera (camera_id) ON DELETE CASCADE,
+        CONSTRAINT fk_connection_edge_machine_machine_id FOREIGN KEY (machine_id) REFERENCES ops.edge_machine (machine_id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.event_link (
+        link_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        camera_id uuid NOT NULL,
+        episode_id uuid NOT NULL,
+        event_time timestamp with time zone NOT NULL,
+        status text NOT NULL,
+        error_code text,
+        snapshot bytea,
+        snapshot_type text,
+        created_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_event_link PRIMARY KEY (link_id),
+        CONSTRAINT ck_cam_evt_status CHECK (status IN ('OK','FAILED')),
+        CONSTRAINT fk_event_link_camera_camera_id FOREIGN KEY (camera_id) REFERENCES cam.camera (camera_id) ON DELETE CASCADE,
+        CONSTRAINT fk_event_link_episode_episode_id FOREIGN KEY (episode_id) REFERENCES alm.episode (episode_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE TABLE cam.sensor_link (
+        camera_id uuid NOT NULL,
+        point_id uuid NOT NULL,
+        relation_kind text NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        created_by text NOT NULL,
+        CONSTRAINT pk_sensor_link PRIMARY KEY (camera_id, point_id),
+        CONSTRAINT ck_cam_rel CHECK (relation_kind IN ('VIEW_OF','NEARBY')),
+        CONSTRAINT fk_sensor_link_camera_camera_id FOREIGN KEY (camera_id) REFERENCES cam.camera (camera_id) ON DELETE CASCADE,
+        CONSTRAINT fk_sensor_link_monitoring_point_point_id FOREIGN KEY (point_id) REFERENCES core.monitoring_point (point_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_audit_project_id_at ON cam.audit (project_id, at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_camera_location_point_id ON cam.camera (location_point_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_camera_project_id ON cam.camera (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE UNIQUE INDEX ux_cam_serial ON cam.camera (project_id, serial_hash) WHERE serial_hash IS NOT NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE UNIQUE INDEX ix_cloud_account_project_id_provider ON cam.cloud_account (project_id, provider);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE UNIQUE INDEX ix_connection_camera_id ON cam.connection (camera_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_connection_machine_id_host_channel_number ON cam.connection (machine_id, host, channel_number);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_connection_test_expires_at ON cam.connection_test (expires_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_connection_test_project_id ON cam.connection_test (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_discovery_session_expires_at ON cam.discovery_session (expires_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_discovery_session_project_id ON cam.discovery_session (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE UNIQUE INDEX ix_event_link_camera_id_episode_id ON cam.event_link (camera_id, episode_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_event_link_episode_id ON cam.event_link (episode_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE INDEX ix_sensor_link_point_id ON cam.sensor_link (point_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    DO $do$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT USAGE ON SCHEMA cam TO aito_app;
+        GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA cam TO aito_app;
+        GRANT DELETE ON cam.sensor_link, cam.discovery_session, cam.connection_test, cam.connection, cam.camera, cam.cloud_account TO aito_app;
+      END IF;
+    END $do$;
+    -- nhật ký thao tác camera: chỉ thêm, không sửa / xóa (trừ ops.xoa_vinh_vien)
+    CREATE OR REPLACE FUNCTION cam.chan_sua() RETURNS trigger LANGUAGE plpgsql AS $f$
+    BEGIN
+      IF current_setting('session_replication_role', true) = 'replica' THEN RETURN COALESCE(NEW, OLD); END IF;
+      RAISE EXCEPTION 'Nhật ký camera là bất biến' USING ERRCODE = 'insufficient_privilege';
+    END $f$;
+    DROP TRIGGER IF EXISTS tr_cam_audit_bat_bien ON cam.audit;
+    CREATE TRIGGER tr_cam_audit_bat_bien BEFORE UPDATE OR DELETE ON cam.audit FOR EACH ROW EXECUTE FUNCTION cam.chan_sua();
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    CREATE OR REPLACE FUNCTION ops.xoa_vinh_vien(p_kind text, p_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+    DECLARE
+      v_backup jsonb := '{}'::jsonb;
+      v_rows jsonb;
+      r record;
+    BEGIN
+      IF p_kind NOT IN ('CUSTOMER','PROJECT','ACCOUNT','DATALOGGER','SENSOR','CHANNEL','WORK_ORDER','MAINTENANCE_PLAN','ANALYSIS_RUN') THEN
+        RAISE EXCEPTION 'Loại không hợp lệ: %', p_kind USING ERRCODE = 'check_violation';
+      END IF;
+      SET LOCAL session_replication_role = replica;
+
+      DROP TABLE IF EXISTS xvv_customer, xvv_project, xvv_account, xvv_logger, xvv_channel, xvv_station, xvv_point, xvv_meas, xvv_sensor,
+        xvv_element, xvv_formula, xvv_rule, xvv_episode, xvv_run, xvv_case, xvv_wo, xvv_plan, xvv_source, xvv_batch, xvv_identity;
+      CREATE TEMP TABLE xvv_customer(id uuid PRIMARY KEY) ON COMMIT DROP;  CREATE TEMP TABLE xvv_project(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_account(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_logger(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_channel(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_station(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_point(id uuid PRIMARY KEY) ON COMMIT DROP;     CREATE TEMP TABLE xvv_meas(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_sensor(id uuid PRIMARY KEY) ON COMMIT DROP;    CREATE TEMP TABLE xvv_element(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_formula(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_rule(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_episode(id uuid PRIMARY KEY) ON COMMIT DROP;   CREATE TEMP TABLE xvv_run(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_case(id uuid PRIMARY KEY) ON COMMIT DROP;      CREATE TEMP TABLE xvv_wo(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_plan(id uuid PRIMARY KEY) ON COMMIT DROP;      CREATE TEMP TABLE xvv_source(id uuid PRIMARY KEY) ON COMMIT DROP;
+      CREATE TEMP TABLE xvv_batch(id uuid PRIMARY KEY) ON COMMIT DROP;     CREATE TEMP TABLE xvv_identity(id uuid PRIMARY KEY) ON COMMIT DROP;
+
+      -- ---------------------------------------------------------------- 1. tập đối tượng theo loại
+      IF p_kind = 'CUSTOMER' THEN
+        INSERT INTO xvv_customer VALUES (p_id);
+        INSERT INTO xvv_project SELECT project_id FROM core.project WHERE customer_id = p_id;
+        INSERT INTO xvv_account SELECT account_id FROM auth.account WHERE customer_id = p_id;
+      ELSIF p_kind = 'PROJECT' THEN
+        INSERT INTO xvv_project VALUES (p_id);
+      ELSIF p_kind = 'ACCOUNT' THEN
+        INSERT INTO xvv_account VALUES (p_id);
+      ELSIF p_kind = 'SENSOR' THEN
+        INSERT INTO xvv_point VALUES (p_id);
+      ELSIF p_kind = 'DATALOGGER' THEN
+        INSERT INTO xvv_logger VALUES (p_id);
+        INSERT INTO xvv_channel SELECT channel_id FROM core.physical_channel WHERE datalogger_id = p_id;
+        -- chuỗi thô chỉ từng nối vào kênh của datalogger này và không thuộc cảm biến nào (khai báo cũ / số đọc chưa lắp cảm biến)
+        INSERT INTO xvv_meas SELECT DISTINCT m.measurement_id FROM core.source_mapping_version mv JOIN core.measurement m ON m.measurement_id = mv.measurement_id
+          WHERE mv.channel_id IN (SELECT id FROM xvv_channel) AND m.point_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id NOT IN (SELECT id FROM xvv_channel))
+          ON CONFLICT DO NOTHING;
+      ELSIF p_kind = 'CHANNEL' THEN
+        -- số đọc thô (không thuộc cảm biến) đã bị xóa khỏi kênh này và không từng nối kênh khác
+        INSERT INTO xvv_meas SELECT DISTINCT m.measurement_id FROM core.source_mapping_version mv JOIN core.measurement m ON m.measurement_id = mv.measurement_id
+          WHERE mv.channel_id = p_id AND m.point_id IS NULL AND m.deleted_at IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.measurement_id = m.measurement_id AND o.channel_id IS DISTINCT FROM p_id);
+      ELSIF p_kind = 'WORK_ORDER' THEN
+        INSERT INTO xvv_wo VALUES (p_id);
+      ELSIF p_kind = 'MAINTENANCE_PLAN' THEN
+        INSERT INTO xvv_plan VALUES (p_id);
+        INSERT INTO xvv_wo SELECT work_order_id FROM mnt.work_order WHERE plan_id = p_id;
+      ELSIF p_kind = 'ANALYSIS_RUN' THEN
+        INSERT INTO xvv_run VALUES (p_id);
+      END IF;
+
+      -- ---------------------------------------------------------------- 2. bao đóng theo quan hệ
+      INSERT INTO xvv_point SELECT point_id FROM core.monitoring_point WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_meas SELECT measurement_id FROM core.measurement WHERE project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_station SELECT station_id FROM core.station WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_logger SELECT a.device_id FROM core.station_device_assignment a WHERE a.device_kind = 'DATALOGGER' AND a.station_id IN (SELECT id FROM xvv_station)
+        AND NOT EXISTS (SELECT 1 FROM core.station_device_assignment o JOIN core.station s ON s.station_id = o.station_id
+                        WHERE o.device_id = a.device_id AND s.project_id NOT IN (SELECT id FROM xvv_project)) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_channel SELECT channel_id FROM core.physical_channel WHERE datalogger_id IN (SELECT id FROM xvv_logger) ON CONFLICT DO NOTHING;
+      -- serial cảm biến chỉ từng lắp tại các vị trí bị xóa
+      INSERT INTO xvv_sensor SELECT DISTINCT i.sensor_id FROM core.installation_version i WHERE i.point_id IN (SELECT id FROM xvv_point)
+        AND NOT EXISTS (SELECT 1 FROM core.installation_version o WHERE o.sensor_id = i.sensor_id AND o.point_id NOT IN (SELECT id FROM xvv_point)) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_element SELECT element_id FROM core.measurement_element WHERE sensor_id IN (SELECT id FROM xvv_sensor);
+      INSERT INTO xvv_formula SELECT formula_id FROM eng.formula_version WHERE project_id IN (SELECT id FROM xvv_project) OR sensor_id IN (SELECT id FROM xvv_sensor)
+        OR output_measurement_id IN (SELECT id FROM xvv_meas) OR frequency_measurement_id IN (SELECT id FROM xvv_meas) OR temperature_measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_rule SELECT rule_id FROM alm.threshold_rule WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_episode SELECT episode_id FROM alm.episode WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_run SELECT run_id FROM ana.analysis_run WHERE project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_case SELECT case_id FROM ana.anomaly_case WHERE run_id IN (SELECT id FROM xvv_run) OR measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_plan SELECT plan_id FROM mnt.plan WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_wo SELECT work_order_id FROM mnt.work_order WHERE project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point)
+        OR plan_id IN (SELECT id FROM xvv_plan) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_source SELECT DISTINCT signal_source_id FROM core.source_mapping_version
+        WHERE measurement_id IN (SELECT id FROM xvv_meas) OR channel_id IN (SELECT id FROM xvv_channel) OR sensor_id IN (SELECT id FROM xvv_sensor);
+      INSERT INTO xvv_source SELECT signal_source_id FROM core.signal_source WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_identity SELECT source_identity_id FROM core.source_identity WHERE project_id IN (SELECT id FROM xvv_project);
+      INSERT INTO xvv_batch SELECT DISTINCT batch_id FROM ingest.sample_ledger WHERE measurement_id IN (SELECT id FROM xvv_meas);
+      INSERT INTO xvv_batch SELECT batch_id FROM ingest.batch_journal WHERE project_id IN (SELECT id FROM xvv_project) ON CONFLICT DO NOTHING;
+      INSERT INTO xvv_account SELECT a.account_id FROM auth.account a WHERE a.customer_id IN (SELECT id FROM xvv_customer) ON CONFLICT DO NOTHING;
+
+      -- ---------------------------------------------------------------- 3. sao lưu + xóa (con → cha)
+      FOR r IN SELECT * FROM (VALUES
+        -- 28/11: nền phân tích – dự báo (schema fc, FC_001)
+        -- 30/11: AitoCamera R04 (schema cam, CAM_001)
+        (-40, 'cam.event_link',           'project_id IN (SELECT id FROM xvv_project) OR episode_id IN (SELECT id FROM xvv_episode) OR camera_id IN (SELECT camera_id FROM cam.camera WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-39, 'cam.sensor_link',          'point_id IN (SELECT id FROM xvv_point) OR camera_id IN (SELECT camera_id FROM cam.camera WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-38, 'cam.connection',           'camera_id IN (SELECT camera_id FROM cam.camera WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-37, 'cam.audit',                'project_id IN (SELECT id FROM xvv_project)'),
+        (-36, 'cam.connection_test',      'project_id IN (SELECT id FROM xvv_project)'),
+        (-35, 'cam.discovery_session',    'project_id IN (SELECT id FROM xvv_project)'),
+        (-34, 'cam.cloud_account',        'project_id IN (SELECT id FROM xvv_project)'),
+        (-33, 'cam.camera',               'project_id IN (SELECT id FROM xvv_project)'),
+        -- 30/11: AitoDam Safety (schema ds, DS_001)
+        (-30, 'ds.attachment',            'project_id IN (SELECT id FROM xvv_project)'),
+        (-29, 'ds.field_log',             'project_id IN (SELECT id FROM xvv_project)'),
+        (-28, 'ds.report',                'project_id IN (SELECT id FROM xvv_project)'),
+        (-27, 'ds.notify_delivery',       'project_id IN (SELECT id FROM xvv_project)'),
+        (-26, 'ds.notify_channel',        'project_id IN (SELECT id FROM xvv_project)'),
+        (-25, 'ds.event_action',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-24, 'ds.safety_event',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-23, 'ds.analysis_run',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-22, 'ds.dam_config',            'project_id IN (SELECT id FROM xvv_project)'),
+        -- 29/11: phiếu hiệu chuẩn đã Check (CAL_001)
+        (-21, 'eng.calibration_check',    'project_id IN (SELECT id FROM xvv_project)'),
+        (-18, 'fc.point_attr',            'project_id IN (SELECT id FROM xvv_project) OR point_id IN (SELECT id FROM xvv_point)'),
+        (-17, 'fc.forecast_run',          'project_id IN (SELECT id FROM xvv_project) OR model_id IN (SELECT model_id FROM fc.model_version WHERE measurement_id IN (SELECT id FROM xvv_meas))'),
+        (-16, 'fc.model_version',         'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-15, 'fc.scenario',              'project_id IN (SELECT id FROM xvv_project)'),
+        (-14, 'fc.job',                   'project_id IN (SELECT id FROM xvv_project)'),
+        (-13, 'fc.series_role',           'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-12, 'fc.manual_correction',     'project_id IN (SELECT id FROM xvv_project) OR measurement_id IN (SELECT id FROM xvv_meas)'),
+        (-11, 'fc.survey_epoch',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-10, 'fc.load_event',            'project_id IN (SELECT id FROM xvv_project)'),
+        (-9,  'fc.structure_profile',     'project_id IN (SELECT id FROM xvv_project)'),
+        (-8,  'fc.manual_source',         'project_id IN (SELECT id FROM xvv_project)'),
+        -- 25/11: truyền dữ liệu về cơ quan (xfer), gateway WECON, máy thu thập tự đăng ký của dự án bị xóa (máy tự đăng ký lại ở trạng thái chưa gán)
+        (-7, 'xfer.log',                  'project_id IN (SELECT id FROM xvv_project) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-6, 'xfer.item',                 'measurement_id IN (SELECT id FROM xvv_meas) OR destination_id IN (SELECT destination_id FROM xfer.destination WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-5, 'xfer.destination',          'project_id IN (SELECT id FROM xvv_project)'),
+        (-4, 'ops.gateway_sequence',      'gateway_id IN (SELECT gateway_id FROM core.gateway WHERE project_id IN (SELECT id FROM xvv_project))'),
+        (-3, 'core.gateway',              'project_id IN (SELECT id FROM xvv_project)'),
+        (-2, 'ops.edge_machine',          'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (1,  'ana.anomaly_review',        'case_id IN (SELECT id FROM xvv_case)'),
+        (2,  'ana.anomaly_case',          'case_id IN (SELECT id FROM xvv_case)'),
+        (3,  'ana.analysis_run',          'run_id IN (SELECT id FROM xvv_run)'),
+        (4,  'alm.read_receipt',          'episode_id IN (SELECT id FROM xvv_episode) OR account_id IN (SELECT id FROM xvv_account)'),
+        (5,  'alm.notification',          'episode_id IN (SELECT id FROM xvv_episode) OR project_id IN (SELECT id FROM xvv_project)'),
+        (6,  'alm.transition',            'episode_id IN (SELECT id FROM xvv_episode) OR rule_id IN (SELECT id FROM xvv_rule)'),
+        (7,  'alm.episode',               'episode_id IN (SELECT id FROM xvv_episode)'),
+        (8,  'alm.evaluation',            'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project) OR rule_id IN (SELECT id FROM xvv_rule)'),
+        (9,  'alm.measurement_state',     'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project)'),
+        (10, 'alm.threshold_rule',        'rule_id IN (SELECT id FROM xvv_rule)'),
+        (11, 'eng.calculation_run',       'formula_id IN (SELECT id FROM xvv_formula) OR project_id IN (SELECT id FROM xvv_project)'),
+        (12, 'eng.formula_watermark',     'formula_id IN (SELECT id FROM xvv_formula)'),
+        (13, 'eng.formula_version',       'formula_id IN (SELECT id FROM xvv_formula)'),
+        (14, 'eng.baseline_version',      'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (15, 'eng.calibration_version',   'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (16, 'eng.zero_reading',          'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (17, 'geo.depth_position',        'point_id IN (SELECT id FROM xvv_point) OR sensor_id IN (SELECT id FROM xvv_sensor) OR project_id IN (SELECT id FROM xvv_project)'),
+        (18, 'geo.geometry_version',      'object_id IN (SELECT id FROM xvv_point) OR object_id IN (SELECT id FROM xvv_station) OR project_id IN (SELECT id FROM xvv_project)'),
+        (19, 'geo.import_batch',          'project_id IN (SELECT id FROM xvv_project)'),
+        (20, 'mnt.evidence',              'work_order_id IN (SELECT id FROM xvv_wo) OR project_id IN (SELECT id FROM xvv_project)'),
+        (21, 'mnt.work_order',            'work_order_id IN (SELECT id FROM xvv_wo)'),
+        (22, 'mnt.plan',                  'plan_id IN (SELECT id FROM xvv_plan)'),
+        (23, 'ingest.sample_conflict',    'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (24, 'ingest.sample_ledger',      'measurement_id IN (SELECT id FROM xvv_meas) OR project_id IN (SELECT id FROM xvv_project)'),
+        (25, 'ingest.outbox',             'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (26, 'ingest.sample_conflict',    'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (27, 'ingest.batch_journal',      'batch_id IN (SELECT id FROM xvv_batch) AND NOT EXISTS (SELECT 1 FROM ingest.sample_ledger l WHERE l.batch_id = t.batch_id)'),
+        (28, 'ingest.raw_artifact',       'project_id IN (SELECT id FROM xvv_project)'),
+        (29, 'ingest.unregistered_device','project_id IN (SELECT id FROM xvv_project)'),
+        (30, 'core.source_mapping_version','measurement_id IN (SELECT id FROM xvv_meas) OR channel_id IN (SELECT id FROM xvv_channel) OR sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (31, 'core.signal_source',        'signal_source_id IN (SELECT id FROM xvv_source) AND NOT EXISTS (SELECT 1 FROM core.source_mapping_version o WHERE o.signal_source_id = t.signal_source_id)'),
+        (32, 'core.installation_version', 'point_id IN (SELECT id FROM xvv_point) OR sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (33, 'core.measurement_element',  'element_id IN (SELECT id FROM xvv_element)'),
+        (34, 'core.physical_sensor',      'sensor_id IN (SELECT id FROM xvv_sensor)'),
+        (35, 'core.measurement',          'measurement_id IN (SELECT id FROM xvv_meas)'),
+        (36, 'core.monitoring_point',     'point_id IN (SELECT id FROM xvv_point)'),
+        (37, 'ops.collector_health',      'project_id IN (SELECT id FROM xvv_project)'),
+        (38, 'ops.edge_diagnostic',       'project_id IN (SELECT id FROM xvv_project)'),
+        (39, 'core.collector',            'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (40, 'core.source_identity',      'source_identity_id IN (SELECT id FROM xvv_identity)'),
+        (41, 'core.station_device_assignment', 'device_id IN (SELECT id FROM xvv_logger) OR station_id IN (SELECT id FROM xvv_station)'),
+        (42, 'core.physical_channel',     'channel_id IN (SELECT id FROM xvv_channel)'),
+        (43, 'core.datalogger',           'datalogger_id IN (SELECT id FROM xvv_logger)'),
+        (44, 'core.station',              'station_id IN (SELECT id FROM xvv_station)'),
+        (45, 'auth.project_grant',        'account_id IN (SELECT id FROM xvv_account) OR project_id IN (SELECT id FROM xvv_project)'),
+        (46, 'auth.account',              'account_id IN (SELECT id FROM xvv_account)'),
+        (47, 'core.project',              'project_id IN (SELECT id FROM xvv_project)'),
+        (48, 'core.customer',             'customer_id IN (SELECT id FROM xvv_customer)')
+      ) AS x(n, bang, dk) ORDER BY n
+      LOOP
+        EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) FROM %s t WHERE %s', r.bang, r.dk) INTO v_rows;
+        IF jsonb_array_length(v_rows) > 0 THEN
+          EXECUTE format('DELETE FROM %s t WHERE %s', r.bang, r.dk);
+          v_backup := jsonb_set(v_backup, ARRAY[r.bang], coalesce(v_backup -> r.bang, '[]'::jsonb) || v_rows);
+        END IF;
+      END LOOP;
+
+      -- camera còn lại (dự án khác) đặt vị trí theo điểm đo vừa bị xóa → bỏ tham chiếu (camera không bị xóa theo cảm biến – SRS-DEV-04)
+      UPDATE cam.camera SET location_point_id = NULL WHERE location_point_id IN (SELECT id FROM xvv_point);
+
+      RETURN jsonb_build_object('kind', p_kind, 'id', p_id, 'at', now(), 'tables', v_backup,
+        'measurements', (SELECT coalesce(jsonb_agg(id), '[]'::jsonb) FROM xvv_meas),
+        'projects', (SELECT coalesce(jsonb_agg(id), '[]'::jsonb) FROM xvv_project));
+    END $fn$;
+    DO $do$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT EXECUTE ON FUNCTION ops.xoa_vinh_vien(text, uuid) TO aito_app;
+      END IF;
+    END $do$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261130050934_CAM_001_Camera', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

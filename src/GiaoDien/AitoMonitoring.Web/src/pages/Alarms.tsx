@@ -4,6 +4,7 @@ import { useSharedProject, openDataPage, openOnMap } from '../nav'
 import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
+import { PointCameras } from './camera/CameraPanel'
 
 const FRESH: Record<string, MsgRef> = { FRESH: msg('Mới'), STALE: msg('Số liệu cũ'), NO_DATA: msg('Chưa có số liệu') }
 
@@ -70,12 +71,12 @@ export function AlarmsPage({ admin, go, status: fixed }: { admin: boolean; go: (
             <td><button className="small" onClick={() => setOpen(a.episodeId)}>{tx('Chi tiết')}</button></td></tr>)}</tbody></table>
         <p className="muted small">{tx('Thông tin vượt ngưỡng tự động từ số đo hợp lệ. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.')}</p>
       </section>}
-      {open && <AlarmDetail id={open} project={project} onClose={() => setOpen(null)} onRead={load} />}
+      {open && <AlarmDetail id={open} project={project} admin={admin} onClose={() => setOpen(null)} onRead={load} />}
     </>
   )
 }
 
-function AlarmDetail({ id, project, onClose, onRead }: { id: string; project: string; onClose: () => void; onRead: () => Promise<void> }) {
+function AlarmDetail({ id, project, admin, onClose, onRead }: { id: string; project: string; admin: boolean; onClose: () => void; onRead: () => Promise<void> }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.alarm>> | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
@@ -95,6 +96,7 @@ function AlarmDetail({ id, project, onClose, onRead }: { id: string; project: st
           <dt>{tx('Vị trí')}</dt><dd>{a.pointCode ? `${a.pointCode} – ${a.pointName ?? ''}` : '—'}</dd>
           <dt>{tx('Quy tắc')}</dt><dd>{tx('Phiên bản {a}', { a: d.rule.revision })} · {d.rule.levels.map(l => `${l.labelVi}: ${l.conditions.map(c => `${c.comparator} ${c.limit}`).join(` ${tx('hoặc')} `)} ${d.rule.unit}`).join(' · ')}</dd>
         </dl>
+        {a.pointId && <PointCameras projectId={project} pointId={a.pointId} admin={admin} episodeId={id} />}
         <h4>{tx('Diễn biến')}</h4>
         <table className="grid small"><thead><tr><th>#</th><th>{tx('Từ')}</th><th>{tx('Sang')}</th><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th></tr></thead>
           <tbody>{d.transitions.map(t => <tr key={t.seq}><td>{t.seq}</td><td>{t.fromLevel ?? tx('Bình thường')}</td><td>{t.toLevel ?? tx('Hết vượt')}</td><td>{fmt(t.changedAt)}</td><td className="mono">{num(t.value)}</td></tr>)}</tbody></table>

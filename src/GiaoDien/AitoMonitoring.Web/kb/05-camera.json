@@ -1,0 +1,351 @@
+{
+ "module": "05-camera",
+ "items": [
+  {
+   "id": "cam-man-hinh",
+   "kind": "screen",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Camera giám sát",
+    "en": "Surveillance cameras"
+   },
+   "keys": [
+    "camera",
+    "xem camera",
+    "camera giam sat",
+    "video hien truong",
+    "luoi camera",
+    "4 o 9 o 16 o",
+    "cctv"
+   ],
+   "answer": {
+    "vi": "Bản đồ › nút «Camera» (cạnh «Quản lý vị trí»): Xem (lưới 1/4/9/16 ô, bấm một ô để xem toàn màn hình), Danh sách, Thêm Camera (AITOGY). Khách hàng chỉ xem Camera của dự án mình. Hình ảnh chỉ để tham khảo – không dùng một hình đơn lẻ để kết luận an toàn công trình.",
+    "en": "Map › «Camera» button (next to «Manage locations»): View (1/4/9/16 tiles), List, Add camera (AITOGY). Images are for reference only."
+   },
+   "steps": [
+    {
+     "vi": "Mở Bản đồ, chọn dự án."
+    },
+    {
+     "vi": "Bấm «Camera» trên thanh ngang → thẻ Xem, chọn số ô."
+    },
+    {
+     "vi": "Bấm một ô để xem toàn màn hình (chất lượng cao nếu đường truyền cho phép)."
+    }
+   ],
+   "related": [
+    "cam-them",
+    "cam-mat-hinh"
+   ]
+  },
+  {
+   "id": "cam-them",
+   "kind": "task",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm Camera (không cần biết địa chỉ IP)",
+    "en": "Add a camera (no IP address needed)"
+   },
+   "keys": [
+    "them camera",
+    "khong biet ip camera",
+    "tu tim camera",
+    "tim camera",
+    "ket noi camera",
+    "khai bao camera",
+    "onvif",
+    "rtsp"
+   ],
+   "answer": {
+    "vi": "Bấm «Tôi không biết – Tự tìm Camera» → Tìm Camera. Bộ kết nối tại công trường (máy thu thập AitoMonitoring bản 1.3 trở lên) tự tìm Camera trong mạng nội bộ. Chọn Camera → nhập tài khoản nếu Camera yêu cầu → Xem thử → bấm «Đúng Camera này» khi thấy hình → đặt tên, chọn cảm biến → Lưu. Không cần nhập IP, RTSP hay cổng.",
+    "en": "Click «I don't know – Find cameras automatically». The site collector (v1.3+) discovers cameras; pick one, log in if asked, preview, confirm, save."
+   },
+   "steps": [
+    {
+     "vi": "Bản đồ › Camera › Thêm Camera."
+    },
+    {
+     "vi": "Tôi không biết – Tự tìm Camera › Tìm Camera."
+    },
+    {
+     "vi": "Chọn → Xem thử → «Đúng Camera này» → Lưu."
+    }
+   ],
+   "related": [
+    "cam-khong-ket-noi",
+    "cam-nhieu"
+   ]
+  },
+  {
+   "id": "cam-khong-ket-noi",
+   "kind": "trouble",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Không tự tìm được Camera / chưa có bộ kết nối công trường",
+    "en": "Cannot discover cameras / no site connector"
+   },
+   "keys": [
+    "khong tim thay camera",
+    "chua co bo ket noi",
+    "khong tim duoc camera",
+    "vps khong thay camera",
+    "may chu khong tim camera",
+    "discovery_connector_missing",
+    "device_not_found"
+   ],
+   "answer": {
+    "vi": "Máy chủ đám mây KHÔNG thể tự tìm Camera trong mạng nội bộ công trường – việc tìm do máy thu thập AitoMonitoring (bản 1.3 trở lên) đặt tại công trường thực hiện. Nếu báo «Chưa có bộ kết nối»: cài / cập nhật máy thu thập tại công trường. Nếu đã có nhưng không thấy Camera: kiểm tra nguồn điện, dây mạng / Wi-Fi của Camera; Camera và máy thu thập phải cùng mạng; có thể bật ONVIF trên Camera, hoặc chọn «Nhập địa chỉ Camera», «Camera qua đầu ghi», «Camera qua ứng dụng của hãng».",
+    "en": "The cloud server cannot discover cameras on the local site network – the site collector (v1.3+) does. Install / update it, check camera power and network, or choose another connection method."
+   },
+   "steps": [
+    {
+     "vi": "Kiểm tra máy thu thập công trường đang chạy."
+    },
+    {
+     "vi": "Kiểm tra Camera có điện, cùng mạng với máy thu thập."
+    },
+    {
+     "vi": "Thử «Nhập địa chỉ Camera» hoặc «Camera qua đầu ghi»."
+    }
+   ],
+   "related": [
+    "cam-them"
+   ]
+  },
+  {
+   "id": "cam-nhieu",
+   "kind": "task",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Tìm thấy nhiều Camera – chọn đúng Camera",
+    "en": "Several cameras found – choosing the right one"
+   },
+   "keys": [
+    "nhieu camera",
+    "chon dung camera",
+    "camera nao",
+    "tim thay nhieu camera",
+    "da co trong du an"
+   ],
+   "answer": {
+    "vi": "Chọn theo tên, hãng, mẫu (và địa chỉ đã che bớt). Camera đã có trong dự án được đánh dấu «Đã có trong dự án» – dùng «Dùng Camera hiện có» thay vì thêm mới. Luôn xem thử và chỉ bấm «Đúng Camera này» khi hình đúng vị trí cần quan sát.",
+    "en": "Choose by name, maker and model; cameras already in the project are marked – use the existing one. Always confirm the picture before saving."
+   },
+   "steps": [
+    {
+     "vi": "Chọn Camera → Xem thử."
+    },
+    {
+     "vi": "Hình đúng vị trí → «Đúng Camera này»; sai → «Không phải – chọn Camera khác»."
+    }
+   ],
+   "related": [
+    "cam-them"
+   ]
+  },
+  {
+   "id": "cam-sai-mat-khau",
+   "kind": "trouble",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Camera báo sai mật khẩu / cần đăng nhập",
+    "en": "Camera says wrong password / login required"
+   },
+   "keys": [
+    "sai mat khau camera",
+    "camera can dang nhap",
+    "auth_failed",
+    "tai khoan camera",
+    "mat khau mac dinh camera"
+   ],
+   "answer": {
+    "vi": "Camera chỉ hỏi tài khoản khi thiết bị yêu cầu. Dùng tài khoản đã được cấp cho Camera (nhiều hãng dùng tài khoản ONVIF riêng, khác tài khoản giao diện web). Hệ thống KHÔNG thử mật khẩu nhiều lần và không gợi ý mật khẩu mặc định. Mật khẩu được mã hóa, không hiển thị lại.",
+    "en": "Use the account issued for the camera (the ONVIF account may differ from the web login). The system never retries passwords or suggests defaults."
+   },
+   "steps": [
+    {
+     "vi": "Kiểm tra tài khoản ONVIF / xem hình trên Camera hoặc đầu ghi."
+    },
+    {
+     "vi": "Nhập lại ở bước «Chọn» → Kết nối."
+    }
+   ],
+   "related": [
+    "cam-them"
+   ]
+  },
+  {
+   "id": "cam-imou",
+   "kind": "trouble",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Camera Imou không tìm thấy / dùng qua ứng dụng",
+    "en": "Imou camera not found / used via the app"
+   },
+   "keys": [
+    "imou",
+    "camera imou",
+    "camera pin",
+    "camera dung app",
+    "ung dung cua hang",
+    "cloud camera",
+    "cloud_auth_required",
+    "cloud_provider_unsupported"
+   ],
+   "answer": {
+    "vi": "Camera Imou có thể không bật ONVIF/RTSP (nhất là Camera dùng pin). Nếu Camera chỉ dùng qua ứng dụng Imou: chọn «Camera qua ứng dụng của hãng» – cần tài khoản Imou Open Platform CỦA DỰ ÁN (appId/appSecret, khai báo theo từng dự án) và mã thiết bị. Không dùng tài khoản ứng dụng cá nhân. Nhánh đám mây Imou CHƯA kiểm chứng với tài khoản thật; mẫu không hỗ trợ sẽ báo «Không hỗ trợ».",
+    "en": "Imou cameras may not expose ONVIF/RTSP. Use «Camera via the maker's app» with the project's Imou Open Platform account. Not yet verified with a real account."
+   },
+   "steps": [
+    {
+     "vi": "Thêm Camera › Camera qua ứng dụng của hãng."
+    },
+    {
+     "vi": "Khai báo tài khoản nền tảng Imou của dự án (một lần)."
+    },
+    {
+     "vi": "Nhập mã thiết bị (số serial) → Kiểm tra."
+    }
+   ],
+   "related": [
+    "cam-them"
+   ]
+  },
+  {
+   "id": "cam-dau-ghi",
+   "kind": "task",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Camera qua đầu ghi (NVR/DVR) – chọn kênh",
+    "en": "Camera via recorder (NVR/DVR) – choose channel"
+   },
+   "keys": [
+    "dau ghi",
+    "nvr",
+    "dvr",
+    "chon kenh",
+    "camera qua dau ghi",
+    "kenh dau ghi"
+   ],
+   "answer": {
+    "vi": "Chọn đầu ghi (tự tìm hoặc «Camera qua đầu ghi»), đăng nhập, rồi chọn kênh từ danh sách và xem thử từng kênh – KHÔNG cần nhập đường dẫn RTSP thủ công. Mỗi kênh lưu thành một Camera.",
+    "en": "Pick the recorder, log in, then choose the channel from the list and preview – no manual RTSP needed."
+   },
+   "steps": [
+    {
+     "vi": "Thêm Camera › chọn đầu ghi → Kết nối."
+    },
+    {
+     "vi": "Chọn kênh → Xem thử → Đúng Camera này → Lưu."
+    }
+   ],
+   "related": [
+    "cam-them"
+   ]
+  },
+  {
+   "id": "cam-4g-yeu",
+   "kind": "trouble",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Camera giật / chậm khi dùng 4G",
+    "en": "Camera choppy / slow on 4G"
+   },
+   "keys": [
+    "4g yeu",
+    "camera giat",
+    "camera cham",
+    "duong truyen yeu",
+    "rate_limited",
+    "chat luong thap"
+   ],
+   "answer": {
+    "vi": "Đường 4G yếu: xem ít ô hơn hoặc để hệ thống dùng chất lượng thấp (luồng phụ). Mỗi công trường giới hạn 4 luồng phụ hoặc 1 luồng chính để không ảnh hưởng truyền số liệu cảm biến. Kiểm tra sóng 4G tại vị trí Camera. Camera giật KHÔNG có nghĩa cảm biến lỗi.",
+    "en": "Weak 4G: view fewer tiles or low quality; each site is limited to 4 sub-streams or 1 main stream. Choppy video does not mean sensor faults."
+   },
+   "steps": [
+    {
+     "vi": "Giảm số ô xem."
+    },
+    {
+     "vi": "Kiểm tra sóng 4G / dây mạng của Camera."
+    }
+   ],
+   "related": [
+    "cam-mat-hinh"
+   ]
+  },
+  {
+   "id": "cam-mat-hinh",
+   "kind": "trouble",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Mất hình Camera nhưng cảm biến vẫn chạy",
+    "en": "Camera video lost but sensors still running"
+   },
+   "keys": [
+    "mat hinh camera",
+    "camera mat ket noi",
+    "camera offline",
+    "camera khong len hinh",
+    "network_unreachable"
+   ],
+   "answer": {
+    "vi": "Camera và cảm biến hoạt động ĐỘC LẬP: Camera mất kết nối không làm dừng thu số liệu hay cảnh báo. Hệ thống tự kiểm tra lại Camera theo thời gian lùi dần; khi có hình trở lại trạng thái về «Đã kết nối». Camera chỉ được coi là hoạt động khi đã nhận được khung hình thật.",
+    "en": "Cameras and sensors are independent: losing video does not stop data or alerts. The system re-checks automatically with back-off."
+   },
+   "steps": [
+    {
+     "vi": "Xem trạng thái ở Camera › Danh sách."
+    },
+    {
+     "vi": "Kiểm tra nguồn, mạng tại Camera; AITOGY có thể bấm «Kiểm tra lại»."
+    }
+   ],
+   "related": [
+    "cam-4g-yeu"
+   ]
+  },
+  {
+   "id": "cam-cam-bien",
+   "kind": "task",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Gắn Camera với cảm biến / xem Camera từ cảnh báo",
+    "en": "Link a camera to a sensor / view camera from an alert"
+   },
+   "keys": [
+    "gan camera cam bien",
+    "camera cam bien",
+    "camera canh bao",
+    "anh chup canh bao",
+    "bo lien ket camera"
+   ],
+   "answer": {
+    "vi": "Một Camera gắn được nhiều cảm biến và ngược lại. Mục «Camera giám sát» (thu gọn) có ở chi tiết điểm đo trên Bản đồ, trong biểu mẫu cảm biến và trong chi tiết cảnh báo. Khi cảnh báo mở, hệ thống tự chụp một ảnh tham khảo (nếu Camera hỗ trợ). Bỏ liên kết KHÔNG xóa Camera.",
+    "en": "A camera can link to many sensors and vice versa; snapshots are taken automatically when an alert opens; unlinking never deletes the camera."
+   },
+   "steps": [
+    {
+     "vi": "Chi tiết điểm đo / biểu mẫu cảm biến › Camera giám sát › Gắn Camera."
+    },
+    {
+     "vi": "Cảnh báo › Chi tiết › Camera giám sát: ảnh chụp và nút Xem Camera."
+    }
+   ],
+   "related": [
+    "cam-man-hinh"
+   ]
+  }
+ ]
+}

@@ -40,6 +40,10 @@ const TK = {
     stations: (n: number) => `Thẳng đứng/độ tròn: tối thiểu ${n} trạm (ISO 7507-2 Bảng 1, ≤ 32 ft)`, genSt: (n: number) => `↻ Tạo ${n} trạm × 3 độ cao`,
     kPlumb: 'Nghiêng lớn nhất / giới hạn', kRound: 'Lệch bán kính lớn nhất', tShape: 'Độ thẳng đứng và độ tròn theo trạm', lean: 'Nghiêng (mm)', top: 'Đỉnh (m)', bottom: 'Chân (m)',
     plumbOk: 'Thẳng đứng', roundOk: 'Độ tròn', dr: '|ΔR| max (mm)',
+    kAxis: 'Nghiêng thân bồn (đỉnh lệch / giới hạn)', kOval: 'Độ ô-van lớn nhất', kDist: 'Méo lớn nhất (đã loại lệch tâm)', tGeom: 'Độ nghiêng thân bồn và độ méo',
+    axisTxt: (r: string, d: string, o: string, lim: string) => `Trục thân bồn nghiêng ${r} về hướng ${d}° – đỉnh lệch ${o} mm so với chân (giới hạn ${lim} mm).`,
+    ring: 'Vòng', level: 'Cao độ (m)', nSt: 'Số trạm', rFit: 'R khớp (m)', cOff: 'Lệch tâm (mm)', cDir: 'Hướng (°)', oval: 'D_max − D_min (mm)', oAx: 'Trục lớn (°)', dev: 'Méo max (mm)', loc: 'Lồi/lõm (mm)', tol: 'Dung sai (mm)',
+    planT: 'Hình dạng các vòng (méo phóng đại)', planHint: 'Vòng tròn mờ: tròn lý tưởng; đường màu: hình dạng đo được sau khi loại lệch tâm, độ méo phóng đại để dễ thấy.',
   },
   en: {
     project: 'Tank / project name', projectPh: 'TANK T-101 – OIL TERMINAL', sample: 'Sample data',
@@ -72,6 +76,10 @@ const TK = {
     stations: (n: number) => `Plumbness/roundness: at least ${n} stations (ISO 7507-2 Table 1, ≤ 32 ft)`, genSt: (n: number) => `↻ Create ${n} stations × 3 levels`,
     kPlumb: 'Largest lean / limit', kRound: 'Largest radius deviation', tShape: 'Plumbness and roundness per station', lean: 'Lean (mm)', top: 'Top (m)', bottom: 'Bottom (m)',
     plumbOk: 'Plumbness', roundOk: 'Roundness', dr: '|ΔR| max (mm)',
+    kAxis: 'Shell tilt (top offset / limit)', kOval: 'Largest ovality', kDist: 'Largest distortion (offset removed)', tGeom: 'Shell tilt and distortion',
+    axisTxt: (r: string, d: string, o: string, lim: string) => `The shell axis tilts ${r} towards ${d}° – top offset ${o} mm from the bottom (limit ${lim} mm).`,
+    ring: 'Ring', level: 'Level (m)', nSt: 'Stations', rFit: 'Fitted R (m)', cOff: 'Centre offset (mm)', cDir: 'Direction (°)', oval: 'D_max − D_min (mm)', oAx: 'Major axis (°)', dev: 'Max distortion (mm)', loc: 'Bulge/dent (mm)', tol: 'Tolerance (mm)',
+    planT: 'Ring shapes (distortion exaggerated)', planHint: 'Faint circle: ideal round; coloured lines: measured shape after removing the centre offset, distortion exaggerated for visibility.',
   },
 }
 type TkDict = typeof TK.vi
@@ -293,6 +301,9 @@ export function Tank653Tool({ office, onUnlock, lang, api, tx }: { office: boole
         ...(res.edges.length ? [[L.kEdge, `${res.edges.filter((x: any) => x.code === 'OK' || x.code === 'INSPECT').length} / ${res.edges.length}`, res.edges.some((x: any) => x.code === 'OVER') ? 'err' : res.edges.some((x: any) => x.code !== 'OK') ? 'warn' : 'ok']] : []),
         ...(res.shape ? [[L.kPlumb, `${f1(res.shape.maxPlumbMm)} / ${f1(res.shape.plumbLimitMm)} mm`, res.shape.plumbOver ? 'err' : 'ok'],
           [L.kRound, `${f1(res.shape.maxRoundMm)} mm (±${res.shape.tolMm} / ±${3 * res.shape.tolMm})`, res.shape.roundOver ? 'err' : 'ok']] : []),
+        ...(res.geometry?.axis ? [[L.kAxis, `${f1(res.geometry.axis.topOffsetMm)} / ${f1(res.geometry.axis.limitMm)} mm · 1/${Math.round(1 / Math.max(res.geometry.axis.ratio, 1e-12)).toLocaleString()}`, res.geometry.axis.ok ? 'ok' : 'err']] : []),
+        ...(res.geometry?.maxOvalMm != null ? [[L.kOval, `${f1(res.geometry.maxOvalMm)} mm`, '']] : []),
+        ...(res.geometry?.rings?.length ? [[L.kDist, `${f1(res.geometry.maxDevMm)} mm`, res.geometry.ringOver ? 'err' : 'ok']] : []),
         ...(res.bulges.length ? [[L.kBulge, `${res.bulges.filter((x: any) => x.ok).length} / ${res.bulges.length}`, res.bulges.every((x: any) => x.ok) ? 'ok' : 'err']] : []),
       ] as [string, string, string][]).map(([kk, v, c]) => <div key={kk} className={'tl-kpi ' + c}><span>{kk}</span><b>{v}</b></div>)}</div>
       {res.cosine && <>
@@ -328,6 +339,19 @@ export function Tank653Tool({ office, onUnlock, lang, api, tx }: { office: boole
             <td className="num mono">{x.bottomM.toFixed(2)}</td><td className="num mono">{x.topM.toFixed(2)}</td><td className="num mono">{f1(x.plumbMm)}</td>
             <td><span className={'tag ' + (x.plumbOk ? 'ok' : 'err')}>{x.plumbOk ? L.ok : L.over}</span></td><td className="num mono">{f1(x.maxRoundMm)}</td>
             <td><span className={'tag ' + (x.roundOk ? 'ok' : 'err')}>{x.roundOk ? L.ok : L.over}</span></td></tr>)}</tbody></table></div></>}
+      {res.geometry && (res.geometry.axis || res.geometry.rings.length > 0) && <><h4>{L.tGeom}</h4>
+        {res.geometry.axis && <p className="small">{L.axisTxt('1/' + Math.round(1 / Math.max(res.geometry.axis.ratio, 1e-12)).toLocaleString(), res.geometry.axis.dirDeg.toFixed(0), f1(res.geometry.axis.topOffsetMm), f1(res.geometry.axis.limitMm))}
+          {res.geometry.axis.agreement ? <><br /><span className="muted">{res.geometry.axis.agreement}</span></> : null}</p>}
+        {res.geometry.rings.length > 0 && <>
+          <div className="scroll"><table className="grid small"><thead><tr><th>{L.ring}</th><th className="num">{L.level}</th><th className="num">{L.nSt}</th><th className="num">{L.rFit}</th><th className="num">{L.cOff}</th><th className="num">{L.cDir}</th>
+            <th className="num">{L.oval}</th><th className="num">{L.oAx}</th><th className="num">{L.dev}</th><th className="num">{L.loc}</th><th className="num">{L.tol}</th><th /></tr></thead>
+            <tbody>{res.geometry.rings.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="num mono">{x.levelM.toFixed(2)}</td><td className="num mono">{x.n}</td><td className="num mono">{x.rFitM.toFixed(4)}</td>
+              <td className="num mono">{f1(x.centerMm)}</td><td className="num mono">{x.centerDirDeg.toFixed(0)}</td><td className="num mono">{x.ovalMm == null ? '—' : f1(x.ovalMm)}</td><td className="num mono">{x.ovalAxisDeg == null ? '—' : x.ovalAxisDeg.toFixed(0)}</td>
+              <td className="num mono">{f1(x.maxDevMm)}</td><td className="num mono">{x.maxLocalMm == null ? '—' : f1(x.maxLocalMm)}</td><td className="num mono">±{x.tolMm}</td>
+              <td><span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L.ok : L.over}</span></td></tr>)}</tbody></table></div>
+          <h4>{L.planT}</h4><RingPlan rings={res.geometry.rings} /><p className="muted small">{L.planHint}</p>
+        </>}
+      </>}
       <h4>{L.concl}</h4>
       <ul className="tl-notes">{res.conclusions.map((s: string) => <li key={s}>{s}</li>)}</ul>
       {res.warnings.length > 0 && <div className="ln-hints">{res.warnings.map((w: string) => <span key={w}>⚠ {w}</span>)}</div>}
@@ -360,6 +384,23 @@ function TankChart({ pts, curve, unit, L }: { pts: { a: number; v: number; t: nu
       <circle cx={272} cy={-4} r={5} className="tk-pt tk-x" /><text x={282} y={0}>{L.legX}</text>
     </g>
   </svg>
+}
+
+const RING_COL = ['#1f6fd1', '#d14f1f', '#2a9d4b', '#8a4fd1', '#c9a20f', '#0f9bb3']
+/** Mặt bằng các vòng đo: méo (đã loại lệch tâm) phóng đại sao cho méo lớn nhất ≈ 12 % bán kính vẽ. */
+function RingPlan({ rings }: { rings: { index: number; levelM: number; points: { angleDeg: number; devMm: number; station: string }[] }[] }) {
+  const S = 340, c = S / 2, R0 = S * 0.36
+  const mx = Math.max(1, ...rings.flatMap(r => r.points.map(p => Math.abs(p.devMm))))
+  const k = R0 * 0.12 / mx
+  const P = (a: number, d: number) => { const t = a * Math.PI / 180, rr = R0 + d * k; return [c + rr * Math.sin(t), c - rr * Math.cos(t)] }
+  return <div className="ds-chart"><svg viewBox={`0 0 ${S} ${S}`} className="tk-chart" style={{ maxWidth: 420 }} role="img">
+    <circle cx={c} cy={c} r={R0} fill="none" className="tk-grid" />
+    {[0, 90, 180, 270].map(a => { const [x, y] = P(a, mx * 1.6); return <text key={a} x={x} y={y} textAnchor="middle" className="tk-ax">{a}°</text> })}
+    {rings.map((r, i) => { const pts = [...r.points].sort((p, q) => p.angleDeg - q.angleDeg); const xy = [...pts, pts[0]].map(p => P(p.angleDeg, p.devMm).join(',')).join(' ')
+      return <g key={r.index}><polyline points={xy} fill="none" stroke={RING_COL[i % RING_COL.length]} strokeWidth={1.6} />
+        {pts.map(p => { const [x, y] = P(p.angleDeg, p.devMm); return <circle key={p.station} cx={x} cy={y} r={2.4} fill={RING_COL[i % RING_COL.length]}><title>{`${p.station}: ${p.angleDeg.toFixed(1)}° · ${p.devMm.toFixed(1)} mm`}</title></circle> })}</g> })}
+  </svg>
+    <div className="ds-leg">{rings.map((r, i) => <span key={r.index}><i style={{ background: RING_COL[i % RING_COL.length] }} />{`${r.index} · ${r.levelM.toFixed(2)} m`}</span>)}<span className="muted">× {k.toFixed(0)}</span></div></div>
 }
 
 function SiChart({ pts }: { pts: { a: number; si: number; smax: number; ok: boolean }[] }) {

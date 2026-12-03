@@ -1,0 +1,16 @@
+{
+ "tests": [
+  {
+   "q": "tính độ méo bồn bể",
+   "want": "tk-nghieng-meo"
+  },
+  {
+   "q": "bồn chứa nghiêng bao nhiêu",
+   "want": "tk-nghieng-meo"
+  },
+  {
+   "q": "độ ô van thân bồn",
+   "want": "tk-nghieng-meo"
+  }
+ ]
+}

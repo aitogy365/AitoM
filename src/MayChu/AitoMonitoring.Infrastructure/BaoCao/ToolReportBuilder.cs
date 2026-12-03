@@ -571,8 +571,38 @@ public static partial class ToolReportBuilder
                            new ChartExtraSeries(L("−Giới hạn", "−Limit"), [ChartPoint.Num(0, -sh.PlumbLimitMm), ChartPoint.Num(360, -sh.PlumbLimitMm)], true)] };
             sections.Add(Sec("THANG_DUNG", L("Độ thẳng đứng và độ tròn thành bồn (API 653 10.5.2, 10.5.3 · API 650 7.5)", "Shell plumbness and roundness (API 653 10.5.2, 10.5.3 · API 650 7.5)"), kv, summary, chp, detail));
         }
+        if (r.Geometry is { } g && (g.Rings.Count > 0 || g.Axis is not null))
+        {
+            var blocks = new List<Block>();
+            if (g.Axis is { } ax)
+                blocks.Add(Kv((L("Độ nghiêng trục thân bồn", "Shell axis tilt"), $"1/{N(1 / Math.Max(ax.Ratio, 1e-12), 0)} ({N(ax.Ratio * 1000, 3)} mm/m) · {L("hướng ngả", "leaning towards")} {N(ax.DirDeg, 1)}°"),
+                    (L("Đỉnh lệch so với chân (trên chiều cao H)", "Top offset over shell height H"), $"{N(ax.TopOffsetMm, 1)} mm / {L("giới hạn", "limit")} {N(ax.LimitMm, 1)} mm → {(ax.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds"))}"),
+                    (L("Nghiêng phẳng suy từ lún thành", "Planar tilt from shell settlement"), ax.SettleRatio is { } sr ? $"1/{N(1 / Math.Max(sr, 1e-12), 0)} · {L("về điểm thấp", "towards the low point")} {N(ax.SettleDirDeg ?? 0, 1)}°" : L("Không có (chưa nhập lún thành hoặc khớp cosin không hợp lệ)", "None (no shell settlement or invalid cosine fit)")),
+                    (L("Đối chiếu nguyên nhân", "Cause check"), ax.Agreement.Length > 0 ? ax.Agreement : "—"),
+                    (L("Số vòng đo dùng", "Rings used"), I(ax.Rings))));
+            if (g.Rings.Count > 0)
+            {
+                blocks.Add(new TableBlock(L("Vòng đo theo cao độ – vòng tròn khớp, lệch tâm, ô-van, méo", "Rings by level – fitted circle, centre offset, ovality, distortion"),
+                    [L("Vòng", "Ring"), L("Cao độ (m)", "Level (m)"), L("Số trạm", "Stations"), L("R khớp (m)", "Fitted R (m)"), L("Lệch tâm (mm)", "Centre offset (mm)"), L("Hướng lệch tâm (°)", "Offset direction (°)"),
+                     L("Ô-van D_max − D_min (mm)", "Ovality D_max − D_min (mm)"), L("Trục lớn (°)", "Major axis (°)"), L("Méo lớn nhất (mm)", "Max distortion (mm)"), L("Lồi/lõm cục bộ (mm)", "Local bulge/dent (mm)"), L("Dung sai (mm)", "Tolerance (mm)"), L("Kết quả", "Result")],
+                    [.. g.Rings.Select(x => new object?[] { (long)x.Index, N(x.LevelM, 2), (long)x.N, N(x.RFitM, 4), N(x.CenterMm, 1), N(x.CenterDirDeg, 1), x.OvalMm is { } ov ? N(ov, 1) : "—",
+                        x.OvalAxisDeg is { } oa ? N(oa, 1) : "—", N(x.MaxDevMm, 1), x.MaxLocalMm is { } lm ? N(lm, 1) : "—", "±" + N(x.TolMm, 0), x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [1, 2, 3, 4, 5, 6, 7, 8, 9],
+                    L("Khớp r(θ) = R + cₓ·cosθ + c_y·sinθ (+ p·cos2θ + q·sin2θ khi ≥ 5 trạm). Lệch tâm: tâm vòng so với tâm tham chiếu – tăng dần theo cao độ là thân bồn nghiêng. Méo = r − vòng tròn khớp (đã loại lệch tâm); lồi/lõm cục bộ = phần còn lại sau khi loại cả ô-van.",
+                      "Fit r(θ) = R + cₓ·cosθ + c_y·sinθ (+ p·cos2θ + q·sin2θ with ≥ 5 stations). Centre offset: ring centre vs reference centre – growing with height means the shell leans. Distortion = r − fitted circle (centre offset removed); local bulge/dent = remainder after removing ovality as well.")));
+                blocks.Add(new TableBlock(L("Méo từng trạm", "Distortion per station"), [L("Vòng", "Ring"), L("Trạm", "Station"), L("Góc (°)", "Angle (°)"), L("Cao độ (m)", "Level (m)"), "R (m)", L("Méo (mm)", "Distortion (mm)"), L("Cục bộ (mm)", "Local (mm)")],
+                    [.. g.Rings.SelectMany(x => x.Points.Select(pt => new object?[] { (long)x.Index, pt.Station, N(pt.AngleDeg, 1), N(pt.LevelM, 2), N(pt.RadiusM, 4), N(pt.DevMm, 1), pt.LocalMm is { } lc ? N(lc, 1) : "—" }))], [2, 3, 4, 5, 6]));
+                blocks.Add(new ChartBlock(L("Méo theo góc trạm (đã loại lệch tâm)", "Distortion by station angle (centre offset removed)"), "mm", $"{L("Vòng", "Ring")} 1 · {N(g.Rings[0].LevelM, 2)} m",
+                    [.. g.Rings[0].Points.Select(pt => ChartPoint.Num(pt.AngleDeg, pt.DevMm))], null)
+                    { XName = L("Góc trạm (°)", "Station angle (°)"), Markers = true, YName = L("Méo", "Distortion"),
+                      Extra = [.. g.Rings.Skip(1).Select(x => new ChartExtraSeries($"{L("Vòng", "Ring")} {x.Index} · {N(x.LevelM, 2)} m", [.. x.Points.Select(pt => ChartPoint.Num(pt.AngleDeg, pt.DevMm))]))] });
+                blocks.Add(new ChartBlock(L("Tâm vòng theo cao độ (độ nghiêng trục thân bồn)", "Ring centre vs level (shell axis tilt)"), "mm", L("Lệch tâm", "Centre offset"),
+                    [.. g.Rings.Select(x => ChartPoint.Num(x.LevelM, x.CenterMm))], null)
+                    { XName = L("Cao độ (m)", "Level (m)"), Markers = true, YName = L("Lệch tâm", "Centre offset") });
+            }
+            sections.Add(Sec("NGHIENG_MEO", L("Độ nghiêng thân bồn và độ méo (khớp vòng tròn theo cao độ)", "Shell tilt and distortion (circle fit by level)"), [.. blocks]));
+        }
         sections.Add(Sec("DANH_GIA", L("Đánh giá và kiến nghị", "Evaluation and recommendations"),
             [Kv((L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict))), .. r.Conclusions.Select(Para), .. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
-        return Doc("TOOLS_API653", L("Đánh giá bồn chứa theo API 653 – lún, độ thẳng đứng, độ tròn", "Storage tank evaluation per API 653 – settlement, plumbness, roundness"), name, now, sections, promo, [.. r.Warnings]);
+        return Doc("TOOLS_API653", L("Đánh giá bồn chứa theo API 653 – lún, độ thẳng đứng, độ tròn, độ nghiêng, độ méo", "Storage tank evaluation per API 653 – settlement, plumbness, roundness, tilt, distortion"), name, now, sections, promo, [.. r.Warnings]);
     }
 }

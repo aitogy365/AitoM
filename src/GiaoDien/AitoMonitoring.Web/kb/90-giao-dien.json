@@ -17826,6 +17826,35 @@
    ]
   },
   {
+   "id": "ui-cao-do-m-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Cao độ (m)",
+    "en": "Elevation (m)"
+   },
+   "keys": [
+    "Cao độ (m)",
+    "Elevation (m)"
+   ],
+   "answer": {
+    "vi": "«Cao độ (m)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Elevation (m)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Cao độ (m)",
+     "say": {
+      "vi": "Đây là «Cao độ (m)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Elevation (m)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-loai-cao-do-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -33022,6 +33051,325 @@
    ]
   },
   {
+   "id": "ui-do-o-van-lon-nhat-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Độ ô-van lớn nhất",
+    "en": "Largest ovality"
+   },
+   "keys": [
+    "Độ ô-van lớn nhất",
+    "Largest ovality"
+   ],
+   "answer": {
+    "vi": "«Độ ô-van lớn nhất» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Largest ovality\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Độ ô-van lớn nhất",
+     "say": {
+      "vi": "Đây là «Độ ô-van lớn nhất» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Largest ovality\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-meo-lon-nhat-da-loai-lech-tam-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Méo lớn nhất (đã loại lệch tâm)",
+    "en": "Largest distortion (offset removed)"
+   },
+   "keys": [
+    "Méo lớn nhất (đã loại lệch tâm)",
+    "Largest distortion (offset removed)"
+   ],
+   "answer": {
+    "vi": "«Méo lớn nhất (đã loại lệch tâm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Largest distortion (offset removed)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Méo lớn nhất (đã loại lệch tâm)",
+     "say": {
+      "vi": "Đây là «Méo lớn nhất (đã loại lệch tâm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Largest distortion (offset removed)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-nghieng-than-bon-va-do-meo-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Độ nghiêng thân bồn và độ méo",
+    "en": "Shell tilt and distortion"
+   },
+   "keys": [
+    "Độ nghiêng thân bồn và độ méo",
+    "Shell tilt and distortion"
+   ],
+   "answer": {
+    "vi": "«Độ nghiêng thân bồn và độ méo» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Shell tilt and distortion\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Độ nghiêng thân bồn và độ méo",
+     "say": {
+      "vi": "Đây là «Độ nghiêng thân bồn và độ méo» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Shell tilt and distortion\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-tram-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Số trạm",
+    "en": "Stations"
+   },
+   "keys": [
+    "Số trạm",
+    "Stations"
+   ],
+   "answer": {
+    "vi": "«Số trạm» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Stations\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Số trạm",
+     "say": {
+      "vi": "Đây là «Số trạm» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Stations\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-r-khop-m-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "R khớp (m)",
+    "en": "Fitted R (m)"
+   },
+   "keys": [
+    "R khớp (m)",
+    "Fitted R (m)"
+   ],
+   "answer": {
+    "vi": "«R khớp (m)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Fitted R (m)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "R khớp (m)",
+     "say": {
+      "vi": "Đây là «R khớp (m)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Fitted R (m)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lech-tam-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lệch tâm (mm)",
+    "en": "Centre offset (mm)"
+   },
+   "keys": [
+    "Lệch tâm (mm)",
+    "Centre offset (mm)"
+   ],
+   "answer": {
+    "vi": "«Lệch tâm (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Centre offset (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lệch tâm (mm)",
+     "say": {
+      "vi": "Đây là «Lệch tâm (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Centre offset (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Hướng (°)",
+    "en": "Direction (°)"
+   },
+   "keys": [
+    "Hướng (°)",
+    "Direction (°)"
+   ],
+   "answer": {
+    "vi": "«Hướng (°)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Direction (°)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Hướng (°)",
+     "say": {
+      "vi": "Đây là «Hướng (°)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Direction (°)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-truc-lon-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Trục lớn (°)",
+    "en": "Major axis (°)"
+   },
+   "keys": [
+    "Trục lớn (°)",
+    "Major axis (°)"
+   ],
+   "answer": {
+    "vi": "«Trục lớn (°)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Major axis (°)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Trục lớn (°)",
+     "say": {
+      "vi": "Đây là «Trục lớn (°)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Major axis (°)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-meo-max-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Méo max (mm)",
+    "en": "Max distortion (mm)"
+   },
+   "keys": [
+    "Méo max (mm)",
+    "Max distortion (mm)"
+   ],
+   "answer": {
+    "vi": "«Méo max (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Max distortion (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Méo max (mm)",
+     "say": {
+      "vi": "Đây là «Méo max (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Max distortion (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loi-lom-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lồi/lõm (mm)",
+    "en": "Bulge/dent (mm)"
+   },
+   "keys": [
+    "Lồi/lõm (mm)",
+    "Bulge/dent (mm)"
+   ],
+   "answer": {
+    "vi": "«Lồi/lõm (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Bulge/dent (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lồi/lõm (mm)",
+     "say": {
+      "vi": "Đây là «Lồi/lõm (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Bulge/dent (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hinh-dang-cac-vong-meo-phong-dai-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Hình dạng các vòng (méo phóng đại)",
+    "en": "Ring shapes (distortion exaggerated)"
+   },
+   "keys": [
+    "Hình dạng các vòng (méo phóng đại)",
+    "Ring shapes (distortion exaggerated)"
+   ],
+   "answer": {
+    "vi": "«Hình dạng các vòng (méo phóng đại)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Ring shapes (distortion exaggerated)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Hình dạng các vòng (méo phóng đại)",
+     "say": {
+      "vi": "Đây là «Hình dạng các vòng (méo phóng đại)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Ring shapes (distortion exaggerated)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chon-tep-tools-geoconvert",
    "kind": "ui",
    "route": "tools/geoconvert",
@@ -38198,6 +38546,14 @@
     {
      "vi": "Độ thẳng đứng và độ tròn theo trạm",
      "en": "Plumbness and roundness per station"
+    },
+    {
+     "vi": "Nghiêng thân bồn (đỉnh lệch / giới hạn)",
+     "en": "Shell tilt (top offset / limit)"
+    },
+    {
+     "vi": "Vòng tròn mờ: tròn lý tưởng; đường màu: hình dạng đo được sau khi loại lệch tâm, độ méo phóng đại để dễ thấy.",
+     "en": "Faint circle: ideal round; coloured lines: measured shape after removing the centre offset, distortion exaggerated for visibility."
     }
    ]
   },

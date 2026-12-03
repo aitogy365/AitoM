@@ -1,0 +1,48 @@
+{
+ "module": "09-api653-nghieng-meo",
+ "items": [
+  {
+   "id": "tk-nghieng-meo",
+   "kind": "tool",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "API 653 – độ nghiêng thân bồn và độ méo",
+    "en": "API 653 – shell tilt and distortion"
+   },
+   "keys": [
+    "do nghieng than bon",
+    "do meo bon",
+    "meo bon be",
+    "o van bon",
+    "do ovan",
+    "nghieng truc bon",
+    "tam vong lech",
+    "khop vong tron",
+    "loi lom thanh bon",
+    "bon nghieng bao nhieu",
+    "bon chua nghieng",
+    "bon chua nghieng bao nhieu",
+    "nghieng bon chua"
+   ],
+   "answer": {
+    "vi": "Thẻ API 653, mục Thẳng đứng & độ tròn: nhập số đọc khoảng cách d tại các trạm ở cùng vài cao độ (mỗi cao độ ≥ 3 trạm, nên ≥ 5 để tính ô-van). Phần mềm khớp vòng tròn tốt nhất tại mỗi cao độ: tâm vòng lệch dần theo chiều cao cho độ nghiêng trục thân bồn (tỉ số 1/n, hướng ngả, đỉnh lệch bao nhiêu mm so với chân, so giới hạn H/100 ≤ 5 in hoặc H/200); phần còn lại là độ méo – độ ô-van D_max − D_min, hướng trục lớn, lồi/lõm cục bộ – so với dung sai bán kính. Có nhập lún thành thì so độ nghiêng thân với nghiêng phẳng do lún để biết thân ngả do lún móng hay do biến dạng thân.",
+    "en": "API 653 card, Plumbness & roundness: enter distances d at stations on common levels (≥ 3 stations per level, ≥ 5 for ovality). A best-fit circle per level gives the shell axis tilt (1/n, direction, top offset vs H/100 ≤ 5 in or H/200) and the distortion (ovality D_max − D_min, major axis, local bulges/dents) vs the radius tolerance; with shell settlement the tilt is compared with the settlement planar tilt."
+   },
+   "steps": [
+    {
+     "vi": "Tools › API 653 › mục Thẳng đứng & độ tròn."
+    },
+    {
+     "vi": "Đọc ở cùng các cao độ cho mọi trạm (ví dụ 0,3 m – giữa – đỉnh)."
+    },
+    {
+     "vi": "Tính → xem mục Độ nghiêng thân bồn và độ méo, hình dạng các vòng."
+    }
+   ],
+   "related": [
+    "tool-api653"
+   ]
+  }
+ ]
+}

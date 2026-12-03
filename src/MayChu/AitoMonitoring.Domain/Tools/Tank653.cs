@@ -47,7 +47,28 @@ public sealed record TkShape(int MinStations, double RnomM, double TolMm, double
     double MaxPlumbMm, double MaxRoundMm, int PlumbOver, int RoundOver);
 public sealed record TkResult(double DiameterM, double HeightM, double YieldMPa, double EMPa, bool BySettlement, TkPlan Plan, TkCosine? Cosine,
     IReadOnlyList<TkPointRes> Points, double? MaxAbsSiMm, int ShellOver, IReadOnlyList<TkEdgeRes> Edges, IReadOnlyList<TkBulgeRes> Bulges,
-    string Verdict, IReadOnlyList<string> Conclusions, IReadOnlyList<string> Warnings, TkShape? Shape = null);
+    string Verdict, IReadOnlyList<string> Conclusions, IReadOnlyList<string> Warnings, TkShape? Shape = null)
+{
+    /// <summary>Độ nghiêng trục thân bồn + độ méo theo cao độ (03/12/2026) – có khi nhập số đọc thẳng đứng/độ tròn.</summary>
+    public TkGeom? Geometry { get; init; }
+}
+
+/// <summary>Một trạm trên vòng đo: DevMm – lệch so với vòng tròn khớp tốt nhất (đã loại lệch tâm); LocalMm – còn lại sau khi loại cả ô-van (lồi/lõm cục bộ).</summary>
+public sealed record TkRingPt(string Station, double AngleDeg, double LevelM, double RadiusM, double DevMm, double? LocalMm);
+/// <summary>
+/// Vòng đo tại một cao độ (gộp số đọc các trạm có độ cao gần nhau ≤ 0,3 m): khớp r(θ) = R + cₓ·cosθ + c_y·sinθ [+ p·cos2θ + q·sin2θ khi ≥ 5 trạm].
+/// CenterMm/CenterDirDeg: tâm vòng lệch so với tâm tham chiếu (do nghiêng); OvalMm = D_max − D_min = 4·√(p² + q²), OvalAxisDeg – hướng đường kính lớn nhất;
+/// MaxDevMm – méo lớn nhất sau khi loại lệch tâm, so với dung sai bán kính TolMm (±tol ở chân, ±3·tol ở cao hơn – API 653 10.5.3).
+/// </summary>
+public sealed record TkRingRes(int Index, double LevelM, int N, double RFitM, double CxMm, double CyMm, double CenterMm, double CenterDirDeg,
+    double? OvalMm, double? OvalAxisDeg, double MaxDevMm, double? MaxLocalMm, double TolMm, bool Ok, IReadOnlyList<TkRingPt> Points);
+/// <summary>
+/// Trục thân bồn: tâm các vòng theo cao độ cₓ(h), c_y(h) khớp thẳng → độ nghiêng Ratio, hướng DirDeg (cùng hệ góc với trạm, phía thân ngả về),
+/// độ lệch đỉnh so với chân TopOffsetMm = Ratio·H so với giới hạn LimitMm (H/100 ≤ 5 in – API 653; H/200 – API 650).
+/// SettleRatio/SettleDirDeg: nghiêng phẳng suy từ lún thành (2A/D, về phía điểm thấp nhất) để đối chiếu nguyên nhân.
+/// </summary>
+public sealed record TkAxis(int Rings, double Ratio, double DirDeg, double TopOffsetMm, double LimitMm, bool Ok, double? SettleRatio, double? SettleDirDeg, string Agreement);
+public sealed record TkGeom(IReadOnlyList<TkRingRes> Rings, TkAxis? Axis, double? MaxOvalMm, double MaxDevMm, int RingOver);
 
 /// <summary>
 /// Đánh giá lún bồn chứa theo API 653 Phụ lục B (chủ dự án 28/11/2026, bố cục kết quả như Leica Cyclone 3DR "Differential Settlements"):
@@ -269,12 +290,118 @@ public static class Tank653
                 "Out-of-plumbness within a single course shall not exceed the ASTM A6/A20 mill tolerances (flatness, waviness) – check against the material records."));
         }
 
+        TkGeom? geom = null;
+        if (shape is not null)
+        {
+            geom = Geometry(shape, cos is { Valid: true } ? cos : null, o);
+            if (geom.Axis is { } ax)
+            {
+                var rt = 1 / Math.Max(ax.Ratio, 1e-12);
+                concl.Add(ax.Ok
+                    ? Lx.T($"Độ nghiêng thân bồn: trục nghiêng 1/{rt:0} về hướng {ax.DirDeg:0}°, đỉnh lệch {ax.TopOffsetMm:0.0} mm so với chân ≤ {ax.LimitMm:0.0} mm – đạt.",
+                        $"Shell tilt: axis tilts 1/{rt:0} towards {ax.DirDeg:0}°, top offset {ax.TopOffsetMm:0.0} mm ≤ {ax.LimitMm:0.0} mm – acceptable.")
+                    : Lx.T($"Độ nghiêng thân bồn: trục nghiêng 1/{rt:0} về hướng {ax.DirDeg:0}°, đỉnh lệch {ax.TopOffsetMm:0.0} mm > {ax.LimitMm:0.0} mm – KHÔNG ĐẠT.",
+                        $"Shell tilt: axis tilts 1/{rt:0} towards {ax.DirDeg:0}°, top offset {ax.TopOffsetMm:0.0} mm > {ax.LimitMm:0.0} mm – NOT ACCEPTABLE."));
+                if (ax.Agreement.Length > 0) concl.Add(ax.Agreement);
+            }
+            else warn.Add(Lx.T("Chưa tính được độ nghiêng trục thân bồn: cần ít nhất 2 vòng đo (2 cao độ cách nhau > 0,5 m), mỗi vòng ≥ 3 trạm phân bố quanh chu vi.",
+                "Shell axis tilt not computed: at least 2 rings (levels > 0.5 m apart) with ≥ 3 stations around the circumference are needed."));
+            if (geom.Rings.Count > 0)
+            {
+                var ovs = geom.MaxOvalMm is { } ov ? Lx.T($"; độ ô-van lớn nhất D_max − D_min = {ov:0.0} mm", $"; largest ovality D_max − D_min = {ov:0.0} mm") : "";
+                concl.Add(geom.RingOver == 0
+                    ? Lx.T($"Độ méo thân bồn: sau khi loại lệch tâm, méo lớn nhất {geom.MaxDevMm:0.0} mm – trong dung sai bán kính{ovs}.",
+                        $"Shell distortion: after removing the centre offset, the largest distortion {geom.MaxDevMm:0.0} mm is within the radius tolerance{ovs}.")
+                    : Lx.T($"Độ méo thân bồn: {geom.RingOver} vòng có méo vượt dung sai bán kính (lớn nhất {geom.MaxDevMm:0.0} mm){ovs} – kiểm tra vùng lồi/lõm, ảnh hưởng mái phao và bộ làm kín.",
+                        $"Shell distortion: {geom.RingOver} ring(s) exceed the radius tolerance (largest {geom.MaxDevMm:0.0} mm){ovs} – inspect bulges/dents, floating roof and seals."));
+            }
+            else warn.Add(Lx.T("Chưa tính được độ méo: cần các trạm đọc ở cùng cao độ (lệch ≤ 0,3 m), mỗi cao độ ≥ 3 trạm trải ≥ 120° quanh chu vi.",
+                "Distortion not computed: stations must read at common levels (within 0.3 m), ≥ 3 stations spread ≥ 120° around the circumference."));
+        }
+
         if (res.Count == 0 && edges.Count == 0 && bulges.Count == 0 && shape is null) throw new ToolException(Lx.T("Chưa có số liệu đo (lún thành, lún mép, lún đáy hoặc thẳng đứng/độ tròn).", "No data entered (shell, edge, bottom settlement or plumbness/roundness)."));
-        var fail = over > 0 || edges.Any(x => x.Code == "OVER") || bulges.Any(x => !x.Ok) || shape is { PlumbOver: > 0 } || shape is { RoundOver: > 0 };
+        var fail = over > 0 || edges.Any(x => x.Code == "OVER") || bulges.Any(x => !x.Ok) || shape is { PlumbOver: > 0 } || shape is { RoundOver: > 0 } || geom?.Axis is { Ok: false };
         var pending = (cos is { Valid: false }) || edges.Any(x => x.Code is "NO_LIMIT" or "INSPECT");
         var verdict = fail ? "FAIL" : pending ? "REVIEW" : "PASS";
-        return new TkResult(o.DiameterM, o.HeightM, o.YieldMPa, o.EMPa, bySettle, plan, cos, res, maxSi, over, edges, bulges, verdict, concl, warn, shape);
+        return new TkResult(o.DiameterM, o.HeightM, o.YieldMPa, o.EMPa, bySettle, plan, cos, res, maxSi, over, edges, bulges, verdict, concl, warn, shape) { Geometry = geom };
     }
+
+    /// <summary>Gộp số đọc theo cao độ: một nhóm gồm các số đọc cách số đọc thấp nhất của nhóm ≤ 0,3 m; mỗi trạm lấy số đọc gần cao độ trung bình nhóm nhất.</summary>
+    public const double RingBandM = 0.3;
+
+    /// <summary>Độ nghiêng trục thân bồn và độ méo từng vòng (xem TkRingRes, TkAxis).</summary>
+    public static TkGeom Geometry(TkShape sh, TkCosine? cos, TkOptions o)
+    {
+        var all = sh.Stations.SelectMany(st => st.Levels.Select(l => (St: st.Station, A: st.AngleDeg, L: l.LevelM, R: l.RadiusM, Tol: l.TolMm))).OrderBy(x => x.L).ToList();
+        var bands = new List<List<(string St, double A, double L, double R, double Tol)>>();
+        foreach (var x in all)
+            if (bands.Count > 0 && x.L - bands[^1][0].L <= RingBandM + 1e-9) bands[^1].Add(x); else bands.Add([x]);
+        var rings = new List<TkRingRes>();
+        foreach (var b in bands)
+        {
+            var mean = b.Average(x => x.L);
+            var pts = b.GroupBy(x => x.St).Select(g => g.MinBy(x => Math.Abs(x.L - mean))).OrderBy(x => x.A).ToList();
+            if (pts.Count < 3) continue;
+            var gaps = pts.Select((x, i) => i == 0 ? x.A + 360 - pts[^1].A : x.A - pts[i - 1].A).ToList();
+            if (gaps.Max() > 240) continue;                              // trạm dồn một phía – không xác định được tâm
+            double[] th = [.. pts.Select(x => x.A * Math.PI / 180)];
+            var oval = pts.Count >= 5;
+            var k = oval ? 5 : 3;
+            var a = new double[pts.Count, k]; var l = new double[pts.Count];
+            for (var i = 0; i < pts.Count; i++)
+            {
+                a[i, 0] = 1; a[i, 1] = Math.Cos(th[i]); a[i, 2] = Math.Sin(th[i]);
+                if (oval) { a[i, 3] = Math.Cos(2 * th[i]); a[i, 4] = Math.Sin(2 * th[i]); }
+                l[i] = pts[i].R;
+            }
+            LsqResult f;
+            try { f = LinAlg.LeastSquares(a, l); } catch (ToolException) { continue; }
+            if (f.X.Any(v => !double.IsFinite(v))) continue;
+            double rr = f.X[0], cx = f.X[1], cy = f.X[2], p = oval ? f.X[3] : 0, q = oval ? f.X[4] : 0;
+            var rp = new List<TkRingPt>();
+            for (var i = 0; i < pts.Count; i++)
+            {
+                var circ = rr + cx * Math.Cos(th[i]) + cy * Math.Sin(th[i]);
+                double? loc = oval ? (pts[i].R - circ - p * Math.Cos(2 * th[i]) - q * Math.Sin(2 * th[i])) * 1000 : null;
+                rp.Add(new TkRingPt(pts[i].St, pts[i].A, pts[i].L, pts[i].R, (pts[i].R - circ) * 1000, loc));
+            }
+            var tol = pts.Max(x => x.Tol);
+            var maxDev = rp.Max(x => Math.Abs(x.DevMm));
+            double? ovalMm = oval ? 4 * Math.Sqrt(p * p + q * q) * 1000 : null;
+            double? axis = oval ? Norm(0.5 * Math.Atan2(q, p) * 180 / Math.PI) % 180 : null;
+            rings.Add(new TkRingRes(rings.Count + 1, mean, pts.Count, rr, cx * 1000, cy * 1000, Math.Sqrt(cx * cx + cy * cy) * 1000, Norm(Math.Atan2(cy, cx) * 180 / Math.PI),
+                ovalMm, axis, maxDev, oval ? rp.Max(x => Math.Abs(x.LocalMm!.Value)) : null, tol, maxDev <= tol + 1e-9, rp));
+        }
+        TkAxis? ax = null;
+        if (rings.Count >= 2 && rings.Max(x => x.LevelM) - rings.Min(x => x.LevelM) > 0.5)
+        {
+            double hm = rings.Average(x => x.LevelM), sxx = rings.Sum(x => (x.LevelM - hm) * (x.LevelM - hm));
+            double tx = rings.Sum(x => (x.LevelM - hm) * x.CxMm) / sxx, ty = rings.Sum(x => (x.LevelM - hm) * x.CyMm) / sxx; // mm / m
+            var ratio = Math.Sqrt(tx * tx + ty * ty) / 1000;
+            var dir = Norm(Math.Atan2(ty, tx) * 180 / Math.PI);
+            var top = ratio * o.HeightM * 1000;
+            var agree = "";
+            double? sr = null, sd = null;
+            if (cos is not null)
+            {
+                sr = cos.Tilt; sd = cos.LowDirDeg;
+                var dAng = Math.Abs(((dir - cos.LowDirDeg) % 360 + 540) % 360 - 180);
+                var big = Math.Max(ratio, cos.Tilt);
+                double r1 = 1 / Math.Max(ratio, 1e-12), r2 = 1 / Math.Max(cos.Tilt, 1e-12);
+                agree = big < 1.0 / 2000
+                    ? Lx.T("Nghiêng thân và nghiêng phẳng do lún thành đều rất nhỏ (< 1/2000).", "Both shell tilt and the settlement planar tilt are very small (< 1/2000).")
+                    : dAng <= 30 && Math.Abs(ratio - cos.Tilt) <= 0.5 * big
+                        ? Lx.T($"Nghiêng thân (1/{r1:0}, {dir:0}°) phù hợp nghiêng phẳng suy từ lún thành (1/{r2:0}, về điểm thấp {cos.LowDirDeg:0}°): thân bồn ngả theo lún nghiêng cứng của móng.",
+                            $"Shell tilt (1/{r1:0}, {dir:0}°) agrees with the planar tilt from shell settlement (1/{r2:0}, towards the low point {cos.LowDirDeg:0}°): the shell follows a rigid foundation tilt.")
+                        : Lx.T($"Nghiêng thân (1/{r1:0}, {dir:0}°) KHÁC nghiêng phẳng suy từ lún thành (1/{r2:0}, {cos.LowDirDeg:0}°): nghiêng không chỉ do lún móng – xem xét biến dạng thân, sai số chế tạo/lắp dựng; kiểm tra hai bộ số liệu dùng chung hệ góc.",
+                            $"Shell tilt (1/{r1:0}, {dir:0}°) DIFFERS from the planar tilt from shell settlement (1/{r2:0}, {cos.LowDirDeg:0}°): the lean is not only foundation settlement – check shell deformation, fabrication/erection errors and that both data sets share the same angle reference.");
+            }
+            ax = new TkAxis(rings.Count, ratio, dir, top, sh.PlumbLimitMm, top <= sh.PlumbLimitMm + 1e-9, sr, sd, agree);
+        }
+        return new TkGeom(rings, ax, rings.Where(x => x.OvalMm is not null).Select(x => x.OvalMm).Max(), rings.Count > 0 ? rings.Max(x => x.MaxDevMm) : 0, rings.Count(x => !x.Ok));
+    }
+
+    private static double Norm(double deg) => ((deg % 360) + 360) % 360;
 
     public static string EdgeStatus(string code, string kind) => code switch
     {

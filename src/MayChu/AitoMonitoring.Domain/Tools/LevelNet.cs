@@ -79,28 +79,37 @@ public static class LevelNet
         int n = obs.Count, u = unknown.Count;
         if (n <= u) throw new ToolException(Lx.T($"Lưới không có trị đo thừa ({n} chênh cao, {u} ẩn) – không bình sai được.", $"The network has no redundant observations ({n} height differences, {u} unknowns) – it cannot be adjusted."));
         var col = unknown.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
-        var a = new double[n, u]; var l = new double[n]; var pw = new double[n];
+        // 03/12/2026: hệ phương trình chuẩn thưa – Cholesky trong bao (EnvelopeSpd), thay QR đặc O(u³) (lưới 2 439 điểm mất ~50 s → HTTP 504).
+        // N = AᵀPA chỉ khác 0 trên đường chéo và cặp điểm có chênh cao chung; Q cần đường chéo (sai số điểm) + cặp có trị đo chung (sai số chênh cao) – đều nằm trong bao.
+        var env = new EnvelopeSpd(u, 1, obs.Where(b => col.ContainsKey(b.From) && col.ContainsKey(b.To)).Select(b => (col[b.From], col[b.To])));
+        var nb = new double[u];
         for (var i = 0; i < n; i++)
         {
-            var b = obs[i]; var rhs = b.DhM * 1000;
-            if (col.TryGetValue(b.To, out var jt)) a[i, jt] = 1; else rhs -= fixedNow[b.To] * 1000;
-            if (col.TryGetValue(b.From, out var jf)) a[i, jf] = -1; else rhs += fixedNow[b.From] * 1000;
-            l[i] = rhs; pw[i] = 1 / b.Weight;
+            var b = obs[i]; var rhs = b.DhM * 1000; var p = 1 / b.Weight;
+            var hasT = col.TryGetValue(b.To, out var jt); var hasF = col.TryGetValue(b.From, out var jf);
+            if (!hasT) rhs -= fixedNow[b.To] * 1000;
+            if (!hasF) rhs += fixedNow[b.From] * 1000;
+            if (hasT) { env.Add(jt, jt, p); nb[jt] += p * rhs; }
+            if (hasF) { env.Add(jf, jf, p); nb[jf] -= p * rhs; }
+            if (hasT && hasF) env.Add(jt, jf, -p);
         }
-        var ls = LinAlg.LeastSquares(a, l, pw);
-        var dof = ls.Dof;
-        var mo = Math.Sqrt(ls.Omega / dof);
+        if (env.Factor() >= 0) throw new ToolException(Lx.T("Hệ phương trình suy biến (thiếu số liệu hoặc ẩn không xác định được) – kiểm tra số liệu / điểm gốc.", "The equation system is singular (missing data or undetermined unknowns) – check the data / fixed points."));
+        var xs = env.Solve(nb);
+        env.SelectedInverse();
         var all = names.OrderBy(x => x, NameOrder.Instance).ToList();
         int m = all.Count;
         var idx = all.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => t.i);
-        var h = new double[m]; var q = new double[m, m];
-        for (var i = 0; i < m; i++)
-        {
-            h[i] = col.TryGetValue(all[i], out var ci) ? ls.X[ci] : fixedNow[all[i]] * 1000;
-            for (var k = 0; k < m; k++)
-                if (col.TryGetValue(all[i], out var c1) && col.TryGetValue(all[k], out var c2)) q[i, k] = ls.Qxx[c1, c2];
-        }
-
+        var colOf = all.Select(x => col.TryGetValue(x, out var c) ? c : -1).ToArray();
+        var h = new double[m];
+        for (var i = 0; i < m; i++) h[i] = colOf[i] >= 0 ? xs[colOf[i]] : fixedNow[all[i]] * 1000;
+        double omega = 0;
+        foreach (var b in obs) { var v = h[idx[b.To]] - h[idx[b.From]] - b.DhM * 1000; omega += v * v / b.Weight; }
+        var dof = n - u;
+        var mo = Math.Sqrt(omega / dof);
+        // Q trước S-chuyển đổi (chỉ phần tử trong bao); lưới tự do: Q' = S·Q·Sᵀ, S = I − 1·e_Dᵀ/k → Q'ᵢₖ = Qᵢₖ − rᵢ − rₖ + c
+        double Q0(int i, int k) => colOf[i] < 0 || colOf[k] < 0 ? 0 : env.Inverse(colOf[i], colOf[k]);
+        double[]? rS = null; double cS = 0;
+        double Q(int i, int k) => rS is null ? Q0(i, k) : Q0(i, k) - rS[i] - rS[k] + cS;
         var stab = new List<LnStability>();
         var stable = 0; var unstableCount = 0;
         if (o.Free)
@@ -122,27 +131,36 @@ public static class LevelNet
                     $"{worst} deviates {dv:0.00} mm > S = {o.StabilityMm:0.00} mm → excluded; repositioned on {string.Join(", ", datum)}."));
             }
             for (var i = 0; i < m; i++) h[i] += shift;
-            q = LevelingNetwork.STransform(q, datum.Select(p => idx[p]).ToList());
+            // cột Q theo từng mốc định vị: Q·e_d = N⁻¹e_d (một lần giải mỗi mốc)
+            rS = new double[m];
+            foreach (var d in datum)
+            {
+                if (colOf[idx[d]] < 0) continue; // mốc neo tạm: cột Q bằng 0
+                var e = new double[u]; e[colOf[idx[d]]] = 1;
+                var qd = env.Solve(e);
+                for (var i = 0; i < m; i++) if (colOf[i] >= 0) rS[i] += qd[colOf[i]] / datum.Count;
+            }
+            cS = datum.Average(d => rS[idx[d]]);
             foreach (var b in bench)
             {
                 var i = idx[b.Point]; var dev = h[i] - b.HM * 1000;
                 var code = Math.Abs(dev) <= o.StabilityMm ? "STABLE" : dev < 0 ? "SUBSIDENCE" : "UPLIFT";
                 if (code == "STABLE") stable++; else unstableCount++;
-                stab.Add(new LnStability(b.Point, h[i] / 1000, dev, mo * Math.Sqrt(Math.Max(0, q[i, i])), code, StatusText(code), datum.Contains(b.Point)));
+                stab.Add(new LnStability(b.Point, h[i] / 1000, dev, mo * Math.Sqrt(Math.Max(0, Q(i, i))), code, StatusText(code), datum.Contains(b.Point)));
             }
             if (datum.Count == 1 && bench.Count > 1)
                 warnings.Add(Lx.T("Chỉ còn 1 mốc chuẩn dùng định vị – kết luận ổn định kém tin cậy, nên kiểm tra lại số liệu hoặc bổ sung mốc chuẩn.",
                     "Only 1 benchmark is left for positioning – the stability conclusion is weak; check the data or add benchmarks."));
         }
 
-        var pts = all.Select((p, i) => new LnPoint(p, h[i] / 1000, !o.Free && benchSet.ContainsKey(p) ? 0 : mo * Math.Sqrt(Math.Max(0, q[i, i])), benchSet.ContainsKey(p))).ToList();
+        var pts = all.Select((p, i) => new LnPoint(p, h[i] / 1000, !o.Free && benchSet.ContainsKey(p) ? 0 : mo * Math.Sqrt(Math.Max(0, Q(i, i))), benchSet.ContainsKey(p))).ToList();
         var res = new List<LnResidual>();
         for (var i = 0; i < n; i++)
         {
             var b = obs[i];
             int it = idx[b.To], jf = idx[b.From];
             var adj = (h[it] - h[jf]) / 1000;
-            var qq = q[it, it] + q[jf, jf] - 2 * q[it, jf];
+            var qq = Q(it, it) + Q(jf, jf) - 2 * Q(it, jf);
             res.Add(new LnResidual(i + 1, b.From, b.To, b.DhM, adj - b.DhM, adj, mo * Math.Sqrt(Math.Max(0, qq)), b.Weight));
         }
         // thành quả: phụ thuộc – điểm mới; tự do – mọi điểm (mốc chuẩn ở bảng ổn định, vẫn liệt kê để dùng làm gốc chu kỳ sau)

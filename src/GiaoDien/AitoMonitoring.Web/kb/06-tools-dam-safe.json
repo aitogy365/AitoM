@@ -92,8 +92,8 @@
     "piezometer cot nuoc"
    ],
    "answer": {
-    "vi": "Nhập đầu đo áp lực (kPa, cao độ đầu đo, vùng thủy lực, vị trí trên đáy) → cột nước h = z + u/γw; cặp đầu đo cùng vùng → gradient; bề rộng đáy, mực nước, hàng thoát nước → so đẩy nổi thực đo với thiết kế; lưu lượng – chênh cột nước → Q = C·ΔHⁿ và thay đổi ở cùng cột nước; hàng thoát nước → chỉ số giảm cột nước; các dấu hiệu → sàng lọc xói ngầm. Phần nào không nhập thì bỏ qua.",
-    "en": "Piezometer heads, gradients, measured vs design uplift, normalised flow, drain index and erosion screening – each part optional."
+    "vi": "Nhập đầu đo áp lực (kPa, cao độ đầu đo, vùng thủy lực, vị trí trên đáy) → cột nước h = z + u/γw; cặp đầu đo cùng vùng → gradient; bề rộng đáy, mực nước, hàng thoát nước → so đẩy nổi thực đo với thiết kế; lưu lượng – chênh cột nước → Q = C·ΔHⁿ và thay đổi ở cùng cột nước; hàng thoát nước → chỉ số giảm cột nước; các dấu hiệu → sàng lọc xói ngầm. Phần nào không nhập thì bỏ qua. Thẻ có 2 thẻ con: Phân tích thấm – lõi Dam Safe (phần trên) và Dự báo áp lực nước lỗ rỗng – nhiều mô hình (ARX, Kalman, học máy, thấm 1D, tương quan trễ).",
+    "en": "Piezometer heads, gradients, measured vs design uplift, normalised flow, drain index and erosion screening – each part optional. Two sub-tabs: seepage analysis (Dam Safe core) and pore pressure forecast (ARX, Kalman, ML, 1D seepage, lag correlation)."
    },
    "steps": [
     {
@@ -107,7 +107,8 @@
     }
    ],
    "related": [
-    "dst-chung"
+    "dst-chung",
+    "tool-tham"
    ]
   },
   {

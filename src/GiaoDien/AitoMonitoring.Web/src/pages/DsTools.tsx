@@ -17,7 +17,7 @@ export const DS_TEXT = {
     fields: { 'ds-hst': 'Đập – hồ chứa', 'ds-seepage': 'Đập – hồ chứa', 'ds-stability': 'Đập – hồ chứa', 'ds-thermal': 'Đập – hồ chứa', 'ds-fem': 'Đập – hồ chứa' } as Record<DsId, string>,
     sums: {
       'ds-hst': 'Lõi HST-2 của Dam Safe: tách thành phần thủy tĩnh – mùa – thời gian, tự chọn mô hình theo sai số ngoài mẫu (18 ứng viên), khoảng dự kiến, lần đo bất thường, dự báo theo kịch bản mực nước.',
-      'ds-seepage': 'Cột nước từ piezometer, gradient thủy lực, đẩy nổi đáy thực đo so với thiết kế, lưu lượng thấm chuẩn hóa Q = C·ΔHⁿ, hiệu quả hàng thoát nước, sàng lọc dấu hiệu xói ngầm.',
+      'ds-seepage': 'Cột nước từ piezometer, gradient thủy lực, đẩy nổi đáy thực đo so với thiết kế, lưu lượng thấm chuẩn hóa Q = C·ΔHⁿ, hiệu quả hàng thoát nước, sàng lọc dấu hiệu xói ngầm. Thẻ con Dự báo: áp lực nước lỗ rỗng theo mực hồ, mưa (ARX · Kalman · học máy · thấm 1D), tương quan trễ.',
       'ds-stability': 'Mặt cắt đa giác + tổ hợp tải (MNDBT, lũ, động đất, mất thoát nước): hệ số trượt, lật, ứng suất đáy, đáy nứt; khối nêm vai đập (Hoek – Bray).',
       'ds-thermal': 'Tách ảnh hưởng nhiệt khỏi độ mở khe; tách biến dạng nhiệt / cơ học, ứng suất bê tông và cốt thép; phát hiện lần đo bất thường, đứng số, bước nhảy.',
       'ds-fem': 'Ứng suất – chuyển vị mặt cắt đập 2D (biến dạng phẳng, nhiệt nội suy từ nhiệt kế) và đập vòm 3D (phần tử khối) – có lực đẩy vòm lên vai.',
@@ -48,7 +48,7 @@ export const DS_TEXT = {
     fields: { 'ds-hst': 'Dams – reservoirs', 'ds-seepage': 'Dams – reservoirs', 'ds-stability': 'Dams – reservoirs', 'ds-thermal': 'Dams – reservoirs', 'ds-fem': 'Dams – reservoirs' } as Record<DsId, string>,
     sums: {
       'ds-hst': 'Dam Safe HST-2 core: hydrostatic – seasonal – time separation, model chosen by out-of-sample error (18 candidates), expected band, anomalous readings, forecast under a level scenario.',
-      'ds-seepage': 'Piezometric head, hydraulic gradient, measured vs design base uplift, normalised seepage flow Q = C·ΔHⁿ, drain effectiveness, internal erosion screening.',
+      'ds-seepage': 'Piezometric head, hydraulic gradient, measured vs design base uplift, normalised seepage flow Q = C·ΔHⁿ, drain effectiveness, internal erosion screening. Forecast sub-tab: pore pressure versus reservoir level and rainfall (ARX · Kalman · ML · 1D seepage), lag correlation.',
       'ds-stability': 'Polygon section + load cases (normal, flood, earthquake, drains lost): sliding FS, overturning, base stresses, cracked base; abutment wedge (Hoek – Bray).',
       'ds-thermal': 'Remove temperature from joint opening; split thermal / mechanical strain, concrete and rebar stress; detect anomalous, stuck and step-changed readings.',
       'ds-fem': 'Stress – displacement of a 2D dam section (plane strain, temperature interpolated from thermometers) and a 3D arch dam (solid elements) with abutment thrust.',

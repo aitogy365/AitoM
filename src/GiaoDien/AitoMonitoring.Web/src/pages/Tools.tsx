@@ -34,8 +34,10 @@ export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan
 // 03/12/2026: nhóm "Hố đào – tầng hầm" (6 thẻ ex-*) – bài toán của tài liệu tl1 (luận án TS Trần Ngọc Đông 2014) chưa có trong AitoMonitoring
 const IDS: ToolId[] = [...DS_IDS, 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS.filter(x => x !== 'fc-dam'), ...EX_IDS]
 /** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
-const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement' }
-const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'] }
+// 03/12/2026 (chủ dự án: "Thấm và áp lực đẩy nổi" trùng "Áp lực nước lỗ rỗng", ưu tiên giữ Dam Safe): fc-seepage thành thẻ con của ds-seepage
+const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement', 'fc-seepage': 'ds-seepage' }
+const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'],
+  'ds-seepage': ['ds-seepage', 'fc-seepage'], 'fc-seepage': ['ds-seepage', 'fc-seepage'] }
 const CARDS = IDS.filter(x => !MERGED[x])
 const isFc = (id: ToolId): id is FcId => (FC_IDS as string[]).includes(id)
 const isDs = (id: ToolId): id is DsId => (DS_IDS as readonly string[]).includes(id)
@@ -52,7 +54,8 @@ const L = {
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
-    sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình' } as Record<string, string>,
+    sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình',
+      'ds-seepage': 'Phân tích thấm – lõi Dam Safe', 'fc-seepage': 'Dự báo áp lực nước lỗ rỗng – nhiều mô hình' } as Record<string, string>,
     names: { hst: 'Chuyển vị đập (HST)', 'level-fixed': 'Bình sai lưới độ cao', 'level-free': 'Bình sai tự do lưới độ cao', 'plan-fixed': 'Bình sai lưới mặt bằng',
       'plan-free': 'Bình sai tự do lưới mặt bằng', horizontal: 'Bình sai lưới mặt bằng (2D)',
       hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo độ lún cố kết', 'tank-653': 'API 653', geoconvert: 'DWG - KMZ' } as Record<ToolId, string>,
@@ -109,7 +112,8 @@ const L = {
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
-    sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models' } as Record<string, string>,
+    sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models',
+      'ds-seepage': 'Seepage analysis – Dam Safe core', 'fc-seepage': 'Pore pressure forecast – multiple models' } as Record<string, string>,
     names: { hst: 'Hydrostatic Seasonal Time (HST)', 'level-fixed': 'Leveling Network Adjustment', 'level-free': 'Free Leveling Network Adjustment', 'plan-fixed': 'Geodetic Network Adjustment',
       'plan-free': 'Free Geodetic Network Adjustment', horizontal: 'Horizontal network adjustment (2D)',
       hstability: '2D benchmark stability test', settlement: 'Consolidation Settlement', 'tank-653': 'API 653', geoconvert: 'DWG - KMZ' } as Record<ToolId, string>,

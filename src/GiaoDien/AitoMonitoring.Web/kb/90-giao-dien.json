@@ -19943,6 +19943,35 @@
    ]
   },
   {
+   "id": "ui-phan-tich-tham-loi-dam-safe-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Phân tích thấm – lõi Dam Safe",
+    "en": "Seepage analysis – Dam Safe core"
+   },
+   "keys": [
+    "Phân tích thấm – lõi Dam Safe",
+    "Seepage analysis – Dam Safe core"
+   ],
+   "answer": {
+    "vi": "«Phân tích thấm – lõi Dam Safe» nằm ở Tools.",
+    "en": "\"Seepage analysis – Dam Safe core\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Phân tích thấm – lõi Dam Safe",
+     "say": {
+      "vi": "Đây là «Phân tích thấm – lõi Dam Safe» (Tools).",
+      "en": "This is \"Seepage analysis – Dam Safe core\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chuyen-vi-dap-hst-tools",
    "kind": "ui",
    "route": "tools",
@@ -37705,6 +37734,10 @@
     {
      "vi": "Dự báo nâng cao – nhiều mô hình",
      "en": "Advanced forecast – multiple models"
+    },
+    {
+     "vi": "Dự báo áp lực nước lỗ rỗng – nhiều mô hình",
+     "en": "Pore pressure forecast – multiple models"
     },
     {
      "vi": "Phân tích HST: tách ảnh hưởng mực nước, mùa, thời gian, kiểm định thống kê, lần đo bất thường. Dự báo: HTT, HST động, ARX, Kalman, học máy, dầm công-xôn theo kịch bản mực nước.",

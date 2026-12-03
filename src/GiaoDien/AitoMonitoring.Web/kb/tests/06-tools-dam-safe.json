@@ -19,6 +19,14 @@
   {
    "q": "hst nhập tay tools",
    "want": "dst-hst"
+  },
+  {
+   "q": "thẻ áp lực nước lỗ rỗng ở đâu",
+   "want": "tool-tham"
+  },
+  {
+   "q": "dự báo áp lực nước lỗ rỗng theo mực hồ",
+   "want": "tool-tham"
   }
  ]
 }

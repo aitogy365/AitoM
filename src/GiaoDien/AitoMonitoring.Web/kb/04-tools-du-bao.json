@@ -733,8 +733,8 @@
    "kind": "tool",
    "role": "all",
    "title": {
-    "vi": "Áp lực nước lỗ rỗng",
-    "en": "Seepage Analysis and Prediction"
+    "vi": "Thấm và áp lực đẩy nổi › Dự báo áp lực nước lỗ rỗng",
+    "en": "Seepage and uplift › Pore pressure forecast"
    },
    "keys": [
     "tham",
@@ -745,13 +745,19 @@
     "tuong quan tre",
     "gradient tham",
     "Thấm và áp lực nước lỗ rỗng",
-    "Seepage and Pore Water Pressure"
+    "Seepage and Pore Water Pressure",
+    "ap luc nuoc lo rong o dau",
+    "the ap luc nuoc lo rong",
+    "du bao ap luc nuoc lo rong"
    ],
    "answer": {
-    "vi": "Dự báo áp lực/cột nước theo mực hồ, mưa (ARX, Kalman, HST, học máy, thấm khuếch tán 1D, lai). Nút \"Tính tương quan trễ\" tìm độ trễ mạnh nhất với mực nước; \"Tính gradient\" (nhập L giữa A–B) theo dõi gradient thấm A→B có tăng không.",
-    "en": "Pressure/head forecasts; lag correlation and hydraulic gradient between two points."
+    "vi": "Từ 03/12/2026 thẻ \"Áp lực nước lỗ rỗng\" đã gộp vào thẻ \"Thấm và áp lực đẩy nổi\" (lõi Dam Safe), là thẻ con \"Dự báo áp lực nước lỗ rỗng\". Dự báo áp lực/cột nước theo mực hồ, mưa (ARX, Kalman, HST, học máy, thấm khuếch tán 1D, lai). Nút \"Tính tương quan trễ\" tìm độ trễ mạnh nhất với mực nước; \"Tính gradient\" (nhập L giữa A–B) theo dõi gradient thấm A→B có tăng không.",
+    "en": "Since 03/12/2026 the \"Pore water pressure\" card is a sub-tab \"Pore pressure forecast\" of the \"Seepage and uplift\" card (Dam Safe core). Pressure/head forecasts; lag correlation and hydraulic gradient between two points."
    },
    "steps": [
+    {
+     "vi": "Tools › Thấm và áp lực đẩy nổi › thẻ con Dự báo áp lực nước lỗ rỗng."
+    },
     {
      "vi": "Đo áp trong lõi/nền, trễ do khuếch tán → Thấm 1D (nhập L)."
     },

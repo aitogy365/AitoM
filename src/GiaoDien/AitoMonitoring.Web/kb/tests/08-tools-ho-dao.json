@@ -55,14 +55,6 @@
   {
    "q": "tương quan mực nước ngầm và lún",
    "want": "ex-model"
-  },
-  {
-   "q": "đánh giá hư hại nhà dân cạnh hố đào",
-   "want": "ex-damage"
-  },
-  {
-   "q": "biến dạng góc 1/300 cấp hư hại",
-   "want": "ex-damage"
   }
  ]
 }

@@ -190,16 +190,6 @@ public sealed class ExcavationThesisTests(ITestOutputHelper log)
         Assert.Equal(-35.46, c.A, 1); Assert.Equal(-344.75, c.B, 0);
     }
 
-    [Fact] // Hình 4.5 – nhịp 1: S = 3.64·10⁻³, ε_lat(T) = 2.65·10⁻³, ε_lat(F) = 0.67·10⁻³; phân cấp Boone
-    public void Adjacent_building_damage_matches_section_4_5()
-    {
-        var r = ExDamage.Assess(new ExSpan("1", 6.1, 5.1, 38.77, 16.54, 8.92, 4.83, 30.90, 14.73, null));
-        Assert.Equal(3.64e-3, r.Slope, 5); Assert.Equal(2.65e-3, r.EpsTop!.Value, 5); Assert.Equal(0.67e-3, r.EpsFoot!.Value, 5);
-        Assert.Equal(((30.90 - 8.92) + (14.73 - 4.83)) / 2 / 5100, r.Tilt!.Value, 9);
-        Assert.Equal(0, ExDamage.ClassBeta(1.0 / 400)); Assert.Equal(3, ExDamage.ClassBeta(1.0 / 150)); Assert.Equal(5, ExDamage.ClassBeta(1.0 / 50));
-        Assert.Equal(3, ExDamage.ClassDelta(6)); Assert.Equal(4, ExDamage.ClassCrack(20));
-    }
-
     [Fact] // (3.14)–(3.22): hai trạm cùng độ chính xác, hai hướng vuông góc → mỗi trục lấy trạm có sai số nhỏ hơn theo trục đó
     public void Multi_station_fusion_weights_by_polar_error()
     {

@@ -11,7 +11,7 @@ export const ART_GROUP: Record<string, ArtGroup> = {
   'level-fixed': 'geo', 'level-free': 'geo', 'plan-fixed': 'geo', 'plan-free': 'geo',
   settlement: 'settle', 'fc-embankment': 'settle', 'fc-structure': 'settle', 'fc-excavation': 'settle',
   'tank-653': 'tank', geoconvert: 'convert',
-  'ex-design': 'exc', 'ex-magnet': 'exc', 'ex-incl': 'exc', 'ex-wall': 'exc', 'ex-model': 'exc', 'ex-damage': 'exc',
+  'ex-design': 'exc', 'ex-magnet': 'exc', 'ex-incl': 'exc', 'ex-wall': 'exc', 'ex-model': 'exc',
 }
 export const artColor = (id: string) => GROUP_COLOR[ART_GROUP[id] ?? 'dam']
 
@@ -172,13 +172,6 @@ function draw(id: string, c: string): ReactNode {
       {[[44, 96, 86], [72, 62, 70], [100, 54, 50], [128, 44, 48], [156, 58, 52], [184, 66, 72], [208, 96, 90]].map(([x, y, m]) =>
         <g key={x}><path d={`M${x} ${y} V${m}`} stroke={SOFT} strokeWidth="1.5" {...P} /><Dot x={x} y={y} c={INK} r={3.2} /></g>)}
       <Tag c={c} t="min Σv²" /></>
-    case 'ex-damage': return <>
-      <path d="M14 120 H226" stroke={INK} strokeWidth="2" {...P} />
-      <path d="M60 40 H180 V108 L60 120Z" fill={CONC} stroke={INK} strokeWidth="2" {...P} />
-      <path d="M104 46 L112 62 L106 74 L118 92 L112 104" stroke={c} strokeWidth="2.5" {...P} />
-      <path d="M60 120 L180 108" stroke={c} strokeWidth="1.5" strokeDasharray="5 4" {...P} /><path d="M180 108 V120" stroke={c} strokeWidth="1.5" {...P} />
-      <text x="186" y="118" fontSize="11" fill={c} fontWeight="700">Δ</text><text x="116" y="134" fontSize="11" fill={INK}>L</text>
-      <Tag c={c} t="β = Δ/L" /></>
     default: return <Tag c={c} t="∑" />
   }
 }

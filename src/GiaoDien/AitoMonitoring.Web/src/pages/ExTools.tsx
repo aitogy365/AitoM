@@ -6,23 +6,22 @@ import { DsResult, type DsApi } from './DsTools'
 
 /**
  * Tools – nhóm "Hố đào – tầng hầm" (chủ dự án 03/12/2026: bổ sung các bài toán của tài liệu "tl1" – luận án TS Trần Ngọc Đông 2014 – chưa có trong AitoMonitoring).
- * 6 thẻ: thiết kế quan trắc hố đào · lún theo lớp (đĩa từ + thủy chuẩn) · Inclinometer + trắc địa miệng ống · chuyển dịch ngang tường vây · mô hình biến dạng · hư hại công trình lân cận.
+ * 5 thẻ (03/12/2026 bỏ thẻ "Hư hại công trình lân cận" theo chủ dự án): thiết kế quan trắc hố đào · lún theo lớp (đĩa từ + thủy chuẩn) · Inclinometer + trắc địa miệng ống · chuyển dịch ngang tường vây · mô hình biến dạng · hư hại công trình lân cận.
  * Kết quả theo khuôn chung DsResult (= báo cáo PDF/Word/Excel). Số liệu không lưu trên máy chủ. Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
-export const EX_IDS = ['ex-design', 'ex-magnet', 'ex-incl', 'ex-wall', 'ex-model', 'ex-damage'] as const
+export const EX_IDS = ['ex-design', 'ex-magnet', 'ex-incl', 'ex-wall', 'ex-model'] as const
 export type ExId = typeof EX_IDS[number]
 
 export const EX_TEXT = {
   vi: {
-    names: { 'ex-design': 'Thiết kế quan trắc hố đào', 'ex-magnet': 'Lún theo lớp – đĩa từ', 'ex-incl': 'Inclinometer + trắc địa', 'ex-wall': 'Chuyển dịch ngang tường vây', 'ex-model': 'Mô hình biến dạng', 'ex-damage': 'Hư hại công trình lân cận' } as Record<ExId, string>,
-    fields: { 'ex-design': 'Hố đào – tầng hầm', 'ex-magnet': 'Hố đào – tầng hầm', 'ex-incl': 'Hố đào – tầng hầm', 'ex-wall': 'Hố đào – tầng hầm', 'ex-model': 'Hố đào – tầng hầm', 'ex-damage': 'Hố đào – tầng hầm' } as Record<ExId, string>,
+    names: { 'ex-design': 'Thiết kế quan trắc hố đào', 'ex-magnet': 'Lún theo lớp – đĩa từ', 'ex-incl': 'Inclinometer + trắc địa', 'ex-wall': 'Chuyển dịch ngang tường vây', 'ex-model': 'Mô hình biến dạng' } as Record<ExId, string>,
+    fields: { 'ex-design': 'Hố đào – tầng hầm', 'ex-magnet': 'Hố đào – tầng hầm', 'ex-incl': 'Hố đào – tầng hầm', 'ex-wall': 'Hố đào – tầng hầm', 'ex-model': 'Hố đào – tầng hầm' } as Record<ExId, string>,
     sums: {
       'ex-design': 'Vùng ảnh hưởng lún quanh hố đào (B₀, D_i, S_max), yêu cầu độ chính xác đo lún / chuyển dịch và các bậc lưới, so số đo với trị giám sát – trị thiết kế hố đào.',
       'ex-magnet': 'Lún các lớp đất bằng đĩa từ: đáy ống ổn định (hiệu chỉnh sai số khép bằng thủy chuẩn đỉnh ống) hoặc không ổn định (lấy đỉnh ống làm chuẩn).',
       'ex-incl': 'Chuyển dịch tường theo chiều sâu từ số đọc A₀/A₁₈₀/B₀/B₁₈₀ hoặc chuyển dịch đã tính; hiệu chỉnh bằng chuyển dịch miệng ống đo trắc địa.',
       'ex-wall': 'Chuyển dịch vuông góc / dọc tường, mô hình chuyển dịch chung (tịnh tiến, xoay, tỉ lệ), đường thẳng theo cạnh, mặt phẳng đứng, kiểm định biến dạng; hợp nhiều trạm toàn đạc tự động.',
       'ex-model': 'Mô hình lún trong không gian (mặt phẳng, đường thẳng, parabol), theo thời gian (đa thức chọn bậc + hàm mũ, dự báo có sai số), tương quan mực nước ngầm – lún.',
-      'ex-damage': 'Độ dốc, độ nghiêng, biến dạng góc, biến dạng ngang của nhà lân cận hố đào; phân cấp hư hại theo biến dạng góc, lún lệch và bề rộng vết nứt.',
     } as Record<ExId, string>,
     project: 'Tên đối tượng (in trên báo cáo)', sample: 'Số liệu mẫu', clear: 'Xóa', solve: 'Tính', solving: 'Đang tính…', export: 'Xuất báo cáo', locked: 'Mở khóa miễn phí để xuất Word/Excel',
     step1: '1. Số liệu', step2: '2. Thông số', step3: '3. Kết quả', concl: 'Kết quả – tóm tắt dễ hiểu', eq: 'Phương trình / hàm số (hệ số đã tính):', inputs: 'Thông số nhập', notes: 'Ghi chú',
@@ -47,20 +46,16 @@ export const EX_TEXT = {
     mMode: 'Bài toán', space: 'Không gian – độ lún các mốc', time: 'Thời gian – dự báo', corr: 'Tương quan hai đại lượng', kind: 'Mô hình', plane: 'Mặt phẳng (móng cứng)', line: 'Đường thẳng (theo trục, dùng x)', parab: 'Parabol bậc hai (phễu lún nền)',
     spPts: 'Mốc – tọa độ và độ lún', s: 'S (mm)', mS: 'm_S (mm)', ser: 'Chuỗi theo thời gian (cột t: số – tháng/ngày…, hoặc ngày đo)', t: 't hoặc ngày đo', unit: 'Đơn vị t (khi nhập số)', deg: 'Bậc đa thức (trống = tự chọn)',
     fc: 'Thời điểm dự báo (cách nhau bởi dấu ;)', pairs: 'Cặp số liệu X – Y', xName: 'Tên X (nhân tố)', yName: 'Tên Y (chuyển dịch)',
-    // hư hại
-    spans: 'Các nhịp nhà lân cận', span: 'Nhịp', L: 'L (m)', Hh: 'H (m)', av: 'Lún A_v (mm)', bv: 'Lún B_v (mm)', al: 'Ngang A_l (mm)', bl: 'Ngang B_l (mm)', cl: 'Ngang C_l (mm)', dl: 'Ngang D_l (mm)', crack: 'Vết nứt rộng nhất (mm)',
-    dmgHint: 'A, B: chân tường hai đầu nhịp; C, D: đỉnh tường phía trên A, B. Lún dương = đi xuống. Cột chuyển dịch ngang và vết nứt có thể để trống.',
   },
   en: {
-    names: { 'ex-design': 'Excavation monitoring design', 'ex-magnet': 'Layer settlement – magnets', 'ex-incl': 'Inclinometer + geodetic', 'ex-wall': 'Diaphragm wall displacement', 'ex-model': 'Deformation models', 'ex-damage': 'Adjacent building damage' } as Record<ExId, string>,
-    fields: { 'ex-design': 'Excavation – basement', 'ex-magnet': 'Excavation – basement', 'ex-incl': 'Excavation – basement', 'ex-wall': 'Excavation – basement', 'ex-model': 'Excavation – basement', 'ex-damage': 'Excavation – basement' } as Record<ExId, string>,
+    names: { 'ex-design': 'Excavation monitoring design', 'ex-magnet': 'Layer settlement – magnets', 'ex-incl': 'Inclinometer + geodetic', 'ex-wall': 'Diaphragm wall displacement', 'ex-model': 'Deformation models' } as Record<ExId, string>,
+    fields: { 'ex-design': 'Excavation – basement', 'ex-magnet': 'Excavation – basement', 'ex-incl': 'Excavation – basement', 'ex-wall': 'Excavation – basement', 'ex-model': 'Excavation – basement' } as Record<ExId, string>,
     sums: {
       'ex-design': 'Settlement influence zone around the excavation (B₀, D_i, S_max), required settlement / displacement accuracy and network levels, measurements versus monitoring and design values.',
       'ex-magnet': 'Layer settlement by magnet extensometer: stable bottom (closure corrected by levelling the casing top) or unstable bottom (casing top as reference).',
       'ex-incl': 'Wall displacement with depth from A0/A180/B0/B180 readings or computed displacements, corrected with the geodetic casing-top displacement.',
       'ex-wall': 'Normal / tangential wall displacement, common movement model (shift, rotation, scale), edge line, vertical plane, deformation test; multi-station robotic total station fusion.',
       'ex-model': 'Spatial settlement models (plane, line, paraboloid), time models (polynomial degree selection + exponential, forecast with error), groundwater – settlement correlation.',
-      'ex-damage': 'Slope, tilt, angular distortion and lateral strain of buildings next to the excavation; damage class by angular distortion, differential settlement and crack width.',
     } as Record<ExId, string>,
     project: 'Object name (printed on the report)', sample: 'Sample data', clear: 'Clear', solve: 'Compute', solving: 'Computing…', export: 'Export report', locked: 'Unlock for free to export Word/Excel',
     step1: '1. Data', step2: '2. Parameters', step3: '3. Results', concl: 'Results – plain summary', eq: 'Equation / function (computed coefficients):', inputs: 'Input data', notes: 'Notes',
@@ -80,8 +75,6 @@ export const EX_TEXT = {
     mMode: 'Problem', space: 'Spatial – settlement of marks', time: 'Time – forecast', corr: 'Correlation of two variables', kind: 'Model', plane: 'Plane (rigid foundation)', line: 'Straight line (along an axis, uses x)', parab: 'Second-order paraboloid (trough)',
     spPts: 'Marks – coordinates and settlement', s: 'S (mm)', mS: 'm_S (mm)', ser: 'Time series (t column: number – months/days…, or a date)', t: 't or date', unit: 'Unit of t (when numeric)', deg: 'Polynomial degree (blank = automatic)',
     fc: 'Forecast times (separated by ;)', pairs: 'X – Y pairs', xName: 'X name (factor)', yName: 'Y name (displacement)',
-    spans: 'Spans of the adjacent building', span: 'Span', L: 'L (m)', Hh: 'H (m)', av: 'Settlement A_v (mm)', bv: 'Settlement B_v (mm)', al: 'Lateral A_l (mm)', bl: 'Lateral B_l (mm)', cl: 'Lateral C_l (mm)', dl: 'Lateral D_l (mm)', crack: 'Widest crack (mm)',
-    dmgHint: 'A, B: wall feet at the span ends; C, D: wall tops above A, B. Positive settlement = downward. Lateral and crack columns may be left blank.',
   },
 }
 type Dict = typeof EX_TEXT.vi
@@ -127,7 +120,6 @@ export function ExTool({ id, office, onUnlock, lang, api }: { id: ExId; office: 
       {id === 'ex-incl' && <InclForm {...props} />}
       {id === 'ex-wall' && <WallForm {...props} />}
       {id === 'ex-model' && <ModelForm {...props} />}
-      {id === 'ex-damage' && <DamageForm {...props} />}
       {err && <div className="alert err">{err}</div>}
     </div>
     {res && <DsResult r={res} t={t} busy={busy} office={office} onExport={exp} />}
@@ -318,25 +310,5 @@ function ModelForm({ t, lang, busy, run, clear }: FormProps) {
     {mode === 'TIME' && <><h4>{t.ser}</h4><SheetGrid id="ex-ser" lang={lang} cols={tCols} rows={ser} setRows={r => { setSer(r); clear() }} minRows={10} /></>}
     {mode === 'CORR' && <><h4>{t.pairs}</h4><SheetGrid id="ex-corr" lang={lang} cols={xCols} rows={pr} setRows={r => { setPr(r); clear() }} minRows={10} /></>}
     <SolveBar t={t} busy={busy} onSample={sample} onClear={() => { setSp([]); setSer([]); setPr([]); clear() }} onSolve={() => run(body())} />
-  </>
-}
-
-// ---------------------------------------------------------------- 6. Hư hại công trình lân cận
-function DamageForm({ t, lang, busy, run, clear }: FormProps) {
-  const [sp, setSp] = useState<string[][]>([])
-  const cols: ColSpec[] = [{ key: 'n', label: t.span, kind: 'text', aliases: /nhip|span/ }, { key: 'l', label: t.L, kind: 'num', aliases: /^l\b|chieu dai|length/ }, { key: 'h', label: t.Hh, kind: 'num', aliases: /^h\b|chieu cao|height/, optional: true },
-    { key: 'av', label: t.av, kind: 'num' }, { key: 'bv', label: t.bv, kind: 'num' }, { key: 'al', label: t.al, kind: 'num', optional: true }, { key: 'bl', label: t.bl, kind: 'num', optional: true },
-    { key: 'cl', label: t.cl, kind: 'num', optional: true }, { key: 'dl', label: t.dl, kind: 'num', optional: true }, { key: 'w', label: t.crack, kind: 'num', optional: true }]
-  const body = () => ({ spans: filled(sp).filter(r => r[0]?.trim() && n(r[1]) != null && n(r[3]) != null && n(r[4]) != null)
-    .map(r => ({ name: r[0].trim(), l: n(r[1]), h: n(r[2]) ?? null, av: n(r[3]), bv: n(r[4]), al: n(r[5]) ?? null, bl: n(r[6]) ?? null, cl: n(r[7]) ?? null, dl: n(r[8]) ?? null, crack: n(r[9]) ?? null })) })
-  const sample = () => {
-    // Hình 4.5 (Cording et al. 2001 qua Moorak Son 2003): ba nhịp nhà khung gạch cạnh hố đào
-    setSp([['1', '6.1', '5.1', '38.77', '16.54', '8.92', '4.83', '30.90', '14.73', '3'], ['2', '6.1', '5.1', '16.54', '6.12', '4.83', '4.83', '14.73', '14.48', '0.5'], ['3', '6.1', '5.1', '6.12', '-3.40', '4.83', '4.83', '14.48', '14.48', '']]); clear()
-  }
-  return <>
-    <h3>{t.step1}</h3>
-    <p className="muted small">{t.dmgHint}</p>
-    <SheetGrid id="ex-dmg" lang={lang} cols={cols} rows={sp} setRows={r => { setSp(r); clear() }} minRows={6} />
-    <SolveBar t={t} busy={busy} onSample={sample} onClear={() => { setSp([]); clear() }} onSolve={() => run(body())} />
   </>
 }

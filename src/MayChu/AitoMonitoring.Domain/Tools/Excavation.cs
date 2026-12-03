@@ -415,39 +415,3 @@ public static class ExModel
         return new ExCorr(n, r, sr, z, sz, ok, a, b, ar >= 0.7 ? "STRONG" : ar >= 0.3 ? "MODERATE" : "WEAK");
     }
 }
-
-// ================================================================ 6. Hư hại công trình lân cận (§4.5: Cording et al. 2001, Burland 1995, Boone 1996 – Bảng 4.1)
-public sealed record ExSpan(string Name, double L, double? H, double Av, double Bv, double? Al, double? Bl, double? Cl, double? Dl, double? CrackMm);
-public sealed record ExSpanResult(string Name, double Slope, double? Tilt, double? Beta, double? EpsTop, double? EpsFoot, double DeltaMm, int ClassBeta, int ClassDelta, int? ClassCrack, int Class);
-
-public static class ExDamage
-{
-    /// <summary>
-    /// Độ dốc S = (A_v − B_v)/L (4.54); độ nghiêng T = [(C_l − A_l) + (D_l − B_l)]/(2H) (4.55 – cặp đỉnh/chân cùng cột theo Cording; thiếu một cột thì dùng cột còn lại);
-    /// biến dạng góc β = S − T (4.56); biến dạng ngang ε_lat(T) = (C_l − D_l)/L (4.57), ε_lat(F) = (A_l − B_l)/L (4.58). L, H m; chuyển dịch mm ⇒ tỉ số không thứ nguyên.
-    /// Cấp hư hại Boone (Bảng 4.1) theo |β| (khi không có T dùng Δ/L – Burland (4.59)), theo lún lệch |Δ| và bề rộng vết nứt; cấp chung = cấp lớn nhất.
-    /// </summary>
-    public static ExSpanResult Assess(ExSpan s)
-    {
-        if (!(s.L > 0)) throw new ToolException(Lx.T($"Nhịp {s.Name}: chiều dài L phải dương.", $"Span {s.Name}: length L must be positive."));
-        double k = 1.0 / (s.L * 1000);
-        var slope = (s.Av - s.Bv) * k;
-        double? tilt = null;
-        if (s.H is > 0)
-        {
-            var parts = new List<double>();
-            if (s.Cl is { } c && s.Al is { } a) parts.Add(c - a);
-            if (s.Dl is { } d && s.Bl is { } b) parts.Add(d - b);
-            if (parts.Count > 0) tilt = parts.Average() / (s.H.Value * 1000);
-        }
-        double? beta = tilt is { } t ? slope - t : null;
-        double? et = s.Cl is { } c2 && s.Dl is { } d2 ? (c2 - d2) * k : null, ef = s.Al is { } a2 && s.Bl is { } b2 ? (a2 - b2) * k : null;
-        var delta = Math.Abs(s.Av - s.Bv);
-        var cb = ClassBeta(Math.Abs(beta ?? slope)); var cd = ClassDelta(delta / 10); int? cc = s.CrackMm is { } w ? ClassCrack(w) : null;
-        return new ExSpanResult(s.Name, slope, tilt, beta, et, ef, delta, cb, cd, cc, Math.Max(Math.Max(cb, cd), cc ?? 0));
-    }
-
-    public static int ClassBeta(double b) => b < 1.0 / 300 ? 0 : b < 1.0 / 240 ? 1 : b < 1.0 / 175 ? 2 : b < 1.0 / 120 ? 3 : b < 1.0 / 70 ? 4 : 5;
-    public static int ClassDelta(double cm) => cm < 3 ? 0 : cm < 4 ? 1 : cm < 5 ? 2 : cm < 8 ? 3 : cm < 13 ? 4 : 5;
-    public static int ClassCrack(double mm) => mm <= 0.1 ? 0 : mm <= 1 ? 1 : mm <= 5 ? 2 : mm <= 15 ? 3 : mm <= 25 ? 4 : 5;
-}

@@ -75,10 +75,10 @@ public sealed class ExToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var corr = new { mode = "CORR", xName = "H", yName = "S", pairs = Enumerable.Range(0, 20).Select(i => new { x = (double)i, y = 2.0 * i + Math.Sin(i) }) };
         Shape(await Ok(await c.PostAsJsonAsync("/api/v1/tools/ex/model", corr)));
 
-        var dmg = new { name = "Nhà lân cận", spans = new[] { new { name = "1", l = 6.1, h = (double?)5.1, av = 38.77, bv = 16.54, al = (double?)8.92, bl = (double?)4.83, cl = (double?)30.90, dl = (double?)14.73, crack = (double?)2.0 } } };
-        Shape(await Ok(await c.PostAsJsonAsync("/api/v1/tools/ex/damage", dmg)));
+        // 03/12/2026: chủ dự án xóa module "Hư hại công trình lân cận" – API không còn
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await c.PostAsJsonAsync("/api/v1/tools/ex/damage", new { spans = Array.Empty<object>() })).StatusCode);
 
-        foreach (var (tool, body) in new (string, object)[] { ("design", design), ("magnet", mag), ("incl", incl), ("wall", wall), ("model", time), ("damage", dmg) })
+        foreach (var (tool, body) in new (string, object)[] { ("design", design), ("magnet", mag), ("incl", incl), ("wall", wall), ("model", time) })
         {
             var rp = await c.PostAsJsonAsync($"/api/v1/tools/ex/{tool}/report?format=pdf", body);
             Assert.True(rp.IsSuccessStatusCode, $"{tool}: {(int)rp.StatusCode} {await rp.Content.ReadAsStringAsync()}");

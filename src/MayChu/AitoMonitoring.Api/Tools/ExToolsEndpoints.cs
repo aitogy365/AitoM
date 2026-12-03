@@ -29,12 +29,10 @@ public sealed record ExXyIn(double X, double Y);
 public sealed record ExModelIn(string? Name, string Mode, string? Kind, List<ExSpIn>? Points, List<ExTimeIn>? Series, string? TimeUnit, int? Degree, List<double>? Forecast,
     List<ExXyIn>? Pairs, string? XName, string? YName);
 
-public sealed record ExSpanIn(string Name, double L, double? H, double Av, double Bv, double? Al, double? Bl, double? Cl, double? Dl, double? Crack);
-public sealed record ExDamageIn(string? Name, List<ExSpanIn>? Spans);
 
 /// <summary>
 /// Tools – nhóm "Hố đào – tầng hầm" (chủ dự án 03/12/2026: bổ sung các bài toán của tài liệu "tl1" – luận án TS Trần Ngọc Đông 2014 – mà AitoMonitoring chưa có).
-/// 6 thẻ: thiết kế quan trắc hố đào, lún theo lớp (đĩa từ + thủy chuẩn), Inclinometer + trắc địa, chuyển dịch ngang tường vây, mô hình biến dạng, hư hại công trình lân cận.
+/// 5 thẻ (03/12/2026 bỏ "Hư hại công trình lân cận"): thiết kế quan trắc hố đào, lún theo lớp (đĩa từ + thủy chuẩn), Inclinometer + trắc địa, chuyển dịch ngang tường vây, mô hình biến dạng, hư hại công trình lân cận.
 /// Không lưu số liệu; giới hạn theo bậc như các thẻ Tools khác; đầu ra theo khuôn chung DsOut (giao diện = báo cáo PDF/Word/Excel).
 /// </summary>
 public static partial class ToolsEndpoints
@@ -52,8 +50,6 @@ public static partial class ToolsEndpoints
             Run(http, db, rl, clock, "ex-wall", ct, lim => { Check(WallCount(r), x => x.LevelObs, Observations, lim); return Results.Ok(SolveExWall(r)); }));
         g.MapPost("/model", (HttpContext http, ExModelIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "ex-model", ct, lim => { Check((r.Points?.Count ?? 0) + (r.Series?.Count ?? 0) + (r.Pairs?.Count ?? 0), x => x.HstRows, Readings, lim); return Results.Ok(SolveExModel(r)); }));
-        g.MapPost("/damage", (HttpContext http, ExDamageIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "ex-damage", ct, lim => { Check(r.Spans?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Ok(SolveExDamage(r)); }));
 
         g.MapPost("/{tool}/report", async (HttpContext http, string tool, string? format, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
         {
@@ -71,7 +67,6 @@ public static partial class ToolsEndpoints
                     "incl" => await http.Request.ReadFromJsonAsync<ExIclIn>(opts, ct),
                     "wall" => await http.Request.ReadFromJsonAsync<ExWallIn>(opts, ct),
                     "model" => await http.Request.ReadFromJsonAsync<ExModelIn>(opts, ct),
-                    "damage" => await http.Request.ReadFromJsonAsync<ExDamageIn>(opts, ct),
                     _ => null,
                 };
             }
@@ -84,7 +79,7 @@ public static partial class ToolsEndpoints
                 var (o, name) = body switch
                 {
                     ExDesignIn d => (SolveExDesign(d), d.Name), ExMagIn m => (SolveExMagnet(m), m.Name), ExIclIn i => (SolveExIncl(i), i.Name),
-                    ExWallIn w => (SolveExWall(w), w.Name), ExModelIn md => (SolveExModel(md), md.Name), ExDamageIn dm => (SolveExDamage(dm), dm.Name),
+                    ExWallIn w => (SolveExWall(w), w.Name), ExModelIn md => (SolveExModel(md), md.Name),
                     _ => throw new ToolException(Lx.T("Bài toán không hỗ trợ.", "Unsupported tool.")),
                 };
                 var now = clock.GetUtcNow();

@@ -19,8 +19,8 @@
     "adfb"
    ],
    "answer": {
-    "vi": "Nhóm 6 thẻ cho quan trắc hố đào sâu và tầng hầm nhà cao tầng (theo luận án TS Trần Ngọc Đông 2014): Thiết kế quan trắc hố đào, Lún theo lớp – đĩa từ, Inclinometer + trắc địa, Chuyển dịch ngang tường vây, Mô hình biến dạng, Hư hại công trình lân cận. Dán số liệu từ Excel, máy chủ không lưu; kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
-    "en": "Six cards for deep excavation and basement monitoring: design, magnet extensometer, inclinometer + geodetic, wall displacement, deformation models, adjacent building damage."
+    "vi": "Nhóm 5 thẻ cho quan trắc hố đào sâu và tầng hầm nhà cao tầng (theo luận án TS Trần Ngọc Đông 2014): Thiết kế quan trắc hố đào, Lún theo lớp – đĩa từ, Inclinometer + trắc địa, Chuyển dịch ngang tường vây, Mô hình biến dạng. Dán số liệu từ Excel, máy chủ không lưu; kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
+    "en": "Five cards for deep excavation and basement monitoring: design, magnet extensometer, inclinometer + geodetic, wall displacement, deformation models."
    },
    "steps": [
     {
@@ -234,46 +234,6 @@
     },
     {
      "vi": "Dán số liệu → Tính."
-    }
-   ],
-   "related": [
-    "ex-chung"
-   ]
-  },
-  {
-   "id": "ex-damage",
-   "kind": "tool",
-   "route": "tools/ex-damage",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Hư hại công trình lân cận",
-    "en": "Tools – Adjacent building damage"
-   },
-   "keys": [
-    "hu hai cong trinh lan can",
-    "nha dan canh ho dao",
-    "bien dang goc",
-    "cording burland",
-    "boone",
-    "cap hu hai",
-    "do doc do nghieng",
-    "bien dang ngang epsilon lat",
-    "be rong vet nut",
-    "lun lech nha lan can"
-   ],
-   "answer": {
-    "vi": "Mỗi nhịp: Nhịp | L | H | lún A_v, B_v | chuyển dịch ngang A_l, B_l, C_l, D_l (tùy chọn) | vết nứt rộng nhất. A, B là chân tường hai đầu nhịp, C, D là đỉnh tường phía trên. Tính độ dốc S = (A_v − B_v)/L, độ nghiêng T, biến dạng góc β = S − T, biến dạng ngang đỉnh và chân; phân cấp hư hại 0–5 theo biến dạng góc (1/300 … 1/70), lún lệch (3 … 13 cm) và bề rộng vết nứt – cấp chung là cấp lớn nhất. Cấp ≥ 3: khảo sát hiện trạng, xem xét gia cố tường chắn hoặc đổi biện pháp đào.",
-    "en": "Slope, tilt, angular distortion, lateral strain per span; damage class 0–5 by distortion, differential settlement and crack width."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Hư hại công trình lân cận."
-    },
-    {
-     "vi": "Dán bảng các nhịp."
-    },
-    {
-     "vi": "Tính → xem cấp hư hại."
     }
    ],
    "related": [

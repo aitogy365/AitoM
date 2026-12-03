@@ -1,0 +1,41 @@
+{
+ "module": "10-kiem-tra-truoc-binh-sai",
+ "items": [
+  {
+   "id": "net-kiem-tra-truoc",
+   "kind": "tool",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm tra trước bình sai – lưới hở, điểm gốc thừa, điểm thiếu trị đo",
+    "en": "Pre-adjustment check – open network, unused fixed points, under-observed points"
+   },
+   "keys": [
+    "luoi ho",
+    "luoi tach roi",
+    "luoi bi tach",
+    "khong noi voi phan con lai",
+    "diem goc thua",
+    "thua diem goc",
+    "diem thieu tri do",
+    "khong binh sai duoc",
+    "binh sai phan dat",
+    "quay lai sua",
+    "kiem tra truoc binh sai",
+    "cho can sua",
+    "dong can sua",
+    "nham ten diem",
+    "go sai ten diem",
+    "ten diem khac nhau",
+    "diem co toa do nhung khong co tri do",
+    "khong tinh duoc toa do gan dung",
+    "chi co mot huong ngam",
+    "o to do"
+   ],
+   "answer": {
+    "vi": "Khi bấm Bình sai (lưới mặt bằng hoặc lưới độ cao), phần mềm kiểm tra điều kiện trước: (1) điểm gốc có tọa độ/độ cao nhưng không có trong trị đo nào; (2) phần lưới hở – không nối với lưới chính hoặc không đủ điểm gốc (mặt bằng phụ thuộc cần ≥ 2 điểm gốc, hoặc 1 điểm gốc + phương vị + cạnh); (3) điểm không đủ trị đo để tính tọa độ gần đúng (ví dụ chỉ có một hướng ngắm). Nếu có, bảng Kiểm tra trước bình sai hiện ra: số trị đo/điểm đạt và không đạt, từng vấn đề kèm nguyên nhân có thể (💡 tên gõ khác như DH1 ↔ DH-1, thiếu hướng/cạnh, dòng đang báo lỗi bị bỏ qua) và nút ↪ nhảy tới đúng dòng trong bảng. Chọn \"Bình sai phần đạt\" để tính phần còn lại (trị đo không đạt không được dùng, ghi trong cảnh báo kết quả), hoặc \"Quay lại sửa\" – các ô cần xem được tô đỏ, sửa xong bấm Bình sai lại.",
+    "en": "When you press Adjust (plan or levelling network), the software first checks: (1) fixed points with coordinates/heights that appear in no observation; (2) open parts – not linked to the main network or without enough fixed points (a dependent plan network needs ≥ 2 fixed points, or 1 + an azimuth + a distance); (3) points without enough observations for approximate coordinates (e.g. a single direction). If any, the Pre-adjustment check panel lists the valid and excluded observations/points, each issue with a likely cause (💡 names typed differently such as DH1 ↔ DH-1, missing directions/distances, flagged rows being skipped) and ↪ buttons that jump to the exact row. Choose \"Adjust the valid part\" to compute the rest (excluded observations are listed in the result warnings), or \"Go back and fix\" – the cells to check are highlighted in red; fix them and press Adjust again."
+   }
+  }
+ ]
+}

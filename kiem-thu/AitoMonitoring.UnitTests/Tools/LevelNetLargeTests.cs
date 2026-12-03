@@ -58,9 +58,20 @@ public sealed class LevelNetLargeTests(ITestOutputHelper log)
         var r = LevelNet.Adjust([.. main, new("DH-1", "DH-2", 1, 1), new("DH-2", "DH-3", 1, 1)], [new("GPS1", 10), new("GPS9", 20)], null, new LnOptions(false, true, 2, AutoRoutes: false));
         Assert.Equal(r0.Points.Select(p => (p.Point, p.HM, p.SigmaMm)), r.Points.Select(p => (p.Point, p.HM, p.SigmaMm)));
         Assert.Equal(r0.Mo, r.Mo, 12);
-        Assert.Contains(r.Warnings, w => w.Contains("Lưới hở") && w.Contains("DH-1") && w.Contains("loại 2 chênh cao"));
+        Assert.Contains(r.Warnings, w => w.Contains("Phần lưới 3 điểm") && w.Contains("DH-1") && w.Contains("loại 2 chênh cao"));
         Assert.Contains(r.Warnings, w => w.Contains("GPS9"));
         Assert.DoesNotContain(r.Points, p => p.Point.StartsWith("DH"));
     }
 
+
+    [Fact] // 03/12/2026: chưa xác nhận → dừng, trả dòng chênh cao + dòng điểm gốc cần sửa
+    public void ChuaXacNhan_TraDongCanSua()
+    {
+        var ex = Assert.Throws<NetNeedsConfirmException>(() => LevelNet.Adjust(
+            [new("GPS1", "A", 1, 1), new("A", "B", 1, 1), new("B", "GPS1", -2.001, 1), new("DH-1", "DH-2", 1, 1)],
+            [new("GPS1", 10), new("GPS 9", 20)], null, new LnOptions(false, true, 2, AutoRoutes: false, AcceptPartial: false)));
+        Assert.Equal((4, 3), (ex.Screen.ObsTotal, ex.Screen.ObsKept));
+        Assert.Equal([new NetRef("obs", 3)], Assert.Single(ex.Screen.Issues, x => x.Kind == "open-part").Refs);
+        Assert.Equal([new NetRef("bench", 1)], Assert.Single(ex.Screen.Issues, x => x.Kind == "extra-fixed").Refs);
+    }
 }

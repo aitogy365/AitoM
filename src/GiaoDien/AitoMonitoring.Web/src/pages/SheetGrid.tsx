@@ -29,7 +29,7 @@ const T = {
 
 interface Pos { r: number; c: number }
 
-export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview, onCells }: {
+export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview, onCells, jumpTo }: {
   id: string; cols: ColSpec[]; rows: string[][]; setRows: (r: string[][]) => void; lang: string
   /** Lỗi theo ô: khóa "r-c" → lý do (tô đỏ + chú thích). */
   issues?: Map<string, string>
@@ -47,6 +47,8 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   preview?: { label: string; value: (r: number) => string | undefined }
   /** Bảng có tiêu đề động (vd. các kỳ đo theo ngày): nhận ô đã tách khi dán / nhập tệp, tự đọc dòng tiêu đề; trả các dòng dữ liệu theo vị trí cột, hoặc null để dán thông minh như thường. */
   onCells?: (cells: string[][]) => string[][] | null
+  /** Nhảy tới ô (kiểm tra trước bình sai – 03/12/2026): đổi n để nhảy lại cùng ô. */
+  jumpTo?: { r: number; c: number; n: number }
 }) {
   const L = lang === 'en' ? T.en : T.vi
   const [extra, setExtra] = useState(0)
@@ -57,6 +59,13 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   const setAnchor = (p: Pos | null) => { aRef.current = p; setAnchorS(p) }
   const setFocus = (p: Pos | null) => { fRef.current = p; setFocusS(p) }
   const [info, setInfo] = useState<string>('')
+  const wrapRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!jumpTo) return
+    setAnchor({ r: jumpTo.r, c: jumpTo.c }); setFocus({ r: jumpTo.r, c: jumpTo.c })
+    const tr = wrapRef.current?.querySelectorAll('tbody tr')[jumpTo.r] as HTMLElement | undefined
+    tr?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [jumpTo?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   const [drag, setDrag] = useState(false)
   const past = useRef<string[][][]>([]); const future = useRef<string[][][]>([]); const lastCell = useRef('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -209,7 +218,7 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     </div>
     {info && <div className="sg-info" role="status">{info}</div>}
     {suggest && <datalist id={listId}>{suggest.slice(0, 2000).map(s => <option key={s} value={s} />)}</datalist>}
-    <div className="sg-wrap">
+    <div className="sg-wrap" ref={wrapRef}>
       <table className="sg-table">
         <thead><tr><th className="sg-n">#</th>{cols.map((c, j) => <th key={c.key + j} className={c.kind !== 'text' ? 'num' : ''}>{c.label}</th>)}{preview && <th className="sg-pv">{preview.label}</th>}</tr></thead>
         <tbody>{Array.from({ length: n }, (_, r) => <tr key={r} className={focus?.r === r ? 'sg-cur' : ''}>

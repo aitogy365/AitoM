@@ -1,0 +1,20 @@
+{
+ "tests": [
+  {
+   "q": "lưới bị tách rời không bình sai được",
+   "want": "net-kiem-tra-truoc"
+  },
+  {
+   "q": "điểm gốc thừa thì sao",
+   "want": "net-kiem-tra-truoc"
+  },
+  {
+   "q": "bình sai phần đạt là gì",
+   "want": "net-kiem-tra-truoc"
+  },
+  {
+   "q": "chỗ nào nhầm tên điểm",
+   "want": "net-kiem-tra-truoc"
+  }
+ ]
+}

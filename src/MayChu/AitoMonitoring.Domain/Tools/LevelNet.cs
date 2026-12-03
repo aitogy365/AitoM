@@ -13,7 +13,7 @@ public sealed record LnRoute(IReadOnlyList<string> Points);
 /// AutoRoutes: không khai tuyến → tự tạo các tuyến khép (≤ MaxRoutePoints điểm). CheckInvalid: báo điểm treo, đoạn đo lặp lệch lớn.
 /// </summary>
 public sealed record LnOptions(bool Free = false, bool ByStation = true, double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true,
-    bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true, bool PreferForward = true);
+    bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true, bool PreferForward = true, bool AcceptPartial = true);
 
 public sealed record LnPoint(string Point, double HM, double SigmaMm, bool Benchmark);
 public sealed record LnResidual(int Index, string From, string To, double DhM, double VM, double AdjM, double SigmaMm, double Weight);
@@ -52,29 +52,26 @@ public static class LevelNet
             obs.Add(new LnObs(f, t, b.DhM, b.Weight));
         }
         if (obs.Count == 0) throw new ToolException(Lx.T("Chưa có chênh cao đo.", "No measured height differences."));
-        var bench = new List<LnBenchmark>();
-        foreach (var b in benchIn)
+        var bench = new List<LnBenchmark>(); var benchRow = new Dictionary<string, int>();
+        for (var bi = 0; bi < benchIn.Count; bi++)
         {
+            var b = benchIn[bi];
             var p = b.Point?.Trim() ?? "";
             if (p.Length == 0) continue;
+            benchRow.TryAdd(p, bi);
             if (!double.IsFinite(b.HM)) throw new ToolException(Lx.T($"Độ cao gốc {p} không hợp lệ.", $"Invalid reference height for {p}."));
             if (bench.Any(x => x.Point == p)) throw new ToolException(Lx.T($"Điểm gốc {p} khai hai lần.", $"Reference point {p} is listed twice."));
             bench.Add(new LnBenchmark(p, b.HM));
         }
         var names = obs.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
         var warnings = new List<string>(); var steps = new List<string>();
-        // 03/12/2026 (chủ dự án): thừa điểm gốc hoặc lưới hở vẫn bình sai bình thường – chỉ loại chênh cao liên quan tới điểm thừa/thiếu, có ghi rõ
-        var extra = bench.Where(b => !names.Contains(b.Point)).Select(b => b.Point).OrderBy(x => x, NameOrder.Instance).ToList();
-        if (extra.Count > 0)
-        {
-            bench.RemoveAll(b => extra.Contains(b.Point));
-            warnings.Add(Lx.T($"{extra.Count} điểm gốc không có trong chênh cao đo – không dùng: {string.Join(", ", extra.Take(12))}{(extra.Count > 12 ? " …" : "")}.",
-                $"{extra.Count} reference points do not appear in the observations – not used: {string.Join(", ", extra.Take(12))}{(extra.Count > 12 ? " …" : "")}."));
-        }
+        // 03/12/2026 (chủ dự án): kiểm tra điều kiện trước – điểm gốc thừa, phần lưới hở được tách ra và chỉ rõ dòng; người dùng xác nhận thì bình sai phần đạt
+        var screen = Screen(ref obs, ref names, bench, benchRow, o.Free);
+        if (screen.Issues.Count > 0 && !o.AcceptPartial) throw new NetNeedsConfirmException(screen);
+        warnings.AddRange(screen.Issues.Select(x => x.Message));
         if (bench.Count == 0) throw new ToolException(o.Free
             ? Lx.T("Bình sai tự do cần ít nhất 1 mốc chuẩn có độ cao (chu kỳ trước) để định vị lưới.", "A free adjustment needs at least 1 benchmark with a (previous-epoch) height to position the network.")
             : Lx.T("Bình sai phụ thuộc cần ít nhất 1 điểm gốc.", "A dependent adjustment needs at least 1 fixed point."));
-        Prune(ref obs, ref names, bench, o.Free, warnings);
         var benchSet = bench.ToDictionary(b => b.Point, b => b.HM);
         if (o.CheckInvalid) warnings.AddRange(Check(obs, benchSet, o));
 
@@ -303,26 +300,55 @@ public static class LevelNet
         return w;
     }
 
-    /// <summary>Lưới hở (03/12/2026): phụ thuộc – giữ mọi phần có điểm gốc; tự do – giữ phần có nhiều mốc chuẩn nhất; loại chênh cao của phần còn lại, ghi rõ điểm không tính.</summary>
-    private static void Prune(ref List<LnObs> obs, ref List<string> names, List<LnBenchmark> bench, bool free, List<string> warnings)
+    /// <summary>
+    /// Kiểm tra điều kiện bình sai (03/12/2026), giữ chỉ số dòng gốc: (1) điểm gốc không có trong chênh cao đo; (2) phần lưới không nối / không có điểm gốc
+    /// (phụ thuộc: giữ mọi phần có gốc; tự do: phần nhiều mốc chuẩn nhất). Danh sách trả về chỉ còn phần đạt.
+    /// </summary>
+    private static NetScreenResult Screen(ref List<LnObs> obs, ref List<string> names, List<LnBenchmark> bench, Dictionary<string, int> benchRow, bool free)
     {
+        int obsTotal = obs.Count, ptsTotal = names.Count, fixTotal = bench.Count;
+        var issues = new List<NetIssue>();
+        var nm = names; var allNames = names.ToList();
+        foreach (var b in bench.Where(b => !nm.Contains(b.Point)).OrderBy(b => b.Point, NameOrder.Instance).ToList())
+        {
+            var sim = NetHints.Similar(b.Point, allNames);
+            issues.Add(new NetIssue("extra-fixed", [b.Point], [new NetRef("bench", benchRow.GetValueOrDefault(b.Point))],
+                Lx.T($"Điểm gốc {b.Point} không có trong chênh cao đo nào – không dùng.", $"Reference point {b.Point} appears in no height difference – not used."),
+                sim.Count > 0 ? Lx.T($"Có thể chính là {string.Join(" / ", sim)} trong bảng chênh cao (gõ khác) – sửa cho thống nhất.", $"Probably the same as {string.Join(" / ", sim)} in the observations (typed differently) – make them match.")
+                              : Lx.T("Kiểm tra tên điểm, hoặc xóa dòng nếu không dùng.", "Check the point name, or delete the row if unused.")));
+            bench.Remove(b);
+        }
         var adj = names.ToDictionary(p => p, _ => new List<string>());
         foreach (var b in obs) { adj[b.From].Add(b.To); adj[b.To].Add(b.From); }
         var parts = NetParts.Of(names, adj);
-        if (parts.Count <= 1) return;
-        var known = bench.Select(b => b.Point).ToHashSet();
-        var keep = free ? parts.Where(p => p.Any(known.Contains)).OrderByDescending(p => p.Count(known.Contains)).ThenByDescending(p => p.Count).Take(1).ToList()
-            : parts.Where(p => p.Any(known.Contains)).ToList();
-        if (keep.Count == 0) throw new ToolException(NetParts.Message(parts, known, Lx.T("chênh cao", "height difference"))
-            + Lx.T("\nKhông phần nào có điểm gốc để bình sai.", "\nNo part has a reference point to adjust."));
-        var keepSet = keep.SelectMany(p => p).ToHashSet();
-        var drop = parts.Where(p => !keep.Contains(p)).SelectMany(p => p).OrderBy(x => x, NameOrder.Instance).ToList();
-        var nObs = obs.Count(b => !keepSet.Contains(b.From));
-        obs = [.. obs.Where(b => keepSet.Contains(b.From))];
-        names = [.. names.Where(keepSet.Contains)];
-        bench.RemoveAll(b => !keepSet.Contains(b.Point));
-        warnings.Add(Lx.T($"Lưới hở – {parts.Count - keep.Count} phần không nối với lưới chính hoặc không có điểm gốc; không tính {drop.Count} điểm: {string.Join(", ", drop.Take(12))}{(drop.Count > 12 ? $" … (+{drop.Count - 12})" : "")}; loại {nObs} chênh cao liên quan. Phần còn lại bình sai bình thường.",
-            $"Open network – {parts.Count - keep.Count} parts not linked to the main network or without a reference point; {drop.Count} points not computed: {string.Join(", ", drop.Take(12))}{(drop.Count > 12 ? $" … (+{drop.Count - 12})" : "")}; {nObs} height differences excluded. The rest is adjusted normally."));
+        if (parts.Count > 1)
+        {
+            var known = bench.Select(b => b.Point).ToHashSet();
+            var keep = free ? parts.Where(p => p.Any(known.Contains)).OrderByDescending(p => p.Count(known.Contains)).ThenByDescending(p => p.Count).Take(1).ToList()
+                : parts.Where(p => p.Any(known.Contains)).ToList();
+            if (keep.Count > 0)
+            {
+                var keepSet = keep.SelectMany(p => p).ToHashSet();
+                var o0 = obs;
+                foreach (var p in parts.Where(p => !keep.Contains(p)))
+                {
+                    var ps = p.ToHashSet();
+                    var refs = Enumerable.Range(0, o0.Count).Where(r => ps.Contains(o0[r].From)).Select(r => new NetRef("obs", r)).ToList();
+                    var sim = p.SelectMany(x => NetHints.Similar(x, keepSet).Select(y => $"{x} ↔ {y}")).Take(4).ToList();
+                    var why = p.Any(known.Contains) ? Lx.T("ít mốc chuẩn hơn phần chính (lưới tự do chỉ bình sai một phần)", "fewer benchmarks than the main part (a free network adjusts one part)")
+                        : Lx.T("không có điểm gốc và không nối với lưới chính", "no reference point and not linked to the main network");
+                    issues.Add(new NetIssue("open-part", p, refs,
+                        Lx.T($"Phần lưới {p.Count} điểm ({string.Join(", ", p.Take(12))}{(p.Count > 12 ? " …" : "")}) {why} – không tính, loại {refs.Count} chênh cao.",
+                             $"Network part of {p.Count} points ({string.Join(", ", p.Take(12))}{(p.Count > 12 ? " …" : "")}): {why} – not computed, {refs.Count} height differences excluded."),
+                        sim.Count > 0 ? Lx.T($"Tên gần giống với phần chính (có thể gõ khác): {string.Join("; ", sim)}.", $"Names similar to the main part (possibly typed differently): {string.Join("; ", sim)}.")
+                                      : Lx.T("Kiểm tra chênh cao nối phần này vào lưới (dòng đang báo lỗi bị bỏ qua) hoặc bổ sung điểm gốc.", "Check the height differences linking this part (flagged rows are skipped) or add a reference point.")));
+                }
+                obs = [.. obs.Where(b => keepSet.Contains(b.From))];
+                names = [.. names.Where(keepSet.Contains)];
+                bench.RemoveAll(b => !keepSet.Contains(b.Point));
+            }
+        }
+        return new NetScreenResult(obsTotal, obs.Count, ptsTotal, names.Count, fixTotal, bench.Count, issues);
     }
 }
 

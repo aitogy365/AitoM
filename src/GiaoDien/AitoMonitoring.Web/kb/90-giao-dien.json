@@ -24467,6 +24467,64 @@
    ]
   },
   {
+   "id": "ui-xem-danh-sach-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Xem danh sách",
+    "en": "Show list"
+   },
+   "keys": [
+    "Xem danh sách",
+    "Show list"
+   ],
+   "answer": {
+    "vi": "«Xem danh sách» nằm ở Tools.",
+    "en": "\"Show list\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Xem danh sách",
+     "say": {
+      "vi": "Đây là «Xem danh sách» (Tools).",
+      "en": "This is \"Show list\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-danh-sach-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Xem danh sách",
+    "en": "Show list"
+   },
+   "keys": [
+    "Xem danh sách",
+    "Show list"
+   ],
+   "answer": {
+    "vi": "«Xem danh sách» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Show list\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Xem danh sách",
+     "say": {
+      "vi": "Đây là «Xem danh sách» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Show list\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-so-do-luoi-do-cao-tools",
    "kind": "ui",
    "route": "tools",

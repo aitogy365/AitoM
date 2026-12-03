@@ -276,8 +276,8 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         var a = r0.Points.ToDictionary(p => p.Point); var b = r.Points.ToDictionary(p => p.Point);
         Assert.Equal(a.Keys.OrderBy(x => x), b.Keys.OrderBy(x => x));
         foreach (var k in a.Keys) { Assert.Equal(a[k].X, b[k].X, 6); Assert.Equal(a[k].Y, b[k].Y, 6); }
-        Assert.Contains(r.Warnings, w => w.Contains("Lưới hở") && w.Contains("DH-1") && w.Contains("loại 1 góc, 2 cạnh"));
-        Assert.Contains(r.Warnings, w => w.Contains("GPS70441") && w.Contains("không có trị đo"));
+        Assert.Contains(r.Warnings, w => w.Contains("Phần lưới 3 điểm") && w.Contains("DH-1") && w.Contains("loại 3 trị đo"));
+        Assert.Contains(r.Warnings, w => w.Contains("GPS70441") && w.Contains("không có trong trị đo"));
     }
 
     [Fact] // điểm chỉ có một hướng ngắm (không tính được tọa độ gần đúng) → loại góc liên quan, phần còn lại vẫn bình sai
@@ -289,6 +289,25 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         var r = PlanNet.Adjust([new("TC1", 1429644.546, 277440.123)], ang, Dists, [new("TC1", "TC3", Dms(43, 6, 59.00))], DepOpt);
         Assert.Equal(r0.Mo, r.Mo, 9);
         Assert.DoesNotContain(r.Points, p => p.Point == "XA");
-        Assert.Contains(r.Warnings, w => w.Contains("XA") && w.Contains("loại 1 góc"));
+        Assert.Contains(r.Warnings, w => w.Contains("XA") && w.Contains("loại 1 trị đo"));
+    }
+
+    [Fact] // 03/12/2026: chưa xác nhận → dừng, trả phần đạt/không đạt + đúng dòng cần sửa + gợi ý tên gõ khác
+    public void ChuaXacNhan_TraViTriCanSua_VaGoiYTenGoKhac()
+    {
+        List<PnAngle> ang = [.. Angles, new("DH-1", "DH-2", "DH-3", 90)];
+        List<PnDist> dis = [.. Dists, new("DH-1", "DH-2", 100), new("DH-2", "DH-3", 120)];
+        var opt = DepOpt with { AcceptPartial = false };
+        var ex = Assert.Throws<NetNeedsConfirmException>(() => PlanNet.Adjust([new("TC1", 1429644.546, 277440.123), new("TC-5", 1430000, 278000)], ang, dis, [new("TC1", "TC3", Dms(43, 6, 59.00))], opt));
+        var sc = ex.Screen;
+        Assert.Equal(Angles.Length + Dists.Length + 1 + 3, sc.ObsTotal);
+        Assert.Equal(Angles.Length + Dists.Length + 1, sc.ObsKept);
+        var extra = Assert.Single(sc.Issues, x => x.Kind == "extra-fixed");
+        Assert.Equal([new NetRef("coord", 1)], extra.Refs);
+        Assert.Contains("TC5", extra.Hint);                            // TC-5 ↔ TC5 – gõ khác
+        var open = Assert.Single(sc.Issues, x => x.Kind == "open-part");
+        Assert.Equal([new NetRef("angle", Angles.Length), new NetRef("dist", Dists.Length), new NetRef("dist", Dists.Length + 1)], open.Refs);
+        // không trị đo nào của lưới chính bị đánh dấu
+        Assert.DoesNotContain(sc.Issues.SelectMany(x => x.Refs), r => r.Table == "angle" && r.Row < Angles.Length);
     }
 }

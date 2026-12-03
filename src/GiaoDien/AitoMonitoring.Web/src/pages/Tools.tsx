@@ -11,6 +11,7 @@ import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { ExTool, EX_IDS, EX_TEXT, type ExId } from './ExTools'
 import { NavButton } from '../ui'
 import { LevelDiagram, type LdEdgeIn, type LdPointIn } from './LevelDiagram'
+import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
@@ -178,7 +179,8 @@ function headers(json = true): Record<string, string> {
   return h
 }
 async function problem(res: Response): Promise<Error> {
-  try { const j = await res.json() as { detail?: string; title?: string }; return new Error(j.detail ?? j.title ?? `HTTP ${res.status}`) } catch { return new Error(`HTTP ${res.status}`) }
+  // 409 NET_NEEDS_CONFIRM: kèm kết quả kiểm tra trước bình sai (vị trí cần sửa) – 03/12/2026
+  try { const j = await res.json() as { detail?: string; title?: string; screen?: NetScreen }; const e = new Error(j.detail ?? j.title ?? `HTTP ${res.status}`) as Error & { screen?: NetScreen }; e.screen = j.screen; return e } catch { return new Error(`HTTP ${res.status}`) }
 }
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch('/api/v1/tools' + path, { method: 'POST', credentials: 'same-origin', headers: headers(), body: JSON.stringify(body) })
@@ -458,7 +460,7 @@ const LNL = {
     cls: (c: number, s: string) => `Cấp ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'SS trung phương theo', station: 'Trạm đo', length: 'Chiều dài',
     inUnits: 'Số liệu nhập', hIn: 'Độ cao', dhIn: 'Chênh cao', outFmt: 'Định dạng kết quả', hOut: 'Đơn vị độ cao', dhOut: 'Đơn vị chênh cao', errOut: 'Đơn vị sai số',
     chkInvalid: 'Kiểm tra chênh cao không hợp lệ, điểm treo', autoRoutes: 'Tạo và tính khép, ưu tiên trị đo thuận', sortName: 'Sắp xếp lại thứ tự theo tên điểm',
-    maxPts: 'Số điểm tuyến khép ≤', tabBench: 'Độ cao gốc', tabObs: 'Chênh cao đo', tabDiagram: 'Sơ đồ lưới', diagramTitle: 'SƠ ĐỒ LƯỚI ĐỘ CAO', diagramHint: 'Sơ đồ dựng tự động từ hai bảng trên – toàn lưới trên một tờ (tự tăng khổ A4 → A0), xuất PDF véc-tơ một trang.', tabRoutes: 'Tuyến kiểm tra khép',
+    maxPts: 'Số điểm tuyến khép ≤', tabBench: 'Độ cao gốc', tabObs: 'Chênh cao đo', checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách', tabDiagram: 'Sơ đồ lưới', diagramTitle: 'SƠ ĐỒ LƯỚI ĐỘ CAO', diagramHint: 'Sơ đồ dựng tự động từ hai bảng trên – toàn lưới trên một tờ (tự tăng khổ A4 → A0), xuất PDF véc-tơ một trang.', tabRoutes: 'Tuyến kiểm tra khép',
     stt: 'STT', pt: 'Tên điểm', h: 'Độ cao H', note: 'Ghi chú', from: 'Tên điểm trước', to: 'Tên điểm sau', dh: 'Chênh cao', nSt: 'Số trạm đo (N)', lenKm: 'Chiều dài (km)',
     route: 'Tuyến', ptk: (k: number) => `Điểm ${k}`, addRows: '+ 20 dòng', clearTab: 'Xóa bảng', pasteTip: 'Dán thẳng từ Excel vào ô bất kỳ (nhiều dòng, nhiều cột). Enter: xuống dòng.',
     benchHintDep: 'Điểm gốc cố định (độ cao đã biết).', benchHintFree: 'Mốc chuẩn và độ cao chu kỳ trước (chu kỳ đầu) – dùng để đánh giá ổn định và định vị lưới.',
@@ -488,7 +490,7 @@ const LNL = {
     cls: (c: number, s: string) => `Class ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'Weights by', station: 'Stations', length: 'Length',
     inUnits: 'Input data', hIn: 'Heights', dhIn: 'Height differences', outFmt: 'Result format', hOut: 'Height unit', dhOut: 'Height-difference unit', errOut: 'Error unit',
     chkInvalid: 'Check invalid height differences, hanging points', autoRoutes: 'Generate and check loops, prefer forward observations', sortName: 'Sort by point name',
-    maxPts: 'Points per check route ≤', tabBench: 'Reference heights', tabObs: 'Height differences', tabDiagram: 'Diagram', diagramTitle: 'LEVELLING NETWORK DIAGRAM', diagramHint: 'Built automatically from the two tables – the whole network on one sheet (auto A4 → A0), exported as a one-page vector PDF.', tabRoutes: 'Closure check routes',
+    maxPts: 'Points per check route ≤', tabBench: 'Reference heights', tabObs: 'Height differences', checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list', tabDiagram: 'Diagram', diagramTitle: 'LEVELLING NETWORK DIAGRAM', diagramHint: 'Built automatically from the two tables – the whole network on one sheet (auto A4 → A0), exported as a one-page vector PDF.', tabRoutes: 'Closure check routes',
     stt: 'No.', pt: 'Point', h: 'Height H', note: 'Note', from: 'From point', to: 'To point', dh: 'Height difference', nSt: 'Stations (N)', lenKm: 'Length (km)',
     route: 'Route', ptk: (k: number) => `Point ${k}`, addRows: '+ 20 rows', clearTab: 'Clear table', pasteTip: 'Paste straight from Excel into any cell (multiple rows and columns). Enter: next row.',
     benchHintDep: 'Fixed reference points (known heights).', benchHintFree: 'Benchmarks with previous-epoch (first-epoch) heights – used for the stability test and network positioning.',
@@ -646,17 +648,32 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const ldPoints = useMemo<LdPointIn[]>(() => parsed.bench.map(x => ({ id: x.p, code: x.p, fixed: true, h: hIn === 'mm' ? x.h / 1000 : x.h })), [parsed.bench, hIn])
   const ldEdges = useMemo<LdEdgeIn[]>(() => parsed.obs.map((x, i) => ({ id: `d${i + 1}`, from: x.f, to: x.to, deltaH: dhIn === 'mm' ? x.dh / 1000 : x.dh,
     stations: byStation ? x.w : null, lengthM: byStation ? null : x.w * 1000 })), [parsed.obs, dhIn, byStation])
-  const body = () => ({
-    name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
+  const body = (accept = accepted) => ({
+    acceptPartial: accept, name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
     checkInvalid: chk, preferForward: true, hUnit: hIn, dhUnit: dhIn, resHUnit: hOut, resHDec: hDec, resDhUnit: dhOut, resDhDec: dhDec, resErrDec: errDec,
     benchmarks: parsed.bench.map(x => ({ point: x.p, h: x.h })), observations: parsed.obs.map(x => ({ from: x.f, to: x.to, dh: x.dh, weight: x.w })),
     routes: routes.map(r => r.map(x => x.trim()).filter(Boolean)).filter(r => r.length >= 2),
   })
-  const solve = async () => {
+  // ---- kiểm tra trước bình sai (03/12/2026): máy chủ trả phần không đạt + vị trí → hỏi người dùng bình sai phần đạt hay quay lại sửa
+  const [screen, setScreen] = useState<NetScreen | null>(null); const [showCheck, setShowCheck] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  const [jump, setJump] = useState<{ tab: string; r: number; c: number; n: number } | null>(null)
+  useEffect(() => { setAccepted(false); setScreen(null); setShowCheck(false) }, [bench, obsRows])
+  const rowOf = (ref: NetRef) => ref.table === 'obs' ? (parsed.obs[ref.row] ? { tab: 'obs', label: L2.tabObs, row: parsed.obs[ref.row].i } : null)
+    : ref.table === 'bench' ? (parsed.bench[ref.row] ? { tab: 'bench', label: L2.tabBench, row: parsed.bench[ref.row].i } : null) : null
+  const marks = useMemo(() => issueCells(screen, rowOf), [screen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const merge = (a: Map<string, string>, b?: Map<string, string>) => b ? new Map([...b, ...a]) : a
+  const goto = (t: string, r: number) => { setTab(t as typeof tab); setJump({ tab: t, r, c: 0, n: Date.now() }) }
+  const solve = async (accept = accepted) => {
     if (parsed.obs.length === 0) { setErr(L2.noObs); setTab('obs'); return }
     if (parsed.bench.length === 0) { setErr(L2.noBench); setTab('bench'); return }
     setBusy(true); setErr(null)
-    try { setRes(await post(`/${id}`, body())) } catch (e) { setRes(null); setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+    try { setRes(await post(`/${id}`, body(accept))); setShowCheck(false) }
+    catch (e) {
+      setRes(null)
+      const sc = (e as Error & { screen?: NetScreen }).screen
+      if (sc) { setScreen(sc); setShowCheck(true) } else setErr(e instanceof Error ? e.message : String(e))
+    } finally { setBusy(false) }
   }
   const exp = async (fmt: string) => {
     if (fmt !== 'pdf' && !cat?.tier.office) { onUnlock(); return }
@@ -717,9 +734,9 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             {parsed.hintW === 'st' && <span>💡 {L2.hintSt} <button type="button" className="small" onClick={() => setMode(true)}>{L2.toSt}</button></span>}
           </div>}
           {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
-          {tab === 'bench' && <SheetGrid id="b" lang={lang} cols={benchCols} rows={bench} setRows={r => { setBench(r); setRes(null) }} issues={parsed.ib} suggest={parsed.names}
+          {tab === 'bench' && <SheetGrid id="b" lang={lang} cols={benchCols} rows={bench} setRows={r => { setBench(r); setRes(null) }} issues={merge(parsed.ib, marks.get('bench'))} suggest={parsed.names} jumpTo={jump?.tab === 'bench' ? jump : undefined}
             example={[['MC1', '5.00000', ''], ['MC2', '5.16158', '']]} sheetHint={/do cao goc|diem goc|moc|bench/} onWorkbook={onWorkbook} />}
-          {tab === 'obs' && <SheetGrid id="o" lang={lang} cols={obsCols} rows={obsRows} setRows={r => { setObsRows(r); setRes(null) }} issues={parsed.io} suggest={parsed.names} minRows={25}
+          {tab === 'obs' && <SheetGrid id="o" lang={lang} cols={obsCols} rows={obsRows} setRows={r => { setObsRows(r); setRes(null) }} issues={merge(parsed.io, marks.get('obs'))} suggest={parsed.names} minRows={25} jumpTo={jump?.tab === 'obs' ? jump : undefined}
             example={[['MC1', 'N01', '0.77462', '3', ''], ['N01', 'N02', '-0.04681', '1', '']]} sheetHint={/chenh cao|so lieu do|tri do|observ/} onWorkbook={onWorkbook} />}
           {tab === 'routes' && <SheetGrid id="r" lang={lang} cols={routeColsSpec} rows={routes} setRows={r => { setRoutes(r); setRes(null) }} issues={parsed.ir} suggest={parsed.names} autoWidth
             example={[['N01', 'N02', 'N06', 'N05', 'N01'], ['MC1', 'N01', 'N05', 'N04', 'MC2']]} sheetHint={/tuyen|route|khep/} onWorkbook={onWorkbook} />}
@@ -734,6 +751,9 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
           </div>}
           <p className="muted small">💾 {L2.draft}</p>
           <div className="tl-solve"><span className="muted small">{t.rows(parsed.obs.length)}</span><button type="button" className="primary" disabled={busy || parsed.obs.length === 0} onClick={() => void solve()}>{busy ? L2.solving : L2.solve}</button></div>
+          {screen && showCheck && <NetCheck lang={lang} screen={screen} rowOf={rowOf} busy={busy} onGoto={goto}
+            onAccept={() => { setAccepted(true); void solve(true) }} onBack={() => { setShowCheck(false); const f = screen.issues[0]?.refs.map(rowOf).find(Boolean); if (f) goto(f.tab, f.row) }} />}
+          {screen && !showCheck && !res && <div className="alert warn">⚠ {L2.checkPending(screen.issues.length)} <button type="button" className="small" onClick={() => setShowCheck(true)}>{L2.checkOpen}</button></div>}
           {err && <div className="alert err">{err}</div>}
         </section>
       </div>

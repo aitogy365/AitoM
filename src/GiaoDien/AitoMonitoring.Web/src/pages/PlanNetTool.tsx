@@ -3,6 +3,7 @@ import { SheetGrid } from './SheetGrid'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
 import { CLASSES, preClosures, samplePn } from './plannet'
+import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 
 /**
  * Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026: "TRIỂN KHAI TIẾP LƯỚI MẶT BẰNG … BẢNG NHẬP LIỆU THÔNG MINH, CÁC CƠ CHẾ CHỌN ĐƠN VỊ ĐO GÓC THÔNG MINH").
@@ -22,6 +23,7 @@ const PN = {
     why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường', none: 'chưa có số liệu' } as Record<string, string>,
     outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
     autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
+    checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách',
     tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo',
     pt: 'Tên điểm', x: 'Tọa độ X (m)', y: 'Tọa độ Y (m)', note: 'Ghi chú', left: 'Điểm trái', mid: 'Điểm giữa', right: 'Điểm phải', ang: 'Góc bằng', sAng: 'Sai số riêng (″)',
     from: 'Điểm đầu', to: 'Điểm cuối', dist: 'Cạnh đo (m)', sDist: 'Sai số riêng (mm)', az: 'Góc phương vị', sAz: 'Sai số riêng (″)', seen: 'Giá trị hiểu',
@@ -62,6 +64,7 @@ const PN = {
     why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals', none: 'no data yet' } as Record<string, string>,
     outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
     autoDatum: 'Remove unstable benchmarks from positioning step by step',
+    checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list',
     tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths',
     pt: 'Point', x: 'X (m)', y: 'Y (m)', note: 'Note', left: 'Left point', mid: 'Middle point', right: 'Right point', ang: 'Horizontal angle', sAng: 'Own std. (″)',
     from: 'From', to: 'To', dist: 'Distance (m)', sDist: 'Own std. (mm)', az: 'Azimuth', sAz: 'Own std. (″)', seen: 'Read as',
@@ -267,8 +270,8 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     return true
   }
 
-  const body = () => ({
-    name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
+  const body = (accept = accepted) => ({
+    acceptPartial: accept, name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
     sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
     projection: proj, surface: surf, meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
@@ -277,10 +280,29 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
   })
   const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length
-  const solve = async () => {
+  // ---- kiểm tra trước bình sai (03/12/2026): phần không đạt + vị trí → hỏi bình sai phần đạt hay quay lại sửa
+  const [screen, setScreen] = useState<NetScreen | null>(null); const [showCheck, setShowCheck] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  const [jump, setJump] = useState<{ tab: string; r: number; c: number; n: number } | null>(null)
+  useEffect(() => { setAccepted(false); setScreen(null); setShowCheck(false) }, [xy, ang, dist, az])
+  const rowOf = (ref: NetRef) => {
+    const m = { angle: ['ang', L.tabAng, parsed.okA], dist: ['dist', L.tabDist, parsed.okD], az: ['az', L.tabAz, parsed.okZ], coord: ['xy', free ? L.tabXyFree : L.tabXy, parsed.okP] } as const
+    const t = m[ref.table as keyof typeof m]; if (!t) return null
+    const it = (t[2] as readonly { i: number }[])[ref.row]
+    return it ? { tab: t[0] as string, label: t[1] as string, row: it.i } : null
+  }
+  const marks = useMemo(() => issueCells(screen, rowOf), [screen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const merge = (a: Map<string, string>, b?: Map<string, string>) => b ? new Map([...b, ...a]) : a
+  const goto = (t: string, r: number) => { setTab(t as typeof tab); setJump({ tab: t, r, c: 0, n: Date.now() }) }
+  const solve = async (accept = accepted) => {
     if (nObs === 0) { setErr(L.noObs); setTab('ang'); return }
     setBusy(true); setErr(null)
-    try { setRes(await api.post(`/${id}`, body())); setAll(false) } catch (e) { setRes(null); setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+    try { setRes(await api.post(`/${id}`, body(accept))); setAll(false); setShowCheck(false) }
+    catch (e) {
+      setRes(null)
+      const sc = (e as Error & { screen?: NetScreen }).screen
+      if (sc) { setScreen(sc); setShowCheck(true) } else setErr(e instanceof Error ? e.message : String(e))
+    } finally { setBusy(false) }
   }
   const exp = async (fmt: string) => {
     if (fmt !== 'pdf' && !office) { onUnlock(); return }
@@ -369,15 +391,15 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           <p className="muted small">{tab === 'xy' ? (free ? L.hintXyFree : L.hintXyDep) : tab === 'ang' ? L.hintAng : tab === 'dist' ? (slope ? L.hintDistS : L.hintDist) : L.hintAz}</p>
           {parsed.swapped && tab === 'xy' && <div className="ln-hints"><span>💡 {L.swapHint} <button type="button" className="small" onClick={() => setXy(xy.map(r => [r[0], r[2], r[1], ...r.slice(3)]))}>{L.swap}</button></span></div>}
           {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
-          {tab === 'xy' && <SheetGrid id="x" lang={lang} cols={ptCols} rows={xy} setRows={r => { setXy(r); setRes(null) }} issues={parsed.ix} suggest={parsed.names}
+          {tab === 'xy' && <SheetGrid id="x" lang={lang} cols={ptCols} rows={xy} setRows={r => { setXy(r); setRes(null) }} issues={merge(parsed.ix, marks.get('xy'))} suggest={parsed.names} jumpTo={jump?.tab === 'xy' ? jump : undefined}
             example={[['TC1', '1429644.546', '277440.123', ''], ['TC3', '1430047.671', '277817.577', '']]} sheetHint={/toa do|xy|coord/} onWorkbook={onWorkbook} />}
-          {tab === 'ang' && <SheetGrid id="a" lang={lang} cols={angCols} rows={ang} setRows={r => { setAng(r); setRes(null) }} issues={parsed.ia} suggest={parsed.names} minRows={25}
+          {tab === 'ang' && <SheetGrid id="a" lang={lang} cols={angCols} rows={ang} setRows={r => { setAng(r); setRes(null) }} issues={merge(parsed.ia, marks.get('ang'))} suggest={parsed.names} minRows={25} jumpTo={jump?.tab === 'ang' ? jump : undefined}
             example={[['TC2', 'TC1', 'TC3', '515207.17', '', ''], ['TC3', 'TC1', 'TC4', '784041.46', '', '']]} sheetHint={/goc|angle/} onWorkbook={onWorkbook}
             preview={{ label: L.seen, value: angPrev }} />}
-          {tab === 'dist' && <SheetGrid id={slope ? 'ds' : 'd'} lang={lang} cols={distCols} rows={dist} setRows={r => { setDist(r); setRes(null) }} issues={parsed.id2} suggest={parsed.names} minRows={20}
+          {tab === 'dist' && <SheetGrid id={slope ? 'ds' : 'd'} lang={lang} cols={distCols} rows={dist} setRows={r => { setDist(r); setRes(null) }} issues={merge(parsed.id2, marks.get('dist'))} suggest={parsed.names} jumpTo={jump?.tab === 'dist' ? jump : undefined} minRows={20}
             example={slope ? [['TC1', 'TC2', '630.612', '884512', '', '', ''], ['TC1', 'TC3', '552.210', '', '-2.315', '', '']] : [['TC1', 'TC2', '630.578', '', ''], ['TC1', 'TC3', '552.205', '', '']]}
             sheetHint={/canh|dist/} onWorkbook={onWorkbook} preview={slope ? { label: L.hzPrev, value: hzPrev } : undefined} />}
-          {tab === 'az' && <SheetGrid id="z" lang={lang} cols={azCols} rows={az} setRows={r => { setAz(r); setRes(null) }} issues={parsed.iz} suggest={parsed.names} minRows={8}
+          {tab === 'az' && <SheetGrid id="z" lang={lang} cols={azCols} rows={az} setRows={r => { setAz(r); setRes(null) }} issues={merge(parsed.iz, marks.get('az'))} suggest={parsed.names} minRows={8} jumpTo={jump?.tab === 'az' ? jump : undefined}
             example={[['TC1', 'TC3', '430659.00', '']]} sheetHint={/phuong vi|azim/} onWorkbook={onWorkbook} preview={{ label: L.seen, value: azPrev }} />}
           {parsed.names.length > 0 && <div className="ln-summary">
             <span>{L.sumPts(parsed.names.length)}</span><span>{L.sumKnown(parsed.known)}</span><span>{L.sumNew(parsed.newPts)}</span>
@@ -395,6 +417,9 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           </div>}
           <p className="muted small">💾 {L.draft}</p>
           <div className="tl-solve"><span className="muted small">{tx.rows(nObs)}</span><button type="button" className="primary" disabled={busy || nObs === 0} onClick={() => void solve()}>{busy ? L.solving : L.solve}</button></div>
+          {screen && showCheck && <NetCheck lang={lang} screen={screen} rowOf={rowOf} busy={busy} onGoto={goto}
+            onAccept={() => { setAccepted(true); void solve(true) }} onBack={() => { setShowCheck(false); const f = screen.issues[0]?.refs.map(rowOf).find(Boolean); if (f) goto(f.tab, f.row) }} />}
+          {screen && !showCheck && !res && <div className="alert warn">⚠ {L.checkPending(screen.issues.length)} <button type="button" className="small" onClick={() => setShowCheck(true)}>{L.checkOpen}</button></div>}
           {err && <div className="alert err">{err}</div>}
         </section>
       </div>

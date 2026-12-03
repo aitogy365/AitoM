@@ -21,7 +21,7 @@ public sealed record LnBenchIn(string Point, double H);
 public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmarks = null, List<List<string>>? Routes = null, bool ByStation = true,
     double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true, bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true,
     bool PreferForward = true, string HUnit = "m", string DhUnit = "m", string? Grade = null, string? Name = null,
-    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2);
+    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2, bool AcceptPartial = false);
 /// <summary>
 /// Lưới mặt bằng kiểu HHMaps (28/11/2026). Góc/phương vị: độ thập phân (giao diện tự đổi từ đpg, D.MMSS, DMS, gon). Projection: none · hn72 · utm3 · utm6;
 /// Surface: none · ellipsoid · height. Định dạng kết quả (SecDec, MDec) chỉ dùng cho báo cáo.
@@ -29,7 +29,7 @@ public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmark
 public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnDist>? Distances, List<PnAzimuth>? Azimuths = null,
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
-    bool Slope = false, double RefractionK = 0.13);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false);
 /// <summary>Lún bồn chứa API 653 Phụ lục B (28/11/2026). ElevUnit: m | mm cho cao độ điểm thành bồn; góc trống = chia đều từ StartAngleDeg.</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkEdge>? Edges = null, List<TkBulge>? Bulges = null, double DiameterM = 0, double HeightM = 0,
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
@@ -247,6 +247,12 @@ public static partial class ToolsEndpoints
         IResult res;
         try { res = work(lim); }
         catch (ToolLimitException e) { return ApiProblem.Of(http, 403, "TOOL_LIMIT", e.Message); }
+        catch (NetNeedsConfirmException e)
+        {
+            // 03/12/2026: một phần lưới không đủ điều kiện – hỏi người dùng (bình sai phần đạt / quay lại sửa), kèm vị trí cần sửa
+            return Results.Problem(detail: e.Message, statusCode: 409, title: "NET_NEEDS_CONFIRM",
+                extensions: new Dictionary<string, object?> { ["code"] = "NET_NEEDS_CONFIRM", ["correlationId"] = http.TraceIdentifier, ["screen"] = e.Screen });
+        }
         catch (ToolException e) { return ApiProblem.Of(http, 422, "TOOL_INPUT", e.Message); }
         catch (ArgumentException e) { return ApiProblem.Of(http, 422, "TOOL_INPUT", e.Message); }
         // đếm lượt ẩn danh (lỗi đếm không làm hỏng kết quả)
@@ -289,13 +295,13 @@ public static partial class ToolsEndpoints
         LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Weight))],
             [.. (r.Benchmarks ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Point)).Select(b => new LnBenchmark(b.Point, b.H * Unit(r.HUnit)))],
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
-            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward));
+            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial));
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
     private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
-                r.Slope, Math.Clamp(r.RefractionK, 0, 1)));
+                r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial));
     private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Edges?.Count ?? 0) + (r.Bulges?.Count ?? 0) + (r.Shape?.Count ?? 0);
     private static TkResult SolveTk(TkIn r)
     {

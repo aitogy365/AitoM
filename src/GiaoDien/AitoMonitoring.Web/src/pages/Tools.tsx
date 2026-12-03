@@ -510,7 +510,10 @@ const LNL = {
 }
 type LnDict = typeof LNL.vi
 /** Cấp lưới (tài liệu "Chỉ tiêu độ chính xác lưới độ cao"): hạn sai khép c·√n mm theo số trạm máy. */
-const GRADES: { key: 'g1' | 'g2' | 'g3' | 'g4'; c: number }[] = [{ key: 'g1', c: 0.3 }, { key: 'g2', c: 0.5 }, { key: 'g3', c: 2 }, { key: 'g4', c: 5 }]
+// Chỉ tiêu sai số khép theo quy phạm thủy chuẩn quốc gia (chủ dự án 03/12/2026): km – hạng I 3√L, II 5√L, III 10√L, IV 20√L (mm, L km);
+// theo trạm – III 3√n, IV 6√n (vùng > 25 trạm/km), I/II quy đổi n ≈ 15 trạm/km (3/√15, 5/√15). Đổi Trạm đo ⇄ Chiều dài thì hệ số tự đổi, cấp lưới giữ nguyên.
+const GRADES: { key: 'g1' | 'g2' | 'g3' | 'g4'; st: number; km: number }[] = [{ key: 'g1', st: 0.77, km: 3 }, { key: 'g2', st: 1.29, km: 5 }, { key: 'g3', st: 3, km: 10 }, { key: 'g4', st: 6, km: 20 }]
+const gradeCoef = (g: string, byStation: boolean) => { const x = GRADES.find(y => y.key === g); return x ? String(byStation ? x.st : x.km) : null }
 /** TCVN 9360:2024 (15): S = t·ms/√(1+k²), t = k = 2. */
 const sOfClass = (ms: number) => 2 * ms / Math.sqrt(5)
 
@@ -541,19 +544,21 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     return () => window.clearTimeout(h)
   }, [DRAFT, bench, obsRows, routes])
   const [wbInfo, setWbInfo] = useState('')
-  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 'g1' : 'g3'); const [coef, setCoef] = useState(free ? '0.3' : '2')
+  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 'g1' : 'g3'); const [coef, setCoef] = useState(gradeCoef(free ? 'g1' : 'g3', true)!)
   const [byStation, setByStation] = useState(true); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
   const [hIn, setHIn] = useState<'m' | 'mm'>('m'); const [dhIn, setDhIn] = useState<'m' | 'mm'>('m')
   const [hOut, setHOut] = useState<'m' | 'mm'>('m'); const [hDec, setHDec] = useState(4); const [dhOut, setDhOut] = useState<'m' | 'mm'>('m'); const [dhDec, setDhDec] = useState(4); const [errDec, setErrDec] = useState(2)
   const [chk, setChk] = useState(true); const [autoRoutes, setAutoRoutes] = useState(true); const [sortName, setSortName] = useState(true); const [maxPts, setMaxPts] = useState('30')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
   const routeCols = Math.max(10, ...routes.map(r => r.length + 1))
-  const pick = (g: string) => { setGrade(g); const x = GRADES.find(y => y.key === g); if (x) { setCoef(String(x.c)); setByStation(true) } }
+  const pick = (g: string) => { setGrade(g); const c = gradeCoef(g, byStation); if (c) setCoef(c) }
+  const setMode = (st: boolean) => { setByStation(st); const c = gradeCoef(grade, st); if (c) setCoef(c) }
   const sample = () => {
     const s = sampleLn(free)
-    setBench(s.bench); setObsRows(s.obs); setRoutes([]); setByStation(true); setHIn('m'); setDhIn('m'); setRes(null); setErr(null)
+    setBench(s.bench); setObsRows(s.obs); setRoutes([]); setMode(true); setHIn('m'); setDhIn('m'); setRes(null); setErr(null)
     setName(free ? 'LƯỚI QUAN TRẮC LÚN – CHU KỲ 2 (MẪU)' : 'LƯỚI KHỐNG CHẾ ĐỘ CAO (MẪU)')
-    if (free) { setGrade('g1'); setCoef('0.3'); setStab('0.9') } else { setGrade('g3'); setCoef('2') }
+    // mẫu = lưới trong báo cáo HHMaps (chỉ tiêu khép 0,3√n / 2√n của báo cáo) – giữ đúng số của mẫu nên để Tùy chọn
+    if (free) { setGrade('custom'); setCoef('0.3'); setStab('0.9') } else { setGrade('custom'); setCoef('2') }
   }
   /** Kiểm tra ngay khi nhập: lỗi theo ô (tô đỏ + lý do) và tóm tắt lưới (liên thông, điểm treo, số trị đo thừa). */
   const parsed = useMemo(() => {
@@ -648,7 +653,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } if (res != null) void solve() }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const fmtH = (m: number) => hOut === 'mm' ? (m * 1000).toFixed(hDec) : m.toFixed(hDec)
-  const fmtD = (m: number) => dhOut === 'mm' ? (m * 1000).toFixed(dhDec) : m.toFixed(dhDec)
+  const fmtD = (m: number) => { const t = dhOut === 'mm' ? (m * 1000).toFixed(dhDec) : m.toFixed(dhDec); return /^-[0.]+$/.test(t) ? t.slice(1) : t } // không in "-0.0000"
   const e2 = (v: number) => v.toFixed(errDec)
   const radio = <T extends string>(v: T, cur: T, set: (x: T) => void, label: string) =>
     <label className="ln-radio"><input type="radio" checked={v === cur} onChange={() => set(v)} />{label}</label>
@@ -672,7 +677,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
                 <option value="">{L2.fromClass}…</option>{[1, 2, 3].map(c => <option key={c} value={c}>{L2.cls(c, sOfClass(c).toFixed(1))}</option>)}</select>
             </>}
           </fieldset>
-          <fieldset><legend>{L2.ss}</legend>{radio<'s' | 'l'>('s', byStation ? 's' : 'l', () => setByStation(true), L2.station)}{radio<'s' | 'l'>('l', byStation ? 's' : 'l', () => { setByStation(false); setGrade('custom') }, L2.length)}</fieldset>
+          <fieldset><legend>{L2.ss}</legend>{radio<'s' | 'l'>('s', byStation ? 's' : 'l', () => setMode(true), L2.station)}{radio<'s' | 'l'>('l', byStation ? 's' : 'l', () => setMode(false), L2.length)}</fieldset>
           <fieldset><legend>{L2.inUnits}</legend>
             <div className="ln-row"><span>{L2.hIn}</span>{radio('m', hIn, setHIn, 'm')}{radio('mm', hIn, setHIn, 'mm')}</div>
             <div className="ln-row"><span>{L2.dhIn}</span>{radio('m', dhIn, setDhIn, 'm')}{radio('mm', dhIn, setDhIn, 'mm')}</div></fieldset>
@@ -694,8 +699,8 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
           {(parsed.hintDh || parsed.hintW) && <div className="ln-hints">
             {parsed.hintDh === 'mm' && <span>💡 {L2.hintMm} <button type="button" className="small" onClick={() => setDhIn('mm')}>{L2.toMm}</button></span>}
             {parsed.hintDh === 'm' && <span>💡 {L2.hintM} <button type="button" className="small" onClick={() => setDhIn('m')}>{L2.toM}</button></span>}
-            {parsed.hintW === 'len' && <span>💡 {L2.hintLen} <button type="button" className="small" onClick={() => { setByStation(false); setGrade('custom') }}>{L2.toLen}</button></span>}
-            {parsed.hintW === 'st' && <span>💡 {L2.hintSt} <button type="button" className="small" onClick={() => setByStation(true)}>{L2.toSt}</button></span>}
+            {parsed.hintW === 'len' && <span>💡 {L2.hintLen} <button type="button" className="small" onClick={() => setMode(false)}>{L2.toLen}</button></span>}
+            {parsed.hintW === 'st' && <span>💡 {L2.hintSt} <button type="button" className="small" onClick={() => setMode(true)}>{L2.toSt}</button></span>}
           </div>}
           {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
           {tab === 'bench' && <SheetGrid id="b" lang={lang} cols={benchCols} rows={bench} setRows={r => { setBench(r); setRes(null) }} issues={parsed.ib} suggest={parsed.names}

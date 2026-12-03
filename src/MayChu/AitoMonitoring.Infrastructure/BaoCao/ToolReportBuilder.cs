@@ -21,6 +21,8 @@ public static partial class ToolReportBuilder
     private static string N(double v, int dp = 3) => v.ToString("N" + dp, Cu);
     private static string N(double? v, int dp = 3) => v is { } x ? N(x, dp) : "—";
     private static string I(int v) => v.ToString(Cu);
+    /// <summary>Số thứ tự: không tách hàng nghìn (03/12/2026 – "2.418" bị đọc nhầm là số thập phân).</summary>
+    private static string Stt(int v) => v.ToString(CultureInfo.InvariantCulture);
     private static string D(DateOnly d) => d.ToString(Lx.En ? "yyyy-MM-dd" : "dd/MM/yyyy", CultureInfo.InvariantCulture);
     private static DateTimeOffset T(DateOnly d) => new(d.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
     private static string Obj(string name) => string.IsNullOrWhiteSpace(name) ? "—" : name;
@@ -98,7 +100,8 @@ public static partial class ToolReportBuilder
 
 
     // ============================================================ Lưới độ cao kiểu HHMaps (28/11/2026)
-    private static string F(double v, int dp) => v.ToString("F" + dp, CultureInfo.InvariantCulture);
+    // 03/12/2026: số âm rất nhỏ làm tròn về 0 in "0.0000", không in "-0.0000"
+    private static string F(double v, int dp) { var t = v.ToString("F" + dp, CultureInfo.InvariantCulture); return t.StartsWith('-') && t.Trim('-', '0', '.').Length == 0 ? t[1..] : t; }
     private static string Hm(double m, LevelNetFormat f) => f.HMm ? F(m * 1000, f.HDec) : F(m, f.HDec);
     private static string Dm(double m, LevelNetFormat f) => f.DhMm ? F(m * 1000, f.DhDec) : F(m, f.DhDec);
 
@@ -126,14 +129,14 @@ public static partial class ToolReportBuilder
         {
             Sec("THONG_TIN", L("Chỉ tiêu kỹ thuật lưới", "Network specifications"), Kv([.. info])),
             Sec("KHOI_TINH", L("Số liệu độ cao khởi tính", "Initial reference heights"), new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Ghi chú", "Note")],
-                [.. r.Initial.Select((b, i) => new object?[] { (long)(i + 1), b.Point, Hm(b.HM, f), "" })], [2])),
+                [.. r.Initial.Select((b, i) => new object?[] { Stt(i + 1), b.Point, Hm(b.HM, f), "" })], [2])),
         };
         if (r.Free)
         {
             var blocks = new List<Block>
             {
                 new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result")],
-                    [.. r.Stability.Select((s, i) => new object?[] { (long)(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
                     L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi.", "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift.")),
                 Para(L($"Tiêu chuẩn đánh giá độ ổn định: Smax = {F(r.StabilityMm, 2)} (mm)", $"Stability criterion: Smax = {F(r.StabilityMm, 2)} (mm)")),
             };
@@ -143,10 +146,10 @@ public static partial class ToolReportBuilder
         var newPts = r.Points.Where(p => !p.Benchmark).ToList();
         sections.Add(Sec("THANH_QUA", L("Bảng thành quả độ cao sau bình sai", "Adjusted heights"), new TableBlock(null,
             [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Sai số TP (mm)", "Std. error (mm)"), L("Ghi chú", "Note")],
-            [.. newPts.Select((p, i) => new object?[] { (long)(i + 1), p.Point, Hm(p.HM, f), F(p.SigmaMm, f.ErrDec), "" })], [2, 3])));
+            [.. newPts.Select((p, i) => new object?[] { Stt(i + 1), p.Point, Hm(p.HM, f), F(p.SigmaMm, f.ErrDec), "" })], [2, 3])));
         sections.Add(Sec("TRI_DO", L("Bảng trị đo, số hiệu chỉnh trị bình sai chênh cao", "Observations, corrections and adjusted height differences"), new TableBlock(null,
             [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), $"{L("Trị đo", "Observed")} ({dU})", $"SHC ({dU})", $"{L("Trị BS", "Adjusted")} ({dU})", "SSTP (mm)", wName],
-            [.. r.Residuals.Select(x => new object?[] { (long)x.Index, x.From, x.To, Dm(x.DhM, f), Dm(x.VM, f), Dm(x.AdjM, f), F(x.SigmaMm, f.ErrDec),
+            [.. r.Residuals.Select(x => new object?[] { Stt(x.Index), x.From, x.To, Dm(x.DhM, f), Dm(x.VM, f), Dm(x.AdjM, f), F(x.SigmaMm, f.ErrDec),
                 r.ByStation ? F(x.Weight, 0) : F(x.Weight, 3) })], [3, 4, 5, 6, 7])));
         var acc = new List<(string, string)> { (L("1. Sai số trung phương trọng số đơn vị", "1. Standard error of unit weight"), $"Mo = {F(r.Mo, f.ErrDec)} ({moUnit})") };
         if (r.MaxH is { } mx) acc.Add((L("2. Sai số trung phương độ cao lớn nhất", "2. Largest height standard error"), $"({mx.Point}) = {F(mx.SigmaMm, f.ErrDec)} (mm)"));
@@ -240,7 +243,7 @@ public static partial class ToolReportBuilder
         if (!string.IsNullOrWhiteSpace(grade)) info.Insert(0, (L("Cấp lưới", "Network grade"), grade!));
 
         var init = new List<Block> { new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", L("Ghi chú", "Note")],
-            [.. r.Initial.Select((b, i) => new object?[] { (long)(i + 1), b.Point, M(b.X), M(b.Y), "" })], [2, 3]) };
+            [.. r.Initial.Select((b, i) => new object?[] { Stt(i + 1), b.Point, M(b.X), M(b.Y), "" })], [2, 3]) };
         foreach (var z in r.AzimuthRes) init.Add(Para(L($"Phương vị gốc ({z.From}-{z.To}): {Dms2(z.ObsDeg, sd)}", $"Reference azimuth ({z.From}-{z.To}): {Dms2(z.ObsDeg, sd)}")));
         var sections = new List<ReportSection>
         {
@@ -248,14 +251,14 @@ public static partial class ToolReportBuilder
             Sec("KHOI_TINH", L("Số liệu tọa độ khởi tính", "Initial coordinates"), [.. init]),
             Sec("THANH_QUA", L("Bảng thành quả tọa độ bình sai", "Adjusted coordinates"), new TableBlock(null,
                 [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", "Mx(m)", "My(m)", "Mp(m)"],
-                [.. r.Points.Select((p, i) => new object?[] { (long)(i + 1), p.Point, M(p.X), M(p.Y), M(p.Mx), M(p.My), M(p.Mp) })], [2, 3, 4, 5, 6])),
+                [.. r.Points.Select((p, i) => new object?[] { Stt(i + 1), p.Point, M(p.X), M(p.Y), M(p.Mx), M(p.My), M(p.Mp) })], [2, 3, 4, 5, 6])),
         };
         if (r.Free)
         {
             var blocks = new List<Block>
             {
                 new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
-                    [.. r.Stability.Select((s, i) => new object?[] { (long)(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4],
                     L("D = tọa độ sau bình sai − tọa độ khởi tính (chu kỳ trước); Ds = √(Dx² + Dy²). Cột \"Định vị\" đánh dấu x: mốc dùng để định vị lưới tự do.",
                       "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network.")),
                 Para(L($"Tiêu chuẩn đánh giá ổn định Ds: {F(r.StabilityMm, 1)} (mm)", $"Stability criterion Ds: {F(r.StabilityMm, 1)} (mm)")),
@@ -279,19 +282,19 @@ public static partial class ToolReportBuilder
         if (r.AngleRes.Count > 0)
             sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
-                [.. r.AngleRes.Select(x => new object?[] { (long)x.Index, x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
+                [.. r.AngleRes.Select(x => new object?[] { Stt(x.Index), x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
         if (r.DistRes.Count > 0 && r.Slope)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh nghiêng (m)", "Slope (m)"), L("Cải chính nghiêng", "Slope corr."), L("Cải chính Elip", "Ellipsoid corr."), L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
-                [.. r.DistRes.Select(x => new object?[] { (long)x.Index, x.From, x.To, M(x.ObsM), x.CorrSlope is { } cs ? M(cs) : "-----", x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7, 8])));
+                [.. r.DistRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, M(x.ObsM), x.CorrSlope is { } cs ? M(cs) : "-----", x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7, 8])));
         else if (r.DistRes.Count > 0)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh đo (m)", "Observed (m)"), L("Cải chính Elip", "Ellipsoid corr."), L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
-                [.. r.DistRes.Select(x => new object?[] { (long)x.Index, x.From, x.To, M(x.ObsM), x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7])));
+                [.. r.DistRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, M(x.ObsM), x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7])));
         if (r.AzimuthRes.Count > 0)
             sections.Add(Sec("PHUONG_VI", L("Bảng trị đo, số hiệu chỉnh và trị bình sai phương vị", "Azimuths: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Phương vị đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Phương vị BS (° ′ ″)", "Adjusted (° ′ ″)")],
-                [.. r.AzimuthRes.Select(x => new object?[] { (long)x.Index, x.From, x.To, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [3, 4, 5])));
+                [.. r.AzimuthRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [3, 4, 5])));
         var kb = new List<Block>();
         void Group(string kind, string title, Func<PnClosure, string> label)
         {
@@ -299,7 +302,7 @@ public static partial class ToolReportBuilder
             if (list.Count == 0) return;
             kb.Add(Para(title));
             kb.Add(new TableBlock(null, [L("Số TT", "No."), L("Nội dung", "Item"), "W(″)", L("Giới hạn (″)", "Limit (″)"), L("Đánh giá", "Result")],
-                [.. list.Select((c, i) => new object?[] { (long)(i + 1), label(c), S(c.WSec), "±" + S(c.LimitSec),
+                [.. list.Select((c, i) => new object?[] { Stt(i + 1), label(c), S(c.WSec), "±" + S(c.LimitSec),
                     kind == "FIXED" ? (c.Ok ? L("Phù hợp", "Consistent") : L("Lệch – xem ổn định mốc", "Deviates – see benchmark stability")) : c.Ok ? L("Đạt", "Passed") : L("VƯỢT HẠN", "EXCEEDED") })], [2, 3]));
         }
         Group("STATION", L("Kiểm tra sai số khép vòng:", "Station (horizon) closures:"), c => L($"Khép vòng điểm: ({c.Points[0]})", $"Horizon closure at ({c.Points[0]})"));
@@ -626,7 +629,7 @@ public static partial class ToolReportBuilder
             // ---- 5. phụ lục thống kê bình sai
             var st = new TableBlock(L("Thống kê bình sai từng vòng", "Adjustment statistics per ring"),
                 [L("Vòng", "Ring"), L("Cao độ (m)", "Level (m)"), "n", L("Bậc tự do", "DoF"), L("Lặp", "Iter."), "μ (mm)", "σR (mm)", L("σ tâm (mm)", "σ centre (mm)"), L("σ ô-van (mm)", "σ ovality (mm)"), L("Ô-van", "Ovality"), L("Số đọc kiểm tra lại", "Flagged")],
-                [.. g.Rings.Select(x => new object?[] { (long)x.Index, N(x.LevelM, 2), (long)x.N, (long)x.Dof, (long)x.Iterations, x.MuMm, x.SigmaRMm, x.SigmaCenterMm, x.SigmaOvalMm, Sig(x.OvalSignificant), (long)x.Flagged })],
+                [.. g.Rings.Select(x => new object?[] { Stt(x.Index), N(x.LevelM, 2), (long)x.N, (long)x.Dof, (long)x.Iterations, x.MuMm, x.SigmaRMm, x.SigmaCenterMm, x.SigmaOvalMm, Sig(x.OvalSignificant), (long)x.Flagged })],
                 [1, 2, 3, 4, 5, 6, 7, 8, 10],
                 L("μ = √([vv]/(n − k)); σ tham số = μ·√Qxx; ô-van kiểm định đồng thời (p, q) với F₀.₉₅(2, n − k); phần dư chuẩn hóa wᵢ = vᵢ/(μ·√q_vv,ii).",
                   "μ = √([vv]/(n − k)); parameter σ = μ·√Qxx; ovality joint test of (p, q) against F₀.₉₅(2, n − k); standardized residual wᵢ = vᵢ/(μ·√q_vv,ii)."));
@@ -672,7 +675,7 @@ public static partial class ToolReportBuilder
             var table = new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
                  mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
-                [.. r.Points.Select(x => new object?[] { (long)x.Index, x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
+                [.. r.Points.Select(x => new object?[] { Stt(x.Index), x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
                     x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
                 L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
                   "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
@@ -713,7 +716,7 @@ public static partial class ToolReportBuilder
             var summary = new TableBlock(L("Tổng hợp theo trạm", "Summary per station"),
                 [L("Số TT", "No."), L("Trạm", "Station"), L("Góc (°)", "Angle (°)"), L("Chân (m)", "Bottom (m)"), L("Đỉnh (m)", "Top (m)"), L("Nghiêng (mm)", "Lean (mm)"), L("Thẳng đứng", "Plumbness"),
                  L("|ΔR| max (mm)", "|ΔR| max (mm)"), L("Độ tròn", "Roundness")],
-                [.. sh.Stations.Select(x => new object?[] { (long)x.Index, x.Station, N(x.AngleDeg, 1), N(x.BottomM, 2), N(x.TopM, 2), N(x.PlumbMm, 1), x.PlumbOk ? L("Đạt", "OK") : L("Vượt", "Exceeds"),
+                [.. sh.Stations.Select(x => new object?[] { Stt(x.Index), x.Station, N(x.AngleDeg, 1), N(x.BottomM, 2), N(x.TopM, 2), N(x.PlumbMm, 1), x.PlumbOk ? L("Đạt", "OK") : L("Vượt", "Exceeds"),
                     N(x.MaxRoundMm, 1), x.RoundOk ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 7],
                 L("Nghiêng = số đọc ở độ cao lớn nhất − số đọc thấp nhất (+ ra ngoài). ΔR = R(h) − R danh định, R(h) = x + d(h), x = R tham chiếu − d tham chiếu.",
                   "Lean = highest reading − lowest reading (+ outward). ΔR = R(h) − nominal R, R(h) = x + d(h), x = reference R − reference d."));

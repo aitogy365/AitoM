@@ -189,16 +189,22 @@ public static class PdfReportRenderer
                 c.Y += 3;
                 break;
             case KeyValueBlock kv:
+            {
+                // 03/12/2026: cột nhãn rộng theo nhãn dài nhất (25–55 % bề rộng), nhãn dài quá thì xuống dòng – trước đây cố định 30 % nên nhãn dài đè lên giá trị
+                var fk = F(RS.Body, true); var fv = F(RS.Body); var lh = RS.Body * 1.3; const double gap = 10;
+                var kw = Math.Clamp(kv.Rows.Count == 0 ? 0 : kv.Rows.Max(r => c.G.MeasureString(r.Key, fk).Width) + gap, c.W * 0.25, c.W * 0.55);
                 foreach (var (k, v) in kv.Rows)
                 {
-                    var lh = RS.Body * 1.3;
-                    var lines = Wrap(c.G, v, F(RS.Body), c.W * 0.68);
-                    c.Need(lines.Count * lh + 4);
-                    c.G.DrawSafe(k, F(RS.Body, true), new XSolidBrush(Muted), new XRect(ML, c.Y, c.W * 0.3, lh), XStringFormats.TopLeft);
-                    foreach (var l in lines) { c.G.DrawSafe(l, F(RS.Body), new XSolidBrush(Ink), new XRect(ML + c.W * 0.32, c.Y, c.W * 0.68, lh), XStringFormats.TopLeft); c.Y += lh; }
-                    c.Y += 4;
+                    var kl = Wrap(c.G, k, fk, kw - gap);
+                    var vl = Wrap(c.G, v, fv, c.W - kw);
+                    var rows = Math.Max(kl.Count, vl.Count);
+                    c.Need(rows * lh + 4);
+                    for (var i = 0; i < kl.Count; i++) c.G.DrawSafe(kl[i], fk, new XSolidBrush(Muted), new XRect(ML, c.Y + i * lh, kw - gap, lh), XStringFormats.TopLeft);
+                    for (var i = 0; i < vl.Count; i++) c.G.DrawSafe(vl[i], fv, new XSolidBrush(Ink), new XRect(ML + kw, c.Y + i * lh, c.W - kw, lh), XStringFormats.TopLeft);
+                    c.Y += rows * lh + 4;
                 }
                 break;
+            }
             case TableBlock t: Table(c, t); break;
             case ChartBlock ch: Chart(c, ch, tz); break;
             case PolarBlock pb: Polar(c, pb); break;

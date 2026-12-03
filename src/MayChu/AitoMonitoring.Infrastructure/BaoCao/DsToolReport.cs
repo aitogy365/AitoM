@@ -29,20 +29,20 @@ public static partial class ToolReportBuilder
     {
         var secs = new List<ReportSection>
         {
-            Sec("THONG_TIN", L("1. Thông số nhập", "1. Input data"), Kv([(L("Đối tượng", "Object"), Obj(name)), (L("Trạng thái kết quả", "Result status"), o.StatusLabel),
+            Sec("THONG_TIN", L("Thông số nhập", "Input data"), Kv([(L("Đối tượng", "Object"), Obj(name)), (L("Trạng thái kết quả", "Result status"), o.StatusLabel),
                 .. o.Inputs.Where(x => x.Length >= 2).Select(x => (x[0], x[1]))])),
         };
         var concl = new List<Block>();
         if (o.Kpis.Count > 0) concl.Add(Kv([.. o.Kpis.Select(k => (k.Label, k.Value))]));
         if (o.Equation is { Length: > 0 } eq) { concl.Add(Para(L("Phương trình / hàm số (hệ số đã tính):", "Equation / function (computed coefficients):"))); concl.Add(Para(eq)); }
         if (o.Defs.Count > 0) concl.Add(Kv([.. o.Defs.Select((d, i) => (i == 0 ? L("Ký hiệu", "Symbols") : "", d))]));
-        if (o.Summary.Count > 0) concl.Add(new TableBlock(L("Kết luận", "Conclusions"), [L("STT", "No."), L("Nội dung", "Statement")], [.. o.Summary.Select((x, i) => new object?[] { (double)(i + 1), x })], [0]));
-        secs.Add(Sec("KET_LUAN", L("2. Kết quả – tóm tắt dễ hiểu", "2. Results – plain summary"), [.. concl]));
+        if (o.Summary.Count > 0) concl.Add(new TableBlock(L("Kết luận", "Conclusions"), [L("STT", "No."), L("Nội dung", "Statement")], [.. o.Summary.Select((x, i) => new object?[] { (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), x })], []));
+        secs.Add(Sec("KET_LUAN", L("Kết quả – tóm tắt dễ hiểu", "Results – plain summary"), [.. concl]));
         if (o.Tables.Count > 0)
-            secs.Add(Sec("BANG", L("3. Bảng tính", "3. Calculation tables"), [.. o.Tables.Select(t => (Block)new TableBlock(t.Title, t.Columns, t.Rows, t.Numeric, t.Note))]));
+            secs.Add(Sec("BANG", L("Bảng tính", "Calculation tables"), [.. o.Tables.Select(t => (Block)new TableBlock(t.Title, t.Columns, t.Rows, t.Numeric, t.Note))]));
         if (o.Charts.Count > 0)
-            secs.Add(Sec("BIEU_DO", L("4. Đồ thị", "4. Charts"), [.. o.Charts.Where(c => c.Series.Count > 0).Select(ToChart)]));
-        secs.Add(Sec("GHI_CHU", L("5. Ghi chú", "5. Notes"), [.. o.Notes.Select(n => (Block)new ParagraphBlock(n, "note")), Expert()]));
+            secs.Add(Sec("BIEU_DO", L("Đồ thị", "Charts"), [.. o.Charts.Where(c => c.Series.Count > 0).Select(ToChart)]));
+        secs.Add(Sec("GHI_CHU", L("Ghi chú", "Notes"), [.. o.Notes.Select(n => (Block)new ParagraphBlock(n, "note")), Expert()]));
         return Doc("TOOLS_" + o.Tool.ToUpperInvariant().Replace('-', '_'), o.Title, name, now, secs, promo);
     }
 

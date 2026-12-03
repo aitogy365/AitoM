@@ -76,6 +76,8 @@ export const DS_TEXT = {
   },
 }
 type Dict = typeof DS_TEXT.vi
+/** Khóa chữ khung kết quả chung (dùng lại cho nhóm Hố đào – tầng hầm, ExTools.tsx). */
+export type ResT = Pick<Dict, 'step3' | 'export' | 'locked' | 'concl' | 'eq' | 'inputs' | 'notes' | 'expert' | 'meshT' | 'minL' | 'maxL'>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any
 
@@ -323,7 +325,7 @@ function FemForm({ t, lang, busy, run, clear }: FormProps) {
 }
 
 // ---------------------------------------------------------------- khung kết quả chung (= báo cáo)
-function DsResult({ r, t, busy, office, onExport }: { r: Any; t: Dict; busy: boolean; office: boolean; onExport: (f: string) => void }) {
+export function DsResult({ r, t, busy, office, onExport }: { r: Any; t: ResT; busy: boolean; office: boolean; onExport: (f: string) => void }) {
   return <div className="tl-panel">
     <div className="tl-ph"><h3>{t.step3} – {r.title}</h3><span className="grow" /><span className="muted small">{t.export}</span>
       {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => onExport(f)}
@@ -370,7 +372,7 @@ export function SvgChart({ c }: { c: { title: string; kind: string; xName: strin
 }
 
 /** Mặt cắt FEM tô màu theo ứng suất (xanh = nén, đỏ = kéo). */
-function MeshPlot({ m, t }: { m: Any; t: Dict }) {
+function MeshPlot({ m, t }: { m: Any; t: ResT }) {
   const X = m.x as number[], Yv = m.y as number[], tri = m.tri as number[][], v = m.value as number[]
   const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Yv), y1 = Math.max(...Yv)
   const W = 760, s = Math.min((W - 20) / (x1 - x0), 460 / (y1 - y0)), H = (y1 - y0) * s + 20

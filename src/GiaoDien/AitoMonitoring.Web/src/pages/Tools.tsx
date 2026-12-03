@@ -4,16 +4,13 @@ import { LangContext } from '../i18n'
 import { SheetGrid } from './SheetGrid'
 import { PlanNetTool } from './PlanNetTool'
 import { Tank653Tool } from './Tank653Tool'
-import { ArtCard, type ArtKind } from '../ModuleArt'
+import { ArtCard } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { GeoConvertTool } from './GeoConvertTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { ExTool, EX_IDS, EX_TEXT, type ExId } from './ExTools'
 import { NavButton } from '../ui'
 
-const TOOL_ART: Record<string, ArtKind> = { hst: 'hst', 'level-fixed': 'level', 'level-free': 'level', 'plan-fixed': 'plan', 'plan-free': 'plan', horizontal: 'plan', hstability: 'plan', settlement: 'asaoka', 'tank-653': 'tank',
-  'fc-dam': 'hst', 'fc-seepage': 'seepage', 'ds-hst': 'hst', 'ds-seepage': 'seepage', 'ds-stability': 'structure', 'ds-thermal': 'structure', 'ds-fem': 'structure', 'fc-embankment': 'asaoka', 'fc-structure': 'structure', 'fc-excavation': 'excavation', geoconvert: 'convert',
-  'ex-design': 'excavation', 'ex-magnet': 'asaoka', 'ex-incl': 'structure', 'ex-wall': 'plan', 'ex-model': 'level', 'ex-damage': 'structure' }
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
@@ -916,7 +913,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
-      <div className="art-cards">{CARDS.map(x => <ArtCard key={x} kind={TOOL_ART[x]} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
+      <div className="art-cards">{CARDS.map(x => <ArtCard key={x} kind={x} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
     </> : <>
       <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2><span className="tl-field">{fl(MERGED[id] ?? id)}</span></div>
       <p className="muted">{su(MERGED[id] ?? id)}</p>

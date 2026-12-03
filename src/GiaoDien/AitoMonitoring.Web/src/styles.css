@@ -881,8 +881,8 @@ table.grid tr.sel td { background: var(--accent-soft, rgba(22,132,232,0.08)); }
 .art-name { background: var(--art); color: #fff; font-weight: 800; font-size: var(--fs-group); text-align: center; padding: 12px 10px; line-height: 1.25; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 66px; }
 .art-sub { font-size: var(--fs-cap); color: var(--muted); padding: 8px 12px 10px; text-align: center; }
 .art-badge { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,.92); color: var(--art); font-size: var(--fs-cap); font-weight: 800; padding: 2px 8px; border-radius: var(--r-sm); line-height: 1.4; }
-.k-level { --art: #1f6fd1; } .k-plan { --art: #2e9e4a; } .k-tank { --art: #1d4f91; } .k-asaoka { --art: #f07c12; }
-.k-convert { --art: #c2410c; } .k-hst { --art: #14a08a; } .k-structure { --art: #6b4fc4; } .k-excavation { --art: #a0662b; } .k-seepage { --art: #0a8fc7; }
+
+
 .fc-pgroup h3 { margin: 12px 0 0; }
 .fc-off { color: var(--muted); margin: 0 0 8px; }
 progress.fc-bar { width: 160px; height: 10px; }

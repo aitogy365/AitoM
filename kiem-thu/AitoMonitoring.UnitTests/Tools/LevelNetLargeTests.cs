@@ -50,15 +50,17 @@ public sealed class LevelNetLargeTests(ITestOutputHelper log)
         Assert.All(r.Residuals, x => Assert.True(double.IsFinite(x.SigmaMm)));
     }
 
-    [Fact] // 03/12/2026: lưới tách rời – thông báo liệt kê từng phần, số điểm gốc và tên gần giống (gõ khác nhau)
-    public void LuoiTachRoi_ThongBaoTungPhan_VaTenGanGiong()
+    [Fact] // 03/12/2026 (chủ dự án): lưới hở / thừa điểm gốc vẫn bình sai – chỉ loại chênh cao liên quan, ghi rõ
+    public void LuoiHo_ThuaDiemGoc_VanBinhSai_LoaiChenhCaoLienQuan()
     {
-        var ex = Assert.Throws<ToolException>(() => LevelNet.Adjust(
-            [new("GPS1", "A", 1, 1), new("A", "DH1", 1, 1), new("DH1", "GPS1", -2, 1), new("DH-1", "DH-2", 1, 1), new("DH-2", "DH-3", 1, 1)],
-            [new("GPS1", 10)], null, new LnOptions(false, true, 2, AutoRoutes: false)));
-        Assert.Contains("tách thành 2 phần", ex.Message);
-        Assert.Contains("Phần 1: 3 điểm (1 điểm gốc)", ex.Message);
-        Assert.Contains("Phần 2: 3 điểm (0 điểm gốc)", ex.Message);
-        Assert.Contains("DH1 ↔ DH-1", ex.Message);
+        var main = new List<LnObs> { new("GPS1", "A", 1, 1), new("A", "B", 1, 1), new("B", "GPS1", -2.001, 1) };
+        var r0 = LevelNet.Adjust(main, [new("GPS1", 10)], null, new LnOptions(false, true, 2, AutoRoutes: false));
+        var r = LevelNet.Adjust([.. main, new("DH-1", "DH-2", 1, 1), new("DH-2", "DH-3", 1, 1)], [new("GPS1", 10), new("GPS9", 20)], null, new LnOptions(false, true, 2, AutoRoutes: false));
+        Assert.Equal(r0.Points.Select(p => (p.Point, p.HM, p.SigmaMm)), r.Points.Select(p => (p.Point, p.HM, p.SigmaMm)));
+        Assert.Equal(r0.Mo, r.Mo, 12);
+        Assert.Contains(r.Warnings, w => w.Contains("Lưới hở") && w.Contains("DH-1") && w.Contains("loại 2 chênh cao"));
+        Assert.Contains(r.Warnings, w => w.Contains("GPS9"));
+        Assert.DoesNotContain(r.Points, p => p.Point.StartsWith("DH"));
     }
+
 }

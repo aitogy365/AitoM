@@ -62,13 +62,20 @@ public static class LevelNet
             bench.Add(new LnBenchmark(p, b.HM));
         }
         var names = obs.SelectMany(b => new[] { b.From, b.To }).Distinct().ToList();
-        foreach (var b in bench) if (!names.Contains(b.Point)) throw new ToolException(Lx.T($"Điểm gốc {b.Point} không có trong chênh cao đo.", $"Reference point {b.Point} does not appear in the observations."));
+        var warnings = new List<string>(); var steps = new List<string>();
+        // 03/12/2026 (chủ dự án): thừa điểm gốc hoặc lưới hở vẫn bình sai bình thường – chỉ loại chênh cao liên quan tới điểm thừa/thiếu, có ghi rõ
+        var extra = bench.Where(b => !names.Contains(b.Point)).Select(b => b.Point).OrderBy(x => x, NameOrder.Instance).ToList();
+        if (extra.Count > 0)
+        {
+            bench.RemoveAll(b => extra.Contains(b.Point));
+            warnings.Add(Lx.T($"{extra.Count} điểm gốc không có trong chênh cao đo – không dùng: {string.Join(", ", extra.Take(12))}{(extra.Count > 12 ? " …" : "")}.",
+                $"{extra.Count} reference points do not appear in the observations – not used: {string.Join(", ", extra.Take(12))}{(extra.Count > 12 ? " …" : "")}."));
+        }
         if (bench.Count == 0) throw new ToolException(o.Free
             ? Lx.T("Bình sai tự do cần ít nhất 1 mốc chuẩn có độ cao (chu kỳ trước) để định vị lưới.", "A free adjustment needs at least 1 benchmark with a (previous-epoch) height to position the network.")
             : Lx.T("Bình sai phụ thuộc cần ít nhất 1 điểm gốc.", "A dependent adjustment needs at least 1 fixed point."));
-        Connected(names, obs, bench.Select(b => b.Point).ToHashSet());
+        Prune(ref obs, ref names, bench, o.Free, warnings);
         var benchSet = bench.ToDictionary(b => b.Point, b => b.HM);
-        var warnings = new List<string>(); var steps = new List<string>();
         if (o.CheckInvalid) warnings.AddRange(Check(obs, benchSet, o));
 
         // ---------------- bình sai: phụ thuộc – ẩn = điểm mới; tự do – ẩn = mọi điểm trừ một mốc neo tạm (sau đó định vị theo mốc ổn định)
@@ -296,12 +303,26 @@ public static class LevelNet
         return w;
     }
 
-    private static void Connected(List<string> pts, List<LnObs> obs, HashSet<string> known)
+    /// <summary>Lưới hở (03/12/2026): phụ thuộc – giữ mọi phần có điểm gốc; tự do – giữ phần có nhiều mốc chuẩn nhất; loại chênh cao của phần còn lại, ghi rõ điểm không tính.</summary>
+    private static void Prune(ref List<LnObs> obs, ref List<string> names, List<LnBenchmark> bench, bool free, List<string> warnings)
     {
-        var adj = pts.ToDictionary(p => p, _ => new List<string>());
+        var adj = names.ToDictionary(p => p, _ => new List<string>());
         foreach (var b in obs) { adj[b.From].Add(b.To); adj[b.To].Add(b.From); }
-        var parts = NetParts.Of(pts, adj);
-        if (parts.Count > 1) throw new ToolException(NetParts.Message(parts, known, Lx.T("chênh cao", "height difference")));
+        var parts = NetParts.Of(names, adj);
+        if (parts.Count <= 1) return;
+        var known = bench.Select(b => b.Point).ToHashSet();
+        var keep = free ? parts.Where(p => p.Any(known.Contains)).OrderByDescending(p => p.Count(known.Contains)).ThenByDescending(p => p.Count).Take(1).ToList()
+            : parts.Where(p => p.Any(known.Contains)).ToList();
+        if (keep.Count == 0) throw new ToolException(NetParts.Message(parts, known, Lx.T("chênh cao", "height difference"))
+            + Lx.T("\nKhông phần nào có điểm gốc để bình sai.", "\nNo part has a reference point to adjust."));
+        var keepSet = keep.SelectMany(p => p).ToHashSet();
+        var drop = parts.Where(p => !keep.Contains(p)).SelectMany(p => p).OrderBy(x => x, NameOrder.Instance).ToList();
+        var nObs = obs.Count(b => !keepSet.Contains(b.From));
+        obs = [.. obs.Where(b => keepSet.Contains(b.From))];
+        names = [.. names.Where(keepSet.Contains)];
+        bench.RemoveAll(b => !keepSet.Contains(b.Point));
+        warnings.Add(Lx.T($"Lưới hở – {parts.Count - keep.Count} phần không nối với lưới chính hoặc không có điểm gốc; không tính {drop.Count} điểm: {string.Join(", ", drop.Take(12))}{(drop.Count > 12 ? $" … (+{drop.Count - 12})" : "")}; loại {nObs} chênh cao liên quan. Phần còn lại bình sai bình thường.",
+            $"Open network – {parts.Count - keep.Count} parts not linked to the main network or without a reference point; {drop.Count} points not computed: {string.Join(", ", drop.Take(12))}{(drop.Count > 12 ? $" … (+{drop.Count - 12})" : "")}; {nObs} height differences excluded. The rest is adjusted normally."));
     }
 }
 

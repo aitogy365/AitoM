@@ -136,11 +136,18 @@ public static class PlanNet
             if (nm.Length == 0) continue;
             if (!double.IsFinite(p.X) || !double.IsFinite(p.Y)) throw new ToolException(Lx.T($"Tọa độ điểm {nm} không hợp lệ.", $"Invalid coordinates for point {nm}."));
             if (!known.TryAdd(nm, (p.X, p.Y))) throw new ToolException(Lx.T($"Điểm {nm} khai hai lần trong bảng tọa độ.", $"Point {nm} is listed twice in the coordinate table."));
-            if (!names.Contains(nm)) throw new ToolException(Lx.T($"Điểm {nm} có tọa độ nhưng không có trong trị đo.", $"Point {nm} has coordinates but does not appear in the observations."));
             initial.Add(new PnPoint(nm, p.X, p.Y));
         }
-        Connected(names, angles, dists, azs, known.Keys.ToHashSet());
         var warnings = new List<string>(); var steps = new List<string>();
+        // 03/12/2026 (chủ dự án): thừa điểm gốc hoặc lưới hở vẫn bình sai bình thường – chỉ loại góc/cạnh/phương vị liên quan tới điểm thừa/thiếu, có ghi rõ
+        var extra = known.Keys.Where(k => !names.Contains(k)).OrderBy(x => x, NameOrder.Instance).ToList();
+        if (extra.Count > 0)
+        {
+            foreach (var k in extra) known.Remove(k);
+            initial.RemoveAll(p => extra.Contains(p.Point));
+            warnings.Add(Lx.T($"{extra.Count} điểm có tọa độ nhưng không có trị đo – không dùng: {Short(extra)}.", $"{extra.Count} points have coordinates but no observations – not used: {Short(extra)}."));
+        }
+        Prune(ref angles, ref dists, ref azs, ref names, known, o.Free, warnings);
 
         if (!o.Free)
         {
@@ -160,9 +167,33 @@ public static class PlanNet
 
         // ---------------- tọa độ gần đúng, cải chính cạnh
         // cạnh nghiêng → cạnh ngang (trước khi tính tọa độ gần đúng)
-        var slopeCorr = dists.Select(d => o.Slope ? (double?)(Horizontal(d, o.RefractionK) - d.ValueM) : null).ToArray();
-        var hDists = dists.Select((d, i) => slopeCorr[i] is { } c0 ? d with { ValueM = d.ValueM + c0 } : d).ToList();
-        var coord = Provisional(names, known, angles, hDists, azs, out var computed);
+        double?[] slopeCorr; List<PnDist> hDists;
+        Dictionary<string, (double X, double Y)> coord; List<string> computed;
+        for (var pass = 0; ; pass++)
+        {
+            slopeCorr = dists.Select(d => o.Slope ? (double?)(Horizontal(d, o.RefractionK) - d.ValueM) : null).ToArray();
+            hDists = dists.Select((d, i) => slopeCorr[i] is { } c0 ? d with { ValueM = d.ValueM + c0 } : d).ToList();
+            try { coord = Provisional(names, known, angles, hDists, azs, out computed); break; }
+            catch (ProvisionalMissing pm) when (pass < 20)
+            {
+                // điểm không tự tính được tọa độ gần đúng (vd. chỉ có một hướng ngắm) → loại trị đo liên quan, bình sai phần còn lại
+                var miss = pm.Missing.ToHashSet();
+                var nA = angles.Count(x => miss.Contains(x.Left) || miss.Contains(x.Mid) || miss.Contains(x.Right));
+                var nD = dists.Count(x => miss.Contains(x.From) || miss.Contains(x.To));
+                var nZ = azs.Count(x => miss.Contains(x.From) || miss.Contains(x.To));
+                var ml = miss.OrderBy(x => x, NameOrder.Instance).ToList();
+                warnings.Add(Lx.T($"Không xác định được {ml.Count} điểm (không đủ trị đo để tính tọa độ gần đúng): {Short(ml)} – loại {nA} góc, {nD} cạnh, {nZ} phương vị liên quan.",
+                    $"{ml.Count} points cannot be determined (not enough observations for approximate coordinates): {Short(ml)} – {nA} angles, {nD} distances, {nZ} azimuths excluded."));
+                angles = [.. angles.Where(x => !miss.Contains(x.Left) && !miss.Contains(x.Mid) && !miss.Contains(x.Right))];
+                dists = [.. dists.Where(x => !miss.Contains(x.From) && !miss.Contains(x.To))];
+                azs = [.. azs.Where(x => !miss.Contains(x.From) && !miss.Contains(x.To))];
+                names = [.. angles.SelectMany(x => new[] { x.Left, x.Mid, x.Right }).Concat(dists.SelectMany(x => new[] { x.From, x.To }))
+                    .Concat(azs.SelectMany(x => new[] { x.From, x.To })).Distinct().OrderBy(x => x, NameOrder.Instance)];
+                foreach (var k in known.Keys.Where(k => !names.Contains(k)).ToList()) { known.Remove(k); initial.RemoveAll(x => x.Point == k); }
+                if (names.Count == 0) throw new ToolException(Lx.T("Không còn trị đo nào tính được sau khi loại các điểm không xác định.", "No observations remain after excluding undeterminable points."));
+                Prune(ref angles, ref dists, ref azs, ref names, known, o.Free, warnings);
+            }
+        }
         if (computed.Count > 0 && !o.Free) steps.Add(Lx.T($"Tọa độ gần đúng tự tính cho {computed.Count} điểm mới.", $"Approximate coordinates computed for {computed.Count} new points."));
         var distRed = new List<(double obs, double? ce, double? cp, double red)>();
         foreach (var d in hDists)
@@ -681,8 +712,7 @@ public static class PlanNet
             }
         }
         var missing = names.Where(x => !c.ContainsKey(x)).ToList();
-        if (missing.Count > 0) throw new ToolException(Lx.T($"Không tự tính được tọa độ gần đúng cho: {string.Join(", ", missing.Take(10))} – kiểm tra trị đo hoặc nhập tọa độ gần đúng.",
-            $"Approximate coordinates could not be computed for: {string.Join(", ", missing.Take(10))} – check the observations or enter approximate coordinates."));
+        if (missing.Count > 0) throw new ProvisionalMissing(missing);
         computed = names.Where(x => !known.ContainsKey(x)).ToList();
         return c;
     }
@@ -796,14 +826,42 @@ public static class PlanNet
         return c;
     }
 
-    private static void Connected(List<string> pts, List<PnAngle> angles, List<PnDist> dists, List<PnAzimuth> azs, HashSet<string> known)
+    private sealed class ProvisionalMissing(List<string> missing) : Exception("missing") { public List<string> Missing { get; } = missing; }
+
+    private static string Short(List<string> l) => string.Join(", ", l.Take(12)) + (l.Count > 12 ? $" … (+{l.Count - 12})" : "");
+
+    /// <summary>
+    /// Lưới hở (03/12/2026): giữ các phần đủ điều kiện bình sai (phụ thuộc: ≥ 2 điểm gốc, hoặc 1 điểm gốc + phương vị + cạnh; tự do: phần có nhiều điểm tọa độ nhất, ≥ 2 điểm, có cạnh),
+    /// loại góc/cạnh/phương vị của các phần còn lại và ghi rõ điểm không tính. Không phần nào đủ điều kiện → báo lỗi kèm chẩn đoán từng phần.
+    /// </summary>
+    private static void Prune(ref List<PnAngle> angles, ref List<PnDist> dists, ref List<PnAzimuth> azs, ref List<string> names, Dictionary<string, (double X, double Y)> known, bool free, List<string> warnings)
     {
-        var adj = pts.ToDictionary(p => p, _ => new List<string>());
+        var adj = names.ToDictionary(p => p, _ => new List<string>());
         foreach (var a in angles) { adj[a.Mid].Add(a.Left); adj[a.Left].Add(a.Mid); adj[a.Mid].Add(a.Right); adj[a.Right].Add(a.Mid); }
         foreach (var d in dists) { adj[d.From].Add(d.To); adj[d.To].Add(d.From); }
         foreach (var d in azs) { adj[d.From].Add(d.To); adj[d.To].Add(d.From); }
-        var parts = NetParts.Of(pts, adj);
-        if (parts.Count > 1) throw new ToolException(NetParts.Message(parts, known, Lx.T("góc / cạnh / phương vị", "angle / distance / azimuth")));
+        var parts = NetParts.Of(names, adj);
+        if (parts.Count <= 1) return;
+        var d0 = dists; var z0 = azs;
+        bool Ok(List<string> p)
+        {
+            var set = p.ToHashSet(); var k = p.Count(known.ContainsKey);
+            var hasD = d0.Any(d => set.Contains(d.From)); var hasZ = z0.Any(d => set.Contains(d.From));
+            return free ? k >= 2 && hasD : k >= 2 || (k == 1 && hasZ && hasD);
+        }
+        var keep = free ? parts.Where(Ok).OrderByDescending(p => p.Count(known.ContainsKey)).ThenByDescending(p => p.Count).Take(1).ToList() : parts.Where(Ok).ToList();
+        if (keep.Count == 0) throw new ToolException(NetParts.Message(parts, known.Keys.ToHashSet(), Lx.T("góc / cạnh / phương vị", "angle / distance / azimuth"))
+            + Lx.T(free ? "\nKhông phần nào có ≥ 2 điểm tọa độ và cạnh đo để bình sai tự do." : "\nKhông phần nào đủ điểm gốc (≥ 2, hoặc 1 điểm gốc + phương vị + cạnh) để bình sai.",
+                   free ? "\nNo part has ≥ 2 coordinated points and a distance for a free adjustment." : "\nNo part has enough fixed points (≥ 2, or 1 + an azimuth + a distance) to adjust."));
+        var keepSet = keep.SelectMany(p => p).ToHashSet();
+        var drop = parts.Where(p => !keep.Contains(p)).ToList();
+        int nA = angles.Count(a => !keepSet.Contains(a.Mid)), nD = dists.Count(d => !keepSet.Contains(d.From)), nZ = azs.Count(d => !keepSet.Contains(d.From));
+        angles = [.. angles.Where(a => keepSet.Contains(a.Mid))]; dists = [.. dists.Where(d => keepSet.Contains(d.From))]; azs = [.. azs.Where(d => keepSet.Contains(d.From))];
+        names = [.. names.Where(keepSet.Contains)];
+        foreach (var k in known.Keys.Where(k => !keepSet.Contains(k)).ToList()) known.Remove(k);
+        var dropped = drop.SelectMany(p => p).OrderBy(x => x, NameOrder.Instance).ToList();
+        warnings.Add(Lx.T($"Lưới hở – {drop.Count} phần không nối với lưới chính hoặc không đủ điểm gốc; không tính {dropped.Count} điểm: {Short(dropped)}; loại {nA} góc, {nD} cạnh, {nZ} phương vị liên quan. Phần còn lại bình sai bình thường.",
+            $"Open network – {drop.Count} parts not linked to the main network or without enough fixed points; {dropped.Count} points not computed: {Short(dropped)}; {nA} angles, {nD} distances, {nZ} azimuths excluded. The rest is adjusted normally."));
     }
 
     /// <summary>Nghịch đảo ma trận nhỏ (Gauss–Jordan chọn trụ).</summary>

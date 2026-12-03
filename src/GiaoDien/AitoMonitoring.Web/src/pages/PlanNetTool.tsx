@@ -33,7 +33,7 @@ const PN = {
     iAng: { empty: 'Thiếu góc', format: 'Không đọc được góc theo đơn vị đang chọn', min: 'Phút ≥ 60', sec: 'Giây ≥ 60', range: 'Góc phải trong [0°, 360°)' } as Record<string, string>,
     swapHint: 'Cột X và Y có vẻ bị đảo (VN-2000: X lớn hơn Y).', swap: 'Đổi X ↔ Y',
     sumPts: (n: number) => `${n} điểm`, sumKnown: (n: number) => `${n} điểm có tọa độ`, sumNew: (n: number) => `${n} điểm mới`, sumObs: (a: number, d: number, z: number) => `${a} góc · ${d} cạnh · ${z} phương vị`,
-    sumRed: (n: number) => `số trị đo thừa ${n}`, connOk: 'lưới liên thông', connBad: (k: number) => `lưới tách thành ${k} phần`, errCells: (n: number) => `${n} ô cần sửa`,
+    sumRed: (n: number) => `số trị đo thừa ${n}`, connOk: 'lưới liên thông', connBad: (k: number) => `lưới hở ${k} phần – phần không nối / không có gốc sẽ không tính`, errCells: (n: number) => `${n} ô cần sửa`,
     needAz: 'Chỉ có 1 điểm gốc: cần thêm phương vị đo hoặc điểm gốc thứ hai.', needXy: 'Chưa có điểm gốc.', needXyFree: 'Cần ít nhất 2 mốc có tọa độ để định vị lưới tự do.', needDist: 'Cần ít nhất một cạnh đo (tỷ lệ lưới).',
     pre: 'Kiểm tra sơ bộ (trước bình sai)', preTri: (ok: number, n: number) => `Khép tam giác: ${ok}/${n} đạt`, preSt: (ok: number, n: number) => `Khép vòng tại điểm: ${ok}/${n} đạt`,
     preWorst: (s: string, w: string, l: string) => `lớn nhất ${s}: W = ${w}″ (giới hạn ±${l}″)`,
@@ -73,7 +73,7 @@ const PN = {
     iAng: { empty: 'Missing angle', format: 'Cannot read the angle in the selected unit', min: 'Minutes ≥ 60', sec: 'Seconds ≥ 60', range: 'Angle must be in [0°, 360°)' } as Record<string, string>,
     swapHint: 'X and Y look swapped (VN-2000: X is larger than Y).', swap: 'Swap X ↔ Y',
     sumPts: (n: number) => `${n} points`, sumKnown: (n: number) => `${n} with coordinates`, sumNew: (n: number) => `${n} new points`, sumObs: (a: number, d: number, z: number) => `${a} angles · ${d} distances · ${z} azimuths`,
-    sumRed: (n: number) => `redundancy ${n}`, connOk: 'network connected', connBad: (k: number) => `network split into ${k} parts`, errCells: (n: number) => `${n} cells to fix`,
+    sumRed: (n: number) => `redundancy ${n}`, connOk: 'network connected', connBad: (k: number) => `open network, ${k} parts – parts not linked / without fixed points are skipped`, errCells: (n: number) => `${n} cells to fix`,
     needAz: 'Only 1 fixed point: add a measured azimuth or a second fixed point.', needXy: 'No fixed point yet.', needXyFree: 'At least 2 benchmarks with coordinates are needed to position a free network.', needDist: 'At least one distance is needed (network scale).',
     pre: 'Pre-check (before adjustment)', preTri: (ok: number, n: number) => `Triangle closures: ${ok}/${n} passed`, preSt: (ok: number, n: number) => `Station closures: ${ok}/${n} passed`,
     preWorst: (s: string, w: string, l: string) => `largest ${s}: W = ${w}″ (limit ±${l}″)`,
@@ -383,7 +383,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             <span>{L.sumPts(parsed.names.length)}</span><span>{L.sumKnown(parsed.known)}</span><span>{L.sumNew(parsed.newPts)}</span>
             <span>{L.sumObs(parsed.okA.length, parsed.okD.length, parsed.okZ.length)}</span>
             <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L.sumRed(parsed.redundancy)}</span>
-            <span className={parsed.comps <= 1 ? 'ok' : 'bad'}>{parsed.comps <= 1 ? '✓ ' + L.connOk : '✗ ' + L.connBad(parsed.comps)}</span>
+            <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? '✓ ' + L.connOk : '⚠ ' + L.connBad(parsed.comps)}</span>
             {parsed.need.map(s => <span key={s} className="bad">{s}</span>)}
             {parsed.errorCount > 0 && <span className="bad">⚠ {L.errCells(parsed.errorCount)}</span>}
           </div>}

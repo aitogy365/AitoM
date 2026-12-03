@@ -474,7 +474,7 @@ const LNL = {
     iW: 'Phải là số dương', iWInt: 'Số trạm máy thường là số nguyên – kiểm tra lại (hoặc chọn "Chiều dài")', iNoNet: 'Điểm không có trong chênh cao đo',
     iNoLink: (a: string, b: string) => `Không có chênh cao đo giữa ${a} và ${b}`, iDupObs: 'Đoạn đo lặp lại (cùng hai điểm) – vẫn dùng cả hai',
     sumPts: (n: number) => `${n} điểm`, sumBench: (n: number) => `${n} mốc gốc`, sumObs: (n: number) => `${n} chênh cao`, sumNew: (n: number) => `${n} điểm cần xác định`,
-    sumRed: (n: number) => `số trị đo thừa ${n}`, connOk: 'lưới liên thông', connBad: (k: number) => `lưới tách thành ${k} phần`, hang: (s: string) => `điểm treo: ${s}`,
+    sumRed: (n: number) => `số trị đo thừa ${n}`, connOk: 'lưới liên thông', connBad: (k: number) => `lưới hở ${k} phần – phần không nối / không có gốc sẽ không tính`, hang: (s: string) => `điểm treo: ${s}`,
     benchMissing: (s: string) => `mốc gốc chưa có trong chênh cao đo: ${s}`, errCells: (n: number) => `${n} ô cần sửa`,
     hintMm: 'Chênh cao có vẻ tính bằng mm (giá trị lớn).', toMm: 'Đổi sang mm', hintM: 'Chênh cao có vẻ tính bằng m (giá trị rất nhỏ).', toM: 'Đổi sang m',
     hintLen: 'Cột trọng số có số lẻ – có thể là chiều dài tuyến (km).', toLen: 'Tính theo chiều dài', hintSt: 'Cột trọng số toàn số nguyên nhỏ – có thể là số trạm máy.', toSt: 'Tính theo trạm đo',
@@ -504,7 +504,7 @@ const LNL = {
     iW: 'Must be a positive number', iWInt: 'Station counts are usually integers – check (or choose "Length")', iNoNet: 'Point not in the height differences',
     iNoLink: (a: string, b: string) => `No measured height difference between ${a} and ${b}`, iDupObs: 'Repeated segment (same two points) – both are used',
     sumPts: (n: number) => `${n} points`, sumBench: (n: number) => `${n} reference points`, sumObs: (n: number) => `${n} height differences`, sumNew: (n: number) => `${n} unknown points`,
-    sumRed: (n: number) => `redundancy ${n}`, connOk: 'network connected', connBad: (k: number) => `network split into ${k} parts`, hang: (s: string) => `hanging points: ${s}`,
+    sumRed: (n: number) => `redundancy ${n}`, connOk: 'network connected', connBad: (k: number) => `open network, ${k} parts – parts not linked / without fixed points are skipped`, hang: (s: string) => `hanging points: ${s}`,
     benchMissing: (s: string) => `reference points not in the observations: ${s}`, errCells: (n: number) => `${n} cells to fix`,
     hintMm: 'Height differences look like millimetres (large values).', toMm: 'Switch to mm', hintM: 'Height differences look like metres (very small values).', toM: 'Switch to m',
     hintLen: 'The weight column has decimals – it may be line length (km).', toLen: 'Weight by length', hintSt: 'The weight column holds small integers – it may be station counts.', toSt: 'Weight by stations',
@@ -727,7 +727,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
           {parsed.names.length > 0 && tab !== 'diagram' && <div className="ln-summary">
             <span>{L2.sumPts(parsed.names.length)}</span><span>{L2.sumBench(parsed.bench.length)}</span><span>{L2.sumObs(parsed.obs.length)}</span><span>{L2.sumNew(parsed.unknown)}</span>
             <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L2.sumRed(parsed.redundancy)}</span>
-            <span className={parsed.comps <= 1 ? 'ok' : 'bad'}>{parsed.comps <= 1 ? '✓ ' + L2.connOk : '✗ ' + L2.connBad(parsed.comps)}</span>
+            <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? '✓ ' + L2.connOk : '⚠ ' + L2.connBad(parsed.comps)}</span>
             {parsed.hanging.length > 0 && <span className="warn">{L2.hang(parsed.hanging.slice(0, 8).join(', ') + (parsed.hanging.length > 8 ? '…' : ''))}</span>}
             {parsed.benchMissing.length > 0 && <span className="bad">{L2.benchMissing(parsed.benchMissing.join(', '))}</span>}
             {parsed.errorCount > 0 && <span className="bad">⚠ {L2.errCells(parsed.errorCount)}</span>}

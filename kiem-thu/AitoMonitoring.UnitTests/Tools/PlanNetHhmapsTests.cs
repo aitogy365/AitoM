@@ -262,4 +262,33 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         var ex = Assert.Throws<ToolException>(() => PlanNet.Adjust(known, a, d, [], opt with { Slope = true }));
         Assert.Contains("thiên đỉnh", ex.Message);
     }
+
+    [Fact] // 03/12/2026 (chủ dự án): lưới hở / thừa điểm gốc vẫn bình sai bình thường – kết quả phần chính không đổi, trị đo liên quan bị loại và ghi rõ
+    public void LuoiHo_ThuaDiemGoc_KetQuaPhanChinhKhongDoi()
+    {
+        var r0 = PlanNet.Adjust([new("TC1", 1429644.546, 277440.123)], Angles, Dists, [new("TC1", "TC3", Dms(43, 6, 59.00))], DepOpt);
+        // cụm hở DH-1, DH-2, DH-3 (không nối lưới chính, không có gốc) + điểm gốc thừa GPS70441 không có trị đo
+        List<PnAngle> ang = [.. Angles, new("DH-1", "DH-2", "DH-3", 90)];
+        List<PnDist> dis = [.. Dists, new("DH-1", "DH-2", 100), new("DH-2", "DH-3", 120)];
+        var r = PlanNet.Adjust([new("TC1", 1429644.546, 277440.123), new("GPS70441", 1430000, 278000)], ang, dis, [new("TC1", "TC3", Dms(43, 6, 59.00))], DepOpt);
+        Assert.Equal(r0.Mo, r.Mo, 9);
+        Assert.Equal(r0.Dof, r.Dof);
+        var a = r0.Points.ToDictionary(p => p.Point); var b = r.Points.ToDictionary(p => p.Point);
+        Assert.Equal(a.Keys.OrderBy(x => x), b.Keys.OrderBy(x => x));
+        foreach (var k in a.Keys) { Assert.Equal(a[k].X, b[k].X, 6); Assert.Equal(a[k].Y, b[k].Y, 6); }
+        Assert.Contains(r.Warnings, w => w.Contains("Lưới hở") && w.Contains("DH-1") && w.Contains("loại 1 góc, 2 cạnh"));
+        Assert.Contains(r.Warnings, w => w.Contains("GPS70441") && w.Contains("không có trị đo"));
+    }
+
+    [Fact] // điểm chỉ có một hướng ngắm (không tính được tọa độ gần đúng) → loại góc liên quan, phần còn lại vẫn bình sai
+    public void DiemThieuTriDo_LoaiGocLienQuan_VanBinhSai()
+    {
+        var r0 = PlanNet.Adjust([new("TC1", 1429644.546, 277440.123)], Angles, Dists, [new("TC1", "TC3", Dms(43, 6, 59.00))], DepOpt);
+        var a0 = Angles[0];
+        List<PnAngle> ang = [.. Angles, new(a0.Left, a0.Mid, "XA", 12.5)];
+        var r = PlanNet.Adjust([new("TC1", 1429644.546, 277440.123)], ang, Dists, [new("TC1", "TC3", Dms(43, 6, 59.00))], DepOpt);
+        Assert.Equal(r0.Mo, r.Mo, 9);
+        Assert.DoesNotContain(r.Points, p => p.Point == "XA");
+        Assert.Contains(r.Warnings, w => w.Contains("XA") && w.Contains("loại 1 góc"));
+    }
 }

@@ -11,23 +11,6 @@ public sealed class ExcavationThesisTests(ITestOutputHelper log)
 {
     private static readonly DateTimeOffset D1 = new(2012, 5, 1, 0, 0, 0, TimeSpan.Zero), D2 = new(2012, 5, 8, 0, 0, 0, TimeSpan.Zero);
 
-    [Fact] // (2.1)–(2.7), (2.8)–(2.10), (3.3)–(3.4), Bảng 4.2
-    public void Design_formulas()
-    {
-        var z = ExDesign.Zone(20, 30, 10, 30, 0.5, null);
-        var t = Math.Tan(30 * Math.PI / 180);
-        Assert.Equal(20 * t, z.Bo, 9);
-        Assert.Equal(30 * (5 + 40) / 300.0, z.Sw2!.Value, 9);
-        Assert.Equal((0.5 + 4.5) * t / 10, z.Smax!.Value, 9);
-        Assert.Equal(10 / (Math.Sqrt(2 * Math.PI) * t), z.Di, 9);
-        Assert.Equal(0.17, ExDesign.RequiredAccuracy(1, 3), 2);
-        var lv = ExDesign.Leveling(2, 2);
-        Assert.Equal(2 / Math.Sqrt(10), lv.MBase, 9); Assert.Equal(4 / Math.Sqrt(10), lv.MObs, 9);
-        var hz = ExDesign.Horizontal(5, 2);
-        Assert.Equal(5 / Math.Sqrt(5), hz.MBase, 9);
-        Assert.Equal("WARN", ExDesign.ControlLevel(3.5, 3, 5)); Assert.Equal("STOP", ExDesign.ControlLevel(5, 3, 5)); Assert.Equal("NORMAL", ExDesign.ControlLevel(2.9, 3, 5));
-    }
-
     [Fact] // Bảng 2.1–2.5: đáy ống ổn định, hiệu chỉnh sai số khép đỉnh ống (+3 mm) → −14.7 / −20.5 / −32.0
     public void Magnet_bottom_stable_matches_table_2_5()
     {

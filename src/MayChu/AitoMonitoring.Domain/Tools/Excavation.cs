@@ -65,53 +65,6 @@ public static class ExStat
     }
 }
 
-// ================================================================ 1. Thiết kế quan trắc hố đào (luận án §2.1.3–2.1.4, §2.2.2.2, §3.1.4, Bảng 4.2)
-public sealed record ExZone(double Bo, double? Sw2, double? Vo, double? Smax, double Di, double? Imax, double TanFactor);
-public sealed record ExNetAccuracy(double MTotal, double MBase, double MObs);
-public sealed record ExControl(string Item, double MonitorCm, double DesignCm, double? MeasuredCm, string Level);
-
-public static class ExDesign
-{
-    /// <summary>
-    /// Vùng ảnh hưởng quanh hố đào (2.1)–(2.5): B₀ = H·tg(45° − φ/2); S_w2 = B_j·(0,5h₀ + 0,4h₀²)/300; V₀ = S_w1 + S_w2;
-    /// S_max = V₀·tg(45° − φ/2)/h₀; D_i = h₀ / (√(2π)·tg(45° − φ/2)); I_max = 1,53·V₀·tg²(45° − φ/2)/h₀. Đơn vị m, m³/m.
-    /// </summary>
-    public static ExZone Zone(double wallDepthH, double phiDeg, double excavationDepth, double? width, double? sw1, double? sw2Given)
-    {
-        if (!(wallDepthH > 0) || !(excavationDepth > 0)) throw new ToolException(Lx.T("Độ sâu tường chắn H và độ sâu hố đào h₀ phải dương.", "Wall depth H and excavation depth h₀ must be positive."));
-        if (!(phiDeg > 0 && phiDeg < 90)) throw new ToolException(Lx.T("Góc ma sát trong φ phải trong khoảng (0°, 90°).", "Friction angle φ must be within (0°, 90°)."));
-        var t = Math.Tan(ExStat.Rad(45 - phiDeg / 2));
-        var sw2 = sw2Given ?? (width is > 0 ? width.Value * (0.5 * excavationDepth + 0.4 * excavationDepth * excavationDepth) / 300 : null);
-        double? vo = sw1 is { } s1 && sw2 is { } s2 ? s1 + s2 : null;
-        return new ExZone(wallDepthH * t, sw2, vo, vo / excavationDepth * t, excavationDepth / (Math.Sqrt(2 * Math.PI) * t), vo is { } v ? 1.53 * v * t * t / excavationDepth : null, t);
-    }
-
-    /// <summary>Yêu cầu độ chính xác theo giá trị dự báo giữa hai chu kỳ (2.6)/(3.1): m ≤ |S| / (2ε) (ε = 3 ⇒ m ≤ 0,17·|S|).</summary>
-    public static double RequiredAccuracy(double predicted, double eps = 3) => Math.Abs(predicted) / (2 * eps);
-
-    /// <summary>Lưới độ cao (2.8)–(2.10): m_H0 = m_S/√2; m_kc = m_S/√(2(1+k²)); m_qt = k·m_S/√(2(1+k²)).</summary>
-    public static ExNetAccuracy Leveling(double mS, double k)
-    { var m0 = mS / Math.Sqrt(2); var kc = m0 / Math.Sqrt(1 + k * k); return new ExNetAccuracy(m0, kc, k * kc); }
-
-    /// <summary>Lưới mặt bằng (3.3)–(3.4): m_qCS = m_q/√(1+k²); m_qQT = k·m_q/√(1+k²).</summary>
-    public static ExNetAccuracy Horizontal(double mq, double k)
-    { var cs = mq / Math.Sqrt(1 + k * k); return new ExNetAccuracy(mq, cs, k * cs); }
-
-    /// <summary>Cấp đo lún TCVN 9360 (cấp I ±1, II ±2, III ±5 mm): cấp thấp nhất vẫn đạt độ chính xác yêu cầu.</summary>
-    public static string LevelingGrade(double mS) => mS >= 5 ? "III" : mS >= 2 ? "II" : mS >= 1 ? "I" : Lx.T("cao hơn cấp I", "above grade I");
-    /// <summary>Cấp đo chuyển dịch ngang (Bảng 3.1): cấp 1: 1–5 mm, cấp 2: 5–10 mm, cấp 3: 10–15 mm.</summary>
-    public static string HorizontalGrade(double mq) => mq >= 10 ? "3" : mq >= 5 ? "2" : mq >= 1 ? "1" : Lx.T("cao hơn cấp 1", "above grade 1");
-
-    /// <summary>Bảng 4.2 – trị giám sát khống chế / trị thiết kế (cm) theo cấp công trình hố đào (1 hoặc 2).</summary>
-    public static IReadOnlyList<(string Key, double Monitor, double Design)> ControlValues(int grade) => grade == 2
-        ? [("TOP", 6, 10), ("BODY", 8, 12), ("GROUND", 6, 10)]
-        : [("TOP", 3, 5), ("BODY", 5, 8), ("GROUND", 3, 5)];
-
-    /// <summary>So số đo với Bảng 4.2: dưới trị giám sát = NORMAL; đạt trị giám sát = WARN (tăng gấp đôi tần suất quan trắc); đạt trị thiết kế = STOP.</summary>
-    public static string ControlLevel(double measuredCm, double monitorCm, double designCm) =>
-        Math.Abs(measuredCm) >= designCm ? "STOP" : Math.Abs(measuredCm) >= monitorCm ? "WARN" : "NORMAL";
-}
-
 // ================================================================ 2. Lún theo lớp – đĩa từ kết hợp thủy chuẩn đỉnh ống (§2.3–2.4, (2.16)–(2.24))
 public sealed record ExMagRead(DateTimeOffset T, string Point, double DistFromTop);
 public sealed record ExMagRow(string Point, DateTimeOffset T, double Dist, double Height, double SRaw, double? Correction, double S);

@@ -11,7 +11,7 @@ export const ART_GROUP: Record<string, ArtGroup> = {
   'level-fixed': 'geo', 'level-free': 'geo', 'plan-fixed': 'geo', 'plan-free': 'geo',
   settlement: 'settle', 'fc-embankment': 'settle', 'fc-structure': 'settle', 'fc-excavation': 'settle',
   'tank-653': 'tank', geoconvert: 'convert',
-  'ex-design': 'exc', 'ex-magnet': 'exc', 'ex-incl': 'exc', 'ex-wall': 'exc', 'ex-model': 'exc',
+  'ex-magnet': 'exc', 'ex-incl': 'exc', 'ex-wall': 'exc', 'ex-model': 'exc',
 }
 export const artColor = (id: string) => GROUP_COLOR[ART_GROUP[id] ?? 'dam']
 
@@ -144,12 +144,6 @@ function draw(id: string, c: string): ReactNode {
       <Arrow x1={104} y1={72} x2={138} y2={72} c={c} />
       <Tag c={c} t="φ,λ → X,Y" /></>
     // ================= Hố đào – tầng hầm
-    case 'ex-design': return <>
-      <path d="M14 50 H226" stroke={INK} strokeWidth="2" {...P} /><path d="M82 50 V122 H158 V50" fill="#f6f1e7" stroke={INK} strokeWidth="2" {...P} />
-      <path d="M158 50 V122" stroke={INK} strokeWidth="4" {...P} /><path d="M158 122 L214 50" stroke={c} strokeWidth="2.2" strokeDasharray="6 4" {...P} />
-      <path d="M158 38 H214" stroke={c} strokeWidth="1.5" {...P} /><path d="M158 33 V43 M214 33 V43" stroke={c} strokeWidth="1.5" {...P} /><text x="178" y="32" fontSize="12" fill={c} fontWeight="700">B₀</text>
-      <path d="M158 100 A22 22 0 0 0 172 104" stroke={INK} strokeWidth="1.2" {...P} />
-      <Tag c={c} t="tg(45°−φ/2)" /></>
     case 'ex-magnet': return <>
       <path d="M14 34 H226" stroke={INK} strokeWidth="2" {...P} /><rect x="112" y="30" width="16" height="96" fill="#fff" stroke={INK} strokeWidth="2" />
       {[52, 74, 96, 118].map((y, i) => <g key={y}><ellipse cx="120" cy={y} rx="22" ry="5" fill="none" stroke={c} strokeWidth="2.5" /><Arrow x1={158} y1={y - 8} x2={158} y2={y - 8 + (12 - i * 3)} c={c} w={2} /></g>)}

@@ -33,10 +33,6 @@ public sealed class ExToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
     public async Task Sau_the_ho_dao_va_bao_cao()
     {
         var c = Client();
-        var design = new { name = "Hố đào (giả định)", wallDepth = 20.0, phi = 30.0, excDepth = 10.0, width = 30.0, sw1 = 0.5, predSettle = 6.0, predDisp = 15.0, eps = 3.0, k = 2.0, grade = 1, measTop = 35.0, measBody = 20.0, measGround = 10.0 };
-        var jd = await Ok(await c.PostAsJsonAsync("/api/v1/tools/ex/design", design)); Shape(jd);
-        Assert.Contains(jd.GetProperty("summary").EnumerateArray(), s => s.GetString()!.Contains("gấp đôi"));
-
         var mag = new
         {
             name = "Ống đĩa từ (luận án Bảng 2.1–2.5)", mode = "STABLE", h0 = 0.0, refCode = "REF",
@@ -75,10 +71,11 @@ public sealed class ExToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var corr = new { mode = "CORR", xName = "H", yName = "S", pairs = Enumerable.Range(0, 20).Select(i => new { x = (double)i, y = 2.0 * i + Math.Sin(i) }) };
         Shape(await Ok(await c.PostAsJsonAsync("/api/v1/tools/ex/model", corr)));
 
-        // 03/12/2026: chủ dự án xóa module "Hư hại công trình lân cận" – API không còn
+        // 03/12/2026: chủ dự án xóa module "Hư hại công trình lân cận" và "Thiết kế quan trắc hố đào" – API không còn
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await c.PostAsJsonAsync("/api/v1/tools/ex/design", new { wallDepth = 20.0 })).StatusCode);
         Assert.Equal(System.Net.HttpStatusCode.NotFound, (await c.PostAsJsonAsync("/api/v1/tools/ex/damage", new { spans = Array.Empty<object>() })).StatusCode);
 
-        foreach (var (tool, body) in new (string, object)[] { ("design", design), ("magnet", mag), ("incl", incl), ("wall", wall), ("model", time) })
+        foreach (var (tool, body) in new (string, object)[] { ("magnet", mag), ("incl", incl), ("wall", wall), ("model", time) })
         {
             var rp = await c.PostAsJsonAsync($"/api/v1/tools/ex/{tool}/report?format=pdf", body);
             Assert.True(rp.IsSuccessStatusCode, $"{tool}: {(int)rp.StatusCode} {await rp.Content.ReadAsStringAsync()}");

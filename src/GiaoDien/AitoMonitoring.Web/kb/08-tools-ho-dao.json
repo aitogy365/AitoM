@@ -19,8 +19,8 @@
     "adfb"
    ],
    "answer": {
-    "vi": "Nhóm 5 thẻ cho quan trắc hố đào sâu và tầng hầm nhà cao tầng (theo luận án TS Trần Ngọc Đông 2014): Thiết kế quan trắc hố đào, Lún theo lớp – đĩa từ, Inclinometer + trắc địa, Chuyển dịch ngang tường vây, Mô hình biến dạng. Dán số liệu từ Excel, máy chủ không lưu; kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
-    "en": "Five cards for deep excavation and basement monitoring: design, magnet extensometer, inclinometer + geodetic, wall displacement, deformation models."
+    "vi": "Nhóm 4 thẻ cho quan trắc hố đào sâu và tầng hầm nhà cao tầng (theo luận án TS Trần Ngọc Đông 2014): Lún theo lớp – đĩa từ, Inclinometer + trắc địa, Chuyển dịch ngang tường vây, Mô hình biến dạng. Dán số liệu từ Excel, máy chủ không lưu; kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
+    "en": "Four cards for deep excavation and basement monitoring: magnet extensometer, inclinometer + geodetic, wall displacement, deformation models."
    },
    "steps": [
     {
@@ -34,47 +34,7 @@
     }
    ],
    "related": [
-    "ex-design"
-   ]
-  },
-  {
-   "id": "ex-design",
-   "kind": "tool",
-   "route": "tools/ex-design",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Thiết kế quan trắc hố đào",
-    "en": "Tools – Excavation monitoring design"
-   },
-   "keys": [
-    "vung anh huong ho dao",
-    "pham vi anh huong lun",
-    "b0 di smax",
-    "do chinh xac quan trac lun yeu cau",
-    "ms 0.17s",
-    "tri khong che ho dao",
-    "tri giam sat tri thiet ke",
-    "bang 4.2",
-    "tang gap doi tan suat quan trac",
-    "cap luoi k"
-   ],
-   "answer": {
-    "vi": "Nhập độ sâu tường H, góc ma sát φ, độ sâu hố đào h₀ (tùy chọn bề rộng B_j, S_w1): tính phạm vi ảnh hưởng B₀ = H·tg(45°−φ/2), vùng lún nghiêm trọng D_i, lún lớn nhất S_max. Nhập độ lún / chuyển dịch dự báo giữa 2 chu kỳ: sai số cho phép m = |S|/(2ε) (ε = 3 ⇒ 0,17·S), sai số lưới cơ sở và lưới quan trắc theo k, cấp đo. Nhập số đo đỉnh tường, thân tường, lún mặt đất: so trị giám sát / trị thiết kế (Bảng 4.2) – đạt trị giám sát thì tăng gấp đôi tần suất, đạt trị thiết kế thì dừng thi công.",
-    "en": "Influence zone B₀, critical zone D_i, S_max; required accuracy |S|/(2ε) and network levels; control vs monitoring/design values (Table 4.2)."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Thiết kế quan trắc hố đào."
-    },
-    {
-     "vi": "Điền các ô thông số (có thể chỉ điền một nhóm)."
-    },
-    {
-     "vi": "Tính → đọc kết luận."
-    }
-   ],
-   "related": [
-    "ex-chung"
+    "ex-magnet"
    ]
   },
   {

@@ -6,9 +6,6 @@ using AitoMonitoring.Infrastructure.Persistence;
 namespace AitoMonitoring.Api.Tools;
 
 // ---- hợp đồng nhập nhóm "Hố đào – tầng hầm" (số liệu nhập tay, không lưu)
-public sealed record ExDesignIn(string? Name, double WallDepth, double Phi, double ExcDepth, double? Width, double? Sw1, double? Sw2,
-    double? PredSettle, double? PredDisp, double Eps = 3, double K = 2, int Grade = 1, double? MeasTop = null, double? MeasBody = null, double? MeasGround = null);
-
 public sealed record ExMagReadIn(DateTimeOffset T, string Point, double Dist);
 public sealed record ExMagTopIn(DateTimeOffset T, double H);
 public sealed record ExMagIn(string? Name, string Mode, double H0, string? RefCode, List<ExMagReadIn>? Reads, List<ExMagTopIn>? Top);
@@ -32,7 +29,7 @@ public sealed record ExModelIn(string? Name, string Mode, string? Kind, List<ExS
 
 /// <summary>
 /// Tools – nhóm "Hố đào – tầng hầm" (chủ dự án 03/12/2026: bổ sung các bài toán của tài liệu "tl1" – luận án TS Trần Ngọc Đông 2014 – mà AitoMonitoring chưa có).
-/// 5 thẻ (03/12/2026 bỏ "Hư hại công trình lân cận"): thiết kế quan trắc hố đào, lún theo lớp (đĩa từ + thủy chuẩn), Inclinometer + trắc địa, chuyển dịch ngang tường vây, mô hình biến dạng, hư hại công trình lân cận.
+/// 4 thẻ (03/12/2026 chủ dự án bỏ "Hư hại công trình lân cận" và "Thiết kế quan trắc hố đào"): lún theo lớp (đĩa từ + thủy chuẩn), Inclinometer + trắc địa, chuyển dịch ngang tường vây, mô hình biến dạng.
 /// Không lưu số liệu; giới hạn theo bậc như các thẻ Tools khác; đầu ra theo khuôn chung DsOut (giao diện = báo cáo PDF/Word/Excel).
 /// </summary>
 public static partial class ToolsEndpoints
@@ -40,8 +37,6 @@ public static partial class ToolsEndpoints
     public static IEndpointRouteBuilder MapExToolsEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1/tools/ex").AllowAnonymous().RequireCsrfHeaderOnWrites();
-        g.MapPost("/design", (HttpContext http, ExDesignIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "ex-design", ct, _ => Results.Ok(SolveExDesign(r))));
         g.MapPost("/magnet", (HttpContext http, ExMagIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "ex-magnet", ct, lim => { Check((r.Reads?.Count ?? 0) + (r.Top?.Count ?? 0), x => x.HstRows, Readings, lim); return Results.Ok(SolveExMagnet(r)); }));
         g.MapPost("/incl", (HttpContext http, ExIclIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
@@ -62,7 +57,6 @@ public static partial class ToolsEndpoints
             {
                 body = tool switch
                 {
-                    "design" => await http.Request.ReadFromJsonAsync<ExDesignIn>(opts, ct),
                     "magnet" => await http.Request.ReadFromJsonAsync<ExMagIn>(opts, ct),
                     "incl" => await http.Request.ReadFromJsonAsync<ExIclIn>(opts, ct),
                     "wall" => await http.Request.ReadFromJsonAsync<ExWallIn>(opts, ct),
@@ -78,7 +72,7 @@ public static partial class ToolsEndpoints
                     "Word / Excel export is for users who left an email (free). Click \"Unlock for free\"."));
                 var (o, name) = body switch
                 {
-                    ExDesignIn d => (SolveExDesign(d), d.Name), ExMagIn m => (SolveExMagnet(m), m.Name), ExIclIn i => (SolveExIncl(i), i.Name),
+                    ExMagIn m => (SolveExMagnet(m), m.Name), ExIclIn i => (SolveExIncl(i), i.Name),
                     ExWallIn w => (SolveExWall(w), w.Name), ExModelIn md => (SolveExModel(md), md.Name),
                     _ => throw new ToolException(Lx.T("Bài toán không hỗ trợ.", "Unsupported tool.")),
                 };

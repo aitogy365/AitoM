@@ -6,18 +6,17 @@ import { DsResult, type DsApi } from './DsTools'
 
 /**
  * Tools – nhóm "Hố đào – tầng hầm" (chủ dự án 03/12/2026: bổ sung các bài toán của tài liệu "tl1" – luận án TS Trần Ngọc Đông 2014 – chưa có trong AitoMonitoring).
- * 5 thẻ (03/12/2026 bỏ thẻ "Hư hại công trình lân cận" theo chủ dự án): thiết kế quan trắc hố đào · lún theo lớp (đĩa từ + thủy chuẩn) · Inclinometer + trắc địa miệng ống · chuyển dịch ngang tường vây · mô hình biến dạng · hư hại công trình lân cận.
+ * 4 thẻ (03/12/2026 chủ dự án bỏ "Hư hại công trình lân cận" và "Thiết kế quan trắc hố đào"): lún theo lớp (đĩa từ + thủy chuẩn) · Inclinometer + trắc địa miệng ống · chuyển dịch ngang tường vây · mô hình biến dạng.
  * Kết quả theo khuôn chung DsResult (= báo cáo PDF/Word/Excel). Số liệu không lưu trên máy chủ. Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
-export const EX_IDS = ['ex-design', 'ex-magnet', 'ex-incl', 'ex-wall', 'ex-model'] as const
+export const EX_IDS = ['ex-magnet', 'ex-incl', 'ex-wall', 'ex-model'] as const
 export type ExId = typeof EX_IDS[number]
 
 export const EX_TEXT = {
   vi: {
-    names: { 'ex-design': 'Thiết kế quan trắc hố đào', 'ex-magnet': 'Lún theo lớp – đĩa từ', 'ex-incl': 'Inclinometer + trắc địa', 'ex-wall': 'Chuyển dịch ngang tường vây', 'ex-model': 'Mô hình biến dạng' } as Record<ExId, string>,
-    fields: { 'ex-design': 'Hố đào – tầng hầm', 'ex-magnet': 'Hố đào – tầng hầm', 'ex-incl': 'Hố đào – tầng hầm', 'ex-wall': 'Hố đào – tầng hầm', 'ex-model': 'Hố đào – tầng hầm' } as Record<ExId, string>,
+    names: { 'ex-magnet': 'Lún theo lớp – đĩa từ', 'ex-incl': 'Inclinometer + trắc địa', 'ex-wall': 'Chuyển dịch ngang tường vây', 'ex-model': 'Mô hình biến dạng' } as Record<ExId, string>,
+    fields: { 'ex-magnet': 'Hố đào – tầng hầm', 'ex-incl': 'Hố đào – tầng hầm', 'ex-wall': 'Hố đào – tầng hầm', 'ex-model': 'Hố đào – tầng hầm' } as Record<ExId, string>,
     sums: {
-      'ex-design': 'Vùng ảnh hưởng lún quanh hố đào (B₀, D_i, S_max), yêu cầu độ chính xác đo lún / chuyển dịch và các bậc lưới, so số đo với trị giám sát – trị thiết kế hố đào.',
       'ex-magnet': 'Lún các lớp đất bằng đĩa từ: đáy ống ổn định (hiệu chỉnh sai số khép bằng thủy chuẩn đỉnh ống) hoặc không ổn định (lấy đỉnh ống làm chuẩn).',
       'ex-incl': 'Chuyển dịch tường theo chiều sâu từ số đọc A₀/A₁₈₀/B₀/B₁₈₀ hoặc chuyển dịch đã tính; hiệu chỉnh bằng chuyển dịch miệng ống đo trắc địa.',
       'ex-wall': 'Chuyển dịch vuông góc / dọc tường, mô hình chuyển dịch chung (tịnh tiến, xoay, tỉ lệ), đường thẳng theo cạnh, mặt phẳng đứng, kiểm định biến dạng; hợp nhiều trạm toàn đạc tự động.',
@@ -27,10 +26,6 @@ export const EX_TEXT = {
     step1: '1. Số liệu', step2: '2. Thông số', step3: '3. Kết quả', concl: 'Kết quả – tóm tắt dễ hiểu', eq: 'Phương trình / hàm số (hệ số đã tính):', inputs: 'Thông số nhập', notes: 'Ghi chú',
     expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.', meshT: '', minL: '', maxL: '',
     badNum: 'Không phải số', badDate: 'Ngày không đọc được', yes: 'có', no: 'không', date: 'Ngày đo', code: 'Mã', point: 'Điểm', inModel: 'Tham gia mô hình (có/không)',
-    // thiết kế
-    zone: 'Vùng ảnh hưởng quanh hố đào', H: 'Độ sâu tường chắn H (m)', phi: 'Góc ma sát trong φ (°)', h0: 'Độ sâu hố đào h₀ (m)', bj: 'Bề rộng hố móng B_j (m)', sw1: 'Tổn thất đất do thân tường S_w1 (m³/m)', sw2: 'Trồi đáy S_w2 (m³/m, trống = tính)',
-    acc: 'Yêu cầu độ chính xác', ps: 'Độ lún dự báo giữa 2 chu kỳ (mm)', pq: 'Chuyển dịch ngang dự báo giữa 2 chu kỳ (mm)', eps: 'Hệ số tin cậy ε', k: 'Hệ số giảm độ chính xác giữa 2 bậc lưới k',
-    ctl: 'Kiểm soát theo Bảng 4.2', grade: 'Cấp công trình hố đào', g1: 'Cấp 1', g2: 'Cấp 2', mt: 'Chuyển dịch đỉnh tường đo được (mm)', mb: 'Chuyển dịch lớn nhất thân tường (mm)', mg: 'Lún lớn nhất mặt đất (mm)',
     // đĩa từ
     mode: 'Trường hợp', stable: 'Đáy ống neo vào lớp ổn định (có mốc chuẩn đáy)', unstable: 'Đáy ống không ổn định – lấy đỉnh ống làm chuẩn', h0m: 'Độ cao mốc chuẩn đáy H₀ (m)', ref: 'Mã mốc chuẩn đáy',
     magReads: 'Số đọc đĩa từ – khoảng cách từ đỉnh ống (m)', dist: 'Đỉnh ống → nam châm (m)', topLev: 'Độ cao đỉnh ống đo thủy chuẩn (m)', hTop: 'H đỉnh ống (m)',
@@ -48,10 +43,9 @@ export const EX_TEXT = {
     fc: 'Thời điểm dự báo (cách nhau bởi dấu ;)', pairs: 'Cặp số liệu X – Y', xName: 'Tên X (nhân tố)', yName: 'Tên Y (chuyển dịch)',
   },
   en: {
-    names: { 'ex-design': 'Excavation monitoring design', 'ex-magnet': 'Layer settlement – magnets', 'ex-incl': 'Inclinometer + geodetic', 'ex-wall': 'Diaphragm wall displacement', 'ex-model': 'Deformation models' } as Record<ExId, string>,
-    fields: { 'ex-design': 'Excavation – basement', 'ex-magnet': 'Excavation – basement', 'ex-incl': 'Excavation – basement', 'ex-wall': 'Excavation – basement', 'ex-model': 'Excavation – basement' } as Record<ExId, string>,
+    names: { 'ex-magnet': 'Layer settlement – magnets', 'ex-incl': 'Inclinometer + geodetic', 'ex-wall': 'Diaphragm wall displacement', 'ex-model': 'Deformation models' } as Record<ExId, string>,
+    fields: { 'ex-magnet': 'Excavation – basement', 'ex-incl': 'Excavation – basement', 'ex-wall': 'Excavation – basement', 'ex-model': 'Excavation – basement' } as Record<ExId, string>,
     sums: {
-      'ex-design': 'Settlement influence zone around the excavation (B₀, D_i, S_max), required settlement / displacement accuracy and network levels, measurements versus monitoring and design values.',
       'ex-magnet': 'Layer settlement by magnet extensometer: stable bottom (closure corrected by levelling the casing top) or unstable bottom (casing top as reference).',
       'ex-incl': 'Wall displacement with depth from A0/A180/B0/B180 readings or computed displacements, corrected with the geodetic casing-top displacement.',
       'ex-wall': 'Normal / tangential wall displacement, common movement model (shift, rotation, scale), edge line, vertical plane, deformation test; multi-station robotic total station fusion.',
@@ -61,9 +55,6 @@ export const EX_TEXT = {
     step1: '1. Data', step2: '2. Parameters', step3: '3. Results', concl: 'Results – plain summary', eq: 'Equation / function (computed coefficients):', inputs: 'Input data', notes: 'Notes',
     expert: 'Results are computed from your data – they must be reviewed by a qualified engineer before technical decisions.', meshT: '', minL: '', maxL: '',
     badNum: 'Not a number', badDate: 'Unreadable date', yes: 'yes', no: 'no', date: 'Date', code: 'Code', point: 'Point', inModel: 'In model (yes/no)',
-    zone: 'Influence zone around the excavation', H: 'Retaining wall depth H (m)', phi: 'Friction angle φ (°)', h0: 'Excavation depth h₀ (m)', bj: 'Excavation width B_j (m)', sw1: 'Soil loss from wall S_w1 (m³/m)', sw2: 'Base heave S_w2 (m³/m, blank = computed)',
-    acc: 'Accuracy requirements', ps: 'Predicted settlement between epochs (mm)', pq: 'Predicted horizontal displacement between epochs (mm)', eps: 'Confidence factor ε', k: 'Accuracy reduction factor between network levels k',
-    ctl: 'Control per Table 4.2', grade: 'Excavation grade', g1: 'Grade 1', g2: 'Grade 2', mt: 'Measured wall top displacement (mm)', mb: 'Max wall body displacement (mm)', mg: 'Max ground settlement (mm)',
     mode: 'Case', stable: 'Casing bottom anchored in a stable stratum (bottom reference)', unstable: 'Unstable bottom – casing top as reference', h0m: 'Bottom reference height H₀ (m)', ref: 'Bottom reference code',
     magReads: 'Magnet readings – distance from the casing top (m)', dist: 'Top → magnet (m)', topLev: 'Levelled casing-top height (m)', hTop: 'Top H (m)',
     magHint: 'One row per reading: date – magnet code – top-to-magnet distance. Write the bottom reference with the code given in "Bottom reference code".',
@@ -115,7 +106,6 @@ export function ExTool({ id, office, onUnlock, lang, api }: { id: ExId; office: 
   return <div className="fc-tool ds-tool">
     <div className="tl-panel">
       <label className="fc-name">{t.project}<input value={name} onChange={e => setName(e.target.value)} maxLength={120} /></label>
-      {id === 'ex-design' && <DesignForm {...props} />}
       {id === 'ex-magnet' && <MagnetForm {...props} />}
       {id === 'ex-incl' && <InclForm {...props} />}
       {id === 'ex-wall' && <WallForm {...props} />}
@@ -124,27 +114,6 @@ export function ExTool({ id, office, onUnlock, lang, api }: { id: ExId; office: 
     </div>
     {res && <DsResult r={res} t={t} busy={busy} office={office} onExport={exp} />}
   </div>
-}
-
-// ---------------------------------------------------------------- 1. Thiết kế quan trắc hố đào
-function DesignForm({ t, busy, run, clear }: FormProps) {
-  const init = { H: '', phi: '', h0: '', bj: '', sw1: '', sw2: '', ps: '', pq: '', eps: '3', k: '2', grade: '1', mt: '', mb: '', mg: '' }
-  const [p, setP] = useState(init)
-  const set = (k: keyof typeof p) => (v: string) => { setP({ ...p, [k]: v }); clear() }
-  const sample = () => { setP({ H: '24', phi: '28', h0: '12', bj: '40', sw1: '0.6', sw2: '', ps: '6', pq: '15', eps: '3', k: '2', grade: '1', mt: '35', mb: '42', mg: '18' }); clear() }
-  return <>
-    <h3>{t.step2}</h3>
-    <fieldset className="ds-fs"><legend>{t.zone}</legend><div className="fc-params"><F label={t.H} value={p.H} set={set('H')} /><F label={t.phi} value={p.phi} set={set('phi')} /><F label={t.h0} value={p.h0} set={set('h0')} />
-      <F label={t.bj} value={p.bj} set={set('bj')} /><F label={t.sw1} value={p.sw1} set={set('sw1')} /><F label={t.sw2} value={p.sw2} set={set('sw2')} /></div></fieldset>
-    <fieldset className="ds-fs"><legend>{t.acc}</legend><div className="fc-params"><F label={t.ps} value={p.ps} set={set('ps')} /><F label={t.pq} value={p.pq} set={set('pq')} /><F label={t.eps} value={p.eps} set={set('eps')} /><F label={t.k} value={p.k} set={set('k')} /></div></fieldset>
-    <fieldset className="ds-fs"><legend>{t.ctl}</legend><div className="fc-params">
-      <label>{t.grade}<select value={p.grade} onChange={e => set('grade')(e.target.value)}><option value="1">{t.g1}</option><option value="2">{t.g2}</option></select></label>
-      <F label={t.mt} value={p.mt} set={set('mt')} /><F label={t.mb} value={p.mb} set={set('mb')} /><F label={t.mg} value={p.mg} set={set('mg')} /></div></fieldset>
-    <SolveBar t={t} busy={busy} onSample={sample} onClear={() => { setP(init); clear() }} onSolve={() => run({
-      wallDepth: n(p.H) ?? 0, phi: n(p.phi) ?? 0, excDepth: n(p.h0) ?? 0, width: n(p.bj) ?? null, sw1: n(p.sw1) ?? null, sw2: n(p.sw2) ?? null, predSettle: n(p.ps) ?? null, predDisp: n(p.pq) ?? null,
-      eps: n(p.eps) ?? 3, k: n(p.k) ?? 2, grade: p.grade === '2' ? 2 : 1, measTop: n(p.mt) ?? null, measBody: n(p.mb) ?? null, measGround: n(p.mg) ?? null,
-    })} />
-  </>
 }
 
 // ---------------------------------------------------------------- 2. Lún theo lớp – đĩa từ

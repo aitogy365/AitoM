@@ -451,7 +451,8 @@ const isLn = (id: ToolId) => id === 'level-fixed' || id === 'level-free'
 const LNL = {
   vi: {
     grade: 'Cấp lưới', closure: 'Chỉ tiêu sai số khép', perSt: 'mm/√trạm', perKm: 'mm/√km', project: 'Tên công trình', projectPh: 'LƯỚI KHỐNG CHẾ ĐỘ CAO',
-    custom: 'Tùy chọn', g1: 'Độ cao hạng I', g2: 'Độ cao hạng II', g3: 'Độ cao hạng III', g4: 'Độ cao hạng IV',
+    custom: 'Tùy chọn', g1: 'Độ cao hạng I', g2: 'Độ cao hạng II', g3: 'Độ cao hạng III', g4: 'Độ cao hạng IV', s1: 'Đo lún hạng 1', s2: 'Đo lún hạng 2', s3: 'Đo lún hạng 3',
+    terrain: 'Địa hình', flat: 'Bằng phẳng (< 15 trạm/km)', mount: 'Dốc núi (> 15 trạm/km)',
     method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do', autoDatum: 'Tự động định vị theo ổn định', stab: 'Tiêu chuẩn độ ổn định S', fromClass: 'Theo cấp đo lún',
     cls: (c: number, s: string) => `Cấp ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'SS trung phương theo', station: 'Trạm đo', length: 'Chiều dài',
     inUnits: 'Số liệu nhập', hIn: 'Độ cao', dhIn: 'Chênh cao', outFmt: 'Định dạng kết quả', hOut: 'Đơn vị độ cao', dhOut: 'Đơn vị chênh cao', errOut: 'Đơn vị sai số',
@@ -480,7 +481,8 @@ const LNL = {
   },
   en: {
     grade: 'Network grade', closure: 'Closure tolerance', perSt: 'mm/√station', perKm: 'mm/√km', project: 'Project name', projectPh: 'HEIGHT CONTROL NETWORK',
-    custom: 'Custom', g1: 'Levelling order I', g2: 'Levelling order II', g3: 'Levelling order III', g4: 'Levelling order IV',
+    custom: 'Custom', g1: 'Levelling order I', g2: 'Levelling order II', g3: 'Levelling order III', g4: 'Levelling order IV', s1: 'Settlement class 1', s2: 'Settlement class 2', s3: 'Settlement class 3',
+    terrain: 'Terrain', flat: 'Flat (< 15 stations/km)', mount: 'Hilly (> 15 stations/km)',
     method: 'Method', dep: 'Dependent', free: 'Free', autoDatum: 'Position automatically on stable benchmarks', stab: 'Stability criterion S', fromClass: 'From settlement class',
     cls: (c: number, s: string) => `Class ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'Weights by', station: 'Stations', length: 'Length',
     inUnits: 'Input data', hIn: 'Heights', dhIn: 'Height differences', outFmt: 'Result format', hOut: 'Height unit', dhOut: 'Height-difference unit', errOut: 'Error unit',
@@ -510,10 +512,14 @@ const LNL = {
 }
 type LnDict = typeof LNL.vi
 /** Cấp lưới (tài liệu "Chỉ tiêu độ chính xác lưới độ cao"): hạn sai khép c·√n mm theo số trạm máy. */
-// Chỉ tiêu sai số khép theo quy phạm thủy chuẩn quốc gia (chủ dự án 03/12/2026): km – hạng I 3√L, II 5√L, III 10√L, IV 20√L (mm, L km);
-// theo trạm – III 3√n, IV 6√n (vùng > 25 trạm/km), I/II quy đổi n ≈ 15 trạm/km (3/√15, 5/√15). Đổi Trạm đo ⇄ Chiều dài thì hệ số tự đổi, cấp lưới giữ nguyên.
-const GRADES: { key: 'g1' | 'g2' | 'g3' | 'g4'; st: number; km: number }[] = [{ key: 'g1', st: 0.77, km: 3 }, { key: 'g2', st: 1.29, km: 5 }, { key: 'g3', st: 3, km: 10 }, { key: 'g4', st: 6, km: 20 }]
-const gradeCoef = (g: string, byStation: boolean) => { const x = GRADES.find(y => y.key === g); return x ? String(byStation ? x.st : x.km) : null }
+// Chỉ tiêu sai số khép (chủ dự án 03/12/2026, tệp chenhcao): theo chiều dài – QCVN 11:2008/BTNMT mục 1.12 Bảng 2, C_L·√L (L km):
+// bằng phẳng (< 15 trạm/km) / dốc núi (> 15 trạm/km); theo trạm – TCVN 9364:2012 Bảng 3, C_n·√n; đo lún công trình – TCVN 9364:2012 Bảng 15 (chỉ theo trạm).
+// Đổi Trạm đo ⇄ Chiều dài hoặc địa hình thì hệ số tự đổi, cấp lưới giữ nguyên.
+type GradeKey = 'g1' | 'g2' | 'g3' | 'g4' | 's1' | 's2' | 's3'
+const GRADES: { key: GradeKey; st: number; flat?: number; mount?: number }[] = [
+  { key: 'g1', st: 1, flat: 2, mount: 3 }, { key: 'g2', st: 1.5, flat: 4, mount: 5 }, { key: 'g3', st: 6, flat: 10, mount: 12 }, { key: 'g4', st: 10, flat: 20, mount: 25 },
+  { key: 's1', st: 0.2 }, { key: 's2', st: 0.5 }, { key: 's3', st: 1.5 }]
+const gradeCoef = (g: string, byStation: boolean, mount: boolean) => { const x = GRADES.find(y => y.key === g); const c = !x ? undefined : byStation ? x.st : mount ? x.mount : x.flat; return c == null ? null : String(c) }
 /** TCVN 9360:2024 (15): S = t·ms/√(1+k²), t = k = 2. */
 const sOfClass = (ms: number) => 2 * ms / Math.sqrt(5)
 
@@ -544,15 +550,17 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     return () => window.clearTimeout(h)
   }, [DRAFT, bench, obsRows, routes])
   const [wbInfo, setWbInfo] = useState('')
-  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 'g1' : 'g3'); const [coef, setCoef] = useState(gradeCoef(free ? 'g1' : 'g3', true)!)
+  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 's1' : 'g3'); const [coef, setCoef] = useState(gradeCoef(free ? 's1' : 'g3', true, false)!); const [mount, setMount] = useState(false)
   const [byStation, setByStation] = useState(true); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
   const [hIn, setHIn] = useState<'m' | 'mm'>('m'); const [dhIn, setDhIn] = useState<'m' | 'mm'>('m')
   const [hOut, setHOut] = useState<'m' | 'mm'>('m'); const [hDec, setHDec] = useState(4); const [dhOut, setDhOut] = useState<'m' | 'mm'>('m'); const [dhDec, setDhDec] = useState(4); const [errDec, setErrDec] = useState(2)
   const [chk, setChk] = useState(true); const [autoRoutes, setAutoRoutes] = useState(true); const [sortName, setSortName] = useState(true); const [maxPts, setMaxPts] = useState('30')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
   const routeCols = Math.max(10, ...routes.map(r => r.length + 1))
-  const pick = (g: string) => { setGrade(g); const c = gradeCoef(g, byStation); if (c) setCoef(c) }
-  const setMode = (st: boolean) => { setByStation(st); const c = gradeCoef(grade, st); if (c) setCoef(c) }
+  const pick = (g: string) => { setGrade(g); const c = gradeCoef(g, byStation, mount); if (c) setCoef(c) }
+  // cấp đo lún chỉ có hệ số theo trạm – sang Chiều dài thì về Tùy chọn (giữ số đang có)
+  const setMode = (st: boolean) => { setByStation(st); const c = gradeCoef(grade, st, mount); if (c) setCoef(c); else if (grade !== 'custom') setGrade('custom') }
+  const setTerrain = (m: boolean) => { setMount(m); const c = gradeCoef(grade, byStation, m); if (c) setCoef(c) }
   const sample = () => {
     const s = sampleLn(free)
     setBench(s.bench); setObsRows(s.obs); setRoutes([]); setMode(true); setHIn('m'); setDhIn('m'); setRes(null); setErr(null)
@@ -634,7 +642,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     return true
   }
   const body = () => ({
-    name, grade: GRADES.some(g => g.key === grade) ? L2[grade as 'g1'] : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
+    name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
     checkInvalid: chk, preferForward: true, hUnit: hIn, dhUnit: dhIn, resHUnit: hOut, resHDec: hDec, resDhUnit: dhOut, resDhDec: dhDec, resErrDec: errDec,
     benchmarks: parsed.bench.map(x => ({ point: x.p, h: x.h })), observations: parsed.obs.map(x => ({ from: x.f, to: x.to, dh: x.dh, weight: x.w })),
     routes: routes.map(r => r.map(x => x.trim()).filter(Boolean)).filter(r => r.length >= 2),
@@ -662,8 +670,9 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   return <div className="tl-tool">
     <div className="tl-panel ln-panel">
       <div className="ln-top">
-        <label>{L2.grade}<select value={grade} onChange={e => pick(e.target.value)}>{GRADES.map(g => <option key={g.key} value={g.key}>{L2[g.key]}</option>)}<option value="custom">{L2.custom}</option></select></label>
+        <label>{L2.grade}<select value={grade} onChange={e => pick(e.target.value)}>{GRADES.map(g => <option key={g.key} value={g.key} disabled={!byStation && g.flat == null}>{L2[g.key]}</option>)}<option value="custom">{L2.custom}</option></select></label>
         <label>{L2.closure}<span className="ln-unit"><input className="num" value={coef} onChange={e => { setCoef(e.target.value); setGrade('custom') }} inputMode="decimal" />{byStation ? L2.perSt : L2.perKm}</span></label>
+        {!byStation && <label>{L2.terrain}<select value={mount ? 'm' : 'f'} onChange={e => setTerrain(e.target.value === 'm')}><option value="f">{L2.flat}</option><option value="m">{L2.mount}</option></select></label>}
         <label className="ln-name">{L2.project}<input value={name} onChange={e => setName(e.target.value)} placeholder={L2.projectPh} maxLength={120} /></label>
         <span className="grow" /><button type="button" onClick={sample}>{L2.sample}</button>
       </div>

@@ -184,6 +184,15 @@ public static class PlanNet
             if (maxDef > 1.0 / 50000) warnings.Add(Lx.T($"Biến dạng chiều dài trên mặt chiếu tới 1/{Math.Round(1 / maxDef):0} > 1/50 000 – TCVN 9398:2012 mục 4.4 yêu cầu tính chuyển (đã cải chính cạnh); cân nhắc chọn kinh tuyến trục gần khu đo.",
                 $"Projection length distortion up to 1/{Math.Round(1 / maxDef):0} > 1/50,000 – TCVN 9398:2012 §4.4 requires reduction (distances corrected); consider a central meridian closer to the site."));
         }
+        // 03/12/2026: tọa độ kiểu VN-2000 xa kinh tuyến trục mà chưa cải chính cạnh → cạnh đo (mặt đất) không khớp tọa độ (mặt chiếu): kết quả lệch tới dm so với HHMaps
+        if (k0 == 0 && known.Count > 0 && known.Values.All(c => c.X is > 500_000 and < 2_700_000 && c.Y is > 50_000 and < 950_000))
+        {
+            var ym = known.Values.Average(c => c.Y) - 500_000;
+            var dist3 = Math.Abs(1 - 0.9999 * (1 + ym * ym / (2 * EarthR * EarthR)));
+            if (dist3 > 1.0 / 50000)
+                warnings.Add(Lx.T($"Chưa cải chính cạnh nhưng tọa độ có dạng VN-2000 và cách kinh tuyến trục ≈ {Math.Abs(ym) / 1000:0} km: nếu là múi 3° thì biến dạng chiều dài ≈ 1/{1 / dist3:0} – cạnh đo trên mặt đất không khớp tọa độ, kết quả có thể lệch tới hàng dm. Chọn \"VN-2000 (UTM – 3°)\" (như HHMaps) ở mục Cải chính cạnh.",
+                    $"No distance reduction, yet the coordinates look like VN-2000 and lie ≈ {Math.Abs(ym) / 1000:0} km from the central meridian: for a 3° zone the length distortion is ≈ 1/{1 / dist3:0} – ground distances do not match the grid, results may be off by decimetres. Choose \"VN-2000 (UTM – 3°)\" (as HHMaps) under distance reduction."));
+        }
         if (surface == "none" && Math.Abs(o.MeanHeightM) > 32 && o.MeanHeightM != 0)
             warnings.Add(Lx.T("Độ cao khu đo lớn hơn 32 m so với mặt chiếu – TCVN 9398:2012 mục 4.4 yêu cầu tính số hiệu chỉnh do độ cao.", "The site is more than 32 m above the projection surface – TCVN 9398:2012 §4.4 requires the height correction."));
 

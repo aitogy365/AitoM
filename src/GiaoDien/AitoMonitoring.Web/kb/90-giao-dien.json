@@ -30209,6 +30209,35 @@
    ]
   },
   {
+   "id": "ui-nhap-tep-hhmaps-mb-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Nhập tệp HHMaps (.mb)",
+    "en": "Import HHMaps file (.mb)"
+   },
+   "keys": [
+    "Nhập tệp HHMaps (.mb)",
+    "Import HHMaps file (.mb)"
+   ],
+   "answer": {
+    "vi": "«Nhập tệp HHMaps (.mb)» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Import HHMaps file (.mb)\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Nhập tệp HHMaps (.mb)",
+     "say": {
+      "vi": "Đây là «Nhập tệp HHMaps (.mb)» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Import HHMaps file (.mb)\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-toa-do-goc-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -38738,6 +38767,14 @@
     {
      "vi": "Tự loại dần mốc không ổn định khỏi định vị",
      "en": "Remove unstable benchmarks from positioning step by step"
+    },
+    {
+     "vi": "Đọc tệp số liệu .mb của HHMaps: tọa độ gốc, góc (đpg), cạnh, phương vị và sai số đo – tự đổi a (cm → mm), b (cm/km → ppm)",
+     "en": "Read an HHMaps .mb data file: fixed coordinates, angles (packed DMS), distances, azimuths and accuracies – a (cm → mm), b (cm/km → ppm) converted"
+    },
+    {
+     "vi": "Tệp .mb không đúng cấu trúc HHMaps (dòng 2: số góc, số cạnh, số phương vị, số điểm gốc).",
+     "en": "The .mb file is not in the HHMaps layout (line 2: angles, distances, azimuths, fixed points)."
     },
     {
      "vi": "Tọa độ gần đúng / chu kỳ trước",

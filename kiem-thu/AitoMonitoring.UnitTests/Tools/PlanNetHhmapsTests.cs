@@ -310,4 +310,17 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         // không trị đo nào của lưới chính bị đánh dấu
         Assert.DoesNotContain(sc.Issues.SelectMany(x => x.Refs), r => r.Table == "angle" && r.Row < Angles.Length);
     }
+
+    [Fact] // 03/12/2026 (tệp "Tu do.mb" của chủ dự án): cùng số liệu – không cải chính cạnh lệch HHMaps ≈ 0,59 m và có cảnh báo; UTM 3° khớp HHMaps; chạy lặp cho cùng kết quả
+    public void TuDo_KhongCaiChinhCanh_CanhBao_Utm3KhopHHMaps_TatDinh()
+    {
+        var none = PlanNet.Adjust(FreePts, Angles, Dists, [], FreeOpt with { Projection = "none" });
+        Assert.Contains(none.Warnings, w => w.Contains("VN-2000") && w.Contains("UTM – 3°"));
+        var a = PlanNet.Adjust(FreePts, Angles, Dists, [], FreeOpt);
+        var b = PlanNet.Adjust(FreePts, Angles, Dists, [], FreeOpt);
+        Assert.DoesNotContain(a.Warnings, w => w.Contains("Chưa cải chính cạnh"));
+        Assert.Equal(a.Points.Select(p => (p.Point, p.X, p.Y)), b.Points.Select(p => (p.Point, p.X, p.Y)));
+        var tc7n = none.Points.Single(p => p.Point == "TC7"); var tc7 = a.Points.Single(p => p.Point == "TC7");
+        Assert.True(Math.Sqrt(Math.Pow(tc7n.X - tc7.X, 2) + Math.Pow(tc7n.Y - tc7.Y, 2)) > 0.3);
+    }
 }

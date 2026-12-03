@@ -24,6 +24,9 @@ const PN = {
     outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
     autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
     checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách',
+    mbBtn: 'Nhập tệp HHMaps (.mb)', mbTip: 'Đọc tệp số liệu .mb của HHMaps: tọa độ gốc, góc (đpg), cạnh, phương vị và sai số đo – tự đổi a (cm → mm), b (cm/km → ppm)', mbBad: 'Tệp .mb không đúng cấu trúc HHMaps (dòng 2: số góc, số cạnh, số phương vị, số điểm gốc).',
+    mbDone: (k: number, a: number, d: number, z: number, mb: number, sa: number, sb: number) => `Đã nhập tệp HHMaps: ${k} điểm tọa độ, ${a} góc, ${d} cạnh, ${z} phương vị; mβ = ${mb}″, a = ${sa} mm, b = ${sb} ppm. Chọn cải chính cạnh giống thiết lập trong HHMaps.`,
+    projHint: (km: number) => `Tọa độ dạng VN-2000 cách kinh tuyến trục ≈ ${km} km – nếu HHMaps tính có cải chính về mặt chiếu thì chọn`,
     tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo',
     pt: 'Tên điểm', x: 'Tọa độ X (m)', y: 'Tọa độ Y (m)', note: 'Ghi chú', left: 'Điểm trái', mid: 'Điểm giữa', right: 'Điểm phải', ang: 'Góc bằng', sAng: 'Sai số riêng (″)',
     from: 'Điểm đầu', to: 'Điểm cuối', dist: 'Cạnh đo (m)', sDist: 'Sai số riêng (mm)', az: 'Góc phương vị', sAz: 'Sai số riêng (″)', seen: 'Giá trị hiểu',
@@ -65,6 +68,9 @@ const PN = {
     outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
     autoDatum: 'Remove unstable benchmarks from positioning step by step',
     checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list',
+    mbBtn: 'Import HHMaps file (.mb)', mbTip: 'Read an HHMaps .mb data file: fixed coordinates, angles (packed DMS), distances, azimuths and accuracies – a (cm → mm), b (cm/km → ppm) converted', mbBad: 'The .mb file is not in the HHMaps layout (line 2: angles, distances, azimuths, fixed points).',
+    mbDone: (k: number, a: number, d: number, z: number, mb: number, sa: number, sb: number) => `HHMaps file imported: ${k} coordinated points, ${a} angles, ${d} distances, ${z} azimuths; mβ = ${mb}″, a = ${sa} mm, b = ${sb} ppm. Choose the same distance reduction as in HHMaps.`,
+    projHint: (km: number) => `VN-2000-like coordinates ≈ ${km} km from the central meridian – if HHMaps reduced to the projection, choose`,
     tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths',
     pt: 'Point', x: 'X (m)', y: 'Y (m)', note: 'Note', left: 'Left point', mid: 'Middle point', right: 'Right point', ang: 'Horizontal angle', sAng: 'Own std. (″)',
     from: 'From', to: 'To', dist: 'Distance (m)', sDist: 'Own std. (mm)', az: 'Azimuth', sAz: 'Own std. (″)', seen: 'Read as',
@@ -143,6 +149,29 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     setXy(s.xy); setAng(s.ang); setDist(s.dist); setAz(s.az); setSlope(false); setAngMode('auto'); setAzMode('auto'); setRes(null); setErr(null)
     setName(free ? 'LƯỚI CƠ SỞ QUAN TRẮC CHUYỂN DỊCH – CHU KỲ 2 (MẪU)' : 'LƯỚI KHỐNG CHẾ MẶT BẰNG THI CÔNG (MẪU)')
     pickCls('c1'); setDa('2'); setDb('2'); setProj('none'); setSurf('none'); setTab('ang')
+  }
+
+  // ---- nhập tệp số liệu HHMaps (.mb) – 03/12/2026: đọc đúng đơn vị (a: cm → mm, b: cm/km → ppm), góc đpg liền
+  const mbRef = useRef<HTMLInputElement>(null)
+  const [mbInfo, setMbInfo] = useState('')
+  const importMb = (text: string) => {
+    const ls = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+    const tok = (l: string) => l.split(/\s+/)
+    const h = tok(ls[1] ?? '').map(Number); const acc = tok(ls[2] ?? '').map(Number)
+    const [nA, nD, nZ, nK] = h
+    if (![nA, nD, nZ, nK].every(Number.isInteger) || ls.length < 3 + nK + nA + nD + nZ) { setErr(L.mbBad); return }
+    let k = 3
+    const xyR = ls.slice(k, k += nK).map(l => { const t = tok(l); return [t[0], t[1], t[2], ''] })
+    const angR = ls.slice(k, k += nA).map(l => { const t = tok(l); return [t[1], t[2], t[3], t[4], '', ''] })
+    const distR = ls.slice(k, k += nD).map(l => { const t = tok(l); return slope ? [t[1], t[2], t[3], '', '', '', ''] : [t[1], t[2], t[3], '', ''] })
+    const azR = ls.slice(k, k += nZ).map(l => { const t = tok(l); return [t[1], t[2], t[3], ''] })
+    setXy(xyR); setAng(angR); setDist(distR); setAz(azR); setAngMode('dpg'); setAzMode('dpg'); setRes(null); setErr(null)
+    if (ls[0]) setName(ls[0])
+    if (Number.isFinite(acc[0])) { setMb(String(acc[0])); setCls('custom') }
+    if (Number.isFinite(acc[1])) setDa(String(+(acc[1] * 10).toFixed(3)))
+    if (Number.isFinite(acc[2])) setDb(String(+(acc[2] * 10).toFixed(3)))
+    if (Number.isFinite(acc[3])) setMz(String(acc[3]))
+    setMbInfo(L.mbDone(nK, nA, nD, nZ, acc[0], acc[1] * 10, acc[2] * 10)); setTab('ang')
   }
 
   /** Đơn vị góc: tự nhận theo cột hoặc người dùng ép. */
@@ -280,6 +309,11 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
   })
   const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length
+  /** Tọa độ dạng VN-2000 (X 0,5–2,7 triệu, Y 50–950 nghìn): khoảng cách tới kinh tuyến trục (km) – xa thì cần cải chính cạnh. */
+  const farCm = useMemo(() => {
+    const ps = parsed.okP; if (ps.length === 0 || !ps.every(p => p.X > 5e5 && p.X < 2.7e6 && p.Y > 5e4 && p.Y < 9.5e5)) return 0
+    return Math.abs(ps.reduce((a, p) => a + p.Y, 0) / ps.length - 5e5) / 1000
+  }, [parsed.okP])
   // ---- kiểm tra trước bình sai (03/12/2026): phần không đạt + vị trí → hỏi bình sai phần đạt hay quay lại sửa
   const [screen, setScreen] = useState<NetScreen | null>(null); const [showCheck, setShowCheck] = useState(false)
   const [accepted, setAccepted] = useState(false)
@@ -349,8 +383,12 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
       <div className="ln-top">
         <label>{L.cls}<select value={cls} onChange={e => pickCls(e.target.value)}>{CLASSES.map(c => <option key={c.key} value={c.key}>{L[c.key]}</option>)}<option value="custom">{L.custom}</option></select></label>
         <label className="ln-name">{L.project}<input value={name} onChange={e => setName(e.target.value)} placeholder={L.projectPh} maxLength={120} /></label>
-        <span className="grow" /><button type="button" onClick={sample}>{L.sample}</button>
+        <span className="grow" />
+        <input ref={mbRef} type="file" accept=".mb,.MB,.txt" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void f.text().then(importMb); e.target.value = '' }} />
+        <button type="button" onClick={() => mbRef.current?.click()} title={L.mbTip}>{L.mbBtn}</button>
+        <button type="button" onClick={sample}>{L.sample}</button>
       </div>
+      {mbInfo && <div className="sg-info" role="status">{mbInfo}</div>}
       <div className="ln-body">
         <aside className="ln-side">
           <fieldset><legend>{L.method}</legend><b className="ln-mode">{free ? L.free : L.dep}</b>
@@ -372,7 +410,8 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           </fieldset>
           <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}</fieldset>
           <fieldset><legend>{L.red}</legend>
-            {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}</fieldset>
+            {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}
+            {proj === 'none' && farCm > 20 && <div className="ln-hints"><span>💡 {L.projHint(Math.round(farCm))} <button type="button" className="small" onClick={() => setProj('utm3')}>{L.rUtm3}</button></span></div>}</fieldset>
           <fieldset><legend>{L.surf}</legend>
             {radio('none', surf, setSurf, L.sNone)}{radio('ellipsoid', surf, setSurf, L.sEll)}{radio('height', surf, setSurf, L.sH)}
             {surf === 'height' && <input className="num" value={h0} onChange={e => setH0(e.target.value)} inputMode="decimal" aria-label={L.sH} />}

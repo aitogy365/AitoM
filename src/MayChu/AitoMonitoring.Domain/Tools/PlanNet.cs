@@ -139,7 +139,7 @@ public static class PlanNet
             if (!names.Contains(nm)) throw new ToolException(Lx.T($"Điểm {nm} có tọa độ nhưng không có trong trị đo.", $"Point {nm} has coordinates but does not appear in the observations."));
             initial.Add(new PnPoint(nm, p.X, p.Y));
         }
-        Connected(names, angles, dists, azs);
+        Connected(names, angles, dists, azs, known.Keys.ToHashSet());
         var warnings = new List<string>(); var steps = new List<string>();
 
         if (!o.Free)
@@ -796,16 +796,14 @@ public static class PlanNet
         return c;
     }
 
-    private static void Connected(List<string> pts, List<PnAngle> angles, List<PnDist> dists, List<PnAzimuth> azs)
+    private static void Connected(List<string> pts, List<PnAngle> angles, List<PnDist> dists, List<PnAzimuth> azs, HashSet<string> known)
     {
         var adj = pts.ToDictionary(p => p, _ => new List<string>());
         foreach (var a in angles) { adj[a.Mid].Add(a.Left); adj[a.Left].Add(a.Mid); adj[a.Mid].Add(a.Right); adj[a.Right].Add(a.Mid); }
         foreach (var d in dists) { adj[d.From].Add(d.To); adj[d.To].Add(d.From); }
         foreach (var d in azs) { adj[d.From].Add(d.To); adj[d.To].Add(d.From); }
-        var seen = new HashSet<string> { pts[0] }; var st = new Stack<string>(); st.Push(pts[0]);
-        while (st.Count > 0) foreach (var nb in adj[st.Pop()]) if (seen.Add(nb)) st.Push(nb);
-        var lost = pts.Where(p => !seen.Contains(p)).ToList();
-        if (lost.Count > 0) throw new ToolException(Lx.T($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.", $"The network is disconnected – points not linked to the rest: {string.Join(", ", lost.Take(10))}."));
+        var parts = NetParts.Of(pts, adj);
+        if (parts.Count > 1) throw new ToolException(NetParts.Message(parts, known, Lx.T("góc / cạnh / phương vị", "angle / distance / azimuth")));
     }
 
     /// <summary>Nghịch đảo ma trận nhỏ (Gauss–Jordan chọn trụ).</summary>

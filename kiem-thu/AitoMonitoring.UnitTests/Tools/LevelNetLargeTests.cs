@@ -49,4 +49,16 @@ public sealed class LevelNetLargeTests(ITestOutputHelper log)
         Assert.All(r.Points.Where(p => !p.Benchmark), p => Assert.True(p.SigmaMm > 0 && double.IsFinite(p.SigmaMm)));
         Assert.All(r.Residuals, x => Assert.True(double.IsFinite(x.SigmaMm)));
     }
+
+    [Fact] // 03/12/2026: lưới tách rời – thông báo liệt kê từng phần, số điểm gốc và tên gần giống (gõ khác nhau)
+    public void LuoiTachRoi_ThongBaoTungPhan_VaTenGanGiong()
+    {
+        var ex = Assert.Throws<ToolException>(() => LevelNet.Adjust(
+            [new("GPS1", "A", 1, 1), new("A", "DH1", 1, 1), new("DH1", "GPS1", -2, 1), new("DH-1", "DH-2", 1, 1), new("DH-2", "DH-3", 1, 1)],
+            [new("GPS1", 10)], null, new LnOptions(false, true, 2, AutoRoutes: false)));
+        Assert.Contains("tách thành 2 phần", ex.Message);
+        Assert.Contains("Phần 1: 3 điểm (1 điểm gốc)", ex.Message);
+        Assert.Contains("Phần 2: 3 điểm (0 điểm gốc)", ex.Message);
+        Assert.Contains("DH1 ↔ DH-1", ex.Message);
+    }
 }

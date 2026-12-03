@@ -66,7 +66,7 @@ public static class LevelNet
         if (bench.Count == 0) throw new ToolException(o.Free
             ? Lx.T("Bình sai tự do cần ít nhất 1 mốc chuẩn có độ cao (chu kỳ trước) để định vị lưới.", "A free adjustment needs at least 1 benchmark with a (previous-epoch) height to position the network.")
             : Lx.T("Bình sai phụ thuộc cần ít nhất 1 điểm gốc.", "A dependent adjustment needs at least 1 fixed point."));
-        Connected(names, obs);
+        Connected(names, obs, bench.Select(b => b.Point).ToHashSet());
         var benchSet = bench.ToDictionary(b => b.Point, b => b.HM);
         var warnings = new List<string>(); var steps = new List<string>();
         if (o.CheckInvalid) warnings.AddRange(Check(obs, benchSet, o));
@@ -296,14 +296,12 @@ public static class LevelNet
         return w;
     }
 
-    private static void Connected(List<string> pts, List<LnObs> obs)
+    private static void Connected(List<string> pts, List<LnObs> obs, HashSet<string> known)
     {
         var adj = pts.ToDictionary(p => p, _ => new List<string>());
         foreach (var b in obs) { adj[b.From].Add(b.To); adj[b.To].Add(b.From); }
-        var seen = new HashSet<string> { pts[0] }; var st = new Stack<string>(); st.Push(pts[0]);
-        while (st.Count > 0) foreach (var nb in adj[st.Pop()]) if (seen.Add(nb)) st.Push(nb);
-        var lost = pts.Where(p => !seen.Contains(p)).ToList();
-        if (lost.Count > 0) throw new ToolException(Lx.T($"Lưới bị tách rời – các điểm không nối với phần còn lại: {string.Join(", ", lost.Take(10))}.", $"The network is disconnected – points not linked to the rest: {string.Join(", ", lost.Take(10))}."));
+        var parts = NetParts.Of(pts, adj);
+        if (parts.Count > 1) throw new ToolException(NetParts.Message(parts, known, Lx.T("chênh cao", "height difference")));
     }
 }
 
@@ -312,4 +310,51 @@ public sealed class NameOrder : IComparer<string>
 {
     public static readonly NameOrder Instance = new();
     public int Compare(string? x, string? y) => string.CompareOrdinal(x, y);
+}
+
+/// <summary>Chẩn đoán lưới tách rời (03/12/2026): liệt kê từng phần (số điểm, số điểm gốc, vài tên), tên gần giống giữa các phần (gõ khác nhau) – thay cho danh sách 10 điểm khó dò.</summary>
+public static class NetParts
+{
+    public static List<List<string>> Of(List<string> pts, Dictionary<string, List<string>> adj)
+    {
+        var seen = new HashSet<string>(); var parts = new List<List<string>>();
+        foreach (var s0 in pts)
+        {
+            if (!seen.Add(s0)) continue;
+            var part = new List<string>(); var st = new Stack<string>(); st.Push(s0);
+            while (st.Count > 0) { var v = st.Pop(); part.Add(v); foreach (var nb in adj[v]) if (seen.Add(nb)) st.Push(nb); }
+            part.Sort(NameOrder.Instance); parts.Add(part);
+        }
+        return [.. parts.OrderByDescending(p => p.Count)];
+    }
+
+    private static string Key(string s) => new([.. s.ToUpperInvariant().Where(char.IsLetterOrDigit).Select(c => c == 'O' ? '0' : c)]);
+
+    public static string Message(List<List<string>> parts, HashSet<string> known, string obsKind)
+    {
+        var sb = new System.Text.StringBuilder(Lx.T($"Lưới bị tách thành {parts.Count} phần – không có {obsKind} nào nối giữa các phần:",
+            $"The network is split into {parts.Count} parts – no {obsKind} links them:"));
+        for (var i = 0; i < parts.Count && i < 8; i++)
+        {
+            var p = parts[i]; var k = p.Count(known.Contains);
+            var sample = string.Join(", ", p.Take(8)) + (p.Count > 8 ? ", …" : "");
+            sb.Append(Lx.T($"\n• Phần {i + 1}: {p.Count} điểm ({k} điểm gốc) – {sample}", $"\n• Part {i + 1}: {p.Count} points ({k} fixed) – {sample}"));
+        }
+        if (parts.Count > 8) sb.Append(Lx.T($"\n• … và {parts.Count - 8} phần nhỏ khác", $"\n• … and {parts.Count - 8} more small parts"));
+        // tên gần giống ở các phần khác nhau (khác dấu gạch, khoảng trắng, hoa/thường, O/0)
+        var where = new Dictionary<string, (string Name, int Part)>();
+        var pairs = new List<string>();
+        for (var i = 0; i < parts.Count; i++)
+            foreach (var n in parts[i])
+            {
+                var key = Key(n);
+                if (key.Length == 0) continue;
+                if (where.TryGetValue(key, out var o) && o.Part != i && pairs.Count < 8) pairs.Add($"{o.Name} ↔ {n}");
+                else where.TryAdd(key, (n, i));
+            }
+        if (pairs.Count > 0) sb.Append(Lx.T($"\nTên gần giống ở hai phần khác nhau (có thể gõ khác nhau): {string.Join("; ", pairs)}.", $"\nSimilar names in different parts (possible typos): {string.Join("; ", pairs)}."));
+        sb.Append(Lx.T("\nKiểm tra: trị đo nối các phần có nằm trong các ô đang báo lỗi (dòng lỗi bị bỏ qua) không; tên điểm có gõ thống nhất không.",
+            "\nCheck whether the linking observations sit in rows flagged as invalid (those rows are skipped) and that point names are typed consistently."));
+        return sb.ToString();
+    }
 }

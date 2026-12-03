@@ -52,7 +52,7 @@ label > input, label > select { margin-top: 4px; font-weight: 400; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .alert { padding: 8px 12px; border-radius: var(--r-sm); margin: 8px 0; }
 .alert ul { margin: 4px 0 0 18px; padding: 0; }
-.alert.err { background: var(--err-soft); color: var(--err); }
+.alert.err { background: var(--err-soft); color: var(--err); white-space: pre-line; }
 .alert.ok { background: var(--ok-soft); color: var(--ok); }
 .alert.warn { background: var(--warn-soft); color: var(--warn); }
 .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r); background: var(--brand-soft); font-size: var(--fs-cap); }

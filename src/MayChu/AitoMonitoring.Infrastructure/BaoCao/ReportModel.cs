@@ -30,12 +30,24 @@ public sealed record ReportRequest(string Template, string PeriodType, DateOnly 
 [JsonDerivedType(typeof(KeyValueBlock), "kv")]
 [JsonDerivedType(typeof(TableBlock), "table")]
 [JsonDerivedType(typeof(ChartBlock), "chart")]
+[JsonDerivedType(typeof(PolarBlock), "polar")]
 public abstract record Block;
 /// <summary>Kind: normal | note (chú thích trung thực) | expert (cần chuyên gia đánh giá).</summary>
 public sealed record ParagraphBlock(string Text, string Kind = "normal") : Block;
 public sealed record KeyValueBlock(List<KeyValuePair<string, string>> Rows) : Block;
 /// <summary>Ô: string hoặc số (double) – null là THIẾU, không phải 0 (REP-B5-010). Numeric = chỉ số cột kiểu số.</summary>
-public sealed record TableBlock(string? Title, List<string> Columns, List<object?[]> Rows, List<int> Numeric, string? Note = null) : Block;
+public sealed record TableBlock(string? Title, List<string> Columns, List<object?[]> Rows, List<int> Numeric, string? Note = null) : Block
+{
+    /// <summary>Màu nền từng ô (hex "RRGGBB", null = không tô) – bản đồ độ lệch kiểu Leica Cyclone 3DR (03/12/2026). Fill[i][j] ứng với Rows[i][j].</summary>
+    public List<string?[]>? Fill { get; init; }
+}
+/// <summary>Chuỗi của đồ thị cực: Points = [góc (°), độ lệch (mm)].</summary>
+public sealed record PolarSeries(string Label, List<double[]> Points);
+/// <summary>
+/// Đồ thị cực độ tròn kiểu Leica Cyclone 3DR (03/12/2026): vòng tham chiếu = độ lệch 0, độ lệch phóng đại theo bán kính, 0° ở trên, góc tăng theo chiều kim đồng hồ;
+/// TolMm – vẽ hai vòng dung sai ±tol (nét đứt đỏ). PDF vẽ vector; Word/Excel dùng bảng số liệu đi kèm.
+/// </summary>
+public sealed record PolarBlock(string Title, string Unit, List<PolarSeries> Series, double? TolMm = null, string? Note = null) : Block;
 public sealed record ChartPoint(DateTimeOffset T, double? V)
 {
     /// <summary>Điểm biểu đồ trục X số (ChartBlock.XName): X lưu trong T dưới dạng mili-giây Unix = X·1000.</summary>

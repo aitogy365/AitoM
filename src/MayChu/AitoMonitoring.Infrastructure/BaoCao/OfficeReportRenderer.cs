@@ -53,8 +53,12 @@ public static class OfficeReportRenderer
                         case KeyValueBlock kv: body.Append(Table([d.L("Mục", "Item"), d.L("Nội dung", "Value")], kv.Rows.Select(r => new object?[] { r.Key, r.Value }).ToList(), [])); break;
                         case TableBlock t:
                             if (t.Title is { } tt) body.Append(Para(tt, "Heading2"));
-                            body.Append(Table(t.Columns, t.Rows, t.Numeric));
+                            body.Append(Table(t.Columns, t.Rows, t.Numeric, t.Fill));
                             if (t.Note is { } nt) body.Append(Para(nt, null, italic: true, size: 16));
+                            break;
+                        case PolarBlock pb:
+                            body.Append(Para(pb.Title, "Heading2"));
+                            body.Append(Para(d.L("Đồ thị cực có trong bản PDF; số liệu xem bảng kèm theo.", "The polar chart is in the PDF version; see the accompanying table for the data."), null, italic: true, size: 16));
                             break;
                         case ChartBlock ch:
                             body.Append(Para($"{ch.Title} ({ch.Unit})", "Heading2"));
@@ -124,7 +128,7 @@ public static class OfficeReportRenderer
         : new W.RunFonts { Ascii = RS.FamilyText, HighAnsi = RS.FamilyText, ComplexScript = RS.FamilyText, EastAsia = RS.FamilyText };
 
     /// <summary>Bảng kiểu AitoGrout: đầu navy chữ trắng đậm (lặp mỗi trang), dòng xen kẽ, lưới mảnh; ô số Roboto Mono phải, mã/thời gian Roboto Mono giữa, chữ trái.</summary>
-    private static W.Table Table(List<string> cols, List<object?[]> rows, List<int> numeric)
+    private static W.Table Table(List<string> cols, List<object?[]> rows, List<int> numeric, List<string?[]>? fill = null)
     {
         var border = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid }, new W.LeftBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid },
@@ -132,12 +136,12 @@ public static class OfficeReportRenderer
             new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid }, new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 4, Color = RS.Grid });
         var t = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" }, border));
         var size = ((int)(RS.Table * 2)).ToString(Inv);
-        W.TableCell C(string s, bool head, bool num, bool alt)
+        W.TableCell C(string s, bool head, bool num, bool alt, string? bg = null)
         {
             var mono = !head && (num || RS.IsIdLike(s));
             var just = head ? W.JustificationValues.Center : num ? W.JustificationValues.Right : mono ? W.JustificationValues.Center : W.JustificationValues.Left;
             return new W.TableCell(
-                new W.TableCellProperties(NonNull(head ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Navy } : alt ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Alt } : null,
+                new W.TableCellProperties(NonNull(head ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Navy } : bg is { Length: 6 } ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = bg } : alt ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = RS.Alt } : null,
                     new W.TableCellVerticalAlignment { Val = W.TableVerticalAlignmentValues.Center })),
                 new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines { Before = "20", After = "20" }, new W.Justification { Val = just }),
                     new W.Run(new W.RunProperties(NonNull(Fonts(mono), head ? new W.Bold() : null, new W.Color { Val = head ? RS.HeadText : RS.Ink }, new W.FontSize { Val = size })),
@@ -152,7 +156,8 @@ public static class OfficeReportRenderer
         {
             var alt = ri++ % 2 == 1;
             var tr = new W.TableRow(new W.TableRowProperties(new W.CantSplit()));
-            tr.Append(r.Select((v, i) => C(Cell(v), false, numeric.Contains(i), alt)));
+            var fr = fill is not null && ri - 1 < fill.Count ? fill[ri - 1] : null;
+            tr.Append(r.Select((v, i) => C(Cell(v), false, numeric.Contains(i), alt, fr is not null && i < fr.Length ? fr[i] : null)));
             t.Append(tr);
         }
         return t;

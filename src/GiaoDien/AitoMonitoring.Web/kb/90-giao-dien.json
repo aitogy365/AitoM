@@ -33341,6 +33341,93 @@
    ]
   },
   {
+   "id": "ui-o-van-co-y-nghia-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Ô-van có ý nghĩa",
+    "en": "Ovality significant"
+   },
+   "keys": [
+    "Ô-van có ý nghĩa",
+    "Ovality significant"
+   ],
+   "answer": {
+    "vi": "«Ô-van có ý nghĩa» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Ovality significant\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Ô-van có ý nghĩa",
+     "say": {
+      "vi": "Đây là «Ô-van có ý nghĩa» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Ovality significant\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-can-kiem-tra-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Cần kiểm tra",
+    "en": "Re-check"
+   },
+   "keys": [
+    "Cần kiểm tra",
+    "Re-check"
+   ],
+   "answer": {
+    "vi": "«Cần kiểm tra» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Re-check\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Cần kiểm tra",
+     "say": {
+      "vi": "Đây là «Cần kiểm tra» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Re-check\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-doc-can-kiem-tra-lai-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Số đọc cần kiểm tra lại",
+    "en": "Readings to re-check"
+   },
+   "keys": [
+    "Số đọc cần kiểm tra lại",
+    "Readings to re-check"
+   ],
+   "answer": {
+    "vi": "«Số đọc cần kiểm tra lại» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Readings to re-check\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Số đọc cần kiểm tra lại",
+     "say": {
+      "vi": "Đây là «Số đọc cần kiểm tra lại» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Readings to re-check\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-hinh-dang-cac-vong-meo-phong-dai-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -38550,6 +38637,10 @@
     {
      "vi": "Nghiêng thân bồn (đỉnh lệch / giới hạn)",
      "en": "Shell tilt (top offset / limit)"
+    },
+    {
+     "vi": "Phần dư chuẩn hóa > 2,5: có thể là số đọc thô hoặc lồi/lõm cục bộ thật – kiểm tra lại tại hiện trường (phần mềm không tự loại).",
+     "en": "Standardized residual > 2.5: a blunder or a real local bulge/dent – re-check in the field (not removed automatically)."
     },
     {
      "vi": "Vòng tròn mờ: tròn lý tưởng; đường màu: hình dạng đo được sau khi loại lệch tâm, độ méo phóng đại để dễ thấy.",

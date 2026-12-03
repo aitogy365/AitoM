@@ -201,6 +201,7 @@ public static class PdfReportRenderer
                 break;
             case TableBlock t: Table(c, t); break;
             case ChartBlock ch: Chart(c, ch, tz); break;
+            case PolarBlock pb: Polar(c, pb); break;
         }
     }
 
@@ -243,7 +244,9 @@ public static class PdfReportRenderer
             var cells = texts.Select((s, i) => Wrap(c.G, s, FontOf(i, s), widths[i] - 8)).ToList();
             var h = cells.Max(l => l.Count) * lh + 6;
             if (c.Y + h > c.Bottom) { c.NewPage(); Header(); }
+            var fill = t.Fill is { } fl && ri < fl.Count ? fl[ri] : null;
             if (ri++ % 2 == 1) c.G.DrawRectangle(new XSolidBrush(Alt), ML, c.Y, c.W, h);
+            if (fill is not null) { var fx = ML; for (var i = 0; i < widths.Length; i++) { if (i < fill.Length && fill[i] is { Length: 6 } hex) c.G.DrawRectangle(new XSolidBrush(C(hex)), fx, c.Y, widths[i], h); fx += widths[i]; } }
             var x = ML;
             for (var i = 0; i < widths.Length; i++)
             {
@@ -334,6 +337,62 @@ public static class PdfReportRenderer
             c.Y += 16;
         }
         if (ch.Note is { } n) Text(c, n, F(RS.Note), Muted);
+        c.Y += 8;
+    }
+
+    /// <summary>Đồ thị cực kiểu Leica Cyclone 3DR: vòng tham chiếu (độ lệch 0), hai vòng dung sai ±tol, tia 30°, độ lệch phóng đại theo bán kính.</summary>
+    private static void Polar(Ctx c, PolarBlock p)
+    {
+        const double size = 300;
+        var r0 = size * 0.33; var ext = r0 * 1.5 + 22;               // bán kính ngoài cùng (vòng ±max·1,1 + nhãn góc)
+        c.Need(2 * ext + 60);
+        Text(c, p.Title, F(RS.Heading, true), Ink);
+        var cx = ML + c.W / 2; var cy = c.Y + ext;
+        var mx = Math.Max(p.Series.SelectMany(s => s.Points.Select(q => Math.Abs(q[1]))).DefaultIfEmpty(0).Max(), p.TolMm ?? 0);
+        if (mx < 1e-9) mx = 1;
+        var k = r0 * 0.45 / mx;                                     // pt trên 1 mm độ lệch
+        XPoint P(double a, double d) { var t = a * Math.PI / 180; var r = r0 + d * k; return new XPoint(cx + r * Math.Sin(t), cy - r * Math.Cos(t)); }
+        var axisF = M(RS.Chart - 1.5);
+        var spoke = new XPen(ChartGrid, 0.5);
+        for (var a = 0; a < 360; a += 30)
+        {
+            c.G.DrawLine(spoke, P(a, -mx * 1.1), P(a, mx * 1.1));
+            var lp = P(a, mx * 1.1 + 14 / k);
+            c.G.DrawSafe($"{a}°", axisF, new XSolidBrush(Axis), new XRect(lp.X - 16, lp.Y - 5, 32, 10), XStringFormats.Center);
+        }
+        void Ring(double d, XPen pen) => c.G.DrawEllipse(pen, cx - (r0 + d * k), cy - (r0 + d * k), 2 * (r0 + d * k), 2 * (r0 + d * k));
+        Ring(-mx, new XPen(ChartMinor, 0.4)); Ring(mx, new XPen(ChartMinor, 0.4));
+        Ring(0, new XPen(Axis, 0.9));
+        if (p.TolMm is { } tol && tol > 0) { var tp = new XPen(Red, 0.9) { DashStyle = XDashStyle.Dash }; Ring(tol, tp); Ring(-tol, tp); }
+        for (var i = 0; i < p.Series.Count; i++)
+        {
+            var col = C(RS.ChartExtra[i % RS.ChartExtra.Length]);
+            var pts = p.Series[i].Points.OrderBy(q => q[0]).Select(q => P(q[0], q[1])).ToList();
+            if (pts.Count > 1) c.G.DrawPolygon(new XPen(col, 1.3), pts.ToArray());
+            foreach (var q in pts) c.G.DrawEllipse(new XSolidBrush(col), q.X - 1.8, q.Y - 1.8, 3.6, 3.6);
+        }
+        // nhãn thang: 0 và ±tol / ±max trên tia 0°
+        var sf = M(RS.Chart - 2);
+        void Lbl(double d, string s) { var q = P(0, d); c.G.DrawSafe(s, sf, new XSolidBrush(Muted), new XPoint(q.X + 3, q.Y - 1)); }
+        Lbl(0, "0"); if (p.TolMm is { } t2 && t2 > 0) Lbl(t2, $"+{ReportBuilder.N(t2)}"); Lbl(mx, $"+{ReportBuilder.N(mx)} {p.Unit}");
+        c.Y = cy + ext + 4;
+        var lx = ML; var lf = F(RS.Chart - 1);
+        for (var i = 0; i < p.Series.Count; i++)
+        {
+            var label = p.Series[i].Label; var w = c.G.MeasureString(label, lf).Width;
+            if (lx + 26 + w > ML + c.W) { lx = ML; c.Y += 12; }
+            c.G.DrawLine(new XPen(C(RS.ChartExtra[i % RS.ChartExtra.Length]), 1.6), lx, c.Y + 5, lx + 18, c.Y + 5);
+            c.G.DrawSafe(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8)); lx += 30 + w;
+        }
+        if (p.TolMm is { } t3 && t3 > 0)
+        {
+            var label = $"± {ReportBuilder.N(t3)} {p.Unit}"; var w = c.G.MeasureString(label, lf).Width;
+            if (lx + 26 + w > ML + c.W) { lx = ML; c.Y += 12; }
+            c.G.DrawLine(new XPen(Red, 1.2) { DashStyle = XDashStyle.Dash }, lx, c.Y + 5, lx + 18, c.Y + 5);
+            c.G.DrawSafe(label, lf, new XSolidBrush(Ink), new XPoint(lx + 22, c.Y + 8));
+        }
+        c.Y += 16;
+        if (p.Note is { } n) Text(c, n, F(RS.Note), Muted);
         c.Y += 8;
     }
 

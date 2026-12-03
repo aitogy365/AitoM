@@ -23,11 +23,16 @@
     "bon nghieng bao nhieu",
     "bon chua nghieng",
     "bon chua nghieng bao nhieu",
-    "nghieng bon chua"
+    "nghieng bon chua",
+    "cyclone 3dr",
+    "bao cao leica",
+    "binh sai vong tron",
+    "do thi cuc",
+    "ban do do lech"
    ],
    "answer": {
-    "vi": "Thẻ API 653, mục Thẳng đứng & độ tròn: nhập số đọc khoảng cách d tại các trạm ở cùng vài cao độ (mỗi cao độ ≥ 3 trạm, nên ≥ 5 để tính ô-van). Phần mềm khớp vòng tròn tốt nhất tại mỗi cao độ: tâm vòng lệch dần theo chiều cao cho độ nghiêng trục thân bồn (tỉ số 1/n, hướng ngả, đỉnh lệch bao nhiêu mm so với chân, so giới hạn H/100 ≤ 5 in hoặc H/200); phần còn lại là độ méo – độ ô-van D_max − D_min, hướng trục lớn, lồi/lõm cục bộ – so với dung sai bán kính. Có nhập lún thành thì so độ nghiêng thân với nghiêng phẳng do lún để biết thân ngả do lún móng hay do biến dạng thân.",
-    "en": "API 653 card, Plumbness & roundness: enter distances d at stations on common levels (≥ 3 stations per level, ≥ 5 for ovality). A best-fit circle per level gives the shell axis tilt (1/n, direction, top offset vs H/100 ≤ 5 in or H/200) and the distortion (ovality D_max − D_min, major axis, local bulges/dents) vs the radius tolerance; with shell settlement the tilt is compared with the settlement planar tilt."
+    "vi": "Thẻ API 653, mục Thẳng đứng & độ tròn: nhập số đọc khoảng cách d tại các trạm ở cùng vài cao độ (mỗi cao độ ≥ 3 trạm, nên ≥ 5 để tính ô-van). Phần mềm khớp vòng tròn tốt nhất tại mỗi cao độ: tâm vòng lệch dần theo chiều cao cho độ nghiêng trục thân bồn (tỉ số 1/n, hướng ngả, đỉnh lệch bao nhiêu mm so với chân, so giới hạn H/100 ≤ 5 in hoặc H/200); phần còn lại là độ méo – độ ô-van D_max − D_min, hướng trục lớn, lồi/lõm cục bộ – so với dung sai bán kính. Có nhập lún thành thì so độ nghiêng thân với nghiêng phẳng do lún để biết thân ngả do lún móng hay do biến dạng thân. Tính bằng bình phương nhỏ nhất chặt chẽ (Gauss–Newton): mỗi kết quả có ± sai số, kiểm định ô-van và độ nghiêng có ý nghĩa thống kê hay không, cảnh báo số đọc có phần dư chuẩn hóa > 2,5. Báo cáo PDF theo bố cục kiểm tra bồn của Leica Cyclone 3DR: tổng hợp, độ thẳng đứng theo đường sinh, đồ thị cực từng mặt cắt, bản đồ độ lệch trải phẳng, phụ lục thống kê bình sai.",
+    "en": "API 653 card, Plumbness & roundness: enter distances d at stations on common levels (≥ 3 stations per level, ≥ 5 for ovality). A best-fit circle per level gives the shell axis tilt (1/n, direction, top offset vs H/100 ≤ 5 in or H/200) and the distortion (ovality D_max − D_min, major axis, local bulges/dents) vs the radius tolerance; with shell settlement the tilt is compared with the settlement planar tilt. Rigorous least squares with ± errors, significance tests and residual flags; PDF report in the Leica Cyclone 3DR tank inspection layout."
    },
    "steps": [
     {

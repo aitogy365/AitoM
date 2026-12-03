@@ -3,15 +3,20 @@ using AitoMonitoring.Domain.Tools;
 namespace AitoMonitoring.UnitTests.Tools;
 
 /// <summary>
-/// API 653 – độ nghiêng trục thân bồn và độ méo (03/12/2026). Bồn giả định có đáp án: D = 40 m, H = 15 m, 16 trạm, 3 cao độ;
-/// trục nghiêng 1/500 về hướng 60°, ô-van biên độ 10 mm (D_max − D_min = 40 mm) trục lớn ở 20°, một vết lõm 6 mm ở trạm 8 tầng trên.
+/// API 653 – độ nghiêng trục thân bồn và độ méo, bình phương nhỏ nhất chặt chẽ (03/12/2026). Bồn giả định có đáp án theo mô hình vòng tròn CHÍNH XÁC:
+/// bán kính đo từ tâm tham chiếu theo hướng θ tới vòng tâm (cₓ, c_y) bán kính R: r = cₓcosθ + c_y sinθ + √(R² − (cₓsinθ − c_y cosθ)²), cộng ô-van A·cos2(θ − trục).
 /// </summary>
 public sealed class TankGeometryTests
 {
     private const double R = 20, Tilt = 1.0 / 500, TiltDir = 60, A2 = 0.010, OvalAxis = 20;
     private static double Rad(double d) => d * Math.PI / 180;
-    private static double TrueR(double h, double th, bool dent) =>
-        R + h * Tilt * Math.Cos(Rad(th - TiltDir)) + A2 * Math.Cos(2 * Rad(th - OvalAxis)) - (dent ? 0.006 : 0);
+    private static double Exact(double rr, double cx, double cy, double th)
+    { double c = Math.Cos(Rad(th)), s = Math.Sin(Rad(th)), u = cx * s - cy * c; return cx * c + cy * s + Math.Sqrt(rr * rr - u * u); }
+    private static double TrueR(double h, double th, bool dent)
+    {
+        double e = h * Tilt, cx = e * Math.Cos(Rad(TiltDir)), cy = e * Math.Sin(Rad(TiltDir));
+        return Exact(R, cx, cy, th) + A2 * Math.Cos(2 * Rad(th - OvalAxis)) - (dent ? 0.006 : 0);
+    }
 
     private static List<TkShapeReading> Readings(bool withDent = true)
     {
@@ -33,31 +38,72 @@ public sealed class TankGeometryTests
     [Fact]
     public void Tilt_and_ovality_are_recovered()
     {
-        // không có vết lõm: khôi phục đúng đáp án
+        // không có vết lõm: khôi phục đúng đáp án, μ ≈ 0
         var clean = Tank653.Evaluate([], null, null, new TkOptions(40, 15), Readings(withDent: false)).Geometry!;
         Assert.Equal(Tilt, clean.Axis!.Ratio, 1e-9);
         Assert.Equal(TiltDir, clean.Axis.DirDeg, 6);
-        Assert.All(clean.Rings, r => Assert.True(r.MaxLocalMm < 1e-6));
-        // có vết lõm 6 mm ở vòng trên: tâm vòng đó lệch nhẹ (vết lõm cũng kéo khớp), nghiêng vẫn gần đúng
+        Assert.All(clean.Rings, r => { Assert.Equal(40, r.OvalMm!.Value, 6); Assert.Equal(OvalAxis, r.OvalAxisDeg!.Value, 4); Assert.True(r.MuMm < 1e-6); Assert.Equal(R, r.RFitM, 9); });
+        Assert.Equal(14.5 * Tilt * 1000, clean.Rings[^1].CenterMm, 6);          // bán kính tham chiếu là bán kính thật → tâm tuyệt đối
+        // có vết lõm 6 mm ở vòng trên
         var res = Tank653.Evaluate([], null, null, new TkOptions(40, 15), Readings());
         var g = res.Geometry!;
         Assert.Equal(3, g.Rings.Count);
-        var ax = g.Axis!;
-        Assert.Equal(Tilt, ax.Ratio, 2e-5);
-        Assert.Equal(TiltDir, ax.DirDeg, 2.0);
-        Assert.Equal(Tilt * 15 * 1000, ax.TopOffsetMm, 0);
-        Assert.True(ax.Ok);                                           // 30 mm ≤ min(150, 127) mm
-        foreach (var r in clean.Rings)
-        {
-            Assert.Equal(40, r.OvalMm!.Value, 0);
-            Assert.Equal(OvalAxis, r.OvalAxisDeg!.Value, 0);
-        }
+        Assert.Equal(Tilt, g.Axis!.Ratio, 2e-5);
+        Assert.Equal(TiltDir, g.Axis.DirDeg, 2.0);
+        Assert.Equal(Tilt * 15 * 1000, g.Axis.TopOffsetMm, 0);
+        Assert.True(g.Axis.Ok);                                                  // 30 mm ≤ min(150, 127) mm
         var top = g.Rings[^1];
-        Assert.Equal(14.5 * Tilt * 1000, clean.Rings[^1].CenterMm, 6);          // bán kính tham chiếu là bán kính thật → tâm tuyệt đối
-        var dentPt = top.Points.Single(p => p.Station == "T8");
-        Assert.Equal(-6 * (1 - 5.0 / 16), dentPt.LocalMm!.Value, 6);          // khớp 5 tham số, 16 trạm: phần dư = lõm·(1 − 5/16)
-        Assert.True(top.Points.Where(p => p.Station != "T8").All(p => Math.Abs(p.LocalMm!.Value) < 2.0));     // trạm kề nhận phần lan của vết lõm ≤ 6·0,27 mm
+        Assert.Equal(-6 * (1 - 5.0 / 16), top.Points.Single(p => p.Station == "T8").LocalMm!.Value, 1e-6);   // khớp 5 tham số, 16 trạm
+        Assert.True(top.Points.Where(p => p.Station != "T8").All(p => Math.Abs(p.LocalMm!.Value) < 2.0));
         Assert.Contains(res.Conclusions, c => c.Contains("Độ nghiêng thân bồn") || c.Contains("Shell tilt"));
+    }
+
+    [Fact] // tâm lệch 300 mm trên bồn R = 5 m: tuyến tính hóa sai e²/(2R) = 9 mm, Gauss–Newton khôi phục đúng
+    public void Gauss_newton_is_exact_for_large_offset()
+    {
+        var rd = new List<TkShapeReading>();
+        for (var i = 0; i < 12; i++)
+        {
+            var th = 30.0 * i;
+            var r0 = Exact(5, 0, 0, th); var r1 = Exact(5, 0.3 * Math.Cos(Rad(45)), 0.3 * Math.Sin(Rad(45)), th);
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 0.3, 600, r0));
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 10.3, 600 + (r1 - r0) * 1000));
+        }
+        var g = Tank653.Evaluate([], null, null, new TkOptions(10, 12), rd).Geometry!;
+        var top = g.Rings[^1];
+        Assert.Equal(300, top.CenterMm, 6);
+        Assert.Equal(45, top.CenterDirDeg, 6);
+        Assert.Equal(5, top.RFitM, 9);
+        Assert.True(top.MaxDevMm < 1e-6, $"méo giả {top.MaxDevMm}");
+        Assert.True(top.Iterations >= 2);
+    }
+
+    [Fact] // nhiễu đo σ = 1 mm, 36 trạm, bồn tròn: μ ≈ 1 mm, ô-van không có ý nghĩa; số đọc thô 25 mm bị cảnh báo
+    public void Precision_significance_and_flags()
+    {
+        var rnd = new Random(7);
+        double N() { double u1 = 1 - rnd.NextDouble(), u2 = rnd.NextDouble(); return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2); }
+        var rd = new List<TkShapeReading>();
+        for (var i = 0; i < 36; i++)
+        {
+            var th = 10.0 * i;
+            var blunder = i == 20 ? 25.0 : 0;
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 0.3, 600, 30));      // vòng tham chiếu
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 8.0, 600 + N()));
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 15.0, 600 + N() + blunder));
+        }
+        var res = Tank653.Evaluate([], null, null, new TkOptions(60, 16), rd);
+        var g = res.Geometry!;
+        var bottom = g.Rings[1];
+        Assert.InRange(bottom.MuMm!.Value, 0.6, 1.6);
+        Assert.False(bottom.OvalSignificant);
+        Assert.NotNull(bottom.SigmaOvalMm); Assert.NotNull(bottom.SigmaCenterMm); Assert.NotNull(bottom.SigmaRMm);
+        var top = g.Rings[2];
+        Assert.True(top.Points.Single(p => p.Station == "T21").Flag);
+        Assert.Equal(1, top.Flagged);
+        Assert.NotNull(g.Axis!.SigmaRatio);
+        Assert.True(g.Axis.Weighted);
+        Assert.Contains(res.Warnings, w => w.Contains("T21"));
     }
 
     [Fact]
@@ -68,14 +114,17 @@ public sealed class TankGeometryTests
         for (var i = 0; i < 12; i++)
         {
             var th = 30.0 * i;
-            foreach (var h in new[] { 0.3, 14.5 }) rd.Add(new TkShapeReading($"T{i + 1}", th, h, 600 + (h - 0.3) / 80 * Math.Cos(Rad(th - 90)) * 1000, h == 0.3 ? R : null));
+            var r0 = Exact(R, 0, 0, th);
+            var e = (14.5 - 0.3) / 80;
+            var r1 = Exact(R, e * Math.Cos(Rad(90)), e * Math.Sin(Rad(90)), th);
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 0.3, 600, r0));
+            rd.Add(new TkShapeReading($"T{i + 1}", th, 14.5, 600 + (r1 - r0) * 1000));
         }
-        // lún thành nghiêng phẳng cùng hướng: điểm thấp ở 90°, biên độ A = D/2 · 1/80
         var shell = Enumerable.Range(0, 12).Select(i => new TkShellPoint($"S{i + 1}", 30.0 * i, 10 - 20.0 / 80 * Math.Cos(Rad(30.0 * i - 90)))).ToList();
         var res = Tank653.Evaluate(shell, null, null, new TkOptions(40, 15), rd);
         var ax = res.Geometry!.Axis!;
         Assert.False(ax.Ok);
-        Assert.Equal(90, ax.DirDeg, 0);
+        Assert.Equal(90, ax.DirDeg, 3);
         Assert.Equal("FAIL", res.Verdict);
         Assert.Contains("phù hợp", ax.Agreement);
     }

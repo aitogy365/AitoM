@@ -4,7 +4,7 @@ import { msg, type MsgRef } from './lang/tx'
 
 // QĐ đơn giản hóa 24/11/2026 (thay REQ-ARC-001/002): menu theo công việc. Mục chưa làm thì không hiện.
 // Các màn chi tiết cũ (điểm, trạm/kênh, hồ sơ thiết bị, hệ số & công thức, khách hàng/dự án) nằm trong "Cài đặt".
-export interface MenuItem { id: string; label: Key; ready: boolean; href?: string }
+export interface MenuItem { id: string; label: Key; ready: boolean }
 
 // QĐ chủ dự án 26/11/2026: CHỈ 3 mục – Bản đồ (cột phải = Tổng quan), Dữ liệu, Cài đặt. Truyền dữ liệu về cơ quan đã gộp vào Cài đặt › Dự án.
 // Dữ liệu = Số liệu · Phân tích · Báo cáo; Cài đặt gồm Dự án, Cảnh báo, Bảo trì, Tài khoản… Khách hàng: Bản đồ + Dữ liệu (không có Cài đặt).
@@ -14,8 +14,6 @@ const all: MenuItem[] = [
   { id: 'cai-dat', label: 'mSetup', ready: true },
   { id: 'dam-safe', label: 'mDamSafe', ready: true }, // AitoDam Safety (chủ dự án 30/11/2026, QĐ Q4) – khách hàng xem đầy đủ (Q2)
   { id: 'tools', label: 'mTools', ready: true }, // Tools công khai miễn phí (chủ dự án 27/11/2026)
-  // AitoMap R03.5 (QĐ-02, 02/12/2026): ứng dụng riêng dưới /aitomap/, dùng chung phiên đăng nhập; chỉ AITOGY_ADMIN ở giai đoạn đầu
-  { id: 'aitomap', label: 'mAitoMap', ready: true, href: '/aitomap/' },
 ]
 const viewerOrder = ['ban-do', 'du-lieu', 'dam-safe', 'tools']
 

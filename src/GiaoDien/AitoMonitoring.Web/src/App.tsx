@@ -219,7 +219,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
         <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
         <nav>
           {menus.map((m, i) => (
-            <a key={m.id} href={m.href ?? '#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
+            <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
               <span className="num">{String(i + 1).padStart(2, '0')}</span><span className="lbl">{t(m.label)}</span>
             </a>

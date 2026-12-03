@@ -113,4 +113,15 @@ public sealed class DsToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         // thiếu số liệu → 422
         Assert.Equal((HttpStatusCode)422, (await c.PostAsJsonAsync("/api/v1/tools/ds/seepage", new { name = "x" })).StatusCode);
     }
+
+    [PostgresFact] // 03/12/2026 (bộ kiểm thử Tools R01, ca A2-04/A2-06): chỉ nhập lưu lượng HOẶC chỉ nhập hàng thoát nước từng bị báo "Chưa nhập số liệu nào"
+    public async Task Seepage_ChiLuuLuong_HoacChiGieng_KhongBaoThieuSoLieu()
+    {
+        var c = Client();
+        var flow = new { flow = Enumerable.Range(0, 60).Select(i => { var dh = 45 + 5 * Math.Sin(i / 5.0); return new { t = T0.AddDays(10 * i), q = 2.0 * Math.Pow(dh, 1.2), deltaH = dh }; }) };
+        var jf = await Ok(await c.PostAsJsonAsync("/api/v1/tools/ds/seepage", flow)); Shape(jf);
+        Assert.StartsWith("Q = 2,0000", jf.GetProperty("equation").GetString());
+        var drain = new { drain = Enumerable.Range(0, 60).Select(i => new { t = T0.AddDays(10 * i), hUp = 150.0 + (i % 2), hDrain = 110 + (i > 40 ? 0.4 * (i - 40) : 0), hDown = 105.0 }) };
+        Shape(await Ok(await c.PostAsJsonAsync("/api/v1/tools/ds/seepage", drain)));
+    }
 }

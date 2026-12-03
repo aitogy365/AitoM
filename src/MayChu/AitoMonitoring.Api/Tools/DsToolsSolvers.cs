@@ -232,7 +232,8 @@ public static partial class ToolsEndpoints
                 : Lx.T($"Xói ngầm: {sc.Supporting.Count} dấu hiệu ủng hộ, {sc.Against.Count} ngược chiều, {sc.Gaps.Count} còn thiếu số liệu.", $"Internal erosion: {sc.Supporting.Count} supporting, {sc.Against.Count} against, {sc.Gaps.Count} gaps."));
             if (sc.UrgentVerification) status = ResultStatus.ReviewRequired;
         }
-        if (tables.Count == 0) throw new ToolException(Lx.T("Chưa nhập số liệu nào (đầu đo, đẩy nổi, lưu lượng, hàng thoát nước hoặc xói ngầm).", "No data entered (piezometers, uplift, flow, drains or erosion)."));
+        // 03/12/2026: lưu lượng / hàng thoát nước chỉ tạo chỉ số + đồ thị (không có bảng) – xét theo mục đã nhập, không theo số bảng
+        if (tables.Count == 0 && inputs.Count == 0) throw new ToolException(Lx.T("Chưa nhập số liệu nào (đầu đo, đẩy nổi, lưu lượng, hàng thoát nước hoặc xói ngầm).", "No data entered (piezometers, uplift, flow, drains or erosion)."));
         notes.Add(Lx.T("Lõi Thấm & đẩy nổi của Dam Safe (USBR Design of Small Dams, FERC Ch. 3, USACE EM 1110-2-2100): kết quả hỗ trợ kỹ sư, không phải kết luận an toàn.", "Dam Safe seepage & uplift core: results support engineers, not a safety conclusion."));
         return Out("ds-seepage", Lx.T("Thấm và áp lực đẩy nổi – lõi Dam Safe", "Seepage and uplift – Dam Safe core"), status, inputs, kpis, eq, defs, summary, tables, charts, notes);
     }

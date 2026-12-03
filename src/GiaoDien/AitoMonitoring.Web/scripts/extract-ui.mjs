@@ -25,7 +25,6 @@ const SCREENS = {
   'pages/MapAnalysis.tsx': ['ban-do', 'Bản đồ › phân tích không gian', 'Map › spatial analysis', 'all'],
   'pages/Tools.tsx': ['tools', 'Tools', 'Tools', 'all'],
   'pages/FcTool.tsx': ['tools', 'Tools › phân tích – dự báo', 'Tools › analysis & forecast', 'all'],
-  'pages/ExTools.tsx': ['tools', 'Tools › hố đào – tầng hầm', 'Tools › excavation – basement', 'all'],
   'pages/PlanNetTool.tsx': ['tools/plan-fixed', 'Tools › Bình sai lưới mặt bằng', 'Tools › Horizontal network', 'all'],
   'pages/Tank653Tool.tsx': ['tools/tank-653', 'Tools › Bồn chứa API 653', 'Tools › API 653 tank', 'all'],
   'pages/GeoConvertTool.tsx': ['tools/geoconvert', 'Tools › AitoGeoConvert', 'Tools › AitoGeoConvert', 'all'],

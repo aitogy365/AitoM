@@ -1,0 +1,68 @@
+{
+ "tests": [
+  {
+   "q": "quan trắc hố đào tầng hầm dùng công cụ nào",
+   "want": "ex-chung"
+  },
+  {
+   "q": "tính phạm vi ảnh hưởng lún quanh hố đào",
+   "want": "ex-design"
+  },
+  {
+   "q": "độ chính xác đo lún yêu cầu 0.17S",
+   "want": "ex-design"
+  },
+  {
+   "q": "trị giám sát trị thiết kế hố đào",
+   "want": "ex-design"
+  },
+  {
+   "q": "tính lún đĩa từ nam châm nhện",
+   "want": "ex-magnet"
+  },
+  {
+   "q": "đáy ống không ổn định lấy đỉnh ống làm chuẩn",
+   "want": "ex-magnet"
+  },
+  {
+   "q": "xử lý số đọc inclinometer A0 A180",
+   "want": "ex-incl"
+  },
+  {
+   "q": "hiệu chỉnh inclinometer bằng toàn đạc miệng ống",
+   "want": "ex-incl"
+  },
+  {
+   "q": "chuyển dịch vuông góc tường vây",
+   "want": "ex-wall"
+  },
+  {
+   "q": "tường vây có bị biến dạng không kiểm định fisher",
+   "want": "ex-wall"
+  },
+  {
+   "q": "hợp số liệu nhiều trạm toàn đạc tự động",
+   "want": "ex-wall"
+  },
+  {
+   "q": "mô hình lún parabol phễu lún",
+   "want": "ex-model"
+  },
+  {
+   "q": "dự báo lún bằng đa thức chọn bậc",
+   "want": "ex-model"
+  },
+  {
+   "q": "tương quan mực nước ngầm và lún",
+   "want": "ex-model"
+  },
+  {
+   "q": "đánh giá hư hại nhà dân cạnh hố đào",
+   "want": "ex-damage"
+  },
+  {
+   "q": "biến dạng góc 1/300 cấp hư hại",
+   "want": "ex-damage"
+  }
+ ]
+}

@@ -10,6 +10,7 @@ import { GeoConvertTool } from './GeoConvertTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { ExTool, EX_IDS, EX_TEXT, type ExId } from './ExTools'
 import { NavButton } from '../ui'
+import { LevelDiagram, type LdEdgeIn, type LdPointIn } from './LevelDiagram'
 
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
@@ -457,7 +458,7 @@ const LNL = {
     cls: (c: number, s: string) => `Cấp ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'SS trung phương theo', station: 'Trạm đo', length: 'Chiều dài',
     inUnits: 'Số liệu nhập', hIn: 'Độ cao', dhIn: 'Chênh cao', outFmt: 'Định dạng kết quả', hOut: 'Đơn vị độ cao', dhOut: 'Đơn vị chênh cao', errOut: 'Đơn vị sai số',
     chkInvalid: 'Kiểm tra chênh cao không hợp lệ, điểm treo', autoRoutes: 'Tạo và tính khép, ưu tiên trị đo thuận', sortName: 'Sắp xếp lại thứ tự theo tên điểm',
-    maxPts: 'Số điểm tuyến khép ≤', tabBench: 'Độ cao gốc', tabObs: 'Chênh cao đo', tabRoutes: 'Tuyến kiểm tra khép',
+    maxPts: 'Số điểm tuyến khép ≤', tabBench: 'Độ cao gốc', tabObs: 'Chênh cao đo', tabDiagram: 'Sơ đồ lưới', diagramTitle: 'SƠ ĐỒ LƯỚI ĐỘ CAO', diagramHint: 'Sơ đồ dựng tự động từ hai bảng trên – toàn lưới trên một tờ (tự tăng khổ A4 → A0), xuất PDF véc-tơ một trang.', tabRoutes: 'Tuyến kiểm tra khép',
     stt: 'STT', pt: 'Tên điểm', h: 'Độ cao H', note: 'Ghi chú', from: 'Tên điểm trước', to: 'Tên điểm sau', dh: 'Chênh cao', nSt: 'Số trạm đo (N)', lenKm: 'Chiều dài (km)',
     route: 'Tuyến', ptk: (k: number) => `Điểm ${k}`, addRows: '+ 20 dòng', clearTab: 'Xóa bảng', pasteTip: 'Dán thẳng từ Excel vào ô bất kỳ (nhiều dòng, nhiều cột). Enter: xuống dòng.',
     benchHintDep: 'Điểm gốc cố định (độ cao đã biết).', benchHintFree: 'Mốc chuẩn và độ cao chu kỳ trước (chu kỳ đầu) – dùng để đánh giá ổn định và định vị lưới.',
@@ -487,7 +488,7 @@ const LNL = {
     cls: (c: number, s: string) => `Class ${c} (ms = ${c} mm) → S = ${s} mm`, ss: 'Weights by', station: 'Stations', length: 'Length',
     inUnits: 'Input data', hIn: 'Heights', dhIn: 'Height differences', outFmt: 'Result format', hOut: 'Height unit', dhOut: 'Height-difference unit', errOut: 'Error unit',
     chkInvalid: 'Check invalid height differences, hanging points', autoRoutes: 'Generate and check loops, prefer forward observations', sortName: 'Sort by point name',
-    maxPts: 'Points per check route ≤', tabBench: 'Reference heights', tabObs: 'Height differences', tabRoutes: 'Closure check routes',
+    maxPts: 'Points per check route ≤', tabBench: 'Reference heights', tabObs: 'Height differences', tabDiagram: 'Diagram', diagramTitle: 'LEVELLING NETWORK DIAGRAM', diagramHint: 'Built automatically from the two tables – the whole network on one sheet (auto A4 → A0), exported as a one-page vector PDF.', tabRoutes: 'Closure check routes',
     stt: 'No.', pt: 'Point', h: 'Height H', note: 'Note', from: 'From point', to: 'To point', dh: 'Height difference', nSt: 'Stations (N)', lenKm: 'Length (km)',
     route: 'Route', ptk: (k: number) => `Point ${k}`, addRows: '+ 20 rows', clearTab: 'Clear table', pasteTip: 'Paste straight from Excel into any cell (multiple rows and columns). Enter: next row.',
     benchHintDep: 'Fixed reference points (known heights).', benchHintFree: 'Benchmarks with previous-epoch (first-epoch) heights – used for the stability test and network positioning.',
@@ -540,7 +541,7 @@ function sampleLn(free: boolean) {
 function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | null; onUnlock: () => void; t: Dict; lang: string }) {
   const L2: LnDict = lang === 'en' ? LNL.en : LNL.vi
   const free = id === 'level-free'
-  const [tab, setTab] = useState<'bench' | 'obs' | 'routes'>('bench')
+  const [tab, setTab] = useState<'bench' | 'obs' | 'routes' | 'diagram'>('bench')
   // bản nháp trong trình duyệt (chỉ người dùng này thấy; không lưu máy chủ) – mở lại trang không mất số liệu đang nhập
   const DRAFT = `aito.tools.${id}.draft`
   const draft0 = useMemo(() => { try { return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as { bench: string[][]; obs: string[][]; routes: string[][] } | null } catch { return null } }, [DRAFT])
@@ -641,6 +642,10 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     setWbInfo(L2.wb(n)); setRes(null)
     return true
   }
+  // dữ liệu sơ đồ lưới: lấy thẳng từ hai bảng hiện có (không nhập lại)
+  const ldPoints = useMemo<LdPointIn[]>(() => parsed.bench.map(x => ({ id: x.p, code: x.p, fixed: true, h: hIn === 'mm' ? x.h / 1000 : x.h })), [parsed.bench, hIn])
+  const ldEdges = useMemo<LdEdgeIn[]>(() => parsed.obs.map((x, i) => ({ id: `d${i + 1}`, from: x.f, to: x.to, deltaH: dhIn === 'mm' ? x.dh / 1000 : x.dh,
+    stations: byStation ? x.w : null, lengthM: byStation ? null : x.w * 1000 })), [parsed.obs, dhIn, byStation])
   const body = () => ({
     name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
     checkInvalid: chk, preferForward: true, hUnit: hIn, dhUnit: dhIn, resHUnit: hOut, resHDec: hDec, resDhUnit: dhOut, resDhDec: dhDec, resErrDec: errDec,
@@ -701,10 +706,10 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
         </aside>
         <section className="ln-main">
           <div className="ln-tabs" role="tablist">{([['bench', 'H ' + L2.tabBench, parsed.bench.length, parsed.ib.size], ['obs', '⊿ ' + L2.tabObs, parsed.obs.length, parsed.io.size],
-            ['routes', '〰 ' + L2.tabRoutes, routes.filter(r => r.some(Boolean)).length, parsed.ir.size]] as const).map(([k, label, cnt, bad]) =>
+            ['routes', '〰 ' + L2.tabRoutes, routes.filter(r => r.some(Boolean)).length, parsed.ir.size], ['diagram', '◇ ' + L2.tabDiagram, 0, 0]] as const).map(([k, label, cnt, bad]) =>
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}
               {cnt > 0 && <span className="ln-count">{cnt}</span>}{bad > 0 && <span className="ln-bad" title={L2.errCells(bad)}>!</span>}</button>)}</div>
-          <p className="muted small">{tab === 'bench' ? (free ? L2.benchHintFree : L2.benchHintDep) : tab === 'routes' ? L2.routesHint : L2.pasteTip}</p>
+          <p className="muted small">{tab === 'bench' ? (free ? L2.benchHintFree : L2.benchHintDep) : tab === 'routes' ? L2.routesHint : tab === 'diagram' ? L2.diagramHint : L2.pasteTip}</p>
           {(parsed.hintDh || parsed.hintW) && <div className="ln-hints">
             {parsed.hintDh === 'mm' && <span>💡 {L2.hintMm} <button type="button" className="small" onClick={() => setDhIn('mm')}>{L2.toMm}</button></span>}
             {parsed.hintDh === 'm' && <span>💡 {L2.hintM} <button type="button" className="small" onClick={() => setDhIn('m')}>{L2.toM}</button></span>}
@@ -718,7 +723,8 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             example={[['MC1', 'N01', '0.77462', '3', ''], ['N01', 'N02', '-0.04681', '1', '']]} sheetHint={/chenh cao|so lieu do|tri do|observ/} onWorkbook={onWorkbook} />}
           {tab === 'routes' && <SheetGrid id="r" lang={lang} cols={routeColsSpec} rows={routes} setRows={r => { setRoutes(r); setRes(null) }} issues={parsed.ir} suggest={parsed.names} autoWidth
             example={[['N01', 'N02', 'N06', 'N05', 'N01'], ['MC1', 'N01', 'N05', 'N04', 'MC2']]} sheetHint={/tuyen|route|khep/} onWorkbook={onWorkbook} />}
-          {parsed.names.length > 0 && <div className="ln-summary">
+          {tab === 'diagram' && <LevelDiagram lang={lang === 'en' ? 'en' : 'vi'} title={name.trim() ? name.trim() : L2.diagramTitle} points={ldPoints} edges={ldEdges} byStation={byStation} />}
+          {parsed.names.length > 0 && tab !== 'diagram' && <div className="ln-summary">
             <span>{L2.sumPts(parsed.names.length)}</span><span>{L2.sumBench(parsed.bench.length)}</span><span>{L2.sumObs(parsed.obs.length)}</span><span>{L2.sumNew(parsed.unknown)}</span>
             <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L2.sumRed(parsed.redundancy)}</span>
             <span className={parsed.comps <= 1 ? 'ok' : 'bad'}>{parsed.comps <= 1 ? '✓ ' + L2.connOk : '✗ ' + L2.connBad(parsed.comps)}</span>

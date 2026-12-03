@@ -23713,6 +23713,180 @@
    ]
   },
   {
+   "id": "ui-do-lun-hang-1-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đo lún hạng 1",
+    "en": "Settlement class 1"
+   },
+   "keys": [
+    "Đo lún hạng 1",
+    "Settlement class 1"
+   ],
+   "answer": {
+    "vi": "«Đo lún hạng 1» nằm ở Tools.",
+    "en": "\"Settlement class 1\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đo lún hạng 1",
+     "say": {
+      "vi": "Đây là «Đo lún hạng 1» (Tools).",
+      "en": "This is \"Settlement class 1\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-lun-hang-2-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đo lún hạng 2",
+    "en": "Settlement class 2"
+   },
+   "keys": [
+    "Đo lún hạng 2",
+    "Settlement class 2"
+   ],
+   "answer": {
+    "vi": "«Đo lún hạng 2» nằm ở Tools.",
+    "en": "\"Settlement class 2\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đo lún hạng 2",
+     "say": {
+      "vi": "Đây là «Đo lún hạng 2» (Tools).",
+      "en": "This is \"Settlement class 2\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-lun-hang-3-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đo lún hạng 3",
+    "en": "Settlement class 3"
+   },
+   "keys": [
+    "Đo lún hạng 3",
+    "Settlement class 3"
+   ],
+   "answer": {
+    "vi": "«Đo lún hạng 3» nằm ở Tools.",
+    "en": "\"Settlement class 3\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đo lún hạng 3",
+     "say": {
+      "vi": "Đây là «Đo lún hạng 3» (Tools).",
+      "en": "This is \"Settlement class 3\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dia-hinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Địa hình",
+    "en": "Terrain"
+   },
+   "keys": [
+    "Địa hình",
+    "Terrain"
+   ],
+   "answer": {
+    "vi": "«Địa hình» nằm ở Tools.",
+    "en": "\"Terrain\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Địa hình",
+     "say": {
+      "vi": "Đây là «Địa hình» (Tools).",
+      "en": "This is \"Terrain\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-phang-15-tram-km-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bằng phẳng (< 15 trạm/km)",
+    "en": "Flat (< 15 stations/km)"
+   },
+   "keys": [
+    "Bằng phẳng (< 15 trạm/km)",
+    "Flat (< 15 stations/km)"
+   ],
+   "answer": {
+    "vi": "«Bằng phẳng (< 15 trạm/km)» nằm ở Tools.",
+    "en": "\"Flat (< 15 stations/km)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bằng phẳng (< 15 trạm/km)",
+     "say": {
+      "vi": "Đây là «Bằng phẳng (< 15 trạm/km)» (Tools).",
+      "en": "This is \"Flat (< 15 stations/km)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-doc-nui-15-tram-km-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dốc núi (> 15 trạm/km)",
+    "en": "Hilly (> 15 stations/km)"
+   },
+   "keys": [
+    "Dốc núi (> 15 trạm/km)",
+    "Hilly (> 15 stations/km)"
+   ],
+   "answer": {
+    "vi": "«Dốc núi (> 15 trạm/km)» nằm ở Tools.",
+    "en": "\"Hilly (> 15 stations/km)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dốc núi (> 15 trạm/km)",
+     "say": {
+      "vi": "Đây là «Dốc núi (> 15 trạm/km)» (Tools).",
+      "en": "This is \"Hilly (> 15 stations/km)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-phu-thuoc-tools",
    "kind": "ui",
    "route": "tools",
@@ -24288,6 +24462,35 @@
      "say": {
       "vi": "Đây là «Chênh cao đo» (Tools).",
       "en": "This is \"Height differences\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-do-luoi-do-cao-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "SƠ ĐỒ LƯỚI ĐỘ CAO",
+    "en": "LEVELLING NETWORK DIAGRAM"
+   },
+   "keys": [
+    "SƠ ĐỒ LƯỚI ĐỘ CAO",
+    "LEVELLING NETWORK DIAGRAM"
+   ],
+   "answer": {
+    "vi": "«SƠ ĐỒ LƯỚI ĐỘ CAO» nằm ở Tools.",
+    "en": "\"LEVELLING NETWORK DIAGRAM\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "SƠ ĐỒ LƯỚI ĐỘ CAO",
+     "say": {
+      "vi": "Đây là «SƠ ĐỒ LƯỚI ĐỘ CAO» (Tools).",
+      "en": "This is \"LEVELLING NETWORK DIAGRAM\" (Tools)."
      }
     }
    ]
@@ -38337,6 +38540,10 @@
     {
      "vi": "Sắp xếp lại thứ tự theo tên điểm",
      "en": "Sort by point name"
+    },
+    {
+     "vi": "Sơ đồ dựng tự động từ hai bảng trên – toàn lưới trên một tờ (tự tăng khổ A4 → A0), xuất PDF véc-tơ một trang.",
+     "en": "Built automatically from the two tables – the whole network on one sheet (auto A4 → A0), exported as a one-page vector PDF."
     },
     {
      "vi": "Dán thẳng từ Excel vào ô bất kỳ (nhiều dòng, nhiều cột). Enter: xuống dòng.",

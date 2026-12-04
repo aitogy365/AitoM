@@ -619,11 +619,13 @@ public static class GisEndpoints
     private static async Task<Dictionary<Guid, LastSample>> LastSamples(AitoDbContext db, List<Guid> mids, DateTimeOffset at, CancellationToken ct)
     {
         if (mids.Count == 0) return [];
-        var rows = await db.IngestSamples.AsNoTracking().Where(s => mids.Contains(s.MeasurementId) && s.Status == "ACCEPTED" && s.MeasuredAt <= at)
-            .GroupBy(s => s.MeasurementId)
-            .Select(x => x.OrderByDescending(s => s.MeasuredAt).ThenByDescending(s => s.ServerReceivedAt).Select(s => new { s.MeasurementId, s.MeasuredAt, s.ServerReceivedAt }).First())
+        // mỗi phép đo lấy 1 dòng mới nhất (LATERAL … LIMIT 1 trên ix_sample_ledger_measurement): 3 ms thay vì đọc mọi mẫu của dự án 435 ms (04/12/2026)
+        var rows = await db.Measurements.AsNoTracking().Where(m => mids.Contains(m.MeasurementId))
+            .Select(m => db.IngestSamples.Where(s => s.MeasurementId == m.MeasurementId && s.Status == "ACCEPTED" && s.MeasuredAt <= at)
+                .OrderByDescending(s => s.MeasuredAt).ThenByDescending(s => s.ServerReceivedAt)
+                .Select(s => new { s.MeasurementId, s.MeasuredAt, s.ServerReceivedAt }).FirstOrDefault())
             .ToListAsync(ct);
-        return rows.ToDictionary(r => r.MeasurementId, r => new LastSample(r.MeasuredAt, r.ServerReceivedAt));
+        return rows.Where(r => r is not null).ToDictionary(r => r!.MeasurementId, r => new LastSample(r!.MeasuredAt, r.ServerReceivedAt));
     }
 
     /// <summary>Bốn trục trạng thái độc lập (R02-08, GISR05-SRS-019). Không có chính sách độ mới duyệt → không kết luận STALE/OK (QĐ-GIS04-08).</summary>

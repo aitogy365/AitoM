@@ -109,5 +109,5 @@ public sealed class GcStorage(GcOptions o)
     }
 
     public static void DeleteDir(string dir) { try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { /* dọn lại lần sau */ } }
-    public static void DeleteFile(string f) { try { if (File.Exists(f)) File.Delete(f); } catch { } }
+    public static void DeleteFile(string f) { try { if (File.Exists(f)) File.Delete(f); } catch { /* tệp đang bị giữ – dọn lại lần sau */ } }
 }

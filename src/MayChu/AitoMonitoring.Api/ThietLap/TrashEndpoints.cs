@@ -74,7 +74,7 @@ public static class TrashEndpoints
             if (await Admin(http) is { } d) return d;
             var rows = await svc.HistoryAsync(projectId, pointId, ct);
             var ids = rows.Select(x => Guid.TryParse(x.Actor, out var a) ? a : Guid.Empty).Distinct().ToList();
-            var names = await db.Accounts.IgnoreQueryFilters().Where(a => ids.Contains(a.AccountId)).ToDictionaryAsync(a => a.AccountId.ToString(), a => a.DisplayName, ct);
+            var names = await db.Accounts.AsNoTracking().IgnoreQueryFilters().Where(a => ids.Contains(a.AccountId)).ToDictionaryAsync(a => a.AccountId.ToString(), a => a.DisplayName, ct);
             return Results.Ok(rows.Select(x => new { at = x.At, actor = names.GetValueOrDefault(x.Actor, x.Actor), action = x.Action, detail = x.Detail }));
         });
 

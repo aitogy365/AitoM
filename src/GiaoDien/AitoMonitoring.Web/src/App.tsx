@@ -1,5 +1,5 @@
 import { AssistProvider, Assistant } from './assist'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor, SUB_LABELS } from './menus'
@@ -7,13 +7,16 @@ import { currentRoute, navPush, navReplace, previousRoute, trackRoute } from './
 import { setTxLang, tx } from './lang/tx'
 import { ContextMenuHost, UndoHost } from './actions'
 import { ErrorBox, Ico, Modal } from './ui'
-import { Setup } from './pages/Setup'
-import { DataHub } from './pages/DataHub'
-import { DamSafePage } from './pages/damsafe/DamSafe'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
-import { PublicTools, ToolsPage } from './pages/Tools'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
+// 04/12/2026 tối ưu tải trang: mỗi trang lớn là một gói riêng, chỉ tải khi mở (gói đầu nhẹ hơn)
+const Setup = lazy(() => import('./pages/Setup').then(m => ({ default: m.Setup })))
+const DataHub = lazy(() => import('./pages/DataHub').then(m => ({ default: m.DataHub })))
+const DamSafePage = lazy(() => import('./pages/damsafe/DamSafe').then(m => ({ default: m.DamSafePage })))
+const ToolsPage = lazy(() => import('./pages/Tools').then(m => ({ default: m.ToolsPage })))
+const PublicTools = lazy(() => import('./pages/Tools').then(m => ({ default: m.PublicTools })))
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<div className="muted">…</div>}>{children}</Suspense>
 
 const LANG_KEY = 'aito.lang'
 function storedLang(): Lang {
@@ -66,7 +69,7 @@ export default function App() {
       {me === undefined
         ? (error ? <div className="center"><ErrorBox error={error} /></div> : <div className="center muted">…</div>)
         : me === null
-          ? publicTools ? <PublicTools lang={lang} setLang={setLang} onLogin={() => { location.hash = '#/' }} /> : <Login lang={lang} setLang={setLang} onDone={load} />
+          ? publicTools ? <Lazy><PublicTools lang={lang} setLang={setLang} onLogin={() => { location.hash = '#/' }} /></Lazy> : <Login lang={lang} setLang={setLang} onDone={load} />
           : me.mfaEnrollmentRequired
             ? <MfaRequiredScreen me={me} onDone={() => { void load() }} onLogout={async () => { await api.logout().catch(() => undefined); setMe(null) }} />
             : <Shell key={lang} me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
@@ -204,10 +207,10 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
 
   let page
   if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
-  else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Setup me={me} tab={sub} go={go} />
-  else if (current.id === 'du-lieu') page = <DataHub me={me} tab={sub} go={go} />
-  else if (current.id === 'tools') page = <ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} />
-  else if (current.id === 'dam-safe') page = <DamSafePage me={me} tab={sub} go={go} />
+  else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Lazy><Setup me={me} tab={sub} go={go} /></Lazy>
+  else if (current.id === 'du-lieu') page = <Lazy><DataHub me={me} tab={sub} go={go} /></Lazy>
+  else if (current.id === 'tools') page = <Lazy><ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} /></Lazy>
+  else if (current.id === 'dam-safe') page = <Lazy><DamSafePage me={me} tab={sub} go={go} /></Lazy>
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
 
   const subLabel = sub && SUB_LABELS[sub] ? tx(SUB_LABELS[sub]) : sub && current.id === 'tools' ? sub : ''

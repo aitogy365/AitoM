@@ -28179,64 +28179,6 @@
    ]
   },
   {
-   "id": "ui-chieu-sau-dao-he-m-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Chiều sâu đào He (m)",
-    "en": "Excavation depth He (m)"
-   },
-   "keys": [
-    "Chiều sâu đào He (m)",
-    "Excavation depth He (m)"
-   ],
-   "answer": {
-    "vi": "«Chiều sâu đào He (m)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Excavation depth He (m)\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Chiều sâu đào He (m)",
-     "say": {
-      "vi": "Đây là «Chiều sâu đào He (m)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Excavation depth He (m)\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-do-sau-dao-theo-ngay-tuy-chon-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Độ sâu đào theo ngày (tùy chọn)",
-    "en": "Excavation depth by date (optional)"
-   },
-   "keys": [
-    "Độ sâu đào theo ngày (tùy chọn)",
-    "Excavation depth by date (optional)"
-   ],
-   "answer": {
-    "vi": "«Độ sâu đào theo ngày (tùy chọn)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Excavation depth by date (optional)\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Độ sâu đào theo ngày (tùy chọn)",
-     "say": {
-      "vi": "Đây là «Độ sâu đào theo ngày (tùy chọn)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Excavation depth by date (optional)\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-phan-tich-khong-gian-tools",
    "kind": "ui",
    "route": "tools",
@@ -28672,64 +28614,6 @@
    ]
   },
   {
-   "id": "ui-duong-lun-kinh-nghiem-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Đường lún kinh nghiệm",
-    "en": "Empirical profiles"
-   },
-   "keys": [
-    "Đường lún kinh nghiệm",
-    "Empirical profiles"
-   ],
-   "answer": {
-    "vi": "«Đường lún kinh nghiệm» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Empirical profiles\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Đường lún kinh nghiệm",
-     "say": {
-      "vi": "Đây là «Đường lún kinh nghiệm» (Tools › phân tích – dự báo).",
-      "en": "This is \"Empirical profiles\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gioi-han-tham-khao-mm-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Giới hạn tham khảo (mm)",
-    "en": "Reference envelope (mm)"
-   },
-   "keys": [
-    "Giới hạn tham khảo (mm)",
-    "Reference envelope (mm)"
-   ],
-   "answer": {
-    "vi": "«Giới hạn tham khảo (mm)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Reference envelope (mm)\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Giới hạn tham khảo (mm)",
-     "say": {
-      "vi": "Đây là «Giới hạn tham khảo (mm)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Reference envelope (mm)\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-du-bao-cho-moc-tools",
    "kind": "ui",
    "route": "tools",
@@ -28899,35 +28783,6 @@
      "say": {
       "vi": "Đây là «Độ dốc lún lệch lớn nhất» (Tools › phân tích – dự báo).",
       "en": "This is \"Largest differential slope\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-duong-kinh-nghiem-khop-nhat-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Đường kinh nghiệm khớp nhất",
-    "en": "Best-fitting empirical profile"
-   },
-   "keys": [
-    "Đường kinh nghiệm khớp nhất",
-    "Best-fitting empirical profile"
-   ],
-   "answer": {
-    "vi": "«Đường kinh nghiệm khớp nhất» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Best-fitting empirical profile\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Đường kinh nghiệm khớp nhất",
-     "say": {
-      "vi": "Đây là «Đường kinh nghiệm khớp nhất» (Tools › phân tích – dự báo).",
-      "en": "This is \"Best-fitting empirical profile\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -29189,35 +29044,6 @@
      "say": {
       "vi": "Đây là «Ngày không đọc được» (Tools › phân tích – dự báo).",
       "en": "This is \"Unreadable date\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-mat-cat-lun-va-duong-kinh-nghiem-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Mặt cắt lún và đường kinh nghiệm",
-    "en": "Settlement profile and empirical curves"
-   },
-   "keys": [
-    "Mặt cắt lún và đường kinh nghiệm",
-    "Settlement profile and empirical curves"
-   ],
-   "answer": {
-    "vi": "«Mặt cắt lún và đường kinh nghiệm» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Settlement profile and empirical curves\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Mặt cắt lún và đường kinh nghiệm",
-     "say": {
-      "vi": "Đây là «Mặt cắt lún và đường kinh nghiệm» (Tools › phân tích – dự báo).",
-      "en": "This is \"Settlement profile and empirical curves\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -36009,35 +35835,6 @@
    ]
   },
   {
-   "id": "ui-tac-vu-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Tác vụ",
-    "en": "Job"
-   },
-   "keys": [
-    "Tác vụ",
-    "Job"
-   ],
-   "answer": {
-    "vi": "«Tác vụ» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Job\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Tác vụ",
-     "say": {
-      "vi": "Đây là «Tác vụ» (Tools › AitoGeoConvert).",
-      "en": "This is \"Job\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-xem-bao-cao-tools-geoconvert",
    "kind": "ui",
    "route": "tools/geoconvert",
@@ -36236,35 +36033,6 @@
      "say": {
       "vi": "Đây là «Tác vụ gần đây» (Tools › AitoGeoConvert).",
       "en": "This is \"Recent jobs\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tu-xoa-luc-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Tự xóa lúc",
-    "en": "Deleted at"
-   },
-   "keys": [
-    "Tự xóa lúc",
-    "Deleted at"
-   ],
-   "answer": {
-    "vi": "«Tự xóa lúc» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Deleted at\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Tự xóa lúc",
-     "say": {
-      "vi": "Đây là «Tự xóa lúc» (Tools › AitoGeoConvert).",
-      "en": "This is \"Deleted at\" (Tools › AitoGeoConvert)."
      }
     }
    ]
@@ -38971,10 +38739,6 @@
      "en": "Elevation (m) – settlement = Z base − Z"
     },
     {
-     "vi": "δvm cố định (mm, trống = khớp theo số đo)",
-     "en": "Fixed δvm (mm, empty = fit to data)"
-    },
-    {
      "vi": "Kết quả dự báo – tóm tắt dễ hiểu",
      "en": "Forecast result – plain summary"
     },
@@ -38989,10 +38753,6 @@
     {
      "vi": "Lún lệch lớn nhất (độ dốc dây cung)",
      "en": "Largest differential settlement (chord slope)"
-    },
-    {
-     "vi": "Hệ số mặc định theo dạng phổ biến – kỹ sư PHẢI đối chiếu bản gốc Peck (1969), Clough & O'Rourke (1990), Hsieh & Ou (1998) và miền áp dụng theo loại đất.",
-     "en": "Default coefficients in their common form – the engineer MUST check against Peck (1969), Clough & O'Rourke (1990), Hsieh & Ou (1998) and the soil-type scope."
     },
     {
      "vi": "Để lại email (miễn phí) để xuất Word/Excel",
@@ -39087,52 +38847,12 @@
      "en": "Northing column (N)"
     },
     {
-     "vi": "Chọn tệp cần chuyển (kéo thả được cả thư mục).",
-     "en": "Choose files to convert (folders can be dropped)."
-    },
-    {
-     "vi": "Chờ tải lên và kiểm tra tệp xong.",
-     "en": "Wait for upload and inspection to finish."
-    },
-    {
-     "vi": "Chọn hệ tọa độ NGUỒN theo hồ sơ – hệ thống không tự đoán.",
-     "en": "Choose the SOURCE CRS from the record – never guessed."
-    },
-    {
-     "vi": "Chọn hệ tọa độ ĐÍCH.",
-     "en": "Choose the TARGET CRS."
-    },
-    {
-     "vi": "Chọn định dạng đầu ra.",
-     "en": "Choose output formats."
-    },
-    {
-     "vi": "Nhập ít nhất 2 điểm khống chế và 1 điểm kiểm tra độc lập.",
-     "en": "Enter at least 2 control points and 1 independent check point."
-    },
-    {
-     "vi": "Đủ thông tin – bấm “Kiểm tra & chuyển đổi”.",
-     "en": "All set – press “Check & convert”."
-    },
-    {
-     "vi": "Đọc và xác nhận các mục cảnh báo.",
-     "en": "Read and confirm the warnings."
-    },
-    {
-     "vi": "Xong – tải kết quả và báo cáo ở bước 6.",
-     "en": "Done – download results and the report in step 6."
-    },
-    {
      "vi": "Chưa có dữ liệu xem trước.",
      "en": "No preview yet."
     },
     {
      "vi": "Đã lược bớt để xem nhanh – tệp kết quả đầy đủ.",
      "en": "Simplified for quick view – result files are complete."
-    },
-    {
-     "vi": "Giới hạn hiện tại do hạ tầng VPS kiểm thử; mục tiêu 1–5 GB của đặc tả chưa được đo kiểm chứng.",
-     "en": "Current limit set by the test VPS; the 1–5 GB target of the spec has not been measured."
     }
    ]
   },

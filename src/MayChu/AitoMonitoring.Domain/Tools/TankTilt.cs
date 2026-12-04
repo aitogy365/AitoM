@@ -414,7 +414,7 @@ public static class TankTilt
             {
                 var a = (double[,])nm.Clone();
                 for (var p = 0; p < 3; p++) a[p, p] += lam * Math.Max(nm[p, p], 1e-12);
-                var st = Solve3(a, [-g[0], -g[1], -g[2]]);
+                var st = LinAlg.Solve3(a, [-g[0], -g[1], -g[2]], 1e-300);
                 if (st is null) { lam *= 10; continue; }
                 double nx = xc + st[0], ny = yc + st[1], nr = r + st[2];
                 var nc = Cost(nx, ny, nr);
@@ -441,7 +441,7 @@ public static class TankTilt
             J[i, 0] = -(x[i] - xc) / rho; J[i, 1] = -(y[i] - yc) / rho; J[i, 2] = -1;
             for (var p = 0; p < 3; p++) for (var q = 0; q < 3; q++) nn[p, q] += W(i) * J[i, p] * J[i, q];
         }
-        var Q = Inv3(nn);
+        var Q = LinAlg.Inv3(nn, 1e-300);
         var used = w is null ? n : w.Count(v => v > 0);
         double? mu = used > 3 ? Math.Sqrt(cost / (used - 3)) : null;
         if (Q is null || mu is null) return (new Circ(xc, yc, r), mu, null);
@@ -463,8 +463,8 @@ public static class TankTilt
         for (var it = 0; it < 50; it++)
         {
             var d = Enumerable.Range(0, n).Select(i => Math.Sqrt(Sq(x[i] - c.Xc) + Sq(y[i] - c.Yc)) - c.R).ToArray();
-            var med = Median(d);
-            var s = Math.Max(1e-4, 1.4826 * Median([.. d.Select(v => Math.Abs(v - med))]));
+            var med = Analytics.AnalyticsMath.Median(d);
+            var s = Math.Max(1e-4, 1.4826 * Analytics.AnalyticsMath.Median([.. d.Select(v => Math.Abs(v - med))]));
             var k = TukeyC * s;
             var nw = d.Select(v => Math.Abs(v) < k ? Sq(1 - Sq(v / k)) : 0).ToArray();
             if (nw.Count(v => v > 0) < 4) break;
@@ -477,7 +477,6 @@ public static class TankTilt
         return (c, w);
     }
 
-    private static double Median(double[] v) { var s = v.OrderBy(t => t).ToArray(); var m = s.Length / 2; return s.Length % 2 == 1 ? s[m] : 0.5 * (s[m - 1] + s[m]); }
 
     // ============================================================ trục
     /// <summary>Đường thẳng tâm vòng theo cao độ – bình phương nhỏ nhất có trọng số 1/σ²(tâm) cho từng thành phần X, Y; sai số độ dốc theo lan truyền sai số.</summary>
@@ -550,32 +549,5 @@ public static class TankTilt
         foreach (var (ri, x, y, h) in obs) vv += Sq(Math.Sqrt(Sq(x - p[0] - p[2] * h) + Sq(y - p[1] - p[3] * h)) - p[4 + ri]);
         var mu = Math.Sqrt(vv / (n - k));
         return Make("JOINT", n, p[2] * 1000, p[3] * 1000, mu * Math.Sqrt(last.Qxx[2, 2]) * 1000, mu * Math.Sqrt(last.Qxx[3, 3]) * 1000, mu * 1000, height, limit, xNorth);
-    }
-
-    // ============================================================ đại số 3×3
-    private static double[]? Solve3(double[,] a, double[] b)
-    {
-        var m = new double[3, 4];
-        for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) m[i, j] = a[i, j]; m[i, 3] = b[i]; }
-        for (var c = 0; c < 3; c++)
-        {
-            var p = c; for (var r = c + 1; r < 3; r++) if (Math.Abs(m[r, c]) > Math.Abs(m[p, c])) p = r;
-            if (Math.Abs(m[p, c]) < 1e-300) return null;
-            for (var j = 0; j < 4; j++) (m[c, j], m[p, j]) = (m[p, j], m[c, j]);
-            for (var r = 0; r < 3; r++) if (r != c) { var f = m[r, c] / m[c, c]; for (var j = 0; j < 4; j++) m[r, j] -= f * m[c, j]; }
-        }
-        return [m[0, 3] / m[0, 0], m[1, 3] / m[1, 1], m[2, 3] / m[2, 2]];
-    }
-    private static double[,]? Inv3(double[,] a)
-    {
-        var o = new double[3, 3];
-        for (var c = 0; c < 3; c++)
-        {
-            var e = new double[3]; e[c] = 1;
-            var x = Solve3(a, e);
-            if (x is null) return null;
-            for (var r = 0; r < 3; r++) o[r, c] = x[r];
-        }
-        return o;
     }
 }

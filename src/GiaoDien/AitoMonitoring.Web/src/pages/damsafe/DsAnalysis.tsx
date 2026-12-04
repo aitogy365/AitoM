@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import type { Project } from '../../api'
-import { AnalysisChart, type APoint } from '../../AnalysisChart'
+import type { APoint } from '../../AnalysisChart'
+// ECharts là gói riêng (04/12/2026) – trước đây import tĩnh ở đây kéo cả thư viện biểu đồ vào gói đầu
+const Chart = lazy(() => import('../../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
+const AnalysisChart = (p: ComponentProps<typeof Chart>) => <Suspense fallback={<div className="chart" />}><Chart {...p} /></Suspense>
 import { ds, type Any, type DamSummary, type RunDetail, type RunRow } from '../../damsafe'
 import { msg, tx, type MsgRef } from '../../lang/tx'
 import { ErrorBox, Ico } from '../../ui'

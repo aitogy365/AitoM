@@ -1,15 +1,22 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
 import { SheetGrid } from './SheetGrid'
-import { PlanNetTool } from './PlanNetTool'
-import { Tank653Tool } from './Tank653Tool'
 import { ArtCard } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
-import { GeoConvertTool } from './GeoConvertTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { NavButton } from '../ui'
-import { LevelDiagram, type LdEdgeIn, type LdPointIn } from './LevelDiagram'
+import type { LdEdgeIn, LdPointIn } from './LevelDiagram'
+// 04/12/2026 tối ưu tải trang: công cụ nặng là gói riêng, chỉ tải khi mở thẻ đó
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyNamed<C extends ComponentType<any>>(load: () => Promise<C>) {
+  const L = lazy(() => load().then(c => ({ default: c })))
+  return (p: ComponentProps<C>) => <Suspense fallback={<div className="muted">…</div>}><L {...p} /></Suspense>
+}
+const PlanNetTool = lazyNamed(() => import('./PlanNetTool').then(m => m.PlanNetTool))
+const Tank653Tool = lazyNamed(() => import('./Tank653Tool').then(m => m.Tank653Tool))
+const GeoConvertTool = lazyNamed(() => import('./GeoConvertTool').then(m => m.GeoConvertTool))
+const LevelDiagram = lazyNamed(() => import('./LevelDiagram').then(m => m.LevelDiagram))
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'

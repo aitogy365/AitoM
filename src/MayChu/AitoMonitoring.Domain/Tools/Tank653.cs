@@ -161,7 +161,7 @@ public static class Tank653
             double[] f = [1, Math.Cos(th[i]), Math.Sin(th[i])];
             for (var p = 0; p < 3; p++) { y[p] += f[p] * v[i]; for (var q = 0; q < 3; q++) n[p, q] += f[p] * f[q]; }
         }
-        var x = Solve3(n, y) ?? throw new ToolException(Lx.T("Các điểm thành bồn phân bố không đủ quanh chu vi để khớp đường cosin.", "The shell points are not spread enough around the circumference for the cosine fit."));
+        var x = LinAlg.Solve3(n, y) ?? throw new ToolException(Lx.T("Các điểm thành bồn phân bố không đủ quanh chu vi để khớp đường cosin.", "The shell points are not spread enough around the circumference for the cosine fit."));
         return (x[0], x[1], x[2]);
     }
 
@@ -171,19 +171,5 @@ public static class Tank653
         double ss = 0, st = 0;
         foreach (var i in used) { var e = v[i] - (a + b * Math.Cos(th[i]) + c * Math.Sin(th[i])); ss += e * e; st += (v[i] - mean) * (v[i] - mean); }
         return st < 1e-18 ? 1 : 1 - ss / st;
-    }
-
-    private static double[]? Solve3(double[,] a, double[] b)
-    {
-        var m = new double[3, 4];
-        for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) m[i, j] = a[i, j]; m[i, 3] = b[i]; }
-        for (var c = 0; c < 3; c++)
-        {
-            var p = c; for (var r = c + 1; r < 3; r++) if (Math.Abs(m[r, c]) > Math.Abs(m[p, c])) p = r;
-            if (Math.Abs(m[p, c]) < 1e-12) return null;
-            for (var j = 0; j < 4; j++) (m[c, j], m[p, j]) = (m[p, j], m[c, j]);
-            for (var r = 0; r < 3; r++) if (r != c) { var f = m[r, c] / m[c, c]; for (var j = 0; j < 4; j++) m[r, j] -= f * m[c, j]; }
-        }
-        return [m[0, 3] / m[0, 0], m[1, 3] / m[1, 1], m[2, 3] / m[2, 2]];
     }
 }

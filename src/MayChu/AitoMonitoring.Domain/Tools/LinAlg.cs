@@ -23,6 +23,35 @@ public sealed record LsqResult(double[] X, double[,] Qxx, double[] V, double Ome
 /// </summary>
 public static class LinAlg
 {
+    /// <summary>Giải hệ 3×3 bằng khử Gauss–Jordan chọn trụ; trả null khi trụ nhỏ hơn <paramref name="tiny"/> (suy biến).
+    /// Dùng chung cho khớp cosin (Tank653, ngưỡng 1e-12) và Levenberg–Marquardt vòng tròn (TankTilt, ngưỡng 1e-300) – 04/12/2026 gộp bản lặp.</summary>
+    public static double[]? Solve3(double[,] a, double[] b, double tiny = 1e-12)
+    {
+        var m = new double[3, 4];
+        for (var i = 0; i < 3; i++) { for (var j = 0; j < 3; j++) m[i, j] = a[i, j]; m[i, 3] = b[i]; }
+        for (var c = 0; c < 3; c++)
+        {
+            var p = c; for (var r = c + 1; r < 3; r++) if (Math.Abs(m[r, c]) > Math.Abs(m[p, c])) p = r;
+            if (Math.Abs(m[p, c]) < tiny) return null;
+            for (var j = 0; j < 4; j++) (m[c, j], m[p, j]) = (m[p, j], m[c, j]);
+            for (var r = 0; r < 3; r++) if (r != c) { var f = m[r, c] / m[c, c]; for (var j = 0; j < 4; j++) m[r, j] -= f * m[c, j]; }
+        }
+        return [m[0, 3] / m[0, 0], m[1, 3] / m[1, 1], m[2, 3] / m[2, 2]];
+    }
+    /// <summary>Nghịch đảo ma trận 3×3 qua <see cref="Solve3"/> từng cột đơn vị; null khi suy biến.</summary>
+    public static double[,]? Inv3(double[,] a, double tiny = 1e-12)
+    {
+        var o = new double[3, 3];
+        for (var c = 0; c < 3; c++)
+        {
+            var e = new double[3]; e[c] = 1;
+            var x = Solve3(a, e, tiny);
+            if (x is null) return null;
+            for (var r = 0; r < 3; r++) o[r, c] = x[r];
+        }
+        return o;
+    }
+
     public static LsqResult LeastSquares(double[,] a, double[] l, double[]? p = null)
     {
         int n = a.GetLength(0), u = a.GetLength(1);

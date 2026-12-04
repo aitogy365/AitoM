@@ -5,7 +5,7 @@ public sealed record QuantityTerm(string Code, string Vi, string En);
 
 /// <summary>
 /// Danh mục «Dữ liệu đo» (đại lượng đo) THỐNG NHẤT TOÀN AitoMonitoring – chủ dự án chốt lại 04/12/2026 theo tệp C:\Users\AITOGY\Desktop\test\tn.docx
-/// (20 cặp, thay bảng 27 cặp tn.xlsx 29/11/2026). Viết đúng chữ hoa/thường như bảng, kể cả tiếng Anh. Khai cảm biến chọn một thuật ngữ;
+/// (04/12/2026 15:37 bổ sung thành 28 cặp: đổi tên mục 18, thêm 21–28; thay bảng 27 cặp tn.xlsx 29/11/2026). Viết đúng chữ hoa/thường như bảng, kể cả tiếng Anh. Khai cảm biến chọn một thuật ngữ;
 /// menu Dữ liệu nhóm + thống kê theo đúng tên này.
 /// </summary>
 /// <remarks>
@@ -33,12 +33,20 @@ public static class QuantityTerms
         new("EARTH_PRESSURE", "Áp lực đất", "Earth Pressure"),
         new("SETTLEMENT", "Lún sâu", "Subsurface Settlement"),
         new("CONCRETE_TEMPERATURE", "Nhiệt độ bê tông", "Concrete Temperature"),
-        new("INCLINOMETER", "Thiết bị đo nghiêng trong hố khoan", "Inclinometer"),
+        new("INCLINOMETER", "Thiết bị đo nghiêng đa trục", "Inclinometer"),
         new("TILT", "Đo góc nghiêng", "Tilt Measurement"),
         new("ROCK_DEFORMATION", "Biến dạng nền đá", "Rock Deformation"),
+        new("RAINFALL", "Lượng mưa", "Rain fall"),
+        new("DISTANCE", "Khoảng cách", "Distance"),
+        new("PRESSURE", "Áp suất", "Pressure"),
+        new("ANALOG_FLOW", "Lưu lượng (Analog)", "Flow"),
+        new("ANALOG_TILT", "Đo góc nghiêng (Analog)", "Tilt Meter"),
+        new("ANALOG_INCLINOMETER", "Inclinometer (Analog)", "Inclinometer"),
+        new("GNSS", "GNSS", "GNSS"),
+        new("TOTAL_STATION", "Total Station", "Total Station"),
     ];
 
-    /// <summary>Mã của bảng cũ (tn.xlsx 29/11/2026) đã bỏ → thuật ngữ mới tương ứng. Không có tương ứng (lượng mưa, dung tích hồ, khoảng cách, áp lực chung) → bỏ chọn.</summary>
+    /// <summary>Mã của bảng cũ (tn.xlsx 29/11/2026) đã bỏ → thuật ngữ mới tương ứng. Không có tương ứng (dung tích hồ) → bỏ chọn.</summary>
     public static readonly IReadOnlyDictionary<string, string?> Legacy = new Dictionary<string, string?>
     {
         ["DISPLACEMENT"] = "DAM_DISPLACEMENT",
@@ -49,11 +57,8 @@ public static class QuantityTerms
         ["SPILLWAY_DISCHARGE"] = "WATER_FLOW",
         ["RESERVOIR_OUTFLOW"] = "WATER_FLOW",
         ["ENVIRONMENTAL_FLOW"] = "WATER_FLOW",
-        ["FLOW_RATE"] = "WATER_FLOW",
-        ["RAINFALL"] = null,
+        ["FLOW_RATE"] = "ANALOG_FLOW",
         ["RESERVOIR_STORAGE"] = null,
-        ["DISTANCE"] = null,
-        ["PRESSURE"] = null,
     };
 
     /// <summary>Tìm thuật ngữ theo mã; mã của bảng cũ được quy về thuật ngữ mới.</summary>
@@ -76,25 +81,28 @@ public static class QuantityTerms
         var t = sensorType ?? "";
         if (t is "VW_PIEZOMETER" or "PIEZOMETER") return Piezo;
         if (t == "VW_EARTH_PRESSURE") return ["EARTH_PRESSURE"];
-        if (t is "MA_PRESSURE") return ["PORE_WATER_PRESSURE", "HYDRODYNAMIC_PRESSURE", "UPLIFT_PRESSURE", "ABUTMENT_SEEPAGE", "FOUNDATION_SEEPAGE", "EARTH_PRESSURE"];
+        if (t is "MA_PRESSURE") return ["PRESSURE", "PORE_WATER_PRESSURE", "HYDRODYNAMIC_PRESSURE", "UPLIFT_PRESSURE", "ABUTMENT_SEEPAGE", "FOUNDATION_SEEPAGE", "EARTH_PRESSURE"];
+        if (t.StartsWith("MA_TILT", StringComparison.Ordinal)) return ["ANALOG_INCLINOMETER", "ANALOG_TILT"];
+        if (t == "MA_FLOW") return ["ANALOG_FLOW", "WATER_FLOW"];
+        if (t == "MA_SENSOR") return ["RAINFALL", "DISTANCE", "PRESSURE", "ANALOG_FLOW", "ANALOG_TILT", "ANALOG_INCLINOMETER"];
         if (t is "MA_WATER_LEVEL") return ["RESERVOIR_WATER_LEVEL", "GROUNDWATER_LEVEL", "TAILWATER_LEVEL", "PHREATIC_LINE"];
         if (t is "VW_STRAIN" or "VW_STRESSMETER") return ["CONCRETE_STRESS", "REINFORCEMENT_STRESS"];
         if (t == "VW_REBAR") return ["REINFORCEMENT_STRESS"];
         if (t == "VW_CRACKMETER") return ["JOINT_DISPLACEMENT", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_SETTLEMENT", StringComparison.Ordinal)) return ["SETTLEMENT"];
-        if (t.StartsWith("VW_TILTMETER", StringComparison.Ordinal) || t.StartsWith("MA_TILT", StringComparison.Ordinal)) return ["TILT"];
+        if (t.StartsWith("VW_TILTMETER", StringComparison.Ordinal)) return ["TILT"];
         if (t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal)) return ["INCLINOMETER", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_EXTENSOMETER", StringComparison.Ordinal) || t.StartsWith("VW_MPBX", StringComparison.Ordinal))
             return ["ROCK_DEFORMATION", "SETTLEMENT", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_TEMPERATURE", StringComparison.Ordinal)) return ["CONCRETE_TEMPERATURE"];
-        if (t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) || t == "MA_FLOW") return ["WATER_FLOW"];
-        if (t == "MA_DISTANCE") return ["RESERVOIR_WATER_LEVEL", "TAILWATER_LEVEL", "GROUNDWATER_LEVEL", "SETTLEMENT", "DAM_DISPLACEMENT"];
+        if (t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) ) return ["WATER_FLOW"];
+        if (t == "MA_DISTANCE") return ["DISTANCE", "RESERVOIR_WATER_LEVEL", "TAILWATER_LEVEL", "GROUNDWATER_LEVEL", "SETTLEMENT", "DAM_DISPLACEMENT"];
         return [];
     }
 
     /// <summary>
     /// Thuật ngữ TỰ GÁN cho cảm biến chưa chọn (cảm biến cũ): chỉ khi loại cảm biến xác định MỘT thuật ngữ duy nhất. Loại mơ hồ (vd. mực nước 4–20 mA: hồ / ngầm / hạ lưu;
-    /// áp lực 4–20 mA; strain gauge: ứng suất bê tông hay cốt thép; nhiệt kế; khoảng cách) → null – không đoán, nhắc người khai chọn.
+    /// strain gauge: ứng suất bê tông hay cốt thép; nhiệt kế; cảm biến 4–20 mA khác) → null – không đoán, nhắc người khai chọn.
     /// </summary>
     public static string? DefaultFor(string? sensorType) => sensorType switch
     {
@@ -102,10 +110,13 @@ public static class QuantityTerms
         "VW_EARTH_PRESSURE" => "EARTH_PRESSURE",
         "VW_REBAR" => "REINFORCEMENT_STRESS",
         "VW_CRACKMETER" => "JOINT_DISPLACEMENT",
-        "MA_FLOW" => "WATER_FLOW",
+        "MA_FLOW" => "ANALOG_FLOW",
+        "MA_PRESSURE" => "PRESSURE",
+        "MA_DISTANCE" => "DISTANCE",
         { } t when t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) => "WATER_FLOW",
         { } t when t.StartsWith("VW_SETTLEMENT", StringComparison.Ordinal) => "SETTLEMENT",
-        { } t when t.StartsWith("VW_TILTMETER", StringComparison.Ordinal) || t.StartsWith("MA_TILT", StringComparison.Ordinal) => "TILT",
+        { } t when t.StartsWith("VW_TILTMETER", StringComparison.Ordinal) => "TILT",
+        { } t when t.StartsWith("MA_TILT", StringComparison.Ordinal) => "ANALOG_INCLINOMETER",
         { } t when t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal) => "INCLINOMETER",
         _ => null,
     };

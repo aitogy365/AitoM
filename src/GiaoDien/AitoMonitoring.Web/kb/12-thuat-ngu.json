@@ -55,8 +55,8 @@
       "kind": "concept",
       "route": "du-lieu",
       "title": {
-        "vi": "Danh mục «Dữ liệu đo» (đại lượng đo) thống nhất – 20 thuật ngữ",
-        "en": "Unified «Measured data» (quantity) catalog – 20 terms"
+        "vi": "Danh mục «Dữ liệu đo» (đại lượng đo) thống nhất – 28 thuật ngữ",
+        "en": "Unified «Measured data» (quantity) catalog – 28 terms"
       },
       "keys": [
         "danh muc du lieu do",
@@ -64,7 +64,6 @@
         "danh sach dai luong",
         "thuat ngu dai luong",
         "bang thuat ngu",
-        "20 thuat ngu",
         "dau muc du lieu do",
         "ten dai luong",
         "dai luong quan trac",
@@ -77,7 +76,6 @@
         "bien dang nen da",
         "chuyen vi nen dap",
         "do goc nghieng",
-        "thiet bi do nghieng trong ho khoan",
         "quantity terms",
         "measured data catalog",
         "khe bien dang goi la gi",
@@ -85,11 +83,22 @@
         "doi ten dai luong",
         "chuyen vi dung gio la gi",
         "khe bien dang",
-        "ten goi dai luong"
+        "ten goi dai luong",
+        "28 thuat ngu",
+        "thiet bi do nghieng da truc",
+        "luong mua",
+        "khoang cach",
+        "ap suat",
+        "luu luong analog",
+        "do goc nghieng analog",
+        "inclinometer analog",
+        "gnss",
+        "total station",
+        "may toan dac"
       ],
       "answer": {
-        "vi": "Toàn bộ AitoMonitoring dùng chung một danh mục «Dữ liệu đo» 20 thuật ngữ (chủ dự án chốt 04/12/2026): 1. Mực nước hồ; 2. Mực nước hạ lưu; 3. Mực nước ngầm; 4. Đường bão hòa; 5. Áp lực thấm qua vai đập; 6. Áp lực thấm qua nền đập; 7. Áp lực nước lỗ rỗng; 8. Áp lực đẩy nổi; 9. Lưu lượng nước; 10. Chuyển vị khe nhiệt; 11. Chuyển vị nền đập; 12. Ứng suất bê tông; 13. Ứng suất cốt thép; 14. Áp lực mạch động; 15. Áp lực đất; 16. Lún sâu; 17. Nhiệt độ bê tông; 18. Thiết bị đo nghiêng trong hố khoan; 19. Đo góc nghiêng; 20. Biến dạng nền đá. Khai cảm biến (Thiết lập dự án › Bước 4) chọn Dữ liệu đo trước; menu Dữ liệu nhóm và đặt tên đầu mục theo đúng danh mục này. Cảm biến đã khai theo bảng cũ được tự quy về thuật ngữ mới (ví dụ «Khe biến dạng» → «Chuyển vị khe nhiệt», «Chuyển vị đứng» → «Lún sâu», các loại lưu lượng → «Lưu lượng nước»); đại lượng không còn trong danh mục (lượng mưa, khoảng cách, áp lực chung…) hiện theo thứ nguyên – nên chọn lại cho đúng.",
-        "en": "All of AitoMonitoring uses one 20-term «Measured data» catalog (04/12/2026): Reservoir Water Level; Tailwater Level; Groundwater Level; Phreatic Line; Seepage in Abutments; Seepage in Foundation; Pore Water Pressure; Uplift Pressure; Water Flow; Joint Movement; Dam Displacement; Concrete Stress; Reinforcing Steel Stress; Pressure Fluctuations; Earth Pressure; Subsurface Settlement; Concrete Temperature; Inclinometer; Tilt Measurement; Rock Deformation. Sensors declared with old terms are mapped automatically; quantities no longer listed are grouped by dimension – pick a term again."
+        "vi": "Toàn bộ AitoMonitoring dùng chung một danh mục «Dữ liệu đo» 28 thuật ngữ (chủ dự án chốt 04/12/2026, tệp tn): 1. Mực nước hồ; 2. Mực nước hạ lưu; 3. Mực nước ngầm; 4. Đường bão hòa; 5. Áp lực thấm qua vai đập; 6. Áp lực thấm qua nền đập; 7. Áp lực nước lỗ rỗng; 8. Áp lực đẩy nổi; 9. Lưu lượng nước; 10. Chuyển vị khe nhiệt; 11. Chuyển vị nền đập; 12. Ứng suất bê tông; 13. Ứng suất cốt thép; 14. Áp lực mạch động; 15. Áp lực đất; 16. Lún sâu; 17. Nhiệt độ bê tông; 18. Thiết bị đo nghiêng đa trục; 19. Đo góc nghiêng; 20. Biến dạng nền đá; 21. Lượng mưa; 22. Khoảng cách; 23. Áp suất; 24. Lưu lượng (Analog); 25. Đo góc nghiêng (Analog); 26. Inclinometer (Analog); 27. GNSS; 28. Total Station. Khai cảm biến (Thiết lập dự án › Bước 4) chọn Dữ liệu đo trước; menu Dữ liệu nhóm và đặt tên đầu mục theo đúng danh mục này. Cảm biến 4–20 mA tự nhận: áp suất → «Áp suất», lưu lượng → «Lưu lượng (Analog)», khoảng cách → «Khoảng cách», inclinometer 4–20 mA → «Inclinometer (Analog)». Cảm biến khai theo bảng cũ được tự quy về thuật ngữ mới (ví dụ «Khe biến dạng» → «Chuyển vị khe nhiệt», «Chuyển vị đứng» → «Lún sâu», lưu lượng thấm/xả → «Lưu lượng nước»).",
+        "en": "All of AitoMonitoring uses one 28-term «Measured data» catalog (04/12/2026): Reservoir Water Level; Tailwater Level; Groundwater Level; Phreatic Line; Seepage in Abutments; Seepage in Foundation; Pore Water Pressure; Uplift Pressure; Water Flow; Joint Movement; Dam Displacement; Concrete Stress; Reinforcing Steel Stress; Pressure Fluctuations; Earth Pressure; Subsurface Settlement; Concrete Temperature; Inclinometer; Tilt Measurement; Rock Deformation; Rain fall; Distance; Pressure; Flow; Tilt Meter; Inclinometer; GNSS; Total Station. Sensors declared with old terms are mapped automatically."
       },
       "role": "all"
     }

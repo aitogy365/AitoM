@@ -122,36 +122,32 @@
         "piezometer",
         "day rung",
         "vw",
-        "add sensor"
+        "add sensor",
+        "chon du lieu do truoc",
+        "du lieu do",
+        "thu tu khai bao cam bien",
+        "chon loai cam bien"
       ],
       "answer": {
-        "vi": "Cảm biến được gắn vào một kênh của datalogger trong Thiết lập dự án, bước 4 Cảm biến. Chọn Hãng → Model → Công thức theo phiếu hãng; nhập đủ hệ số (A, B, C, Tct…) và số đọc ban đầu; có nút \"Lấy số đọc hiện tại của kênh\" để lấy số ban đầu từ thiết bị.",
-        "en": "Sensors are attached to a datalogger channel in Project setup, step 4. Pick Brand → Model → Formula per the calibration sheet, enter all coefficients and the initial reading (button to fetch the channel's current reading)."
+        "vi": "Thiết lập dự án › Bước 4 · Cảm biến (04/12/2026): chọn theo thứ tự 1 · Dữ liệu đo (đầu mục sẽ hiện ở cột «Dữ liệu đo» của menu Dữ liệu, ví dụ Áp lực nước lỗ rỗng, Mực nước hồ, Lún) → 2 · Loại cảm biến (chỉ còn các loại đo được dữ liệu đó) → 3 · Hãng → 4 · Model → số lượng, tiền tố tên → «+ Thêm cảm biến». Cảm biến thêm vào mang sẵn Dữ liệu đo đã chọn; tờ phiếu hiệu chuẩn của cảm biến đầu tiên mở ngay để nhập hệ số. Cảm biến được gắn vào một kênh của datalogger trong Thiết lập dự án, bước 4 Cảm biến. Chọn Hãng → Model → Công thức theo phiếu hãng; nhập đủ hệ số (A, B, C, Tct…) và số đọc ban đầu; có nút \"Lấy số đọc hiện tại của kênh\" để lấy số ban đầu từ thiết bị.",
+        "en": "Project setup › Step 4 · Sensors: choose 1 · Measured data (the heading shown in the Data menu) → 2 · Sensor type (filtered) → 3 · Brand → 4 · Model → count → «+ Add sensor». Sensors are attached to a datalogger channel in Project setup, step 4. Pick Brand → Model → Formula per the calibration sheet, enter all coefficients and the initial reading (button to fetch the channel's current reading)."
       },
       "steps": [
         {
-          "vi": "Cài đặt › Dự án → mở dự án → bước 4 Cảm biến.",
-          "en": "Settings › Project → open the project → step 4 Sensors."
+          "vi": "Cài đặt › Thiết lập dự án › Bước 4 · Cảm biến.",
+          "en": "Settings › Project setup › Step 4 · Sensors."
         },
         {
-          "vi": "Bấm vào kênh trống của datalogger để mở hộp Cảm biến.",
-          "en": "Click a free channel to open the Sensor dialog."
+          "vi": "Chọn «1 · Dữ liệu đo» (đầu mục hiển thị ở menu Dữ liệu).",
+          "en": "Choose «1 · Measured data»."
         },
         {
-          "vi": "Thông tin cảm biến: mã điểm, loại, hãng, model, serial.",
-          "en": "Sensor info: point code, type, brand, model, serial."
+          "vi": "Chọn «2 · Loại cảm biến» → «3 · Hãng» → «4 · Model», số lượng, bấm «+ Thêm cảm biến».",
+          "en": "Choose type → brand → model, count, press «+ Add sensor»."
         },
         {
-          "vi": "Công thức + Hệ số hiệu chuẩn: nhập đúng như phiếu hãng (không tự đổi).",
-          "en": "Formula + coefficients exactly as the calibration sheet."
-        },
-        {
-          "vi": "Số đọc ban đầu: nhập tay hoặc bấm Lấy số đọc hiện tại; nhập nhiệt độ ban đầu Ti nếu công thức có Tct.",
-          "en": "Initial reading: type it or fetch the current reading; enter Ti if the formula uses Tct."
-        },
-        {
-          "vi": "Ngưỡng cảnh báo (nếu có) và vị trí → Xong → Lưu ở bước 5.",
-          "en": "Thresholds and location → Done → Save at step 5."
+          "vi": "Nhập hệ số theo phiếu hiệu chuẩn trong cửa sổ cảm biến, bấm Xong; Lưu ở bước cuối.",
+          "en": "Enter the calibration coefficients, Done; Save at the last step."
         }
       ]
     },

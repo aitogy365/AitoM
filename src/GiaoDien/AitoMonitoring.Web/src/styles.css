@@ -1431,3 +1431,4 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .ln-summary .ok { color: var(--ok, #1e7d32); } .ln-summary .bad { color: var(--err, #c62828); }
 .dh-sumtable td, .dh-sumtable th { white-space: nowrap; }
 .res-pick .toolbar { align-items: center; } .res-pick select { min-width: 260px; }
+.add-term select { font-weight: 600; border-color: var(--brand); }

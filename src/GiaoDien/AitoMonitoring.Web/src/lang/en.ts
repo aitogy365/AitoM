@@ -1740,6 +1740,13 @@ export const EN = {
   'Chọn trong danh mục cảm biến': 'Choose from the sensor list',
   '— Chưa chọn —': '— Not selected —',
   'Cảm biến này là mực nước hồ tham chiếu: màn Dữ liệu vẽ mực nước hồ ở trục phải của mọi biểu đồ. Bấm «Lưu» ở bước cuối để ghi.': 'This sensor is the reference reservoir water level: the Data screen draws it on the right axis of every chart. Press «Save» at the last step to store.',
+  '1 · Dữ liệu đo': '1 · Measured data',
+  '2 · Loại cảm biến': '2 · Sensor type',
+  '3 · Hãng': '3 · Brand',
+  '4 · Model': '4 · Model',
+  'Chưa chọn': 'Not selected',
+  'Đầu mục hiển thị ở cột «Dữ liệu đo» của menu Dữ liệu': 'Heading shown in the «Measured data» column of the Data menu',
+  '– đầu mục hiển thị ở menu Dữ liệu': '– heading shown in the Data menu',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

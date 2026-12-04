@@ -3387,59 +3387,146 @@
    ]
   },
   {
-   "id": "ui-loai-cam-bien-cai-dat",
+   "id": "ui-1-du-lieu-do-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Loại cảm biến",
-    "en": "Sensor type"
+    "vi": "1 · Dữ liệu đo",
+    "en": "1 · Measured data"
    },
    "keys": [
-    "Loại cảm biến",
-    "Sensor type"
+    "1 · Dữ liệu đo",
+    "1 · Measured data"
    ],
    "answer": {
-    "vi": "«Loại cảm biến» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Sensor type\" is on Settings › Project setup."
+    "vi": "«1 · Dữ liệu đo» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"1 · Measured data\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
      "route": "cai-dat",
-     "text": "Loại cảm biến",
+     "text": "1 · Dữ liệu đo",
      "say": {
-      "vi": "Đây là «Loại cảm biến» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Sensor type\" (Settings › Project setup)."
+      "vi": "Đây là «1 · Dữ liệu đo» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"1 · Measured data\" (Settings › Project setup)."
      }
     }
    ]
   },
   {
-   "id": "ui-loai-cam-bien-cai-dat-thu-vien",
+   "id": "ui-du-lieu-do-cai-dat",
    "kind": "ui",
-   "route": "cai-dat/thu-vien",
+   "route": "cai-dat",
    "role": "admin",
    "title": {
-    "vi": "Loại cảm biến",
-    "en": "Sensor type"
+    "vi": "Dữ liệu đo",
+    "en": "Measured data"
    },
    "keys": [
-    "Loại cảm biến",
-    "Sensor type"
+    "Dữ liệu đo",
+    "Measured data"
    ],
    "answer": {
-    "vi": "«Loại cảm biến» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Sensor type\" is on Settings › Library."
+    "vi": "«Dữ liệu đo» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Measured data\" is on Settings › Project setup."
    },
    "steps": [],
    "tour": [
     {
-     "route": "cai-dat/thu-vien",
-     "text": "Loại cảm biến",
+     "route": "cai-dat",
+     "text": "Dữ liệu đo",
      "say": {
-      "vi": "Đây là «Loại cảm biến» (Cài đặt › Thư viện).",
-      "en": "This is \"Sensor type\" (Settings › Library)."
+      "vi": "Đây là «Dữ liệu đo» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Measured data\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-du-lieu-do-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Dữ liệu đo",
+    "en": "Measured data"
+   },
+   "keys": [
+    "Dữ liệu đo",
+    "Measured data"
+   ],
+   "answer": {
+    "vi": "«Dữ liệu đo» nằm ở Dữ liệu.",
+    "en": "\"Measured data\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Dữ liệu đo",
+     "say": {
+      "vi": "Đây là «Dữ liệu đo» (Dữ liệu).",
+      "en": "This is \"Measured data\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-2-loai-cam-bien-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "2 · Loại cảm biến",
+    "en": "2 · Sensor type"
+   },
+   "keys": [
+    "2 · Loại cảm biến",
+    "2 · Sensor type"
+   ],
+   "answer": {
+    "vi": "«2 · Loại cảm biến» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"2 · Sensor type\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "2 · Loại cảm biến",
+     "say": {
+      "vi": "Đây là «2 · Loại cảm biến» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"2 · Sensor type\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-3-hang-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "3 · Hãng",
+    "en": "3 · Brand"
+   },
+   "keys": [
+    "3 · Hãng",
+    "3 · Brand"
+   ],
+   "answer": {
+    "vi": "«3 · Hãng» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"3 · Brand\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "3 · Hãng",
+     "say": {
+      "vi": "Đây là «3 · Hãng» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"3 · Brand\" (Settings › Project setup)."
      }
     }
    ]
@@ -3938,64 +4025,6 @@
    ]
   },
   {
-   "id": "ui-de-trong-bo-sung-sau-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "để trống = bổ sung sau",
-    "en": "blank = fill in later"
-   },
-   "keys": [
-    "để trống = bổ sung sau",
-    "blank = fill in later"
-   ],
-   "answer": {
-    "vi": "«để trống = bổ sung sau» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"blank = fill in later\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "để trống = bổ sung sau",
-     "say": {
-      "vi": "Đây là «để trống = bổ sung sau» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"blank = fill in later\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dai-luong-quan-trac-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Đại lượng quan trắc",
-    "en": "Monitored quantity"
-   },
-   "keys": [
-    "Đại lượng quan trắc",
-    "Monitored quantity"
-   ],
-   "answer": {
-    "vi": "«Đại lượng quan trắc» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Monitored quantity\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Đại lượng quan trắc",
-     "say": {
-      "vi": "Đây là «Đại lượng quan trắc» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Monitored quantity\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-chon-theo-bang-thuat-ngu-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -4078,6 +4107,35 @@
      "say": {
       "vi": "Đây là «Tất cả thuật ngữ» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"All terms\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-de-trong-bo-sung-sau-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "để trống = bổ sung sau",
+    "en": "blank = fill in later"
+   },
+   "keys": [
+    "để trống = bổ sung sau",
+    "blank = fill in later"
+   ],
+   "answer": {
+    "vi": "«để trống = bổ sung sau» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"blank = fill in later\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "để trống = bổ sung sau",
+     "say": {
+      "vi": "Đây là «để trống = bổ sung sau» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"blank = fill in later\" (Settings › Project setup)."
      }
     }
    ]
@@ -10229,35 +10287,6 @@
    ]
   },
   {
-   "id": "ui-du-lieu-do-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Dữ liệu đo",
-    "en": "Measured data"
-   },
-   "keys": [
-    "Dữ liệu đo",
-    "Measured data"
-   ],
-   "answer": {
-    "vi": "«Dữ liệu đo» nằm ở Dữ liệu.",
-    "en": "\"Measured data\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Dữ liệu đo",
-     "say": {
-      "vi": "Đây là «Dữ liệu đo» (Dữ liệu).",
-      "en": "This is \"Measured data\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tim-loai-hoac-ma-diem-do-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -15614,6 +15643,35 @@
      "say": {
       "vi": "Đây là «Sẵn sàng» (Cài đặt › Thư viện).",
       "en": "This is \"Ready\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loai-cam-bien-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Loại cảm biến",
+    "en": "Sensor type"
+   },
+   "keys": [
+    "Loại cảm biến",
+    "Sensor type"
+   ],
+   "answer": {
+    "vi": "«Loại cảm biến» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Sensor type\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Loại cảm biến",
+     "say": {
+      "vi": "Đây là «Loại cảm biến» (Cài đặt › Thư viện).",
+      "en": "This is \"Sensor type\" (Settings › Library)."
      }
     }
    ]
@@ -37512,6 +37570,10 @@
      "en": "Datalogger … has no suitable free channels left."
     },
     {
+     "vi": "Đầu mục hiển thị ở cột «Dữ liệu đo» của menu Dữ liệu",
+     "en": "Heading shown in the «Measured data» column of the Data menu"
+    },
+    {
      "vi": "Bấm để xem hệ số & chi tiết",
      "en": "Click for coefficients & details"
     },
@@ -37538,6 +37600,10 @@
     {
      "vi": "Ô trống bổ sung sau được: vẫn thu số gốc (Hz, °C, mA…); đủ hệ số thì hệ thống tự tính lại toàn bộ. Chưa nhập ngưỡng: chưa cảnh báo.",
      "en": "Empty fields can be filled later: raw readings (Hz, °C, mA…) are still collected; once coefficients are complete everything is recalculated. No thresholds: no alarms."
+    },
+    {
+     "vi": "– đầu mục hiển thị ở menu Dữ liệu",
+     "en": "– heading shown in the Data menu"
     },
     {
      "vi": "Gửi cơ quan – ký hiệu thông số",

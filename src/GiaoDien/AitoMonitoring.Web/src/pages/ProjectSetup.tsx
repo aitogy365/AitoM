@@ -798,9 +798,14 @@ function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn, pro
 
 function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, setError, conn }: { conn: ConnCheck['dataloggers'][number] | null; lib: SetupLibraryData; l: WLogger; all: WSensor[]; transferOn: boolean
   onChange: (x: Partial<WLogger>) => void; onEdit: (s: WSensor) => void; onAdded: (list: WSensor[], first: WSensor) => void; setError: (e: unknown) => void }) {
-  // Chủ dự án 29/11/2026: chọn LOẠI cảm biến → HÃNG → MODEL, thêm xong mở ngay tờ phiếu hiệu chuẩn của cảm biến đầu tiên
+  // Chủ dự án 04/12/2026: chọn «DỮ LIỆU ĐO» trước (đầu mục hiển thị ở menu Dữ liệu – thuật ngữ đại lượng đã duyệt) → LOẠI cảm biến đo được dữ liệu đó → HÃNG → MODEL;
+  // thêm xong mở ngay tờ phiếu hiệu chuẩn của cảm biến đầu tiên (29/11/2026). Cảm biến thêm vào mang sẵn «Dữ liệu đo» đã chọn.
   const allowed = useMemo(() => typesForLogger(lib, l), [lib, l])
-  const [type, setType] = useState(allowed.find(x => x.code === 'VW_PIEZOMETER')?.code ?? allowed[0]?.code ?? '')
+  const terms = useMemo(() => (lib.quantityTerms ?? []).filter(q => allowed.some(t => t.suggestTerms?.includes(q.code))), [lib, allowed])
+  const typesForTerm = (q: string) => { const m = allowed.filter(t => t.suggestTerms?.includes(q)); return m.length ? m : allowed }
+  const [term, setTerm] = useState(terms.find(q => q.code === 'PORE_WATER_PRESSURE')?.code ?? terms[0]?.code ?? '')
+  const tTypes = typesForTerm(term)
+  const [type, setType] = useState(tTypes.find(x => x.code === 'VW_PIEZOMETER')?.code ?? tTypes[0]?.code ?? '')
   const brandsFor = (tp: string) => lib.brands.filter(b => b.models.some(m => m.sensorTypes.includes(tp)))
   const modelsFor = (b: string, tp: string) => lib.brands.find(x => x.code === b)?.models.filter(m => m.sensorTypes.includes(tp)) ?? []
   const brands = brandsFor(type)
@@ -809,7 +814,9 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
   const [model, setModel] = useState(models[0]?.code ?? '')
   const [count, setCount] = useState('1')
   const [prefix, setPrefix] = useState('PZ-')
-  const t = allowed.find(x => x.code === type)
+  const t = tTypes.find(x => x.code === type)
+  const pickTerm = (q: string) => { setTerm(q); const ts = typesForTerm(q); if (!ts.some(x => x.code === type)) pickType(ts[0]?.code ?? '') }
+  const termName = (q: { vi: string; en: string }) => txLang() === 'en' ? q.en : q.vi
   const pickType = (tp: string) => {
     setType(tp)
     const b = brandsFor(tp)[0]?.code ?? OTHER; setBrand(b); setModel(modelsFor(b, tp)[0]?.code ?? '')
@@ -830,7 +837,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
       const chans: string[] = []
       for (const sg of t.signals) { const c = l.channels.find(ch => !taken.has(ch.code) && fits(sg.kind, ch.kind, l.profileCode)); if (c) { chans.push(c.code); taken.add(c.code) } }
       if (chans.length < t.signals.length) { setError(new Error(tx('Datalogger {a} hết kênh trống phù hợp.', { a: l.serial || '' }))); break }
-      const s = newSensor(lib, l, brand, brand === OTHER ? '' : model, t.code, name, chans)
+      const s0 = newSensor(lib, l, brand, brand === OTHER ? '' : model, t.code, name, chans)
+      const s = s0 && term ? { ...s0, term } : s0
       if (s) { list.push(s); names.add(name); name = nextName(name) }
     }
     const first = list[l.sensors.length]
@@ -840,18 +848,21 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
   return <fieldset><legend>{dt?.model ?? l.profileCode} · {l.serial || '—'} <span className="muted small">({tx('{a}/{b} kênh đã dùng', { a: used.size, b: l.channels.length })})</span>
       {conn && <span className={'tag ' + DL_STATE[conn.state][0]} title={conn.reason}> {tx(DL_STATE[conn.state][1])}</span>}</legend>
     <div className="toolbar">
-      <label>{tx('Loại cảm biến')}<select value={type} onChange={e => pickType(e.target.value)}>
-        {allowed.map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>
-      <label>{tx('Hãng')}<select value={brand} onChange={e => { const b = e.target.value; setBrand(b); setModel(modelsFor(b, type)[0]?.code ?? '') }}>
+      <label className="add-term">{tx('1 · Dữ liệu đo')}<select value={term} onChange={e => pickTerm(e.target.value)} aria-label={tx('Dữ liệu đo')}
+          title={tx('Đầu mục hiển thị ở cột «Dữ liệu đo» của menu Dữ liệu')}>
+        {terms.map(q => <option key={q.code} value={q.code}>{termName(q)}</option>)}</select></label>
+      <label>{tx('2 · Loại cảm biến')}<select value={type} onChange={e => pickType(e.target.value)}>
+        {tTypes.map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label>
+      <label>{tx('3 · Hãng')}<select value={brand} onChange={e => { const b = e.target.value; setBrand(b); setModel(modelsFor(b, type)[0]?.code ?? '') }}>
         {brands.map(b => <option key={b.code} value={b.code}>{b.nameVi}</option>)}<option value={OTHER}>{tx('Khác (công thức chung)')}</option></select></label>
-      {brand !== OTHER && <label>{tx('Model')}<select value={model} onChange={e => setModel(e.target.value)}>
+      {brand !== OTHER && <label>{tx('4 · Model')}<select value={model} onChange={e => setModel(e.target.value)}>
         {models.map(m => <option key={m.code} value={m.code}>{m.nameVi}</option>)}</select></label>}
       <label>{tx('Số lượng')}<input className="num" type="number" min={1} max={64} value={count} onChange={e => setCount(e.target.value)} /></label>
       <label>{tx('Tiền tố tên')}<input value={prefix} onChange={e => setPrefix(e.target.value)} maxLength={20} style={{ width: 90 }} /></label>
       <button type="button" className="primary" disabled={!t} onClick={add}>{tx('+ Thêm cảm biến')}</button>
     </div>
     {l.sensors.length > 0 && <table className="grid small">
-      <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Phiếu hiệu chuẩn')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
+      <thead><tr><th>{tx('Kênh')}</th><th>{tx('Tên')}</th><th>{tx('Dữ liệu đo')}</th><th>{tx('Loại')}</th><th>{tx('Serial')}</th><th>{tx('Phiếu hiệu chuẩn')}</th><th>{tx('Trạng thái')}</th>{transferOn && <th>{tx('Gửi cơ quan')}</th>}<th></th></tr></thead>
       <tbody>{[...l.sensors].sort((a, b) => chNum(a.sigs[0]?.channel ?? '') - chNum(b.sigs[0]?.channel ?? '')).map(s => <tr key={s.key} className="link" title={tx('Bấm để xem hệ số & chi tiết')}
         onClick={e => { if (!(e.target as HTMLElement).closest('input,select,button,a')) onEdit(s) }}>
         <td>{s.sigs.map(g => <select key={g.code} value={g.channel} aria-label={tx('Kênh')} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key
@@ -859,6 +870,7 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
           <option value="">—</option>{[g.channel, ...free(g.kind)].filter(Boolean).sort((a, b) => chNum(a) - chNum(b)).map(c => <option key={c} value={c}>{c}</option>)}</select>)}</td>
         <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} />
           {s.term === RESERVOIR_TERM && <span className="tag info" title={tx('Cảm biến Mực nước hồ của dự án')}> 💧 {tx('Mực nước hồ')}</span>}</td>
+        <td>{(() => { const q = (lib.quantityTerms ?? []).find(x => x.code === s.term); return q ? <b>{termName(q)}</b> : <span className="tag warn">{tx('Chưa chọn')}</span> })()}</td>
         <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
         <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
         <td>{sheetOf(s.type, s.brand, s.brand === OTHER ? '' : s.model) ? (() => { const g = s.sigs.find(x => x.role !== 'AUX'); const st = g ? sheetStatus(s.method, g.coef, g.chk) : 'none'
@@ -928,6 +940,15 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       tips={sensorTips(s, m, fields, dup)} />
     <form id="sensor-form" className="sensor-form" onSubmit={e => { e.preventDefault(); if (!dup && canDone) onDone(s) }}>
       <fieldset><legend><Ico name="sensor" />{tx('Thông tin cảm biến')}</legend><div className="form-grid">
+        <label className="span2"><span className="field-label">{tx('Dữ liệu đo')}<span className="req">*</span> <span className="muted small">{tx('– đầu mục hiển thị ở menu Dữ liệu')}</span></span>
+          <select value={s.term} onChange={e => set({ term: e.target.value })} aria-invalid={!s.term || undefined}>
+            <option value="">{tx('Chọn theo bảng thuật ngữ…')}</option>
+            {(() => {
+              const all = lib.quantityTerms ?? []; const sug = (t.suggestTerms ?? []).map(c => all.find(x => x.code === c)).filter(x => !!x) as typeof all
+              const name = (x: typeof all[number]) => txLang() === 'en' ? x.en : x.vi
+              return <>{sug.length > 0 && <optgroup label={tx('Gợi ý cho loại cảm biến này')}>{sug.map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup>}
+                <optgroup label={tx('Tất cả thuật ngữ')}>{all.filter(x => !sug.includes(x)).map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup></>
+            })()}</select></label>
         <label><span className="field-label">{tx('Tên')}<span className="req">*</span></span>
           <input value={s.name} onChange={e => set({ name: e.target.value })} required maxLength={40} aria-invalid={dup || undefined} /></label>
         <label><span className="field-label">{tx('Serial')}</span><input value={s.serial} onChange={e => set({ serial: e.target.value })} maxLength={64} placeholder={tx('để trống = bổ sung sau')} /></label>
@@ -945,15 +966,6 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
           set({ model: e.target.value, type: tt.code, quantity: qq.code, unit: mdd && qq.units.includes(mdd.defaultUnit) ? mdd.defaultUnit : qq.units[0], method: (ms[0] ?? tt.methods[0]).code })
         }}>{(lib.brands.find(b => b.code === s.brand)?.models ?? []).filter(x => typesFor(lib, s.brand, x.code, allowed).length > 0)
           .map(x => <option key={x.code} value={x.code}>{x.nameVi}</option>)}</select></label> : <span />}
-        <label className="span2"><span className="field-label">{tx('Đại lượng quan trắc')}<span className="req">*</span></span>
-          <select value={s.term} onChange={e => set({ term: e.target.value })} aria-invalid={!s.term || undefined}>
-            <option value="">{tx('Chọn theo bảng thuật ngữ…')}</option>
-            {(() => {
-              const all = lib.quantityTerms ?? []; const sug = (t.suggestTerms ?? []).map(c => all.find(x => x.code === c)).filter(x => !!x) as typeof all
-              const name = (x: typeof all[number]) => txLang() === 'en' ? x.en : x.vi
-              return <>{sug.length > 0 && <optgroup label={tx('Gợi ý cho loại cảm biến này')}>{sug.map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup>}
-                <optgroup label={tx('Tất cả thuật ngữ')}>{all.filter(x => !sug.includes(x)).map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</optgroup></>
-            })()}</select></label>
         <label><span className="field-label">{tx('Giá trị tính ra')}</span><select value={s.quantity} disabled={t.quantities.length < 2}
           onChange={e => { const qq = t.quantities.find(x => x.code === e.target.value)!; set({ quantity: qq.code, unit: qq.units[0] }) }}>
           {t.quantities.map(x => <option key={x.code} value={x.code}>{x.labelVi}</option>)}</select></label>

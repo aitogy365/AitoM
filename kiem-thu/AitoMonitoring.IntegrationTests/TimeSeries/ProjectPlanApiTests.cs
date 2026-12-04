@@ -242,17 +242,23 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(2, l.GetProperty("sensors").GetArrayLength());
     }
 
+    /// <summary>Ngày bắt đầu lịch sử Thác Bạc dùng chung cho 2 kiểm thử nhập dự án mẫu (chạy theo thứ tự nào cũng cùng trạng thái).</summary>
+    private static readonly DateTimeOffset MauStart = new(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-10), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
+
     [ClickHouseFact] // Dự án mẫu dựng hoàn toàn trên VPS (chủ dự án yêu cầu 27/11/2026): gói thật 100 cảm biến → lệnh máy chủ nhap-du-an
     public async Task NhapDuAnMau_LenhMayChu_GanMayThuThap_HieuLucLui_PhieuBaoTri_ChayLaiKhongTrung()
     {
         using (var scope = _api!.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
-            db.EdgeMachines.Add(new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = "x" + Guid.NewGuid().ToString("N"), Hostname = "gia-lap-demo",
-                FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow });
-            await db.SaveChangesAsync();
+            if (!await db.EdgeMachines.AnyAsync(m => m.Hostname == "gia-lap-demo"))   // kiểm thử dự án 5 lỗ khoan có thể đã tạo (dùng chung máy)
+            {
+                db.EdgeMachines.Add(new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = "x" + Guid.NewGuid().ToString("N"), Hostname = "gia-lap-demo",
+                    FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow });
+                await db.SaveChangesAsync();
+            }
         }
-        var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-10), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
+        var start = MauStart;
         var file = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start)));
         Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu");
@@ -309,7 +315,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-3), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
         var mau = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
         var lk = Path.Combine(Path.GetTempPath(), $"lk-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(mau, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start.AddMonths(-7))));
+        await File.WriteAllTextAsync(mau, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(MauStart)));
         await File.WriteAllTextAsync(lk, JsonSerializer.Serialize(new { plan = AitoMonitoring.GiaLap.LkModel.Plan(start), machineHostname = AitoMonitoring.GiaLap.TaoDuAnMau.MachineHost }));
         Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu 5 lỗ khoan");
         try

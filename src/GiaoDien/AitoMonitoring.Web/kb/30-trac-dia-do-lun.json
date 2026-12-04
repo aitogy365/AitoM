@@ -1,0 +1,430 @@
+{
+  "module": "Trắc địa – quan trắc lún công trình (đợt 2a)",
+  "items": [
+    {
+      "id": "td-lun-cap-do",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Cấp chính xác đo lún công trình (cấp I, II, III) và cách chọn",
+        "en": "Settlement survey accuracy classes (I, II, III) and how to choose"
+      },
+      "keys": [
+        "cap do lun",
+        "cap chinh xac do lun",
+        "do lun cap 1",
+        "do lun cap 2",
+        "do lun cap 3",
+        "sai so do lun",
+        "chon cap do lun",
+        "do chinh xac quan trac lun",
+        "yeu cau do chinh xac lun"
+      ],
+      "answer": {
+        "vi": "Đo lún công trình chia 3 cấp, đặc trưng bởi sai số trung phương xác định độ lún giữa hai chu kỳ: cấp I ±1 mm, cấp II ±2 mm, cấp III ±3 mm. Chọn cấp theo đặc điểm đất nền, tầm quan trọng của công trình và độ lún dự tính: công trình quan trọng, nền đá/cát lún nhỏ → cấp I; công trình dân dụng – công nghiệp thông thường → cấp II; nền đất yếu lún lớn, đất đắp → cấp III. Có thể điều chỉnh cấp sau 3 chu kỳ đầu khi đã thấy rõ tốc độ lún.",
+        "en": "Three classes by mean-square error of settlement between two cycles: I ±1 mm, II ±2 mm, III ±3 mm. Choose by soil, importance and predicted settlement; review after the first three cycles."
+      },
+      "steps": [
+        {
+          "vi": "Sai số đo lún cho phép theo độ lún dự tính S (mm) – giai đoạn xây dựng, đất cát / đất sét: S < 50: 1 / 1; 50–100: 2 / 1; 100–250: 5 / 2; 250–500: 10 / 5; ≥ 500: 15 / 10 mm. Giai đoạn khai thác: lần lượt 1/1, 1/1, 2/1, 2/5… – khi lún đã chậm thì đòi hỏi chính xác hơn để thấy xu hướng tắt lún.",
+          "en": "Allowed error vs predicted settlement table."
+        },
+        {
+          "vi": "Nguyên tắc: sai số đo phải nhỏ hơn nhiều so với độ lún xảy ra giữa hai chu kỳ – nếu không, «lún» đo được chỉ là sai số.",
+          "en": "Measurement error must be well below inter-cycle settlement."
+        }
+      ],
+      "related": [
+        "td-lun-luoi",
+        "td-lun-han-sai-tram"
+      ]
+    },
+    {
+      "id": "td-lun-luoi",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Thiết kế lưới độ cao quan trắc lún: lưới cơ sở – lưới quan trắc, phân bổ sai số",
+        "en": "Designing settlement levelling networks: base vs monitoring tiers, error budget"
+      },
+      "keys": [
+        "luoi quan trac lun",
+        "luoi do cao co so",
+        "thiet ke luoi do lun",
+        "sai so diem yeu nhat",
+        "luoi hai bac",
+        "he so suy giam k",
+        "trong so tram may",
+        "uoc tinh do chinh xac luoi",
+        "vong khep do lun"
+      ],
+      "answer": {
+        "vi": "Lưới đo lún gồm 2 bậc: (1) lưới KHỐNG CHẾ CƠ SỞ – các mốc chuẩn đo nối với nhau, kiểm tra mỗi chu kỳ; (2) lưới QUAN TRẮC – các mốc lún nối vào lưới cơ sở, nên tạo nhiều vòng khép để kiểm tra sai số khép. Vì độ lún là hiệu độ cao hai chu kỳ, sai số độ cao tổng hợp cho phép m_H = m_S / √2. Phân cho hai bậc với hệ số suy giảm k = 2 (bậc quan trắc kém bậc cơ sở 2 lần): m_cơ sở = m_H / √(1 + k²), m_quan trắc = k × m_cơ sở.",
+        "en": "Two tiers: base (benchmarks) and monitoring (settlement points with closed loops). m_H = m_S/√2, split with k = 2: m_base = m_H/√(1+k²), m_mon = k·m_base."
+      },
+      "steps": [
+        {
+          "vi": "Sai số trung phương độ cao điểm yếu nhất (mm) – cơ sở / quan trắc: cấp I 0,32 / 0,63; cấp II 0,63 / 1,26; cấp III 0,95 / 1,90.",
+          "en": "Weakest-point errors per class."
+        },
+        {
+          "vi": "Trọng số mỗi đoạn đo lấy theo số trạm máy: p = 1/n.",
+          "en": "Weight p = 1/n stations."
+        },
+        {
+          "vi": "Trước khi đo phải ước tính độ chính xác sơ đồ lưới bằng bình sai gián tiếp (ước tính chặt chẽ) để chọn máy và sơ đồ đạt yêu cầu; sơ đồ lưới vẽ trên bình đồ tỷ lệ 1:100–1:500, cập nhật khi đổi mốc/tuyến.",
+          "en": "Pre-analyse the design; draw the network at 1:100–1:500."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Lưới độ cao (bình sai phụ thuộc / tự do, kiểm tra trước, sơ đồ lưới).",
+          "en": "AitoMonitoring: Tools › Levelling network."
+        }
+      ],
+      "related": [
+        "td-lun-cap-do",
+        "td-lun-on-dinh-moc"
+      ]
+    },
+    {
+      "id": "td-lun-moc-chuan",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Mốc chuẩn (mốc độ cao cơ sở) cho quan trắc lún: số lượng, loại A/B/C, vị trí",
+        "en": "Benchmarks for settlement monitoring: number, types A/B/C, location"
+      },
+      "keys": [
+        "moc chuan",
+        "moc do cao co so",
+        "moc chuan do lun",
+        "moc loai a",
+        "moc loai b",
+        "moc loai c",
+        "dat moc chuan o dau",
+        "so luong moc chuan",
+        "moc chuan trung gian",
+        "cau tao moc chuan"
+      ],
+      "answer": {
+        "vi": "Mốc chuẩn phải giữ độ cao ổn định suốt thời gian quan trắc, cho phép kiểm tra lẫn nhau và dẫn độ cao thuận tiện tới mốc lún. Cần ÍT NHẤT 3 mốc chuẩn tạo thành lưới. Đặt trong lớp đất tốt, ổn định, bề dày lớn (cát chặt, sạn sỏi, sét cứng, cuội sỏi…), cách công trình thường 50–100 m; không đủ mặt bằng thì được đặt gần hơn nhưng phải là mốc loại A. Không đặt mốc chuẩn trên công trình có tải trọng động hoặc đang lún.",
+        "en": "At least 3 benchmarks in stable, thick strata, typically 50–100 m from the structure (type A if closer). Never on structures with dynamic loads."
+      },
+      "steps": [
+        {
+          "vi": "Loại A – mốc sâu tới tầng đá/đất ổn định (lõi kép, cọc khoan nhồi, ống thép nhồi bê tông, ống thép mạ kẽm): công trình quan trọng, khu vực chịu tải động. Loại B – cọc bê tông cốt thép tới lớp đất tựa cọc của công trình. Loại C – cọc ngắn/khối bê tông chôn trong lớp đất nguyên thổ: nhà dân dụng trên nền kém ổn định.",
+          "en": "Types A, B, C."
+        },
+        {
+          "vi": "Công trình rộng > 1 km² hoặc nhiều mốc lún: thêm mốc chuẩn trung gian; mỗi chu kỳ đo nối mốc trung gian vào lưới cơ sở và bình sai.",
+          "en": "Intermediate benchmarks for large sites."
+        },
+        {
+          "vi": "Đầu mốc hình cầu/chỏm cầu bằng thép không gỉ, đồng hoặc sứ (thép thường phải mạ); có hố bảo vệ, nắp đậy; công trình quan trọng có rào và khóa.",
+          "en": "Spherical stainless/bronze heads, protective boxes."
+        },
+        {
+          "vi": "Hệ độ cao đo lún thường là hệ GIẢ ĐỊNH; khi cần nối hệ quốc gia thì dẫn từ mốc độ cao quốc gia gần nhất. Lập hồ sơ vị trí, độ cao mốc ngay sau khi xây xong.",
+          "en": "Local datum; tie to national datum if required."
+        }
+      ],
+      "related": [
+        "td-lun-on-dinh-moc",
+        "td-lun-moc-do"
+      ]
+    },
+    {
+      "id": "td-lun-moc-do",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Bố trí mốc đo lún trên công trình: số lượng, vị trí, khoảng cách",
+        "en": "Layout of settlement points on buildings: number, positions, spacing"
+      },
+      "keys": [
+        "moc do lun",
+        "moc lun",
+        "bo tri moc lun",
+        "so luong moc lun",
+        "khoang cach moc lun",
+        "dat moc lun o dau",
+        "gan moc lun",
+        "moc lun tuong",
+        "moc lun cot"
+      ],
+      "answer": {
+        "vi": "Mốc đo lún gắn chắc vào kết cấu chịu lực (tường, cột, móng) hoặc chôn sâu để đo lún theo lớp; kết cấu đơn giản, đặt/treo mia không làm thay đổi độ cao mốc. Đặt ở các vị trí đặc trưng: nơi dự đoán lún mạnh hoặc lún không đều, hai bên khe lún, nơi thay đổi kết cấu, tải trọng hoặc địa chất, quanh hố thang máy, chỗ tiếp giáp hai công trình. Ước lượng số mốc: theo chu vi N = P / L (P – chu vi hoặc chiều dài móng, L – khoảng cách mốc); móng cọc/bè N = S / F (S – diện tích móng, F – diện tích một mốc khống chế, thường 100–150 m²).",
+        "en": "Fix points to load-bearing elements at characteristic locations (differential settlement, joints, load/geology changes, lift pits, adjoining buildings). N = P/L along the perimeter; N = S/F (F ≈ 100–150 m²) for piled/raft foundations."
+      },
+      "steps": [
+        {
+          "vi": "Nhà tường gạch chịu lực, móng băng: mốc theo chu vi cách nhau 10–15 m; nhà rộng > 25 m thêm mốc ở tường ngang chỗ giao tường dọc. Nhà khung, công trình công nghiệp: đặt tại các cột, thường cách 15–20 m.",
+          "en": "Masonry: every 10–15 m; frames: at columns, 15–20 m."
+        },
+        {
+          "vi": "Chiều cao mốc so với mặt nền: mia dựng trên đầu mốc → 15–20 cm; mia treo → 120–200 cm; đầu mốc cách mặt tường/cột 3–4 cm. Mốc mất trong quá trình đo phải gắn bổ sung ngay. Bố trí sao cho dẫn độ cao trực tiếp được từ mốc này sang mốc khác và nối về mốc chuẩn.",
+          "en": "Mark height: 15–20 cm for standing staff, 120–200 cm for hanging staff; 3–4 cm from the wall."
+        },
+        {
+          "vi": "Tham khảo người thiết kế khi bố trí; tra mặt bằng móng để mốc không bị phá hỏng ở các chu kỳ sau.",
+          "en": "Consult the designer; avoid locations that will be destroyed."
+        }
+      ],
+      "related": [
+        "td-lun-moc-chuan",
+        "td-lun-chu-ky"
+      ]
+    },
+    {
+      "id": "td-lun-chu-ky",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Chu kỳ quan trắc lún: khi nào đo, bao lâu một lần",
+        "en": "Settlement monitoring cycles: when and how often"
+      },
+      "keys": [
+        "chu ky do lun",
+        "bao lau do lun mot lan",
+        "tan suat do lun",
+        "chu ky quan trac lun",
+        "khi nao do lun",
+        "do lun nha cao tang",
+        "dung quan trac lun khi nao",
+        "tat lun",
+        "bao nhieu tang do lun mot lan",
+        "them tang do lun",
+        "moi tang do lun"
+      ],
+      "answer": {
+        "vi": "Chia 3 giai đoạn. (1) Thi công – lún nhiều: đo chu kỳ đầu ngay khi xong phần móng; sau đó theo tải trọng (khi đạt 25 %, 50 %, 75 %, 100 % tải trọng bản thân) hoặc theo tuần/tháng nếu tiến độ đều; nhà cao tầng cứ thêm 1–3 tầng đo một lần. (2) Lún giảm dần: các chu kỳ đầu cách 3–6 tháng, sau đó tùy độ lún chu kỳ gần nhất; nhà cao tầng sau cất nóc đến bàn giao 1–3 tháng/lần; bảo hành 3–6 tháng/lần. (3) Ổn định – tắt lún: 6 tháng đến 1–2 năm/lần cho tới khi lún nằm trong giới hạn ổn định.",
+        "en": "Construction: first cycle after foundations, then at 25/50/75/100 % load or weekly/monthly (high-rise every 1–3 floors). Decreasing settlement: 3–6 months. Stabilisation: every 6 months to 1–2 years until stable."
+      },
+      "steps": [
+        {
+          "vi": "Công trình có tải trọng động (kho, silô, nhà nghiền): đo trước và sau mỗi lần chất/dỡ tải, trước khi vận hành, khi vận hành và sau vận hành.",
+          "en": "Dynamic loads: before/after loading."
+        },
+        {
+          "vi": "Tiêu chí dừng thường dùng: tốc độ lún trung bình nhỏ hơn ngưỡng ổn định (ví dụ vài mm/năm) qua nhiều chu kỳ liên tiếp.",
+          "en": "Stop when settlement rate stays below a stability threshold."
+        }
+      ],
+      "related": [
+        "td-lun-tinh-toan"
+      ]
+    },
+    {
+      "id": "td-lun-may-mia",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Kiểm nghiệm máy thủy chuẩn và mia trước khi đo lún",
+        "en": "Checking levels and staffs before settlement surveys"
+      },
+      "keys": [
+        "kiem nghiem may thuy chuan",
+        "kiem nghiem mia",
+        "goc i",
+        "mia invar",
+        "mia ma vach",
+        "kiem tra may do lun",
+        "thuy chuan dien tu",
+        "do vong mia"
+      ],
+      "answer": {
+        "vi": "Máy: kiểm tra bên ngoài, bọt thủy tròn, (máy quang cơ) bọt thủy dài, bộ đo cực nhỏ, trục ngắm khi điều quang, (máy tự động) bộ tự cân bằng; máy điện tử thêm quy trình của nhà sản xuất. Đo nhiều ngày thì kiểm tra bọt thủy hằng ngày; góc i dao động quá 12″ phải có biện pháp loại trừ. Mia Invar: chiều dài khoảng 1 m lệch không quá ±0,10 mm, khoảng chia 1 dm không quá ±0,15 mm; độ võng không quá 4 mm (mia gỗ 8 mm); kiểm tra vạch «0» của cặp mia, bọt thủy tròn, đáy mia vuông góc trục mia.",
+        "en": "Check levels (bubbles, micrometer, focusing, compensator; manufacturer procedure for digital levels); i-angle variation >12″ must be handled. Invar staffs: 1 m length ±0.10 mm, 1 dm ±0.15 mm, bow ≤4 mm (wood 8 mm)."
+      },
+      "steps": [
+        {
+          "vi": "Mia mã vạch: kiểm tra từng dm từ dm thứ 5 tới dm thứ 25, chênh cao từng dm sai khác ≤ ±0,3 mm so với chuẩn.",
+          "en": "Barcode staffs: each dm 5–25 within ±0.3 mm."
+        },
+        {
+          "vi": "Lực căng băng Invar sai khác lực chuẩn quá 1/20 thì chỉnh vít căng hoặc thay lò xo.",
+          "en": "Invar tension within 1/20."
+        },
+        {
+          "vi": "Máy mới nhận hoặc vừa sửa: kiểm nghiệm trong phòng và ngoài thực địa trước khi dùng.",
+          "en": "New or repaired instruments: full calibration."
+        }
+      ],
+      "related": [
+        "td-lun-han-sai-tram"
+      ]
+    },
+    {
+      "id": "td-lun-han-sai-tram",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hạn sai đo lún theo cấp: tia ngắm, chênh khoảng cách, sai số khép, sai số trạm",
+        "en": "Settlement levelling tolerances by class: sight length, imbalance, misclosure, per-station error"
+      },
+      "keys": [
+        "han sai do lun",
+        "sai so khep do lun",
+        "chieu dai tia ngam",
+        "chenh lech khoang cach mia truoc mia sau",
+        "sai so khep vong",
+        "sai so tren mot tram",
+        "can n",
+        "han sai thuy chuan do lun",
+        "tia ngam toi da"
+      ],
+      "answer": {
+        "vi": "Cấp I: tia ngắm ≤ 25 m, cao tia ngắm ≥ 0,8 m (trong tầng hầm, tia ≤ 15 m thì cho phép 0,5 m); chênh khoảng cách máy–mia trước/sau ≤ 0,4 m, tích lũy ≤ 2 m; sai số khép ±0,3√n mm. Cấp II: tia ≤ 30 m (cá biệt 40 m), cao ≥ 0,5 m; chênh ≤ 1 m, tích lũy ≤ 4 m (máy có góc i < 4″–8″ cho phép 8 m); khép ±0,5√n mm. Cấp III: tia ≤ 40 m, cao ≥ 0,3 m; chênh ≤ 2 m, tích lũy ≤ 5 m (góc i nhỏ: 3 m và 10 m); khép ±2,0√n mm. n – số trạm máy trong vòng khép.",
+        "en": "Class I: sight ≤25 m, ≥0.8 m above ground, imbalance ≤0.4 m (cum. 2 m), misclosure ±0.3√n mm. Class II: ≤30 m, ≥0.5 m, ≤1 m (4 m), ±0.5√n. Class III: ≤40 m, ≥0.3 m, ≤2 m (5 m), ±2.0√n."
+      },
+      "steps": [
+        {
+          "vi": "Sai số trung phương đo chênh cao trên một trạm cho phép: cấp I ≤ 0,15 mm; cấp II ≤ 0,25 mm; cấp III ≤ 1,00 mm. Ước tính sơ bộ từ sai số khép các vòng: μ = √( Σ(f²/n) / N ), N – số vòng khép.",
+          "en": "Per-station error limits and estimate from loop misclosures."
+        },
+        {
+          "vi": "Đo đi – đo về một tuyến: số trạm chênh nhau không quá 2; sai số khép đi–về cũng dùng công thức trên với n là trung bình số trạm.",
+          "en": "Forward/back: station counts differ ≤2."
+        },
+        {
+          "vi": "Cấp I: chênh cao theo thang chính – thang phụ (hoặc hai lần đọc) ≤ 0,2 mm, vượt thì đo lại trạm. Kiểm tra tại trạm (cấp III): mia hai mặt chênh lệch ≤ 2 mm; mia Invar chênh cao thang chính – thang phụ ≤ 1,5 mm; đọc ba chỉ: chỉ giữa so với trung bình chỉ trên – chỉ dưới ≤ 3 mm; máy điện tử hai lần đọc ≤ 1,5 mm.",
+          "en": "Station checks for class III."
+        },
+        {
+          "vi": "Tuyệt đối không đóng cọc, dựng mia trong hố/mương để «tăng» chiều cao tia ngắm. Dùng cóc sắt ổn định cho điểm chuyển.",
+          "en": "Never lower staff points into pits to gain height."
+        }
+      ],
+      "related": [
+        "td-lun-cap-do",
+        "td-lun-thoi-gian-do"
+      ]
+    },
+    {
+      "id": "td-lun-thoi-gian-do",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Điều kiện và thời gian đo thủy chuẩn chính xác (đo lún)",
+        "en": "Conditions and time of day for precise levelling"
+      },
+      "keys": [
+        "thoi gian do thuy chuan",
+        "do luc nao trong ngay",
+        "anh huong nhiet do do lun",
+        "che o may thuy chuan",
+        "chiet quang",
+        "hinh anh rung",
+        "nang anh huong do lun",
+        "do thuy chuan gio nao",
+        "gio nao do thuy chuan",
+        "nen do vao gio nao"
+      ],
+      "answer": {
+        "vi": "Chỉ đo khi hình ảnh vạch mia rõ, ổn định. Không đo lúc mặt trời sắp mọc/lặn, khi ảnh rung, gió giật mạnh, nhiệt độ cao và dao động. Nên bắt đầu sau khi mặt trời mọc khoảng nửa giờ và kết thúc trước khi mặt trời lặn khoảng một giờ. Che ô cho máy, không để nắng chiếu trực tiếp; di chuyển giữa các trạm thì trùm túi che. Đưa máy ra khỏi hòm trước khi đo khoảng 15 phút cho cân bằng nhiệt độ môi trường.",
+        "en": "Measure only with clear, steady staff images; avoid sunrise/sunset, shimmer, gusts and high/variable temperature; start ~30 min after sunrise, stop ~1 h before sunset; shade the instrument; acclimatise 15 min."
+      },
+      "steps": [
+        {
+          "vi": "Không đặt máy ở ranh giới khối không khí nóng – lạnh (cửa hầm, cửa nhà máy). Dẫn độ cao qua cửa sổ / lỗ tường thì lỗ có đường kính ≥ 0,5 m.",
+          "en": "Avoid hot/cold air boundaries; openings ≥0.5 m."
+        },
+        {
+          "vi": "Chân máy chắc, hai chân song song tuyến đo, chân thứ ba đổi bên trái/phải luân phiên; bọt thủy lệch không quá 2 vạch.",
+          "en": "Stable tripod; alternate the third leg."
+        },
+        {
+          "vi": "Người cầm mia: mia sạch, dựng thẳng đứng theo bọt thủy tròn, đặt trên điểm cao nhất của đầu mốc, đọc tên mốc; không rời mốc khi chưa có hiệu lệnh.",
+          "en": "Staff handling rules."
+        }
+      ],
+      "related": [
+        "td-lun-han-sai-tram"
+      ]
+    },
+    {
+      "id": "td-lun-on-dinh-moc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đánh giá độ ổn định mốc chuẩn mỗi chu kỳ (bình sai lưới tự do)",
+        "en": "Checking benchmark stability each cycle (free-network adjustment)"
+      },
+      "keys": [
+        "on dinh moc chuan",
+        "kiem tra moc chuan",
+        "moc chuan bi lun",
+        "binh sai luoi tu do",
+        "moc chuan co on dinh khong",
+        "moc chuan troi",
+        "nguyen nhan moc chuan lun",
+        "moc chuan co bi lun khong",
+        "kiem tra moc chuan bi lun",
+        "moc chuan lun kiem tra"
+      ],
+      "answer": {
+        "vi": "Không chỉ mốc lún mà cả mốc chuẩn cũng có thể thay đổi độ cao (đất đá dịch chuyển, nhiệt độ làm thân mốc co giãn, ảnh hưởng của chính công trình). Vì vậy mỗi chu kỳ phải kiểm tra độ ổn định mốc chuẩn TRƯỚC khi tính lún; chỉ những mốc được coi là ổn định mới dùng làm gốc bình sai. Mốc chuẩn coi là ổn định khi độ trôi/lún so với chu kỳ đầu không vượt quá 2 lần sai số trung phương cho phép xác định độ cao mốc chuẩn (suy ra từ cấp đo lún). Lưới cơ sở có bản chất là lưới tự do nên dùng bình sai lưới tự do để phân tích là phù hợp.",
+        "en": "Benchmarks can move too; check stability each cycle before computing settlement, using free-network adjustment. A benchmark is stable when its movement vs cycle 0 ≤ 2× the allowed benchmark height error."
+      },
+      "steps": [
+        {
+          "vi": "Mốc sâu vào đá gốc: ảnh hưởng nhiệt độ đáng kể → thân mốc làm bằng vật liệu giãn nở nhiệt nhỏ. Mốc nông: ảnh hưởng dịch chuyển đất lớn → gia cố móng mốc cẩn thận.",
+          "en": "Deep marks: thermal; shallow marks: soil movement."
+        },
+        {
+          "vi": "Chu kỳ n: độ cao các mốc chuẩn sau khi phân tích ổn định được dùng làm độ cao gốc cho lưới quan trắc của chu kỳ đó.",
+          "en": "Stable benchmark heights become the datum for cycle n."
+        }
+      ],
+      "related": [
+        "td-lun-luoi",
+        "td-lun-moc-chuan"
+      ]
+    },
+    {
+      "id": "td-lun-tinh-toan",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Tính độ lún, lún trung bình, tốc độ lún và báo cáo sau mỗi chu kỳ",
+        "en": "Computing settlement, mean settlement, rate and reporting per cycle"
+      },
+      "keys": [
+        "tinh do lun",
+        "do lun tong cong",
+        "do lun trung binh",
+        "toc do lun",
+        "lun mm thang",
+        "bao cao quan trac lun",
+        "do thi lun",
+        "lun lech",
+        "binh sai luoi do lun"
+      ],
+      "answer": {
+        "vi": "Bình sai lưới thủy chuẩn đo lún theo phương pháp số bình phương nhỏ nhất (bình sai gián tiếp), lập bảng độ cao và sai số độ cao từng mốc. Độ lún giữa hai chu kỳ: S = H(i) − H(i−1); lún tổng cộng: S = H(i) − H(0) (âm là lún xuống). Lún trung bình công trình = trung bình độ lún các mốc. Tốc độ lún (mm/tháng) = độ lún × 30 / số ngày giữa hai chu kỳ (hoặc từ chu kỳ đầu).",
+        "en": "Least-squares adjustment, table of heights and errors. Settlement between cycles = H(i) − H(i−1); total = H(i) − H(0); mean over points; rate (mm/month) = S·30/days."
+      },
+      "steps": [
+        {
+          "vi": "Sai số trung phương đơn vị trọng số μ = √([pvv] / (n − k)) (n – số đoạn đo, k – số điểm cần xác định); sai số độ cao điểm i: m_i = μ·√Q_ii.",
+          "en": "Unit-weight error and point errors."
+        },
+        {
+          "vi": "Sau mỗi chu kỳ: bảng độ cao, độ lún chu kỳ và lún tổng cộng từng mốc; lún trung bình; chỉ rõ mốc có diễn biến đặc biệt (lún lớn nhất, nhỏ nhất, lún lệch, tốc độ tăng); vẽ đồ thị lún – thời gian và đường đẳng lún.",
+          "en": "Report per cycle incl. anomalous points, time–settlement charts, contours."
+        },
+        {
+          "vi": "Lún lệch giữa hai mốc chia cho khoảng cách → độ nghiêng (góc xoay) của móng/công trình.",
+          "en": "Differential settlement / distance → tilt."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Lún công trình (mặt phẳng lún, nghiêng) và Dự báo lún cố kết cho số liệu lún theo thời gian.",
+          "en": "AitoMonitoring tools for building settlement and forecasts."
+        }
+      ],
+      "related": [
+        "td-lun-chu-ky",
+        "td-lun-luoi"
+      ]
+    }
+  ]
+}

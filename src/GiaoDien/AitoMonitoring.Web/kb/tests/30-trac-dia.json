@@ -1,0 +1,68 @@
+{
+  "tests": [
+    {
+      "q": "đo lún cấp 2 sai số bao nhiêu",
+      "want": "td-lun-cap-do"
+    },
+    {
+      "q": "nhà trên nền đất yếu chọn cấp đo lún nào",
+      "want": "td-lun-cap-do"
+    },
+    {
+      "q": "phân bổ sai số giữa lưới cơ sở và lưới quan trắc lún",
+      "want": "td-lun-luoi"
+    },
+    {
+      "q": "cần mấy mốc chuẩn khi đo lún",
+      "want": "td-lun-moc-chuan"
+    },
+    {
+      "q": "mốc chuẩn đặt cách công trình bao xa",
+      "want": "td-lun-moc-chuan"
+    },
+    {
+      "q": "bố trí mốc lún cho nhà khung",
+      "want": "td-lun-moc-do"
+    },
+    {
+      "q": "tính số lượng mốc lún",
+      "want": "td-lun-moc-do"
+    },
+    {
+      "q": "nhà cao tầng bao nhiêu tầng thì đo lún một lần",
+      "want": "td-lun-chu-ky"
+    },
+    {
+      "q": "khi nào được dừng quan trắc lún",
+      "want": "td-lun-chu-ky"
+    },
+    {
+      "q": "kiểm nghiệm mia invar trước khi đo lún",
+      "want": "td-lun-may-mia"
+    },
+    {
+      "q": "chiều dài tia ngắm tối đa đo lún cấp 1",
+      "want": "td-lun-han-sai-tram"
+    },
+    {
+      "q": "sai số khép vòng đo lún cấp 3",
+      "want": "td-lun-han-sai-tram"
+    },
+    {
+      "q": "nên đo thủy chuẩn vào giờ nào",
+      "want": "td-lun-thoi-gian-do"
+    },
+    {
+      "q": "mốc chuẩn có bị lún không kiểm tra thế nào",
+      "want": "td-lun-on-dinh-moc"
+    },
+    {
+      "q": "tính tốc độ lún mm tháng",
+      "want": "td-lun-tinh-toan"
+    },
+    {
+      "q": "lún tổng cộng và lún trung bình công trình",
+      "want": "td-lun-tinh-toan"
+    }
+  ]
+}

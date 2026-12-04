@@ -8,8 +8,12 @@ namespace AitoMonitoring.GiaLap;
 /// Một Huasi DCT20S ảo của dự án mẫu: mỗi giờ tròn đo các kênh của mình và gửi bản tin TCP tới máy thu thập (giờ trong bản tin = giờ Việt Nam).
 /// Còn mốc chưa gửi (nạp lịch sử, sau khi mất kết nối) thì gửi bù tối đa <see cref="FramesPerSecond"/> bản tin/giây. Trả lời GET 0xE2 (đọc giờ) như thiết bị thật.
 /// </summary>
-public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, int port, TimeProvider clock, TextWriter log, DateTimeOffset nextMark) : IAsyncDisposable
+public sealed class DemoDevice(IDemoSite site, int logger, string host, int port, TimeProvider clock, TextWriter log, DateTimeOffset nextMark) : IAsyncDisposable
 {
+    /// <summary>DCT20S ảo của bộ thử nghiệm Thác Bạc (giữ chữ ký cũ cho kiểm thử).</summary>
+    public DemoDevice(int logger, DemoModel.Scenario sc, string host, int port, TimeProvider clock, TextWriter log, DateTimeOffset nextMark)
+        : this(new ThacBacSite(sc), logger, host, port, clock, log, nextMark) { }
+
     public double FramesPerSecond { get; init; } = 2;
     private readonly SemaphoreSlim _write = new(1, 1);
     private readonly List<byte> _rx = [];
@@ -30,7 +34,7 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
     public static readonly TimeSpan ResendWindow = TimeSpan.FromMinutes(15);
     /// <summary>Mốc an toàn để lưu trạng thái: chạy lại từ đây không bỏ sót (bản tin của 15 phút gửi cuối được gửi lại).</summary>
     public DateTimeOffset SafeMark => _recent.Count > 0 ? _recent.Peek().Mark : NextMark;
-    public string Serial { get; } = DemoModel.LoggerSerial(logger);
+    public string Serial { get; } = site.LoggerSerial(logger);
     public int Logger => logger;
     /// <summary>Mốc kế tiếp chưa gửi (UTC, giờ tròn). Lưu vào trạng thái để chạy lại không gửi trùng/thiếu.</summary>
     public DateTimeOffset NextMark { get; private set; } = nextMark;
@@ -40,21 +44,20 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
     /// <summary>Bản tin của một mốc (null = không đo: bảo trì datalogger).</summary>
     public byte[]? FrameFor(DateTimeOffset mark)
     {
-        if (DemoModel.Scenario.InMaintenance(logger, mark)) return null;
-        var rows = DemoModel.OnLogger(logger).Select(s => DemoModel.Read(sc, s, mark)).Where(r => r.Hz is not null).ToList();
-        return Dct20s.Report(++_seq, Serial, DemoModel.Local(mark), rows);
+        var rows = site.Rows(logger, mark);
+        return rows is null ? null : Dct20s.Report(++_seq, Serial, site.Local(mark), rows);
     }
 
     /// <summary>Một nhịp (mỗi giây): gửi các mốc đã tới hạn, giới hạn tốc độ gửi bù.</summary>
     public async Task TickAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        if (sc.InOutage(logger, now))
+        if (site.InOutage(logger, now))
         {
-            if (!_wasOut) log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: kịch bản – mất kết nối (Chủ nhật đầu tháng 02–08 giờ), sẽ gửi bù");
+            if (!_wasOut) log.WriteLine($"{Stamp(now)} {site.LoggerName(logger)}: kịch bản – mất kết nối ({site.OutageNote}), sẽ gửi bù");
             _wasOut = true; Drop(); return;
         }
-        if (_wasOut) { _wasOut = false; log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: có kết nối lại – gửi bù từ mốc {DemoModel.Local(NextMark):dd/MM HH:mm}"); }
+        if (_wasOut) { _wasOut = false; log.WriteLine($"{Stamp(now)} {site.LoggerName(logger)}: có kết nối lại – gửi bù từ mốc {site.Local(NextMark):dd/MM HH:mm}"); }
         _budget = Math.Min(_budget + FramesPerSecond, Math.Max(FramesPerSecond, 1));
         while (true)
         {
@@ -76,7 +79,7 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
                 _recent.Enqueue((now, NextMark));
                 _budget -= 1;
             }
-            NextMark += TimeSpan.FromSeconds(DemoModel.IntervalSeconds);
+            NextMark += TimeSpan.FromSeconds(site.IntervalSeconds);
         }
         while (_recent.TryPeek(out var r) && now - r.At > ResendWindow) _recent.Dequeue();
     }
@@ -88,12 +91,12 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
         while (_recent.TryPeek(out var r) && now - r.At > ResendWindow) _recent.Dequeue();
         if (_recent.Count == 0) return;
         var from = _recent.Peek().Mark;
-        log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: {why} – gửi lại {_recent.Count} bản tin từ mốc {DemoModel.Local(from):dd/MM/yyyy HH:mm} (bản trùng được bỏ)");
+        log.WriteLine($"{Stamp(now)} {site.LoggerName(logger)}: {why} – gửi lại {_recent.Count} bản tin từ mốc {site.Local(from):dd/MM/yyyy HH:mm} (bản trùng được bỏ)");
         _recent.Clear();
         NextMark = from;
     }
 
-    private static string Stamp(DateTimeOffset t) => DemoModel.Local(t).ToString("dd/MM HH:mm:ss", CultureInfo.InvariantCulture);
+    private string Stamp(DateTimeOffset t) => site.Local(t).ToString("dd/MM HH:mm:ss", CultureInfo.InvariantCulture);
 
     private async Task<bool> EnsureConnectedAsync(CancellationToken ct)
     {
@@ -114,10 +117,10 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
         {
             c.Dispose();
             if (_fails++ % 60 == 0) // lần đầu rồi 10 phút một lần (máy thu thập chỉ mở cổng khi đã có dự án mẫu)
-                log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: chưa nối được máy thu thập {host}:{port} – thử lại mỗi 10 giây (chưa tạo dự án mẫu?)");
+                log.WriteLine($"{Stamp(now)} {site.LoggerName(logger)}: chưa nối được máy thu thập {host}:{port} – thử lại mỗi 10 giây (chưa tạo dự án mẫu?)");
             return false;
         }
-        if (_fails > 0) log.WriteLine($"{Stamp(now)} {DemoModel.LoggerName(logger)}: đã nối máy thu thập {host}:{port}");
+        if (_fails > 0) log.WriteLine($"{Stamp(now)} {site.LoggerName(logger)}: đã nối máy thu thập {host}:{port}");
         _fails = 0;
         _tcp = c;
         _reader = ReadLoopAsync(c, ct);
@@ -153,7 +156,7 @@ public sealed class DemoDevice(int logger, DemoModel.Scenario sc, string host, i
     {
         if (d.Ident is not { } id || !d.HasTimeField) return;
         byte[] reply = d.Product == 0x0000
-            ? Dct20s.Frame(++_seq, [Dct20s.Serial(Serial), Dct20s.Time(DemoModel.Local(clock.GetUtcNow())), Dct20s.Ident(id)])
+            ? Dct20s.Frame(++_seq, [Dct20s.Serial(Serial), Dct20s.Time(site.Local(clock.GetUtcNow())), Dct20s.Ident(id)])
             : Dct20s.Frame(++_seq, [Dct20s.Serial(Serial), new(0x03, [0x17]), Dct20s.Ident(id)]);
         await _write.WaitAsync(ct);
         try { await c.GetStream().WriteAsync(reply, ct); }
@@ -183,19 +186,21 @@ public static class DemoThietBi
         Directory.CreateDirectory(o.Dir);
         var file = Path.Combine(o.Dir, "trang-thai.json");
         var state = File.Exists(file) ? JsonSerializer.Deserialize<State>(await File.ReadAllTextAsync(file, ct))! : null;
+        var kind = o.Site;
         if (state is null)
         {
             var now = clock.GetUtcNow();
             var start = o.DemoStart ?? throw new InvalidOperationException("Lần chạy đầu cần --bat-dau yyyy-MM-dd (ngày bắt đầu lịch sử, giờ Việt Nam).");
-            state = new State(start, now, Enumerable.Range(1, DemoModel.Loggers).ToDictionary(DemoModel.LoggerSerial, _ => DemoModel.Marks(start, start.AddHours(1)).First()));
+            var s0 = IDemoSite.Create(kind, start, now);
+            state = new State(start, now, Enumerable.Range(1, s0.Loggers).ToDictionary(s0.LoggerSerial, _ => s0.Marks(start, start.AddHours(1)).First()));
             await Save(file, state, ct);
         }
-        var sc = new DemoModel.Scenario(state.Start, state.LiveFrom);
+        var site = IDemoSite.Create(kind, state.Start, state.LiveFrom);
         var log = Console.Out;
-        var devices = Enumerable.Range(1, DemoModel.Loggers).Select(l => new DemoDevice(l, sc, o.ModbusHost, o.ModbusPort, clock, log, state.Next[DemoModel.LoggerSerial(l)])
+        var devices = Enumerable.Range(1, site.Loggers).Select(l => new DemoDevice(site, l, o.ModbusHost, o.ModbusPort, clock, log, state.Next[site.LoggerSerial(l)])
             { FramesPerSecond = o.Pace }).ToList();
-        string L(DateTimeOffset t) => DemoModel.Local(t).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
-        log.WriteLine($"Dự án mẫu: {DemoModel.Sensors.Count} cảm biến, {DemoModel.Signals.Count} kênh trên {DemoModel.Loggers} DCT20S ảo → máy thu thập {o.ModbusHost}:{o.ModbusPort}. " +
+        string L(DateTimeOffset t) => site.Local(t).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        log.WriteLine($"{site.Title}: {site.SensorCount} cảm biến, {site.SignalCount} kênh trên {site.Loggers} DCT20S ảo → máy thu thập {o.ModbusHost}:{o.ModbusPort}. " +
             $"Lịch sử từ {L(state.Start)}, chạy thật từ {L(state.LiveFrom)}; gửi bù tối đa {o.Pace:0.##} bản tin/giây/bộ.");
         var nextSave = clock.GetUtcNow() + TimeSpan.FromMinutes(1);
         var nextLog = clock.GetUtcNow();
@@ -214,7 +219,7 @@ public static class DemoThietBi
                 {
                     nextLog = now + TimeSpan.FromMinutes(5);
                     var behind = devices.Max(d => (now - d.NextMark).TotalHours);
-                    log.WriteLine($"{DemoModel.Local(now):dd/MM HH:mm}: đã gửi {devices.Sum(d => d.Sent)} bản tin; mốc kế tiếp chậm nhất {L(devices.Min(d => d.NextMark))}" +
+                    log.WriteLine($"{site.Local(now):dd/MM HH:mm}: đã gửi {devices.Sum(d => d.Sent)} bản tin; mốc kế tiếp chậm nhất {L(devices.Min(d => d.NextMark))}" +
                         (behind > 1.5 ? $" (còn khoảng {behind:0} giờ số liệu chờ gửi bù)" : " – đã theo kịp, đo mỗi giờ tròn"));
                 }
                 await Task.Delay(1000, ct);

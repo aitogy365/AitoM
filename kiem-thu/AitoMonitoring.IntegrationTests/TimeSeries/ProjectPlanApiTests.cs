@@ -289,6 +289,59 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
     }
 
+    [ClickHouseFact] // Dự án mẫu 5 lỗ khoan (chủ dự án 04/12/2026): gói 25 cảm biến → nhap-du-an, DÙNG CHUNG máy thu thập GIA-LAP-DEMO với Thác Bạc
+    public async Task NhapDuAnLoKhoan_DungChungMayThuThapVoiThacBac_DuLieuDo_Nguong()
+    {
+        Guid machineId;
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var m = await db.EdgeMachines.FirstOrDefaultAsync(x => x.Hostname.ToLower() == "gia-lap-demo");
+            if (m is null)
+            {
+                m = new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = "x" + Guid.NewGuid().ToString("N"), Hostname = "gia-lap-demo",
+                    FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow };
+                db.EdgeMachines.Add(m);
+                await db.SaveChangesAsync();
+            }
+            machineId = m.MachineId;
+        }
+        var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-3), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
+        var mau = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
+        var lk = Path.Combine(Path.GetTempPath(), $"lk-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(mau, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start.AddMonths(-7))));
+        await File.WriteAllTextAsync(lk, JsonSerializer.Serialize(new { plan = AitoMonitoring.GiaLap.LkModel.Plan(start), machineHostname = AitoMonitoring.GiaLap.TaoDuAnMau.MachineHost }));
+        Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu 5 lỗ khoan");
+        try
+        {
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, mau]));   // Thác Bạc có sẵn trên máy (hoặc đã có → bỏ qua)
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, lk]));
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, lk]));    // chạy lại: không tạo trùng
+        }
+        finally { Environment.SetEnvironmentVariable("AITO_LY_DO", null); File.Delete(mau); File.Delete(lk); }
+
+        using var sc = _api.Services.CreateScope();
+        var d = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoMonitoring.GiaLap.LkModel.ProjectCode).ToListAsync());
+        Assert.Equal(3600, p.MeasureIntervalSeconds);
+        var pts = await d.MonitoringPoints.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync();
+        Assert.Equal(25, pts.Count);
+        Assert.Equal(15, pts.Count(x => x.QuantityTerm == "PORE_WATER_PRESSURE"));
+        Assert.Equal(5, pts.Count(x => x.QuantityTerm == "SETTLEMENT"));
+        Assert.Equal(AitoMonitoring.GiaLap.LkModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        var sources = d.SignalSources.Where(s => s.ProjectId == p.ProjectId).Select(s => s.SignalSourceId);
+        Assert.All(await d.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync(),
+            v => Assert.Equal(start, v.EffectiveFrom));
+        // cùng một máy thu thập phục vụ cả hai dự án mẫu (máy nhận DCT20S theo số serial trên cùng cổng 5021)
+        var linked = await (from l in d.EdgeMachineIdentities.AsNoTracking() join s in d.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                            where l.MachineId == machineId && s.Status == "active" select s.ProjectId).Distinct().ToListAsync();
+        Assert.Contains(p.ProjectId, linked);
+        Assert.Contains((await d.Projects.AsNoTracking().SingleAsync(x => x.Code == AitoMonitoring.GiaLap.TaoDuAnMau.ProjectCode)).ProjectId, linked);
+        var setup = (await Ok(await (await Admin()).GetAsync($"/api/v1/projects/{p.ProjectId}/setup"))).EnumerateArray().ToList();
+        Assert.Equal(AitoMonitoring.GiaLap.LkModel.Loggers, setup.Count);
+        Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
+    }
+
     private async Task<(int, int, int)> CountAsync()
     {
         using var scope = _api!.Services.CreateScope();

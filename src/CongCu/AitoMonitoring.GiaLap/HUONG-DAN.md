@@ -264,3 +264,47 @@ Chủ dự án quyết định (QĐ Q7): dự án mẫu MAU-HO-SUOI-NGOC đượ
 13 tháng lịch sử (từ 01/11/2025 – giới hạn hiệu lực lùi 13 tháng) với dị thường cài sẵn (thoát nước mặt cắt B suy giảm, khe JM-4 mở dần, chuyển vị CL-B1 tăng tốc, thấm DT-2 tăng ở cùng cột nước,
 PZ-A4 kẹt số, PZ-B6 đứt dây, PZ-A1 vượt ngưỡng mỗi thứ Ba khi chạy thật). Gói nhập (`xuat-du-an-mau`) có thêm phần `damSafe`: lệnh máy chủ `nhap-du-an`
 tạo luôn hồ sơ đập + cấu hình Dam Safe (thông số sức kháng / hệ số yêu cầu là GIẢ ĐỊNH cho thử nghiệm). Chạy lại thiết bị ảo với `--bat-dau 2025-11-01`.
+
+---
+
+# Dự án MẪU 5 lỗ khoan (chủ dự án 04/12/2026)
+
+Khu xử lý nền đất yếu dưới nền đắp, **giả định**. Số liệu do bộ giả lập tạo ra, không phải số liệu thật.
+
+| Thành phần | Bố trí |
+|---|---|
+| Lỗ khoan | LK1 … LK5, sâu 30 m, thẳng hàng hướng Đông, cách nhau 5 m; miệng lỗ cao độ +3,50 m |
+| Mỗi lỗ (5 cảm biến dây rung) | 3 piezometer Geokon 4500S ở 8 / 16 / 24 m (`LKn-PZ08`, `-PZ16`, `-PZ24`); 1 extensometer neo đáy 30 m (`LKn-LS30`, lún lớp 0–30 m, + là lún); 1 nhiệt kế Geokon 4700 ở 15 m (`LKn-NK15`) |
+| Datalogger | 2 Huasi DCT20S: `MAULKDCT200001` (LK1–LK3, 15 kênh), `MAULKDCT200002` (LK4–LK5, 10 kênh) |
+| Đường số liệu | DCT20S ảo → **cùng máy thu thập GIA-LAP-DEMO, cùng cổng 5021** với Thác Bạc (máy thu thập nhận theo số serial) → API |
+| Lịch sử | từ 01/09/2026, đo mỗi giờ tròn, sau đó chạy mãi |
+
+**Mô hình.**
+- Mực nước ngầm sâu 1,2 m, dao động ± 0,4 m theo mùa.
+- Nền được đắp 2 đợt:
+  - đợt 1: ngày 3–13, lên 2 m;
+  - đợt 2: ngày 33–43, lên 4 m (76 kPa).
+- Tải tác dụng lên từng lỗ: LK3 ở giữa chịu đủ tải; LK2/LK4 chịu 0,9; LK1/LK5 ở mép chịu 0,75.
+- Áp lực nước thặng dư tiêu tán theo hằng số thời gian 20 + 2,2·z ngày, nên càng sâu càng chậm.
+- Lún cố kết cuối cùng của lỗ LK3 là 88 mm.
+- Ngưỡng piezometer = thủy tĩnh khi mực nước ngầm cao nhất + 45 / 65 / 85 % áp lực thặng dư lớn nhất. Trong lúc đắp, các lỗ giữa vượt vàng/cam; đến 12/2026 đã về dưới vàng.
+- Ngưỡng lún: 100 / 120 / 140 mm.
+- Sự cố cài sẵn: `LK4-PZ16` đứt dây ngày 50–52 (20–22/10/2026), không có số.
+
+**Dựng trên VPS** (Claude làm, sau khi chủ dự án đồng ý triển khai):
+1. Build image `gia-lap-mau`, đặt `MAU_TAG`.
+2. Chạy:
+   ```bash
+   docker compose --profile mau up -d mau-may-thu-thap mau-thiet-bi mau-lk-thiet-bi
+   ```
+3. Tạo dự án ngay trên VPS, không cần đăng nhập:
+   ```bash
+   docker run --rm aitomonitoring/gia-lap-mau:$MAU_TAG /app/gia-lap/aito-gia-lap.dll xuat-du-an-lo-khoan \
+     | docker exec -i -e AITO_LY_DO="Dự án mẫu 5 lỗ khoan" <container api> dotnet AitoMonitoring.Api.dll nhap-du-an -
+   ```
+   Trong vòng 30 giây, máy thu thập nhận thêm 2 DCT20S. Bộ giả lập gửi khoảng 2 200 mốc lịch sử (mất chừng 20 phút), sau đó đo mỗi giờ tròn.
+4. Theo dõi:
+   ```bash
+   docker logs --tail 30 aitomonitoring-kiem-thu-mau-lk-thiet-bi-1
+   ```
+   Làm lại từ đầu: đưa dự án `MAU-LO-KHOAN` vào Thùng rác rồi xóa volume `mau-lk-thiet-bi`. **Không** xóa volume `mau-may-thu-thap`, vì máy thu thập đó dùng chung với Thác Bạc.

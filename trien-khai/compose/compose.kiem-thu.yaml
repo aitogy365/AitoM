@@ -251,6 +251,7 @@ services:
     mem_limit: 512m   # nạp 10 tháng lịch sử: ~210 MB lúc cao điểm (27/11/2026)
 
   mau-thiet-bi:
+  mau-lk-thiet-bi:
     logging: *ghi-log
     profiles: ["mau"]
     image: aitomonitoring/gia-lap-mau:${MAU_TAG}
@@ -260,6 +261,19 @@ services:
     volumes:
       - mau-thiet-bi:/data/mau
     mem_limit: 192m
+
+  # Dự án mẫu 5 LỖ KHOAN (chủ dự án 04/12/2026): 2 DCT20S ảo (25 cảm biến) gửi tới CÙNG máy thu thập GIA-LAP-DEMO, cùng cổng 5021
+  # (máy thu thập nhận DCT20S theo số serial). Dự án tạo trên VPS bằng: aito-gia-lap xuat-du-an-lo-khoan | AitoMonitoring.Api nhap-du-an -
+  mau-lk-thiet-bi:
+    logging: *ghi-log
+    profiles: ["mau"]
+    image: aitomonitoring/gia-lap-mau:${MAU_TAG}
+    restart: unless-stopped
+    depends_on: [mau-may-thu-thap]
+    command: ["/app/gia-lap/aito-gia-lap.dll", "demo-thiet-bi", "--du-an", "lo-khoan", "--dia-chi", "mau-may-thu-thap", "--cong", "5021", "--thu-muc", "/data/mau", "--bat-dau", "2026-09-01", "--toc-do", "2"]
+    volumes:
+      - mau-lk-thiet-bi:/data/mau
+    mem_limit: 128m
 
   # Camera GIẢ LẬP AITO-SIM (AitoCamera R04, QĐ Q7) cùng mạng với máy thu thập mẫu: WS-Discovery + ONVIF :8080 + RTSP H.264 :8554.
   # KHÔNG thay thiết bị thật – AT-11…AT-16 vẫn CHƯA KIỂM CHỨNG THIẾT BỊ. Mật khẩu lấy từ .env (CAM_SIM_PASSWORD).
@@ -280,3 +294,4 @@ volumes:
   ch_du_lieu:
   mau-may-thu-thap:
   mau-thiet-bi:
+  mau-lk-thiet-bi:

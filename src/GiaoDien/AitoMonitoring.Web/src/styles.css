@@ -1503,3 +1503,9 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dh-box-now .dh-cmp-card b { font-size: var(--fs-group); }
 .dh-top3 > .dh-box-report button { padding: 5px 16px; }
 @media (max-width: 1280px) { .dh-top3 { grid-template-columns: 1fr 1fr; } }
+/* Khung Trợ lý: mở GIỮA màn hình, kéo thanh tiêu đề để di chuyển (chủ dự án 04/12/2026) */
+.assist-panel { right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 24px)); height: min(680px, calc(100vh - 48px)); animation: assist-pop .15s ease-out; }
+.assist-panel.moved { transform: none; }
+.assist-panel > header { cursor: move; user-select: none; touch-action: none; }
+.assist-panel > header button { cursor: pointer; }
+@keyframes assist-pop { from { opacity: 0; } }

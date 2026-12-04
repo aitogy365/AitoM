@@ -114,6 +114,23 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
   const where = [...crumbs, ...(live.map(x => x.where).sort((a, b) => b.length - a.length)[0] ?? [])]
   const todo = tips.filter(t => t.kind === 'todo' || t.kind === 'err').length
   const [open, setOpen] = useState(false)
+  // Khung Trợ lý mở ở GIỮA màn hình, kéo thanh tiêu đề để di chuyển tùy ý (chủ dự án 04/12/2026); mở lại → về giữa
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const drag = useRef<{ dx: number; dy: number } | null>(null)
+  useEffect(() => { if (open) setPos(null) }, [open])
+  const startDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('button, a, input, select')) return
+    const box = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect()
+    drag.current = { dx: e.clientX - box.left, dy: e.clientY - box.top }
+    setPos({ x: box.left, y: box.top })
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const moveDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (!drag.current) return
+    const w = (e.currentTarget.parentElement as HTMLElement).offsetWidth
+    setPos({ x: Math.min(Math.max(e.clientX - drag.current.dx, 80 - w), window.innerWidth - 80), y: Math.min(Math.max(e.clientY - drag.current.dy, 0), window.innerHeight - 48) })
+  }
+  const endDrag = () => { drag.current = null }
   const [kb, setKb] = useState<Kb | null>(null)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [q, setQ] = useState('')
@@ -229,8 +246,10 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
       title={T('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)', 'Assistant – ask anything (Ctrl + /)')} aria-label={T('Trợ lý', 'Assistant')}>
       <img src="/tro-ly-64.png" alt="" className="assist-logo" width={34} height={34} />{todo > 0 && !open && <b>{todo}</b>}
     </button>
-    {open && <aside className="assist-panel" role="complementary" aria-label={T('Trợ lý', 'Assistant')}>
-      <header>
+    {open && <aside className={'assist-panel' + (pos ? ' moved' : '')} role="complementary" aria-label={T('Trợ lý', 'Assistant')}
+      style={pos ? { left: pos.x, top: pos.y } : undefined}>
+      <header onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+        title={T('Kéo để di chuyển khung Trợ lý', 'Drag to move the Assistant')}>
         <img src="/tro-ly-64.png" alt="" width={22} height={22} /><b>{T('Trợ lý AitoMonitoring', 'AitoMonitoring Assistant')}</b>
         <span className={'assist-mode' + (ai?.ai ? ' ai' : '')} title={ai?.ai ? T('Trả lời bằng AI (Claude)', 'Answers by AI (Claude)') : (ai?.reason ?? T('Bộ tri thức ngoại tuyến – miễn phí', 'Offline knowledge base – free'))}>{ai?.ai ? 'AI' : T('Ngoại tuyến', 'Offline')}</span>
         <button type="button" className="icon" aria-label={T('Đóng', 'Close')} onClick={() => setOpen(false)}>×</button>

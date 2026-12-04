@@ -251,7 +251,6 @@ services:
     mem_limit: 512m   # nạp 10 tháng lịch sử: ~210 MB lúc cao điểm (27/11/2026)
 
   mau-thiet-bi:
-  mau-lk-thiet-bi:
     logging: *ghi-log
     profiles: ["mau"]
     image: aitomonitoring/gia-lap-mau:${MAU_TAG}

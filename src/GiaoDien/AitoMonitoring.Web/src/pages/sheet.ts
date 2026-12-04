@@ -90,7 +90,8 @@ function joinDateTime(parts: string[]): string[] {
 const isNumCol = (c: ColSpec) => c.kind !== 'text'
 const looksNumeric = (s: string) => Number.isFinite(toNum(s))
 /** Góc có ký hiệu: 51°52'07", 51-52-07.5 – coi như ô số khi nhận dòng tiêu đề. */
-const looksAngle = (s: string) => /^\s*\d{1,3}\s*[°º:d-]\s*\d{1,2}/i.test(s)
+const looksDate = (s: string) => /^\s*(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|\d{1,2}[/.\- ][A-Za-zÀ-ỹ]{3,9}[/.\- ]\d{2,4})(\s|T|$)/.test(s)
+const looksAngle = (s: string) =>/^\s*\d{1,3}\s*[°º:d-]\s*\d{1,2}/i.test(s)
 /** "51" "52" "07.17" do khoảng trắng chia → một ô góc. */
 const dmsTriple = (a?: string, b?: string, c?: string) => /^\d{1,3}$/.test(a ?? '') && /^\d{1,2}$/.test(b ?? '') && /^\d{1,2}([.,]\d+)?$/.test(c ?? '')
   && Number(a) < 360 && Number(b) < 60 && Number((c ?? '').replace(',', '.')) < 60
@@ -112,10 +113,14 @@ export function mapCells(cells: string[][], cols: ColSpec[]): { rows: string[][]
       return r
     })
   }
-  const numericCount = (r: string[]) => r.filter(x => x !== '' && (looksNumeric(x) || looksAngle(x))).length
+  // ô ngày/giờ (01/03/2024, 2024-03-01 07:30, 15-Mar-24) là ô DỮ LIỆU – dòng có ngày không bao giờ là dòng tiêu đề
+  // (lỗi 04/12/2026 thẻ Dự báo lún cố kết: dán riêng cột ngày → mất 3 dòng đầu vì bị coi là tiêu đề)
+  const numericCount = (r: string[]) => r.filter(x => x !== '' && (looksNumeric(x) || looksAngle(x) || looksDate(x))).length
   let h = 0
-  // dòng tiêu đề = dòng đầu có ít ô số hơn số cột số của bảng (bảng độ cao gốc chỉ 1 cột số; bảng chênh cao 2)
-  const need = Math.min(2, cols.filter(c => isNumCol(c) && !c.optional).length)
+  // dòng tiêu đề = dòng đầu có ít ô số hơn số cột số của bảng (bảng độ cao gốc chỉ 1 cột số; bảng chênh cao 2).
+  // Chỉ tính các cột thực sự được dán (khối hẹp hơn bảng, vd. dán riêng cột ngày, không đòi ô số ở cột không có)
+  const pastedW = Math.max(0, ...cells.map(r => r.length))
+  const need = Math.min(2, cols.slice(0, pastedW).filter(c => isNumCol(c) && !c.optional).length)
   if (need > 0) while (h < Math.min(3, cells.length - 1) && numericCount(cells[h]) < need) h++
   else if (cols.some(c => c.aliases) && cells.length > 1 && cells[0].some(x => cols.some(c => c.aliases?.test(fold(x))))) h = 1
   const head = cells.slice(0, h).filter(r => r.filter(x => x.trim() !== '').length > 1)

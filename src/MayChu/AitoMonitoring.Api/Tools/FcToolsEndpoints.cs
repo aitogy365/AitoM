@@ -17,7 +17,7 @@ public sealed record FcModelIn(string Module, string Algorithm, string Target, L
 public sealed record FcMarkIn(string Code, double? X = null, double? Y = null, double? Offset = null);
 public sealed record FcReadingIn(string Code, DateTimeOffset T, double V);
 public sealed record FcSpatialIn(List<FcMarkIn> Marks, List<FcReadingIn> Readings, string Kind = "SETTLEMENT", DateTimeOffset? BaseEpoch = null, DateTimeOffset? At = null,
-    double RateDays = 30, double? He = null, double? DeltaVm = null, string? Name = null);
+    double RateDays = 30, string? Name = null);
 public sealed record FcGradientIn(FcSeriesIn A, FcSeriesIn B, double L, string? Name = null);
 public sealed record FcLagIn(FcSeriesIn Y, FcSeriesIn X, int MaxLagDays = 30);
 
@@ -38,7 +38,6 @@ public static partial class ToolsEndpoints
             .. MlAlgos(), new(Physics.Seepage, L2("Vật lý: thấm khuếch tán 1D", "Physics: 1D diffusion seepage"), "PHYS", ["H"]), new(Physics.Hybrid, L2("Lai: thấm + GPR phần dư", "Hybrid: seepage + GPR residual"), "PHYS", ["H"])]),
         ("SETTLEMENT_EMBANKMENT", L2("Lún nền đắp trên đất yếu", "Embankment settlement"), SettleAlgos()),
         ("SETTLEMENT_STRUCTURE", L2("Lún công trình", "Structure settlement"), SettleAlgos()),
-        ("SETTLEMENT_EXCAVATION", L2("Lún quanh hố đào sâu", "Deep excavation settlement"), SettleAlgos()),
     ];
     private static FcAlgo[] MlAlgos() => [new(Gpr.Name, "Gaussian Process (GPR)", "ML", []), new(Gbt.Name, "XGBoost / LightGBM (Gradient Boosting)", "ML", []),
         new(SeqNet.Lstm, "LSTM", "ML", []), new(SeqNet.GruCode, "GRU", "ML", []), new(SeqNet.TransformerCode, "Transformer", "ML", [])];
@@ -292,18 +291,10 @@ public static partial class ToolsEndpoints
         object? plane = null;
         try { if (pv.Count >= 3) plane = Spatial.Plane(pv); else notes.Add(L2("Cần ≥ 3 mốc có tọa độ x/y cho mặt phẳng nghiêng.", "≥ 3 marks with x/y are needed for the tilt plane.")); } catch (ForecastException e) { notes.Add(e.Message); }
         var diffs = Spatial.Differential(pv).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();
-        var prof = rows.Where(x => x.offset is not null && x.value is not null).Select(x => (D: x.offset!.Value, S: x.value!.Value)).OrderBy(x => x.D).ToList();
-        object? empirical = null;
-        if (r.He is > 0 && prof.Count > 0)
-        {
-            empirical = ExcavationProfiles.Fit(prof, r.He.Value, r.DeltaVm).Select(f => new { method = f.Method, deltaVm = f.DeltaVm, rmse = f.Rmse, envelopeMm = f.EnvelopeMm, curve = f.Curve.Select(c => new { d = c.D, s = c.S }) });
-            notes.Add(L2("Đường lún kinh nghiệm: hệ số mặc định theo dạng phổ biến – PHẢI đối chiếu bản gốc Peck (1969), Clough & O'Rourke (1990), Hsieh & Ou (1998) và miền áp dụng theo loại đất.",
-                "Empirical profiles: default coefficients in their common form – MUST be checked against Peck (1969), Clough & O'Rourke (1990), Hsieh & Ou (1998) and soil-type scope."));
-        }
         var vals = rows.Where(x => x.value is not null).ToList();
         return new
         {
-            at, rows, notes, plane, differential = diffs, profile = prof.Select(p => new { d = p.D, s = p.S }), empirical,
+            at, rows, notes, plane, differential = diffs,
             history = series.Select(kv => new { code = kv.Key, points = kv.Value.Select(p => new { t = p.T, v = p.S }) }),
             summary = new { count = vals.Count, max = vals.MaxBy(x => x.value), mean = vals.Count > 0 ? vals.Average(x => x.value) : null },
             caution = L2("Độ dốc dây cung ≠ biến dạng góc kết cấu; lún trung bình không đại diện toàn công trình; không nội suy bề mặt khi thiếu điểm.",

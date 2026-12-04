@@ -76,7 +76,7 @@ export const DS_TEXT = {
   },
 }
 type Dict = typeof DS_TEXT.vi
-/** Khóa chữ khung kết quả chung (dùng lại cho nhóm Hố đào – tầng hầm, ExTools.tsx). */
+/** Khóa chữ khung kết quả chung. */
 export type ResT = Pick<Dict, 'step3' | 'export' | 'locked' | 'concl' | 'eq' | 'inputs' | 'notes' | 'expert' | 'meshT' | 'minL' | 'maxL'>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any

@@ -137,16 +137,6 @@ public static partial class ToolReportBuilder
         var hist = new ChartBlock(L("Lún theo thời gian từng mốc", "Settlement history per mark"), "mm", "", [], null)
             { Extra = [.. Arr(r, "history").Take(12).Select(h => new ChartExtraSeries(Sx(h, "code") ?? "", [.. Arr(h, "points").Select(p => new ChartPoint(Tt(p, "t"), Dn(p, "v")))]))] };
         var charts = new List<Block> { hist };
-        var prof = Arr(r, "profile").ToList();
-        if (prof.Count > 0)
-        {
-            var emp = Arr(r, "empirical").Take(3).ToList();
-            charts.Add(new ChartBlock(L("Mặt cắt lún theo khoảng cách tới mép hố đào", "Settlement profile versus distance to the excavation edge"), "mm", L("Số đo", "Measured"),
-                [.. prof.Select(p => ChartPoint.Num(Dn(p, "d") ?? 0, Dn(p, "s")))], L("Nét đứt: 3 đường kinh nghiệm khớp tốt nhất (hệ số cần đối chiếu bản gốc).", "Dashed: the 3 best-fitting empirical profiles (coefficients must be checked against the originals)."))
-            { XName = L("Khoảng cách (m)", "Distance (m)"), Markers = true, Extra = [.. emp.Select(e => new ChartExtraSeries(Sx(e, "method") ?? "", [.. Arr(e, "curve").Select(c => ChartPoint.Num(Dn(c, "d") ?? 0, Dn(c, "s")))], true))] });
-            blocks.Add(new TableBlock(L("Đường lún kinh nghiệm", "Empirical profiles"), [L("Phương pháp", "Method"), "δvm (mm)", "RMSE (mm)", L("Giới hạn tham khảo (mm)", "Reference envelope (mm)")],
-                [.. Arr(r, "empirical").Select(e => new object?[] { Sx(e, "method"), Dn(e, "deltaVm"), Dn(e, "rmse"), Dn(e, "envelopeMm") })], [1, 2, 3]));
-        }
         return Doc("TOOLS_LUN_KHONG_GIAN", L("Phân tích lún theo mốc", "Settlement analysis by mark"), name, now,
         [
             Sec("KET_QUA", L("Kết quả", "Results"), [.. blocks]),

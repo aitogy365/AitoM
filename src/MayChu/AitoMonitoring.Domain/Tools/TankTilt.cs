@@ -173,7 +173,7 @@ public static class TankTilt
                     local = [.. Enumerable.Range(0, n).Select(i => dev[i] - (ls.X[0] + pp * a[i, 1] + qq * a[i, 2]))];
                     var mean = dev.Average();
                     double ssr = local.Sum(v => v * v), ss0 = dev.Sum(v => Sq(v - mean));
-                    if (n > 3 && ssr > 1e-18) ovSig = (ss0 - ssr) / 2 / (ssr / (n - 3)) > ExStat.FCrit(0.05, 2, n - 3);
+                    if (n > 3 && ssr > 1e-18) ovSig = (ss0 - ssr) / 2 / (ssr / (n - 3)) > Dist.FUpper(0.05, 2, n - 3);
                     else if (n > 3) ovSig = amp > 1e-9;
                 }
                 catch (ToolException) { /* góc phân bố suy biến cho điều hòa bậc 2 */ }

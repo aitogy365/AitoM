@@ -135,7 +135,6 @@ app.MapConnectionCheckEndpoints();
 AitoMonitoring.Api.Tools.ToolsEndpoints.MapToolsEndpoints(app); // Tools công khai – không cần đăng nhập (27/11/2026)
 AitoMonitoring.Api.Tools.ToolsEndpoints.MapFcToolsEndpoints(app); // 5 module phân tích – dự báo trong Tools (28/11/2026)
 AitoMonitoring.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe trong Tools – nhập tay (30/11/2026)
-AitoMonitoring.Api.Tools.ToolsEndpoints.MapExToolsEndpoints(app); // nhóm Hố đào – tầng hầm trong Tools (03/12/2026, tài liệu tl1)
 AitoMonitoring.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)
 app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();

@@ -9,26 +9,25 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
 
 /**
  * 5 module phân tích – dự báo trong Tools (chủ dự án 28/11/2026: "để HẾT ở ngoài Tools", tự đủ: dán số liệu → tính → báo cáo; máy chủ không lưu).
- * fc-dam (chuyển vị đập), fc-seepage (thấm – áp lực nước lỗ rỗng), fc-embankment (lún nền đắp), fc-structure (lún công trình), fc-excavation (lún quanh hố đào).
+ * fc-dam (chuyển vị đập), fc-seepage (thấm – áp lực nước lỗ rỗng), fc-embankment (lún nền đắp), fc-structure (lún công trình).
  * Thuật toán: đường cong tiệm cận, HST/HTT/HST động, ARX, Kalman, GPR, Gradient Boosting, LSTM, GRU, Transformer, vật lý, lai. Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
-export type FcId = 'fc-dam' | 'fc-seepage' | 'fc-embankment' | 'fc-structure' | 'fc-excavation'
-export const FC_IDS: FcId[] = ['fc-dam', 'fc-seepage', 'fc-embankment', 'fc-structure', 'fc-excavation']
-const MODULE: Record<FcId, string> = { 'fc-dam': 'DAM_DISPLACEMENT', 'fc-seepage': 'DAM_SEEPAGE', 'fc-embankment': 'SETTLEMENT_EMBANKMENT', 'fc-structure': 'SETTLEMENT_STRUCTURE', 'fc-excavation': 'SETTLEMENT_EXCAVATION' }
+export type FcId = 'fc-dam' | 'fc-seepage' | 'fc-embankment' | 'fc-structure'
+export const FC_IDS: FcId[] = ['fc-dam', 'fc-seepage', 'fc-embankment', 'fc-structure']
+const MODULE: Record<FcId, string> = { 'fc-dam': 'DAM_DISPLACEMENT', 'fc-seepage': 'DAM_SEEPAGE', 'fc-embankment': 'SETTLEMENT_EMBANKMENT', 'fc-structure': 'SETTLEMENT_STRUCTURE' }
 
 const FC = {
   vi: {
-    names: { 'fc-dam': 'Dự báo chuyển vị đập', 'fc-seepage': 'Áp lực nước lỗ rỗng', 'fc-embankment': 'Dự báo lún nền đắp', 'fc-structure': 'Dự báo lún công trình', 'fc-excavation': 'Lún quanh hố đào' } as Record<FcId, string>,
-    fields: { 'fc-dam': 'Đập – hồ chứa', 'fc-seepage': 'Đập – thấm', 'fc-embankment': 'Địa kỹ thuật – nền đất yếu', 'fc-structure': 'Kết cấu – lún', 'fc-excavation': 'Địa kỹ thuật – hố đào' } as Record<FcId, string>,
+    names: { 'fc-dam': 'Dự báo chuyển vị đập', 'fc-seepage': 'Áp lực nước lỗ rỗng', 'fc-embankment': 'Dự báo lún nền đắp', 'fc-structure': 'Dự báo lún công trình' } as Record<FcId, string>,
+    fields: { 'fc-dam': 'Đập – hồ chứa', 'fc-seepage': 'Đập – thấm', 'fc-embankment': 'Địa kỹ thuật – nền đất yếu', 'fc-structure': 'Kết cấu – lún' } as Record<FcId, string>,
     sums: {
       'fc-dam': 'HST · HTT · HST động · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · dầm công-xôn · lai: dự báo theo kịch bản mực nước, kiểm định cuộn, so sánh đối chứng.',
       'fc-seepage': 'Áp lực/cột nước theo mực nước hồ, lượng mưa: ARX · Kalman · HST · học máy · thấm khuếch tán 1D · lai; tương quan trễ, gradient thấm giữa hai điểm.',
       'fc-embankment': 'Hyperbol · hàm mũ · Gompertz · ARX · Kalman · học máy · cố kết Terzaghi theo lịch đắp tải · lai; kiểm định cuộn và khoảng dự báo hiệu chỉnh.',
       'fc-structure': 'Mốc lún có tọa độ: lún theo kỳ gốc, tốc độ, lún lệch từng cặp, mặt phẳng nghiêng; dự báo lún từng mốc bằng các mô hình chung.',
-      'fc-excavation': 'Mốc theo khoảng cách tới mép hố đào: mặt cắt lún, Peck · Clough & O\'Rourke · Hsieh & Ou; dự báo lún theo độ sâu đào.',
     } as Record<FcId, string>,
     project: 'Tên đối tượng (in trên báo cáo)', series: 'Chuỗi số liệu', date: 'Ngày đo', value: 'Giá trị',
-    yName: { 'fc-dam': 'Chuyển vị (mm)', 'fc-seepage': 'Cột nước / áp lực', 'fc-embankment': 'Độ lún (mm)', 'fc-structure': 'Độ lún (mm)', 'fc-excavation': 'Độ lún (mm)' } as Record<FcId, string>,
+    yName: { 'fc-dam': 'Chuyển vị (mm)', 'fc-seepage': 'Cột nước / áp lực', 'fc-embankment': 'Độ lún (mm)', 'fc-structure': 'Độ lún (mm)' } as Record<FcId, string>,
     drv: { H: 'Mực nước hồ H (m)', T: 'Nhiệt độ (°C)', RAIN: 'Lượng mưa (mm)', LOAD: 'Tải / chiều cao đắp', D: 'Độ sâu đào (m)', B: 'Cột nước điểm B (m)' } as Record<string, string>,
     opt: '(tùy chọn)', algo: 'Thuật toán', fam: { CURVE: 'Đường cong', STAT: 'Thống kê', DYN: 'Động lực', ML: 'Học máy', PHYS: 'Vật lý – lai' } as Record<string, string>,
     needs: (d: string) => `cần ${d}`, horizon: 'Thời hạn dự báo (ngày)', vh: 'Thời hạn kiểm định (ngày)', compare: 'So sánh với các mô hình khác (kiểm định cuộn)',
@@ -57,17 +56,16 @@ const FC = {
     badDate: 'Ngày không đọc được', badNum: 'Không phải số', profile: 'Mặt cắt lún và đường kinh nghiệm',
   },
   en: {
-    names: { 'fc-dam': 'Dam displacement forecast', 'fc-seepage': 'Seepage Analysis and Prediction', 'fc-embankment': 'Embankment settlement forecast', 'fc-structure': 'Structure Settlement', 'fc-excavation': 'Deep excavation settlement' } as Record<FcId, string>,
-    fields: { 'fc-dam': 'Dams – reservoirs', 'fc-seepage': 'Dams – seepage', 'fc-embankment': 'Geotechnics – soft ground', 'fc-structure': 'Structures – settlement', 'fc-excavation': 'Geotechnics – excavation' } as Record<FcId, string>,
+    names: { 'fc-dam': 'Dam displacement forecast', 'fc-seepage': 'Seepage Analysis and Prediction', 'fc-embankment': 'Embankment settlement forecast', 'fc-structure': 'Structure Settlement' } as Record<FcId, string>,
+    fields: { 'fc-dam': 'Dams – reservoirs', 'fc-seepage': 'Dams – seepage', 'fc-embankment': 'Geotechnics – soft ground', 'fc-structure': 'Structures – settlement' } as Record<FcId, string>,
     sums: {
       'fc-dam': 'HST · HTT · dynamic HST · ARX · Kalman · GPR · XGBoost · LSTM · GRU · Transformer · cantilever · hybrid: water-level scenario forecast, rolling validation, baseline comparison.',
       'fc-seepage': 'Pressure/head versus Reservoir Water Level, Rainfall: ARX · Kalman · HST · ML · 1D diffusion seepage · hybrid; lag correlation, hydraulic gradient between two points.',
       'fc-embankment': 'Hyperbolic · exponential · Gompertz · ARX · Kalman · ML · Terzaghi consolidation with load history · hybrid; rolling validation and calibrated intervals.',
       'fc-structure': 'Settlement marks with coordinates: settlement since base epoch, rate, pairwise differential, tilt plane; per-mark forecast with the shared models.',
-      'fc-excavation': 'Marks by distance to the excavation edge: settlement profile, Peck · Clough & O\'Rourke · Hsieh & Ou; settlement forecast against excavation depth.',
     } as Record<FcId, string>,
     project: 'Object name (printed on the report)', series: 'Data series', date: 'Date', value: 'Value',
-    yName: { 'fc-dam': 'Displacement (mm)', 'fc-seepage': 'Head / pressure', 'fc-embankment': 'Settlement (mm)', 'fc-structure': 'Settlement (mm)', 'fc-excavation': 'Settlement (mm)' } as Record<FcId, string>,
+    yName: { 'fc-dam': 'Displacement (mm)', 'fc-seepage': 'Head / pressure', 'fc-embankment': 'Settlement (mm)', 'fc-structure': 'Settlement (mm)' } as Record<FcId, string>,
     drv: { H: 'Reservoir Water Level H (m)', T: 'Temperature (°C)', RAIN: 'Rainfall (mm)', LOAD: 'Load / fill height', D: 'Excavation depth (m)', B: 'Head at point B (m)' } as Record<string, string>,
     opt: '(optional)', algo: 'Algorithm', fam: { CURVE: 'Curves', STAT: 'Statistical', DYN: 'Dynamic', ML: 'Machine learning', PHYS: 'Physics – hybrid' } as Record<string, string>,
     needs: (d: string) => `needs ${d}`, horizon: 'Forecast horizon (days)', vh: 'Validation horizon (days)', compare: 'Compare with other models (rolling validation)',
@@ -131,17 +129,11 @@ function groupCoef(list: { name: string; value: number }[], t: FcDict): { label:
 }
 /** Xếp hạng so sánh theo RMSE kiểm định tăng dần; mô hình không áp dụng được xuống cuối. */
 function rankCompare(list: Any[]): Any[] { return [...list].sort((a, b) => (a.rmse ?? Infinity) - (b.rmse ?? Infinity)) }
-const EMP: Record<'vi' | 'en', Record<string, string>> = {
-  vi: { CLOUGH_SAND: "Clough & O'Rourke – cát", CLOUGH_STIFF_CLAY: "Clough & O'Rourke – sét cứng", CLOUGH_SOFT_CLAY: "Clough & O'Rourke – sét mềm", HSIEH_OU_CONCAVE: 'Hsieh & Ou – dạng lõm',
-    HSIEH_OU_SPANDREL: 'Hsieh & Ou – dạng tam giác', PECK_I: 'Peck – vùng I', PECK_II: 'Peck – vùng II', PECK_III: 'Peck – vùng III' },
-  en: { CLOUGH_SAND: "Clough & O'Rourke – sand", CLOUGH_STIFF_CLAY: "Clough & O'Rourke – stiff clay", CLOUGH_SOFT_CLAY: "Clough & O'Rourke – soft clay", HSIEH_OU_CONCAVE: 'Hsieh & Ou – concave',
-    HSIEH_OU_SPANDREL: 'Hsieh & Ou – spandrel', PECK_I: 'Peck – zone I', PECK_II: 'Peck – zone II', PECK_III: 'Peck – zone III' },
-}
 const sp = (label: string, unit: string, pts: { t: string; v: number | null }[], dashed = false): ASeries =>
   ({ label, unit, points: pts.map(p => ({ t: p.t, v: p.v, q: 'OK', flags: [], inc: true })), gaps: [], dashed })
 
 /** Các cột chuỗi điều khiển theo module (H, T, RAIN, LOAD, D) + cột phụ B (gradient). */
-const DRIVERS: Record<FcId, string[]> = { 'fc-dam': ['H', 'T'], 'fc-seepage': ['H', 'RAIN', 'B'], 'fc-embankment': ['LOAD'], 'fc-structure': [], 'fc-excavation': [] }
+const DRIVERS: Record<FcId, string[]> = { 'fc-dam': ['H', 'T'], 'fc-seepage': ['H', 'RAIN', 'B'], 'fc-embankment': ['LOAD'], 'fc-structure': [] }
 
 // ---------------------------------------------------------------- số liệu mẫu (tổng hợp, có nhiễu – chỉ để dùng thử)
 function rng(seed: number) { let s = seed; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648 } }
@@ -158,57 +150,29 @@ function sampleSeries(id: FcId): string[][] {
   return out
 }
 /** Mẫu dạng sổ đo lún: mỗi dòng một mốc (mã + tọa độ / khoảng cách), mỗi cột một kỳ đo (ngày ở tiêu đề). */
-function sampleMarks(id: FcId): { wide: string[][]; epochs: string[]; depth: string[][] } {
-  const r = rng(5); const wide: string[][] = []; const depth: string[][] = []
-  if (id === 'fc-structure') {
-    const epochs = Array.from({ length: 17 }, (_, k) => day(k * 30))
-    const pts = [['M1', 0, 0], ['M2', 30, 0], ['M3', 60, 0], ['M4', 0, 20], ['M5', 30, 20], ['M6', 60, 20]] as [string, number, number][]
-    for (const [c, x, y] of pts) wide.push([c, String(x), String(y), ...epochs.map((_, k) => { const s = (25 + 0.4 * x + 0.3 * y) * (1 - Math.exp(-k * 30 / 180)); return (12.5 - s / 1000 + 0.0005 * g(r)).toFixed(4) })])
-    return { wide, epochs, depth }
-  }
-  const epochs = Array.from({ length: 21 }, (_, k) => day(k * 10))
-  const offs = [1, 3, 6, 9, 12, 16, 22, 30, 40]
-  offs.forEach((o, j) => wide.push([`L${j + 1}`, String(o), ...epochs.map((_, k) => { const he = Math.min(15, k * 1.2); const x = o / 15; const ratio = x <= 0.5 ? 1.6 * x + 0.2 : x <= 2 ? -0.6 * x + 1.3 : x <= 4 ? -0.05 * x + 0.2 : 0
-    return (40 * he / 15 * ratio + 0.4 * g(r)).toFixed(1) })]))
-  for (let k = 0; k <= 20; k++) depth.push([day(k * 10), Math.min(15, k * 1.2).toFixed(1)])
-  return { wide, epochs, depth }
-}
-
-// ---------------------------------------------------------------- vẽ mặt cắt (SVG, không dùng thuộc tính style – CSP)
-function ProfilePlot({ prof, emp, t, lang }: { prof: { d: number; s: number }[]; emp: Any[]; t: FcDict; lang: string }) {
-  const curves = emp.slice(0, 3)
-  const xs = [...prof.map(p => p.d), ...curves.flatMap((e: Any) => e.curve.map((c: Any) => c.d))]
-  const ys = [0, ...prof.map(p => p.s), ...curves.flatMap((e: Any) => e.curve.map((c: Any) => c.s))]
-  const W = 640, H = 260, P = 40; const xmax = Math.max(1, ...xs), ymax = Math.max(1, ...ys) * 1.1
-  const X = (d: number) => P + (W - 2 * P) * d / xmax, Y = (s: number) => P / 2 + (H - P * 1.5) * s / ymax
-  const cls = ['fc-c1', 'fc-c2', 'fc-c3']
-  return <figure className="fc-prof"><figcaption>{t.profile}</figcaption>
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t.profile}>
-      <line x1={P} y1={Y(0)} x2={W - P} y2={Y(0)} className="fc-axis" /><line x1={P} y1={Y(0)} x2={P} y2={H - P} className="fc-axis" />
-      <text x={W - P} y={Y(0) - 4} className="fc-tick" textAnchor="end">{n3(xmax, 0)} m</text><text x={P + 4} y={H - P} className="fc-tick">{n3(ymax, 0)} mm</text>
-      {curves.map((e: Any, i: number) => <polyline key={e.method} className={'fc-curve ' + cls[i]} points={e.curve.map((c: Any) => `${X(c.d)},${Y(c.s)}`).join(' ')} />)}
-      {prof.map((p, i) => <circle key={i} cx={X(p.d)} cy={Y(p.s)} r={4} className="fc-dot" />)}
-    </svg>
-    <div className="fc-legend">{curves.map((e: Any, i: number) => <span key={e.method} className={cls[i]}>– – {EMP[lang === 'en' ? 'en' : 'vi'][e.method] ?? e.method}</span>)}<span className="fc-dotl">● {t.meas}</span></div>
-  </figure>
+function sampleMarks(): { wide: string[][]; epochs: string[] } {
+  const r = rng(5); const wide: string[][] = []
+  const epochs = Array.from({ length: 17 }, (_, k) => day(k * 30))
+  const pts = [['M1', 0, 0], ['M2', 30, 0], ['M3', 60, 0], ['M4', 0, 20], ['M5', 30, 20], ['M6', 60, 20]] as [string, number, number][]
+  for (const [c, x, y] of pts) wide.push([c, String(x), String(y), ...epochs.map((_, k) => { const s = (25 + 0.4 * x + 0.3 * y) * (1 - Math.exp(-k * 30 / 180)); return (12.5 - s / 1000 + 0.0005 * g(r)).toFixed(4) })])
+  return { wide, epochs }
 }
 
 // ---------------------------------------------------------------- công cụ
 export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; office: boolean; onUnlock: () => void; lang: string; api: FcApi; tx: { step3: string; export: string; locked: string; expert: string } }) {
   const t: FcDict = lang === 'en' ? FC.en : FC.vi
   const cmp = (deg: number | null | undefined) => deg == null || !Number.isFinite(deg) ? '—' : t.compass[Math.round((((deg % 360) + 360) % 360) / 45) % 8]
-  const spatial = id === 'fc-structure' || id === 'fc-excavation'
+  const spatial = id === 'fc-structure'
   const drvKeys = DRIVERS[id]
   const [cat, setCat] = useState<Mod[]>([])
   const [name, setName] = useState('')
   const [rows, setRows] = useState<string[][]>([])
-  const [wide, setWide] = useState<string[][]>([]); const [epochs, setEpochs] = useState<string[]>(['']); const [depth, setDepth] = useState<string[][]>([])
+  const [wide, setWide] = useState<string[][]>([]); const [epochs, setEpochs] = useState<string[]>([''])
   const [kind, setKind] = useState('SETTLEMENT')
   const [dateMode, setDateMode] = useState<DateMode>('auto')
   const dateCells = useMemo(() => spatial ? epochs : rows.map(r => r[0] ?? ''), [spatial, epochs, rows])
   const det = useMemo(() => resolveOrder(dateMode, dateCells), [dateMode, dateCells])
-  const depthOrder = useMemo(() => resolveOrder(dateMode, depth.map(r => r[0] ?? '')).order, [dateMode, depth])
-  const [he, setHe] = useState(''); const [dvm, setDvm] = useState(''); const [mark, setMark] = useState('')
+  const [mark, setMark] = useState('')
   const [algo, setAlgo] = useState(''); const [horizon, setHorizon] = useState('90'); const [vh, setVh] = useState('30'); const [compare, setCompare] = useState(true)
   const [scen, setScen] = useState<Record<string, { kind: string; value: string }>>({})
   const [hd, setHd] = useState('3'); const [harm, setHarm] = useState('2'); const [damH, setDamH] = useState(''); const [baseEl, setBaseEl] = useState(''); const [sensorH, setSensorH] = useState(''); const [len, setLen] = useState('')
@@ -253,7 +217,6 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     }
     return body.map(r => r.slice(off)).filter(r => r.some(x => (x ?? '').trim() !== ''))
   }
-  const depthCols: ColSpec[] = [{ key: 'd', label: t.date, kind: 'text' }, { key: 'D', label: t.drv.D, kind: 'num' }]
 
   // ---- đọc bảng → chuỗi
   const parsed = useMemo(() => {
@@ -285,10 +248,9 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     })
     const mk = wide.filter(r => (r[0] ?? '').trim()).map(r => id === 'fc-structure' ? { code: r[0].trim(), x: toNum(r[1] ?? ''), y: toNum(r[2] ?? '') } : { code: r[0].trim(), offset: toNum(r[1] ?? '') })
       .map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' && !Number.isFinite(v) ? null : v])))
-    const dp = depth.map(r => ({ t: isoT(r[0], depthOrder), v: toNum(r[1] ?? '') })).filter(p => p.t && Number.isFinite(p.v)) as Pt[]
     const codes = [...new Set(rd.map(x => x.code))]
-    return { issues, rd, mk, dp, codes, badEpochs }
-  }, [wide, epochs, depth, id, t, det.order, depthOrder, fixedN])
+    return { issues, rd, mk, codes, badEpochs }
+  }, [wide, epochs, id, t, det.order, fixedN])
 
   // ---- chuỗi mục tiêu + điều khiển cho mô hình
   const modelSeries = (): { series: { name: string; points: Pt[] }[]; drivers: Record<string, string> } => {
@@ -299,9 +261,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     const code = mark || spParsed.codes[0]
     let pts = spParsed.rd.filter(x => x.code === code).sort((a, b) => a.t.localeCompare(b.t)).map(x => ({ t: x.t, v: x.v }))
     if (kind === 'ELEVATION' && pts.length) { const z0 = pts[0].v; pts = pts.map(p => ({ t: p.t, v: 1000 * (z0 - p.v) })) }
-    const series = [{ name: 'Y', points: pts }]
-    if (id === 'fc-excavation' && spParsed.dp.length) series.push({ name: 'D', points: spParsed.dp })
-    return { series, drivers: series.length > 1 ? { D: 'D' } : {} }
+    return { series: [{ name: 'Y', points: pts }], drivers: {} }
   }
   const present = (): string[] => { const s = modelSeries(); return Object.keys(s.drivers) }
   const algos = (mod?.algorithms ?? [])
@@ -324,7 +284,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const runSpatial = async () => {
     setBusy(true); setErr(null); setSpRes(null)
     try {
-      const b = { marks: spParsed.mk, readings: spParsed.rd, kind, he: num(he), deltaVm: num(dvm), name: name || undefined }
+      const b = { marks: spParsed.mk, readings: spParsed.rd, kind, name: name || undefined }
       setSpRes(await api.post<Any>('/fc/spatial', b)); setLastSp(b)
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
@@ -343,10 +303,10 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   }
   const sample = () => {
     setRes(null); setSpRes(null); setLagRes(null); setGradRes(null)
-    if (spatial) { const s = sampleMarks(id); setWide(s.wide); setEpochs(s.epochs); setDepth(s.depth); setKind(id === 'fc-structure' ? 'ELEVATION' : 'SETTLEMENT'); if (id === 'fc-excavation') setHe('15') }
+    if (spatial) { const s = sampleMarks(); setWide(s.wide); setEpochs(s.epochs); setKind('ELEVATION') }
     else { setRows(sampleSeries(id)); if (id === 'fc-dam') { setDamH('60'); setBaseEl('100'); setSensorH('50') } if (id === 'fc-seepage') setGradL('5'); if (id === 'fc-embankment') setLen('5') }
   }
-  const clear = () => { setRows([]); setWide([]); setEpochs(['']); setKind('SETTLEMENT'); setDepth([]); setRes(null); setSpRes(null); setLagRes(null); setGradRes(null) }
+  const clear = () => { setRows([]); setWide([]); setEpochs(['']); setKind('SETTLEMENT'); setRes(null); setSpRes(null); setLagRes(null); setGradRes(null) }
   const ExportBar = ({ path, b }: { path: string; b: unknown }) => <>
     <span className="grow" /><span className="muted small">{tx.export}</span>
     {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(path, f, b)}
@@ -373,10 +333,6 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         </fieldset>
         {epochs.length === 1 && <p className="muted small">{t.oneEpoch}</p>}
         <SheetGrid id={id + '-w'} lang={lang} cols={wideCols} rows={wide} setRows={r => { setWide(r); setSpRes(null); setRes(null) }} issues={spParsed.issues} minRows={10} onCells={wideCells} />
-        {id === 'fc-excavation' && <div className="fc-grid2">
-          <div className="fc-params"><label>{t.he}<input value={he} onChange={e => setHe(e.target.value)} inputMode="decimal" /></label><label>{t.dvm}<input value={dvm} onChange={e => setDvm(e.target.value)} inputMode="decimal" /></label></div>
-          <div><h4>{t.depthTab}</h4><SheetGrid id={id + '-d'} lang={lang} cols={depthCols} rows={depth} setRows={r => { setDepth(r); setRes(null) }} minRows={6} /></div>
-        </div>}
         <div className="tl-solve"><button type="button" className="primary" disabled={busy || !hasData} onClick={() => void runSpatial()}>{busy ? t.solving : t.spRun}</button></div>
       </>}
     </div>
@@ -389,7 +345,6 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <Kp k={t.kMean} v={spRes.summary.mean != null ? `${n3(spRes.summary.mean, 1)} mm` : '—'} />
         {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir}: ${cmp(spRes.plane.directionDeg)} (${n3(spRes.plane.directionDeg, 0)}°)`} />}
         {spRes.differential[0] && <Kp k={t.kDiffMax} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.differential[0].slope)), 0)}`} sub={`${spRes.differential[0].a} – ${spRes.differential[0].b}`} />}
-        {spRes.empirical?.[0] && <Kp k={t.kBest} v={EMP[lang === 'en' ? 'en' : 'vi'][spRes.empirical[0].method] ?? spRes.empirical[0].method} sub={`δvm ${n3(spRes.empirical[0].deltaVm, 1)} mm`} />}
       </div>
       <div className="fc-res">
         <section><h4>{t.rows}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.mark}</th>{id === 'fc-structure' ? <><th className="num">{t.x}</th><th className="num">{t.y}</th></> : <th className="num">{t.off}</th>}
@@ -407,12 +362,6 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <tr><td>{t.alongY}</td><td className="num">{spRes.plane.c >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.c), 3)} {t.perM}</td></tr>
         <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°</td></tr>
         <tr><td>{t.dir}</td><td className="num">{cmp(spRes.plane.directionDeg)} · {n3(spRes.plane.directionDeg, 1)}°</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
-      {spRes.empirical && <div className="fc-res">
-        <section><ProfilePlot prof={spRes.profile} emp={spRes.empirical} t={t} lang={lang} /></section>
-        <section><h4>{t.emp}</h4><table className="grid small"><thead><tr><th>{t.method}</th><th className="num">δvm (mm)</th><th className="num">RMSE (mm)</th><th className="num">{t.env}</th></tr></thead>
-          <tbody>{spRes.empirical.map((e: Any, i: number) => <tr key={e.method} className={i === 0 ? 'sel' : ''}><td>{EMP[lang === 'en' ? 'en' : 'vi'][e.method] ?? e.method}</td><td className="num">{n3(e.deltaVm, 1)}</td><td className="num">{n3(e.rmse, 2)}</td><td className="num">{n3(e.envelopeMm, 0)}</td></tr>)}</tbody></table>
-          <p className="alert warn small">{t.empNote}</p></section>
-      </div>}
       <h4>{t.hist}</h4>
       <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ mm: t.settle }} series={spRes.history.slice(0, 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>
       <div className="tl-notes"><h4>{t.notes}</h4><ul>{[...spRes.notes, spRes.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul><p className="tl-expert">▲ {tx.expert}</p></div>

@@ -1,968 +1,952 @@
 {
- "tests": [
-  {
-   "q": "màn hình chính ở đâu",
-   "want": "man-ban-do"
-  },
-  {
-   "q": "xem vị trí cảm biến trên bản đồ",
-   "want": "man-ban-do"
-  },
-  {
-   "q": "xem tổng quan các dự án",
-   "want": "man-ban-do"
-  },
-  {
-   "q": "xem số liệu cảm biến",
-   "want": "man-du-lieu"
-  },
-  {
-   "q": "xem biểu đồ số đo",
-   "want": "man-du-lieu"
-  },
-  {
-   "q": "so sánh 2 cảm biến cùng loại",
-   "want": "man-du-lieu"
-  },
-  {
-   "q": "xem do thi so lieu",
-   "want": "man-du-lieu"
-  },
-  {
-   "q": "phân tích xu thế",
-   "want": "man-phan-tich"
-  },
-  {
-   "q": "tìm điểm bất thường trong số liệu",
-   "want": "man-phan-tich"
-  },
-  {
-   "q": "lập báo cáo quan trắc",
-   "want": "man-bao-cao"
-  },
-  {
-   "q": "xuất báo cáo pdf",
-   "want": "man-bao-cao"
-  },
-  {
-   "q": "báo cáo word",
-   "want": "man-bao-cao"
-  },
-  {
-   "q": "bao cao thang",
-   "want": "man-bao-cao"
-  },
-  {
-   "q": "how do I export a report",
-   "want": "man-bao-cao"
-  },
-  {
-   "q": "xuất số liệu ra excel",
-   "want": "xuat-excel"
-  },
-  {
-   "q": "tải số liệu về máy",
-   "want": "xuat-excel"
-  },
-  {
-   "q": "download csv",
-   "want": "xuat-excel"
-  },
-  {
-   "q": "các cảm biến đang cảnh báo",
-   "want": "man-canh-bao"
-  },
-  {
-   "q": "lịch sử cảnh báo",
-   "want": "man-lich-su-canh-bao"
-  },
-  {
-   "q": "các lần vượt ngưỡng trước đây",
-   "want": "man-lich-su-canh-bao"
-  },
-  {
-   "q": "duyệt bất thường",
-   "want": "man-bat-thuong"
-  },
-  {
-   "q": "mục cần xác minh",
-   "want": "man-bat-thuong"
-  },
-  {
-   "q": "tạo phiếu bảo trì",
-   "want": "man-bao-tri"
-  },
-  {
-   "q": "lên kế hoạch bảo dưỡng định kỳ",
-   "want": "man-bao-tri"
-  },
-  {
-   "q": "thay thế cảm biến hỏng",
-   "want": "man-bao-tri"
-  },
-  {
-   "q": "thư viện thiết bị",
-   "want": "man-thu-vien"
-  },
-  {
-   "q": "danh mục loại cảm biến",
-   "want": "tb-cam-bien-ho-tro"
-  },
-  {
-   "q": "tạo tài khoản cho khách hàng",
-   "want": "tai-khoan"
-  },
-  {
-   "q": "cấp quyền xem dự án",
-   "want": "tai-khoan"
-  },
-  {
-   "q": "them user moi",
-   "want": "tai-khoan"
-  },
-  {
-   "q": "đổi mật khẩu",
-   "want": "doi-mat-khau"
-  },
-  {
-   "q": "quên mật khẩu",
-   "want": "doi-mat-khau"
-  },
-  {
-   "q": "bật xác thực 2 bước",
-   "want": "doi-mat-khau"
-  },
-  {
-   "q": "đăng xuất",
-   "want": "doi-mat-khau"
-  },
-  {
-   "q": "nhật ký tiếp nhận",
-   "want": "nhat-ky"
-  },
-  {
-   "q": "số liệu bị cách ly",
-   "want": "nhat-ky"
-  },
-  {
-   "q": "khôi phục dự án đã xóa",
-   "want": "thung-rac"
-  },
-  {
-   "q": "lỡ xóa nhầm cảm biến",
-   "want": "thung-rac"
-  },
-  {
-   "q": "đổi sang tiếng anh",
-   "want": "ngon-ngu"
-  },
-  {
-   "q": "chuyển ngôn ngữ",
-   "want": "ngon-ngu"
-  },
-  {
-   "q": "các công cụ tính toán",
-   "want": "man-tools"
-  },
-  {
-   "q": "tools có gì",
-   "want": "man-tools"
-  },
-  {
-   "q": "bắt đầu dự án mới thế nào",
-   "want": "luong-du-an-moi"
-  },
-  {
-   "q": "quy trình đưa công trình vào quan trắc",
-   "want": "luong-du-an-moi"
-  },
-  {
-   "q": "tạo dự án mới",
-   "want": "luong-du-an-moi"
-  },
-  {
-   "q": "khoi tao du an",
-   "want": "luong-du-an-moi"
-  },
-  {
-   "q": "thêm cảm biến mới",
-   "want": "them-cam-bien"
-  },
-  {
-   "q": "lam sao them cam bien",
-   "want": "them-cam-bien"
-  },
-  {
-   "q": "gắn cảm biến vào kênh",
-   "want": "them-cam-bien"
-  },
-  {
-   "q": "khai báo piezometer",
-   "want": "them-cam-bien"
-  },
-  {
-   "q": "nhập hệ số C ở đâu",
-   "want": "he-so-cam-bien"
-  },
-  {
-   "q": "nhập hệ số A B C",
-   "want": "he-so-cam-bien"
-  },
-  {
-   "q": "số đọc ban đầu lấy thế nào",
-   "want": "he-so-cam-bien"
-  },
-  {
-   "q": "nhập zero reading",
-   "want": "he-so-cam-bien"
-  },
-  {
-   "q": "hệ số Tct là gì",
-   "want": "he-so-cam-bien"
-  },
-  {
-   "q": "công thức ACE tính thế nào",
-   "want": "tb-cong-thuc-hang"
-  },
-  {
-   "q": "chọn công thức theo hãng",
-   "want": "tb-cong-thuc-hang"
-  },
-  {
-   "q": "công thức geokon 4500",
-   "want": "tb-cong-thuc-hang"
-  },
-  {
-   "q": "cài máy thu thập",
-   "want": "ket-noi-collector"
-  },
-  {
-   "q": "tải aito collector",
-   "want": "ket-noi-collector"
-  },
-  {
-   "q": "kiểm tra kết nối",
-   "want": "ket-noi-collector"
-  },
-  {
-   "q": "cài đặt USR-M300",
-   "want": "usr-m300"
-  },
-  {
-   "q": "truyền qua 4G",
-   "want": "usr-m300"
-  },
-  {
-   "q": "mqtt",
-   "want": "usr-m300"
-  },
-  {
-   "q": "đặt ngưỡng cảnh báo",
-   "want": "dat-nguong"
-  },
-  {
-   "q": "tôi muốn đặt ngưỡng cho piezometer",
-   "want": "dat-nguong"
-  },
-  {
-   "q": "cài mức cảnh báo",
-   "want": "dat-nguong"
-  },
-  {
-   "q": "sửa ngưỡng có ảnh hưởng số cũ không",
-   "want": "cb-phien-ban-nguong"
-  },
-  {
-   "q": "số lần liên tiếp trước khi cảnh báo",
-   "want": "cb-phien-ban-nguong"
-  },
-  {
-   "q": "số liệu gửi bù có cảnh báo không",
-   "want": "cb-phien-ban-nguong"
-  },
-  {
-   "q": "chưa đủ căn cứ nghĩa là gì",
-   "want": "cb-trang-thai"
-  },
-  {
-   "q": "hết vượt là gì",
-   "want": "cb-trang-thai"
-  },
-  {
-   "q": "tần suất đo bao lâu một lần",
-   "want": "tb-tan-suat-do"
-  },
-  {
-   "q": "đặt chu kỳ đo 5 phút",
-   "want": "tb-tan-suat-do"
-  },
-  {
-   "q": "datalogger nào được hỗ trợ",
-   "want": "tb-datalogger-ho-tro"
-  },
-  {
-   "q": "có đọc được Huasi C2000 không",
-   "want": "tb-datalogger-ho-tro"
-  },
-  {
-   "q": "Seneca Z-8AI",
-   "want": "tb-datalogger-ho-tro"
-  },
-  {
-   "q": "hỗ trợ cảm biến geokon nào",
-   "want": "tb-cam-bien-ho-tro"
-  },
-  {
-   "q": "có đo được load cell không",
-   "want": "tb-cam-bien-ho-tro"
-  },
-  {
-   "q": "một máy thu thập dùng cho nhiều dự án được không",
-   "want": "tb-may-thu-thap-nhieu-du-an"
-  },
-  {
-   "q": "máy thu thập chưa gán",
-   "want": "tb-may-thu-thap-nhieu-du-an"
-  },
-  {
-   "q": "cấu hình rs485",
-   "want": "tb-rs485"
-  },
-  {
-   "q": "tốc độ baud 38400",
-   "want": "tb-rs485"
-  },
-  {
-   "q": "id datalogger nhập đâu",
-   "want": "tb-rs485"
-  },
-  {
-   "q": "vai trò tài khoản",
-   "want": "tk-vai-tro"
-  },
-  {
-   "q": "khách hàng xem được gì",
-   "want": "tk-vai-tro"
-  },
-  {
-   "q": "giới hạn của hệ thống",
-   "want": "so-gioi-han-he-thong"
-  },
-  {
-   "q": "thùng rác giữ bao nhiêu ngày",
-   "want": "thung-rac"
-  },
-  {
-   "q": "tối đa bao nhiêu đối tượng trên bản đồ",
-   "want": "so-gioi-han-he-thong"
-  },
-  {
-   "q": "cách dùng trợ lý",
-   "want": "tro-ly"
-  },
-  {
-   "q": "trợ lý AI là gì",
-   "want": "tro-ly"
-  },
-  {
-   "q": "bật AI cho khách hàng",
-   "want": "quan-tri-ai"
-  },
-  {
-   "q": "tính phí trợ lý AI",
-   "want": "quan-tri-ai"
-  },
-  {
-   "q": "PZ101 sao không có số",
-   "want": "su-co-khong-co-so"
-  },
-  {
-   "q": "cảm biến không có dữ liệu",
-   "want": "su-co-khong-co-so"
-  },
-  {
-   "q": "sao so lieu khong cap nhat",
-   "want": "su-co-khong-co-so"
-  },
-  {
-   "q": "mất kết nối datalogger",
-   "want": "su-co-khong-co-so"
-  },
-  {
-   "q": "why no data",
-   "want": "su-co-khong-co-so"
-  },
-  {
-   "q": "giá trị hiện chờ hệ số",
-   "want": "su-co-cho-he-so"
-  },
-  {
-   "q": "số liệu bị sai đơn vị",
-   "want": "su-co-cho-he-so"
-  },
-  {
-   "q": "kết quả tính sai",
-   "want": "su-co-cho-he-so"
-  },
-  {
-   "q": "đồng hồ datalogger lệch giờ",
-   "want": "su-co-dong-ho"
-  },
-  {
-   "q": "số đo không đúng mốc giờ",
-   "want": "su-co-dong-ho"
-  },
-  {
-   "q": "không thấy menu cài đặt",
-   "want": "su-co-khong-thay-cai-dat"
-  },
-  {
-   "q": "bị khóa tài khoản",
-   "want": "tk-dang-nhap-khoa"
-  },
-  {
-   "q": "không đăng nhập được",
-   "want": "tk-dang-nhap-khoa"
-  },
-  {
-   "q": "nhập sai mật khẩu nhiều lần",
-   "want": "tk-dang-nhap-khoa"
-  },
-  {
-   "q": "cổng COM bận",
-   "want": "sc-adl-com-ban"
-  },
-  {
-   "q": "không mở được cổng com3",
-   "want": "sc-adl-com-ban"
-  },
-  {
-   "q": "datalogger timeout",
-   "want": "sc-adl-com-ban"
-  },
-  {
-   "q": "dán số liệu bị trống cột",
-   "want": "sc-tools-tieu-de"
-  },
-  {
-   "q": "dán excel vào tools bị lỗi",
-   "want": "sc-tools-tieu-de"
-  },
-  {
-   "q": "asaoka báo không nhận dạng",
-   "want": "sc-asaoka-khong-nhan-dang"
-  },
-  {
-   "q": "gompertz báo lỗi giá trị âm",
-   "want": "sc-gompertz-am"
-  },
-  {
-   "q": "hst R2 thấp",
-   "want": "sc-hst-r2-thap"
-  },
-  {
-   "q": "Theil Sen là gì",
-   "want": "pt-thong-ke"
-  },
-  {
-   "q": "kiểm định Mann Kendall",
-   "want": "pt-thong-ke"
-  },
-  {
-   "q": "độ nhạy k",
-   "want": "pt-thong-ke"
-  },
-  {
-   "q": "báo kẹt số",
-   "want": "pt-thong-ke"
-  },
-  {
-   "q": "kết luận mục bất thường thế nào",
-   "want": "pt-ket-luan"
-  },
-  {
-   "q": "xác nhận lỗi thiết bị",
-   "want": "pt-ket-luan"
-  },
-  {
-   "q": "báo cáo khổ A3",
-   "want": "bc-noi-dung"
-  },
-  {
-   "q": "thêm mục lục vào báo cáo",
-   "want": "bc-noi-dung"
-  },
-  {
-   "q": "so sánh với kỳ trước",
-   "want": "bc-noi-dung"
-  },
-  {
-   "q": "trạng thái phiếu bảo trì",
-   "want": "bt-trang-thai-phieu"
-  },
-  {
-   "q": "hủy phiếu bảo trì",
-   "want": "bt-trang-thai-phieu"
-  },
-  {
-   "q": "phiếu quá hạn",
-   "want": "bt-trang-thai-phieu"
-  },
-  {
-   "q": "cảm biến dây rung là gì",
-   "want": "thuat-ngu-day-rung"
-  },
-  {
-   "q": "digit là gì",
-   "want": "thuat-ngu-day-rung"
-  },
-  {
-   "q": "trạng thái trễ mất kết nối nghĩa là gì",
-   "want": "thuat-ngu-trang-thai"
-  },
-  {
-   "q": "ý nghĩa các trạng thái cảm biến",
-   "want": "thuat-ngu-trang-thai"
-  },
-  {
-   "q": "phân tích HST cho đập",
-   "want": "tool-hst"
-  },
-  {
-   "q": "dự báo chuyển vị đập",
-   "want": "tool-hst"
-  },
-  {
-   "q": "con lắc đỉnh đập",
-   "want": "tool-hst"
-  },
-  {
-   "q": "dự báo áp lực nước lỗ rỗng",
-   "want": "tool-tham"
-  },
-  {
-   "q": "tính gradient thấm",
-   "want": "tool-tham"
-  },
-  {
-   "q": "tương quan trễ với mực nước",
-   "want": "tool-tham"
-  },
-  {
-   "q": "dự báo lún nền đắp",
-   "want": "tool-lun-nen-dap"
-  },
-  {
-   "q": "bàn đo lún",
-   "want": "tool-lun-nen-dap"
-  },
-  {
-   "q": "lún nền đất yếu",
-   "want": "tool-lun-nen-dap"
-  },
-  {
-   "q": "lún lệch nhà cao tầng",
-   "want": "tool-lun-cong-trinh"
-  },
-  {
-   "q": "độ nghiêng công trình",
-   "want": "tool-lun-cong-trinh"
-  },
-  {
-   "q": "mặt phẳng nghiêng",
-   "want": "tool-lun-cong-trinh"
-  },
-  {
-   "q": "lún quanh hố đào",
-   "want": "tool-ho-dao"
-  },
-  {
-   "q": "đường lún Peck",
-   "want": "tool-ho-dao"
-  },
-  {
-   "q": "Hsieh Ou",
-   "want": "tool-ho-dao"
-  },
-  {
-   "q": "tường vây hố đào sâu",
-   "want": "tool-ho-dao"
-  },
-  {
-   "q": "bồn chứa API 653",
-   "want": "tool-api653"
-  },
-  {
-   "q": "lún bồn dầu",
-   "want": "tool-api653"
-  },
-  {
-   "q": "độ tròn thành bồn",
-   "want": "tool-api653"
-  },
-  {
-   "q": "đường cos tối ưu",
-   "want": "tool-api653"
-  },
-  {
-   "q": "bình sai lưới độ cao",
-   "want": "tool-luoi-do-cao"
-  },
-  {
-   "q": "lưới thủy chuẩn",
-   "want": "tool-luoi-do-cao"
-  },
-  {
-   "q": "đánh giá ổn định mốc chuẩn TCVN 9360",
-   "want": "tool-luoi-do-cao"
-  },
-  {
-   "q": "sai so khep tuyen",
-   "want": "tool-luoi-do-cao"
-  },
-  {
-   "q": "bình sai lưới mặt bằng",
-   "want": "tool-luoi-mat-bang"
-  },
-  {
-   "q": "đường chuyền góc cạnh",
-   "want": "tool-luoi-mat-bang"
-  },
-  {
-   "q": "đơn vị góc D.MMSS",
-   "want": "tool-luoi-mat-bang"
-  },
-  {
-   "q": "TCVN 9399",
-   "want": "tool-luoi-mat-bang"
-  },
-  {
-   "q": "dán số liệu từ excel vào tools",
-   "want": "tools-nhap-so-lieu"
-  },
-  {
-   "q": "kéo thả tệp xlsx",
-   "want": "tools-nhap-so-lieu"
-  },
-  {
-   "q": "giới hạn số dòng tools",
-   "want": "tools-gioi-han"
-  },
-  {
-   "q": "khách vãng lai được bao nhiêu dòng",
-   "want": "tools-gioi-han"
-  },
-  {
-   "q": "mở khóa xuất word",
-   "want": "tools-gioi-han"
-  },
-  {
-   "q": "thời hạn dự báo là gì",
-   "want": "db-thoi-han-du-bao"
-  },
-  {
-   "q": "dự báo bao xa",
-   "want": "db-thoi-han-du-bao"
-  },
-  {
-   "q": "thời hạn kiểm định",
-   "want": "db-thoi-han-kiem-dinh"
-  },
-  {
-   "q": "kiểm định cuộn là gì",
-   "want": "db-thoi-han-kiem-dinh"
-  },
-  {
-   "q": "RMSE kiểm định",
-   "want": "db-rmse"
-  },
-  {
-   "q": "RMSE tối đa là gì",
-   "want": "db-rmse"
-  },
-  {
-   "q": "đối chứng giữ giá trị cuối",
-   "want": "db-doi-chung"
-  },
-  {
-   "q": "tỉ số RMSE đối chứng",
-   "want": "db-doi-chung"
-  },
-  {
-   "q": "dòng tô vàng trong bảng kiểm định",
-   "want": "db-doi-chung"
-  },
-  {
-   "q": "độ phủ 90%",
-   "want": "db-do-phu-90"
-  },
-  {
-   "q": "khoảng dự báo",
-   "want": "db-do-phu-90"
-  },
-  {
-   "q": "cận trên cận dưới",
-   "want": "db-do-phu-90"
-  },
-  {
-   "q": "so sánh với các mô hình khác",
-   "want": "db-so-sanh"
-  },
-  {
-   "q": "mô hình nào tốt nhất",
-   "want": "db-so-sanh"
-  },
-  {
-   "q": "có nên chọn theo R2 không",
-   "want": "db-khong-dung-r2"
-  },
-  {
-   "q": "R2 cao có tốt không",
-   "want": "db-khong-dung-r2"
-  },
-  {
-   "q": "kịch bản mực nước",
-   "want": "db-kich-ban"
-  },
-  {
-   "q": "tuyến tính tới",
-   "want": "db-kich-ban"
-  },
-  {
-   "q": "không có RMSE kiểm định",
-   "want": "db-bien-dieu-khien"
-  },
-  {
-   "q": "nhập nhật ký đắp hằng ngày",
-   "want": "db-bien-dieu-khien"
-  },
-  {
-   "q": "mô hình HST là gì",
-   "want": "md-hst"
-  },
-  {
-   "q": "bậc đa thức H",
-   "want": "md-hst"
-  },
-  {
-   "q": "cặp điều hòa mùa",
-   "want": "md-hst"
-  },
-  {
-   "q": "HTT là gì",
-   "want": "md-htt"
-  },
-  {
-   "q": "có nhiệt kế bê tông thì dùng gì",
-   "want": "md-htt"
-  },
-  {
-   "q": "HST động",
-   "want": "md-hst-dong"
-  },
-  {
-   "q": "độ trễ tau",
-   "want": "md-hst-dong"
-  },
-  {
-   "q": "ARX là gì",
-   "want": "md-arx"
-  },
-  {
-   "q": "dự báo ngắn hạn vài ngày",
-   "want": "md-arx"
-  },
-  {
-   "q": "Kalman là gì",
-   "want": "md-kalman"
-  },
-  {
-   "q": "sau khoan phụt số liệu nhảy bậc",
-   "want": "md-kalman"
-  },
-  {
-   "q": "GPR",
-   "want": "md-gpr"
-  },
-  {
-   "q": "XGBoost",
-   "want": "md-xgboost"
-  },
-  {
-   "q": "LSTM có tốt không",
-   "want": "md-lstm"
-  },
-  {
-   "q": "mạng nơ ron",
-   "want": "md-lstm"
-  },
-  {
-   "q": "dầm công xôn",
-   "want": "md-cong-xon"
-  },
-  {
-   "q": "mực nước lũ cực hạn",
-   "want": "md-cong-xon"
-  },
-  {
-   "q": "mô hình lai",
-   "want": "md-lai"
-  },
-  {
-   "q": "Hyperbol lún",
-   "want": "md-hyperbol"
-  },
-  {
-   "q": "lún cuối cùng s vô cùng",
-   "want": "md-hyperbol"
-  },
-  {
-   "q": "hàm mũ",
-   "want": "md-ham-mu"
-  },
-  {
-   "q": "Gompertz",
-   "want": "md-gompertz"
-  },
-  {
-   "q": "đường chữ S",
-   "want": "md-gompertz"
-  },
-  {
-   "q": "phương pháp Asaoka",
-   "want": "md-asaoka"
-  },
-  {
-   "q": "khi nào dỡ gia tải",
-   "want": "md-asaoka"
-  },
-  {
-   "q": "cố kết Terzaghi theo lịch tải",
-   "want": "md-terzaghi"
-  },
-  {
-   "q": "đắp nhiều giai đoạn",
-   "want": "md-terzaghi"
-  },
-  {
-   "q": "hệ số cố kết cv",
-   "want": "md-terzaghi"
-  },
-  {
-   "q": "thấm khuếch tán 1D",
-   "want": "md-tham-1d"
-  },
-  {
-   "q": "hệ số khuếch tán D",
-   "want": "md-tham-1d"
-  },
-  {
-   "q": "nên dùng mô hình nào cho đập",
-   "want": "tv-chon-mo-hinh-dap"
-  },
-  {
-   "q": "chọn thuật toán dự báo chuyển vị",
-   "want": "tv-chon-mo-hinh-dap"
-  },
-  {
-   "q": "nên dùng asaoka hay hyperbol",
-   "want": "tv-chon-mo-hinh-lun"
-  },
-  {
-   "q": "chọn phương pháp lún",
-   "want": "tv-chon-mo-hinh-lun"
-  },
-  {
-   "q": "tôi có số liệu thì dùng công cụ nào",
-   "want": "tv-chon-cong-cu"
-  },
-  {
-   "q": "chọn công cụ",
-   "want": "tv-chon-cong-cu"
-  },
-  {
-   "q": "chuyển dwg sang vn2000 kinh tuyến 105.5",
-   "want": "geoconvert"
-  },
-  {
-   "q": "chuyển bản vẽ sang google earth",
-   "want": "geoconvert"
-  },
-  {
-   "q": "đổi tọa độ file excel",
-   "want": "geoconvert"
-  },
-  {
-   "q": "chuyen he toa do",
-   "want": "geoconvert"
-  },
-  {
-   "q": "EPSG 5194",
-   "want": "gc-phep-datum"
-  },
-  {
-   "q": "phép chuyển datum ĐBSCL",
-   "want": "gc-phep-datum"
-  },
-  {
-   "q": "7 tham số VN2000",
-   "want": "gc-phep-datum"
-  },
-  {
-   "q": "kinh tuyến trục tỉnh",
-   "want": "gc-kinh-tuyen-truc"
-  },
-  {
-   "q": "múi 3 độ k0 0.9999",
-   "want": "gc-kinh-tuyen-truc"
-  },
-  {
-   "q": "bản vẽ civil 3d báo proxy",
-   "want": "gc-civil3d-proxy"
-  },
-  {
-   "q": "AcDbStationPoint",
-   "want": "gc-civil3d-proxy"
-  },
-  {
-   "q": "bản vẽ đơn vị mm hay m",
-   "want": "gc-don-vi-ban-ve"
-  },
-  {
-   "q": "tọa độ lệch 1000 lần",
-   "want": "gc-don-vi-ban-ve"
-  },
-  {
-   "q": "dời xoay theo cặp điểm",
-   "want": "gc-diem-kiem-tra"
-  },
-  {
-   "q": "điểm kiểm tra độc lập",
-   "want": "gc-diem-kiem-tra"
-  },
-  {
-   "q": "nút Lấy số đọc hiện tại ở đâu",
-   "want": "ui-lay-so-doc-hien-tai-cua-kenh-cai-dat"
-  },
-  {
-   "q": "nút Tạo công việc ở đâu",
-   "want": "ui-tao-cong-viec-cai-dat-bao-tri"
-  },
-  {
-   "q": "Cài đặt ngưỡng nằm ở đâu",
-   "want": "ui-cai-dat-nguong-cai-dat-canh-bao"
-  },
-  {
-   "q": "Tính tương quan trễ ở đâu",
-   "want": "ui-tinh-tuong-quan-tre-tools"
-  },
-  {
-   "q": "nút Xuất báo cáo",
-   "want": "ui-xuat-bao-cao-du-lieu-bao-cao"
-  },
-  {
-   "q": "Mở khóa miễn phí",
-   "want": "ui-mo-khoa-mien-phi-tools"
-  }
- ]
+  "tests": [
+    {
+      "q": "màn hình chính ở đâu",
+      "want": "man-ban-do"
+    },
+    {
+      "q": "xem vị trí cảm biến trên bản đồ",
+      "want": "man-ban-do"
+    },
+    {
+      "q": "xem tổng quan các dự án",
+      "want": "man-ban-do"
+    },
+    {
+      "q": "xem số liệu cảm biến",
+      "want": "man-du-lieu"
+    },
+    {
+      "q": "xem biểu đồ số đo",
+      "want": "man-du-lieu"
+    },
+    {
+      "q": "so sánh 2 cảm biến cùng loại",
+      "want": "man-du-lieu"
+    },
+    {
+      "q": "xem do thi so lieu",
+      "want": "man-du-lieu"
+    },
+    {
+      "q": "phân tích xu thế",
+      "want": "man-phan-tich"
+    },
+    {
+      "q": "tìm điểm bất thường trong số liệu",
+      "want": "man-phan-tich"
+    },
+    {
+      "q": "lập báo cáo quan trắc",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "xuất báo cáo pdf",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "báo cáo word",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "bao cao thang",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "how do I export a report",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "xuất số liệu ra excel",
+      "want": "xuat-excel"
+    },
+    {
+      "q": "tải số liệu về máy",
+      "want": "xuat-excel"
+    },
+    {
+      "q": "download csv",
+      "want": "xuat-excel"
+    },
+    {
+      "q": "các cảm biến đang cảnh báo",
+      "want": "man-canh-bao"
+    },
+    {
+      "q": "lịch sử cảnh báo",
+      "want": "man-lich-su-canh-bao"
+    },
+    {
+      "q": "các lần vượt ngưỡng trước đây",
+      "want": "man-lich-su-canh-bao"
+    },
+    {
+      "q": "duyệt bất thường",
+      "want": "man-bat-thuong"
+    },
+    {
+      "q": "mục cần xác minh",
+      "want": "man-bat-thuong"
+    },
+    {
+      "q": "tạo phiếu bảo trì",
+      "want": "man-bao-tri"
+    },
+    {
+      "q": "lên kế hoạch bảo dưỡng định kỳ",
+      "want": "man-bao-tri"
+    },
+    {
+      "q": "thay thế cảm biến hỏng",
+      "want": "man-bao-tri"
+    },
+    {
+      "q": "thư viện thiết bị",
+      "want": "man-thu-vien"
+    },
+    {
+      "q": "danh mục loại cảm biến",
+      "want": "tb-cam-bien-ho-tro"
+    },
+    {
+      "q": "tạo tài khoản cho khách hàng",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "cấp quyền xem dự án",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "them user moi",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "đổi mật khẩu",
+      "want": "doi-mat-khau"
+    },
+    {
+      "q": "quên mật khẩu",
+      "want": "doi-mat-khau"
+    },
+    {
+      "q": "bật xác thực 2 bước",
+      "want": "doi-mat-khau"
+    },
+    {
+      "q": "đăng xuất",
+      "want": "doi-mat-khau"
+    },
+    {
+      "q": "nhật ký tiếp nhận",
+      "want": "nhat-ky"
+    },
+    {
+      "q": "số liệu bị cách ly",
+      "want": "nhat-ky"
+    },
+    {
+      "q": "khôi phục dự án đã xóa",
+      "want": "thung-rac"
+    },
+    {
+      "q": "lỡ xóa nhầm cảm biến",
+      "want": "thung-rac"
+    },
+    {
+      "q": "đổi sang tiếng anh",
+      "want": "ngon-ngu"
+    },
+    {
+      "q": "chuyển ngôn ngữ",
+      "want": "ngon-ngu"
+    },
+    {
+      "q": "các công cụ tính toán",
+      "want": "man-tools"
+    },
+    {
+      "q": "tools có gì",
+      "want": "man-tools"
+    },
+    {
+      "q": "bắt đầu dự án mới thế nào",
+      "want": "luong-du-an-moi"
+    },
+    {
+      "q": "quy trình đưa công trình vào quan trắc",
+      "want": "luong-du-an-moi"
+    },
+    {
+      "q": "tạo dự án mới",
+      "want": "luong-du-an-moi"
+    },
+    {
+      "q": "khoi tao du an",
+      "want": "luong-du-an-moi"
+    },
+    {
+      "q": "thêm cảm biến mới",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "lam sao them cam bien",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "gắn cảm biến vào kênh",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "khai báo piezometer",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "nhập hệ số C ở đâu",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "nhập hệ số A B C",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "số đọc ban đầu lấy thế nào",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "nhập zero reading",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "hệ số Tct là gì",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "công thức ACE tính thế nào",
+      "want": "tb-cong-thuc-hang"
+    },
+    {
+      "q": "chọn công thức theo hãng",
+      "want": "tb-cong-thuc-hang"
+    },
+    {
+      "q": "công thức geokon 4500",
+      "want": "tb-cong-thuc-hang"
+    },
+    {
+      "q": "cài máy thu thập",
+      "want": "ket-noi-collector"
+    },
+    {
+      "q": "tải aito collector",
+      "want": "ket-noi-collector"
+    },
+    {
+      "q": "kiểm tra kết nối",
+      "want": "ket-noi-collector"
+    },
+    {
+      "q": "cài đặt USR-M300",
+      "want": "usr-m300"
+    },
+    {
+      "q": "truyền qua 4G",
+      "want": "usr-m300"
+    },
+    {
+      "q": "mqtt",
+      "want": "usr-m300"
+    },
+    {
+      "q": "đặt ngưỡng cảnh báo",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "tôi muốn đặt ngưỡng cho piezometer",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "cài mức cảnh báo",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "sửa ngưỡng có ảnh hưởng số cũ không",
+      "want": "cb-phien-ban-nguong"
+    },
+    {
+      "q": "số lần liên tiếp trước khi cảnh báo",
+      "want": "cb-phien-ban-nguong"
+    },
+    {
+      "q": "số liệu gửi bù có cảnh báo không",
+      "want": "cb-phien-ban-nguong"
+    },
+    {
+      "q": "chưa đủ căn cứ nghĩa là gì",
+      "want": "cb-trang-thai"
+    },
+    {
+      "q": "hết vượt là gì",
+      "want": "cb-trang-thai"
+    },
+    {
+      "q": "tần suất đo bao lâu một lần",
+      "want": "tb-tan-suat-do"
+    },
+    {
+      "q": "đặt chu kỳ đo 5 phút",
+      "want": "tb-tan-suat-do"
+    },
+    {
+      "q": "datalogger nào được hỗ trợ",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "có đọc được Huasi C2000 không",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "Seneca Z-8AI",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "hỗ trợ cảm biến geokon nào",
+      "want": "tb-cam-bien-ho-tro"
+    },
+    {
+      "q": "có đo được load cell không",
+      "want": "tb-cam-bien-ho-tro"
+    },
+    {
+      "q": "một máy thu thập dùng cho nhiều dự án được không",
+      "want": "tb-may-thu-thap-nhieu-du-an"
+    },
+    {
+      "q": "máy thu thập chưa gán",
+      "want": "tb-may-thu-thap-nhieu-du-an"
+    },
+    {
+      "q": "cấu hình rs485",
+      "want": "tb-rs485"
+    },
+    {
+      "q": "tốc độ baud 38400",
+      "want": "tb-rs485"
+    },
+    {
+      "q": "id datalogger nhập đâu",
+      "want": "tb-rs485"
+    },
+    {
+      "q": "vai trò tài khoản",
+      "want": "tk-vai-tro"
+    },
+    {
+      "q": "khách hàng xem được gì",
+      "want": "tk-vai-tro"
+    },
+    {
+      "q": "giới hạn của hệ thống",
+      "want": "so-gioi-han-he-thong"
+    },
+    {
+      "q": "thùng rác giữ bao nhiêu ngày",
+      "want": "thung-rac"
+    },
+    {
+      "q": "tối đa bao nhiêu đối tượng trên bản đồ",
+      "want": "so-gioi-han-he-thong"
+    },
+    {
+      "q": "cách dùng trợ lý",
+      "want": "tro-ly"
+    },
+    {
+      "q": "trợ lý AI là gì",
+      "want": "tro-ly"
+    },
+    {
+      "q": "bật AI cho khách hàng",
+      "want": "quan-tri-ai"
+    },
+    {
+      "q": "tính phí trợ lý AI",
+      "want": "quan-tri-ai"
+    },
+    {
+      "q": "PZ101 sao không có số",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "cảm biến không có dữ liệu",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "sao so lieu khong cap nhat",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "mất kết nối datalogger",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "why no data",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "giá trị hiện chờ hệ số",
+      "want": "su-co-cho-he-so"
+    },
+    {
+      "q": "số liệu bị sai đơn vị",
+      "want": "su-co-cho-he-so"
+    },
+    {
+      "q": "kết quả tính sai",
+      "want": "su-co-cho-he-so"
+    },
+    {
+      "q": "đồng hồ datalogger lệch giờ",
+      "want": "su-co-dong-ho"
+    },
+    {
+      "q": "số đo không đúng mốc giờ",
+      "want": "su-co-dong-ho"
+    },
+    {
+      "q": "không thấy menu cài đặt",
+      "want": "su-co-khong-thay-cai-dat"
+    },
+    {
+      "q": "bị khóa tài khoản",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "không đăng nhập được",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "nhập sai mật khẩu nhiều lần",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "cổng COM bận",
+      "want": "sc-adl-com-ban"
+    },
+    {
+      "q": "không mở được cổng com3",
+      "want": "sc-adl-com-ban"
+    },
+    {
+      "q": "datalogger timeout",
+      "want": "sc-adl-com-ban"
+    },
+    {
+      "q": "dán số liệu bị trống cột",
+      "want": "sc-tools-tieu-de"
+    },
+    {
+      "q": "dán excel vào tools bị lỗi",
+      "want": "sc-tools-tieu-de"
+    },
+    {
+      "q": "asaoka báo không nhận dạng",
+      "want": "sc-asaoka-khong-nhan-dang"
+    },
+    {
+      "q": "gompertz báo lỗi giá trị âm",
+      "want": "sc-gompertz-am"
+    },
+    {
+      "q": "hst R2 thấp",
+      "want": "sc-hst-r2-thap"
+    },
+    {
+      "q": "Theil Sen là gì",
+      "want": "pt-thong-ke"
+    },
+    {
+      "q": "kiểm định Mann Kendall",
+      "want": "pt-thong-ke"
+    },
+    {
+      "q": "độ nhạy k",
+      "want": "pt-thong-ke"
+    },
+    {
+      "q": "báo kẹt số",
+      "want": "pt-thong-ke"
+    },
+    {
+      "q": "kết luận mục bất thường thế nào",
+      "want": "pt-ket-luan"
+    },
+    {
+      "q": "xác nhận lỗi thiết bị",
+      "want": "pt-ket-luan"
+    },
+    {
+      "q": "báo cáo khổ A3",
+      "want": "bc-noi-dung"
+    },
+    {
+      "q": "thêm mục lục vào báo cáo",
+      "want": "bc-noi-dung"
+    },
+    {
+      "q": "so sánh với kỳ trước",
+      "want": "bc-noi-dung"
+    },
+    {
+      "q": "trạng thái phiếu bảo trì",
+      "want": "bt-trang-thai-phieu"
+    },
+    {
+      "q": "hủy phiếu bảo trì",
+      "want": "bt-trang-thai-phieu"
+    },
+    {
+      "q": "phiếu quá hạn",
+      "want": "bt-trang-thai-phieu"
+    },
+    {
+      "q": "cảm biến dây rung là gì",
+      "want": "thuat-ngu-day-rung"
+    },
+    {
+      "q": "digit là gì",
+      "want": "thuat-ngu-day-rung"
+    },
+    {
+      "q": "trạng thái trễ mất kết nối nghĩa là gì",
+      "want": "thuat-ngu-trang-thai"
+    },
+    {
+      "q": "ý nghĩa các trạng thái cảm biến",
+      "want": "thuat-ngu-trang-thai"
+    },
+    {
+      "q": "phân tích HST cho đập",
+      "want": "tool-hst"
+    },
+    {
+      "q": "dự báo chuyển vị đập",
+      "want": "tool-hst"
+    },
+    {
+      "q": "con lắc đỉnh đập",
+      "want": "tool-hst"
+    },
+    {
+      "q": "dự báo áp lực nước lỗ rỗng",
+      "want": "tool-tham"
+    },
+    {
+      "q": "tính gradient thấm",
+      "want": "tool-tham"
+    },
+    {
+      "q": "tương quan trễ với mực nước",
+      "want": "tool-tham"
+    },
+    {
+      "q": "dự báo lún nền đắp",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "bàn đo lún",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "lún nền đất yếu",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "lún lệch nhà cao tầng",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "độ nghiêng công trình",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "mặt phẳng nghiêng",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "bồn chứa API 653",
+      "want": "tool-api653"
+    },
+    {
+      "q": "lún bồn dầu",
+      "want": "tool-api653"
+    },
+    {
+      "q": "độ tròn thành bồn",
+      "want": "tool-api653"
+    },
+    {
+      "q": "đường cos tối ưu",
+      "want": "tool-api653"
+    },
+    {
+      "q": "bình sai lưới độ cao",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "lưới thủy chuẩn",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "đánh giá ổn định mốc chuẩn TCVN 9360",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "sai so khep tuyen",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "bình sai lưới mặt bằng",
+      "want": "tool-luoi-mat-bang"
+    },
+    {
+      "q": "đường chuyền góc cạnh",
+      "want": "tool-luoi-mat-bang"
+    },
+    {
+      "q": "đơn vị góc D.MMSS",
+      "want": "tool-luoi-mat-bang"
+    },
+    {
+      "q": "TCVN 9399",
+      "want": "tool-luoi-mat-bang"
+    },
+    {
+      "q": "dán số liệu từ excel vào tools",
+      "want": "tools-nhap-so-lieu"
+    },
+    {
+      "q": "kéo thả tệp xlsx",
+      "want": "tools-nhap-so-lieu"
+    },
+    {
+      "q": "giới hạn số dòng tools",
+      "want": "tools-gioi-han"
+    },
+    {
+      "q": "khách vãng lai được bao nhiêu dòng",
+      "want": "tools-gioi-han"
+    },
+    {
+      "q": "mở khóa xuất word",
+      "want": "tools-gioi-han"
+    },
+    {
+      "q": "thời hạn dự báo là gì",
+      "want": "db-thoi-han-du-bao"
+    },
+    {
+      "q": "dự báo bao xa",
+      "want": "db-thoi-han-du-bao"
+    },
+    {
+      "q": "thời hạn kiểm định",
+      "want": "db-thoi-han-kiem-dinh"
+    },
+    {
+      "q": "kiểm định cuộn là gì",
+      "want": "db-thoi-han-kiem-dinh"
+    },
+    {
+      "q": "RMSE kiểm định",
+      "want": "db-rmse"
+    },
+    {
+      "q": "RMSE tối đa là gì",
+      "want": "db-rmse"
+    },
+    {
+      "q": "đối chứng giữ giá trị cuối",
+      "want": "db-doi-chung"
+    },
+    {
+      "q": "tỉ số RMSE đối chứng",
+      "want": "db-doi-chung"
+    },
+    {
+      "q": "dòng tô vàng trong bảng kiểm định",
+      "want": "db-doi-chung"
+    },
+    {
+      "q": "độ phủ 90%",
+      "want": "db-do-phu-90"
+    },
+    {
+      "q": "khoảng dự báo",
+      "want": "db-do-phu-90"
+    },
+    {
+      "q": "cận trên cận dưới",
+      "want": "db-do-phu-90"
+    },
+    {
+      "q": "so sánh với các mô hình khác",
+      "want": "db-so-sanh"
+    },
+    {
+      "q": "mô hình nào tốt nhất",
+      "want": "db-so-sanh"
+    },
+    {
+      "q": "có nên chọn theo R2 không",
+      "want": "db-khong-dung-r2"
+    },
+    {
+      "q": "R2 cao có tốt không",
+      "want": "db-khong-dung-r2"
+    },
+    {
+      "q": "kịch bản mực nước",
+      "want": "db-kich-ban"
+    },
+    {
+      "q": "tuyến tính tới",
+      "want": "db-kich-ban"
+    },
+    {
+      "q": "không có RMSE kiểm định",
+      "want": "db-bien-dieu-khien"
+    },
+    {
+      "q": "nhập nhật ký đắp hằng ngày",
+      "want": "db-bien-dieu-khien"
+    },
+    {
+      "q": "mô hình HST là gì",
+      "want": "md-hst"
+    },
+    {
+      "q": "bậc đa thức H",
+      "want": "md-hst"
+    },
+    {
+      "q": "cặp điều hòa mùa",
+      "want": "md-hst"
+    },
+    {
+      "q": "HTT là gì",
+      "want": "md-htt"
+    },
+    {
+      "q": "có nhiệt kế bê tông thì dùng gì",
+      "want": "md-htt"
+    },
+    {
+      "q": "HST động",
+      "want": "md-hst-dong"
+    },
+    {
+      "q": "độ trễ tau",
+      "want": "md-hst-dong"
+    },
+    {
+      "q": "ARX là gì",
+      "want": "md-arx"
+    },
+    {
+      "q": "dự báo ngắn hạn vài ngày",
+      "want": "md-arx"
+    },
+    {
+      "q": "Kalman là gì",
+      "want": "md-kalman"
+    },
+    {
+      "q": "sau khoan phụt số liệu nhảy bậc",
+      "want": "md-kalman"
+    },
+    {
+      "q": "GPR",
+      "want": "md-gpr"
+    },
+    {
+      "q": "XGBoost",
+      "want": "md-xgboost"
+    },
+    {
+      "q": "LSTM có tốt không",
+      "want": "md-lstm"
+    },
+    {
+      "q": "mạng nơ ron",
+      "want": "md-lstm"
+    },
+    {
+      "q": "dầm công xôn",
+      "want": "md-cong-xon"
+    },
+    {
+      "q": "mực nước lũ cực hạn",
+      "want": "md-cong-xon"
+    },
+    {
+      "q": "mô hình lai",
+      "want": "md-lai"
+    },
+    {
+      "q": "Hyperbol lún",
+      "want": "md-hyperbol"
+    },
+    {
+      "q": "lún cuối cùng s vô cùng",
+      "want": "md-hyperbol"
+    },
+    {
+      "q": "hàm mũ",
+      "want": "md-ham-mu"
+    },
+    {
+      "q": "Gompertz",
+      "want": "md-gompertz"
+    },
+    {
+      "q": "đường chữ S",
+      "want": "md-gompertz"
+    },
+    {
+      "q": "phương pháp Asaoka",
+      "want": "md-asaoka"
+    },
+    {
+      "q": "khi nào dỡ gia tải",
+      "want": "md-asaoka"
+    },
+    {
+      "q": "cố kết Terzaghi theo lịch tải",
+      "want": "md-terzaghi"
+    },
+    {
+      "q": "đắp nhiều giai đoạn",
+      "want": "md-terzaghi"
+    },
+    {
+      "q": "hệ số cố kết cv",
+      "want": "md-terzaghi"
+    },
+    {
+      "q": "thấm khuếch tán 1D",
+      "want": "md-tham-1d"
+    },
+    {
+      "q": "hệ số khuếch tán D",
+      "want": "md-tham-1d"
+    },
+    {
+      "q": "nên dùng mô hình nào cho đập",
+      "want": "tv-chon-mo-hinh-dap"
+    },
+    {
+      "q": "chọn thuật toán dự báo chuyển vị",
+      "want": "tv-chon-mo-hinh-dap"
+    },
+    {
+      "q": "nên dùng asaoka hay hyperbol",
+      "want": "tv-chon-mo-hinh-lun"
+    },
+    {
+      "q": "chọn phương pháp lún",
+      "want": "tv-chon-mo-hinh-lun"
+    },
+    {
+      "q": "tôi có số liệu thì dùng công cụ nào",
+      "want": "tv-chon-cong-cu"
+    },
+    {
+      "q": "chọn công cụ",
+      "want": "tv-chon-cong-cu"
+    },
+    {
+      "q": "chuyển dwg sang vn2000 kinh tuyến 105.5",
+      "want": "geoconvert"
+    },
+    {
+      "q": "chuyển bản vẽ sang google earth",
+      "want": "geoconvert"
+    },
+    {
+      "q": "đổi tọa độ file excel",
+      "want": "geoconvert"
+    },
+    {
+      "q": "chuyen he toa do",
+      "want": "geoconvert"
+    },
+    {
+      "q": "EPSG 5194",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "phép chuyển datum ĐBSCL",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "7 tham số VN2000",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "kinh tuyến trục tỉnh",
+      "want": "gc-kinh-tuyen-truc"
+    },
+    {
+      "q": "múi 3 độ k0 0.9999",
+      "want": "gc-kinh-tuyen-truc"
+    },
+    {
+      "q": "bản vẽ civil 3d báo proxy",
+      "want": "gc-civil3d-proxy"
+    },
+    {
+      "q": "AcDbStationPoint",
+      "want": "gc-civil3d-proxy"
+    },
+    {
+      "q": "bản vẽ đơn vị mm hay m",
+      "want": "gc-don-vi-ban-ve"
+    },
+    {
+      "q": "tọa độ lệch 1000 lần",
+      "want": "gc-don-vi-ban-ve"
+    },
+    {
+      "q": "dời xoay theo cặp điểm",
+      "want": "gc-diem-kiem-tra"
+    },
+    {
+      "q": "điểm kiểm tra độc lập",
+      "want": "gc-diem-kiem-tra"
+    },
+    {
+      "q": "nút Lấy số đọc hiện tại ở đâu",
+      "want": "ui-lay-so-doc-hien-tai-cua-kenh-cai-dat"
+    },
+    {
+      "q": "nút Tạo công việc ở đâu",
+      "want": "ui-tao-cong-viec-cai-dat-bao-tri"
+    },
+    {
+      "q": "Cài đặt ngưỡng nằm ở đâu",
+      "want": "ui-cai-dat-nguong-cai-dat-canh-bao"
+    },
+    {
+      "q": "Tính tương quan trễ ở đâu",
+      "want": "ui-tinh-tuong-quan-tre-tools"
+    },
+    {
+      "q": "nút Xuất báo cáo",
+      "want": "ui-xuat-bao-cao-du-lieu-bao-cao"
+    },
+    {
+      "q": "Mở khóa miễn phí",
+      "want": "ui-mo-khoa-mien-phi-tools"
+    }
+  ]
 }

@@ -3,15 +3,14 @@
 // SVG nội tuyến 240 × 140, không tải ảnh ngoài.
 import type { CSSProperties, ReactNode } from 'react'
 
-export type ArtGroup = 'dam' | 'geo' | 'settle' | 'tank' | 'convert' | 'exc'
-export const GROUP_COLOR: Record<ArtGroup, string> = { dam: '#0b78a8', geo: '#2e8b57', settle: '#d0701a', tank: '#1d4f91', convert: '#b4441a', exc: '#8a5a2b' }
+export type ArtGroup = 'dam' | 'geo' | 'settle' | 'tank' | 'convert'
+export const GROUP_COLOR: Record<ArtGroup, string> = { dam: '#0b78a8', geo: '#2e8b57', settle: '#d0701a', tank: '#1d4f91', convert: '#b4441a' }
 /** Mã thẻ → lĩnh vực (màu). */
 export const ART_GROUP: Record<string, ArtGroup> = {
   'ds-hst': 'dam', 'ds-seepage': 'dam', 'fc-seepage': 'dam', 'ds-stability': 'dam', 'ds-thermal': 'dam', 'ds-fem': 'dam',
   'level-fixed': 'geo', 'level-free': 'geo', 'plan-fixed': 'geo', 'plan-free': 'geo',
-  settlement: 'settle', 'fc-embankment': 'settle', 'fc-structure': 'settle', 'fc-excavation': 'settle',
+  settlement: 'settle', 'fc-embankment': 'settle', 'fc-structure': 'settle',
   'tank-653': 'tank', geoconvert: 'convert',
-  'ex-magnet': 'exc', 'ex-incl': 'exc', 'ex-wall': 'exc', 'ex-model': 'exc',
 }
 export const artColor = (id: string) => GROUP_COLOR[ART_GROUP[id] ?? 'dam']
 
@@ -123,12 +122,6 @@ function draw(id: string, c: string): ReactNode {
       <path d="M58 116 L182 128" stroke={c} strokeWidth="2.5" strokeDasharray="7 4" {...P} />
       {[[64, 116.5], [120, 122], [176, 127.5]].map(([x, y]) => <Dot key={x} x={x} y={y} c={c} r={4} />)}
       <Tag c={c} t="s = a + bx + cy" /></>
-    case 'fc-excavation': return <>
-      <path d="M14 56 H80 M160 56 H226" stroke={INK} strokeWidth="2" {...P} /><path d="M80 56 V122 H160 V56" fill="#f6f1e7" stroke={INK} strokeWidth="2" {...P} />
-      <path d="M160 56 C170 82 186 84 226 60" stroke={c} strokeWidth="2.5" {...P} />
-      {[[172, 72], [186, 76], [204, 69], [220, 62]].map(([x, y]) => <Dot key={x} x={x} y={y} c={c} r={3.5} />)}
-      <path d="M164 128 H200" stroke={INK} strokeWidth="1.5" {...P} /><text x="168" y="138" fontSize="10" fill={INK}>d</text>
-      <Tag c={c} t="δv(d/He)" /></>
     // ================= Bồn chứa
     case 'tank-653': return <>
       <ellipse cx="120" cy="34" rx="56" ry="10" fill="#fff" stroke={INK} strokeWidth="2" /><path d="M64 34 V84 A56 10 0 0 0 176 84 V34" fill={CONC} stroke={INK} strokeWidth="2" {...P} />
@@ -143,29 +136,6 @@ function draw(id: string, c: string): ReactNode {
       <g stroke={INK} strokeWidth="1.5" {...P}><rect x="144" y="36" width="72" height="72" />{[160, 176, 192].map(x => <path key={x} d={`M${x} 36 V108`} />)}{[52, 68, 84, 100].map(y => <path key={y} d={`M144 ${y} H216`} />)}</g>
       <Arrow x1={104} y1={72} x2={138} y2={72} c={c} />
       <Tag c={c} t="φ,λ → X,Y" /></>
-    // ================= Hố đào – tầng hầm
-    case 'ex-magnet': return <>
-      <path d="M14 34 H226" stroke={INK} strokeWidth="2" {...P} /><rect x="112" y="30" width="16" height="96" fill="#fff" stroke={INK} strokeWidth="2" />
-      {[52, 74, 96, 118].map((y, i) => <g key={y}><ellipse cx="120" cy={y} rx="22" ry="5" fill="none" stroke={c} strokeWidth="2.5" /><Arrow x1={158} y1={y - 8} x2={158} y2={y - 8 + (12 - i * 3)} c={c} w={2} /></g>)}
-      <path d="M90 24 L84 34 H96Z" fill={INK} /><text x="62" y="22" fontSize="11" fill={INK}>H đỉnh</text>
-      <Tag c={c} t="S = ΔH − ΔL" /></>
-    case 'ex-incl': return <>
-      <path d="M14 30 H226" stroke={INK} strokeWidth="2" {...P} /><path d="M110 30 V126" stroke={SOFT} strokeWidth="1.5" strokeDasharray="5 4" {...P} />
-      <path d="M110 126 C110 100 114 80 126 62 S140 40 142 30" stroke={c} strokeWidth="3" {...P} />
-      {[[110, 126], [112, 106], [118, 86], [128, 66], [138, 46]].map(([x, y]) => <Dot key={y} x={x} y={y} c={c} r={3.5} />)}
-      <path d="M126 62 L142 62" stroke={INK} strokeWidth="1.2" {...P} /><text x="146" y="66" fontSize="11" fill={INK}>θ</text>
-      <Tag c={c} t="Σ L·sinθ" /></>
-    case 'ex-wall': return <>
-      <path d="M60 40 H180 V110 H60Z" fill="#f6f1e7" stroke={INK} strokeWidth="3" {...P} />
-      {[[90, 40, 0, -1, 10], [130, 40, 0, -1, 16], [180, 70, 1, 0, 14], [150, 110, 0, 1, 9], [60, 80, -1, 0, 12]].map(([x, y, nx, ny, l], i) =>
-        <Arrow key={i} x1={x} y1={y} x2={x + nx * (l + 8)} y2={y + ny * (l + 8)} c={c} />)}
-      <text x="96" y="80" fontSize="11" fill={INK}>hố đào</text>
-      <Tag c={c} t="q⊥ · q∥" /></>
-    case 'ex-model': return <>
-      <path d="M26 20 V118 H222" stroke={INK} strokeWidth="2" {...P} /><path d="M30 104 Q120 10 218 100" stroke={c} strokeWidth="2.5" {...P} />
-      {[[44, 96, 86], [72, 62, 70], [100, 54, 50], [128, 44, 48], [156, 58, 52], [184, 66, 72], [208, 96, 90]].map(([x, y, m]) =>
-        <g key={x}><path d={`M${x} ${y} V${m}`} stroke={SOFT} strokeWidth="1.5" {...P} /><Dot x={x} y={y} c={INK} r={3.2} /></g>)}
-      <Tag c={c} t="min Σv²" /></>
     default: return <Tag c={c} t="∑" />
   }
 }

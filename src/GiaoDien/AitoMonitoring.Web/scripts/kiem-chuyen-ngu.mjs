@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]/
-const CO_TU_DIEN_RIENG = new Set(['MapPage.tsx', 'MapAdmin.tsx', 'MapAnalysis.tsx', 'Tools.tsx', 'SheetGrid.tsx', 'PlanNetTool.tsx', 'Tank653Tool.tsx', 'FcTool.tsx', 'DsTools.tsx', 'ExTools.tsx', 'LevelDiagram.tsx', 'NetCheck.tsx', 'ModuleArt.tsx', 'assist.tsx', 'GeoConvertTool.tsx', 'AssistantAdmin.tsx', 'assist-engine.ts'])
+const CO_TU_DIEN_RIENG = new Set(['MapPage.tsx', 'MapAdmin.tsx', 'MapAnalysis.tsx', 'Tools.tsx', 'SheetGrid.tsx', 'PlanNetTool.tsx', 'Tank653Tool.tsx', 'FcTool.tsx', 'DsTools.tsx', 'LevelDiagram.tsx', 'NetCheck.tsx', 'ModuleArt.tsx', 'assist.tsx', 'GeoConvertTool.tsx', 'AssistantAdmin.tsx', 'assist-engine.ts'])
 const MSG = /\b(?:tx|msg)\('(?:[^'\\]|\\.)*'/g
 const files = []
 const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.tsx')) files.push(p) } }

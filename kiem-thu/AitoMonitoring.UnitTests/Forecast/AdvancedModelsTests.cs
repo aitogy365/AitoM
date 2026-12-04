@@ -92,18 +92,4 @@ public sealed class AdvancedModelsTests
         Assert.True(hy.Sigma < ph.Sigma, $"lai {hy.Sigma} vs vật lý {ph.Sigma}");
     }
 
-    [Fact]
-    public void DuongLunHoDao_HinhDang_KhopDeltaVm()
-    {
-        Assert.Equal(0.8, ExcavationProfiles.Ratio("CLOUGH_SOFT_CLAY", 1.0), 12);
-        Assert.Equal(1.0, ExcavationProfiles.Ratio("HSIEH_OU_CONCAVE", 0.5), 12);
-        Assert.Equal(0.1, ExcavationProfiles.Ratio("HSIEH_OU_CONCAVE", 2), 12);
-        Assert.Equal(1.0, ExcavationProfiles.Ratio("HSIEH_OU_SPANDREL", 0), 3);
-        // số đo theo đúng dạng lõm Hsieh & Ou với δvm = 40 mm, He = 15 m → phương pháp tốt nhất là CONCAVE, δvm ≈ 40
-        var pts = new[] { 0.0, 4, 7.5, 12, 20, 30, 45 }.Select(d => (d, 40 * ExcavationProfiles.Ratio("HSIEH_OU_CONCAVE", d / 15))).ToList();
-        var f = ExcavationProfiles.Fit(pts, 15);
-        Assert.Equal("HSIEH_OU_CONCAVE", f[0].Method);
-        Assert.Equal(40, f[0].DeltaVm, 9);
-        Assert.Equal(15 * 1000 * 0.01, f.Single(x => x.Method == "PECK_I").EnvelopeMm!.Value, 9);
-    }
 }

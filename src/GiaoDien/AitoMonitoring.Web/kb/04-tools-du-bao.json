@@ -842,39 +842,6 @@
       ]
     },
     {
-      "id": "tool-ho-dao",
-      "kind": "tool",
-      "role": "all",
-      "title": {
-        "vi": "Lún quanh hố đào",
-        "en": "Deep excavation settlement"
-      },
-      "keys": [
-        "ho dao",
-        "ho dao sau",
-        "tuong vay",
-        "peck",
-        "clough",
-        "hsieh",
-        "hsieh ou",
-        "mat cat lun",
-        "do sau dao",
-        "he",
-        "delta vm",
-        "Lún quanh hố đào sâu"
-      ],
-      "answer": {
-        "vi": "Mốc theo khoảng cách tới mép hố: mặt cắt lún + đường kinh nghiệm Peck, Clough & O'Rourke (cát, sét cứng, sét mềm), Hsieh & Ou (dạng lõm/tam giác); nhập chiều sâu đào He, δvm (để trống = khớp theo số đo). Dự báo lún mốc theo độ sâu đào (ARX, Gompertz). Hệ số mặc định phải được kỹ sư đối chiếu bản gốc. Bộ 5: Hsieh–Ou dạng lõm khớp nhất, δvm ≈ 67 mm, lún lớn nhất ở ≈ 0,6 He.",
-        "en": "Settlement profile vs empirical envelopes; forecast vs excavation depth."
-      },
-      "steps": [],
-      "route": "tools/fc-excavation",
-      "related": [
-        "md-arx",
-        "md-gompertz"
-      ]
-    },
-    {
       "id": "tool-api653",
       "kind": "tool",
       "role": "all",
@@ -1397,13 +1364,6 @@
               }
             },
             {
-              "v": "ho",
-              "l": {
-                "vi": "Lún quanh hố đào",
-                "en": "Excavation settlement"
-              }
-            },
-            {
               "v": "bon",
               "l": {
                 "vi": "Bồn chứa",
@@ -1477,21 +1437,11 @@
         },
         {
           "when": {
-            "dl": "ho"
-          },
-          "go": "tool-ho-dao",
-          "why": {
-            "vi": "Mặt cắt + đường kinh nghiệm, dự báo theo độ sâu đào.",
-            "en": ""
-          }
-        },
-        {
-          "when": {
             "dl": "bon"
           },
           "go": "tool-api653",
           "why": {
-            "vi": "API 653 Phụ lục B.",
+            "vi": "API 653: lún đáy bồn (đường cosin tối ưu) hoặc độ nghiêng – lồi lõm từ tọa độ các vòng.",
             "en": ""
           }
         },

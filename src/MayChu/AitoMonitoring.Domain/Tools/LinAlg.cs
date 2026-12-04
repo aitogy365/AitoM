@@ -255,4 +255,13 @@ public static class Dist
     public static double StudentTQuantile(double p, double v) => Invert(t => StudentTCdf(t, v), p, -10, 10);
     public static double ChiSquareQuantile(double p, double k) => Invert(x => ChiSquareCdf(x, k), p, 0, Math.Max(10, 3 * k));
     public static double FQuantile(double p, double d1, double d2) => Invert(x => FCdf(x, d1, d2), p, 0, 10);
+    /// <summary>Phân vị trên F(α; d1, d2) – chia đôi trên hàm phân phối, khoảng tìm tự nới rộng (đủ cho bậc tự do nhỏ, khác FQuantile chặn ở 10).</summary>
+    public static double FUpper(double alpha, double d1, double d2)
+    {
+        if (d1 <= 0 || d2 <= 0) return double.NaN;
+        double lo = 0, hi = 1;
+        while (FCdf(hi, d1, d2) < 1 - alpha && hi < 1e7) hi *= 2;
+        for (var i = 0; i < 200; i++) { var m = 0.5 * (lo + hi); if (FCdf(m, d1, d2) < 1 - alpha) lo = m; else hi = m; }
+        return 0.5 * (lo + hi);
+    }
 }

@@ -1,0 +1,323 @@
+{
+  "module": "Quan trắc – extensometer, lún, nghiêng, IPI, load cell (đợt 1c)",
+  "items": [
+    {
+      "id": "qt-ext-ho-khoan",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Extensometer hố khoan nhiều điểm (MPBX / rod extensometer): cấu tạo, neo, cần, lắp đặt",
+        "en": "Borehole rod extensometers (MPBX): components, anchors, rods, installation"
+      },
+      "keys": [
+        "extensometer",
+        "extensometer ho khoan",
+        "mpbx",
+        "rod extensometer",
+        "do lun sau",
+        "do chuyen vi theo chieu sau",
+        "neo extensometer",
+        "can soi thuy tinh",
+        "can inox",
+        "lap extensometer",
+        "lun cac lop dat"
+      ],
+      "answer": {
+        "vi": "Extensometer hố khoan đo chuyển dịch dọc trục lỗ khoan giữa đầu đo (ở miệng lỗ) và các NEO đặt ở các độ sâu khác nhau; mỗi neo nối với đầu đo bằng một cần trượt tự do trong ống bảo vệ, đầu cần gắn cảm biến chuyển vị dây rung trong khối đầu đo. Neo sâu nhất thường đặt trong nền ỔN ĐỊNH để làm mốc tĩnh; nếu không có nền ổn định thì đầu đo làm mốc nhưng phải được đo cao độ (thủy chuẩn/toàn đạc) để quy về mốc ngoài. Hầm: neo sâu nhất cách vỏ hầm ít nhất 2 lần đường kính hầm.",
+        "en": "Measures axial movement between the collar head and anchors at depth via rods in protective tubing to VW displacement transducers. Put the deepest anchor in stable ground; otherwise survey the head. In tunnels, deepest anchor ≥ 2 diameters from the wall."
+      },
+      "steps": [
+        {
+          "vi": "Neo: neo chôn vữa (thanh thép có gờ, cho lỗ hướng xuống / lỗ cần bịt kín); neo túi khí thủy lực và neo Borros thủy lực (bung bằng bơm dầu, dùng trong đất yếu, lỗ hướng lên).",
+          "en": "Anchors: groutable, hydraulic bladder, hydraulic Borros."
+        },
+        {
+          "vi": "Cần: inox (cứng, cho lỗ hướng lên và lỗ sâu > 30 m) hoặc sợi thủy tinh (cuộn sẵn từ nhà máy, lắp nhanh, ổn định nhiệt tốt hơn; không dùng cho lỗ hướng lên hay > 30 m, độ phân giải kém hơn khi cần < 0,1 mm).",
+          "en": "Rods: stainless (rigid, upward, >30 m) or fiberglass (pre-assembled, thermally stable, not for >30 m or upward)."
+        },
+        {
+          "vi": "Dải cảm biến chuyển vị thường gặp: 12,5 – 25 – 50 – 100 – 150 – 200 – 300 mm. Dự kiến lún lớn → dùng khớp trượt trên cần (slip coupling) và đặt trước theo hướng lún/trương dự kiến.",
+          "en": "Typical transducer ranges 12.5–300 mm; slip couplings for large movements."
+        },
+        {
+          "vi": "Đường kính lỗ khoan tối thiểu theo số điểm đo (đầu nhô trên mặt đất): 1–2 điểm ≈ 73 mm, 3–4 điểm ≈ 89 mm, 5–6 điểm ≈ 115 mm; khoan sâu hơn neo sâu nhất một chút và làm sạch; vữa lấp bơm qua ống tremie từ đáy.",
+          "en": "Min borehole ≈73/89/115 mm for 1–2/3–4/5–6 points; tremie grout."
+        },
+        {
+          "vi": "Đầu đo dưới mặt đường: đặt trong hố ga có nắp và lỗ thoát nước.",
+          "en": "Below grade: manhole with drain."
+        }
+      ],
+      "related": [
+        "qt-ext-tinh-chuyen-vi",
+        "qt-ext-vong-tu"
+      ]
+    },
+    {
+      "id": "qt-ext-tinh-chuyen-vi",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Tính chuyển vị từ extensometer hố khoan: so với đầu đo hay so với neo sâu nhất",
+        "en": "Reducing borehole extensometer data: relative to head or to the deepest anchor"
+      },
+      "keys": [
+        "tinh chuyen vi extensometer",
+        "tinh lun extensometer",
+        "chuyen vi tuong doi",
+        "chuyen vi tuyet doi",
+        "neo sau nhat on dinh",
+        "lun dau ong",
+        "bien dang tung lop",
+        "phan tich so lieu extensometer"
+      ],
+      "answer": {
+        "vi": "Bước 1: với mỗi neo lấy số đọc hiện tại trừ số đọc ban đầu R0 → chuyển vị TƯƠNG ĐỐI giữa đầu đo và neo đó. Bước 2: chọn mốc. Nếu đầu đo nằm trên nền ổn định (ví dụ khoan từ mặt đường xuống trên hầm đang đào) thì các giá trị bước 1 chính là chuyển vị của từng neo. Nếu NEO SÂU NHẤT ổn định thì giá trị bước 1 của neo đó chính là chuyển vị tuyệt đối của ĐẦU ĐO; chuyển vị của neo k = Δ(neo sâu nhất) − Δ(neo k). Biến dạng của một lớp = hiệu chuyển vị hai neo kẹp lớp đó.",
+        "en": "Subtract R0 per anchor (movement relative to head). If the head is stable use these directly; if the deepest anchor is stable, its value is the head's absolute movement and anchor k moves Δdeep − Δk."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: neo 3 (20 m, ổn định) Δ = 5,89 mm; neo 2 (10 m) Δ = 3,46 mm; neo 1 (3 m) Δ = 2,13 mm → đầu đo lún 5,89 mm; neo 2 dịch 5,89 − 3,46 = 2,43 mm; neo 1 dịch 5,89 − 2,13 = 3,76 mm.",
+          "en": "Example: head 5.89 mm; anchor 2 2.43 mm; anchor 1 3.76 mm."
+        },
+        {
+          "vi": "Vẽ biểu đồ theo thời gian NGAY sau mỗi lần đo: nhìn rõ chuyển vị đang ổn định, tăng tốc hay đã dừng; ghi kèm sự kiện (nổ mìn, mưa lớn, đào) để giải thích bước nhảy.",
+          "en": "Plot time series immediately; note events (blasting, rain, excavation)."
+        },
+        {
+          "vi": "Nhiệt kế trong khối đầu đo chỉ đo nhiệt độ ĐẦU ĐO, không phải nhiệt độ dọc cần trong lỗ.",
+          "en": "The head thermistor does not measure rod temperature in the hole."
+        }
+      ],
+      "related": [
+        "qt-ext-ho-khoan"
+      ]
+    },
+    {
+      "id": "qt-ext-vong-tu",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Extensometer vòng từ (magnetic extensometer): đo lún từng lớp trong nền đắp, đất yếu",
+        "en": "Magnetic extensometers: settlement of layers in fills and soft ground"
+      },
+      "keys": [
+        "extensometer vong tu",
+        "magnetic extensometer",
+        "vong tu do lun",
+        "do lun phan lop",
+        "reed switch",
+        "dau do tu",
+        "nam cham do lun",
+        "lun tung lop dat yeu",
+        "ong do lun",
+        "spider magnet",
+        "plate magnet"
+      ],
+      "answer": {
+        "vi": "Các vòng nam châm (dạng tấm đặt trong lớp đắp, hoặc dạng «nhện» có chân bung cắm vào thành lỗ khoan) neo trong đất, một ống dẫn (thường là ống inclinometer hoặc ống nhựa) xuyên qua tâm các vòng. Đầu dò công tắc lưỡi gà (reed switch) thả trên thước dây có vạch; khi qua mỗi nam châm còi kêu → đọc độ sâu ở miệng ống. Một nam châm mốc gắn ở đáy ống nằm trong nền cứng làm mốc. Lún thật của neo n: TS = (Dt − Dn) lúc đầu − (Dt − Dn) hiện tại; lún miệng ống: S = Dt lúc đầu − Dt hiện tại (Dt – khoảng cách miệng ống → nam châm mốc, Dn – miệng ống → neo n).",
+        "en": "Ring magnets anchored around an access tube; a reed-switch probe on a graduated tape beeps at each magnet; a datum magnet at the base in firm ground. True settlement TS = (Dt − Dn)₀ − (Dt − Dn)₁; top settlement S = Dt₀ − Dt₁."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: lúc đầu Dt = 29,214 m, D1 = 3,632 m; hiện tại Dt = 28,943 m, D1 = 3,595 m → TS = (29,214 − 3,632) − (28,943 − 3,595) = 0,234 m.",
+          "en": "Example: 0.234 m."
+        },
+        {
+          "vi": "Đọc chính xác hơn: đọc khi còi VỪA bắt đầu kêu, hạ tiếp tới khi còi kêu liên tục rồi đọc lần nữa, lấy trung bình. Đọc tất cả neo và cả nam châm mốc mỗi lần.",
+          "en": "Read at first beep and continuous beep, average; include the datum."
+        },
+        {
+          "vi": "Không đặt nam châm mốc sát đáy ống (bùn lắng có thể lấp). Lắp trong nền đắp: đặt neo tấm lên mặt lớp đắp khi tới cao độ, nối ống bằng khớp trượt để ống co theo đất.",
+          "en": "Keep datum above the tube bottom; telescoping couplings in fills."
+        },
+        {
+          "vi": "Đo cao độ miệng ống bằng thủy chuẩn mỗi đợt để quy đổi sang cao độ tuyệt đối.",
+          "en": "Survey the tube top to convert to elevations."
+        }
+      ],
+      "related": [
+        "qt-ext-ho-khoan",
+        "qt-lun-thuy-tinh"
+      ]
+    },
+    {
+      "id": "qt-lun-thuy-tinh",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đo lún bằng hệ thủy tĩnh (bình chuẩn + cảm biến áp lực dây rung)",
+        "en": "Hydrostatic (liquid) settlement systems with a reservoir and VW sensor"
+      },
+      "keys": [
+        "do lun thuy tinh",
+        "he do lun",
+        "settlement system",
+        "binh chuan",
+        "cam bien lun thuy tinh",
+        "ong dan chat long",
+        "tam do lun",
+        "lun nen dap",
+        "do lun duoi nen dap",
+        "cao do cam bien lun",
+        "ong chat long",
+        "do lun bang ong chat long",
+        "lun bang ong"
+      ],
+      "answer": {
+        "vi": "Bình chứa chất lỏng đặt ở điểm ỔN ĐỊNH, nối với cảm biến tại điểm cần đo lún bằng hai ống chứa đầy chất lỏng; cảm biến đo áp lực cột chất lỏng = chênh cao giữa mặt chất lỏng trong bình và cảm biến. Cảm biến lún xuống → cột chất lỏng cao hơn → áp tăng. Bình phải cao hơn cảm biến và cao hơn mọi đoạn ống. Cao độ cảm biến: E = E0 − (R1 − R0) × G + ΔE_bình (E0 – cao độ ban đầu đo bằng thủy chuẩn, ΔE_bình – thay đổi cao độ của bình nếu bình bị lún).",
+        "en": "A reservoir at a stable point connects by liquid-filled tubes to a VW pressure sensor at the settlement point; liquid head = elevation difference. Reservoir must be above sensor and tubing. E = E0 − (R1 − R0)·G + ΔE_res."
+      },
+      "steps": [
+        {
+          "vi": "Chất lỏng: dung dịch chống đông đã khử khí; bọt khí trong ống gây sai số – hệ thống có cách xả/đuổi khí định kỳ.",
+          "en": "Use de-aired antifreeze; purge air bubbles."
+        },
+        {
+          "vi": "Lắp trong nền đắp: đào hố đáy phẳng sâu 300–600 mm, đặt tấm cảm biến, lấp vật liệu mịn (loại hạt > 10 mm), đầm nhẹ; đo cao độ tấm bằng thủy chuẩn lúc lắp; thử lại cảm biến sau khi đầm.",
+          "en": "In fills: 300–600 mm flat pit, fine backfill (<10 mm), level the plate, re-check after tamping."
+        },
+        {
+          "vi": "Hiệu chỉnh nhiệt tại cảm biến: E_T = E0 − [(R1 − R0)·G + (T1 − T0)·K] + ΔE_bình – thường nhỏ khi cảm biến được chôn; nhiệt độ dọc ống và tại bình thay đổi tỷ trọng chất lỏng, cần chú ý với ống dài lộ thiên.",
+          "en": "Temperature correction at the sensor; tube/reservoir temperature affects density."
+        },
+        {
+          "vi": "Trong AitoMonitoring: loại «Settlement Sensor – có cảm biến chuẩn» trừ số đo cảm biến chuẩn đặt ở điểm ổn định; Dữ liệu đo «Lún sâu».",
+          "en": "AitoMonitoring: settlement with reference sensor."
+        }
+      ],
+      "related": [
+        "qt-ext-vong-tu"
+      ]
+    },
+    {
+      "id": "qt-tilt-tiltmeter",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Tiltmeter dây rung đo nghiêng kết cấu: công thức, nhiệt độ, thời điểm đọc",
+        "en": "VW tiltmeters: formula, temperature, when to read"
+      },
+      "keys": [
+        "tiltmeter",
+        "do nghieng ket cau",
+        "cam bien nghieng",
+        "do goc nghieng",
+        "tinh goc nghieng",
+        "nghieng tuong",
+        "nghieng nha",
+        "he so g do nghieng",
+        "tilt"
+      ],
+      "answer": {
+        "vi": "Góc nghiêng thay đổi: Δθ = G × (R1 − R0) (độ; G – độ/digit). Công thức tuyến tính đủ tốt khi nghiêng < 2°; lớn hơn dùng đa thức θ = A·R² + B·R + C tính cho R1 và R0 rồi trừ nhau. Ảnh hưởng nhiệt độ của cảm biến rất nhỏ (cỡ −0,5 digit/°C, hiệu chỉnh +0,5·G·(T1 − T0)) và thường bỏ qua vì kết cấu biến dạng nhiệt lớn hơn nhiều.",
+        "en": "Δθ = G(R1 − R0) degrees, linear OK below ~2°, else polynomial. Sensor temperature effect is tiny (~−0.5 digit/°C) and usually ignored."
+      },
+      "steps": [
+        {
+          "vi": "Nhiệt độ thay đổi đột ngột làm cả kết cấu và cảm biến biến dạng tạm thời → số đo dao động. Luôn ghi nhiệt độ; nên đọc khi kết cấu và cảm biến cân bằng nhiệt – tối muộn hoặc sáng sớm.",
+          "en": "Read at thermal equilibrium – late evening or early morning."
+        },
+        {
+          "vi": "Đổi góc ra độ lệch: độ lệch = L × sin(Δθ) với L là chiều cao/chiều dài đoạn đo.",
+          "en": "Deflection = L·sin(Δθ)."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Dữ liệu đo «Đo góc nghiêng»; tiltmeter 2 trục có hai kênh A/B.",
+          "en": "AitoMonitoring: Tilt Measurement; biaxial A/B channels."
+        }
+      ],
+      "related": [
+        "qt-ipi"
+      ]
+    },
+    {
+      "id": "qt-ipi",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Inclinometer đặt cố định trong hố khoan (IPI): chuyển vị ngang dọc chiều sâu hố khoan",
+        "en": "In-place inclinometers (IPI): computing horizontal displacement profiles"
+      },
+      "keys": [
+        "inclinometer",
+        "ipi",
+        "in place inclinometer",
+        "thiet bi do nghieng da truc",
+        "chuyen vi ngang theo chieu sau ho khoan",
+        "mat truot",
+        "phat hien mat truot",
+        "chuoi cam bien nghieng",
+        "cong don tu duoi len",
+        "chuoi cam bien nghieng theo do sau"
+      ],
+      "answer": {
+        "vi": "Chuỗi cảm biến nghiêng nối bằng các đoạn ống có khớp xoay, đặt trong ống inclinometer. Mỗi đoạn dài L (khoảng cách giữa hai khớp) đo thay đổi góc: Δsinθ = G × (R1 − R0). Chuyển vị ngang của đoạn i: d_i = L_i × Δsinθ_i. Chuyển vị tại độ sâu bất kỳ = CỘNG DỒN từ đoạn DƯỚI CÙNG lên: D1 = L1·Δsinθ1; D2 = D1 + L2·Δsinθ2; … Đáy ống phải nằm trong nền ổn định. Biểu đồ chuyển vị theo độ sâu theo thời gian cho thấy vùng cắt / mặt trượt (đoạn có chuyển vị tăng đột ngột).",
+        "en": "Δsinθ = G(R1 − R0) per segment; displacement d = L·Δsinθ; cumulative sum from the bottom (fixed in stable ground). Profiles over time reveal shear zones."
+      },
+      "steps": [
+        {
+          "vi": "Công thức tuyến tính tốt khi nghiêng < ~4°; lớn hơn dùng đa thức bậc 2 xấp xỉ đường sin.",
+          "en": "Linear below ~4°, polynomial beyond."
+        },
+        {
+          "vi": "Chiều dài L là khoảng cách giữa hai khớp xoay (chiều dài ống nối + phần thân cảm biến), không phải chiều dài ống nối.",
+          "en": "L is pivot-to-pivot distance."
+        },
+        {
+          "vi": "Khi gắn cảm biến không có ống nối (neo ma sát trong ống tròn), coi chuyển vị xảy ra trên khoảng cách giữa hai cảm biến.",
+          "en": "Without connecting tubes, use sensor spacing."
+        },
+        {
+          "vi": "Trong AitoMonitoring: loại «IPI chuỗi n điểm»; Dữ liệu đo «Thiết bị đo nghiêng đa trục».",
+          "en": "AitoMonitoring: IPI string types."
+        }
+      ],
+      "related": [
+        "qt-tilt-tiltmeter"
+      ]
+    },
+    {
+      "id": "qt-load-cell",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Load cell dây rung (đo lực neo, chống): lấy trung bình các dây, công thức, tải lệch tâm",
+        "en": "VW load cells: averaging gauges, formula, eccentric loading"
+      },
+      "keys": [
+        "load cell day rung",
+        "cong thuc load cell",
+        "luc neo",
+        "luc thanh chong",
+        "cam bien luc",
+        "tinh luc load cell",
+        "tai lech tam",
+        "trung binh cac day rung",
+        "do luc cap neo"
+      ],
+      "answer": {
+        "vi": "Load cell dây rung có 3, 4 hoặc 6 dây rung đặt đều quanh thân để bù tải lệch tâm. Lực: L = (R1 − R0) × G × K, trong đó R0 – số đọc không tải (TRUNG BÌNH các dây), R1 – số đọc hiện tại (trung bình các dây), G – hệ số hiệu chuẩn (ÂM vì tải tăng thì số đọc giảm), K – hệ số đổi đơn vị.",
+        "en": "Load = (R1 − R0)·G·K using the AVERAGE of all gauges; G is negative (readings fall as load rises). Multiple gauges compensate eccentric loading."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: R0 = 7309, R1 = 5497, G = −397 lb/digit → L = (5497 − 7309) × (−397) ≈ 719 400 lb ≈ 326 tấn.",
+          "en": "Example ≈ 719,400 lb."
+        },
+        {
+          "vi": "Một dây lệch hẳn so với các dây khác → tải lệch tâm hoặc tấm đệm không phẳng/không song song; dùng tấm đệm thép đủ dày, phẳng, gia công song song; đặt load cell đồng trục với tải.",
+          "en": "One gauge far from others → eccentric load or uneven bearing plates."
+        },
+        {
+          "vi": "Số đọc không tải nên lấy tại hiện trường, đúng nhiệt độ và tư thế lắp; so với số không tải trên phiếu hiệu chuẩn để kiểm tra.",
+          "en": "Take a field no-load reading and compare with the calibration sheet."
+        },
+        {
+          "vi": "Trong AitoMonitoring: loại «Load Cell n dây» – tự lấy trung bình các dây.",
+          "en": "AitoMonitoring averages the gauges."
+        }
+      ]
+    }
+  ]
+}

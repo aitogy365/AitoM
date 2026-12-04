@@ -139,6 +139,58 @@
     {
       "q": "lắp đo nứt trên bê tông bằng neo",
       "want": "qt-crack-lap-dat"
+    },
+    {
+      "q": "neo sâu nhất của extensometer đặt ở đâu",
+      "want": "qt-ext-ho-khoan"
+    },
+    {
+      "q": "cần sợi thủy tinh hay cần inox cho extensometer",
+      "want": "qt-ext-ho-khoan"
+    },
+    {
+      "q": "tính lún từng neo khi neo sâu nhất ổn định",
+      "want": "qt-ext-tinh-chuyen-vi"
+    },
+    {
+      "q": "đo lún phân lớp bằng vòng từ",
+      "want": "qt-ext-vong-tu"
+    },
+    {
+      "q": "đầu dò reed switch đọc thế nào",
+      "want": "qt-ext-vong-tu"
+    },
+    {
+      "q": "bình chuẩn của hệ đo lún đặt ở đâu",
+      "want": "qt-lun-thuy-tinh"
+    },
+    {
+      "q": "đo lún nền đắp bằng ống chất lỏng",
+      "want": "qt-lun-thuy-tinh"
+    },
+    {
+      "q": "tính góc nghiêng từ số đọc tiltmeter",
+      "want": "qt-tilt-tiltmeter"
+    },
+    {
+      "q": "đọc tiltmeter lúc nào trong ngày",
+      "want": "qt-tilt-tiltmeter"
+    },
+    {
+      "q": "tính chuyển vị ngang theo độ sâu từ chuỗi cảm biến nghiêng",
+      "want": "qt-ipi"
+    },
+    {
+      "q": "tìm mặt trượt bằng inclinometer",
+      "want": "qt-ipi"
+    },
+    {
+      "q": "tính lực neo từ load cell 3 dây",
+      "want": "qt-load-cell"
+    },
+    {
+      "q": "một dây của load cell lệch nhiều",
+      "want": "qt-load-cell"
     }
   ]
 }

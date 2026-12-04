@@ -1489,3 +1489,17 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 @media (prefers-reduced-motion: reduce) { .assist-side-ico::after { animation: none; opacity: .6; } }
 /* menu trái đang mở trên màn rộng → đã có nút Trợ lý lớn, ẩn nút tròn góc dưới phải; menu thu gọn / điện thoại → giữ nút tròn */
 @media (min-width: 861px) { .shell:not(.nav-mini) .assist-fab2 { display: none; } }
+/* Hàng trên gọn lại (ảnh chủ dự án 04/12/2026 17:01 – «to rộng quá»): cột khớp hàng dưới (300 · giữa · 244), thấp hơn, chữ số vừa phải */
+.dh-top3 { grid-template-columns: 300px minmax(0, 1fr) 244px; gap: 14px; }
+.dh-top3 > .dh-box { padding: 8px 14px 10px; gap: 6px; border-top-width: 2px; }
+.dh-top3 .dh-boxh { font-size: .7rem; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.dh-top3 > .dh-box:first-child, .dh-top3 > .dh-box-report { justify-content: flex-start; }
+.dh-top3 .dh-project { padding-top: 5px; padding-bottom: 5px; }
+.dh-box-now .dh-now2 { align-items: center; }
+.dh-box-now h2 { font-size: var(--fs-group); margin: 0; }
+.dh-box-now .dh-live { flex-direction: row; align-items: center; gap: 10px; }
+.dh-box-now .dh-live strong { font-size: 1.55rem; }
+.dh-box-now .dh-cmp-card { padding: 3px 10px; min-width: 110px; }
+.dh-box-now .dh-cmp-card b { font-size: var(--fs-group); }
+.dh-top3 > .dh-box-report button { padding: 5px 16px; }
+@media (max-width: 1280px) { .dh-top3 { grid-template-columns: 1fr 1fr; } }

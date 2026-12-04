@@ -1,0 +1,638 @@
+{
+  "module": "Quan trắc – piezometer dây rung (đợt 1a, nguồn Geokon 4500)",
+  "items": [
+    {
+      "id": "qt-vw-nguyen-ly",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Nguyên lý cảm biến dây rung (VW): tần số, digit, nhiệt điện trở",
+        "en": "Vibrating wire (VW) sensor principle: frequency, digits, thermistor"
+      },
+      "keys": [
+        "day rung",
+        "nguyen ly day rung",
+        "vibrating wire",
+        "cam bien day rung hoat dong the nao",
+        "digit la gi",
+        "so doc digit",
+        "tan so hz",
+        "chu ky",
+        "hz binh phuong",
+        "tai sao day rung khong anh huong chieu dai cap",
+        "nhiet dien tro",
+        "thermistor"
+      ],
+      "answer": {
+        "vi": "Cảm biến dây rung có một sợi dây thép căng giữa hai đầu; đại lượng cần đo (áp lực, biến dạng, chuyển vị…) làm thay đổi lực căng dây nên thay đổi TẦN SỐ dao động riêng. Máy đọc kích dây bằng cuộn từ rồi đo tần số. Hãng Geokon quy đổi sang đơn vị «digit»: digit = Hz² / 1000 (hoặc = (1/chu kỳ)² × 10⁻³, chu kỳ tính bằng giây). Vì tín hiệu là tần số chứ không phải điện áp/dòng, điện trở dây cáp gần như không ảnh hưởng – nối cáp, cáp dài vẫn đo đúng. Trong thân cảm biến có nhiệt điện trở để đo nhiệt độ phục vụ hiệu chỉnh.",
+        "en": "A tensioned steel wire changes its natural frequency with the measured quantity. Readouts excite the wire and measure frequency; Geokon uses digits = Hz²/1000. Frequency output is insensitive to cable resistance, so splices and long cables are fine. A built-in thermistor measures temperature."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ (hướng dẫn hãng): 8000 digit ↔ chu kỳ 354 µs ↔ tần số 2828 Hz.",
+          "en": "Example: 8000 digits = 354 µs period = 2828 Hz."
+        },
+        {
+          "vi": "Dây đỏ/đen: cuộn kích – điện trở chuẩn ≈ 180 Ω (4500C ≈ 100 Ω). Dây xanh lá/trắng: nhiệt điện trở ≈ 3000 Ω ở 25 °C.",
+          "en": "Red/black: coil ≈180 Ω; green/white: thermistor ≈3000 Ω at 25 °C."
+        },
+        {
+          "vi": "Điện trở cáp ≈ 48,5 Ω/km mỗi lõi (ở 20 °C) – đo nhiệt độ bằng đồng hồ ôm với cáp dài thì trừ 2 × 48,5 Ω/km.",
+          "en": "Cable ≈48.5 Ω/km per conductor; double it for long-cable thermistor correction."
+        },
+        {
+          "vi": "Trong AitoMonitoring: datalogger gửi Hz (hoặc digit) + °C, máy chủ tự quy đổi theo công thức của hãng đã khai ở Thiết lập › Cảm biến.",
+          "en": "In AitoMonitoring the logger sends Hz + °C; the server applies the brand formula."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 5.2, 6.1, 7.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 5.2, 6.1, 7."
+        }
+      ]
+    },
+    {
+      "id": "qt-pz-bao-hoa-loc",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Bão hòa đầu lọc piezometer (lọc thường, lọc gốm HAE 1 bar, 2 bar)",
+        "en": "Saturating piezometer filter tips (standard, HAE ceramic)"
+      },
+      "keys": [
+        "bao hoa dau loc",
+        "bao hoa piezometer",
+        "khu khi dau loc",
+        "loc gom",
+        "high air entry",
+        "hae",
+        "da loc",
+        "lam bao hoa",
+        "ngam nuoc piezometer",
+        "saturate filter"
+      ],
+      "answer": {
+        "vi": "Đầu lọc phải BÃO HÒA HOÀN TOÀN, không còn bọt khí giữa đá lọc và màng áp lực – còn khí thì số đo trễ và sai. Lọc thép/đá thường: tháo đầu lọc, ngửa cảm biến, đổ đầy nước vào khoang trên màng rồi lắp lại từ từ cho nước ép qua đá lọc; giữ cảm biến ngâm nước tới lúc lắp. Lọc gốm hút khí cao (HAE): bắt buộc khử khí kỹ; loại 2 bar trở lên hãng khuyên bão hòa tại nhà máy (có nắp giữ bão hòa).",
+        "en": "Filters must be fully saturated. Standard: remove filter, fill cavity, re-fit slowly; keep under water. HAE ceramic: de-air carefully; ≥2 bar best saturated at factory."
+      },
+      "steps": [
+        {
+          "vi": "Lọc HAE 1 bar tại hiện trường: tháo lọc → luộc trong nước đã khử khí → lắp lại DƯỚI MẶT NƯỚC khử khí, vừa lắp vừa đọc máy để màng không quá tải → không để khí kẹt trong khoang → ngâm nước khử khí tới khi lắp.",
+          "en": "HAE 1 bar: boil filter in de-aired water, reassemble under water while reading, keep submerged."
+        },
+        {
+          "vi": "Lọc HAE ≥ 2 bar tại hiện trường: đặt cảm biến (lọc quay xuống) trong buồng chân không có cửa nước ở đáy → hút chân không (vừa hút vừa theo dõi số đọc) → cho nước khử khí vào ngập trên lọc vài cm → đóng cửa, xả chân không → có thể mất tới 24 giờ để bão hòa và áp về 0.",
+          "en": "HAE ≥2 bar: vacuum chamber, flood with de-aired water, may take 24 h."
+        },
+        {
+          "vi": "Cảm biến < 10 psi (≈ 70 kPa): luôn đọc máy khi lắp lại đầu lọc – lực ép nước có thể làm quá dải.",
+          "en": "Below 10 psi always read while refitting to avoid over-ranging."
+        },
+        {
+          "vi": "KHÔNG để piezometer đã bão hòa bị đóng băng. Muối trong nước có thể đọng làm tắc đá lọc nếu để khô – dùng lưới lọc khi lắp trong ống đứng.",
+          "en": "Never let a saturated piezometer freeze; salts can clog dried stones."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.2.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.2."
+        }
+      ],
+      "related": [
+        "qt-pz-so-doc-zero"
+      ]
+    },
+    {
+      "id": "qt-pz-so-doc-zero",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lấy số đọc zero ban đầu của piezometer dây rung",
+        "en": "Establishing the initial zero reading of a VW piezometer"
+      },
+      "keys": [
+        "so doc zero",
+        "zero ban dau",
+        "r0",
+        "lay zero piezometer",
+        "initial zero",
+        "zero hien truong",
+        "zero nha may",
+        "zero lech",
+        "chenh zero",
+        "doc zero truoc khi lap"
+      ],
+      "answer": {
+        "vi": "Piezometer dây rung có số đọc KHÁC 0 khi không chịu áp, nên mỗi cảm biến phải có số đọc zero ban đầu (R0) chính xác – mọi số liệu về sau tính từ R0. Nguyên tắc: cảm biến ổn định nhiệt (thường 15–20 phút) trong môi trường nhiệt độ không đổi và chỉ chịu áp khí quyển. Cách khuyên dùng: bão hòa lọc → treo cảm biến trong lỗ khoan ngay TRÊN mặt nước → chờ số đọc thôi thay đổi → ghi zero + nhiệt độ.",
+        "en": "VW piezometers read non-zero at zero pressure; an accurate R0 is essential. Let the sensor thermally stabilise (15–20 min) under barometric pressure only; recommended: hang just above the water in the borehole and record zero + temperature."
+      },
+      "steps": [
+        {
+          "vi": "Cách thay thế 1: ngâm cảm biến trong xô nước 15–20 phút → nhấc lên BẰNG CÁP (không cầm thân – hơi ấm tay làm nhiễu nhiệt) → đọc ngay zero + nhiệt độ.",
+          "en": "Alt 1: bucket 15–20 min, lift by cable, read immediately."
+        },
+        {
+          "vi": "Cách thay thế 2: để ổn định nhiệt 15–20 phút trong không khí (che nắng, bọc cách nhiệt) → nhấc bằng cáp → đọc.",
+          "en": "Alt 2: stabilise in air, shaded/insulated."
+        },
+        {
+          "vi": "Cách thay thế 3: hạ cảm biến tới độ sâu đã đánh dấu (màng nằm cách mũi ~15 mm), đo mực nước bằng thước dây điện → từ cột nước đã biết tính ngược số đọc zero (công thức tuyến tính) hoặc hệ số C (đa thức).",
+          "en": "Alt 3: known depth + dip meter, back-calculate R0 or C."
+        },
+        {
+          "vi": "Kiểm tra: zero hiện trường phải khớp zero nhà máy trong khoảng ±50 digit sau khi đã hiệu chỉnh khí áp và nhiệt độ. Khí áp giảm ≈ 3,45 kPa mỗi 300 m độ cao (nhà máy Geokon ở cao độ +580 ft).",
+          "en": "Field zero should match factory within ±50 digits after corrections; barometric ≈3.45 kPa per 300 m."
+        },
+        {
+          "vi": "Lọc gốm HAE: phải BÃO HÒA khi lấy zero; lọc thép thường thì không bắt buộc.",
+          "en": "HAE filters must be saturated while zeroing."
+        },
+        {
+          "vi": "Trong AitoMonitoring: nhập R0 và T0 ở ô «Số đọc zero» của cảm biến – bảng Check theo phiếu hiệu chuẩn so sánh với zero nhà máy.",
+          "en": "Enter R0/T0 in the sensor form; the calibration-sheet check compares with factory zero."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.3.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.3."
+        }
+      ],
+      "related": [
+        "qt-pz-bao-hoa-loc",
+        "qt-pz-cong-thuc"
+      ]
+    },
+    {
+      "id": "qt-pz-kiem-tra-truoc-lap",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Kiểm tra nhanh piezometer trước khi lắp (nâng hạ cột nước)",
+        "en": "Quick performance check of a piezometer before installation"
+      },
+      "keys": [
+        "kiem tra piezometer",
+        "thu piezometer",
+        "kiem tra truoc khi lap",
+        "piezometer co dung khong",
+        "nang ha piezometer",
+        "kiem tra bang thuoc day dien",
+        "dip meter"
+      ],
+      "answer": {
+        "vi": "Thả piezometer xuống gần đáy lỗ khoan đầy nước (hoặc dưới mặt nước), chờ 15–20 phút cân bằng nhiệt, ghi số đọc; kéo lên một khoảng đã đo, ghi số đọc mới; dùng hệ số hiệu chuẩn tính độ thay đổi cột nước và so với khoảng đã kéo – hai giá trị phải xấp xỉ nhau.",
+        "en": "Lower into water, stabilise 15–20 min, read; raise by a measured increment, read again; the calculated depth change should match."
+      },
+      "steps": [
+        {
+          "vi": "Cách dùng thước dây điện (dip meter): hạ mũi cảm biến tới độ sâu đã đo dưới mặt nước → đọc → tính cao độ mặt nước theo hệ số hiệu chuẩn → so với cao độ đo bằng thước.",
+          "en": "Dip-meter method: compare computed and measured water level."
+        },
+        {
+          "vi": "Sai số do: nước không phải 1 g/cm³ (mặn, đục); mực nước trong ống thay đổi khi kéo cáp (ống càng nhỏ càng lệch – ví dụ piezometer 50 kPa hạ 15 m trong ống Ø 22 mm làm mực nước dâng > 1,2 m); cáp bị kẹt do ma sát thành ống (buộc thêm vật nặng).",
+          "en": "Errors: density, displacement by cable, cable friction."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.4.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.4."
+        }
+      ],
+      "related": [
+        "qt-pz-so-doc-zero"
+      ]
+    },
+    {
+      "id": "qt-pz-lap-ho-khoan",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lắp piezometer trong hố khoan: vùng thu cát + nút bentonite hay vữa lấp toàn hố",
+        "en": "Installing piezometers in boreholes: sand zone + bentonite seal vs fully grouted"
+      },
+      "keys": [
+        "lap piezometer",
+        "lap dat piezometer ho khoan",
+        "piezometer trong lo khoan",
+        "nut bentonite",
+        "vua xi mang bentonite",
+        "fully grouted",
+        "vung thu cat",
+        "nhieu piezometer mot lo khoan",
+        "cap phoi vua",
+        "tremie",
+        "bom vua",
+        "lop cat quanh piezometer",
+        "cat quanh dau do",
+        "co can lop cat",
+        "lap piezometer"
+      ],
+      "answer": {
+        "vi": "Có hai cách. Cách A – vùng thu cát: lấp cát sạch hạt mịn tới ≥ 15 cm dưới vị trí đầu đo, thả piezometer, lấp cát tiếp ≥ 15 cm trên đầu đo (vùng thu nước); ngay trên là nút bentonite viên/mảnh dày 0,6–0,9 m đã ngậm nước và đầm, rồi vữa xi măng–bentonite tới miệng. Cách B – vữa lấp toàn hố (fully grouted): piezometer dây rung gần như không cần dòng chảy nên đặt thẳng trong vữa xi măng–bentonite, không cần vùng cát. Lỗ khoan nên sâu hơn vị trí đầu đo 15–30 cm; dung dịch khoan phải loại tự phân hủy, rửa sạch mùn khoan.",
+        "en": "Method A: clean fine sand ≥15 cm below/above the tip, 0.6–0.9 m hydrated bentonite seal, then cement-bentonite grout. Method B: grout the VW piezometer directly (fully grouted). Drill 15–30 cm below the tip; use degradable drilling mud."
+      },
+      "steps": [
+        {
+          "vi": "Vữa xi măng–bentonite (tỷ lệ theo khối lượng nước : xi măng : bentonite): đất trung bình–cứng ≈ 2,5 : 1 : 0,3 (cường độ 28 ngày ≈ 50 psi ≈ 345 kPa, như sét rất cứng); đất yếu ≈ 6,6 : 1 : 0,4 (≈ 4 psi ≈ 28 kPa, như sét rất mềm). Nguyên tắc: vữa có độ cứng/thấm gần với đất xung quanh.",
+          "en": "Grout (water:cement:bentonite by weight): 2.5:1:0.3 for medium–hard soils (~50 psi); 6.6:1:0.4 for soft soils (~4 psi)."
+        },
+        {
+          "vi": "Trộn: cho nước → xi măng (khuấy đều) → rắc bentonite từ từ cho khỏi vón, khuấy 5–10 phút tới sệt như bột bánh kếp, đặc nhất mà còn bơm được.",
+          "en": "Mixing order: water, cement, then bentonite slowly; 5–10 min."
+        },
+        {
+          "vi": "Bơm qua ống tremie từ đáy lên, rút ống theo mực vữa. KHÔNG bơm/đổ vữa từ miệng hố: dễ làm piezometer quá dải, vữa phân tầng không bọc kín đầu đo. Nên đọc piezometer trong khi bơm.",
+          "en": "Tremie from the bottom; pumping from the top can over-range the sensor; read while pumping."
+        },
+        {
+          "vi": "Nhiều piezometer một lỗ: đầm cát và bentonite trên/dưới từng đầu đo và giữa các vùng thu; tránh làm rách vỏ cáp khi đầm (rò áp theo cáp). Ngâm nước nút bentonite trước khi bơm vữa.",
+          "en": "Multiple tips: seal between zones; do not cut cable jackets."
+        },
+        {
+          "vi": "Không lắp gần bơm điện/cáp điện (nhiễu); nếu buộc phải, đặt piezometer trong ống thép. Đánh dấu cáp ở miệng hố và cố định cáp để đầu đo không tụt.",
+          "en": "Avoid electric pumps nearby; fix the cable at the collar."
+        },
+        {
+          "vi": "Tham khảo thêm: Mikkelsen & Green, «Piezometers in Fully Grouted Boreholes», FMGM Oslo 2003.",
+          "en": "Tham khảo thêm: Mikkelsen & Green, «Piezometers in Fully Grouted Boreholes», FMGM Oslo 2003."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.1, 4.2.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.1, 4.2."
+        }
+      ],
+      "related": [
+        "qt-pz-lap-nen-dap",
+        "qt-pz-so-doc-zero"
+      ]
+    },
+    {
+      "id": "qt-pz-lap-nen-dap",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lắp piezometer trong nền đắp, lõi đập (lọc thường và lọc gốm HAE)",
+        "en": "Installing piezometers in fills, embankments and dam cores"
+      },
+      "keys": [
+        "piezometer nen dap",
+        "piezometer loi dap",
+        "lap trong dat dap",
+        "ap luc nuoc lo rong nen dap",
+        "ap luc am",
+        "ap luc khi lo rong",
+        "tui cat",
+        "ranh cap",
+        "nut bentonite doc cap",
+        "ap luc nuoc lo rong am",
+        "ap luc duoi khi quyen",
+        "luc hut mao dan",
+        "do ap luc am"
+      ],
+      "answer": {
+        "vi": "Piezometer cho nền đắp, đập thường dùng cáp chôn trực tiếp. Đất đắp rời: đặt trực tiếp trong đất, hoặc trong túi cát bão hòa nếu đất có hạt lớn. Lõi đập chống thấm cần đo áp lực nước lỗ rỗng âm (dưới áp khí quyển): dùng lọc gốm hút khí cao (HAE), đặt TIẾP XÚC TRỰC TIẾP với đất đã đầm. Lọc thường trong đất chưa bão hòa đo ÁP LỰC KHÍ lỗ rỗng; chênh lệch với áp lực nước là do lực hút mao dẫn – thường không ảnh hưởng ổn định nền đắp.",
+        "en": "Use direct-burial cable. In granular fill place directly or in a saturated sand pocket; in impervious cores use HAE ceramic tips in direct contact with compacted fill. Standard tips in unsaturated fill read pore-air pressure."
+      },
+      "steps": [
+        {
+          "vi": "Cáp đi trong rãnh nông, lấp vật liệu hạt nhỏ và đầm tay; đặt nút bentonite theo khoảng để nước không chảy dọc tuyến cáp; nơi xe chạy nhiều hoặc đất «gợn sóng» dùng cáp bọc giáp.",
+          "en": "Shallow trenches, hand compaction, bentonite plugs along the cable, armoured cable in traffic areas."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.3.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.3."
+        }
+      ],
+      "related": [
+        "qt-pz-lap-ho-khoan",
+        "qt-pz-bao-hoa-loc"
+      ]
+    },
+    {
+      "id": "qt-pz-ep-dat-yeu",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Ép piezometer vào đất yếu (không cần lỗ khoan) – Geokon 4500DP",
+        "en": "Pushing piezometers into soft soils (Geokon 4500DP)"
+      },
+      "keys": [
+        "ep piezometer",
+        "piezometer dat yeu",
+        "piezometer ep vao dat",
+        "4500dp",
+        "drive point",
+        "khong khoan duoc",
+        "dat yeu sap thanh",
+        "khong giu duoc lo khoan",
+        "lap piezometer dat yeu",
+        "piezometer trong dat yeu"
+      ],
+      "answer": {
+        "vi": "Trong đất yếu khó giữ lỗ khoan, dùng piezometer mũi nhọn (Geokon 4500DP) nối vào cần khoan (AW, EW…) rồi ÉP xuống bằng tay hoặc thủy lực máy khoan. Hãng khuyên không đóng (búa) vì lực đóng có thể làm lệch zero. Phù hợp sét, bụi mềm có SPT < 10; đất cứng hơn thì khoan trước rồi chỉ ép thêm vài feet dưới đáy lỗ (đáy lỗ cách vị trí đầu đo ~1,5 m).",
+        "en": "Push (not drive) the 4500DP on drill rods in soft clays/silts (SPT < 10); in stiffer soils pre-drill and push the last metre or so."
+      },
+      "steps": [
+        {
+          "vi": "Luôn nối máy đọc theo dõi trong khi ép; áp vượt dải đo thì dừng, chờ áp tiêu tán rồi mới ép tiếp.",
+          "en": "Monitor during pushing; stop if pressure approaches range."
+        },
+        {
+          "vi": "Có thể để lại cần khoan hoặc thu hồi bằng đoạn cần 1,5 m có cánh chống xoay và ren trái (bộ chuyển LH/RH).",
+          "en": "Rods can be left or retrieved with a left-hand thread section and reaction wings."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.4.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.4."
+        }
+      ],
+      "related": [
+        "qt-pz-lap-ho-khoan"
+      ]
+    },
+    {
+      "id": "qt-pz-cong-thuc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Công thức tính áp lực piezometer dây rung: tuyến tính G(R1−R0) và đa thức AR²+BR+C",
+        "en": "VW piezometer pressure formulas: linear G(R1−R0) and polynomial"
+      },
+      "keys": [
+        "cong thuc piezometer",
+        "tinh ap luc piezometer",
+        "he so g",
+        "gauge factor",
+        "r1 r0",
+        "cong thuc tuyen tinh",
+        "cong thuc da thuc",
+        "he so a b c",
+        "tinh he so c",
+        "polynomial",
+        "tinh ap luc tu digit",
+        "tinh ap luc tu so doc",
+        "cong thuc tinh ap luc",
+        "digit ra kpa",
+        "tu so doc ra ap luc"
+      ],
+      "answer": {
+        "vi": "Tuyến tính: P = G × (R1 − R0); G – hệ số hiệu chuẩn (kPa/digit, thường ÂM), R1 – số đọc hiện tại, R0 – số đọc zero ban đầu. Đa thức (chính xác hơn): P = A·R1² + B·R1 + C; A, B lấy trên phiếu hiệu chuẩn, C tính tại hiện trường từ điều kiện P = 0 khi R = R0: C = −(A·R0² + B·R0). Theo dõi THAY ĐỔI mực nước thì tuyến tính hay đa thức cho kết quả gần như nhau.",
+        "en": "Linear: P = G(R1 − R0). Polynomial: P = A·R1² + B·R1 + C with C = −(A·R0² + B·R0). For water-level changes both give nearly the same result."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ tuyến tính (hướng dẫn hãng): R0 = 9082, R1 = 6749, G = −0,1795 kPa/digit → P = −0,1795 × (6749 − 9082) = 418,8 kPa ≈ 42,7 m cột nước ngọt.",
+          "en": "Linear example: 418.8 kPa ≈ 42.7 m water."
+        },
+        {
+          "vi": "Ví dụ đa thức: A = −7,113·10⁻⁷, B = −0,1694, R0 = 9082 → C = 1597,2; R1 = 6749 → P = 421,5 kPa.",
+          "en": "Polynomial example: C = 1597.2, P = 421.5 kPa."
+        },
+        {
+          "vi": "Không có zero hiện trường: tính C từ số đọc zero trên phiếu hiệu chuẩn (kém chính xác hơn).",
+          "en": "Without a field zero use the calibration-sheet zero."
+        },
+        {
+          "vi": "Sau đó cộng hiệu chỉnh nhiệt độ (nếu cần) và trừ hiệu chỉnh khí áp (chỉ cảm biến kín, không thông hơi).",
+          "en": "Then add temperature correction and subtract barometric correction (unvented only)."
+        },
+        {
+          "vi": "Trong AitoMonitoring: công thức «Geokon tuyến tính» (G, K) hoặc «Geokon đa thức» (A, B; C tự tính từ R0) ở Thiết lập › Cảm biến.",
+          "en": "In AitoMonitoring choose Geokon linear or polynomial."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1."
+        }
+      ],
+      "related": [
+        "qt-pz-hieu-chinh-khi-ap",
+        "qt-pz-hieu-chinh-nhiet",
+        "qt-pz-quy-doi-cot-nuoc"
+      ]
+    },
+    {
+      "id": "qt-pz-hieu-chinh-khi-ap",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hiệu chỉnh khí áp cho piezometer – khi nào cần, khi nào KHÔNG nên",
+        "en": "Barometric correction for piezometers – when needed and when not"
+      },
+      "keys": [
+        "hieu chinh khi ap",
+        "ap suat khi quyen",
+        "barometric",
+        "piezometer thong hoi",
+        "vented piezometer",
+        "piezometer kin",
+        "khi ap anh huong",
+        "khi ap ke",
+        "muc nuoc gieng"
+      ],
+      "answer": {
+        "vi": "Piezometer tiêu chuẩn kín (hút chân không bên trong) nên nhạy với thay đổi khí áp – nhất là loại dải nhỏ. Hiệu chỉnh: PB = (S1 − S0) × F rồi TRỪ khỏi áp lực tính được; S1/S0 – khí áp hiện tại/lúc lấy zero, F – hệ số đổi đơn vị (inHg → kPa = 3,386; inHg → psi = 0,491). CHỈ áp dụng khi nước tại đầu đo thông với khí quyển (giếng hở, ống đứng). Piezometer bị bịt kín ở độ sâu trong đất thường đo nước không thông khí quyển – hiệu chỉnh khí áp khi đó là SAI.",
+        "en": "Sealed piezometers respond to atmospheric pressure. PB = (S1 − S0)·F, subtracted from pressure; only where water at the tip is open to the atmosphere (open wells). For tips sealed at depth, correction is inappropriate."
+      },
+      "steps": [
+        {
+          "vi": "Độ lớn: khí áp đổi từ 29 lên 31 inHg ≈ 6,8 kPa ≈ 0,7 m cột nước – đáng kể với piezometer dải nhỏ.",
+          "en": "29→31 inHg ≈ 6.8 kPa ≈ 0.7 m water."
+        },
+        {
+          "vi": "Nên đặt khí áp kế tại công trường (hoặc một piezometer để khô làm khí áp kế) và ghi khí áp mỗi lần đọc.",
+          "en": "Record barometric pressure at every reading."
+        },
+        {
+          "vi": "Giếng bị bịt: biến động khí áp tại đầu đo bị suy giảm và trễ → nên tương quan khí áp với số đo để tìm hệ số hiệu chỉnh thực tế thay vì trừ toàn phần.",
+          "en": "Sealed wells: correlate to find an actual factor."
+        },
+        {
+          "vi": "Piezometer thông hơi (vented, ví dụ Geokon 4500SV): tự loại ảnh hưởng khí áp, CHỈ hợp lý khi đặt trong giếng/ống đứng hở để đo mực nước; chôn trong đất thì thông hơi sẽ hiệu chỉnh quá mạnh và quá sớm.",
+          "en": "Vented piezometers suit open wells only."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.2, 6.3.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.2, 6.3."
+        }
+      ],
+      "related": [
+        "qt-pz-cong-thuc"
+      ]
+    },
+    {
+      "id": "qt-pz-hieu-chinh-nhiet",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hiệu chỉnh nhiệt độ cho piezometer dây rung",
+        "en": "Temperature correction for VW piezometers"
+      },
+      "keys": [
+        "hieu chinh nhiet do",
+        "he so nhiet k",
+        "thermal factor",
+        "bu nhiet piezometer",
+        "nhiet do anh huong piezometer",
+        "t0 t1"
+      ],
+      "answer": {
+        "vi": "Hiệu chỉnh nhiệt: Tcorr = K × (T1 − T0), CỘNG vào áp lực tính được; K – hệ số nhiệt trên phiếu hiệu chuẩn (kPa/°C), T1 – nhiệt độ hiện tại, T0 – nhiệt độ lúc lấy zero. Piezometer thường đặt trong môi trường nhiệt độ ổn định nên thường KHÔNG cần hiệu chỉnh; cần khi đặt nơi nhiệt độ thay đổi (gần mặt đất, trong bê tông, nước mặt).",
+        "en": "Tcorr = K(T1 − T0), added to pressure. Usually unnecessary at depth; needed where temperature varies."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: T0 = 22 °C, T1 = 15 °C, K = +0,1319 kPa/°C → hiệu chỉnh = 0,1319 × (15 − 22) = −0,92 kPa.",
+          "en": "Example: −0.92 kPa."
+        },
+        {
+          "vi": "Đổi đơn vị áp lực thì đổi cả hiệu chỉnh nhiệt theo cùng hệ số.",
+          "en": "Convert the correction with the same unit factor."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.4.1.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.4.1."
+        }
+      ],
+      "related": [
+        "qt-pz-cong-thuc"
+      ]
+    },
+    {
+      "id": "qt-pz-quy-doi-cot-nuoc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đổi áp lực piezometer ra cột nước, mực nước (cao độ)",
+        "en": "Converting piezometer pressure to water head and level"
+      },
+      "keys": [
+        "doi kpa ra met nuoc",
+        "cot nuoc",
+        "muc nuoc tu piezometer",
+        "cao do muc nuoc",
+        "kpa sang m",
+        "ap luc sang cot nuoc",
+        "head"
+      ],
+      "answer": {
+        "vi": "Với nước ngọt: cột nước h (m) = P (kPa) × 0,10197 (tức P / 9,80665). Mực nước (cao độ) = cao độ đặt đầu đo (màng cảm biến) + h. Ví dụ P = 418,8 kPa → h ≈ 42,7 m. Nước mặn/đục có tỷ trọng khác 1 thì chia thêm cho tỷ trọng.",
+        "en": "Fresh water: h (m) = P (kPa) × 0.10197; level = tip elevation + h. Divide by specific gravity for non-fresh water."
+      },
+      "steps": [
+        {
+          "vi": "Màng cảm biến nằm cách mũi piezometer ~15–19 mm – dùng cao độ màng khi cần chính xác cm.",
+          "en": "Diaphragm ≈15–19 mm above the tip."
+        },
+        {
+          "vi": "Đổi đơn vị: 1 kgf/cm² = 98,0665 kPa; 1 bar = 100 kPa; 1 psi = 6,895 kPa; 1 inHg = 3,386 kPa.",
+          "en": "Unit factors."
+        },
+        {
+          "vi": "Trong AitoMonitoring: chọn đại lượng «Mực nước» của piezometer, nhập cao độ đặt đầu đo – máy chủ tính H = cao độ + P × 0,10197.",
+          "en": "AitoMonitoring head option."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.1, 6.4.2.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.1, 6.4.2."
+        }
+      ],
+      "related": [
+        "qt-pz-cong-thuc"
+      ]
+    },
+    {
+      "id": "qt-pz-noi-cap-chong-set",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Nối cáp, hộp nối và chống sét cho cảm biến dây rung",
+        "en": "Cable splicing, junction boxes and lightning protection for VW sensors"
+      },
+      "keys": [
+        "noi cap",
+        "noi cap cam bien",
+        "hop noi",
+        "cap dai",
+        "chong set",
+        "set danh cam bien",
+        "junction box",
+        "splice",
+        "noi cap piezometer"
+      ],
+      "answer": {
+        "vi": "Tín hiệu dây rung là tần số nên điện trở cáp thay đổi gần như không ảnh hưởng số đọc – nối cáp KHÔNG làm sai số đo; có thể gom nhiều cảm biến của một lỗ khoan vào hộp nối rồi chạy một cáp nhiều lõi về datalogger. Nên đặt hàng cảm biến có đủ cáp tới đáy lỗ khoan cộng phần đi qua cần/ống khoan. Mối nối phải kín nước (bộ nối nhựa đổ epoxy hoặc ống co nhiệt có keo) và nối cả dây chống nhiễu.",
+        "en": "Frequency output is unaffected by cable resistance; splices and junction boxes are fine. Order enough cable; make splices watertight and connect the shield."
+      },
+      "steps": [
+        {
+          "vi": "Chống sét: cảm biến nối dây dài ngoài trời dễ hỏng do sét lan truyền – dùng bộ chống sét (surge) tại datalogger/hộp đầu cáp và nối đất tốt.",
+          "en": "Use surge protection and good grounding."
+        },
+        {
+          "vi": "Số đọc chập chờn: kiểm tra dây chống nhiễu (shield) đã nối, đặt máy đọc cách đất (trên gỗ), tránh xa động cơ, máy phát, ăng-ten, cáp điện.",
+          "en": "Unstable readings: shield, isolate readout, avoid noise sources."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.6, 4.7, 7.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.6, 4.7, 7."
+        }
+      ],
+      "related": [
+        "qt-vw-su-co"
+      ]
+    },
+    {
+      "id": "qt-vw-su-co",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Cảm biến dây rung không có số / số chập chờn – kiểm tra bằng đồng hồ vạn năng",
+        "en": "VW sensor gives no or unstable readings – multimeter checks"
+      },
+      "keys": [
+        "cam bien day rung khong co so",
+        "piezometer khong doc duoc",
+        "so doc chap chon",
+        "so nhay",
+        "kiem tra dien tro cam bien",
+        "dut cap",
+        "chap cap",
+        "nhiet dien tro sai",
+        "vao nuoc",
+        "dien tro cuon day",
+        "do dien tro cam bien",
+        "dien tro binh thuong",
+        "piezometer khong len so",
+        "cam bien day rung khong len so",
+        "kiem tra bang dong ho van nang"
+      ],
+      "answer": {
+        "vi": "Ngắt cảm biến khỏi datalogger, bộ chống sét, bộ dồn kênh rồi đo điện trở bằng đồng hồ vạn năng tốt: đỏ–đen (cuộn kích) ≈ 180 Ω (+ điện trở cáp ≈ 48,5 Ω/km mỗi lõi); xanh lá–trắng (nhiệt điện trở) ≈ 3000 Ω ở 25 °C; mọi cặp dây khác phải vô cùng lớn. Vô cùng lớn ở đỏ–đen → đứt cáp/cuộn; rất nhỏ → chập. Nhiệt điện trở quá thấp → chập hoặc nước đã vào thân cảm biến (không sửa được).",
+        "en": "Disconnect and measure: red–black ≈180 Ω (+48.5 Ω/km/conductor), green–white ≈3000 Ω at 25 °C, all other pairs open. Open = broken cable; very low = short; low thermistor = short or water ingress."
+      },
+      "steps": [
+        {
+          "vi": "Không có số: thử máy đọc với cảm biến khác → đo điện trở cáp như trên → kiểm tra cảm biến có bị quá dải/va đập (màng, vỏ biến dạng).",
+          "en": "No reading: check readout, cable, over-range/shock damage."
+        },
+        {
+          "vi": "Số chập chờn: nối dây chống nhiễu; đặt máy đọc trên vật cách điện; tránh nguồn nhiễu; kiểm tra điện trở giữa dây chống nhiễu và vỏ cảm biến (rất nhỏ → chập).",
+          "en": "Unstable: shield, isolate, noise sources, shield-to-housing short."
+        },
+        {
+          "vi": "Khi đo, tay không chạm que đo/dây cảm biến.",
+          "en": "Do not touch probes while measuring."
+        },
+        {
+          "vi": "Trong AitoMonitoring: tần số «M» hoặc số đọc bất thường → cảnh báo «Cần kiểm tra dữ liệu», không công bố giá trị kỹ thuật.",
+          "en": "AitoMonitoring flags missing frequency and withholds engineering values."
+        },
+        {
+          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 7.",
+          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 7."
+        }
+      ],
+      "related": [
+        "qt-vw-nguyen-ly",
+        "qt-pz-noi-cap-chong-set"
+      ]
+    }
+  ]
+}

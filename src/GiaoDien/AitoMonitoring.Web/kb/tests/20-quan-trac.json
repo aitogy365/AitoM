@@ -1,0 +1,92 @@
+{
+  "tests": [
+    {
+      "q": "làm sao để đá lọc piezometer bão hòa hoàn toàn",
+      "want": "qt-pz-bao-hoa-loc"
+    },
+    {
+      "q": "lọc gốm 2 bar bão hòa thế nào",
+      "want": "qt-pz-bao-hoa-loc"
+    },
+    {
+      "q": "lấy số đọc zero piezometer trước khi lắp",
+      "want": "qt-pz-so-doc-zero"
+    },
+    {
+      "q": "zero hiện trường lệch zero nhà máy bao nhiêu thì được",
+      "want": "qt-pz-so-doc-zero"
+    },
+    {
+      "q": "kiểm tra piezometer còn tốt không trước khi thả xuống lỗ khoan",
+      "want": "qt-pz-kiem-tra-truoc-lap"
+    },
+    {
+      "q": "tỷ lệ vữa xi măng bentonite lấp lỗ khoan piezometer",
+      "want": "qt-pz-lap-ho-khoan"
+    },
+    {
+      "q": "lắp 3 piezometer trong một lỗ khoan",
+      "want": "qt-pz-lap-ho-khoan"
+    },
+    {
+      "q": "có cần lớp cát quanh piezometer không",
+      "want": "qt-pz-lap-ho-khoan"
+    },
+    {
+      "q": "piezometer trong lõi đập đất",
+      "want": "qt-pz-lap-nen-dap"
+    },
+    {
+      "q": "đo áp lực nước lỗ rỗng âm",
+      "want": "qt-pz-lap-nen-dap"
+    },
+    {
+      "q": "đất yếu không giữ được lỗ khoan thì lắp piezometer thế nào",
+      "want": "qt-pz-ep-dat-yeu"
+    },
+    {
+      "q": "công thức tính áp lực từ số đọc digit",
+      "want": "qt-pz-cong-thuc"
+    },
+    {
+      "q": "tính hệ số C cho công thức đa thức",
+      "want": "qt-pz-cong-thuc"
+    },
+    {
+      "q": "có phải trừ áp suất khí quyển cho piezometer không",
+      "want": "qt-pz-hieu-chinh-khi-ap"
+    },
+    {
+      "q": "piezometer thông hơi dùng khi nào",
+      "want": "qt-pz-hieu-chinh-khi-ap"
+    },
+    {
+      "q": "có cần bù nhiệt cho piezometer",
+      "want": "qt-pz-hieu-chinh-nhiet"
+    },
+    {
+      "q": "đổi kPa sang mét cột nước",
+      "want": "qt-pz-quy-doi-cot-nuoc"
+    },
+    {
+      "q": "nối dài cáp piezometer có ảnh hưởng số đo không",
+      "want": "qt-pz-noi-cap-chong-set"
+    },
+    {
+      "q": "chống sét cho cảm biến ngoài công trường",
+      "want": "qt-pz-noi-cap-chong-set"
+    },
+    {
+      "q": "đo điện trở cuộn dây cảm biến dây rung bao nhiêu là bình thường",
+      "want": "qt-vw-su-co"
+    },
+    {
+      "q": "piezometer không lên số",
+      "want": "qt-vw-su-co"
+    },
+    {
+      "q": "nguyên lý dây rung đo áp lực",
+      "want": "qt-vw-nguyen-ly"
+    }
+  ]
+}

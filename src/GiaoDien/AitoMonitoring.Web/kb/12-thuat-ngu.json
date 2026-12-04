@@ -21,7 +21,11 @@
         "vi": "Cảm biến dây rung đo tần số (Hz) hoặc digit (Hz²/1000) của dây căng; đổi sang đại lượng kỹ thuật bằng công thức hãng (A·Hz² + B·Hz + C hoặc GF·(R − R0)) có hiệu chỉnh nhiệt độ Tct.",
         "en": "VW sensors measure the wire frequency (Hz) or digits; converted by the manufacturer's formula with temperature correction."
       },
-      "steps": []
+      "steps": [],
+      "related": [
+        "qt-pz-cong-thuc",
+        "qt-vw-nguyen-ly"
+      ]
     },
     {
       "id": "thuat-ngu-trang-thai",

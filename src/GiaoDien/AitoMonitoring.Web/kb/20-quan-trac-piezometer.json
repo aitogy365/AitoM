@@ -29,7 +29,7 @@
       },
       "steps": [
         {
-          "vi": "Ví dụ (hướng dẫn hãng): 8000 digit ↔ chu kỳ 354 µs ↔ tần số 2828 Hz.",
+          "vi": "Ví dụ: 8000 digit ↔ chu kỳ 354 µs ↔ tần số 2828 Hz.",
           "en": "Example: 8000 digits = 354 µs period = 2828 Hz."
         },
         {
@@ -43,10 +43,6 @@
         {
           "vi": "Trong AitoMonitoring: datalogger gửi Hz (hoặc digit) + °C, máy chủ tự quy đổi theo công thức của hãng đã khai ở Thiết lập › Cảm biến.",
           "en": "In AitoMonitoring the logger sends Hz + °C; the server applies the brand formula."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 5.2, 6.1, 7.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 5.2, 6.1, 7."
         }
       ]
     },
@@ -90,10 +86,6 @@
         {
           "vi": "KHÔNG để piezometer đã bão hòa bị đóng băng. Muối trong nước có thể đọng làm tắc đá lọc nếu để khô – dùng lưới lọc khi lắp trong ống đứng.",
           "en": "Never let a saturated piezometer freeze; salts can clog dried stones."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.2.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.2."
         }
       ],
       "related": [
@@ -148,10 +140,6 @@
         {
           "vi": "Trong AitoMonitoring: nhập R0 và T0 ở ô «Số đọc zero» của cảm biến – bảng Check theo phiếu hiệu chuẩn so sánh với zero nhà máy.",
           "en": "Enter R0/T0 in the sensor form; the calibration-sheet check compares with factory zero."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.3.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.3."
         }
       ],
       "related": [
@@ -188,10 +176,6 @@
         {
           "vi": "Sai số do: nước không phải 1 g/cm³ (mặn, đục); mực nước trong ống thay đổi khi kéo cáp (ống càng nhỏ càng lệch – ví dụ piezometer 50 kPa hạ 15 m trong ống Ø 22 mm làm mực nước dâng > 1,2 m); cáp bị kẹt do ma sát thành ống (buộc thêm vật nặng).",
           "en": "Errors: density, displacement by cable, cable friction."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.4.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 3.4."
         }
       ],
       "related": [
@@ -247,14 +231,6 @@
         {
           "vi": "Không lắp gần bơm điện/cáp điện (nhiễu); nếu buộc phải, đặt piezometer trong ống thép. Đánh dấu cáp ở miệng hố và cố định cáp để đầu đo không tụt.",
           "en": "Avoid electric pumps nearby; fix the cable at the collar."
-        },
-        {
-          "vi": "Tham khảo thêm: Mikkelsen & Green, «Piezometers in Fully Grouted Boreholes», FMGM Oslo 2003.",
-          "en": "Tham khảo thêm: Mikkelsen & Green, «Piezometers in Fully Grouted Boreholes», FMGM Oslo 2003."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.1, 4.2.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.1, 4.2."
         }
       ],
       "related": [
@@ -293,10 +269,6 @@
         {
           "vi": "Cáp đi trong rãnh nông, lấp vật liệu hạt nhỏ và đầm tay; đặt nút bentonite theo khoảng để nước không chảy dọc tuyến cáp; nơi xe chạy nhiều hoặc đất «gợn sóng» dùng cáp bọc giáp.",
           "en": "Shallow trenches, hand compaction, bentonite plugs along the cable, armoured cable in traffic areas."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.3.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.3."
         }
       ],
       "related": [
@@ -336,10 +308,6 @@
         {
           "vi": "Có thể để lại cần khoan hoặc thu hồi bằng đoạn cần 1,5 m có cánh chống xoay và ren trái (bộ chuyển LH/RH).",
           "en": "Rods can be left or retrieved with a left-hand thread section and reaction wings."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.4.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.4."
         }
       ],
       "related": [
@@ -377,7 +345,7 @@
       },
       "steps": [
         {
-          "vi": "Ví dụ tuyến tính (hướng dẫn hãng): R0 = 9082, R1 = 6749, G = −0,1795 kPa/digit → P = −0,1795 × (6749 − 9082) = 418,8 kPa ≈ 42,7 m cột nước ngọt.",
+          "vi": "Ví dụ tuyến tính: R0 = 9082, R1 = 6749, G = −0,1795 kPa/digit → P = −0,1795 × (6749 − 9082) = 418,8 kPa ≈ 42,7 m cột nước ngọt.",
           "en": "Linear example: 418.8 kPa ≈ 42.7 m water."
         },
         {
@@ -395,10 +363,6 @@
         {
           "vi": "Trong AitoMonitoring: công thức «Geokon tuyến tính» (G, K) hoặc «Geokon đa thức» (A, B; C tự tính từ R0) ở Thiết lập › Cảm biến.",
           "en": "In AitoMonitoring choose Geokon linear or polynomial."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1."
         }
       ],
       "related": [
@@ -446,10 +410,6 @@
         {
           "vi": "Piezometer thông hơi (vented, ví dụ Geokon 4500SV): tự loại ảnh hưởng khí áp, CHỈ hợp lý khi đặt trong giếng/ống đứng hở để đo mực nước; chôn trong đất thì thông hơi sẽ hiệu chỉnh quá mạnh và quá sớm.",
           "en": "Vented piezometers suit open wells only."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.2, 6.3.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.2, 6.3."
         }
       ],
       "related": [
@@ -484,10 +444,6 @@
         {
           "vi": "Đổi đơn vị áp lực thì đổi cả hiệu chỉnh nhiệt theo cùng hệ số.",
           "en": "Convert the correction with the same unit factor."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.4.1.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.4.1."
         }
       ],
       "related": [
@@ -527,10 +483,6 @@
         {
           "vi": "Trong AitoMonitoring: chọn đại lượng «Mực nước» của piezometer, nhập cao độ đặt đầu đo – máy chủ tính H = cao độ + P × 0,10197.",
           "en": "AitoMonitoring head option."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.1, 6.4.2.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 6.1.1, 6.4.2."
         }
       ],
       "related": [
@@ -568,10 +520,6 @@
         {
           "vi": "Số đọc chập chờn: kiểm tra dây chống nhiễu (shield) đã nối, đặt máy đọc cách đất (trên gỗ), tránh xa động cơ, máy phát, ăng-ten, cáp điện.",
           "en": "Unstable readings: shield, isolate readout, avoid noise sources."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.6, 4.7, 7.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 4.6, 4.7, 7."
         }
       ],
       "related": [
@@ -623,10 +571,6 @@
         {
           "vi": "Trong AitoMonitoring: tần số «M» hoặc số đọc bất thường → cảnh báo «Cần kiểm tra dữ liệu», không công bố giá trị kỹ thuật.",
           "en": "AitoMonitoring flags missing frequency and withholds engineering values."
-        },
-        {
-          "vi": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 7.",
-          "en": "Nguồn: GEOKON Model 4500 Series Vibrating Wire Piezometer – Instruction Manual – mục 7."
         }
       ],
       "related": [

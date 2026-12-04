@@ -87,6 +87,58 @@
     {
       "q": "nguyên lý dây rung đo áp lực",
       "want": "qt-vw-nguyen-ly"
+    },
+    {
+      "q": "cách buộc strain gauge vào thép trước khi đổ bê tông",
+      "want": "qt-sg-lap-dat"
+    },
+    {
+      "q": "strain gauge đọc ra âm là kéo hay nén",
+      "want": "qt-sg-cong-thuc"
+    },
+    {
+      "q": "hệ số lô của strain gauge dùng thế nào",
+      "want": "qt-sg-cong-thuc"
+    },
+    {
+      "q": "bù nhiệt cho strain gauge trong bê tông",
+      "want": "qt-sg-hieu-chinh-nhiet"
+    },
+    {
+      "q": "biến dạng do co ngót bê tông tách thế nào",
+      "want": "qt-sg-co-ngot-tu-bien"
+    },
+    {
+      "q": "đổi biến dạng ra lực dọc cọc",
+      "want": "qt-sg-co-ngot-tu-bien"
+    },
+    {
+      "q": "hộp áp lực đất đo ứng suất tổng hay hữu hiệu",
+      "want": "qt-epc-nguyen-ly"
+    },
+    {
+      "q": "tại sao hộp đo áp lực đất trong nền đắp chỉ báo rất nhỏ",
+      "want": "qt-epc-lap-dat"
+    },
+    {
+      "q": "tính áp lực đất từ số đọc",
+      "want": "qt-epc-cong-thuc"
+    },
+    {
+      "q": "số đọc crackmeter tăng là khe mở hay đóng",
+      "want": "qt-crack-cong-thuc"
+    },
+    {
+      "q": "hiệu chỉnh nhiệt cho đo nứt",
+      "want": "qt-crack-cong-thuc"
+    },
+    {
+      "q": "số đo nứt dao động theo ngày đêm",
+      "want": "qt-crack-lap-dat"
+    },
+    {
+      "q": "lắp đo nứt trên bê tông bằng neo",
+      "want": "qt-crack-lap-dat"
     }
   ]
 }

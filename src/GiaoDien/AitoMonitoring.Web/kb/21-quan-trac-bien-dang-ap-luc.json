@@ -1,0 +1,358 @@
+{
+  "module": "Quan trắc – strain gauge, áp lực đất, đo nứt/khe (đợt 1b, nguồn Geokon 4200/4800/4420)",
+  "items": [
+    {
+      "id": "qt-sg-lap-dat",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Strain gauge dây rung đặt trong bê tông: kiểm tra trước, buộc vào cốt thép, số đọc zero",
+        "en": "Embedment VW strain gauges: pre-checks, fixing to rebar, zero reading"
+      },
+      "keys": [
+        "strain gauge",
+        "lap strain gauge",
+        "do bien dang be tong",
+        "cam bien bien dang",
+        "buoc strain gauge vao cot thep",
+        "do ung suat be tong",
+        "4200",
+        "embedment strain gauge",
+        "kiem tra strain gauge"
+      ],
+      "answer": {
+        "vi": "Kiểm tra từng strain gauge trước khi lắp: tín hiệu mạnh, ổn định; nhiệt độ khớp nhiệt độ môi trường; ấn nhẹ hai đầu (không quá 2 kg) thấy số đọc tăng khi tăng căng; đo điện trở đỏ–đen ≈ 180 Ω (4200HT ≈ 120 Ω, 4202 ≈ 50 Ω) + điện trở cáp; dây bất kỳ với dây chống nhiễu > 2 MΩ. Lắp bằng hai miếng đệm và dây rút buộc song song cạnh thanh thép, hoặc treo bằng dây thép buộc giữa các thanh thép (quấn băng cao su chống trượt). Số đọc zero lấy ngay sau khi lắp, ở trạng thái tải đã biết (thường là không tải), sau khi nhiệt độ ổn định.",
+        "en": "Pre-check signal, temperature, end-block response (<2 kg), coil ≈180 Ω and >2 MΩ to shield. Tie to rebar with spacers or suspend with wire ties. Take the zero in a known load state after temperature stabilises."
+      },
+      "steps": [
+        {
+          "vi": "Không có cách biết biến dạng «thật» tuyệt đối – mọi số đo là THAY ĐỔI so với số đọc zero; ghi nhiệt độ và ghi chú hoạt động thi công mỗi lần đọc để giải thích biến động.",
+          "en": "All readings are changes from the zero; log temperature and construction activity each time."
+        },
+        {
+          "vi": "Bảo vệ cáp khi đổ, đầm bê tông: đi cáp dọc thép, tránh đầu dùi chạm trực tiếp cảm biến.",
+          "en": "Protect the cable during pouring and vibration."
+        }
+      ],
+      "related": [
+        "qt-sg-cong-thuc",
+        "qt-sg-hieu-chinh-nhiet"
+      ]
+    },
+    {
+      "id": "qt-sg-cong-thuc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Công thức tính biến dạng strain gauge dây rung (µε): hệ số lô B, G, đa thức",
+        "en": "VW strain gauge formulas (µε): batch factor, gauge factor, polynomial"
+      },
+      "keys": [
+        "cong thuc strain gauge",
+        "tinh bien dang",
+        "micro bien dang",
+        "microstrain",
+        "he so lo",
+        "batch factor",
+        "he so b g",
+        "bien dang keo nen",
+        "tinh bien dang tu digit",
+        "am la keo hay nen",
+        "strain gauge doc ra am",
+        "dau cua bien dang",
+        "duong la keo am la nen"
+      ],
+      "answer": {
+        "vi": "Cảm biến hiệu chuẩn theo lô, đọc bằng digit: Δε = (R1 − R0) × B × G (G – hệ số lý thuyết µε/digit, B – hệ số lô, ví dụ 0,96 × 3,304 cho 4200). Hiệu chuẩn riêng từng chiếc: Δε = G × (R1 − R0). Đa thức: ε = A·R² + B·R + C tính cho cả R0 và R1 rồi trừ nhau. DẤU: dương = KÉO, âm = NÉN. Đây là biến dạng «biểu kiến» – chưa tách ảnh hưởng nhiệt độ.",
+        "en": "Batch-calibrated (digits): Δε = (R1 − R0)·B·G. Individually calibrated: Δε = G(R1 − R0). Polynomial: evaluate at R0 and R1 and subtract. Positive = tension, negative = compression. This is apparent strain."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: trụ cầu, R0 = 710,4, R1 = 599,2 digit, B = 0,96, G = 3,179 → Δε = (599,2 − 710,4) × 0,96 × 3,179 = −339,4 µε (nén).",
+          "en": "Example: −339.4 µε compression."
+        },
+        {
+          "vi": "Ví dụ hiệu chuẩn riêng: R0 = 1995,1 µε, R1 = 2239,3 µε, G = 0,9622 → +235 µε (kéo). Trừ thẳng không hiệu chỉnh được 244,2 µε (lệch +3,9 % – thiên về báo lớn hơn).",
+          "en": "Individually calibrated example: +235 µε."
+        },
+        {
+          "vi": "Loại dải mở rộng (4200-ER): đa thức bậc 3 ε = A·R³ + B·R² + C·R + D.",
+          "en": "ER models: cubic polynomial."
+        },
+        {
+          "vi": "Trong AitoMonitoring: công thức «Geokon 4200» với B, G, C1 (hệ số nhiệt cảm biến).",
+          "en": "AitoMonitoring: Geokon 4200 formula."
+        }
+      ],
+      "related": [
+        "qt-sg-hieu-chinh-nhiet"
+      ]
+    },
+    {
+      "id": "qt-sg-hieu-chinh-nhiet",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Strain gauge: biến dạng do tải (đã bù nhiệt) và biến dạng thực tế của bê tông",
+        "en": "Strain gauges: load-related strain vs actual strain (temperature effects)"
+      },
+      "keys": [
+        "bu nhiet strain gauge",
+        "bien dang do tai",
+        "bien dang thuc",
+        "he so gian no nhiet",
+        "c1 c2",
+        "nhiet do anh huong bien dang",
+        "load related strain",
+        "actual strain",
+        "bu nhiet cho strain gauge",
+        "hieu chinh nhiet strain gauge"
+      ],
+      "answer": {
+        "vi": "Dây thép của cảm biến và bê tông giãn nở nhiệt khác nhau. Biến dạng DO TẢI (dùng để suy ứng suất): ε_tải = Δε + (T1 − T0)(C1 − C2). Biến dạng THỰC (như thước đo được): ε_thực = Δε + (T1 − T0)·C1. C1 – hệ số giãn nở của cảm biến = 12,2 µε/°C (4200-ER: 10,6); C2 – của bê tông ≈ 10 µε/°C (nên dùng giá trị thí nghiệm của chính bê tông).",
+        "en": "Load-related strain: ε = Δε + (T1−T0)(C1−C2); actual strain: ε = Δε + (T1−T0)·C1; C1 = 12.2 µε/°C (ER 10.6), C2 ≈ 10 µε/°C for concrete."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: Δε = −339,4 µε, T0 = 20 °C, T1 = 30 °C → ε_tải = −339,4 + 10 × (12,2 − 10) = −317,4 µε; ε_thực = −339,4 + 10 × 12,2 = −217,4 µε.",
+          "en": "Example: −317.4 and −217.4 µε."
+        },
+        {
+          "vi": "Luôn ghi nhiệt độ cùng mỗi số đọc.",
+          "en": "Always record temperature."
+        }
+      ],
+      "related": [
+        "qt-sg-cong-thuc",
+        "qt-sg-co-ngot-tu-bien"
+      ]
+    },
+    {
+      "id": "qt-sg-co-ngot-tu-bien",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Co ngót, từ biến, nở tự sinh của bê tông và cách đổi biến dạng ra lực",
+        "en": "Shrinkage, creep, autogenous growth and converting strain to load"
+      },
+      "keys": [
+        "co ngot be tong",
+        "tu bien",
+        "creep",
+        "shrinkage",
+        "cam bien khong ung suat",
+        "no stress",
+        "bien dang khong do tai",
+        "doi bien dang ra luc",
+        "tinh luc tu bien dang",
+        "cap strain gauge coc",
+        "mo dun dan hoi"
+      ],
+      "answer": {
+        "vi": "Bê tông co ngót khi mất nước, trương nở khi hút nước – có thể vài trăm µε không liên quan tải. Cách tách: đúc một strain gauge trong khối bê tông KHÔNG chịu tải nhưng cùng điều kiện ẩm (cảm biến «không ứng suất») và dùng số đo của nó để hiệu chỉnh. Từ biến: dưới tải không đổi biến dạng vẫn tăng dần – dễ nhầm là tải tăng. Nở tự sinh (bê tông cũ phản ứng kiềm–cốt liệu) ngược chiều từ biến, khó định lượng. Đổi biến dạng ra lực: L = E × ε × A (E – mô đun đàn hồi, A – diện tích tiết diện).",
+        "en": "Shrinkage/swelling can reach several hundred µε; correct with an unloaded \"no-stress\" gauge. Creep grows strain under constant load; autogenous growth is the opposite. Load = E·ε·A."
+      },
+      "steps": [
+        {
+          "vi": "Cọc bê tông: lắp strain gauge THÀNH CẶP hai bên trục trung hòa, lấy trung bình để khử uốn; thêm một cặp gần đầu cọc để xác định mô đun bê tông.",
+          "en": "Piles: install in pairs either side of the neutral axis; a pair near the top gives the modulus."
+        },
+        {
+          "vi": "Định lượng từ biến: đúc cảm biến trong mẫu bê tông giữ tải bằng lò xo trong khung gia tải.",
+          "en": "Creep can be quantified with spring-loaded lab specimens."
+        },
+        {
+          "vi": "Trong AitoMonitoring: khai «Cảm biến không ứng suất» làm cặp với strain gauge (Dam Safe) để tách biến dạng không do tải.",
+          "en": "AitoMonitoring pairs strain gauges with a no-stress gauge."
+        }
+      ],
+      "related": [
+        "qt-sg-hieu-chinh-nhiet"
+      ]
+    },
+    {
+      "id": "qt-epc-nguyen-ly",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hộp đo áp lực đất (total pressure cell): nguyên lý, ứng suất tổng – hữu hiệu, sai số đo",
+        "en": "Earth (total) pressure cells: principle, total vs effective stress, registration errors"
+      },
+      "keys": [
+        "ap luc dat",
+        "hop do ap luc dat",
+        "pressure cell",
+        "total pressure cell",
+        "ung suat tong",
+        "ung suat huu hieu",
+        "terzaghi",
+        "ty le day",
+        "cell do ap luc",
+        "do ap luc dat len tuong"
+      ],
+      "answer": {
+        "vi": "Hộp đo áp lực đất gồm hai tấm thép mỏng hàn kín chu vi, khe giữa chứa dầu; áp lực đất ép hai tấm làm tăng áp dầu, cảm biến áp lực (dây rung) đo áp dầu. Hộp đo ỨNG SUẤT TỔNG σ (cả đất và nước lỗ rỗng) – muốn có ứng suất hữu hiệu phải đặt piezometer đo u cùng chỗ: σ' = σ − u (Terzaghi). Hộp cần mỏng và cứng, tỷ lệ bề rộng/chiều dày ≥ 20:1.",
+        "en": "Two welded plates with fluid; a VW transducer reads the fluid pressure. Cells measure TOTAL stress; add a piezometer for effective stress σ' = σ − u. Use thin stiff cells, aspect ratio ≥ 20:1."
+      },
+      "steps": [
+        {
+          "vi": "Sai số do độ cứng tương đối: hộp cứng hơn đất → đo LỚN hơn ứng suất thực (đất càng chặt càng lệch nhiều); hộp mềm hơn đất (đất rất cứng) → ứng suất «bắc cầu» vòng qua hộp → đo NHỎ hơn.",
+          "en": "Stiffer cell than soil over-registers; softer under-registers due to arching."
+        },
+        {
+          "vi": "Đặt nằm ngang đo ứng suất đứng; đặt đứng đo ứng suất ngang vuông góc mặt hộp; có thể đặt nghiêng 45°.",
+          "en": "Orientation determines the stress component."
+        }
+      ],
+      "related": [
+        "qt-epc-lap-dat",
+        "qt-epc-cong-thuc"
+      ]
+    },
+    {
+      "id": "qt-epc-lap-dat",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lắp hộp đo áp lực đất trong nền đắp: vì sao hay hỏng và phương pháp vữa yếu",
+        "en": "Installing earth pressure cells in fills: common failure and the weak-grout method"
+      },
+      "keys": [
+        "lap hop ap luc dat",
+        "lap pressure cell",
+        "hop ap luc dat do sai",
+        "hop ap luc dat chi bao rat nho",
+        "vua yeu",
+        "pinch tube",
+        "ong ep",
+        "lap cell trong nen dap",
+        "chi bao rat nho",
+        "ap luc dat bao nho",
+        "hop ap luc dat bao sai",
+        "hop ap luc dat khong tang"
+      ],
+      "answer": {
+        "vi": "Đo áp lực trong đất đắp thường thất bại vì: ứng suất trong đất đắp vốn không đều; và quanh hộp dễ hình thành vùng đất mịn, đầm kém (sợ làm hỏng hộp). Mưa và rung làm khe rỗng dưới hộp lớn dần, hộp «tách» khỏi đất, ứng suất đi vòng qua hộp → hộp chỉ báo áp lực rất nhỏ và hầu như không đổi khi tải tăng. Cách khắc phục đã dùng thành công – đúc hộp trong vữa yếu: khi đắp cao hơn vị trí lắp 1 m, đào hố sâu 1 m mái 45° và rãnh cáp; đặt hộp (loại có ống ép – pinch tube) trên lớp vữa cát–xi măng không co ngót, cố định bằng tai; lấp 300 mm bê tông yếu theo lớp 100 mm, đầm dùi; sau 24 giờ bóp ống ép tới khi số đọc bắt đầu thay đổi (tái tiếp xúc); rồi lấp hố bằng chính vật liệu đắp, đầm lớp 250 mm.",
+        "en": "Cells in fills often decouple (poor compaction, voids grow) and read very low. Weak-grout method: 1 m deep pocket with 45° sides, cells on non-shrink grout, 300 mm weak concrete in 100 mm lifts, pinch tubes squeezed after 24 h until readings change, then backfill in 250 mm lifts."
+      },
+      "steps": [
+        {
+          "vi": "BẮT BUỘC lấy số đọc ban đầu ở tải bằng 0 khi hộp đã đặt vào vị trí, TRƯỚC khi lấp đất / đổ bê tông, ghi kèm khí áp và nhiệt độ.",
+          "en": "Initial zero-load readings in position, before covering, with barometer and temperature."
+        }
+      ],
+      "related": [
+        "qt-epc-nguyen-ly"
+      ]
+    },
+    {
+      "id": "qt-epc-cong-thuc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Công thức tính áp lực hộp đo áp lực đất dây rung",
+        "en": "Earth pressure cell pressure calculation"
+      },
+      "keys": [
+        "cong thuc ap luc dat",
+        "tinh ap luc dat",
+        "cong thuc pressure cell",
+        "he so g hop ap luc"
+      ],
+      "answer": {
+        "vi": "P = (R1 − R0) × G – R0 số đọc zero tại hiện trường (tải 0), R1 số đọc hiện tại, G hệ số hiệu chuẩn tuyến tính trên phiếu (digit tỷ lệ thuận với áp lực). Sau đó có thể hiệu chỉnh nhiệt độ K(T1 − T0) và khí áp (cảm biến kín) như piezometer.",
+        "en": "P = (R1 − R0)·G, then optional temperature K(T1−T0) and barometric corrections."
+      },
+      "steps": [
+        {
+          "vi": "Trong AitoMonitoring: loại «Pressure Cell – áp lực nền đắp», công thức Geokon tuyến tính; Dữ liệu đo «Áp lực đất».",
+          "en": "AitoMonitoring: Pressure Cell type, Earth Pressure term."
+        }
+      ],
+      "related": [
+        "qt-epc-nguyen-ly",
+        "qt-pz-hieu-chinh-khi-ap"
+      ]
+    },
+    {
+      "id": "qt-crack-cong-thuc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đo nứt / khe dây rung (crackmeter, jointmeter): công thức chuyển vị và hiệu chỉnh nhiệt",
+        "en": "VW crackmeters and jointmeters: displacement formula and temperature correction"
+      },
+      "keys": [
+        "cong thuc do nut",
+        "crackmeter",
+        "do khe",
+        "jointmeter",
+        "tinh do mo khe",
+        "tinh chuyen vi khe",
+        "he so k crackmeter",
+        "chuyen vi khe nhiet",
+        "4420",
+        "do mo rong vet nut"
+      ],
+      "answer": {
+        "vi": "D = G × (R1 − R0) (G mm/digit). Số đọc TĂNG = khe/vết nứt MỞ RỘNG. Đa thức: D = A·R1² + B·R1 + C với C = −(A·R0² + B·R0). Hệ số nhiệt rất nhỏ nên thường không cần hiệu chỉnh; khi nhiệt độ thay đổi > 10 °C hoặc cần độ chính xác cao: Tcorr = K × (T1 − T0), CỘNG vào D, trong đó K phụ thuộc vị trí trục: K = (R1 × M + B) × G, M và B theo hành trình cảm biến.",
+        "en": "D = G(R1 − R0); increasing reading = opening. Polynomial with C from R0. Temperature: Tcorr = K(T1−T0), K = (R1·M + B)·G with M, B per stroke."
+      },
+      "steps": [
+        {
+          "vi": "Ví dụ: R0 = 4200, R1 = 6000, G = 0,01211 mm/digit → D = 21,79 mm (mở); đa thức A = 4,1548·10⁻⁸, B = 0,01173 → C = −49,999, D = 21,88 mm.",
+          "en": "Examples: 21.79 / 21.88 mm."
+        },
+        {
+          "vi": "Bảng M / B (Geokon 4420): 12 mm: 0,000375 / 1,08 · 25 mm: 0,000369 / 0,572 · 50 mm: 0,000376 / 0,328 · 100 mm: 0,000398 / 0,0864 · 150 mm: 0,000384 / −0,3482.",
+          "en": "M/B table by stroke."
+        },
+        {
+          "vi": "Trong AitoMonitoring: «Geokon khe nối» (G, M, B, L) cho loại Displacement Transducer; Dữ liệu đo «Chuyển vị khe nhiệt».",
+          "en": "AitoMonitoring: Geokon joint formula; Joint Movement term."
+        }
+      ],
+      "related": [
+        "qt-crack-lap-dat"
+      ]
+    },
+    {
+      "id": "qt-crack-lap-dat",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lắp đo nứt / khe trên bề mặt bê tông, đá, thép: neo, che nắng, chống sét",
+        "en": "Installing surface crackmeters: anchors, sun shading, surge protection"
+      },
+      "keys": [
+        "lap crackmeter",
+        "lap do nut",
+        "neo crackmeter",
+        "lap do khe tren be tong",
+        "che nang cam bien",
+        "gia tri do nut dao dong theo ngay",
+        "nut nhiet ngay dem",
+        "dao dong theo ngay dem",
+        "do nut dao dong",
+        "so do nut thay doi theo ngay"
+      ],
+      "answer": {
+        "vi": "Có ba kiểu neo: đế hàn (kết cấu thép), neo nở đóng (drop-in, bê tông/đá phải chắc) và neo chôn vữa (bê tông/đá). Đặt hai neo đúng khoảng cách lắp theo hướng dịch chuyển dự kiến (mở hay đóng) để còn đủ hành trình. Cảm biến có hệ số giãn nở như thép: nếu cảm biến và kết cấu cùng nhiệt độ thì không cần hiệu chỉnh – nhưng nắng chiếu trực tiếp làm cảm biến nóng khác kết cấu, số đo dao động theo ngày – cần che bằng xốp polystyrene hoặc bông thủy tinh.",
+        "en": "Anchors: weldable (steel), drop-in (sound concrete/rock), groutable. Set spacing for the expected movement direction. Shade from direct sun with insulation to avoid daily thermal swings. Use surge protection."
+      },
+      "steps": [
+        {
+          "vi": "Nơi hay có sét: dùng mô-đun chống sét (ví dụ Geokon 4999-12L) tại hộp đầu cáp.",
+          "en": "Surge module where lightning is a concern."
+        },
+        {
+          "vi": "Bảo vệ cơ học bằng hộp che; chống ăn mòn ở môi trường ẩm/mặn.",
+          "en": "Mechanical cover and corrosion protection."
+        }
+      ],
+      "related": [
+        "qt-crack-cong-thuc"
+      ]
+    }
+  ]
+}

@@ -35,7 +35,9 @@ public static class DataEndpoints
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
-            var counts = await db.IngestSamples.AsNoTracking().Where(s => s.ProjectId == projectId)
+            // lọc theo phép đo của dự án → dùng chỉ mục ix_sample_ledger_measurement (đọc riêng chỉ mục), không quét bảng 782 MB (website chậm 04/12/2026)
+            var pmids = await db.Measurements.AsNoTracking().Where(m => m.ProjectId == projectId).Select(m => m.MeasurementId).ToListAsync(ct);
+            var counts = await db.IngestSamples.AsNoTracking().Where(s => pmids.Contains(s.MeasurementId))
                 .GroupBy(s => new { s.MeasurementId, s.Status })
                 .Select(x => new { x.Key.MeasurementId, x.Key.Status, N = x.LongCount(), Last = x.Max(s => s.MeasuredAt) })
                 .ToListAsync(ct);

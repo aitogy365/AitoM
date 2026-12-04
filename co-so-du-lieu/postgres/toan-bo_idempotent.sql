@@ -6187,3 +6187,21 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261204101454_PERF_001_ChiMucSoMauTheoPhepDo') THEN
+    CREATE INDEX ix_sample_ledger_measurement ON ingest.sample_ledger (measurement_id, status, measured_at) INCLUDE (server_received_at);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261204101454_PERF_001_ChiMucSoMauTheoPhepDo') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261204101454_PERF_001_ChiMucSoMauTheoPhepDo', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

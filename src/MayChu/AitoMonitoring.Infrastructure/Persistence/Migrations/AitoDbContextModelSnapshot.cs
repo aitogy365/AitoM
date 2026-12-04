@@ -3721,6 +3721,11 @@ namespace AitoMonitoring.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId", "MeasuredAt")
                         .HasDatabaseName("ix_sample_ledger_project_id_measured_at");
 
+                    b.HasIndex("MeasurementId", "Status", "MeasuredAt")
+                        .HasDatabaseName("ix_sample_ledger_measurement");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("MeasurementId", "Status", "MeasuredAt"), new[] { "ServerReceivedAt" });
+
                     b.HasIndex("SourceIdentityId", "SourceSampleId", "SignalSourceId", "MeasurementId")
                         .IsUnique()
                         .HasDatabaseName("ux_sample_identity");

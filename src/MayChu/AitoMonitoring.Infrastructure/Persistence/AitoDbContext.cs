@@ -189,6 +189,8 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.SourceIdentityId, x.SourceSampleId, x.SignalSourceId, x.MeasurementId })
                 .IsUnique().HasDatabaseName("ux_sample_identity");
             e.HasIndex(x => new { x.ProjectId, x.MeasuredAt });
+            // 04/12/2026 (website chậm): mọi truy vấn «số đo mới nhất / đếm mẫu theo phép đo» trước quét toàn bảng 782 MB – chỉ mục gọn, đọc riêng chỉ mục
+            e.HasIndex(x => new { x.MeasurementId, x.Status, x.MeasuredAt }).IncludeProperties(x => x.ServerReceivedAt).HasDatabaseName("ix_sample_ledger_measurement");
             e.Property(x => x.PayloadHash).HasMaxLength(64).IsFixedLength();
             e.HasOne<IngestBatchJournal>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
         });

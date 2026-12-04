@@ -1454,3 +1454,19 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .stack-list tr.pick.on td { background: var(--brand-soft); font-weight: 600; }
 .stack-list tr.pick.on td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
 .stack-detail { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* Dữ liệu – căn chỉnh theo check.docx (chủ dự án 04/12/2026): 3 ô trên căn giữa, «Vẽ thêm» dạng check list, ⚙ mở từ nhóm biểu tượng của biểu đồ */
+.dh-top3 .dh-boxh { text-align: center; }
+.dh-top3 > .dh-box:first-child, .dh-top3 > .dh-box-report { align-items: center; justify-content: center; text-align: center; }
+.dh-top3 > .dh-box-report button { align-self: center; }
+.dh-top3 > .dh-box:first-child .dh-project { text-align: center; text-align-last: center; }
+.dh-draw { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dh-draw-btn { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: var(--r-ctl); padding: 4px 12px; font-weight: 600; cursor: pointer; }
+.dh-draw-btn:hover, .dh-draw-btn.on { border-color: var(--brand); }
+.dh-draw-n { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--brand); color: #fff; font-size: var(--fs-cap); text-align: center; }
+.dh-draw-sel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh-draw-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 10px 12px; min-width: 280px; display: flex; flex-direction: column; gap: 8px; }
+.dh-draw-group { display: flex; flex-direction: column; gap: 6px; }
+.dh-draw-gh { font-size: var(--fs-cap); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 4px; border-top: 1px solid var(--line); }
+.dh-set-float { margin-left: auto; }
+.dh-set-float .dh-set-pop { top: 4px; }
+.rail-proj { opacity: .7; font-weight: 400; }

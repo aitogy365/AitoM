@@ -38,8 +38,8 @@
         "ve them"
       ],
       "answer": {
-        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Vẽ thêm» (dòng ngay trên biểu đồ) bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) mặc định ẨN để đồ thị gọn: bấm nút «💧 Mực nước hồ · Hiện» ở cuối dòng «Vẽ thêm» để vẽ đường nét đứt mảnh màu xanh mòng két ở trục phải (phóng to/thu nhỏ đồng bộ), bấm lại «Ẩn» để tắt – lựa chọn được nhớ cho lần sau; chưa có cảm biến thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
-        "en": "Dots with smooth lines; gaps shaded. «Also plot» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type. The project reservoir water level is hidden by default – the «💧 Reservoir water level · Show» button at the end of the «Also plot» row draws it as a thin dashed line on the right axis (click again to hide). ⚙ Settings; top-right icons zoom, restore, export PNG."
+        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Nút «Vẽ thêm ▾» phía trên biểu đồ mở một danh sách đánh dấu: các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz) và đường tham chiếu Mực nước hồ – tích / bỏ tích là đồ thị cập nhật ngay (mỗi đại lượng một màu, nét đứt, trục riêng; mực nước hồ nét đứt mảnh ở trục phải). So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo» – khi so sánh, bảng tóm tắt ẩn đi để biểu đồ rõ, xem số liệu ở thẻ «Bảng số liệu». Nhóm biểu tượng góc phải biểu đồ: phóng vùng, trở lại, khôi phục, xuất ảnh PNG và ⚙ Cài đặt biểu đồ (đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, độ dày nét – nhớ cho lần sau).",
+        "en": "Dots with smooth lines; gaps shaded. «Also plot ▾» opens a checklist of the point's other quantities and the reservoir level reference. Compare up to 10 sensors (summary table moves to the Table tab). Chart top-right icons: zoom, back, restore, PNG export and ⚙ chart settings."
       },
       "steps": [
         {
@@ -108,8 +108,8 @@
         "bieu do khong hien muc nuoc ho"
       ],
       "answer": {
-        "vi": "Thiết lập dự án › Bước 4 · Cảm biến: ô «💧 Cảm biến Mực nước hồ của dự án» ở đầu trang – chọn một cảm biến trong danh mục cảm biến của dự án (thường là cảm biến đo mực nước thượng lưu). Dự án chỉ có MỘT cảm biến mực nước hồ: chọn cảm biến khác thì cảm biến cũ tự trả về đại lượng gợi ý của loại nó. Cảm biến được chọn có nhãn 💧 trong bảng. Bấm «Lưu» ở bước cuối; sau đó màn Dữ liệu có nút «💧 Mực nước hồ» để hiện/ẩn đường mực nước hồ ở trục phải.",
-        "en": "Project setup › Step 4 · Sensors: «💧 Project reservoir water level sensor» at the top – pick one sensor from the project list. Only one per project. Save at the last step; the Data screen then has a «💧 Reservoir water level» button to show/hide it on the right axis."
+        "vi": "Thiết lập dự án › Bước 4 · Cảm biến: ô «💧 Cảm biến Mực nước hồ của dự án» ở đầu trang – chọn một cảm biến trong danh mục cảm biến của dự án (thường là cảm biến đo mực nước thượng lưu). Dự án chỉ có MỘT cảm biến mực nước hồ: chọn cảm biến khác thì cảm biến cũ tự trả về đại lượng gợi ý của loại nó. Cảm biến được chọn có nhãn 💧 trong bảng. Bấm «Lưu» ở bước cuối; sau đó trên biểu đồ màn Dữ liệu, mở «Vẽ thêm ▾» và tích «Mực nước hồ» để vẽ đường mực nước hồ ở trục phải.",
+        "en": "Project setup › Step 4 · Sensors: «💧 Project reservoir water level sensor» at the top – pick one sensor from the project list. Only one per project. Save at the last step; then tick «Reservoir water level» under «Also plot ▾» on the Data chart."
       },
       "steps": [
         {
@@ -154,6 +154,31 @@
       "answer": {
         "vi": "Bản đồ dùng MỘT kiểu thẻ cho mọi điểm đo: bảng cảm biến (mã, loại, cao độ đầu đo, giá trị gần nhất) và bên dưới là trạng thái của cảm biến đang chọn (số đo gần nhất, cảnh báo, kết nối, độ mới) cùng nút «Xem chi tiết» / «Xem dữ liệu». Điểm đơn: bảng 1 dòng, đã chọn sẵn. Các cảm biến trùng hoặc gần trùng vị trí (ví dụ 5 đầu đo trong một lỗ khoan ở các độ sâu khác nhau) có nhãn chung «LK1 · 5 cảm biến»; bấm vào đó, bảng liệt kê đủ cảm biến, xếp từ nông đến sâu, dấu ⚠ nếu đang vượt ngưỡng – bấm một dòng để xem trạng thái và mở dữ liệu của đúng cảm biến đó, ngay trong cùng thẻ.",
         "en": "The Map uses ONE card for every monitoring point: a sensor table (code, type, tip elevation, latest value) with the selected sensor status and «Details» / «View data» below. A single point shows one pre-selected row; sensors sharing a position (e.g. 5 tips in a borehole) are labelled «LK1 · 5 sensors» and listed shallow to deep – click a row to see that sensor in the same card."
+      }
+    },
+    {
+      "id": "ban-do-tat-ca-du-an",
+      "kind": "task",
+      "route": "ban-do",
+      "role": "all",
+      "title": {
+        "vi": "Theo dõi cảnh báo của TẤT CẢ dự án trên một bản đồ (quản trị, khách nhiều dự án)",
+        "en": "Monitor alarms of ALL projects on one map"
+      },
+      "keys": [
+        "tat ca du an",
+        "nhieu du an canh bao",
+        "du an nao dang canh bao",
+        "theo doi toan he thong",
+        "quan tri xem toan bo",
+        "khach quan ly nhieu du an",
+        "ban do tat ca du an",
+        "3 du an cung canh bao",
+        "all projects map"
+      ],
+      "answer": {
+        "vi": "Bản đồ › ô chọn dự án › «★ Tất cả dự án» (mặc định khi tài khoản xem từ 2 dự án trở lên): mỗi dự án là một chấm tại vị trí dự án; dự án đang có cảm biến vượt ngưỡng đổi màu theo cấp (vàng / cam / đỏ), nhấp nháy, nhãn ghi số cảm biến cảnh báo. Bấm một dự án để xem thẻ: số cảm biến vượt ngưỡng, bảng cảm biến (mã, giá trị, mức) – bấm dòng để mở số liệu – và nút «Mở dự án trên bản đồ» / «Xem dữ liệu». Ô chọn dự án ở Bản đồ và màn Dữ liệu đánh dấu ⚠ (số cảm biến) trước dự án đang cảnh báo; cột Tổng quan bên phải ghi kèm mã dự án của từng cảm biến cảnh báo.",
+        "en": "Map › project selector › «★ All projects» (default for accounts with 2+ projects): one dot per project, coloured and pulsing by active alarm level. Click a project for its alarm sensors and «Open project on map» / «View data». Selectors mark alarm projects with ⚠."
       }
     }
   ]

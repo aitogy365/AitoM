@@ -17,8 +17,12 @@ export function saveSettings(s: DSettings) { try { localStorage.setItem(KEY, JSO
 
 // Bảng màu đã kiểm (dataviz) cho tới 10 chuỗi chính; mực nước hồ luôn một màu xanh nước nhạt riêng, không trùng chuỗi chính.
 /** Bảng cài đặt biểu đồ (mở bằng nút ⚙): mỗi thay đổi áp dụng ngay và nhớ cho lần sau. */
-export function ChartSettings({ value, onChange }: { value: DSettings; onChange: (s: DSettings) => void }) {
-  const [open, setOpen] = useState(false)
+export function ChartSettings({ value, onChange, open: openP, onOpenChange }: { value: DSettings; onChange: (s: DSettings) => void
+  /** Điều khiển từ ngoài (mở bằng biểu tượng ⚙ trong nhóm công cụ của biểu đồ) – khi đó không vẽ nút riêng. */ open?: boolean; onOpenChange?: (o: boolean) => void }) {
+  const [openS, setOpenS] = useState(false)
+  const controlled = openP !== undefined
+  const open = controlled ? openP : openS
+  const setOpen = (o: boolean | ((x: boolean) => boolean)) => { const v = typeof o === 'function' ? o(open) : o; if (controlled) onOpenChange?.(v); else setOpenS(v) }
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -28,8 +32,8 @@ export function ChartSettings({ value, onChange }: { value: DSettings; onChange:
   const set = (p: Partial<DSettings>) => { const n = { ...value, ...p }; onChange(n); saveSettings(n) }
   const chk = (k: keyof DSettings, label: string) => <label className="dh-set-row"><input type="checkbox" checked={!!value[k]}
     onChange={e => set({ [k]: e.target.checked } as Partial<DSettings>)} /> {label}</label>
-  return <div className="dh-set" ref={box}>
-    <button type="button" className="small" aria-expanded={open} onClick={() => setOpen(o => !o)} title={tx('Cài đặt biểu đồ')} aria-label={tx('Cài đặt biểu đồ')}>⚙</button>
+  return <div className={'dh-set' + (controlled ? ' dh-set-float' : '')} ref={box}>
+    {!controlled && <button type="button" className="small" aria-expanded={open} onClick={() => setOpen(o => !o)} title={tx('Cài đặt biểu đồ')} aria-label={tx('Cài đặt biểu đồ')}>⚙</button>}
     {open && <div className="dh-set-pop" role="dialog" aria-label={tx('Cài đặt biểu đồ')}>
       {chk('smooth', tx('Đường nối làm trơn'))}
       {chk('dots', tx('Hiện chấm điểm đo'))}

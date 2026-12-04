@@ -83,6 +83,18 @@
     {
       "q": "chọn cảm biến ở độ sâu khác nhau trên bản đồ",
       "want": "ban-do-cam-bien-trung-vi-tri"
+    },
+    {
+      "q": "dự án nào đang cảnh báo",
+      "want": "ban-do-tat-ca-du-an"
+    },
+    {
+      "q": "quản trị theo dõi toàn bộ hệ thống",
+      "want": "ban-do-tat-ca-du-an"
+    },
+    {
+      "q": "xem tất cả dự án trên bản đồ",
+      "want": "ban-do-tat-ca-du-an"
     }
   ]
 }

@@ -26,8 +26,9 @@ const EXTRA_COLORS = ['#7a5af8', '#0e9f6e', '#d97706', '#db2777']
  * đại lượng thêm của điểm đo (nhiệt độ, mực nước…) mỗi đơn vị một trục; MỰC NƯỚC HỒ của dự án ở trục phải, cùng trục thời gian nên phóng to/thu nhỏ đồng bộ;
  * cài đặt (trơn/gấp khúc, chấm, tô nền, trục từ 0, mực nước hồ, độ dày nét) lưu trong trình duyệt; xuất ảnh PNG; khoảng thiếu số liệu tô nền, không nối.
  */
-export function DataChart({ series, tz, settings, fileName }: { series: DSeries[]; tz: string; settings: DSettings; fileName: string }) {
+export function DataChart({ series, tz, settings, fileName, onSettings }: { series: DSeries[]; tz: string; settings: DSettings; fileName: string; onSettings?: () => void }) {
   const el = useRef<HTMLDivElement>(null)
+  const onSet = useRef(onSettings); onSet.current = onSettings
   const dark = useDarkScheme()
   useEffect(() => {
     if (!el.current) return
@@ -94,6 +95,9 @@ export function DataChart({ series, tz, settings, fileName }: { series: DSeries[
           dataZoom: { yAxisIndex: 'none', title: { zoom: tx('Phóng to vùng'), back: tx('Trở lại') } },
           restore: { title: tx('Khôi phục') },
           saveAsImage: { title: tx('Xuất ảnh PNG'), name: fileName, pixelRatio: 2, backgroundColor: c.bg },
+          // cài đặt biểu đồ nằm CÙNG nhóm biểu tượng góc phải (ảnh check.docx 04/12/2026 – bỏ nút ⚙ rời phía trên)
+          mySettings: { show: !!onSet.current, title: tx('Cài đặt biểu đồ'), onclick: () => onSet.current?.(),
+            icon: 'path://M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.2h-4l-.3 2.7a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.3 2.7h4l.3-2.7a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z' },
         } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? fmt(p.value) : so3(p.value) } },
         valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },

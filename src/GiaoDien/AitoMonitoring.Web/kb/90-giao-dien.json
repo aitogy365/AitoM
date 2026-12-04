@@ -9649,6 +9649,64 @@
    ]
   },
   {
+   "id": "ui-luu-luong-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Lưu lượng",
+    "en": "Flow"
+   },
+   "keys": [
+    "Lưu lượng",
+    "Flow"
+   ],
+   "answer": {
+    "vi": "«Lưu lượng» nằm ở Dữ liệu.",
+    "en": "\"Flow\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Lưu lượng",
+     "say": {
+      "vi": "Đây là «Lưu lượng» (Dữ liệu).",
+      "en": "This is \"Flow\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-luu-luong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Lưu lượng",
+    "en": "Flow"
+   },
+   "keys": [
+    "Lưu lượng",
+    "Flow"
+   ],
+   "answer": {
+    "vi": "«Lưu lượng» nằm ở Bản đồ.",
+    "en": "\"Flow\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Lưu lượng",
+     "say": {
+      "vi": "Đây là «Lưu lượng» (Bản đồ).",
+      "en": "This is \"Flow\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-thiet-bi-dang-ket-noi-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -10055,30 +10113,30 @@
    ]
   },
   {
-   "id": "ui-cap-nhat-du-lieu",
+   "id": "ui-gia-tri-hien-tai-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Cập nhật",
-    "en": "Updated"
+    "vi": "Giá trị hiện tại ·",
+    "en": "Current value ·"
    },
    "keys": [
-    "Cập nhật",
-    "Updated"
+    "Giá trị hiện tại ·",
+    "Current value ·"
    ],
    "answer": {
-    "vi": "«Cập nhật» nằm ở Dữ liệu.",
-    "en": "\"Updated\" is on Data."
+    "vi": "«Giá trị hiện tại ·» nằm ở Dữ liệu.",
+    "en": "\"Current value ·\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Cập nhật",
+     "text": "Giá trị hiện tại ·",
      "say": {
-      "vi": "Đây là «Cập nhật» (Dữ liệu).",
-      "en": "This is \"Updated\" (Data)."
+      "vi": "Đây là «Giá trị hiện tại ·» (Dữ liệu).",
+      "en": "This is \"Current value ·\" (Data)."
      }
     }
    ]
@@ -10200,117 +10258,30 @@
    ]
   },
   {
-   "id": "ui-ve-them-du-lieu",
+   "id": "ui-tham-chieu-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Vẽ thêm",
-    "en": "Also plot:"
+    "vi": "Tham chiếu",
+    "en": "Reference"
    },
    "keys": [
-    "Vẽ thêm",
-    "Also plot:"
+    "Tham chiếu",
+    "Reference"
    ],
    "answer": {
-    "vi": "«Vẽ thêm» nằm ở Dữ liệu.",
-    "en": "\"Also plot:\" is on Data."
+    "vi": "«Tham chiếu» nằm ở Dữ liệu.",
+    "en": "\"Reference\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Vẽ thêm",
+     "text": "Tham chiếu",
      "say": {
-      "vi": "Đây là «Vẽ thêm» (Dữ liệu).",
-      "en": "This is \"Also plot:\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-diem-do-khong-co-dai-luong-khac-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "điểm đo không có đại lượng khác",
-    "en": "no other quantities for this point"
-   },
-   "keys": [
-    "điểm đo không có đại lượng khác",
-    "no other quantities for this point"
-   ],
-   "answer": {
-    "vi": "«điểm đo không có đại lượng khác» nằm ở Dữ liệu.",
-    "en": "\"no other quantities for this point\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "điểm đo không có đại lượng khác",
-     "say": {
-      "vi": "Đây là «điểm đo không có đại lượng khác» (Dữ liệu).",
-      "en": "This is \"no other quantities for this point\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-cam-bien-muc-nuoc-ho-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa có cảm biến «Mực nước hồ»",
-    "en": "No «Reservoir Water Level» sensor"
-   },
-   "keys": [
-    "Chưa có cảm biến «Mực nước hồ»",
-    "No «Reservoir Water Level» sensor"
-   ],
-   "answer": {
-    "vi": "«Chưa có cảm biến «Mực nước hồ»» nằm ở Dữ liệu.",
-    "en": "\"No «Reservoir Water Level» sensor\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa có cảm biến «Mực nước hồ»",
-     "say": {
-      "vi": "Đây là «Chưa có cảm biến «Mực nước hồ»» (Dữ liệu).",
-      "en": "This is \"No «Reservoir Water Level» sensor\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-chon-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "chưa chọn",
-    "en": "not selected"
-   },
-   "keys": [
-    "chưa chọn",
-    "not selected"
-   ],
-   "answer": {
-    "vi": "«chưa chọn» nằm ở Dữ liệu.",
-    "en": "\"not selected\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "chưa chọn",
-     "say": {
-      "vi": "Đây là «chưa chọn» (Dữ liệu).",
-      "en": "This is \"not selected\" (Data)."
+      "vi": "Đây là «Tham chiếu» (Dữ liệu).",
+      "en": "This is \"Reference\" (Data)."
      }
     }
    ]
@@ -17565,6 +17536,151 @@
    ]
   },
   {
+   "id": "ui-tat-ca-du-an-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tất cả dự án",
+    "en": "All projects"
+   },
+   "keys": [
+    "Tất cả dự án",
+    "All projects"
+   ],
+   "answer": {
+    "vi": "«Tất cả dự án» nằm ở Bản đồ.",
+    "en": "\"All projects\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tất cả dự án",
+     "say": {
+      "vi": "Đây là «Tất cả dự án» (Bản đồ).",
+      "en": "This is \"All projects\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cam-bien-dang-vuot-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "cảm biến đang vượt ngưỡng",
+    "en": "sensors over threshold"
+   },
+   "keys": [
+    "cảm biến đang vượt ngưỡng",
+    "sensors over threshold"
+   ],
+   "answer": {
+    "vi": "«cảm biến đang vượt ngưỡng» nằm ở Bản đồ.",
+    "en": "\"sensors over threshold\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "cảm biến đang vượt ngưỡng",
+     "say": {
+      "vi": "Đây là «cảm biến đang vượt ngưỡng» (Bản đồ).",
+      "en": "This is \"sensors over threshold\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-co-cam-bien-vuot-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Không có cảm biến vượt ngưỡng",
+    "en": "No sensor over threshold"
+   },
+   "keys": [
+    "Không có cảm biến vượt ngưỡng",
+    "No sensor over threshold"
+   ],
+   "answer": {
+    "vi": "«Không có cảm biến vượt ngưỡng» nằm ở Bản đồ.",
+    "en": "\"No sensor over threshold\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Không có cảm biến vượt ngưỡng",
+     "say": {
+      "vi": "Đây là «Không có cảm biến vượt ngưỡng» (Bản đồ).",
+      "en": "This is \"No sensor over threshold\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-du-an-tren-ban-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Mở dự án trên bản đồ",
+    "en": "Open project on map"
+   },
+   "keys": [
+    "Mở dự án trên bản đồ",
+    "Open project on map"
+   ],
+   "answer": {
+    "vi": "«Mở dự án trên bản đồ» nằm ở Bản đồ.",
+    "en": "\"Open project on map\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Mở dự án trên bản đồ",
+     "say": {
+      "vi": "Đây là «Mở dự án trên bản đồ» (Bản đồ).",
+      "en": "This is \"Open project on map\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-du-an-chua-co-toa-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "dự án chưa có tọa độ",
+    "en": "projects without coordinates"
+   },
+   "keys": [
+    "dự án chưa có tọa độ",
+    "projects without coordinates"
+   ],
+   "answer": {
+    "vi": "«dự án chưa có tọa độ» nằm ở Bản đồ.",
+    "en": "\"projects without coordinates\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "dự án chưa có tọa độ",
+     "say": {
+      "vi": "Đây là «dự án chưa có tọa độ» (Bản đồ).",
+      "en": "This is \"projects without coordinates\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-nhiet-ke-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -17734,35 +17850,6 @@
      "say": {
       "vi": "Đây là «Áp suất» (Bản đồ).",
       "en": "This is \"Pressure\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-luu-luong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Lưu lượng",
-    "en": "Flow"
-   },
-   "keys": [
-    "Lưu lượng",
-    "Flow"
-   ],
-   "answer": {
-    "vi": "«Lưu lượng» nằm ở Bản đồ.",
-    "en": "\"Flow\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Lưu lượng",
-     "say": {
-      "vi": "Đây là «Lưu lượng» (Bản đồ).",
-      "en": "This is \"Flow\" (Map)."
      }
     }
    ]
@@ -38079,20 +38166,12 @@
      "en": "Current value of the selected sensor"
     },
     {
-     "vi": "Báo cáo quan trắc theo kỳ (PDF, Word, Excel) từ số liệu của dự án.",
-     "en": "Periodic monitoring report (PDF, Word, Excel) from the project data."
-    },
-    {
      "vi": "Dự án chưa có cảm biến.",
      "en": "This project has no sensors yet."
     },
     {
      "vi": "Tích để so sánh cùng loại (tối đa …)",
      "en": "Tick to compare same-type sensors (up to …)"
-    },
-    {
-     "vi": "▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa …) để vẽ chung một đồ thị.",
-     "en": "▸ Open a group to see its points. Tick more points of the same type (up to …) to plot them on one chart."
     },
     {
      "vi": "Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh",
@@ -38103,20 +38182,8 @@
      "en": "\"From\" must be before \"To\"."
     },
     {
-     "vi": "so sánh … cảm biến – bỏ bớt để vẽ thêm đại lượng",
-     "en": "comparing … sensors – untick some to plot extra quantities"
-    },
-    {
-     "vi": "Đang hiện đường mực nước hồ (trục phải) – bấm để ẩn",
-     "en": "Reservoir water level line shown (right axis) – click to hide"
-    },
-    {
-     "vi": "Bấm để hiện đường mực nước hồ trên đồ thị (trục phải)",
-     "en": "Click to show the reservoir water level line on the chart (right axis)"
-    },
-    {
-     "vi": "Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to; nút 💧 bật/tắt đường mực nước hồ; biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.",
-     "en": "Hover to read time and value; drag or scroll to zoom; the 💧 button shows/hides the reservoir water level line; top-right icons zoom an area, restore and export a PNG. Data gaps are shaded, not joined."
+     "vi": "Đang so sánh … cảm biến – đại lượng thêm chỉ vẽ khi xem một cảm biến.",
+     "en": "Comparing … sensors – extra quantities are plotted when viewing one sensor."
     },
     {
      "vi": "Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.",
@@ -38141,10 +38208,6 @@
     {
      "vi": "Thiếu so với lịch đo … · bị loại (cách ly) …",
      "en": "Missing vs schedule … · rejected (quarantined) …"
-    },
-    {
-     "vi": "Toàn dự án, không phụ thuộc cảm biến đang chọn · cập nhật ….",
-     "en": "Whole project, independent of the selected sensor · updated …."
     },
     {
      "vi": "Không có số đo hợp lệ trong khoảng này.",
@@ -38597,6 +38660,10 @@
     {
      "vi": "Bấm một dòng để xem trạng thái cảm biến đó.",
      "en": "Click a row to see that sensor status."
+    },
+    {
+     "vi": "Bấm một dự án để xem cảnh báo của dự án đó.",
+     "en": "Click a project to see its alarms."
     }
    ]
   },

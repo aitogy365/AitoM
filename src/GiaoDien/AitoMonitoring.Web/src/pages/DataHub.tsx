@@ -4,6 +4,7 @@ import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewD
 import { useSharedProject, readNav, navPush, navReplace, routeOf, type NavParams } from '../nav'
 import type { DSeries } from '../DataChart'
 import { ChartSettings, loadSettings, loadShowReservoir, saveShowReservoir, type DSettings } from '../DataChartSettings'
+import { DrawMore } from './DataDrawMore'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
@@ -32,20 +33,23 @@ const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg(
 /** Tên loại cảm biến theo thứ nguyên của đại lượng (nhóm cột trái – bản mẫu chủ dự án 27/11/2026); chưa có tên → mã đại lượng. */
 const DIM: Record<string, MsgRef> = {
   PRESSURE: msg('Áp lực'), TEMPERATURE: msg('Nhiệt độ'), STRAIN: msg('Biến dạng'), DISPLACEMENT: msg('Chuyển vị'), LENGTH: msg('Chuyển vị'), FORCE: msg('Lực'),
-  ANGLE: msg('Nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'),
+  ANGLE: msg('Nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'), FLOW: msg('Lưu lượng'),
 }
+/** Thứ nguyên chuẩn hóa: CSDL lưu chữ thường (temperature, frequency, length…) – trước tra bằng chữ hoa nên hiện mã thô FREQUENCY_HZ / TEMPERATURE_C (ảnh check.docx 04/12/2026);
+ *  mực nước (m) cũng là «length» nên tách riêng theo mã đại lượng. */
+const dimOf = (m: DataMeasurement) => m.quantityCode === 'WATER_LEVEL_M' ? 'WATER_LEVEL' : (m.dimension ?? '').toUpperCase()
+const dimName = (m: DataMeasurement) => DIM[dimOf(m)] ? tx(DIM[dimOf(m)]) : m.quantityCode
 /** Tên nhóm: đại lượng theo bảng thuật ngữ đã duyệt (tn.docx 04/12/2026) khi cảm biến đã có; chưa có → theo thứ nguyên như cũ. */
 const typeName = (m: DataMeasurement) => m.quantityTermVi ? (txLang() === 'en' ? m.quantityTermEn ?? m.quantityTermVi : m.quantityTermVi)
-  : DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
+  : dimName(m)
 /** Tên một chuỗi khi hiện cạnh chuỗi chính của CÙNG điểm đo: đại lượng (quantityTerm) gán theo ĐIỂM nên mọi chuỗi của điểm mang chung một tên –
  *  số đọc đầu vào (nhiệt độ, tần số Hz, dòng mA) hoặc khác thứ nguyên với chuỗi chính thì gọi theo thứ nguyên của chính nó (lỗi tìm thấy 04/12/2026). */
-const qtyName = (m: DataMeasurement, main?: DataMeasurement) => m.role === 'INPUT' || (main && m.dimension !== main.dimension)
-  ? (DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode) : typeName(m)
+const qtyName = (m: DataMeasurement, main?: DataMeasurement) => m.role === 'INPUT' || (main && dimOf(m) !== dimOf(main))
+  ? dimName(m) : typeName(m)
 /** Thứ nguyên phụ (không phải đại lượng chính của điểm đo) – nhóm theo thứ nguyên, ghi kèm đại lượng của điểm để phân biệt. */
 const AUX_DIM = new Set(['TEMPERATURE', 'FREQUENCY', 'CURRENT', 'VOLTAGE'])
 /** Tên nhóm cột «Dữ liệu đo» (căn chỉnh theo ảnh chủ dự án 04/12/2026 – trước hiện «Áp lực nước lỗ rỗng · °C» cho chuỗi nhiệt độ). */
-const groupName = (m: DataMeasurement) => AUX_DIM.has(m.dimension) && m.quantityTermVi && DIM[m.dimension]
-  ? `${tx(DIM[m.dimension])} – ${typeName(m)}` : typeName(m)
+const groupName = (m: DataMeasurement) => AUX_DIM.has(dimOf(m)) && m.quantityTermVi ? `${dimName(m)} – ${typeName(m)}` : typeName(m)
 const groupKey = (m: DataMeasurement) => m.quantityTerm ? `${m.quantityTerm}|${m.canonicalUnit}` : m.quantityCode
 const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
@@ -122,6 +126,16 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const [allRaw, setAllRaw] = useState(false) // «Hiện cả số đo gốc» – bảng và Xuất dữ liệu dùng chung
   const [chartSet, setChartSet] = useState<DSettings>(() => loadSettings())
   const [showRes, setShowRes] = useState(loadShowReservoir)
+  const [chartSetOpen, setChartSetOpen] = useState(false)
+  // Dự án đang cảnh báo (mọi dự án được xem) – đánh dấu ⚠ trong ô Chọn dự án (check.docx 04/12/2026: quản trị / khách nhiều dự án phải thấy ngay)
+  const [alarmP, setAlarmP] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    if (projects.length < 2) return
+    let off = false
+    const load = () => api.overviewSummary().then(r => { if (!off) setAlarmP(new Map(r.alarmProjects.map(a => [a.projectId, a.active]))) }, () => { /* giữ số cũ */ })
+    void load(); const t = window.setInterval(load, 60000)
+    return () => { off = true; window.clearInterval(t) }
+  }, [projects.length])
   const [tick, setTick] = useState(0) // tự cập nhật: khoảng "đến bây giờ" trượt theo
   const [autoOk, setAutoOk] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -246,14 +260,13 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     const bad = a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] === 'warn' ? 'warn' : st?.[0] === 'ok' ? 'ok' : ''
     const alarmText = a?.state === 'ACTIVE' ? tx('Vượt {a}', { a: a.levelLabel }) : null // chỉ báo khi đang vượt (ảnh căn chỉnh 04/12/2026)
     if (sel.length > 1) return <>
-      <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''} · {tx('So sánh {a} cảm biến', { a: sel.length })}</div>
+      <div className="dh-eyebrow">{tx('So sánh {a} cảm biến', { a: sel.length })}</div>
       <div className="dh-cmp">{sel.map(x => { const v = latest(x)
         return <div key={x} className="dh-cmp-card"><span className="muted small">{label(x)}</span>
           <span><b className="num">{v?.value == null ? '—' : num(v.value)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
     </>
     return <div className="dh-now2">
       <div className="dh-who">
-        <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''}</div>
         <h2>{label(id)}{primary?.pointName && primary.pointName !== primary.pointCode ? <span className="muted"> · {primary.pointName}</span> : null}</h2>
         <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>
       </div>
@@ -271,17 +284,15 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         <section className="card dh-box">
           <h3 className="dh-boxh">{tx('Chọn dự án')}</h3>
           {projects.length > 1 ? <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
-            {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} · {x.name}</option>)}</select>
+            {projects.map(x => <option key={x.projectId} value={x.projectId}>{alarmP.has(x.projectId) ? `⚠ (${alarmP.get(x.projectId)}) ` : ''}{x.code} · {x.name}</option>)}</select>
             : <b className="dh-projname">{project.code} · {project.name}</b>}
-          {ov && <span className="muted small">{tx('Cập nhật {a}', { a: fmtT(ov.at, tz, 'HOUR') })}</span>}
         </section>
         <section className="card dh-box dh-box-now">
-          <h3 className="dh-boxh">{tx('Giá trị hiện tại của cảm biến được chọn')}</h3>
+          <h3 className="dh-boxh">{primary ? tx('Giá trị hiện tại · {a}', { a: typeName(primary) }) : tx('Giá trị hiện tại của cảm biến được chọn')}</h3>
           {nowBox}
         </section>
         <section className="card dh-box dh-box-report">
           <h3 className="dh-boxh">{tx('Lập báo cáo')}</h3>
-          <p className="muted small">{tx('Báo cáo quan trắc theo kỳ (PDF, Word, Excel) từ số liệu của dự án.')}</p>
           <button type="button" className="primary" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
         </section>
       </div>
@@ -312,7 +323,6 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               })}</div>}
             </div>
           })}</div>
-          <p className="dh-help">{tx('▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) để vẽ chung một đồ thị.', { a: MAX_SERIES })}</p>
         </aside>
 
         {/* ---- giữa: thời gian + xuất dữ liệu + 3 thẻ */}
@@ -334,28 +344,23 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
 
             <ErrorBox error={error} />
             {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
-              <SummaryView key={'s' + JSON.stringify(args)} {...args} />
+              {(sel.length === 1 || shownView === 'bang') && <SummaryView key={'s' + JSON.stringify(args)} {...args} />}
               {shownView === 'bieu-do' && <>
                 <div className="dh-charttools">
-                  <span className="dh-drawmore">{tx('Vẽ thêm:')}</span>
-                  {extraOptions.length === 0 ? <span className="muted small">{sel.length > 1 ? tx('so sánh {a} cảm biến – bỏ bớt để vẽ thêm đại lượng', { a: sel.length }) : tx('điểm đo không có đại lượng khác')}</span>
-                    : extraOptions.map(m => { const on = extras.includes(m.measurementId)
-                      return <button key={m.measurementId} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                        onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
-                        {on ? '✓ ' : '+ '}{qtyName(m, primary)} <span className="muted">({m.canonicalUnit})</span></button> })}
-                  <span className="grow" />
-                  {reservoir ? <button type="button" className={'chip dh-res-btn' + (showRes ? ' on' : '')} aria-pressed={showRes} disabled={sel.includes(reservoir.measurementId)}
-                      title={showRes ? tx('Đang hiện đường mực nước hồ (trục phải) – bấm để ẩn') : tx('Bấm để hiện đường mực nước hồ trên đồ thị (trục phải)')}
-                      onClick={() => setShowRes(v => { saveShowReservoir(!v); return !v })}>
-                      💧 {tx('Mực nước hồ')} <span className="muted">({reservoir.pointCode ?? reservoir.code})</span> · {showRes ? tx('Ẩn') : tx('Hiện')}</button>
-                    : <span className="dh-res off" title={tx('Chưa có cảm biến «Mực nước hồ»')}>💧 {admin ? <a href="#/cai-dat" onClick={e => { e.preventDefault(); go('cai-dat') }}>{tx('chưa chọn')}</a> : tx('chưa chọn')}</span>}
-                  <ChartSettings value={chartSet} onChange={setChartSet} />
+                  <DrawMore items={[
+                    ...extraOptions.map(m => ({ id: m.measurementId, label: `${qtyName(m, primary)} (${m.canonicalUnit})`, on: extras.includes(m.measurementId) })),
+                    ...(reservoir && !sel.includes(reservoir.measurementId) ? [{ id: '__ho__', label: `${tx('Mực nước hồ')} – ${reservoir.pointCode ?? reservoir.code} (${reservoir.canonicalUnit})`, on: showRes, group: tx('Tham chiếu') }] : []),
+                  ]} note={sel.length > 1 ? tx('Đang so sánh {a} cảm biến – đại lượng thêm chỉ vẽ khi xem một cảm biến.', { a: sel.length }) : null}
+                    onToggle={id => {
+                      if (id === '__ho__') { setShowRes(v => { saveShowReservoir(!v); return !v }); return }
+                      setExtras(e => e.includes(id) ? e.filter(x => x !== id) : [...e, id].slice(0, MAX_API - sel.length - 1))
+                    }} />
+                  {chartSetOpen && <ChartSettings value={chartSet} onChange={setChartSet} open={chartSetOpen} onOpenChange={setChartSetOpen} />}
                 </div>
-                <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras}
+                <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras} onSettings={() => setChartSetOpen(true)}
                   reservoir={showRes && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
                   meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}
                   settings={chartSet} fileName={`${project.code}-${sel.map(label).join('-')}`.slice(0, 80)} />
-                <p className="dh-mini">{tx('Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to; nút 💧 bật/tắt đường mực nước hồ; biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.')}</p>
               </>}
               {shownView === 'bang' && <TableList key={JSON.stringify(args) + allRaw} {...args} all={allRaw} setAll={setAllRaw} />}
               {shownView === 'xu-the' && primary && <>
@@ -368,14 +373,14 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         </section>
 
         {/* ---- cột phải: Trạng thái dự án */}
-        <ProjectStatus ov={ov} al={al} tz={tz} />
+        <ProjectStatus ov={ov} al={al} />
       </div>
     </div>
   )
 }
 
 /** Cột phải – Trạng thái dự án (độc lập với cảm biến đang chọn). Mọi con số lấy từ hệ thống, không có số minh họa. */
-function ProjectStatus({ ov, al, tz }: { ov: OverviewData | null; al: Record<string, AlarmStateItem>; tz: string }) {
+function ProjectStatus({ ov, al }: { ov: OverviewData | null; al: Record<string, AlarmStateItem> }) {
   if (!ov) return <aside className="card dh-right"><h3 className="dh-title">{tx('Trạng thái dự án')}</h3><p className="muted small">{tx('Đang tải…')}</p></aside>
   const total = ov.sensors.length
   const n = (f: (s: OverviewData['sensors'][number]) => boolean) => ov.sensors.filter(f).length
@@ -407,7 +412,6 @@ function ProjectStatus({ ov, al, tz }: { ov: OverviewData | null; al: Record<str
       {row(tx('Mẫu thiếu / bị loại'), missing.toLocaleString(), missing ? 'warn-text' : 'muted',
         tx('Thiếu so với lịch đo {a} · bị loại (cách ly) {b}', { a: short.toLocaleString(), b: smp.quarantined.toLocaleString() }))}
     </> : <p className="muted small">—</p>}
-    <p className="dh-mini">{tx('Toàn dự án, không phụ thuộc cảm biến đang chọn · cập nhật {a}.', { a: fmtT(ov.at, tz, 'HOUR') })}</p>
   </aside>
 }
 
@@ -484,8 +488,8 @@ function gapsOf(ts: string[]): DSeries['gaps'] {
 }
 
 // ======================================================================= Biểu đồ
-function ChartView({ project, ids, from, to, res, tz, extras, reservoir, meta, settings, fileName }: ViewArgs & {
-  extras: string[]; reservoir: string | null; meta: (id: string) => { name: string; code: string }; settings: DSettings; fileName: string }) {
+function ChartView({ project, ids, from, to, res, tz, extras, reservoir, meta, settings, fileName, onSettings }: ViewArgs & {
+  extras: string[]; reservoir: string | null; meta: (id: string) => { name: string; code: string }; settings: DSettings; fileName: string; onSettings?: () => void }) {
   const [page, setPage] = useState<SeriesPage | null>(null)
   const [error, setError] = useState<unknown>(null)
   const all = [...ids, ...extras, ...(reservoir ? [reservoir] : [])].slice(0, MAX_API)
@@ -502,7 +506,7 @@ function ChartView({ project, ids, from, to, res, tz, extras, reservoir, meta, s
   })
   if (series.filter(s => s.role === 'main').every(s => s.points.length === 0)) return <p className="muted">{tx('Không có số đo trong khoảng này.')}</p>
   return <>
-    <Suspense fallback={<div className="chart dh-chart" />}><DataChart series={series} tz={tz} settings={settings} fileName={fileName} /></Suspense>
+    <Suspense fallback={<div className="chart dh-chart" />}><DataChart series={series} tz={tz} settings={settings} fileName={fileName} onSettings={onSettings} /></Suspense>
     {page.nextBefore && <p className="muted small">{tx('Đang vẽ {a} mốc gần nhất. Chọn xem theo Giờ/Ngày/Tuần để thấy trọn khoảng.', { a: page.rows.length })}</p>}
     {res !== 'RAW' && <p className="muted small">{tx('Đường vẽ là giá trị trung bình mỗi khoảng; nhỏ nhất/lớn nhất xem ở Bảng.')}</p>}
   </>

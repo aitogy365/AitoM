@@ -45,7 +45,7 @@ export function OverviewRail({ onProject, onSensor, onData, collapsed, onToggle 
         <h4>{tx('Cảm biến cảnh báo')}</h4>
         <ul className="rail-list">{s.alarmSensors.map(a => <li key={a.measurementId} className="alarm">
           <button type="button" onClick={() => onSensor(a.projectId, a.pointId)} title={tx('{a} · {b} – xem vị trí trên bản đồ', { a: a.projectCode, b: a.levelLabel })}>
-          <span className={'rail-dot ' + (LV[a.level] ?? '')} /><span className="grow mono">{a.pointCode ?? a.code}</span>
+          <span className={'rail-dot ' + (LV[a.level] ?? '')} /><span className="grow mono"><span className="rail-proj">{a.projectCode}</span> {a.pointCode ?? a.code}</span>
           <span className="rail-v">{a.value == null ? '—' : so3(a.value)} {a.unit}</span></button>
           <button type="button" className="rail-data" onClick={() => onData(a.projectId, a.measurementId)} title={tx('Xem dữ liệu')} aria-label={tx('Xem dữ liệu')}>📈</button></li>)}</ul>
       </>}

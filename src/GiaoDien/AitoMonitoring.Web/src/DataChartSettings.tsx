@@ -24,7 +24,7 @@ export function ChartSettings({ value, onChange, hasReservoir }: { value: DSetti
   const chk = (k: keyof DSettings, label: string, disabled = false) => <label className="dh-set-row"><input type="checkbox" checked={!!value[k]} disabled={disabled}
     onChange={e => set({ [k]: e.target.checked } as Partial<DSettings>)} /> {label}</label>
   return <div className="dh-set" ref={box}>
-    <button type="button" className="small" aria-expanded={open} onClick={() => setOpen(o => !o)} title={tx('Cài đặt biểu đồ')}>⚙ {tx('Cài đặt')}</button>
+    <button type="button" className="small" aria-expanded={open} onClick={() => setOpen(o => !o)} title={tx('Cài đặt biểu đồ')} aria-label={tx('Cài đặt biểu đồ')}>⚙</button>
     {open && <div className="dh-set-pop" role="dialog" aria-label={tx('Cài đặt biểu đồ')}>
       {chk('smooth', tx('Đường nối làm trơn'))}
       {chk('dots', tx('Hiện chấm điểm đo'))}

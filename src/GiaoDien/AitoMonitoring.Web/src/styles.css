@@ -355,7 +355,7 @@ input.num { width: 100%; font-variant-numeric: tabular-nums; }
 .dh-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dh-top button { white-space: nowrap; }
 .dh-project { width: auto; min-width: 200px; max-width: 360px; }
-.dh-work { display: grid; grid-template-columns: 256px minmax(0, 1fr) 244px; gap: 14px; align-items: start; }
+.dh-work { display: grid; grid-template-columns: 300px minmax(0, 1fr) 244px; gap: 14px; align-items: start; }
 .dh-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 8px; }
 .dh-items { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 220px); overflow-y: auto; }
 .dh-sensor { display: grid; grid-template-columns: 16px 7px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 7px 7px; border-radius: var(--r-ctl); cursor: pointer; border: 1px solid transparent; font-size: var(--fs-sm); }
@@ -1432,3 +1432,11 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dh-sumtable td, .dh-sumtable th { white-space: nowrap; }
 .res-pick .toolbar { align-items: center; } .res-pick select { min-width: 260px; }
 .add-term select { font-weight: 600; border-color: var(--brand); }
+
+/* căn chỉnh theo ảnh chủ dự án 04/12/2026 (2. can chinh) */
+.dh-gname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dh-group-title { min-width: 0; }
+.dh-drawmore { font-weight: 650; }
+.dh-res { font-size: var(--fs-cap); color: var(--muted); white-space: nowrap; }
+.dh-res.off a { color: var(--warn); }
+.dh-group > .dh-group-title { font-weight: 750; font-size: var(--fs-body); }

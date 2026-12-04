@@ -85,8 +85,8 @@
         "ba o tren cung"
       ],
       "answer": {
-        "vi": "Menu Dữ liệu (bố cục 04/12/2026): hàng trên 3 ô – Chọn dự án · Giá trị hiện tại của cảm biến được chọn (số mới nhất, trạng thái, cảnh báo) · Lập báo cáo. Bên dưới: cột trái «Dữ liệu đo» (nhóm theo loại, tên nhóm in đậm, mở ra xem từng điểm đo; nút «Vẽ cả nhóm»), giữa là thanh thời gian + nút «Xuất dữ liệu» và 3 thẻ Biểu đồ · Bảng số liệu · Phân tích, cột phải «Trạng thái dự án» (đang truyền, trễ, cảnh báo, dữ liệu 24 giờ).",
-        "en": "Data menu (04/12/2026 layout): top row with 3 boxes – Select project · Current value of the selected sensor · Build report. Below: «Measured data» list (bold groups, «Plot group»), centre time bar + one «Export data» button and tabs Chart · Data table · Analysis, right «Project status»."
+        "vi": "Menu Dữ liệu (bố cục 04/12/2026): hàng trên 3 ô – Chọn dự án · Giá trị hiện tại của cảm biến được chọn (số mới nhất, trạng thái, cảnh báo) · Lập báo cáo. Bên dưới: cột trái «Dữ liệu đo» (nhóm theo loại, tên nhóm in đậm, mở ra xem từng điểm đo), giữa là thanh thời gian + nút «Xuất dữ liệu» và 3 thẻ Biểu đồ · Bảng số liệu · Phân tích, cột phải «Trạng thái dự án» (đang truyền, trễ, cảnh báo, dữ liệu 24 giờ).",
+        "en": "Data menu (04/12/2026 layout): top row with 3 boxes – Select project · Current value of the selected sensor · Build report. Below: «Measured data» list (bold groups), centre time bar + one «Export data» button and tabs Chart · Data table · Analysis, right «Project status»."
       },
       "steps": [
         {
@@ -94,8 +94,8 @@
           "en": "Open Data, pick the project in «Select project»."
         },
         {
-          "vi": "Cột «Dữ liệu đo»: mở nhóm, bấm một điểm đo (tích thêm điểm cùng loại – tối đa 10 – hoặc bấm «Vẽ cả nhóm» để so sánh).",
-          "en": "«Measured data»: open a group, click a point (tick up to 10 of the same type or «Plot group»)."
+          "vi": "Cột «Dữ liệu đo»: mở nhóm, bấm một điểm đo (tích thêm điểm cùng loại – tối đa 10 để so sánh).",
+          "en": "«Measured data»: open a group, click a point (tick up to 10 of the same type)."
         },
         {
           "vi": "Chọn khoảng thời gian 1 giờ / 24 giờ / 7 ngày / 30 ngày / Tùy chọn; xem Biểu đồ, Bảng số liệu hoặc Phân tích.",

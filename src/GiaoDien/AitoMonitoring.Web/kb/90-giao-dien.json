@@ -9881,209 +9881,6 @@
    ]
   },
   {
-   "id": "ui-khong-vuot-nguong-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Không vượt ngưỡng",
-    "en": "Within thresholds"
-   },
-   "keys": [
-    "Không vượt ngưỡng",
-    "Within thresholds"
-   ],
-   "answer": {
-    "vi": "«Không vượt ngưỡng» nằm ở Dữ liệu.",
-    "en": "\"Within thresholds\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Không vượt ngưỡng",
-     "say": {
-      "vi": "Đây là «Không vượt ngưỡng» (Dữ liệu).",
-      "en": "This is \"Within thresholds\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-khong-vuot-nguong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Không vượt ngưỡng",
-    "en": "Within thresholds"
-   },
-   "keys": [
-    "Không vượt ngưỡng",
-    "Within thresholds"
-   ],
-   "answer": {
-    "vi": "«Không vượt ngưỡng» nằm ở Bản đồ.",
-    "en": "\"Within thresholds\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Không vượt ngưỡng",
-     "say": {
-      "vi": "Đây là «Không vượt ngưỡng» (Bản đồ).",
-      "en": "This is \"Within thresholds\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-dat-nguong-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đặt ngưỡng",
-    "en": "No threshold"
-   },
-   "keys": [
-    "Chưa đặt ngưỡng",
-    "No threshold"
-   ],
-   "answer": {
-    "vi": "«Chưa đặt ngưỡng» nằm ở Dữ liệu.",
-    "en": "\"No threshold\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa đặt ngưỡng",
-     "say": {
-      "vi": "Đây là «Chưa đặt ngưỡng» (Dữ liệu).",
-      "en": "This is \"No threshold\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-dat-nguong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đặt ngưỡng",
-    "en": "No threshold"
-   },
-   "keys": [
-    "Chưa đặt ngưỡng",
-    "No threshold"
-   ],
-   "answer": {
-    "vi": "«Chưa đặt ngưỡng» nằm ở Bản đồ.",
-    "en": "\"No threshold\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Chưa đặt ngưỡng",
-     "say": {
-      "vi": "Đây là «Chưa đặt ngưỡng» (Bản đồ).",
-      "en": "This is \"No threshold\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-du-can-cu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đủ căn cứ",
-    "en": "Insufficient evidence"
-   },
-   "keys": [
-    "Chưa đủ căn cứ",
-    "Insufficient evidence"
-   ],
-   "answer": {
-    "vi": "«Chưa đủ căn cứ» nằm ở Dữ liệu.",
-    "en": "\"Insufficient evidence\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa đủ căn cứ",
-     "say": {
-      "vi": "Đây là «Chưa đủ căn cứ» (Dữ liệu).",
-      "en": "This is \"Insufficient evidence\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-du-can-cu-cai-dat-canh-bao",
-   "kind": "ui",
-   "route": "cai-dat/canh-bao",
-   "role": "admin",
-   "title": {
-    "vi": "Chưa đủ căn cứ",
-    "en": "Insufficient evidence"
-   },
-   "keys": [
-    "Chưa đủ căn cứ",
-    "Insufficient evidence"
-   ],
-   "answer": {
-    "vi": "«Chưa đủ căn cứ» nằm ở Cài đặt › Cảnh báo.",
-    "en": "\"Insufficient evidence\" is on Settings › Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/canh-bao",
-     "text": "Chưa đủ căn cứ",
-     "say": {
-      "vi": "Đây là «Chưa đủ căn cứ» (Cài đặt › Cảnh báo).",
-      "en": "This is \"Insufficient evidence\" (Settings › Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-du-can-cu-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đủ căn cứ",
-    "en": "Insufficient evidence"
-   },
-   "keys": [
-    "Chưa đủ căn cứ",
-    "Insufficient evidence"
-   ],
-   "answer": {
-    "vi": "«Chưa đủ căn cứ» nằm ở Bản đồ.",
-    "en": "\"Insufficient evidence\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Chưa đủ căn cứ",
-     "say": {
-      "vi": "Đây là «Chưa đủ căn cứ» (Bản đồ).",
-      "en": "This is \"Insufficient evidence\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-so-sanh-cam-bien-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -10316,35 +10113,6 @@
    ]
   },
   {
-   "id": "ui-ve-ca-nhom-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Vẽ cả nhóm",
-    "en": "Plot group"
-   },
-   "keys": [
-    "Vẽ cả nhóm",
-    "Plot group"
-   ],
-   "answer": {
-    "vi": "«Vẽ cả nhóm» nằm ở Dữ liệu.",
-    "en": "\"Plot group\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Vẽ cả nhóm",
-     "say": {
-      "vi": "Đây là «Vẽ cả nhóm» (Dữ liệu).",
-      "en": "This is \"Plot group\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-so-sanh-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -10403,30 +10171,59 @@
    ]
   },
   {
-   "id": "ui-gia-tri-du-lieu",
+   "id": "ui-ve-them-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Giá trị ()",
-    "en": "value ()"
+    "vi": "Vẽ thêm",
+    "en": "Also plot:"
    },
    "keys": [
-    "Giá trị ()",
-    "value ()"
+    "Vẽ thêm",
+    "Also plot:"
    ],
    "answer": {
-    "vi": "«Giá trị ()» nằm ở Dữ liệu.",
-    "en": "\"value ()\" is on Data."
+    "vi": "«Vẽ thêm» nằm ở Dữ liệu.",
+    "en": "\"Also plot:\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Giá trị ()",
+     "text": "Vẽ thêm",
      "say": {
-      "vi": "Đây là «Giá trị ()» (Dữ liệu).",
-      "en": "This is \"value ()\" (Data)."
+      "vi": "Đây là «Vẽ thêm» (Dữ liệu).",
+      "en": "This is \"Also plot:\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-do-khong-co-dai-luong-khac-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "điểm đo không có đại lượng khác",
+    "en": "no other quantities for this point"
+   },
+   "keys": [
+    "điểm đo không có đại lượng khác",
+    "no other quantities for this point"
+   ],
+   "answer": {
+    "vi": "«điểm đo không có đại lượng khác» nằm ở Dữ liệu.",
+    "en": "\"no other quantities for this point\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "điểm đo không có đại lượng khác",
+     "say": {
+      "vi": "Đây là «điểm đo không có đại lượng khác» (Dữ liệu).",
+      "en": "This is \"no other quantities for this point\" (Data)."
      }
     }
    ]
@@ -10461,59 +10258,30 @@
    ]
   },
   {
-   "id": "ui-khai-bao-o-thiet-lap-du-an-du-lieu",
+   "id": "ui-chua-chon-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "khai báo ở Thiết lập dự án",
-    "en": "declare it in Project setup"
+    "vi": "chưa chọn",
+    "en": "not selected"
    },
    "keys": [
-    "khai báo ở Thiết lập dự án",
-    "declare it in Project setup"
+    "chưa chọn",
+    "not selected"
    ],
    "answer": {
-    "vi": "«khai báo ở Thiết lập dự án» nằm ở Dữ liệu.",
-    "en": "\"declare it in Project setup\" is on Data."
+    "vi": "«chưa chọn» nằm ở Dữ liệu.",
+    "en": "\"not selected\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "khai báo ở Thiết lập dự án",
+     "text": "chưa chọn",
      "say": {
-      "vi": "Đây là «khai báo ở Thiết lập dự án» (Dữ liệu).",
-      "en": "This is \"declare it in Project setup\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-hien-thi-them-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Hiển thị thêm",
-    "en": "Show more"
-   },
-   "keys": [
-    "Hiển thị thêm",
-    "Show more"
-   ],
-   "answer": {
-    "vi": "«Hiển thị thêm» nằm ở Dữ liệu.",
-    "en": "\"Show more\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Hiển thị thêm",
-     "say": {
-      "vi": "Đây là «Hiển thị thêm» (Dữ liệu).",
-      "en": "This is \"Show more\" (Data)."
+      "vi": "Đây là «chưa chọn» (Dữ liệu).",
+      "en": "This is \"not selected\" (Data)."
      }
     }
    ]
@@ -10717,6 +10485,64 @@
      "say": {
       "vi": "Đây là «Cần kiểm tra dữ liệu» (Dữ liệu).",
       "en": "This is \"Data needs checking\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-dat-nguong-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đặt ngưỡng",
+    "en": "No threshold"
+   },
+   "keys": [
+    "Chưa đặt ngưỡng",
+    "No threshold"
+   ],
+   "answer": {
+    "vi": "«Chưa đặt ngưỡng» nằm ở Dữ liệu.",
+    "en": "\"No threshold\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chưa đặt ngưỡng",
+     "say": {
+      "vi": "Đây là «Chưa đặt ngưỡng» (Dữ liệu).",
+      "en": "This is \"No threshold\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-dat-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đặt ngưỡng",
+    "en": "No threshold"
+   },
+   "keys": [
+    "Chưa đặt ngưỡng",
+    "No threshold"
+   ],
+   "answer": {
+    "vi": "«Chưa đặt ngưỡng» nằm ở Bản đồ.",
+    "en": "\"No threshold\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chưa đặt ngưỡng",
+     "say": {
+      "vi": "Đây là «Chưa đặt ngưỡng» (Bản đồ).",
+      "en": "This is \"No threshold\" (Map)."
      }
     }
    ]
@@ -11094,6 +10920,35 @@
      "say": {
       "vi": "Đây là «Hiện cả số đo gốc» (Dữ liệu).",
       "en": "This is \"Show all raw readings\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gia-tri-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Giá trị ()",
+    "en": "Value ()"
+   },
+   "keys": [
+    "Giá trị ()",
+    "Value ()"
+   ],
+   "answer": {
+    "vi": "«Giá trị ()» nằm ở Dữ liệu.",
+    "en": "\"Value ()\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Giá trị ()",
+     "say": {
+      "vi": "Đây là «Giá trị ()» (Dữ liệu).",
+      "en": "This is \"Value ()\" (Data)."
      }
     }
    ]
@@ -11993,6 +11848,64 @@
      "say": {
       "vi": "Đây là «Không vượt» (Cài đặt › Cảnh báo).",
       "en": "This is \"Within limits\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-du-can-cu-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa đủ căn cứ",
+    "en": "Insufficient evidence"
+   },
+   "keys": [
+    "Chưa đủ căn cứ",
+    "Insufficient evidence"
+   ],
+   "answer": {
+    "vi": "«Chưa đủ căn cứ» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Insufficient evidence\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Chưa đủ căn cứ",
+     "say": {
+      "vi": "Đây là «Chưa đủ căn cứ» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Insufficient evidence\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-du-can-cu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đủ căn cứ",
+    "en": "Insufficient evidence"
+   },
+   "keys": [
+    "Chưa đủ căn cứ",
+    "Insufficient evidence"
+   ],
+   "answer": {
+    "vi": "«Chưa đủ căn cứ» nằm ở Bản đồ.",
+    "en": "\"Insufficient evidence\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chưa đủ căn cứ",
+     "say": {
+      "vi": "Đây là «Chưa đủ căn cứ» (Bản đồ).",
+      "en": "This is \"Insufficient evidence\" (Map)."
      }
     }
    ]
@@ -17270,6 +17183,35 @@
      "say": {
       "vi": "Đây là «Vị trí đang chờ duyệt» (Bản đồ).",
       "en": "This is \"Location awaiting approval\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-vuot-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Không vượt ngưỡng",
+    "en": "Within thresholds"
+   },
+   "keys": [
+    "Không vượt ngưỡng",
+    "Within thresholds"
+   ],
+   "answer": {
+    "vi": "«Không vượt ngưỡng» nằm ở Bản đồ.",
+    "en": "\"Within thresholds\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Không vượt ngưỡng",
+     "say": {
+      "vi": "Đây là «Không vượt ngưỡng» (Bản đồ).",
+      "en": "This is \"Within thresholds\" (Map)."
      }
     }
    ]
@@ -37826,16 +37768,12 @@
      "en": "This project has no sensors yet."
     },
     {
-     "vi": "Vẽ cả nhóm trên một đồ thị (tối đa …)",
-     "en": "Plot the whole group on one chart (up to …)"
-    },
-    {
      "vi": "Tích để so sánh cùng loại (tối đa …)",
      "en": "Tick to compare same-type sensors (up to …)"
     },
     {
-     "vi": "▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa …) hoặc bấm «Vẽ cả nhóm» để so sánh trên một đồ thị.",
-     "en": "▸ Open a group to see its points. Tick more points of the same type (up to …) or press «Plot group» to compare on one chart."
+     "vi": "▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa …) để vẽ chung một đồ thị.",
+     "en": "▸ Open a group to see its points. Tick more points of the same type (up to …) to plot them on one chart."
     },
     {
      "vi": "Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh",
@@ -37844,6 +37782,10 @@
     {
      "vi": "Thời điểm \"Từ\" phải trước \"Đến\".",
      "en": "\"From\" must be before \"To\"."
+    },
+    {
+     "vi": "so sánh … cảm biến – bỏ bớt để vẽ thêm đại lượng",
+     "en": "comparing … sensors – untick some to plot extra quantities"
     },
     {
      "vi": "Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án",

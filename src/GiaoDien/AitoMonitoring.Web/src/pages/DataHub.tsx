@@ -41,6 +41,11 @@ const typeName = (m: DataMeasurement) => m.quantityTermVi ? (txLang() === 'en' ?
  *  số đọc đầu vào (nhiệt độ, tần số Hz, dòng mA) hoặc khác thứ nguyên với chuỗi chính thì gọi theo thứ nguyên của chính nó (lỗi tìm thấy 04/12/2026). */
 const qtyName = (m: DataMeasurement, main?: DataMeasurement) => m.role === 'INPUT' || (main && m.dimension !== main.dimension)
   ? (DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode) : typeName(m)
+/** Thứ nguyên phụ (không phải đại lượng chính của điểm đo) – nhóm theo thứ nguyên, ghi kèm đại lượng của điểm để phân biệt. */
+const AUX_DIM = new Set(['TEMPERATURE', 'FREQUENCY', 'CURRENT', 'VOLTAGE'])
+/** Tên nhóm cột «Dữ liệu đo» (căn chỉnh theo ảnh chủ dự án 04/12/2026 – trước hiện «Áp lực nước lỗ rỗng · °C» cho chuỗi nhiệt độ). */
+const groupName = (m: DataMeasurement) => AUX_DIM.has(m.dimension) && m.quantityTermVi && DIM[m.dimension]
+  ? `${tx(DIM[m.dimension])} – ${typeName(m)}` : typeName(m)
 const groupKey = (m: DataMeasurement) => m.quantityTerm ? `${m.quantityTerm}|${m.canonicalUnit}` : m.quantityCode
 const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
@@ -190,8 +195,6 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     setSel(s); sync(s, view, false)
   }
   const only = (id: string) => { if (sel.length === 1 && sel[0] === id) return; setSel([id]); sync([id], view, true) }
-  /** «Vẽ cả nhóm»: chọn mọi điểm đo của nhóm (tối đa 10) lên cùng một đồ thị. */
-  const pickGroup = (items: DataMeasurement[]) => { const s = items.slice(0, MAX_SERIES).map(m => m.measurementId); setSel(s); sync(s, 'bieu-do', true); setView('bieu-do') }
   const pickView = (v: View) => { if (v === view) return; setView(v); sync(sel, v, true) }
   const shownView: View = view === 'xu-the' && sel.length > 1 ? 'bieu-do' : view
   const shown = useMemo(() => {
@@ -224,7 +227,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     const g = new Map<string, { key: string; name: string; unit: string; items: DataMeasurement[]; total: number }>()
     for (const m of list ?? []) {
       const k = groupKey(m)
-      if (!g.has(k)) g.set(k, { key: k, name: typeName(m), unit: m.canonicalUnit, items: [], total: 0 })
+      if (!g.has(k)) g.set(k, { key: k, name: groupName(m), unit: m.canonicalUnit, items: [], total: 0 })
       g.get(k)!.total++
     }
     for (const m of shown) g.get(groupKey(m))?.items.push(m)
@@ -234,16 +237,13 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const pk = primary ? groupKey(primary) : undefined
   useEffect(() => { if (pk) setOpen(o => o.has(pk) ? o : new Set([...o, pk])) }, [pk])
   const devOf = (id: string) => { const d = latest(id)?.device; return d ? ov?.devices.find(x => x.serial === d) : undefined }
-  const rangeText = `${fmtT(range.from.toISOString(), tz, 'HOUR')} – ${fmtT(range.to.toISOString(), tz, 'HOUR')}`
-  const unitOf = (id: string) => latest(id)?.unit ?? full.find(m => m.measurementId === id)?.canonicalUnit ?? ''
 
   // ---- ô «Giá trị hiện tại»
   const nowBox = (() => {
     if (sel.length === 0) return <p className="muted small">{tx('Chọn một cảm biến ở cột «Dữ liệu đo».')}</p>
     const id = sel[0]; const s = latest(id); const st = s ? STATUS[s.status] : undefined; const a = al[id]; const dv = devOf(id); const dvs = dv ? DEV[dv.status] : undefined
     const bad = a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] === 'warn' ? 'warn' : st?.[0] === 'ok' ? 'ok' : ''
-    const alarmText = a?.state === 'ACTIVE' ? tx('Vượt {a}', { a: a.levelLabel }) : a?.state === 'NORMAL' ? tx('Không vượt ngưỡng')
-      : a?.state === 'NOT_CONFIGURED' ? tx('Chưa đặt ngưỡng') : a ? tx('Chưa đủ căn cứ') : null
+    const alarmText = a?.state === 'ACTIVE' ? tx('Vượt {a}', { a: a.levelLabel }) : null // chỉ báo khi đang vượt (ảnh căn chỉnh 04/12/2026)
     if (sel.length > 1) return <>
       <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''} · {tx('So sánh {a} cảm biến', { a: sel.length })}</div>
       <div className="dh-cmp">{sel.map(x => { const v = latest(x)
@@ -294,14 +294,10 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
           <div className="dh-items">{groups.filter(g => g.items.length > 0).map(g => {
             const isOpen = q.trim() !== '' || open.has(g.key)
             return <div key={g.key} className={'dh-group' + (isOpen ? '' : ' closed')}>
-              <div className="dh-group-row">
-                <button type="button" className="dh-group-title" aria-expanded={isOpen}
-                  onClick={() => setOpen(o => { const n = new Set(o); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n })}>
-                  <span className="chev">{isOpen ? '▾' : '▸'}</span><span className="grow">{g.name} <span className="muted">· {g.unit}</span></span><span className="count">{g.total}</span>
-                </button>
-                {g.items.length > 1 && <button type="button" className="dh-all" onClick={() => pickGroup(g.items)}
-                  title={tx('Vẽ cả nhóm trên một đồ thị (tối đa {a})', { a: MAX_SERIES })}>{tx('Vẽ cả nhóm')}</button>}
-              </div>
+              <button type="button" className="dh-group-title" aria-expanded={isOpen} title={`${g.name} · ${g.unit}`}
+                onClick={() => setOpen(o => { const n = new Set(o); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n })}>
+                <span className="chev">{isOpen ? '▾' : '▸'}</span><span className="grow dh-gname">{g.name} <span className="muted">· {g.unit}</span></span><span className="count">{g.total}</span>
+              </button>
               {isOpen && <div className="dh-children">{g.items.map(m => {
                 const s = latest(m.measurementId); const st = s ? STATUS[s.status] : undefined; const on = sel.includes(m.measurementId)
                 const a = al[m.measurementId]
@@ -315,7 +311,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               })}</div>}
             </div>
           })}</div>
-          <p className="dh-help">{tx('▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) hoặc bấm «Vẽ cả nhóm» để so sánh trên một đồ thị.', { a: MAX_SERIES })}</p>
+          <p className="dh-help">{tx('▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) để vẽ chung một đồ thị.', { a: MAX_SERIES })}</p>
         </aside>
 
         {/* ---- giữa: thời gian + xuất dữ liệu + 3 thẻ */}
@@ -340,21 +336,17 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               <SummaryView key={'s' + JSON.stringify(args)} {...args} />
               {shownView === 'bieu-do' && <>
                 <div className="dh-charttools">
-                  <span className="dh-charttitle">{sel.length === 1 ? tx('Giá trị {a} ({b})', { a: label(sel[0]), b: unitOf(sel[0]) }) : tx('So sánh {a} cảm biến', { a: sel.length })}
-                    <span className="muted"> · {rangeText}</span></span>
+                  <span className="dh-drawmore">{tx('Vẽ thêm:')}</span>
+                  {extraOptions.length === 0 ? <span className="muted small">{sel.length > 1 ? tx('so sánh {a} cảm biến – bỏ bớt để vẽ thêm đại lượng', { a: sel.length }) : tx('điểm đo không có đại lượng khác')}</span>
+                    : extraOptions.map(m => { const on = extras.includes(m.measurementId)
+                      return <button key={m.measurementId} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+                        onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
+                        {on ? '✓ ' : '+ '}{qtyName(m, primary)} <span className="muted">({m.canonicalUnit})</span></button> })}
                   <span className="grow" />
-                  {reservoir ? <span className="muted small" title={tx('Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án')}>
-                    💧 {tx('Mực nước hồ: {a}', { a: reservoir.pointCode ?? reservoir.code })}</span>
-                    : <span className="muted small">💧 {tx('Chưa có cảm biến «Mực nước hồ»')}{admin && <> · <a href="#/cai-dat" onClick={e => { e.preventDefault(); go('cai-dat') }}>{tx('khai báo ở Thiết lập dự án')}</a></>}</span>}
+                  {reservoir ? <span className="dh-res" title={tx('Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án')}>💧 {reservoir.pointCode ?? reservoir.code}</span>
+                    : <span className="dh-res off" title={tx('Chưa có cảm biến «Mực nước hồ»')}>💧 {admin ? <a href="#/cai-dat" onClick={e => { e.preventDefault(); go('cai-dat') }}>{tx('chưa chọn')}</a> : tx('chưa chọn')}</span>}
                   <ChartSettings value={chartSet} onChange={setChartSet} hasReservoir={!!reservoir} />
                 </div>
-                {extraOptions.length > 0 && <div className="dh-extras" role="group" aria-label={tx('Hiển thị thêm')}>
-                  <span className="muted small">{tx('Hiển thị thêm:')}</span>
-                  {extraOptions.map(m => { const on = extras.includes(m.measurementId)
-                    return <button key={m.measurementId} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                      onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
-                      {on ? '✓ ' : '+ '}{qtyName(m, primary)} <span className="muted">({m.canonicalUnit})</span></button> })}
-                </div>}
                 <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras}
                   reservoir={chartSet.reservoir && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
                   meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}

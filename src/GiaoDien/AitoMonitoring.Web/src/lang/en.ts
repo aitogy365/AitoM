@@ -1747,6 +1747,11 @@ export const EN = {
   'Chưa chọn': 'Not selected',
   'Đầu mục hiển thị ở cột «Dữ liệu đo» của menu Dữ liệu': 'Heading shown in the «Measured data» column of the Data menu',
   '– đầu mục hiển thị ở menu Dữ liệu': '– heading shown in the Data menu',
+  'Vẽ thêm:': 'Also plot:',
+  'chưa chọn': 'not selected',
+  'so sánh {a} cảm biến – bỏ bớt để vẽ thêm đại lượng': 'comparing {a} sensors – untick some to plot extra quantities',
+  'điểm đo không có đại lượng khác': 'no other quantities for this point',
+  '▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) để vẽ chung một đồ thị.': '▸ Open a group to see its points. Tick more points of the same type (up to {a}) to plot them on one chart.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

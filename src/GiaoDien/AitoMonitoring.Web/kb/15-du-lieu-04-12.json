@@ -14,7 +14,6 @@
         "bieu do du lieu",
         "ve nhieu cam bien",
         "so sanh 10 cam bien",
-        "ve ca nhom",
         "hien thi them nhiet do",
         "them muc nuoc",
         "duong tron",
@@ -35,11 +34,12 @@
         "nhiet do cua piezometer",
         "xem nhiet do",
         "nhiet do piezometer",
-        "dai luong them"
+        "dai luong them",
+        "ve them"
       ],
       "answer": {
-        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Hiển thị thêm» bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo» hoặc bấm «Vẽ cả nhóm». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) luôn vẽ nền màu xanh mòng két ở trục phải, cùng trục thời gian nên phóng to/thu nhỏ đồng bộ; chưa có thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, bật/tắt mực nước hồ, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
-        "en": "Dots with smooth lines; gaps shaded. «Show more» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type («Plot group»). The project reservoir water level is drawn on the right axis and zooms together. ⚙ Settings; top-right icons zoom, restore, export PNG."
+        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Vẽ thêm» (dòng ngay trên biểu đồ) bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) luôn vẽ nền màu xanh mòng két ở trục phải, cùng trục thời gian nên phóng to/thu nhỏ đồng bộ; chưa có thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, bật/tắt mực nước hồ, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
+        "en": "Dots with smooth lines; gaps shaded. «Also plot» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type. The project reservoir water level is drawn on the right axis and zooms together. ⚙ Settings; top-right icons zoom, restore, export PNG."
       },
       "steps": [
         {
@@ -47,7 +47,7 @@
           "en": "Data › pick a sensor › Chart tab."
         },
         {
-          "vi": "Bấm «+ Nhiệt độ», «+ Tần số»… ở dòng «Hiển thị thêm».",
+          "vi": "Bấm «+ Nhiệt độ», «+ Tần số»… ở dòng «Vẽ thêm».",
           "en": "Press «+ Temperature», «+ Frequency»… in «Show more»."
         },
         {

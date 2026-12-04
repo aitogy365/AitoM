@@ -333,7 +333,7 @@ function SettleResult({ res, L }: { res: any; L: TkDict }) {
     <p className="small">{L.cos(mmRes ? `${(c.a0M * 1000).toFixed(1)} mm` : `${c.a0M.toFixed(4)} m`, (c.ampM * 1000).toFixed(1), c.lowDirDeg.toFixed(1), rt(c.tilt))}</p>
     <h4>{L.chart}</h4>
     <TankChart pts={res.points.map((p: any) => ({ a: p.angleDeg, v: mmRes ? p.valueM * 1000 : p.valueM, t: mmRes ? p.tiltM * 1000 : p.tiltM, x: p.removed, n: p.point }))}
-      curve={(a: number) => { const v = c.a0M + c.bM * Math.cos(a * Math.PI / 180) + c.cM * Math.sin(a * Math.PI / 180); return mmRes ? v * 1000 : v }}
+      curve={(a: number) => { const v = c.a0M + c.bm * Math.cos(a * Math.PI / 180) + c.cm * Math.sin(a * Math.PI / 180); return mmRes ? v * 1000 : v }}
       unit={mmRes ? 'mm' : 'm'} L={L} />
     <h4>{L.chartSi}</h4>
     <SiChart pts={res.points.map((p: any) => ({ a: p.angleDeg, si: p.siMm, smax: p.smaxMm, ok: p.ok }))} />
@@ -374,8 +374,8 @@ function TiltResult({ res, L }: { res: any; L: TkDict }) {
       <th className="num">R (m)</th><th className="num">σXc/σYc/σR (mm)</th><th className="num">{L.cOff}</th><th className="num">{L.azim}</th><th className="num">{L.offAxis}</th>
       <th className="num">{L.oval}</th><th className="num">{L.bulge}</th><th className="num">{L.dent}</th><th className="num">{L.tol}</th><th /></tr></thead>
       <tbody>{res.rings.map((r: any, i: number) => <tr key={r.index} className={i === sel ? 'sel' : ''} onClick={() => setSel(i)} style={{ cursor: 'pointer' }}>
-        <td className="mono">{r.name}</td><td className="num mono">{r.zM.toFixed(3)}</td><td className="num mono">{r.n}</td><td className="num mono">{r.xcM.toFixed(4)}</td><td className="num mono">{r.ycM.toFixed(4)}</td>
-        <td className="num mono">{r.rM.toFixed(4)}</td><td className="num mono">{r.sigmaXcMm == null ? '—' : `${f1(r.sigmaXcMm)}/${f1(r.sigmaYcMm)}/${f1(r.sigmaRMm)}`}</td>
+        <td className="mono">{r.name}</td><td className="num mono">{r.zm.toFixed(3)}</td><td className="num mono">{r.n}</td><td className="num mono">{r.xcM.toFixed(4)}</td><td className="num mono">{r.ycM.toFixed(4)}</td>
+        <td className="num mono">{r.rm.toFixed(4)}</td><td className="num mono">{r.sigmaXcMm == null ? '—' : `${f1(r.sigmaXcMm)}/${f1(r.sigmaYcMm)}/${f1(r.sigmaRMm)}`}</td>
         <td className="num mono">{f1(r.offMm)}</td><td className="num mono">{r.offMm > 0.05 ? r.offDirDeg.toFixed(0) : '—'}</td><td className="num mono">{f1(r.lineResMm)}</td>
         <td className="num mono">{f1(r.ovalMm)}</td><td className="num mono">+{f1(r.maxOutMm)}</td><td className="num mono">{f1(r.maxInMm)}</td><td className="num mono">±{r.tolMm}</td>
         <td><span className={'tag ' + (r.ok ? 'ok' : 'err')}>{r.ok ? L.ok : L.over}</span></td></tr>)}</tbody></table></div>
@@ -384,13 +384,13 @@ function TiltResult({ res, L }: { res: any; L: TkDict }) {
       <div><h4>{L.chartRing}</h4><RingPlan rings={res.rings} /><p className="muted small">{L.ringHint}</p></div>
     </div>
     <h4>{L.chartMap}</h4><DevMap rings={res.rings} /><p className="muted small">{L.mapHint}</p>
-    <h4>{L.detail}: <select value={sel} onChange={x => setSel(Number(x.target.value))} aria-label={L.detail}>{res.rings.map((r: any, i: number) => <option key={r.index} value={i}>{`${r.name} · Z ${r.zM.toFixed(2)} m`}</option>)}</select></h4>
+    <h4>{L.detail}: <select value={sel} onChange={x => setSel(Number(x.target.value))} aria-label={L.detail}>{res.rings.map((r: any, i: number) => <option key={r.index} value={i}>{`${r.name} · Z ${r.zm.toFixed(2)} m`}</option>)}</select></h4>
     <p className="small muted">{L.tMethods}</p>
     <div className="scroll"><table className="grid small"><thead><tr><th>{L.method}</th><th className="num">Xc (m)</th><th className="num">Yc (m)</th><th className="num">R (m)</th><th className="num">{L.rms}</th>
       <th className="num">{L.dC}</th><th className="num">{L.dR}</th></tr></thead>
       <tbody>{ring.methods.map((m: any) => <tr key={m.method} className={m.method === res.method ? 'sel' : ''}><td>{L.methods[m.method] ?? m.method}{m.method === res.method ? ' ★' : ''}</td>
-        <td className="num mono">{m.xcM.toFixed(4)}</td><td className="num mono">{m.ycM.toFixed(4)}</td><td className="num mono">{m.rM.toFixed(4)}</td><td className="num mono">{m.rmsMm.toFixed(2)}</td>
-        <td className="num mono">{m.dCenterMm.toFixed(2)}</td><td className="num mono">{m.dRMm.toFixed(2)}</td></tr>)}</tbody></table></div>
+        <td className="num mono">{m.xcM.toFixed(4)}</td><td className="num mono">{m.ycM.toFixed(4)}</td><td className="num mono">{m.rm.toFixed(4)}</td><td className="num mono">{m.rmsMm.toFixed(2)}</td>
+        <td className="num mono">{m.dCenterMm.toFixed(2)}</td><td className="num mono">{m.drMm.toFixed(2)}</td></tr>)}</tbody></table></div>
     <p className="small muted">{L.tPts}</p>
     <div className="scroll"><table className="grid small"><thead><tr><th>{L.pt}</th><th className="num">{L.azim}</th><th className="num">ρ (m)</th><th className="num">{L.dev}</th><th className="num">{L.devNom}</th>
       <th className="num">{L.local}</th><th className="num">{L.std}</th><th className="num">{L.w}</th><th /></tr></thead>
@@ -476,7 +476,7 @@ function RingPlan({ rings }: { rings: any[] }) {
       return <g key={r.index}><polyline points={xy} fill="none" stroke={RING_COL[i % RING_COL.length]} strokeWidth={1.5} />
         {pts.map((p: any) => { const [x, y] = P(p.azDeg, p.devMm); return <circle key={p.point} cx={x} cy={y} r={p.flag ? 3.6 : 2.2} fill={p.flag ? '#d0312d' : RING_COL[i % RING_COL.length]}><title>{`${r.name}/${p.point}: ${p.azDeg.toFixed(1)}° · ${p.devMm.toFixed(1)} mm`}</title></circle> })}</g> })}
   </svg>
-    <div className="ds-leg">{rings.map((r, i) => <span key={r.index}><i style={{ background: RING_COL[i % RING_COL.length] }} />{`${r.name} · ${r.zM.toFixed(2)} m`}</span>)}<span className="muted">× {k.toFixed(0)}</span></div></div>
+    <div className="ds-leg">{rings.map((r, i) => <span key={r.index}><i style={{ background: RING_COL[i % RING_COL.length] }} />{`${r.name} · ${r.zm.toFixed(2)} m`}</span>)}<span className="muted">× {k.toFixed(0)}</span></div></div>
 }
 
 /** Bản đồ lồi lõm trải phẳng: hàng = vòng (cao nhất ở trên), cột = cung phương vị; màu phân kỳ theo tỉ lệ độ lệch / dung sai. */
@@ -489,12 +489,12 @@ function DevMap({ rings }: { rings: any[] }) {
     const neg = ['#f3f7fd', '#dce8f8', '#bfd5f2', '#9dbfea'], pos = ['#fdf6ee', '#fbe5cc', '#f8d1a6', '#f4ba7c']
     const i = Math.min(3, Math.floor(x * 4)); return v < 0 ? neg[i] : pos[i]
   }
-  const desc = [...rings].sort((a, b) => b.zM - a.zM)
+  const desc = [...rings].sort((a, b) => b.zm - a.zm)
   const cw = 46, ch = 26, lw = 92, W = lw + ns * cw, Hh = 20 + desc.length * ch
   return <div className="scroll"><svg viewBox={`0 0 ${W} ${Hh}`} style={{ minWidth: Math.min(W, 900), width: '100%' }} role="img">
     {Array.from({ length: ns }, (_, j) => <text key={j} x={lw + j * cw + cw / 2} y={13} textAnchor="middle" className="tk-ax">{Math.round(j * step)}°</text>)}
     {desc.map((r, i) => <g key={r.index}>
-      <text x={lw - 6} y={20 + i * ch + ch / 2 + 4} textAnchor="end" className="tk-ax">{`${r.name} · ${r.zM.toFixed(1)}`}</text>
+      <text x={lw - 6} y={20 + i * ch + ch / 2 + 4} textAnchor="end" className="tk-ax">{`${r.name} · ${r.zm.toFixed(1)}`}</text>
       {Array.from({ length: ns }, (_, j) => {
         const mid = j * step
         const p = r.points.filter((q: any) => da(q.azDeg, mid) <= step / 2).sort((a: any, b: any) => da(a.azDeg, mid) - da(b.azDeg, mid))[0]

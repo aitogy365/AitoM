@@ -1470,3 +1470,8 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dh-set-float { margin-left: auto; }
 .dh-set-float .dh-set-pop { top: 4px; }
 .rail-proj { opacity: .7; font-weight: 400; }
+/* Nút Trợ lý – biểu tượng chủ dự án (Troly.png, 04/12/2026): nền trắng tròn để chữ A xanh đậm nổi trên mọi nền */
+.assist-fab2 { width: 52px; height: 52px; background: #fff; border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(15,40,80,.25); }
+.assist-fab2:hover { background: #fff; transform: scale(1.06); }
+.assist-fab2.on { background: #fff; box-shadow: 0 0 0 3px var(--brand), 0 4px 14px rgba(15,40,80,.25); }
+.assist-fab2 .assist-logo { display: block; margin: auto; }

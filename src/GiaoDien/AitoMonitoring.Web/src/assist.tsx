@@ -225,11 +225,11 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
   return <>
     <button type="button" className={'assist-fab2' + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open}
       title={T('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)', 'Assistant – ask anything (Ctrl + /)')} aria-label={T('Trợ lý', 'Assistant')}>
-      <Ico name="assist" size={20} />{todo > 0 && !open && <b>{todo}</b>}
+      <img src="/tro-ly-64.png" alt="" className="assist-logo" width={34} height={34} />{todo > 0 && !open && <b>{todo}</b>}
     </button>
     {open && <aside className="assist-panel" role="complementary" aria-label={T('Trợ lý', 'Assistant')}>
       <header>
-        <Ico name="assist" size={18} /><b>{T('Trợ lý AitoMonitoring', 'AitoMonitoring Assistant')}</b>
+        <img src="/tro-ly-64.png" alt="" width={22} height={22} /><b>{T('Trợ lý AitoMonitoring', 'AitoMonitoring Assistant')}</b>
         <span className={'assist-mode' + (ai?.ai ? ' ai' : '')} title={ai?.ai ? T('Trả lời bằng AI (Claude)', 'Answers by AI (Claude)') : (ai?.reason ?? T('Bộ tri thức ngoại tuyến – miễn phí', 'Offline knowledge base – free'))}>{ai?.ai ? 'AI' : T('Ngoại tuyến', 'Offline')}</span>
         <button type="button" className="icon" aria-label={T('Đóng', 'Close')} onClick={() => setOpen(false)}>×</button>
       </header>

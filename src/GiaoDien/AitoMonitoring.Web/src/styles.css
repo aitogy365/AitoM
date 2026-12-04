@@ -1430,3 +1430,4 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .nc-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ln-summary .ok { color: var(--ok, #1e7d32); } .ln-summary .bad { color: var(--err, #c62828); }
 .dh-sumtable td, .dh-sumtable th { white-space: nowrap; }
+.res-pick .toolbar { align-items: center; } .res-pick select { min-width: 260px; }

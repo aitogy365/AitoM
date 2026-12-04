@@ -3300,6 +3300,64 @@
    ]
   },
   {
+   "id": "ui-chon-trong-danh-muc-cam-bien-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chọn trong danh mục cảm biến",
+    "en": "Choose from the sensor list"
+   },
+   "keys": [
+    "Chọn trong danh mục cảm biến",
+    "Choose from the sensor list"
+   ],
+   "answer": {
+    "vi": "«Chọn trong danh mục cảm biến» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Choose from the sensor list\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chọn trong danh mục cảm biến",
+     "say": {
+      "vi": "Đây là «Chọn trong danh mục cảm biến» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Choose from the sensor list\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-chon-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "— Chưa chọn —",
+    "en": "— Not selected —"
+   },
+   "keys": [
+    "— Chưa chọn —",
+    "— Not selected —"
+   ],
+   "answer": {
+    "vi": "«— Chưa chọn —» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"— Not selected —\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "— Chưa chọn —",
+     "say": {
+      "vi": "Đây là «— Chưa chọn —» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"— Not selected —\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-kenh-da-dung-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -3527,6 +3585,64 @@
      "say": {
       "vi": "Đây là «Gửi cơ quan» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Send to authority\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-muc-nuoc-ho-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Mực nước hồ",
+    "en": "Reservoir water level"
+   },
+   "keys": [
+    "Mực nước hồ",
+    "Reservoir water level"
+   ],
+   "answer": {
+    "vi": "«Mực nước hồ» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Reservoir water level\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Mực nước hồ",
+     "say": {
+      "vi": "Đây là «Mực nước hồ» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Reservoir water level\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-muc-nuoc-ho-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Mực nước hồ",
+    "en": "Reservoir water level"
+   },
+   "keys": [
+    "Mực nước hồ",
+    "Reservoir water level"
+   ],
+   "answer": {
+    "vi": "«Mực nước hồ» nằm ở Dữ liệu.",
+    "en": "\"Reservoir water level\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Mực nước hồ",
+     "say": {
+      "vi": "Đây là «Mực nước hồ» (Dữ liệu).",
+      "en": "This is \"Reservoir water level\" (Data)."
      }
     }
    ]
@@ -10282,35 +10398,6 @@
      "say": {
       "vi": "Đây là «Giá trị ()» (Dữ liệu).",
       "en": "This is \"value ()\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-nuoc-ho-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Mực nước hồ",
-    "en": "Reservoir water level:"
-   },
-   "keys": [
-    "Mực nước hồ",
-    "Reservoir water level:"
-   ],
-   "answer": {
-    "vi": "«Mực nước hồ» nằm ở Dữ liệu.",
-    "en": "\"Reservoir water level:\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Mực nước hồ",
-     "say": {
-      "vi": "Đây là «Mực nước hồ» (Dữ liệu).",
-      "en": "This is \"Reservoir water level:\" (Data)."
      }
     }
    ]
@@ -37411,6 +37498,14 @@
     {
      "vi": "Dự án chưa lưu – bấm \"Lưu & kiểm tra kết nối\" để tạo dự án, rồi xem kết quả tại đây.",
      "en": "Project not saved – click \"Save & check connection\" to create it, then see the result here."
+    },
+    {
+     "vi": "Cảm biến Mực nước hồ của dự án",
+     "en": "Project reservoir water level sensor"
+    },
+    {
+     "vi": "Cảm biến này là mực nước hồ tham chiếu: màn Dữ liệu vẽ mực nước hồ ở trục phải của mọi biểu đồ. Bấm «Lưu» ở bước cuối để ghi.",
+     "en": "This sensor is the reference reservoir water level: the Data screen draws it on the right axis of every chart. Press «Save» at the last step to store."
     },
     {
      "vi": "Datalogger … hết kênh trống phù hợp.",

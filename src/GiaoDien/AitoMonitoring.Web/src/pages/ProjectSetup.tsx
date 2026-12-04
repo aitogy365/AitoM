@@ -751,14 +751,34 @@ function TransportForm({ m, l, set, gws, setGws, loggers, setLoggers, machines, 
 }
 
 
+/** Đại lượng «Mực nước hồ» (bảng thuật ngữ) – cảm biến mang đại lượng này là mực nước hồ tham chiếu của dự án. */
+const RESERVOIR_TERM = 'RESERVOIR_WATER_LEVEL'
 // ======================================================================= Bước 4 – Cảm biến
 function StepSensors({ lib, loggers, setLoggers, transferOn, setError, conn, projectId }: StepProps) {
   const [edit, setEdit] = useState<{ lk: string; s: WSensor } | null>(null)
   const setL = (k: string, x: Partial<WLogger>) => setLoggers(loggers.map(l => l.key === k ? { ...l, ...x } : l))
   const all = loggers.flatMap(l => l.sensors)
   if (loggers.length === 0) return <p className="muted">{tx('Chưa có datalogger – quay lại bước Datalogger.')}</p>
+  // 💧 Cảm biến Mực nước hồ của dự án (chủ dự án 04/12/2026): MỘT cảm biến trong danh mục làm tham chiếu – mọi biểu đồ màn Dữ liệu vẽ mực nước hồ ở trục phải.
+  // Chọn = đặt đại lượng «Mực nước hồ» cho cảm biến đó; cảm biến mực nước hồ cũ (nếu có) trả về đại lượng gợi ý đầu tiên khác của loại nó.
+  const resKey = all.find(x => x.term === RESERVOIR_TERM)?.key ?? ''
+  const pickReservoir = (key: string) => setLoggers(loggers.map(l => ({ ...l, sensors: l.sensors.map(x => {
+    if (x.key === key) return { ...x, term: RESERVOIR_TERM }
+    if (x.term !== RESERVOIR_TERM) return x
+    const t = lib.sensorTypes.find(y => y.code === x.type)
+    const back = [t?.defaultTerm, ...(t?.suggestTerms ?? [])].find(c => c && c !== RESERVOIR_TERM) ?? ''
+    return { ...x, term: back }
+  }) })))
   return <>
     {conn && <ConnBanner conn={conn} />}
+    <fieldset className="res-pick"><legend>💧 {tx('Cảm biến Mực nước hồ của dự án')}</legend>
+      <div className="toolbar">
+        <label>{tx('Chọn trong danh mục cảm biến')}<select value={resKey} onChange={e => pickReservoir(e.target.value)} aria-label={tx('Cảm biến Mực nước hồ của dự án')}>
+          <option value="">{tx('— Chưa chọn —')}</option>
+          {all.map(x => <option key={x.key} value={x.key}>{x.name} · {modelOf(lib, x.brand, x.model)?.nameVi ?? lib.sensorTypes.find(y => y.code === x.type)?.nameVi ?? x.type}</option>)}</select></label>
+        <span className="muted small grow">{tx('Cảm biến này là mực nước hồ tham chiếu: màn Dữ liệu vẽ mực nước hồ ở trục phải của mọi biểu đồ. Bấm «Lưu» ở bước cuối để ghi.')}</span>
+      </div>
+    </fieldset>
     {loggers.map(l => <LoggerSensors key={l.key} lib={lib} l={l} all={all} transferOn={transferOn} onChange={x => setL(l.key, x)} onEdit={s => setEdit({ lk: l.key, s })} setError={setError}
       onAdded={(list, first) => { setL(l.key, { sensors: list }); setEdit({ lk: l.key, s: first }) }}
       conn={conn?.dataloggers.find(d => d.dataloggerId === l.dataloggerId) ?? null} />)}
@@ -837,7 +857,8 @@ function LoggerSensors({ lib, l, all, transferOn, onChange, onEdit, onAdded, set
         <td>{s.sigs.map(g => <select key={g.code} value={g.channel} aria-label={tx('Kênh')} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key
           ? { ...x, sigs: x.sigs.map(y => y.code === g.code ? { ...y, channel: e.target.value } : y) } : x) })}>
           <option value="">—</option>{[g.channel, ...free(g.kind)].filter(Boolean).sort((a, b) => chNum(a) - chNum(b)).map(c => <option key={c} value={c}>{c}</option>)}</select>)}</td>
-        <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} /></td>
+        <td><input value={s.name} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, name: e.target.value } : x) })} maxLength={40} style={{ width: 90 }} />
+          {s.term === RESERVOIR_TERM && <span className="tag info" title={tx('Cảm biến Mực nước hồ của dự án')}> 💧 {tx('Mực nước hồ')}</span>}</td>
         <td>{modelOf(lib, s.brand, s.model)?.nameVi ?? lib.sensorTypes.find(x => x.code === s.type)?.nameVi}</td>
         <td><input value={s.serial} onChange={e => onChange({ sensors: l.sensors.map(x => x.key === s.key ? { ...x, serial: e.target.value } : x) })} maxLength={64} style={{ width: 110 }} /></td>
         <td>{sheetOf(s.type, s.brand, s.brand === OTHER ? '' : s.model) ? (() => { const g = s.sigs.find(x => x.role !== 'AUX'); const st = g ? sheetStatus(s.method, g.coef, g.chk) : 'none'

@@ -1736,6 +1736,10 @@ export const EN = {
   'Độ dày nét': 'Line width',
   '▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) hoặc bấm «Vẽ cả nhóm» để so sánh trên một đồ thị.': '▸ Open a group to see its points. Tick more points of the same type (up to {a}) or press «Plot group» to compare on one chart.',
   'Điểm đo': 'Point',
+  'Cảm biến Mực nước hồ của dự án': 'Project reservoir water level sensor',
+  'Chọn trong danh mục cảm biến': 'Choose from the sensor list',
+  '— Chưa chọn —': '— Not selected —',
+  'Cảm biến này là mực nước hồ tham chiếu: màn Dữ liệu vẽ mực nước hồ ở trục phải của mọi biểu đồ. Bấm «Lưu» ở bước cuối để ghi.': 'This sensor is the reference reservoir water level: the Data screen draws it on the right axis of every chart. Press «Save» at the last step to store.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

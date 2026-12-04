@@ -43,6 +43,18 @@
     {
       "q": "ô giá trị hiện tại",
       "want": "man-du-lieu"
+    },
+    {
+      "q": "chọn cảm biến mực nước hồ ở đâu",
+      "want": "chon-muc-nuoc-ho"
+    },
+    {
+      "q": "biểu đồ không hiện mực nước hồ",
+      "want": "chon-muc-nuoc-ho"
+    },
+    {
+      "q": "khai báo cảm biến mực nước hồ tham chiếu",
+      "want": "chon-muc-nuoc-ho"
     }
   ]
 }

@@ -86,6 +86,48 @@
         "man-du-lieu",
         "xuat-excel"
       ]
+    },
+    {
+      "id": "chon-muc-nuoc-ho",
+      "kind": "task",
+      "route": "cai-dat",
+      "role": "admin",
+      "title": {
+        "vi": "Chọn cảm biến Mực nước hồ của dự án (tham chiếu cho biểu đồ)",
+        "en": "Choose the project reservoir water level sensor (chart reference)"
+      },
+      "keys": [
+        "chon cam bien muc nuoc ho",
+        "cam bien muc nuoc ho",
+        "muc nuoc ho tham chieu",
+        "khai bao muc nuoc ho",
+        "dat cam bien muc nuoc ho",
+        "chua co cam bien muc nuoc ho",
+        "truc muc nuoc ho khong hien",
+        "khong hien muc nuoc ho",
+        "bieu do khong hien muc nuoc ho"
+      ],
+      "answer": {
+        "vi": "Thiết lập dự án › Bước 4 · Cảm biến: ô «💧 Cảm biến Mực nước hồ của dự án» ở đầu trang – chọn một cảm biến trong danh mục cảm biến của dự án (thường là cảm biến đo mực nước thượng lưu). Dự án chỉ có MỘT cảm biến mực nước hồ: chọn cảm biến khác thì cảm biến cũ tự trả về đại lượng gợi ý của loại nó. Cảm biến được chọn có nhãn 💧 trong bảng. Bấm «Lưu» ở bước cuối; sau đó mọi biểu đồ màn Dữ liệu vẽ mực nước hồ ở trục phải.",
+        "en": "Project setup › Step 4 · Sensors: «💧 Project reservoir water level sensor» at the top – pick one sensor from the project list. Only one per project. Save at the last step; every Data chart then shows the reservoir level on the right axis."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › mở Thiết lập dự án › Bước 4 · Cảm biến.",
+          "en": "Settings › Project setup › Step 4 · Sensors."
+        },
+        {
+          "vi": "Ô «💧 Cảm biến Mực nước hồ của dự án»: chọn cảm biến.",
+          "en": "In «💧 Project reservoir water level sensor», pick the sensor."
+        },
+        {
+          "vi": "Bấm «Lưu» ở bước cuối.",
+          "en": "Press «Save» at the last step."
+        }
+      ],
+      "related": [
+        "du-lieu-bieu-do"
+      ]
     }
   ]
 }

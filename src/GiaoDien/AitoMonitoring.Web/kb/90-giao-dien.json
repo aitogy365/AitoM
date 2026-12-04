@@ -39031,12 +39031,12 @@
    },
    "steps": [
     {
-     "vi": "Đăng nhập AitoMonitoring để dùng AitoGeoConvert – tệp được lưu tạm theo dự án và tự xóa sau thời hạn.",
-     "en": "Sign in to AitoMonitoring to use AitoGeoConvert – files are stored temporarily per project and deleted automatically."
+     "vi": "Đăng nhập để dùng công cụ chuyển đổi.",
+     "en": "Sign in to use the converter."
     },
     {
-     "vi": "DWG · DXF · KML · KMZ · Excel (XLSX) · CSV · TXT – tối đa",
-     "en": "DWG · DXF · KML · KMZ · Excel (XLSX) · CSV · TXT – up to"
+     "vi": "Tài khoản chưa có quyền lưu tệp tạm – liên hệ quản trị AITOGY.",
+     "en": "This account has no temporary file storage – contact AITOGY."
     },
     {
      "vi": "Phép cứng: giữ nguyên khoảng cách và góc (hệ giả định → hệ công trình…)",

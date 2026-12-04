@@ -940,20 +940,20 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   const dsT = lang === 'en' ? DS_TEXT.en : DS_TEXT.vi
   const nm = (x: ToolId) => isDs(x) ? dsT.names[x] : isFc(x) ? fcT.names[x] : t.names[x], fl = (x: ToolId) => isDs(x) ? dsT.fields[x] : isFc(x) ? fcT.fields[x] : t.fields[x], su = (x: ToolId) => isDs(x) ? dsT.sums[x] : isFc(x) ? fcT.sums[x] : t.sums[x]
   return <div className="tl">
-    <div className="tl-bar">
+    {id !== 'geoconvert' && <div className="tl-bar">
       <span className="tl-free">{t.free}</span>
       {lim && <span className="tl-tier"><b>{t.tier[lim.tier] ?? lim.label}</b>{cat?.email ? ` · ${cat.email}` : ''} · <span className="muted">{t.limits(lim.hstRows, lim.perHour)}</span></span>}
       <span className="grow" />
       {lim?.tier === 'VANG_LAI' && <button type="button" className="primary" onClick={() => setUnlock(true)}>🔓 {t.unlock}</button>}
       {lim?.tier === 'EMAIL' && <button type="button" className="small" onClick={() => { setKey(null); void load() }}>{t.forget}</button>}
-    </div>
+    </div>}
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
       <div className="art-cards">{CARDS.map(x => <ArtCard key={x} kind={x} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
     </> : <>
-      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2><span className="tl-field">{fl(MERGED[id] ?? id)}</span></div>
-      <p className="muted">{su(MERGED[id] ?? id)}</p>
+      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2>{id !== 'geoconvert' && <span className="tl-field">{fl(MERGED[id] ?? id)}</span>}</div>
+      {id !== 'geoconvert' && <p className="muted">{su(MERGED[id] ?? id)}</p>}
       {PAIR[id] && <div className="tabs subtabs" role="tablist">{PAIR[id]!.map(x => <button key={x} type="button" role="tab" aria-selected={x === id} className={x === id ? 'on' : ''} onClick={() => go(x)}>{t.sub[x]}</button>)}</div>}
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
         : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}

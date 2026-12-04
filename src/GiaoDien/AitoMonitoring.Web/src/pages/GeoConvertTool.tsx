@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Ico, NumField, type Tip } from '../ui'
-import { Where } from '../assist'
+import { Ico, NumField } from '../ui'
 import { sha256File, Sha256 } from './sha256'
 import { pal } from '../palette'
 
@@ -13,9 +12,9 @@ import { pal } from '../palette'
 type Lang = 'vi' | 'en'
 const L = {
   vi: {
-    login: 'Đăng nhập AitoMonitoring để dùng AitoGeoConvert – tệp được lưu tạm theo dự án và tự xóa sau thời hạn.', loginBtn: 'Đăng nhập',
+    login: 'Đăng nhập để dùng công cụ chuyển đổi.', loginBtn: 'Đăng nhập', noSpace: 'Tài khoản chưa có quyền lưu tệp tạm – liên hệ quản trị AITOGY.',
     project: 'Dự án', s1: 'Chọn tệp', s2: 'Hệ tọa độ', s3: 'Hình học & cao độ', s4: 'Xem trước', s5: 'Chuyển đổi', s6: 'Tải xuống',
-    drop: 'Kéo thả tệp vào đây hoặc', pick: 'Chọn tệp', pickDir: 'Chọn cả thư mục', accept: 'DWG · DXF · KML · KMZ · Excel (XLSX) · CSV · TXT – tối đa',
+    drop: 'Kéo thả tệp vào đây hoặc', pick: 'Chọn tệp', pickDir: 'Chọn cả thư mục', accept: 'DWG · DXF · KML · KMZ · XLSX · CSV · TXT · ≤',
     name: 'Tệp', dir: 'Thư mục', fmt: 'Định dạng', size: 'Dung lượng', state: 'Trạng thái', remove: 'Bỏ', resume: 'Tải tiếp',
     hashing: 'Đang tính SHA-256', uploading: 'Đang tải lên', inspecting: 'Đang kiểm tra', ready: 'Đã kiểm tra', rejected: 'Bị từ chối', failed: 'Lỗi',
     mode: 'Cách chuyển', mRigid: 'Dời – xoay', mRigidSub: 'Phép cứng: giữ nguyên khoảng cách và góc (hệ giả định → hệ công trình…)',
@@ -40,7 +39,7 @@ const L = {
     noPreview: 'Chưa có dữ liệu xem trước.', truncated: 'Đã lược bớt để xem nhanh – tệp kết quả đầy đủ.', limitNote: 'Giới hạn hiện tại do hạ tầng VPS kiểm thử; mục tiêu 1–5 GB của đặc tả chưa được đo kiểm chứng.',
   },
   en: {
-    login: 'Sign in to AitoMonitoring to use AitoGeoConvert – files are stored temporarily per project and deleted automatically.', loginBtn: 'Sign in',
+    login: 'Sign in to use the converter.', loginBtn: 'Sign in', noSpace: 'This account has no temporary file storage – contact AITOGY.',
     project: 'Project', s1: 'Choose files', s2: 'Coordinate systems', s3: 'Geometry & height', s4: 'Preview', s5: 'Convert', s6: 'Download',
     drop: 'Drop files here or', pick: 'Choose files', pickDir: 'Choose a folder', accept: 'DWG · DXF · KML · KMZ · Excel (XLSX) · CSV · TXT – up to',
     name: 'File', dir: 'Folder', fmt: 'Format', size: 'Size', state: 'Status', remove: 'Remove', resume: 'Resume',
@@ -344,21 +343,12 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
   // ---- trợ lý
   const anyBusy = rows.some(r => ['hash', 'up', 'inspect'].includes(r.state))
   const ready = rows.filter(r => r.state === 'ready').length
-  const tips: Tip[] = []
-  if (!rows.length) tips.push({ kind: 'todo', text: t.tips.file })
-  else if (anyBusy) tips.push({ kind: 'info', text: t.tips.wait })
-  if (mode === 'CRS_OPERATION' && !hasKml && !srcCrs) tips.push({ kind: 'todo', text: t.tips.src })
-  if (mode === 'CRS_OPERATION' && !dstCrs) tips.push({ kind: 'todo', text: t.tips.dst })
-  if (fit && mode !== 'CRS_OPERATION' && (ctrl.length < 2 || chk.length < 1)) tips.push({ kind: 'todo', text: t.tips.fitPts })
-  if (!outs.length && rows.length) tips.push({ kind: 'todo', text: t.tips.out })
-  if (job?.status === 'NEEDS_CONFIRMATION') tips.push({ kind: 'err', text: t.tips.confirm })
-  if (job?.status?.startsWith('COMPLETED')) tips.push({ kind: 'ok', text: t.tips.done })
-  else if (!tips.some(x => x.kind === 'todo') && ready && !anyBusy && !job) tips.push({ kind: 'ok', text: t.tips.go })
   const canRun = ready > 0 && !anyBusy && outs.length > 0 && !(mode === 'CRS_OPERATION' && ((!hasKml && !srcCrs) || !dstCrs)) && !busy
     && !(job && ['QUEUED', 'RUNNING', 'VERIFYING', 'INSPECTING'].includes(job.status))
 
   if (projects === 'anon') return <div className="card gc"><p>{t.login}</p><a className="btn primary" href="#/">{t.loginBtn}</a></div>
   if (projects === null) return <div className="card gc muted">…</div>
+  if (projects.length === 0) return <div className="card gc"><p>{t.noSpace}</p></div>
 
   const crsOptions = (geoOnly?: boolean) => <>
     <option value="">{t.choose}</option>
@@ -383,9 +373,6 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
   const vrf = job?.verification ?? []
 
   return <div className="gc">
-    <Where path={['Tools', 'AitoGeoConvert', ...(job ? [`${t.job} · ${job.status}`] : [])]} tips={tips} />
-    {projects.length > 1 && <label className="field gc-proj"><span className="field-label"><Ico name="project" /> {t.project}</span>
-      <select value={pid} onChange={e => { setPid(e.target.value); setRows([]); setJob(null) }}>{projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} · {x.name}</option>)}</select></label>}
     {err && <div className="alert err" role="alert">{err}</div>}
 
     {/* 1 ------------------------------------------------------------ */}
@@ -393,7 +380,7 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
       <div className="gc-drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files) }}>
         <Ico name="fetch" size={22} /> {t.drop} <button type="button" onClick={() => fileInput.current?.click()}>{t.pick}</button>
         <button type="button" onClick={() => dirInput.current?.click()}>{t.pickDir}</button>
-        <span className="muted small">{t.accept} {health?.maxFileMb ?? 200} MB · {t.expires} {health?.retentionHours ?? 24} h</span>
+        <span className="muted small">{t.accept} {health?.maxFileMb ?? 200} MB</span>
         <input ref={fileInput} type="file" multiple hidden accept=".dwg,.dxf,.kml,.kmz,.csv,.txt,.xlsx" onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = '' }} />
         <input ref={dirInput} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = '' }} />
       </div>
@@ -410,7 +397,7 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
     {/* 2 ------------------------------------------------------------ */}
     <fieldset className="card"><legend><span className="gc-n">2</span>{t.s2}</legend>
       <div className="gc-modes" role="radiogroup">{([['RIGID_2D', t.mRigid, t.mRigidSub], ['SIMILARITY_2D', t.mSim, t.mSimSub], ['CRS_OPERATION', t.mCrs, t.mCrsSub]] as const).map(([k, a, b]) =>
-        <button key={k} type="button" role="radio" aria-checked={mode === k} className={'gc-mode' + (mode === k ? ' on' : '')} onClick={() => setMode(k)}><b>{a}</b><span>{b}</span></button>)}</div>
+        <button key={k} type="button" role="radio" aria-checked={mode === k} className={'gc-mode' + (mode === k ? ' on' : '')} onClick={() => setMode(k)} title={b}><b>{a}</b></button>)}</div>
       {mode === 'CRS_OPERATION' ? <>
         <div className="form-grid">
           <label className="field"><span className="field-label">{t.src}<span className="req">*</span></span>
@@ -422,7 +409,7 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
         </div>
         {srcCrs === 'CUSTOM' && !hasKml && <><h4 className="gc-sub">{t.src}</h4><CustomCrs v={cs} set={setCs} /></>}
         {dstCrs === 'CUSTOM' && <><h4 className="gc-sub">{t.dst}</h4><CustomCrs v={cd} set={setCd} /></>}
-        <details className="gc-details"><summary>{t.crsInfo}</summary><div className="gc-two">{!hasKml && <CrsCard id={srcCrs} />}<CrsCard id={dstCrs} /></div><p className="muted small">{cat?.datumSource}</p></details>
+        <details className="gc-details"><summary>{t.crsInfo}</summary><div className="gc-two">{!hasKml && <CrsCard id={srcCrs} />}<CrsCard id={dstCrs} /></div></details>
       </> : <>
         <div className="tabs subtabs" role="tablist">{[[false, t.params], [true, t.fit]].map(([k, l]) => <button key={String(k)} type="button" role="tab" aria-selected={fit === k} className={fit === k ? 'on' : ''} onClick={() => setFit(k as boolean)}>{l as string}</button>)}</div>
         {!fit ? <div className="form-grid">
@@ -449,7 +436,7 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
       <div className="form-grid">
         {hasCad && <label className="field"><span className="field-label">{t.du}</span><select value={o.du} onChange={e => setO({ ...o, du: e.target.value })}>
           <option value="auto">{t.duAuto}{inv?.Units ? ` – ${inv.Units}` : ''}</option>{['m', 'mm', 'cm', 'dm', 'km', 'ft'].map(u => <option key={u} value={u}>{u}</option>)}</select></label>}
-        <NumField label={t.tol} unit="m" value={o.tol} onChange={x => setO({ ...o, tol: x })} hint="CAD-006" />
+        <NumField label={t.tol} unit="m" value={o.tol} onChange={x => setO({ ...o, tol: x })} />
         {hasCad && <label className="field"><span className="field-label">{t.pol}</span><select value={o.pol} onChange={e => setO({ ...o, pol: e.target.value })}>
           <option value="BLOCK_JOB">{t.polBlock}</option><option value="SKIP_WITH_REPORT">{t.polSkip}</option><option value="APPROXIMATE_WITH_REPORT">{t.polApprox}</option></select></label>}
         <label className="field"><span className="field-label">{t.elev}</span><select value={o.elev} onChange={e => setO({ ...o, elev: e.target.value })}><option value="KEEP">{t.elevKeep}</option><option value="DROP">{t.elevDrop}</option></select></label>
@@ -507,7 +494,6 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
       <div className="gc-run">
         <button type="button" className="primary" disabled={!canRun} onClick={() => void run()}><Ico name="formula" /> {job && GcDone(job.status) ? t.rerun : t.run}</button>
         {job && ['QUEUED', 'RUNNING', 'VERIFYING', 'INSPECTING'].includes(job.status) && <button type="button" onClick={() => void cancel()} disabled={job.cancelRequested}>{t.cancel}</button>}
-        <span className="muted small">{t.limitNote}</span>
       </div>
       {job && <div className="gc-job">
         <ol className="gc-stages">{t.stages.map((s, i) => <li key={s} className={i < stageIdx || GcDone(job.status) && job.status !== 'FAILED' ? 'done' : i === stageIdx ? 'on' : ''}>{s}</li>)}</ol>

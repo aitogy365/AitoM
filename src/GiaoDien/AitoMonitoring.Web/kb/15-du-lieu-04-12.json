@@ -152,8 +152,8 @@
         "overlapping sensors map"
       ],
       "answer": {
-        "vi": "Trên Bản đồ, các cảm biến trùng hoặc gần trùng vị trí (ví dụ 5 đầu đo trong một lỗ khoan ở các độ sâu khác nhau) có nhãn chung «LK1 · 5 cảm biến». Bấm vào vị trí đó sẽ hiện DANH SÁCH các cảm biến tại đó, xếp từ nông đến sâu (cao độ giảm dần): mã, loại (Piezometer, Extensometer, Nhiệt kế…), cao độ đầu đo, giá trị gần nhất, dấu ⚠ nếu đang vượt ngưỡng. Bấm một dòng để mở thẻ của đúng cảm biến đó (có nút «← Danh sách tại vị trí này» để quay lại), hoặc nút «Dữ liệu» để mở ngay số liệu.",
-        "en": "On the Map, sensors at the same or nearly the same position (e.g. 5 tips in one borehole) share a label «LK1 · 5 sensors». Clicking there lists them from shallow to deep with code, type, tip elevation, latest value and ⚠ if in alarm; click a row to open that sensor, or «Data» to open its data."
+        "vi": "Bản đồ dùng MỘT kiểu thẻ cho mọi điểm đo: bảng cảm biến (mã, loại, cao độ đầu đo, giá trị gần nhất) và bên dưới là trạng thái của cảm biến đang chọn (số đo gần nhất, cảnh báo, kết nối, độ mới) cùng nút «Xem chi tiết» / «Xem dữ liệu». Điểm đơn: bảng 1 dòng, đã chọn sẵn. Các cảm biến trùng hoặc gần trùng vị trí (ví dụ 5 đầu đo trong một lỗ khoan ở các độ sâu khác nhau) có nhãn chung «LK1 · 5 cảm biến»; bấm vào đó, bảng liệt kê đủ cảm biến, xếp từ nông đến sâu, dấu ⚠ nếu đang vượt ngưỡng – bấm một dòng để xem trạng thái và mở dữ liệu của đúng cảm biến đó, ngay trong cùng thẻ.",
+        "en": "The Map uses ONE card for every monitoring point: a sensor table (code, type, tip elevation, latest value) with the selected sensor status and «Details» / «View data» below. A single point shows one pre-selected row; sensors sharing a position (e.g. 5 tips in a borehole) are labelled «LK1 · 5 sensors» and listed shallow to deep – click a row to see that sensor in the same card."
       }
     }
   ]

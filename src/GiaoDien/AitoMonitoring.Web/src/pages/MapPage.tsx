@@ -88,8 +88,8 @@ const L = {
     state: { ACTIVE: 'Đang vượt ngưỡng', NORMAL: 'Không vượt ngưỡng', NOT_CONFIGURED: 'Chưa cấu hình ngưỡng', INSUFFICIENT_DATA: 'Chưa đủ căn cứ', HISTORICAL_NOT_EVALUATED: 'Không đánh giá cho thời điểm quá khứ', NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng', FRESH: 'Mới', STALE: 'Trễ', ONLINE: 'Đang kết nối', OFFLINE: 'Mất liên lạc', DEVICE_ERROR: 'Lỗi đọc thiết bị', NOT_CONNECTED: 'Chưa kết nối', VALID: 'Hợp lệ', SUSPECT: 'Nghi vấn', INVALID: 'Không hợp lệ' } as Record<string, string>,
     ago: 'trước', min: 'phút', hour: 'giờ', day: 'ngày', none: 'Không có', unavailable: 'chưa có', results: 'Kết quả', notLocatedHit: 'chưa định vị',
     viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.', manage: 'Quản lý vị trí', addLoc: 'Bấm vào một mục để nhập vị trí.',
-    stackTitle: 'cảm biến tại vị trí này', stackHint: 'Các cảm biến trùng hoặc gần trùng vị trí (khác độ sâu) – bấm một dòng để chọn đúng cảm biến.',
-    code: 'Mã', type: 'Loại', value: 'Giá trị gần nhất', backToStack: '← Danh sách tại vị trí này', data: 'Dữ liệu',
+    stackTitle: 'cảm biến tại vị trí này', stackHint: 'cùng vị trí, khác độ sâu',
+    code: 'Mã', type: 'Loại', value: 'Giá trị gần nhất', pickHint: 'Bấm một dòng để xem trạng thái cảm biến đó.',
     kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Nhiệt kế', SETTLE: 'Đo lún', CRACK: 'Đo khe', STRAIN: 'Strain gauge', TILT: 'Đo nghiêng', INCL: 'Inclinometer', WEIR: 'Đập tràn đo thấm', LEVEL: 'Mực nước', PRESS: 'Áp suất', FLOW: 'Lưu lượng', LOAD: 'Lực', EP: 'Áp lực đất' } as Record<string, string>,
   },
   en: {
@@ -109,8 +109,8 @@ const L = {
     state: { ACTIVE: 'Threshold exceeded', NORMAL: 'Within thresholds', NOT_CONFIGURED: 'No threshold configured', INSUFFICIENT_DATA: 'Insufficient evidence', HISTORICAL_NOT_EVALUATED: 'Not evaluated for past time', NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set', FRESH: 'Fresh', STALE: 'Late', ONLINE: 'Online', OFFLINE: 'Offline', DEVICE_ERROR: 'Device read error', NOT_CONNECTED: 'Not connected', VALID: 'Valid', SUSPECT: 'Suspect', INVALID: 'Invalid' } as Record<string, string>,
     ago: 'ago', min: 'min', hour: 'h', day: 'd', none: 'None', unavailable: 'not available', results: 'Results', notLocatedHit: 'not located',
     viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.', manage: 'Manage locations', addLoc: 'Click an item to enter its location.',
-    stackTitle: 'sensors at this location', stackHint: 'Sensors at the same or nearly the same position (different depths) – click a row to pick the exact sensor.',
-    code: 'Code', type: 'Type', value: 'Latest value', backToStack: '← List at this location', data: 'Data',
+    stackTitle: 'sensors at this location', stackHint: 'same position, different depths',
+    code: 'Code', type: 'Type', value: 'Latest value', pickHint: 'Click a row to see that sensor status.',
     kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Thermometer', SETTLE: 'Settlement', CRACK: 'Crack/joint meter', STRAIN: 'Strain gauge', TILT: 'Tilt', INCL: 'Inclinometer', WEIR: 'Seepage weir', LEVEL: 'Water level', PRESS: 'Pressure', FLOW: 'Flow', LOAD: 'Load', EP: 'Earth pressure' } as Record<string, string>,
   },
 }
@@ -640,6 +640,8 @@ export function MapPage({ me }: { me: Me }) {
     setSel(f); setPanel(detail ? 'detail' : null)
   }
   const snapPoint = (id: string): SnapPoint | undefined => snap?.points.find(x => x.pointId === id)
+  /** Các dòng của thẻ ngắn: nhóm trùng vị trí đang mở (nếu điểm chọn thuộc nhóm) hoặc chỉ điểm đang chọn. */
+  const cardList = stack && (!sel || stack.some(x => x.id === sel.id)) ? stack : sel ? [sel] : null
   /** Cột Tổng quan luôn hiện cả khi đang xem chi tiết điểm (chi tiết nằm giữa bản đồ). */
   const railShown = (panel === null || panel === 'detail') && !drawing && mode !== 'sosanh'
 
@@ -717,11 +719,11 @@ export function MapPage({ me }: { me: Me }) {
         <span><i className="dot pt" />{d.points}</span><span><i className="dot nd" />{d.noData}</span>{show.L07 && <span><i className="dot st" />{d.stations}</span>}
       </div>
 
-      {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
-      {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => { setSel(null); setStack(null) }}
-        onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} onBack={stack ? () => setSel(null) : undefined} />}
-      {stack && !sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && project && <StackCard list={stack} projectId={project} d={d}
-        onPick={f => setSel(f)} onOpenData={openPointData} onClose={() => setStack(null)} />}
+      {/* Thẻ ngắn (R02-01) – MỘT kiểu thống nhất cho điểm đơn và nhóm trùng vị trí (chủ dự án 04/12/2026); chi tiết chỉ mở khi bấm */}
+      {cardList && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && project && (cardList[0].properties.objectKind === 'STATION'
+        ? <ShortCard f={cardList[0]} d={d} tz={p.timezone} onClose={() => { setSel(null); setStack(null) }} onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />
+        : <PointCard list={cardList} sel={sel} projectId={project} d={d} tz={p.timezone} admin={admin} onPick={f => setSel(f)}
+            onDetail={() => setPanel('detail')} onOpenData={openPointData} onClose={() => { setSel(null); setStack(null) }} />)}
 
       {railShown && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
         onProject={goProject} onSensor={goSensor} onData={goData} />}
@@ -772,12 +774,12 @@ function Axes({ d, alarm, quality, connectivity, freshness, ageSeconds }: { d: D
   )
 }
 
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin, onBack }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
-  admin: boolean; onBack?: () => void }) {
+/** Thẻ ngắn của TRẠM / DAQ (điểm đo dùng PointCard). */
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
+  admin: boolean }) {
   const x = f.properties
   return (
     <div className="map-card card" role="dialog" aria-label={x.code}>
-      {onBack && <button type="button" className="link small stack-back" onClick={onBack}>{d.backToStack}</button>}
       <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
@@ -811,9 +813,12 @@ function kindOf(pointType: string | undefined, d: Dict) {
   return k ? d.kind[k] : pointType ?? '…'
 }
 
-/** Danh sách cảm biến trùng / gần trùng vị trí (vd. 5 đầu đo trong một lỗ khoan): mã, loại, cao độ, giá trị gần nhất – bấm một dòng để chọn đúng cảm biến. */
-function StackCard({ list, projectId, d, onPick, onOpenData, onClose }: { list: Feature[]; projectId: string; d: Dict; onPick: (f: Feature) => void
-  onOpenData: (pointId: string) => void; onClose: () => void }) {
+/**
+ * Thẻ ngắn THỐNG NHẤT cho điểm đo (chủ dự án 04/12/2026 – điểm đơn và lỗ khoan cùng một kiểu): bảng cảm biến (mã, loại, cao độ, giá trị gần nhất; nhóm trùng vị trí
+ * xếp nông → sâu), dòng đang chọn tô sáng; bên dưới trong CÙNG thẻ: số đo gần nhất, cảnh báo, 4 trục trạng thái, «Xem chi tiết» / «Xem dữ liệu» của cảm biến đang chọn.
+ */
+function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
+  admin: boolean; onPick: (f: Feature) => void; onDetail: () => void; onOpenData: (pointId: string) => void; onClose: () => void }) {
   const [info, setInfo] = useState<Record<string, PointMap>>({})
   useEffect(() => {
     let off = false
@@ -829,22 +834,35 @@ function StackCard({ list, projectId, d, onPick, onOpenData, onClose }: { list: 
     return main?.value != null ? `${fmtNum(main.value)} ${main.valueUnit ?? main.unit}` : '—'
   }
   const elev = (v: number | null) => v == null ? '—' : `${v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
+  const many = list.length > 1
+  const x = sel?.properties
+  const head = list[0].properties
   return (
-    <div className="map-card card stack-card" role="dialog" aria-label={`${list.length} ${d.stackTitle}`}>
-      <header className="panel-head"><h3>{stackName(list.map(f => f.properties.code))} · {list.length} {d.stackTitle}</h3>
+    <div className="map-card card stack-card" role="dialog" aria-label={many ? `${list.length} ${d.stackTitle}` : head.code}>
+      <header className="panel-head"><h3>{many ? <>{stackName(list.map(f => f.properties.code))} · {list.length} {d.stackTitle}</> : <><span className="mono">{head.code}</span> {head.name !== head.code && head.name}</>}</h3>
         <button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
-      <p className="small muted">{d.stackHint}</p>
-      <table className="grid stack-list"><thead><tr><th>{d.code}</th><th>{d.type}</th><th className="num">{d.elevation}</th><th className="num">{d.value}</th><th /></tr></thead>
+      <div className="small muted">{(x ?? head).geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {(x ?? head).sourceCrs}{many && <> · {d.stackHint}</>}</div>
+      <table className="grid stack-list"><thead><tr><th>{d.code}</th><th>{d.type}</th><th className="num">{d.elevation}</th><th className="num">{d.value}</th></tr></thead>
         <tbody>{list.map(f => {
-          const x = f.properties; const on = x.alarmState === 'ACTIVE'
-          return <tr key={f.id} className={'pick' + (on ? ' alarm' : '')} onClick={() => onPick(f)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onPick(f) }}>
-            <td className="mono"><b>{x.code}</b>{on && <span className={'chip ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}> ⚠</span>}</td>
+          const y = f.properties; const al = y.alarmState === 'ACTIVE'
+          return <tr key={f.id} className={'pick' + (al ? ' alarm' : '') + (sel?.id === f.id ? ' on' : '')} aria-selected={sel?.id === f.id}
+            onClick={() => onPick(f)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onPick(f) }}>
+            <td className="mono"><b>{y.code}</b>{al && <span className={'chip ' + (y.alarmLevel === 'RED' ? 'err' : 'warn')}> ⚠</span>}</td>
             <td>{kindOf(info[f.id]?.point.pointType, d)}</td>
-            <td className="num">{elev(x.elevation)}</td>
-            <td className="num">{x.freshness === 'NO_DATA' ? d.state.NO_DATA : value(f)}</td>
-            <td>{x.pointId && <button type="button" className="small" onClick={e => { e.stopPropagation(); onOpenData(x.pointId!) }}>{d.data}</button>}</td>
+            <td className="num">{elev(y.elevation)}</td>
+            <td className="num">{y.freshness === 'NO_DATA' ? d.state.NO_DATA : value(f)}</td>
           </tr>
         })}</tbody></table>
+      {x ? <div className="stack-detail">
+        {many && <div className="small"><b className="mono">{x.code}</b></div>}
+        <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
+        <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
+        <div className="actions left">
+          <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
+          {x.pointId && <button type="button" onClick={() => onOpenData(x.pointId!)}>{d.openData}</button>}
+        </div>
+      </div> : <p className="small muted stack-detail">{d.pickHint}</p>}
     </div>
   )
 }

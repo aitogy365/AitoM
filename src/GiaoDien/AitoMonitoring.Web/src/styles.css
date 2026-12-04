@@ -1451,4 +1451,6 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .stack-list tr.pick { cursor: pointer; }
 .stack-list tr.pick:hover td, .stack-list tr.pick:focus td { background: var(--brand-soft); }
 .stack-list tr.alarm td:first-child { border-left: 3px solid var(--warn); }
-.stack-back { display: inline-block; margin-bottom: 4px; padding: 0; border: 0; background: none; color: var(--brand); cursor: pointer; }
+.stack-list tr.pick.on td { background: var(--brand-soft); font-weight: 600; }
+.stack-list tr.pick.on td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.stack-detail { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

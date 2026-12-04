@@ -8547,35 +8547,6 @@
    ]
   },
   {
-   "id": "ui-du-lieu-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Dữ liệu",
-    "en": "Data"
-   },
-   "keys": [
-    "Dữ liệu",
-    "Data"
-   ],
-   "answer": {
-    "vi": "«Dữ liệu» nằm ở Bản đồ.",
-    "en": "\"Data\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Dữ liệu",
-     "say": {
-      "vi": "Đây là «Dữ liệu» (Bản đồ).",
-      "en": "This is \"Data\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tai-len-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -17565,30 +17536,30 @@
    ]
   },
   {
-   "id": "ui-danh-sach-tai-vi-tri-nay-ban-do",
+   "id": "ui-cung-vi-tri-khac-do-sau-ban-do",
    "kind": "ui",
    "route": "ban-do",
    "role": "all",
    "title": {
-    "vi": "← Danh sách tại vị trí này",
-    "en": "← List at this location"
+    "vi": "cùng vị trí, khác độ sâu",
+    "en": "same position, different depths"
    },
    "keys": [
-    "← Danh sách tại vị trí này",
-    "← List at this location"
+    "cùng vị trí, khác độ sâu",
+    "same position, different depths"
    ],
    "answer": {
-    "vi": "«← Danh sách tại vị trí này» nằm ở Bản đồ.",
-    "en": "\"← List at this location\" is on Map."
+    "vi": "«cùng vị trí, khác độ sâu» nằm ở Bản đồ.",
+    "en": "\"same position, different depths\" is on Map."
    },
    "steps": [],
    "tour": [
     {
      "route": "ban-do",
-     "text": "← Danh sách tại vị trí này",
+     "text": "cùng vị trí, khác độ sâu",
      "say": {
-      "vi": "Đây là «← Danh sách tại vị trí này» (Bản đồ).",
-      "en": "This is \"← List at this location\" (Map)."
+      "vi": "Đây là «cùng vị trí, khác độ sâu» (Bản đồ).",
+      "en": "This is \"same position, different depths\" (Map)."
      }
     }
    ]
@@ -38624,8 +38595,8 @@
      "en": "Click an item to enter its location."
     },
     {
-     "vi": "Các cảm biến trùng hoặc gần trùng vị trí (khác độ sâu) – bấm một dòng để chọn đúng cảm biến.",
-     "en": "Sensors at the same or nearly the same position (different depths) – click a row to pick the exact sensor."
+     "vi": "Bấm một dòng để xem trạng thái cảm biến đó.",
+     "en": "Click a row to see that sensor status."
     }
    ]
   },

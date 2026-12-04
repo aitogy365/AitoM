@@ -35,7 +35,8 @@ public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
     {
         var c = Client();
         var cat = await (await c.GetAsync("/api/v1/tools/fc/catalog")).Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(5, cat.GetArrayLength());
+        Assert.Equal(4, cat.GetArrayLength());                         // 04/12/2026: bỏ "Lún quanh hố đào" khỏi Tools
+        Assert.DoesNotContain(cat.EnumerateArray(), m => m.GetProperty("code").GetString() == "SETTLEMENT_EXCAVATION");
         var dam = cat.EnumerateArray().Single(m => m.GetProperty("code").GetString() == "DAM_DISPLACEMENT");
         foreach (var code in new[] { "HST", "HTT", "ARX", "KALMAN", "GPR", "XGBOOST", "LSTM", "GRU", "TRANSFORMER", "PHYSICS_CANTILEVER", "HYBRID" })
             Assert.Contains(dam.GetProperty("algorithms").EnumerateArray(), a => a.GetProperty("code").GetString() == code);
@@ -73,25 +74,9 @@ public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
     }
 
     [PostgresFact]
-    public async Task KhongGian_HoDao_DuongLunKinhNghiem_Va_TreGradient()
+    public async Task KhongGian_CongTrinh_Va_TreGradient()
     {
         var c = Client();
-        var offs = new[] { 1.0, 3, 6, 9, 12, 16, 22, 30, 40 };
-        double Ratio(double x) => x <= 0.5 ? 1.6 * x + 0.2 : x <= 2 ? -0.6 * x + 1.3 : x <= 4 ? -0.05 * x + 0.2 : 0;
-        var body = new
-        {
-            kind = "SETTLEMENT", he = 15.0,
-            marks = offs.Select((o, i) => new { code = $"L{i + 1}", offset = o }),
-            readings = offs.SelectMany((o, i) => Enumerable.Range(0, 5).Select(k => new { code = $"L{i + 1}", t = T0.AddDays(10 * k), v = 40 * Ratio(o / 15) * k / 4.0 })),
-        };
-        var r = await c.PostAsJsonAsync("/api/v1/tools/fc/spatial", body);
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var j = await r.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("HSIEH_OU_CONCAVE", j.GetProperty("empirical")[0].GetProperty("method").GetString());
-        Assert.Equal(9, j.GetProperty("rows").GetArrayLength());
-        var pdf = await c.PostAsJsonAsync("/api/v1/tools/fc/spatial/report?format=pdf", body);
-        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
-
         // công trình: cao độ → lún, mặt phẳng nghiêng
         var st = await c.PostAsJsonAsync("/api/v1/tools/fc/spatial", new
         {
@@ -103,6 +88,7 @@ public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var sj = await st.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(25, sj.GetProperty("summary").GetProperty("max").GetProperty("value").GetDouble(), 6);
         Assert.Equal(JsonValueKind.Object, sj.GetProperty("plane").ValueKind);
+        Assert.False(sj.TryGetProperty("empirical", out _));            // 04/12/2026: đã bỏ đường lún kinh nghiệm hố đào
 
         var ys = Enumerable.Range(0, 200).Select(d => new { t = T0.AddDays(d), v = 0.5 * H(d - 5) });
         var lag = await c.PostAsJsonAsync("/api/v1/tools/fc/lag", new { y = new { name = "Y", points = ys }, x = new { name = "H", points = Enumerable.Range(0, 200).Select(d => new { t = T0.AddDays(d), v = H(d) }) }, maxLagDays = 15 });

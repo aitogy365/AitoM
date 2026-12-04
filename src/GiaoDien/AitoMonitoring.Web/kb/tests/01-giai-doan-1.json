@@ -582,7 +582,7 @@
     },
     {
       "q": "độ tròn thành bồn",
-      "want": "tool-api653"
+      "want": "tk-loi-lom"
     },
     {
       "q": "đường cos tối ưu",
@@ -942,11 +942,12 @@
     },
     {
       "q": "nút Xuất báo cáo",
-      "want": "ui-xuat-bao-cao-du-lieu-bao-cao"
+      "want": "ui-xuat-bao-cao-du-lieu-bao-cao",
+      "route": "du-lieu/bao-cao"
     },
     {
       "q": "Mở khóa miễn phí",
-      "want": "ui-mo-khoa-mien-phi-tools"
+      "want": "tools-gioi-han"
     }
   ]
 }

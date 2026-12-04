@@ -1,717 +1,740 @@
 {
- "module": "03-he-thong",
- "items": [
-  {
-   "id": "tb-datalogger-ho-tro",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Các loại datalogger được hỗ trợ",
-    "en": "Supported dataloggers"
-   },
-   "keys": [
-    "loai datalogger",
-    "datalogger nao",
-    "ho tro datalogger",
-    "z 8ai",
-    "seneca",
-    "adl 200a",
-    "dct20s",
-    "huasi",
-    "geositer",
-    "vw rtu",
-    "c2000",
-    "og mix2026",
-    "bo ghi"
-   ],
-   "answer": {
-    "vi": "Đọc được số đo: Seneca Z-8AI (8 kênh analog 4–20 mA/0–10 V), Geositer VW-RTU (16 kênh dây rung), Huasi DCT20S (16 kênh dây rung), ACE ADL-200A Smart Logger (16 kênh dây rung; qua USR-M300 hoặc máy thu thập RS-485). Đã có trong danh mục nhưng CHƯA đọc được: Huasi C2000 (chưa có tệp số liệu mẫu của hãng), Geositer OG-MIX2026 (thiếu phụ lục giao thức).",
-    "en": "Readable: Seneca Z-8AI (8 analog), Geositer VW-RTU (16 VW), Huasi DCT20S (16 VW), ACE ADL-200A (16 VW). Listed but not yet readable: Huasi C2000, Geositer OG-MIX2026."
-   },
-   "steps": [],
-   "route": "cai-dat/thu-vien",
-   "related": [
-    "tb-cam-bien-ho-tro"
-   ]
-  },
-  {
-   "id": "tb-cam-bien-ho-tro",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Các loại cảm biến và hãng được hỗ trợ",
-    "en": "Supported sensors and brands"
-   },
-   "keys": [
-    "loai cam bien",
-    "cam bien nao",
-    "geokon",
-    "ace instrument",
-    "gintec",
-    "piezometer",
-    "inclinometer",
-    "strain gauge",
-    "load cell",
-    "earth pressure",
-    "tiltmeter",
-    "weir",
-    "parshall",
-    "4 20 ma",
-    "0 10 v"
-   ],
-   "answer": {
-    "vi": "Dây rung: Piezometer (áp lực nước lỗ rỗng), Inclinometer đặt cố định 1/2 trục, Strain Gauge, Settlement (chuyển vị đứng, đo thủy tĩnh, có cảm biến chuẩn), Pressure Cell (áp lực nền đắp), Load Cell, Rebar Stress Meter, Tiltmeter 1/2 trục, Stressmeter, Weir Monitor (đập tràn chữ V, chữ nhật, máng Parshall). Analog: mực nước, inclinometer, áp suất, lưu lượng, khoảng cách (4–20 mA), cảm biến 4–20 mA/0–10 V tự chọn đại lượng. Hãng có công thức riêng: Geokon (4500, 4800, 4200, 4911, 4400, 4430, 4700, 4900, 4650/4660, 6300, 6350), ACE (1510/1560, 1910, 1810, 1240, 1265, 1010, 1310/1320, 1380…), GINTEC.",
-    "en": "VW and analog sensor families; brand formulas for Geokon, ACE and GINTEC."
-   },
-   "steps": [],
-   "route": "cai-dat/thu-vien",
-   "related": [
-    "he-so-cam-bien"
-   ]
-  },
-  {
-   "id": "tb-cong-thuc-hang",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Công thức tính theo hãng (Hãng → Model → Công thức)",
-    "en": "Brand formulas"
-   },
-   "keys": [
-    "cong thuc hang",
-    "cong thuc ace",
-    "cong thuc geokon",
-    "a hz2 b hz c",
-    "gf r r0",
-    "polynomial",
-    "linear gage factor",
-    "chon cong thuc"
-   ],
-   "answer": {
-    "vi": "Trong hộp Cảm biến chọn Hãng → Model → Công thức đúng phiếu hiệu chuẩn, không tự đổi. Ví dụ ACE dạng đa thức: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti) − Bcb·(Bc − Bi); dạng tuyến tính: GF·(R − Zero Reading) − Tct·(Tc − Ti); ACE 1240/1265: µε = A·Hz² + B·Hz + C (không Tct). Geokon 4500: C tính từ số đọc 0 tại hiện trường R0 (0 = A·R0² + B·R0 + C). Đổi hệ số → toàn bộ giá trị cũ tính lại ngay.",
-    "en": "Brand → Model → Formula exactly as the calibration sheet; changing coefficients recalculates all history."
-   },
-   "steps": [],
-   "route": "cai-dat",
-   "related": [
-    "he-so-cam-bien"
-   ]
-  },
-  {
-   "id": "tb-tan-suat-do",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Tần suất (chu kỳ) đo của dự án",
-    "en": "Measurement interval"
-   },
-   "keys": [
-    "tan suat do",
-    "chu ky do",
-    "bao lau do mot lan",
-    "moi gio",
-    "5 phut",
-    "interval",
-    "do dung moc"
-   ],
-   "answer": {
-    "vi": "Tần suất đo đặt cho cả dự án ở Thiết lập dự án › bước 1: 1 phút, 5, 10, 15, 30 phút, 1, 2, 3, 6, 12 giờ, 1 ngày (dự án có ACE ADL-200A tối thiểu 5 phút). Hệ thống đo đúng mốc và đồng bộ giờ datalogger; cảm biến quá 3 chu kỳ chưa có số mới thì hiện \"Trễ / mất kết nối\".",
-    "en": "Project-wide interval from 1 minute to 1 day (ADL-200A ≥ 5 min); late after 3 missed cycles."
-   },
-   "steps": [],
-   "route": "cai-dat",
-   "related": [
-    "thuat-ngu-trang-thai"
-   ]
-  },
-  {
-   "id": "tb-may-thu-thap-nhieu-du-an",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Một máy thu thập phục vụ nhiều dự án",
-    "en": "One collector, many projects"
-   },
-   "keys": [
-    "mot may nhieu du an",
-    "nhieu du an",
-    "may thu thap dung cho nhieu du an",
-    "may thu thap chung",
-    "chua gan",
-    "gan may thu thap",
-    "tu do thay",
-    "collector nhieu du an"
-   ],
-   "answer": {
-    "vi": "Một PC công trường (aito-collector) phục vụ được nhiều dự án; máy tự dò thiết bị trên các cổng và tự gán theo dự án đã khai. Máy mới hiện ở bước Truyền tin để chọn; trạng thái \"Chưa gán\" nghĩa là chưa thuộc dự án nào.",
-    "en": "A site PC can serve several projects; it auto-detects devices and is assigned per project."
-   },
-   "steps": [],
-   "route": "cai-dat",
-   "related": [
-    "ket-noi-collector"
-   ]
-  },
-  {
-   "id": "tb-rs485",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Kết nối RS-485 (cổng COM, tốc độ, ID)",
-    "en": "RS-485 connection"
-   },
-   "keys": [
-    "rs485",
-    "rs 485",
-    "cau hinh rs485",
-    "usb rs485",
-    "cong com",
-    "baud",
-    "toc do baud",
-    "id datalogger",
-    "slave id",
-    "38400",
-    "9600",
-    "modbus"
-   ],
-   "answer": {
-    "vi": "Datalogger nối máy thu thập qua bộ chuyển USB–RS485: cần đúng cổng COM (xem Device Manager), tốc độ (vd. ADL-200A 38400, 8 bit, không chẵn lẻ, 1 stop), ID/slave của datalogger. Đóng phần mềm hãng (vd. ADL2Pro) trước vì một cổng COM chỉ một chương trình dùng được.",
-    "en": "USB–RS485: correct COM port, baud (e.g. 38400 8N1), logger ID; close vendor software first."
-   },
-   "steps": [],
-   "route": "cai-dat",
-   "related": [
-    "ket-noi-collector"
-   ]
-  },
-  {
-   "id": "cb-phien-ban-nguong",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Phiên bản ngưỡng và số lần liên tiếp",
-    "en": "Threshold versions and consecutive count"
-   },
-   "keys": [
-    "phien ban nguong",
-    "gui bu",
-    "so lieu gui bu",
-    "so lan lien tiep",
-    "canh bao ngay",
-    "muc chu y",
-    "muc nguy hiem",
-    "quy tac canh bao",
-    "sua nguong"
-   ],
-   "answer": {
-    "vi": "Mỗi mức ngưỡng có điều kiện (lớn hơn/nhỏ hơn giới hạn), số lần đo hợp lệ liên tiếp trước khi báo, hoặc báo ngay. Sửa ngưỡng tạo phiên bản mới có hiệu lực từ lúc sửa; số đo cũ giữ kết luận theo phiên bản cũ. Số liệu gửi bù (đến muộn) chỉ lưu lịch sử, không phát cảnh báo mới.",
-    "en": "Each level: comparator, limit, consecutive valid count or immediate; edits create new versions; late (backfilled) data only goes to history."
-   },
-   "steps": [],
-   "route": "cai-dat/canh-bao",
-   "related": [
-    "dat-nguong"
-   ]
-  },
-  {
-   "id": "cb-trang-thai",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Trạng thái cảnh báo: Đang vượt, Hết vượt, Chưa đủ căn cứ",
-    "en": "Alarm states"
-   },
-   "keys": [
-    "dang vuot",
-    "het vuot",
-    "chua du can cu",
-    "chua dat nguong",
-    "chua cau hinh",
-    "trang thai canh bao"
-   ],
-   "answer": {
-    "vi": "Đang vượt: số đo hợp lệ mới nhất vượt ngưỡng (đủ số lần liên tiếp). Hết vượt: đã trở lại bình thường (ghi thời điểm). Chưa đủ căn cứ: có ngưỡng nhưng chưa đủ số đo hợp lệ/mới để kết luận. Chưa cấu hình/Chưa đặt ngưỡng: cảm biến chưa có quy tắc.",
-    "en": "In alarm, cleared, insufficient basis, not configured."
-   },
-   "steps": [],
-   "route": "cai-dat/canh-bao",
-   "related": [
-    "thuat-ngu-trang-thai"
-   ]
-  },
-  {
-   "id": "pt-thong-ke",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Các chỉ số trong Phân tích (trung vị, MAD, IQR, Theil–Sen, Mann–Kendall)",
-    "en": "Analysis statistics"
-   },
-   "keys": [
-    "trung vi",
-    "mad",
-    "iqr",
-    "theil sen",
-    "mann kendall",
-    "do lap lai",
-    "kiem dinh xu the",
-    "diem lech",
-    "ket so",
-    "do nhay k",
-    "cua so diem lech"
-   ],
-   "answer": {
-    "vi": "Phân tích tách đoạn tại các lần đổi hiệu chuẩn/zero/ánh xạ. Mỗi đoạn: trung vị, MAD, IQR, nhỏ nhất, lớn nhất; xu thế Theil–Sen (mỗi ngày) chỉ coi là xu thế khi vượt \"độ lặp lại thiết bị\"; kiểm định Mann–Kendall. Tùy chỉnh: cửa sổ điểm lệch (số lẻ), độ nhạy k (lớn hơn = ít báo hơn), báo kẹt số khi ≥ N giá trị bằng nhau. Biểu đồ cắt ở 20 000 điểm.",
-    "en": "Segmented at calibration changes; median/MAD/IQR, Theil–Sen trend vs repeatability, Mann–Kendall; outlier window, sensitivity k, stuck-value N; chart capped at 20 000 points."
-   },
-   "steps": [],
-   "route": "du-lieu/phan-tich",
-   "related": [
-    "man-phan-tich"
-   ]
-  },
-  {
-   "id": "pt-ket-luan",
-   "kind": "task",
-   "role": "admin",
-   "title": {
-    "vi": "Kết luận một mục bất thường",
-    "en": "Concluding an anomaly"
-   },
-   "keys": [
-    "ket luan bat thuong",
-    "ket luan muc bat thuong",
-    "xac nhan loi thiet bi",
-    "dao dong binh thuong",
-    "ung xu that",
-    "nguyen nhan da co tai lieu",
-    "doi chieu doc lap",
-    "qa"
-   ],
-   "answer": {
-    "vi": "Mỗi mục nghi vấn cần: đã kiểm tra chất lượng số liệu (QA), đã đối chiếu độc lập (cảm biến lân cận / đo tay / nhật ký), rồi kết luận: lỗi thiết bị/hệ thống · nằm trong dao động bình thường · ứng xử thật của công trình · nguyên nhân đã có tài liệu / đang nghiên cứu.",
-    "en": "QA check, independent cross-check, then conclude."
-   },
-   "steps": [],
-   "route": "cai-dat/bat-thuong",
-   "related": [
-    "man-bat-thuong"
-   ]
-  },
-  {
-   "id": "bc-noi-dung",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Nội dung và tùy chọn của Báo cáo quan trắc",
-    "en": "Report contents and options"
-   },
-   "keys": [
-    "noi dung bao cao",
-    "so sanh voi ky truoc",
-    "ky truoc",
-    "kho a3",
-    "muc luc",
-    "so trang",
-    "so sanh ky truoc",
-    "chot du lieu",
-    "ky chua ket thuc",
-    "muc trinh bay"
-   ],
-   "answer": {
-    "vi": "Kỳ báo cáo Từ ngày – Đến ngày (bao gồm), có thể so sánh với kỳ liền trước; phạm vi toàn bộ điểm hoặc chọn điểm; nội dung (Thông tin chung bắt buộc + ít nhất một mục khác); mức trình bày; xem trước ghi \"số liệu đến … · chốt dữ liệu lúc …\" (kỳ chưa kết thúc thì ghi rõ); tùy chọn khổ A3, mục lục, số trang; xuất PDF hoặc Word. Phông báo cáo Roboto Condensed/Mono.",
-    "en": "Period, comparison, scope, contents, preview with data cut-off, A3/TOC/page numbers, PDF/Word."
-   },
-   "steps": [],
-   "route": "du-lieu/bao-cao",
-   "related": [
-    "man-bao-cao"
-   ]
-  },
-  {
-   "id": "bt-trang-thai-phieu",
-   "kind": "concept",
-   "role": "admin",
-   "title": {
-    "vi": "Trạng thái phiếu bảo trì và loại công việc",
-    "en": "Work order states and types"
-   },
-   "keys": [
-    "trang thai phieu",
-    "trang thai phieu bao tri",
-    "huy phieu bao tri",
-    "can thuc hien",
-    "dang thuc hien",
-    "qua han",
-    "cho kiem tra tro lai van hanh",
-    "huy phieu",
-    "hieu chuan lai",
-    "thay the",
-    "loai cong viec bao tri"
-   ],
-   "answer": {
-    "vi": "Phiếu đi qua: cần thực hiện → đang thực hiện → chờ kiểm tra trở lại vận hành (đo/xác minh sau can thiệp) → hoàn thành; có thể Hủy phiếu (bắt buộc lý do). Đối tượng: cảm biến, bộ ghi, trạm, khác (modem, nguồn, cáp, tủ…). Lọc: việc còn mở, quá hạn, đến hạn trong 14 ngày; Kế hoạch định kỳ tạo phiếu lặp lại.",
-    "en": "To do → in progress → awaiting return-to-service check → done; cancel needs a reason."
-   },
-   "steps": [],
-   "route": "cai-dat/bao-tri",
-   "related": [
-    "man-bao-tri"
-   ]
-  },
-  {
-   "id": "tk-vai-tro",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Vai trò tài khoản: Quản trị AITOGY và Khách hàng (chỉ xem)",
-    "en": "Account roles"
-   },
-   "keys": [
-    "vai tro",
-    "khach hang xem duoc gi",
-    "xem duoc gi",
-    "quan tri",
-    "khach hang chi xem",
-    "quyen",
-    "admin",
-    "viewer",
-    "phan quyen du an"
-   ],
-   "answer": {
-    "vi": "Quản trị AITOGY: toàn quyền (Cài đặt, thiết lập, cảnh báo, bảo trì, tài khoản). Khách hàng: chỉ xem Bản đồ, Dữ liệu, Tools của các dự án được cấp quyền; không thấy menu Cài đặt.",
-    "en": "AITOGY admin: everything. Customer: view-only Map, Data, Tools for granted projects."
-   },
-   "steps": [],
-   "route": "cai-dat/tai-khoan",
-   "related": [
-    "tai-khoan"
-   ]
-  },
-  {
-   "id": "tk-dang-nhap-khoa",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Bị khóa đăng nhập / sai mật khẩu nhiều lần",
-    "en": "Locked out after failed logins"
-   },
-   "keys": [
-    "bi khoa",
-    "khong dang nhap duoc",
-    "sai mat khau",
-    "khoa tai khoan",
-    "dang nhap that bai",
-    "locked out",
-    "login failed"
-   ],
-   "answer": {
-    "vi": "Sai 5 lần liên tiếp → tài khoản tạm khóa 15 phút (thông báo vẫn chỉ ghi \"email hoặc mật khẩu không đúng\" để không lộ trạng thái). Chờ 15 phút rồi thử lại, hoặc nhờ quản trị đặt lại mật khẩu tạm.",
-    "en": "5 failed attempts → locked 15 minutes."
-   },
-   "steps": [],
-   "related": [
-    "doi-mat-khau"
-   ]
-  },
-  {
-   "id": "so-gioi-han-he-thong",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Các con số và giới hạn quan trọng của AitoMonitoring",
-    "en": "Key numbers and limits"
-   },
-   "keys": [
-    "gioi han",
-    "con so",
-    "toi da",
-    "bao nhieu",
-    "limit",
-    "so luong toi da",
-    "quy dinh he thong"
-   ],
-   "answer": {
-    "vi": "Đăng nhập: sai 5 lần → khóa 15 phút. Thùng rác: giữ 30 ngày rồi tự xóa vĩnh viễn (có sao lưu). Trạng thái trễ: quá 3 chu kỳ đo không có số mới. Bản đồ: tối đa 5 000 đối tượng mỗi lần tải; nhập vị trí từ tệp ≤ 5 MB, ≤ 5 000 dòng. Phân tích: biểu đồ cắt ở 20 000 điểm. Tools: 3 bậc (xem giới hạn Tools). AitoGeoConvert: tệp ≤ 50 MB, lưu tạm 24 giờ, hạn mức 2 GB/dự án, 3 tác vụ chạy cùng lúc/người, 200 tệp/tác vụ. Trợ lý AI: 60 câu/người/ngày.",
-    "en": "Login 5 fails → 15 min; Trash 30 days; late after 3 cycles; map 5 000 features, import ≤ 5 MB/5 000 rows; chart 20 000 points; GeoConvert 50 MB, 24 h, 2 GB/project; AI 60/day."
-   },
-   "steps": [],
-   "related": [
-    "tools-gioi-han"
-   ]
-  },
-  {
-   "id": "gc-phep-datum",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Hai phép chuyển datum VN-2000 → WGS 84 (EPSG:6960 và EPSG:5194)",
-    "en": "Two VN-2000 datum transformations"
-   },
-   "keys": [
-    "epsg 6960",
-    "epsg 5194",
-    "7 tham so vn2000",
-    "7 tham so vn 2000",
-    "dbscl",
-    "dong bang song cuu long",
-    "phep chuyen datum",
-    "towgs84",
-    "7 tham so",
-    "qd 05 2007",
-    "helmert"
-   ],
-   "answer": {
-    "vi": "EPSG:6960 – bộ 7 tham số toàn quốc (QĐ 05/2007/QĐ-BTNMT), mặc định. EPSG:5194 – phép khu vực ĐBSCL 02 và 03. Hai phép lệch nhau khoảng 0,8 m; PROJ/PostGIS tự chọn 5194 trong vùng ĐBSCL. AitoGeoConvert không tự chọn: dữ liệu trong vùng ĐBSCL sẽ bắt xác nhận phép theo hồ sơ.",
-    "en": "National EPSG:6960 (default) vs Mekong Delta EPSG:5194, ~0.8 m apart; you must choose per the record."
-   },
-   "steps": [],
-   "route": "tools/geoconvert",
-   "related": [
-    "geoconvert"
-   ]
-  },
-  {
-   "id": "gc-kinh-tuyen-truc",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "VN-2000 kinh tuyến trục tỉnh (TM-3, TM-6) – hệ tùy chỉnh",
-    "en": "Provincial central meridian"
-   },
-   "keys": [
-    "kinh tuyen truc",
-    "kinh tuyen truc tinh",
-    "tm 3",
-    "tm 6",
-    "k0 0 9999",
-    "k0 0 9996",
-    "false easting",
-    "500000",
-    "mui 3 do",
-    "mui 6 do"
-   ],
-   "answer": {
-    "vi": "Chọn \"Tùy chỉnh kinh tuyến trục…\": datum VN-2000 hoặc WGS 84, kinh tuyến trục L0 (độ), TM-3 (k0 = 0,9999) hoặc TM-6/UTM (k0 = 0,9996), False Easting (thường 500 000 m), False Northing (0). Hệ tự khai là \"chưa kiểm chứng\" – phải xác nhận đúng kinh tuyến trục của tỉnh/công trình theo hồ sơ trước khi chạy.",
-    "en": "Custom TM with L0, k0, FE, FN; user-declared CRS must be confirmed."
-   },
-   "steps": [],
-   "route": "tools/geoconvert",
-   "related": [
-    "geoconvert"
-   ]
-  },
-  {
-   "id": "gc-civil3d-proxy",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Bản vẽ Civil 3D báo đối tượng proxy / không chuyển được",
-    "en": "Civil 3D proxy objects"
-   },
-   "keys": [
-    "proxy",
-    "civil 3d",
-    "acdbstationpoint",
-    "cad proxy unresolved",
-    "doi tuong tuy bien",
-    "khong chuyen duoc doi tuong",
-    "block job"
-   ],
-   "answer": {
-    "vi": "Đối tượng tùy biến Civil 3D (vd. AcDbStationPoint) không đọc được hình học nên không thể có trong DWG đầu ra. Mặc định tác vụ DỪNG (BLOCK_JOB) để không mất dữ liệu âm thầm. Cách xử lý: trong Civil 3D dùng Explode hoặc EXPORTTOAUTOCAD rồi tải lại; hoặc chọn \"Bỏ qua và liệt kê trong báo cáo\".",
-    "en": "Custom Civil 3D objects cannot be written; job stops by default. Explode/EXPORTTOAUTOCAD or choose skip-with-report."
-   },
-   "steps": [],
-   "route": "tools/geoconvert",
-   "related": [
-    "geoconvert"
-   ]
-  },
-  {
-   "id": "gc-don-vi-ban-ve",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Bản vẽ mm hay m – đơn vị bản vẽ không rõ",
-    "en": "Drawing unit unknown"
-   },
-   "keys": [
-    "don vi ban ve",
-    "mm hay m",
-    "insunits",
-    "drawing unit unknown",
-    "lech 1000 lan",
-    "toa do nhan 1000"
-   ],
-   "answer": {
-    "vi": "Chuyển hệ cần biết 1 đơn vị bản vẽ = bao nhiêu mét. Bản vẽ không ghi đơn vị (INSUNITS) → bắt chọn ở bước 3 \"Đơn vị bản vẽ nguồn\". Lưu ý nhiều bản vẽ ghi mm nhưng tọa độ thực là m – xem khung tọa độ ở bước 4 trước khi chọn.",
-    "en": "Pick the drawing unit when INSUNITS is missing; check the bbox first."
-   },
-   "steps": [],
-   "route": "tools/geoconvert",
-   "related": [
-    "geoconvert"
-   ]
-  },
-  {
-   "id": "gc-diem-kiem-tra",
-   "kind": "concept",
-   "role": "all",
-   "title": {
-    "vi": "Dời – xoay theo cặp điểm và điểm kiểm tra độc lập",
-    "en": "Fit from point pairs with check points"
-   },
-   "keys": [
-    "cap diem",
-    "diem khong che",
-    "diem kiem tra",
-    "doi xoay",
-    "tinh tu cap diem",
-    "rms",
-    "phep cung",
-    "dong dang",
-    "helmert 2d"
-   ],
-   "answer": {
-    "vi": "Dán cặp điểm (Tên · E · N · E mới · N mới): phép cứng cần ≥ 2 điểm khống chế, đồng dạng thêm tỷ lệ; bắt buộc ≥ 1 điểm kiểm tra ĐỘC LẬP (không tham gia tính tham số) – kết quả hiện sai số khống chế và sai số điểm kiểm tra (RMS). Góc dương ngược chiều kim đồng hồ (quy ước CAD); chọn \"Theo chiều kim đồng hồ (+)\" nếu hồ sơ ghi như phương vị.",
-    "en": "≥ 2 control points, ≥ 1 independent check point; CCW positive."
-   },
-   "steps": [],
-   "route": "tools/geoconvert",
-   "related": [
-    "geoconvert"
-   ]
-  },
-  {
-   "id": "sc-adl-com-ban",
-   "kind": "trouble",
-   "role": "admin",
-   "title": {
-    "vi": "Cổng COM bận / không mở được cổng",
-    "en": "COM port busy"
-   },
-   "keys": [
-    "cong com ban",
-    "khong mo duoc cong",
-    "access denied com",
-    "com dang dung",
-    "adl2pro",
-    "timeout",
-    "het thoi gian cho"
-   ],
-   "answer": {
-    "vi": "Một cổng COM chỉ một chương trình dùng. Đóng phần mềm hãng (ADL2Pro, Seneca Easy…) và chương trình khác đang mở cổng; kiểm tra đúng số COM trong Device Manager; dây A/B RS-485 không đảo; đúng tốc độ và ID. Timeout liên tục → kiểm tra nguồn datalogger và điện trở cuối đường.",
-    "en": "Close vendor software, check COM number, A/B wiring, baud, ID, power."
-   },
-   "steps": [],
-   "route": "cai-dat",
-   "related": [
-    "tb-rs485"
-   ]
-  },
-  {
-   "id": "sc-tools-tieu-de",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Dán số liệu vào Tools bị trống cột / sai cột",
-    "en": "Pasted data columns empty"
-   },
-   "keys": [
-    "trong cot",
-    "dan excel bi loi",
-    "dan excel vao tools bi loi",
-    "dan so lieu bi loi",
-    "sai cot",
-    "khong nhan cot",
-    "dan bi loi",
-    "cot chuyen vi trong",
-    "so lieu khong vao"
-   ],
-   "answer": {
-    "vi": "Chọn khối số liệu KÈM dòng tiêu đề khi copy; kiểm tra dấu thập phân (1234,5 hay 1234.5) và định dạng ngày; ô \"Không phải số\"/\"Ngày không đọc được\" được tô đỏ. Có thể kéo thả tệp .xlsx và chọn trang tính.",
-    "en": "Copy with the header row; check decimal mark and dates."
-   },
-   "steps": [],
-   "route": "tools",
-   "related": [
-    "tools-nhap-so-lieu"
-   ]
-  },
-  {
-   "id": "sc-asaoka-khong-nhan-dang",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Asaoka báo \"không nhận dạng\"",
-    "en": "Asaoka \"not identified\""
-   },
-   "keys": [
-    "khong nhan dang",
-    "asaoka bao khong nhan dang",
-    "asaoka loi",
-    "asaoka khong ra",
-    "asaoka khong tinh duoc"
-   ],
-   "answer": {
-    "vi": "Không phải lỗi: số liệu không có dạng cố kết (vd. đắp một lần lún tắt nhanh, hoặc đang còn đắp). Kiểm tra ngày bắt đầu cố kết và cửa sổ (chỉ lấy giai đoạn giữ tải, đo đều Δt); nếu đắp một lần dùng Hyperbol.",
-    "en": "Data is not consolidation-shaped; check start date/window or use Hyperbolic."
-   },
-   "steps": [],
-   "route": "tools/settlement",
-   "related": [
-    "md-asaoka"
-   ]
-  },
-  {
-   "id": "sc-gompertz-am",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Gompertz báo lỗi giá trị ≤ 0",
-    "en": "Gompertz rejects values ≤ 0"
-   },
-   "keys": [
-    "gompertz loi",
-    "gia tri am",
-    "gompertz tu choi",
-    "lan do goc bang 0"
-   ],
-   "answer": {
-    "vi": "Gompertz cần chuỗi > 0. Bỏ lần đo gốc = 0 và đoạn nhiễu âm đầu chuỗi (vd. trước đợt đào/đắp đầu tiên) rồi tính lại.",
-    "en": "Remove leading zero/negative values."
-   },
-   "steps": [],
-   "route": "tools",
-   "related": [
-    "md-gompertz"
-   ]
-  },
-  {
-   "id": "sc-hst-r2-thap",
-   "kind": "trouble",
-   "role": "all",
-   "title": {
-    "vi": "Phân tích HST có R² thấp / phần dư lớn",
-    "en": "HST low R²"
-   },
-   "keys": [
-    "r2 thap",
-    "phan du lon",
-    "hst khong khop",
-    "durbin watson",
-    "tu tuong quan"
-   ],
-   "answer": {
-    "vi": "Kiểm tra: số liệu có lần đo sai (xem bảng bất thường > 3σ), có thay đổi trạng thái (sửa chữa, khoan phụt) – nếu có, tách đoạn hoặc dùng Kalman; đáp ứng chậm → HST động; thời tiết bất thường → HTT. Durbin–Watson thấp = phần dư tự tương quan, khoảng tin cậy quá hẹp.",
-    "en": "Look for outliers, level shifts, lag or abnormal weather."
-   },
-   "steps": [],
-   "route": "tools/hst",
-   "related": [
-    "md-hst"
-   ]
-  }
- ]
+  "module": "03-he-thong",
+  "items": [
+    {
+      "id": "tb-datalogger-ho-tro",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Các loại datalogger được hỗ trợ",
+        "en": "Supported dataloggers"
+      },
+      "keys": [
+        "loai datalogger",
+        "datalogger nao",
+        "ho tro datalogger",
+        "z 8ai",
+        "seneca",
+        "adl 200a",
+        "dct20s",
+        "huasi",
+        "geositer",
+        "vw rtu",
+        "c2000",
+        "og mix2026",
+        "bo ghi",
+        "campbell",
+        "cr1000",
+        "cr6",
+        "datataker",
+        "dung duoc khong",
+        "datalogger co dung duoc"
+      ],
+      "answer": {
+        "vi": "Đọc được số đo: Seneca Z-8AI (8 kênh analog 4–20 mA/0–10 V), Geositer VW-RTU (16 kênh dây rung), Huasi DCT20S (16 kênh dây rung), ACE ADL-200A Smart Logger (16 kênh dây rung; qua USR-M300 hoặc máy thu thập RS-485). Đã có trong danh mục nhưng CHƯA đọc được: Huasi C2000 (chưa có tệp số liệu mẫu của hãng), Geositer OG-MIX2026 (thiếu phụ lục giao thức).",
+        "en": "Readable: Seneca Z-8AI (8 analog), Geositer VW-RTU (16 VW), Huasi DCT20S (16 VW), ACE ADL-200A (16 VW). Listed but not yet readable: Huasi C2000, Geositer OG-MIX2026."
+      },
+      "steps": [],
+      "route": "cai-dat/thu-vien",
+      "related": [
+        "tb-cam-bien-ho-tro"
+      ]
+    },
+    {
+      "id": "tb-cam-bien-ho-tro",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Các loại cảm biến và hãng được hỗ trợ",
+        "en": "Supported sensors and brands"
+      },
+      "keys": [
+        "loai cam bien",
+        "cam bien nao",
+        "geokon",
+        "ace instrument",
+        "gintec",
+        "piezometer",
+        "inclinometer",
+        "strain gauge",
+        "load cell",
+        "earth pressure",
+        "tiltmeter",
+        "weir",
+        "parshall",
+        "4 20 ma",
+        "0 10 v"
+      ],
+      "answer": {
+        "vi": "Dây rung: Piezometer (áp lực nước lỗ rỗng), Inclinometer đặt cố định 1/2 trục, Strain Gauge, Settlement (chuyển vị đứng, đo thủy tĩnh, có cảm biến chuẩn), Pressure Cell (áp lực nền đắp), Load Cell, Rebar Stress Meter, Tiltmeter 1/2 trục, Stressmeter, Weir Monitor (đập tràn chữ V, chữ nhật, máng Parshall). Analog: mực nước, inclinometer, áp suất, lưu lượng, khoảng cách (4–20 mA), cảm biến 4–20 mA/0–10 V tự chọn đại lượng. Hãng có công thức riêng: Geokon (4500, 4800, 4200, 4911, 4400, 4430, 4700, 4900, 4650/4660, 6300, 6350), ACE (1510/1560, 1910, 1810, 1240, 1265, 1010, 1310/1320, 1380…), GINTEC.",
+        "en": "VW and analog sensor families; brand formulas for Geokon, ACE and GINTEC."
+      },
+      "steps": [],
+      "route": "cai-dat/thu-vien",
+      "related": [
+        "he-so-cam-bien"
+      ]
+    },
+    {
+      "id": "tb-cong-thuc-hang",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Công thức tính theo hãng (Hãng → Model → Công thức)",
+        "en": "Brand formulas"
+      },
+      "keys": [
+        "cong thuc hang",
+        "cong thuc ace",
+        "cong thuc geokon",
+        "a hz2 b hz c",
+        "gf r r0",
+        "polynomial",
+        "linear gage factor",
+        "chon cong thuc",
+        "cong thuc theo hang"
+      ],
+      "answer": {
+        "vi": "Trong hộp Cảm biến chọn Hãng → Model → Công thức đúng phiếu hiệu chuẩn, không tự đổi. Ví dụ ACE dạng đa thức: V = A·Hz² + B·Hz + C − Tct·(Tc − Ti) − Bcb·(Bc − Bi); dạng tuyến tính: GF·(R − Zero Reading) − Tct·(Tc − Ti); ACE 1240/1265: µε = A·Hz² + B·Hz + C (không Tct). Geokon 4500: C tính từ số đọc 0 tại hiện trường R0 (0 = A·R0² + B·R0 + C). Đổi hệ số → toàn bộ giá trị cũ tính lại ngay.",
+        "en": "Brand → Model → Formula exactly as the calibration sheet; changing coefficients recalculates all history."
+      },
+      "steps": [],
+      "route": "cai-dat",
+      "related": [
+        "he-so-cam-bien"
+      ]
+    },
+    {
+      "id": "tb-tan-suat-do",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Tần suất (chu kỳ) đo của dự án",
+        "en": "Measurement interval"
+      },
+      "keys": [
+        "tan suat do",
+        "chu ky do",
+        "bao lau do mot lan",
+        "moi gio",
+        "5 phut",
+        "interval",
+        "do dung moc"
+      ],
+      "answer": {
+        "vi": "Tần suất đo đặt cho cả dự án ở Thiết lập dự án › bước 1: 1 phút, 5, 10, 15, 30 phút, 1, 2, 3, 6, 12 giờ, 1 ngày (dự án có ACE ADL-200A tối thiểu 5 phút). Hệ thống đo đúng mốc và đồng bộ giờ datalogger; cảm biến quá 3 chu kỳ chưa có số mới thì hiện \"Trễ / mất kết nối\".",
+        "en": "Project-wide interval from 1 minute to 1 day (ADL-200A ≥ 5 min); late after 3 missed cycles."
+      },
+      "steps": [],
+      "route": "cai-dat",
+      "related": [
+        "thuat-ngu-trang-thai"
+      ]
+    },
+    {
+      "id": "tb-may-thu-thap-nhieu-du-an",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Một máy thu thập phục vụ nhiều dự án",
+        "en": "One collector, many projects"
+      },
+      "keys": [
+        "mot may nhieu du an",
+        "nhieu du an",
+        "may thu thap dung cho nhieu du an",
+        "may thu thap chung",
+        "chua gan",
+        "gan may thu thap",
+        "tu do thay",
+        "collector nhieu du an",
+        "may thu thap chua gan",
+        "chua gan du an",
+        "gan may thu thap vao du an"
+      ],
+      "answer": {
+        "vi": "Một PC công trường (aito-collector) phục vụ được nhiều dự án; máy tự dò thiết bị trên các cổng và tự gán theo dự án đã khai. Máy mới hiện ở bước Truyền tin để chọn; trạng thái \"Chưa gán\" nghĩa là chưa thuộc dự án nào.",
+        "en": "A site PC can serve several projects; it auto-detects devices and is assigned per project."
+      },
+      "steps": [],
+      "route": "cai-dat",
+      "related": [
+        "ket-noi-collector"
+      ]
+    },
+    {
+      "id": "tb-rs485",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Kết nối RS-485 (cổng COM, tốc độ, ID)",
+        "en": "RS-485 connection"
+      },
+      "keys": [
+        "rs485",
+        "rs 485",
+        "cau hinh rs485",
+        "usb rs485",
+        "cong com",
+        "baud",
+        "toc do baud",
+        "id datalogger",
+        "slave id",
+        "38400",
+        "9600",
+        "modbus"
+      ],
+      "answer": {
+        "vi": "Datalogger nối máy thu thập qua bộ chuyển USB–RS485: cần đúng cổng COM (xem Device Manager), tốc độ (vd. ADL-200A 38400, 8 bit, không chẵn lẻ, 1 stop), ID/slave của datalogger. Đóng phần mềm hãng (vd. ADL2Pro) trước vì một cổng COM chỉ một chương trình dùng được.",
+        "en": "USB–RS485: correct COM port, baud (e.g. 38400 8N1), logger ID; close vendor software first."
+      },
+      "steps": [],
+      "route": "cai-dat",
+      "related": [
+        "ket-noi-collector"
+      ]
+    },
+    {
+      "id": "cb-phien-ban-nguong",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Phiên bản ngưỡng và số lần liên tiếp",
+        "en": "Threshold versions and consecutive count"
+      },
+      "keys": [
+        "phien ban nguong",
+        "gui bu",
+        "so lieu gui bu",
+        "so lan lien tiep",
+        "canh bao ngay",
+        "muc chu y",
+        "muc nguy hiem",
+        "quy tac canh bao",
+        "sua nguong",
+        "nguong co phien ban"
+      ],
+      "answer": {
+        "vi": "Mỗi mức ngưỡng có điều kiện (lớn hơn/nhỏ hơn giới hạn), số lần đo hợp lệ liên tiếp trước khi báo, hoặc báo ngay. Sửa ngưỡng tạo phiên bản mới có hiệu lực từ lúc sửa; số đo cũ giữ kết luận theo phiên bản cũ. Số liệu gửi bù (đến muộn) chỉ lưu lịch sử, không phát cảnh báo mới.",
+        "en": "Each level: comparator, limit, consecutive valid count or immediate; edits create new versions; late (backfilled) data only goes to history."
+      },
+      "steps": [],
+      "route": "cai-dat/canh-bao",
+      "related": [
+        "dat-nguong"
+      ]
+    },
+    {
+      "id": "cb-trang-thai",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Trạng thái cảnh báo: Đang vượt, Hết vượt, Chưa đủ căn cứ",
+        "en": "Alarm states"
+      },
+      "keys": [
+        "dang vuot",
+        "het vuot",
+        "chua du can cu",
+        "chua dat nguong",
+        "chua cau hinh",
+        "trang thai canh bao"
+      ],
+      "answer": {
+        "vi": "Đang vượt: số đo hợp lệ mới nhất vượt ngưỡng (đủ số lần liên tiếp). Hết vượt: đã trở lại bình thường (ghi thời điểm). Chưa đủ căn cứ: có ngưỡng nhưng chưa đủ số đo hợp lệ/mới để kết luận. Chưa cấu hình/Chưa đặt ngưỡng: cảm biến chưa có quy tắc.",
+        "en": "In alarm, cleared, insufficient basis, not configured."
+      },
+      "steps": [],
+      "route": "cai-dat/canh-bao",
+      "related": [
+        "thuat-ngu-trang-thai"
+      ]
+    },
+    {
+      "id": "pt-thong-ke",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Các chỉ số trong Phân tích (trung vị, MAD, IQR, Theil–Sen, Mann–Kendall)",
+        "en": "Analysis statistics"
+      },
+      "keys": [
+        "trung vi",
+        "mad",
+        "iqr",
+        "theil sen",
+        "mann kendall",
+        "do lap lai",
+        "kiem dinh xu the",
+        "diem lech",
+        "ket so",
+        "do nhay k",
+        "cua so diem lech"
+      ],
+      "answer": {
+        "vi": "Phân tích tách đoạn tại các lần đổi hiệu chuẩn/zero/ánh xạ. Mỗi đoạn: trung vị, MAD, IQR, nhỏ nhất, lớn nhất; xu thế Theil–Sen (mỗi ngày) chỉ coi là xu thế khi vượt \"độ lặp lại thiết bị\"; kiểm định Mann–Kendall. Tùy chỉnh: cửa sổ điểm lệch (số lẻ), độ nhạy k (lớn hơn = ít báo hơn), báo kẹt số khi ≥ N giá trị bằng nhau. Biểu đồ cắt ở 20 000 điểm.",
+        "en": "Segmented at calibration changes; median/MAD/IQR, Theil–Sen trend vs repeatability, Mann–Kendall; outlier window, sensitivity k, stuck-value N; chart capped at 20 000 points."
+      },
+      "steps": [],
+      "route": "du-lieu/phan-tich",
+      "related": [
+        "man-phan-tich"
+      ]
+    },
+    {
+      "id": "pt-ket-luan",
+      "kind": "task",
+      "role": "admin",
+      "title": {
+        "vi": "Kết luận một mục bất thường",
+        "en": "Concluding an anomaly"
+      },
+      "keys": [
+        "ket luan bat thuong",
+        "ket luan muc bat thuong",
+        "xac nhan loi thiet bi",
+        "dao dong binh thuong",
+        "ung xu that",
+        "nguyen nhan da co tai lieu",
+        "doi chieu doc lap",
+        "qa"
+      ],
+      "answer": {
+        "vi": "Mỗi mục nghi vấn cần: đã kiểm tra chất lượng số liệu (QA), đã đối chiếu độc lập (cảm biến lân cận / đo tay / nhật ký), rồi kết luận: lỗi thiết bị/hệ thống · nằm trong dao động bình thường · ứng xử thật của công trình · nguyên nhân đã có tài liệu / đang nghiên cứu.",
+        "en": "QA check, independent cross-check, then conclude."
+      },
+      "steps": [],
+      "route": "cai-dat/bat-thuong",
+      "related": [
+        "man-bat-thuong"
+      ]
+    },
+    {
+      "id": "bc-noi-dung",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Nội dung và tùy chọn của Báo cáo quan trắc",
+        "en": "Report contents and options"
+      },
+      "keys": [
+        "noi dung bao cao",
+        "so sanh voi ky truoc",
+        "ky truoc",
+        "kho a3",
+        "muc luc",
+        "so trang",
+        "so sanh ky truoc",
+        "chot du lieu",
+        "ky chua ket thuc",
+        "muc trinh bay",
+        "bao cao gom nhung gi"
+      ],
+      "answer": {
+        "vi": "Kỳ báo cáo Từ ngày – Đến ngày (bao gồm), có thể so sánh với kỳ liền trước; phạm vi toàn bộ điểm hoặc chọn điểm; nội dung (Thông tin chung bắt buộc + ít nhất một mục khác); mức trình bày; xem trước ghi \"số liệu đến … · chốt dữ liệu lúc …\" (kỳ chưa kết thúc thì ghi rõ); tùy chọn khổ A3, mục lục, số trang; xuất PDF hoặc Word. Phông báo cáo Roboto Condensed/Mono.",
+        "en": "Period, comparison, scope, contents, preview with data cut-off, A3/TOC/page numbers, PDF/Word."
+      },
+      "steps": [],
+      "route": "du-lieu/bao-cao",
+      "related": [
+        "man-bao-cao"
+      ]
+    },
+    {
+      "id": "bt-trang-thai-phieu",
+      "kind": "concept",
+      "role": "admin",
+      "title": {
+        "vi": "Trạng thái phiếu bảo trì và loại công việc",
+        "en": "Work order states and types"
+      },
+      "keys": [
+        "trang thai phieu",
+        "trang thai phieu bao tri",
+        "huy phieu bao tri",
+        "can thuc hien",
+        "dang thuc hien",
+        "qua han",
+        "cho kiem tra tro lai van hanh",
+        "huy phieu",
+        "hieu chuan lai",
+        "thay the",
+        "loai cong viec bao tri"
+      ],
+      "answer": {
+        "vi": "Phiếu đi qua: cần thực hiện → đang thực hiện → chờ kiểm tra trở lại vận hành (đo/xác minh sau can thiệp) → hoàn thành; có thể Hủy phiếu (bắt buộc lý do). Đối tượng: cảm biến, bộ ghi, trạm, khác (modem, nguồn, cáp, tủ…). Lọc: việc còn mở, quá hạn, đến hạn trong 14 ngày; Kế hoạch định kỳ tạo phiếu lặp lại.",
+        "en": "To do → in progress → awaiting return-to-service check → done; cancel needs a reason."
+      },
+      "steps": [],
+      "route": "cai-dat/bao-tri",
+      "related": [
+        "man-bao-tri"
+      ]
+    },
+    {
+      "id": "tk-vai-tro",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Vai trò tài khoản: Quản trị AITOGY và Khách hàng (chỉ xem)",
+        "en": "Account roles"
+      },
+      "keys": [
+        "vai tro",
+        "khach hang xem duoc gi",
+        "xem duoc gi",
+        "quan tri",
+        "khach hang chi xem",
+        "quyen",
+        "admin",
+        "viewer",
+        "phan quyen du an"
+      ],
+      "answer": {
+        "vi": "Quản trị AITOGY: toàn quyền (Cài đặt, thiết lập, cảnh báo, bảo trì, tài khoản). Khách hàng: chỉ xem Bản đồ, Dữ liệu, Tools của các dự án được cấp quyền; không thấy menu Cài đặt.",
+        "en": "AITOGY admin: everything. Customer: view-only Map, Data, Tools for granted projects."
+      },
+      "steps": [],
+      "route": "cai-dat/tai-khoan",
+      "related": [
+        "tai-khoan"
+      ]
+    },
+    {
+      "id": "tk-dang-nhap-khoa",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Bị khóa đăng nhập / sai mật khẩu nhiều lần",
+        "en": "Locked out after failed logins"
+      },
+      "keys": [
+        "bi khoa",
+        "khong dang nhap duoc",
+        "sai mat khau",
+        "khoa tai khoan",
+        "dang nhap that bai",
+        "locked out",
+        "login failed"
+      ],
+      "answer": {
+        "vi": "Sai 5 lần liên tiếp → tài khoản tạm khóa 15 phút (thông báo vẫn chỉ ghi \"email hoặc mật khẩu không đúng\" để không lộ trạng thái). Chờ 15 phút rồi thử lại, hoặc nhờ quản trị đặt lại mật khẩu tạm.",
+        "en": "5 failed attempts → locked 15 minutes."
+      },
+      "steps": [],
+      "related": [
+        "doi-mat-khau"
+      ]
+    },
+    {
+      "id": "so-gioi-han-he-thong",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Các con số và giới hạn quan trọng của AitoMonitoring",
+        "en": "Key numbers and limits"
+      },
+      "keys": [
+        "gioi han",
+        "con so",
+        "toi da",
+        "bao nhieu",
+        "limit",
+        "so luong toi da",
+        "quy dinh he thong"
+      ],
+      "answer": {
+        "vi": "Đăng nhập: sai 5 lần → khóa 15 phút. Thùng rác: giữ 30 ngày rồi tự xóa vĩnh viễn (có sao lưu). Trạng thái trễ: quá 3 chu kỳ đo không có số mới. Bản đồ: tối đa 5 000 đối tượng mỗi lần tải; nhập vị trí từ tệp ≤ 5 MB, ≤ 5 000 dòng. Phân tích: biểu đồ cắt ở 20 000 điểm. Tools: 3 bậc (xem giới hạn Tools). AitoGeoConvert: tệp ≤ 50 MB, lưu tạm 24 giờ, hạn mức 2 GB/dự án, 3 tác vụ chạy cùng lúc/người, 200 tệp/tác vụ. Trợ lý AI: 60 câu/người/ngày.",
+        "en": "Login 5 fails → 15 min; Trash 30 days; late after 3 cycles; map 5 000 features, import ≤ 5 MB/5 000 rows; chart 20 000 points; GeoConvert 50 MB, 24 h, 2 GB/project; AI 60/day."
+      },
+      "steps": [],
+      "related": [
+        "tools-gioi-han"
+      ]
+    },
+    {
+      "id": "gc-phep-datum",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hai phép chuyển datum VN-2000 → WGS 84 (EPSG:6960 và EPSG:5194)",
+        "en": "Two VN-2000 datum transformations"
+      },
+      "keys": [
+        "epsg 6960",
+        "epsg 5194",
+        "7 tham so vn2000",
+        "7 tham so vn 2000",
+        "dbscl",
+        "dong bang song cuu long",
+        "phep chuyen datum",
+        "towgs84",
+        "7 tham so",
+        "qd 05 2007",
+        "helmert",
+        "chuyen vn 2000 sang wgs 84",
+        "vn 2000 sang wgs 84"
+      ],
+      "answer": {
+        "vi": "EPSG:6960 – bộ 7 tham số toàn quốc (QĐ 05/2007/QĐ-BTNMT), mặc định. EPSG:5194 – phép khu vực ĐBSCL 02 và 03. Hai phép lệch nhau khoảng 0,8 m; PROJ/PostGIS tự chọn 5194 trong vùng ĐBSCL. AitoGeoConvert không tự chọn: dữ liệu trong vùng ĐBSCL sẽ bắt xác nhận phép theo hồ sơ.",
+        "en": "National EPSG:6960 (default) vs Mekong Delta EPSG:5194, ~0.8 m apart; you must choose per the record."
+      },
+      "steps": [],
+      "route": "tools/geoconvert",
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "gc-kinh-tuyen-truc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "VN-2000 kinh tuyến trục tỉnh (TM-3, TM-6) – hệ tùy chỉnh",
+        "en": "Provincial central meridian"
+      },
+      "keys": [
+        "kinh tuyen truc",
+        "kinh tuyen truc tinh",
+        "tm 3",
+        "tm 6",
+        "k0 0 9999",
+        "k0 0 9996",
+        "false easting",
+        "500000",
+        "mui 3 do",
+        "mui 6 do"
+      ],
+      "answer": {
+        "vi": "Chọn \"Tùy chỉnh kinh tuyến trục…\": datum VN-2000 hoặc WGS 84, kinh tuyến trục L0 (độ), TM-3 (k0 = 0,9999) hoặc TM-6/UTM (k0 = 0,9996), False Easting (thường 500 000 m), False Northing (0). Hệ tự khai là \"chưa kiểm chứng\" – phải xác nhận đúng kinh tuyến trục của tỉnh/công trình theo hồ sơ trước khi chạy.",
+        "en": "Custom TM with L0, k0, FE, FN; user-declared CRS must be confirmed."
+      },
+      "steps": [],
+      "route": "tools/geoconvert",
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "gc-civil3d-proxy",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Bản vẽ Civil 3D báo đối tượng proxy / không chuyển được",
+        "en": "Civil 3D proxy objects"
+      },
+      "keys": [
+        "proxy",
+        "civil 3d",
+        "acdbstationpoint",
+        "cad proxy unresolved",
+        "doi tuong tuy bien",
+        "khong chuyen duoc doi tuong",
+        "block job"
+      ],
+      "answer": {
+        "vi": "Đối tượng tùy biến Civil 3D (vd. AcDbStationPoint) không đọc được hình học nên không thể có trong DWG đầu ra. Mặc định tác vụ DỪNG (BLOCK_JOB) để không mất dữ liệu âm thầm. Cách xử lý: trong Civil 3D dùng Explode hoặc EXPORTTOAUTOCAD rồi tải lại; hoặc chọn \"Bỏ qua và liệt kê trong báo cáo\".",
+        "en": "Custom Civil 3D objects cannot be written; job stops by default. Explode/EXPORTTOAUTOCAD or choose skip-with-report."
+      },
+      "steps": [],
+      "route": "tools/geoconvert",
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "gc-don-vi-ban-ve",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Bản vẽ mm hay m – đơn vị bản vẽ không rõ",
+        "en": "Drawing unit unknown"
+      },
+      "keys": [
+        "don vi ban ve",
+        "mm hay m",
+        "insunits",
+        "drawing unit unknown",
+        "lech 1000 lan",
+        "toa do nhan 1000"
+      ],
+      "answer": {
+        "vi": "Chuyển hệ cần biết 1 đơn vị bản vẽ = bao nhiêu mét. Bản vẽ không ghi đơn vị (INSUNITS) → bắt chọn ở bước 3 \"Đơn vị bản vẽ nguồn\". Lưu ý nhiều bản vẽ ghi mm nhưng tọa độ thực là m – xem khung tọa độ ở bước 4 trước khi chọn.",
+        "en": "Pick the drawing unit when INSUNITS is missing; check the bbox first."
+      },
+      "steps": [],
+      "route": "tools/geoconvert",
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "gc-diem-kiem-tra",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Dời – xoay theo cặp điểm và điểm kiểm tra độc lập",
+        "en": "Fit from point pairs with check points"
+      },
+      "keys": [
+        "cap diem",
+        "diem khong che",
+        "diem kiem tra",
+        "doi xoay",
+        "tinh tu cap diem",
+        "rms",
+        "phep cung",
+        "dong dang",
+        "helmert 2d",
+        "ba kieu chuyen",
+        "doi xoay ty le",
+        "phep dong dang"
+      ],
+      "answer": {
+        "vi": "Dán cặp điểm (Tên · E · N · E mới · N mới): phép cứng cần ≥ 2 điểm khống chế, đồng dạng thêm tỷ lệ; bắt buộc ≥ 1 điểm kiểm tra ĐỘC LẬP (không tham gia tính tham số) – kết quả hiện sai số khống chế và sai số điểm kiểm tra (RMS). Góc dương ngược chiều kim đồng hồ (quy ước CAD); chọn \"Theo chiều kim đồng hồ (+)\" nếu hồ sơ ghi như phương vị.",
+        "en": "≥ 2 control points, ≥ 1 independent check point; CCW positive."
+      },
+      "steps": [],
+      "route": "tools/geoconvert",
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "sc-adl-com-ban",
+      "kind": "trouble",
+      "role": "admin",
+      "title": {
+        "vi": "Cổng COM bận / không mở được cổng",
+        "en": "COM port busy"
+      },
+      "keys": [
+        "cong com ban",
+        "khong mo duoc cong",
+        "access denied com",
+        "com dang dung",
+        "adl2pro",
+        "timeout",
+        "het thoi gian cho"
+      ],
+      "answer": {
+        "vi": "Một cổng COM chỉ một chương trình dùng. Đóng phần mềm hãng (ADL2Pro, Seneca Easy…) và chương trình khác đang mở cổng; kiểm tra đúng số COM trong Device Manager; dây A/B RS-485 không đảo; đúng tốc độ và ID. Timeout liên tục → kiểm tra nguồn datalogger và điện trở cuối đường.",
+        "en": "Close vendor software, check COM number, A/B wiring, baud, ID, power."
+      },
+      "steps": [],
+      "route": "cai-dat",
+      "related": [
+        "tb-rs485"
+      ]
+    },
+    {
+      "id": "sc-tools-tieu-de",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Dán số liệu vào Tools bị trống cột / sai cột",
+        "en": "Pasted data columns empty"
+      },
+      "keys": [
+        "trong cot",
+        "dan excel bi loi",
+        "dan excel vao tools bi loi",
+        "dan so lieu bi loi",
+        "sai cot",
+        "khong nhan cot",
+        "dan bi loi",
+        "cot chuyen vi trong",
+        "so lieu khong vao",
+        "lech cot",
+        "bi lech cot",
+        "dan vao tools bi lech cot"
+      ],
+      "answer": {
+        "vi": "Chọn khối số liệu KÈM dòng tiêu đề khi copy; kiểm tra dấu thập phân (1234,5 hay 1234.5) và định dạng ngày; ô \"Không phải số\"/\"Ngày không đọc được\" được tô đỏ. Có thể kéo thả tệp .xlsx và chọn trang tính.",
+        "en": "Copy with the header row; check decimal mark and dates."
+      },
+      "steps": [],
+      "route": "tools",
+      "related": [
+        "tools-nhap-so-lieu"
+      ]
+    },
+    {
+      "id": "sc-asaoka-khong-nhan-dang",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Asaoka báo \"không nhận dạng\"",
+        "en": "Asaoka \"not identified\""
+      },
+      "keys": [
+        "khong nhan dang",
+        "asaoka bao khong nhan dang",
+        "asaoka loi",
+        "asaoka khong ra",
+        "asaoka khong tinh duoc"
+      ],
+      "answer": {
+        "vi": "Không phải lỗi: số liệu không có dạng cố kết (vd. đắp một lần lún tắt nhanh, hoặc đang còn đắp). Kiểm tra ngày bắt đầu cố kết và cửa sổ (chỉ lấy giai đoạn giữ tải, đo đều Δt); nếu đắp một lần dùng Hyperbol.",
+        "en": "Data is not consolidation-shaped; check start date/window or use Hyperbolic."
+      },
+      "steps": [],
+      "route": "tools/settlement",
+      "related": [
+        "md-asaoka"
+      ]
+    },
+    {
+      "id": "sc-gompertz-am",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Gompertz báo lỗi giá trị ≤ 0",
+        "en": "Gompertz rejects values ≤ 0"
+      },
+      "keys": [
+        "gompertz loi",
+        "gia tri am",
+        "gompertz tu choi",
+        "lan do goc bang 0"
+      ],
+      "answer": {
+        "vi": "Gompertz cần chuỗi > 0. Bỏ lần đo gốc = 0 và đoạn nhiễu âm đầu chuỗi (vd. trước đợt đào/đắp đầu tiên) rồi tính lại.",
+        "en": "Remove leading zero/negative values."
+      },
+      "steps": [],
+      "route": "tools",
+      "related": [
+        "md-gompertz"
+      ]
+    },
+    {
+      "id": "sc-hst-r2-thap",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Phân tích HST có R² thấp / phần dư lớn",
+        "en": "HST low R²"
+      },
+      "keys": [
+        "r2 thap",
+        "phan du lon",
+        "hst khong khop",
+        "durbin watson",
+        "tu tuong quan",
+        "hst r2 thap",
+        "hst r² thap",
+        "r² thap"
+      ],
+      "answer": {
+        "vi": "Kiểm tra: số liệu có lần đo sai (xem bảng bất thường > 3σ), có thay đổi trạng thái (sửa chữa, khoan phụt) – nếu có, tách đoạn hoặc dùng Kalman; đáp ứng chậm → HST động; thời tiết bất thường → HTT. Durbin–Watson thấp = phần dư tự tương quan, khoảng tin cậy quá hẹp.",
+        "en": "Look for outliers, level shifts, lag or abnormal weather."
+      },
+      "steps": [],
+      "route": "tools/ds-hst",
+      "related": [
+        "md-hst"
+      ]
+    }
+  ]
 }

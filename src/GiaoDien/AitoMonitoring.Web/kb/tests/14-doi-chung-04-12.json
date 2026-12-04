@@ -1,0 +1,376 @@
+{
+  "tests": [
+    {
+      "q": "làm sao biết bồn bị nghiêng về hướng nào",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "tôi có file tọa độ quét 3D thân bồn",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "kết quả 6 phương pháp lệch nhau nhiều",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "vỏ bồn phình ra ở một chỗ",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "bồn méo hình bầu dục",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "ống khói cao 60m nghiêng bao nhiêu thì không đạt",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "tính lún nền bồn dầu theo api",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "điểm nào trên vỏ bồn đo sai",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "trục tháp bị cong",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "tọa độ của tôi là E N",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "muốn tính chuyển vị tường vây",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "công cụ inclinometer biến mất",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "tính lún sau tường hố móng",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "chuyển bản vẽ autocad sang google earth",
+      "want": "geoconvert"
+    },
+    {
+      "q": "đổi tọa độ bản vẽ từ múi 3 độ",
+      "want": "gc-kinh-tuyen-truc"
+    },
+    {
+      "q": "file kml sang dwg",
+      "want": "geoconvert"
+    },
+    {
+      "q": "bản vẽ bị phóng to gấp nghìn lần sau khi chuyển",
+      "want": "gc-don-vi-ban-ve"
+    },
+    {
+      "q": "tệp chuyển đổi bị xóa mất",
+      "want": "gc-khong-du-an"
+    },
+    {
+      "q": "dán số liệu bị mất mấy dòng",
+      "want": "sc-dan-cot-ngay"
+    },
+    {
+      "q": "web cứ quay mãi không hiện",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "kết quả không hiện ra",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "cảm biến đo áp không lên số",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "số đo hiển thị chờ hệ số",
+      "want": "su-co-cho-he-so"
+    },
+    {
+      "q": "giờ trên datalogger chạy sai",
+      "want": "su-co-dong-ho"
+    },
+    {
+      "q": "tôi không vào được phần cài đặt",
+      "want": "su-co-khong-thay-cai-dat"
+    },
+    {
+      "q": "nhập sai mật khẩu bị khóa",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "quên mật khẩu camera",
+      "want": "cam-sai-mat-khau"
+    },
+    {
+      "q": "camera hình bị đứng",
+      "want": "cam-4g-yeu"
+    },
+    {
+      "q": "camera không hiện hình nữa",
+      "want": "cam-mat-hinh"
+    },
+    {
+      "q": "camera hikvision qua đầu ghi",
+      "want": "cam-dau-ghi"
+    },
+    {
+      "q": "làm sao thêm một cái piezometer",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "nhập hệ số hiệu chuẩn dây rung",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "đặt mức báo động cho cảm biến",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "xuất file excel số liệu đo",
+      "want": "xuat-excel"
+    },
+    {
+      "q": "lập báo cáo tháng",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "khách hàng muốn xem số liệu",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "máy tính công trường cài phần mềm gì",
+      "want": "ket-noi-collector"
+    },
+    {
+      "q": "truyền số liệu qua sim 4g",
+      "want": "usr-m300"
+    },
+    {
+      "q": "đổi giao diện sang english",
+      "want": "ngon-ngu"
+    },
+    {
+      "q": "đo bao nhiêu phút một lần",
+      "want": "tb-tan-suat-do"
+    },
+    {
+      "q": "datalogger campbell có dùng được không",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "dự báo lún nền đường đắp",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "tính asaoka",
+      "want": "md-asaoka"
+    },
+    {
+      "q": "bình sai lưới thủy chuẩn",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "bình sai lưới đường chuyền",
+      "want": "tool-luoi-mat-bang"
+    },
+    {
+      "q": "lưới bị hở không bình sai được",
+      "want": "net-kiem-tra-truoc"
+    },
+    {
+      "q": "nhà bị lún lệch",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "đập bê tông chuyển vị theo mực nước hồ",
+      "want": "tool-hst"
+    },
+    {
+      "q": "áp lực nước dưới đáy đập",
+      "want": "dst-seep"
+    },
+    {
+      "q": "kiểm tra ổn định trượt đập",
+      "want": "dst-stab"
+    },
+    {
+      "q": "mô hình nào dự báo tốt nhất",
+      "want": "tv-chon-mo-hinh-dap"
+    },
+    {
+      "q": "khoảng tin cậy dự báo",
+      "want": "db-do-phu-90"
+    },
+    {
+      "q": "ngày tháng nhập kiểu mỹ",
+      "want": "gd-kieu-ngay"
+    },
+    {
+      "q": "xóa nhầm cảm biến",
+      "want": "thung-rac"
+    },
+    {
+      "q": "cảnh báo đã hết vượt chưa",
+      "want": "cb-trang-thai"
+    },
+    {
+      "q": "số liệu nhảy bất thường",
+      "want": "man-phan-tich"
+    },
+    {
+      "q": "phiếu bảo trì hoàn thành",
+      "want": "bt-trang-thai-phieu"
+    },
+    {
+      "q": "telegram báo động đập",
+      "want": "ds-thong-bao"
+    },
+    {
+      "q": "sự kiện đập đang mở",
+      "want": "ds-su-kien"
+    },
+    {
+      "q": "thân bồn ngả về phía nào",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "tôi đo 5 vòng quanh tháp nước",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "bồn bị bóp méo chỗ chân",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "tâm vòng tròn tính ra sao",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "bồn mới xây được nghiêng tối đa bao nhiêu",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "lún không đều quanh bồn xăng",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "tìm module hố đào",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "chuyển file cad sang kmz",
+      "want": "geoconvert"
+    },
+    {
+      "q": "wgs84 sang vn2000 dùng phép nào",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "bản vẽ đơn vị milimet",
+      "want": "gc-don-vi-ban-ve"
+    },
+    {
+      "q": "dán excel mất dòng đầu",
+      "want": "sc-dan-cot-ngay"
+    },
+    {
+      "q": "trang bị treo",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "đầu đo áp lực không có số liệu",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "logger lệch giờ",
+      "want": "su-co-dong-ho"
+    },
+    {
+      "q": "camera nhập sai pass",
+      "want": "cam-sai-mat-khau"
+    },
+    {
+      "q": "camera bị lag",
+      "want": "cam-4g-yeu"
+    },
+    {
+      "q": "thêm camera mới",
+      "want": "cam-them"
+    },
+    {
+      "q": "khai báo thêm đầu đo",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "đặt ngưỡng báo động",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "in báo cáo định kỳ",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "tạo user cho chủ đầu tư",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "lấy số liệu qua 4G",
+      "want": "usr-m300"
+    },
+    {
+      "q": "bao lâu đo một lần",
+      "want": "tb-tan-suat-do"
+    },
+    {
+      "q": "hỗ trợ những bộ ghi nào",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "dự báo lún đường đắp trên đất yếu",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "bình sai lưới cao độ",
+      "want": "tool-luoi-do-cao"
+    },
+    {
+      "q": "nhà xưởng lún nghiêng",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "chuyển vị đỉnh đập theo mực nước",
+      "want": "tool-hst"
+    },
+    {
+      "q": "áp lực đẩy nổi đáy đập",
+      "want": "dst-seep"
+    },
+    {
+      "q": "khôi phục dữ liệu đã xoá",
+      "want": "thung-rac"
+    },
+    {
+      "q": "ngày tháng bị đảo ngược",
+      "want": "gd-kieu-ngay"
+    },
+    {
+      "q": "thông báo qua zalo telegram",
+      "want": "ds-thong-bao"
+    },
+    {
+      "q": "bị khoá tài khoản",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "trợ lý AI có mất phí không",
+      "want": "quan-tri-ai"
+    }
+  ]
+}

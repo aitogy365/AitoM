@@ -32,6 +32,16 @@ for (const f of readdirSync(DIR).filter(f => f.endsWith('.json')).sort()) {
   }
 }
 const ids = new Set(items.map(i => i.id))
+// 04/12/2026: đường dẫn tools/<id> phải là công cụ còn trên danh sách Tools (sau các lần gỡ module) – đọc danh sách từ mã giao diện
+const src = f => readFileSync(join('src', 'pages', f), 'utf8')
+const q = s => [...s.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1])
+const dsIds = q(src('DsTools.tsx').match(/export const DS_IDS = \[([^\]]*)\]/)[1])
+const fcIds = q(src('FcTool.tsx').match(/export const FC_IDS: FcId\[\] = \[([^\]]*)\]/)[1])
+const idsLine = src('Tools.tsx').match(/const IDS: ToolId\[\] = \[(.*)\]/)[1]
+const fcOut = q((idsLine.match(/FC_IDS\.filter\(([^)]*)\)/) ?? ['', ''])[1])
+const toolIds = new Set([...dsIds, ...q(idsLine.replace(/\.\.\.FC_IDS\.filter\([^)]*\)/, '')), ...fcIds.filter(x => !fcOut.includes(x))])
+for (const it of items) for (const r of [it.route, ...(it.tour ?? []).map(t => t.route)].filter(Boolean))
+  if (r.startsWith('tools/') && !toolIds.has(r.split('/')[1])) fail.push(`${it.id}: route '${r}' – công cụ không còn trên danh sách Tools`)
 for (const it of items) {
   for (const r of it.related ?? []) if (!ids.has(r)) fail.push(`${it.id}: related '${r}' không tồn tại`)
   for (const r of it.rules ?? []) if (!ids.has(r.go)) fail.push(`${it.id}: rule.go '${r.go}' không tồn tại`)

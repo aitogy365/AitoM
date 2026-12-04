@@ -1,50 +1,54 @@
 {
- "module": "12-thuat-ngu",
- "items": [
-  {
-   "id": "thuat-ngu-day-rung",
-   "kind": "term",
-   "role": "all",
-   "title": {
-    "vi": "Cảm biến dây rung (VW)",
-    "en": "Vibrating-wire (VW) sensor"
-   },
-   "keys": [
-    "day rung",
-    "vibrating wire",
-    "vw",
-    "tan so",
-    "hz",
-    "digit"
-   ],
-   "answer": {
-    "vi": "Cảm biến dây rung đo tần số (Hz) hoặc digit (Hz²/1000) của dây căng; đổi sang đại lượng kỹ thuật bằng công thức hãng (A·Hz² + B·Hz + C hoặc GF·(R − R0)) có hiệu chỉnh nhiệt độ Tct.",
-    "en": "VW sensors measure the wire frequency (Hz) or digits; converted by the manufacturer's formula with temperature correction."
-   },
-   "steps": []
-  },
-  {
-   "id": "thuat-ngu-trang-thai",
-   "kind": "term",
-   "role": "all",
-   "title": {
-    "vi": "Ý nghĩa trạng thái cảm biến",
-    "en": "Sensor status meanings"
-   },
-   "keys": [
-    "trang thai",
-    "dang truyen",
-    "tre",
-    "chua du can cu",
-    "can kiem tra du lieu",
-    "y nghia mau",
-    "status"
-   ],
-   "answer": {
-    "vi": "Đang truyền dữ liệu: có số trong 3 chu kỳ gần nhất. Trễ / mất kết nối: quá 3 chu kỳ chưa có số. Vượt ngưỡng: đang cảnh báo. Cần kiểm tra dữ liệu / Chưa đủ căn cứ: có ngưỡng nhưng chưa đủ số hợp lệ mới để kết luận. Bình thường: có ngưỡng và không vượt.",
-    "en": "Transmitting: data within 3 cycles. Late: none for over 3 cycles. In alarm. Needs data check / insufficient basis. Normal."
-   },
-   "steps": []
-  }
- ]
+  "module": "12-thuat-ngu",
+  "items": [
+    {
+      "id": "thuat-ngu-day-rung",
+      "kind": "term",
+      "role": "all",
+      "title": {
+        "vi": "Cảm biến dây rung (VW)",
+        "en": "Vibrating-wire (VW) sensor"
+      },
+      "keys": [
+        "day rung",
+        "vibrating wire",
+        "vw",
+        "tan so",
+        "hz",
+        "digit"
+      ],
+      "answer": {
+        "vi": "Cảm biến dây rung đo tần số (Hz) hoặc digit (Hz²/1000) của dây căng; đổi sang đại lượng kỹ thuật bằng công thức hãng (A·Hz² + B·Hz + C hoặc GF·(R − R0)) có hiệu chỉnh nhiệt độ Tct.",
+        "en": "VW sensors measure the wire frequency (Hz) or digits; converted by the manufacturer's formula with temperature correction."
+      },
+      "steps": []
+    },
+    {
+      "id": "thuat-ngu-trang-thai",
+      "kind": "term",
+      "role": "all",
+      "title": {
+        "vi": "Ý nghĩa trạng thái cảm biến",
+        "en": "Sensor status meanings"
+      },
+      "keys": [
+        "trang thai",
+        "dang truyen",
+        "tre",
+        "chua du can cu",
+        "can kiem tra du lieu",
+        "y nghia mau",
+        "status",
+        "trang thai tre",
+        "tre mat ket noi",
+        "tre mat ket noi nghia la gi",
+        "mat ket noi nghia la gi"
+      ],
+      "answer": {
+        "vi": "Đang truyền dữ liệu: có số trong 3 chu kỳ gần nhất. Trễ / mất kết nối: quá 3 chu kỳ chưa có số. Vượt ngưỡng: đang cảnh báo. Cần kiểm tra dữ liệu / Chưa đủ căn cứ: có ngưỡng nhưng chưa đủ số hợp lệ mới để kết luận. Bình thường: có ngưỡng và không vượt.",
+        "en": "Transmitting: data within 3 cycles. Late: none for over 3 cycles. In alarm. Needs data check / insufficient basis. Normal."
+      },
+      "steps": []
+    }
+  ]
 }

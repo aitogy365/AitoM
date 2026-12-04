@@ -64,7 +64,36 @@ Chế độ AI (trả phí) đọc **cùng** bộ tri thức (trừ phần nút/
 - **Bộ kiểm tra 241 câu**: đúng câu đầu 97,5 %, trong 3 gợi ý 100 %.
 - **Vòng học**: nút 👍/👎, tự ghi câu chưa hiểu, bảng quản trị.
 
-## Giai đoạn 2 – khi các ứng dụng còn lại hoàn thành
+## Giai đoạn 2a (04/12/2026) – đã làm
+
+Đợt huấn luyện theo hiện trạng sau các thay đổi trong ngày (API 653 còn 2 thẻ, gỡ nhóm Hố đào và «Lún quanh hố đào», DWG - KMZ không cần dự án, tải trang theo gói).
+
+- **Sửa nội dung lỗi thời:**
+  - Danh sách công cụ trong «Tools», bảng mốc không còn nhắc hố đào, kịch bản điều khiển không còn «độ sâu đào».
+  - 5 mục từng trỏ tới thẻ `hst` / `fc-dam` đã không còn trên danh sách Tools. Chuyển sang `ds-hst` hoặc bỏ nút «Mở màn hình».
+- **10 mục mới** (`kb/13-dot-04-12.json`):
+  - API 653: nhập tọa độ các vòng, 6 phương pháp vòng tròn, đọc kết quả độ nghiêng, lồi lõm – ô-van, tiêu chí nghiêng, lún đáy bồn;
+  - các công cụ đã gỡ, và công cụ thay thế;
+  - DWG - KMZ không cần dự án;
+  - sự cố dán cột ngày, sự cố trang tải chậm / dấu «…».
+- **Bộ máy hiểu câu hỏi:**
+  - nhãn nút/ô thuộc màn hình đang mở được cộng điểm;
+  - từ điển đồng nghĩa tăng từ 26 lên 44 nhóm, ví dụ «bầu dục / méo» = ô-van, «phình / móp» = lồi lõm, «quét 3D» = tọa độ các vòng, «hố móng» = hố đào, «múi 3 độ» = kinh tuyến trục, «treo / quay mãi» = tải chậm, «vn2000» = «vn 2000».
+- **Bộ kiểm tra tự chặn build** khi một mục trỏ tới công cụ không còn trên danh sách Tools (đọc danh sách từ mã giao diện).
+- **Bộ kiểm tra tăng từ 284 lên 524 câu**, phủ mọi mục soạn tay. Kết quả: đúng câu đầu 97,1 %, trong 3 gợi ý 100 %.
+
+Đo trung thực bằng hai bộ đối chứng. Mỗi bộ được chấm điểm **trước** khi chỉnh, sau đó mới đưa vào bộ kiểm tra cố định (`kb/tests/14-doi-chung-04-12.json`):
+
+| Bộ đối chứng | Số câu | Đúng câu đầu | Trong 3 gợi ý |
+|---|---|---|---|
+| Bộ 1, trước khi chỉnh | 59 | 61,0 % | 88,1 % |
+| Bộ 2, hoàn toàn mới (sau khi bổ sung đồng nghĩa) | 35 | 74,3 % | 94,3 % |
+
+→ Với câu diễn đạt lạ, Trợ lý ngoại tuyến đúng ngay khoảng 3/4 và gợi ý đúng trong 3 mục khoảng 19/20. Nâng tiếp bằng vòng học từ câu hỏi thật (giai đoạn 2b).
+
+Phát hiện ngoài Trợ lý: thẻ «Dự báo theo kịch bản – nhiều mô hình» (`fc-dam`: HTT, HST động, dầm công-xôn, so sánh mô hình) vẫn còn mã nhưng không còn đường vào trên danh sách Tools. Cần chủ dự án quyết định có hiển thị lại hay không.
+
+## Giai đoạn 2b – khi các ứng dụng còn lại hoàn thành
 
 - Viết tri thức cho ứng dụng mới; phần nút/ô tự cập nhật.
 - **Trợ lý đọc tình trạng màn hình đang mở**:

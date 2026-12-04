@@ -1,0 +1,343 @@
+{
+  "module": "13-dot-04-12",
+  "items": [
+    {
+      "id": "tk-nhap-toa-do",
+      "kind": "task",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "API 653 – nhập tọa độ các vòng (thẻ Độ nghiêng & lồi lõm)",
+        "en": "API 653 – entering ring coordinates (Tilt & bulges tab)"
+      },
+      "keys": [
+        "nhap toa do vong",
+        "toa do cac vong",
+        "vong diem x y z",
+        "cot vong",
+        "tu gop vong",
+        "x bac y dong",
+        "x dong y bac",
+        "so diem moi vong",
+        "do toa do vo bon",
+        "may toan dac khong guong bon",
+        "moi vong can bao nhieu diem",
+        "bao nhieu diem moi vong",
+        "vong can bao nhieu diem"
+      ],
+      "answer": {
+        "vi": "Bảng 5 cột Vòng | Điểm | X | Y | Z (m), mỗi dòng một điểm đo trên vỏ (máy toàn đạc không gương, quét 3D…). Để trống cột Vòng cho MỌI điểm thì phần mềm tự gộp vòng theo cao độ Z (các điểm chênh ≤ 0,3 m là một vòng); đã đặt tên thì phải đặt cho mọi điểm. Mỗi vòng ≥ 3 điểm trải quanh chu vi (khoảng trống góc ≤ 240°), nên ≥ 8 – khuyến nghị theo ISO 7507-2 hiện ngay trong kết quả. Hệ mặc định X hướng Bắc – Y hướng Đông (VN-2000); đổi sang X Đông – Y Bắc nếu số liệu kiểu E, N. Tọa độ lớn cỡ VN-2000 vẫn tính chính xác (phần mềm trừ trọng tâm trước khi tính). Nhập thêm chiều cao thân H, đường kính danh định và cao độ chân Z₀ nếu có (để trống = tự động).",
+        "en": "Five columns Ring | Point | X | Y | Z (m). Leave Ring empty for all points to group rings by Z (within 0.3 m). ≥ 3 points per ring around the circumference, ≥ 8 recommended. Default X north – Y east; switch to X east – Y north for E, N data."
+      },
+      "steps": [
+        {
+          "vi": "Tools › API 653 › thẻ «Độ nghiêng & lồi lõm».",
+          "en": "Tools › API 653 › thẻ «Độ nghiêng & lồi lõm»."
+        },
+        {
+          "vi": "Dán bảng Vòng | Điểm | X | Y | Z từ Excel (hoặc bấm Số liệu mẫu).",
+          "en": "Dán bảng Vòng | Điểm | X | Y | Z từ Excel (hoặc bấm Số liệu mẫu)."
+        },
+        {
+          "vi": "Chọn hệ trục, tiêu chí, phương pháp chính → Tính.",
+          "en": "Chọn hệ trục, tiêu chí, phương pháp chính → Tính."
+        }
+      ],
+      "related": [
+        "tk-nghieng-meo",
+        "tk-phuong-phap-vong-tron"
+      ]
+    },
+    {
+      "id": "tk-phuong-phap-vong-tron",
+      "kind": "concept",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "6 phương pháp ước lượng vòng tròn tối ưu – nên chọn phương pháp nào",
+        "en": "6 best-fit circle methods – which one to choose"
+      },
+      "keys": [
+        "kasa",
+        "pratt",
+        "taubin",
+        "hyper",
+        "chernov",
+        "binh phuong nho nhat hinh hoc",
+        "ben vung tukey",
+        "phuong phap vong tron",
+        "phuong phap chinh",
+        "vong tron toi uu",
+        "chon phuong phap khop vong tron",
+        "so sanh phuong phap",
+        "so sanh cac phuong phap khop vong tron",
+        "phuong phap khop vong tron",
+        "cac phuong phap khop vong tron"
+      ],
+      "answer": {
+        "vi": "Mỗi vòng được tính bằng cả 6 phương pháp để so sánh: Kåsa (đại số đơn giản – chệch, bán kính nhỏ hơn thật khi điểm chỉ phủ một cung), Pratt và Taubin (đại số chuẩn hóa), Hyper – Al-Sharadqah & Chernov (đại số không chệch bậc hai), Bình phương nhỏ nhất hình học (cực tiểu khoảng cách trực giao, Levenberg–Marquardt – có ± sai số tâm, bán kính) và Bình phương nhỏ nhất bền vững (trọng số Tukey – điểm lồi/lõm mạnh hoặc số đo thô không kéo lệch tâm). Khuyến nghị: dùng Bình phương nhỏ nhất hình học làm phương pháp chính (mặc định); khi có vùng móp/phình cục bộ hoặc nghi số đo thô thì chọn Bền vững. Bảng «So sánh các phương pháp» (bấm một vòng) cho thấy tâm và R mỗi phương pháp lệch bao nhiêu mm so với BPNN – các phương pháp gần nhau là số liệu tốt.",
+        "en": "All 6 methods are computed per ring: Kåsa, Pratt, Taubin, Hyper (algebraic), geometric least squares (with ± errors) and robust least squares (Tukey). Use geometric LSQ by default; robust when there are local dents or blunders."
+      },
+      "related": [
+        "tk-nghieng-meo",
+        "tk-doc-ket-qua-nghieng"
+      ]
+    },
+    {
+      "id": "tk-doc-ket-qua-nghieng",
+      "kind": "concept",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "Đọc kết quả độ nghiêng bồn / tháp: 1/n, phương vị, đỉnh lệch, độ cong trục",
+        "en": "Reading tank/tower tilt: 1/n, azimuth, top offset, axis straightness"
+      },
+      "keys": [
+        "doc ket qua do nghieng",
+        "dinh lech",
+        "phuong vi nghieng",
+        "huong nga",
+        "do cong truc",
+        "lech truc",
+        "binh sai dong thoi",
+        "tam vong dinh tam vong chan",
+        "kiem dinh chi binh phuong",
+        "nghieng co y nghia",
+        "quy dao tam"
+      ],
+      "answer": {
+        "vi": "Trục là đường thẳng khớp qua tâm các vòng (bình phương nhỏ nhất có trọng số theo sai số tâm). Độ nghiêng ghi dạng 1/n và mm/m ± σ; phương vị là hướng thân ngả về (0° Bắc, theo chiều kim đồng hồ); đỉnh lệch = độ nghiêng × chiều cao H, so với giới hạn của tiêu chí đã chọn. Kiểm định χ² 95 % cho biết nghiêng có ý nghĩa hay còn trong sai số đo. Bảng «Độ nghiêng trục theo các phương pháp» đối chiếu 3 cách: tâm các vòng, bình sai đồng thời mọi điểm (trục thẳng chung, dùng Z từng điểm) và tâm vòng đỉnh – chân; ba kết quả gần nhau là đáng tin. «Lệch trục» của từng vòng là khoảng cách tâm vòng tới trục thẳng – lớn nghĩa là trục cong / thân bị biến dạng. Biểu đồ «Quỹ đạo tâm» vẽ tâm các vòng trên mặt bằng, vòng tròn nét đứt là giới hạn đỉnh lệch.",
+        "en": "The axis is fitted through ring centres. Tilt as 1/n and mm/m ± σ, azimuth = lean direction, top offset = tilt × H vs the limit; χ² test; three methods compared; «off axis» = axis straightness."
+      },
+      "related": [
+        "tk-nghieng-meo",
+        "tk-tieu-chi-nghieng"
+      ]
+    },
+    {
+      "id": "tk-loi-lom",
+      "kind": "concept",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "Độ lồi lõm vỏ bồn, ô-van, điểm cần kiểm tra lại",
+        "en": "Shell bulges/dents, ovality, points to re-check"
+      },
+      "keys": [
+        "loi lom vo bon",
+        "do loi lom",
+        "mop",
+        "phinh",
+        "o van",
+        "dmax dmin",
+        "ban do trai phang",
+        "trong so tukey",
+        "diem can kiem tra lai",
+        "phan du chuan hoa",
+        "dung sai ban kinh",
+        "do tron bon",
+        "do tron thanh bon",
+        "loi lom"
+      ],
+      "answer": {
+        "vi": "Lồi/lõm của mỗi điểm = khoảng cách tới tâm − bán kính vòng tròn khớp (+ lồi ra ngoài, − lõm vào trong); có nhập đường kính danh định thì có thêm cột «So danh định». Ô-van D_max − D_min (vòng ≥ 5 điểm) tách phần méo đối xứng, phần còn lại là lồi/lõm cục bộ. So dung sai bán kính API 650 7.5.3 / API 653 10.5.3 theo đường kính (ở ≤ 0,5 m trên chân dùng dung sai bảng, cao hơn dùng 3 lần). «Bản đồ lồi lõm trải phẳng» tô màu cam = lồi, xanh lam = lõm, đỏ = vượt dung sai. Điểm «kiểm tra lại» có phần dư chuẩn hóa > 2,5 hoặc bị phương pháp bền vững loại (trọng số Tukey = 0): có thể là số đo thô HOẶC móp/phình thật – kiểm tra tại hiện trường, phần mềm không tự xóa.",
+        "en": "Bulge/dent = distance to centre − fitted radius (+ outward). Ovality D_max − D_min; local residual; radius tolerance per API 650/653; unrolled map; points with standardized residual > 2.5 or Tukey weight 0 must be re-checked."
+      },
+      "related": [
+        "tk-nghieng-meo",
+        "tk-phuong-phap-vong-tron"
+      ]
+    },
+    {
+      "id": "tk-tieu-chi-nghieng",
+      "kind": "concept",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "Tiêu chí độ nghiêng: API 653 H/100 ≤ 5 in, API 650 H/200, tự nhập H/N (tháp, ống khói)",
+        "en": "Tilt criteria: API 653 H/100 ≤ 5 in, API 650 H/200, custom H/N"
+      },
+      "keys": [
+        "tieu chi do nghieng",
+        "gioi han do nghieng",
+        "h 100",
+        "h 200",
+        "5 in",
+        "tu nhap h n",
+        "do nghieng thap",
+        "nghieng ong khoi",
+        "cho phep nghieng bao nhieu",
+        "bon nghieng bao nhieu la dat",
+        "do nghieng thap ong khoi",
+        "ong khoi",
+        "thap ong khoi cho phep"
+      ],
+      "answer": {
+        "vi": "API 653 (bồn đang vận hành): đỉnh lệch ≤ H/100 và không quá 5 in (127 mm). API 650 (bồn mới / xây lại): ≤ H/200. Tháp, ống khói, cột… theo quy chuẩn riêng: chọn «Tự nhập H/N» và nhập N (ví dụ 1000 → H/1000). H là chiều cao thân bạn nhập; để trống thì lấy Z cao nhất − cao độ chân.",
+        "en": "API 653 (in service): top offset ≤ H/100 and ≤ 5 in (127 mm); API 650 (new): ≤ H/200; towers/chimneys: custom H/N."
+      },
+      "related": [
+        "tk-doc-ket-qua-nghieng"
+      ]
+    },
+    {
+      "id": "tk-lun-day-bon",
+      "kind": "task",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "API 653 – dự đoán lún đáy bồn bằng đường cosin tối ưu (thẻ Lún đáy bồn)",
+        "en": "API 653 – bottom settlement by optimum cosine (Bottom settlement tab)"
+      },
+      "keys": [
+        "lun day bon",
+        "du doan lun day bon",
+        "duong cosin toi uu",
+        "lun quanh bon",
+        "diem quanh chan thanh",
+        "si smax",
+        "r2 0 9",
+        "bo diem xau nhat",
+        "lun deu nghieng phang",
+        "si va smax",
+        "lun deu va nghieng phang"
+      ],
+      "answer": {
+        "vi": "Nhập cao độ (hoặc cao độ + cao độ ban đầu để tính độ lún) các điểm quanh chân thành bồn, góc trống thì chia đều. Phần mềm khớp đường cosin tối ưu U(θ) = A₀ + B·cosθ + C·sinθ = lún đều + nghiêng phẳng; hợp lệ khi R² ≥ 0,9 (cho bỏ tối đa 2 điểm xấu nhất như Leica). Phần lệch khỏi đường cosin của mỗi điểm cho lún lệch Si = Ui − ½(Ui−1 + Ui+1), so với Smax = L²·Y·11/(2·E·H). Bảng «Kế hoạch điểm đo» tính số điểm tối thiểu N ≥ max(8, D/10 ft), cách ≤ 32 ft. Các thẻ Lún mép (Be/Bew), Lún cục bộ đáy, Thẳng đứng & độ tròn đã được bỏ (04/12/2026).",
+        "en": "Enter shell-base elevations; optimum cosine U(θ) = A0 + B cosθ + C sinθ, valid at R² ≥ 0.9; Si vs Smax; minimum points N ≥ max(8, D/10 ft)."
+      },
+      "related": [
+        "tool-api653"
+      ]
+    },
+    {
+      "id": "tools-da-bo",
+      "kind": "concept",
+      "route": "tools",
+      "role": "all",
+      "title": {
+        "vi": "Các công cụ đã gỡ khỏi Tools (04/12/2026)",
+        "en": "Tools removed (04/12/2026)"
+      },
+      "keys": [
+        "inclinometer tools",
+        "tuong vay",
+        "lun theo lop",
+        "dia tu",
+        "mo hinh bien dang",
+        "lun quanh ho dao",
+        "ho dao",
+        "tang ham",
+        "peck",
+        "clough",
+        "hsieh",
+        "lun mep",
+        "be bew",
+        "lun cuc bo day",
+        "thang dung do tron",
+        "cong cu bi mat",
+        "khong thay cong cu",
+        "inclinometer trong tools",
+        "inclinometer dau roi",
+        "inclinometer trong tools dau roi"
+      ],
+      "answer": {
+        "vi": "Theo quyết định của chủ dự án ngày 04/12/2026, Tools đã bỏ: nhóm Hố đào – tầng hầm (Lún theo lớp – đĩa từ, Inclinometer + trắc địa, Chuyển dịch ngang tường vây, Mô hình biến dạng), thẻ Dự báo «Lún quanh hố đào» (Peck · Clough & O'Rourke · Hsieh & Ou) và trong API 653 các thẻ Lún mép (Be/Bew), Lún cục bộ đáy, Thẳng đứng & độ tròn. Độ nghiêng và lồi lõm thân bồn nay tính từ TỌA ĐỘ các vòng (API 653 › Độ nghiêng & lồi lõm). Cảm biến Inclinometer trên nền tảng (Dữ liệu, Bản đồ) vẫn hoạt động bình thường – chỉ công cụ tính trong Tools bị gỡ.",
+        "en": "Removed on 04/12/2026: the excavation group (layer settlement, inclinometer + survey, diaphragm wall, deformation models), the excavation settlement forecast, and API 653 edge/localized bottom settlement and plumbness & roundness. Tank tilt and bulges now use ring coordinates."
+      },
+      "related": [
+        "man-tools",
+        "tk-nghieng-meo"
+      ]
+    },
+    {
+      "id": "gc-khong-du-an",
+      "kind": "concept",
+      "route": "tools/geoconvert",
+      "role": "all",
+      "title": {
+        "vi": "DWG - KMZ không cần chọn dự án – tệp lưu tạm theo tài khoản",
+        "en": "DWG - KMZ needs no project – files stored temporarily per account"
+      },
+      "keys": [
+        "geoconvert du an",
+        "chuyen doi khong can du an",
+        "khong thay o du an",
+        "chon du an geoconvert",
+        "tep luu o dau",
+        "tu xoa 24 gio",
+        "chua co quyen luu tep tam",
+        "dwg kmz",
+        "can du an khong",
+        "chuyen doi dwg can du an",
+        "khong thay o chon du an",
+        "o chon du an",
+        "tep tai len luu o dau",
+        "tep tai len luu"
+      ],
+      "answer": {
+        "vi": "Thẻ DWG - KMZ (AitoGeoConvert) không cần tạo hay chọn dự án: chỉ cần đăng nhập, tệp được lưu tạm trong không gian của tài khoản và tự xóa sau 24 giờ. Thứ tự làm việc: 1 Chọn tệp → 2 Hệ tọa độ (Dời – xoay · Dời – xoay – tỷ lệ · Chuyển hệ tọa độ; rê chuột lên nút để xem giải thích) → 3 Hình học & cao độ → 4 Xem trước → 5 Chuyển đổi → 6 Tải xuống. Nếu thấy dòng «Tài khoản chưa có quyền lưu tệp tạm» – tài khoản chưa được cấp quyền dự án nào, liên hệ quản trị AITOGY.",
+        "en": "DWG - KMZ needs no project: sign in, files are kept temporarily per account and deleted after 24 h. Steps 1–6. If you see «no temporary file storage», ask AITOGY to grant the account access to a project."
+      },
+      "related": [
+        "geoconvert"
+      ]
+    },
+    {
+      "id": "sc-dan-cot-ngay",
+      "kind": "trouble",
+      "route": "tools",
+      "role": "all",
+      "title": {
+        "vi": "Dán cột ngày từ Excel bị mất mấy dòng đầu",
+        "en": "Pasting a date column loses the first rows"
+      },
+      "keys": [
+        "dan cot ngay bi mat",
+        "mat 3 hang dau",
+        "mat dong dau",
+        "dan ngay bi cat",
+        "cot ngay thieu dong",
+        "dan bi mat dong",
+        "copy excel mat dong"
+      ],
+      "answer": {
+        "vi": "Đã sửa từ 04/12/2026: khi dán riêng cột ngày, bảng nhập không còn coi các dòng đầu là dòng tiêu đề. Nếu vẫn thấy mất dòng: bấm Ctrl+F5 để tải bản mới; dán cả hai cột (ngày + số liệu) cùng lúc vào ô đầu tiên; xem thanh thông báo dưới bảng – nó ghi «Đã nhập N dòng · bỏ K dòng tiêu đề / trống». Dòng tiêu đề thật (chữ «Ngày», «Độ lún»…) vẫn được bỏ đúng.",
+        "en": "Fixed on 04/12/2026. If rows are still missing: press Ctrl+F5, paste both columns together into the first cell, and read the status line under the table."
+      },
+      "related": [
+        "gd-dan-bang",
+        "sc-tools-tieu-de"
+      ]
+    },
+    {
+      "id": "sc-trang-tai-cham",
+      "kind": "trouble",
+      "role": "all",
+      "title": {
+        "vi": "Màn hình hiện dấu «…» / mở lần đầu hơi lâu, bấm Tính không thấy kết quả",
+        "en": "Screen shows «…» / first open is slow, no result after Compute"
+      },
+      "keys": [
+        "hien dau ba cham",
+        "trang tai cham",
+        "mo lau",
+        "man hinh trang",
+        "khong thay ket qua",
+        "bam tinh khong ra",
+        "trang ket qua trong",
+        "sau cap nhat bi loi",
+        "ctrl f5",
+        "sau khi cap nhat bi loi",
+        "cap nhat bi loi"
+      ],
+      "answer": {
+        "vi": "Từ 04/12/2026 mỗi trang lớn (Cài đặt, Dữ liệu, Dam Safe, Tools, Bản đồ) và từng công cụ nặng được tải riêng khi mở lần đầu – dấu «…» hiện thoáng qua trong lúc tải, các lần sau mở ngay. Nếu dấu «…» đứng lâu, trang trắng hoặc bấm Tính mà không hiện kết quả ngay sau khi AITOGY cập nhật phiên bản: bấm Ctrl+F5 (tải lại bỏ bộ nhớ đệm). Vẫn lỗi thì chụp màn hình gửi AITOGY (hotline ở góc trái dưới).",
+        "en": "Since 04/12/2026 large pages and heavy tools load on first open («…» briefly). If it hangs, the page is blank or Compute shows nothing right after an update, press Ctrl+F5; otherwise send a screenshot to AITOGY."
+      },
+      "related": [
+        "tro-ly"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,592 @@
+{
+  "tests": [
+    {
+      "q": "nhập tọa độ các vòng bồn thế nào",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "cột vòng để trống có được không",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "tọa độ X Bắc Y Đông hay ngược lại",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "mỗi vòng cần bao nhiêu điểm",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "đo tọa độ vỏ bồn bằng máy toàn đạc không gương",
+      "want": "tk-nhap-toa-do"
+    },
+    {
+      "q": "phương pháp Kåsa là gì",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "nên chọn phương pháp vòng tròn nào",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "Hyper Chernov khác Taubin thế nào",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "bình phương nhỏ nhất bền vững Tukey dùng khi nào",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "so sánh các phương pháp khớp vòng tròn",
+      "want": "tk-phuong-phap-vong-tron"
+    },
+    {
+      "q": "đỉnh lệch là gì",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "phương vị nghiêng tính thế nào",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "độ cong trục bồn",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "lệch trục nghĩa là gì",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "bình sai đồng thời mọi điểm khác gì tâm các vòng",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "quỹ đạo tâm các vòng",
+      "want": "tk-doc-ket-qua-nghieng"
+    },
+    {
+      "q": "bồn bị móp có phát hiện được không",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "ô van Dmax Dmin",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "bản đồ trải phẳng màu cam xanh",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "điểm cần kiểm tra lại là sao",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "trọng số Tukey bằng 0",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "dung sai bán kính bồn",
+      "want": "tk-loi-lom"
+    },
+    {
+      "q": "giới hạn độ nghiêng API 653",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "H/200 là gì",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "độ nghiêng tháp ống khói cho phép",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "bồn nghiêng bao nhiêu là đạt",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "tự nhập H/N",
+      "want": "tk-tieu-chi-nghieng"
+    },
+    {
+      "q": "dự đoán lún đáy bồn",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "đường cosin tối ưu",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "Si và Smax",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "lún quanh bồn nhập thế nào",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "R² 0,9 bỏ điểm xấu nhất",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "lún đều và nghiêng phẳng",
+      "want": "tk-lun-day-bon"
+    },
+    {
+      "q": "inclinometer trong tools đâu rồi",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "tường vây hố đào",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "lún theo lớp đĩa từ",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "mô hình biến dạng",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "lún quanh hố đào",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "đường lún Peck",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "Hsieh Ou",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "tường vây hố đào sâu",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "lún mép Be Bew",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "lún cục bộ đáy bồn",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "không thấy công cụ hố đào",
+      "want": "tools-da-bo"
+    },
+    {
+      "q": "chuyển đổi DWG có cần dự án không",
+      "want": "gc-khong-du-an"
+    },
+    {
+      "q": "không thấy ô chọn dự án",
+      "want": "gc-khong-du-an"
+    },
+    {
+      "q": "tệp tải lên lưu ở đâu",
+      "want": "gc-khong-du-an"
+    },
+    {
+      "q": "tài khoản chưa có quyền lưu tệp tạm",
+      "want": "gc-khong-du-an"
+    },
+    {
+      "q": "DWG KMZ",
+      "want": "geoconvert"
+    },
+    {
+      "q": "chuyển VN-2000 sang WGS 84",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "EPSG 6960 và 5194 khác nhau",
+      "want": "gc-phep-datum"
+    },
+    {
+      "q": "bản vẽ Civil 3D bị proxy",
+      "want": "gc-civil3d-proxy"
+    },
+    {
+      "q": "phép đồng dạng tỷ lệ",
+      "want": "gc-diem-kiem-tra"
+    },
+    {
+      "q": "dán cột ngày bị mất 3 hàng đầu",
+      "want": "sc-dan-cot-ngay"
+    },
+    {
+      "q": "copy từ excel bị mất dòng",
+      "want": "sc-dan-cot-ngay"
+    },
+    {
+      "q": "cột ngày thiếu dòng",
+      "want": "sc-dan-cot-ngay"
+    },
+    {
+      "q": "màn hình hiện dấu ba chấm",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "bấm tính không ra kết quả",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "trang kết quả trống trơn",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "sau khi cập nhật bị lỗi",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "mở trang lần đầu lâu",
+      "want": "sc-trang-tai-cham"
+    },
+    {
+      "q": "Dam Safe là gì",
+      "want": "ds-man-hinh"
+    },
+    {
+      "q": "màn hình an toàn đập",
+      "want": "ds-man-hinh"
+    },
+    {
+      "q": "xử lý sự kiện an toàn đập",
+      "want": "ds-su-kien"
+    },
+    {
+      "q": "đóng sự kiện dam safe",
+      "want": "ds-su-kien"
+    },
+    {
+      "q": "cấu hình đập",
+      "want": "ds-cau-hinh"
+    },
+    {
+      "q": "khai báo thông số đập",
+      "want": "ds-cau-hinh"
+    },
+    {
+      "q": "phân tích thấm đẩy nổi ổn định FEM",
+      "want": "ds-phan-tich"
+    },
+    {
+      "q": "gửi thông báo qua Telegram",
+      "want": "ds-thong-bao"
+    },
+    {
+      "q": "nhận cảnh báo email dam safe",
+      "want": "ds-thong-bao"
+    },
+    {
+      "q": "nhóm đập hồ chứa trong tools",
+      "want": "dst-chung"
+    },
+    {
+      "q": "ổn định đập trọng lực",
+      "want": "dst-stab"
+    },
+    {
+      "q": "khe và biến dạng nhiệt",
+      "want": "dst-therm"
+    },
+    {
+      "q": "FEM vòm 3D",
+      "want": "dst-fem"
+    },
+    {
+      "q": "thấm và áp lực đẩy nổi",
+      "want": "dst-seep"
+    },
+    {
+      "q": "trang chủ ở đâu",
+      "want": "man-ban-do"
+    },
+    {
+      "q": "xem xu thế bất thường",
+      "want": "man-phan-tich"
+    },
+    {
+      "q": "in báo cáo quan trắc",
+      "want": "man-bao-cao"
+    },
+    {
+      "q": "cảm biến nào đang vượt ngưỡng",
+      "want": "man-canh-bao"
+    },
+    {
+      "q": "xem lại cảnh báo cũ",
+      "want": "man-lich-su-canh-bao"
+    },
+    {
+      "q": "duyệt điểm bất thường",
+      "want": "man-bat-thuong"
+    },
+    {
+      "q": "lập phiếu bảo trì",
+      "want": "man-bao-tri"
+    },
+    {
+      "q": "thư viện công thức hãng",
+      "want": "man-thu-vien"
+    },
+    {
+      "q": "nhật ký nhận số liệu",
+      "want": "nhat-ky"
+    },
+    {
+      "q": "khôi phục cảm biến đã xóa",
+      "want": "thung-rac"
+    },
+    {
+      "q": "tải số liệu về Excel",
+      "want": "xuat-excel"
+    },
+    {
+      "q": "bắt đầu một công trình mới",
+      "want": "luong-du-an-moi"
+    },
+    {
+      "q": "khai báo cảm biến mới",
+      "want": "them-cam-bien"
+    },
+    {
+      "q": "hệ số A B C Tct",
+      "want": "he-so-cam-bien"
+    },
+    {
+      "q": "cài aito collector",
+      "want": "ket-noi-collector"
+    },
+    {
+      "q": "USR-M300 4G MQTT",
+      "want": "usr-m300"
+    },
+    {
+      "q": "cài ngưỡng cảnh báo",
+      "want": "dat-nguong"
+    },
+    {
+      "q": "cấp tài khoản cho khách hàng",
+      "want": "tai-khoan"
+    },
+    {
+      "q": "bật xác thực hai bước",
+      "want": "doi-mat-khau"
+    },
+    {
+      "q": "chuyển sang tiếng Anh",
+      "want": "ngon-ngu"
+    },
+    {
+      "q": "trợ lý dùng thế nào",
+      "want": "tro-ly"
+    },
+    {
+      "q": "datalogger nào dùng được",
+      "want": "tb-datalogger-ho-tro"
+    },
+    {
+      "q": "cảm biến Geokon có hỗ trợ không",
+      "want": "tb-cam-bien-ho-tro"
+    },
+    {
+      "q": "công thức theo hãng",
+      "want": "tb-cong-thuc-hang"
+    },
+    {
+      "q": "chu kỳ đo bao lâu một lần",
+      "want": "tb-tan-suat-do"
+    },
+    {
+      "q": "cổng COM RS-485 tốc độ baud",
+      "want": "tb-rs485"
+    },
+    {
+      "q": "ngưỡng có phiên bản không",
+      "want": "cb-phien-ban-nguong"
+    },
+    {
+      "q": "cảnh báo hết vượt nghĩa là gì",
+      "want": "cb-trang-thai"
+    },
+    {
+      "q": "MAD trung vị là gì",
+      "want": "pt-thong-ke"
+    },
+    {
+      "q": "kết luận mục bất thường",
+      "want": "pt-ket-luan"
+    },
+    {
+      "q": "báo cáo gồm những gì",
+      "want": "bc-noi-dung"
+    },
+    {
+      "q": "vai trò quản trị AITOGY",
+      "want": "tk-vai-tro"
+    },
+    {
+      "q": "bị khóa đăng nhập",
+      "want": "tk-dang-nhap-khoa"
+    },
+    {
+      "q": "giới hạn dung lượng tệp",
+      "want": "so-gioi-han-he-thong"
+    },
+    {
+      "q": "dán vào tools bị lệch cột",
+      "want": "sc-tools-tieu-de"
+    },
+    {
+      "q": "Asaoka không nhận dạng",
+      "want": "sc-asaoka-khong-nhan-dang"
+    },
+    {
+      "q": "Gompertz lỗi giá trị âm",
+      "want": "sc-gompertz-am"
+    },
+    {
+      "q": "HST R² thấp",
+      "want": "sc-hst-r2-thap"
+    },
+    {
+      "q": "thêm camera",
+      "want": "cam-them"
+    },
+    {
+      "q": "không tìm thấy camera",
+      "want": "cam-khong-ket-noi"
+    },
+    {
+      "q": "camera Imou",
+      "want": "cam-imou"
+    },
+    {
+      "q": "camera qua đầu ghi NVR",
+      "want": "cam-dau-ghi"
+    },
+    {
+      "q": "camera giật khi dùng 4G",
+      "want": "cam-4g-yeu"
+    },
+    {
+      "q": "mất hình camera",
+      "want": "cam-mat-hinh"
+    },
+    {
+      "q": "gắn camera với cảm biến",
+      "want": "cam-cam-bien"
+    },
+    {
+      "q": "nhiều camera chọn cái nào",
+      "want": "cam-nhieu"
+    },
+    {
+      "q": "cảm biến không có số",
+      "want": "su-co-khong-co-so"
+    },
+    {
+      "q": "dự báo độ lún cố kết",
+      "want": "tool-lun-nen-dap"
+    },
+    {
+      "q": "dự báo lún công trình",
+      "want": "tool-lun-cong-trinh"
+    },
+    {
+      "q": "dán số liệu vào tools thế nào",
+      "want": "tools-nhap-so-lieu"
+    },
+    {
+      "q": "chọn kiểu ngày",
+      "want": "gd-kieu-ngay"
+    },
+    {
+      "q": "dán bảng từ Word PDF",
+      "want": "gd-dan-bang"
+    },
+    {
+      "q": "phương trình mặt phẳng lún",
+      "want": "gd-mat-phang"
+    },
+    {
+      "q": "đọc tóm tắt kết quả dự báo",
+      "want": "gd-ket-luan-du-bao"
+    },
+    {
+      "q": "báo cáo lún cố kết",
+      "want": "gd-bao-cao-lun-co-ket"
+    },
+    {
+      "q": "độ cố kết U khác S/S∞",
+      "want": "gd-u-va-ty-le"
+    },
+    {
+      "q": "hệ số trượt FS",
+      "want": "gd-fs-truot"
+    },
+    {
+      "q": "đẩy nổi thực đo so thiết kế",
+      "want": "gd-day-noi"
+    },
+    {
+      "q": "tools tiếng Anh",
+      "want": "gd-tieng-anh"
+    },
+    {
+      "q": "kiểm tra trước bình sai",
+      "want": "net-kiem-tra-truoc"
+    },
+    {
+      "q": "thời hạn dự báo bao nhiêu ngày",
+      "want": "db-thoi-han-du-bao"
+    },
+    {
+      "q": "RMSE kiểm định ngoài mẫu",
+      "want": "db-rmse"
+    },
+    {
+      "q": "vì sao không chọn theo R²",
+      "want": "db-khong-dung-r2"
+    },
+    {
+      "q": "mô hình ARX",
+      "want": "md-arx"
+    },
+    {
+      "q": "mô hình Kalman",
+      "want": "md-kalman"
+    },
+    {
+      "q": "Gaussian process GPR",
+      "want": "md-gpr"
+    },
+    {
+      "q": "XGBoost LightGBM",
+      "want": "md-xgboost"
+    },
+    {
+      "q": "mạng LSTM",
+      "want": "md-lstm"
+    },
+    {
+      "q": "mô hình lai vật lý GPR",
+      "want": "md-lai"
+    },
+    {
+      "q": "phương pháp hyperbol",
+      "want": "md-hyperbol"
+    },
+    {
+      "q": "cố kết Terzaghi",
+      "want": "md-terzaghi"
+    },
+    {
+      "q": "mô hình HTT nhiệt độ",
+      "want": "md-htt"
+    }
+  ]
+}

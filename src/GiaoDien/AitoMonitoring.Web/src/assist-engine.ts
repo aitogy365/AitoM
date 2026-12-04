@@ -75,7 +75,9 @@ export function search(kb: Kb, q: string, route: string, admin: boolean): Match[
           if (hit) { s = Math.max(s, 3 + n * 1.2); break }
         }
       }
-      if (s > 0) out.push({ item: it, score: where ? s + (full ? 26 : 20) : s * 0.8, len: 0 } as Match)
+      // nhãn thuộc màn hình đang mở được ưu tiên (04/12/2026: hỏi "nút Xuất báo cáo" ở Báo cáo thì chỉ đúng nút của Báo cáo)
+      const here = it.route && (route === it.route || route.startsWith(it.route + '/')) ? 5 : 0
+      if (s > 0) out.push({ item: it, score: (where ? s + (full ? 26 : 20) : s * 0.8) + here, len: 0 } as Match)
       continue
     }
     if (it.kind === 'note') { let s = 0; for (const w of qt) if (p.body.has(w)) s += 0.35; if (s >= 2) out.push({ item: it, score: Math.min(s, 3.5) }); continue }

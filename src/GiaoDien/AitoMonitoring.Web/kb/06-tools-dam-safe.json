@@ -1,222 +1,226 @@
 {
- "module": "06-tools-dam-safe",
- "items": [
-  {
-   "id": "dst-chung",
-   "kind": "tool",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Tools – nhóm Đập – hồ chứa (lõi Dam Safe)",
-    "en": "Tools – Dams group (Dam Safe cores)"
-   },
-   "keys": [
-    "tools dam safe",
-    "tinh tay dam safe",
-    "nhap tay dap",
-    "loi dam safe",
-    "cong cu dap"
-   ],
-   "answer": {
-    "vi": "Tools có 5 thẻ dùng đúng lõi tính của Dam Safe với số liệu nhập tay (không cần dự án): Chuyển vị đập (HST), Thấm và áp lực đẩy nổi, Ổn định đập trọng lực, Khe và biến dạng nhiệt, FEM mặt cắt 2D / vòm 3D. Kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
-    "en": "Tools has 5 cards using the Dam Safe calculation cores with manual data: HST, seepage & uplift, gravity stability, joints & thermal strain, FEM 2D / 3D arch."
-   },
-   "steps": [
+  "module": "06-tools-dam-safe",
+  "items": [
     {
-     "vi": "Tools › chọn thẻ trong nhóm Đập – hồ chứa."
+      "id": "dst-chung",
+      "kind": "tool",
+      "route": "tools",
+      "role": "all",
+      "title": {
+        "vi": "Tools – nhóm Đập – hồ chứa (lõi Dam Safe)",
+        "en": "Tools – Dams group (Dam Safe cores)"
+      },
+      "keys": [
+        "tools dam safe",
+        "tinh tay dam safe",
+        "nhap tay dap",
+        "loi dam safe",
+        "cong cu dap"
+      ],
+      "answer": {
+        "vi": "Tools có 5 thẻ dùng đúng lõi tính của Dam Safe với số liệu nhập tay (không cần dự án): Chuyển vị đập (HST), Thấm và áp lực đẩy nổi, Ổn định đập trọng lực, Khe và biến dạng nhiệt, FEM mặt cắt 2D / vòm 3D. Kết quả gồm chỉ số, phương trình, kết luận bằng lời, bảng, đồ thị – giống báo cáo PDF/Word/Excel.",
+        "en": "Tools has 5 cards using the Dam Safe calculation cores with manual data: HST, seepage & uplift, gravity stability, joints & thermal strain, FEM 2D / 3D arch."
+      },
+      "steps": [
+        {
+          "vi": "Tools › chọn thẻ trong nhóm Đập – hồ chứa."
+        },
+        {
+          "vi": "Bấm Số liệu mẫu để xem cách nhập, rồi dán số liệu của bạn."
+        },
+        {
+          "vi": "Tính → xem kết luận → xuất PDF."
+        }
+      ],
+      "related": [
+        "dst-chung"
+      ]
     },
     {
-     "vi": "Bấm Số liệu mẫu để xem cách nhập, rồi dán số liệu của bạn."
+      "id": "dst-hst",
+      "kind": "tool",
+      "route": "tools/ds-hst",
+      "role": "all",
+      "title": {
+        "vi": "Tools – Chuyển vị đập (HST)",
+        "en": "Tools – Dam displacement (HST)"
+      },
+      "keys": [
+        "hst tools",
+        "tach thanh phan thuy tinh mua thoi gian",
+        "chuyen vi dap nhap tay",
+        "con lac thuan",
+        "hst-2",
+        "hst nhap tay",
+        "hst o dau",
+        "nhap tay hst",
+        "nhap so lieu hst",
+        "hst nhap tay o dau"
+      ],
+      "answer": {
+        "vi": "Nhập Ngày | Mực nước hồ H | Giá trị chuyển vị. Lõi HST-2 tự thử 18 mô hình, chọn theo sai số kiểm định ngoài mẫu (không theo R²), cho phương trình, các thành phần thủy tĩnh – mùa – thời gian, khoảng dự kiến, lần đo bất thường và dự báo theo kịch bản mực nước (lặp năm trước hoặc giữ mức). Cần ≥ 20 lần đo; dưới 1 năm số liệu chỉ cho mô hình tạm thời.",
+        "en": "Enter Date | level H | displacement. HST-2 tries 18 models, picks by out-of-sample error, gives equation, components, band, anomalies and a level-scenario forecast."
+      },
+      "steps": [
+        {
+          "vi": "Tools › Chuyển vị đập (HST)."
+        },
+        {
+          "vi": "Dán 3 cột từ Excel."
+        },
+        {
+          "vi": "Chọn kịch bản mực nước → Tính."
+        }
+      ],
+      "related": [
+        "dst-chung"
+      ]
     },
     {
-     "vi": "Tính → xem kết luận → xuất PDF."
+      "id": "dst-seep",
+      "kind": "tool",
+      "route": "tools/ds-seepage",
+      "role": "all",
+      "title": {
+        "vi": "Tools – Thấm và áp lực đẩy nổi",
+        "en": "Tools – Seepage and uplift"
+      },
+      "keys": [
+        "day noi",
+        "ap luc day noi",
+        "gradient thuy luc",
+        "luu luong tham",
+        "gieng giam ap",
+        "xoi ngam",
+        "piezometer cot nuoc"
+      ],
+      "answer": {
+        "vi": "Nhập đầu đo áp lực (kPa, cao độ đầu đo, vùng thủy lực, vị trí trên đáy) → cột nước h = z + u/γw; cặp đầu đo cùng vùng → gradient; bề rộng đáy, mực nước, hàng thoát nước → so đẩy nổi thực đo với thiết kế; lưu lượng – chênh cột nước → Q = C·ΔHⁿ và thay đổi ở cùng cột nước; hàng thoát nước → chỉ số giảm cột nước; các dấu hiệu → sàng lọc xói ngầm. Phần nào không nhập thì bỏ qua. Thẻ có 2 thẻ con: Phân tích thấm – lõi Dam Safe (phần trên) và Dự báo áp lực nước lỗ rỗng – nhiều mô hình (ARX, Kalman, học máy, thấm 1D, tương quan trễ).",
+        "en": "Piezometer heads, gradients, measured vs design uplift, normalised flow, drain index and erosion screening – each part optional. Two sub-tabs: seepage analysis (Dam Safe core) and pore pressure forecast (ARX, Kalman, ML, 1D seepage, lag correlation)."
+      },
+      "steps": [
+        {
+          "vi": "Tools › Thấm và áp lực đẩy nổi."
+        },
+        {
+          "vi": "Nhập phần cần tính (có thể chỉ một phần)."
+        },
+        {
+          "vi": "Tính → xem tỷ lệ đẩy nổi thực đo / thiết kế."
+        }
+      ],
+      "related": [
+        "dst-chung",
+        "tool-tham"
+      ]
+    },
+    {
+      "id": "dst-stab",
+      "kind": "tool",
+      "route": "tools/ds-stability",
+      "role": "all",
+      "title": {
+        "vi": "Tools – Ổn định đập trọng lực",
+        "en": "Tools – Gravity dam stability"
+      },
+      "keys": [
+        "on dinh dap",
+        "he so truot",
+        "lat dap",
+        "ung suat day",
+        "nut day",
+        "khoi nem vai",
+        "fs truot",
+        "on dinh truot"
+      ],
+      "answer": {
+        "vi": "Nhập đỉnh mặt cắt (ngược chiều kim đồng hồ, đáy y = 0, gót x = 0), trọng lượng riêng bê tông, c, φ của mặt trượt, hàng thoát nước và các tổ hợp tải (mực nước TL/HL, kh, bùn, FS yêu cầu, E riêng, dùng đẩy nổi thực đo). Kết quả: FS trượt, độ lệch tâm, lõi giữa, ứng suất gót/mũi, chiều dài đáy nứt, bảng các lực; tùy chọn khối nêm vai (Hoek – Bray). c, φ, E, FS yêu cầu phải lấy theo hồ sơ thiết kế của đập.",
+        "en": "Section vertices, unit weight, c, φ, drains and load cases → sliding FS, eccentricity, base stresses, cracked base; optional abutment wedge."
+      },
+      "steps": [
+        {
+          "vi": "Tools › Ổn định đập trọng lực."
+        },
+        {
+          "vi": "Nhập mặt cắt (xem trước hình) và các tổ hợp tải."
+        },
+        {
+          "vi": "Tính → xem tổ hợp không đạt."
+        }
+      ],
+      "related": [
+        "dst-chung"
+      ]
+    },
+    {
+      "id": "dst-therm",
+      "kind": "tool",
+      "route": "tools/ds-thermal",
+      "role": "all",
+      "title": {
+        "vi": "Tools – Khe và biến dạng nhiệt",
+        "en": "Tools – Joints and thermal strain"
+      },
+      "keys": [
+        "khe nhiet",
+        "do mo khe",
+        "bien dang nhiet",
+        "strain gauge",
+        "no-stress",
+        "ung suat cot thep",
+        "bat thuong dung so"
+      ],
+      "answer": {
+        "vi": "Khe: nhập Ngày | Độ mở | Nhiệt độ → w = a + b·T + c·τ, tách phần nhiệt thuận nghịch khỏi xu thế mở dần. Biến dạng: ε tổng, ΔT, ε no-stress + vật liệu (E, ν, α, từ biến) → ε cơ học, ứng suất bê tông và cốt thép. Chuỗi một cảm biến → lần đo bất thường (z bền vững, EWMA), đứng số, bước nhảy.",
+        "en": "Joint thermal separation, strain/stress split, and anomaly/stuck/step detection."
+      },
+      "steps": [
+        {
+          "vi": "Tools › Khe và biến dạng nhiệt."
+        },
+        {
+          "vi": "Nhập phần cần tính."
+        },
+        {
+          "vi": "Tính."
+        }
+      ],
+      "related": [
+        "dst-chung"
+      ]
+    },
+    {
+      "id": "dst-fem",
+      "kind": "tool",
+      "route": "tools/ds-fem",
+      "role": "all",
+      "title": {
+        "vi": "Tools – FEM mặt cắt 2D / vòm 3D",
+        "en": "Tools – FEM 2D section / 3D arch"
+      },
+      "keys": [
+        "fem dap",
+        "phan tu huu han",
+        "ung suat mat cat",
+        "dap vom 3d",
+        "ung suat keo chinh",
+        "luc day vom"
+      ],
+      "answer": {
+        "vi": "Mặt cắt 2D: nhập đỉnh mặt cắt, vật liệu, mực nước, nhiệt kế (tùy chọn) → lưới tam giác, ứng suất chính σ₁ σ₃, chuyển vị, hình mặt cắt tô màu ứng suất. Vòm 3D: bán kính, nửa góc, chiều cao, bề dày chân/đỉnh, mực nước, ΔT → chuyển vị đỉnh vòm, ứng suất vòng, lực đẩy lên vai (dùng cho kiểm tra khối nêm). Bậc miễn phí giới hạn số nút lưới.",
+        "en": "2D section FEM (plane strain, thermometers) and 3D arch FEM (crown displacement, hoop stress, abutment thrust); mesh size limited by tier."
+      },
+      "steps": [
+        {
+          "vi": "Tools › FEM mặt cắt 2D / vòm 3D."
+        },
+        {
+          "vi": "Chọn bài toán → nhập → Tính."
+        }
+      ],
+      "related": [
+        "dst-chung"
+      ]
     }
-   ],
-   "related": [
-    "dst-chung"
-   ]
-  },
-  {
-   "id": "dst-hst",
-   "kind": "tool",
-   "route": "tools/ds-hst",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Chuyển vị đập (HST)",
-    "en": "Tools – Dam displacement (HST)"
-   },
-   "keys": [
-    "hst tools",
-    "tach thanh phan thuy tinh mua thoi gian",
-    "chuyen vi dap nhap tay",
-    "con lac thuan",
-    "hst-2",
-    "hst nhap tay",
-    "hst o dau"
-   ],
-   "answer": {
-    "vi": "Nhập Ngày | Mực nước hồ H | Giá trị chuyển vị. Lõi HST-2 tự thử 18 mô hình, chọn theo sai số kiểm định ngoài mẫu (không theo R²), cho phương trình, các thành phần thủy tĩnh – mùa – thời gian, khoảng dự kiến, lần đo bất thường và dự báo theo kịch bản mực nước (lặp năm trước hoặc giữ mức). Cần ≥ 20 lần đo; dưới 1 năm số liệu chỉ cho mô hình tạm thời.",
-    "en": "Enter Date | level H | displacement. HST-2 tries 18 models, picks by out-of-sample error, gives equation, components, band, anomalies and a level-scenario forecast."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Chuyển vị đập (HST)."
-    },
-    {
-     "vi": "Dán 3 cột từ Excel."
-    },
-    {
-     "vi": "Chọn kịch bản mực nước → Tính."
-    }
-   ],
-   "related": [
-    "dst-chung"
-   ]
-  },
-  {
-   "id": "dst-seep",
-   "kind": "tool",
-   "route": "tools/ds-seepage",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Thấm và áp lực đẩy nổi",
-    "en": "Tools – Seepage and uplift"
-   },
-   "keys": [
-    "day noi",
-    "ap luc day noi",
-    "gradient thuy luc",
-    "luu luong tham",
-    "gieng giam ap",
-    "xoi ngam",
-    "piezometer cot nuoc"
-   ],
-   "answer": {
-    "vi": "Nhập đầu đo áp lực (kPa, cao độ đầu đo, vùng thủy lực, vị trí trên đáy) → cột nước h = z + u/γw; cặp đầu đo cùng vùng → gradient; bề rộng đáy, mực nước, hàng thoát nước → so đẩy nổi thực đo với thiết kế; lưu lượng – chênh cột nước → Q = C·ΔHⁿ và thay đổi ở cùng cột nước; hàng thoát nước → chỉ số giảm cột nước; các dấu hiệu → sàng lọc xói ngầm. Phần nào không nhập thì bỏ qua. Thẻ có 2 thẻ con: Phân tích thấm – lõi Dam Safe (phần trên) và Dự báo áp lực nước lỗ rỗng – nhiều mô hình (ARX, Kalman, học máy, thấm 1D, tương quan trễ).",
-    "en": "Piezometer heads, gradients, measured vs design uplift, normalised flow, drain index and erosion screening – each part optional. Two sub-tabs: seepage analysis (Dam Safe core) and pore pressure forecast (ARX, Kalman, ML, 1D seepage, lag correlation)."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Thấm và áp lực đẩy nổi."
-    },
-    {
-     "vi": "Nhập phần cần tính (có thể chỉ một phần)."
-    },
-    {
-     "vi": "Tính → xem tỷ lệ đẩy nổi thực đo / thiết kế."
-    }
-   ],
-   "related": [
-    "dst-chung",
-    "tool-tham"
-   ]
-  },
-  {
-   "id": "dst-stab",
-   "kind": "tool",
-   "route": "tools/ds-stability",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Ổn định đập trọng lực",
-    "en": "Tools – Gravity dam stability"
-   },
-   "keys": [
-    "on dinh dap",
-    "he so truot",
-    "lat dap",
-    "ung suat day",
-    "nut day",
-    "khoi nem vai",
-    "fs truot"
-   ],
-   "answer": {
-    "vi": "Nhập đỉnh mặt cắt (ngược chiều kim đồng hồ, đáy y = 0, gót x = 0), trọng lượng riêng bê tông, c, φ của mặt trượt, hàng thoát nước và các tổ hợp tải (mực nước TL/HL, kh, bùn, FS yêu cầu, E riêng, dùng đẩy nổi thực đo). Kết quả: FS trượt, độ lệch tâm, lõi giữa, ứng suất gót/mũi, chiều dài đáy nứt, bảng các lực; tùy chọn khối nêm vai (Hoek – Bray). c, φ, E, FS yêu cầu phải lấy theo hồ sơ thiết kế của đập.",
-    "en": "Section vertices, unit weight, c, φ, drains and load cases → sliding FS, eccentricity, base stresses, cracked base; optional abutment wedge."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Ổn định đập trọng lực."
-    },
-    {
-     "vi": "Nhập mặt cắt (xem trước hình) và các tổ hợp tải."
-    },
-    {
-     "vi": "Tính → xem tổ hợp không đạt."
-    }
-   ],
-   "related": [
-    "dst-chung"
-   ]
-  },
-  {
-   "id": "dst-therm",
-   "kind": "tool",
-   "route": "tools/ds-thermal",
-   "role": "all",
-   "title": {
-    "vi": "Tools – Khe và biến dạng nhiệt",
-    "en": "Tools – Joints and thermal strain"
-   },
-   "keys": [
-    "khe nhiet",
-    "do mo khe",
-    "bien dang nhiet",
-    "strain gauge",
-    "no-stress",
-    "ung suat cot thep",
-    "bat thuong dung so"
-   ],
-   "answer": {
-    "vi": "Khe: nhập Ngày | Độ mở | Nhiệt độ → w = a + b·T + c·τ, tách phần nhiệt thuận nghịch khỏi xu thế mở dần. Biến dạng: ε tổng, ΔT, ε no-stress + vật liệu (E, ν, α, từ biến) → ε cơ học, ứng suất bê tông và cốt thép. Chuỗi một cảm biến → lần đo bất thường (z bền vững, EWMA), đứng số, bước nhảy.",
-    "en": "Joint thermal separation, strain/stress split, and anomaly/stuck/step detection."
-   },
-   "steps": [
-    {
-     "vi": "Tools › Khe và biến dạng nhiệt."
-    },
-    {
-     "vi": "Nhập phần cần tính."
-    },
-    {
-     "vi": "Tính."
-    }
-   ],
-   "related": [
-    "dst-chung"
-   ]
-  },
-  {
-   "id": "dst-fem",
-   "kind": "tool",
-   "route": "tools/ds-fem",
-   "role": "all",
-   "title": {
-    "vi": "Tools – FEM mặt cắt 2D / vòm 3D",
-    "en": "Tools – FEM 2D section / 3D arch"
-   },
-   "keys": [
-    "fem dap",
-    "phan tu huu han",
-    "ung suat mat cat",
-    "dap vom 3d",
-    "ung suat keo chinh",
-    "luc day vom"
-   ],
-   "answer": {
-    "vi": "Mặt cắt 2D: nhập đỉnh mặt cắt, vật liệu, mực nước, nhiệt kế (tùy chọn) → lưới tam giác, ứng suất chính σ₁ σ₃, chuyển vị, hình mặt cắt tô màu ứng suất. Vòm 3D: bán kính, nửa góc, chiều cao, bề dày chân/đỉnh, mực nước, ΔT → chuyển vị đỉnh vòm, ứng suất vòng, lực đẩy lên vai (dùng cho kiểm tra khối nêm). Bậc miễn phí giới hạn số nút lưới.",
-    "en": "2D section FEM (plane strain, thermometers) and 3D arch FEM (crown displacement, hoop stress, abutment thrust); mesh size limited by tier."
-   },
-   "steps": [
-    {
-     "vi": "Tools › FEM mặt cắt 2D / vòm 3D."
-    },
-    {
-     "vi": "Chọn bài toán → nhập → Tính."
-    }
-   ],
-   "related": [
-    "dst-chung"
-   ]
-  }
- ]
+  ]
 }

@@ -213,8 +213,8 @@
       "kind": "concept",
       "role": "all",
       "title": {
-        "vi": "Kịch bản điều khiển (mực nước, tải, độ sâu đào)",
-        "en": "Driver scenarios"
+        "vi": "Kịch bản điều khiển (mực nước, tải)",
+        "en": "Driver scenarios (water level, load)"
       },
       "keys": [
         "kich ban",
@@ -254,7 +254,9 @@
         "tai theo ngay",
         "cot muc nuoc",
         "do sau dao theo ngay",
-        "khong co rmse kiem dinh"
+        "khong co rmse kiem dinh",
+        "khong co rmse",
+        "thieu bien dieu khien"
       ],
       "answer": {
         "vi": "Mô hình vật lý và ARX cần biến điều khiển ở từng ngày để kiểm định. Nếu chỉ nhập tải vào đúng ngày đo lún thì không có RMSE kiểm định – hãy nhập nhật ký đắp/đào hằng ngày.",
@@ -318,7 +320,6 @@
         "en": "Replaces seasons with measured temperature – right in abnormal-weather years; needs continuous thermometers."
       },
       "steps": [],
-      "route": "tools/fc-dam",
       "related": [
         "md-hst"
       ]
@@ -344,7 +345,6 @@
         "en": "Exponential filter on water level with lag τ chosen by AIC."
       },
       "steps": [],
-      "route": "tools/fc-dam",
       "related": [
         "md-hst"
       ]
@@ -496,7 +496,6 @@
         "en": "Links water pressure to deflection; extrapolates beyond measured levels."
       },
       "steps": [],
-      "route": "tools/fc-dam",
       "related": [
         "md-lai"
       ]
@@ -790,7 +789,8 @@
         "du bao lun nen dap",
         "do lun cuoi cung",
         "Lún nền đắp – Asaoka, Hyperbol và dự báo",
-        "Embankment settlement"
+        "Embankment settlement",
+        "du bao do lun co ket"
       ],
       "answer": {
         "vi": "Hai thẻ con: (1) Asaoka · Hyperbol · Terzaghi: lún cuối cùng, c_v, thời điểm đạt 90 % cố kết; (2) Dự báo nâng cao: Gompertz, ARX, Kalman, học máy, cố kết theo lịch đắp tải. Đắp nhiều giai đoạn dùng Cố kết theo lịch tải; đắp một lần dùng Hyperbol; chữ S dùng Gompertz; đang giữ tải dùng Asaoka.",
@@ -969,7 +969,9 @@
         "dong tieu de",
         "bang nhap",
         "so lieu mau",
-        "paste excel"
+        "paste excel",
+        "dan so lieu vao tools",
+        "dan so lieu vao tools the nao"
       ],
       "answer": {
         "vi": "Copy khối số liệu KÈM dòng tiêu đề (Excel, Word, PDF) → bấm Ô ĐẦU TIÊN của bảng → Ctrl+V: cả bảng được thay, cột tự nhận theo tên tiêu đề; hoặc kéo thả tệp .xlsx/.csv. Ô «Kiểu ngày» cho biết ngày được hiểu ra sao. «Dùng số liệu mẫu» để xem đúng định dạng.",
@@ -1016,7 +1018,7 @@
     {
       "id": "tv-chon-mo-hinh-dap",
       "kind": "advisor",
-      "route": "tools/fc-dam",
+      "route": "tools/ds-hst",
       "role": "all",
       "title": {
         "vi": "Tư vấn chọn mô hình dự báo chuyển vị đập",
@@ -1527,7 +1529,9 @@
         "xac minh hien truong",
         "chuyen cap",
         "dong su kien",
-        "canh bao dap"
+        "canh bao dap",
+        "xu ly su kien an toan dap",
+        "su kien an toan dap"
       ],
       "answer": {
         "vi": "Mỗi sự kiện ghi: hiện tượng – vị trí – thời điểm – mức – việc cần làm – người nhận. Tiếp nhận KHÔNG hạ cấp; quá hạn chưa tiếp nhận thì tự chuyển cấp thông báo; đóng sự kiện không xóa điều kiện vượt ngưỡng nếu số đo vẫn vượt.",
@@ -1561,7 +1565,9 @@
         "he so on dinh",
         "luc dinh goc ma sat",
         "hieu qua thoat nuoc",
-        "gan cam bien dap"
+        "gan cam bien dap",
+        "khai bao thong so dap",
+        "thong so dap"
       ],
       "answer": {
         "vi": "Nhập theo hồ sơ thiết kế của chính đập (hệ thống không tự điền): gán cảm biến theo vai trò, mặt cắt (đa giác), c, φ, hiệu quả thoát nước, tổ hợp tải và FS yêu cầu, vật liệu, mô hình vòm 3D + khối nêm, hướng dẫn ứng phó đã duyệt. Mỗi lần lưu là một phiên bản.",
@@ -1623,7 +1629,12 @@
         "telegram",
         "email canh bao",
         "kenh du phong",
-        "gui tin thu"
+        "gui tin thu",
+        "canh bao email",
+        "email dam safe",
+        "nhan canh bao email",
+        "nhan canh bao email dam safe",
+        "thong bao"
       ],
       "answer": {
         "vi": "Khai báo kênh Email hoặc Telegram (chat id nhóm) với cấp gửi tối thiểu; kênh dự phòng chỉ dùng khi mọi kênh chính thất bại hoặc khi chuyển cấp. Mỗi lần gửi đều ghi nhật ký giao nhận.",

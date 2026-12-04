@@ -1,145 +1,264 @@
 {
- "synonyms": {
-  "piezometer": [
-   "do ap",
-   "dau do ap",
-   "ap ke",
-   "ap luc nuoc lo rong",
-   "pz",
-   "piezo"
-  ],
-  "cam bien": [
-   "sensor",
-   "dau do",
-   "thiet bi do",
-   "dau cam bien"
-  ],
-  "datalogger": [
-   "logger",
-   "bo ghi",
-   "bo thu",
-   "dau ghi",
-   "data logger"
-  ],
-  "may thu thap": [
-   "collector",
-   "aito collector",
-   "pc cong truong",
-   "may tinh cong truong"
-  ],
-  "nguong": [
-   "muc canh bao",
-   "gioi han canh bao",
-   "threshold",
-   "nguong canh bao"
-  ],
-  "xuat": [
-   "tai ve",
-   "download",
-   "export",
-   "ket xuat"
-  ],
-  "bao cao": [
-   "report",
-   "bc"
-  ],
-  "du bao": [
-   "forecast",
-   "du doan",
-   "uoc tinh tuong lai"
-  ],
-  "lun": [
-   "settlement",
-   "do lun",
-   "lun nen"
-  ],
-  "chuyen vi": [
-   "displacement",
-   "dich chuyen",
-   "bien dang ngang"
-  ],
-  "he so": [
-   "coefficient",
-   "hs",
-   "thong so hieu chuan"
-  ],
-  "so doc ban dau": [
-   "zero",
-   "zero reading",
-   "so doc goc",
-   "gia tri ban dau",
-   "doc ban dau",
-   "initial reading"
-  ],
-  "khong co so": [
-   "khong co so lieu",
-   "khong len so",
-   "mat so",
-   "khong thay du lieu",
-   "no data",
-   "khong co data",
-   "khong cap nhat so"
-  ],
-  "mat khau": [
-   "password",
-   "pass",
-   "mk"
-  ],
-  "tai khoan": [
-   "account",
-   "user",
-   "nguoi dung",
-   "tk"
-  ],
-  "binh sai": [
-   "adjustment",
-   "tinh binh sai"
-  ],
-  "thuy chuan": [
-   "leveling",
-   "levelling",
-   "do cao hinh hoc"
-  ],
-  "toa do": [
-   "coordinate",
-   "coordinates",
-   "toa do vn2000"
-  ],
-  "vn 2000": [
-   "vn2000",
-   "vn 2k"
-  ],
-  "chuyen he toa do": [
-   "doi he toa do",
-   "chuyen toa do",
-   "doi toa do",
-   "convert toa do"
-  ],
-  "dap": [
-   "dam",
-   "dap be tong",
-   "dap thuy dien"
-  ],
-  "bao tri": [
-   "maintenance",
-   "sua chua thiet bi",
-   "bao duong"
-  ],
-  "thung rac": [
-   "trash",
-   "da xoa"
-  ],
-  "canh bao": [
-   "alarm",
-   "bao dong"
-  ],
-  "mo hinh": [
-   "model",
-   "thuat toan"
-  ],
-  "excel": [
-   "xlsx",
-   "bang tinh"
-  ]
- }
+  "synonyms": {
+    "piezometer": [
+      "do ap",
+      "dau do ap",
+      "ap ke",
+      "ap luc nuoc lo rong",
+      "pz",
+      "piezo"
+    ],
+    "cam bien": [
+      "sensor",
+      "dau do",
+      "thiet bi do",
+      "dau cam bien"
+    ],
+    "datalogger": [
+      "logger",
+      "bo ghi",
+      "bo thu",
+      "dau ghi",
+      "data logger"
+    ],
+    "may thu thap": [
+      "collector",
+      "aito collector",
+      "pc cong truong",
+      "may tinh cong truong"
+    ],
+    "nguong": [
+      "muc canh bao",
+      "gioi han canh bao",
+      "threshold",
+      "nguong canh bao"
+    ],
+    "xuat": [
+      "tai ve",
+      "download",
+      "export",
+      "ket xuat"
+    ],
+    "bao cao": [
+      "report",
+      "bc"
+    ],
+    "du bao": [
+      "forecast",
+      "du doan",
+      "uoc tinh tuong lai"
+    ],
+    "lun": [
+      "settlement",
+      "do lun",
+      "lun nen"
+    ],
+    "chuyen vi": [
+      "displacement",
+      "dich chuyen",
+      "bien dang ngang"
+    ],
+    "he so": [
+      "coefficient",
+      "hs",
+      "thong so hieu chuan"
+    ],
+    "so doc ban dau": [
+      "zero",
+      "zero reading",
+      "so doc goc",
+      "gia tri ban dau",
+      "doc ban dau",
+      "initial reading"
+    ],
+    "khong co so": [
+      "khong co so lieu",
+      "khong len so",
+      "mat so",
+      "khong thay du lieu",
+      "no data",
+      "khong co data",
+      "khong cap nhat so"
+    ],
+    "mat khau": [
+      "password",
+      "pass",
+      "mk"
+    ],
+    "tai khoan": [
+      "account",
+      "user",
+      "nguoi dung",
+      "tk"
+    ],
+    "binh sai": [
+      "adjustment",
+      "tinh binh sai"
+    ],
+    "thuy chuan": [
+      "leveling",
+      "levelling",
+      "do cao hinh hoc"
+    ],
+    "toa do": [
+      "coordinate",
+      "coordinates",
+      "toa do vn2000"
+    ],
+    "vn 2000": [
+      "vn2000",
+      "vn 2k"
+    ],
+    "chuyen he toa do": [
+      "doi he toa do",
+      "chuyen toa do",
+      "doi toa do",
+      "convert toa do"
+    ],
+    "dap": [
+      "dam",
+      "dap be tong",
+      "dap thuy dien"
+    ],
+    "bao tri": [
+      "maintenance",
+      "sua chua thiet bi",
+      "bao duong"
+    ],
+    "thung rac": [
+      "trash",
+      "da xoa"
+    ],
+    "canh bao": [
+      "alarm",
+      "bao dong"
+    ],
+    "mo hinh": [
+      "model",
+      "thuat toan"
+    ],
+    "excel": [
+      "xlsx",
+      "bang tinh"
+    ],
+    "o van": [
+      "bau duc",
+      "meo",
+      "trai xoan",
+      "hinh elip",
+      "ellipse",
+      "ovality"
+    ],
+    "loi lom": [
+      "phinh",
+      "phinh ra",
+      "mop",
+      "bop meo",
+      "lom vao",
+      "u loi",
+      "bulge",
+      "dent"
+    ],
+    "toa do cac vong": [
+      "quet 3d",
+      "dam may diem",
+      "point cloud",
+      "toa do than bon",
+      "toa do vo bon",
+      "toa do than thap"
+    ],
+    "x dong y bac": [
+      "e n",
+      "easting northing",
+      "dong bac"
+    ],
+    "don vi ban ve": [
+      "phong to",
+      "thu nho",
+      "gap nghin lan",
+      "gap 1000 lan",
+      "sai ty le",
+      "lech ty le"
+    ],
+    "trang tai cham": [
+      "quay mai",
+      "treo trang",
+      "khong hien gi",
+      "trang trang",
+      "load mai",
+      "xoay mai",
+      "bi treo",
+      "trang bi treo",
+      "web bi treo"
+    ],
+    "chu ky do": [
+      "bao nhieu phut",
+      "phut mot lan",
+      "bao lau mot lan",
+      "tan suat lay mau"
+    ],
+    "camera giat": [
+      "hinh bi dung",
+      "dung hinh",
+      "hinh dung",
+      "giat lag",
+      "bi lag",
+      "khung hinh dung"
+    ],
+    "mat hinh camera": [
+      "khong hien hinh",
+      "mat tin hieu camera",
+      "man hinh den camera"
+    ],
+    "thong bao": [
+      "telegram",
+      "zalo",
+      "sms",
+      "tin nhan"
+    ],
+    "ho dao": [
+      "ho mong",
+      "tuong ho mong",
+      "tuong chan dat",
+      "tang ham"
+    ],
+    "kinh tuyen truc": [
+      "mui 3 do",
+      "mui 6 do",
+      "tm3",
+      "tm 3",
+      "tm6",
+      "tm 6"
+    ],
+    "on dinh truot": [
+      "truot dap",
+      "on dinh dap",
+      "lat dap"
+    ],
+    "day noi": [
+      "ap luc nuoc duoi day dap",
+      "ap luc dua len",
+      "uplift"
+    ],
+    "wgs 84": [
+      "wgs84"
+    ],
+    "usr m300": [
+      "qua 4g",
+      "sim 4g",
+      "mang 4g",
+      "truyen 4g"
+    ],
+    "tieu chi do nghieng": [
+      "nghieng toi da",
+      "nghieng cho phep",
+      "duoc nghieng"
+    ],
+    "kieu ngay": [
+      "ngay bi dao",
+      "dao nguoc ngay",
+      "ngay thang bi dao",
+      "nhap ngay kieu my"
+    ]
+  }
 }

@@ -55,6 +55,22 @@
     {
       "q": "khai báo cảm biến mực nước hồ tham chiếu",
       "want": "chon-muc-nuoc-ho"
+    },
+    {
+      "q": "danh mục dữ liệu đo gồm những gì",
+      "want": "danh-muc-du-lieu-do"
+    },
+    {
+      "q": "có bao nhiêu đại lượng đo",
+      "want": "danh-muc-du-lieu-do"
+    },
+    {
+      "q": "khe biến dạng giờ gọi là gì",
+      "want": "danh-muc-du-lieu-do"
+    },
+    {
+      "q": "lún sâu là đại lượng nào",
+      "want": "danh-muc-du-lieu-do"
     }
   ]
 }

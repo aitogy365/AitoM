@@ -79,7 +79,7 @@ interface WSig { code: string; label: string; role: string; kind: string; channe
   chk?: SheetState }
 interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
   lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null
-  /** Đại lượng quan trắc theo bảng thuật ngữ (tn.xlsx 29/11/2026) – '' = chưa chọn. */
+  /** Đại lượng quan trắc theo bảng thuật ngữ (tn.docx 04/12/2026) – '' = chưa chọn. */
   term: string }
 interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
 interface WGateway { key: string; gatewayId: string | null; name: string; row?: GatewayRow }

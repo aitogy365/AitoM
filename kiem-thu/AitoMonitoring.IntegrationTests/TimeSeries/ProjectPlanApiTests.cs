@@ -423,6 +423,6 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var pz1 = setup.EnumerateArray().Single().GetProperty("sensors").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "PZ-01");
         Assert.Equal("UPLIFT_PRESSURE", pz1.GetProperty("quantityTerm").GetString());
         var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
-        Assert.Equal(27, lib.GetProperty("quantityTerms").GetArrayLength());
+        Assert.Equal(20, lib.GetProperty("quantityTerms").GetArrayLength());   // danh mục tn.docx 04/12/2026
     }
 }

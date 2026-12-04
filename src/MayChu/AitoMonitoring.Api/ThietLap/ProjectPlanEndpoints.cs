@@ -360,8 +360,8 @@ public static class ProjectPlanEndpoints
                 if (s.TransferParameter?.Trim() is { Length: > 0 } tp) transferPoints.Add((pointId, tp, s.Unit));
                 // Thuật ngữ đại lượng (tn.xlsx 29/11/2026): menu Dữ liệu nhóm theo tên này – đồng bộ ngay khi lưu
                 if (s.QuantityTerm is { } qt && AitoMonitoring.Domain.Setup.QuantityTerms.Find(qt) is null) throw new SetupValidationException([$"{s.Name}: đại lượng '{qt}' không có trong bảng thuật ngữ."]);
-                if (await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == pointId, ct) is { } mp && mp.QuantityTerm != s.QuantityTerm)
-                { mp.QuantityTerm = s.QuantityTerm; await db.SaveChangesAsync(ct); }
+                if (await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == pointId, ct) is { } mp && mp.QuantityTerm != AitoMonitoring.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm))
+                { mp.QuantityTerm = AitoMonitoring.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm); await db.SaveChangesAsync(ct); }   // mã cũ → mã mới (danh mục 04/12/2026)
                 foreach (var sg in s.Signals.Where(x => x.Check is not null))
                     await SaveSheetCheckAsync(db, projectId, pointId, s.Method, sg, s.Unit, actor, now, ct);
             }

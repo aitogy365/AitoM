@@ -182,7 +182,7 @@ export interface LibSensorType { code: string; nameVi: string; group: string; ex
   /** extraFields: ô thêm của đại lượng mực nước (PU_KPA đơn vị áp lực theo phiếu, H cao độ đặt đầu đo) – trừ công thức nativeMethods (GINTEC XTP). */
   quantities: { code: string; labelVi: string; units: string[]; ranges: number[][]; onlyMethods?: string[] | null; nativeMethods?: string[] | null
     extraFields?: LibMethodField[] | null }[]; methods: LibMethod[]
-  /** Thuật ngữ đại lượng gợi ý theo loại + tự gán (tn.xlsx 29/11/2026). */
+  /** Thuật ngữ đại lượng gợi ý theo loại + tự gán (tn.docx 04/12/2026). */
   suggestTerms?: string[]; defaultTerm?: string | null }
 export interface LibDataloggerType { profileCode: string; nameVi: string; manufacturer: string; model: string; defaultChannels: number; channelKind: string; ready: boolean; notReadyReason: string | null }
 export interface SetupLibraryData { sensorTypes: LibSensorType[]; dataloggerTypes: LibDataloggerType[]; brands: LibBrand[]

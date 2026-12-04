@@ -34,7 +34,7 @@ const DIM: Record<string, MsgRef> = {
   PRESSURE: msg('Áp lực'), TEMPERATURE: msg('Nhiệt độ'), STRAIN: msg('Biến dạng'), DISPLACEMENT: msg('Chuyển vị'), LENGTH: msg('Chuyển vị'), FORCE: msg('Lực'),
   ANGLE: msg('Nghiêng'), WATER_LEVEL: msg('Mực nước'), FREQUENCY: msg('Tần số'), CURRENT: msg('Dòng điện'), VOLTAGE: msg('Điện áp'),
 }
-/** Tên nhóm: đại lượng theo bảng thuật ngữ đã duyệt (tn.xlsx 29/11/2026) khi cảm biến đã có; chưa có → theo thứ nguyên như cũ. */
+/** Tên nhóm: đại lượng theo bảng thuật ngữ đã duyệt (tn.docx 04/12/2026) khi cảm biến đã có; chưa có → theo thứ nguyên như cũ. */
 const typeName = (m: DataMeasurement) => m.quantityTermVi ? (txLang() === 'en' ? m.quantityTermEn ?? m.quantityTermVi : m.quantityTermVi)
   : DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
 /** Tên một chuỗi khi hiện cạnh chuỗi chính của CÙNG điểm đo: đại lượng (quantityTerm) gán theo ĐIỂM nên mọi chuỗi của điểm mang chung một tên –

@@ -4,70 +4,97 @@ namespace AitoMonitoring.Domain.Setup;
 public sealed record QuantityTerm(string Code, string Vi, string En);
 
 /// <summary>
-/// Bộ thuật ngữ đại lượng chính – chủ dự án duyệt 29/11/2026 (C:\Users\AITOGY\Desktop\653\tn.xlsx, 27 cặp). Viết đúng chữ hoa/thường như bảng,
-/// kể cả tiếng Anh (Title Case). Khai cảm biến chọn một thuật ngữ; menu Dữ liệu nhóm + thống kê theo đúng tên này.
+/// Danh mục «Dữ liệu đo» (đại lượng đo) THỐNG NHẤT TOÀN AitoMonitoring – chủ dự án chốt lại 04/12/2026 theo tệp C:\Users\AITOGY\Desktop\test\tn.docx
+/// (20 cặp, thay bảng 27 cặp tn.xlsx 29/11/2026). Viết đúng chữ hoa/thường như bảng, kể cả tiếng Anh. Khai cảm biến chọn một thuật ngữ;
+/// menu Dữ liệu nhóm + thống kê theo đúng tên này.
 /// </summary>
+/// <remarks>
+/// Mã đã lưu trong CSDL được GIỮ khi khái niệm tương ứng (chỉ đổi tên hiển thị): JOINT_DISPLACEMENT = «Chuyển vị khe nhiệt», SETTLEMENT = «Lún sâu»,
+/// TILT = «Đo góc nghiêng», EARTH_PRESSURE = «Áp lực đất»… Mã của bảng cũ đã bỏ được quy về thuật ngữ mới qua <see cref="Legacy"/> – không cần sửa dữ liệu.
+/// </remarks>
 public static class QuantityTerms
 {
     public static readonly IReadOnlyList<QuantityTerm> All =
     [
-        new("DISPLACEMENT", "Chuyển vị ngang", "Displacement"),
-        new("SETTLEMENT", "Chuyển vị đứng", "Settlement"),
-        new("TILT", "Nghiêng", "Tilt"),
-        new("JOINT_DISPLACEMENT", "Khe biến dạng", "Joint Displacement"),
+        new("RESERVOIR_WATER_LEVEL", "Mực nước hồ", "Reservoir Water Level"),
+        new("TAILWATER_LEVEL", "Mực nước hạ lưu", "Tailwater Level"),
+        new("GROUNDWATER_LEVEL", "Mực nước ngầm", "Groundwater Level"),
+        new("PHREATIC_LINE", "Đường bão hòa", "Phreatic Line"),
+        new("ABUTMENT_SEEPAGE", "Áp lực thấm qua vai đập", "Seepage in Abutments"),
+        new("FOUNDATION_SEEPAGE", "Áp lực thấm qua nền đập", "Seepage in Foundation"),
         new("PORE_WATER_PRESSURE", "Áp lực nước lỗ rỗng", "Pore Water Pressure"),
         new("UPLIFT_PRESSURE", "Áp lực đẩy nổi", "Uplift Pressure"),
-        new("PHREATIC_LINE", "Đường bão hòa", "Phreatic Line"),
-        new("GROUNDWATER_LEVEL", "Mực nước ngầm", "Groundwater Level"),
-        new("RESERVOIR_WATER_LEVEL", "Mực nước hồ", "Reservoir Water Level"),
-        new("ABUTMENT_SEEPAGE_FLOW", "Lưu lượng thấm qua vai đập", "Abutment Seepage Flow"),
-        new("FOUNDATION_SEEPAGE_FLOW", "Lưu lượng thấm qua nền đập", "Foundation Seepage Flow"),
+        new("WATER_FLOW", "Lưu lượng nước", "Water Flow"),
+        new("JOINT_DISPLACEMENT", "Chuyển vị khe nhiệt", "Joint Movement"),
+        new("DAM_DISPLACEMENT", "Chuyển vị nền đập", "Dam Displacement"),
         new("CONCRETE_STRESS", "Ứng suất bê tông", "Concrete Stress"),
-        new("REINFORCEMENT_STRESS", "Ứng suất cốt thép", "Reinforcement Stress"),
+        new("REINFORCEMENT_STRESS", "Ứng suất cốt thép", "Reinforcing Steel Stress"),
+        new("HYDRODYNAMIC_PRESSURE", "Áp lực mạch động", "Pressure Fluctuations"),
+        new("EARTH_PRESSURE", "Áp lực đất", "Earth Pressure"),
+        new("SETTLEMENT", "Lún sâu", "Subsurface Settlement"),
         new("CONCRETE_TEMPERATURE", "Nhiệt độ bê tông", "Concrete Temperature"),
-        new("ROCK_FOUNDATION_DISPLACEMENT", "Chuyển vị nền đá", "Rock Foundation Displacement"),
-        new("HYDRODYNAMIC_PRESSURE", "Áp lực mạch động", "Hydrodynamic Pressure"),
-        new("EARTH_PRESSURE", "Áp lực nền đắp", "Earth Pressure"),
-        new("TAILWATER_LEVEL", "Mực nước hạ lưu", "Tailwater Level"),
-        new("RAINFALL", "Lượng mưa", "Rainfall"),
-        new("RESERVOIR_STORAGE", "Dung tích hồ chứa", "Reservoir Storage"),
-        new("RESERVOIR_INFLOW", "Lưu lượng đến hồ", "Reservoir Inflow"),
-        new("SPILLWAY_DISCHARGE", "Lưu lượng xả qua tràn", "Spillway Discharge"),
-        new("RESERVOIR_OUTFLOW", "Lưu lượng ra khỏi hồ", "Reservoir Outflow"),
-        new("ENVIRONMENTAL_FLOW", "Dòng chảy môi trường", "Environmental Flow"),
-        new("DISTANCE", "Khoảng cách", "Distance"),
-        new("PRESSURE", "Áp lực", "Pressure"),
-        new("FLOW_RATE", "Lưu lượng", "Flow Rate"),
+        new("INCLINOMETER", "Thiết bị đo nghiêng trong hố khoan", "Inclinometer"),
+        new("TILT", "Đo góc nghiêng", "Tilt Measurement"),
+        new("ROCK_DEFORMATION", "Biến dạng nền đá", "Rock Deformation"),
     ];
 
-    public static QuantityTerm? Find(string? code) => code is null ? null : All.FirstOrDefault(t => t.Code == code);
+    /// <summary>Mã của bảng cũ (tn.xlsx 29/11/2026) đã bỏ → thuật ngữ mới tương ứng. Không có tương ứng (lượng mưa, dung tích hồ, khoảng cách, áp lực chung) → bỏ chọn.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> Legacy = new Dictionary<string, string?>
+    {
+        ["DISPLACEMENT"] = "DAM_DISPLACEMENT",
+        ["ROCK_FOUNDATION_DISPLACEMENT"] = "ROCK_DEFORMATION",
+        ["ABUTMENT_SEEPAGE_FLOW"] = "WATER_FLOW",
+        ["FOUNDATION_SEEPAGE_FLOW"] = "WATER_FLOW",
+        ["RESERVOIR_INFLOW"] = "WATER_FLOW",
+        ["SPILLWAY_DISCHARGE"] = "WATER_FLOW",
+        ["RESERVOIR_OUTFLOW"] = "WATER_FLOW",
+        ["ENVIRONMENTAL_FLOW"] = "WATER_FLOW",
+        ["FLOW_RATE"] = "WATER_FLOW",
+        ["RAINFALL"] = null,
+        ["RESERVOIR_STORAGE"] = null,
+        ["DISTANCE"] = null,
+        ["PRESSURE"] = null,
+    };
+
+    /// <summary>Tìm thuật ngữ theo mã; mã của bảng cũ được quy về thuật ngữ mới.</summary>
+    public static QuantityTerm? Find(string? code)
+    {
+        if (code is null) return null;
+        if (All.FirstOrDefault(t => t.Code == code) is { } t0) return t0;
+        return Legacy.TryGetValue(code, out var m) && m is not null ? All.First(t => t.Code == m) : null;
+    }
+
+    /// <summary>Mã chuẩn để lưu: mã hiện hành / mã cũ đổi sang mã mới; không có trong danh mục → null.</summary>
+    public static string? Normalize(string? code) => Find(code)?.Code;
+
+    private static readonly string[] Piezo = ["PORE_WATER_PRESSURE", "UPLIFT_PRESSURE", "ABUTMENT_SEEPAGE", "FOUNDATION_SEEPAGE", "GROUNDWATER_LEVEL", "PHREATIC_LINE",
+        "RESERVOIR_WATER_LEVEL", "TAILWATER_LEVEL", "HYDRODYNAMIC_PRESSURE"];
 
     /// <summary>Thuật ngữ gợi ý theo loại cảm biến (đứng đầu danh sách chọn). Thứ tự = mức phổ biến.</summary>
     public static IReadOnlyList<string> Suggest(string? sensorType)
     {
         var t = sensorType ?? "";
-        if (t is "VW_PIEZOMETER" or "PIEZOMETER") return ["PORE_WATER_PRESSURE", "UPLIFT_PRESSURE", "GROUNDWATER_LEVEL", "PHREATIC_LINE", "RESERVOIR_WATER_LEVEL", "TAILWATER_LEVEL"];
-        if (t == "VW_EARTH_PRESSURE") return ["EARTH_PRESSURE", "PRESSURE"];
-        if (t is "MA_PRESSURE") return ["PRESSURE", "PORE_WATER_PRESSURE", "HYDRODYNAMIC_PRESSURE", "UPLIFT_PRESSURE"];
+        if (t is "VW_PIEZOMETER" or "PIEZOMETER") return Piezo;
+        if (t == "VW_EARTH_PRESSURE") return ["EARTH_PRESSURE"];
+        if (t is "MA_PRESSURE") return ["PORE_WATER_PRESSURE", "HYDRODYNAMIC_PRESSURE", "UPLIFT_PRESSURE", "ABUTMENT_SEEPAGE", "FOUNDATION_SEEPAGE", "EARTH_PRESSURE"];
         if (t is "MA_WATER_LEVEL") return ["RESERVOIR_WATER_LEVEL", "GROUNDWATER_LEVEL", "TAILWATER_LEVEL", "PHREATIC_LINE"];
         if (t is "VW_STRAIN" or "VW_STRESSMETER") return ["CONCRETE_STRESS", "REINFORCEMENT_STRESS"];
         if (t == "VW_REBAR") return ["REINFORCEMENT_STRESS"];
-        if (t == "VW_CRACKMETER") return ["JOINT_DISPLACEMENT"];
+        if (t == "VW_CRACKMETER") return ["JOINT_DISPLACEMENT", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_SETTLEMENT", StringComparison.Ordinal)) return ["SETTLEMENT"];
         if (t.StartsWith("VW_TILTMETER", StringComparison.Ordinal) || t.StartsWith("MA_TILT", StringComparison.Ordinal)) return ["TILT"];
-        if (t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal)) return ["DISPLACEMENT"];
+        if (t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal)) return ["INCLINOMETER", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_EXTENSOMETER", StringComparison.Ordinal) || t.StartsWith("VW_MPBX", StringComparison.Ordinal))
-            return ["ROCK_FOUNDATION_DISPLACEMENT", "DISPLACEMENT", "SETTLEMENT"];
+            return ["ROCK_DEFORMATION", "SETTLEMENT", "DAM_DISPLACEMENT"];
         if (t.StartsWith("VW_TEMPERATURE", StringComparison.Ordinal)) return ["CONCRETE_TEMPERATURE"];
-        if (t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) || t == "MA_FLOW")
-            return ["FLOW_RATE", "ABUTMENT_SEEPAGE_FLOW", "FOUNDATION_SEEPAGE_FLOW", "SPILLWAY_DISCHARGE", "RESERVOIR_INFLOW", "RESERVOIR_OUTFLOW", "ENVIRONMENTAL_FLOW"];
-        if (t == "MA_DISTANCE") return ["DISTANCE"];
+        if (t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) || t == "MA_FLOW") return ["WATER_FLOW"];
+        if (t == "MA_DISTANCE") return ["RESERVOIR_WATER_LEVEL", "TAILWATER_LEVEL", "GROUNDWATER_LEVEL", "SETTLEMENT", "DAM_DISPLACEMENT"];
         return [];
     }
 
     /// <summary>
     /// Thuật ngữ TỰ GÁN cho cảm biến chưa chọn (cảm biến cũ): chỉ khi loại cảm biến xác định MỘT thuật ngữ duy nhất. Loại mơ hồ (vd. mực nước 4–20 mA: hồ / ngầm / hạ lưu;
-    /// strain gauge: ứng suất bê tông hay cốt thép; nhiệt kế; đập tràn) → null – không đoán, nhắc người khai chọn.
+    /// áp lực 4–20 mA; strain gauge: ứng suất bê tông hay cốt thép; nhiệt kế; khoảng cách) → null – không đoán, nhắc người khai chọn.
     /// </summary>
     public static string? DefaultFor(string? sensorType) => sensorType switch
     {
@@ -75,15 +102,14 @@ public static class QuantityTerms
         "VW_EARTH_PRESSURE" => "EARTH_PRESSURE",
         "VW_REBAR" => "REINFORCEMENT_STRESS",
         "VW_CRACKMETER" => "JOINT_DISPLACEMENT",
-        "MA_DISTANCE" => "DISTANCE",
-        "MA_PRESSURE" => "PRESSURE",
-        "MA_FLOW" => "FLOW_RATE",
+        "MA_FLOW" => "WATER_FLOW",
+        { } t when t.Contains("WEIR", StringComparison.Ordinal) || t.Contains("FLUME", StringComparison.Ordinal) => "WATER_FLOW",
         { } t when t.StartsWith("VW_SETTLEMENT", StringComparison.Ordinal) => "SETTLEMENT",
         { } t when t.StartsWith("VW_TILTMETER", StringComparison.Ordinal) || t.StartsWith("MA_TILT", StringComparison.Ordinal) => "TILT",
-        { } t when t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal) => "DISPLACEMENT",
+        { } t when t.StartsWith("VW_INCLINOMETER", StringComparison.Ordinal) || t.StartsWith("VW_IPI", StringComparison.Ordinal) => "INCLINOMETER",
         _ => null,
     };
 
-    /// <summary>Thuật ngữ hiệu lực của một điểm đo: đã chọn → dùng; chưa chọn → tự gán theo loại (nếu xác định được).</summary>
+    /// <summary>Thuật ngữ hiệu lực của một điểm đo: đã chọn → dùng (mã cũ quy về mã mới); chưa chọn → tự gán theo loại (nếu xác định được).</summary>
     public static string? Effective(string? chosen, string? sensorType) => Find(chosen)?.Code ?? DefaultFor(sensorType);
 }

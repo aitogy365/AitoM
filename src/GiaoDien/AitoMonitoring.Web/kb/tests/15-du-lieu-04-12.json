@@ -71,6 +71,18 @@
     {
       "q": "lún sâu là đại lượng nào",
       "want": "danh-muc-du-lieu-do"
+    },
+    {
+      "q": "bấm vào lỗ khoan chỉ thấy một cảm biến",
+      "want": "ban-do-cam-bien-trung-vi-tri"
+    },
+    {
+      "q": "lỗ khoan có mấy cảm biến",
+      "want": "ban-do-cam-bien-trung-vi-tri"
+    },
+    {
+      "q": "chọn cảm biến ở độ sâu khác nhau trên bản đồ",
+      "want": "ban-do-cam-bien-trung-vi-tri"
     }
   ]
 }

@@ -8547,6 +8547,35 @@
    ]
   },
   {
+   "id": "ui-du-lieu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Dữ liệu",
+    "en": "Data"
+   },
+   "keys": [
+    "Dữ liệu",
+    "Data"
+   ],
+   "answer": {
+    "vi": "«Dữ liệu» nằm ở Bản đồ.",
+    "en": "\"Data\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Dữ liệu",
+     "say": {
+      "vi": "Đây là «Dữ liệu» (Bản đồ).",
+      "en": "This is \"Data\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tai-len-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -9528,6 +9557,35 @@
      "say": {
       "vi": "Đây là «Mực nước» (Dữ liệu).",
       "en": "This is \"Water level\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-muc-nuoc-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Mực nước",
+    "en": "Water level"
+   },
+   "keys": [
+    "Mực nước",
+    "Water level"
+   ],
+   "answer": {
+    "vi": "«Mực nước» nằm ở Bản đồ.",
+    "en": "\"Water level\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Mực nước",
+     "say": {
+      "vi": "Đây là «Mực nước» (Bản đồ).",
+      "en": "This is \"Water level\" (Map)."
      }
     }
    ]
@@ -17473,6 +17531,296 @@
      "say": {
       "vi": "Đây là «Quản lý vị trí» (Bản đồ).",
       "en": "This is \"Manage locations\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cam-bien-tai-vi-tri-nay-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "cảm biến tại vị trí này",
+    "en": "sensors at this location"
+   },
+   "keys": [
+    "cảm biến tại vị trí này",
+    "sensors at this location"
+   ],
+   "answer": {
+    "vi": "«cảm biến tại vị trí này» nằm ở Bản đồ.",
+    "en": "\"sensors at this location\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "cảm biến tại vị trí này",
+     "say": {
+      "vi": "Đây là «cảm biến tại vị trí này» (Bản đồ).",
+      "en": "This is \"sensors at this location\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-danh-sach-tai-vi-tri-nay-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "← Danh sách tại vị trí này",
+    "en": "← List at this location"
+   },
+   "keys": [
+    "← Danh sách tại vị trí này",
+    "← List at this location"
+   ],
+   "answer": {
+    "vi": "«← Danh sách tại vị trí này» nằm ở Bản đồ.",
+    "en": "\"← List at this location\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "← Danh sách tại vị trí này",
+     "say": {
+      "vi": "Đây là «← Danh sách tại vị trí này» (Bản đồ).",
+      "en": "This is \"← List at this location\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhiet-ke-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Nhiệt kế",
+    "en": "Thermometer"
+   },
+   "keys": [
+    "Nhiệt kế",
+    "Thermometer"
+   ],
+   "answer": {
+    "vi": "«Nhiệt kế» nằm ở Bản đồ.",
+    "en": "\"Thermometer\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Nhiệt kế",
+     "say": {
+      "vi": "Đây là «Nhiệt kế» (Bản đồ).",
+      "en": "This is \"Thermometer\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-lun-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đo lún",
+    "en": "Settlement"
+   },
+   "keys": [
+    "Đo lún",
+    "Settlement"
+   ],
+   "answer": {
+    "vi": "«Đo lún» nằm ở Bản đồ.",
+    "en": "\"Settlement\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đo lún",
+     "say": {
+      "vi": "Đây là «Đo lún» (Bản đồ).",
+      "en": "This is \"Settlement\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-khe-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đo khe",
+    "en": "Crack/joint meter"
+   },
+   "keys": [
+    "Đo khe",
+    "Crack/joint meter"
+   ],
+   "answer": {
+    "vi": "«Đo khe» nằm ở Bản đồ.",
+    "en": "\"Crack/joint meter\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đo khe",
+     "say": {
+      "vi": "Đây là «Đo khe» (Bản đồ).",
+      "en": "This is \"Crack/joint meter\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-nghieng-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đo nghiêng",
+    "en": "Tilt"
+   },
+   "keys": [
+    "Đo nghiêng",
+    "Tilt"
+   ],
+   "answer": {
+    "vi": "«Đo nghiêng» nằm ở Bản đồ.",
+    "en": "\"Tilt\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đo nghiêng",
+     "say": {
+      "vi": "Đây là «Đo nghiêng» (Bản đồ).",
+      "en": "This is \"Tilt\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dap-tran-do-tham-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đập tràn đo thấm",
+    "en": "Seepage weir"
+   },
+   "keys": [
+    "Đập tràn đo thấm",
+    "Seepage weir"
+   ],
+   "answer": {
+    "vi": "«Đập tràn đo thấm» nằm ở Bản đồ.",
+    "en": "\"Seepage weir\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đập tràn đo thấm",
+     "say": {
+      "vi": "Đây là «Đập tràn đo thấm» (Bản đồ).",
+      "en": "This is \"Seepage weir\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ap-suat-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Áp suất",
+    "en": "Pressure"
+   },
+   "keys": [
+    "Áp suất",
+    "Pressure"
+   ],
+   "answer": {
+    "vi": "«Áp suất» nằm ở Bản đồ.",
+    "en": "\"Pressure\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Áp suất",
+     "say": {
+      "vi": "Đây là «Áp suất» (Bản đồ).",
+      "en": "This is \"Pressure\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-luu-luong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Lưu lượng",
+    "en": "Flow"
+   },
+   "keys": [
+    "Lưu lượng",
+    "Flow"
+   ],
+   "answer": {
+    "vi": "«Lưu lượng» nằm ở Bản đồ.",
+    "en": "\"Flow\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Lưu lượng",
+     "say": {
+      "vi": "Đây là «Lưu lượng» (Bản đồ).",
+      "en": "This is \"Flow\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ap-luc-dat-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Áp lực đất",
+    "en": "Earth pressure"
+   },
+   "keys": [
+    "Áp lực đất",
+    "Earth pressure"
+   ],
+   "answer": {
+    "vi": "«Áp lực đất» nằm ở Bản đồ.",
+    "en": "\"Earth pressure\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Áp lực đất",
+     "say": {
+      "vi": "Đây là «Áp lực đất» (Bản đồ).",
+      "en": "This is \"Earth pressure\" (Map)."
      }
     }
    ]
@@ -38274,6 +38622,10 @@
     {
      "vi": "Bấm vào một mục để nhập vị trí.",
      "en": "Click an item to enter its location."
+    },
+    {
+     "vi": "Các cảm biến trùng hoặc gần trùng vị trí (khác độ sâu) – bấm một dòng để chọn đúng cảm biến.",
+     "en": "Sensors at the same or nearly the same position (different depths) – click a row to pick the exact sensor."
     }
    ]
   },

@@ -88,6 +88,9 @@ const L = {
     state: { ACTIVE: 'Đang vượt ngưỡng', NORMAL: 'Không vượt ngưỡng', NOT_CONFIGURED: 'Chưa cấu hình ngưỡng', INSUFFICIENT_DATA: 'Chưa đủ căn cứ', HISTORICAL_NOT_EVALUATED: 'Không đánh giá cho thời điểm quá khứ', NOT_AVAILABLE: 'Chưa có hệ cảnh báo', NOT_EVALUATED: 'Chưa đánh giá', UNKNOWN: 'Chưa rõ', NO_DATA: 'Chưa có số đo', POLICY_NOT_SET: 'Chưa đặt ngưỡng', FRESH: 'Mới', STALE: 'Trễ', ONLINE: 'Đang kết nối', OFFLINE: 'Mất liên lạc', DEVICE_ERROR: 'Lỗi đọc thiết bị', NOT_CONNECTED: 'Chưa kết nối', VALID: 'Hợp lệ', SUSPECT: 'Nghi vấn', INVALID: 'Không hợp lệ' } as Record<string, string>,
     ago: 'trước', min: 'phút', hour: 'giờ', day: 'ngày', none: 'Không có', unavailable: 'chưa có', results: 'Kết quả', notLocatedHit: 'chưa định vị',
     viewerHint: 'Vị trí do AITOGY nhập và duyệt từ hồ sơ có chứng cứ.', manage: 'Quản lý vị trí', addLoc: 'Bấm vào một mục để nhập vị trí.',
+    stackTitle: 'cảm biến tại vị trí này', stackHint: 'Các cảm biến trùng hoặc gần trùng vị trí (khác độ sâu) – bấm một dòng để chọn đúng cảm biến.',
+    code: 'Mã', type: 'Loại', value: 'Giá trị gần nhất', backToStack: '← Danh sách tại vị trí này', data: 'Dữ liệu',
+    kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Nhiệt kế', SETTLE: 'Đo lún', CRACK: 'Đo khe', STRAIN: 'Strain gauge', TILT: 'Đo nghiêng', INCL: 'Inclinometer', WEIR: 'Đập tràn đo thấm', LEVEL: 'Mực nước', PRESS: 'Áp suất', FLOW: 'Lưu lượng', LOAD: 'Lực', EP: 'Áp lực đất' } as Record<string, string>,
   },
   en: {
     project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
@@ -106,6 +109,9 @@ const L = {
     state: { ACTIVE: 'Threshold exceeded', NORMAL: 'Within thresholds', NOT_CONFIGURED: 'No threshold configured', INSUFFICIENT_DATA: 'Insufficient evidence', HISTORICAL_NOT_EVALUATED: 'Not evaluated for past time', NOT_AVAILABLE: 'No alarm system yet', NOT_EVALUATED: 'Not evaluated', UNKNOWN: 'Unknown', NO_DATA: 'No data yet', POLICY_NOT_SET: 'No threshold set', FRESH: 'Fresh', STALE: 'Late', ONLINE: 'Online', OFFLINE: 'Offline', DEVICE_ERROR: 'Device read error', NOT_CONNECTED: 'Not connected', VALID: 'Valid', SUSPECT: 'Suspect', INVALID: 'Invalid' } as Record<string, string>,
     ago: 'ago', min: 'min', hour: 'h', day: 'd', none: 'None', unavailable: 'not available', results: 'Results', notLocatedHit: 'not located',
     viewerHint: 'Locations are entered and approved by AITOGY from evidenced records.', manage: 'Manage locations', addLoc: 'Click an item to enter its location.',
+    stackTitle: 'sensors at this location', stackHint: 'Sensors at the same or nearly the same position (different depths) – click a row to pick the exact sensor.',
+    code: 'Code', type: 'Type', value: 'Latest value', backToStack: '← List at this location', data: 'Data',
+    kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Thermometer', SETTLE: 'Settlement', CRACK: 'Crack/joint meter', STRAIN: 'Strain gauge', TILT: 'Tilt', INCL: 'Inclinometer', WEIR: 'Seepage weir', LEVEL: 'Water level', PRESS: 'Pressure', FLOW: 'Flow', LOAD: 'Load', EP: 'Earth pressure' } as Record<string, string>,
   },
 }
 type Dict = typeof L.vi
@@ -159,6 +165,8 @@ export function MapPage({ me }: { me: Me }) {
   const [fc, setFc] = useState<FeatureCollection>(EMPTY)
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
   const [sel, setSel] = useState<Feature | null>(null)
+  /** Các cảm biến trùng / gần trùng vị trí tại chỗ vừa bấm (chủ dự án 04/12/2026 – lỗ khoan nhiều đầu đo ở các độ sâu khác nhau). */
+  const [stack, setStack] = useState<Feature[] | null>(null)
   const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | 'camera' | null>(null)
   const [camFocus, setCamFocus] = useState<string | null>(null)
   const [cams, setCams] = useState<Cam[]>([])
@@ -269,7 +277,7 @@ export function MapPage({ me }: { me: Me }) {
         map.addLayer({ id: 'cum-so', type: 'symbol', source: 'doi-tuong', filter: ['has', 'point_count'],
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
         map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
-          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
+          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['has', 'stackLabel'], ['get', 'stackLabel'], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
           paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 } })
       }
       // AitoCamera R04: lớp Camera (vị trí riêng hoặc theo điểm đo liên kết) – bấm để xem
@@ -303,12 +311,18 @@ export function MapPage({ me }: { me: Me }) {
           setPanel('compare')
           return
         }
+        // Nhiều điểm đo trùng / gần trùng vị trí (cách nhau ≤ 8 px trên màn hình) → danh sách để chọn đúng cảm biến
+        const pad = 8
+        const near = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], { layers: ['diem'] })
+        const ids = [...new Set(near.map(x => x.properties?.fid as string | undefined).filter((x): x is string => !!x))]
+        const list = ids.map(id => fcRef.current.features.find(x => x.id === id)).filter((x): x is Feature => !!x && x.properties.objectKind === 'POINT')
+        if (list.length > 1) { setStack(sortStack(list)); setSel(null); setPanel(pp => pp === 'unlocated' || pp === 'recs' || pp === 'detail' ? null : pp); return }
         const hit = fcRef.current.features.find(x => x.id === fid)
-        if (hit) { setSel(hit); setPanel(pp => pp === 'unlocated' || pp === 'recs' ? null : pp) }
+        if (hit) { setStack(null); setSel(hit); setPanel(pp => pp === 'unlocated' || pp === 'recs' ? null : pp) }
       })
       map.on('click', (e: maplibregl.MapMouseEvent) => {
         if (drawRef.current) { setVerts(v => [...v, [Number(e.lngLat.lng.toFixed(7)), Number(e.lngLat.lat.toFixed(7))]]); return }
-        if (map.queryRenderedFeatures(e.point, { layers: ['diem', 'cum'] }).length === 0) { setSel(null); setPanel(pp => pp === 'detail' ? null : pp) }
+        if (map.queryRenderedFeatures(e.point, { layers: ['diem', 'cum'] }).length === 0) { setSel(null); setStack(null); setPanel(pp => pp === 'detail' ? null : pp) }
       })
       for (const id of ['diem', 'cum']) {
         map.on('mouseenter', id, () => { map.getCanvas().classList.add('pointer') })
@@ -357,7 +371,7 @@ export function MapPage({ me }: { me: Me }) {
 
   useEffect(() => {
     if (!project) return
-    setSel(null); setPanel(null); setHits(null); setUnlocated(null); setError(null)
+    setSel(null); setStack(null); setPanel(null); setHits(null); setUnlocated(null); setError(null)
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
     get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
   }, [project])
@@ -479,12 +493,24 @@ export function MapPage({ me }: { me: Me }) {
       } as Record<string, unknown> }))
       feats = [...pts, ...shown.filter(f => f.properties.objectKind === 'STATION').map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))]
     } else feats = shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))
+    // Điểm đo trùng vị trí (~1 m): nhãn chung «LK1 · 5 cảm biến» thay vì chỉ hiện mã một điểm (chủ dự án 04/12/2026)
+    const groups = new Map<string, typeof feats>()
+    for (const f of feats) {
+      if (f.properties.objectKind !== 'POINT') continue
+      const [x, y] = (f.geometry as { coordinates: [number, number] }).coordinates
+      const k = `${x.toFixed(5)},${y.toFixed(5)}`
+      groups.set(k, [...(groups.get(k) ?? []), f])
+    }
+    for (const g of groups.values()) if (g.length > 1) {
+      const label = `${stackName(g.map(f => String(f.properties.code)))} · ${g.length} ${d.sensors}`
+      for (const f of g) f.properties.stackLabel = label
+    }
     src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
     const md = mapRef.current?.getSource('mat-do') as GeoJSONSource | undefined
     md?.setData({ type: 'FeatureCollection', features: feats.filter(f => f.properties.objectKind === 'POINT') } as unknown as SourceData)
     // Nhãn giá trị hiện từ mức phóng 10 khi đang xem giá trị
     if (mapRef.current?.getLayer('diem-ma')) mapRef.current.setLayerZoomRange('diem-ma', snap && mode !== 'sosanh' ? 10 : 12, 24)
-  }, [fc, filter, ready, snap, scale, mode])
+  }, [fc, filter, ready, snap, scale, mode, d])
 
   useEffect(() => {
     const map = mapRef.current
@@ -692,8 +718,10 @@ export function MapPage({ me }: { me: Me }) {
       </div>
 
       {/* Thẻ ngắn (R02-01) – chi tiết chỉ mở khi bấm */}
-      {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)}
-        onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />}
+      {sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && <ShortCard f={sel} d={d} tz={p.timezone} onClose={() => { setSel(null); setStack(null) }}
+        onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} onBack={stack ? () => setSel(null) : undefined} />}
+      {stack && !sel && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && project && <StackCard list={stack} projectId={project} d={d}
+        onPick={f => setSel(f)} onOpenData={openPointData} onClose={() => setStack(null)} />}
 
       {railShown && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
         onProject={goProject} onSensor={goSensor} onData={goData} />}
@@ -744,11 +772,12 @@ function Axes({ d, alarm, quality, connectivity, freshness, ageSeconds }: { d: D
   )
 }
 
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
-  admin: boolean }) {
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin, onBack }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
+  admin: boolean; onBack?: () => void }) {
   const x = f.properties
   return (
     <div className="map-card card" role="dialog" aria-label={x.code}>
+      {onBack && <button type="button" className="link small stack-back" onClick={onBack}>{d.backToStack}</button>}
       <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
@@ -760,6 +789,62 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feat
         <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
         {x.pointId && <button type="button" onClick={() => onOpenData(x.pointId!)}>{d.openData}</button>}
       </div>
+    </div>
+  )
+}
+
+/** Tên chung của nhóm điểm trùng vị trí: phần mã trước «-» nếu mọi mã giống nhau (LK1-PZ08, LK1-LS30 → LK1), không thì mã đầu tiên. */
+function stackName(codes: string[]) {
+  const heads = new Set(codes.map(c => c.split('-')[0]))
+  return heads.size === 1 && codes.every(c => c.includes('-')) ? [...heads][0] : codes[0]
+}
+/** Xếp từ trên xuống: cao độ lớn trước (đầu đo nông trước), chưa có cao độ để cuối, rồi theo mã. */
+function sortStack(list: Feature[]) {
+  return [...list].sort((a, b) => (b.properties.elevation ?? -1e9) - (a.properties.elevation ?? -1e9) || a.properties.code.localeCompare(b.properties.code))
+}
+function kindOf(pointType: string | undefined, d: Dict) {
+  const t = (pointType ?? '').toUpperCase()
+  const k = t.includes('PIEZO') ? 'PIEZO' : t.includes('EXTENSO') || t.includes('MPBX') ? 'EXT' : t.includes('TEMPERATURE') ? 'TEMP' : t.includes('SETTLEMENT') ? 'SETTLE'
+    : t.includes('CRACK') || t.includes('JOINT') ? 'CRACK' : t.includes('STRAIN') || t.includes('REBAR') || t.includes('STRESS') ? 'STRAIN' : t.includes('IPI') || t.includes('INCLINO') ? 'INCL'
+    : t.includes('TILT') ? 'TILT' : t.includes('WEIR') || t.includes('FLUME') ? 'WEIR' : t.includes('WATER_LEVEL') ? 'LEVEL' : t.includes('EARTH') ? 'EP' : t.includes('LOAD') ? 'LOAD'
+    : t.includes('FLOW') ? 'FLOW' : t.includes('PRESSURE') ? 'PRESS' : ''
+  return k ? d.kind[k] : pointType ?? '…'
+}
+
+/** Danh sách cảm biến trùng / gần trùng vị trí (vd. 5 đầu đo trong một lỗ khoan): mã, loại, cao độ, giá trị gần nhất – bấm một dòng để chọn đúng cảm biến. */
+function StackCard({ list, projectId, d, onPick, onOpenData, onClose }: { list: Feature[]; projectId: string; d: Dict; onPick: (f: Feature) => void
+  onOpenData: (pointId: string) => void; onClose: () => void }) {
+  const [info, setInfo] = useState<Record<string, PointMap>>({})
+  useEffect(() => {
+    let off = false
+    void Promise.all(list.map(f => f.properties.pointId
+      ? get<PointMap>(`/api/v1/projects/${projectId}/map/points/${f.properties.pointId}`).then(r => [f.id, r] as const).catch(() => null) : Promise.resolve(null)))
+      .then(rs => { if (!off) setInfo(Object.fromEntries(rs.filter((x): x is readonly [string, PointMap] => !!x))) })
+    return () => { off = true }
+  }, [list, projectId])
+  const value = (f: Feature) => {
+    const m = info[f.id]?.measurements
+    if (!m) return '…'
+    const main = m.find(x => x.code === f.properties.code && x.value != null) ?? m.find(x => x.value != null && !/-(F|T)$/.test(x.code))
+    return main?.value != null ? `${fmtNum(main.value)} ${main.valueUnit ?? main.unit}` : '—'
+  }
+  const elev = (v: number | null) => v == null ? '—' : `${v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
+  return (
+    <div className="map-card card stack-card" role="dialog" aria-label={`${list.length} ${d.stackTitle}`}>
+      <header className="panel-head"><h3>{stackName(list.map(f => f.properties.code))} · {list.length} {d.stackTitle}</h3>
+        <button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
+      <p className="small muted">{d.stackHint}</p>
+      <table className="grid stack-list"><thead><tr><th>{d.code}</th><th>{d.type}</th><th className="num">{d.elevation}</th><th className="num">{d.value}</th><th /></tr></thead>
+        <tbody>{list.map(f => {
+          const x = f.properties; const on = x.alarmState === 'ACTIVE'
+          return <tr key={f.id} className={'pick' + (on ? ' alarm' : '')} onClick={() => onPick(f)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onPick(f) }}>
+            <td className="mono"><b>{x.code}</b>{on && <span className={'chip ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}> ⚠</span>}</td>
+            <td>{kindOf(info[f.id]?.point.pointType, d)}</td>
+            <td className="num">{elev(x.elevation)}</td>
+            <td className="num">{x.freshness === 'NO_DATA' ? d.state.NO_DATA : value(f)}</td>
+            <td>{x.pointId && <button type="button" className="small" onClick={e => { e.stopPropagation(); onOpenData(x.pointId!) }}>{d.data}</button>}</td>
+          </tr>
+        })}</tbody></table>
     </div>
   )
 }

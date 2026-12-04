@@ -1445,3 +1445,10 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dh-res-btn:hover:not(:disabled) { border-color: #0f8a7e; }
 .dh-res-btn.on { border-color: #0f8a7e; background: rgba(15,138,126,.10); font-weight: 600; }
 .dh-res-btn:disabled { opacity: .5; cursor: default; }
+/* Bản đồ – danh sách cảm biến trùng / gần trùng vị trí (lỗ khoan nhiều đầu đo, chủ dự án 04/12/2026) */
+.map-card.stack-card { width: min(520px, calc(100% - 24px)); max-height: calc(100% - 100px); overflow-y: auto; }
+.stack-list { width: 100%; margin-top: 6px; }
+.stack-list tr.pick { cursor: pointer; }
+.stack-list tr.pick:hover td, .stack-list tr.pick:focus td { background: var(--brand-soft); }
+.stack-list tr.alarm td:first-child { border-left: 3px solid var(--warn); }
+.stack-back { display: inline-block; margin-bottom: 4px; padding: 0; border: 0; background: none; color: var(--brand); cursor: pointer; }

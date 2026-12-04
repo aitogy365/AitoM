@@ -128,6 +128,33 @@
       "related": [
         "du-lieu-bieu-do"
       ]
+    },
+    {
+      "id": "ban-do-cam-bien-trung-vi-tri",
+      "kind": "task",
+      "route": "ban-do",
+      "role": "all",
+      "title": {
+        "vi": "Bản đồ: chọn đúng cảm biến khi nhiều cảm biến trùng vị trí (lỗ khoan nhiều độ sâu)",
+        "en": "Map: pick the right sensor when several share one position (borehole with several depths)"
+      },
+      "keys": [
+        "lo khoan nhieu cam bien",
+        "cam bien trung vi tri",
+        "nhieu cam bien cung vi tri",
+        "chon cam bien trong lo khoan",
+        "bam vao lo khoan chi hien mot cam bien",
+        "khong biet lo khoan co may cam bien",
+        "cam bien khac do sau",
+        "diem chong nhau tren ban do",
+        "danh sach cam bien tai vi tri",
+        "borehole sensors",
+        "overlapping sensors map"
+      ],
+      "answer": {
+        "vi": "Trên Bản đồ, các cảm biến trùng hoặc gần trùng vị trí (ví dụ 5 đầu đo trong một lỗ khoan ở các độ sâu khác nhau) có nhãn chung «LK1 · 5 cảm biến». Bấm vào vị trí đó sẽ hiện DANH SÁCH các cảm biến tại đó, xếp từ nông đến sâu (cao độ giảm dần): mã, loại (Piezometer, Extensometer, Nhiệt kế…), cao độ đầu đo, giá trị gần nhất, dấu ⚠ nếu đang vượt ngưỡng. Bấm một dòng để mở thẻ của đúng cảm biến đó (có nút «← Danh sách tại vị trí này» để quay lại), hoặc nút «Dữ liệu» để mở ngay số liệu.",
+        "en": "On the Map, sensors at the same or nearly the same position (e.g. 5 tips in one borehole) share a label «LK1 · 5 sensors». Clicking there lists them from shallow to deep with code, type, tip elevation, latest value and ⚠ if in alarm; click a row to open that sensor, or «Data» to open its data."
+      }
     }
   ]
 }

@@ -30,10 +30,11 @@ public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnD
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
     bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false);
-/// <summary>Lún bồn chứa API 653 Phụ lục B (28/11/2026). ElevUnit: m | mm cho cao độ điểm thành bồn; góc trống = chia đều từ StartAngleDeg.</summary>
-public sealed record TkIn(List<TkShellPoint>? Points, List<TkEdge>? Edges = null, List<TkBulge>? Bulges = null, double DiameterM = 0, double HeightM = 0,
+/// <summary>API 653 (rút gọn 04/12/2026 – 2 thẻ): Points – lún quanh chân thành (đường cosin tối ưu; ElevUnit m | mm, góc trống = chia đều từ StartAngleDeg);
+/// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
+public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
-    List<TkShapeReading>? Shape = null, bool NewConstruction = false, double? RefCircumferenceM = null);
+    double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null,
     DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
@@ -101,7 +102,7 @@ public static partial class ToolsEndpoints
         new { id = "plan-fixed", name = "Horizontal network – dependent adjustment", field = "Surveying – displacement", summary = "Angles, distances and azimuths on fixed points; UTM/Gauss distance reduction; coordinates, Mx/My/Mp, relative positions, angle/triangle closures (HHMaps-style report)." },
         new { id = "plan-free", name = "Horizontal network – free adjustment & benchmark stability", field = "Surveying – displacement", summary = "Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, closures." },
         new { id = "settlement", name = "Embankment settlement – Asaoka, hyperbolic and forecast", field = "Geotechnics – soft ground", summary = "Hyperbolic, Asaoka (R02: real reading pairs, anchored at the last reading), Terzaghi fit: final settlement, model settlement ratio, Cv, time to 90 %." },
-        new { id = "tank-653", name = "Storage tank settlement – API 653 Annex B", field = "Tanks – oil & gas", summary = "Minimum survey points, optimum cosine curve (uniform + planar tilt, R² ≥ 0.9), out-of-plane Si vs Smax, edge settlement Be/Bew, localized bottom settlement; Leica Cyclone 3DR-style report." },
+        new { id = "tank-653", name = "Storage tank – API 653 settlement & tilt", field = "Tanks – oil & gas", summary = "Two tabs: (1) tank bottom settlement by the optimum cosine curve from settlement around the shell (R² ≥ 0.9, Si vs Smax); (2) tank / tower tilt and shell bulges from ring coordinates – best-fit circles (Kåsa, Pratt, Taubin, Hyper, geometric and robust least squares), ring centres and radii, axis tilt, ovality." },
     ];
     private static readonly object[] CatalogVi =
     [
@@ -111,7 +112,7 @@ public static partial class ToolsEndpoints
         new { id = "plan-fixed", name = "Bình sai lưới mặt bằng phụ thuộc", field = "Trắc địa – chuyển dịch", summary = "Góc, cạnh, phương vị theo điểm gốc; cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép vòng/tam giác (báo cáo như HHMaps)." },
         new { id = "plan-free", name = "Bình sai lưới mặt bằng tự do – ổn định mốc chuẩn", field = "Trắc địa – chuyển dịch", summary = "Lưới tự do định vị theo các mốc chuẩn, loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép." },
         new { id = "settlement", name = "Lún nền đắp – Asaoka, Hyperbol và dự báo", field = "Địa kỹ thuật – nền đất yếu", summary = "Hyperbol, Asaoka (R02: cặp đo thật, neo lần đo cuối), khớp lời giải Terzaghi: độ lún cuối cùng, tỷ lệ lún theo mô hình, hệ số Cv, thời điểm đạt 90 %." },
-        new { id = "tank-653", name = "Lún bồn chứa theo API 653 Phụ lục B", field = "Bồn chứa – dầu khí", summary = "Số điểm đo tối thiểu, đường cosin tối ưu (lún đều + nghiêng phẳng, R² ≥ 0,9), lún lệch Si so với Smax, lún mép Be/Bew, lún cục bộ đáy; báo cáo kiểu Leica Cyclone 3DR." },
+        new { id = "tank-653", name = "Bồn chứa API 653 – lún và độ nghiêng", field = "Bồn chứa – dầu khí", summary = "Hai thẻ: (1) dự đoán lún đáy bồn bằng đường cosin tối ưu từ số liệu lún quanh bồn (R² ≥ 0,9, Si so với Smax); (2) độ nghiêng bồn bể / tháp và độ lồi lõm vỏ từ tọa độ các vòng – vòng tròn tối ưu (Kåsa, Pratt, Taubin, Hyper, bình phương nhỏ nhất hình học và bền vững), tâm, bán kính, độ nghiêng trục, độ ô-van." },
     ];
 
     public static IEndpointRouteBuilder MapToolsEndpoints(this IEndpointRouteBuilder app)
@@ -302,12 +303,20 @@ public static partial class ToolsEndpoints
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
                 r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial));
-    private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Edges?.Count ?? 0) + (r.Bulges?.Count ?? 0) + (r.Shape?.Count ?? 0);
-    private static TkResult SolveTk(TkIn r)
+    private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Coords?.Count ?? 0);
+    private static TkOut SolveTk(TkIn r)
     {
+        if ((r.Points?.Count ?? 0) == 0 && (r.Coords?.Count ?? 0) == 0)
+            throw new ToolException(Lx.T("Chưa có số liệu (lún quanh bồn hoặc tọa độ các vòng).", "No data entered (settlement around the tank or ring coordinates)."));
         var k = Unit(r.ElevUnit);
-        return Tank653.Evaluate([.. (r.Points ?? []).Select(x => x with { ElevM = x.ElevM * k, InitialM = x.InitialM * k })], r.Edges, r.Bulges,
-            new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise, r.NewConstruction, r.RefCircumferenceM), r.Shape);
+        var settle = r.Points is { Count: > 0 } p
+            ? Tank653.Evaluate([.. p.Select(x => x with { ElevM = x.ElevM * k, InitialM = x.InitialM * k })],
+                new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise))
+            : null;
+        var tilt = r.Coords is { Count: > 0 } c
+            ? TankTilt.Evaluate(c, new TkTiltOptions(r.HeightM > 0 ? r.HeightM : null, r.DiameterM > 0 ? r.DiameterM : null, r.BaseZ, r.Criterion, r.CustomN, r.Method, r.XNorth))
+            : null;
+        return new TkOut(settle, tilt);
     }
     private static SettleResult SolveSettle(SettleIn r) => SettlementForecast.Forecast([.. (r.Rows ?? []).Select(x => new SettleRow(x.Date, x.S))], SOpt(r));
 }

@@ -1,53 +1,65 @@
 {
- "module": "09-api653-nghieng-meo",
- "items": [
-  {
-   "id": "tk-nghieng-meo",
-   "kind": "tool",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "API 653 – độ nghiêng thân bồn và độ méo",
-    "en": "API 653 – shell tilt and distortion"
-   },
-   "keys": [
-    "do nghieng than bon",
-    "do meo bon",
-    "meo bon be",
-    "o van bon",
-    "do ovan",
-    "nghieng truc bon",
-    "tam vong lech",
-    "khop vong tron",
-    "loi lom thanh bon",
-    "bon nghieng bao nhieu",
-    "bon chua nghieng",
-    "bon chua nghieng bao nhieu",
-    "nghieng bon chua",
-    "cyclone 3dr",
-    "bao cao leica",
-    "binh sai vong tron",
-    "do thi cuc",
-    "ban do do lech"
-   ],
-   "answer": {
-    "vi": "Thẻ API 653, mục Thẳng đứng & độ tròn: nhập số đọc khoảng cách d tại các trạm ở cùng vài cao độ (mỗi cao độ ≥ 3 trạm, nên ≥ 5 để tính ô-van). Phần mềm khớp vòng tròn tốt nhất tại mỗi cao độ: tâm vòng lệch dần theo chiều cao cho độ nghiêng trục thân bồn (tỉ số 1/n, hướng ngả, đỉnh lệch bao nhiêu mm so với chân, so giới hạn H/100 ≤ 5 in hoặc H/200); phần còn lại là độ méo – độ ô-van D_max − D_min, hướng trục lớn, lồi/lõm cục bộ – so với dung sai bán kính. Có nhập lún thành thì so độ nghiêng thân với nghiêng phẳng do lún để biết thân ngả do lún móng hay do biến dạng thân. Tính bằng bình phương nhỏ nhất chặt chẽ (Gauss–Newton): mỗi kết quả có ± sai số, kiểm định ô-van và độ nghiêng có ý nghĩa thống kê hay không, cảnh báo số đọc có phần dư chuẩn hóa > 2,5. Báo cáo PDF theo bố cục kiểm tra bồn của Leica Cyclone 3DR: tổng hợp, độ thẳng đứng theo đường sinh, đồ thị cực từng mặt cắt, bản đồ độ lệch trải phẳng, phụ lục thống kê bình sai.",
-    "en": "API 653 card, Plumbness & roundness: enter distances d at stations on common levels (≥ 3 stations per level, ≥ 5 for ovality). A best-fit circle per level gives the shell axis tilt (1/n, direction, top offset vs H/100 ≤ 5 in or H/200) and the distortion (ovality D_max − D_min, major axis, local bulges/dents) vs the radius tolerance; with shell settlement the tilt is compared with the settlement planar tilt. Rigorous least squares with ± errors, significance tests and residual flags; PDF report in the Leica Cyclone 3DR tank inspection layout."
-   },
-   "steps": [
+  "module": "09-api653-nghieng-meo",
+  "items": [
     {
-     "vi": "Tools › API 653 › mục Thẳng đứng & độ tròn."
-    },
-    {
-     "vi": "Đọc ở cùng các cao độ cho mọi trạm (ví dụ 0,3 m – giữa – đỉnh)."
-    },
-    {
-     "vi": "Tính → xem mục Độ nghiêng thân bồn và độ méo, hình dạng các vòng."
+      "id": "tk-nghieng-meo",
+      "kind": "tool",
+      "route": "tools/tank-653",
+      "role": "all",
+      "title": {
+        "vi": "API 653 – độ nghiêng bồn bể / tháp và độ lồi lõm (tọa độ các vòng)",
+        "en": "API 653 – tank / tower tilt and bulges (ring coordinates)"
+      },
+      "keys": [
+        "do nghieng than bon",
+        "do nghieng thap",
+        "nghieng thap",
+        "do meo bon",
+        "meo bon be",
+        "o van bon",
+        "do ovan",
+        "nghieng truc bon",
+        "tam vong lech",
+        "khop vong tron",
+        "vong tron toi uu",
+        "uoc luong vong tron",
+        "tam va ban kinh vong",
+        "loi lom thanh bon",
+        "loi lom vo bon",
+        "bon nghieng bao nhieu",
+        "bon chua nghieng",
+        "bon chua nghieng bao nhieu",
+        "nghieng bon chua",
+        "toa do cac vong",
+        "toa do vo bon",
+        "kasa",
+        "pratt",
+        "taubin",
+        "hyper",
+        "binh phuong nho nhat hinh hoc",
+        "ben vung tukey",
+        "binh sai vong tron",
+        "binh sai dong thoi truc",
+        "ban do do lech"
+      ],
+      "answer": {
+        "vi": "Thẻ API 653, mục \"Độ nghiêng & lồi lõm (tọa độ các vòng)\": nhập bảng Vòng | Điểm | X | Y | Z – tọa độ các điểm đo trên vỏ bồn/tháp theo từng vòng (mỗi vòng ≥ 3 điểm trải quanh chu vi, nên ≥ 8; cột Vòng để trống thì tự gộp vòng theo Z). Mỗi vòng được ước lượng vòng tròn tối ưu bằng 6 phương pháp để so sánh: Kåsa, Pratt, Taubin, Hyper (đại số), bình phương nhỏ nhất hình học (Levenberg–Marquardt, có ± sai số) và bình phương nhỏ nhất bền vững (trọng số Tukey – điểm lồi/lõm mạnh không kéo lệch tâm); chọn một phương pháp chính. Kết quả: tâm, bán kính từng vòng; độ nghiêng trục (1/n, phương vị hướng ngả, đỉnh lệch so với chân so giới hạn API 653 H/100 ≤ 5 in, API 650 H/200 hoặc H/N tự nhập), đối chiếu bình sai đồng thời mọi điểm và tâm đỉnh – chân, độ cong trục; độ lồi lõm từng điểm so với vòng tròn khớp, độ ô-van, bản đồ lồi lõm trải phẳng, điểm cần kiểm tra lại. Hệ tọa độ mặc định X Bắc – Y Đông (VN-2000), đổi được sang X Đông – Y Bắc.",
+        "en": "API 653 card, tab \"Tilt & bulges (ring coordinates)\": enter Ring | Point | X | Y | Z for points on the shell, ring by ring (≥ 3 per ring, ≥ 8 recommended; empty Ring = grouped by Z). Each ring is fitted by 6 methods for comparison – Kåsa, Pratt, Taubin, Hyper (algebraic), geometric least squares (with ± errors) and robust least squares (Tukey) – with one main method. Results: ring centres and radii, axis tilt (1/n, azimuth, top offset vs API 653 H/100 ≤ 5 in, API 650 H/200 or custom H/N) checked by a joint adjustment and the top–bottom centres, axis straightness, bulges/dents per point, ovality and an unrolled deviation map."
+      },
+      "steps": [
+        {
+          "vi": "Tools › API 653 › thẻ \"Độ nghiêng & lồi lõm (tọa độ các vòng)\"."
+        },
+        {
+          "vi": "Dán bảng Vòng | Điểm | X | Y | Z (hoặc bấm Số liệu mẫu); nhập chiều cao H, đường kính danh định nếu có."
+        },
+        {
+          "vi": "Chọn tiêu chí và phương pháp chính → Tính → xem độ nghiêng trục, bảng tâm – bán kính, bản đồ lồi lõm; bấm một vòng để xem so sánh 6 phương pháp."
+        }
+      ],
+      "related": [
+        "tool-api653"
+      ]
     }
-   ],
-   "related": [
-    "tool-api653"
-   ]
-  }
- ]
+  ]
 }

@@ -17826,35 +17826,6 @@
    ]
   },
   {
-   "id": "ui-cao-do-m-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Cao độ (m)",
-    "en": "Elevation (m)"
-   },
-   "keys": [
-    "Cao độ (m)",
-    "Elevation (m)"
-   ],
-   "answer": {
-    "vi": "«Cao độ (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Elevation (m)\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Cao độ (m)",
-     "say": {
-      "vi": "Đây là «Cao độ (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Elevation (m)\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-loai-cao-do-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -23075,6 +23046,35 @@
    ]
   },
   {
+   "id": "ui-phuong-vi-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Phương vị (°)",
+    "en": "Azimuth (°)"
+   },
+   "keys": [
+    "Phương vị (°)",
+    "Azimuth (°)"
+   ],
+   "answer": {
+    "vi": "«Phương vị (°)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Azimuth (°)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Phương vị (°)",
+     "say": {
+      "vi": "Đây là «Phương vị (°)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Azimuth (°)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-do-co-ket-hien-tai-hyperbol-tools",
    "kind": "ui",
    "route": "tools",
@@ -25917,35 +25917,6 @@
    ]
   },
   {
-   "id": "ui-phai-la-so-duong-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Phải là số dương",
-    "en": "Must be a positive number"
-   },
-   "keys": [
-    "Phải là số dương",
-    "Must be a positive number"
-   ],
-   "answer": {
-    "vi": "«Phải là số dương» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Must be a positive number\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Phải là số dương",
-     "say": {
-      "vi": "Đây là «Phải là số dương» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Must be a positive number\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-diem-khong-co-trong-chenh-cao-do-tools",
    "kind": "ui",
    "route": "tools",
@@ -28493,6 +28464,35 @@
      "say": {
       "vi": "Đây là «Độ nghiêng» (Tools › phân tích – dự báo).",
       "en": "This is \"Tilt\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-nghieng-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Độ nghiêng",
+    "en": "Tilt"
+   },
+   "keys": [
+    "Độ nghiêng",
+    "Tilt"
+   ],
+   "answer": {
+    "vi": "«Độ nghiêng» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Tilt\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Độ nghiêng",
+     "say": {
+      "vi": "Đây là «Độ nghiêng» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Tilt\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -31775,6 +31775,35 @@
    ]
   },
   {
+   "id": "ui-lun-day-bon-duong-cosin-toi-uu-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lún đáy bồn (đường cosin tối ưu)",
+    "en": "Bottom settlement (optimum cosine)"
+   },
+   "keys": [
+    "Lún đáy bồn (đường cosin tối ưu)",
+    "Bottom settlement (optimum cosine)"
+   ],
+   "answer": {
+    "vi": "«Lún đáy bồn (đường cosin tối ưu)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Bottom settlement (optimum cosine)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lún đáy bồn (đường cosin tối ưu)",
+     "say": {
+      "vi": "Đây là «Lún đáy bồn (đường cosin tối ưu)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Bottom settlement (optimum cosine)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-thong-so-bon-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -32007,30 +32036,30 @@
    ]
   },
   {
-   "id": "ui-so-diem-thanh-tools-tank-653",
+   "id": "ui-so-diem-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Số điểm thành",
-    "en": "Shell points"
+    "vi": "Số điểm",
+    "en": "Points"
    },
    "keys": [
-    "Số điểm thành",
-    "Shell points"
+    "Số điểm",
+    "Points"
    ],
    "answer": {
-    "vi": "«Số điểm thành» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Shell points\" is on Tools › API 653 tank."
+    "vi": "«Số điểm» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Points\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Số điểm thành",
+     "text": "Số điểm",
      "say": {
-      "vi": "Đây là «Số điểm thành» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Shell points\" (Tools › API 653 tank)."
+      "vi": "Đây là «Số điểm» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Points\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -32060,35 +32089,6 @@
      "say": {
       "vi": "Đây là «Góc điểm đầu (°)» (Tools › Bồn chứa API 653).",
       "en": "This is \"First point angle (°)\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chieu-danh-so-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Chiều đánh số",
-    "en": "Numbering direction"
-   },
-   "keys": [
-    "Chiều đánh số",
-    "Numbering direction"
-   ],
-   "answer": {
-    "vi": "«Chiều đánh số» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Numbering direction\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Chiều đánh số",
-     "say": {
-      "vi": "Đây là «Chiều đánh số» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Numbering direction\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -32181,93 +32181,6 @@
    ]
   },
   {
-   "id": "ui-thanh-bon-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Thành bồn",
-    "en": "Shell"
-   },
-   "keys": [
-    "Thành bồn",
-    "Shell"
-   ],
-   "answer": {
-    "vi": "«Thành bồn» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Shell\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Thành bồn",
-     "say": {
-      "vi": "Đây là «Thành bồn» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Shell\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-lun-mep-be-bew-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Lún mép (Be/Bew)",
-    "en": "Edge settlement (Be/Bew)"
-   },
-   "keys": [
-    "Lún mép (Be/Bew)",
-    "Edge settlement (Be/Bew)"
-   ],
-   "answer": {
-    "vi": "«Lún mép (Be/Bew)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Edge settlement (Be/Bew)\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Lún mép (Be/Bew)",
-     "say": {
-      "vi": "Đây là «Lún mép (Be/Bew)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Edge settlement (Be/Bew)\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-lun-cuc-bo-day-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Lún cục bộ đáy",
-    "en": "Localized bottom"
-   },
-   "keys": [
-    "Lún cục bộ đáy",
-    "Localized bottom"
-   ],
-   "answer": {
-    "vi": "«Lún cục bộ đáy» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Localized bottom\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Lún cục bộ đáy",
-     "say": {
-      "vi": "Đây là «Lún cục bộ đáy» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Localized bottom\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-goc-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -32321,64 +32234,6 @@
      "say": {
       "vi": "Đây là «Cao độ ban đầu» (Tools › Bồn chứa API 653).",
       "en": "This is \"Initial elevation\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-moi-han-song-song-co-khong-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Mối hàn song song (có/không)",
-    "en": "Parallel lap weld (yes/no)"
-   },
-   "keys": [
-    "Mối hàn song song (có/không)",
-    "Parallel lap weld (yes/no)"
-   ],
-   "answer": {
-    "vi": "«Mối hàn song song (có/không)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Parallel lap weld (yes/no)\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Mối hàn song song (có/không)",
-     "say": {
-      "vi": "Đây là «Mối hàn song song (có/không)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Parallel lap weld (yes/no)\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-cho-phep-mm-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Cho phép (mm)",
-    "en": "Allowable (mm)"
-   },
-   "keys": [
-    "Cho phép (mm)",
-    "Allowable (mm)"
-   ],
-   "answer": {
-    "vi": "«Cho phép (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Allowable (mm)\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Cho phép (mm)",
-     "say": {
-      "vi": "Đây là «Cho phép (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Allowable (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -32529,64 +32384,6 @@
    ]
   },
   {
-   "id": "ui-lun-mep-dat-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Lún mép đạt",
-    "en": "Edge settlement OK"
-   },
-   "keys": [
-    "Lún mép đạt",
-    "Edge settlement OK"
-   ],
-   "answer": {
-    "vi": "«Lún mép đạt» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Edge settlement OK\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Lún mép đạt",
-     "say": {
-      "vi": "Đây là «Lún mép đạt» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Edge settlement OK\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-lun-day-dat-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "Lún đáy đạt",
-    "en": "Bottom settlement OK"
-   },
-   "keys": [
-    "Lún đáy đạt",
-    "Bottom settlement OK"
-   ],
-   "answer": {
-    "vi": "«Lún đáy đạt» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Bottom settlement OK\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Lún đáy đạt",
-     "say": {
-      "vi": "Đây là «Lún đáy đạt» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Bottom settlement OK\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-can-xem-xet-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -32703,6 +32500,35 @@
    ]
   },
   {
+   "id": "ui-ket-qua-lun-lech-tung-diem-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Kết quả lún lệch từng điểm",
+    "en": "Differential settlement per point"
+   },
+   "keys": [
+    "Kết quả lún lệch từng điểm",
+    "Differential settlement per point"
+   ],
+   "answer": {
+    "vi": "«Kết quả lún lệch từng điểm» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Differential settlement per point\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Kết quả lún lệch từng điểm",
+     "say": {
+      "vi": "Đây là «Kết quả lún lệch từng điểm» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Differential settlement per point\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-mat-nghieng-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -32761,697 +32587,900 @@
    ]
   },
   {
-   "id": "ui-lun-mep-tools-tank-653",
+   "id": "ui-than-bon-thap-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Lún mép",
-    "en": "Edge settlement"
+    "vi": "Thân bồn / tháp",
+    "en": "Tank / tower"
    },
    "keys": [
-    "Lún mép",
-    "Edge settlement"
+    "Thân bồn / tháp",
+    "Tank / tower"
    ],
    "answer": {
-    "vi": "«Lún mép» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Edge settlement\" is on Tools › API 653 tank."
+    "vi": "«Thân bồn / tháp» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Tank / tower\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Lún mép",
+     "text": "Thân bồn / tháp",
      "say": {
-      "vi": "Đây là «Lún mép» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Edge settlement\" (Tools › API 653 tank)."
+      "vi": "Đây là «Thân bồn / tháp» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Tank / tower\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-lun-cuc-bo-day-xa-thanh-tools-tank-653",
+   "id": "ui-duong-kinh-danh-dinh-m-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Lún cục bộ đáy xa thành",
-    "en": "Localized bottom settlement remote from the shell"
+    "vi": "Đường kính danh định (m)",
+    "en": "Nominal diameter (m)"
    },
    "keys": [
-    "Lún cục bộ đáy xa thành",
-    "Localized bottom settlement remote from the shell"
+    "Đường kính danh định (m)",
+    "Nominal diameter (m)"
    ],
    "answer": {
-    "vi": "«Lún cục bộ đáy xa thành» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Localized bottom settlement remote from the shell\" is on Tools › API 653 tank."
+    "vi": "«Đường kính danh định (m)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Nominal diameter (m)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Lún cục bộ đáy xa thành",
+     "text": "Đường kính danh định (m)",
      "say": {
-      "vi": "Đây là «Lún cục bộ đáy xa thành» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Localized bottom settlement remote from the shell\" (Tools › API 653 tank)."
+      "vi": "Đây là «Đường kính danh định (m)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Nominal diameter (m)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-ti-le-tools-tank-653",
+   "id": "ui-chieu-cao-than-h-m-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Tỉ lệ",
-    "en": "Ratio"
+    "vi": "Chiều cao thân H (m)",
+    "en": "Height H (m)"
    },
    "keys": [
-    "Tỉ lệ",
-    "Ratio"
+    "Chiều cao thân H (m)",
+    "Height H (m)"
    ],
    "answer": {
-    "vi": "«Tỉ lệ» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Ratio\" is on Tools › API 653 tank."
+    "vi": "«Chiều cao thân H (m)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Height H (m)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Tỉ lệ",
+     "text": "Chiều cao thân H (m)",
      "say": {
-      "vi": "Đây là «Tỉ lệ» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Ratio\" (Tools › API 653 tank)."
+      "vi": "Đây là «Chiều cao thân H (m)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Height H (m)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-cho-phep-0-37-r-mm-tools-tank-653",
+   "id": "ui-cao-do-chan-z-m-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Cho phép 0,37·R (mm)",
-    "en": "Allowable 0.37·R (mm)"
+    "vi": "Cao độ chân Z₀ (m)",
+    "en": "Base level Z₀ (m)"
    },
    "keys": [
-    "Cho phép 0,37·R (mm)",
-    "Allowable 0.37·R (mm)"
+    "Cao độ chân Z₀ (m)",
+    "Base level Z₀ (m)"
    ],
    "answer": {
-    "vi": "«Cho phép 0,37·R (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Allowable 0.37·R (mm)\" is on Tools › API 653 tank."
+    "vi": "«Cao độ chân Z₀ (m)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Base level Z₀ (m)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Cho phép 0,37·R (mm)",
+     "text": "Cao độ chân Z₀ (m)",
      "say": {
-      "vi": "Đây là «Cho phép 0,37·R (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Allowable 0.37·R (mm)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Cao độ chân Z₀ (m)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Base level Z₀ (m)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-luu-y-tools-tank-653",
+   "id": "ui-tu-dong-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Lưu ý",
-    "en": "Notes"
+    "vi": "tự động",
+    "en": "auto"
    },
    "keys": [
-    "Lưu ý",
-    "Notes"
+    "tự động",
+    "auto"
    ],
    "answer": {
-    "vi": "«Lưu ý» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Notes\" is on Tools › API 653 tank."
+    "vi": "«tự động» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"auto\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Lưu ý",
+     "text": "tự động",
      "say": {
-      "vi": "Đây là «Lưu ý» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Notes\" (Tools › API 653 tank)."
+      "vi": "Đây là «tự động» (Tools › Bồn chứa API 653).",
+      "en": "This is \"auto\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-thang-dung-do-tron-tools-tank-653",
+   "id": "ui-he-toa-do-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Thẳng đứng & độ tròn",
-    "en": "Plumbness & roundness"
+    "vi": "Hệ tọa độ",
+    "en": "Coordinates"
    },
    "keys": [
-    "Thẳng đứng & độ tròn",
-    "Plumbness & roundness"
+    "Hệ tọa độ",
+    "Coordinates"
    ],
    "answer": {
-    "vi": "«Thẳng đứng & độ tròn» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Plumbness & roundness\" is on Tools › API 653 tank."
+    "vi": "«Hệ tọa độ» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Coordinates\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Thẳng đứng & độ tròn",
+     "text": "Hệ tọa độ",
      "say": {
-      "vi": "Đây là «Thẳng đứng & độ tròn» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Plumbness & roundness\" (Tools › API 653 tank)."
+      "vi": "Đây là «Hệ tọa độ» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Coordinates\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-do-cao-h-m-tools-tank-653",
+   "id": "ui-he-toa-do-tools-geoconvert",
+   "kind": "ui",
+   "route": "tools/geoconvert",
+   "role": "all",
+   "title": {
+    "vi": "Hệ tọa độ",
+    "en": "Coordinates"
+   },
+   "keys": [
+    "Hệ tọa độ",
+    "Coordinates"
+   ],
+   "answer": {
+    "vi": "«Hệ tọa độ» nằm ở Tools › AitoGeoConvert.",
+    "en": "\"Coordinates\" is on Tools › AitoGeoConvert."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/geoconvert",
+     "text": "Hệ tọa độ",
+     "say": {
+      "vi": "Đây là «Hệ tọa độ» (Tools › AitoGeoConvert).",
+      "en": "This is \"Coordinates\" (Tools › AitoGeoConvert)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-x-bac-y-dong-vn-2000-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Độ cao h (m)",
-    "en": "Level h (m)"
+    "vi": "X Bắc – Y Đông (VN-2000)",
+    "en": "X north – Y east (VN-2000)"
    },
    "keys": [
-    "Độ cao h (m)",
-    "Level h (m)"
+    "X Bắc – Y Đông (VN-2000)",
+    "X north – Y east (VN-2000)"
    ],
    "answer": {
-    "vi": "«Độ cao h (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Level h (m)\" is on Tools › API 653 tank."
+    "vi": "«X Bắc – Y Đông (VN-2000)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"X north – Y east (VN-2000)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Độ cao h (m)",
+     "text": "X Bắc – Y Đông (VN-2000)",
      "say": {
-      "vi": "Đây là «Độ cao h (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Level h (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «X Bắc – Y Đông (VN-2000)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"X north – Y east (VN-2000)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-khoang-cach-d-mm-tools-tank-653",
+   "id": "ui-x-dong-y-bac-e-n-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Khoảng cách d (mm)",
-    "en": "Distance d (mm)"
+    "vi": "X Đông – Y Bắc (E, N)",
+    "en": "X east – Y north (E, N)"
    },
    "keys": [
-    "Khoảng cách d (mm)",
-    "Distance d (mm)"
+    "X Đông – Y Bắc (E, N)",
+    "X east – Y north (E, N)"
    ],
    "answer": {
-    "vi": "«Khoảng cách d (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Distance d (mm)\" is on Tools › API 653 tank."
+    "vi": "«X Đông – Y Bắc (E, N)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"X east – Y north (E, N)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Khoảng cách d (mm)",
+     "text": "X Đông – Y Bắc (E, N)",
      "say": {
-      "vi": "Đây là «Khoảng cách d (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Distance d (mm)\" (Tools › API 653 tank)."
+      "vi": "Đây là «X Đông – Y Bắc (E, N)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"X east – Y north (E, N)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-r-tham-chieu-m-tools-tank-653",
+   "id": "ui-tieu-chi-do-nghieng-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "R tham chiếu (m)",
-    "en": "Reference R (m)"
+    "vi": "Tiêu chí độ nghiêng",
+    "en": "Tilt criterion"
    },
    "keys": [
-    "R tham chiếu (m)",
-    "Reference R (m)"
+    "Tiêu chí độ nghiêng",
+    "Tilt criterion"
    ],
    "answer": {
-    "vi": "«R tham chiếu (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Reference R (m)\" is on Tools › API 653 tank."
+    "vi": "«Tiêu chí độ nghiêng» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Tilt criterion\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "R tham chiếu (m)",
+     "text": "Tiêu chí độ nghiêng",
      "say": {
-      "vi": "Đây là «R tham chiếu (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Reference R (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Tiêu chí độ nghiêng» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Tilt criterion\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-tieu-chi-thang-dung-tools-tank-653",
+   "id": "ui-api-650-moi-xay-lai-h-200-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Tiêu chí thẳng đứng",
-    "en": "Plumbness criterion"
-   },
-   "keys": [
-    "Tiêu chí thẳng đứng",
-    "Plumbness criterion"
-   ],
-   "answer": {
-    "vi": "«Tiêu chí thẳng đứng» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Plumbness criterion\" is on Tools › API 653 tank."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/tank-653",
-     "text": "Tiêu chí thẳng đứng",
-     "say": {
-      "vi": "Đây là «Tiêu chí thẳng đứng» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Plumbness criterion\" (Tools › API 653 tank)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-api-650-bon-moi-xay-lai-h-200-tools-tank-653",
-   "kind": "ui",
-   "route": "tools/tank-653",
-   "role": "all",
-   "title": {
-    "vi": "API 650 – bồn mới/xây lại (H/200)",
+    "vi": "API 650 – mới/xây lại (H/200)",
     "en": "API 650 – new/reconstructed (H/200)"
    },
    "keys": [
-    "API 650 – bồn mới/xây lại (H/200)",
+    "API 650 – mới/xây lại (H/200)",
     "API 650 – new/reconstructed (H/200)"
    ],
    "answer": {
-    "vi": "«API 650 – bồn mới/xây lại (H/200)» nằm ở Tools › Bồn chứa API 653.",
+    "vi": "«API 650 – mới/xây lại (H/200)» nằm ở Tools › Bồn chứa API 653.",
     "en": "\"API 650 – new/reconstructed (H/200)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "API 650 – bồn mới/xây lại (H/200)",
+     "text": "API 650 – mới/xây lại (H/200)",
      "say": {
-      "vi": "Đây là «API 650 – bồn mới/xây lại (H/200)» (Tools › Bồn chứa API 653).",
+      "vi": "Đây là «API 650 – mới/xây lại (H/200)» (Tools › Bồn chứa API 653).",
       "en": "This is \"API 650 – new/reconstructed (H/200)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-chu-vi-tham-chieu-m-tools-tank-653",
+   "id": "ui-tu-nhap-h-n-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Chu vi tham chiếu (m)",
-    "en": "Reference circumference (m)"
+    "vi": "Tự nhập H/N",
+    "en": "Custom H/N"
    },
    "keys": [
-    "Chu vi tham chiếu (m)",
-    "Reference circumference (m)"
+    "Tự nhập H/N",
+    "Custom H/N"
    ],
    "answer": {
-    "vi": "«Chu vi tham chiếu (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Reference circumference (m)\" is on Tools › API 653 tank."
+    "vi": "«Tự nhập H/N» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Custom H/N\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Chu vi tham chiếu (m)",
+     "text": "Tự nhập H/N",
      "say": {
-      "vi": "Đây là «Chu vi tham chiếu (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Reference circumference (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Tự nhập H/N» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Custom H/N\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-nghieng-lon-nhat-gioi-han-tools-tank-653",
+   "id": "ui-phuong-phap-chinh-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Nghiêng lớn nhất / giới hạn",
-    "en": "Largest lean / limit"
+    "vi": "Phương pháp chính",
+    "en": "Main method"
    },
    "keys": [
-    "Nghiêng lớn nhất / giới hạn",
-    "Largest lean / limit"
+    "Phương pháp chính",
+    "Main method"
    ],
    "answer": {
-    "vi": "«Nghiêng lớn nhất / giới hạn» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Largest lean / limit\" is on Tools › API 653 tank."
+    "vi": "«Phương pháp chính» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Main method\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Nghiêng lớn nhất / giới hạn",
+     "text": "Phương pháp chính",
      "say": {
-      "vi": "Đây là «Nghiêng lớn nhất / giới hạn» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Largest lean / limit\" (Tools › API 653 tank)."
+      "vi": "Đây là «Phương pháp chính» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Main method\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-lech-ban-kinh-lon-nhat-tools-tank-653",
+   "id": "ui-kasa-dai-so-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Lệch bán kính lớn nhất",
-    "en": "Largest radius deviation"
+    "vi": "Kåsa (đại số)",
+    "en": "Kåsa (algebraic)"
    },
    "keys": [
-    "Lệch bán kính lớn nhất",
-    "Largest radius deviation"
+    "Kåsa (đại số)",
+    "Kåsa (algebraic)"
    ],
    "answer": {
-    "vi": "«Lệch bán kính lớn nhất» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Largest radius deviation\" is on Tools › API 653 tank."
+    "vi": "«Kåsa (đại số)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Kåsa (algebraic)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Lệch bán kính lớn nhất",
+     "text": "Kåsa (đại số)",
      "say": {
-      "vi": "Đây là «Lệch bán kính lớn nhất» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Largest radius deviation\" (Tools › API 653 tank)."
+      "vi": "Đây là «Kåsa (đại số)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Kåsa (algebraic)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-nghieng-mm-tools-tank-653",
+   "id": "ui-pratt-dai-so-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Nghiêng (mm)",
-    "en": "Lean (mm)"
+    "vi": "Pratt (đại số)",
+    "en": "Pratt (algebraic)"
    },
    "keys": [
-    "Nghiêng (mm)",
-    "Lean (mm)"
+    "Pratt (đại số)",
+    "Pratt (algebraic)"
    ],
    "answer": {
-    "vi": "«Nghiêng (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Lean (mm)\" is on Tools › API 653 tank."
+    "vi": "«Pratt (đại số)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Pratt (algebraic)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Nghiêng (mm)",
+     "text": "Pratt (đại số)",
      "say": {
-      "vi": "Đây là «Nghiêng (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Lean (mm)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Pratt (đại số)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Pratt (algebraic)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-dinh-m-tools-tank-653",
+   "id": "ui-taubin-dai-so-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Đỉnh (m)",
-    "en": "Top (m)"
+    "vi": "Taubin (đại số)",
+    "en": "Taubin (algebraic)"
    },
    "keys": [
-    "Đỉnh (m)",
-    "Top (m)"
+    "Taubin (đại số)",
+    "Taubin (algebraic)"
    ],
    "answer": {
-    "vi": "«Đỉnh (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Top (m)\" is on Tools › API 653 tank."
+    "vi": "«Taubin (đại số)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Taubin (algebraic)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Đỉnh (m)",
+     "text": "Taubin (đại số)",
      "say": {
-      "vi": "Đây là «Đỉnh (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Top (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Taubin (đại số)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Taubin (algebraic)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-chan-m-tools-tank-653",
+   "id": "ui-binh-phuong-nho-nhat-hinh-hoc-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Chân (m)",
-    "en": "Bottom (m)"
+    "vi": "Bình phương nhỏ nhất hình học",
+    "en": "Geometric least squares"
    },
    "keys": [
-    "Chân (m)",
-    "Bottom (m)"
+    "Bình phương nhỏ nhất hình học",
+    "Geometric least squares"
    ],
    "answer": {
-    "vi": "«Chân (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Bottom (m)\" is on Tools › API 653 tank."
+    "vi": "«Bình phương nhỏ nhất hình học» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Geometric least squares\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Chân (m)",
+     "text": "Bình phương nhỏ nhất hình học",
      "say": {
-      "vi": "Đây là «Chân (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Bottom (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Bình phương nhỏ nhất hình học» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Geometric least squares\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-thang-dung-tools-tank-653",
+   "id": "ui-binh-phuong-nho-nhat-ben-vung-tukey-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Thẳng đứng",
-    "en": "Plumbness"
+    "vi": "Bình phương nhỏ nhất bền vững (Tukey)",
+    "en": "Robust least squares (Tukey)"
    },
    "keys": [
-    "Thẳng đứng",
-    "Plumbness"
+    "Bình phương nhỏ nhất bền vững (Tukey)",
+    "Robust least squares (Tukey)"
    ],
    "answer": {
-    "vi": "«Thẳng đứng» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Plumbness\" is on Tools › API 653 tank."
+    "vi": "«Bình phương nhỏ nhất bền vững (Tukey)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Robust least squares (Tukey)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Thẳng đứng",
+     "text": "Bình phương nhỏ nhất bền vững (Tukey)",
      "say": {
-      "vi": "Đây là «Thẳng đứng» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Plumbness\" (Tools › API 653 tank)."
+      "vi": "Đây là «Bình phương nhỏ nhất bền vững (Tukey)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Robust least squares (Tukey)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-do-tron-tools-tank-653",
+   "id": "ui-binh-sai-dong-thoi-moi-diem-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Độ tròn",
-    "en": "Roundness"
+    "vi": "Bình sai đồng thời mọi điểm",
+    "en": "Joint adjustment of all points"
    },
    "keys": [
-    "Độ tròn",
-    "Roundness"
+    "Bình sai đồng thời mọi điểm",
+    "Joint adjustment of all points"
    ],
    "answer": {
-    "vi": "«Độ tròn» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Roundness\" is on Tools › API 653 tank."
+    "vi": "«Bình sai đồng thời mọi điểm» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Joint adjustment of all points\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Độ tròn",
+     "text": "Bình sai đồng thời mọi điểm",
      "say": {
-      "vi": "Đây là «Độ tròn» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Roundness\" (Tools › API 653 tank)."
+      "vi": "Đây là «Bình sai đồng thời mọi điểm» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Joint adjustment of all points\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-do-o-van-lon-nhat-tools-tank-653",
+   "id": "ui-tam-vong-dinh-vong-chan-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Độ ô-van lớn nhất",
+    "vi": "Tâm vòng đỉnh – vòng chân",
+    "en": "Top ring – bottom ring centre"
+   },
+   "keys": [
+    "Tâm vòng đỉnh – vòng chân",
+    "Top ring – bottom ring centre"
+   ],
+   "answer": {
+    "vi": "«Tâm vòng đỉnh – vòng chân» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Top ring – bottom ring centre\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Tâm vòng đỉnh – vòng chân",
+     "say": {
+      "vi": "Đây là «Tâm vòng đỉnh – vòng chân» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Top ring – bottom ring centre\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-nghieng-truc-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Độ nghiêng trục",
+    "en": "Axis tilt"
+   },
+   "keys": [
+    "Độ nghiêng trục",
+    "Axis tilt"
+   ],
+   "answer": {
+    "vi": "«Độ nghiêng trục» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Axis tilt\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Độ nghiêng trục",
+     "say": {
+      "vi": "Đây là «Độ nghiêng trục» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Axis tilt\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dinh-lech-gioi-han-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Đỉnh lệch / giới hạn",
+    "en": "Top offset / limit"
+   },
+   "keys": [
+    "Đỉnh lệch / giới hạn",
+    "Top offset / limit"
+   ],
+   "answer": {
+    "vi": "«Đỉnh lệch / giới hạn» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Top offset / limit\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Đỉnh lệch / giới hạn",
+     "say": {
+      "vi": "Đây là «Đỉnh lệch / giới hạn» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Top offset / limit\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-cong-truc-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Độ cong trục",
+    "en": "Axis straightness"
+   },
+   "keys": [
+    "Độ cong trục",
+    "Axis straightness"
+   ],
+   "answer": {
+    "vi": "«Độ cong trục» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Axis straightness\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Độ cong trục",
+     "say": {
+      "vi": "Đây là «Độ cong trục» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Axis straightness\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loi-lom-lon-nhat-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lồi / lõm lớn nhất",
+    "en": "Largest bulge / dent"
+   },
+   "keys": [
+    "Lồi / lõm lớn nhất",
+    "Largest bulge / dent"
+   ],
+   "answer": {
+    "vi": "«Lồi / lõm lớn nhất» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Largest bulge / dent\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lồi / lõm lớn nhất",
+     "say": {
+      "vi": "Đây là «Lồi / lõm lớn nhất» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Largest bulge / dent\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-o-van-lon-nhat-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Ô-van lớn nhất",
     "en": "Largest ovality"
    },
    "keys": [
-    "Độ ô-van lớn nhất",
+    "Ô-van lớn nhất",
     "Largest ovality"
    ],
    "answer": {
-    "vi": "«Độ ô-van lớn nhất» nằm ở Tools › Bồn chứa API 653.",
+    "vi": "«Ô-van lớn nhất» nằm ở Tools › Bồn chứa API 653.",
     "en": "\"Largest ovality\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Độ ô-van lớn nhất",
+     "text": "Ô-van lớn nhất",
      "say": {
-      "vi": "Đây là «Độ ô-van lớn nhất» (Tools › Bồn chứa API 653).",
+      "vi": "Đây là «Ô-van lớn nhất» (Tools › Bồn chứa API 653).",
       "en": "This is \"Largest ovality\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-meo-lon-nhat-da-loai-lech-tam-tools-tank-653",
+   "id": "ui-diem-can-kiem-tra-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Méo lớn nhất (đã loại lệch tâm)",
-    "en": "Largest distortion (offset removed)"
+    "vi": "Điểm cần kiểm tra",
+    "en": "Points to re-check"
    },
    "keys": [
-    "Méo lớn nhất (đã loại lệch tâm)",
-    "Largest distortion (offset removed)"
+    "Điểm cần kiểm tra",
+    "Points to re-check"
    ],
    "answer": {
-    "vi": "«Méo lớn nhất (đã loại lệch tâm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Largest distortion (offset removed)\" is on Tools › API 653 tank."
+    "vi": "«Điểm cần kiểm tra» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Points to re-check\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Méo lớn nhất (đã loại lệch tâm)",
+     "text": "Điểm cần kiểm tra",
      "say": {
-      "vi": "Đây là «Méo lớn nhất (đã loại lệch tâm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Largest distortion (offset removed)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Điểm cần kiểm tra» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Points to re-check\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-do-nghieng-than-bon-va-do-meo-tools-tank-653",
+   "id": "ui-vong-vuot-dung-sai-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Độ nghiêng thân bồn và độ méo",
-    "en": "Shell tilt and distortion"
+    "vi": "Vòng vượt dung sai",
+    "en": "Rings beyond tolerance"
    },
    "keys": [
-    "Độ nghiêng thân bồn và độ méo",
-    "Shell tilt and distortion"
+    "Vòng vượt dung sai",
+    "Rings beyond tolerance"
    ],
    "answer": {
-    "vi": "«Độ nghiêng thân bồn và độ méo» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Shell tilt and distortion\" is on Tools › API 653 tank."
+    "vi": "«Vòng vượt dung sai» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Rings beyond tolerance\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Độ nghiêng thân bồn và độ méo",
+     "text": "Vòng vượt dung sai",
      "say": {
-      "vi": "Đây là «Độ nghiêng thân bồn và độ méo» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Shell tilt and distortion\" (Tools › API 653 tank)."
+      "vi": "Đây là «Vòng vượt dung sai» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Rings beyond tolerance\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-tram-tools-tank-653",
+   "id": "ui-do-nghieng-truc-theo-cac-phuong-phap-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Số trạm",
-    "en": "Stations"
+    "vi": "Độ nghiêng trục theo các phương pháp",
+    "en": "Axis tilt by method"
    },
    "keys": [
-    "Số trạm",
-    "Stations"
+    "Độ nghiêng trục theo các phương pháp",
+    "Axis tilt by method"
    ],
    "answer": {
-    "vi": "«Số trạm» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Stations\" is on Tools › API 653 tank."
+    "vi": "«Độ nghiêng trục theo các phương pháp» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Axis tilt by method\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Số trạm",
+     "text": "Độ nghiêng trục theo các phương pháp",
      "say": {
-      "vi": "Đây là «Số trạm» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Stations\" (Tools › API 653 tank)."
+      "vi": "Đây là «Độ nghiêng trục theo các phương pháp» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Axis tilt by method\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-r-khop-m-tools-tank-653",
+   "id": "ui-dinh-lech-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "R khớp (m)",
-    "en": "Fitted R (m)"
+    "vi": "Đỉnh lệch (mm)",
+    "en": "Top offset (mm)"
    },
    "keys": [
-    "R khớp (m)",
-    "Fitted R (m)"
+    "Đỉnh lệch (mm)",
+    "Top offset (mm)"
    ],
    "answer": {
-    "vi": "«R khớp (m)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Fitted R (m)\" is on Tools › API 653 tank."
+    "vi": "«Đỉnh lệch (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Top offset (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "R khớp (m)",
+     "text": "Đỉnh lệch (mm)",
      "say": {
-      "vi": "Đây là «R khớp (m)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Fitted R (m)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Đỉnh lệch (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Top offset (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-co-y-nghia-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "có ý nghĩa",
+    "en": "significant"
+   },
+   "keys": [
+    "có ý nghĩa",
+    "significant"
+   ],
+   "answer": {
+    "vi": "«có ý nghĩa» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"significant\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "có ý nghĩa",
+     "say": {
+      "vi": "Đây là «có ý nghĩa» (Tools › Bồn chứa API 653).",
+      "en": "This is \"significant\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-y-nghia-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "không ý nghĩa",
+    "en": "not significant"
+   },
+   "keys": [
+    "không ý nghĩa",
+    "not significant"
+   ],
+   "answer": {
+    "vi": "«không ý nghĩa» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"not significant\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "không ý nghĩa",
+     "say": {
+      "vi": "Đây là «không ý nghĩa» (Tools › Bồn chứa API 653).",
+      "en": "This is \"not significant\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -33463,15 +33492,15 @@
    "role": "all",
    "title": {
     "vi": "Lệch tâm (mm)",
-    "en": "Centre offset (mm)"
+    "en": "Offset (mm)"
    },
    "keys": [
     "Lệch tâm (mm)",
-    "Centre offset (mm)"
+    "Offset (mm)"
    ],
    "answer": {
     "vi": "«Lệch tâm (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Centre offset (mm)\" is on Tools › API 653 tank."
+    "en": "\"Offset (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
@@ -33480,94 +33509,297 @@
      "text": "Lệch tâm (mm)",
      "say": {
       "vi": "Đây là «Lệch tâm (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Centre offset (mm)\" (Tools › API 653 tank)."
+      "en": "This is \"Offset (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-huong-tools-tank-653",
+   "id": "ui-lech-truc-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Hướng (°)",
-    "en": "Direction (°)"
+    "vi": "Lệch trục (mm)",
+    "en": "Off axis (mm)"
    },
    "keys": [
-    "Hướng (°)",
-    "Direction (°)"
+    "Lệch trục (mm)",
+    "Off axis (mm)"
    ],
    "answer": {
-    "vi": "«Hướng (°)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Direction (°)\" is on Tools › API 653 tank."
+    "vi": "«Lệch trục (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Off axis (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Hướng (°)",
+     "text": "Lệch trục (mm)",
      "say": {
-      "vi": "Đây là «Hướng (°)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Direction (°)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Lệch trục (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Off axis (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-truc-lon-tools-tank-653",
+   "id": "ui-o-van-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Trục lớn (°)",
-    "en": "Major axis (°)"
+    "vi": "Ô-van (mm)",
+    "en": "Ovality (mm)"
    },
    "keys": [
-    "Trục lớn (°)",
-    "Major axis (°)"
+    "Ô-van (mm)",
+    "Ovality (mm)"
    ],
    "answer": {
-    "vi": "«Trục lớn (°)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Major axis (°)\" is on Tools › API 653 tank."
+    "vi": "«Ô-van (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Ovality (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Trục lớn (°)",
+     "text": "Ô-van (mm)",
      "say": {
-      "vi": "Đây là «Trục lớn (°)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Major axis (°)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Ô-van (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Ovality (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-meo-max-mm-tools-tank-653",
+   "id": "ui-loi-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Méo max (mm)",
-    "en": "Max distortion (mm)"
+    "vi": "Lồi (mm)",
+    "en": "Bulge (mm)"
    },
    "keys": [
-    "Méo max (mm)",
-    "Max distortion (mm)"
+    "Lồi (mm)",
+    "Bulge (mm)"
    ],
    "answer": {
-    "vi": "«Méo max (mm)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Max distortion (mm)\" is on Tools › API 653 tank."
+    "vi": "«Lồi (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Bulge (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Méo max (mm)",
+     "text": "Lồi (mm)",
      "say": {
-      "vi": "Đây là «Méo max (mm)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Max distortion (mm)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Lồi (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Bulge (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lom-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lõm (mm)",
+    "en": "Dent (mm)"
+   },
+   "keys": [
+    "Lõm (mm)",
+    "Dent (mm)"
+   ],
+   "answer": {
+    "vi": "«Lõm (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Dent (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lõm (mm)",
+     "say": {
+      "vi": "Đây là «Lõm (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Dent (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-quy-dao-tam-cac-vong-mat-bang-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Quỹ đạo tâm các vòng (mặt bằng)",
+    "en": "Ring centre track (plan)"
+   },
+   "keys": [
+    "Quỹ đạo tâm các vòng (mặt bằng)",
+    "Ring centre track (plan)"
+   ],
+   "answer": {
+    "vi": "«Quỹ đạo tâm các vòng (mặt bằng)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Ring centre track (plan)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Quỹ đạo tâm các vòng (mặt bằng)",
+     "say": {
+      "vi": "Đây là «Quỹ đạo tâm các vòng (mặt bằng)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Ring centre track (plan)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chi-tiet-vong-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Chi tiết vòng",
+    "en": "Ring detail"
+   },
+   "keys": [
+    "Chi tiết vòng",
+    "Ring detail"
+   ],
+   "answer": {
+    "vi": "«Chi tiết vòng» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Ring detail\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Chi tiết vòng",
+     "say": {
+      "vi": "Đây là «Chi tiết vòng» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Ring detail\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trung-phuong-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Trung phương (mm)",
+    "en": "RMS (mm)"
+   },
+   "keys": [
+    "Trung phương (mm)",
+    "RMS (mm)"
+   ],
+   "answer": {
+    "vi": "«Trung phương (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"RMS (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Trung phương (mm)",
+     "say": {
+      "vi": "Đây là «Trung phương (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"RMS (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tam-lech-bpnn-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Tâm lệch BPNN (mm)",
+    "en": "Centre vs LSQ (mm)"
+   },
+   "keys": [
+    "Tâm lệch BPNN (mm)",
+    "Centre vs LSQ (mm)"
+   ],
+   "answer": {
+    "vi": "«Tâm lệch BPNN (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Centre vs LSQ (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Tâm lệch BPNN (mm)",
+     "say": {
+      "vi": "Đây là «Tâm lệch BPNN (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Centre vs LSQ (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-r-lech-bpnn-mm-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "R lệch BPNN (mm)",
+    "en": "R vs LSQ (mm)"
+   },
+   "keys": [
+    "R lệch BPNN (mm)",
+    "R vs LSQ (mm)"
+   ],
+   "answer": {
+    "vi": "«R lệch BPNN (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"R vs LSQ (mm)\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "R lệch BPNN (mm)",
+     "say": {
+      "vi": "Đây là «R lệch BPNN (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"R vs LSQ (mm)\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loi-lom-tung-diem-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lồi lõm từng điểm",
+    "en": "Bulge/dent per point"
+   },
+   "keys": [
+    "Lồi lõm từng điểm",
+    "Bulge/dent per point"
+   ],
+   "answer": {
+    "vi": "«Lồi lõm từng điểm» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Bulge/dent per point\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lồi lõm từng điểm",
+     "say": {
+      "vi": "Đây là «Lồi lõm từng điểm» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Bulge/dent per point\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -33602,117 +33834,175 @@
    ]
   },
   {
-   "id": "ui-o-van-co-y-nghia-tools-tank-653",
+   "id": "ui-so-danh-dinh-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Ô-van có ý nghĩa",
-    "en": "Ovality significant"
+    "vi": "So danh định (mm)",
+    "en": "vs nominal (mm)"
    },
    "keys": [
-    "Ô-van có ý nghĩa",
-    "Ovality significant"
+    "So danh định (mm)",
+    "vs nominal (mm)"
    ],
    "answer": {
-    "vi": "«Ô-van có ý nghĩa» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Ovality significant\" is on Tools › API 653 tank."
+    "vi": "«So danh định (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"vs nominal (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Ô-van có ý nghĩa",
+     "text": "So danh định (mm)",
      "say": {
-      "vi": "Đây là «Ô-van có ý nghĩa» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Ovality significant\" (Tools › API 653 tank)."
+      "vi": "Đây là «So danh định (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"vs nominal (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-can-kiem-tra-tools-tank-653",
+   "id": "ui-cuc-bo-mm-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Cần kiểm tra",
-    "en": "Re-check"
+    "vi": "Cục bộ (mm)",
+    "en": "Local (mm)"
    },
    "keys": [
-    "Cần kiểm tra",
-    "Re-check"
+    "Cục bộ (mm)",
+    "Local (mm)"
    ],
    "answer": {
-    "vi": "«Cần kiểm tra» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Re-check\" is on Tools › API 653 tank."
+    "vi": "«Cục bộ (mm)» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Local (mm)\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Cần kiểm tra",
+     "text": "Cục bộ (mm)",
      "say": {
-      "vi": "Đây là «Cần kiểm tra» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Re-check\" (Tools › API 653 tank)."
+      "vi": "Đây là «Cục bộ (mm)» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Local (mm)\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-doc-can-kiem-tra-lai-tools-tank-653",
+   "id": "ui-phan-du-chuan-hoa-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Số đọc cần kiểm tra lại",
-    "en": "Readings to re-check"
+    "vi": "Phần dư chuẩn hóa",
+    "en": "Std. residual"
    },
    "keys": [
-    "Số đọc cần kiểm tra lại",
-    "Readings to re-check"
+    "Phần dư chuẩn hóa",
+    "Std. residual"
    ],
    "answer": {
-    "vi": "«Số đọc cần kiểm tra lại» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Readings to re-check\" is on Tools › API 653 tank."
+    "vi": "«Phần dư chuẩn hóa» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Std. residual\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Số đọc cần kiểm tra lại",
+     "text": "Phần dư chuẩn hóa",
      "say": {
-      "vi": "Đây là «Số đọc cần kiểm tra lại» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Readings to re-check\" (Tools › API 653 tank)."
+      "vi": "Đây là «Phần dư chuẩn hóa» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Std. residual\" (Tools › API 653 tank)."
      }
     }
    ]
   },
   {
-   "id": "ui-hinh-dang-cac-vong-meo-phong-dai-tools-tank-653",
+   "id": "ui-trong-so-tukey-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
    "role": "all",
    "title": {
-    "vi": "Hình dạng các vòng (méo phóng đại)",
-    "en": "Ring shapes (distortion exaggerated)"
+    "vi": "Trọng số Tukey",
+    "en": "Tukey weight"
    },
    "keys": [
-    "Hình dạng các vòng (méo phóng đại)",
-    "Ring shapes (distortion exaggerated)"
+    "Trọng số Tukey",
+    "Tukey weight"
    ],
    "answer": {
-    "vi": "«Hình dạng các vòng (méo phóng đại)» nằm ở Tools › Bồn chứa API 653.",
-    "en": "\"Ring shapes (distortion exaggerated)\" is on Tools › API 653 tank."
+    "vi": "«Trọng số Tukey» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Tukey weight\" is on Tools › API 653 tank."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools/tank-653",
-     "text": "Hình dạng các vòng (méo phóng đại)",
+     "text": "Trọng số Tukey",
      "say": {
-      "vi": "Đây là «Hình dạng các vòng (méo phóng đại)» (Tools › Bồn chứa API 653).",
-      "en": "This is \"Ring shapes (distortion exaggerated)\" (Tools › API 653 tank)."
+      "vi": "Đây là «Trọng số Tukey» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Tukey weight\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-lai-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "kiểm tra lại",
+    "en": "re-check"
+   },
+   "keys": [
+    "kiểm tra lại",
+    "re-check"
+   ],
+   "answer": {
+    "vi": "«kiểm tra lại» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"re-check\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "kiểm tra lại",
+     "say": {
+      "vi": "Đây là «kiểm tra lại» (Tools › Bồn chứa API 653).",
+      "en": "This is \"re-check\" (Tools › API 653 tank)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-luu-y-tools-tank-653",
+   "kind": "ui",
+   "route": "tools/tank-653",
+   "role": "all",
+   "title": {
+    "vi": "Lưu ý",
+    "en": "Notes"
+   },
+   "keys": [
+    "Lưu ý",
+    "Notes"
+   ],
+   "answer": {
+    "vi": "«Lưu ý» nằm ở Tools › Bồn chứa API 653.",
+    "en": "\"Notes\" is on Tools › API 653 tank."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/tank-653",
+     "text": "Lưu ý",
+     "say": {
+      "vi": "Đây là «Lưu ý» (Tools › Bồn chứa API 653).",
+      "en": "This is \"Notes\" (Tools › API 653 tank)."
      }
     }
    ]
@@ -33742,35 +34032,6 @@
      "say": {
       "vi": "Đây là «Chọn tệp» (Tools › AitoGeoConvert).",
       "en": "This is \"Choose files\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-he-toa-do-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Hệ tọa độ",
-    "en": "Coordinate systems"
-   },
-   "keys": [
-    "Hệ tọa độ",
-    "Coordinate systems"
-   ],
-   "answer": {
-    "vi": "«Hệ tọa độ» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Coordinate systems\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Hệ tọa độ",
-     "say": {
-      "vi": "Đây là «Hệ tọa độ» (Tools › AitoGeoConvert).",
-      "en": "This is \"Coordinate systems\" (Tools › AitoGeoConvert)."
      }
     }
    ]
@@ -38468,10 +38729,6 @@
      "en": "Hyperbolic · Asaoka (real reading pairs, anchored at the last reading) · Terzaghi: final settlement, Cv, time to 90 %. Advanced forecast: Gompertz, ARX, Kalman, ML, consolidation with load history."
     },
     {
-     "vi": "API 653 Phụ lục B: số điểm đo, đường cosin tối ưu (R² ≥ 0,9), lún lệch Si/Smax, lún mép Be/Bew, lún cục bộ đáy; độ thẳng đứng, độ tròn thành bồn – báo cáo kiểu Leica Cyclone 3DR.",
-     "en": "API 653 Annex B: survey points, optimum cosine curve (R² ≥ 0.9), Si vs Smax, edge settlement Be/Bew, localized bottom settlement; shell plumbness and roundness – Leica Cyclone 3DR-style report."
-    },
-    {
      "vi": "Dán trực tiếp từ Excel (mỗi dòng một bản ghi, các cột cách nhau bằng tab, chấm phẩy hoặc khoảng trắng). Dòng tiêu đề được bỏ qua.",
      "en": "Paste straight from Excel (one record per line, columns separated by tab, semicolon or spaces). A header line is skipped."
     },
@@ -38848,6 +39105,14 @@
      "en": "Data is saved as a draft in this browser only (never sent to the server)."
     },
     {
+     "vi": "Chưa có số liệu.",
+     "en": "No data yet."
+    },
+    {
+     "vi": "Độ nghiêng & lồi lõm (tọa độ các vòng)",
+     "en": "Tilt & bulges (ring coordinates)"
+    },
+    {
      "vi": "Không rõ (30 ksi – API 653 4.3.3)",
      "en": "Unknown (30 ksi – API 653 4.3.3)"
     },
@@ -38864,52 +39129,64 @@
      "en": "Shell base elevations (bottom plate projection) around the circumference. Empty angle = equal spacing. Initial elevations for all points → evaluate settlement."
     },
     {
-     "vi": "Vùng lún mép: R – bề rộng từ thành tới điểm gãy (m), B – độ lún mép (mm). Mối hàn chồng gần song song (±20°) với thành → Bew (Hình B.11), ngược lại Be (Hình B.12). Giới hạn cho phép tra đồ thị rồi nhập.",
-     "en": "Edge settlement areas: R – width from shell to breakover point (m), B – edge settlement (mm). Lap weld essentially parallel (±20°) to the shell → Bew (Figure B.11), otherwise Be (Figure B.12). Read the allowable from the figure and enter it."
-    },
-    {
-     "vi": "Vùng lõm/phồng đáy xa thành: R – bán kính vòng tròn nội tiếp (m), B – độ lõm/phồng (mm). Giới hạn BB = 0,37·R (B in, R ft).",
-     "en": "Bottom depressions/bulges remote from the shell: R – inscribed circle radius (m), B – depth/height (mm). Limit BB = 0.37·R (B in, R ft)."
+     "vi": "Tọa độ các điểm đo trên vỏ theo từng vòng (máy toàn đạc không gương, quét 3D…). Mỗi vòng ≥ 3 điểm trải quanh chu vi, nên ≥ 8. Cột Vòng để trống cho mọi điểm → tự gộp vòng theo cao độ Z (chênh ≤ 0,3 m).",
+     "en": "Coordinates of points on the shell, ring by ring (reflectorless total station, 3D scan…). Each ring ≥ 3 points around the circumference, ≥ 8 recommended. Ring column empty for all points → rings grouped by Z (within 0.3 m)."
     },
     {
      "vi": "Nhập góc cho mọi điểm hoặc để trống tất cả",
      "en": "Enter angles for all points or leave all empty"
     },
     {
-     "vi": "Chưa có số liệu đo lún.",
-     "en": "No settlement data entered."
+     "vi": "Nhập tên vòng cho mọi điểm hoặc để trống tất cả",
+     "en": "Name the ring of every point or leave all empty"
     },
     {
      "vi": "Nhập đường kính D và chiều cao thành H.",
      "en": "Enter diameter D and shell height H."
     },
     {
-     "vi": "Cao độ đo và mặt nghiêng (đường cosin tối ưu) – như Leica Cyclone 3DR",
-     "en": "Measured values and tilt plane (optimum cosine curve) – as Leica Cyclone 3DR"
+     "vi": "Cao độ đo và mặt nghiêng (đường cosin tối ưu)",
+     "en": "Measured values and tilt plane (optimum cosine curve)"
     },
     {
-     "vi": "Kết quả lún lệch từng điểm (Differential Settlements)",
-     "en": "Differential settlement per point"
+     "vi": "API 653 – đang vận hành (H/100, ≤ 5 in)",
+     "en": "API 653 – in service (H/100, ≤ 5 in)"
     },
     {
-     "vi": "API 653 – bồn đang vận hành (H/100, ≤ 5 in)",
-     "en": "API 653 – in-service tank (H/100, ≤ 5 in)"
+     "vi": "Tâm các vòng – BPNN có trọng số",
+     "en": "Ring centres – weighted LSQ"
     },
     {
-     "vi": "Độ thẳng đứng và độ tròn theo trạm",
-     "en": "Plumbness and roundness per station"
+     "vi": "Cả 6 phương pháp đều được tính để so sánh; phương pháp chính dùng cho tâm, độ nghiêng và lồi lõm.",
+     "en": "All 6 methods are computed for comparison; the main method drives centres, tilt and bulges."
     },
     {
-     "vi": "Nghiêng thân bồn (đỉnh lệch / giới hạn)",
-     "en": "Shell tilt (top offset / limit)"
+     "vi": "Tâm và bán kính các vòng tròn nội suy",
+     "en": "Centres and radii of the fitted circles"
     },
     {
-     "vi": "Phần dư chuẩn hóa > 2,5: có thể là số đọc thô hoặc lồi/lõm cục bộ thật – kiểm tra lại tại hiện trường (phần mềm không tự loại).",
-     "en": "Standardized residual > 2.5: a blunder or a real local bulge/dent – re-check in the field (not removed automatically)."
+     "vi": "Tâm vòng so với tâm vòng thấp nhất (mm), 0° Bắc ở trên; vòng tròn nét đứt = giới hạn đỉnh lệch.",
+     "en": "Ring centres relative to the lowest ring centre (mm), 0° north at the top; dashed circle = top offset limit."
     },
     {
-     "vi": "Vòng tròn mờ: tròn lý tưởng; đường màu: hình dạng đo được sau khi loại lệch tâm, độ méo phóng đại để dễ thấy.",
-     "en": "Faint circle: ideal round; coloured lines: measured shape after removing the centre offset, distortion exaggerated for visibility."
+     "vi": "Hình dạng các vòng (lồi lõm phóng đại)",
+     "en": "Ring shapes (bulges exaggerated)"
+    },
+    {
+     "vi": "Vòng tròn mờ: vòng tròn khớp; đường màu: độ lệch hướng kính từng điểm (+ lồi ra, − lõm vào), phóng đại.",
+     "en": "Faint circle: fitted circle; coloured lines: radial deviation per point (+ outward, − inward), exaggerated."
+    },
+    {
+     "vi": "Bản đồ lồi lõm vỏ trải phẳng (mm)",
+     "en": "Unrolled shell bulge/dent map (mm)"
+    },
+    {
+     "vi": "Hàng trên là vòng cao nhất; cột theo phương vị. Cam: lồi ra ngoài, xanh lam: lõm vào trong, đậm dần tới dung sai, đỏ: vượt dung sai bán kính.",
+     "en": "Top row is the highest ring; columns by azimuth. Orange: outward, blue: inward, darker towards the tolerance, red: beyond the radius tolerance."
+    },
+    {
+     "vi": "So sánh các phương pháp ước lượng vòng tròn",
+     "en": "Comparison of circle-fitting methods"
     }
    ]
   },

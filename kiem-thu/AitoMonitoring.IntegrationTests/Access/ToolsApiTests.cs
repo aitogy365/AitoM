@@ -106,22 +106,26 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var pspdf = await c.PostAsJsonAsync("/api/v1/tools/plan-fixed/report?format=pdf", PlanSlope());
         Assert.Equal(HttpStatusCode.OK, pspdf.StatusCode);
 
-        // API 653: lún thành (nghiêng phẳng thuần), lún mép, lún đáy, thẳng đứng/độ tròn; cao độ nhập mm
+        // API 653 (2 thẻ, 04/12/2026): lún quanh bồn (nghiêng phẳng thuần, cao độ mm) + tọa độ 6 vòng × 12 điểm (nghiêng 1/400 về 120°)
         object Tank() => new
         {
             name = "T-01", diameterM = 30.0, heightM = 12.0, elevUnit = "mm",
             points = Enumerable.Range(0, 20).Select(i => new { point = $"S{i + 1}", angleDeg = 18.0 * i, elevM = 1000 + 10 * Math.Cos(18.0 * i * Math.PI / 180), initialM = (double?)1000 }).ToArray(),
-            edges = new[] { new { area = "E1", rm = 1.0, bMm = 30.0, parallelWeld = true, allowMm = (double?)60 } },
-            bulges = new[] { new { area = "D1", rm = 1.0, bMm = 50.0 } },
-            shape = Enumerable.Range(0, 30).SelectMany(i => new[] { 0.3, 11.5 }.Select(h => new { station = $"T{i + 1}", angleDeg = 12.0 * i, levelM = h, distMm = h < 1 ? 500.0 : 520.0 })).ToArray(),
-        };   // 20 + 1 + 1 + 60 = 82 dòng > 80 trị đo cũ: khách vãng lai vẫn tính được (giới hạn theo DÒNG, 500)
+            coords = Enumerable.Range(0, 6).SelectMany(j => Enumerable.Range(0, 12).Select(i =>
+            {
+                double h = 0.5 + 2 * j, e = h / 400, a = 30.0 * i * Math.PI / 180, cx = 2_345_678 + e * Math.Cos(120 * Math.PI / 180), cy = 567_890 + e * Math.Sin(120 * Math.PI / 180);
+                return new { ring = $"V{j + 1}", point = $"P{i + 1}", x = cx + 15 * Math.Cos(a), y = cy + 15 * Math.Sin(a), z = 10 + h };
+            })).ToArray(),
+        };   // 20 + 72 = 92 dòng > 80 trị đo cũ: khách vãng lai vẫn tính được (giới hạn theo DÒNG, 500)
         var tk = await c.PostAsJsonAsync("/api/v1/tools/tank-653", Tank());
         Assert.Equal(HttpStatusCode.OK, tk.StatusCode);
         var tkr = await tk.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("FAIL", tkr.GetProperty("verdict").GetString());   // D1: 50 mm > 0,37·R
-        Assert.True(tkr.GetProperty("cosine").GetProperty("r2").GetDouble() > 0.999);
-        Assert.Equal(20.0, tkr.GetProperty("shape").GetProperty("maxPlumbMm").GetDouble(), 6);
-        Assert.Equal(12, tkr.GetProperty("shape").GetProperty("minStations").GetInt32());
+        Assert.Equal("PASS", tkr.GetProperty("settle").GetProperty("verdict").GetString());
+        Assert.True(tkr.GetProperty("settle").GetProperty("cosine").GetProperty("r2").GetDouble() > 0.999);
+        var tl = tkr.GetProperty("tilt");
+        Assert.Equal(6, tl.GetProperty("rings").GetArrayLength());
+        Assert.Equal(12.0 / 400 * 1000, tl.GetProperty("axis").GetProperty("topOffsetMm").GetDouble(), 3);
+        Assert.Equal(120, tl.GetProperty("axis").GetProperty("dirDeg").GetDouble(), 3);
         var tkpdf = await c.PostAsJsonAsync("/api/v1/tools/tank-653/report?format=pdf", Tank());
         Assert.Equal(HttpStatusCode.OK, tkpdf.StatusCode);
         Assert.True((await tkpdf.Content.ReadAsByteArrayAsync()).Length > 10_000);

@@ -1,16 +1,28 @@
 {
- "tests": [
-  {
-   "q": "tính độ méo bồn bể",
-   "want": "tk-nghieng-meo"
-  },
-  {
-   "q": "bồn chứa nghiêng bao nhiêu",
-   "want": "tk-nghieng-meo"
-  },
-  {
-   "q": "độ ô van thân bồn",
-   "want": "tk-nghieng-meo"
-  }
- ]
+  "tests": [
+    {
+      "q": "tính độ méo bồn bể",
+      "want": "tk-nghieng-meo"
+    },
+    {
+      "q": "bồn chứa nghiêng bao nhiêu",
+      "want": "tk-nghieng-meo"
+    },
+    {
+      "q": "độ ô van thân bồn",
+      "want": "tk-nghieng-meo"
+    },
+    {
+      "q": "tính độ nghiêng tháp từ tọa độ",
+      "want": "tk-nghieng-meo"
+    },
+    {
+      "q": "khớp vòng tròn tối ưu cho bồn",
+      "want": "tk-nghieng-meo"
+    },
+    {
+      "q": "lồi lõm vỏ bồn",
+      "want": "tk-nghieng-meo"
+    }
+  ]
 }

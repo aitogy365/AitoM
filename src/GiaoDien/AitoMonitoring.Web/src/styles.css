@@ -853,6 +853,7 @@ tr.sg-cur .sg-n { color: var(--brand); font-weight: 700; }
 .tk-leg text { font: var(--fs-cap) var(--font); fill: var(--text); }
 .tk-plan small { display: block; margin: 2px 0; }
 tr.tk-removed td { background: color-mix(in srgb, var(--lv-yellow) 22%, transparent); }
+.tk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
 
 /* Asaoka R02 trong Tools (28/11/2026) */
 .tl-check { display: flex; align-items: center; gap: 6px; font-weight: 500; }

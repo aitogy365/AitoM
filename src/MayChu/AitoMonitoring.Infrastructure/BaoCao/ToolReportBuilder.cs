@@ -489,10 +489,10 @@ public static partial class ToolReportBuilder
         return o;
     }
 
-    // ============================================================ API 653 – kiểm tra thân bồn kiểu Leica Cyclone 3DR (03/12/2026)
+    // ============================================================ API 653 – thang màu
     /// <summary>Màu ô theo tỉ lệ |giá trị|/giới hạn: ≤ 50 % xanh, ≤ 75 % xanh nhạt, ≤ 100 % vàng, &gt; 100 % đỏ (như thang màu Cyclone 3DR).</summary>
     private static string? Grade(double v, double lim) => !(lim > 0) ? null : (Math.Abs(v) / lim) switch { <= 0.5 => "CDEFD1", <= 0.75 => "E6F5C9", <= 1.0 => "FFF0B3", _ => "F8C9C4" };
-    /// <summary>Thang phân kỳ cho bản đồ độ lệch: âm (vào trong) xanh lam, dương (ra ngoài) cam – đậm dần tới dung sai; vượt dung sai đỏ.</summary>
+    /// <summary>Thang phân kỳ cho bản đồ độ lệch: âm (lõm vào trong) xanh lam, dương (lồi ra ngoài) cam – đậm dần tới dung sai; vượt dung sai đỏ.</summary>
     private static string Diverge(double v, double tol)
     {
         if (!(tol > 0)) return "FFFFFF";
@@ -503,237 +503,198 @@ public static partial class ToolReportBuilder
         return v < 0 ? neg[i] : pos[i];
     }
 
-    private static List<ReportSection> TankShellSections(TkResult r, TkGeom g, TkShape sh)
+    // ============================================================ API 653 – thẻ 1: lún đáy bồn bằng đường cosin tối ưu
+    private static List<ReportSection> TankSettleSections(TkResult r)
     {
+        const double ft = Domain.Tools.Tank653.Ft;
+        string Ff(double m) => $"{N(m, 2)} m ({N(m / ft, 1)} ft)";
         var o = new List<ReportSection>();
-        string Pm(double v, double? s, int dp = 1) => s is { } x ? $"{N(v, dp)} ± {N(x, dp)}" : N(v, dp);
-        string Sig(bool? b) => b switch { true => L("có ý nghĩa (95 %)", "significant (95 %)"), false => L("không có ý nghĩa thống kê", "not significant"), _ => "—" };
-        string Res(bool ok) => ok ? L("Đạt", "OK") : L("Vượt", "Exceeds");
-        var stations = sh.Stations.OrderBy(x => x.AngleDeg).ToList();
-        var hTop = stations.Max(x => x.TopM); var hBot = stations.Min(x => x.BottomM); var span = Math.Max(1e-6, r.HeightM);
-
-        // ---- 1. tổng hợp (Results summary)
-        var rows = new List<object?[]>(); var fill = new List<string?[]>();
-        void Add(string item, string val, string lim, bool? ok)
-        { rows.Add([item, val, lim, ok is null ? "—" : Res(ok.Value)]); fill.Add([null, null, null, ok is null ? null : ok.Value ? "CDEFD1" : "F8C9C4"]); }
-        Add(L("Độ thẳng đứng lớn nhất theo đường sinh", "Largest verticality deviation (generatrix)"), $"{N(sh.MaxPlumbMm, 1)} mm", $"{N(sh.PlumbLimitMm, 1)} mm", sh.PlumbOver == 0);
-        if (g.Axis is { } ax)
-        {
-            Add(L("Độ nghiêng trục thân bồn", "Shell axis tilt"), $"1/{N(1 / Math.Max(ax.Ratio, 1e-12), 0)} · {N(ax.DirDeg, 0)}°{(ax.SigmaDirDeg is { } sd ? $" ± {N(sd, 0)}°" : "")}", "—", null);
-            Add(L("Đỉnh lệch so với chân (trục)", "Top offset (axis)"), $"{Pm(ax.TopOffsetMm, ax.SigmaTopMm)} mm", $"{N(ax.LimitMm, 1)} mm", ax.Ok);
-        }
-        Add(L("Lệch bán kính lớn nhất so với danh định", "Largest radius deviation from nominal"), $"{N(sh.MaxRoundMm, 1)} mm", $"±{N(sh.TolMm, 0)} / ±{N(3 * sh.TolMm, 0)} mm", sh.RoundOver == 0);
-        if (g.Rings.Count > 0)
-        {
-            Add(L("Méo lớn nhất (đã loại lệch tâm)", "Largest distortion (centre offset removed)"), $"{N(g.MaxDevMm, 1)} mm", $"±{N(sh.TolMm, 0)} / ±{N(3 * sh.TolMm, 0)} mm", g.RingOver == 0);
-            if (g.Rings.Where(x => x.OvalMm is not null).MaxBy(x => x.OvalMm) is { } bo)
-                Add(L("Độ ô-van lớn nhất D_max − D_min", "Largest ovality D_max − D_min"), $"{Pm(bo.OvalMm!.Value, bo.SigmaOvalMm)} mm ({L("vòng", "ring")} {bo.Index}, {Sig(bo.OvalSignificant)})", "—", null);
-            rows.Add([L("Số đọc cần kiểm tra lại (phần dư chuẩn hóa > 2,5)", "Readings to re-check (standardized residual > 2.5)"), I(g.Flagged), "0",
-                g.Flagged == 0 ? L("Không có", "None") : L("Cần kiểm tra", "Re-check")]);
-            fill.Add([null, null, null, g.Flagged == 0 ? "CDEFD1" : "FFF0B3"]);
-        }
-        o.Add(Sec("TONG_HOP_THAN", L("Tổng hợp kiểm tra thân bồn (bố cục Leica Cyclone 3DR – Tank Inspection)", "Shell inspection summary (Leica Cyclone 3DR Tank Inspection layout)"),
-            Kv((L("Bán kính danh định / đường kính", "Nominal radius / diameter"), $"{N(g.RnomM, 4)} m / {N(2 * g.RnomM, 3)} m"),
-               (L("Số đường sinh (trạm) / vòng đo", "Generatrices (stations) / rings"), $"{I(stations.Count)} / {I(g.Rings.Count)}"),
-               (L("Tiêu chí", "Criteria"), sh.NewConstruction ? L("API 650 7.5: thẳng đứng H/200; dung sai bán kính theo D", "API 650 7.5: plumbness H/200; radius tolerance by D")
-                   : L("API 653 10.5.2–10.5.3: thẳng đứng H/100 ≤ 5 in; dung sai bán kính theo D (×3 trên chân thành)", "API 653 10.5.2–10.5.3: plumbness H/100 ≤ 5 in; radius tolerance by D (×3 above the base)")),
-               (L("Phương pháp", "Method"), L("Bình phương nhỏ nhất chặt chẽ (Gauss–Newton) cho từng vòng; trục thân bồn: bình phương nhỏ nhất có trọng số theo sai số tâm vòng",
-                   "Rigorous least squares (Gauss–Newton) per ring; shell axis: weighted least squares by ring-centre precision"))),
-            new TableBlock(L("Kết quả chính", "Key results"), [L("Hạng mục", "Item"), L("Giá trị", "Value"), L("Giới hạn", "Limit"), L("Kết quả", "Result")], rows, []) { Fill = fill }));
-
-        // ---- 2. độ thẳng đứng theo đường sinh (Verticality)
-        var vb = new List<Block>();
-        double LimAt(double h) => sh.PlumbLimitMm * Math.Max(0, h - hBot) / span;
-        foreach (var grp in stations.Select((x, i) => (x, i)).GroupBy(t => t.i / 4))
-        {
-            var ss = grp.Select(t => t.x).ToList();
-            var first = ss[0];
-            var cone = new[] { hBot, hTop };
-            var ch = new ChartBlock($"{L("Độ thẳng đứng – đường sinh", "Verticality – generatrices")} {string.Join(", ", ss.Select(x => x.Station))}", "m", first.Station,
-                [.. first.Levels.OrderBy(v => v.LevelM).Select(v => ChartPoint.Num(v.LeanMm, v.LevelM))],
-                L("Trục ngang: độ lệch so với chân (mm, + ra ngoài); trục đứng: cao độ. Nét đứt: giới hạn tăng tuyến tính theo chiều cao tới ±giới hạn ở đỉnh.",
-                  "Horizontal: deviation from the base (mm, + outward); vertical: level. Dashed: limit growing linearly with height to ±limit at the top."))
-            {
-                XName = L("Độ lệch (mm)", "Deviation (mm)"), YName = L("Cao độ", "Level"),
-                Extra = [.. ss.Skip(1).Select(x => new ChartExtraSeries(x.Station, [.. x.Levels.OrderBy(v => v.LevelM).Select(v => ChartPoint.Num(v.LeanMm, v.LevelM))])),
-                    new ChartExtraSeries(L("+Giới hạn", "+Limit"), [.. cone.Select(h => ChartPoint.Num(LimAt(h), h))], true),
-                    new ChartExtraSeries(L("−Giới hạn", "−Limit"), [.. cone.Select(h => ChartPoint.Num(-LimAt(h), h))], true)],
-            };
-            vb.Add(ch);
-        }
-        var levels = stations.SelectMany(x => x.Levels.Select(v => Math.Round(v.LevelM, 2))).Distinct().OrderByDescending(x => x).ToList();
-        foreach (var chunk in stations.Select((x, i) => (x, i)).GroupBy(t => t.i / 8))
-        {
-            var cs = chunk.Select(t => t.x).ToList();
-            var tr = new List<object?[]>(); var tf = new List<string?[]>();
-            foreach (var lv in levels)
-            {
-                var row = new object?[cs.Count + 1]; var fr = new string?[cs.Count + 1]; row[0] = N(lv, 2);
-                for (var j = 0; j < cs.Count; j++)
-                {
-                    var v = cs[j].Levels.FirstOrDefault(x => Math.Abs(Math.Round(x.LevelM, 2) - lv) < 1e-9);
-                    if (v is null) continue;
-                    row[j + 1] = v.LeanMm; fr[j + 1] = lv <= hBot + 1e-9 ? null : Grade(v.LeanMm, LimAt(v.LevelM));
-                }
-                tr.Add(row); tf.Add(fr);
-            }
-            vb.Add(new TableBlock(L("Bảng độ thẳng đứng (mm) – cao độ × đường sinh", "Verticality table (mm) – level × generatrix"),
-                [L("Cao độ (m)", "Level (m)"), .. cs.Select(x => $"{x.Station} ({N(x.AngleDeg, 0)}°)")], tr, [.. Enumerable.Range(1, cs.Count)],
-                L("Màu theo tỉ lệ so với giới hạn tại cao độ đó: xanh ≤ 50 %, xanh nhạt ≤ 75 %, vàng ≤ 100 %, đỏ vượt.", "Colour by ratio to the limit at that level: green ≤ 50 %, light green ≤ 75 %, yellow ≤ 100 %, red exceeds.")) { Fill = tf });
-        }
-        o.Add(Sec("THANG_DUNG_DS", L("Độ thẳng đứng theo đường sinh (Verticality)", "Verticality by generatrix"), [.. vb]));
-
-        // ---- 3. độ tròn theo mặt cắt (Roundness / ovality)
-        if (g.Rings.Count > 0)
-        {
-            var rb = new List<Block>();
-            foreach (var ring in g.Rings)
-            {
-                rb.Add(new PolarBlock($"{L("Mặt cắt", "Section")} {ring.Index} – {L("cao độ", "level")} {N(ring.LevelM, 2)} m", "mm",
-                    [new PolarSeries(L("Méo so với vòng tròn khớp", "Distortion from fitted circle"), [.. ring.Points.Select(x => new[] { x.AngleDeg, x.DevMm })]),
-                     new PolarSeries(L("Lệch so với bán kính danh định", "Deviation from nominal radius"), [.. ring.Points.Select(x => new[] { x.AngleDeg, x.DevNomMm })])],
-                    ring.TolMm, L("0° ở trên, góc tăng theo chiều kim đồng hồ; vòng đen = độ lệch 0, nét đứt đỏ = ±dung sai; độ lệch phóng đại.",
-                        "0° at the top, clockwise; black circle = zero deviation, red dashed = ±tolerance; deviations exaggerated.")));
-                rb.Add(Kv((L("Bán kính khớp R", "Fitted radius R"), $"{N(ring.RFitM, 4)} m{(ring.SigmaRMm is { } sr ? $" ± {N(sr, 1)} mm" : "")} ({L("đường kính", "diameter")} {N(2 * ring.RFitM, 4)} m)"),
-                    (L("Lệch tâm vòng", "Ring centre offset"), $"{Pm(ring.CenterMm, ring.SigmaCenterMm)} mm {L("về", "towards")} {N(ring.CenterDirDeg, 0)}°"),
-                    (L("Ô-van D_max − D_min / trục lớn", "Ovality D_max − D_min / axis"), ring.OvalMm is { } ov ? $"{Pm(ov, ring.SigmaOvalMm)} mm / {N(ring.OvalAxisDeg ?? 0, 0)}° – {Sig(ring.OvalSignificant)}" : L("cần ≥ 5 trạm", "needs ≥ 5 stations")),
-                    (L("Méo lớn nhất / cục bộ", "Max distortion / local"), $"{N(ring.MaxDevMm, 1)} / {(ring.MaxLocalMm is { } lm ? N(lm, 1) : "—")} mm ({L("dung sai", "tolerance")} ±{N(ring.TolMm, 0)} mm) – {Res(ring.Ok)}"),
-                    (L("μ / bậc tự do / số lần lặp", "μ / DoF / iterations"), $"{(ring.MuMm is { } mu ? N(mu, 2) + " mm" : "—")} / {I(ring.Dof)} / {I(ring.Iterations)}")));
-                rb.Add(new TableBlock(null, [L("Trạm", "Station"), L("Góc (°)", "Angle (°)"), "R (m)", L("ΔR danh định (mm)", "ΔR nominal (mm)"), L("Méo (mm)", "Distortion (mm)"),
-                        L("Cục bộ (mm)", "Local (mm)"), L("Phần dư chuẩn hóa", "Std. residual"), L("Ghi chú", "Note")],
-                    [.. ring.Points.Select(x => new object?[] { x.Station, N(x.AngleDeg, 1), N(x.RadiusM, 4), x.DevNomMm, x.DevMm, x.LocalMm, x.StdRes,
-                        x.Flag ? L("kiểm tra lại", "re-check") : "" })], [1, 2, 3, 4, 5, 6])
-                    { Fill = [.. ring.Points.Select(x => new string?[] { null, null, null, Grade(x.DevNomMm, ring.TolMm), Grade(x.DevMm, ring.TolMm), null, x.Flag ? "F8C9C4" : null, x.Flag ? "F8C9C4" : null })] });
-            }
-            o.Add(Sec("DO_TRON_MC", L("Độ tròn và độ méo theo mặt cắt (Roundness / Ovality)", "Roundness and distortion by section"), [.. rb]));
-
-            // ---- 4. bản đồ độ lệch thân bồn trải phẳng (Shell deviation map – unrolled)
-            var mr = new List<object?[]>(); var mf = new List<string?[]>(); var maps = new List<Block>();
-            var ringsDesc = g.Rings.OrderByDescending(x => x.LevelM).ToList();
-            foreach (var chunk in stations.Select((x, i) => (x, i)).GroupBy(t => t.i / 8))
-            {
-                var cs = chunk.Select(t => t.x.Station).ToList();
-                mr = []; mf = [];
-                foreach (var ring in ringsDesc)
-                {
-                    var row = new object?[cs.Count + 1]; var fr = new string?[cs.Count + 1]; row[0] = N(ring.LevelM, 2);
-                    for (var j = 0; j < cs.Count; j++) if (ring.Points.FirstOrDefault(x => x.Station == cs[j]) is { } pt) { row[j + 1] = pt.DevNomMm; fr[j + 1] = Diverge(pt.DevNomMm, ring.TolMm); }
-                    mr.Add(row); mf.Add(fr);
-                }
-                maps.Add(new TableBlock(null, [L("Cao độ (m)", "Level (m)"), .. chunk.Select(t => $"{t.x.Station} ({N(t.x.AngleDeg, 0)}°)")], mr, [.. Enumerable.Range(1, cs.Count)],
-                        L("Hàng trên cùng là vòng cao nhất. Xanh lam: thành lõm vào trong; cam: phình ra ngoài; màu đậm dần tới dung sai; đỏ: vượt dung sai bán kính.",
-                          "Top row is the highest ring. Blue: shell inward; orange: outward; darker towards the tolerance; red: beyond the radius tolerance.")) { Fill = mf });
-            }
-            o.Add(Sec("BAN_DO_LECH", L("Bản đồ độ lệch thân bồn trải phẳng (so với bán kính danh định)", "Unrolled shell deviation map (vs nominal radius)"), [.. maps]));
-
-            // ---- 5. phụ lục thống kê bình sai
-            var st = new TableBlock(L("Thống kê bình sai từng vòng", "Adjustment statistics per ring"),
-                [L("Vòng", "Ring"), L("Cao độ (m)", "Level (m)"), "n", L("Bậc tự do", "DoF"), L("Lặp", "Iter."), "μ (mm)", "σR (mm)", L("σ tâm (mm)", "σ centre (mm)"), L("σ ô-van (mm)", "σ ovality (mm)"), L("Ô-van", "Ovality"), L("Số đọc kiểm tra lại", "Flagged")],
-                [.. g.Rings.Select(x => new object?[] { Stt(x.Index), N(x.LevelM, 2), (long)x.N, (long)x.Dof, (long)x.Iterations, x.MuMm, x.SigmaRMm, x.SigmaCenterMm, x.SigmaOvalMm, Sig(x.OvalSignificant), (long)x.Flagged })],
-                [1, 2, 3, 4, 5, 6, 7, 8, 10],
-                L("μ = √([vv]/(n − k)); σ tham số = μ·√Qxx; ô-van kiểm định đồng thời (p, q) với F₀.₉₅(2, n − k); phần dư chuẩn hóa wᵢ = vᵢ/(μ·√q_vv,ii).",
-                  "μ = √([vv]/(n − k)); parameter σ = μ·√Qxx; ovality joint test of (p, q) against F₀.₉₅(2, n − k); standardized residual wᵢ = vᵢ/(μ·√q_vv,ii)."));
-            var blocks = new List<Block> { st };
-            if (g.Axis is { } a2)
-                blocks.Add(Kv((L("Trục thân bồn – phương pháp", "Shell axis – method"), a2.Weighted ? L("bình phương nhỏ nhất có trọng số 1/σ²(tâm vòng)", "weighted least squares 1/σ²(ring centre)") : L("bình phương nhỏ nhất không trọng số", "unweighted least squares")),
-                    (L("Độ nghiêng", "Tilt"), $"{N(a2.Ratio * 1000, 3)}{(a2.SigmaRatio is { } s2 ? $" ± {N(s2 * 1000, 3)}" : "")} mm/m (1/{N(1 / Math.Max(a2.Ratio, 1e-12), 0)})"),
-                    (L("Hướng ngả", "Direction"), $"{N(a2.DirDeg, 1)}°{(a2.SigmaDirDeg is { } s3 ? $" ± {N(s3, 1)}°" : "")}"),
-                    (L("Kiểm định χ² (95 %)", "χ² test (95 %)"), Sig(a2.Significant)),
-                    (L("Số vòng dùng", "Rings used"), I(a2.Rings))));
-            o.Add(Sec("THONG_KE_BS", L("Phụ lục – thống kê bình sai", "Appendix – adjustment statistics"), [.. blocks]));
-        }
+        var info = Kv((L("Bài toán", "Problem"), L("Dự đoán lún đáy bồn bằng đường cosin tối ưu từ số liệu đo lún quanh chân thành bồn (API 653 Phụ lục B)",
+                "Tank bottom settlement by the optimum cosine curve from settlement measured around the shell (API 653 Annex B)")),
+            (L("Đường kính D", "Diameter D"), Ff(r.DiameterM)), (L("Chiều cao thành H", "Shell height H"), Ff(r.HeightM)),
+            (L("Giới hạn chảy Y", "Yield strength Y"), $"{N(r.YieldMPa, 1)} MPa ({N(r.YieldMPa * 145.0377, 0)} psi)"),
+            (L("Mô-đun đàn hồi E", "Elastic modulus E"), $"{N(r.EMPa, 0)} MPa ({N(r.EMPa * 145.0377 / 1e6, 1)}·10⁶ psi)"),
+            (L("Số liệu", "Data"), r.BySettlement ? L("Độ lún = cao độ đo − cao độ ban đầu", "Settlement = measured − initial elevation") : L("Cao độ đo (như Leica Cyclone 3DR)", "Measured elevations (as in Leica Cyclone 3DR)")),
+            (L("Kết luận", "Conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict)));
+        var plan = Kv((L("Điểm thành tối thiểu", "Minimum shell points"), $"N ≥ max(8, D/10 ft) = {I(r.Plan.ShellMin)} {L("điểm", "points")}, {L("khoảng cách", "spacing")} {N(r.Plan.ShellSpacingM, 2)} m ≤ 32 ft ({N(r.Plan.MaxSpacingM, 2)} m)"),
+            (L("Điểm thành đã đo", "Shell points measured"), I(r.Points.Count)));
+        o.Add(Sec("THONG_TIN_LUN", L("Thông tin bồn chứa và số điểm đo (API 653 mục 12.5.2, Hình B.1)", "Tank data and survey points (API 653 §12.5.2, Figure B.1)"), info, plan));
+        var c = r.Cosine;
+        var mm = r.BySettlement;
+        string V(double m) => mm ? N(m * 1000, 1) : N(m, 4);
+        var cos = Kv((L("Đường cosin tối ưu", "Optimum cosine curve"), $"U(θ) = A₀ + B·cosθ + C·sinθ; A₀ = {V(c.A0M)} {(mm ? "mm" : "m")}, B = {N(c.BM * 1000, 2)} mm, C = {N(c.CM * 1000, 2)} mm"),
+            (L("Nghiêng phẳng", "Planar tilt"), $"{L("biên độ", "amplitude")} {N(c.AmpM * 1000, 1)} mm · {L("độ nghiêng", "tilt")} 2A/D = {(c.Tilt > 0 ? $"1/{N(1 / c.Tilt, 0)}" : "0")} · {L("điểm thấp nhất ở góc", "lowest point at")} {N(c.LowDirDeg, 1)}°"),
+            (L("Hệ số xác định R²", "Coefficient of determination R²"), c.Removed.Count > 0 ? $"{N(c.R2All, 3)} → {N(c.R2, 3)}" : N(c.R2, 3)),
+            (L("Điểm dùng khớp / bỏ", "Points used / removed"), $"{I(c.Used)} / {(c.Removed.Count == 0 ? "0" : string.Join(", ", c.Removed))}"),
+            (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? L("Có", "Yes") : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
+        var table = new TableBlock(null,
+            [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
+             mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
+            [.. r.Points.Select(x => new object?[] { Stt(x.Index), x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
+                x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
+            L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
+              "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
+        double Sc(double m) => mm ? m * 1000 : m;
+        var curve = Enumerable.Range(0, 73).Select(k => k * 5.0).Select(a => ChartPoint.Num(a, Sc(c.A0M + c.BM * Math.Cos(a * Math.PI / 180) + c.CM * Math.Sin(a * Math.PI / 180)))).ToList();
+        var ch1 = new ChartBlock(L("Cao độ đo và mặt nghiêng (đường cosin tối ưu)", "Measured values and tilt plane (optimum cosine curve)"), mm ? "mm" : "m", mm ? L("Độ lún đo", "Measured settlement") : L("Cao độ đo", "Measured elevation"),
+            [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, Sc(x.ValueM)))], L("Chấm: giá trị đo · đường liền: mặt nghiêng (lún đều + nghiêng phẳng). Khoảng cách dọc giữa chấm và đường là Ui.",
+                "Dots: measured · line: tilt plane (uniform + planar tilt). The vertical distance between dot and line is Ui."))
+            { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = mm ? L("Độ lún", "Settlement") : L("Cao độ", "Elevation"), Extra = [new ChartExtraSeries(L("Mặt nghiêng (cosin)", "Tilt plane (cosine)"), curve)] };
+        var ch2 = new ChartBlock(L("Lún lệch ngoài mặt phẳng Si và giới hạn ±Smax", "Out-of-plane settlement Si and ±Smax limits"), "mm", "Si",
+            [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, x.SiMm))], null)
+            { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = "Si",
+              Extra = [new ChartExtraSeries("+Smax", Wrap(r.Points.Select(x => (x.AngleDeg, x.SmaxMm))), true), new ChartExtraSeries("−Smax", Wrap(r.Points.Select(x => (x.AngleDeg, -x.SmaxMm))), true)] };
+        o.Add(Sec("COSIN", L("Lún đáy bồn – đường cosin tối ưu và lún lệch từng điểm (API 653 B.2.2, B.3.2)", "Bottom settlement – optimum cosine curve and differential settlement per point (API 653 B.2.2, B.3.2)"), cos, table));
+        o.Add(Sec("BIEU_DO", L("Biểu đồ lún quanh bồn", "Settlement charts"), ch1, ch2));
         return o;
     }
 
-    public static ReportDocument Tank653(TkResult r, string name, DateTimeOffset now, string? promo)
+    // ============================================================ API 653 – thẻ 2: độ nghiêng và lồi lõm thân bồn/tháp từ tọa độ các vòng
+    private static List<ReportSection> TankTiltSections(TkTiltResult t)
     {
-        const double ft = Domain.Tools.Tank653.Ft, inch = Domain.Tools.Tank653.In;
-        string Ff(double m) => $"{N(m, 2)} m ({N(m / ft, 1)} ft)";
-        var info = Kv((L("Bài toán", "Problem"), L("Đánh giá bồn chứa thép theo API 653: lún (Phụ lục B – lún thành, lún mép, lún cục bộ đáy), độ thẳng đứng và độ tròn thành bồn",
-                "Steel storage tank evaluation per API 653: settlement (Annex B – shell, edge, localized bottom), shell plumbness and roundness")),
-            (L("Bồn chứa", "Tank"), Obj(name)), (L("Đường kính D", "Diameter D"), Ff(r.DiameterM)), (L("Chiều cao thành H", "Shell height H"), Ff(r.HeightM)),
-            (L("Giới hạn chảy Y", "Yield strength Y"), $"{N(r.YieldMPa, 1)} MPa ({N(r.YieldMPa * 145.0377, 0)} psi)"),
-            (L("Mô-đun đàn hồi E", "Elastic modulus E"), $"{N(r.EMPa, 0)} MPa ({N(r.EMPa * 145.0377 / 1e6, 1)}·10⁶ psi)"),
-            (L("Số liệu thành bồn", "Shell data"), r.Points.Count == 0 ? L("Không có", "None") : r.BySettlement ? L("Độ lún = cao độ đo − cao độ ban đầu", "Settlement = measured − initial elevation") : L("Cao độ đo (như Leica Cyclone 3DR)", "Measured elevations (as in Leica Cyclone 3DR)")),
-            (L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict)));
-        var plan = Kv((L("Điểm thành tối thiểu", "Minimum shell points"), $"N ≥ max(8, D/10 ft) = {I(r.Plan.ShellMin)} {L("điểm", "points")}, {L("khoảng cách", "spacing")} {N(r.Plan.ShellSpacingM, 2)} m ≤ 32 ft ({N(r.Plan.MaxSpacingM, 2)} m)"),
-            (L("Điểm thành đã đo", "Shell points measured"), I(r.Points.Count)),
-            (L("Lưới điểm đáy (B.2)", "Bottom grid (B.2)"), $"{I(r.Plan.Radii)} {L("bán kính", "radii")} ({I(r.Plan.Radii / 2)} {L("đường kính", "diameters")}) × {I(r.Plan.PointsPerRadius)} {L("điểm, cách", "points at")} {N(r.Plan.RadialSpacingM, 2)} m ≤ 10 ft → {I(r.Plan.BottomPoints)} {L("điểm (kể cả tâm)", "points (incl. centre)")}"));
-        var sections = new List<ReportSection>
+        var o = new List<ReportSection>();
+        string Pm(double v, double? s, int dp = 1) => s is { } x ? $"{N(v, dp)} ± {N(x, dp)}" : N(v, dp);
+        string Rt(double v) => v > 1e-12 ? $"1/{N(1 / v, 0)}" : "0";
+        string Res(bool ok) => ok ? L("Đạt", "OK") : L("Vượt", "Exceeds");
+        string Sig(bool? b) => b switch { true => L("có ý nghĩa (95 %)", "significant (95 %)"), false => L("không có ý nghĩa thống kê", "not significant"), _ => "—" };
+        var critTxt = t.Criterion switch
         {
-            Sec("THONG_TIN", L("Thông tin bồn chứa và số điểm đo (API 653 mục 12.5.2, Hình B.1, B.2)", "Tank data and survey points (API 653 §12.5.2, Figures B.1, B.2)"), info, plan),
+            "API650" => L($"API 650 7.5.2 – bồn mới/xây lại: H/200 = {N(t.LimitMm, 1)} mm", $"API 650 7.5.2 – new/reconstructed: H/200 = {N(t.LimitMm, 1)} mm"),
+            "CUSTOM" => L($"Tự nhập: H/N = {N(t.LimitMm, 1)} mm", $"Custom: H/N = {N(t.LimitMm, 1)} mm"),
+            _ => L($"API 653 10.5.2 – bồn đang vận hành: H/100 ≤ 5 in → {N(t.LimitMm, 1)} mm", $"API 653 10.5.2 – in-service: H/100 ≤ 5 in → {N(t.LimitMm, 1)} mm"),
         };
-        if (r.Cosine is { } c && r.Points.Count > 0)
+        // ---- 1. thông tin + tổng hợp
+        var rows = new List<object?[]>(); var fill = new List<string?[]>();
+        void Add(string item, string val, string lim, bool? ok) { rows.Add([item, val, lim, ok is null ? "—" : Res(ok.Value)]); fill.Add([null, null, null, ok is null ? null : ok.Value ? "CDEFD1" : "F8C9C4"]); }
+        if (t.Axis is { } ax)
         {
-            var mm = r.BySettlement; // giá trị dạng độ lún (mm) hay cao độ (m)
-            string V(double m) => mm ? N(m * 1000, 1) : N(m, 4);
-            var cos = Kv((L("Đường cosin tối ưu", "Optimum cosine curve"), $"U(θ) = A₀ + B·cosθ + C·sinθ; A₀ = {V(c.A0M)} {(mm ? "mm" : "m")}, B = {N(c.BM * 1000, 2)} mm, C = {N(c.CM * 1000, 2)} mm"),
-                (L("Nghiêng phẳng", "Planar tilt"), $"{L("biên độ", "amplitude")} {N(c.AmpM * 1000, 1)} mm · {L("độ nghiêng", "tilt")} 2A/D = {(c.Tilt > 0 ? $"1/{N(1 / c.Tilt, 0)}" : "0")} · {L("điểm thấp nhất ở góc", "lowest point at")} {N(c.LowDirDeg, 1)}°"),
-                (L("Hệ số xác định R²", "Coefficient of determination R²"), c.Removed.Count > 0 ? $"{N(c.R2All, 3)} → {N(c.R2, 3)}" : N(c.R2, 3)),
-                (L("Điểm dùng khớp / bỏ", "Points used / removed"), $"{I(c.Used)} / {(c.Removed.Count == 0 ? "0" : string.Join(", ", c.Removed))}"),
-                (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? L("Có", "Yes") : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
-            var table = new TableBlock(null,
-                [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
-                 mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
-                [.. r.Points.Select(x => new object?[] { Stt(x.Index), x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
-                    x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
-                L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
-                  "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
-            double Sc(double m) => mm ? m * 1000 : m;
-            var curve = Enumerable.Range(0, 73).Select(k => k * 5.0).Select(a => ChartPoint.Num(a, Sc(c.A0M + c.BM * Math.Cos(a * Math.PI / 180) + c.CM * Math.Sin(a * Math.PI / 180)))).ToList();
-            var ch1 = new ChartBlock(L("Cao độ đo và mặt nghiêng (đường cosin tối ưu)", "Measured values and tilt plane (optimum cosine curve)"), mm ? "mm" : "m", mm ? L("Độ lún đo", "Measured settlement") : L("Cao độ đo", "Measured elevation"),
-                [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, Sc(x.ValueM)))], L("Chấm: giá trị đo · đường liền: mặt nghiêng (lún đều + nghiêng phẳng). Khoảng cách dọc giữa chấm và đường là Ui.",
-                    "Dots: measured · line: tilt plane (uniform + planar tilt). The vertical distance between dot and line is Ui."))
-                { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = mm ? L("Độ lún", "Settlement") : L("Cao độ", "Elevation"), Extra = [new ChartExtraSeries(L("Mặt nghiêng (cosin)", "Tilt plane (cosine)"), curve)] };
-            var ch2 = new ChartBlock(L("Lún lệch ngoài mặt phẳng Si và giới hạn ±Smax", "Out-of-plane settlement Si and ±Smax limits"), "mm", "Si",
-                [.. r.Points.Select(x => ChartPoint.Num(x.AngleDeg, x.SiMm))], null)
-                { XName = L("Góc vị trí điểm (°)", "Point angle (°)"), Markers = true, YName = "Si",
-                  Extra = [new ChartExtraSeries("+Smax", Wrap(r.Points.Select(x => (x.AngleDeg, x.SmaxMm))), true), new ChartExtraSeries("−Smax", Wrap(r.Points.Select(x => (x.AngleDeg, -x.SmaxMm))), true)] };
-            sections.Add(Sec("COSIN", L("Lún thành bồn – đường cosin tối ưu và lún lệch từng điểm (API 653 B.2.2, B.3.2)", "Shell settlement – optimum cosine curve and differential settlement per point (API 653 B.2.2, B.3.2)"), cos, table));
-            sections.Add(Sec("BIEU_DO", L("Biểu đồ lún thành bồn", "Shell settlement charts"), ch1, ch2));
+            Add(L("Độ nghiêng trục", "Axis tilt"), $"{Rt(ax.Ratio)} ({Pm(ax.Ratio * 1000, ax.SigmaRatio * 1000, 3)} mm/m)", "—", null);
+            Add(L("Hướng ngả (phương vị)", "Tilt direction (azimuth)"), $"{Pm(ax.DirDeg, ax.SigmaDirDeg, 1)}°", "—", null);
+            Add(L("Đỉnh lệch so với chân", "Top offset"), $"{Pm(ax.TopOffsetMm, ax.SigmaTopMm)} mm", $"{N(t.LimitMm, 1)} mm", ax.Ok);
+            if (t.MaxLineResMm is { } lr) Add(L("Độ cong trục (tâm lệch khỏi trục thẳng)", "Axis straightness (centre off the straight axis)"), $"{N(lr, 1)} mm", "—", null);
         }
-        var bottom = new List<Block>();
-        if (r.Edges.Count > 0)
-            bottom.Add(new TableBlock(L("Lún mép (API 653 B.2.3, Hình B.11 – Bew, B.12 – Be)", "Edge settlement (API 653 B.2.3, Figures B.11 – Bew, B.12 – Be)"),
-                [L("Số TT", "No."), L("Vùng", "Area"), L("Góc (°)", "Angle (°)"), "R (m)", "R (ft)", "B (mm)", "B (in)", L("Loại", "Type"), L("Cho phép (mm)", "Allowable (mm)"), "B/Allow (%)", L("Kết quả", "Result")],
-                [.. r.Edges.Select(e => new object?[] { (long)e.Index, e.Area, e.AngleDeg is { } a ? N(a, 1) : "—", N(e.RM, 2), N(e.RM / ft, 2), N(e.BMm, 1), N(e.BMm / 1000 / inch, 2), e.Kind,
-                    e.AllowMm is { } al ? N(al, 1) : "—", e.Ratio is { } q ? N(q * 100, 0) : "—", e.Status })], [2, 3, 4, 5, 6, 8, 9],
-                L("Bew: có mối hàn chồng đáy gần song song (±20°) với thành; Be: không có mối hàn, chỉ hàn giáp mối, hoặc mối hàn chồng gần vuông góc. Giới hạn tra đồ thị theo R và đường kính bồn. ≥ 75 % giới hạn và > 2 in: kiểm tra VT + MT/PT mối hàn.",
-                  "Bew: bottom lap weld essentially parallel (±20°) to the shell; Be: no welds, butt welds only, or lap welds essentially perpendicular. Limits are read from the figures for R and the tank diameter. ≥ 75 % of the limit and > 2 in: VT + MT/PT of the welds.")));
-        if (r.Bulges.Count > 0)
-            bottom.Add(new TableBlock(L("Lún cục bộ đáy xa thành (API 653 B.2.5, B.3.3)", "Localized bottom settlement remote from the shell (API 653 B.2.5, B.3.3)"),
-                [L("Số TT", "No."), L("Vùng", "Area"), "R (m)", "R (ft)", "B (mm)", L("Cho phép 0,37·R (mm)", "Allowable 0.37·R (mm)"), "B/BB (%)", L("Kết quả", "Result")],
-                [.. r.Bulges.Select(b => new object?[] { (long)b.Index, b.Area, N(b.RM, 2), N(b.RM / ft, 2), N(b.BMm, 1), N(b.AllowMm, 1), N(b.Ratio * 100, 0), b.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6],
-                L("BB (in) = 0,37·R (ft) – R: bán kính vòng tròn nội tiếp vùng lõm/phồng.", "BB (in) = 0.37·R (ft) – R: radius of the inscribed circle of the depression/bulge.")));
-        if (bottom.Count > 0) sections.Add(Sec("LUN_DAY", L("Lún mép và lún cục bộ đáy bồn", "Edge and localized bottom settlement"), [.. bottom]));
-        if (r.Shape is { } sh)
+        Add(L("Lồi lớn nhất so với vòng tròn khớp", "Largest bulge from the fitted circle"), $"+{N(t.MaxOutMm, 1)} mm", $"±{N(t.TolMm, 0)} / ±{N(3 * t.TolMm, 0)} mm", null);
+        Add(L("Lõm lớn nhất so với vòng tròn khớp", "Largest dent from the fitted circle"), $"{N(t.MaxInMm, 1)} mm", $"±{N(t.TolMm, 0)} / ±{N(3 * t.TolMm, 0)} mm", null);
+        Add(L("Số vòng vượt dung sai bán kính", "Rings beyond the radius tolerance"), I(t.RingOver), "0", t.RingOver == 0);
+        if (t.MaxOvalMm is { } ov) Add(L("Độ ô-van lớn nhất D_max − D_min", "Largest ovality D_max − D_min"), $"{N(ov, 1)} mm", "—", null);
+        rows.Add([L("Điểm cần kiểm tra lại", "Points to re-check"), I(t.Flagged), "0", t.Flagged == 0 ? L("Không có", "None") : L("Cần kiểm tra", "Re-check")]);
+        fill.Add([null, null, null, t.Flagged == 0 ? "CDEFD1" : "FFF0B3"]);
+        o.Add(Sec("NGHIENG_TONG_HOP", L("Độ nghiêng và lồi lõm thân bồn / tháp từ tọa độ các vòng – tổng hợp", "Tank / tower tilt and shell bulges from ring coordinates – summary"),
+            Kv((L("Bài toán", "Problem"), L("Ước lượng vòng tròn tối ưu cho từng vòng đo tọa độ; xác định tâm, bán kính, độ nghiêng trục và độ lồi lõm vỏ", "Best-fit circle for each ring of coordinates; centres, radii, axis tilt and shell bulges/dents")),
+               (L("Phương pháp chính", "Main method"), Domain.Tools.TankTilt.MethodName(t.Method)),
+               (L("Tiêu chí độ nghiêng", "Tilt criterion"), critTxt),
+               (L("Chiều cao thân H / cao độ chân", "Height H / base level"), $"{N(t.HeightM, 3)} m / Z = {N(t.BaseZ, 3)} m"),
+               (L("Đường kính", "Diameter"), t.RnomM is { } rn ? $"{L("danh định", "nominal")} {N(2 * rn, 3)} m · {L("khớp trung bình", "mean fitted")} {N(t.DMeanM, 3)} m" : $"{L("khớp trung bình", "mean fitted")} {N(t.DMeanM, 3)} m"),
+               (L("Dung sai bán kính", "Radius tolerance"), $"±{N(t.TolMm, 0)} mm {L("ở ≤ 0,5 m trên chân", "at ≤ 0.5 m above the base")}, ±{N(3 * t.TolMm, 0)} mm {L("ở cao hơn", "higher")} (API 650 7.5.3, API 653 10.5.3)"),
+               (L("Số vòng / số điểm", "Rings / points"), $"{I(t.Rings.Count)} / {I(t.Points)} ({L("khuyến nghị ≥", "recommended ≥")} {I(t.MinPoints)} {L("điểm mỗi vòng", "points per ring")})"),
+               (L("Hệ tọa độ", "Coordinates"), t.XNorth ? L("X hướng Bắc, Y hướng Đông; phương vị 0° Bắc theo chiều kim đồng hồ", "X north, Y east; azimuth 0° north, clockwise")
+                   : L("X hướng Đông, Y hướng Bắc; phương vị 0° Bắc theo chiều kim đồng hồ", "X east, Y north; azimuth 0° north, clockwise")),
+               (L("Kết luận", "Conclusion"), Domain.Tools.Tank653.VerdictText(t.Verdict))),
+            new TableBlock(L("Kết quả chính", "Key results"), [L("Hạng mục", "Item"), L("Giá trị", "Value"), L("Giới hạn", "Limit"), L("Kết quả", "Result")], rows, []) { Fill = fill }));
+
+        // ---- 2. trục
+        var ab = new List<Block>();
+        if (t.AxisMethods.Count > 0)
+            ab.Add(new TableBlock(L("Độ nghiêng trục theo các phương pháp", "Axis tilt by method"),
+                [L("Phương pháp", "Method"), L("Số liệu", "Data"), L("Độ nghiêng", "Tilt"), "mm/m", L("Phương vị (°)", "Azimuth (°)"), L("Đỉnh lệch (mm)", "Top offset (mm)"), "χ² (95 %)", L("Kết quả", "Result")],
+                [.. t.AxisMethods.Select(a => new object?[] { Domain.Tools.TankTilt.MethodName(a.Method), a.Method == "JOINT" ? $"{I(a.N)} {L("điểm", "points")}" : $"{I(a.N)} {L("vòng", "rings")}", Rt(a.Ratio),
+                    Pm(a.Ratio * 1000, a.SigmaRatio * 1000, 3), Pm(a.DirDeg, a.SigmaDirDeg, 1), Pm(a.TopOffsetMm, a.SigmaTopMm), Sig(a.Significant), Res(a.Ok) })], [2, 3, 4, 5],
+                L("Kết quả chính: tâm các vòng – bình phương nhỏ nhất có trọng số 1/σ²(tâm). Bình sai đồng thời: trục thẳng chung X = X₀ + tₓ·h, Y = Y₀ + t_y·h với bán kính riêng từng vòng, dùng cao độ Z của từng điểm. Đỉnh lệch = độ nghiêng × H.",
+                  "Main result: ring centres – weighted least squares 1/σ²(centre). Joint adjustment: common straight axis X = X₀ + tₓ·h, Y = Y₀ + t_y·h with a radius per ring, using each point's Z. Top offset = tilt × H.")));
+        ab.Add(new TableBlock(L("Tâm và bán kính các vòng tròn nội suy", "Centres and radii of the fitted circles"),
+            [L("Vòng", "Ring"), "Z (m)", "h (m)", "n", "Xc (m)", "Yc (m)", "R (m)", "D (m)", "σXc (mm)", "σYc (mm)", "σR (mm)", "ΔX (mm)", "ΔY (mm)", L("Lệch tâm (mm)", "Offset (mm)"), L("Phương vị (°)", "Azimuth (°)"), L("Lệch trục (mm)", "Off axis (mm)")],
+            [.. t.Rings.Select(r => new object?[] { r.Name, N(r.ZM, 3), N(r.HM, 3), (long)r.N, N(r.XcM, 4), N(r.YcM, 4), N(r.RM, 4), N(r.DM, 4), N(r.SigmaXcMm, 1), N(r.SigmaYcMm, 1), N(r.SigmaRMm, 1),
+                N(r.DxMm, 1), N(r.DyMm, 1), N(r.OffMm, 1), r.OffMm > 0.05 ? N(r.OffDirDeg, 0) : "—", N(r.LineResMm, 1) })], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            L("ΔX, ΔY, lệch tâm: tâm vòng so với tâm vòng thấp nhất. Lệch trục: khoảng cách từ tâm vòng tới trục thẳng khớp (độ cong trục).",
+              "ΔX, ΔY, offset: ring centre relative to the lowest ring centre. Off axis: distance from the ring centre to the fitted straight axis (axis straightness).")));
+        ab.Add(new ChartBlock(L("Tâm vòng lệch theo chiều cao", "Ring centre offset vs height"), "mm", "ΔX", [.. t.Rings.Select(r => ChartPoint.Num(r.DxMm, r.HM))],
+            L("Trục ngang: tâm vòng lệch so với tâm vòng thấp nhất (mm); trục đứng: chiều cao trên chân (m). Nét đứt: ±giới hạn tăng tuyến tính tới đỉnh.",
+              "Horizontal: ring centre offset from the lowest ring centre (mm); vertical: height above the base (m). Dashed: ±limit growing linearly to the top."))
         {
-            var kv = Kv((L("Tiêu chí thẳng đứng", "Plumbness criterion"), sh.NewConstruction ? $"API 650 7.5.2: H/200 = {N(sh.PlumbLimitMm, 1)} mm" : $"API 653 10.5.2: H/100 ≤ 5 in → {N(sh.PlumbLimitMm, 1)} mm"),
-                (L("Dung sai bán kính", "Radius tolerance"), $"±{N(sh.TolMm, 0)} mm {L("ở 1 ft trên mối hàn chân (h ≤ 0,5 m)", "at 1 ft above the bottom weld (h ≤ 0.5 m)")}, ±{N(3 * sh.TolMm, 0)} mm {L("ở cao hơn", "higher")} ({L("D", "D")} = {N(r.DiameterM, 2)} m – API 650 7.5.3, API 653 10.5.3)"),
-                (L("Bán kính danh định", "Nominal radius"), $"{N(sh.RnomM, 4)} m"),
-                (L("Số trạm đo / tối thiểu", "Stations / minimum"), $"{I(sh.Stations.Count)} / {I(sh.MinStations)} (ISO 7507-2 {L("Bảng 1", "Table 1")}, ≤ 32 ft)"),
-                (L("Lớn nhất: nghiêng / lệch bán kính", "Largest: lean / radius deviation"), $"{N(sh.MaxPlumbMm, 1)} mm / {N(sh.MaxRoundMm, 1)} mm"));
-            var summary = new TableBlock(L("Tổng hợp theo trạm", "Summary per station"),
-                [L("Số TT", "No."), L("Trạm", "Station"), L("Góc (°)", "Angle (°)"), L("Chân (m)", "Bottom (m)"), L("Đỉnh (m)", "Top (m)"), L("Nghiêng (mm)", "Lean (mm)"), L("Thẳng đứng", "Plumbness"),
-                 L("|ΔR| max (mm)", "|ΔR| max (mm)"), L("Độ tròn", "Roundness")],
-                [.. sh.Stations.Select(x => new object?[] { Stt(x.Index), x.Station, N(x.AngleDeg, 1), N(x.BottomM, 2), N(x.TopM, 2), N(x.PlumbMm, 1), x.PlumbOk ? L("Đạt", "OK") : L("Vượt", "Exceeds"),
-                    N(x.MaxRoundMm, 1), x.RoundOk ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 7],
-                L("Nghiêng = số đọc ở độ cao lớn nhất − số đọc thấp nhất (+ ra ngoài). ΔR = R(h) − R danh định, R(h) = x + d(h), x = R tham chiếu − d tham chiếu.",
-                  "Lean = highest reading − lowest reading (+ outward). ΔR = R(h) − nominal R, R(h) = x + d(h), x = reference R − reference d."));
-            var detail = new TableBlock(L("Số đọc chi tiết", "Detailed readings"),
-                [L("Trạm", "Station"), L("Độ cao h (m)", "Level h (m)"), "d (mm)", "R(h) (m)", "ΔR (mm)", L("Dung sai (mm)", "Tolerance (mm)"), L("Nghiêng (mm)", "Lean (mm)"), L("Độ tròn", "Roundness")],
-                [.. sh.Stations.SelectMany(x => x.Levels.Select(v => new object?[] { x.Station, N(v.LevelM, 2), N(v.DistMm, 1), N(v.RadiusM, 4), N(v.DevRMm, 1), "±" + N(v.TolMm, 0), N(v.LeanMm, 1), v.RoundOk ? L("Đạt", "OK") : L("Vượt", "Exceeds") }))], [1, 2, 3, 4, 5, 6]);
-            var chp = new ChartBlock(L("Độ nghiêng thành theo trạm và giới hạn", "Shell lean per station and limits"), "mm", L("Nghiêng", "Lean"),
-                [.. sh.Stations.Select(x => ChartPoint.Num(x.AngleDeg, x.PlumbMm))], null)
-                { XName = L("Góc trạm (°)", "Station angle (°)"), Markers = true, YName = L("Nghiêng", "Lean"),
-                  Extra = [new ChartExtraSeries(L("+Giới hạn", "+Limit"), [ChartPoint.Num(0, sh.PlumbLimitMm), ChartPoint.Num(360, sh.PlumbLimitMm)], true),
-                           new ChartExtraSeries(L("−Giới hạn", "−Limit"), [ChartPoint.Num(0, -sh.PlumbLimitMm), ChartPoint.Num(360, -sh.PlumbLimitMm)], true)] };
-            sections.Add(Sec("THANG_DUNG", L("Độ thẳng đứng và độ tròn thành bồn (API 653 10.5.2, 10.5.3 · API 650 7.5)", "Shell plumbness and roundness (API 653 10.5.2, 10.5.3 · API 650 7.5)"), kv, summary, chp, detail));
+            XName = L("Lệch tâm (mm)", "Offset (mm)"), YName = L("Chiều cao (m)", "Height (m)"), Markers = true,
+            Extra = [new ChartExtraSeries("ΔY", [.. t.Rings.Select(r => ChartPoint.Num(r.DyMm, r.HM))]),
+                new ChartExtraSeries(L("+Giới hạn", "+Limit"), [ChartPoint.Num(0, 0), ChartPoint.Num(t.LimitMm, t.HeightM)], true),
+                new ChartExtraSeries(L("−Giới hạn", "−Limit"), [ChartPoint.Num(0, 0), ChartPoint.Num(-t.LimitMm, t.HeightM)], true)],
+        });
+        o.Add(Sec("TRUC", L("Độ nghiêng trục thân bồn / tháp", "Tank / tower axis tilt"), [.. ab]));
+
+        // ---- 3. từng vòng
+        var rb = new List<Block>();
+        foreach (var r in t.Rings)
+        {
+            var series = new List<PolarSeries> { new(L("Lệch so với vòng tròn khớp", "Deviation from fitted circle"), [.. r.Points.Select(p => new[] { p.AzDeg, p.DevMm })]) };
+            if (r.Points.All(p => p.DevNomMm is not null)) series.Add(new(L("Lệch so với bán kính danh định", "Deviation from nominal radius"), [.. r.Points.Select(p => new[] { p.AzDeg, p.DevNomMm!.Value })]));
+            rb.Add(new PolarBlock($"{L("Vòng", "Ring")} {r.Name} – Z = {N(r.ZM, 3)} m", "mm", series, r.TolMm,
+                L("0° (Bắc) ở trên, phương vị tăng theo chiều kim đồng hồ; vòng đen = độ lệch 0, nét đứt đỏ = ±dung sai; độ lệch phóng đại. + lồi ra ngoài, − lõm vào trong.",
+                  "0° (north) at the top, clockwise; black circle = zero deviation, red dashed = ±tolerance; deviations exaggerated. + outward, − inward.")));
+            rb.Add(Kv((L("Tâm", "Centre"), $"Xc = {N(r.XcM, 4)} m{(r.SigmaXcMm is { } sx ? $" ± {N(sx, 1)} mm" : "")}, Yc = {N(r.YcM, 4)} m{(r.SigmaYcMm is { } sy ? $" ± {N(sy, 1)} mm" : "")}"),
+                (L("Bán kính / đường kính", "Radius / diameter"), $"{N(r.RM, 4)} m{(r.SigmaRMm is { } sr ? $" ± {N(sr, 1)} mm" : "")} / {N(r.DM, 4)} m"),
+                (L("Ô-van D_max − D_min / trục lớn", "Ovality D_max − D_min / major axis"), r.OvalMm is { } ov2 ? $"{N(ov2, 1)} mm / {N(r.OvalAxisDeg ?? 0, 0)}° – {Sig(r.OvalSignificant)}" : L("cần ≥ 5 điểm", "needs ≥ 5 points")),
+                (L("Lồi / lõm lớn nhất · cục bộ", "Max bulge / dent · local"), $"+{N(r.MaxOutMm, 1)} / {N(r.MaxInMm, 1)} mm · {N(r.MaxLocalMm, 1)} mm ({L("dung sai", "tolerance")} ±{N(r.TolMm, 0)} mm) – {Res(r.Ok)}"),
+                (L("μ / bậc tự do / khoảng trống góc lớn nhất", "μ / DoF / largest angular gap"), $"{N(r.MuMm, 2)} mm / {I(r.Dof)} / {N(r.MaxGapDeg, 0)}°")));
+            rb.Add(new TableBlock(L("So sánh các phương pháp ước lượng vòng tròn", "Comparison of circle-fitting methods"),
+                [L("Phương pháp", "Method"), "Xc (m)", "Yc (m)", "R (m)", L("Trung phương (mm)", "RMS (mm)"), L("Tâm lệch so với BPNN (mm)", "Centre vs LSQ (mm)"), L("R lệch so với BPNN (mm)", "R vs LSQ (mm)"), "σXc / σYc / σR (mm)"],
+                [.. r.Methods.Select(m => new object?[] { Domain.Tools.TankTilt.MethodName(m.Method) + (m.Method == t.Method ? " ★" : ""), N(m.XcM, 4), N(m.YcM, 4), N(m.RM, 4), N(m.RmsMm, 2), N(m.DCenterMm, 2), N(m.DRMm, 2),
+                    m.SigmaXcMm is null ? "—" : $"{N(m.SigmaXcMm, 1)} / {N(m.SigmaYcMm, 1)} / {N(m.SigmaRMm, 1)}" })], [1, 2, 3, 4, 5, 6],
+                L("★ phương pháp chính. Kåsa – đại số đơn giản (chệch khi điểm chỉ phủ một cung); Pratt, Taubin – đại số chuẩn hóa; Hyper – đại số không chệch bậc hai (Al-Sharadqah & Chernov); BPNN – bình phương nhỏ nhất hình học (khoảng cách trực giao, Levenberg–Marquardt); bền vững – trọng số Tukey, điểm lồi/lõm mạnh không kéo lệch tâm.",
+                  "★ main method. Kåsa – simple algebraic (biased on short arcs); Pratt, Taubin – normalized algebraic; Hyper – algebraic without second-order bias (Al-Sharadqah & Chernov); LSQ – geometric least squares (orthogonal distances, Levenberg–Marquardt); robust – Tukey weights, strong bulges/dents do not pull the centre.")));
+            var ordered = r.Points.OrderBy(p => p.AzDeg).ToList();
+            rb.Add(new TableBlock(null,
+                [L("Điểm", "Point"), "X (m)", "Y (m)", "Z (m)", L("Phương vị (°)", "Azimuth (°)"), "ρ (m)", L("Lồi/lõm (mm)", "Bulge/dent (mm)"), L("So danh định (mm)", "vs nominal (mm)"), L("Cục bộ (mm)", "Local (mm)"),
+                 L("Phần dư chuẩn hóa", "Std. residual"), L("Trọng số Tukey", "Tukey weight"), L("Kết quả", "Result")],
+                [.. ordered.Select(p => new object?[] { p.Point, N(p.X, 4), N(p.Y, 4), N(p.Z, 3), N(p.AzDeg, 1), N(p.RadiusM, 4), N(p.DevMm, 1), N(p.DevNomMm, 1), N(p.LocalMm, 1),
+                    N(p.StdRes, 2), N(p.Weight, 2), p.Flag ? L("kiểm tra lại", "re-check") : Res(p.Ok) })], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+                { Fill = [.. ordered.Select(p => new string?[] { null, null, null, null, null, null, Grade(p.DevMm, p.TolMm), p.DevNomMm is { } dn ? Grade(dn, p.TolMm) : null, null, p.Flag ? "F8C9C4" : null, null, p.Flag ? "FFF0B3" : p.Ok ? null : "F8C9C4" })] });
         }
-        if (r.Geometry is { } g && (g.Rings.Count > 0 || g.Axis is not null) && r.Shape is { } shp)
-            sections.AddRange(TankShellSections(r, g, shp));
+        o.Add(Sec("VONG_TRON", L("Vòng tròn tối ưu từng vòng – tâm, bán kính, lồi lõm", "Best-fit circle per ring – centre, radius, bulges/dents"), [.. rb]));
+
+        // ---- 4. bản đồ lồi lõm trải phẳng: cột = cung phương vị
+        var counts = t.Rings.Select(r => r.N).OrderBy(v => v).ToList();
+        var nsec = Math.Clamp(counts[counts.Count / 2], 8, 36);
+        var step = 360.0 / nsec;
+        static double DA(double a, double b) => Math.Abs(((a - b) % 360 + 540) % 360 - 180);
+        var maps = new List<Block>();
+        var ringsDesc = t.Rings.OrderByDescending(r => r.ZM).ToList();
+        foreach (var chunk in Enumerable.Range(0, nsec).GroupBy(i => i / 12))
+        {
+            var cols = chunk.ToList();
+            var mr = new List<object?[]>(); var mf = new List<string?[]>();
+            foreach (var r in ringsDesc)
+            {
+                var row = new object?[cols.Count + 1]; var fr = new string?[cols.Count + 1]; row[0] = $"{r.Name} · {N(r.ZM, 2)}";
+                for (var j = 0; j < cols.Count; j++)
+                {
+                    var mid = cols[j] * step;
+                    var pt = r.Points.Where(p => DA(p.AzDeg, mid) <= step / 2).MinBy(p => DA(p.AzDeg, mid));
+                    if (pt is null) continue;
+                    row[j + 1] = N(pt.DevMm, 1); fr[j + 1] = Diverge(pt.DevMm, pt.TolMm);
+                }
+                mr.Add(row); mf.Add(fr);
+            }
+            maps.Add(new TableBlock(null, [L("Vòng · Z (m)", "Ring · Z (m)"), .. cols.Select(i => $"{N(i * step, 0)}°")], mr, [.. Enumerable.Range(1, cols.Count)],
+                L("Hàng trên cùng là vòng cao nhất; cột = phương vị quanh tâm vòng. Cam: lồi ra ngoài; xanh lam: lõm vào trong; đậm dần tới dung sai; đỏ: vượt dung sai bán kính.",
+                  "Top row is the highest ring; columns = azimuth around the ring centre. Orange: outward bulge; blue: inward dent; darker towards the tolerance; red: beyond the radius tolerance.")) { Fill = mf });
+        }
+        o.Add(Sec("BAN_DO_LECH", L("Bản đồ lồi lõm vỏ trải phẳng (so với vòng tròn khớp, mm)", "Unrolled shell bulge/dent map (vs fitted circle, mm)"), [.. maps]));
+        return o;
+    }
+
+    public static ReportDocument Tank653(TkOut r, string name, DateTimeOffset now, string? promo)
+    {
+        var sections = new List<ReportSection>();
+        if (r.Settle is { } s) sections.AddRange(TankSettleSections(s));
+        if (r.Tilt is { } t) sections.AddRange(TankTiltSections(t));
+        string[] vs = [.. new[] { r.Settle?.Verdict, r.Tilt?.Verdict }.OfType<string>()];
+        var verdict = vs.Contains("FAIL") ? "FAIL" : vs.Contains("REVIEW") ? "REVIEW" : "PASS";
+        var concl = (r.Settle?.Conclusions ?? []).Concat(r.Tilt?.Conclusions ?? []).ToList();
+        var warn = (r.Settle?.Warnings ?? []).Concat(r.Tilt?.Warnings ?? []).ToList();
         sections.Add(Sec("DANH_GIA", L("Đánh giá và kiến nghị", "Evaluation and recommendations"),
-            [Kv((L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(r.Verdict))), .. r.Conclusions.Select(Para), .. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
-        return Doc("TOOLS_API653", L("Đánh giá bồn chứa theo API 653 – lún, độ thẳng đứng, độ tròn, độ nghiêng, độ méo", "Storage tank evaluation per API 653 – settlement, plumbness, roundness, tilt, distortion"), name, now, sections, promo, [.. r.Warnings]);
+            [Kv((L("Kết luận chung", "Overall conclusion"), Domain.Tools.Tank653.VerdictText(verdict))), .. concl.Select(Para), .. warn.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
+        var title = r.Settle is not null && r.Tilt is not null
+            ? L("Bồn chứa theo API 653 – lún đáy bồn (đường cosin tối ưu), độ nghiêng và lồi lõm thân bồn", "Storage tank per API 653 – bottom settlement (optimum cosine), shell tilt and bulges")
+            : r.Settle is not null
+                ? L("Dự đoán lún đáy bồn bằng đường cosin tối ưu (API 653 Phụ lục B)", "Tank bottom settlement by the optimum cosine curve (API 653 Annex B)")
+                : L("Độ nghiêng và lồi lõm thân bồn / tháp từ tọa độ các vòng", "Tank / tower tilt and shell bulges from ring coordinates");
+        return Doc("TOOLS_API653", title, name, now, sections, promo, warn);
     }
 }

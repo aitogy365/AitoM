@@ -1,0 +1,160 @@
+{
+  "tests": [
+    {
+      "q": "sai số cho phép quan trắc chuyển dịch ngang đập đất",
+      "want": "td-cd-do-chinh-xac"
+    },
+    {
+      "q": "phương pháp đo góc nhỏ hướng chuẩn",
+      "want": "td-cd-huong-chuan"
+    },
+    {
+      "q": "đo chuyển vị bằng máy toàn đạc và gương",
+      "want": "td-cd-goc-canh"
+    },
+    {
+      "q": "sai số giới hạn đo nghiêng ống khói",
+      "want": "td-nghieng-cong-trinh"
+    },
+    {
+      "q": "sai số khép thủy chuẩn hạng 4",
+      "want": "td-luoi-do-cao-hang"
+    },
+    {
+      "q": "đo gps tĩnh bao lâu một ca",
+      "want": "td-gps-do-tinh"
+    },
+    {
+      "q": "hệ số k0 múi 3 độ vn2000",
+      "want": "td-vn2000"
+    },
+    {
+      "q": "chuyển trục lên các tầng nhà cao tầng",
+      "want": "td-thi-cong-nha-cao-tang"
+    },
+    {
+      "q": "ứng suất hữu hiệu là gì",
+      "want": "dc-ung-suat-huu-hieu"
+    },
+    {
+      "q": "tính lún cố kết bằng chỉ số nén",
+      "want": "dc-co-ket"
+    },
+    {
+      "q": "ý nghĩa số búa spt",
+      "want": "dc-spt-cpt"
+    },
+    {
+      "q": "chỉ số dẻo và độ sệt của đất sét",
+      "want": "dc-phan-loai-dat"
+    },
+    {
+      "q": "bấc thấm có tác dụng gì",
+      "want": "dc-xu-ly-nen-yeu"
+    },
+    {
+      "q": "dấu hiệu mái dốc sắp trượt",
+      "want": "dc-on-dinh-mai-doc"
+    },
+    {
+      "q": "xói ngầm qua nền đập",
+      "want": "dc-tham-nuoc-ngam"
+    },
+    {
+      "q": "cách tính rqd lõi khoan",
+      "want": "dc-da-rmr-rqd"
+    },
+    {
+      "q": "khoan khảo sát sâu bao nhiêu cho móng cọc",
+      "want": "dc-khao-sat-dia-chat"
+    },
+    {
+      "q": "đặt ngưỡng vàng cam đỏ thế nào cho hợp lý",
+      "want": "qt-nguong-canh-bao"
+    },
+    {
+      "q": "phân biệt số liệu sai với biến dạng thật",
+      "want": "qt-kiem-soat-so-lieu"
+    },
+    {
+      "q": "chọn tần suất đo khi thi công đắp đào và khi có lũ",
+      "want": "qt-tan-suat-do"
+    },
+    {
+      "q": "cảm biến 4-20mA báo dưới 4mA",
+      "want": "qt-datalogger-truyen-tin"
+    },
+    {
+      "q": "con lắc ngược dùng để làm gì",
+      "want": "qt-nhiet-ke-con-lac-dap-tran"
+    },
+    {
+      "q": "nguyên nhân vỡ đập đất",
+      "want": "tl-dap-dat-tham"
+    },
+    {
+      "q": "bố trí ống đo áp đường bão hòa trên đập",
+      "want": "tl-quan-trac-dap"
+    },
+    {
+      "q": "mực nước dâng bình thường là gì",
+      "want": "tl-muc-nuoc-dac-trung"
+    },
+    {
+      "q": "thấm dọc cống qua đê",
+      "want": "tl-kenh-cong"
+    },
+    {
+      "q": "công thức tính công suất thủy điện",
+      "want": "tdien-cong-suat"
+    },
+    {
+      "q": "áp lực đẩy nổi dưới đáy đập bê tông",
+      "want": "tdien-dap-be-tong"
+    },
+    {
+      "q": "hiện tượng nước va khi đóng van",
+      "want": "tdien-nuoc-va"
+    },
+    {
+      "q": "quan trắc hố đào sâu cần những gì",
+      "want": "xd-ho-dao-quan-trac"
+    },
+    {
+      "q": "góc xoay lún lệch cho phép",
+      "want": "xd-lun-cho-phep"
+    },
+    {
+      "q": "vết nứt xiên 45 độ ở tường",
+      "want": "xd-vet-nut"
+    },
+    {
+      "q": "thí nghiệm nén tĩnh cọc",
+      "want": "xd-coc-thi-nghiem"
+    },
+    {
+      "q": "tần số riêng kết cấu giảm",
+      "want": "xd-quan-trac-ket-cau"
+    },
+    {
+      "q": "tốc độ đắp nền đường đất yếu bao nhiêu thì dừng",
+      "want": "cd-nen-dap-dat-yeu"
+    },
+    {
+      "q": "đo lực căng cáp cầu dây văng",
+      "want": "cd-quan-trac-cau"
+    },
+    {
+      "q": "độ võng dư khi thử tải cầu",
+      "want": "cd-thu-tai-cau"
+    },
+    {
+      "q": "độ chặt K95 là gì",
+      "want": "cd-do-chat-nen-duong"
+    },
+    {
+      "q": "đo hội tụ hầm",
+      "want": "cd-ham-quan-trac"
+    }
+  ]
+}

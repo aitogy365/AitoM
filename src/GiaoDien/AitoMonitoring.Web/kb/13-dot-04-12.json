@@ -23,7 +23,10 @@
         "may toan dac khong guong bon",
         "moi vong can bao nhieu diem",
         "bao nhieu diem moi vong",
-        "vong can bao nhieu diem"
+        "vong can bao nhieu diem",
+        "do vong quanh thap nuoc",
+        "do vong quanh thap",
+        "vong quanh thap nuoc"
       ],
       "answer": {
         "vi": "Bảng 5 cột Vòng | Điểm | X | Y | Z (m), mỗi dòng một điểm đo trên vỏ (máy toàn đạc không gương, quét 3D…). Để trống cột Vòng cho MỌI điểm thì phần mềm tự gộp vòng theo cao độ Z (các điểm chênh ≤ 0,3 m là một vòng); đã đặt tên thì phải đặt cho mọi điểm. Mỗi vòng ≥ 3 điểm trải quanh chu vi (khoảng trống góc ≤ 240°), nên ≥ 8 – khuyến nghị theo ISO 7507-2 hiện ngay trong kết quả. Hệ mặc định X hướng Bắc – Y hướng Đông (VN-2000); đổi sang X Đông – Y Bắc nếu số liệu kiểu E, N. Tọa độ lớn cỡ VN-2000 vẫn tính chính xác (phần mềm trừ trọng tâm trước khi tính). Nhập thêm chiều cao thân H, đường kính danh định và cao độ chân Z₀ nếu có (để trống = tự động).",

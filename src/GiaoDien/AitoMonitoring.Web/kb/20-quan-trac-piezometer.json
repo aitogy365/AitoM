@@ -430,7 +430,10 @@
         "thermal factor",
         "bu nhiet piezometer",
         "nhiet do anh huong piezometer",
-        "t0 t1"
+        "t0 t1",
+        "bu nhiet cho piezometer",
+        "can bu nhiet",
+        "piezometer co can bu nhiet"
       ],
       "answer": {
         "vi": "Hiệu chỉnh nhiệt: Tcorr = K × (T1 − T0), CỘNG vào áp lực tính được; K – hệ số nhiệt trên phiếu hiệu chuẩn (kPa/°C), T1 – nhiệt độ hiện tại, T0 – nhiệt độ lúc lấy zero. Piezometer thường đặt trong môi trường nhiệt độ ổn định nên thường KHÔNG cần hiệu chỉnh; cần khi đặt nơi nhiệt độ thay đổi (gần mặt đất, trong bê tông, nước mặt).",

@@ -1,0 +1,528 @@
+{
+  "module": "Quan trắc hệ thống – thủy lợi – thủy điện",
+  "items": [
+    {
+      "id": "qt-nguong-canh-bao",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đặt ngưỡng cảnh báo quan trắc (vàng – cam – đỏ) và kế hoạch ứng phó",
+        "en": "Setting monitoring alarm thresholds (yellow–orange–red) and response plans"
+      },
+      "keys": [
+        "nguong canh bao",
+        "dat nguong",
+        "muc canh bao",
+        "nguong vang cam do",
+        "gia tri gioi han",
+        "ke hoach ung pho",
+        "trigger level",
+        "nguong quan trac",
+        "vuot nguong lam gi"
+      ],
+      "answer": {
+        "vi": "Ngưỡng nên xuất phát từ THIẾT KẾ (giá trị dự tính, giá trị giới hạn cho phép) chứ không đặt tùy ý. Cách phổ biến: vàng (chú ý) ≈ 50–70 % giá trị cho phép hoặc giá trị dự tính – tăng tần suất đo, kiểm tra thiết bị; cam (cảnh báo) ≈ 80 % – họp kỹ thuật, kiểm tra hiện trường, chuẩn bị biện pháp; đỏ (hành động) = giá trị cho phép – dừng thi công/hạ mực nước, thực hiện ngay biện pháp ứng phó đã phê duyệt. Ngoài ngưỡng giá trị nên có ngưỡng TỐC ĐỘ (mm/ngày, kPa/ngày) vì tăng tốc thường báo hiệu sớm hơn.",
+        "en": "Derive thresholds from design (predicted and allowable values): yellow ~50–70 %, orange ~80 %, red = allowable; add RATE thresholds. Each level maps to pre-agreed actions."
+      },
+      "steps": [
+        {
+          "vi": "Mỗi mức phải gắn với hành động cụ thể, người chịu trách nhiệm, thời hạn – lập trước trong kế hoạch ứng phó.",
+          "en": "Mỗi mức phải gắn với hành động cụ thể, người chịu trách nhiệm, thời hạn – lập trước trong kế hoạch ứng phó."
+        },
+        {
+          "vi": "Trước khi kết luận vượt ngưỡng phải loại trừ lỗi thiết bị: đo lại, kiểm tra cảm biến lân cận, so với số đo thủ công.",
+          "en": "Trước khi kết luận vượt ngưỡng phải loại trừ lỗi thiết bị: đo lại, kiểm tra cảm biến lân cận, so với số đo thủ công."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại.",
+          "en": "Trong AitoMonitoring: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại."
+        }
+      ],
+      "related": [
+        "qt-kiem-soat-so-lieu"
+      ]
+    },
+    {
+      "id": "qt-kiem-soat-so-lieu",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Kiểm soát chất lượng số liệu quan trắc: số đọc bất thường, kẹt số, trôi, mất số",
+        "en": "Monitoring data QA/QC: outliers, stuck values, drift, gaps"
+      },
+      "keys": [
+        "kiem soat so lieu",
+        "so lieu bat thuong",
+        "troi so",
+        "so nhay",
+        "loc so lieu",
+        "qa qc quan trac",
+        "nhieu so lieu",
+        "mat so lieu",
+        "cam bien chet",
+        "so lieu sai",
+        "bien dang that",
+        "phan biet so lieu sai",
+        "loi do hay bien dang that",
+        "so lieu sai hay that"
+      ],
+      "answer": {
+        "vi": "Phân biệt THAY ĐỔI THẬT của công trình với LỖI ĐO trước khi diễn giải. Dấu hiệu lỗi: bước nhảy đột ngột ở một cảm biến trong khi các cảm biến lân cận không đổi; giá trị kẹt (không đổi tuyệt đối nhiều lần đo); vượt dải đo; nhiễu lớn bất thường; tần số «M»/nhiệt độ vô lý; trôi chậm một chiều không giải thích được bằng tải. Dấu hiệu thay đổi thật: nhiều cảm biến cùng xu hướng, có nguyên nhân (đắp, đào, mưa, mực nước), diễn biến liên tục.",
+        "en": "Separate real change from measurement error: single-sensor jumps, stuck values, over-range, abnormal noise, invalid frequency/temperature, unexplained drift vs. coherent multi-sensor trends with a cause."
+      },
+      "steps": [
+        {
+          "vi": "Đối chứng: đọc lại bằng máy đọc cầm tay, đo thủ công (thước dây điện, thủy chuẩn), so cảm biến dự phòng.",
+          "en": "Đối chứng: đọc lại bằng máy đọc cầm tay, đo thủ công (thước dây điện, thủy chuẩn), so cảm biến dự phòng."
+        },
+        {
+          "vi": "Ghi nhật ký sự kiện (thi công, bảo trì, thay pin, nối cáp) cùng số liệu để giải thích bước nhảy.",
+          "en": "Ghi nhật ký sự kiện (thi công, bảo trì, thay pin, nối cáp) cùng số liệu để giải thích bước nhảy."
+        },
+        {
+          "vi": "Trong AitoMonitoring: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt.",
+          "en": "Trong AitoMonitoring: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt."
+        }
+      ],
+      "related": [
+        "qt-vw-su-co",
+        "qt-nguong-canh-bao"
+      ]
+    },
+    {
+      "id": "qt-tan-suat-do",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Chọn tần suất đo cho hệ thống quan trắc tự động",
+        "en": "Choosing reading frequency for automated monitoring"
+      },
+      "keys": [
+        "tan suat do",
+        "chu ky do tu dong",
+        "bao lau doc mot lan",
+        "do moi gio",
+        "do 15 phut",
+        "datalogger doc bao lau",
+        "tan suat quan trac tu dong"
+      ],
+      "answer": {
+        "vi": "Tần suất phải đủ dày để bắt được diễn biến nhanh nhất có ý nghĩa và để phát hiện sớm khi vượt ngưỡng: thi công đào/đắp, lũ, xả tràn → 15 phút–1 giờ; vận hành bình thường → 1–6 giờ; giai đoạn ổn định → 1 lần/ngày. Đo dày hơn khi có sự kiện (mưa lớn, động đất, mực nước dâng nhanh). Đo quá dày tốn pin, băng thông, dữ liệu mà không thêm thông tin; quá thưa thì bỏ sót đỉnh.",
+        "en": "Dense enough for the fastest meaningful change and early alarms: 15 min–1 h during construction/floods, 1–6 h in service, daily when stable; increase during events."
+      },
+      "steps": [
+        {
+          "vi": "Datalogger dây rung nên đo đúng mốc giờ tròn để so sánh các cảm biến cùng thời điểm.",
+          "en": "Datalogger dây rung nên đo đúng mốc giờ tròn để so sánh các cảm biến cùng thời điểm."
+        },
+        {
+          "vi": "Trong AitoMonitoring: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger.",
+          "en": "Trong AitoMonitoring: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger."
+        }
+      ],
+      "related": [
+        "qt-nguong-canh-bao"
+      ]
+    },
+    {
+      "id": "qt-datalogger-truyen-tin",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Datalogger và truyền tin cho quan trắc tự động: kênh, nguồn, chống sét, 4G",
+        "en": "Dataloggers and telemetry: channels, power, surge protection, 4G"
+      },
+      "keys": [
+        "bo ghi du lieu",
+        "truyen tin",
+        "4g",
+        "modbus",
+        "rs485",
+        "pin mat troi",
+        "nguon datalogger",
+        "multiplexer",
+        "bo don kenh",
+        "thiet ke datalogger",
+        "nguon cho datalogger",
+        "pin mat troi datalogger",
+        "chong set datalogger",
+        "4 20ma",
+        "duoi 4ma",
+        "cam bien 4 20ma",
+        "dong dien 4 20"
+      ],
+      "answer": {
+        "vi": "Datalogger đọc cảm biến (dây rung, 4–20 mA, điện áp, số), ghi bộ nhớ và gửi về máy chủ qua 4G/LoRa/Ethernet hoặc qua máy thu thập (Modbus RTU/TCP, RS-485). Thiết kế cần tính: số kênh (dồn kênh bằng multiplexer), nguồn (pin + tấm năng lượng mặt trời đủ cho chuỗi ngày mưa liên tiếp), chống sét lan truyền trên cáp cảm biến và nguồn, nối đất, hộp bảo vệ chống nước/côn trùng, đồng hồ chính xác. Khi mất kết nối, datalogger phải lưu tại chỗ và gửi bù.",
+        "en": "Loggers read VW, 4–20 mA, voltage and digital sensors and transmit via 4G/LoRa/Ethernet or a collector (Modbus RTU/TCP, RS-485). Plan channels (multiplexers), power (battery + solar for rainy spells), surge protection, grounding, enclosures, clock; store-and-forward on outages."
+      },
+      "steps": [
+        {
+          "vi": "Cảm biến 4–20 mA: dòng < 3,6–4 mA thường là đứt dây/hỏng cảm biến; > 20,5 mA là quá dải hoặc chập.",
+          "en": "Cảm biến 4–20 mA: dòng < 3,6–4 mA thường là đứt dây/hỏng cảm biến; > 20,5 mA là quá dải hoặc chập."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng.",
+          "en": "Trong AitoMonitoring: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng."
+        }
+      ],
+      "related": [
+        "qt-tan-suat-do"
+      ]
+    },
+    {
+      "id": "qt-nhiet-ke-con-lac-dap-tran",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Nhiệt kế dây rung, con lắc thuận/ngược, đập tràn đo thấm",
+        "en": "VW thermometers, direct/inverted pendulums and seepage weirs"
+      },
+      "keys": [
+        "nhiet ke day rung",
+        "con lac thuan",
+        "con lac nguoc",
+        "pendulum",
+        "dap tran do tham",
+        "dap tran tam giac",
+        "dap tran chu v",
+        "do luu luong tham",
+        "nhiet do be tong"
+      ],
+      "answer": {
+        "vi": "Nhiệt kế dây rung: T = G·(R1 − R0) (hoặc theo hệ số hãng), dùng đo nhiệt độ bê tông khối lớn, nền, nước. Con lắc thuận (treo từ trên xuống) đo chuyển vị ngang tương đối giữa điểm treo và điểm đọc; con lắc ngược (neo sâu trong nền đá, phao giữ dây thẳng) cho điểm gốc ổn định – kết hợp hai loại cho chuyển vị tuyệt đối của đập bê tông theo cao độ. Đập tràn đo thấm tam giác 90°: lưu lượng Q ≈ 1,38·h^2,5 m³/s (h – cột nước trên đỉnh khe, m; công thức gần đúng), đo cột nước bằng cảm biến mực nước/dây rung.",
+        "en": "VW thermometers for mass concrete and ground. Direct pendulums give relative displacement; inverted pendulums anchored in rock give a stable reference. 90° V-notch: Q ≈ 1.38·h^2.5 m³/s (approx.)."
+      },
+      "steps": [
+        {
+          "vi": "Đập tràn đo thấm phải có kênh dẫn thẳng, đủ dài, nước chảy êm, khe tràn sắc cạnh, không ngập hạ lưu; vệ sinh rong rêu định kỳ.",
+          "en": "Đập tràn đo thấm phải có kênh dẫn thẳng, đủ dài, nước chảy êm, khe tràn sắc cạnh, không ngập hạ lưu; vệ sinh rong rêu định kỳ."
+        },
+        {
+          "vi": "Trong AitoMonitoring: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng.",
+          "en": "Trong AitoMonitoring: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng."
+        }
+      ],
+      "related": [
+        "tl-quan-trac-dap"
+      ]
+    },
+    {
+      "id": "tl-dap-dat-tham",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đập đất: đường bão hòa, thấm qua thân và nền, các dạng sự cố",
+        "en": "Embankment dams: phreatic line, seepage, failure modes"
+      },
+      "keys": [
+        "dap dat",
+        "duong bao hoa",
+        "tham qua dap",
+        "su co dap dat",
+        "xoi ngam dap",
+        "nuoc rut nhanh",
+        "tran dinh dap",
+        "dap dat dong chat",
+        "loi chong tham",
+        "vo dap"
+      ],
+      "answer": {
+        "vi": "Ba nguyên nhân chính gây vỡ đập đất: nước tràn qua đỉnh (lũ vượt thiết kế, tràn xả không đủ, đỉnh đập lún), xói ngầm/thấm mất ổn định (piping qua thân, nền, dọc cống), trượt mái (đặc biệt mái thượng lưu khi mực nước rút nhanh, mái hạ lưu khi đường bão hòa dâng cao). Đường bão hòa trong thân đập phải nằm thấp, không ra mái hạ lưu; thiết bị thoát nước (lăng trụ, ống khói thoát nước, đệm tiêu nước) hạ thấp nó.",
+        "en": "Main failure modes: overtopping, internal erosion/piping (through body, foundation, along conduits), slope instability (upstream on rapid drawdown, downstream with high phreatic line). Drains keep the phreatic line low."
+      },
+      "steps": [
+        {
+          "vi": "Dấu hiệu cần xử lý ngay: vùng ẩm/sũng nước hoặc chảy nước ở mái hạ lưu cao bất thường, nước thấm đục, lưu lượng thấm tăng ở cùng mực nước hồ, sụt lún – hố sụt, vết nứt dọc/ngang đỉnh đập.",
+          "en": "Dấu hiệu cần xử lý ngay: vùng ẩm/sũng nước hoặc chảy nước ở mái hạ lưu cao bất thường, nước thấm đục, lưu lượng thấm tăng ở cùng mực nước hồ, sụt lún – hố sụt, vết nứt dọc/ngang đỉnh đập."
+        },
+        {
+          "vi": "Rút nước hồ nhanh làm áp lực nước lỗ rỗng trong mái thượng lưu chưa kịp giảm → nguy cơ trượt mái thượng lưu – cần khống chế tốc độ hạ mực nước.",
+          "en": "Rút nước hồ nhanh làm áp lực nước lỗ rỗng trong mái thượng lưu chưa kịp giảm → nguy cơ trượt mái thượng lưu – cần khống chế tốc độ hạ mực nước."
+        }
+      ],
+      "related": [
+        "dc-tham-nuoc-ngam",
+        "tl-quan-trac-dap"
+      ]
+    },
+    {
+      "id": "tl-quan-trac-dap",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Bố trí quan trắc đập đất: tuyến đo, ống đo áp đường bão hòa, áp lực thấm nền, lưu lượng thấm",
+        "en": "Monitoring layout for earth dams: sections, phreatic piezometers, uplift, seepage flow"
+      },
+      "keys": [
+        "quan trac dap",
+        "bo tri quan trac dap",
+        "tuyen quan trac dap",
+        "ong do ap",
+        "quan trac duong bao hoa",
+        "thiet bi quan trac dap",
+        "quan trac an toan dap",
+        "quan trac ho chua"
+      ],
+      "answer": {
+        "vi": "Đập đất: bố trí các tuyến quan trắc theo mặt cắt ngang – phần lòng sông cứ 100–150 m một tuyến, phần thềm sông 150–250 m, thêm tuyến nơi thay đổi địa chất/kết cấu; mỗi đập không ít hơn 3 tuyến (một ở chỗ sâu nhất, hai ở hai vai). Mỗi tuyến không ít hơn 4 ống đo áp: 1 ống ở mái thượng lưu trên mực nước lớn nhất thiết kế 0,5 m, 1–2 ống trên đỉnh (ngoài đường giao thông), 2–3 ống trên mái hạ lưu (tốt nhất ở cơ và trước thiết bị tiêu nước). Đầu đo đặt thấp hơn đường bão hòa dự kiến 1–2 m (đập mới) hoặc 2–3 m dưới mực nước trong thân (đập cũ).",
+        "en": "Sections every 100–150 m in the river bed, 150–250 m on terraces, ≥3 per dam; ≥4 standpipes per section (upstream above max level +0.5 m, crest, downstream berms/before drains); tips 1–2 m below the predicted phreatic line."
+      },
+      "steps": [
+        {
+          "vi": "Áp lực thấm lên nền: tuyến vuông góc trục công trình; công trình bê tông cách nhau không quá 40 m; ít nhất 3 tuyến; 3–5 điểm đo mỗi tuyến ở trước/sau thiết bị chống thấm; thêm điểm đo trong tầng chứa nước thấm mạnh dưới nền.",
+          "en": "Áp lực thấm lên nền: tuyến vuông góc trục công trình; công trình bê tông cách nhau không quá 40 m; ít nhất 3 tuyến; 3–5 điểm đo mỗi tuyến ở trước/sau thiết bị chống thấm; thêm điểm đo trong tầng chứa nước thấm mạnh dưới nền."
+        },
+        {
+          "vi": "Đồng thời: mực nước thượng – hạ lưu, lún và chuyển vị mặt (mốc trên đỉnh, cơ đập), lưu lượng thấm (rãnh tập trung nước + đập tràn đo), quan sát trực quan định kỳ.",
+          "en": "Đồng thời: mực nước thượng – hạ lưu, lún và chuyển vị mặt (mốc trên đỉnh, cơ đập), lưu lượng thấm (rãnh tập trung nước + đập tràn đo), quan sát trực quan định kỳ."
+        },
+        {
+          "vi": "Quan trắc phải bắt đầu từ khi mở móng và liên tục suốt đời công trình; hồ sơ lưu trữ thống nhất mẫu.",
+          "en": "Quan trắc phải bắt đầu từ khi mở móng và liên tục suốt đời công trình; hồ sơ lưu trữ thống nhất mẫu."
+        }
+      ],
+      "related": [
+        "tl-dap-dat-tham",
+        "qt-nhiet-ke-con-lac-dap-tran"
+      ]
+    },
+    {
+      "id": "tl-muc-nuoc-dac-trung",
+      "kind": "term",
+      "role": "all",
+      "title": {
+        "vi": "Các mực nước đặc trưng hồ chứa: MNDBT, MNC, MNLTK, MNLKT, dung tích",
+        "en": "Characteristic reservoir levels: NWL, dead level, design and check flood levels"
+      },
+      "keys": [
+        "mndbt",
+        "mnc",
+        "mnltk",
+        "mnlkt",
+        "muc nuoc dang binh thuong",
+        "muc nuoc chet",
+        "muc nuoc lu thiet ke",
+        "muc nuoc lu kiem tra",
+        "dung tich huu ich",
+        "dung tich phong lu"
+      ],
+      "answer": {
+        "vi": "MNC – mực nước chết: thấp nhất cho phép khai thác (dưới đó là dung tích chết, chứa bùn cát, bảo đảm cột nước tối thiểu). MNDBT – mực nước dâng bình thường: cao nhất trong khai thác bình thường; dung tích giữa MNC và MNDBT là dung tích hữu ích. MNLTK – mực nước lũ thiết kế (ứng với lũ tần suất thiết kế); MNLKT – mực nước lũ kiểm tra (lũ cực hạn hiếm). Dung tích giữa MNDBT (hoặc mực nước trước lũ) và MNLTK là dung tích phòng lũ/siêu cao. Cao trình đỉnh đập = mực nước tính toán + độ cao sóng leo, nước dềnh + độ vượt cao an toàn.",
+        "en": "Dead level, normal water level (active storage between), design and check flood levels (flood storage above NWL); crest = design level + wave run-up + freeboard."
+      },
+      "steps": [
+        {
+          "vi": "Trong AitoMonitoring: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định.",
+          "en": "Trong AitoMonitoring: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định."
+        }
+      ],
+      "related": [
+        "tl-quan-trac-dap"
+      ]
+    },
+    {
+      "id": "tl-cap-cong-trinh",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Cấp công trình thủy lợi và ý nghĩa đối với thiết kế, quan trắc",
+        "en": "Hydraulic structure classes and their implications"
+      },
+      "keys": [
+        "cap cong trinh thuy loi",
+        "cap dap",
+        "phan cap cong trinh",
+        "cap dac biet",
+        "cap i cap ii",
+        "tan suat lu thiet ke",
+        "he so an toan theo cap"
+      ],
+      "answer": {
+        "vi": "Công trình thủy lợi được phân cấp (đặc biệt, I, II, III, IV) theo quy mô và tầm quan trọng: chiều cao đập, loại nền, dung tích hồ, diện tích tưới/tiêu, công suất, mức độ thiệt hại nếu sự cố. Cấp công trình quyết định tần suất lũ thiết kế/kiểm tra, hệ số an toàn ổn định yêu cầu, độ vượt cao an toàn, và mức độ đầy đủ của hệ thống quan trắc (cấp càng cao càng phải quan trắc nhiều nội dung, tự động hóa hơn).",
+        "en": "Classes (special, I–IV) by dam height, foundation, storage, served area, capacity and consequence; class sets design/check flood frequencies, required safety factors, freeboard and the extent of monitoring."
+      },
+      "steps": [
+        {
+          "vi": "Đập, hồ chứa lớn phải có quan trắc chuyên dùng, quy trình vận hành, kiểm định an toàn định kỳ và phương án ứng phó thiên tai, tình huống khẩn cấp.",
+          "en": "Đập, hồ chứa lớn phải có quan trắc chuyên dùng, quy trình vận hành, kiểm định an toàn định kỳ và phương án ứng phó thiên tai, tình huống khẩn cấp."
+        }
+      ],
+      "related": [
+        "tl-quan-trac-dap"
+      ]
+    },
+    {
+      "id": "tl-kenh-cong",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Kênh và cống: tổn thất cột nước, xói lở, thấm, các điểm cần theo dõi",
+        "en": "Canals and culverts: head loss, scour, seepage, points to watch"
+      },
+      "keys": [
+        "kenh tuoi",
+        "kenh dan nuoc",
+        "cong lay nuoc",
+        "cong qua de",
+        "tham doc cong",
+        "xoi lo kenh",
+        "tim kenh",
+        "do dia hinh kenh",
+        "mat cat kenh"
+      ],
+      "answer": {
+        "vi": "Kênh: thiết kế độ dốc, mặt cắt để vận tốc không xói và không bồi; kênh đất đắp nổi phải kiểm tra thấm qua bờ và ổn định mái. Cống qua đê/đập là vị trí NGUY HIỂM: thấm dọc tiếp giáp giữa thân cống và đất dễ gây xói ngầm – cần màng chắn/vành chống thấm, đầm kỹ đất quanh cống, quan trắc áp lực thấm và lưu lượng thấm ở cửa ra. Đo vẽ kênh: tim tuyến, mặt cắt dọc theo tim, mặt cắt ngang cách đều (và tại điểm đặc biệt), bình đồ dải dọc tuyến.",
+        "en": "Canal slopes/sections avoid scour and siltation; check seepage and slope stability of raised canals. Culverts through dykes/dams are critical for contact erosion – use cut-off collars, careful compaction and monitoring. Survey: centreline, long and cross sections, strip maps."
+      },
+      "steps": [
+        {
+          "vi": "Dấu hiệu nguy hiểm ở cống: nước chảy ra quanh thân cống ở hạ lưu, đục; sụt lún mặt đất phía trên cống.",
+          "en": "Dấu hiệu nguy hiểm ở cống: nước chảy ra quanh thân cống ở hạ lưu, đục; sụt lún mặt đất phía trên cống."
+        }
+      ],
+      "related": [
+        "tl-dap-dat-tham"
+      ]
+    },
+    {
+      "id": "tdien-cong-suat",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Công suất, cột nước và lưu lượng nhà máy thủy điện",
+        "en": "Hydropower output, head and discharge"
+      },
+      "keys": [
+        "cong suat thuy dien",
+        "cot nuoc thuy dien",
+        "luu luong thuy dien",
+        "p = 9.81 q h",
+        "hieu suat tuabin",
+        "dien luong",
+        "cot nuoc tinh toan"
+      ],
+      "answer": {
+        "vi": "Công suất: P (kW) = 9,81 × Q (m³/s) × H (m) × η, trong đó H là cột nước hữu ích (chênh mực nước thượng – hạ lưu trừ tổn thất trên đường dẫn), η là hiệu suất tổng (tuabin × máy phát, thường 0,8–0,9). Điện lượng năm = công suất bình quân × số giờ vận hành. Tuabin Pelton cho cột nước rất cao, Francis cho cột nước trung bình, Kaplan/bóng đèn cho cột nước thấp – lưu lượng lớn.",
+        "en": "P (kW) = 9.81·Q·H·η (η ≈ 0.8–0.9). Pelton for very high heads, Francis medium, Kaplan/bulb low head."
+      },
+      "steps": [
+        {
+          "vi": "Mực nước thượng lưu thấp (MNC) → cột nước giảm → công suất khả dụng giảm; xả lũ làm mực nước hạ lưu dâng → cột nước giảm.",
+          "en": "Mực nước thượng lưu thấp (MNC) → cột nước giảm → công suất khả dụng giảm; xả lũ làm mực nước hạ lưu dâng → cột nước giảm."
+        }
+      ],
+      "related": [
+        "tdien-dap-be-tong"
+      ]
+    },
+    {
+      "id": "tdien-dap-be-tong",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đập bê tông trọng lực: tải trọng, áp lực đẩy nổi, ổn định trượt – lật",
+        "en": "Concrete gravity dams: loads, uplift, sliding and overturning"
+      },
+      "keys": [
+        "dap be tong trong luc",
+        "ap luc day noi",
+        "on dinh lat",
+        "man chong tham",
+        "gieng giam ap",
+        "hanh lang kiem tra",
+        "tai trong dap be tong",
+        "dap bt"
+      ],
+      "answer": {
+        "vi": "Tải trọng chính: trọng lượng bản thân, áp lực nước thượng – hạ lưu, áp lực ĐẨY NỔI dưới đáy, áp lực bùn cát, sóng, nhiệt độ, động đất. Đẩy nổi phân bố từ cột nước thượng lưu ở gót đến hạ lưu ở mũi; màn chống thấm (khoan phụt) và hàng giếng giảm áp ngay sau màn làm giảm mạnh đẩy nổi – hiệu quả thoát nước thường giả thiết khoảng 0,5–0,7. Ổn định trượt: K = (f·ΣV + c·A) / ΣH phải ≥ giá trị yêu cầu theo cấp và tổ hợp tải; ổn định lật: hợp lực nằm trong lõi tiết diện (không xuất hiện ứng suất kéo ở gót trong tổ hợp cơ bản).",
+        "en": "Loads: self-weight, hydrostatic, UPLIFT, silt, waves, temperature, seismic. Grout curtain + drains reduce uplift (drain efficiency often 0.5–0.7). Sliding K = (f·ΣV + c·A)/ΣH ≥ required; resultant within the kern."
+      },
+      "steps": [
+        {
+          "vi": "Quan trắc chủ chốt: áp lực đẩy nổi (piezometer đáy đập, giếng giảm áp), lưu lượng thấm hành lang, chuyển vị (con lắc, toàn đạc), khe co giãn, nhiệt độ bê tông, ứng suất – biến dạng.",
+          "en": "Quan trắc chủ chốt: áp lực đẩy nổi (piezometer đáy đập, giếng giảm áp), lưu lượng thấm hành lang, chuyển vị (con lắc, toàn đạc), khe co giãn, nhiệt độ bê tông, ứng suất – biến dạng."
+        },
+        {
+          "vi": "Đẩy nổi tăng ở cùng mực nước hồ → giếng giảm áp bị tắc hoặc màn chống thấm suy giảm – cần kiểm tra, súc rửa giếng.",
+          "en": "Đẩy nổi tăng ở cùng mực nước hồ → giếng giảm áp bị tắc hoặc màn chống thấm suy giảm – cần kiểm tra, súc rửa giếng."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST.",
+          "en": "Trong AitoMonitoring: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST."
+        }
+      ],
+      "related": [
+        "dst-stab",
+        "tdien-hst",
+        "tl-muc-nuoc-dac-trung"
+      ]
+    },
+    {
+      "id": "tdien-hst",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Mô hình HST (thủy tĩnh – mùa – thời gian) phân tích chuyển vị đập bê tông",
+        "en": "HST model (hydrostatic–season–time) for concrete dam displacements"
+      },
+      "keys": [
+        "hst",
+        "mo hinh hst",
+        "thuy tinh mua thoi gian",
+        "phan tich chuyen vi dap",
+        "hoi quy chuyen vi",
+        "thanh phan bat thuong"
+      ],
+      "answer": {
+        "vi": "Chuyển vị (hoặc thấm, áp lực) đo được tách thành 3 thành phần: H – theo cột nước hồ (đa thức bậc 3–4 của h), S – theo mùa/nhiệt (hàm sin–cos chu kỳ năm và nửa năm), T – theo thời gian không hồi phục (tuyến tính, logarit, mũ – từ biến, lão hóa). Hồi quy trên chuỗi đủ dài (≥ 2–3 năm) cho mô hình; phần dư (đo − mô hình) vượt khoảng tin cậy hoặc thành phần T tăng tốc là dấu hiệu bất thường cần điều tra.",
+        "en": "Split response into Hydrostatic (polynomial of head), Seasonal (annual/semi-annual sin–cos) and Time (irreversible trend) terms by regression on ≥2–3 years; residuals beyond limits or accelerating trend flag anomalies."
+      },
+      "steps": [
+        {
+          "vi": "Cần chuỗi số liệu liên tục cùng thời điểm với mực nước hồ và nhiệt độ; nên đo đồng thời hoặc nội suy đúng thời điểm.",
+          "en": "Cần chuỗi số liệu liên tục cùng thời điểm với mực nước hồ và nhiệt độ; nên đo đồng thời hoặc nội suy đúng thời điểm."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án.",
+          "en": "Trong AitoMonitoring: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án."
+        }
+      ],
+      "related": [
+        "md-hst",
+        "tdien-dap-be-tong",
+        "tool-hst"
+      ]
+    },
+    {
+      "id": "tdien-nuoc-va",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Nước va trong đường ống áp lực và tháp điều áp",
+        "en": "Water hammer in penstocks and surge tanks"
+      },
+      "keys": [
+        "nuoc va",
+        "water hammer",
+        "duong ong ap luc",
+        "thap dieu ap",
+        "dong van nhanh",
+        "ap luc tang dot ngot",
+        "joukowsky"
+      ],
+      "answer": {
+        "vi": "Đóng/mở van, tuabin đột ngột làm vận tốc dòng chảy thay đổi nhanh, sinh sóng áp lực lan truyền trong ống. Đóng tức thời: Δp = ρ·a·Δv (công thức Joukowsky, a – vận tốc truyền sóng, thường 900–1 400 m/s trong ống thép). Giảm nước va bằng thời gian đóng van đủ dài (lớn hơn chu kỳ 2L/a), tháp điều áp, van xả áp. Quan trắc áp lực nhanh trên đường ống giúp phát hiện quá áp khi chuyển trạng thái tổ máy.",
+        "en": "Sudden valve/turbine changes cause pressure surges; instant closure Δp = ρ·a·Δv (a ≈ 900–1400 m/s in steel). Mitigate with slow closure (> 2L/a), surge tanks, relief valves."
+      },
+      "steps": [
+        {
+          "vi": "Cảm biến đo nước va phải có tần số lấy mẫu cao (hàng chục–hàng trăm Hz) – cảm biến dây rung đo chậm không phù hợp.",
+          "en": "Cảm biến đo nước va phải có tần số lấy mẫu cao (hàng chục–hàng trăm Hz) – cảm biến dây rung đo chậm không phù hợp."
+        }
+      ],
+      "related": [
+        "tdien-cong-suat"
+      ]
+    }
+  ]
+}

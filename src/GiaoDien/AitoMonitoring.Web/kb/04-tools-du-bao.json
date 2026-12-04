@@ -707,7 +707,10 @@
         "du bao chuyen vi dap",
         "tach thanh phan",
         "Đập – phân tích HST và dự báo chuyển vị",
-        "Dam – HST analysis and forecast"
+        "Dam – HST analysis and forecast",
+        "chuyen vi dinh dap theo muc nuoc",
+        "chuyen vi dinh dap",
+        "dinh dap chuyen vi"
       ],
       "answer": {
         "vi": "HST có ở hai nơi, cùng lõi HST-2 của Dam Safe: (1) Tools › Chuyển vị đập (HST) – nhập tay Ngày | Mực nước H | Chuyển vị, có dự báo theo kịch bản mực nước; (2) Dam Safe – chạy TỰ ĐỘNG trên số liệu dự án. Lõi tách thủy tĩnh / mùa / thời gian, chọn mô hình theo sai số ngoài mẫu (không theo R²), có khoảng dự kiến; lần đo ngoài khoảng → CẦN XÁC MINH, không tự kết luận mất an toàn.",

@@ -1,0 +1,382 @@
+{
+  "module": "Xây dựng – cầu đường",
+  "items": [
+    {
+      "id": "xd-ho-dao-quan-trac",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc hố đào sâu và tường vây: nội dung, ngưỡng, ảnh hưởng công trình lân cận",
+        "en": "Monitoring deep excavations and retaining walls: scope, thresholds, adjacent buildings"
+      },
+      "keys": [
+        "ho dao sau",
+        "quan trac ho dao",
+        "tang ham",
+        "chuyen vi tuong vay",
+        "luc thanh chong",
+        "nha lan can lun",
+        "diaphragm wall",
+        "ho mong sau",
+        "he chong",
+        "quan trac tuong vay",
+        "tuong vay ho dao sau"
+      ],
+      "answer": {
+        "vi": "Nội dung tối thiểu: chuyển vị ngang tường vây theo độ sâu (inclinometer đặt trong tường), lực trong thanh chống/neo (strain gauge, load cell), mực nước ngầm trong và ngoài hố (giếng/piezometer), lún – nghiêng – nứt công trình lân cận (mốc lún, đo nghiêng, đo nứt), lún mặt đất sau tường, đẩy trồi đáy hố. Chuyển vị tường thường lớn nhất gần đáy đào (dạng phình) với hệ chống nhiều tầng; chuyển vị ngang lớn nhất phổ biến cỡ 0,2–0,5 % chiều sâu đào tùy độ cứng hệ chống và đất nền.",
+        "en": "Monitor wall deflection profiles (inclinometers), strut/anchor loads, groundwater inside/outside, settlement/tilt/cracks of neighbours, ground settlement, base heave. Typical max wall deflection ≈0.2–0.5 % of excavation depth."
+      },
+      "steps": [
+        {
+          "vi": "Đo «chu kỳ 0» trước khi thi công tường vây cho mọi công trình lân cận: hiện trạng nứt (ảnh, chiều rộng vết nứt), cao độ mốc lún, độ nghiêng.",
+          "en": "Đo «chu kỳ 0» trước khi thi công tường vây cho mọi công trình lân cận: hiện trạng nứt (ảnh, chiều rộng vết nứt), cao độ mốc lún, độ nghiêng."
+        },
+        {
+          "vi": "Hạ mực nước ngầm làm lún diện rộng công trình xung quanh – theo dõi mực nước ngoài hố và lún lân cận khi bơm hút.",
+          "en": "Hạ mực nước ngầm làm lún diện rộng công trình xung quanh – theo dõi mực nước ngoài hố và lún lân cận khi bơm hút."
+        },
+        {
+          "vi": "Tần suất dày (hằng ngày) khi đào và khi tháo dỡ thanh chống.",
+          "en": "Tần suất dày (hằng ngày) khi đào và khi tháo dỡ thanh chống."
+        },
+        {
+          "vi": "Trong AitoMonitoring: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án.",
+          "en": "Trong AitoMonitoring: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án."
+        }
+      ],
+      "related": [
+        "qt-ipi",
+        "tools-da-bo",
+        "xd-lun-cho-phep"
+      ]
+    },
+    {
+      "id": "xd-lun-cho-phep",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Độ lún, lún lệch và góc xoay cho phép của nhà và công trình",
+        "en": "Allowable settlement, differential settlement and angular distortion"
+      },
+      "keys": [
+        "lun cho phep",
+        "lun lech cho phep",
+        "goc xoay tuong doi",
+        "do lun gioi han",
+        "gioi han bien dang nen",
+        "nghieng nha cho phep",
+        "angular distortion"
+      ],
+      "answer": {
+        "vi": "Giới hạn biến dạng nền phụ thuộc loại kết cấu: chỉ tiêu quan trọng nhất là LÚN LỆCH TƯƠNG ĐỐI (góc xoay) β = ΔS/L giữa hai móng/điểm cách nhau L. Kinh nghiệm thường dùng: β ≈ 1/500 là giới hạn an toàn cho nhà khung để không nứt; ≈ 1/300 bắt đầu nứt tường ngăn, tường bao; ≈ 1/150 có thể hư hỏng kết cấu. Độ lún tuyệt đối (trung bình) cho phép và độ nghiêng cho phép phụ thuộc loại kết cấu, loại móng và chiều cao nhà (nhà càng cao, giới hạn nghiêng càng chặt) – luôn lấy theo tiêu chuẩn thiết kế nền móng đang áp dụng và giá trị do thiết kế chỉ định cho công trình.",
+        "en": "Differential settlement (angular distortion β = ΔS/L) governs: ~1/500 safe limit for frames, ~1/300 cracking of partitions/panels, ~1/150 structural damage. Total settlement and tilt limits depend on structure, foundation and height – take them from the applicable code and the designer."
+      },
+      "steps": [
+        {
+          "vi": "Nứt do lún lệch thường xiên 45° hướng về phía móng lún nhiều; nứt do co ngót – nhiệt thường thẳng đứng, đều.",
+          "en": "Nứt do lún lệch thường xiên 45° hướng về phía móng lún nhiều; nứt do co ngót – nhiệt thường thẳng đứng, đều."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc.",
+          "en": "Trong AitoMonitoring: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc."
+        }
+      ],
+      "related": [
+        "td-lun-tinh-toan",
+        "tool-lun-cong-trinh",
+        "xd-vet-nut"
+      ]
+    },
+    {
+      "id": "xd-vet-nut",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Theo dõi vết nứt công trình: đo chiều rộng, phân loại nguyên nhân",
+        "en": "Monitoring cracks in buildings: width measurement and causes"
+      },
+      "keys": [
+        "vet nut",
+        "theo doi vet nut",
+        "do be rong vet nut",
+        "nut tuong",
+        "nut be tong",
+        "nguyen nhan nut",
+        "tem theo doi nut",
+        "kinh lup do nut",
+        "nut nghieng 45"
+      ],
+      "answer": {
+        "vi": "Lập sơ đồ vết nứt (vị trí, hướng, chiều dài, chiều rộng lớn nhất) và theo dõi theo thời gian bằng: thước/kính đo vết nứt (0,05–0,1 mm), tem thạch cao hoặc tem kính (nứt tiếp → tem đứt), mốc đo 3 điểm đo bằng thước kẹp (đo cả mở và trượt), đo nứt dây rung/điện tử tự động. Phân biệt nguyên nhân: nứt xiên 45° gần góc nhà, cửa → lún lệch; nứt thẳng đứng đều theo khoảng cách → co ngót, nhiệt; nứt ngang ở chân tường, nứt dầm giữa nhịp → quá tải, uốn; nứt dọc cốt thép, bong lớp bảo vệ → ăn mòn.",
+        "en": "Map cracks and track width with crack gauges/microscopes, tell-tales, 3-pin calliper points or automated crackmeters. Diagonal 45° near openings/corners → differential settlement; regular vertical → shrinkage/thermal; mid-span flexural → overload; along rebars → corrosion."
+      },
+      "steps": [
+        {
+          "vi": "Vết nứt «sống» (tiếp tục mở rộng) nguy hiểm hơn vết nứt «chết» ổn định; nhiệt độ ngày đêm làm chiều rộng dao động – so sánh cùng giờ đo hoặc hiệu chỉnh nhiệt.",
+          "en": "Vết nứt «sống» (tiếp tục mở rộng) nguy hiểm hơn vết nứt «chết» ổn định; nhiệt độ ngày đêm làm chiều rộng dao động – so sánh cùng giờ đo hoặc hiệu chỉnh nhiệt."
+        },
+        {
+          "vi": "Trong AitoMonitoring: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt».",
+          "en": "Trong AitoMonitoring: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt»."
+        }
+      ],
+      "related": [
+        "qt-crack-cong-thuc",
+        "xd-lun-cho-phep"
+      ]
+    },
+    {
+      "id": "xd-coc-thi-nghiem",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Thí nghiệm cọc: nén tĩnh, PDA, thử toàn vẹn (PIT), siêu âm cọc khoan nhồi",
+        "en": "Pile testing: static load, PDA, integrity (PIT), cross-hole sonic"
+      },
+      "keys": [
+        "thi nghiem coc",
+        "nen tinh coc",
+        "thu tai coc",
+        "pda",
+        "bien dang lon",
+        "pit",
+        "bien dang nho",
+        "sieu am coc",
+        "cross hole",
+        "suc chiu tai coc",
+        "coc khoan nhoi"
+      ],
+      "answer": {
+        "vi": "Nén tĩnh: gia tải theo cấp (thường đến 150–200 % tải thiết kế), giữ tải tới khi lún ổn định, đo lún đầu cọc bằng đồng hồ/cảm biến chuyển vị tựa trên dầm chuẩn độc lập – cho đường quan hệ tải – lún, đánh giá sức chịu tải. PDA (biến dạng lớn): đóng búa, đo lực – vận tốc, phân tích CAPWAP ước sức chịu tải. PIT (biến dạng nhỏ): gõ búa tay, phát hiện khuyết tật thân cọc. Siêu âm truyền qua (cross-hole) giữa các ống đặt sẵn: kiểm tra chất lượng bê tông cọc khoan nhồi, cọc barrette.",
+        "en": "Static load tests (to 150–200 % design load) give load–settlement; PDA/CAPWAP estimates capacity dynamically; PIT detects shaft defects; cross-hole sonic logging checks bored-pile concrete."
+      },
+      "steps": [
+        {
+          "vi": "Cọc thí nghiệm có gắn strain gauge dọc thân cho phép tách ma sát bên và sức kháng mũi theo lớp đất.",
+          "en": "Cọc thí nghiệm có gắn strain gauge dọc thân cho phép tách ma sát bên và sức kháng mũi theo lớp đất."
+        },
+        {
+          "vi": "Dầm chuẩn đo lún phải tựa ngoài vùng ảnh hưởng của cọc thử và cọc neo/đối trọng.",
+          "en": "Dầm chuẩn đo lún phải tựa ngoài vùng ảnh hưởng của cọc thử và cọc neo/đối trọng."
+        }
+      ],
+      "related": [
+        "qt-sg-co-ngot-tu-bien"
+      ]
+    },
+    {
+      "id": "xd-quan-trac-ket-cau",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc sức khỏe kết cấu (SHM) công trình xây dựng",
+        "en": "Structural health monitoring (SHM) of buildings and structures"
+      },
+      "keys": [
+        "quan trac suc khoe ket cau",
+        "shm",
+        "quan trac ket cau",
+        "bien dang ket cau",
+        "dao dong ket cau",
+        "gia toc ke",
+        "tan so rieng",
+        "do vong dam"
+      ],
+      "answer": {
+        "vi": "SHM theo dõi liên tục ứng xử kết cấu để phát hiện sớm suy giảm: biến dạng/ứng suất (strain gauge dây rung, quang FBG), chuyển vị – độ võng (LVDT, GNSS, toàn đạc tự động), nghiêng (tiltmeter), dao động (gia tốc kế – tần số riêng giảm là dấu hiệu giảm độ cứng), nhiệt độ, gió, ăn mòn. Cần mô hình tham chiếu (phần tử hữu hạn hoặc số liệu ban đầu) để so sánh, và tách ảnh hưởng nhiệt độ – môi trường trước khi kết luận hư hỏng.",
+        "en": "Continuous tracking of strain, displacement/deflection, tilt, vibration (falling natural frequency → stiffness loss), temperature, wind; compare to a baseline model after removing environmental effects."
+      },
+      "steps": [
+        {
+          "vi": "Biến dạng do nhiệt độ ngày – đêm thường lớn hơn biến dạng do tải sử dụng – luôn đo nhiệt độ kèm.",
+          "en": "Biến dạng do nhiệt độ ngày – đêm thường lớn hơn biến dạng do tải sử dụng – luôn đo nhiệt độ kèm."
+        }
+      ],
+      "related": [
+        "qt-sg-hieu-chinh-nhiet",
+        "cd-quan-trac-cau"
+      ]
+    },
+    {
+      "id": "cd-nen-dap-dat-yeu",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc nền đường đắp trên đất yếu: tốc độ đắp, tiêu chí lún và chuyển vị ngang",
+        "en": "Monitoring road embankments on soft ground: filling rate, settlement and lateral criteria"
+      },
+      "keys": [
+        "nen duong dap dat yeu",
+        "quan trac nen dap",
+        "toc do dap",
+        "ban do lun",
+        "coc chuyen vi ngang",
+        "lun 10 mm ngay",
+        "chuyen vi ngang 5 mm ngay",
+        "kiem soat dap",
+        "dap theo giai doan"
+      ],
+      "answer": {
+        "vi": "Thiết bị cơ bản: bàn đo lún đặt trên mặt đất tự nhiên dưới nền đắp (tim và vai đường), mốc/cọc đo chuyển vị ngang ở chân taluy, piezometer trong lớp đất yếu, có thể thêm inclinometer, extensometer. Tiêu chí khống chế tốc độ đắp kinh điển: lún tại tim nền đắp không quá khoảng 10 mm/ngày đêm và chuyển vị ngang tại chân taluy không quá khoảng 5 mm/ngày đêm; vượt thì dừng đắp chờ nền cố kết. Áp lực nước lỗ rỗng tăng nhanh, chuyển vị ngang tăng tốc, đất chân taluy phình trồi là dấu hiệu sắp trượt.",
+        "en": "Settlement plates under centreline/shoulders, lateral stakes at toes, piezometers in soft clay. Classic control: settlement ≤ ~10 mm/day at centreline and lateral ≤ ~5 mm/day at toe; stop filling if exceeded."
+      },
+      "steps": [
+        {
+          "vi": "Đắp theo giai đoạn: chỉ đắp lớp tiếp khi đất yếu đã cố kết đủ (dựa vào áp lực nước lỗ rỗng và tốc độ lún).",
+          "en": "Đắp theo giai đoạn: chỉ đắp lớp tiếp khi đất yếu đã cố kết đủ (dựa vào áp lực nước lỗ rỗng và tốc độ lún)."
+        },
+        {
+          "vi": "Thời điểm làm kết cấu áo đường: khi độ cố kết đạt yêu cầu (thường ≥ 90 %) và lún dư còn lại nằm trong giới hạn cho phép – xác định bằng dự báo lún (Asaoka, hyperbol) từ số liệu bàn đo lún.",
+          "en": "Thời điểm làm kết cấu áo đường: khi độ cố kết đạt yêu cầu (thường ≥ 90 %) và lún dư còn lại nằm trong giới hạn cho phép – xác định bằng dự báo lún (Asaoka, hyperbol) từ số liệu bàn đo lún."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp.",
+          "en": "Trong AitoMonitoring: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp."
+        }
+      ],
+      "related": [
+        "dc-co-ket",
+        "dc-xu-ly-nen-yeu",
+        "tool-lun-nen-dap"
+      ]
+    },
+    {
+      "id": "cd-quan-trac-cau",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc cầu: độ võng, ứng suất, dao động, gối – khe co giãn, mố trụ",
+        "en": "Bridge monitoring: deflection, stress, vibration, bearings/joints, piers"
+      },
+      "keys": [
+        "quan trac cau",
+        "do vong cau",
+        "ung suat dam cau",
+        "dao dong cau",
+        "goi cau",
+        "khe co gian",
+        "mo tru cau",
+        "xoi chan tru",
+        "cau day vang",
+        "luc cap"
+      ],
+      "answer": {
+        "vi": "Nội dung: độ võng nhịp (thủy chuẩn, toàn đạc, cảm biến thủy tĩnh, GNSS), ứng suất – biến dạng tại tiết diện bất lợi, lực căng cáp (cầu dây văng/treo – đo bằng tần số dao động cáp hoặc load cell), dao động (gia tốc kế – tần số riêng, hệ số giảm chấn), chuyển vị gối và khe co giãn theo nhiệt độ, lún – nghiêng mố trụ, xói lở chân trụ (đo sâu, sonar), nhiệt độ kết cấu, gió.",
+        "en": "Deflection, stress/strain at critical sections, cable forces (vibration frequency or load cells), vibration modal parameters, bearing/expansion-joint movement vs temperature, pier settlement/tilt, scour, temperature and wind."
+      },
+      "steps": [
+        {
+          "vi": "Lực căng cáp từ tần số dao động: T ≈ 4·m·L²·f₁² (dây căng, bỏ qua độ cứng uốn; m – khối lượng trên mét dài, L – chiều dài, f₁ – tần số cơ bản).",
+          "en": "Lực căng cáp từ tần số dao động: T ≈ 4·m·L²·f₁² (dây căng, bỏ qua độ cứng uốn; m – khối lượng trên mét dài, L – chiều dài, f₁ – tần số cơ bản)."
+        },
+        {
+          "vi": "Khe co giãn và gối dịch chuyển theo nhiệt độ – chuyển vị lệch khỏi quy luật nhiệt độ là dấu hiệu kẹt gối hoặc chuyển vị bất thường của mố trụ.",
+          "en": "Khe co giãn và gối dịch chuyển theo nhiệt độ – chuyển vị lệch khỏi quy luật nhiệt độ là dấu hiệu kẹt gối hoặc chuyển vị bất thường của mố trụ."
+        }
+      ],
+      "related": [
+        "cd-thu-tai-cau",
+        "xd-quan-trac-ket-cau"
+      ]
+    },
+    {
+      "id": "cd-thu-tai-cau",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Thử tải cầu: tĩnh và động, các chỉ tiêu đánh giá",
+        "en": "Bridge load testing: static and dynamic, evaluation criteria"
+      },
+      "keys": [
+        "thu tai cau",
+        "thu tai tinh",
+        "thu tai dong",
+        "he so xung kich",
+        "do vong du",
+        "kiem dinh cau",
+        "xe thu tai"
+      ],
+      "answer": {
+        "vi": "Thử tải tĩnh: xếp xe tải nặng đã cân theo sơ đồ gây nội lực bất lợi, đo độ võng, biến dạng tại các tiết diện, so với tính toán lý thuyết (hệ số kết cấu = giá trị đo/tính toán thường < 1 là tốt); sau khi dỡ tải đo độ võng DƯ – độ võng dư lớn (ví dụ > 20 % độ võng toàn phần) cho thấy kết cấu làm việc ngoài đàn hồi. Thử tải động: xe chạy với các tốc độ, xe qua chướng ngại; xác định hệ số xung kích, tần số dao động riêng, so với tính toán và giới hạn chống cộng hưởng.",
+        "en": "Static: weighed trucks in critical positions, measure deflections/strains vs theory (ratio < 1 good), residual deflection after unloading (large → inelastic). Dynamic: impact factor, natural frequencies vs calculation."
+      },
+      "steps": [
+        {
+          "vi": "Đo nhiệt độ kết cấu trong suốt quá trình thử để loại ảnh hưởng nhiệt khi đọc độ võng.",
+          "en": "Đo nhiệt độ kết cấu trong suốt quá trình thử để loại ảnh hưởng nhiệt khi đọc độ võng."
+        }
+      ],
+      "related": [
+        "cd-quan-trac-cau"
+      ]
+    },
+    {
+      "id": "cd-do-chat-nen-duong",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Độ chặt nền đường (K), mô đun đàn hồi, CBR: kiểm tra chất lượng",
+        "en": "Road subgrade compaction (K), modulus and CBR: quality control"
+      },
+      "keys": [
+        "do chat k",
+        "do chat nen duong",
+        "dam chat",
+        "k95",
+        "k98",
+        "cbr",
+        "mo dun dan hoi nen duong",
+        "tam ep cung",
+        "rot cat",
+        "dung trong kho"
+      ],
+      "answer": {
+        "vi": "Độ chặt K = dung trọng khô hiện trường / dung trọng khô lớn nhất (thí nghiệm đầm nén Proctor tiêu chuẩn/cải tiến). Yêu cầu thường tăng dần lên phía trên: lớp nền sâu K ≥ 0,90–0,95, lớp trên cùng sát kết cấu áo đường K ≥ 0,95–0,98 tùy cấp đường. Kiểm tra hiện trường bằng phễu rót cát, dao vòng, máy đo hạt nhân. Sức chịu tải đánh giá bằng CBR hoặc mô đun đàn hồi (tấm ép cứng, cần Benkelman, FWD).",
+        "en": "K = field dry density / maximum dry density (Proctor). Typically ≥0.90–0.95 deeper, ≥0.95–0.98 near the pavement. Sand cone, core cutter, nuclear gauge; CBR or plate/Benkelman/FWD for bearing."
+      },
+      "steps": [
+        {
+          "vi": "Độ ẩm đầm nén phải gần độ ẩm tối ưu; đầm đất quá ướt không đạt K và dễ cao su.",
+          "en": "Độ ẩm đầm nén phải gần độ ẩm tối ưu; đầm đất quá ướt không đạt K và dễ cao su."
+        }
+      ],
+      "related": [
+        "cd-nen-dap-dat-yeu"
+      ]
+    },
+    {
+      "id": "cd-ham-quan-trac",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc hầm: hội tụ, lún vòm, áp lực đất đá, lún mặt đất",
+        "en": "Tunnel monitoring: convergence, crown settlement, ground pressure, surface settlement"
+      },
+      "keys": [
+        "ham",
+        "quan trac ham",
+        "hoi tu ham",
+        "lun vom ham",
+        "nato",
+        "ham dao",
+        "ham metro",
+        "lun mat dat ham",
+        "ap luc len vo ham"
+      ],
+      "answer": {
+        "vi": "Hầm khoan nổ/NATM: đo hội tụ (thay đổi khoảng cách giữa các điểm trên vỏ – thước đo hội tụ hoặc toàn đạc với gương phản xạ), lún đỉnh vòm, chuyển vị khối đá quanh hầm (extensometer nhiều điểm), áp lực lên vỏ chống và ứng suất trong vỏ, lực neo. Tốc độ hội tụ giảm dần theo thời gian và khi gương đào đi xa là bình thường; tốc độ không giảm hoặc tăng → cần tăng cường chống đỡ. Hầm đô thị (TBM/metro): lún mặt đất và công trình phía trên theo dạng lòng chảo (đường cong Gauss), theo dõi khi gương đào đi qua.",
+        "en": "Convergence, crown settlement, rock-mass displacement (MPBX), lining pressure/stress, bolt loads. Convergence rate should decay with time and face distance; non-decaying → strengthen support. Urban tunnels: Gaussian settlement trough monitored as the face passes."
+      },
+      "steps": [
+        {
+          "vi": "Đo chu kỳ đầu ngay sau khi đào và lắp điểm đo sát gương; tần suất dày khi gương gần (trong khoảng 1–2 lần đường kính).",
+          "en": "Đo chu kỳ đầu ngay sau khi đào và lắp điểm đo sát gương; tần suất dày khi gương gần (trong khoảng 1–2 lần đường kính)."
+        }
+      ],
+      "related": [
+        "qt-ext-ho-khoan",
+        "dc-da-rmr-rqd"
+      ]
+    }
+  ]
+}

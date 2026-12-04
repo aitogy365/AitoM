@@ -9,6 +9,8 @@ export interface KbItem {
   id: string; kind: 'screen' | 'task' | 'flow' | 'trouble' | 'term' | 'concept' | 'tool' | 'model' | 'advisor' | 'ui' | 'note'
   route?: string; role: 'all' | 'admin'; title: L; keys: string[]; answer: L; steps: L[]; tour?: TourStep[]; related?: string[]
   ask?: AskStep[]; rules?: AdvisorRule[]
+  /** Trọng số mục (mặc định 1). Mục kiến thức chuyên môn < 1 để câu hỏi về CÔNG CỤ / thao tác trong phần mềm vẫn ra mục hướng dẫn tương ứng. */
+  weight?: number
 }
 export interface Kb { version: string; synonyms?: Record<string, string[]>; items: KbItem[] }
 
@@ -92,7 +94,7 @@ export function search(kb: Kb, q: string, route: string, admin: boolean): Match[
     if (it.route && (route === it.route || route.startsWith(it.route + '/'))) s += 0.8
     if (why && it.kind === 'trouble') s += 2
     if (!why && it.kind === 'trouble') s -= 1
-    if (s > 0) out.push({ item: it, score: s, len } as Match)
+    if (s > 0) out.push({ item: it, score: s * (it.weight ?? 1), len } as Match)
   }
   // cụm từ khóa dài nhất (cụ thể nhất) khớp trong câu hỏi thắng: +4 cho các mục có cụm dài nhất (≥ 3 từ)
   const top = Math.max(0, ...out.map(m => (m as Match & { len: number }).len ?? 0))

@@ -1,0 +1,375 @@
+{
+  "module": "Địa chất – địa kỹ thuật",
+  "items": [
+    {
+      "id": "dc-ung-suat-huu-hieu",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Nguyên lý ứng suất hữu hiệu, áp lực nước lỗ rỗng và áp lực thặng dư",
+        "en": "Effective stress principle, pore pressure and excess pore pressure"
+      },
+      "keys": [
+        "ung suat huu hieu",
+        "nguyen ly terzaghi",
+        "ap luc nuoc lo rong thang du",
+        "ap luc thang du",
+        "ap luc thuy tinh",
+        "ung suat tong",
+        "excess pore pressure",
+        "tieu tan ap luc nuoc lo rong",
+        "ung suat huu hieu la gi"
+      ],
+      "answer": {
+        "vi": "Ứng suất hữu hiệu σ' = σ − u quyết định biến dạng và cường độ chống cắt của đất. Áp lực nước lỗ rỗng u = u₀ (thủy tĩnh, = γw × chiều sâu dưới mực nước ngầm) + Δu (thặng dư do tải). Khi đắp nhanh trên đất sét bão hòa, gần như toàn bộ tải ban đầu do nước gánh (Δu ≈ Δσ, hệ số Skempton B ≈ 1), đất chưa mạnh lên; Δu tiêu tán dần theo thời gian (cố kết) và ứng suất hữu hiệu tăng lên.",
+        "en": "σ' = σ − u; u = hydrostatic + excess. Rapid loading of saturated clay gives Δu ≈ Δσ (B ≈ 1), dissipating with consolidation as σ' increases."
+      },
+      "steps": [
+        {
+          "vi": "Quan trắc piezometer trong nền đắp nhằm theo dõi Δu: Δu = u đo − u thủy tĩnh; tỷ số Δu/Δσ (hệ số áp lực lỗ rỗng) cao kéo dài nghĩa là nền chưa cố kết, tăng tải tiếp dễ mất ổn định.",
+          "en": "Quan trắc piezometer trong nền đắp nhằm theo dõi Δu: Δu = u đo − u thủy tĩnh; tỷ số Δu/Δσ (hệ số áp lực lỗ rỗng) cao kéo dài nghĩa là nền chưa cố kết, tăng tải tiếp dễ mất ổn định."
+        },
+        {
+          "vi": "Mức độ cố kết theo áp lực: U = 1 − Δu(t)/Δu₀.",
+          "en": "Mức độ cố kết theo áp lực: U = 1 − Δu(t)/Δu₀."
+        },
+        {
+          "vi": "Trong AitoMonitoring: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán.",
+          "en": "Trong AitoMonitoring: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán."
+        }
+      ],
+      "related": [
+        "dc-co-ket",
+        "qt-pz-cong-thuc"
+      ]
+    },
+    {
+      "id": "dc-co-ket",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Cố kết thấm: chỉ số nén Cc, Cs, hệ số cố kết Cv, độ quá cố kết OCR, thời gian lún",
+        "en": "Consolidation: Cc, Cs, cv, OCR and settlement time"
+      },
+      "keys": [
+        "co ket",
+        "co ket tham",
+        "chi so nen",
+        "cc cs",
+        "he so co ket",
+        "cv",
+        "ocr",
+        "qua co ket",
+        "ap luc tien co ket",
+        "thoi gian lun",
+        "lun co ket",
+        "co ket thu cap"
+      ],
+      "answer": {
+        "vi": "Lún cố kết sơ cấp của lớp sét dày H: đất cố kết thường S = Cc·H/(1+e₀)·lg((σ'₀+Δσ)/σ'₀); đất quá cố kết dùng Cs cho đoạn dưới áp lực tiền cố kết σ'p rồi Cc cho phần vượt. OCR = σ'p/σ'₀. Thời gian: độ cố kết trung bình U phụ thuộc nhân tố thời gian Tv = Cv·t/Hdr² (Hdr – chiều dài đường thoát nước: thoát hai mặt = H/2); U ≈ 50 % khi Tv ≈ 0,197, U ≈ 90 % khi Tv ≈ 0,848. Sau cố kết sơ cấp còn lún thứ cấp (từ biến) tỷ lệ với lg thời gian, hệ số Cα.",
+        "en": "S = Cc·H/(1+e0)·log((σ'0+Δσ)/σ'0) (NC); use Cs below σ'p for OC soils; OCR = σ'p/σ'0. Tv = cv·t/Hdr²; U50 at Tv 0.197, U90 at 0.848. Secondary compression ∝ log t (Cα)."
+      },
+      "steps": [
+        {
+          "vi": "Thời gian tỷ lệ với BÌNH PHƯƠNG chiều dài thoát nước – vì thế bấc thấm (PVD) rút ngắn thời gian cố kết từ nhiều năm xuống vài tháng.",
+          "en": "Thời gian tỷ lệ với BÌNH PHƯƠNG chiều dài thoát nước – vì thế bấc thấm (PVD) rút ngắn thời gian cố kết từ nhiều năm xuống vài tháng."
+        },
+        {
+          "vi": "Dự báo lún từ số liệu quan trắc (phương pháp Asaoka, hyperbol) thường tin cậy hơn tính từ thí nghiệm trong phòng; cần đủ số liệu sau khi đắp xong.",
+          "en": "Dự báo lún từ số liệu quan trắc (phương pháp Asaoka, hyperbol) thường tin cậy hơn tính từ thí nghiệm trong phòng; cần đủ số liệu sau khi đắp xong."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…).",
+          "en": "Trong AitoMonitoring: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…)."
+        }
+      ],
+      "related": [
+        "dc-ung-suat-huu-hieu",
+        "dc-xu-ly-nen-yeu",
+        "md-terzaghi"
+      ]
+    },
+    {
+      "id": "dc-spt-cpt",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Thí nghiệm hiện trường SPT, CPT/CPTu, cắt cánh: ý nghĩa và cách dùng",
+        "en": "In-situ tests SPT, CPT/CPTu, vane shear: meaning and use"
+      },
+      "keys": [
+        "spt",
+        "xuyen tieu chuan",
+        "n30",
+        "cpt",
+        "cptu",
+        "xuyen tinh",
+        "cat canh",
+        "vane shear",
+        "thi nghiem hien truong",
+        "suc khang mui",
+        "qc fs"
+      ],
+      "answer": {
+        "vi": "SPT: đóng ống mẫu bằng búa 63,5 kg rơi 76 cm, đếm số búa N cho 30 cm sau 15 cm đầu; hiệu chỉnh năng lượng về N₆₀. Đánh giá độ chặt cát (N < 4 rất rời, 4–10 rời, 10–30 chặt vừa, 30–50 chặt, > 50 rất chặt) và độ sệt sét (N < 2 rất mềm, 2–4 mềm, 4–8 dẻo, 8–15 cứng, 15–30 rất cứng). CPT: ép mũi côn tốc độ 2 cm/s đo sức kháng mũi qc và ma sát fs; CPTu đo thêm áp lực nước lỗ rỗng u₂ – phân loại đất liên tục theo chiều sâu, ước lượng su, phát hiện lớp kẹp thấm. Cắt cánh hiện trường: đo trực tiếp sức kháng cắt không thoát nước su của sét mềm (cần hiệu chỉnh).",
+        "en": "SPT: 63.5 kg hammer, 76 cm drop, N for 30 cm after 15 cm seating; correct to N60. CPT: qc and fs at 2 cm/s; CPTu adds u2 for continuous profiling and su. Field vane gives su of soft clay."
+      },
+      "steps": [
+        {
+          "vi": "SPT trong sét mềm kém tin cậy (N nhỏ, nhạy) – nên dùng CPTu hoặc cắt cánh.",
+          "en": "SPT trong sét mềm kém tin cậy (N nhỏ, nhạy) – nên dùng CPTu hoặc cắt cánh."
+        },
+        {
+          "vi": "Kết quả hiện trường cần đối chiếu với hố khoan lấy mẫu nguyên dạng và thí nghiệm trong phòng.",
+          "en": "Kết quả hiện trường cần đối chiếu với hố khoan lấy mẫu nguyên dạng và thí nghiệm trong phòng."
+        }
+      ],
+      "related": [
+        "dc-phan-loai-dat"
+      ]
+    },
+    {
+      "id": "dc-phan-loai-dat",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Phân loại đất, giới hạn Atterberg, chỉ số dẻo và độ sệt",
+        "en": "Soil classification, Atterberg limits, plasticity and liquidity indices"
+      },
+      "keys": [
+        "phan loai dat",
+        "gioi han chay",
+        "gioi han deo",
+        "chi so deo",
+        "do set",
+        "atterberg",
+        "dat set",
+        "dat cat",
+        "dat bun",
+        "thanh phan hat",
+        "dat yeu la gi"
+      ],
+      "answer": {
+        "vi": "Đất hạt thô (cát, sỏi) phân theo thành phần hạt và độ chặt; đất hạt mịn (bụi, sét) theo giới hạn Atterberg: giới hạn chảy WL, giới hạn dẻo WP, chỉ số dẻo Ip = WL − WP (Ip càng lớn càng nhiều sét), độ sệt IL = (W − WP)/Ip: IL < 0 cứng, 0–0,25 nửa cứng, 0,25–0,5 dẻo cứng, 0,5–0,75 dẻo mềm, 0,75–1 dẻo chảy, > 1 chảy. Đất yếu thường là sét, bùn sét, bùn hữu cơ có độ ẩm cao (thường > giới hạn chảy), hệ số rỗng lớn (e > 1), sức kháng cắt thấp (su < khoảng 25 kPa), SPT N rất nhỏ.",
+        "en": "Coarse soils by grading/density; fine soils by Atterberg limits: Ip = WL − WP, IL = (W − WP)/Ip. Soft soils: high water content, e > 1, low su, very low N."
+      },
+      "steps": [
+        {
+          "vi": "Hàm lượng hữu cơ cao (than bùn) gây lún từ biến lớn và kéo dài.",
+          "en": "Hàm lượng hữu cơ cao (than bùn) gây lún từ biến lớn và kéo dài."
+        },
+        {
+          "vi": "Đất sét nở (montmorillonite) trương nở khi ngấm nước – nguy hiểm cho móng nông và mái dốc.",
+          "en": "Đất sét nở (montmorillonite) trương nở khi ngấm nước – nguy hiểm cho móng nông và mái dốc."
+        }
+      ],
+      "related": [
+        "dc-spt-cpt",
+        "dc-xu-ly-nen-yeu"
+      ]
+    },
+    {
+      "id": "dc-xu-ly-nen-yeu",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Xử lý nền đất yếu: gia tải trước, bấc thấm, giếng cát, cọc xi măng đất, hút chân không",
+        "en": "Soft-ground improvement: preloading, PVD, sand drains, DCM columns, vacuum"
+      },
+      "keys": [
+        "xu ly nen dat yeu",
+        "bac tham",
+        "pvd",
+        "gia tai truoc",
+        "gieng cat",
+        "coc xi mang dat",
+        "coc cat",
+        "hut chan khong",
+        "dap theo giai doan",
+        "nen duong dat yeu",
+        "cau tao nen dat yeu"
+      ],
+      "answer": {
+        "vi": "Các nhóm giải pháp: (1) Tăng nhanh cố kết – gia tải trước (đắp vượt tải rồi dỡ), bấc thấm (PVD) hoặc giếng cát rút ngắn đường thoát nước, gia tải bằng hút chân không (có thể kết hợp đắp); (2) Gia cường – cọc xi măng đất (DCM/jet grouting), cọc cát, cọc đá, cột vật liệu; (3) Giảm tải – vật liệu đắp nhẹ (EPS), sàn giảm tải trên cọc; (4) Thay đất nông. Đắp nhiều giai đoạn với tốc độ được khống chế bằng quan trắc để nền kịp tăng cường độ.",
+        "en": "Accelerate consolidation (preload/surcharge, PVD, sand drains, vacuum), reinforce (DCM, stone/sand columns), reduce load (EPS, piled platforms), or replace shallow soil; stage construction controlled by monitoring."
+      },
+      "steps": [
+        {
+          "vi": "Quan trắc tối thiểu: bàn đo lún trên mặt nền, mốc chuyển vị ngang ở chân taluy, piezometer trong nền; với nền quan trọng thêm extensometer, inclinometer.",
+          "en": "Quan trắc tối thiểu: bàn đo lún trên mặt nền, mốc chuyển vị ngang ở chân taluy, piezometer trong nền; với nền quan trọng thêm extensometer, inclinometer."
+        },
+        {
+          "vi": "Tiêu chí dỡ tải thường dựa trên độ cố kết đạt yêu cầu (ví dụ ≥ 90 %) và tốc độ lún còn lại nhỏ, đánh giá bằng dự báo lún từ số liệu quan trắc.",
+          "en": "Tiêu chí dỡ tải thường dựa trên độ cố kết đạt yêu cầu (ví dụ ≥ 90 %) và tốc độ lún còn lại nhỏ, đánh giá bằng dự báo lún từ số liệu quan trắc."
+        }
+      ],
+      "related": [
+        "dc-co-ket",
+        "cd-nen-dap-dat-yeu"
+      ]
+    },
+    {
+      "id": "dc-on-dinh-mai-doc",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Ổn định mái dốc: hệ số an toàn, cơ chế trượt, dấu hiệu nguy hiểm",
+        "en": "Slope stability: factor of safety, failure mechanisms, warning signs"
+      },
+      "keys": [
+        "on dinh mai doc",
+        "he so an toan",
+        "truot dat",
+        "mai taluy",
+        "cung truot",
+        "bishop",
+        "dau hieu truot",
+        "sat lo",
+        "mat truot",
+        "on dinh taluy"
+      ],
+      "answer": {
+        "vi": "Hệ số an toàn Fs = sức chống trượt / lực gây trượt trên mặt trượt nguy hiểm nhất (phương pháp cân bằng giới hạn: Bishop, Janbu, Spencer, Morgenstern–Price; hoặc phần tử hữu hạn giảm cường độ). Giá trị yêu cầu thường 1,2–1,5 tùy cấp công trình và tổ hợp tải. Áp lực nước lỗ rỗng tăng (mưa kéo dài, mực nước rút nhanh, đắp nhanh) làm giảm ứng suất hữu hiệu nên giảm Fs mạnh.",
+        "en": "Fs = resisting/driving along the critical surface (Bishop, Janbu, Spencer, M–P or FEM). Required typically 1.2–1.5. Rising pore pressure (rain, rapid drawdown, fast filling) reduces Fs."
+      },
+      "steps": [
+        {
+          "vi": "Dấu hiệu sắp trượt: nứt căng ở đỉnh mái, phình trồi ở chân, chuyển vị ngang tăng tốc (đường cong chuyển vị – thời gian lõm lên), nước rỉ đục ở chân mái.",
+          "en": "Dấu hiệu sắp trượt: nứt căng ở đỉnh mái, phình trồi ở chân, chuyển vị ngang tăng tốc (đường cong chuyển vị – thời gian lõm lên), nước rỉ đục ở chân mái."
+        },
+        {
+          "vi": "Quan trắc: inclinometer xác định mặt trượt, piezometer, mốc chuyển vị bề mặt; theo dõi VẬN TỐC và GIA TỐC chuyển vị (phương pháp nghịch đảo vận tốc để ước thời điểm phá hoại).",
+          "en": "Quan trắc: inclinometer xác định mặt trượt, piezometer, mốc chuyển vị bề mặt; theo dõi VẬN TỐC và GIA TỐC chuyển vị (phương pháp nghịch đảo vận tốc để ước thời điểm phá hoại)."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị.",
+          "en": "Trong AitoMonitoring: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị."
+        }
+      ],
+      "related": [
+        "qt-ipi"
+      ]
+    },
+    {
+      "id": "dc-tham-nuoc-ngam",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Thấm và nước dưới đất: định luật Darcy, hệ số thấm, gradient, xói ngầm",
+        "en": "Seepage and groundwater: Darcy, permeability, gradient, internal erosion"
+      },
+      "keys": [
+        "tham",
+        "dinh luat darcy",
+        "he so tham",
+        "gradient thuy luc",
+        "xoi ngam",
+        "piping",
+        "dong chay ngam",
+        "muc nuoc ngam",
+        "luu luong tham",
+        "boi tham"
+      ],
+      "answer": {
+        "vi": "Darcy: q = k·i·A (k – hệ số thấm, i – gradient thủy lực = chênh cột nước / chiều dài đường thấm). Hệ số thấm tham khảo: sỏi 10⁻²–1 m/s, cát 10⁻⁵–10⁻³, bụi 10⁻⁸–10⁻⁵, sét < 10⁻⁹ m/s. Gradient thoát ra lớn ở chân đập/đáy hố đào gây đẩy trồi, xói ngầm (piping) khi vượt gradient tới hạn ic = γ'/γw ≈ 1. Xói ngầm là nguyên nhân hàng đầu gây sự cố đập đất.",
+        "en": "Darcy q = k·i·A; typical k from gravel to clay; exit gradients near ic = γ'/γw ≈ 1 cause heave/piping – a leading cause of embankment dam failures."
+      },
+      "steps": [
+        {
+          "vi": "Dấu hiệu xói ngầm: lưu lượng thấm tăng ở cùng mực nước hồ, nước thấm ĐỤC mang hạt đất, sủi bọt cát, hố sụt trên mái/đỉnh đập.",
+          "en": "Dấu hiệu xói ngầm: lưu lượng thấm tăng ở cùng mực nước hồ, nước thấm ĐỤC mang hạt đất, sủi bọt cát, hố sụt trên mái/đỉnh đập."
+        },
+        {
+          "vi": "Biện pháp: tầng lọc ngược, đệm thoát nước, giếng giảm áp, tường chống thấm/màn khoan phụt.",
+          "en": "Biện pháp: tầng lọc ngược, đệm thoát nước, giếng giảm áp, tường chống thấm/màn khoan phụt."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa».",
+          "en": "Trong AitoMonitoring: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa»."
+        }
+      ],
+      "related": [
+        "tl-dap-dat-tham"
+      ]
+    },
+    {
+      "id": "dc-da-rmr-rqd",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Đánh giá khối đá: RQD, RMR, Q, GSI",
+        "en": "Rock mass assessment: RQD, RMR, Q, GSI"
+      },
+      "keys": [
+        "rqd",
+        "rmr",
+        "he so q",
+        "gsi",
+        "khoi da",
+        "danh gia khoi da",
+        "chat luong da",
+        "khe nut da",
+        "lo khoan da",
+        "nen da"
+      ],
+      "answer": {
+        "vi": "RQD = tổng chiều dài các thỏi lõi khoan nguyên ≥ 10 cm / chiều dài đoạn khoan × 100 % (< 25 % rất kém, 25–50 kém, 50–75 trung bình, 75–90 tốt, > 90 rất tốt). RMR (0–100) cộng điểm cường độ đá, RQD, khoảng cách khe nứt, tình trạng khe nứt, nước ngầm và hiệu chỉnh hướng khe nứt. Hệ Q dùng cho hầm: Q = (RQD/Jn)(Jr/Ja)(Jw/SRF). GSI mô tả cấu trúc và bề mặt khe nứt, dùng với tiêu chuẩn Hoek–Brown để ước tham số khối đá.",
+        "en": "RQD = Σ core pieces ≥10 cm / run length; RMR 0–100 from strength, RQD, spacing, condition, water and orientation; Q = (RQD/Jn)(Jr/Ja)(Jw/SRF) for tunnels; GSI with Hoek–Brown."
+      },
+      "steps": [
+        {
+          "vi": "Hướng khe nứt so với mái dốc/hầm quyết định cơ chế phá hoại (trượt phẳng, trượt nêm, lật) – đánh giá bằng phép chiếu lập thể.",
+          "en": "Hướng khe nứt so với mái dốc/hầm quyết định cơ chế phá hoại (trượt phẳng, trượt nêm, lật) – đánh giá bằng phép chiếu lập thể."
+        },
+        {
+          "vi": "Quan trắc nền đá: extensometer nhiều điểm, đo hội tụ hầm, piezometer áp lực đẩy nổi.",
+          "en": "Quan trắc nền đá: extensometer nhiều điểm, đo hội tụ hầm, piezometer áp lực đẩy nổi."
+        }
+      ],
+      "related": [
+        "qt-ext-ho-khoan"
+      ]
+    },
+    {
+      "id": "dc-khao-sat-dia-chat",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Lập chương trình khảo sát địa chất công trình: số lượng, chiều sâu hố khoan, thí nghiệm",
+        "en": "Planning geotechnical investigations: number/depth of boreholes, tests"
+      },
+      "keys": [
+        "khao sat dia chat",
+        "ho khoan khao sat",
+        "chieu sau ho khoan",
+        "so luong ho khoan",
+        "mau nguyen dang",
+        "thi nghiem trong phong",
+        "bao cao dia chat",
+        "mat cat dia chat"
+      ],
+      "answer": {
+        "vi": "Mục tiêu: xác định địa tầng, tính chất cơ lý, nước dưới đất phục vụ thiết kế. Số hố khoan và khoảng cách theo loại công trình và mức độ phức tạp địa chất (thường vài chục mét một hố, mỗi hạng mục ít nhất vài hố). Chiều sâu khoan phải vượt vùng chịu ảnh hưởng của tải: móng nông xuống hết vùng ứng suất gây lún (thường 1,5–2 lần bề rộng móng), móng cọc xuống dưới mũi cọc dự kiến một đoạn (thường ≥ 3–5 lần đường kính hoặc vào lớp tựa ổn định), nền đắp trên đất yếu xuyên hết lớp yếu.",
+        "en": "Define strata, properties and groundwater; borehole spacing by structure and complexity; depth beyond the influence zone (1.5–2B for shallow footings; below pile tips; through soft layers for embankments)."
+      },
+      "steps": [
+        {
+          "vi": "Lấy mẫu nguyên dạng (ống thành mỏng) cho đất dính để thí nghiệm nén cố kết, cắt; mẫu phá hủy cho thành phần hạt, giới hạn Atterberg.",
+          "en": "Lấy mẫu nguyên dạng (ống thành mỏng) cho đất dính để thí nghiệm nén cố kết, cắt; mẫu phá hủy cho thành phần hạt, giới hạn Atterberg."
+        },
+        {
+          "vi": "Quan trắc mực nước trong hố khoan sau khi ổn định; có thể giữ lại làm giếng quan trắc.",
+          "en": "Quan trắc mực nước trong hố khoan sau khi ổn định; có thể giữ lại làm giếng quan trắc."
+        },
+        {
+          "vi": "Báo cáo: mặt cắt địa chất, bảng chỉ tiêu cơ lý theo lớp (giá trị tiêu chuẩn và tính toán), kiến nghị giải pháp móng.",
+          "en": "Báo cáo: mặt cắt địa chất, bảng chỉ tiêu cơ lý theo lớp (giá trị tiêu chuẩn và tính toán), kiến nghị giải pháp móng."
+        }
+      ],
+      "related": [
+        "dc-spt-cpt",
+        "dc-phan-loai-dat"
+      ]
+    }
+  ]
+}

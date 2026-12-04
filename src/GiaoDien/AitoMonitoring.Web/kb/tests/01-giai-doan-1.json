@@ -566,7 +566,7 @@
     },
     {
       "q": "độ nghiêng công trình",
-      "want": "tool-lun-cong-trinh"
+      "want": "td-nghieng-cong-trinh"
     },
     {
       "q": "mặt phẳng nghiêng",
@@ -722,7 +722,7 @@
     },
     {
       "q": "mô hình HST là gì",
-      "want": "md-hst"
+      "want": "tdien-hst"
     },
     {
       "q": "bậc đa thức H",
@@ -830,7 +830,7 @@
     },
     {
       "q": "hệ số cố kết cv",
-      "want": "md-terzaghi"
+      "want": "dc-co-ket"
     },
     {
       "q": "thấm khuếch tán 1D",

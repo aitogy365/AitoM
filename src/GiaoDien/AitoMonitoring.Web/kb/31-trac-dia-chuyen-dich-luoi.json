@@ -1,0 +1,340 @@
+{
+  "module": "Trắc địa – chuyển dịch, nghiêng, lưới, GPS, VN-2000, thi công (đợt 2b)",
+  "items": [
+    {
+      "id": "td-cd-do-chinh-xac",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc chuyển dịch ngang công trình: cấp đo, độ chính xác, chu kỳ",
+        "en": "Horizontal displacement monitoring: classes, accuracy, cycles"
+      },
+      "keys": [
+        "chuyen dich ngang",
+        "quan trac chuyen dich ngang",
+        "cap do chuyen dich ngang",
+        "sai so quan trac chuyen dich ngang",
+        "chu ky quan trac chuyen dich",
+        "do chuyen vi ngang cong trinh"
+      ],
+      "answer": {
+        "vi": "Sai số trung phương cho phép quan trắc chuyển dịch ngang theo loại nền: công trình trên đá gốc / nửa đá gốc 1 mm; trên đất cát, sét và đất chịu nén khác 2 mm; đập đất, đá chịu áp lực cao 5 mm; công trình trên đất đắp, đất bùn chịu nén kém 10 mm; công trình bằng đất đắp 15 mm. Ba cấp đo: cấp 1 (1–5 mm) – công trình quan trọng trên nền cứng; cấp 2 (5–10 mm) – nền cát, sét, đất biến dạng cao hoặc đo tìm nguyên nhân hư hỏng; cấp 3 (10–15 mm) – nền đất đắp, đất yếu, bùn.",
+        "en": "Allowed RMS: bedrock 1 mm; sand/clay 2 mm; high-pressure earth/rock dams 5 mm; fills/soft mud 10 mm; earth structures 15 mm. Classes 1 (1–5 mm), 2 (5–10), 3 (10–15)."
+      },
+      "steps": [
+        {
+          "vi": "Chu kỳ đầu: ngay sau khi xong móng, TRƯỚC khi có áp lực ngang tác động; các chu kỳ sau theo tiến độ và áp lực ngang. Giai đoạn khai thác: 1–2 chu kỳ/năm vào thời điểm điều kiện ngoại cảnh khác biệt nhất (mùa nóng – lạnh, mực nước cao – thấp).",
+          "en": "First cycle after foundations before lateral loads; in service 1–2 per year at contrasting seasons."
+        },
+        {
+          "vi": "Mốc cơ sở đặt nơi địa chất ổn định, tạo thành lưới, kiểm tra ổn định mỗi chu kỳ trước khi tính chuyển dịch.",
+          "en": "Stable reference marks, checked every cycle."
+        }
+      ],
+      "related": [
+        "td-cd-huong-chuan",
+        "td-cd-goc-canh"
+      ]
+    },
+    {
+      "id": "td-cd-huong-chuan",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đo chuyển dịch ngang bằng hướng chuẩn (alignment): góc nhỏ, bảng ngắm di động",
+        "en": "Alignment method for horizontal displacement: small angles, moving target"
+      },
+      "keys": [
+        "huong chuan",
+        "phuong phap huong chuan",
+        "do goc nho",
+        "bang ngam di dong",
+        "alignment",
+        "chuyen dich ngang dap",
+        "chuyen dich vuong goc tuyen",
+        "huong chuan laser",
+        "day can"
+      ],
+      "answer": {
+        "vi": "Hướng chuẩn là mặt phẳng thẳng đứng qua hai điểm chuẩn cố định; đo khoảng cách lệch của các điểm kiểm tra so với mặt phẳng này. Thích hợp cho công trình dạng tuyến thẳng (đập, tường chắn, cầu) khi chuyển dịch vuông góc với tuyến. Ba loại: cơ học (dây mảnh căng qua hai điểm), quang học (tia ngắm máy kinh vĩ/toàn đạc), laser. Phương pháp góc nhỏ: đặt máy ở điểm chuẩn I, ngắm điểm chuẩn II, đo góc nhỏ αᵢ tới điểm kiểm tra i cách máy lᵢ → độ lệch qᵢ = lᵢ·αᵢ/ρ (ρ = 206 265″); chỉ cần đo lại góc ở mỗi chu kỳ, khoảng cách đo một lần.",
+        "en": "Alignment = vertical plane through two fixed points; measure offsets of checkpoints. Mechanical wire, optical or laser. Small-angle method: q = l·α/ρ, ρ = 206265″."
+      },
+      "steps": [
+        {
+          "vi": "Phương pháp bảng ngắm di động: máy tại I, bảng ngắm cố định tại II; tại điểm kiểm tra đặt bảng có thước vi động, dịch bảng tới khi vạch tâm trùng hướng chuẩn rồi đọc độ lệch.",
+          "en": "Moving target: read the offset directly."
+        },
+        {
+          "vi": "Sơ đồ đo: toàn phần, từng phần, nhích dần, chéo nhau. Nhích dần chính xác NHẤT (công trình yêu cầu cao), chéo nhau kém nhất; tuyến dài nên chia đoạn.",
+          "en": "Successive (stepwise) scheme is most accurate."
+        },
+        {
+          "vi": "Chuyển dịch của điểm = thay đổi độ lệch so với chu kỳ đầu; điểm chuẩn hai đầu phải được kiểm tra ổn định bằng lưới ngoài.",
+          "en": "Displacement = change of offset; verify end points."
+        }
+      ],
+      "related": [
+        "td-cd-do-chinh-xac",
+        "td-cd-goc-canh"
+      ]
+    },
+    {
+      "id": "td-cd-goc-canh",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đo chuyển dịch ngang bằng lưới góc – cạnh, giao hội, đường chuyền (toàn đạc)",
+        "en": "Horizontal displacement by angle–distance networks, intersection, traverse"
+      },
+      "keys": [
+        "luoi goc canh",
+        "giao hoi",
+        "giao hoi thuan",
+        "toan dac do chuyen vi",
+        "duong chuyen",
+        "toa do moc kiem tra",
+        "chuyen vi toa do",
+        "quan trac chuyen vi bang may toan dac",
+        "diem kiem tra guong",
+        "may toan dac va guong",
+        "do chuyen vi bang toan dac",
+        "toan dac va guong"
+      ],
+      "answer": {
+        "vi": "Khi công trình không thẳng hoặc chuyển dịch theo nhiều hướng: xác định tọa độ các điểm kiểm tra mỗi chu kỳ bằng lưới góc – cạnh (toàn đạc điện tử), giao hội góc, giao hội cạnh hoặc đường chuyền, từ các mốc cơ sở ổn định. Chuyển dịch: ΔX = Xᵢ − X₀, ΔY = Yᵢ − Y₀, véc tơ Q = √(ΔX² + ΔY²), hướng = arctan(ΔY/ΔX). Lưới cơ sở tự do được bình sai và phân tích ổn định trước, rồi mới tính tọa độ điểm kiểm tra.",
+        "en": "Determine checkpoint coordinates each cycle from stable reference marks; Q = √(ΔX² + ΔY²), direction = atan(ΔY/ΔX)."
+      },
+      "steps": [
+        {
+          "vi": "Điểm kiểm tra gắn gương/bảng ngắm cố định (vòng tròn đồng tâm, vạch đứng, tam giác) để ngắm đúng một vị trí mọi chu kỳ; tâm máy dùng bệ định tâm bắt buộc trên cột quan trắc.",
+          "en": "Fixed targets and forced-centring pillars."
+        },
+        {
+          "vi": "Đo nhiều vòng thuận – đảo kính, hiệu chỉnh khí tượng cho cạnh đo dài; đo cùng máy, cùng sơ đồ, cùng điều kiện giữa các chu kỳ để sai số hệ thống triệt tiêu.",
+          "en": "Repeat face-left/right, meteorological corrections, identical setups each cycle."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Lưới mặt bằng (bình sai phụ thuộc / tự do, phát hiện mốc dịch chuyển).",
+          "en": "AitoMonitoring: Tools › Horizontal network."
+        }
+      ],
+      "related": [
+        "td-cd-do-chinh-xac"
+      ]
+    },
+    {
+      "id": "td-nghieng-cong-trinh",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Quan trắc độ nghiêng nhà cao tầng, ống khói, silô, tháp bằng trắc địa",
+        "en": "Tilt monitoring of buildings, chimneys, silos and towers by surveying"
+      },
+      "keys": [
+        "do nghieng cong trinh",
+        "quan trac do nghieng",
+        "nghieng nha cao tang",
+        "nghieng ong khoi",
+        "do nghieng thap",
+        "sai so gioi han do nghieng",
+        "huong nghieng",
+        "goc nghieng cong trinh",
+        "chieu tu tam len"
+      ],
+      "answer": {
+        "vi": "Độ nghiêng biểu diễn bằng độ lệch đỉnh so với chân (q), góc nghiêng i = arctan(q/H) và hướng nghiêng. Sai số giới hạn khi quan trắc: nhà cao tầng 0,0001·H; ống khói 0,0005·H; silô, bồn dầu, khí hóa lỏng 0,001·H; tháp truyền hình, ăng-ten 0,0001·H (H – chiều cao). Nhà cao tầng: đặt cặp điểm đo cố định trên hai mặt vuông góc (A₁…Aₙ, B₁…Bₙ), máy đặt cách chân công trình khoảng bằng chiều cao, chiếu điểm trên xuống điểm dưới và đo độ lệch theo hai trục.",
+        "en": "Express tilt as top offset q, angle atan(q/H) and direction. Limit errors: high-rise 0.0001·H, chimneys 0.0005·H, silos/tanks 0.001·H, towers 0.0001·H. Use two perpendicular directions, instrument ≈ H away."
+      },
+      "steps": [
+        {
+          "vi": "Công trình hình trụ (silô, ống khói, tháp nước): xác định tâm ở nhiều cao độ bằng cách ngắm hai tiếp tuyến mép (hoặc đo nhiều điểm trên vỏ rồi bình sai đường tròn) từ hai trạm có hướng vuông góc; trong thi công trượt có thể chiếu từ tâm lên bằng máy chiếu đứng.",
+          "en": "Cylindrical structures: centre from tangents or circle fitting; vertical projection during slipforming."
+        },
+        {
+          "vi": "Độ nghiêng còn được suy từ lún lệch: i = (S₁ − S₂)/L giữa hai mốc lún cách nhau L.",
+          "en": "Tilt from differential settlement."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › Bồn chứa – độ nghiêng (vòng tròn tối ưu theo tọa độ), Tools › Lún công trình.",
+          "en": "AitoMonitoring: tank tilt and building settlement tools."
+        }
+      ],
+      "related": [
+        "td-cd-goc-canh",
+        "td-lun-tinh-toan",
+        "tool-lun-cong-trinh"
+      ]
+    },
+    {
+      "id": "td-luoi-do-cao-hang",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Lưới độ cao nhà nước hạng I–IV: sai số khép cho phép, tia ngắm",
+        "en": "National levelling network orders I–IV: misclosure limits and sight lengths"
+      },
+      "keys": [
+        "luoi do cao hang",
+        "thuy chuan hang 1",
+        "thuy chuan hang 2",
+        "thuy chuan hang 3",
+        "thuy chuan hang 4",
+        "sai so khep thuy chuan",
+        "sai so khep hang iv",
+        "can l",
+        "khep tuyen do cao"
+      ],
+      "answer": {
+        "vi": "Sai số khép tuyến/vòng cho phép (L – chiều dài tuyến, km): vùng bằng phẳng (dưới 15 trạm/km) hạng I ±2√L, hạng II ±4√L, hạng III ±10√L, hạng IV ±20√L mm; vùng dốc, núi (trên 15 trạm/km) lần lượt ±3√L, ±5√L, ±12√L, ±25√L mm. Hạng I, II đo đi – về bằng mia Invar; hạng III đo hai chiều; hạng IV thường đo một chiều với một hàng mia.",
+        "en": "Misclosure limits (L in km): flat I ±2√L, II ±4√L, III ±10√L, IV ±20√L mm; hilly (>15 set-ups/km) ±3√L, ±5√L, ±12√L, ±25√L mm."
+      },
+      "steps": [
+        {
+          "vi": "Tia ngắm tiêu chuẩn: hạng I, II khoảng 50 m (có thể rút xuống 5 m); hạng III 50–75 m (ống kính phóng đại lớn tới 100 m); hạng IV tiêu chuẩn 100 m. Chiều cao tia ngắm tối thiểu: hạng I 0,8 m, hạng II 0,5 m, hạng III 0,3 m (núi 0,2 m).",
+          "en": "Sight lengths and minimum heights by order."
+        },
+        {
+          "vi": "Hạng I, II và hạng III ở vùng núi phải hiệu chỉnh chiều dài mia và nhiệt độ vào chênh cao trước khi tính sai số khép.",
+          "en": "Apply staff-length and temperature corrections for orders I–II and mountainous III."
+        },
+        {
+          "vi": "So sánh: thủy chuẩn đo lún công trình dùng công thức theo SỐ TRẠM (±0,3√n, ±0,5√n, ±2,0√n mm cho cấp I, II, III), chặt hơn nhiều so với lưới nhà nước.",
+          "en": "Settlement levelling uses per-station limits, much tighter."
+        }
+      ],
+      "related": [
+        "td-lun-han-sai-tram"
+      ]
+    },
+    {
+      "id": "td-gps-do-tinh",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Đo GPS/GNSS tĩnh cho lưới khống chế công trình: thời gian ca đo, góc ngưỡng, PDOP",
+        "en": "Static GNSS surveys for engineering control: session length, mask angle, PDOP"
+      },
+      "keys": [
+        "gps",
+        "gnss",
+        "do gps tinh",
+        "ca do gps",
+        "goc nguong ve tinh",
+        "pdop",
+        "thoi gian do gps",
+        "luoi gps",
+        "canh gps",
+        "xu ly baseline",
+        "rtk"
+      ],
+      "answer": {
+        "vi": "Đo tĩnh: ít nhất hai máy thu đồng thời thu cùng vệ tinh, xử lý cạnh (baseline) bằng sai phân pha, rồi bình sai lưới. Yêu cầu thường dùng cho lưới công trình: góc ngưỡng vệ tinh ≥ 15°, số vệ tinh quan sát đồng thời ≥ 4 (đo tĩnh nhanh ≥ 5), PDOP nhỏ (thường ≤ 6), thời gian ca đo 45–90 phút tùy cấp và chiều dài cạnh; điểm đặt anten thông thoáng (vật cản có góc cao ≤ 15°), xa trạm phát sóng, đường điện cao thế, mặt phản xạ lớn (tránh đa đường).",
+        "en": "Static GNSS: ≥2 receivers, baseline processing, network adjustment; mask ≥15°, ≥4 satellites (≥5 rapid-static), low PDOP, 45–90 min sessions; open sky, avoid multipath and RF sources."
+      },
+      "steps": [
+        {
+          "vi": "Đo chiều cao anten trước và sau mỗi ca (hai lần, lệch ≤ 2–3 mm), ghi sổ: tên điểm, thời gian, loại anten, cách đo cao.",
+          "en": "Measure antenna height before/after each session."
+        },
+        {
+          "vi": "Kiểm tra chất lượng: sai số khép vòng cạnh (tam giác, đa giác), sai khác cạnh đo lặp, số hiệu chỉnh sau bình sai; dùng lịch vệ tinh chính xác cho cạnh dài.",
+          "en": "QC: loop closures, repeated baselines, residuals; precise ephemeris for long lines."
+        },
+        {
+          "vi": "RTK (động thời gian thực) chính xác cỡ cm – phù hợp đo chi tiết, bố trí, không thay được đo tĩnh cho lưới quan trắc chuyển dịch mm.",
+          "en": "RTK ~cm: detail and stake-out, not mm-level monitoring networks."
+        },
+        {
+          "vi": "Cao độ GPS là cao độ trắc địa (ellipsoid); đổi sang cao độ thủy chuẩn cần mô hình geoid hoặc điểm song trùng có cao độ thủy chuẩn.",
+          "en": "GNSS heights are ellipsoidal; need a geoid model."
+        }
+      ],
+      "related": [
+        "td-vn2000"
+      ]
+    },
+    {
+      "id": "td-vn2000",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Hệ tọa độ VN-2000: phép chiếu UTM/TM, múi 3° – 6°, kinh tuyến trục, tham số chuyển đổi WGS-84",
+        "en": "VN-2000 datum: TM projection, 3°/6° zones, central meridians, WGS-84 transformation"
+      },
+      "keys": [
+        "vn2000",
+        "vn 2000",
+        "he toa do vn2000",
+        "mui chieu 6 do",
+        "kinh tuyen truc",
+        "he so k0",
+        "toa do quoc gia",
+        "utm"
+      ],
+      "answer": {
+        "vi": "VN-2000 dùng ellipsoid WGS-84 định vị lại cho lãnh thổ Việt Nam, phép chiếu UTM (Transverse Mercator). Bản đồ tỷ lệ nhỏ dùng múi 6° (hệ số tỷ lệ k₀ = 0,9996); bản đồ địa chính, công trình tỷ lệ lớn dùng múi 3° (k₀ = 0,9999) với kinh tuyến trục quy định cho từng tỉnh. Tọa độ hoành độ cộng 500 000 m. Chuyển WGS-84 ↔ VN-2000 bằng phép chuyển đổi 7 tham số (3 dịch, 3 xoay, 1 tỷ lệ).",
+        "en": "VN-2000: WGS-84 ellipsoid re-oriented for Vietnam, Transverse Mercator; 6° zones k0 = 0.9996, 3° zones k0 = 0.9999 with provincial central meridians; false easting 500 km; 7-parameter transformation to/from WGS-84."
+      },
+      "steps": [
+        {
+          "vi": "Nhầm kinh tuyến trục hoặc múi chiếu là lỗi phổ biến làm lệch vị trí hàng chục đến hàng trăm mét – luôn ghi rõ «VN-2000, KTT …°, múi 3°».",
+          "en": "Wrong central meridian shifts positions by tens–hundreds of metres."
+        },
+        {
+          "vi": "Công trình nhỏ có thể dùng hệ tọa độ giả định/địa phương; khi cần đưa lên bản đồ phải có điểm nối với lưới quốc gia.",
+          "en": "Local systems need ties to national control."
+        },
+        {
+          "vi": "Trong AitoMonitoring: Tools › GeoConvert (đổi bản vẽ CAD ↔ KML theo VN-2000, chọn KTT và múi).",
+          "en": "AitoMonitoring: GeoConvert."
+        }
+      ],
+      "related": [
+        "gc-phep-datum",
+        "geoconvert",
+        "td-gps-do-tinh"
+      ]
+    },
+    {
+      "id": "td-thi-cong-nha-cao-tang",
+      "kind": "task",
+      "role": "all",
+      "title": {
+        "vi": "Trắc địa thi công nhà cao tầng: lưới khống chế, chuyển trục lên tầng, độ thẳng đứng",
+        "en": "Construction surveying for high-rise buildings: control, transferring axes, verticality"
+      },
+      "keys": [
+        "trac dia thi cong",
+        "nha cao tang",
+        "chuyen truc len tang",
+        "chieu dung",
+        "luoi khong che thi cong",
+        "bo tri truc",
+        "do thang dung cot",
+        "chuyen do cao len tang",
+        "may chieu dung"
+      ],
+      "answer": {
+        "vi": "Lập lưới khống chế thi công (thường dạng lưới ô vuông/hình chữ nhật trên mặt bằng) và lưới trục bên trong công trình; chuyển trục lên các tầng bằng máy chiếu đứng (chiếu thiên đỉnh) qua các lỗ chừa sẵn trên sàn (thường 4 điểm tạo hình chữ nhật), kiểm tra lại bằng đo khoảng cách và góc giữa các điểm chiếu. Chuyển độ cao lên tầng bằng thước thép treo/đo dài điện tử dọc ống đứng hoặc thang máy, từ ít nhất hai mốc độ cao gốc, so sánh kết quả.",
+        "en": "Set up a construction grid and internal axis network; transfer axes upward with a zenith plummet through floor openings (typically 4 points), check distances/angles; transfer levels by steel tape/EDM from ≥2 benchmarks."
+      },
+      "steps": [
+        {
+          "vi": "Sai số chuyển trục cho phép phụ thuộc chiều cao và loại kết cấu – lập phương án trắc địa thi công với dung sai thiết kế; kiểm tra độ thẳng đứng cột, vách mỗi tầng.",
+          "en": "Tolerances depend on height/structure; check columns and walls each floor."
+        },
+        {
+          "vi": "Ảnh hưởng gió, nắng làm nhà cao tầng dao động/cong nhiệt: chiếu điểm vào sáng sớm hoặc lúc trời râm, lấy trung bình nhiều lần đọc.",
+          "en": "Wind/sun sway: project early morning, average."
+        },
+        {
+          "vi": "Lập hồ sơ hoàn công vị trí trục, cao độ từng tầng.",
+          "en": "As-built records per floor."
+        }
+      ],
+      "related": [
+        "td-nghieng-cong-trinh"
+      ]
+    }
+  ]
+}

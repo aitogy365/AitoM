@@ -133,6 +133,12 @@ function Producer({ login }: { login?: boolean }) {
   return <div className={login ? 'producer login-producer' : 'producer'}>
     {/* Chân menu trái chỉ còn Hotline + bản quyền (chủ dự án 27/11/2026); logo AITOGY đã ở thanh trên cùng */}
     {/* 29/11/2026 chủ dự án: trang đăng nhập bỏ logo ("cầu kỳ quá") – chỉ còn hotline + bản quyền, nền phẳng */}
+    {/* 04/12/2026 chủ dự án: Trợ lý đặt TO, rõ ngay trên Hotline để người dùng nhớ (thay nút tròn góc dưới phải khi menu trái mở) */}
+    {!login && <button type="button" className="assist-side" onClick={() => window.dispatchEvent(new Event('aito-assist'))}
+      title={tx('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)')}>
+      <span className="assist-side-ico"><img src="/tro-ly-64.png" alt="" width={44} height={44} /></span>
+      <span className="assist-side-t"><b>{tx('Trợ lý')}</b><small>{tx('Hỏi bất cứ điều gì')}</small></span>
+    </button>}
     <a className="producer-tel" href="tel:+84867751331" title={tx('Gọi đường dây nóng hỗ trợ')}>
       <span className="producer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor"
         d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>

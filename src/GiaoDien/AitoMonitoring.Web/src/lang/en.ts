@@ -1718,6 +1718,8 @@ export const EN = {
   'Hiện chấm điểm đo': 'Show measurement dots',
   'Mặc định': 'Defaults',
   'Mực nước hồ': 'Reservoir water level',
+  'Hỏi bất cứ điều gì': 'Ask anything',
+  'Trợ lý – hỏi bất cứ điều gì (Ctrl + /)': 'Assistant – ask anything (Ctrl + /)',
   'Vẽ thêm': 'Also plot',
   'Điểm đo không có đại lượng khác để vẽ thêm.': 'This point has no other quantity to plot.',
   'Lưu lượng': 'Flow',

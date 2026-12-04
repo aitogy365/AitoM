@@ -2,6 +2,60 @@
  "module": "90-giao-dien (TỰ ĐỘNG – không sửa tay)",
  "items": [
   {
+   "id": "ui-tro-ly-app",
+   "kind": "ui",
+   "role": "all",
+   "title": {
+    "vi": "Trợ lý",
+    "en": "Assistant"
+   },
+   "keys": [
+    "Trợ lý",
+    "Assistant"
+   ],
+   "answer": {
+    "vi": "«Trợ lý» nằm ở Khung chung (menu, thanh trên cùng).",
+    "en": "\"Assistant\" is on App shell (menu, top bar)."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "text": "Trợ lý",
+     "say": {
+      "vi": "Đây là «Trợ lý» (Khung chung (menu, thanh trên cùng)).",
+      "en": "This is \"Assistant\" (App shell (menu, top bar))."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hoi-bat-cu-dieu-gi-app",
+   "kind": "ui",
+   "role": "all",
+   "title": {
+    "vi": "Hỏi bất cứ điều gì",
+    "en": "Ask anything"
+   },
+   "keys": [
+    "Hỏi bất cứ điều gì",
+    "Ask anything"
+   ],
+   "answer": {
+    "vi": "«Hỏi bất cứ điều gì» nằm ở Khung chung (menu, thanh trên cùng).",
+    "en": "\"Ask anything\" is on App shell (menu, top bar)."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "text": "Hỏi bất cứ điều gì",
+     "say": {
+      "vi": "Đây là «Hỏi bất cứ điều gì» (Khung chung (menu, thanh trên cùng)).",
+      "en": "This is \"Ask anything\" (App shell (menu, top bar))."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-goi-duong-day-nong-ho-tro-app",
    "kind": "ui",
    "role": "all",
@@ -37597,6 +37651,10 @@
     {
      "vi": "Dùng thử công cụ tính toán quan trắc miễn phí",
      "en": "Try the free monitoring calculation tools"
+    },
+    {
+     "vi": "Trợ lý – hỏi bất cứ điều gì (Ctrl + /)",
+     "en": "Assistant – ask anything (Ctrl + /)"
     },
     {
      "vi": "Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331",

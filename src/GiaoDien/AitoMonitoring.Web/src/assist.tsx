@@ -134,6 +134,8 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k)
   }, [open, tour])
   useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 50) }, [open])
+  // nút Trợ lý lớn ở menu trái (trên Hotline – 04/12/2026) mở / đóng cùng khung này
+  useEffect(() => { const on = () => setOpen(o => !o); window.addEventListener('aito-assist', on); return () => window.removeEventListener('aito-assist', on) }, [])
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }) }, [msgs, busy])
 
   /** Mục tri thức của màn hình đang mở (gợi ý khi chưa hỏi). */

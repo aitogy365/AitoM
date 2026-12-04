@@ -1440,3 +1440,8 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dh-res { font-size: var(--fs-cap); color: var(--muted); white-space: nowrap; }
 .dh-res.off a { color: var(--warn); }
 .dh-group > .dh-group-title { font-weight: 750; font-size: var(--fs-body); }
+/* nút 💧 bật/tắt đường mực nước hồ (chủ dự án 04/12/2026 – mặc định ẩn để đồ thị gọn) */
+.dh-res-btn { border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 3px 10px; cursor: pointer; }
+.dh-res-btn:hover:not(:disabled) { border-color: #0f8a7e; }
+.dh-res-btn.on { border-color: #0f8a7e; background: rgba(15,138,126,.10); font-weight: 600; }
+.dh-res-btn:disabled { opacity: .5; cursor: default; }

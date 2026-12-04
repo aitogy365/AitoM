@@ -38,8 +38,8 @@
         "ve them"
       ],
       "answer": {
-        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Vẽ thêm» (dòng ngay trên biểu đồ) bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) luôn vẽ nền màu xanh mòng két ở trục phải, cùng trục thời gian nên phóng to/thu nhỏ đồng bộ; chưa có thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, bật/tắt mực nước hồ, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
-        "en": "Dots with smooth lines; gaps shaded. «Also plot» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type. The project reservoir water level is drawn on the right axis and zooms together. ⚙ Settings; top-right icons zoom, restore, export PNG."
+        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Vẽ thêm» (dòng ngay trên biểu đồ) bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) mặc định ẨN để đồ thị gọn: bấm nút «💧 Mực nước hồ · Hiện» ở cuối dòng «Vẽ thêm» để vẽ đường nét đứt mảnh màu xanh mòng két ở trục phải (phóng to/thu nhỏ đồng bộ), bấm lại «Ẩn» để tắt – lựa chọn được nhớ cho lần sau; chưa có cảm biến thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
+        "en": "Dots with smooth lines; gaps shaded. «Also plot» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type. The project reservoir water level is hidden by default – the «💧 Reservoir water level · Show» button at the end of the «Also plot» row draws it as a thin dashed line on the right axis (click again to hide). ⚙ Settings; top-right icons zoom, restore, export PNG."
       },
       "steps": [
         {
@@ -108,8 +108,8 @@
         "bieu do khong hien muc nuoc ho"
       ],
       "answer": {
-        "vi": "Thiết lập dự án › Bước 4 · Cảm biến: ô «💧 Cảm biến Mực nước hồ của dự án» ở đầu trang – chọn một cảm biến trong danh mục cảm biến của dự án (thường là cảm biến đo mực nước thượng lưu). Dự án chỉ có MỘT cảm biến mực nước hồ: chọn cảm biến khác thì cảm biến cũ tự trả về đại lượng gợi ý của loại nó. Cảm biến được chọn có nhãn 💧 trong bảng. Bấm «Lưu» ở bước cuối; sau đó mọi biểu đồ màn Dữ liệu vẽ mực nước hồ ở trục phải.",
-        "en": "Project setup › Step 4 · Sensors: «💧 Project reservoir water level sensor» at the top – pick one sensor from the project list. Only one per project. Save at the last step; every Data chart then shows the reservoir level on the right axis."
+        "vi": "Thiết lập dự án › Bước 4 · Cảm biến: ô «💧 Cảm biến Mực nước hồ của dự án» ở đầu trang – chọn một cảm biến trong danh mục cảm biến của dự án (thường là cảm biến đo mực nước thượng lưu). Dự án chỉ có MỘT cảm biến mực nước hồ: chọn cảm biến khác thì cảm biến cũ tự trả về đại lượng gợi ý của loại nó. Cảm biến được chọn có nhãn 💧 trong bảng. Bấm «Lưu» ở bước cuối; sau đó màn Dữ liệu có nút «💧 Mực nước hồ» để hiện/ẩn đường mực nước hồ ở trục phải.",
+        "en": "Project setup › Step 4 · Sensors: «💧 Project reservoir water level sensor» at the top – pick one sensor from the project list. Only one per project. Save at the last step; the Data screen then has a «💧 Reservoir water level» button to show/hide it on the right axis."
       },
       "steps": [
         {

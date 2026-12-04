@@ -15,9 +15,9 @@ export interface DPoint { t: string; v: number | null; q: string }
 export interface DSeries { key: string; label: string; unit: string; axisName: string; role: 'main' | 'extra' | 'reservoir'; points: DPoint[]; gaps: { from: string; to: string }[] }
 // 10 màu chuỗi chính: 5 màu của bảng chung + 5 màu bổ sung phân biệt rõ trên nền sáng/tối (so sánh tới 10 cảm biến cùng loại)
 const MORE_L = ['#d9467a', '#6b7d12', '#8c5a2b', '#4a5bd4', '#0f9bb3'], MORE_D = ['#f07aa6', '#a8bf3a', '#c99260', '#8b97f0', '#4fc3d9']
-const LIGHT = { s: [...PL.series, ...MORE_L], water: '#0f8a7e', waterFill: 'rgba(15,138,126,0.09)', flag: PL.err, susp: '#8a6d00', axis: PL.muted, text: PL.text,
+const LIGHT = { s: [...PL.series, ...MORE_L], water: '#0f8a7e', flag: PL.err, susp: '#8a6d00', axis: PL.muted, text: PL.text,
   gap: 'rgba(120,130,140,0.13)', major: 'rgba(29,39,51,0.09)', minor: 'rgba(29,39,51,0.04)', frame: '#c9d2da', bg: '#ffffff' }
-const DARK = { s: [...PD.series, ...MORE_D], water: '#3cc4b4', waterFill: 'rgba(60,196,180,0.12)', flag: PD.err, susp: '#d4b000', axis: PD.muted, text: PD.text,
+const DARK = { s: [...PD.series, ...MORE_D], water: '#3cc4b4', flag: PD.err, susp: '#d4b000', axis: PD.muted, text: PD.text,
   gap: 'rgba(160,170,180,0.16)', major: 'rgba(227,233,238,0.11)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650', bg: '#1b232b' }
 const EXTRA_COLORS = ['#7a5af8', '#0e9f6e', '#d97706', '#db2777']
 
@@ -33,7 +33,7 @@ export function DataChart({ series, tz, settings, fileName }: { series: DSeries[
     if (!el.current) return
     const c = dark ? DARK : LIGHT
     const chart = echarts.init(el.current, undefined, { renderer: 'canvas' })
-    const shown = series.filter(s => s.role !== 'reservoir' || settings.reservoir)
+    const shown = series
     // trục: đơn vị chuỗi chính (trái) → đơn vị đại lượng thêm (xen kẽ phải/trái, lệch dần) → mực nước hồ (phải ngoài cùng)
     const axes: { key: string; name: string; unit: string; reservoir: boolean }[] = []
     const axisOf = (s: DSeries) => {
@@ -71,9 +71,9 @@ export function DataChart({ series, tz, settings, fileName }: { series: DSeries[
       out.push({
         name: s.label, type: 'line', yAxisIndex, smooth: s.role === 'reservoir' ? 0.2 : settings.smooth ? 0.35 : false, connectNulls: false,
         showSymbol: s.role !== 'reservoir' && settings.dots, symbol: 'circle', symbolSize: many ? 3 : 5,
-        lineStyle: { width: s.role === 'reservoir' ? 1.5 : settings.width, color, type: s.role === 'extra' ? 'dashed' : 'solid' },
+        lineStyle: { width: s.role === 'reservoir' ? 1.2 : settings.width, color, opacity: s.role === 'reservoir' ? 0.75 : 1, type: s.role === 'extra' ? 'dashed' : s.role === 'reservoir' ? [6, 3] : 'solid' },
         itemStyle: { color, borderColor: color }, emphasis: { focus: 'series' },
-        areaStyle: s.role === 'reservoir' ? { color: c.waterFill } : settings.area && shown.filter(x => x.role === 'main').length === 1 && s.role === 'main' ? { opacity: 0.12, color } : undefined,
+        areaStyle: settings.area && shown.filter(x => x.role === 'main').length === 1 && s.role === 'main' ? { opacity: 0.12, color } : undefined,
         z: s.role === 'reservoir' ? 1 : 3, data: line,
         // khoảng thiếu tô nền một lần (chuỗi chính đầu tiên) – nhiều chuỗi cùng tô sẽ chồng màu đậm dần
         markArea: s.role !== 'main' || mi !== 1 ? undefined : { silent: true, itemStyle: { color: c.gap }, data: s.gaps.map(g => [{ xAxis: new Date(g.from).getTime() }, { xAxis: new Date(g.to).getTime() }]) },

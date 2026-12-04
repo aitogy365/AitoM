@@ -3,7 +3,7 @@ import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewD
   type SeriesSummary } from '../api'
 import { useSharedProject, readNav, navPush, navReplace, routeOf, type NavParams } from '../nav'
 import type { DSeries } from '../DataChart'
-import { ChartSettings, loadSettings, type DSettings } from '../DataChartSettings'
+import { ChartSettings, loadSettings, loadShowReservoir, saveShowReservoir, type DSettings } from '../DataChartSettings'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
@@ -121,6 +121,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const [view, setView] = useState<View>(() => asView(want?.v))
   const [allRaw, setAllRaw] = useState(false) // «Hiện cả số đo gốc» – bảng và Xuất dữ liệu dùng chung
   const [chartSet, setChartSet] = useState<DSettings>(() => loadSettings())
+  const [showRes, setShowRes] = useState(loadShowReservoir)
   const [tick, setTick] = useState(0) // tự cập nhật: khoảng "đến bây giờ" trượt theo
   const [autoOk, setAutoOk] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -343,15 +344,18 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                         onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
                         {on ? '✓ ' : '+ '}{qtyName(m, primary)} <span className="muted">({m.canonicalUnit})</span></button> })}
                   <span className="grow" />
-                  {reservoir ? <span className="dh-res" title={tx('Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án')}>💧 {reservoir.pointCode ?? reservoir.code}</span>
+                  {reservoir ? <button type="button" className={'chip dh-res-btn' + (showRes ? ' on' : '')} aria-pressed={showRes} disabled={sel.includes(reservoir.measurementId)}
+                      title={showRes ? tx('Đang hiện đường mực nước hồ (trục phải) – bấm để ẩn') : tx('Bấm để hiện đường mực nước hồ trên đồ thị (trục phải)')}
+                      onClick={() => setShowRes(v => { saveShowReservoir(!v); return !v })}>
+                      💧 {tx('Mực nước hồ')} <span className="muted">({reservoir.pointCode ?? reservoir.code})</span> · {showRes ? tx('Ẩn') : tx('Hiện')}</button>
                     : <span className="dh-res off" title={tx('Chưa có cảm biến «Mực nước hồ»')}>💧 {admin ? <a href="#/cai-dat" onClick={e => { e.preventDefault(); go('cai-dat') }}>{tx('chưa chọn')}</a> : tx('chưa chọn')}</span>}
-                  <ChartSettings value={chartSet} onChange={setChartSet} hasReservoir={!!reservoir} />
+                  <ChartSettings value={chartSet} onChange={setChartSet} />
                 </div>
                 <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras}
-                  reservoir={chartSet.reservoir && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
+                  reservoir={showRes && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
                   meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}
                   settings={chartSet} fileName={`${project.code}-${sel.map(label).join('-')}`.slice(0, 80)} />
-                <p className="dh-mini">{tx('Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to (trục mực nước hồ phóng theo); biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.')}</p>
+                <p className="dh-mini">{tx('Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to; nút 💧 bật/tắt đường mực nước hồ; biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.')}</p>
               </>}
               {shownView === 'bang' && <TableList key={JSON.stringify(args) + allRaw} {...args} all={allRaw} setAll={setAllRaw} />}
               {shownView === 'xu-the' && primary && <>

@@ -37788,12 +37788,16 @@
      "en": "comparing … sensors – untick some to plot extra quantities"
     },
     {
-     "vi": "Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án",
-     "en": "Sensor declared with the «Reservoir Water Level» quantity in project setup"
+     "vi": "Đang hiện đường mực nước hồ (trục phải) – bấm để ẩn",
+     "en": "Reservoir water level line shown (right axis) – click to hide"
     },
     {
-     "vi": "Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to (trục mực nước hồ phóng theo); biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.",
-     "en": "Hover to read time and value; drag or scroll to zoom (the reservoir axis follows); top-right icons zoom an area, restore and export a PNG. Data gaps are shaded, not joined."
+     "vi": "Bấm để hiện đường mực nước hồ trên đồ thị (trục phải)",
+     "en": "Click to show the reservoir water level line on the chart (right axis)"
+    },
+    {
+     "vi": "Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to; nút 💧 bật/tắt đường mực nước hồ; biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.",
+     "en": "Hover to read time and value; drag or scroll to zoom; the 💧 button shows/hides the reservoir water level line; top-right icons zoom an area, restore and export a PNG. Data gaps are shaded, not joined."
     },
     {
      "vi": "Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.",

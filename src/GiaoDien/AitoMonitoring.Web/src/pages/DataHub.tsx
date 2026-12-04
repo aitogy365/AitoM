@@ -37,6 +37,10 @@ const DIM: Record<string, MsgRef> = {
 /** Tên nhóm: đại lượng theo bảng thuật ngữ đã duyệt (tn.xlsx 29/11/2026) khi cảm biến đã có; chưa có → theo thứ nguyên như cũ. */
 const typeName = (m: DataMeasurement) => m.quantityTermVi ? (txLang() === 'en' ? m.quantityTermEn ?? m.quantityTermVi : m.quantityTermVi)
   : DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode
+/** Tên một chuỗi khi hiện cạnh chuỗi chính của CÙNG điểm đo: đại lượng (quantityTerm) gán theo ĐIỂM nên mọi chuỗi của điểm mang chung một tên –
+ *  số đọc đầu vào (nhiệt độ, tần số Hz, dòng mA) hoặc khác thứ nguyên với chuỗi chính thì gọi theo thứ nguyên của chính nó (lỗi tìm thấy 04/12/2026). */
+const qtyName = (m: DataMeasurement, main?: DataMeasurement) => m.role === 'INPUT' || (main && m.dimension !== main.dimension)
+  ? (DIM[m.dimension] ? tx(DIM[m.dimension]) : m.quantityCode) : typeName(m)
 const groupKey = (m: DataMeasurement) => m.quantityTerm ? `${m.quantityTerm}|${m.canonicalUnit}` : m.quantityCode
 const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
@@ -204,7 +208,11 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const extraOptions = useMemo(() => sel.length !== 1 || !primary?.pointId ? []
     : full.filter(m => m.pointId === primary.pointId && m.measurementId !== primary.measurementId && m.quantityTerm !== RESERVOIR_TERM), [full, sel, primary])
   useEffect(() => { setExtras(e => e.filter(id => extraOptions.some(m => m.measurementId === id))) }, [extraOptions])
-  const reservoir = useMemo(() => full.find(m => m.quantityTerm === RESERVOIR_TERM) ?? null, [full])
+  // Mực nước hồ: điểm đo được CHỌN đại lượng «Mực nước hồ» khi thiết lập (loại mực nước không tự gán) – lấy chuỗi kỹ thuật (bỏ số đọc đầu vào mA), ưu tiên đơn vị m
+  const reservoir = useMemo(() => {
+    const c = full.filter(m => m.quantityTerm === RESERVOIR_TERM && m.role !== 'INPUT')
+    return c.find(m => m.canonicalUnit === 'm') ?? c.find(m => m.role === 'OUTPUT') ?? c[0] ?? null
+  }, [full])
 
   const ago = (iso: string | null | undefined) => {
     if (!iso) return tx('Chưa có số liệu')
@@ -345,11 +353,11 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                   {extraOptions.map(m => { const on = extras.includes(m.measurementId)
                     return <button key={m.measurementId} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
                       onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
-                      {on ? '✓ ' : '+ '}{typeName(m)} <span className="muted">({m.canonicalUnit})</span></button> })}
+                      {on ? '✓ ' : '+ '}{qtyName(m, primary)} <span className="muted">({m.canonicalUnit})</span></button> })}
                 </div>}
                 <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras}
                   reservoir={chartSet.reservoir && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
-                  meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: typeName(m), code: m.pointCode ?? m.code } : { name: '', code: id } }}
+                  meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}
                   settings={chartSet} fileName={`${project.code}-${sel.map(label).join('-')}`.slice(0, 80)} />
                 <p className="dh-mini">{tx('Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to (trục mực nước hồ phóng theo); biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.')}</p>
               </>}

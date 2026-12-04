@@ -1,0 +1,48 @@
+{
+  "tests": [
+    {
+      "q": "xem nhiệt độ của piezometer trên biểu đồ",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "vẽ nhiều piezometer trên cùng đồ thị",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "lưu ảnh biểu đồ",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "mực nước hồ trên biểu đồ",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "đường biểu đồ làm trơn",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "cài đặt biểu đồ",
+      "want": "du-lieu-bieu-do"
+    },
+    {
+      "q": "cột số đo Hz trong bảng",
+      "want": "du-lieu-bang"
+    },
+    {
+      "q": "ghi chú nghi vấn trong bảng",
+      "want": "du-lieu-bang"
+    },
+    {
+      "q": "hiện cả số đo gốc",
+      "want": "du-lieu-bang"
+    },
+    {
+      "q": "xuất dữ liệu ở đâu",
+      "want": "ui-xuat-du-lieu-du-lieu"
+    },
+    {
+      "q": "ô giá trị hiện tại",
+      "want": "man-du-lieu"
+    }
+  ]
+}

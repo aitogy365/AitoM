@@ -21,7 +21,8 @@ public sealed record SeriesSummaryDto(Guid MeasurementId, string Label, string U
 /// </summary>
 public static class SeriesEndpoints
 {
-    public const int MaxSensors = 4;
+    /// <summary>Số chuỗi tối đa mỗi lần: 10 cảm biến cùng loại + đại lượng thêm + mực nước hồ (chủ dự án 04/12/2026 – trước 4).</summary>
+    public const int MaxSensors = 12;
 
     public static IEndpointRouteBuilder MapSeriesEndpoints(this IEndpointRouteBuilder app)
     {

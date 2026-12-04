@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewData, type Project, type SeriesColumn, type SeriesPage, type SeriesRes,
+import { api, type AlarmStateItem, type DataMeasurement, type Me, type OverviewData, type Project, type SeriesCell, type SeriesColumn, type SeriesPage, type SeriesRes,
   type SeriesSummary } from '../api'
 import { useSharedProject, readNav, navPush, navReplace, routeOf, type NavParams } from '../nav'
-import type { ASeries } from '../AnalysisChart'
+import type { DSeries } from '../DataChart'
+import { ChartSettings, loadSettings, type DSettings } from '../DataChartSettings'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
@@ -10,11 +11,15 @@ import { ReportsPage } from './Reports'
 import { so3, so3Csv } from '../so'
 import { cycleText } from './cycle'
 
-const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
+const DataChart = lazy(() => import('../DataChart').then(m => ({ default: m.DataChart })))
 const SEL_KEY = 'aito.du-lieu.chon'
-const MAX_SERIES = 4
+/** So sánh tối đa 10 cảm biến cùng loại trên một đồ thị (chủ dự án 04/12/2026; trước đó 4). Máy chủ nhận ≤ 12 chuỗi mỗi lần (+ đại lượng thêm + mực nước hồ). */
+const MAX_SERIES = 10
+const MAX_API = 12
 const PAGE = 200
 const CHART_POINTS = 2000
+/** Đại lượng "Mực nước hồ" theo bảng thuật ngữ – cảm biến này của dự án được gắn vào trục phải của mọi biểu đồ. */
+const RESERVOIR_TERM = 'RESERVOIR_WATER_LEVEL'
 const QUALITY: Record<string, MsgRef> = { VALID: msg('Hợp lệ'), SUSPECT: msg('Nghi vấn'), INVALID: msg('Không hợp lệ'), OTHER: msg('Khác') }
 const STATUS: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Bình thường')], TRE: ['warn', msg('Trễ số liệu')], CHUA_CO_SO_LIEU: ['', msg('Chưa có số liệu')], CHUA_NOI: ['', msg('Chưa nối thiết bị')],
@@ -47,14 +52,20 @@ function fmtT(iso: string | null | undefined, tz: string, res: SeriesRes = 'RAW'
   try { const s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, ...o }).format(new Date(iso)); return res === 'WEEK' ? tx('Tuần từ {a}', { a: s }) : s } catch { return iso }
 }
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+/** Số đo gốc đi kèm giá trị kỹ thuật: tần số (Hz) và nhiệt độ (°C) – nhận theo đơn vị. */
+const isHz = (u: string) => /^hz$/i.test(u.trim())
+const isTemp = (u: string) => /°\s*c|^deg\s*c$|^c$/i.test(u.trim())
+const inputOf = (x: SeriesCell | null | undefined, f: (u: string) => boolean) => x?.inputs?.find(v => f(v.unit))?.value ?? null
+/** Ghi chú một dòng: chất lượng khác "Hợp lệ" (nghi vấn / không hợp lệ). */
+const noteOf = (x: SeriesCell | null | undefined) => x && x.quality && x.quality !== 'VALID' ? tx(QUALITY[x.quality] ?? QUALITY.OTHER) : ''
 
 /**
- * Bố cục theo bản mẫu chủ dự án 27/11/2026 (Downloads/Mockup.html): ba cột – trái "Loại cảm biến & điểm đo" (nhóm theo loại, mở/đóng, tích để so sánh
- * cùng loại), giữa (tiêu đề + số mới nhất + nhãn trạng thái · thời gian + Xuất dữ liệu · Biểu đồ / Bảng số liệu / Phân tích · 5 ô thống kê),
- * phải "Trạng thái dự án" (điểm đang hoạt động, kết nối, cảnh báo, dữ liệu 24 giờ – độc lập với cảm biến đang chọn).
- * Trước đó – Dữ liệu (tái cấu trúc 25/11/2026 – chủ dự án chốt): chọn cảm biến bên trái (tích ≤ 4 để so sánh); khung số mới nhất luôn hiện;
- * thanh Thời gian (1 giờ / 24 giờ / 7 ngày / 30 ngày / Từ–đến) · Xem theo (Từng lần đo / Giờ / Ngày / Tuần, tự gợi ý theo khoảng) ·
- * Hiển thị (Tóm tắt / Biểu đồ / Bảng / Xu thế) – CHỈ phần đang chọn mới tải. Bảng mới nhất ở trên, cuộn xuống tự tải tiếp; gộp có TB/nhỏ nhất/lớn nhất/số mẫu.
+ * Màn hình Dữ liệu – tái cấu trúc theo chủ dự án 04/12/2026 (giữ nguyên chức năng, chia lại bố cục):
+ *  - Hàng trên 3 ô tách bạch: Chọn dự án · Giá trị hiện tại của cảm biến được chọn · Lập báo cáo.
+ *  - Cột trái «Dữ liệu đo»: tên nhóm in đậm, mở/đóng xem chi tiết như cũ; cột phải «Trạng thái dự án» như cũ; hai cột kéo hết chân màn hình.
+ *  - Giữa: thanh thời gian + MỘT nút «Xuất dữ liệu»; thẻ Biểu đồ (chấm + đường trơn, cài đặt, xuất ảnh, đại lượng thêm của điểm đo,
+ *    ≤ 10 cảm biến cùng loại, mực nước hồ ở trục phải) · Bảng số liệu (Thời gian | Giá trị | Số đo Hz | Nhiệt độ | Ghi chú) · Phân tích (giữ như cũ).
+ * Trước đó: bản mẫu 27/11/2026 (Downloads/Mockup.html) – ba cột; Dữ liệu tái cấu trúc 25/11/2026.
  */
 export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string) => void }) {
   const admin = me.role === 'AITOGY_ADMIN'
@@ -90,13 +101,17 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const wantRef = useRef(want) // chỉ áp dụng lần tải đầu
   const tz = project.timezone
   const [list, setList] = useState<DataMeasurement[] | null>(null)
+  const [full, setFull] = useState<DataMeasurement[]>([]) // cả số đọc đầu vào (Hz, nhiệt độ) – để chọn «đại lượng thêm» trên biểu đồ
   const [ov, setOv] = useState<OverviewData | null>(null)
   const [al, setAl] = useState<Record<string, AlarmStateItem>>({})
   const [sel, setSel] = useState<string[]>([])
+  const [extras, setExtras] = useState<string[]>([])
   const [q, setQ] = useState('')
   const [preset, setPreset] = useState<Preset>('24h')
   const [custom, setCustom] = useState(() => ({ from: localInput(new Date(Date.now() - 86400000)), to: localInput(new Date()) }))
   const [view, setView] = useState<View>(() => asView(want?.v))
+  const [allRaw, setAllRaw] = useState(false) // «Hiện cả số đo gốc» – bảng và Xuất dữ liệu dùng chung
+  const [chartSet, setChartSet] = useState<DSettings>(() => loadSettings())
   const [tick, setTick] = useState(0) // tự cập nhật: khoảng "đến bây giờ" trượt theo
   const [autoOk, setAutoOk] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -114,7 +129,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     Promise.all([api.dataMeasurements(project.projectId), api.overview(project.projectId).catch(() => null), api.alarmStates(project.projectId).catch(() => [] as AlarmStateItem[])])
       .then(([l0, o, a]) => {
         const l = l0.filter(m => m.role !== 'INPUT') // theo cảm biến: số đọc thô đầu vào của công thức ẩn phía sau
-        setList(l); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
+        setList(l); setFull(l0); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
         listRef.current = l
@@ -124,7 +139,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         const wantM = (w?.m ?? '').split(',').filter(id => l.some(m => m.measurementId === id)).slice(0, MAX_SERIES)
         if (wantM.length) saved = wantM
         else if (w?.pt) { const ofPoint = l.filter(m => m.pointId === w.pt).slice(0, MAX_SERIES).map(m => m.measurementId); if (ofPoint.length) saved = ofPoint }
-        const ok = saved.filter(id => l.some(m => m.measurementId === id))
+        const ok = saved.filter(id => l.some(m => m.measurementId === id)).slice(0, MAX_SERIES)
         const s = ok.length ? ok : l.filter(m => m.acceptedSamples > 0).slice(0, 1).map(m => m.measurementId)
         setSel(s)
         sync(s, viewRef.current, false) // bước lịch sử hiện tại ghi đúng màn hình đang xem
@@ -145,7 +160,6 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   }, [project.projectId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { localStorage.setItem(SEL_KEY, JSON.stringify(sel)) } catch { /* bỏ qua */ } }, [sel])
   // D1 (26/11/2026): không có nút Làm mới – tự cập nhật mỗi 60 giây khi khoảng tính đến hiện tại và đang xem Biểu đồ
-  // (Bảng không tự tải lại để khỏi mất vị trí cuộn; Xu thế chạy khi bấm Phân tích).
   useEffect(() => {
     const t = window.setInterval(() => { if (document.visibilityState === 'visible') setAutoOk(true) }, 60000)
     return () => window.clearInterval(t)
@@ -164,15 +178,16 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     setAutoOk(false)
     if (preset !== 'custom' && view === 'bieu-do' && list) setTick(t => t + 1)
   }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
-  // tích so sánh: thay bước hiện tại (không chồng lịch sử mỗi lần tích); bấm chọn một cảm biến / đổi khung xem: bước mới
   const qOf = (id: string) => { const m = list?.find(x => x.measurementId === id); return m ? groupKey(m) : undefined } // cùng nhóm đại lượng + đơn vị
-  // So sánh chỉ trong CÙNG loại (bản mẫu): tích cảm biến khác loại → bắt đầu lựa chọn mới với cảm biến đó
+  // So sánh chỉ trong CÙNG loại: tích cảm biến khác loại → bắt đầu lựa chọn mới với cảm biến đó
   const toggle = (id: string) => {
     const s = sel.includes(id) ? (sel.length > 1 ? sel.filter(x => x !== id) : sel)
       : sel.length && qOf(sel[0]) !== qOf(id) ? [id] : sel.length >= MAX_SERIES ? [...sel.slice(1), id] : [...sel, id]
     setSel(s); sync(s, view, false)
   }
   const only = (id: string) => { if (sel.length === 1 && sel[0] === id) return; setSel([id]); sync([id], view, true) }
+  /** «Vẽ cả nhóm»: chọn mọi điểm đo của nhóm (tối đa 10) lên cùng một đồ thị. */
+  const pickGroup = (items: DataMeasurement[]) => { const s = items.slice(0, MAX_SERIES).map(m => m.measurementId); setSel(s); sync(s, 'bieu-do', true); setView('bieu-do') }
   const pickView = (v: View) => { if (v === view) return; setView(v); sync(sel, v, true) }
   const shownView: View = view === 'xu-the' && sel.length > 1 ? 'bieu-do' : view
   const shown = useMemo(() => {
@@ -181,9 +196,15 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       .sort((x, y) => (x.pointCode ?? x.code).localeCompare(y.pointCode ?? y.code, undefined, { numeric: true }))
   }, [list, q])
   const latest = (id: string) => ov?.sensors.find(s => s.measurementId === id)
-  const label = (id: string) => { const m = list?.find(x => x.measurementId === id); return m ? (m.pointCode ?? m.code) : id }
+  const label = (id: string) => { const m = full.find(x => x.measurementId === id); return m ? (m.pointCode ?? m.code) : id }
   const primary = list?.find(m => m.measurementId === sel[0])
   const args = { project: project.projectId, ids: sel, from: range.from.toISOString(), to: range.to.toISOString(), res: effRes, tz }
+
+  // Đại lượng thêm của điểm đo đang chọn (chỉ khi xem một cảm biến): các chuỗi khác cùng điểm – nhiệt độ, mực nước, tần số…
+  const extraOptions = useMemo(() => sel.length !== 1 || !primary?.pointId ? []
+    : full.filter(m => m.pointId === primary.pointId && m.measurementId !== primary.measurementId && m.quantityTerm !== RESERVOIR_TERM), [full, sel, primary])
+  useEffect(() => { setExtras(e => e.filter(id => extraOptions.some(m => m.measurementId === id))) }, [extraOptions])
+  const reservoir = useMemo(() => full.find(m => m.quantityTerm === RESERVOIR_TERM) ?? null, [full])
 
   const ago = (iso: string | null | undefined) => {
     if (!iso) return tx('Chưa có số liệu')
@@ -206,31 +227,73 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   useEffect(() => { if (pk) setOpen(o => o.has(pk) ? o : new Set([...o, pk])) }, [pk])
   const devOf = (id: string) => { const d = latest(id)?.device; return d ? ov?.devices.find(x => x.serial === d) : undefined }
   const rangeText = `${fmtT(range.from.toISOString(), tz, 'HOUR')} – ${fmtT(range.to.toISOString(), tz, 'HOUR')}`
-  const unitOf = (id: string) => latest(id)?.unit ?? list?.find(m => m.measurementId === id)?.canonicalUnit ?? ''
+  const unitOf = (id: string) => latest(id)?.unit ?? full.find(m => m.measurementId === id)?.canonicalUnit ?? ''
+
+  // ---- ô «Giá trị hiện tại»
+  const nowBox = (() => {
+    if (sel.length === 0) return <p className="muted small">{tx('Chọn một cảm biến ở cột «Dữ liệu đo».')}</p>
+    const id = sel[0]; const s = latest(id); const st = s ? STATUS[s.status] : undefined; const a = al[id]; const dv = devOf(id); const dvs = dv ? DEV[dv.status] : undefined
+    const bad = a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] === 'warn' ? 'warn' : st?.[0] === 'ok' ? 'ok' : ''
+    const alarmText = a?.state === 'ACTIVE' ? tx('Vượt {a}', { a: a.levelLabel }) : a?.state === 'NORMAL' ? tx('Không vượt ngưỡng')
+      : a?.state === 'NOT_CONFIGURED' ? tx('Chưa đặt ngưỡng') : a ? tx('Chưa đủ căn cứ') : null
+    if (sel.length > 1) return <>
+      <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''} · {tx('So sánh {a} cảm biến', { a: sel.length })}</div>
+      <div className="dh-cmp">{sel.map(x => { const v = latest(x)
+        return <div key={x} className="dh-cmp-card"><span className="muted small">{label(x)}</span>
+          <span><b className="num">{v?.value == null ? '—' : num(v.value)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
+    </>
+    return <div className="dh-now2">
+      <div className="dh-who">
+        <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''}</div>
+        <h2>{label(id)}{primary?.pointName && primary.pointName !== primary.pointCode ? <span className="muted"> · {primary.pointName}</span> : null}</h2>
+        <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>
+      </div>
+      <div className="dh-live">
+        <span><strong className="num">{s?.value == null ? '—' : num(s.value)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
+        <span className={'dh-badge ' + bad}>{[st ? tx(st[1]) : null, alarmText].filter(Boolean).join(' · ')}</span>
+      </div>
+    </div>
+  })()
 
   return (
     <div className="dh">
-      <div className="dh-top">
-        {projects.length > 1 ? <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
-          {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} · {x.name}</option>)}</select>
-          : <b>{project.code} · {project.name}</b>}
-        {ov && <span className="muted small">{tx('Cập nhật {a}', { a: fmtT(ov.at, tz, 'HOUR') })}</span>}
-        <span className="grow" />
-        <button type="button" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
+      {/* ---- hàng trên: 3 ô tách bạch */}
+      <div className="dh-top3">
+        <section className="card dh-box">
+          <h3 className="dh-boxh">{tx('Chọn dự án')}</h3>
+          {projects.length > 1 ? <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
+            {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} · {x.name}</option>)}</select>
+            : <b className="dh-projname">{project.code} · {project.name}</b>}
+          {ov && <span className="muted small">{tx('Cập nhật {a}', { a: fmtT(ov.at, tz, 'HOUR') })}</span>}
+        </section>
+        <section className="card dh-box dh-box-now">
+          <h3 className="dh-boxh">{tx('Giá trị hiện tại của cảm biến được chọn')}</h3>
+          {nowBox}
+        </section>
+        <section className="card dh-box dh-box-report">
+          <h3 className="dh-boxh">{tx('Lập báo cáo')}</h3>
+          <p className="muted small">{tx('Báo cáo quan trắc theo kỳ (PDF, Word, Excel) từ số liệu của dự án.')}</p>
+          <button type="button" className="primary" onClick={() => go('du-lieu/bao-cao')}>{tx('Lập báo cáo')}</button>
+        </section>
       </div>
 
       <div className="dh-work">
+        {/* ---- cột trái: Dữ liệu đo */}
         <aside className="card dh-list">
-          <h3 className="dh-h">{tx('Loại cảm biến & điểm đo')}</h3>
+          <h3 className="dh-title">{tx('Dữ liệu đo')}</h3>
           <input type="search" placeholder={tx('Tìm loại hoặc mã điểm đo…')} value={q} onChange={e => setQ(e.target.value)} aria-label={tx('Tìm loại hoặc mã điểm đo…')} />
           {list?.length === 0 && <p className="muted">{tx('Dự án chưa có cảm biến.')}</p>}
           <div className="dh-items">{groups.filter(g => g.items.length > 0).map(g => {
             const isOpen = q.trim() !== '' || open.has(g.key)
             return <div key={g.key} className={'dh-group' + (isOpen ? '' : ' closed')}>
-              <button type="button" className="dh-group-title" aria-expanded={isOpen}
-                onClick={() => setOpen(o => { const n = new Set(o); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n })}>
-                <span className="chev">{isOpen ? '▾' : '▸'}</span><span className="grow">{g.name} <span className="muted">· {g.unit}</span></span><span className="count">{g.total}</span>
-              </button>
+              <div className="dh-group-row">
+                <button type="button" className="dh-group-title" aria-expanded={isOpen}
+                  onClick={() => setOpen(o => { const n = new Set(o); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n })}>
+                  <span className="chev">{isOpen ? '▾' : '▸'}</span><span className="grow">{g.name} <span className="muted">· {g.unit}</span></span><span className="count">{g.total}</span>
+                </button>
+                {g.items.length > 1 && <button type="button" className="dh-all" onClick={() => pickGroup(g.items)}
+                  title={tx('Vẽ cả nhóm trên một đồ thị (tối đa {a})', { a: MAX_SERIES })}>{tx('Vẽ cả nhóm')}</button>}
+              </div>
               {isOpen && <div className="dh-children">{g.items.map(m => {
                 const s = latest(m.measurementId); const st = s ? STATUS[s.status] : undefined; const on = sel.includes(m.measurementId)
                 const a = al[m.measurementId]
@@ -244,32 +307,12 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               })}</div>}
             </div>
           })}</div>
-          <p className="dh-help">{tx('▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại để so sánh trên biểu đồ.')}</p>
+          <p className="dh-help">{tx('▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) hoặc bấm «Vẽ cả nhóm» để so sánh trên một đồ thị.', { a: MAX_SERIES })}</p>
         </aside>
 
+        {/* ---- giữa: thời gian + xuất dữ liệu + 3 thẻ */}
         <section className="card dh-panel">
-          {sel.length === 0 ? <p className="muted">{tx('Chọn một cảm biến ở bên trái.')}</p> : <>
-            {(() => {
-              const id = sel[0]; const s = latest(id); const st = s ? STATUS[s.status] : undefined; const a = al[id]; const dv = devOf(id); const dvs = dv ? DEV[dv.status] : undefined
-              const bad = a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] === 'warn' ? 'warn' : st?.[0] === 'ok' ? 'ok' : ''
-              const alarmText = a?.state === 'ACTIVE' ? tx('Vượt {a}', { a: a.levelLabel }) : a?.state === 'NORMAL' ? tx('Không vượt ngưỡng')
-                : a?.state === 'NOT_CONFIGURED' ? tx('Chưa đặt ngưỡng') : a ? tx('Chưa đủ căn cứ') : null
-              return <div className="dh-head">
-                <div className="dh-who">
-                  <div className="dh-eyebrow">{primary ? `${typeName(primary)} · ${primary.canonicalUnit}` : ''}</div>
-                  <h2>{sel.length > 1 ? tx('So sánh {a}', { a: sel.map(label).join(' · ') })
-                    : <>{label(id)}{primary?.pointName && primary.pointName !== primary.pointCode ? <span className="muted"> · {primary.pointName}</span> : null}</>}</h2>
-                  <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>
-                </div>
-                {sel.length === 1 ? <div className="dh-live">
-                  <span><strong className="num">{s?.value == null ? '—' : num(s.value)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
-                  <span className={'dh-badge ' + bad}>{[st ? tx(st[1]) : null, alarmText].filter(Boolean).join(' · ')}</span>
-                </div> : <div className="dh-cmp">{sel.map(x => { const v = latest(x)
-                  return <div key={x} className="dh-cmp-card"><span className="muted small">{label(x)}</span>
-                    <span><b className="num">{v?.value == null ? '—' : num(v.value)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>}
-              </div>
-            })()}
-
+          {sel.length === 0 ? <p className="muted">{tx('Chọn một cảm biến ở cột «Dữ liệu đo».')}</p> : <>
             <div className="dh-bar">
               <div className="seg" role="group" aria-label={tx('Thời gian')}>{PRESETS.map(([k, l]) => <button key={k} type="button" className={preset === k ? 'on' : ''} onClick={() => setPreset(k)}>{tx(l)}</button>)}
                 <button type="button" className={preset === 'custom' ? 'on' : ''} onClick={() => setPreset('custom')}>{tx('Tùy chọn')}</button></div>
@@ -279,7 +322,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></div>}
               <span className="grow" />
               <span className="muted small">{tx('Xem theo: {a}', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</span>
-              <ExportButton {...args} projectCode={project.code} disabled={!range.ok} onError={setError} />
+              <ExportButton {...args} all={allRaw} projectCode={project.code} disabled={!range.ok} onError={setError} />
             </div>
             <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={shownView === k} className={shownView === k ? 'on' : ''}
               onClick={() => pickView(k)} disabled={k === 'xu-the' && sel.length > 1} title={k === 'xu-the' && sel.length > 1 ? tx('Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh') : undefined}>{tx(l)}</button>)}</div>
@@ -288,12 +331,31 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
             {!range.ok ? <p className="alert warn">{tx('Thời điểm "Từ" phải trước "Đến".')}</p> : <div className="dh-view">
               <SummaryView key={'s' + JSON.stringify(args)} {...args} />
               {shownView === 'bieu-do' && <>
-                <div className="dh-charthead"><span>{sel.length === 1 ? tx('Giá trị {a} ({b})', { a: label(sel[0]), b: unitOf(sel[0]) }) : tx('So sánh {a} cảm biến', { a: sel.length })}</span><span>{rangeText}</span></div>
-                <ChartView key={JSON.stringify(args)} {...args} names={Object.fromEntries(sel.map(id => { const m = list?.find(x => x.measurementId === id); return [id, m ? typeName(m) : ''] }))} />
-                <p className="dh-mini">{tx('Rê chuột lên đường để xem thời gian và giá trị; kéo hoặc cuộn để phóng to. Khoảng thiếu số liệu để trống, không nối liền.')}</p>
+                <div className="dh-charttools">
+                  <span className="dh-charttitle">{sel.length === 1 ? tx('Giá trị {a} ({b})', { a: label(sel[0]), b: unitOf(sel[0]) }) : tx('So sánh {a} cảm biến', { a: sel.length })}
+                    <span className="muted"> · {rangeText}</span></span>
+                  <span className="grow" />
+                  {reservoir ? <span className="muted small" title={tx('Cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập dự án')}>
+                    💧 {tx('Mực nước hồ: {a}', { a: reservoir.pointCode ?? reservoir.code })}</span>
+                    : <span className="muted small">💧 {tx('Chưa có cảm biến «Mực nước hồ»')}{admin && <> · <a href="#/cai-dat" onClick={e => { e.preventDefault(); go('cai-dat') }}>{tx('khai báo ở Thiết lập dự án')}</a></>}</span>}
+                  <ChartSettings value={chartSet} onChange={setChartSet} hasReservoir={!!reservoir} />
+                </div>
+                {extraOptions.length > 0 && <div className="dh-extras" role="group" aria-label={tx('Hiển thị thêm')}>
+                  <span className="muted small">{tx('Hiển thị thêm:')}</span>
+                  {extraOptions.map(m => { const on = extras.includes(m.measurementId)
+                    return <button key={m.measurementId} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+                      onClick={() => setExtras(e => on ? e.filter(x => x !== m.measurementId) : [...e, m.measurementId].slice(0, MAX_API - sel.length - 1))}>
+                      {on ? '✓ ' : '+ '}{typeName(m)} <span className="muted">({m.canonicalUnit})</span></button> })}
+                </div>}
+                <ChartView key={JSON.stringify(args) + extras.join(',') + (reservoir?.measurementId ?? '')} {...args} extras={extras}
+                  reservoir={chartSet.reservoir && reservoir && !sel.includes(reservoir.measurementId) ? reservoir.measurementId : null}
+                  meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: typeName(m), code: m.pointCode ?? m.code } : { name: '', code: id } }}
+                  settings={chartSet} fileName={`${project.code}-${sel.map(label).join('-')}`.slice(0, 80)} />
+                <p className="dh-mini">{tx('Rê chuột lên đồ thị để xem thời gian và giá trị; kéo hoặc cuộn để phóng to (trục mực nước hồ phóng theo); biểu tượng góc phải để phóng vùng, khôi phục, xuất ảnh PNG. Khoảng thiếu số liệu tô nền, không nối.')}</p>
               </>}
-              {shownView === 'bang' && <TableView key={JSON.stringify(args)} {...args} projectCode={project.code} />}
+              {shownView === 'bang' && <TableList key={JSON.stringify(args) + allRaw} {...args} all={allRaw} setAll={setAllRaw} />}
               {shownView === 'xu-the' && primary && <>
+                <p className="alert info small">{tx('Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.')}</p>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
                 {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}
               </>}
@@ -301,6 +363,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
           </>}
         </section>
 
+        {/* ---- cột phải: Trạng thái dự án */}
         <ProjectStatus ov={ov} al={al} tz={tz} />
       </div>
     </div>
@@ -309,7 +372,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
 
 /** Cột phải – Trạng thái dự án (độc lập với cảm biến đang chọn). Mọi con số lấy từ hệ thống, không có số minh họa. */
 function ProjectStatus({ ov, al, tz }: { ov: OverviewData | null; al: Record<string, AlarmStateItem>; tz: string }) {
-  if (!ov) return <aside className="card dh-right"><h3 className="dh-h">{tx('Trạng thái dự án')}</h3><p className="muted small">{tx('Đang tải…')}</p></aside>
+  if (!ov) return <aside className="card dh-right"><h3 className="dh-title">{tx('Trạng thái dự án')}</h3><p className="muted small">{tx('Đang tải…')}</p></aside>
   const total = ov.sensors.length
   const n = (f: (s: OverviewData['sensors'][number]) => boolean) => ov.sensors.filter(f).length
   const ok = n(s => s.status === 'OK'), late = n(s => s.status === 'TRE'), none = total - ok - late
@@ -321,9 +384,10 @@ function ProjectStatus({ ov, al, tz }: { ov: OverviewData | null; al: Record<str
   const missing = smp ? short + smp.quarantined : 0
   const row = (k: string, v: number | string, c?: string, t?: string) => <div className="dh-row" title={t}><span>{k}</span><b className={c}>{v}</b></div>
   return <aside className="card dh-right">
-    <h3 className="dh-h">{tx('Trạng thái dự án')}</h3>
+    <h3 className="dh-title">{tx('Trạng thái dự án')}</h3>
     <div className="dh-summary"><small>{tx('Điểm đo đang hoạt động')}</small><b className="num">{ok} / {total}</b>
       <div className="dh-progress"><span style={{ width: total ? `${Math.round(ok * 100 / total)}%` : '0%' }} /></div></div>
+    <h4>{tx('Kết nối')}</h4>
     {row(tx('Đang truyền dữ liệu'), ok, 'ok-text', tx('Có số đo trong 3 chu kỳ đo gần nhất'))}
     {row(tx('Trễ / mất kết nối'), late, late ? 'warn-text' : 'muted', tx('Quá 3 chu kỳ đo chưa có số mới'))}
     {row(tx('Chưa có số liệu'), none, 'muted')}
@@ -343,12 +407,14 @@ function ProjectStatus({ ov, al, tz }: { ov: OverviewData | null; al: Record<str
   </aside>
 }
 
-/** Xuất CSV đúng các cảm biến + khoảng thời gian + cách xem đang chọn (nút trên thanh thời gian – bản mẫu). */
-function ExportButton({ project, ids, from, to, res, tz, projectCode, disabled, onError }: ViewArgs & { projectCode: string; disabled: boolean; onError: (e: unknown) => void }) {
+interface ViewArgs { project: string; ids: string[]; from: string; to: string; res: SeriesRes; tz: string }
+
+/** NÚT XUẤT DUY NHẤT (chủ dự án 04/12/2026 – trước có 2 nút): đúng cảm biến + khoảng thời gian + cách xem đang chọn, cột như Bảng số liệu. */
+function ExportButton({ project, ids, from, to, res, tz, all, projectCode, disabled, onError }: ViewArgs & { all: boolean; projectCode: string; disabled: boolean; onError: (e: unknown) => void }) {
   const [busy, setBusy] = useState(false)
   const run = async () => {
     setBusy(true)
-    try { await exportCsv({ project, ids, from, to, res, tz }, projectCode, false) } catch (e) { onError(e) } finally { setBusy(false) }
+    try { await exportCsv({ project, ids, from, to, res, tz }, projectCode, all) } catch (e) { onError(e) } finally { setBusy(false) }
   }
   return <button type="button" className="dh-export" disabled={busy || disabled} onClick={() => void run()}>{busy ? tx('Đang xuất…') : tx('↓ Xuất dữ liệu')}</button>
 }
@@ -356,13 +422,15 @@ function ExportButton({ project, ids, from, to, res, tz, projectCode, disabled, 
 async function exportCsv({ project, ids, from, to, res, tz }: ViewArgs, projectCode: string, all: boolean) {
   const acc: SeriesPage['rows'] = []; let cur: string | null = null; let c: SeriesColumn[] = []
   do { const p: SeriesPage = await api.dataSeries(project, ids, from, to, res, cur, 2000, all); c = p.columns; acc.push(...p.rows); cur = p.nextBefore } while (cur && acc.length < 100000)
-  const head = ['thoi_diem', ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_chat_luong`] : [`${x.label}_tb`, `${x.label}_nho_nhat`, `${x.label}_lon_nhat`, `${x.label}_so_mau`])]
-  const lines = [head.join(','), ...acc.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW' ? [so3Csv(x?.avg), x?.quality ?? ''] : [so3Csv(x?.avg), so3Csv(x?.min), so3Csv(x?.max), x ? String(x.n) : ''])].join(','))]
+  const q = (s: string) => /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  const head = ['thoi_diem', ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_Hz`, `${x.label}_nhiet_do_C`, `${x.label}_ghi_chu`]
+    : [`${x.label}_tb`, `${x.label}_nho_nhat`, `${x.label}_lon_nhat`, `${x.label}_so_mau`, `${x.label}_ghi_chu`])]
+  const lines = [head.join(','), ...acc.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW'
+    ? [so3Csv(x?.avg), so3Csv(inputOf(x, isHz)), so3Csv(inputOf(x, isTemp)), q(noteOf(x))]
+    : [so3Csv(x?.avg), so3Csv(x?.min), so3Csv(x?.max), x ? String(x.n) : '', x && x.bad > 0 ? q(tx('{a} không hợp lệ', { a: x.bad })) : ''])].join(','))]
   const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = `${projectCode}-du-lieu-${res.toLowerCase()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-
-interface ViewArgs { project: string; ids: string[]; from: string; to: string; res: SeriesRes; tz: string }
 
 // ======================================================================= Tóm tắt
 function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
@@ -371,6 +439,16 @@ function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
   useEffect(() => { api.dataSummary(project, ids, from, to).then(setRows, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <ErrorBox error={error} />
   if (!rows) return <p className="muted">{tx('Đang tải…')}</p>
+  // nhiều cảm biến (so sánh ≤ 10): một bảng gọn, mỗi cảm biến một dòng – không đẩy biểu đồ xuống cuối trang
+  if (rows.length > 1) return <div className="scroll"><table className="grid small dh-sumtable">
+    <thead><tr><th>{tx('Điểm đo')}</th><th className="right">{tx('Nhỏ nhất')}</th><th className="right">{tx('Lớn nhất')}</th><th className="right">{tx('Trung bình')}</th>
+      <th className="right">{tx('Biên độ')}</th><th className="right">{tx('Mẫu hợp lệ')}</th><th>{tx('Đơn vị')}</th></tr></thead>
+    <tbody>{rows.map(s => <tr key={s.measurementId}><td><b>{s.label}</b></td>
+      {s.n === 0 ? <td colSpan={6} className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</td> : <>
+        <td className="mono right">{num(s.min)}</td><td className="mono right">{num(s.max)}</td><td className="mono right">{num(s.avg)}</td>
+        <td className="mono right">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</td>
+        <td className={'mono right' + (s.bad > 0 ? ' warn-text' : '')}>{(s.n - s.bad).toLocaleString()} / {s.n.toLocaleString()}</td><td className="muted">{s.unit}</td></>}</tr>)}</tbody>
+  </table></div>
   return <>
     {rows.map(s => <div key={s.measurementId} className="dh-sum">
       {rows.length > 1 && <div className="dh-sum-head small"><b>{s.label}</b>{s.engineering && <span className="muted"> · {tx('đã quy đổi')}</span>}</div>}
@@ -387,48 +465,47 @@ function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
 }
 
 /**
- * Khoảng thiếu số liệu (bản mẫu 27/11/2026: "khoảng thiếu phải ngắt nét"): hai mốc liền nhau cách quá 1,5 lần khoảng cách thường gặp (trung vị)
- * * → ngắt đường + tô nền (thiếu dù chỉ một mốc). Không suy ra lịch đo từ cấu hình – chỉ từ chính chuỗi số đang vẽ.
+ * Khoảng thiếu số liệu ("khoảng thiếu phải ngắt nét"): hai mốc liền nhau cách quá 1,5 lần khoảng cách thường gặp (trung vị)
+ * → ngắt đường + tô nền. Không suy ra lịch đo từ cấu hình – chỉ từ chính chuỗi số đang vẽ.
  */
-function gapsOf(ts: string[]): ASeries['gaps'] {
+function gapsOf(ts: string[]): DSeries['gaps'] {
   if (ts.length < 3) return []
   const ms = ts.map(t => new Date(t).getTime())
   const d = ms.slice(1).map((x, i) => x - ms[i]).sort((a, b) => a - b)
   const step = d[Math.floor(d.length / 2)]
   if (!(step > 0)) return []
-  const out: ASeries['gaps'] = []
-  for (let i = 1; i < ms.length; i++)
-    if (ms[i] - ms[i - 1] > 1.5 * step) out.push({ from: ts[i - 1], to: ts[i], missing: Math.round((ms[i] - ms[i - 1]) / step) - 1 })
+  const out: DSeries['gaps'] = []
+  for (let i = 1; i < ms.length; i++) if (ms[i] - ms[i - 1] > 1.5 * step) out.push({ from: ts[i - 1], to: ts[i] })
   return out
 }
 
-function ChartView({ project, ids, from, to, res, tz, names }: ViewArgs & { names?: Record<string, string> }) {
+// ======================================================================= Biểu đồ
+function ChartView({ project, ids, from, to, res, tz, extras, reservoir, meta, settings, fileName }: ViewArgs & {
+  extras: string[]; reservoir: string | null; meta: (id: string) => { name: string; code: string }; settings: DSettings; fileName: string }) {
   const [page, setPage] = useState<SeriesPage | null>(null)
   const [error, setError] = useState<unknown>(null)
-  useEffect(() => { api.dataSeries(project, ids, from, to, res, null, CHART_POINTS).then(setPage, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const all = [...ids, ...extras, ...(reservoir ? [reservoir] : [])].slice(0, MAX_API)
+  useEffect(() => { api.dataSeries(project, all, from, to, res, null, CHART_POINTS).then(setPage, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <ErrorBox error={error} />
-  if (!page) return <p className="muted">{tx('Đang tải…')}</p>
+  if (!page) return <div className="chart dh-chart dh-loading"><span className="muted">{tx('Đang tải…')}</span></div>
   const asc = [...page.rows].reverse()
-  const series: ASeries[] = page.columns.map((c, i) => {
-    const points = asc.filter(r => r.cells[i] != null).map(r => { const x = r.cells[i]!; return { t: r.t, v: x.avg, q: x.quality ?? (x.n === 0 ? 'INVALID' : 'VALID'), flags: [], inc: true } })
-    return { label: res === 'RAW' ? c.label : `${c.label} (${tx('TB')})`, unit: c.unit, points, gaps: gapsOf(points.map(p => p.t)) }
+  const series: DSeries[] = page.columns.map((c, i) => {
+    const role: DSeries['role'] = c.measurementId === reservoir ? 'reservoir' : extras.includes(c.measurementId) ? 'extra' : 'main'
+    const points = asc.filter(r => r.cells[i] != null).map(r => { const x = r.cells[i]!; return { t: r.t, v: x.avg, q: x.quality ?? (x.n === 0 ? 'INVALID' : 'VALID') } })
+    const m = meta(c.measurementId)
+    const base = role === 'extra' ? `${m.code} – ${m.name}` : role === 'reservoir' ? `${tx('Mực nước hồ')} (${m.code})` : c.label
+    return { key: c.measurementId, role, unit: c.unit, axisName: m.name || tx('Giá trị'), label: res === 'RAW' ? base : `${base} (${tx('TB')})`, points, gaps: gapsOf(points.map(p => p.t)) }
   })
-  if (series.every(s => s.points.length === 0)) return <p className="muted">{tx('Không có số đo trong khoảng này.')}</p>
+  if (series.filter(s => s.role === 'main').every(s => s.points.length === 0)) return <p className="muted">{tx('Không có số đo trong khoảng này.')}</p>
   return <>
-    <Suspense fallback={<div className="chart" />}><AnalysisChart series={series} tz={tz}
-      yNames={Object.fromEntries(page.columns.filter(c => names?.[c.measurementId]).map(c => [c.unit, names![c.measurementId]]))} /></Suspense>
+    <Suspense fallback={<div className="chart dh-chart" />}><DataChart series={series} tz={tz} settings={settings} fileName={fileName} /></Suspense>
     {page.nextBefore && <p className="muted small">{tx('Đang vẽ {a} mốc gần nhất. Chọn xem theo Giờ/Ngày/Tuần để thấy trọn khoảng.', { a: page.rows.length })}</p>}
     {res !== 'RAW' && <p className="muted small">{tx('Đường vẽ là giá trị trung bình mỗi khoảng; nhỏ nhất/lớn nhất xem ở Bảng.')}</p>}
   </>
 }
 
 // ======================================================================= Bảng – mới nhất ở trên, cuộn tự tải tiếp
-function TableView(props: ViewArgs & { projectCode: string }) {
-  const [all, setAll] = useState(false)
-  return <TableList key={String(all)} {...props} all={all} setAll={setAll} />
-}
-
-function TableList({ project, ids, from, to, res, tz, projectCode, all, setAll }: ViewArgs & { projectCode: string; all: boolean; setAll: (v: boolean) => void }) {
+function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & { all: boolean; setAll: (v: boolean) => void }) {
   const [cols, setCols] = useState<SeriesColumn[]>([])
   const [rows, setRows] = useState<SeriesPage['rows']>([])
   const [next, setNext] = useState<string | null | undefined>(undefined) // undefined = chưa tải trang đầu; null = hết
@@ -437,8 +514,7 @@ function TableList({ project, ids, from, to, res, tz, projectCode, all, setAll }
   const box = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
-  // Khóa bằng ref (không bằng state): lần tải đầu và ô "cuộn tới cuối" gọi gần như cùng lúc, state chưa kịp đổi → trước 27/11/2026
-  // tải trang đầu HAI lần, bảng hiện mỗi mốc hai dòng (chủ dự án thấy 07:40:00 lặp).
+  // Khóa bằng ref (không bằng state): lần tải đầu và ô "cuộn tới cuối" gọi gần như cùng lúc → trước 27/11/2026 bảng hiện mỗi mốc hai dòng.
   const inFlight = useRef(false)
   const more = useCallback(async () => {
     if (inFlight.current || next === null) return
@@ -455,35 +531,28 @@ function TableList({ project, ids, from, to, res, tz, projectCode, all, setAll }
     o.observe(el); return () => o.disconnect()
   }, [more])
 
-  const doExport = async () => {
-    setBusy(true)
-    try { await exportCsv({ project, ids, from, to, res, tz }, projectCode, all) } catch (e) { setError(e) } finally { setBusy(false) }
-  }
-
-  const rawCol = (c: SeriesColumn) => res === 'RAW' && c.engineering
   const mark = cols.find(c => c.atMarkSeconds)?.atMarkSeconds
+  const raw = res === 'RAW'
   return <>
     <div className="toolbar"><span className="muted small grow">{tx('Mới nhất ở trên – cuộn xuống để xem tiếp. Đã tải {a} dòng.', { a: rows.length })}
       {mark ? ' ' + tx('Giá trị tại mốc: mỗi mốc {a} một số đo gần mốc nhất.', { a: cycleText(mark) }) : ''}</span>
-      {res === 'RAW' && (mark || all) && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {tx('Hiện cả số đo gốc')}</label>}
-      <button type="button" disabled={busy || rows.length === 0} onClick={() => void doExport()}>{tx('Xuất CSV')}</button></div>
+      {raw && (mark || all) && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {tx('Hiện cả số đo gốc')}</label>}</div>
     <ErrorBox error={error} />
-    <div className="scroll table-scroll" ref={box}>
+    <div className="scroll table-scroll dh-table" ref={box}>
       <table className="grid small sticky-head">
         <thead>
-          {cols.length > 1 && <tr><th />{cols.map(c => <th key={c.measurementId} colSpan={res === 'RAW' ? (rawCol(c) ? 3 : 2) : 4} className="ta-c">{c.label}</th>)}</tr>}
-          <tr><th>{res === 'RAW' ? tx('Thời điểm đo') : tx('Khoảng')}</th>{cols.map(c => res === 'RAW'
-            ? <Frag key={c.measurementId}><th className="right">{tx('Giá trị ({a})', { a: c.unit })}</th>{rawCol(c) && <th className="right">{tx('Số đo gốc')}</th>}<th>{tx('Chất lượng')}</th></Frag>
-            : <Frag key={c.measurementId}><th className="right">{tx('TB ({a})', { a: c.unit })}</th><th className="right">{tx('Nhỏ nhất')}</th><th className="right">{tx('Lớn nhất')}</th><th className="right">{tx('Số mẫu')}</th></Frag>)}</tr>
+          {cols.length > 1 && <tr><th />{cols.map(c => <th key={c.measurementId} colSpan={raw ? 4 : 5} className="ta-c dh-colgroup">{c.label}</th>)}</tr>}
+          <tr><th>{raw ? tx('Thời gian') : tx('Khoảng')}</th>{cols.map(c => raw
+            ? <Frag key={c.measurementId}><th className="right">{tx('Giá trị ({a})', { a: c.unit })}</th><th className="right">{tx('Số đo Hz')}</th><th className="right">{tx('Nhiệt độ (°C)')}</th><th>{tx('Ghi chú')}</th></Frag>
+            : <Frag key={c.measurementId}><th className="right">{tx('TB ({a})', { a: c.unit })}</th><th className="right">{tx('Nhỏ nhất')}</th><th className="right">{tx('Lớn nhất')}</th><th className="right">{tx('Số mẫu')}</th><th>{tx('Ghi chú')}</th></Frag>)}</tr>
         </thead>
         <tbody>{rows.map(r => <tr key={r.t}>
           <td className="mono nowrap">{fmtT(r.t, tz, res)}</td>
-          {r.cells.map((x, i) => res === 'RAW'
-            ? <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td>
-                {rawCol(cols[i]) && <td className="mono right muted">{x?.inputs?.map(v => `${num(v.value)} ${v.unit}`).join(' · ') ?? ''}</td>}
-                <td>{x && <span className={'tag ' + (x.quality === 'VALID' ? 'ok' : x.quality === 'SUSPECT' ? 'warn' : 'off')}>{tx(QUALITY[x.quality ?? 'OTHER'] ?? QUALITY.OTHER)}</span>}</td></Frag>
+          {r.cells.map((x, i) => raw
+            ? <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{num(inputOf(x, isHz))}</td><td className="mono right">{num(inputOf(x, isTemp))}</td>
+                <td>{noteOf(x) && <span className={'tag ' + (x?.quality === 'SUSPECT' ? 'warn' : 'off')}>{noteOf(x)}</span>}</td></Frag>
             : <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{x ? num(x.min) : ''}</td><td className="mono right">{x ? num(x.max) : ''}</td>
-                <td className="mono right">{x ? <>{x.n}{x.bad > 0 && <span className="warn-text" title={tx('Không hợp lệ')}> +{x.bad}</span>}</> : ''}</td></Frag>)}
+                <td className="mono right">{x ? x.n : ''}</td><td>{x && x.bad > 0 && <span className="tag warn">{tx('{a} không hợp lệ', { a: x.bad })}</span>}</td></Frag>)}
         </tr>)}</tbody>
       </table>
       <div ref={end} className="muted small ta-c">{busy ? tx('Đang tải…') : next === null ? (rows.length === 0 ? tx('Không có số đo trong khoảng này.') : tx('Hết dữ liệu trong khoảng.')) : ''}</div>

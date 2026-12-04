@@ -1,0 +1,91 @@
+{
+  "module": "15-du-lieu-04-12",
+  "items": [
+    {
+      "id": "du-lieu-bieu-do",
+      "kind": "task",
+      "route": "du-lieu",
+      "role": "all",
+      "title": {
+        "vi": "Biểu đồ màn Dữ liệu: chấm + đường trơn, đại lượng thêm, so sánh 10 cảm biến, mực nước hồ, xuất ảnh",
+        "en": "Data chart: dots + smooth lines, extra quantities, 10 sensors, reservoir level, PNG export"
+      },
+      "keys": [
+        "bieu do du lieu",
+        "ve nhieu cam bien",
+        "so sanh 10 cam bien",
+        "ve ca nhom",
+        "hien thi them nhiet do",
+        "them muc nuoc",
+        "duong tron",
+        "cai dat bieu do",
+        "xuat anh bieu do",
+        "luu anh bieu do",
+        "png",
+        "muc nuoc ho tren bieu do",
+        "truc phai muc nuoc",
+        "phong to bieu do",
+        "nhiet do tren bieu do",
+        "ve nhieu",
+        "tren cung do thi",
+        "cung mot do thi",
+        "cung do thi",
+        "so sanh 2 cam bien",
+        "so sanh cam bien cung loai",
+        "nhiet do cua piezometer",
+        "xem nhiet do",
+        "nhiet do piezometer",
+        "dai luong them"
+      ],
+      "answer": {
+        "vi": "Điểm đo vẽ dạng chấm, đường nối làm trơn; khoảng thiếu số liệu tô nền, không nối. Trên biểu đồ: «Hiển thị thêm» bật các đại lượng khác của cùng điểm đo (ví dụ Piezometer: nhiệt độ, tần số Hz, mực nước) – mỗi đại lượng một màu, nét đứt, trục riêng. So sánh tới 10 cảm biến cùng loại: tích ở cột «Dữ liệu đo» hoặc bấm «Vẽ cả nhóm». Mực nước hồ của dự án (cảm biến khai báo đại lượng «Mực nước hồ» khi thiết lập) luôn vẽ nền màu xanh mòng két ở trục phải, cùng trục thời gian nên phóng to/thu nhỏ đồng bộ; chưa có thì hiện đường dẫn tới Thiết lập dự án. Nút ⚙ Cài đặt: đường trơn/gấp khúc, hiện chấm, tô nền, trục từ 0, bật/tắt mực nước hồ, độ dày nét (nhớ cho lần sau). Biểu tượng góc phải: phóng vùng, khôi phục, xuất ảnh PNG.",
+        "en": "Dots with smooth lines; gaps shaded. «Show more» adds other quantities of the same point (temperature, Hz, water level) on their own axes. Compare up to 10 sensors of one type («Plot group»). The project reservoir water level is drawn on the right axis and zooms together. ⚙ Settings; top-right icons zoom, restore, export PNG."
+      },
+      "steps": [
+        {
+          "vi": "Dữ liệu › chọn cảm biến › thẻ Biểu đồ.",
+          "en": "Data › pick a sensor › Chart tab."
+        },
+        {
+          "vi": "Bấm «+ Nhiệt độ», «+ Tần số»… ở dòng «Hiển thị thêm».",
+          "en": "Press «+ Temperature», «+ Frequency»… in «Show more»."
+        },
+        {
+          "vi": "Biểu tượng ⤓ góc phải biểu đồ để lưu ảnh PNG.",
+          "en": "Use the ⤓ icon to save a PNG."
+        }
+      ],
+      "related": [
+        "man-du-lieu"
+      ]
+    },
+    {
+      "id": "du-lieu-bang",
+      "kind": "concept",
+      "route": "du-lieu",
+      "role": "all",
+      "title": {
+        "vi": "Bảng số liệu: Thời gian | Giá trị | Số đo Hz | Nhiệt độ | Ghi chú",
+        "en": "Data table: Time | Value | Hz reading | Temperature | Note"
+      },
+      "keys": [
+        "bang so lieu",
+        "so do hz",
+        "tan so hz",
+        "nhiet do trong bang",
+        "ghi chu nghi van",
+        "cot ghi chu",
+        "hien ca so do goc",
+        "bang moi nhat o tren"
+      ],
+      "answer": {
+        "vi": "Xem từng lần đo: mỗi dòng một thời điểm (mới nhất ở trên, cuộn xuống tự tải tiếp) gồm Giá trị (đơn vị kỹ thuật), Số đo Hz và Nhiệt độ (°C) – số đọc gốc của dây rung dùng tính ra giá trị – và Ghi chú (Nghi vấn / Không hợp lệ). So sánh nhiều cảm biến thì mỗi cảm biến một nhóm cột. Xem theo giờ/ngày/tuần thì mỗi dòng là một khoảng: trung bình, nhỏ nhất, lớn nhất, số mẫu và ghi chú số mẫu không hợp lệ. «Hiện cả số đo gốc» hiện mọi lần đo (không chỉ giá trị tại mốc); nút «Xuất dữ liệu» xuất đúng như bảng.",
+        "en": "Per reading: Value, Hz reading and Temperature (raw vibrating-wire readings) and Note (suspect/invalid); newest first. Aggregated views show mean, min, max, samples. «Export data» exports the same columns."
+      },
+      "related": [
+        "man-du-lieu",
+        "xuat-excel"
+      ]
+    }
+  ]
+}

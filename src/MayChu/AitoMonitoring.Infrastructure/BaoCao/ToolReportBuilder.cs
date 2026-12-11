@@ -40,6 +40,32 @@ public static partial class ToolReportBuilder
     private static ParagraphBlock Expert() => new(L("Kết quả là tính toán thống kê/số học từ số liệu do người dùng nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.",
         "These are statistical/numerical results from user-supplied data – have them reviewed by a qualified engineer before any technical decision."), "expert");
     private static Block Para(string s) => new ParagraphBlock(s);
+    // 11/12/2026 (chuẩn quốc tế, sửa từ AitoMap): mục "Kiểm định thống kê" – χ² toàn cục + Baarda từng trị đo
+    private static ReportSection TestSection(GlobalTest g, IReadOnlyList<ObsTest> t, int dof, string sigmaText)
+    {
+        var kv = new List<(string, string)>
+        {
+            (L("Kiểm định toàn cục χ² (mức tin cậy 95 %)", "Global χ² test (95 % confidence)"), g.Ok ? L("Đạt", "Passed") : L("KHÔNG ĐẠT", "FAILED")),
+            (L("Giá trị thống kê Σ(v/σ)²", "Test statistic Σ(v/σ)²"), F(g.Stat, 3) + L($"  (bậc tự do {I(dof)})", $"  ({I(dof)} degrees of freedom)")),
+            (L("Khoảng chấp nhận", "Acceptance interval"), "[" + F(g.Lo, 3) + "; " + F(g.Hi, 3) + "]"),
+            (L("Hệ số phương sai σ̂0² / σ0²", "Variance factor σ̂0² / σ0²"), F(g.Variance, 3)),
+            (L("Sai số tiên nghiệm σ0", "A-priori standard deviation σ0"), sigmaText),
+            (L("Phát hiện sai số thô", "Blunder detection"), L("Baarda: |w| > 3,29 (α0 = 0,1 %, β0 = 80 %, δ0 = 4,13); MDB = 4,13·σ/√r", "Baarda: |w| > 3.29 (α0 = 0.1 %, β0 = 80 %, δ0 = 4.13); MDB = 4.13·σ/√r")),
+        };
+        var rows = new List<object?[]>(); var bad = 0;
+        for (var k = 0; k < t.Count; k++)
+        {
+            var x = t[k]; if (x.Outlier) bad++;
+            var u = x.Kind is "DIST" or "DH" ? "mm" : "″";
+            rows.Add([Stt(k + 1), x.Label, F(x.V, 2) + u, F(x.Sigma, 2) + u, F(x.R, 3), F(x.W, 2), double.IsFinite(x.Mdb) ? F(x.Mdb, 1) + u : "—",
+                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
+        }
+        kv.Add((L("Số trị đo nghi sai số thô", "Suspected blunders"), I(bad)));
+        return Sec("KIEM_DINH", L("Kiểm định thống kê (chuẩn quốc tế)", "Statistical testing (international practice)"), Kv([.. kv]),
+            new TableBlock(null, [L("Số TT", "No."), L("Trị đo", "Observation"), "v", "σ", L("Số thừa r", "Redundancy r"), "w", "MDB", L("Đánh giá", "Result")], [.. rows], [2, 3, 4, 5, 6],
+                L("v: số hiệu chỉnh; σ: sai số tiên nghiệm; r: số thừa (Σr = bậc tự do); w = v / (σ·√r); MDB: sai số thô nhỏ nhất phát hiện được.",
+                  "v: correction; σ: a-priori standard deviation; r: redundancy number (Σr = degrees of freedom); w = v / (σ·√r); MDB: minimal detectable bias.")));
+    }
 
     // ============================================================ HST
     public static ReportDocument Hst(HstResult r, HstOptions o, string name, string unit, DateTimeOffset now, string? promo)
@@ -183,6 +209,7 @@ public static partial class ToolReportBuilder
             }
             sections.Add(Sec("KHEP", L("Kết quả kiểm tra sai số khép", "Closure checks"), [.. rb]));
         }
+        if (r.Standard && r.Global is { } lg) sections.Add(TestSection(lg, r.Tests!, r.Dof, F(r.SigmaPrioriMm, 2) + (r.ByStation ? L(" mm / 1 trạm", " mm / station") : " mm / 1 km") + L(" (= hệ số sai số khép / 2)", " (= closure coefficient / 2)")));
         if (r.Warnings.Count > 0) sections.Add(Sec("LUU_Y", L("Lưu ý về số liệu", "Data notes"), [.. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
         else sections.Add(Sec("LUU_Y", L("Lưu ý", "Note"), Expert()));
         var title = L("Thành quả tính toán bình sai lưới độ cao", "Levelling network adjustment results");
@@ -240,6 +267,13 @@ public static partial class ToolReportBuilder
         if (r.Surface != "none") info.Add((L("Cải chính cạnh về", "Distances reduced to"), r.Surface == "ellipsoid"
             ? L($"mặt ellipsoid (độ cao trung bình {F(r.MeanHeightM, 1)} m)", $"the ellipsoid (mean height {F(r.MeanHeightM, 1)} m)")
             : L($"mặt có độ cao {F(r.SurfaceHeightM, 1)} m (độ cao trung bình {F(r.MeanHeightM, 1)} m)", $"the {F(r.SurfaceHeightM, 1)} m surface (mean height {F(r.MeanHeightM, 1)} m)")));
+        if (r.Standard && r.K0 > 0)
+            info.Add((L("Mô hình cải chính", "Reduction model"), L($"Chính xác trên ellipsoid {r.Ellipsoid}: cạnh ngang ở độ cao trung bình cạnh → ellipsoid theo bán kính cong R_α (dây cung → cung) → mặt chiếu theo tỷ lệ cạnh (cạnh trắc địa / dây cung lưới); cải chính hướng cho góc"
+                + (r.AzimuthGeodetic ? "; phương vị trắc địa → phương vị lưới (góc hội tụ kinh tuyến + cải chính hướng)" : ""),
+                $"Rigorous on the {r.Ellipsoid} ellipsoid: horizontal distance at the line mean height → ellipsoid with the radius R_α (chord → arc) → grid via the exact line scale (geodesic / grid chord); arc-to-chord correction for angles"
+                + (r.AzimuthGeodetic ? "; geodetic → grid azimuth (meridian convergence + arc-to-chord)" : ""))));
+        else if (r.Standard && r.Surface != "none")
+            info.Add((L("Mô hình cải chính", "Reduction model"), L("Không phép chiếu: cạnh quy về mặt theo bán kính Trái Đất trung bình 6 371 km", "No projection: distances reduced with the mean Earth radius 6,371 km")));
         if (!string.IsNullOrWhiteSpace(grade)) info.Insert(0, (L("Cấp lưới", "Network grade"), grade!));
 
         var init = new List<Block> { new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", L("Ghi chú", "Note")],
@@ -253,6 +287,11 @@ public static partial class ToolReportBuilder
                 [L("Số TT", "No."), L("Tên điểm", "Point"), "X(m)", "Y(m)", "Mx(m)", "My(m)", "Mp(m)"],
                 [.. r.Points.Select((p, i) => new object?[] { Stt(i + 1), p.Point, M(p.X), M(p.Y), M(p.Mx), M(p.My), M(p.Mp) })], [2, 3, 4, 5, 6])),
         };
+        if (r.Standard)
+            sections.Add(Sec("ELIP", L("Bảng elip sai số điểm", "Point error ellipses"), new TableBlock(null,
+                [L("Số TT", "No."), L("Tên điểm", "Point"), "a (m)", "b (m)", L("Phương vị trục a (° ′ ″)", "Azimuth of a (° ′ ″)"), "a 95 % (m)", "b 95 % (m)"],
+                [.. r.Points.Select((p, i) => new object?[] { Stt(i + 1), p.Point, M(p.Ea), M(p.Eb), DmsSp(p.Eaz, 0), M(p.Ea * 2.4477), M(p.Eb * 2.4477) })], [2, 3, 5, 6],
+                L("a, b: bán trục lớn, nhỏ của elip sai số chuẩn (1σ); elip 95 % = 2,4477 × elip chuẩn.", "a, b: semi-major / semi-minor axes of the standard (1σ) error ellipse; 95 % ellipse = 2.4477 × standard."))));
         if (r.Free)
         {
             var blocks = new List<Block>
@@ -279,19 +318,30 @@ public static partial class ToolReportBuilder
         if (r.Free) { acc.Add((L("Số mốc cơ sở ổn định", "Stable benchmarks"), I(r.Stable))); acc.Add((L("Số mốc cơ sở không ổn định", "Unstable benchmarks"), I(r.Unstable))); }
         acc.Add((L("Bậc tự do", "Degrees of freedom"), I(r.Dof)));
         sections.Add(Sec("DO_CHINH_XAC", L("Kết quả đánh giá độ chính xác lưới", "Network accuracy assessment"), Kv([.. acc])));
-        if (r.AngleRes.Count > 0)
+        if (r.AngleRes.Count > 0 && r.Standard && r.AngleRes.Any(x => x.CorrSec != 0))
+            sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), L("Cải chính hướng (″)", "Arc-to-chord (″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
+                [.. r.AngleRes.Select(x => new object?[] { Stt(x.Index), x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), F(x.CorrSec, sd + 1), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6, 7],
+                L("Cải chính hướng: quy góc đo trên ellipsoid về góc giữa các dây cung trên mặt chiếu. Góc sau BS = góc đo + cải chính hướng + SHC.",
+                  "Arc-to-chord: reduces the ellipsoidal angle to the angle between grid chords. Adjusted = observed + arc-to-chord + correction."))));
+        else if (r.AngleRes.Count > 0)
             sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
                 [.. r.AngleRes.Select(x => new object?[] { Stt(x.Index), x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
         if (r.DistRes.Count > 0 && r.Slope)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
-                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh nghiêng (m)", "Slope (m)"), L("Cải chính nghiêng", "Slope corr."), L("Cải chính Elip", "Ellipsoid corr."), L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
+                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh nghiêng (m)", "Slope (m)"), L("Cải chính nghiêng", "Slope corr."), L("Cải chính Elip", "Ellipsoid corr."), r.Projection == "hn72" && r.Standard ? L("Cải chính Gauss", "Projection corr.") : L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
                 [.. r.DistRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, M(x.ObsM), x.CorrSlope is { } cs ? M(cs) : "-----", x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7, 8])));
         else if (r.DistRes.Count > 0)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
-                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh đo (m)", "Observed (m)"), L("Cải chính Elip", "Ellipsoid corr."), L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
+                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh đo (m)", "Observed (m)"), L("Cải chính Elip", "Ellipsoid corr."), r.Projection == "hn72" && r.Standard ? L("Cải chính Gauss", "Projection corr.") : L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
                 [.. r.DistRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, M(x.ObsM), x.CorrEll is { } ce ? M(ce) : "-----", x.CorrProj is { } cp ? M(cp) : "-----", M(x.VM), M(x.AdjM) })], [3, 4, 5, 6, 7])));
-        if (r.AzimuthRes.Count > 0)
+        if (r.AzimuthRes.Count > 0 && r.Standard && r.AzimuthGeodetic)
+            sections.Add(Sec("PHUONG_VI", L("Bảng trị đo, số hiệu chỉnh và trị bình sai phương vị", "Azimuths: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Phương vị trắc địa đo (° ′ ″)", "Geodetic azimuth (° ′ ″)"), L("Góc hội tụ (″)", "Convergence (″)"), L("Cải chính hướng (″)", "Arc-to-chord (″)"), "SHC(″)", L("Phương vị lưới BS (° ′ ″)", "Adjusted grid azimuth (° ′ ″)")],
+                [.. r.AzimuthRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, DmsSp(x.ObsDeg, sd), F(x.ConvSec, sd), F(x.CorrSec, sd + 1), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [3, 4, 5, 6, 7],
+                L("Phương vị lưới = phương vị trắc địa + góc hội tụ kinh tuyến + cải chính hướng + SHC.", "Grid azimuth = geodetic azimuth + meridian convergence + arc-to-chord + correction."))));
+        else if (r.AzimuthRes.Count > 0)
             sections.Add(Sec("PHUONG_VI", L("Bảng trị đo, số hiệu chỉnh và trị bình sai phương vị", "Azimuths: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Phương vị đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Phương vị BS (° ′ ″)", "Adjusted (° ′ ″)")],
                 [.. r.AzimuthRes.Select(x => new object?[] { Stt(x.Index), x.From, x.To, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [3, 4, 5])));
@@ -314,6 +364,9 @@ public static partial class ToolReportBuilder
                 "Limit = 2·m·√n (n: number of angles involved) – the limit error is twice the standard error (TCVN 9398:2012 §4.5)."), "note"));
             sections.Add(Sec("KHEP", L("Kết quả kiểm tra sai số khép", "Closure checks"), [.. kb]));
         }
+        if (r.Standard && r.Global is { } pg)
+            sections.Add(TestSection(pg, r.Tests!, r.Dof, F(r.SigmaAngleSec, 2) + L("″ (góc) · ", "″ (angles) · ") + Inv(r.DistAMm) + " mm + " + Inv(r.DistBPpm) + L(" ppm (cạnh)", " ppm (distances)")
+                + (r.AzimuthCount > 0 ? " · " + F(r.SigmaAzSec, 2) + L("″ (phương vị)", "″ (azimuths)") : "")));
         if (r.Warnings.Count > 0) sections.Add(Sec("LUU_Y", L("Lưu ý về số liệu", "Data notes"), [.. r.Warnings.Select(w => (Block)new ParagraphBlock(w, "note")), Expert()]));
         else sections.Add(Sec("LUU_Y", L("Lưu ý", "Note"), Expert()));
         var title = r.Free ? L("Thành quả tính toán bình sai lưới mặt bằng tự do và kiểm định mốc chuẩn", "Free horizontal network adjustment and benchmark verification")

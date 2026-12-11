@@ -29,7 +29,7 @@ public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmark
 public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnDist>? Distances, List<PnAzimuth>? Azimuths = null,
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
-    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false, bool AzimuthGeodetic = true);
 /// <summary>API 653 (rút gọn 04/12/2026 – 2 thẻ): Points – lún quanh chân thành (đường cosin tối ưu; ElevUnit m | mm, góc trống = chia đều từ StartAngleDeg);
 /// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
@@ -302,7 +302,7 @@ public static partial class ToolsEndpoints
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
-                r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial));
+                r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial, AzimuthGeodetic: r.AzimuthGeodetic));
     private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Coords?.Count ?? 0);
     private static TkOut SolveTk(TkIn r)
     {

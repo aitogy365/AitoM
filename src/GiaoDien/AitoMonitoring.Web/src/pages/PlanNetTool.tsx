@@ -18,6 +18,7 @@ const PN = {
     method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)',
     red: 'Cải chính cạnh', rNone: 'Không hiệu chỉnh', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
+    azKind: 'Phương vị đo là', azGeo: 'Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ', azGrid: 'Phương vị tọa độ (lưới)',
     angIn: 'Đơn vị góc nhập', angAuto: 'Tự động', uDpg: 'đpg liền (DDDMMSS.ss)', uDmmss: 'D.MMSS (máy tính)', uDms: 'Độ phút giây tách', uDeg: 'Độ thập phân', uGon: 'Gon (grad)',
     forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – kiểm tra cột "Giá trị hiểu"',
     why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường', none: 'chưa có số liệu' } as Record<string, string>,
@@ -60,6 +61,7 @@ const PN = {
     method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)',
     red: 'Distance reduction', rNone: 'None', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
+    azKind: 'Measured azimuths are', azGeo: 'Geodetic (astronomic, gyro, GNSS) – convergence applied', azGrid: 'Grid azimuths',
     angIn: 'Input angle unit', angAuto: 'Automatic', uDpg: 'packed DDDMMSS.ss', uDmmss: 'D.MMSS (calculator)', uDms: 'Separate D M S', uDeg: 'Decimal degrees', uGon: 'Gon (grad)',
     forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – check the "Read as" column',
     why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals', none: 'no data yet' } as Record<string, string>,
@@ -133,6 +135,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1')
   const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
   const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
+  const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
   const [angMode, setAngMode] = useState<AngMode>('auto'); const [azMode, setAzMode] = useState<AngMode>('auto')
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
   const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true)
@@ -275,7 +278,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
     sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
-    projection: proj, surface: surf, meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
+    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
     angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
     distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope,
@@ -381,6 +384,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           <fieldset><legend>{L.red}</legend>
             {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}
             {proj === 'none' && farCm > 20 && <div className="ln-hints"><span>💡 {L.projHint(Math.round(farCm))} <button type="button" className="small" onClick={() => setProj('utm3')}>{L.rUtm3}</button></span></div>}</fieldset>
+          {proj !== 'none' && <fieldset><legend>{L.azKind}</legend>{radio('geo', azKind, setAzKind, L.azGeo)}{radio('grid', azKind, setAzKind, L.azGrid)}</fieldset>}
           <fieldset><legend>{L.surf}</legend>
             {radio('none', surf, setSurf, L.sNone)}{radio('ellipsoid', surf, setSurf, L.sEll)}{radio('height', surf, setSurf, L.sH)}
             {surf === 'height' && <input className="num" value={h0} onChange={e => setH0(e.target.value)} inputMode="decimal" aria-label={L.sH} />}

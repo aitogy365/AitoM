@@ -21,18 +21,26 @@ public sealed record PnAzimuth(string From, string To, double ValueDeg, double? 
 /// </summary>
 public sealed record PnOptions(bool Free = false, double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1,
     string Projection = "none", string Surface = "none", double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true,
-    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false);
+// 11/12/2026 (chủ dự án – chuẩn quốc tế và Việt Nam, sửa từ AitoMap): AzimuthGeodetic – phương vị đo là phương vị trắc địa (thiên văn / con quay / GNSS) → cộng
+// góc hội tụ kinh tuyến + cải chính hướng (cần phép chiếu). Legacy = true: cách tính cũ (R = 6 371 km, không cải chính hướng, không kiểm định) – chỉ để
+// đối chiếu số liệu HHMaps. Xem AitoMap docs/van-de-binh-sai/SUA_LOI_BINH_SAI.md.
+
+/// <summary>Kiểm định một trị đo (Baarda): R số thừa, W = v / (σ·√r), Mdb = 4,13·σ/√r (α0 = 0,1 %, β0 = 80 %). Kind: ANGLE · DIST · AZIMUTH · DH.</summary>
+public sealed record ObsTest(string Kind, string Label, int Index, double V, double Sigma, double R, double W, double Mdb, bool Outlier);
+/// <summary>Kiểm định toàn cục χ² = Σ(v/σ)², khoảng chấp nhận 95 % [Lo; Hi], Variance = χ²/bậc tự do.</summary>
+public sealed record GlobalTest(double Stat, double Lo, double Hi, double Variance, bool Ok);
 
 /// <summary>Tọa độ bình sai và sai số vị trí (m). Known: điểm có trong bảng tọa độ (gốc / gần đúng).</summary>
-public sealed record PnCoord(string Point, double X, double Y, double Mx, double My, double Mp, bool Known);
+public sealed record PnCoord(string Point, double X, double Y, double Mx, double My, double Mp, bool Known, double Ea = 0, double Eb = 0, double Eaz = 0);
 /// <summary>Độ lệch (m) giữa tọa độ bình sai tự do và tọa độ chu kỳ trước. Code: STABLE · UNSTABLE. InDatum: dùng định vị lưới.</summary>
 public sealed record PnStability(string Point, double X0, double Y0, double Dx, double Dy, double Ds, bool Stable, bool InDatum, string Code, string Status);
 /// <summary>Tương hỗ vị trí điểm: S, ms (m), 1/T (làm tròn trăm), phương vị (độ), mα (″).</summary>
 public sealed record PnRelative(string From, string To, double S, double Ms, double RelInv, double AzDeg, double MaSec);
-public sealed record PnAngleRes(int Index, string Left, string Mid, string Right, double ObsDeg, double VSec, double AdjDeg, double SigmaSec);
+public sealed record PnAngleRes(int Index, string Left, string Mid, string Right, double ObsDeg, double VSec, double AdjDeg, double SigmaSec, double CorrSec = 0);
 /// <summary>CorrSlope: cải chính nghiêng về cạnh ngang (m); CorrEll / CorrProj: số cải chính về mặt chiếu (m); null = không hiệu chỉnh. V (m) là số hiệu chỉnh bình sai.</summary>
 public sealed record PnDistRes(int Index, string From, string To, double ObsM, double? CorrEll, double? CorrProj, double VM, double AdjM, double SigmaMm, double? CorrSlope = null);
-public sealed record PnAzimuthRes(int Index, string From, string To, double ObsDeg, double VSec, double AdjDeg, double SigmaSec);
+public sealed record PnAzimuthRes(int Index, string From, string To, double ObsDeg, double VSec, double AdjDeg, double SigmaSec, double ConvSec = 0, double CorrSec = 0);
 /// <summary>Kind: STATION (khép vòng tại điểm) · TRIANGLE · FIXED (khép góc cố định giữa các điểm có tọa độ). Points: với FIXED theo thứ tự trái–giữa–phải.</summary>
 public sealed record PnClosure(string Kind, IReadOnlyList<string> Points, double WSec, double LimitSec, bool Ok);
 public sealed record PnResult(bool Free, string Projection, double K0, string Surface, double MeanHeightM, double SurfaceHeightM,
@@ -41,7 +49,8 @@ public sealed record PnResult(bool Free, string Projection, double K0, string Su
     IReadOnlyList<PnRelative> Relative, double Mo, int Dof, int Iterations,
     PnCoord? WeakPoint, PnCoord? BestPoint, PnRelative? WeakSide, PnRelative? BestSide, PnRelative? WeakAz, PnRelative? BestAz,
     IReadOnlyList<PnAngleRes> AngleRes, IReadOnlyList<PnDistRes> DistRes, IReadOnlyList<PnAzimuthRes> AzimuthRes, IReadOnlyList<PnClosure> Closures,
-    IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps, bool Slope = false, double RefractionK = 0.13);
+    IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps, bool Slope = false, double RefractionK = 0.13,
+    bool Standard = false, bool AzimuthGeodetic = false, string Ellipsoid = "", GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null);
 
 /// <summary>
 /// Bình sai lưới khống chế mặt bằng theo mẫu HHMaps 2019 (chủ dự án 28/11/2026) – góc, cạnh, phương vị; bình sai gián tiếp chặt chẽ lặp Gauss–Newton
@@ -68,6 +77,130 @@ public static class PlanNet
     {
         double y1 = p.Y - 500000, y2 = q.Y - 500000;
         return k0 * (1 + (y1 * y1 + y1 * y2 + y2 * y2) / (6 * EarthR * EarthR));
+    }
+
+    // ---------------- chuẩn (11/12/2026): thống kê + hình học ellipsoid (trùng từng bit bản C++ AitoMap net_adjust.cpp)
+    /// <summary>ln Γ(x) – Lanczos (g = 7, 9 hệ số).</summary>
+    public static double LnGamma(double x)
+    {
+        double[] c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+            12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+        x -= 1;
+        var s = c[0];
+        for (var i = 1; i < 9; i++) s += c[i] / (x + i);
+        var t = x + 7.5;
+        return 0.5 * Math.Log(2 * Math.PI) + (x + 0.5) * Math.Log(t) - t + Math.Log(s);
+    }
+    /// <summary>Hàm gamma chính quy dưới P(a, x) (chuỗi / liên phân số – Numerical Recipes).</summary>
+    public static double GammaP(double a, double x)
+    {
+        if (x <= 0) return 0;
+        var gln = LnGamma(a);
+        if (x < a + 1)
+        {
+            double ap = a, sum = 1 / a, del = sum;
+            for (var n = 0; n < 1000; n++) { ap += 1; del *= x / ap; sum += del; if (Math.Abs(del) < Math.Abs(sum) * 1e-15) break; }
+            return sum * Math.Exp(-x + a * Math.Log(x) - gln);
+        }
+        double b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+        for (var i = 1; i < 1000; i++)
+        {
+            var an = -i * (i - a); b += 2;
+            d = an * d + b; if (Math.Abs(d) < 1e-300) d = 1e-300;
+            c = b + an / c; if (Math.Abs(c) < 1e-300) c = 1e-300;
+            d = 1 / d; var del = d * c; h *= del;
+            if (Math.Abs(del - 1) < 1e-15) break;
+        }
+        return 1 - Math.Exp(-x + a * Math.Log(x) - gln) * h;
+    }
+    /// <summary>Phân vị χ²(dof) mức p (chia đôi).</summary>
+    public static double Chi2Inv(double p, int dof)
+    {
+        double lo = 0, hi = Math.Max(10.0, dof + 20 * Math.Sqrt(2.0 * dof) + 50);
+        for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (GammaP(dof / 2.0, m / 2) < p) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+    }
+    public const double BaardaW = 3.29, BaardaDelta = 4.13;
+
+    /// <summary>
+    /// Hình học ellipsoid cho lưới trên mặt chiếu ngang (Gauss–Krüger / UTM / TM-3): X Bắc, Y Đông, E0 = 500 000. Kinh tuyến trục lấy 105° (chỉ hiệu Δλ có nghĩa).
+    /// Cạnh trắc địa: Vincenty. Cải chính hướng, góc hội tụ, tỷ lệ cạnh chính xác (dây cung lưới / cạnh trắc địa), bán kính cong theo phương cạnh R_α.
+    /// </summary>
+    public sealed class GeoRed
+    {
+        private readonly double _a, _f; private readonly AitoMonitoring.Domain.GeoConvert.TransverseMercator _tm;
+        public GeoRed(double a, double f, double k0) { _a = a; _f = f; _tm = new AitoMonitoring.Domain.GeoConvert.TransverseMercator(new AitoMonitoring.Domain.GeoConvert.Ellipsoid("", a, f), 0, 105, k0, 500000, 0); }
+        private (double Lat, double Lon) Ll((double X, double Y) p) => _tm.Inverse(p.Y, p.X);
+        public bool Geodesic(double lat1, double lon1, double lat2, double lon2, out double s, out double az1)
+        {
+            double a = _a, f = _f;
+            double b = a * (1 - f), L = (lon2 - lon1) * Math.PI / 180;
+            double U1 = Math.Atan((1 - f) * Math.Tan(lat1 * Math.PI / 180)), U2 = Math.Atan((1 - f) * Math.Tan(lat2 * Math.PI / 180));
+            double sU1 = Math.Sin(U1), cU1 = Math.Cos(U1), sU2 = Math.Sin(U2), cU2 = Math.Cos(U2);
+            double lam = L, sl = 0, cl = 0, ss = 0, cs = 0, sig = 0, ca2 = 0, c2sm = 0;
+            for (var it = 0; it < 200; it++)
+            {
+                sl = Math.Sin(lam); cl = Math.Cos(lam);
+                ss = Math.Sqrt(Sq(cU2 * sl) + Sq(cU1 * sU2 - sU1 * cU2 * cl));
+                if (ss == 0) { s = 0; az1 = 0; return true; }
+                cs = sU1 * sU2 + cU1 * cU2 * cl; sig = Math.Atan2(ss, cs);
+                var sa = cU1 * cU2 * sl / ss; ca2 = 1 - sa * sa;
+                c2sm = ca2 != 0 ? cs - 2 * sU1 * sU2 / ca2 : 0;
+                var C = f / 16 * ca2 * (4 + f * (4 - 3 * ca2));
+                var lp = lam;
+                lam = L + (1 - C) * f * sa * (sig + C * ss * (c2sm + C * cs * (-1 + 2 * c2sm * c2sm)));
+                if (Math.Abs(lam - lp) < 1e-14) break;
+            }
+            var u2 = ca2 * (a * a - b * b) / (b * b);
+            double A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2))), B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+            var ds = B * ss * (c2sm + B / 4 * (cs * (-1 + 2 * c2sm * c2sm) - B / 6 * c2sm * (-3 + 4 * ss * ss) * (-3 + 4 * c2sm * c2sm)));
+            s = b * A * (sig - ds);
+            az1 = Norm360(Math.Atan2(cU2 * sl, cU1 * sU2 - sU1 * cU2 * cl) * 180 / Math.PI);
+            return double.IsFinite(s);
+        }
+        /// <summary>Phương vị lưới của hướng Bắc thật tại điểm (độ) = góc hội tụ kinh tuyến.</summary>
+        public double NorthBearing(double lat, double lon)
+        {
+            const double h = 1e-5;
+            var (e1, n1) = _tm.Forward(lat - h, lon); var (e2, n2) = _tm.Forward(lat + h, lon);
+            return Math.Atan2(e2 - e1, n2 - n1) * 180 / Math.PI;
+        }
+        /// <summary>Cải chính hướng (″): phương vị lưới dây cung − phương vị lưới tiếp tuyến đường trắc địa tại A.</summary>
+        public double DirCorrSec((double X, double Y) A, (double X, double Y) B)
+        {
+            var (la1, lo1) = Ll(A); var (la2, lo2) = Ll(B);
+            if (!Geodesic(la1, lo1, la2, lo2, out _, out var az)) return 0;
+            return Wrap180(Az(A, B) - (az + NorthBearing(la1, lo1))) * 3600;
+        }
+        /// <summary>Tỷ lệ cạnh: dây cung trên mặt chiếu / cạnh trắc địa.</summary>
+        public double LineScale((double X, double Y) A, (double X, double Y) B)
+        {
+            var (la1, lo1) = Ll(A); var (la2, lo2) = Ll(B);
+            if (!Geodesic(la1, lo1, la2, lo2, out var s, out _) || s <= 0) return 1;
+            return Math.Sqrt((B.X - A.X) * (B.X - A.X) + (B.Y - A.Y) * (B.Y - A.Y)) / s;
+        }
+        /// <summary>R_α = M·N / (N cos²α + M sin²α) tại vĩ độ giữa cạnh.</summary>
+        public double RadiusAlong((double X, double Y) A, (double X, double Y) B)
+        {
+            var (la1, lo1) = Ll(A); var (la2, lo2) = Ll(B);
+            Geodesic(la1, lo1, la2, lo2, out _, out var az);
+            double e2 = _f * (2 - _f), ph = (la1 + la2) / 2 * Math.PI / 180, w = 1 - e2 * Sq(Math.Sin(ph));
+            double M = _a * (1 - e2) / (w * Math.Sqrt(w)), N = _a / Math.Sqrt(w), al = az * Math.PI / 180;
+            return M * N / (N * Sq(Math.Cos(al)) + M * Sq(Math.Sin(al)));
+        }
+        public double ConvergenceAt((double X, double Y) P) { var (la, lo) = Ll(P); return NorthBearing(la, lo); }
+    }
+
+    /// <summary>Cạnh nghiêng → cạnh ngang ở ĐỘ CAO TRUNG BÌNH CẠNH (Rüeger): S·sin z − (1 − k)/2·S²·sin z·cos z / R; theo Δh: √(S² − Δh²).</summary>
+    public static double HorizontalStd(PnDist d, double k)
+    {
+        if (d.ZenithDeg is { } z)
+        {
+            double zr = z * Math.PI / 180, S = d.ValueM;
+            return S * Math.Sin(zr) - (1 - k) / 2 * S * S * Math.Sin(zr) * Math.Cos(zr) / EarthR;
+        }
+        if (d.DhM is { } h) return Math.Sqrt(d.ValueM * d.ValueM - h * h);
+        return d.ValueM;
     }
 
     public static PnResult Adjust(IReadOnlyList<PnPoint> pointsIn, IReadOnlyList<PnAngle> anglesIn, IReadOnlyList<PnDist> distsIn, IReadOnlyList<PnAzimuth> azIn, PnOptions o)
@@ -165,19 +298,91 @@ public static class PlanNet
 
         // ---------------- tọa độ gần đúng, cải chính cạnh
         // cạnh nghiêng → cạnh ngang (trước khi tính tọa độ gần đúng)
-        var slopeCorr = dists.Select(d => o.Slope ? (double?)(Horizontal(d, o.RefractionK) - d.ValueM) : null).ToArray();
+        var std2 = !o.Legacy;   // chế độ chuẩn
+        var slopeCorr = dists.Select(d => o.Slope ? (double?)((std2 ? HorizontalStd(d, o.RefractionK) : Horizontal(d, o.RefractionK)) - d.ValueM) : null).ToArray();
         var hDists = dists.Select((d, i) => slopeCorr[i] is { } c0 ? d with { ValueM = d.ValueM + c0 } : d).ToList();
+        // hình học ellipsoid (chế độ chuẩn, có phép chiếu): VN-2000 → WGS-84, HN-72 → Krasovsky
+        GeoRed? geo = std2 && k0 > 0 ? (proj == "hn72" ? new GeoRed(6378245.0, 1 / 298.3, k0) : new GeoRed(6378137.0, 1 / 298.257223563, k0)) : null;
+        var azGeo = std2 && o.AzimuthGeodetic && geo is not null && azs.Count > 0;
+        if (std2 && o.AzimuthGeodetic && geo is null && azs.Count > 0)
+            warnings.Add(Lx.T("Phương vị đo khai là phương vị trắc địa nhưng chưa chọn phép chiếu (Cải chính cạnh) – không tính được góc hội tụ kinh tuyến; đang coi là phương vị toạ độ (lưới).",
+                "Azimuths are declared geodetic but no projection is selected (distance reduction) – the meridian convergence cannot be computed; treating them as grid azimuths."));
+        // độ cao từng cạnh: chế độ chuẩn + cạnh nghiêng → độ cao điểm suy từ đo cao lượng giác Δh = S·cos z + (1 − k)·S²·sin²z / 2R (hoặc Δh nhập),
+        // mỗi phần lưới liên thông dịch cho trung bình = độ cao TB khu đo; cạnh dùng độ cao trung bình hai đầu
+        var lineH = Enumerable.Repeat(o.MeanHeightM, dists.Count).ToArray();
+        if (std2 && o.Slope)
+        {
+            var adjH = new Dictionary<string, List<(string to, double dh)>>();
+            foreach (var d in dists)
+            {
+                if (d.DhM is null && d.ZenithDeg is null) continue;
+                var zr = d.ZenithDeg is { } zz ? zz * Math.PI / 180 : 0;
+                var dh = d.DhM is { } hh0 ? hh0 : d.ValueM * Math.Cos(zr) + (1 - o.RefractionK) * Sq(d.ValueM * Math.Sin(zr)) / (2 * EarthR);
+                if (!adjH.TryGetValue(d.From, out var lf)) adjH[d.From] = lf = new(); lf.Add((d.To, dh));
+                if (!adjH.TryGetValue(d.To, out var lt)) adjH[d.To] = lt = new(); lt.Add((d.From, -dh));
+            }
+            var hh = new Dictionary<string, double>(); var comps = 0;
+            foreach (var st in names)
+            {
+                if (!adjH.ContainsKey(st) || hh.ContainsKey(st)) continue;
+                var comp = new List<string> { st }; hh[st] = 0;
+                for (var h = 0; h < comp.Count; h++)
+                    foreach (var e in adjH[comp[h]]) if (!hh.ContainsKey(e.to)) { hh[e.to] = hh[comp[h]] + e.dh; comp.Add(e.to); }
+                double m = 0; foreach (var x in comp) m += hh[x]; m /= comp.Count;
+                foreach (var x in comp) hh[x] += o.MeanHeightM - m;
+                comps++;
+            }
+            for (var i = 0; i < dists.Count; i++) if (hh.ContainsKey(dists[i].From) && hh.ContainsKey(dists[i].To)) lineH[i] = (hh[dists[i].From] + hh[dists[i].To]) / 2;
+            if (comps > 0 && surface != "none")
+                steps.Add(Lx.T($"Độ cao {hh.Count} điểm suy từ đo cao lượng giác theo cạnh nghiêng, quy về độ cao TB khu đo; mỗi cạnh quy về mặt chiếu theo độ cao trung bình của chính cạnh đó.",
+                    $"Heights of {hh.Count} points derived by trigonometric levelling along the slope distances, shifted to the mean site height; each line is reduced at its own mean height."));
+        }
         var coord = Provisional(names, known, angles, hDists, azs, out var computed);
         if (computed.Count > 0 && !o.Free) steps.Add(Lx.T($"Tọa độ gần đúng tự tính cho {computed.Count} điểm mới.", $"Approximate coordinates computed for {computed.Count} new points."));
         var distRed = new List<(double obs, double? ce, double? cp, double red)>();
-        foreach (var d in hDists)
+        var angCorr = new double[angles.Count]; var azConv = new double[azs.Count]; var azCorr = new double[azs.Count];   // giây
+        var angC = angles.ToList(); var azC = azs.ToList();   // trị đo đã quy về mặt chiếu (đưa vào bình sai)
+        void Reduce(Dictionary<string, (double X, double Y)> c)
         {
-            double? ce = null, cp = null; var s = d.ValueM;
-            if (surface == "ellipsoid") { ce = -s * o.MeanHeightM / (EarthR + o.MeanHeightM); s += ce.Value; }
-            else if (surface == "height") { ce = -s * (o.MeanHeightM - o.SurfaceHeightM) / (EarthR + o.MeanHeightM); s += ce.Value; }
-            if (k0 > 0) { cp = s * (LineScale(coord[d.From], coord[d.To], k0) - 1); s += cp.Value; }
-            distRed.Add((d.ValueM, ce, cp, s));
+            distRed.Clear();
+            for (var di = 0; di < hDists.Count; di++)
+            {
+                var d = hDists[di]; var Hl = lineH[di];
+                double? ce = null, cp = null; var s = d.ValueM;
+                if (!std2)
+                {
+                    if (surface == "ellipsoid") { ce = -s * o.MeanHeightM / (EarthR + o.MeanHeightM); s += ce.Value; }
+                    else if (surface == "height") { ce = -s * (o.MeanHeightM - o.SurfaceHeightM) / (EarthR + o.MeanHeightM); s += ce.Value; }
+                    if (k0 > 0) { cp = s * (LineScale(c[d.From], c[d.To], k0) - 1); s += cp.Value; }
+                }
+                else
+                {
+                    // cạnh ngang → ellipsoid: dây cung c0 = D / (1 + H/R_α), cung s0 = 2R_α·asin(c0 / 2R_α); → mặt có độ cao H0; → mặt chiếu theo tỷ lệ cạnh chính xác
+                    var Ra = geo is not null ? geo.RadiusAlong(c[d.From], c[d.To]) : EarthR;
+                    if (surface == "ellipsoid") { var c0 = s / (1 + Hl / Ra); ce = 2 * Ra * Math.Asin(c0 / (2 * Ra)) - s; s += ce.Value; }
+                    else if (surface == "height") { ce = s * (Ra + o.SurfaceHeightM) / (Ra + Hl) - s; s += ce.Value; }
+                    if (geo is not null) { cp = s * (geo.LineScale(c[d.From], c[d.To]) - 1); s += cp.Value; }
+                }
+                distRed.Add((d.ValueM, ce, cp, s));
+            }
+            if (geo is not null)
+            {
+                for (var i = 0; i < angles.Count; i++)
+                {
+                    var g = angles[i];
+                    angCorr[i] = geo.DirCorrSec(c[g.Mid], c[g.Right]) - geo.DirCorrSec(c[g.Mid], c[g.Left]);
+                    angC[i] = g with { ValueDeg = Norm360(g.ValueDeg + angCorr[i] / 3600) };
+                }
+                if (azGeo)
+                    for (var i = 0; i < azs.Count; i++)
+                    {
+                        azConv[i] = geo.ConvergenceAt(c[azs[i].From]) * 3600;
+                        azCorr[i] = geo.DirCorrSec(c[azs[i].From], c[azs[i].To]);
+                        azC[i] = azs[i] with { ValueDeg = Norm360(azs[i].ValueDeg + (azConv[i] + azCorr[i]) / 3600) };
+                    }
+            }
         }
+        Reduce(coord);
         if (k0 > 0)
         {
             var maxDef = dists.Count == 0 ? 0 : dists.Max(d => Math.Abs(LineScale(coord[d.From], coord[d.To], k0) - 1));
@@ -213,11 +418,26 @@ public static class PlanNet
             $"The network has no redundant observations ({n} observations, {u} unknowns{(o.Free ? $", datum defect {defect}" : "")}) – more measurements are needed."));
 
         var datum = o.Free ? known.Keys.OrderBy(x => x, NameOrder.Instance).ToList() : [];
+        // chế độ chuẩn: cải chính tính từ toạ độ gần đúng → bình sai → tính lại theo toạ độ bình sai tới khi ổn định (≤ 0,01 mm / 0,0001″)
+        if (geo is not null || (std2 && surface != "none"))
+        {
+            for (var pass = 0; pass < 4; pass++)
+            {
+                var s0 = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0);
+                var oldRed = distRed.ToList(); var oldA = (double[])angCorr.Clone(); var oldZ = (double[])azCorr.Clone(); var oldC = (double[])azConv.Clone();
+                Reduce(s0.Coord); coord = s0.Coord;
+                double ch = 0;
+                for (var i = 0; i < distRed.Count; i++) ch = Math.Max(ch, Math.Abs(distRed[i].red - oldRed[i].red) * 1e5);
+                for (var i = 0; i < angCorr.Length; i++) ch = Math.Max(ch, Math.Abs(angCorr[i] - oldA[i]) * 1e4);
+                for (var i = 0; i < azCorr.Length; i++) ch = Math.Max(ch, Math.Abs(azCorr[i] + azConv[i] - oldZ[i] - oldC[i]) * 1e4);
+                if (ch <= 1) break;
+            }
+        }
         var excluded = new List<string>();
         Solution sol;
         while (true)
         {
-            sol = Solve(coord, known, col, u, angles, dists, azs, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0);
+            sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0);
             if (!o.Free || !o.AutoDatum) break;
             var dev = datum.Select(p => (p, ds: Math.Sqrt(Sq(sol.Coord[p].X - known[p].X) + Sq(sol.Coord[p].Y - known[p].Y)))).ToList();
             var worst = dev.OrderByDescending(z => z.ds).First();
@@ -229,7 +449,7 @@ public static class PlanNet
                 warnings.Add(Lx.T("Không tìm được nhóm mốc chuẩn ổn định: kết quả định vị theo toàn bộ mốc – kiểm tra lại tọa độ chu kỳ trước hoặc số liệu đo.",
                     "No stable benchmark group found: the result is positioned on all benchmarks – check the previous-epoch coordinates or the observations."));
                 datum = known.Keys.OrderBy(x => x, NameOrder.Instance).ToList(); excluded.Clear();
-                sol = Solve(coord, known, col, u, angles, dists, azs, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0);
+                sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0);
                 break;
             }
             steps.Add(Lx.T($"Định vị theo {datum.Count} mốc ({string.Join(", ", datum)}): {worst.p} lệch Ds = {worst.ds * 1000:0.0} mm > {o.StabilityMm} mm → loại {worst.p} khỏi nhóm định vị.",
@@ -247,7 +467,12 @@ public static class PlanNet
         PnCoord Pt(string p)
         {
             double mx = mo * Math.Sqrt(Math.Max(0, Qv(p, 0))) / 1000, my = mo * Math.Sqrt(Math.Max(0, Qv(p, 1))) / 1000;
-            return new PnCoord(p, coord[p].X, coord[p].Y, mx, my, Math.Sqrt(mx * mx + my * my), known.ContainsKey(p));
+            // elip sai số 1σ từ khối Q 2×2 (X Bắc, Y Đông)
+            double qx = Qv(p, 0), qy = Qv(p, 1), qxy = Qc(p, 0, p, 1);
+            double hm = (qx + qy) / 2, rd = Math.Sqrt(Sq((qx - qy) / 2) + qxy * qxy);
+            double ea = mo * Math.Sqrt(Math.Max(0, hm + rd)) / 1000, eb = mo * Math.Sqrt(Math.Max(0, hm - rd)) / 1000;
+            var eaz = (0.5 * Math.Atan2(2 * qxy, qx - qy) * 180 / Math.PI + 180) % 180.0;
+            return new PnCoord(p, coord[p].X, coord[p].Y, mx, my, Math.Sqrt(mx * mx + my * my), known.ContainsKey(p), ea, eb, eaz);
         }
         var newPts = names.Where(x => !known.ContainsKey(x)).ToList();
         var outPts = (o.Free ? newPts.Concat(known.Keys.OrderBy(x => x, NameOrder.Instance)) : newPts).Select(Pt).ToList();
@@ -300,21 +525,73 @@ public static class PlanNet
         PnRelative? bestA = rel.Count == 0 ? null : rel.Aggregate((x, y) => y.MaSec < x.MaSec - 1e-9 ? y : x);
 
         // ---------------- số hiệu chỉnh
-        var angRes = angles.Select((a, i) => new PnAngleRes(i + 1, a.Left, a.Mid, a.Right, a.ValueDeg, sol.V[i], Norm360(a.ValueDeg + sol.V[i] / 3600), sigA[i])).ToList();
+        var angRes = angles.Select((a, i) => new PnAngleRes(i + 1, a.Left, a.Mid, a.Right, a.ValueDeg, sol.V[i], Norm360(angC[i].ValueDeg + sol.V[i] / 3600), sigA[i], angCorr[i])).ToList();
         var distRes = dists.Select((d, i) => new PnDistRes(i + 1, d.From, d.To, d.ValueM, distRed[i].ce, distRed[i].cp, sol.V[angles.Count + i] / 1000,
             distRed[i].red + sol.V[angles.Count + i] / 1000, sigD[i], slopeCorr[i])).ToList();
         var azRes = azs.Select((d, i) => new PnAzimuthRes(i + 1, d.From, d.To, d.ValueDeg, sol.V[angles.Count + dists.Count + i],
-            Norm360(d.ValueDeg + sol.V[angles.Count + dists.Count + i] / 3600), sigZ[i])).ToList();
+            Norm360(azC[i].ValueDeg + sol.V[angles.Count + dists.Count + i] / 3600), sigZ[i], azConv[i], azCorr[i])).ToList();
 
         // ---------------- kiểm tra sai số khép
-        var closures = Closures(angles, sigA, known, mb);
+        var closures = Closures(angC, sigA, known, mb);
         if (closures.Any(c => !c.Ok && c.Kind != "FIXED"))
             warnings.Add(Lx.T($"{closures.Count(c => !c.Ok && c.Kind != "FIXED")} sai số khép góc vượt giới hạn 2·m·√n – kiểm tra số liệu đo góc.",
                 $"{closures.Count(c => !c.Ok && c.Kind != "FIXED")} angle closures exceed the 2·m·√n limit – check the angle data."));
-        if (mo > 2 * mb) warnings.Add(Lx.T($"Mo = {mo:0.00}″ lớn hơn 2 lần sai số đo góc khai báo ({mb}″) – độ chính xác đo thực tế kém hơn khai báo hoặc có sai số thô.",
+        string ObsLabel(int i) => i < angles.Count ? Lx.T($"góc {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})", $"angle {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})")
+            : i < angles.Count + dists.Count ? Lx.T($"cạnh {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})", $"distance {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})")
+            : Lx.T($"phương vị {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})", $"azimuth {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})");
+        GlobalTest? global = null; var tests = new List<ObsTest>();
+        if (std2)
+        {
+            // kiểm định (chuẩn quốc tế): toàn cục χ², số thừa r_i = 1 − p_i·a_i·Q·a_iᵀ, số dư chuẩn hoá w_i = v_i / (σ_i √r_i) – Baarda
+            void AddAz(List<(int c, double v)> r, string from, string to, double sign)
+            {
+                double dx = coord[to].X - coord[from].X, dy = coord[to].Y - coord[from].Y, k = Rho / 1000 / (dx * dx + dy * dy);
+                if (col.TryGetValue(to, out var ct)) { r.Add((ct, sign * -dy * k)); r.Add((ct + 1, sign * dx * k)); }
+                if (col.TryGetValue(from, out var cf)) { r.Add((cf, sign * dy * k)); r.Add((cf + 1, sign * -dx * k)); }
+            }
+            int nA = angles.Count, nD = dists.Count;
+            double sumR = 0;
+            for (var i = 0; i < n; i++)
+            {
+                var r = new List<(int c, double v)>(); double sg;
+                if (i < nA) { AddAz(r, angles[i].Mid, angles[i].Right, 1); AddAz(r, angles[i].Mid, angles[i].Left, -1); sg = sigA[i]; }
+                else if (i < nA + nD)
+                {
+                    var g = dists[i - nA];
+                    double dx = coord[g.To].X - coord[g.From].X, dy = coord[g.To].Y - coord[g.From].Y, d = Math.Sqrt(dx * dx + dy * dy);
+                    if (col.TryGetValue(g.To, out var ct)) { r.Add((ct, dx / d)); r.Add((ct + 1, dy / d)); }
+                    if (col.TryGetValue(g.From, out var cf)) { r.Add((cf, -dx / d)); r.Add((cf + 1, -dy / d)); }
+                    sg = sigD[i - nA];
+                }
+                else { AddAz(r, azs[i - nA - nD].From, azs[i - nA - nD].To, 1); sg = sigZ[i - nA - nD]; }
+                double aqa = 0;
+                foreach (var x in r) foreach (var y in r) aqa += x.v * y.v * q(x.c, y.c);
+                var rr = Math.Clamp(1 - aqa * Sq(mb / sg), 0.0, 1.0);
+                sumR += rr;
+                var w = rr > 1e-6 ? sol.V[i] / (sg * Math.Sqrt(rr)) : 0;
+                var mdb = rr > 1e-6 ? BaardaDelta * sg / Math.Sqrt(rr) : double.PositiveInfinity;
+                tests.Add(new ObsTest(i < nA ? "ANGLE" : i < nA + nD ? "DIST" : "AZIMUTH", ObsLabel(i), i, sol.V[i], sg, rr, w, mdb, Math.Abs(w) > BaardaW));
+            }
+            var stat = sol.Pvv / (mb * mb);
+            double lo = Chi2Inv(0.025, dof), hi = Chi2Inv(0.975, dof);
+            global = new GlobalTest(stat, lo, hi, stat / dof, stat >= lo && stat <= hi);
+            steps.Add(Lx.T($"Kiểm định toàn cục χ² (95 %): Σ(v/σ)² = {global.Stat:0.00}, khoảng chấp nhận [{global.Lo:0.00}; {global.Hi:0.00}] với {dof} bậc tự do – {(global.Ok ? "đạt." : "KHÔNG đạt.")} Tổng số thừa Σr = {sumR:0.000}.",
+                $"Global χ² test (95 %): Σ(v/σ)² = {global.Stat:0.00}, acceptance [{global.Lo:0.00}; {global.Hi:0.00}] with {dof} degrees of freedom – {(global.Ok ? "passed." : "FAILED.")} Sum of redundancies Σr = {sumR:0.000}."));
+            if (!global.Ok)
+                warnings.Add(Lx.T($"Kiểm định toàn cục χ² không đạt: hệ số phương sai σ̂0²/σ0² = {global.Variance:0.00}" + (global.Stat > global.Hi ? " (> 1) – độ chính xác đo thực tế kém hơn khai báo hoặc có sai số thô." : " (< 1) – sai số đo khai báo quá lớn so với thực tế."),
+                    $"Global χ² test failed: variance factor σ̂0²/σ0² = {global.Variance:0.00}" + (global.Stat > global.Hi ? " (> 1) – actual accuracy worse than declared or a blunder." : " (< 1) – declared accuracy too pessimistic.")));
+            var bad = tests.Where(t => t.Outlier).OrderByDescending(t => Math.Abs(t.W)).ToList();
+            foreach (var t in bad.Take(5))
+                warnings.Add(Lx.T($"Nghi sai số thô (Baarda, |w| > 3,29): {t.Label} – w = {t.W:0.00}, số thừa r = {t.R:0.00}; loại / đo lại trị đo có |w| lớn nhất trước rồi bình sai lại.",
+                    $"Suspected blunder (Baarda, |w| > 3.29): {t.Label} – w = {t.W:0.00}, redundancy r = {t.R:0.00}; remove / re-measure the observation with the largest |w| first, then re-adjust."));
+            var weak = tests.Count(t => t.R < 0.1);
+            if (weak > 0) warnings.Add(Lx.T($"{weak} trị đo có số thừa r < 0,1 – gần như không được kiểm tra (sai số thô ở đó khó phát hiện); nên đo thêm trị đo thừa.",
+                $"{weak} observations have redundancy r < 0.1 – practically uncontrolled (blunders there are hard to detect); add redundant observations."));
+        }
+        else if (mo > 2 * mb) warnings.Add(Lx.T($"Mo = {mo:0.00}″ lớn hơn 2 lần sai số đo góc khai báo ({mb}″) – độ chính xác đo thực tế kém hơn khai báo hoặc có sai số thô.",
             $"Mo = {mo:0.00}″ exceeds twice the declared angle accuracy ({mb}″) – the actual accuracy is worse than declared or there is a blunder."));
         var weakRes = Enumerable.Range(0, n).Select(i => (i, w: Math.Abs(sol.V[i]) / (i < angles.Count ? sigA[i] : i < angles.Count + dists.Count ? sigD[i - angles.Count] : sigZ[i - angles.Count - dists.Count]))).OrderByDescending(z => z.w).First();
-        if (weakRes.w > 3 * Math.Max(1, mo / mb))
+        if (!std2 && weakRes.w > 3 * Math.Max(1, mo / mb))
         {
             var i = weakRes.i;
             var label = i < angles.Count ? Lx.T($"góc {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})", $"angle {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})")
@@ -329,7 +606,8 @@ public static class PlanNet
 
         return new PnResult(o.Free, proj, k0, surface, o.MeanHeightM, o.SurfaceHeightM, known.Count, newPts.Count, angles.Count, dists.Count, azs.Count,
             mb, o.DistAMm, o.DistBPpm, o.SigmaAzSec, initial, outPts, stab, o.StabilityMm, stab.Count(s => s.Stable), stab.Count(s => !s.Stable),
-            rel, mo, dof, sol.Iterations, weakP, bestP, weakS, bestS, weakA, bestA, angRes, distRes, azRes, closures, warnings, steps, o.Slope, o.RefractionK);
+            rel, mo, dof, sol.Iterations, weakP, bestP, weakS, bestS, weakA, bestA, angRes, distRes, azRes, closures, warnings, steps, o.Slope, o.RefractionK,
+            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests);
     }
 
     private static double Sq(double x) => x * x;

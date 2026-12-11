@@ -13,7 +13,7 @@ public sealed record LnRoute(IReadOnlyList<string> Points);
 /// AutoRoutes: không khai tuyến → tự tạo các tuyến khép (≤ MaxRoutePoints điểm). CheckInvalid: báo điểm treo, đoạn đo lặp lệch lớn.
 /// </summary>
 public sealed record LnOptions(bool Free = false, bool ByStation = true, double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true,
-    bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true, bool PreferForward = true, bool AcceptPartial = true);
+    bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true, bool PreferForward = true, bool AcceptPartial = true, bool Legacy = false);
 
 public sealed record LnPoint(string Point, double HM, double SigmaMm, bool Benchmark);
 public sealed record LnResidual(int Index, string From, string To, double DhM, double VM, double AdjM, double SigmaMm, double Weight);
@@ -24,7 +24,8 @@ public sealed record LnRouteCheck(int Index, IReadOnlyList<string> Points, int S
 public sealed record LnResult(bool Free, bool ByStation, int Benchmarks, int NewPoints, int Observations, double ClosureCoef,
     IReadOnlyList<LnBenchmark> Initial, IReadOnlyList<LnStability> Stability, double StabilityMm, IReadOnlyList<LnPoint> Points,
     IReadOnlyList<LnResidual> Residuals, double Mo, int Dof, LnPoint? MaxH, LnPoint? MinH, LnResidual? MaxDh, LnResidual? MinDh,
-    int Stable, int Unstable, IReadOnlyList<LnRouteCheck> Routes, bool RoutesGenerated, IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps);
+    int Stable, int Unstable, IReadOnlyList<LnRouteCheck> Routes, bool RoutesGenerated, IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps,
+    bool Standard = false, double SigmaPrioriMm = 0, GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null);
 
 /// <summary>
 /// Bình sai lưới độ cao theo mẫu HHMaps 2019 và TCVN 9360:2024 (chủ dự án 28/11/2026).
@@ -167,6 +168,35 @@ public static class LevelNet
             var qq = Q(it, it) + Q(jf, jf) - 2 * Q(it, jf);
             res.Add(new LnResidual(i + 1, b.From, b.To, b.DhM, adj - b.DhM, adj, mo * Math.Sqrt(Math.Max(0, qq)), b.Weight));
         }
+        // 11/12/2026 (chủ dự án – chuẩn quốc tế, sửa từ AitoMap): kiểm định – σ tiên nghiệm trên 1 trạm / 1 km = hệ số sai số khép / 2 (giới hạn khép = 2 × sai số
+        // trung phương – QCVN 11:2008, TCVN 9364:2012); toàn cục χ² = Σ v²/(σ0²·w); số thừa r = 1 − qq/w; w = v / (σ0·√w·√r) – Baarda
+        GlobalTest? global = null; var tests = new List<ObsTest>(); double s0 = 0;
+        if (!o.Legacy)
+        {
+            s0 = o.ClosureCoef / 2;
+            double sumR = 0;
+            for (var i = 0; i < n; i++)
+            {
+                var b = obs[i]; int it = idx[b.To], jf = idx[b.From];
+                var qq = Q(it, it) + Q(jf, jf) - 2 * Q(it, jf);
+                double rr = Math.Clamp(1 - qq / b.Weight, 0.0, 1.0), sg = s0 * Math.Sqrt(b.Weight), v = res[i].VM * 1000;
+                sumR += rr;
+                var w = rr > 1e-6 ? v / (sg * Math.Sqrt(rr)) : 0;
+                var mdb = rr > 1e-6 ? PlanNet.BaardaDelta * sg / Math.Sqrt(rr) : double.PositiveInfinity;
+                tests.Add(new ObsTest("DH", Lx.T($"chênh cao {i + 1} ({b.From}→{b.To})", $"height difference {i + 1} ({b.From}→{b.To})"), i, v, sg, rr, w, mdb, Math.Abs(w) > PlanNet.BaardaW));
+            }
+            var stat = omega / (s0 * s0);
+            double lo = PlanNet.Chi2Inv(0.025, dof), hi = PlanNet.Chi2Inv(0.975, dof);
+            global = new GlobalTest(stat, lo, hi, stat / dof, stat >= lo && stat <= hi);
+            steps.Add(Lx.T($"Kiểm định toàn cục χ² (95 %): Σv²/(σ0²·w) = {global.Stat:0.00} với σ0 = {s0:0.00}{(o.ByStation ? " mm/trạm" : " mm/km")}, khoảng chấp nhận [{global.Lo:0.00}; {global.Hi:0.00}], {dof} bậc tự do – {(global.Ok ? "đạt." : "KHÔNG đạt.")} Tổng số thừa Σr = {sumR:0.000}.",
+                $"Global χ² test (95 %): Σv²/(σ0²·w) = {global.Stat:0.00} with σ0 = {s0:0.00}{(o.ByStation ? " mm/station" : " mm/km")}, acceptance [{global.Lo:0.00}; {global.Hi:0.00}], {dof} degrees of freedom – {(global.Ok ? "passed." : "FAILED.")} Sum of redundancies Σr = {sumR:0.000}."));
+            if (global.Stat > global.Hi)
+                warnings.Add(Lx.T($"Kiểm định toàn cục χ² không đạt: hệ số phương sai {global.Variance:0.00} > 1 – sai số đo thực tế lớn hơn cấp hạng đã chọn hoặc có sai số thô.",
+                    $"Global χ² test failed: variance factor {global.Variance:0.00} > 1 – the actual accuracy is worse than the selected grade or there is a blunder."));
+            foreach (var t in tests.Where(t => t.Outlier).OrderByDescending(t => Math.Abs(t.W)).Take(5))
+                warnings.Add(Lx.T($"Nghi sai số thô (Baarda, |w| > 3,29): {t.Label} – w = {t.W:0.00}, số thừa r = {t.R:0.00}.",
+                    $"Suspected blunder (Baarda, |w| > 3.29): {t.Label} – w = {t.W:0.00}, redundancy r = {t.R:0.00}."));
+        }
         // thành quả: phụ thuộc – điểm mới; tự do – mọi điểm (mốc chuẩn ở bảng ổn định, vẫn liệt kê để dùng làm gốc chu kỳ sau)
         var newPts = pts.Where(p => !p.Benchmark).ToList();
         var shown = o.Free ? pts : newPts;
@@ -176,7 +206,8 @@ public static class LevelNet
         return new LnResult(o.Free, o.ByStation, bench.Count, newPts.Count, n, o.ClosureCoef, bench, stab, o.StabilityMm,
             o.Free ? pts : newPts, res, mo, dof,
             shown.Count == 0 ? null : shown.MaxBy(p => p.SigmaMm), shown.Count == 0 ? null : shown.MinBy(p => p.SigmaMm),
-            res.MaxBy(r => r.SigmaMm), res.MinBy(r => r.SigmaMm), stable, unstableCount, checks, !(routesIn is { Count: > 0 }) && o.AutoRoutes, warnings, steps);
+            res.MaxBy(r => r.SigmaMm), res.MinBy(r => r.SigmaMm), stable, unstableCount, checks, !(routesIn is { Count: > 0 }) && o.AutoRoutes, warnings, steps,
+            !o.Legacy, s0, global, tests);
     }
 
     public static string StatusText(string code) => code switch

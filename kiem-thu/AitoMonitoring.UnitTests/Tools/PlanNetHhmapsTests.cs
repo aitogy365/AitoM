@@ -41,7 +41,9 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         ("TC6","TC7",1151.912,0.005,210400,3365009.02,1.35), ("TC7","TC1",1370.976,0.005,262000,1315753.29,1.20), ("TC1","TC4",654.015,0.004,176400,1214739.72,1.11)];
 
     private static PnOptions DepOpt => new(Free: false, SigmaAngleSec: 1.5, DistAMm: 5, DistBPpm: 2, SigmaAzSec: 0.1);
-    private static PnOptions FreeOpt => new(Free: true, SigmaAngleSec: 1.5, DistAMm: 5, DistBPpm: 2, SigmaAzSec: 0.1, Projection: "utm3", StabilityMm: 5);
+    // Legacy (11/12/2026): HHMaps tính cải chính UTM gần đúng k0·(1 + ym²/2R²), R = 6 371 km, không cải chính hướng – để so khớp số HHMaps dùng cách cũ.
+    // Chế độ chuẩn (mặc định, mô hình chính xác trên ellipsoid) kiểm ở PlanNetChuanTests (lưới mô phỏng sinh từ PROJ); lưới này cách KTT ≈ 222 km nên Mo khác HHMaps.
+    private static PnOptions FreeOpt => new(Free: true, SigmaAngleSec: 1.5, DistAMm: 5, DistBPpm: 2, SigmaAzSec: 0.1, Projection: "utm3", StabilityMm: 5, Legacy: true);
     private static readonly PnPoint[] FreePts = [new("TC1",1429644.546,277440.123), new("TC3",1430047.671,277817.577), new("TC5",1428937.206,277222.414), new("TC7",1430561.250,276420.727)];
 
     [Fact]
@@ -238,7 +240,8 @@ public sealed class PlanNetHhmapsTests(ITestOutputHelper log)
         var known = new[] { "P0_0", "P1_0", $"P{n - 1}_{n - 1}" }.Select(k => new PnPoint(k, p[k].X, p[k].Y)).ToList();
         var opt = new PnOptions(false, 2, 2, 2);
         var h = PlanNet.Adjust(known, a, d, [], opt);
-        const double k = 0.13, A = (1 - k / 2) / PlanNet.EarthR;
+        // 11/12/2026: chế độ chuẩn quy cạnh nghiêng về cạnh ngang ở độ cao TRUNG BÌNH CẠNH: A = (1 − k)/2R (cũ: (1 − k/2)/R – độ cao trạm máy)
+        const double k = 0.13, A = (1 - k) / 2 / PlanNet.EarthR;
         // tạo cạnh nghiêng từ cạnh ngang: Δh xen kẽ, Z tương ứng; S giải ngược công thức D = S·sinZ − A·S²·sinZ·cosZ
         var rnd = new Random(3);
         var slope = d.Select((x, i) =>

@@ -1,0 +1,12 @@
+{
+ "tests": [
+  { "q": "kiểm định chi bình phương không đạt là sao", "want": "net-kiem-dinh-chi2" },
+  { "q": "hệ số phương sai lớn hơn 1", "want": "net-kiem-dinh-chi2" },
+  { "q": "baarda là gì", "want": "net-baarda" },
+  { "q": "ô số hiệu chỉnh bị tô đỏ", "want": "net-baarda" },
+  { "q": "trị đo không kiểm tra được MDB vô cùng", "want": "net-baarda" },
+  { "q": "elip sai số a b là gì", "want": "net-elip-sai-so" },
+  { "q": "góc hội tụ kinh tuyến phương vị GNSS", "want": "net-cai-chinh-chuan" },
+  { "q": "cải chính hướng dây cung", "want": "net-cai-chinh-chuan" }
+ ]
+}

@@ -4,6 +4,7 @@ import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
 import { CLASSES, preClosures, samplePn } from './plannet'
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
+import { NetTests, testIndex, vClass } from './NetTests'
 
 /**
  * Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026: "TRIỂN KHAI TIẾP LƯỚI MẶT BẰNG … BẢNG NHẬP LIỆU THÔNG MINH, CÁC CƠ CHẾ CHỌN ĐƠN VỊ ĐO GÓC THÔNG MINH").
@@ -54,6 +55,8 @@ const PN = {
     kSHint: 'Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).',
     hintDistS: 'Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột "Cạnh ngang" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.',
     iZdh: 'Cần góc thiên đỉnh Z hoặc chênh cao Δh', iZ: 'Z phải trong khoảng (0°, 180°)', iDh: 'Δh phải nhỏ hơn cạnh nghiêng', slopeC: 'Cải chính nghiêng',
+    ellA: 'Elip a (m)', ellB: 'Elip b (m)', ellAz: 'PV trục lớn', ellHint: 'Elip sai số 1σ (a – bán trục lớn, b – bán trục nhỏ; a² + b² = Mp²). Elip 95 %: nhân a, b với 2,4477.',
+    dirC: 'CC hướng (″)', conv: 'Hội tụ γ (″)', kChi: 'Kiểm định χ²', pass: 'Đạt', fail: 'Không đạt',
   },
   en: {
     project: 'Project name', projectPh: 'HORIZONTAL CONTROL NETWORK', sample: 'Sample data', cls: 'Accuracy class (TCVN 9398:2012 Table 2)', custom: 'Custom',
@@ -97,6 +100,8 @@ const PN = {
     kSHint: 'Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²).',
     hintDistS: 'Measured slope distances (m) with Z or Δh – the "Horizontal" column is the value used. Own std. empty = a + b·ppm.',
     iZdh: 'A zenith angle Z or a height difference Δh is needed', iZ: 'Z must be within (0°, 180°)', iDh: 'Δh must be smaller than the slope distance', slopeC: 'Slope corr.',
+    ellA: 'Ellipse a (m)', ellB: 'Ellipse b (m)', ellAz: 'Major axis az.', ellHint: '1σ error ellipse (a – semi-major, b – semi-minor axis; a² + b² = Mp²). 95 % ellipse: multiply a, b by 2.4477.',
+    dirC: 'Arc-to-chord (″)', conv: 'Convergence γ (″)', kChi: 'χ² test', pass: 'Passed', fail: 'Failed',
   },
 }
 type PnDict = typeof PN.vi
@@ -351,6 +356,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const rel = res ? (all ? res.relative : res.relative.slice(0, 40)) : []
   const closOk = res ? res.closures.filter((c: any) => c.kind !== 'FIXED' && c.ok).length : 0
   const closN = res ? res.closures.filter((c: any) => c.kind !== 'FIXED').length : 0
+  const tix = testIndex(res?.tests)   // kiểm định Baarda theo dòng – tô đỏ số hiệu chỉnh
   const plotPts: PlotPt[] = res ? res.points.map((p: any) => ({ name: p.point, e: p.y, n: p.x, fixed: !free && p.known }))
     .concat(free ? [] : res.initial.map((p: any) => ({ name: p.point, e: p.y, n: p.x, fixed: true }))) : []
   const vec = res && free ? Object.fromEntries(res.stability.map((s: any) => [s.point, { de: s.dy * 1000, dn: s.dx * 1000, code: s.stable ? 'STABLE' : 'MOVED' }])) : undefined
@@ -447,6 +453,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
         ...(res.weakAz ? [[L.kWeakA, `${S(res.weakAz.maSec)}″ · ${res.weakAz.from}–${res.weakAz.to}`, '']] : []),
         ...(closN > 0 ? [[L.kClos, `${closOk} / ${closN}`, closOk < closN ? 'err' : 'ok']] : []),
         ...(free ? [[L.kStab, `${res.stable} / ${res.unstable}`, res.unstable > 0 ? 'err' : 'ok']] : []),
+        ...(res.global ? [[L.kChi, res.global.ok ? L.pass : L.fail, res.global.ok ? 'ok' : 'err']] : []),
       ] as [string, string, string][]).map(([k, v, c]) => <div key={k} className={'tl-kpi ' + c}><span>{k}</span><b>{v}</b></div>)}</div>
       {plot(plotPts, parsed.links, vec)}
       {free && <><h4>{L.stabT}</h4>
@@ -456,9 +463,12 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
         <p className="muted small">{L.stabCrit(res.stabilityMm.toFixed(1))}</p>
         {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</>}
       <h4>{L.coordT}</h4>
-      <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">X (m)</th><th className="num">Y (m)</th><th className="num">Mx (m)</th><th className="num">My (m)</th><th className="num">Mp (m)</th></tr></thead>
+      <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">X (m)</th><th className="num">Y (m)</th><th className="num">Mx (m)</th><th className="num">My (m)</th><th className="num">Mp (m)</th>
+        {res.standard && <><th className="num">{L.ellA}</th><th className="num">{L.ellB}</th><th className="num">{L.ellAz}</th></>}</tr></thead>
         <tbody>{res.points.map((p: any, i: number) => <tr key={p.point}><td>{i + 1}</td><td className="mono">{p.point}</td><td className="num mono">{M(p.x)}</td><td className="num mono">{M(p.y)}</td>
-          <td className="num mono">{M(p.mx)}</td><td className="num mono">{M(p.my)}</td><td className="num mono"><b>{M(p.mp)}</b></td></tr>)}</tbody></table></div>
+          <td className="num mono">{M(p.mx)}</td><td className="num mono">{M(p.my)}</td><td className="num mono"><b>{M(p.mp)}</b></td>
+          {res.standard && <>{p.known ? <td colSpan={3} className="muted">—</td> : <><td className="num mono">{M(p.ea)}</td><td className="num mono">{M(p.eb)}</td><td className="num mono">{fmtDmsSp(p.eaz, 0)}</td></>}</>}</tr>)}</tbody></table></div>
+      {res.standard && <p className="muted small">{L.ellHint}</p>}
       <h4>{L.accT}</h4>
       <ul className="pn-acc">
         <li>Mo = <b>{res.mo.toFixed(4)}</b> · {L.dof} {res.dof}</li>
@@ -472,23 +482,25 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           <td className="num mono">1/{Math.round(x.relInv).toLocaleString()}</td><td className="num mono">{fmtDmsSp(x.azDeg, secDec)}</td><td className="num mono">{S(x.maSec)}</td></tr>)}</tbody></table></div>
       {!all && res.relative.length > 40 && <button type="button" className="small" onClick={() => setAll(true)}>{L.showAll(res.relative.length)}</button>}
       {res.angleRes.length > 0 && <><h4>{L.angT}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.left}</th><th>{L.mid}</th><th>{L.right}</th><th className="num">{L.obs}</th><th className="num">{L.shc}</th><th className="num">{L.adjA}</th></tr></thead>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.left}</th><th>{L.mid}</th><th>{L.right}</th><th className="num">{L.obs}</th>{res.standard && <th className="num">{L.dirC}</th>}<th className="num">{L.shc}</th><th className="num">{L.adjA}</th></tr></thead>
           <tbody>{res.angleRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.left}</td><td className="mono">{x.mid}</td><td className="mono">{x.right}</td>
-            <td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td><td className={'num mono' + (Math.abs(x.vSec) > 3 * x.sigmaSec ? ' err-text' : '')}>{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
+            <td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td>{res.standard && <td className="num mono">{S(x.corrSec)}</td>}<td className={vClass(tix.get(`ANGLE:${x.index}`))}>{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
       {res.distRes.length > 0 && <><h4>{L.distT}</h4>
         <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{res.slope ? L.distS : L.dist}</th>{res.slope && <th className="num">{L.slopeC}</th>}<th className="num">{L.ell}</th><th className="num">{L.utm}</th><th className="num">{L.shcM}</th><th className="num">{L.adjD}</th></tr></thead>
           <tbody>{res.distRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{M(x.obsM)}</td>
             {res.slope && <td className="num mono">{x.corrSlope == null ? '-----' : M(x.corrSlope)}</td>}<td className="num mono">{x.corrEll == null ? '-----' : M(x.corrEll)}</td><td className="num mono">{x.corrProj == null ? '-----' : M(x.corrProj)}</td>
-            <td className={'num mono' + (Math.abs(x.vm * 1000) > 3 * x.sigmaMm ? ' err-text' : '')}>{M(x.vm)}</td><td className="num mono">{M(x.adjM)}</td></tr>)}</tbody></table></div></>}
+            <td className={vClass(tix.get(`DIST:${x.index}`))}>{M(x.vm)}</td><td className="num mono">{M(x.adjM)}</td></tr>)}</tbody></table></div></>}
       {res.azimuthRes.length > 0 && <><h4>{L.azT}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{L.az}</th><th className="num">{L.shc}</th><th className="num">{L.adjZ}</th></tr></thead>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{L.az}</th>{res.standard && res.azimuthGeodetic && <><th className="num">{L.conv}</th><th className="num">{L.dirC}</th></>}<th className="num">{L.shc}</th><th className="num">{L.adjZ}</th></tr></thead>
           <tbody>{res.azimuthRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td>
-            <td className="num mono">{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
+            {res.standard && res.azimuthGeodetic && <><td className="num mono">{S(x.convSec)}</td><td className="num mono">{S(x.corrSec)}</td></>}
+            <td className={vClass(tix.get(`AZIMUTH:${x.index}`))}>{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td></tr>)}</tbody></table></div></>}
       {res.closures.length > 0 && <><h4>{L.closT}</h4>
         <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th /><th /><th className="num">W (″)</th><th className="num">{L.lim}</th><th /></tr></thead>
           <tbody>{res.closures.map((c: any, i: number) => <tr key={i} className={c.ok || c.kind === 'FIXED' ? '' : 'tl-bad'}><td>{i + 1}</td><td>{L.kind[c.kind]}</td>
             <td className="mono">{c.kind === 'FIXED' ? c.points.join('_') : c.points.join(' – ')}</td><td className="num mono"><b>{S(c.wSec)}</b></td><td className="num mono">±{S(c.limitSec)}</td>
             <td><span className={'tag ' + (c.ok ? 'ok' : c.kind === 'FIXED' ? 'warn' : 'err')}>{c.kind === 'FIXED' ? (c.ok ? L.fixedOk : L.fixedBad) : c.ok ? L.ok : L.over}</span></td></tr>)}</tbody></table></div></>}
+      <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
       {res.warnings.length > 0 && <div className="tl-notes"><h4>{L.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
       <p className="tl-expert">▲ {tx.expert}</p>
     </div>}

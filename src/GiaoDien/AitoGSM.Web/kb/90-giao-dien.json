@@ -8166,6 +8166,35 @@
    ]
   },
   {
+   "id": "ui-khong-dat-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Không đạt",
+    "en": "Fail"
+   },
+   "keys": [
+    "Không đạt",
+    "Fail"
+   ],
+   "answer": {
+    "vi": "«Không đạt» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Fail\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Không đạt",
+     "say": {
+      "vi": "Đây là «Không đạt» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Fail\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-khong-ap-dung-cai-dat-bao-tri",
    "kind": "ui",
    "route": "cai-dat/bao-tri",
@@ -22085,6 +22114,35 @@
    ]
   },
   {
+   "id": "ui-kiem-dinh-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm định χ²",
+    "en": "χ² test"
+   },
+   "keys": [
+    "Kiểm định χ²",
+    "χ² test"
+   ],
+   "answer": {
+    "vi": "«Kiểm định χ²» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"χ² test\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Kiểm định χ²",
+     "say": {
+      "vi": "Đây là «Kiểm định χ²» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"χ² test\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-khong-dat-tools",
    "kind": "ui",
    "route": "tools",
@@ -32003,6 +32061,93 @@
    ]
   },
   {
+   "id": "ui-pv-truc-lon-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "PV trục lớn",
+    "en": "Major axis az."
+   },
+   "keys": [
+    "PV trục lớn",
+    "Major axis az."
+   ],
+   "answer": {
+    "vi": "«PV trục lớn» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Major axis az.\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "PV trục lớn",
+     "say": {
+      "vi": "Đây là «PV trục lớn» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Major axis az.\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cc-huong-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "CC hướng (″)",
+    "en": "Arc-to-chord (″)"
+   },
+   "keys": [
+    "CC hướng (″)",
+    "Arc-to-chord (″)"
+   ],
+   "answer": {
+    "vi": "«CC hướng (″)» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Arc-to-chord (″)\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "CC hướng (″)",
+     "say": {
+      "vi": "Đây là «CC hướng (″)» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Arc-to-chord (″)\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hoi-tu-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hội tụ γ (″)",
+    "en": "Convergence γ (″)"
+   },
+   "keys": [
+    "Hội tụ γ (″)",
+    "Convergence γ (″)"
+   ],
+   "answer": {
+    "vi": "«Hội tụ γ (″)» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Convergence γ (″)\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hội tụ γ (″)",
+     "say": {
+      "vi": "Đây là «Hội tụ γ (″)» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Convergence γ (″)\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-ten-bon-cong-trinh-tools-tank-653",
    "kind": "ui",
    "route": "tools/tank-653",
@@ -39368,6 +39513,10 @@
     {
      "vi": "Cần góc thiên đỉnh Z hoặc chênh cao Δh",
      "en": "A zenith angle Z or a height difference Δh is needed"
+    },
+    {
+     "vi": "Elip sai số 1σ (a – bán trục lớn, b – bán trục nhỏ; a² + b² = Mp²). Elip 95 %: nhân a, b với 2,4477.",
+     "en": "1σ error ellipse (a – semi-major, b – semi-minor axis; a² + b² = Mp²). 95 % ellipse: multiply a, b by 2.4477."
     }
    ]
   },

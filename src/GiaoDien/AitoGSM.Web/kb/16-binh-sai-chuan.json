@@ -1,0 +1,107 @@
+{
+  "module": "16-binh-sai-chuan",
+  "items": [
+    {
+      "id": "net-kiem-dinh-chi2",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Kiểm định χ² toàn cục sau bình sai lưới",
+        "en": "Global χ² test after network adjustment"
+      },
+      "keys": [
+        "kiem dinh chi binh phuong",
+        "chi2",
+        "chi binh phuong",
+        "kiem dinh toan cuc",
+        "he so phuong sai",
+        "khong dat chi2",
+        "global test",
+        "variance factor"
+      ],
+      "answer": {
+        "vi": "Sau bình sai, AitoGSM so tổng Σ(v/σ)² với khoảng chấp nhận 95 % của phân bố χ² theo bậc tự do. Đạt: độ chính xác đo thực tế phù hợp với sai số đã khai báo (mβ, a + b·ppm, cấp hạng lưới độ cao). Không đạt và hệ số phương sai σ̂0²/σ0² > 1: đo kém hơn khai báo hoặc có sai số thô – xem bảng Baarda; < 1: sai số khai báo quá lớn. Lưới độ cao lấy σ0 = hệ số sai số khép / 2 trên 1 trạm (hoặc 1 km). Kết quả hiện ở ô «Kiểm định χ²» và mục «Kiểm định thống kê».",
+        "en": "Σ(v/σ)² is compared with the 95 % χ² acceptance interval. Variance factor > 1: accuracy worse than declared or a blunder; < 1: declared accuracy too pessimistic."
+      }
+    },
+    {
+      "id": "net-baarda",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Phát hiện sai số thô Baarda – số thừa r, số dư chuẩn hoá w, MDB",
+        "en": "Baarda blunder detection – redundancy r, normalised residual w, MDB"
+      },
+      "keys": [
+        "baarda",
+        "sai so tho",
+        "phat hien sai so tho",
+        "so du chuan hoa",
+        "so thua",
+        "mdb",
+        "o do",
+        "to do",
+        "nghi sai so tho",
+        "khong kiem tra duoc",
+        "data snooping",
+        "blunder"
+      ],
+      "answer": {
+        "vi": "Mỗi trị đo có số thừa r (0…1): mức trị đo được các trị đo khác kiểm tra. Số dư chuẩn hoá w = v / (σ·√r); |w| > 3,29 thì trị đo bị nghi sai số thô (mức ý nghĩa 0,1 %, độ mạnh 80 %), ô số hiệu chỉnh được tô đỏ. MDB = 4,13·σ/√r là sai số thô nhỏ nhất phát hiện được. Trị đo có r ≈ 0 (điểm treo chỉ 1 góc + 1 cạnh, phương vị duy nhất định hướng lưới) «không kiểm tra được», MDB = ∞ – cần đo thêm để kiểm tra. Khi nhiều trị đo vượt ngưỡng, sửa trị đo có |w| lớn nhất trước rồi bình sai lại.",
+        "en": "w = v/(σ√r); |w| > 3.29 flags a blunder (cell shown in red). MDB = 4.13·σ/√r. r ≈ 0 means the observation is not checked (MDB = ∞). Fix the largest |w| first, then re-adjust."
+      }
+    },
+    {
+      "id": "net-elip-sai-so",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Elip sai số điểm (a, b, phương vị trục lớn)",
+        "en": "Point error ellipse (a, b, major axis azimuth)"
+      },
+      "keys": [
+        "elip sai so",
+        "ellipse sai so",
+        "ban truc lon",
+        "ban truc nho",
+        "elip 95",
+        "error ellipse"
+      ],
+      "answer": {
+        "vi": "Bảng tọa độ bình sai có thêm elip sai số 1σ của từng điểm mới: a – bán trục lớn, b – bán trục nhỏ (m), phương vị trục lớn tính từ Bắc theo chiều kim đồng hồ; a² + b² = Mp². Elip 95 %: nhân a và b với 2,4477. Elip dẹt, trục lớn theo một phương cho biết lưới yếu theo phương đó – bổ sung góc hoặc cạnh cắt ngang phương ấy.",
+        "en": "1σ ellipse per new point: a, b (m) and major-axis azimuth; a² + b² = Mp². 95 %: multiply by 2.4477."
+      }
+    },
+    {
+      "id": "net-cai-chinh-chuan",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Cải chính cạnh, cải chính hướng và góc hội tụ kinh tuyến trong bình sai mặt bằng",
+        "en": "Distance reduction, arc-to-chord and meridian convergence in horizontal adjustment"
+      },
+      "keys": [
+        "cai chinh huong",
+        "day cung",
+        "goc hoi tu",
+        "hoi tu kinh tuyen",
+        "phuong vi trac dia",
+        "phuong vi luoi",
+        "phuong vi do la",
+        "ty le canh",
+        "canh nghieng do cao trung binh",
+        "quy ve ellipsoid",
+        "arc to chord",
+        "convergence"
+      ],
+      "answer": {
+        "vi": "Cạnh nghiêng quy về cạnh ngang ở độ cao trung bình của cạnh (độ cao từng cạnh suy từ đo cao lượng giác), rồi về ellipsoid theo bán kính cong theo phương cạnh, rồi lên mặt chiếu bằng tỷ lệ cạnh chính xác (WGS-84 cho VN-2000, Krasovsky cho HN-72). Góc đo được cộng cải chính hướng (dây cung – cung) – cột «CC hướng» ở bảng góc. Phương vị đo bằng thiên văn, con quay hoặc GNSS là phương vị trắc địa: chọn «Phương vị đo là: trắc địa» để cộng góc hội tụ kinh tuyến γ và cải chính hướng (cột «Hội tụ γ»); nếu phương vị đã là phương vị tọa độ thì chọn «Phương vị tọa độ (lưới)». Cải chính tính lại theo tọa độ bình sai tới khi ổn định.",
+        "en": "Slope distances reduced at mean line height, to the ellipsoid with the azimuthal radius, then exact line scale. Angles get arc-to-chord corrections; geodetic azimuths get meridian convergence γ (choose 'Geodetic' azimuth type)."
+      }
+    }
+  ]
+}

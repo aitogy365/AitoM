@@ -22,6 +22,7 @@ import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
+import { NetTests, testIndex, vClass } from './NetTests'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 
@@ -693,6 +694,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const radio = <T extends string>(v: T, cur: T, set: (x: T) => void, label: string) =>
     <label className="ln-radio"><input type="radio" checked={v === cur} onChange={() => set(v)} />{label}</label>
   /* eslint-disable @typescript-eslint/no-explicit-any -- kết quả máy chủ hiển thị trực tiếp */
+  const tix = testIndex(res?.tests)   // kiểm định Baarda theo dòng – tô đỏ số hiệu chỉnh
   const pts = res ? (sortName ? [...res.points] : res.points).filter((p: any) => !p.benchmark) : []
   return <div className="tl-tool">
     <div className="tl-panel ln-panel">
@@ -773,6 +775,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
         ...(res.minH ? [[L2.minH, `${e2(res.minH.sigmaMm)} mm · ${res.minH.point}`] as [string, string]] : []),
         ...(res.free ? [[L2.stable, `${res.stable} / ${res.unstable}`, res.unstable > 0 ? 'err' : 'ok'] as [string, string, string]] : []),
         [L2.routesOk, `${res.routes.filter((x: any) => x.ok).length} / ${res.routes.length}`, res.routes.some((x: any) => !x.ok) ? 'err' : 'ok'],
+        ...(res.global ? [[lang === 'en' ? 'χ² test' : 'Kiểm định χ²', res.global.ok ? (lang === 'en' ? 'Passed' : 'Đạt') : (lang === 'en' ? 'Failed' : 'Không đạt'), res.global.ok ? 'ok' : 'err'] as [string, string, string]] : []),
       ]} />
       {res.free && <><h4>{L2.stabT}</h4>
         <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th></tr></thead>
@@ -788,7 +791,8 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
       <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.p1}</th><th>{L2.p2}</th><th className="num">{L2.obsV} ({dhOut})</th><th className="num">{L2.shc} ({dhOut})</th>
         <th className="num">{L2.adj} ({dhOut})</th><th className="num">{L2.sstp}</th><th className="num">{res.byStation ? L2.nSt : L2.lenKm}</th></tr></thead>
         <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
-          <td className="num mono">{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
+          <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
+      <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
       {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
         <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
           <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>

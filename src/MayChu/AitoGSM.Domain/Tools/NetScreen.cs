@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 // =====================================================================================================================================
 // Kiểm tra điều kiện trước bình sai (chủ dự án 03/12/2026): tách phần lưới đủ điều kiện / không đủ điều kiện, chỉ rõ dòng – bảng – điểm cần sửa

@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.GeoConvert;
+namespace AitoGSM.Domain.GeoConvert;
 
 /// <summary>Trạng thái tác vụ, chế độ biến đổi, mã lỗi – đúng 04_Contracts_R02.json.</summary>
 public static class GcStatus

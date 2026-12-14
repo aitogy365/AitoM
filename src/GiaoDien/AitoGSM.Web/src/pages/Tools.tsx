@@ -28,7 +28,7 @@ const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default
 /**
  * Menu Tools – công cụ tính toán quan trắc MIỄN PHÍ (chủ dự án 27/11/2026). Dùng được không cần đăng nhập (#/tools) và trong ứng dụng (menu 04).
  * Người dùng dán số liệu (Excel) → máy chủ giải → kết quả + báo cáo PDF/Word/Excel. Máy chủ KHÔNG lưu số liệu.
- * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoMonitoring (đăng nhập).
+ * 3 bậc: khách vãng lai · để lại email (mã lưu trong trình duyệt) · khách hàng AitoGSM (đăng nhập).
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs như MapPage).
  */
 export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan-free' | 'horizontal' | 'hstability' | 'settlement' | 'tank-653' | 'geoconvert' | FcId | DsId
@@ -36,7 +36,7 @@ export type ToolId = 'hst' | 'level-fixed' | 'level-free' | 'plan-fixed' | 'plan
 /** 28/11/2026: 5 module phân tích – dự báo đưa ra ngoài Tools (thẻ ngay trang đầu, tự đủ). */
 /** 30/11/2026 (chủ dự án Q5): HST – chuyển vị đập chuyển sang menu Dam Safe (lõi HST-2 dùng chung), bỏ khỏi Tools. */
 // 30/11/2026: nhóm "Đập – hồ chứa" dùng lõi Dam Safe (nhập tay) – mỗi lõi một thẻ, HST đưa lại với lõi HST-2
-// 03/12/2026: nhóm "Hố đào – tầng hầm" (6 thẻ ex-*) – bài toán của tài liệu tl1 (luận án TS Trần Ngọc Đông 2014) chưa có trong AitoMonitoring
+// 03/12/2026: nhóm "Hố đào – tầng hầm" (6 thẻ ex-*) – bài toán của tài liệu tl1 (luận án TS Trần Ngọc Đông 2014) chưa có trong AitoGSM
 const IDS: ToolId[] = [...DS_IDS, 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', ...FC_IDS.filter(x => x !== 'fc-dam')]
 /** 28/11/2026 (chủ dự án: "mục nào trùng thì gộp"): HST ↔ dự báo chuyển vị đập, dự báo lún cố kết ↔ dự báo lún nền đắp = MỘT thẻ, hai thẻ con. */
 // 03/12/2026 (chủ dự án: "Thấm và áp lực đẩy nổi" trùng "Áp lực nước lỗ rỗng", ưu tiên giữ Dam Safe): fc-seepage thành thẻ con của ds-seepage
@@ -54,7 +54,7 @@ const KEY = 'aito.tools.key'
 const L = {
   vi: {
     title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.',
-    tier: { VANG_LAI: 'Khách vãng lai', EMAIL: 'Đã mở khóa bằng email', KHACH_HANG: 'Khách hàng AitoMonitoring' } as Record<string, string>,
+    tier: { VANG_LAI: 'Khách vãng lai', EMAIL: 'Đã mở khóa bằng email', KHACH_HANG: 'Khách hàng AitoGSM' } as Record<string, string>,
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
@@ -98,7 +98,7 @@ const L = {
     over100: '> 100 năm', expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.',
     email: 'Email', fullName: 'Họ tên', org: 'Đơn vị / công ty', phone: 'Điện thoại', consent: 'Tôi đồng ý để Aitogy Co.,Ltd liên hệ qua thông tin này. Số liệu tính toán không được lưu.',
     send: 'Mở khóa', cancel: 'Đóng', unlocked: 'Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.', forget: 'Đăng xuất email',
-    login: 'Đăng nhập', tryPlatform: 'Dùng nền tảng quan trắc AitoMonitoring', hero: 'Công cụ tính toán quan trắc miễn phí', heroSub: 'Các bài toán chuyên sâu cho đập, nền đất yếu và lưới trắc địa – giải ngay trên trình duyệt, xuất báo cáo PDF / Word / Excel chuẩn.',
+    login: 'Đăng nhập', tryPlatform: 'Dùng nền tảng quan trắc AitoGSM', hero: 'Công cụ tính toán quan trắc miễn phí', heroSub: 'Các bài toán chuyên sâu cho đập, nền đất yếu và lưới trắc địa – giải ngay trên trình duyệt, xuất báo cáo PDF / Word / Excel chuẩn.',
     noStore: 'Không lưu số liệu', instant: 'Kết quả tức thì', standard: 'Báo cáo chuẩn', dev: 'Phát triển bởi',
     parseErr: (l: number, m: string) => `Dòng ${l}: ${m}`, badNum: 'số không hợp lệ', badDate: 'ngày không hợp lệ', fewCols: 'thiếu cột',
     hzPts: 'Điểm và tọa độ', hzPtsCols: 'Tên | E/Y (m) | N/X (m) | Gốc (1 = điểm gốc). Điểm cần xác định có thể bỏ trống tọa độ – hệ thống tự tính.',
@@ -112,7 +112,7 @@ const L = {
   },
   en: {
     title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server.',
-    tier: { VANG_LAI: 'Guest', EMAIL: 'Unlocked with email', KHACH_HANG: 'AitoMonitoring customer' } as Record<string, string>,
+    tier: { VANG_LAI: 'Guest', EMAIL: 'Unlocked with email', KHACH_HANG: 'AitoGSM customer' } as Record<string, string>,
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
@@ -156,7 +156,7 @@ const L = {
     over100: '> 100 years', expert: 'Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions.',
     email: 'Email', fullName: 'Full name', org: 'Organisation / company', phone: 'Phone', consent: 'I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored.',
     send: 'Unlock', cancel: 'Close', unlocked: 'Unlocked – you can export Word/Excel and process larger data.', forget: 'Forget email',
-    login: 'Sign in', tryPlatform: 'Use the AitoMonitoring monitoring platform', hero: 'Free monitoring calculation tools', heroSub: 'In-depth problems for dams, soft ground and survey networks – solved in your browser, with standard PDF / Word / Excel reports.',
+    login: 'Sign in', tryPlatform: 'Use the AitoGSM monitoring platform', hero: 'Free monitoring calculation tools', heroSub: 'In-depth problems for dams, soft ground and survey networks – solved in your browser, with standard PDF / Word / Excel reports.',
     noStore: 'No data stored', instant: 'Instant results', standard: 'Standard reports', dev: 'Developed by',
     parseErr: (l: number, m: string) => `Line ${l}: ${m}`, badNum: 'invalid number', badDate: 'invalid date', fewCols: 'missing columns',
     hzPts: 'Points and coordinates', hzPtsCols: 'Name | E/Y (m) | N/X (m) | Fixed (1 = fixed point). Coordinates of unknown points may be left empty – they are computed automatically.',
@@ -196,7 +196,7 @@ async function download(tool: ToolId, fmt: string, body: unknown) {
   const res = await fetch(`/api/v1/tools/${tool}/report?format=${fmt}&lang=${LANG}`, { method: 'POST', credentials: 'same-origin', headers: headers(), body: JSON.stringify(body) })
   if (!res.ok) throw await problem(res)
   const blob = await res.blob()
-  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? `AitoMonitoring-Tools-${tool}.${fmt}`
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? `AitoGSM-Tools-${tool}.${fmt}`
   const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = decodeURIComponent(name); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
@@ -990,7 +990,7 @@ export function PublicTools({ lang, setLang, onLogin }: { lang: 'vi' | 'en'; set
   const sub = route.split('?')[0].split('/')[1]
   return <div className="tl-public">
     <header className="tl-top">
-      <a href="#/tools" className="tl-brand"><img src="/favicon.svg" alt="" width={34} height={34} /><span><b>AitoMonitoring</b> Tools</span></a>
+      <a href="#/tools" className="tl-brand"><img src="/favicon.svg" alt="" width={34} height={34} /><span><b>AitoGSM</b> Tools</span></a>
       <span className="grow" />
       <img className="tl-maker" src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={92} height={35} />
       <div className="lang" role="group" aria-label="language">{(['vi', 'en'] as const).map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>)}</div>

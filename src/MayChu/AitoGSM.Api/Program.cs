@@ -1,21 +1,21 @@
-using AitoMonitoring.Api.DuBao;
-using AitoMonitoring.Api.Gateway;
-using AitoMonitoring.Api.TruyenDuLieu;
-using AitoMonitoring.Api.ThietLap;
+using AitoGSM.Api.DuBao;
+using AitoGSM.Api.Gateway;
+using AitoGSM.Api.TruyenDuLieu;
+using AitoGSM.Api.ThietLap;
 using System.Text.Json;
-using AitoMonitoring.Api;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.Data;
-using AitoMonitoring.Api.Edge;
-using AitoMonitoring.Api.KyThuat;
-using AitoMonitoring.Api.BanDo;
-using AitoMonitoring.Api.TongQuan;
-using AitoMonitoring.Api.CanhBao;
-using AitoMonitoring.Api.PhanTich;
-using AitoMonitoring.Api.BaoCao;
-using AitoMonitoring.Api.BaoTri;
-using AitoMonitoring.Api.Ingestion;
-using AitoMonitoring.Infrastructure;
+using AitoGSM.Api;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.Data;
+using AitoGSM.Api.Edge;
+using AitoGSM.Api.KyThuat;
+using AitoGSM.Api.BanDo;
+using AitoGSM.Api.TongQuan;
+using AitoGSM.Api.CanhBao;
+using AitoGSM.Api.PhanTich;
+using AitoGSM.Api.BaoCao;
+using AitoGSM.Api.BaoTri;
+using AitoGSM.Api.Ingestion;
+using AitoGSM.Infrastructure;
 
 // Healthcheck cho container: image runtime không có wget/curl → ứng dụng tự gọi /health (thoát 0 = khỏe).
 if (args.Length > 0 && args[0] == "kiem-tra-suc-khoe")
@@ -33,10 +33,10 @@ if (args.Length > 0 && args[0] == "kiem-tra-suc-khoe")
 if (args.Length > 0 && args[0] == "geoconvert-worker")
 {
     var wb = Host.CreateApplicationBuilder(args.Skip(1).ToArray());
-    // chỉ CSDL + GeoConvert: tắt mọi worker khác của AitoMonitoring trong tiến trình này
+    // chỉ CSDL + GeoConvert: tắt mọi worker khác của AitoGSM trong tiến trình này
     wb.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["ClickHouse:WorkerEnabled"] = "false", ["Mqtt:Enabled"] = "false", ["ClickHouse:Url"] = "" });
     wb.Services.AddAitoInfrastructure(wb.Configuration);
-    AitoMonitoring.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(wb.Services, wb.Configuration, hostWorker: true);
+    AitoGSM.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(wb.Services, wb.Configuration, hostWorker: true);
     await wb.Build().RunAsync();
     return 0;
 }
@@ -45,10 +45,10 @@ if (args.Length > 0 && args[0] == "geoconvert-worker")
 if (args.Length > 0 && args[0] == "damsafe-worker")
 {
     var wb = Host.CreateApplicationBuilder(args.Skip(1).ToArray());
-    // đọc ClickHouse (chuỗi số đo) nhưng tắt mọi worker tiếp nhận / tính / cảnh báo của AitoMonitoring trong tiến trình này
+    // đọc ClickHouse (chuỗi số đo) nhưng tắt mọi worker tiếp nhận / tính / cảnh báo của AitoGSM trong tiến trình này
     wb.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["ClickHouse:WorkerEnabled"] = "false", ["Mqtt:Enabled"] = "false" });
     wb.Services.AddAitoInfrastructure(wb.Configuration);
-    AitoMonitoring.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(wb.Services, wb.Configuration, analysisWorker: true);
+    AitoGSM.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(wb.Services, wb.Configuration, analysisWorker: true);
     await wb.Build().RunAsync();
     return 0;
 }
@@ -57,20 +57,20 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
-builder.Services.AddExceptionHandler<AitoMonitoring.Api.StoreUnavailableExceptionHandler>();
-builder.Services.AddExceptionHandler<AitoMonitoring.Api.BadRequestExceptionHandler>();
+builder.Services.AddExceptionHandler<AitoGSM.Api.StoreUnavailableExceptionHandler>();
+builder.Services.AddExceptionHandler<AitoGSM.Api.BadRequestExceptionHandler>();
 builder.Services.AddAitoInfrastructure(builder.Configuration);
-AitoMonitoring.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(builder.Services, builder.Configuration, analysisWorker: false); // Dam Safe: luồng cảnh báo khẩn 15 s
-AitoMonitoring.Infrastructure.Camera.CameraRegistration.AddAitoCamera(builder.Services, builder.Configuration, worker: true); // AitoCamera R04 (30/11/2026)
+AitoGSM.Infrastructure.DamSafe.DamSafeRegistration.AddAitoDamSafe(builder.Services, builder.Configuration, analysisWorker: false); // Dam Safe: luồng cảnh báo khẩn 15 s
+AitoGSM.Infrastructure.Camera.CameraRegistration.AddAitoCamera(builder.Services, builder.Configuration, worker: true); // AitoCamera R04 (30/11/2026)
 // Trợ lý AI (dịch vụ trả phí, 29/11/2026) – khóa API qua biến môi trường Assistant__ApiKey
-builder.Services.AddSingleton(AitoMonitoring.Infrastructure.Assistant.AssistantOptions.From(builder.Configuration));
-builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantLimiter>();
-builder.Services.AddSingleton<AitoMonitoring.Infrastructure.Assistant.AssistantAi>();
-AitoMonitoring.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(builder.Services, builder.Configuration,
-    hostWorker: AitoMonitoring.Infrastructure.GeoConvert.GcOptions.From(builder.Configuration).Worker == "process");
+builder.Services.AddSingleton(AitoGSM.Infrastructure.Assistant.AssistantOptions.From(builder.Configuration));
+builder.Services.AddSingleton<AitoGSM.Infrastructure.Assistant.AssistantLimiter>();
+builder.Services.AddSingleton<AitoGSM.Infrastructure.Assistant.AssistantAi>();
+AitoGSM.Infrastructure.GeoConvert.GcRegistration.AddAitoGeoConvert(builder.Services, builder.Configuration,
+    hostWorker: AitoGSM.Infrastructure.GeoConvert.GcOptions.From(builder.Configuration).Worker == "process");
 builder.Services.AddAitoUserAuth();
 builder.Services.AddAitoRateLimits(builder.Configuration);
-builder.Services.AddSingleton<AitoMonitoring.Api.Tools.ToolsRateLimiter>();
+builder.Services.AddSingleton<AitoGSM.Api.Tools.ToolsRateLimiter>();
 // Đứng sau Nginx: lấy IP thật của client từ X-Forwarded-For CHỈ khi yêu cầu đến từ mạng Docker nội bộ
 // (không tin header do client tự đặt) – để giới hạn đăng nhập theo IP đúng người, cookie Secure/HTTPS đúng.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
@@ -92,10 +92,10 @@ if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == ResetMfaCli.Command)
     return await ResetMfaCli.RunAsync(app.Services, args);
-if (args.Length > 0 && args[0] == AitoMonitoring.Api.ThietLap.PurgeProjectCli.Command)
-    return await AitoMonitoring.Api.ThietLap.PurgeProjectCli.RunAsync(app.Services, args);
-if (args.Length > 0 && args[0] == AitoMonitoring.Api.ThietLap.ImportProjectCli.Command)
-    return await AitoMonitoring.Api.ThietLap.ImportProjectCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.PurgeProjectCli.Command)
+    return await AitoGSM.Api.ThietLap.PurgeProjectCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.ImportProjectCli.Command)
+    return await AitoGSM.Api.ThietLap.ImportProjectCli.RunAsync(app.Services, args);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
@@ -132,10 +132,10 @@ app.MapStationEndpoints();
 app.MapQuickSetupEndpoints();
 app.MapSetupEndpoints();
 app.MapConnectionCheckEndpoints();
-AitoMonitoring.Api.Tools.ToolsEndpoints.MapToolsEndpoints(app); // Tools công khai – không cần đăng nhập (27/11/2026)
-AitoMonitoring.Api.Tools.ToolsEndpoints.MapFcToolsEndpoints(app); // 5 module phân tích – dự báo trong Tools (28/11/2026)
-AitoMonitoring.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe trong Tools – nhập tay (30/11/2026)
-AitoMonitoring.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)
+AitoGSM.Api.Tools.ToolsEndpoints.MapToolsEndpoints(app); // Tools công khai – không cần đăng nhập (27/11/2026)
+AitoGSM.Api.Tools.ToolsEndpoints.MapFcToolsEndpoints(app); // 5 module phân tích – dự báo trong Tools (28/11/2026)
+AitoGSM.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe trong Tools – nhập tay (30/11/2026)
+AitoGSM.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)
 app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
 app.MapGatewayEndpoints();
@@ -153,14 +153,14 @@ app.MapStructureEndpoints();
 app.MapManualEntryEndpoints();
 app.MapForecastEndpoints();
 app.MapProblemEndpoints();
-AitoMonitoring.Api.DamSafe.DamSafeEndpoints.MapDamSafeEndpoints(app); // AitoDam Safety R09 (30/11/2026)
-AitoMonitoring.Api.Camera.CameraEndpoints.MapCameraEndpoints(app); // AitoCamera R04 (30/11/2026)
+AitoGSM.Api.DamSafe.DamSafeEndpoints.MapDamSafeEndpoints(app); // AitoDam Safety R09 (30/11/2026)
+AitoGSM.Api.Camera.CameraEndpoints.MapCameraEndpoints(app); // AitoCamera R04 (30/11/2026)
 app.MapMfaEndpoints();
 app.MapGisEndpoints();
 app.MapBasemapEndpoints();
 app.MapAnalysisEndpoints();
-AitoMonitoring.Api.Tools.GeoConvertEndpoints.MapGeoConvertEndpoints(app);
-AitoMonitoring.Api.Access.AssistantEndpoints.MapAssistantEndpoints(app);
+AitoGSM.Api.Tools.GeoConvertEndpoints.MapGeoConvertEndpoints(app);
+AitoGSM.Api.Access.AssistantEndpoints.MapAssistantEndpoints(app);
 
 await app.RunAsync();
 return 0;

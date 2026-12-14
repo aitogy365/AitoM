@@ -1,9 +1,9 @@
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Infrastructure.BaoCao;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 
-namespace AitoMonitoring.UnitTests.Reporting;
+namespace AitoGSM.UnitTests.Reporting;
 
 /// <summary>Reporting R01 – ba bộ xuất trên CÙNG một ReportDocument (dữ liệu THỬ, không phải số liệu dự án).</summary>
 public sealed class RendererTests

@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
 
-namespace AitoMonitoring.UnitTests.Setup;
+namespace AitoGSM.UnitTests.Setup;
 
 /// <summary>Thư viện thiết lập lập sẵn (QĐ 24/11/2026): loại cảm biến/datalogger, khớp kênh, hệ số theo tờ Calibration, 3 ngưỡng, tọa độ.</summary>
 public sealed class SetupLibraryTests
@@ -79,8 +79,8 @@ public sealed class SetupLibraryTests
         Assert.Null(err);
         Assert.Equal(["YELLOW", "ORANGE", "RED"], levels!.Select(l => l.Code));
         Assert.Equal([1, 2, 3], levels!.Select(l => l.Rank));
-        Assert.Empty(AitoMonitoring.Domain.Alarms.ThresholdEngine.Validate("kPa", levels!)); // hợp lệ theo bộ máy cảnh báo
-        Assert.Empty(AitoMonitoring.Domain.Alarms.ThresholdEngine.Validate("mm", SetupLibrary.Thresholds("<", -10, -20, -30).Levels!));
+        Assert.Empty(AitoGSM.Domain.Alarms.ThresholdEngine.Validate("kPa", levels!)); // hợp lệ theo bộ máy cảnh báo
+        Assert.Empty(AitoGSM.Domain.Alarms.ThresholdEngine.Validate("mm", SetupLibrary.Thresholds("<", -10, -20, -30).Levels!));
     }
 
     [Theory]

@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace AitoMonitoring.Domain.Camera;
+namespace AitoGSM.Domain.Camera;
 
 /// <summary>Trạng thái camera (ICD §4). VERIFIED chỉ khi đã có khung hình thật + người dùng xác nhận.</summary>
 public static class CamStatus
@@ -194,7 +194,7 @@ public sealed record RtspResponse(int Status, IReadOnlyDictionary<string, string
 public static class Rtsp
 {
     public static string Describe(string url, int cseq, string? authorization) =>
-        $"DESCRIBE {url} RTSP/1.0\r\nCSeq: {cseq}\r\nAccept: application/sdp\r\nUser-Agent: AitoMonitoring\r\n" +
+        $"DESCRIBE {url} RTSP/1.0\r\nCSeq: {cseq}\r\nAccept: application/sdp\r\nUser-Agent: AitoGSM\r\n" +
         (authorization is null ? "" : $"Authorization: {authorization}\r\n") + "\r\n";
 
     /// <summary>Đọc phản hồi; null nếu chưa đủ byte (đầu + thân theo Content-Length).</summary>

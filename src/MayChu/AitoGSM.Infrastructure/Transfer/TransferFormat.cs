@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace AitoMonitoring.Infrastructure.Transfer;
+namespace AitoGSM.Infrastructure.Transfer;
 
 /// <summary>Một bản ghi gửi đi: một giá trị của một thông số tại một trạm.</summary>
 public sealed record TransferRecord(string StationCode, string ParameterCode, double Value, string Unit, DateTimeOffset MeasuredAt, string DeviceStatus);

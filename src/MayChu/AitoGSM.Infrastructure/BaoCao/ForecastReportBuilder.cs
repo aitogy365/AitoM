@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.Persistence;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// Báo cáo một lần dự báo (Đợt 1: Asaoka R02 – ICD §9): siêu dữ liệu dự án/điểm, cửa sổ + Δt, phương trình, bảng cặp (kiểm toán), đồ thị Asaoka 45°,

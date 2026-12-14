@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters;
-using AitoMonitoring.Collector.Core.Adapters.Huasi;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters;
+using AitoGSM.Collector.Core.Adapters.Huasi;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Huasi DCT20S V2.3.2 – golden frame Table 3.2 của HÃNG (HUASI_DCT20S_Manufacturer_Golden_Frame.json, MANUFACTURER_EXAMPLE_OFFLINE_ONLY).

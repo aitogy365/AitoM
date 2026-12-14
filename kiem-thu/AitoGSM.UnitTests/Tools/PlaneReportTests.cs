@@ -1,6 +1,6 @@
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.BaoCao;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Báo cáo mặt phẳng lún (30/11/2026): in phương trình bằng số + diễn giải, không còn bảng tên biến (tiltRad, directionDeg…).</summary>
 public sealed class PlaneReportTests
@@ -20,7 +20,7 @@ public sealed class PlaneReportTests
         }));
         Assert.Contains("·x", text); Assert.Contains("·y", text); Assert.Contains("s = ", text);
         Assert.DoesNotContain("tiltRad", text); Assert.DoesNotContain("directionDeg", text);
-        Assert.Equal("Đông Bắc", AitoMonitoring.Domain.Tools.Lx.En ? "Đông Bắc" : ToolReportBuilder.Compass(55.1));
+        Assert.Equal("Đông Bắc", AitoGSM.Domain.Tools.Lx.En ? "Đông Bắc" : ToolReportBuilder.Compass(55.1));
         Assert.Contains("1/2", text); // độ nghiêng ≈ 1/2 212
         Assert.True(PdfReportRenderer.Render(doc, false, false, true).Length > 1000);
     }

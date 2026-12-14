@@ -80,8 +80,8 @@
           "en": "ER models: cubic polynomial."
         },
         {
-          "vi": "Trong AitoMonitoring: công thức «Geokon 4200» với B, G, C1 (hệ số nhiệt cảm biến).",
-          "en": "AitoMonitoring: Geokon 4200 formula."
+          "vi": "Trong AitoGSM: công thức «Geokon 4200» với B, G, C1 (hệ số nhiệt cảm biến).",
+          "en": "AitoGSM: Geokon 4200 formula."
         }
       ],
       "related": [
@@ -162,8 +162,8 @@
           "en": "Creep can be quantified with spring-loaded lab specimens."
         },
         {
-          "vi": "Trong AitoMonitoring: khai «Cảm biến không ứng suất» làm cặp với strain gauge (Dam Safe) để tách biến dạng không do tải.",
-          "en": "AitoMonitoring pairs strain gauges with a no-stress gauge."
+          "vi": "Trong AitoGSM: khai «Cảm biến không ứng suất» làm cặp với strain gauge (Dam Safe) để tách biến dạng không do tải.",
+          "en": "AitoGSM pairs strain gauges with a no-stress gauge."
         }
       ],
       "related": [
@@ -264,8 +264,8 @@
       },
       "steps": [
         {
-          "vi": "Trong AitoMonitoring: loại «Pressure Cell – áp lực nền đắp», công thức Geokon tuyến tính; Dữ liệu đo «Áp lực đất».",
-          "en": "AitoMonitoring: Pressure Cell type, Earth Pressure term."
+          "vi": "Trong AitoGSM: loại «Pressure Cell – áp lực nền đắp», công thức Geokon tuyến tính; Dữ liệu đo «Áp lực đất».",
+          "en": "AitoGSM: Pressure Cell type, Earth Pressure term."
         }
       ],
       "related": [
@@ -307,8 +307,8 @@
           "en": "M/B table by stroke."
         },
         {
-          "vi": "Trong AitoMonitoring: «Geokon khe nối» (G, M, B, L) cho loại Displacement Transducer; Dữ liệu đo «Chuyển vị khe nhiệt».",
-          "en": "AitoMonitoring: Geokon joint formula; Joint Movement term."
+          "vi": "Trong AitoGSM: «Geokon khe nối» (G, M, B, L) cho loại Displacement Transducer; Dữ liệu đo «Chuyển vị khe nhiệt».",
+          "en": "AitoGSM: Geokon joint formula; Joint Movement term."
         }
       ],
       "related": [

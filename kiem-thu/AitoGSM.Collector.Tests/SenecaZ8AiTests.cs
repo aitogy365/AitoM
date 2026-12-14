@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>Thiết bị Z-8AI giả trong bộ nhớ: 64 holding register (40001 → chỉ số 0). Dữ liệu HƯ CẤU, không phải thiết bị thật.</summary>
 public sealed class FakeZ8Ai : IModbusTransport

@@ -1,15 +1,15 @@
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Contracts.Devices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Gateway;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Gateway;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Gateway;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Gateway;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Gateway;
+namespace AitoGSM.Api.Gateway;
 
 /// <summary>Model: "WECON-H-AG" (mặc định) hoặc "USR-M300" (QĐ 26/11/2026 – Node-RED trên M300, Ethernet + 4G).</summary>
 public sealed record CreateGatewayRequest(string Code, string Name, string StationCode, string? Model = null);

@@ -2,16 +2,16 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.Hardening;
+namespace AitoGSM.IntegrationTests.Hardening;
 
 /// <summary>G1-5: áp lực ngược 429, khóa đăng nhập, API cấu hình theo thời gian, tiếp nhận đồng thời. Dữ liệu HƯ CẤU.</summary>
 public sealed class HardeningTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

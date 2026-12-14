@@ -2,10 +2,10 @@ using ACadSharp;
 using ACadSharp.Blocks;
 using ACadSharp.Entities;
 using ACadSharp.Tables;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 using CSMath;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 public sealed record GcIssue(string Code, string Severity, string Message, string? Handle = null, string? EntityType = null, string? Layer = null, string? Fix = null);
 

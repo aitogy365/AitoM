@@ -1,13 +1,13 @@
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 /// <summary>
 /// Lệnh một lần: tạo tài khoản AITOGY (toàn quyền) đầu tiên.
-///   AITO_BOOTSTRAP_PASSWORD=... dotnet AitoMonitoring.Api.dll tao-quan-tri &lt;email&gt; "&lt;tên hiển thị&gt;"
+///   AITO_BOOTSTRAP_PASSWORD=... dotnet AitoGSM.Api.dll tao-quan-tri &lt;email&gt; "&lt;tên hiển thị&gt;"
 /// Mật khẩu lấy từ biến môi trường (không qua tham số dòng lệnh); chỉ chạy khi CHƯA có tài khoản AITOGY nào.
 /// </summary>
 public static class BootstrapAdmin

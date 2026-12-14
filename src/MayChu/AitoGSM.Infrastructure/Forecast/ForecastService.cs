@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Forecast;
+namespace AitoGSM.Infrastructure.Forecast;
 
 public sealed record AsaokaRequest(Guid MeasurementId, Guid? LoadEventId, DateTimeOffset? From, DateTimeOffset? To, double StepDays, double ToleranceDays = 0.5,
     int MinPairs = 5, bool Resample = false, double Alpha = 0.05, int MaxH = 5, AcceptanceCriteria? Acceptance = null);

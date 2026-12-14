@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Hồ sơ model cảm biến G3 đợt 1 (QĐ-G3-03): chỉ hai model có tài liệu hãng trong hồ sơ dự án (mức xác minh 2 – chưa có chứng chỉ serial).

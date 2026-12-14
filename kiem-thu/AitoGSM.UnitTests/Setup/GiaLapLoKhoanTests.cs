@@ -1,8 +1,8 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using AitoGSM.GiaLap;
 
-namespace AitoMonitoring.UnitTests.Setup;
+namespace AitoGSM.UnitTests.Setup;
 
 /// <summary>
 /// DỰ ÁN MẪU 5 LỖ KHOAN (chủ dự án 04/12/2026): 5 lỗ sâu 30 m cách nhau 5 m, mỗi lỗ 3 piezometer + 1 extensometer + 1 nhiệt kế (25 kênh, 2 DCT20S).

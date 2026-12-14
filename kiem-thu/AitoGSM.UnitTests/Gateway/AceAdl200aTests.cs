@@ -1,8 +1,8 @@
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Contracts.Devices;
 using System.Text.Json;
-using AitoMonitoring.Domain.Gateway;
+using AitoGSM.Domain.Gateway;
 
-namespace AitoMonitoring.UnitTests.Gateway;
+namespace AitoGSM.UnitTests.Gateway;
 
 /// <summary>
 /// ACE ADL-200A (tài liệu "ADL-200A Specifications, Commands / Protocol"): dòng MES, NAK, sai địa chỉ, quy đổi đơn vị theo bảng "Main Functions",

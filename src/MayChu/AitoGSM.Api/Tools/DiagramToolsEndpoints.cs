@@ -1,9 +1,9 @@
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Persistence;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 // ---- hợp đồng nhập sơ đồ lưới độ cao (SRS sdl.md R01) – lấy từ bảng mốc / bảng chênh cao hiện có, không lưu
 public sealed record LdPointIn(string Id, string? Code, bool Fixed, double? H, double? X, double? Y, string? Group);
@@ -35,7 +35,7 @@ public static partial class ToolsEndpoints
                 // không âm thầm xuất bản lỗi (FR-06)
                 if (!d.Ok) throw new ToolException(string.Join(" ", d.Errors.Prepend(d.PaperReason)));
                 var now = clock.GetUtcNow();
-                var name = $"AitoMonitoring-SoDoLuoiDoCao-{d.Paper.Replace(" ", "").Replace("×", "x")}-{now:yyyyMMdd-HHmm}";
+                var name = $"AitoGSM-SoDoLuoiDoCao-{d.Paper.Replace(" ", "").Replace("×", "x")}-{now:yyyyMMdd-HHmm}";
                 return fmt == "svg"
                     ? Results.File(LevelDiagramRenderer.Svg(d), "image/svg+xml", name + ".svg")
                     : Results.File(LevelDiagramRenderer.Pdf(d, now.ToOffset(TimeSpan.FromHours(7))), "application/pdf", name + ".pdf");

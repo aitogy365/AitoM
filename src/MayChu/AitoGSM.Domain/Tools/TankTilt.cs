@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Trị đo tọa độ một điểm trên vỏ bồn/tháp (máy toàn đạc không gương, quét 3D…). Ring: tên vòng (trống cho mọi điểm = tự gộp vòng theo Z).
 /// X, Y, Z (m) – mặc định hệ trắc địa Việt Nam: X hướng Bắc, Y hướng Đông (đổi bằng <see cref="TkTiltOptions.XNorth"/>).</summary>

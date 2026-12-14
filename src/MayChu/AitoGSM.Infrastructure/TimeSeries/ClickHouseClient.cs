@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 public sealed class ClickHouseOptions
 {

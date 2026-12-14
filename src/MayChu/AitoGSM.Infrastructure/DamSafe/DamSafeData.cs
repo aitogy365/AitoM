@@ -1,18 +1,18 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 /// <summary>Chuỗi đã qua Cổng QA, đổi về đơn vị tính của vai trò. Last = lần đo hợp lệ cuối; Quality = ACCEPTED / MISSING / STALE / REVIEW_REQUIRED.</summary>
 public sealed record DamSeries(Guid MeasurementId, string Code, string? PointCode, string? PointName, Guid? PointId, string Role, string Unit, List<ObsPoint> Points,
     DateTimeOffset? Last, string Quality, string Fingerprint, string? Note);
 
-/// <summary>Đọc dữ liệu AitoMonitoring cho phân hệ an toàn đập – KHÔNG sửa số liệu gốc (R09 §V). Chỉ số đo qua Cổng QA được dùng.</summary>
+/// <summary>Đọc dữ liệu AitoGSM cho phân hệ an toàn đập – KHÔNG sửa số liệu gốc (R09 §V). Chỉ số đo qua Cổng QA được dùng.</summary>
 public sealed class DamSafeData(AitoDbContext db, AnalyticsService analytics, TimeProvider clock)
 {
     public async Task<(StructureProfile Dam, DamConfig? Row, DamSafeConfig Config)> DamAsync(Guid projectId, Guid damId, CancellationToken ct)

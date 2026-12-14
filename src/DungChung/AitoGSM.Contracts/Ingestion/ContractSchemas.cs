@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Json.Schema;
 
-namespace AitoMonitoring.Contracts.Ingestion;
+namespace AitoGSM.Contracts.Ingestion;
 
 /// <summary>
 /// Kiểm tra bản tin theo đúng tệp JSON Schema của ICD-R01 (nhúng nguyên văn trong dự án).

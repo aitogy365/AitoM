@@ -3,14 +3,14 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
 /// G1-4: xác thực người dùng, quyền theo dự án, capability, danh tính máy – ICD-06 §3–6; HN-08; HN-10 (mức API).
@@ -164,7 +164,7 @@ public sealed class AccessApiTests(PostgresFixture fx) : IClassFixture<PostgresF
     public async Task ThuHoiQuyenGiuaPhien_HieuLucNgay()
     {
         var tmp = new Account { AccountId = Guid.CreateVersion7(), Email = $"tam-{Guid.NewGuid():N}@hu-cau.test", DisplayName = "tạm", Role = Roles.CustomerViewer, CustomerId = fx.Seed.Customer, PasswordHash = "", CreatedAt = DateTimeOffset.UtcNow };
-        tmp.PasswordHash = AitoMonitoring.Infrastructure.Access.AccessService.HashPassword(tmp, SeedData.Password);
+        tmp.PasswordHash = AitoGSM.Infrastructure.Access.AccessService.HashPassword(tmp, SeedData.Password);
         await using (var db = fx.CreateDb()) { db.Accounts.Add(tmp); await db.SaveChangesAsync(); }
 
         var admin = await LoginAs(fx.Seed.Admin);

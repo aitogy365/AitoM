@@ -1,8 +1,8 @@
 using System.Globalization;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// Báo cáo menu Tools (27/11/2026): dựng ReportDocument từ kết quả bài toán – dùng chung bộ xuất PDF/Word/Excel (ReportStyle chuẩn AitoGrout).

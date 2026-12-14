@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Gateway WECON V-BOX H-AG (R03): một thiết bị biên đọc Z-8AI qua RS485 và đẩy bản tin lên bằng 4 đường (P1–P4).

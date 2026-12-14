@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // AITODAM SAFETY (schema "ds", migration DS_001 – chủ dự án duyệt 30/11/2026, R09 + Q-01..Q-12). CHỈ THÊM bảng.

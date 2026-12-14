@@ -12,7 +12,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Edge\AitoMonitoring.Collector.Core\AitoMonitoring.Collector.Core.csproj" />
-    <ProjectReference Include="..\..\src\CongCu\AitoMonitoring.GiaLap\AitoMonitoring.GiaLap.csproj" />
+    <ProjectReference Include="..\..\src\Edge\AitoGSM.Collector.Core\AitoGSM.Collector.Core.csproj" />
+    <ProjectReference Include="..\..\src\CongCu\AitoGSM.GiaLap\AitoGSM.GiaLap.csproj" />
   </ItemGroup>
 </Project>

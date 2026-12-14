@@ -1,9 +1,9 @@
 using System.Diagnostics;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
 using Xunit.Abstractions;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Nghiệm thu sơ đồ lưới độ cao (SRS sdl.md R01, mục 6: T01–T15) – đối soát theo tập id mốc/cạnh, nhãn và chiều, không chỉ đếm.</summary>
 public sealed class LevelDiagramTests(ITestOutputHelper log)

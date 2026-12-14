@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Infrastructure.Ingestion;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Infrastructure.Ingestion;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AitoMonitoring.Api.Ingestion;
+namespace AitoGSM.Api.Ingestion;
 
 /// <summary>
 /// POST /api/v1/ingestion/batches – ICD-04 §4. Chỉ nhận danh tính máy (machine credential), không nhận tài khoản người

@@ -76,8 +76,8 @@
           "en": "Pre-analyse the design; draw the network at 1:100–1:500."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Lưới độ cao (bình sai phụ thuộc / tự do, kiểm tra trước, sơ đồ lưới).",
-          "en": "AitoMonitoring: Tools › Levelling network."
+          "vi": "Trong AitoGSM: Tools › Lưới độ cao (bình sai phụ thuộc / tự do, kiểm tra trước, sơ đồ lưới).",
+          "en": "AitoGSM: Tools › Levelling network."
         }
       ],
       "related": [
@@ -417,8 +417,8 @@
           "en": "Differential settlement / distance → tilt."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Lún công trình (mặt phẳng lún, nghiêng) và Dự báo lún cố kết cho số liệu lún theo thời gian.",
-          "en": "AitoMonitoring tools for building settlement and forecasts."
+          "vi": "Trong AitoGSM: Tools › Lún công trình (mặt phẳng lún, nghiêng) và Dự báo lún cố kết cho số liệu lún theo thời gian.",
+          "en": "AitoGSM tools for building settlement and forecasts."
         }
       ],
       "related": [

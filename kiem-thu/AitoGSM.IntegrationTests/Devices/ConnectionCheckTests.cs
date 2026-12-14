@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AitoMonitoring.Api.ThietLap;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
+using AitoGSM.Api.ThietLap;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
 
-namespace AitoMonitoring.IntegrationTests.Devices;
+namespace AitoGSM.IntegrationTests.Devices;
 
 /// <summary>
 /// Kiểm tra kết nối sau khai báo (chủ dự án 27/11/2026): ba tầng đường truyền → datalogger → cảm biến, kết luận chung và lý do dễ hiểu.

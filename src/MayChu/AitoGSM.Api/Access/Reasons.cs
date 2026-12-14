@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 /// <summary>
 /// QĐ đơn giản hóa 24/11/2026: lý do chỉ bắt buộc với thao tác làm đổi kết quả đo (hệ số, zero, công thức, đổi phép đo, tính lại)

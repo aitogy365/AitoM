@@ -1,6 +1,6 @@
-using AitoMonitoring.Collector.Core.Clock;
+using AitoGSM.Collector.Core.Clock;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>QĐ 25/11/2026: đồng bộ thời gian (đồng hồ bộ thu hiệu chỉnh theo máy chủ) + đo đúng mốc tròn theo giờ dự án.</summary>
 public sealed class ClockTests

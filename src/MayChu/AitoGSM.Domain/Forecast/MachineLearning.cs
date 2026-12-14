@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Dữ liệu chuỗi đều cho mô hình học máy (M03–M07): lưới bước = khoảng đo trung vị (chuỗi dẫn xuất); chuẩn hóa CHỈ theo tập huấn luyện

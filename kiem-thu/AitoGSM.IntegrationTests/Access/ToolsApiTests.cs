@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
 /// Menu Tools công khai (chủ dự án 27/11/2026): không đăng nhập vẫn tính được; giới hạn bậc vãng lai; PDF cho mọi bậc, Word/Excel sau khi để lại email;

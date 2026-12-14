@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Data;
+namespace AitoGSM.Api.Data;
 
 public sealed record DataMeasurementDto(Guid MeasurementId, string Code, string QuantityCode, string Dimension, string CanonicalUnit,
     Guid? PointId, string? PointCode, string? PointName, long AcceptedSamples, long QuarantinedSamples, DateTimeOffset? LastMeasuredAt, string Role = "RAW", string? QuantityTerm = null, string? QuantityTermVi = null, string? QuantityTermEn = null);
@@ -54,11 +54,11 @@ public static class DataEndpoints
                               where m.ProjectId == projectId
                               orderby p.Code, m.Code
                               select new { m, q, p }).ToListAsync(ct);
-            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             return Results.Ok(list.Select(x =>
             {
                 // Đại lượng theo bảng thuật ngữ (29/11/2026): đã chọn, hoặc tự gán theo loại cảm biến khi xác định được – null = nhóm theo thứ nguyên như cũ
-                var term = AitoMonitoring.Domain.Setup.QuantityTerms.Find(AitoMonitoring.Domain.Setup.QuantityTerms.Effective(x.p?.QuantityTerm, x.p?.PointType));
+                var term = AitoGSM.Domain.Setup.QuantityTerms.Find(AitoGSM.Domain.Setup.QuantityTerms.Effective(x.p?.QuantityTerm, x.p?.PointType));
                 // Giá trị kỹ thuật không có mẫu tiếp nhận riêng → thống kê theo số đọc thô đầu vào của công thức.
                 var sid = roles.PrimaryOf.TryGetValue(x.m.MeasurementId, out var prim) ? prim : x.m.MeasurementId;
                 stats.TryGetValue(sid, out var s);
@@ -92,7 +92,7 @@ public static class DataEndpoints
             var tz = TimeZoneInfo.FindSystemTimeZoneById(project!.Timezone);
             var sb = new StringBuilder();
             // Đầu tệp nêu rõ phạm vi, múi giờ, lớp dữ liệu và giới hạn (REQ-DAT-012).
-            sb.AppendLine(CultureInfo.InvariantCulture, $"# AitoMonitoring – du lieu goc (RAW), phep do {m.Code}, du an {project.Code}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"# AitoGSM – du lieu goc (RAW), phep do {m.Code}, du an {project.Code}");
             sb.AppendLine(CultureInfo.InvariantCulture, $"# Khoang (UTC): {f:yyyy-MM-ddTHH:mm:ssZ} – {t:yyyy-MM-ddTHH:mm:ssZ}; mui gio hien thi: {project.Timezone}; so dong: {rows.Count}/{total}{(total > rows.Count ? " (BI CAT – thu hep khoang thoi gian)" : "")}");
             sb.AppendLine(CultureInfo.InvariantCulture, $"# Xuat luc {clock.GetUtcNow():yyyy-MM-ddTHH:mm:ssZ}; gia tri chua qua tinh toan ky thuat (G3)");
             sb.AppendLine("measured_at_utc,measured_at_local,value,text_value,unit,timestamp_quality,quality_note,server_received_at_utc,source_sample_id,mapping_revision");

@@ -1,8 +1,8 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using M = AitoMonitoring.Domain.Engineering.EngineeringMethods;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using M = AitoGSM.Domain.Engineering.EngineeringMethods;
 
-namespace AitoMonitoring.UnitTests.Engineering;
+namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>
 /// Công thức THEO HÃNG (QĐ chủ dự án 25/11/2026 "chốt theo ★"). Ca "ví dụ hãng" dùng ĐÚNG số trong tài liệu chủ dự án gửi (rfcode/LT.rar, gintec.rar):

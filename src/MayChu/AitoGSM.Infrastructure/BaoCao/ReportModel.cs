@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using AitoMonitoring.Domain.Reporting;
+using AitoGSM.Domain.Reporting;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 public static class ReportSections
 {

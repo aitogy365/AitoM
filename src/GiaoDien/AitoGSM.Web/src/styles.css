@@ -1,5 +1,5 @@
 :root {
-  /* Chuẩn AitoGrout V3 (ui/theme.py – chủ dự án 27/11/2026: thống nhất màu, phông, nút; giữ bố cục AitoMonitoring) */
+  /* Chuẩn AitoGrout V3 (ui/theme.py – chủ dự án 27/11/2026: thống nhất màu, phông, nút; giữ bố cục AitoGSM) */
   --bg: #f5f7fa; --surface: #ffffff; --text: #243246; --muted: #64748b; --line: #d3e3f2;
   --brand: #1684e8; --brand-hover: #0b5fae; --brand-ink: #ffffff; --brand-soft: #eef6ff; --select: #d9eeff; --brand-text: #0b4f8f;
   --side: #1f3a52; --side-text: #d3e3f2; --side-on: #ffffff; --head: #1684e8;

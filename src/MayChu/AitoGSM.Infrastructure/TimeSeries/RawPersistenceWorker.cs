@@ -1,9 +1,9 @@
-using AitoMonitoring.Domain.Ingestion;
+using AitoGSM.Domain.Ingestion;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>
 /// Tiến trình nền: áp schema ClickHouse, xử lý outbox RAW_PERSIST theo chu kỳ và đối soát định kỳ.

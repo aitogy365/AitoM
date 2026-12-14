@@ -6,11 +6,11 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Camera;
+using AitoGSM.Domain.Camera;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Camera;
+namespace AitoGSM.Infrastructure.Camera;
 
 /// <summary>Luồng cần phát: camera + chất lượng (sub = luồng phụ cho ô nhỏ, main = luồng chính khi toàn màn hình – AC-STREAM-01).</summary>
 public sealed record StreamSource(Guid CameraId, Guid ProjectId, bool Sub, CameraTarget Target, string PathAndQuery);

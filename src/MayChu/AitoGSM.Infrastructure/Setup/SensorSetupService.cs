@@ -1,17 +1,17 @@
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Contracts.Devices;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.Infrastructure.Alarms;
-using AitoMonitoring.Infrastructure.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Setup;
+namespace AitoGSM.Infrastructure.Setup;
 
 public sealed record SignalInput(string Code, Guid? ChannelId, Dictionary<string, double>? Coefficients, double? ZeroR0, double? ZeroT0,
     string? Direction, double? Yellow, double? Orange, double? Red);

@@ -1,20 +1,20 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Contracts.Devices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.TruyenDuLieu;
-using AitoMonitoring.Domain.Gateway;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Gateway;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.Infrastructure.Transfer;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.TruyenDuLieu;
+using AitoGSM.Domain.Gateway;
+using AitoGSM.Domain.Setup;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Gateway;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.Infrastructure.Transfer;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.ThietLap;
+namespace AitoGSM.Api.ThietLap;
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Thiết lập dự án MỘT LUỒNG (QĐ chủ dự án 26/11/2026): Tạo dự án (thông tin, khách hàng, vị trí, tần suất, truyền về cơ quan)
@@ -359,9 +359,9 @@ public static class ProjectPlanEndpoints
                 }
                 if (s.TransferParameter?.Trim() is { Length: > 0 } tp) transferPoints.Add((pointId, tp, s.Unit));
                 // Thuật ngữ đại lượng (tn.xlsx 29/11/2026): menu Dữ liệu nhóm theo tên này – đồng bộ ngay khi lưu
-                if (s.QuantityTerm is { } qt && AitoMonitoring.Domain.Setup.QuantityTerms.Find(qt) is null) throw new SetupValidationException([$"{s.Name}: đại lượng '{qt}' không có trong bảng thuật ngữ."]);
-                if (await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == pointId, ct) is { } mp && mp.QuantityTerm != AitoMonitoring.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm))
-                { mp.QuantityTerm = AitoMonitoring.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm); await db.SaveChangesAsync(ct); }   // mã cũ → mã mới (danh mục 04/12/2026)
+                if (s.QuantityTerm is { } qt && AitoGSM.Domain.Setup.QuantityTerms.Find(qt) is null) throw new SetupValidationException([$"{s.Name}: đại lượng '{qt}' không có trong bảng thuật ngữ."]);
+                if (await db.MonitoringPoints.SingleOrDefaultAsync(x => x.PointId == pointId, ct) is { } mp && mp.QuantityTerm != AitoGSM.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm))
+                { mp.QuantityTerm = AitoGSM.Domain.Setup.QuantityTerms.Normalize(s.QuantityTerm); await db.SaveChangesAsync(ct); }   // mã cũ → mã mới (danh mục 04/12/2026)
                 foreach (var sg in s.Signals.Where(x => x.Check is not null))
                     await SaveSheetCheckAsync(db, projectId, pointId, s.Method, sg, s.Unit, actor, now, ct);
             }

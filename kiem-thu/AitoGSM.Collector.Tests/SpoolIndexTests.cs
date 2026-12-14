@@ -1,7 +1,7 @@
-using AitoMonitoring.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Spool;
 using Microsoft.Data.Sqlite;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Bộ đệm lớn vẫn gửi nhanh (lỗi bắt được 27/11/2026 khi nạp 10 tháng dự án mẫu: xác nhận lô quét cả bảng → ~12 mẫu/giây):

@@ -2,10 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
-/// Gọi API AitoMonitoring bằng tài khoản quản trị (đăng nhập cookie như trang web). Mật khẩu/mã xác thực nhập khi chạy, KHÔNG lưu xuống đĩa.
+/// Gọi API AitoGSM bằng tài khoản quản trị (đăng nhập cookie như trang web). Mật khẩu/mã xác thực nhập khi chạy, KHÔNG lưu xuống đĩa.
 /// </summary>
 public sealed class PlatformApi : IDisposable
 {

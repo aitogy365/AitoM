@@ -1,11 +1,11 @@
 using System.Security.Claims;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record MfaSetupDto(string SecretBase32, string OtpAuthUri, string Issuer);
 public sealed record MfaCodeRequest(string Code);
@@ -135,7 +135,7 @@ public static class MfaEndpoints
 
 /// <summary>
 /// Lệnh khẩn cấp trên máy chủ (người có quyền root): đặt lại MFA khi không còn tài khoản AITOGY nào đăng nhập được.
-///   AITO_LY_DO="..." dotnet AitoMonitoring.Api.dll dat-lai-mfa &lt;email&gt;
+///   AITO_LY_DO="..." dotnet AitoGSM.Api.dll dat-lai-mfa &lt;email&gt;
 /// </summary>
 public static class ResetMfaCli
 {

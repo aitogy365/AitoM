@@ -1,10 +1,10 @@
 using System.Data.Common;
 using System.Globalization;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 public sealed record GcCrsInfo(string Id, string Name, string Datum, string Projection, double? CentralMeridian, double? ScaleFactor, double? FalseEasting,
     double? FalseNorthing, string AxisOrder, string LinearUnit, string ParameterSource, string VerifiedStatus, bool Supported, string? Reason, string? Proj4);

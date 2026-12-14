@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Domain.Engineering;
+namespace AitoGSM.Domain.Engineering;
 
 /// <summary>Chất lượng kết quả kỹ thuật (ICD-R01-05 §6; SE-ICD-030). Thiếu dữ liệu là UNAVAILABLE, không bao giờ là số 0.</summary>
 public static class ResultQuality
@@ -254,7 +254,7 @@ public static class EngineeringMethods
     public static readonly IReadOnlyDictionary<string, double> PressureUnitKPa = new Dictionary<string, double>
         { ["kPa"] = 1.0, ["MPa"] = 1000.0, ["bar"] = 100.0, ["kg/cm²"] = 98.0665, ["psi"] = 6.894757 };
 
-    private const string SrcR01 = "AitoMonitoring SENSOR_ENGINE R01 (rfcode/7) – Thư viện công thức nguồn hãng";
+    private const string SrcR01 = "AitoGSM SENSOR_ENGINE R01 (rfcode/7) – Thư viện công thức nguồn hãng";
     private static readonly string[] PressureOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel];
     private static readonly string[] VwOuts = [OutputKinds.Pressure, OutputKinds.WaterLevel, OutputKinds.Displacement, OutputKinds.Strain, OutputKinds.Force, OutputKinds.Value];
 

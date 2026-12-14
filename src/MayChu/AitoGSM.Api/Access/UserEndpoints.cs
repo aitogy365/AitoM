@@ -1,10 +1,10 @@
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record LoginRequest(string Email, string Password, string? Code = null, bool TrustDevice = false);
 public sealed record ProjectDto(Guid ProjectId, Guid CustomerId, string Code, string Name, string Timezone, IReadOnlyList<string> Capabilities,

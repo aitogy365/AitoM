@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Trị đo chênh cao: H(To) − H(From) = DhM (m); Weight = số trạm máy (theo trạm) hoặc chiều dài km (theo chiều dài).</summary>
 public sealed record LnObs(string From, string To, double DhM, double Weight);

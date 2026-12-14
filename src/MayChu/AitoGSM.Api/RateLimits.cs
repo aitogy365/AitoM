@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
-using AitoMonitoring.Api.Access;
+using AitoGSM.Api.Access;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace AitoMonitoring.Api;
+namespace AitoGSM.Api;
 
 /// <summary>
 /// Áp lực ngược (backpressure) – ICD-04 §4 (429 RATE_LIMIT + Retry-After), NFR-PERF-05, ICD04-T14.

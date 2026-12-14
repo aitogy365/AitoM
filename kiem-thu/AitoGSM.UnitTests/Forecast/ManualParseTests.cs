@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Forecast;
+using AitoGSM.Domain.Forecast;
 
-namespace AitoMonitoring.UnitTests.Forecast;
+namespace AitoGSM.UnitTests.Forecast;
 
 /// <summary>F3 – đọc số / ngày của bảng nhập tay mẫu Việt Nam (G1-DOT1/02 F3-2, F3-3): không đoán.</summary>
 public sealed class ManualParseTests

@@ -34,8 +34,8 @@
           "en": "Trước khi kết luận vượt ngưỡng phải loại trừ lỗi thiết bị: đo lại, kiểm tra cảm biến lân cận, so với số đo thủ công."
         },
         {
-          "vi": "Trong AitoMonitoring: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại.",
-          "en": "Trong AitoMonitoring: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại."
+          "vi": "Trong AitoGSM: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại.",
+          "en": "Trong AitoGSM: Cài đặt › Cảnh báo – ngưỡng vàng/cam/đỏ theo từng cảm biến, chiều so sánh, thông báo Telegram/email; Dam Safe có kế hoạch ứng phó theo cơ chế phá hoại."
         }
       ],
       "related": [
@@ -80,8 +80,8 @@
           "en": "Ghi nhật ký sự kiện (thi công, bảo trì, thay pin, nối cáp) cùng số liệu để giải thích bước nhảy."
         },
         {
-          "vi": "Trong AitoMonitoring: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt.",
-          "en": "Trong AitoMonitoring: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt."
+          "vi": "Trong AitoGSM: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt.",
+          "en": "Trong AitoGSM: chất lượng VALID / SUSPECT / INVALID, cảnh báo «Cần kiểm tra dữ liệu», Phân tích phát hiện bất thường và duyệt bất thường ở Cài đặt."
         }
       ],
       "related": [
@@ -116,8 +116,8 @@
           "en": "Datalogger dây rung nên đo đúng mốc giờ tròn để so sánh các cảm biến cùng thời điểm."
         },
         {
-          "vi": "Trong AitoMonitoring: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger.",
-          "en": "Trong AitoMonitoring: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger."
+          "vi": "Trong AitoGSM: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger.",
+          "en": "Trong AitoGSM: tần suất đo đặt cho cả dự án ở Thiết lập; máy thu thập đồng bộ giờ và gửi lệnh chu kỳ cho datalogger."
         }
       ],
       "related": [
@@ -161,8 +161,8 @@
           "en": "Cảm biến 4–20 mA: dòng < 3,6–4 mA thường là đứt dây/hỏng cảm biến; > 20,5 mA là quá dải hoặc chập."
         },
         {
-          "vi": "Trong AitoMonitoring: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng.",
-          "en": "Trong AitoMonitoring: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng."
+          "vi": "Trong AitoGSM: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng.",
+          "en": "Trong AitoGSM: Thiết lập dự án › Datalogger, Truyền tin (USR-M300, máy thu thập, Z-8AI, DCT20S, VW-RTU…) và Kiểm tra kết nối 3 tầng."
         }
       ],
       "related": [
@@ -198,8 +198,8 @@
           "en": "Đập tràn đo thấm phải có kênh dẫn thẳng, đủ dài, nước chảy êm, khe tràn sắc cạnh, không ngập hạ lưu; vệ sinh rong rêu định kỳ."
         },
         {
-          "vi": "Trong AitoMonitoring: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng.",
-          "en": "Trong AitoMonitoring: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng."
+          "vi": "Trong AitoGSM: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng.",
+          "en": "Trong AitoGSM: loại «Weir Monitor – đập tràn chữ V / chữ nhật / Cipolletti / Parshall» tự quy đổi lưu lượng."
         }
       ],
       "related": [
@@ -312,8 +312,8 @@
       },
       "steps": [
         {
-          "vi": "Trong AitoMonitoring: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định.",
-          "en": "Trong AitoMonitoring: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định."
+          "vi": "Trong AitoGSM: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định.",
+          "en": "Trong AitoGSM: Dữ liệu đo «Mực nước hồ», «Mực nước hạ lưu»; Dam Safe dùng mực nước hiện tại và các tổ hợp tải MNDBT/lũ để tính ổn định."
         }
       ],
       "related": [
@@ -447,8 +447,8 @@
           "en": "Đẩy nổi tăng ở cùng mực nước hồ → giếng giảm áp bị tắc hoặc màn chống thấm suy giảm – cần kiểm tra, súc rửa giếng."
         },
         {
-          "vi": "Trong AitoMonitoring: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST.",
-          "en": "Trong AitoMonitoring: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST."
+          "vi": "Trong AitoGSM: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST.",
+          "en": "Trong AitoGSM: Dam Safe › Thấm & đẩy nổi, Ổn định trượt, HST."
         }
       ],
       "related": [
@@ -483,8 +483,8 @@
           "en": "Cần chuỗi số liệu liên tục cùng thời điểm với mực nước hồ và nhiệt độ; nên đo đồng thời hoặc nội suy đúng thời điểm."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án.",
-          "en": "Trong AitoMonitoring: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án."
+          "vi": "Trong AitoGSM: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án.",
+          "en": "Trong AitoGSM: Tools › Chuyển vị đập (HST), Dam Safe › HST với chuỗi đo của dự án."
         }
       ],
       "related": [

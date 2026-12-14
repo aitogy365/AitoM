@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Kịch bản lỗi có chủ đích (thiết kế Phase 1 đã duyệt 26/11/2026). Thời điểm tính từ lúc bắt đầu chạy; với 8 giờ:

@@ -1,13 +1,13 @@
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.IntegrationTests.Infrastructure;
+namespace AitoGSM.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Kiểm thử tích hợp chạy với PostgreSQL 18 + PostGIS THẬT. Chuỗi kết nối lấy từ biến môi trường AITO_TEST_PG

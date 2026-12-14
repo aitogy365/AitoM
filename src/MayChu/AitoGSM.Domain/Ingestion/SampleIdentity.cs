@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Ingestion;
+namespace AitoGSM.Domain.Ingestion;
 
 /// <summary>
 /// Danh tính mẫu dùng chống trùng – ICD-04 §3: (source_identity_id, source_sample_id,

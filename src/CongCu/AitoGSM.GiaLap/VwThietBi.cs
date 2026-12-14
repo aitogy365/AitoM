@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Mã hóa bản tin SL651 ASCII chiều lên của Geositer VW-RTU (đúng khung máy thu thập tách: SOH | trung tâm 2 | trạm 10 | mật khẩu 4 | mã hàm 2 |

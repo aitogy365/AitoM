@@ -1,16 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.ThietLap;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.ThietLap;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// Thiết lập dự án một luồng (QĐ chủ dự án 26/11/2026): Tạo dự án → datalogger → phương thức truyền tin → cảm biến → Lưu một lần.
@@ -260,7 +260,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         }
         var start = MauStart;
         var file = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(start)));
+        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoGSM.GiaLap.TaoDuAnMau.Bundle(start)));
         Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu");
         try
         {
@@ -271,27 +271,27 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
 
         using var sc = _api.Services.CreateScope();
         var d = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
-        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoMonitoring.GiaLap.TaoDuAnMau.ProjectCode).ToListAsync());
+        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoGSM.GiaLap.TaoDuAnMau.ProjectCode).ToListAsync());
         Assert.Equal(3600, p.MeasureIntervalSeconds);
         Assert.NotNull((await d.EdgeMachines.AsNoTracking().SingleAsync(m => m.Hostname == "gia-lap-demo")).SourceIdentityId);   // đã gán máy thu thập
         var points = d.MonitoringPoints.Where(x => x.ProjectId == p.ProjectId).Select(x => x.PointId);
-        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Sensors.Count, await points.CountAsync());
+        Assert.Equal(AitoGSM.GiaLap.DemoModel.Sensors.Count, await points.CountAsync());
         var sources = d.SignalSources.Where(s => s.ProjectId == p.ProjectId).Select(s => s.SignalSourceId);
         var maps = await d.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync();
         Assert.All(maps, v => Assert.Equal(start, v.EffectiveFrom));
         Assert.All(await d.Formulas.AsNoTracking().Where(v => v.ProjectId == p.ProjectId && v.SupersededAt == null).ToListAsync(), v => Assert.Equal(start, v.EffectiveFrom));
-        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        Assert.Equal(AitoGSM.GiaLap.DemoModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
         // Dam Safe (30/11/2026): hồ sơ đập + cấu hình phiên bản 1, mọi cảm biến gán vai trò đã đổi sang phép đo kết quả kỹ thuật
         var dam = Assert.Single(await d.StructureProfiles.AsNoTracking().Where(x => x.ProjectId == p.ProjectId && x.Kind == "DAM_GRAVITY").ToListAsync());
         var dcfg = Assert.Single(await d.DamConfigs.AsNoTracking().Where(x => x.DamId == dam.StructureId).ToListAsync());
-        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Sensors.Count, dcfg.Config.RootElement.GetProperty("instruments").GetArrayLength());
+        Assert.Equal(AitoGSM.GiaLap.DemoModel.Sensors.Count, dcfg.Config.RootElement.GetProperty("instruments").GetArrayLength());
         var w = Assert.Single(await d.WorkOrders.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync());
         Assert.Equal(("HOAN_THANH", "DATALOGGER"), (w.Status, w.TargetKind));
-        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.LoggerSerial(AitoMonitoring.GiaLap.DemoModel.MaintenanceLogger), w.TargetSerial);
+        Assert.Equal(AitoGSM.GiaLap.DemoModel.LoggerSerial(AitoGSM.GiaLap.DemoModel.MaintenanceLogger), w.TargetSerial);
         Assert.True(await d.AuditEvents.AnyAsync(e => e.Action == "project.import_cli" && e.ProjectId == p.ProjectId));
         // cấu hình gửi cho máy thu thập: 7 DCT20S, cổng 5021, đồng hồ giờ Việt Nam, liên kết hiệu lực từ ngày bắt đầu lịch sử
         var setup = (await Ok(await (await Admin()).GetAsync($"/api/v1/projects/{p.ProjectId}/setup"))).EnumerateArray().ToList();
-        Assert.Equal(AitoMonitoring.GiaLap.DemoModel.Loggers, setup.Count);
+        Assert.Equal(AitoGSM.GiaLap.DemoModel.Loggers, setup.Count);
         Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
     }
 
@@ -315,8 +315,8 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddMonths(-3), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
         var mau = Path.Combine(Path.GetTempPath(), $"mau-{Guid.NewGuid():N}.json");
         var lk = Path.Combine(Path.GetTempPath(), $"lk-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(mau, JsonSerializer.Serialize(AitoMonitoring.GiaLap.TaoDuAnMau.Bundle(MauStart)));
-        await File.WriteAllTextAsync(lk, JsonSerializer.Serialize(new { plan = AitoMonitoring.GiaLap.LkModel.Plan(start), machineHostname = AitoMonitoring.GiaLap.TaoDuAnMau.MachineHost }));
+        await File.WriteAllTextAsync(mau, JsonSerializer.Serialize(AitoGSM.GiaLap.TaoDuAnMau.Bundle(MauStart)));
+        await File.WriteAllTextAsync(lk, JsonSerializer.Serialize(new { plan = AitoGSM.GiaLap.LkModel.Plan(start), machineHostname = AitoGSM.GiaLap.TaoDuAnMau.MachineHost }));
         Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử dự án mẫu 5 lỗ khoan");
         try
         {
@@ -328,13 +328,13 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
 
         using var sc = _api.Services.CreateScope();
         var d = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
-        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoMonitoring.GiaLap.LkModel.ProjectCode).ToListAsync());
+        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoGSM.GiaLap.LkModel.ProjectCode).ToListAsync());
         Assert.Equal(3600, p.MeasureIntervalSeconds);
         var pts = await d.MonitoringPoints.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync();
         Assert.Equal(25, pts.Count);
         Assert.Equal(15, pts.Count(x => x.QuantityTerm == "PORE_WATER_PRESSURE"));
         Assert.Equal(5, pts.Count(x => x.QuantityTerm == "SETTLEMENT"));
-        Assert.Equal(AitoMonitoring.GiaLap.LkModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        Assert.Equal(AitoGSM.GiaLap.LkModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
         var sources = d.SignalSources.Where(s => s.ProjectId == p.ProjectId).Select(s => s.SignalSourceId);
         Assert.All(await d.SourceMappingVersions.AsNoTracking().Where(v => sources.Contains(v.SignalSourceId) && v.SupersededAt == null).ToListAsync(),
             v => Assert.Equal(start, v.EffectiveFrom));
@@ -342,9 +342,9 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var linked = await (from l in d.EdgeMachineIdentities.AsNoTracking() join s in d.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
                             where l.MachineId == machineId && s.Status == "active" select s.ProjectId).Distinct().ToListAsync();
         Assert.Contains(p.ProjectId, linked);
-        Assert.Contains((await d.Projects.AsNoTracking().SingleAsync(x => x.Code == AitoMonitoring.GiaLap.TaoDuAnMau.ProjectCode)).ProjectId, linked);
+        Assert.Contains((await d.Projects.AsNoTracking().SingleAsync(x => x.Code == AitoGSM.GiaLap.TaoDuAnMau.ProjectCode)).ProjectId, linked);
         var setup = (await Ok(await (await Admin()).GetAsync($"/api/v1/projects/{p.ProjectId}/setup"))).EnumerateArray().ToList();
-        Assert.Equal(AitoMonitoring.GiaLap.LkModel.Loggers, setup.Count);
+        Assert.Equal(AitoGSM.GiaLap.LkModel.Loggers, setup.Count);
         Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
     }
 
@@ -363,7 +363,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
     public async Task CheckPhieuHieuChuan_LuuLamBangChung_MayChuTuTinhLai_KhongGhiTrungLap()
     {
         var a = await Admin();
-        var rows = GsLine.Select((x, i) => new AitoMonitoring.Domain.Engineering.SheetRow(x, GsMean[i])).ToList();
+        var rows = GsLine.Select((x, i) => new AitoGSM.Domain.Engineering.SheetRow(x, GsMean[i])).ToList();
         var good = new Dictionary<string, double> { ["G"] = -0.0893715, ["K"] = -0.03364106 };
         var typo = new Dictionary<string, double> { ["G"] = -0.0839715, ["K"] = -0.03364106 };
         PlanSensor S(string name, string ch, Dictionary<string, double> coef, PlanSheetCheck ck) => new(null, name, null, "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOSITER_LINEAR",

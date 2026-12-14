@@ -2,13 +2,13 @@ using System.Collections.Concurrent;
 using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 public sealed record HstRowIn(DateOnly Date, double H, double Y);
 public sealed record HstIn(List<HstRowIn> Rows, int HDegree = 4, int Harmonics = 2, bool TimeLinear = true, bool TimeLog = true, string? Name = null, string? Unit = null);
@@ -67,16 +67,16 @@ public sealed class ToolsRateLimiter
 /// <summary>
 /// Menu Tools CÔNG KHAI (chủ dự án 27/11/2026): ai có link đều dùng, không cần đăng nhập. Người dùng nhập số liệu → máy chủ giải → kết quả / báo cáo.
 /// KHÔNG lưu số liệu tính toán (tính xong trả về); chỉ đếm lượt dùng ẩn danh theo ngày/bài toán/bậc và lưu email người tự nguyện để lại.
-/// Miễn phí 3 bậc: VANG_LAI (không đăng nhập), EMAIL (để lại email – mã truy cập lưu bản băm), KHACH_HANG (tài khoản AitoMonitoring).
+/// Miễn phí 3 bậc: VANG_LAI (không đăng nhập), EMAIL (để lại email – mã truy cập lưu bản băm), KHACH_HANG (tài khoản AitoGSM).
 /// </summary>
 public static partial class ToolsEndpoints
 {
     public const string KeyHeader = "X-Tools-Key";
     public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 500, 80, 300, 30, false, true, 80);
     public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 5000, 600, 3000, 200, true, false, 600);
-    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoMonitoring", 20000, 5000, 20000, 1000, true, false, 20000);
-    public static string PromoText => Lx.T("Tạo miễn phí bởi AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331",
-        "Generated free by AitoMonitoring Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331");
+    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoGSM", 20000, 5000, 20000, 1000, true, false, 20000);
+    public static string PromoText => Lx.T("Tạo miễn phí bởi AitoGSM Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331",
+        "Generated free by AitoGSM Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331");
 
     /// <summary>Ngôn ngữ thông điệp theo yêu cầu: ?lang=en hoặc Accept-Language bắt đầu "en" (chủ dự án 28/11/2026). Đặt ĐẦU mỗi yêu cầu.</summary>
     private static void UseLang(HttpContext http)
@@ -90,7 +90,7 @@ public static partial class ToolsEndpoints
 
     private static ToolLimits Localized(ToolLimits l) => l with
     {
-        Label = l.Tier switch { "VANG_LAI" => Lx.T("Khách vãng lai", "Guest"), "EMAIL" => Lx.T("Đã để lại email", "Email registered"), _ => Lx.T("Khách hàng AitoMonitoring", "AitoMonitoring customer") },
+        Label = l.Tier switch { "VANG_LAI" => Lx.T("Khách vãng lai", "Guest"), "EMAIL" => Lx.T("Đã để lại email", "Email registered"), _ => Lx.T("Khách hàng AitoGSM", "AitoGSM customer") },
     };
 
     public static object[] Catalog => Lx.En ? CatalogEn : CatalogVi;
@@ -184,7 +184,7 @@ public static partial class ToolsEndpoints
                         doc = ToolReportBuilder.Settlement(SolveSettle(st), so, [.. st.Rows!.Select(x => new SettleRow(x.Date, x.S))], st.Name ?? "", now, promo); break;
                     default: throw new ToolException(Lx.T("Bài toán không hỗ trợ.", "Unsupported tool."));
                 }
-                var name = $"AitoMonitoring-Tools-{tool}-{now:yyyyMMdd-HHmm}";
+                var name = $"AitoGSM-Tools-{tool}-{now:yyyyMMdd-HHmm}";
                 return fmt switch
                 {
                     "docx" => Results.File(OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),

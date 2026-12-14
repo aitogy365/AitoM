@@ -114,8 +114,8 @@
           "en": "Repeat face-left/right, meteorological corrections, identical setups each cycle."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Lưới mặt bằng (bình sai phụ thuộc / tự do, phát hiện mốc dịch chuyển).",
-          "en": "AitoMonitoring: Tools › Horizontal network."
+          "vi": "Trong AitoGSM: Tools › Lưới mặt bằng (bình sai phụ thuộc / tự do, phát hiện mốc dịch chuyển).",
+          "en": "AitoGSM: Tools › Horizontal network."
         }
       ],
       "related": [
@@ -155,8 +155,8 @@
           "en": "Tilt from differential settlement."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Bồn chứa – độ nghiêng (vòng tròn tối ưu theo tọa độ), Tools › Lún công trình.",
-          "en": "AitoMonitoring: tank tilt and building settlement tools."
+          "vi": "Trong AitoGSM: Tools › Bồn chứa – độ nghiêng (vòng tròn tối ưu theo tọa độ), Tools › Lún công trình.",
+          "en": "AitoGSM: tank tilt and building settlement tools."
         }
       ],
       "related": [
@@ -285,8 +285,8 @@
           "en": "Local systems need ties to national control."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › GeoConvert (đổi bản vẽ CAD ↔ KML theo VN-2000, chọn KTT và múi).",
-          "en": "AitoMonitoring: GeoConvert."
+          "vi": "Trong AitoGSM: Tools › GeoConvert (đổi bản vẽ CAD ↔ KML theo VN-2000, chọn KTT và múi).",
+          "en": "AitoGSM: GeoConvert."
         }
       ],
       "related": [

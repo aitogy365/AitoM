@@ -1,14 +1,14 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Collector.Core.Mapping;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Collector.Core.Upload;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Contracts.Ingestion;
+using AitoGSM.Collector.Core.Mapping;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Upload;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Contracts.Ingestion;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core;
+namespace AitoGSM.Collector.Core;
 
 /// <summary>Adapter theo hãng (ICD-03 §2: Driver + Transport + Normalizer). Chỉ đọc; không quy đổi kỹ thuật.</summary>
 public interface IDeviceAdapter
@@ -213,7 +213,7 @@ public sealed class CollectorEngine(SpoolStore spool, IPlatformClient platform, 
         foreach (var (k, v) in AdapterStatus) snapshot[k] = v;
         snapshot["configRevision"] = Configuration?.ConfigRevision;
         snapshot["camera"] = Camera.CameraConnector.Snapshot(); // mạng con được phép cho camera (AitoCamera R04)
-        if (clock is AitoMonitoring.Collector.Core.Clock.ServerSyncedClock sc)
+        if (clock is AitoGSM.Collector.Core.Clock.ServerSyncedClock sc)
         {
             snapshot["clock"] = sc.Snapshot();
             if (sc.IsVerified && Math.Abs(sc.Offset.TotalSeconds) > 2)

@@ -1,4 +1,4 @@
-# AitoMonitoring – kiểm thử tự động cho mỗi lần đẩy mã/PR (ICD-08 §7: bằng chứng test; G0-GAP INF-02).
+# AitoGSM – kiểm thử tự động cho mỗi lần đẩy mã/PR (ICD-08 §7: bằng chứng test; G0-GAP INF-02).
 # PostgreSQL 18.7 + PostGIS 3.7.0 ghim CÙNG digest với VPS kiểm thử. Không dùng bí mật thật: mật khẩu chỉ cho container tạm.
 name: kiem-thu
 
@@ -52,18 +52,18 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restore
-        run: dotnet restore AitoMonitoring.slnx
+        run: dotnet restore AitoGSM.slnx
       - name: Build (cảnh báo = lỗi)
-        run: dotnet build AitoMonitoring.slnx -c Release --no-restore
+        run: dotnet build AitoGSM.slnx -c Release --no-restore
       - name: Kiểm tra migration khớp mô hình (không có thay đổi chưa sinh migration)
         run: |
           dotnet tool restore
           dotnet tool run dotnet-ef migrations has-pending-model-changes \
-            --project src/MayChu/AitoMonitoring.Infrastructure --startup-project src/MayChu/AitoMonitoring.Api \
+            --project src/MayChu/AitoGSM.Infrastructure --startup-project src/MayChu/AitoGSM.Api \
             --context AitoDbContext --configuration Release --no-build
       - name: Kiểm thử đơn vị + tích hợp (PostgreSQL thật)
         run: >
-          dotnet test AitoMonitoring.slnx -c Release --no-build
+          dotnet test AitoGSM.slnx -c Release --no-build
           --logger "trx;LogFilePrefix=ket-qua" --results-directory ket-qua-kiem-thu
       - name: Lưu bằng chứng kiểm thử
         if: always()

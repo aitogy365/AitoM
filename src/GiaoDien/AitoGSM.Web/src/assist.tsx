@@ -5,7 +5,7 @@ import { navPush, openDataPage, openOnMap, readProject } from './nav'
 import { advise, norm, search } from './assist-engine'
 
 /**
- * TRỢ LÝ AitoMonitoring – bản 3 (chủ dự án 29/11/2026: "trợ lý chạy theo con trỏ làm rối mắt; cần trợ lý thông minh hiểu mọi ngóc ngách,
+ * TRỢ LÝ AitoGSM – bản 3 (chủ dự án 29/11/2026: "trợ lý chạy theo con trỏ làm rối mắt; cần trợ lý thông minh hiểu mọi ngóc ngách,
  * luồng công việc, hiểu ý người dùng, điều hướng và hướng dẫn thao tác").
  * · Nút cố định gọn góc phải dưới (không chạy theo chuột, không bong bóng tự hiện). Ctrl + / mở nhanh.
  * · Khung hỏi–đáp: gõ câu tự nhiên (có dấu hay không dấu) → câu trả lời + các bước + nút "Mở màn hình" và "Chỉ cho tôi" (chỉ tay từng bước trên giao diện).
@@ -250,7 +250,7 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
       style={pos ? { left: pos.x, top: pos.y } : undefined}>
       <header onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
         title={T('Kéo để di chuyển khung Trợ lý', 'Drag to move the Assistant')}>
-        <img src="/tro-ly-64.png" alt="" width={22} height={22} /><b>{T('Trợ lý AitoMonitoring', 'AitoMonitoring Assistant')}</b>
+        <img src="/tro-ly-64.png" alt="" width={22} height={22} /><b>{T('Trợ lý AitoGSM', 'AitoGSM Assistant')}</b>
         <span className={'assist-mode' + (ai?.ai ? ' ai' : '')} title={ai?.ai ? T('Trả lời bằng AI (Claude)', 'Answers by AI (Claude)') : (ai?.reason ?? T('Bộ tri thức ngoại tuyến – miễn phí', 'Offline knowledge base – free'))}>{ai?.ai ? 'AI' : T('Ngoại tuyến', 'Offline')}</span>
         <button type="button" className="icon" aria-label={T('Đóng', 'Close')} onClick={() => setOpen(false)}>×</button>
       </header>

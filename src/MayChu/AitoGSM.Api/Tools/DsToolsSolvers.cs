@@ -1,10 +1,10 @@
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.DamSafe.Fem;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.DamSafe.Fem;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 public static partial class ToolsEndpoints
 {

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Thùng rác (QĐ chủ dự án 24/11/2026): mỗi lần Xóa một đối tượng là một mục; Khôi phục trong 30 ngày hoặc Xóa vĩnh viễn (AITOGY, tự sao lưu trước).

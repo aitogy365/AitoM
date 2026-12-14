@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 public sealed record LagPoint(int LagDays, double? R, int N);
 

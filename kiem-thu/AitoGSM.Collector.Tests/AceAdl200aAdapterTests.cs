@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters.Ace;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters.Ace;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>Đường RS-485 giả: ghi lại lệnh gửi, trả phản hồi theo kịch bản. Dữ liệu HƯ CẤU, không phải thiết bị thật.</summary>
 public sealed class FakeAceLink(Func<string, int, AceExchange> reply) : IAceLink
@@ -72,7 +72,7 @@ public sealed class AceAdl200aAdapterTests : IDisposable
         Assert.Equal(2, obs.Count); // kênh 2 tần số 0 = NO_SIGNAL; dòng của logger 5 không nhận
         Assert.Equal(("1", "frequency", "Hz", 2450.1), (obs[0].ChannelCode, obs[0].Dimension, obs[0].Unit, Math.Round(obs[0].Number!.Value, 6)));
         Assert.Equal(("1", "temperature", "°C"), (obs[1].ChannelCode, obs[1].Dimension, obs[1].Unit));
-        Assert.Equal(AitoMonitoring.Contracts.Devices.AceAdl200a.Convert(new(1, 5, default, 3000, "")).Value!.Value, obs[1].Number!.Value, 9); // cùng công thức với máy chủ
+        Assert.Equal(AitoGSM.Contracts.Devices.AceAdl200a.Convert(new(1, 5, default, 3000, "")).Value!.Value, obs[1].Number!.Value, 9); // cùng công thức với máy chủ
         Assert.All(obs, o => Assert.Equal((TimeBases.EdgeAssigned, mark), (o.TimeBasis, o.MeasuredAtUtc!.Value)));
         Assert.Equal(new DateTime(2026, 11, 26, 16, 0, 0), obs[0].DeviceLocalTime);
 

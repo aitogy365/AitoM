@@ -1,10 +1,10 @@
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record CreateDataloggerRequest(string Manufacturer, string ModelCode, string SerialNumber, string? FirmwareVersion);
 public sealed record CreateChannelRequest(string ChannelCode, string? SignalKind);

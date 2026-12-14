@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core.Adapters;
+namespace AitoGSM.Collector.Core.Adapters;
 
 /// <summary>Phiên của một kết nối thiết bị tự đẩy TCP. Serial = null khi chưa xác định được thiết bị đã đăng ký.</summary>
 public interface IPushSession

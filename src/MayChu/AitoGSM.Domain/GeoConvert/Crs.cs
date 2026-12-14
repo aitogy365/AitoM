@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.Domain.GeoConvert;
+namespace AitoGSM.Domain.GeoConvert;
 
 /// <summary>Trạng thái kiểm chứng tham số CRS (CRS-001, ICD CRSDefinition.verifiedStatus).</summary>
 public static class CrsVerified

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // G1-3 – Thực thể thiết bị, điểm quan trắc, lắp đặt và danh mục đơn vị.

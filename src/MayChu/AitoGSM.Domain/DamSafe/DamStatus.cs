@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.DamSafe;
+namespace AitoGSM.Domain.DamSafe;
 
 // =====================================================================================
 // AITODAM SAFETY (R09; R07.1–R07.6; R08 – chủ dự án duyệt 30/11/2026). Từ điển trạng thái DÙNG CHUNG xuyên 6 mô-đun (R08 P0-01, §05).

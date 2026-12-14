@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>Chạy Phase 2: 10 datalogger dây rung ảo (5 VW-RTU + 5 DCT20S), mỗi giây một nhịp; ghi kich-ban.json, dap-an.csv, lenh.csv, nhat-ky.txt.</summary>
 public static class ChayVw

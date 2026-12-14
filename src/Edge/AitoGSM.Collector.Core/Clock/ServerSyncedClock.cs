@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.Collector.Core.Clock;
+namespace AitoGSM.Collector.Core.Clock;
 
 /// <summary>
 /// Đồng hồ bộ thu hiệu chỉnh theo máy chủ (QĐ 25/11/2026 – đồng bộ thời gian là yêu cầu cốt lõi).

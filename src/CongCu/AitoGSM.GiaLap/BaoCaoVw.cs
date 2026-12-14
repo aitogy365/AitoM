@@ -3,7 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Báo cáo đối chiếu Phase 2 (dây rung): đáp án (mỗi kênh mỗi lần đo: Hz, °C đúng như thiết bị ảo đã gửi) ↔ máy chủ (số đọc gốc Hz/°C – mọi mẫu, và giá trị kỹ thuật
@@ -220,7 +220,7 @@ public static class BaoCaoVw
             <style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px;color:#1b2b33;background:#fff}h1{font-size:20px}table{border-collapse:collapse;margin:12px 0;font-size:13px}
             td,th{border:1px solid #cfd8dc;padding:4px 8px;text-align:right}td:first-child,th:first-child,td.l{text-align:left}.ok{color:#1b7f3b;font-weight:700}.ko{color:#c62828;font-weight:700}
             .big{font-size:22px;padding:8px 14px;display:inline-block;border-radius:8px}.big.ok{background:#e6f4ea}.big.ko{background:#fdecea}</style></head><body>
-            <h1>Báo cáo giả lập AitoMonitoring – Phase 2: 150 cảm biến dây rung (5 VW-RTU + 5 DCT20S)</h1>
+            <h1>Báo cáo giả lập AitoGSM – Phase 2: 150 cảm biến dây rung (5 VW-RTU + 5 DCT20S)</h1>
             <p>Thời gian chạy: {{E(L(start))}} → {{E(L(end))}} · chu kỳ 5 phút · lập lúc {{E(L(DateTimeOffset.Now))}}</p>
             <p class="big {{(pass ? "ok" : "ko")}}">KẾT LUẬN: {{(pass ? "ĐẠT" : "KHÔNG ĐẠT")}}</p>
             <h2>Tiêu chí</h2><table><tr><th>Tiêu chí</th><th>Kết quả</th><th>Chi tiết</th></tr>

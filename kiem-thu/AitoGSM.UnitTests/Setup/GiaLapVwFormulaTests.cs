@@ -1,8 +1,8 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using AitoGSM.GiaLap;
 
-namespace AitoMonitoring.UnitTests.Setup;
+namespace AitoGSM.UnitTests.Setup;
 
 /// <summary>
 /// Giả lập Phase 2 (chủ dự án duyệt 27/11/2026): 150 cảm biến dây rung khai đúng thư viện thiết lập (loại, đại lượng, đơn vị, công thức theo hãng, tên hệ số),

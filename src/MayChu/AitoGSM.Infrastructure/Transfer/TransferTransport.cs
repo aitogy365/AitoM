@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using FluentFTP;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using MimeKit;
 using Renci.SshNet;
 
-namespace AitoMonitoring.Infrastructure.Transfer;
+namespace AitoGSM.Infrastructure.Transfer;
 
 /// <summary>Lỗi truyền có thông điệp dễ hiểu (hiện ở nhật ký truyền).</summary>
 public sealed class TransferException(string message, Exception? inner = null) : Exception(message, inner);
@@ -81,8 +81,8 @@ public sealed class TransferTransport(IHttpClientFactory http, IConfiguration cf
                     break;
                 }
                 case "EMAIL":
-                    await MailAsync(d, $"[AitoMonitoring] Số liệu quan trắc {d.ProvinceCode}_{d.FacilityCode}",
-                        $"Kính gửi {d.Agency},\r\n\r\nĐính kèm số liệu quan trắc tự động của công trình {d.FacilityCode} ({files.Count} tệp, giờ GMT+7).\r\n\r\nAitoMonitoring – AITOGY",
+                    await MailAsync(d, $"[AitoGSM] Số liệu quan trắc {d.ProvinceCode}_{d.FacilityCode}",
+                        $"Kính gửi {d.Agency},\r\n\r\nĐính kèm số liệu quan trắc tự động của công trình {d.FacilityCode} ({files.Count} tệp, giờ GMT+7).\r\n\r\nAitoGSM – AITOGY",
                         files, ct);
                     break;
                 default: throw new TransferException($"Cách truyền không hỗ trợ: {d.Protocol}");
@@ -126,7 +126,7 @@ public sealed class TransferTransport(IHttpClientFactory http, IConfiguration cf
                     return $"Kết nối HTTPS được (chứng chỉ hợp lệ); máy chủ trả HTTP {(int)res.StatusCode} cho yêu cầu thử (không gửi số liệu).";
                 }
                 case "EMAIL":
-                    await MailAsync(d, "[AitoMonitoring] Thư thử kết nối", "Thư thử cấu hình gửi số liệu quan trắc – không kèm số liệu.", [], ct);
+                    await MailAsync(d, "[AitoGSM] Thư thử kết nối", "Thư thử cấu hình gửi số liệu quan trắc – không kèm số liệu.", [], ct);
                     return $"Đã gửi thư thử tới {d.EmailTo}.";
                 default: throw new TransferException($"Cách truyền không hỗ trợ: {d.Protocol}");
             }

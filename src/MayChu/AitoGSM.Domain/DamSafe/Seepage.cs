@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>Một kết quả số có trạng thái + lý do (null khi không tính được – không bao giờ 0 giả).</summary>
 public sealed record Calc<T>(T? Value, string Status, string? Reason = null) where T : struct

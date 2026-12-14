@@ -1,11 +1,11 @@
 using System.Data.Common;
 using System.Globalization;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 
-namespace AitoMonitoring.Infrastructure.Geo;
+namespace AitoGSM.Infrastructure.Geo;
 
 public sealed record CrsInfo(string Code, string Name, string? Datum, bool Geographic, bool Transformable, string? Reason, string Kind);
 

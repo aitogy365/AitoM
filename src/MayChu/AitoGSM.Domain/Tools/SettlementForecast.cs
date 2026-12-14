@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Một lần đo lún: ngày, độ lún S (mm, dương = lún xuống).</summary>
 public sealed record SettleRow(DateOnly Date, double S);
@@ -8,7 +8,7 @@ public sealed record SettleRow(DateOnly Date, double S);
 /// AsaokaStepDays: bước thời gian Δt của Asaoka (0 = tự chọn).
 /// </summary>
 /// <remarks>
-/// Asaoka R02 (QĐ Q-04, 28/11/2026 – dùng chung lõi <see cref="AitoMonitoring.Domain.Forecast.Asaoka"/>): AsaokaFrom = đầu cửa sổ Asaoka
+/// Asaoka R02 (QĐ Q-04, 28/11/2026 – dùng chung lõi <see cref="AitoGSM.Domain.Forecast.Asaoka"/>): AsaokaFrom = đầu cửa sổ Asaoka
 /// (giai đoạn giữ tải; trống = giữa chuỗi số liệu – giai đoạn cuối cố kết); AsaokaResample = cho phép nội suy tại nút thiếu (có cờ).
 /// </remarks>
 public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
@@ -83,8 +83,8 @@ public static class SettlementForecast
         var horizon = Math.Max(Dt(last.Date) * 2.5, Dt(last.Date) + 365);
         var methods = new List<SettleMethod>();
         var notes = new List<string>();
-        AitoMonitoring.Domain.Forecast.HyperbolicCurve.Fit? hyp = null;
-        AitoMonitoring.Domain.Forecast.AsaokaFit? asa = null; double asaTn = 0;
+        AitoGSM.Domain.Forecast.HyperbolicCurve.Fit? hyp = null;
+        AitoGSM.Domain.Forecast.AsaokaFit? asa = null; double asaTn = 0;
         double? terzCv = null, terzAmp = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
             Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
@@ -95,9 +95,9 @@ public static class SettlementForecast
         try
         {
             // lõi dùng chung với mô hình dự báo HYPERBOLIC (Forecast/HyperbolicCurve – hợp nhất 28/11/2026)
-            AitoMonitoring.Domain.Forecast.HyperbolicCurve.Fit hf;
-            try { hf = AitoMonitoring.Domain.Forecast.HyperbolicCurve.Solve(used.Select(r => (Dt(r.Date), r.S)), s0); }
-            catch (AitoMonitoring.Domain.Forecast.ForecastException e) { throw new ToolException(e.Message.TrimEnd('.')); }
+            AitoGSM.Domain.Forecast.HyperbolicCurve.Fit hf;
+            try { hf = AitoGSM.Domain.Forecast.HyperbolicCurve.Solve(used.Select(r => (Dt(r.Date), r.S)), s0); }
+            catch (AitoGSM.Domain.Forecast.ForecastException e) { throw new ToolException(e.Message.TrimEnd('.')); }
             double al = hf.A, be = hf.B; hyp = hf;
             var sult = hf.YInf;
             double F(double t) => hf.At(t);
@@ -113,18 +113,18 @@ public static class SettlementForecast
         var asaFrom = o.AsaokaFrom ?? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(span / 2.0));
         if (asaFrom < start || asaFrom >= last.Date) asaFrom = start;
         static DateTimeOffset Utc(DateOnly d) => new(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var obs = rows.Select(r => new AitoMonitoring.Domain.Forecast.ObsPoint(Utc(r.Date), r.S)).ToList();
+        var obs = rows.Select(r => new AitoGSM.Domain.Forecast.ObsPoint(Utc(r.Date), r.S)).ToList();
         var step = o.AsaokaStepDays;
         if (step <= 0)
         {
-            var sug = AitoMonitoring.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date));
+            var sug = AitoGSM.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date));
             step = sug.Count > 0 ? (int)Math.Round(sug[0].StepDays) : Math.Max(1, (int)Math.Round((last.Date.DayNumber - asaFrom.DayNumber) / 15.0));
         }
         List<XY> pairs = [];
         double? b0 = null, b1 = null, b1lo = null, b1hi = null; var resampled = 0; List<string> codes = [];
         try
         {
-            var fa = AitoMonitoring.Domain.Forecast.Asaoka.Fit(obs, Utc(asaFrom), Utc(last.Date), new AitoMonitoring.Domain.Forecast.AsaokaParams(step, Resample: o.AsaokaResample));
+            var fa = AitoGSM.Domain.Forecast.Asaoka.Fit(obs, Utc(asaFrom), Utc(last.Date), new AitoGSM.Domain.Forecast.AsaokaParams(step, Resample: o.AsaokaResample));
             pairs = [.. fa.Pairs.Select(q => new XY(q.SPrev, q.S))];
             b0 = fa.Beta0; b1 = fa.Beta1; b1lo = fa.Beta1Lo; b1hi = fa.Beta1Hi; resampled = fa.ResampledCount;
             codes = [.. fa.Warnings.Select(w => w.Code).Distinct()];
@@ -139,7 +139,7 @@ public static class SettlementForecast
             var hEnd = Math.Max(horizon, tnD + 1);
             var curve = Enumerable.Range(0, 121).Select(i => { var t = tnD + (hEnd - tnD) * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), F(t)); }).ToList();
             double? cv = o.DrainageM is { } h ? -4 * h * h * Math.Log(bb1) / (Math.PI * Math.PI * step) * 365.25 : null;
-            var t90 = AitoMonitoring.Domain.Forecast.Asaoka.TimeToRatio(fa, 0.9);
+            var t90 = AitoGSM.Domain.Forecast.Asaoka.TimeToRatio(fa, 0.9);
             var oneStepRmse = Math.Sqrt(fa.Pairs.Average(q => q.Residual * q.Residual));
             methods.Add(new SettleMethod("Asaoka", true, sult, fa.Ratio, cv, t90 is { } d9 ? DateOnly.FromDateTime(d9.UtcDateTime) : null, fa.R2, oneStepRmse,
                 Lx.T($"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step} ngày, cửa sổ từ {asaFrom:dd/MM/yyyy}: {fa.Pairs.Count} cặp" + (resampled > 0 ? $" ({resampled} nút NỘI SUY)" : " đo thật")
@@ -150,7 +150,7 @@ public static class SettlementForecast
                                : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)")),
                 curve) { Code = "ASAOKA" });
         }
-        catch (Exception e) when (e is ToolException or AitoMonitoring.Domain.Forecast.ForecastException)
+        catch (Exception e) when (e is ToolException or AitoGSM.Domain.Forecast.ForecastException)
         {
             methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message.TrimEnd('.')}.", $"Not applicable: {e.Message.TrimEnd('.')}."), []) { Code = "ASAOKA" });
         }
@@ -238,7 +238,7 @@ public static class SettlementForecast
         {
             DateOnly? th = hyp is { } h3 && h3.A > 0 && h3.B > 0 ? Day(start, h3.A * u / (h3.B * (1 - u))) : null;
             DateOnly? tz = terzCv is { } cv3 && hdrv > 0 ? Day(start, TvOf(u) * hdrv * hdrv / (cv3 / 365.25)) : null;
-            DateOnly? taa = asa is { } a5 && AitoMonitoring.Domain.Forecast.Asaoka.TimeToRatio(a5, u) is { } dd ? DateOnly.FromDateTime(dd.UtcDateTime) : null;
+            DateOnly? taa = asa is { } a5 && AitoGSM.Domain.Forecast.Asaoka.TimeToRatio(a5, u) is { } dd ? DateOnly.FromDateTime(dd.UtcDateTime) : null;
             return new SettleTimeToU(u, th, taa, tz);
         }).ToList();
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)

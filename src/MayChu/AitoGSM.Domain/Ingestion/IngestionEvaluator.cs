@@ -1,7 +1,7 @@
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Temporal;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Temporal;
 
-namespace AitoMonitoring.Domain.Ingestion;
+namespace AitoGSM.Domain.Ingestion;
 
 /// <summary>Nguồn tín hiệu đã đăng ký và phạm vi của nó (ICD-01 §2; DMD-R01 E-05: một nguồn – một dự án).</summary>
 public sealed record RegisteredSignalSource(Guid SignalSourceId, Guid SourceIdentityId, Guid ProjectId);

@@ -1,12 +1,12 @@
 using System.Text;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters.Geositer;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters.Geositer;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Geositer VW RTU – SL651 ASCII. Bản tin mẫu lấy NGUYÊN VĂN từ "Vibrating Wire RTU Parsing (EN).docx" của hãng (có CRC thật);

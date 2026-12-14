@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Setup;
+using AitoGSM.Domain.Setup;
 
-namespace AitoMonitoring.UnitTests.Setup;
+namespace AitoGSM.UnitTests.Setup;
 
 /// <summary>Danh mục «Dữ liệu đo» chủ dự án chốt 04/12/2026 (Desktop/test/tn.docx, 28 cặp – bổ sung 15:37) – đúng từng chữ và thứ tự, kể cả chữ hoa/thường tiếng Anh.</summary>
 public sealed class QuantityTermsTests
@@ -61,7 +61,7 @@ public sealed class QuantityTermsTests
         Assert.Equal("UPLIFT_PRESSURE", QuantityTerms.Effective("UPLIFT_PRESSURE", "VW_PIEZOMETER"));
         Assert.Equal("PORE_WATER_PRESSURE", QuantityTerms.Effective(null, "VW_PIEZOMETER"));
         Assert.Equal("PORE_WATER_PRESSURE", QuantityTerms.Effective("KHONG_CO", "VW_PIEZOMETER"));
-        foreach (var t in AitoMonitoring.Domain.Setup.SetupLibrary.SensorTypes)
+        foreach (var t in AitoGSM.Domain.Setup.SetupLibrary.SensorTypes)
             Assert.All(QuantityTerms.Suggest(t.Code), c => Assert.NotNull(QuantityTerms.Find(c)));
     }
 }

@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Dữ liệu huấn luyện: chuỗi mục tiêu Y và các chuỗi điều khiển (mực nước H, nhiệt độ T, tải, nước ngầm…) theo tên.

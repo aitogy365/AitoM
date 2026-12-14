@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AitoMonitoring.Domain.Gateway;
+using AitoGSM.Domain.Gateway;
 
-namespace AitoMonitoring.UnitTests.Gateway;
+namespace AitoGSM.UnitTests.Gateway;
 
 /// <summary>WECON H-AG R03: bản tin chung (schema 1.0 + thang đo), đổi Z-8AI ra mA/V, số thứ tự (T09/T10/T13).</summary>
 public sealed class GatewayEnvelopeTests

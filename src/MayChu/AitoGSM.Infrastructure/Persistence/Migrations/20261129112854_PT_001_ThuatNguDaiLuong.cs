@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace AitoMonitoring.Infrastructure.Persistence.Migrations
+namespace AitoGSM.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class PT_001_ThuatNguDaiLuong : Migration

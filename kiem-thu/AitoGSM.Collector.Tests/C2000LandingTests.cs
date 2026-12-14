@@ -1,10 +1,10 @@
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters.Huasi;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters.Huasi;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>Vùng nhận tệp C2000: chỉ lưu nguyên, không phân tích (hồ sơ bị khóa – chưa có CSV thật). Tệp HƯ CẤU.</summary>
 public sealed class C2000LandingTests : IDisposable

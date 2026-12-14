@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>Báo cáo 5 module phân tích – dự báo trong Tools (28/11/2026): dựng từ kết quả JSON của bài toán (không lưu).</summary>
 public static partial class ToolReportBuilder

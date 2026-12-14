@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // AITOCAMERA R04 (schema "cam", migration CAM_001 – chủ dự án duyệt 30/11/2026, Q1–Q8). CHỈ THÊM bảng – không đổi bảng cảm biến/số liệu.

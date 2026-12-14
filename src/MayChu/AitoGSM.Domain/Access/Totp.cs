@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace AitoMonitoring.Domain.Access;
+namespace AitoGSM.Domain.Access;
 
 /// <summary>
 /// TOTP theo RFC 6238 (HMAC-SHA1, 6 chữ số, bước 30 giây) – tương thích Google/Microsoft Authenticator.

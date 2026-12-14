@@ -10,7 +10,7 @@ rm -rf -- "/tmp/it-src-$h"; cp -r "/opt/aitomonitoring/src/$h" "$W"
 export AITO_TEST_CH=http://clickhouse:8123 AITO_TEST_CH_USER="$CLICKHOUSE_USER" AITO_TEST_CH_PASSWORD="$CLICKHOUSE_PASSWORD"
 export AITO_TEST_PG="Host=postgis;Port=5432;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
 cat > "$W/run-it.sh" <<EOS
-dotnet test kiem-thu/AitoMonitoring.IntegrationTests --filter '$f' --logger 'console;verbosity=normal' > /src/it.log 2>&1 || true
+dotnet test kiem-thu/AitoGSM.IntegrationTests --filter '$f' --logger 'console;verbosity=normal' > /src/it.log 2>&1 || true
 grep -E ' error |Exception:|Passed!|Failed!|^ *Failed ' /src/it.log | head -40
 echo "--- cuối nhật ký:"; tail -8 /src/it.log
 EOS

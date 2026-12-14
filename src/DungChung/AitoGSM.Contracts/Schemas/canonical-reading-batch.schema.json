@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.aitomonitoring.example/v1/canonical-reading-batch.schema.json",
-  "title": "AitoMonitoring canonical ingest batch v1.0.0 (design proposal)",
+  "title": "AitoGSM canonical ingest batch v1.0.0 (design proposal)",
   "type": "object",
   "additionalProperties": false,
   "required": [

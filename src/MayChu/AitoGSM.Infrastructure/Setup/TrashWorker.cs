@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Setup;
+namespace AitoGSM.Infrastructure.Setup;
 
 /// <summary>Mỗi 6 giờ: tự xóa vĩnh viễn mục quá 30 ngày trong Thùng rác (vẫn sao lưu trước; không sao lưu được thì bỏ qua, thử lại lượt sau).</summary>
 public sealed class TrashWorker(IServiceScopeFactory scopes, ILogger<TrashWorker> log) : BackgroundService

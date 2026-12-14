@@ -5,17 +5,17 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.TruyenDuLieu;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.Infrastructure.Transfer;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.TruyenDuLieu;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.Infrastructure.Transfer;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>Máy nhận giả thay máy chủ của Cục/Sở: ghi lại gói tin, có thể giả lập lỗi.</summary>
 public sealed class FakeAgency : ITransferTransport

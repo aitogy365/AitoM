@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core.Adapters;
+namespace AitoGSM.Collector.Core.Adapters;
 
 /// <summary>
 /// B2 (chủ dự án duyệt 26/11/2026): tự mở cổng nhận TCP cho thiết bị tự gửi (Geositer VW-RTU, Huasi DCT20S) THEO CẤU HÌNH TỪ WEBSITE –

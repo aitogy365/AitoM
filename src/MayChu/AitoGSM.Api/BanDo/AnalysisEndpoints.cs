@@ -3,14 +3,14 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace AitoMonitoring.Api.BanDo;
+namespace AitoGSM.Api.BanDo;
 
 public sealed record SnapshotRequest(DateTimeOffset? AsOfUtc, string QuantityCode, double[]? Bbox, string? QualityPolicy, int? PageSize);
 public sealed record CompareRequest(Guid PointIdA, Guid PointIdB, Guid? MeasurementIdA, Guid? MeasurementIdB, string? QuantityCode, DateTimeOffset? AsOfUtc, int? MaxSkewSeconds);
@@ -46,7 +46,7 @@ public static class AnalysisEndpoints
                               where m.ProjectId == projectId && m.PointId != null
                               select new { q.Code, q.Dimension, q.CanonicalUnit, PointId = m.PointId!.Value, m.MeasurementId }).ToListAsync(ct);
             var codeOf = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).ToDictionaryAsync(p => p.PointId, p => p.Code, ct);
-            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             rows = rows.Where(x => roles.Visible(x.MeasurementId)).ToList(); // bản đồ phân tích chọn theo giá trị kỹ thuật, không theo Hz/mA đầu vào
             var loc = (await located.ToListAsync(ct)).ToHashSet();
             return Results.Ok(rows.GroupBy(r => (r.Code, r.Dimension, r.CanonicalUnit)).OrderBy(x => x.Key.Code).Select(x => new

@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +12,7 @@ using MQTTnet;
 using MQTTnet.Client;
 using MQTTnet.Protocol;
 
-namespace AitoMonitoring.Infrastructure.Gateway;
+namespace AitoGSM.Infrastructure.Gateway;
 
 /// <summary>Cầu nối MQTT cho gateway (P1/P2). Bản "tắt" dùng khi chưa bật MQTT (Mqtt:Enabled=false) – HTTPS (P3/P4) vẫn chạy đủ.</summary>
 public interface IGatewayMqtt

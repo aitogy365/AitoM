@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Lỗi đầu vào / bài toán không giải được – thông điệp theo ngôn ngữ người dùng (Lx), hiển thị thẳng cho người dùng Tools.</summary>
 public sealed class ToolException(string message) : Exception(message);

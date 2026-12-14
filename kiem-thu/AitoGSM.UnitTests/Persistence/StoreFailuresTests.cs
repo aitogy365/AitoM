@@ -1,7 +1,7 @@
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Npgsql;
 
-namespace AitoMonitoring.UnitTests.Persistence;
+namespace AitoGSM.UnitTests.Persistence;
 
 /// <summary>Hồi quy lỗi phát hiện trên CI 23/11/2026: EF Core bọc lỗi kết nối → API trả 500 thay vì 503 (ICD08-T02).</summary>
 public class StoreFailuresTests

@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
 /// Máy tính tin cậy (chủ dự án quyết 24/11/2026): sau khi qua mật khẩu + mã MFA và chọn "tin cậy", trình duyệt đó chỉ cần mật khẩu.

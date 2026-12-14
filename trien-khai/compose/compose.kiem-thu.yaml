@@ -1,4 +1,4 @@
-# AitoMonitoring – môi trường KIỂM THỬ trên VPS (QĐ-ENV-R02, Phạm vi B – Đợt 1)
+# AitoGSM – môi trường KIỂM THỬ trên VPS (QĐ-ENV-R02, Phạm vi B – Đợt 1)
 # Vị trí trên VPS: /opt/aitomonitoring/kiem-thu/compose.yaml
 # Bí mật nằm trong .env cùng thư mục (quyền 600, KHÔNG đưa vào Git) – mẫu: trien-khai/mau-cau-hinh/kiem-thu.env.mau
 #
@@ -110,7 +110,7 @@ services:
 
   api:
     logging: *ghi-log
-    # Ứng dụng AitoMonitoring (G1). Image build trên VPS từ commit main (thẻ = commit). CHỈ gắn 127.0.0.1 –
+    # Ứng dụng AitoGSM (G1). Image build trên VPS từ commit main (thẻ = commit). CHỈ gắn 127.0.0.1 –
     # KHÔNG đưa ra tên miền thật khi chưa có quyết định (QĐ-ENV-R02 §3; QĐ-12).
     image: aitomonitoring/api:${API_TAG}
     restart: unless-stopped
@@ -163,7 +163,7 @@ services:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m
     healthcheck:
-      test: ["CMD", "dotnet", "AitoMonitoring.Api.dll", "kiem-tra-suc-khoe"]
+      test: ["CMD", "dotnet", "AitoGSM.Api.dll", "kiem-tra-suc-khoe"]
       interval: 60s
       timeout: 5s
       retries: 5
@@ -262,7 +262,7 @@ services:
     mem_limit: 192m
 
   # Dự án mẫu 5 LỖ KHOAN (chủ dự án 04/12/2026): 2 DCT20S ảo (25 cảm biến) gửi tới CÙNG máy thu thập GIA-LAP-DEMO, cùng cổng 5021
-  # (máy thu thập nhận DCT20S theo số serial). Dự án tạo trên VPS bằng: aito-gia-lap xuat-du-an-lo-khoan | AitoMonitoring.Api nhap-du-an -
+  # (máy thu thập nhận DCT20S theo số serial). Dự án tạo trên VPS bằng: aito-gia-lap xuat-du-an-lo-khoan | AitoGSM.Api nhap-du-an -
   mau-lk-thiet-bi:
     logging: *ghi-log
     profiles: ["mau"]

@@ -1,13 +1,13 @@
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Mapping;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Collector.Core.Upload;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Mapping;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Upload;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 public sealed class ManualClock(DateTimeOffset start) : TimeProvider
 {

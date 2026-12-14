@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dọn dẹp VPS AitoMonitoring – chạy tự động hằng ngày qua aito-don-dep.timer (chủ dự án duyệt 29/11/2026).
+# Dọn dẹp VPS AitoGSM – chạy tự động hằng ngày qua aito-don-dep.timer (chủ dự án duyệt 29/11/2026).
 # Không đụng dữ liệu CSDL, volume Docker, sao lưu (/var/backups/aitomonitoring), ảnh sdk/certbot/node.
 # $1 = "xem" (chỉ in danh sách) | "don" (in rồi xóa). Mặc định: xem.
 # Giữ: ảnh API đang chạy + 2 bản mới nhất khác; ảnh giả lập đang chạy; 3 thư mục mã nguồn và 3 gói /tmp/src-*.tgz mới nhất;

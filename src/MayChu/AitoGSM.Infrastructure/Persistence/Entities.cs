@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // Mô hình G1 – phần tối thiểu cho đường tiếp nhận (ICD-01 §2, ICD-02 §3, SQL REFERENCE).

@@ -5,7 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Tùy chọn đọc bảng (TAB-001). Cột tính từ 0. Encoding: "auto" | "utf-8" | "windows-1258" | "utf-16".</summary>
 public sealed record TableOptions(

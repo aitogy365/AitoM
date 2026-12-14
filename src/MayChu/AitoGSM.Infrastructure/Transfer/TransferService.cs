@@ -1,13 +1,13 @@
 using System.Text;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Transfer;
+namespace AitoGSM.Infrastructure.Transfer;
 
 public sealed record TransferRunResult(string Status, int Records, IReadOnlyList<string> Files, string? Error);
 

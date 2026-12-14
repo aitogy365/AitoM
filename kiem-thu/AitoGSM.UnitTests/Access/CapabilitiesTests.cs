@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Access;
+using AitoGSM.Domain.Access;
 
-namespace AitoMonitoring.UnitTests.Access;
+namespace AitoGSM.UnitTests.Access;
 
 /// <summary>Quyết định chủ dự án 23/11/2026 (HN-08): chỉ 2 loại quyền – AITOGY toàn quyền; khách hàng chỉ xem + tải dự án được cấp.</summary>
 public class CapabilitiesTests

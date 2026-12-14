@@ -3,18 +3,18 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.KyThuat;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Infrastructure.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.KyThuat;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Infrastructure.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// G3 – Engineering Engine đầu-cuối với PostgreSQL + ClickHouse THẬT. Hệ số/serial HƯ CẤU (không phải chứng chỉ thật):

@@ -1,4 +1,4 @@
-# AitoMonitoring API – image cho môi trường KIỂM THỬ (PDP §30.13 Docker Compose).
+# AitoGSM API – image cho môi trường KIỂM THỬ (PDP §30.13 Docker Compose).
 # Base image ghim digest (kiểm tra 23/11/2026): SDK 10.0.404 (khớp global.json), ASP.NET Core runtime 10.0.15,
 # Node 26.13.1 (khớp máy phát triển) chỉ dùng để build giao diện – không có trong image chạy.
 # Build từ thư mục gốc kho mã: docker build -f trien-khai/docker/api.Dockerfile -t aitomonitoring/api:<commit> .
@@ -6,21 +6,21 @@
 # Giao diện React/TypeScript (REQ-ARC-008) – build tĩnh, API phục vụ cùng tên miền.
 FROM node@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS web
 WORKDIR /web
-COPY src/GiaoDien/AitoMonitoring.Web/package.json src/GiaoDien/AitoMonitoring.Web/package-lock.json ./
+COPY src/GiaoDien/AitoGSM.Web/package.json src/GiaoDien/AitoGSM.Web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY src/GiaoDien/AitoMonitoring.Web/ ./
+COPY src/GiaoDien/AitoGSM.Web/ ./
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props AitoMonitoring.slnx ./
+COPY global.json Directory.Build.props Directory.Packages.props AitoGSM.slnx ./
 COPY src/ src/
 COPY co-so-du-lieu/ co-so-du-lieu/
-RUN dotnet restore src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj
-RUN dotnet publish src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
+RUN dotnet restore src/MayChu/AitoGSM.Api/AitoGSM.Api.csproj
+RUN dotnet publish src/MayChu/AitoGSM.Api/AitoGSM.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
 # Máy thu thập Windows – MỘT tệp aito-collector.exe tự chứa (29/11/2026): tải ở website (/tai-ve/aito-collector.exe), mở lên bấm Yes
 # là tự cài dịch vụ, tự chạy lại sau mất điện. Phát hành cùng mỗi lần triển khai → máy thu thập mới luôn nhận bản khớp máy chủ.
-RUN dotnet publish src/Edge/AitoMonitoring.Collector/AitoMonitoring.Collector.csproj -c Release -r win-x64 --self-contained     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o /collector
+RUN dotnet publish src/Edge/AitoGSM.Collector/AitoGSM.Collector.csproj -c Release -r win-x64 --self-contained     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o /collector
 
 FROM mcr.microsoft.com/dotnet/aspnet@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586
 WORKDIR /app
@@ -32,4 +32,4 @@ ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
 # Chạy bằng người dùng không phải root có sẵn trong image chính thức.
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "AitoMonitoring.Api.dll"]
+ENTRYPOINT ["dotnet", "AitoGSM.Api.dll"]

@@ -13,11 +13,11 @@ if (-not $laQuanTri) {
 }
 
 $repo = Split-Path -Parent $PSScriptRoot
-$duAn = Join-Path $repo 'src\Edge\AitoMonitoring.Collector\AitoMonitoring.Collector.csproj'
+$duAn = Join-Path $repo 'src\Edge\AitoGSM.Collector\AitoGSM.Collector.csproj'
 
 # 1. Dừng collector đang chạy (dịch vụ cũ, hoặc bản chạy tay 'dotnet run' / exe) để không tranh cổng COM và tệp kho đệm
 if (Get-Service aito-collector -ErrorAction SilentlyContinue) { Stop-Service aito-collector -Force -ErrorAction SilentlyContinue }
-Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'aito-collector.exe' -or ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -match 'AitoMonitoring\.Collector') } |
+Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'aito-collector.exe' -or ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -match 'AitoGSM\.Collector') } |
     ForEach-Object { Write-Host "Dừng tiến trình collector chạy tay (PID $($_.ProcessId))"; Stop-Process -Id $_.ProcessId -Force }
 Start-Sleep -Seconds 2
 

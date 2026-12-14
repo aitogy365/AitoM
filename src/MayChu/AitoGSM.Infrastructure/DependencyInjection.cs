@@ -1,11 +1,11 @@
-using AitoMonitoring.Domain.Ingestion;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Ingestion;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.Infrastructure;
+namespace AitoGSM.Infrastructure;
 
 public static class DependencyInjection
 {

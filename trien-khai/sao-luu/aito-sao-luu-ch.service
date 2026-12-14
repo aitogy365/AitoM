@@ -1,5 +1,5 @@
 [Unit]
-Description=AitoMonitoring – sao lưu ClickHouse theo tháng (G5-C)
+Description=AitoGSM – sao lưu ClickHouse theo tháng (G5-C)
 After=docker.service
 Requires=docker.service
 [Service]

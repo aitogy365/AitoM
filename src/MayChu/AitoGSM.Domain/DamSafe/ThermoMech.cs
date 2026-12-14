@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>
 /// NHIỆT – CƠ (R07.3 TC-01…TC-05) trên số đo. Tách: số đo · giá trị suy ra · mô hình. Biến dạng đo KHÔNG phải ứng suất (R08 P1-06):

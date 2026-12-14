@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 // =====================================================================================
 // Tools "Đập – hồ chứa" dùng lõi Dam Safe với số liệu nhập tay (chủ dự án 30/11/2026): một KHUÔN ĐẦU RA chung cho 5 thẻ

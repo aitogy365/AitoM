@@ -1,5 +1,5 @@
 [Unit]
-Description=AitoMonitoring – sao lưu ClickHouse hằng ngày 02:45 (sau PostgreSQL 02:30)
+Description=AitoGSM – sao lưu ClickHouse hằng ngày 02:45 (sau PostgreSQL 02:30)
 [Timer]
 OnCalendar=*-*-* 02:45:00
 Persistent=true

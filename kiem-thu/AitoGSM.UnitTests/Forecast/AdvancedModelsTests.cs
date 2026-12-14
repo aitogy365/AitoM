@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Forecast;
+using AitoGSM.Domain.Forecast;
 
-namespace AitoMonitoring.UnitTests.Forecast;
+namespace AitoGSM.UnitTests.Forecast;
 
 /// <summary>Học máy (GPR, Gradient Boosting, LSTM, GRU, Transformer), vật lý (thấm erfc, cố kết Terzaghi, công-xôn), lai, đường lún hố đào.</summary>
 public sealed class AdvancedModelsTests
@@ -33,7 +33,7 @@ public sealed class AdvancedModelsTests
         // tải bậc thang: 0 → 50 kPa (ngày 10) → 80 kPa (ngày 60); T = 150 ngày, m = 0,6 mm/kPa
         double P(int d) => d < 10 ? 0 : d < 60 ? 50 : 80;
         var load = Enumerable.Range(0, 500).Select(d => new ObsPoint(T0.AddDays(d + 0.5), P(d))).ToList();
-        double S(int d) => 0.6 * ((d > 10 ? 50 * AitoMonitoring.Domain.Tools.SettlementForecast.U((d - 10) / 150.0) : 0) + (d > 60 ? 30 * AitoMonitoring.Domain.Tools.SettlementForecast.U((d - 60) / 150.0) : 0));
+        double S(int d) => 0.6 * ((d > 10 ? 50 * AitoGSM.Domain.Tools.SettlementForecast.U((d - 10) / 150.0) : 0) + (d > 60 ? 30 * AitoGSM.Domain.Tools.SettlementForecast.U((d - 60) / 150.0) : 0));
         var y = Enumerable.Range(1, 160).Select(i => new ObsPoint(T0.AddDays(3 * i), S(3 * i))).ToList();
         var m = Physics.FitDiffusion(Physics.Consolidation, new SeriesSet(y, new Dictionary<string, IReadOnlyList<ObsPoint>> { ["LOAD"] = load }), T0.AddYears(5), "LOAD", 5);
         Assert.InRange(m.Coefficients.Single(c => c.Name.StartsWith("T")).Value, 140, 160);

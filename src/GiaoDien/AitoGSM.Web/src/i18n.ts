@@ -3,7 +3,7 @@ import type { Lang } from './api'
 
 // Giao diện song ngữ Việt/Anh (PDP §7; REQ-SYS-016). Chỉ dịch nhãn giao diện – không dịch dữ liệu gốc.
 const vi = {
-  appName: 'AitoMonitoring',
+  appName: 'AitoGSM',
   login: 'Đăng nhập', email: 'Email', password: 'Mật khẩu', signIn: 'Đăng nhập', signingIn: 'Đang đăng nhập…',
   loginFailed: 'Email hoặc mật khẩu không đúng, hoặc tài khoản đang bị khóa tạm thời.',
   logout: 'Đăng xuất', changePassword: 'Đổi mật khẩu', currentPassword: 'Mật khẩu hiện tại', newPassword: 'Mật khẩu mới',
@@ -113,7 +113,7 @@ export type Key = keyof typeof vi
 type Dict = Record<Key, string>
 
 const en: Dict = {
-  appName: 'AitoMonitoring',
+  appName: 'AitoGSM',
   login: 'Sign in', email: 'Email', password: 'Password', signIn: 'Sign in', signingIn: 'Signing in…',
   loginFailed: 'Incorrect email or password, or the account is temporarily locked.',
   logout: 'Sign out', changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password',

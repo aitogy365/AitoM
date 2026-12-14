@@ -1,6 +1,6 @@
 # Báo cáo AitoGeoConvert R02 – trạng thái triển khai
 
-AitoMonitoring / Tools · 29/11/2026 · người lập: Claude (bên triển khai)
+AitoGSM / Tools · 29/11/2026 · người lập: Claude (bên triển khai)
 
 > **Trạng thái: ĐANG HOÀN THIỆN – CHƯA đề nghị nghiệm thu (chưa phải READY_FOR_FINAL_REVIEW).**
 > Mã nguồn chạy được và đã tự kiểm thử trên máy phát triển. Còn các việc sau trước khi đề nghị nghiệm thu một lần:
@@ -14,7 +14,7 @@ AitoMonitoring / Tools · 29/11/2026 · người lập: Claude (bên triển kha
 ## Phần A – Tổng quan phiên bản và phạm vi
 
 **Vị trí.** Menu **Tools → thẻ "AitoGeoConvert – chuyển DWG, KML/KMZ, bảng tọa độ"** (`#/tools/geoconvert`).
-- Dùng tài khoản AitoMonitoring, có quyền theo dự án; không có đăng nhập riêng (FR-001).
+- Dùng tài khoản AitoGSM, có quyền theo dự án; không có đăng nhập riêng (FR-001).
 - Trang Tools công khai vẫn hiện thẻ này, nhưng phải đăng nhập mới dùng được (tệp được lưu tạm theo dự án).
 
 **Luồng chuyển đổi (FR-002).**
@@ -111,10 +111,10 @@ Mức: **IMPL** = đã cài đặt và có kiểm thử tự động đạt · *
 ## Phần C – Tệp thay đổi, triển khai, quay lui
 
 **Mã nguồn.**
-- `src/MayChu/AitoMonitoring.Domain/GeoConvert/`: `Geodesy.cs`, `Crs.cs`, `Planar.cs`, `datum-operations.json`.
-- `src/MayChu/AitoMonitoring.Infrastructure/GeoConvert/`: `CadTransformer`, `CadIO`, `Features`, `KmlIO`, `TableIO`, `GcSpec`, `GcCatalog`, `GcStorage`, `GcProcessor`, `GcService`, `GcWorker`.
+- `src/MayChu/AitoGSM.Domain/GeoConvert/`: `Geodesy.cs`, `Crs.cs`, `Planar.cs`, `datum-operations.json`.
+- `src/MayChu/AitoGSM.Infrastructure/GeoConvert/`: `CadTransformer`, `CadIO`, `Features`, `KmlIO`, `TableIO`, `GcSpec`, `GcCatalog`, `GcStorage`, `GcProcessor`, `GcService`, `GcWorker`.
 - `Persistence/EntitiesGeoConvert.cs` cùng migration `GC_001_AitoGeoConvert` (schema `gc`: `file`, `job`; chỉ cấp SELECT/INSERT/UPDATE cho aito_app).
-- `src/MayChu/AitoMonitoring.Api/Tools/GeoConvertEndpoints.cs`; `Program.cs` thêm chế độ `geoconvert-worker`.
+- `src/MayChu/AitoGSM.Api/Tools/GeoConvertEndpoints.cs`; `Program.cs` thêm chế độ `geoconvert-worker`.
 - Web: `pages/GeoConvertTool.tsx`, `pages/sha256.ts`, thẻ Tools, Trợ lý (`assist.tsx`), `styles.css`.
 - `trien-khai/compose/compose.kiem-thu.yaml`: thêm service `geoconvert-worker` (mem 1536 MB, 1,5 CPU) và thư mục `/var/lib/aitomonitoring/geoconvert`.
 - Gói mới: **ACadSharp 3.8.35** (MIT).

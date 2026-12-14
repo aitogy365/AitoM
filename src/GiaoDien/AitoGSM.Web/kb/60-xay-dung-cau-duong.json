@@ -40,8 +40,8 @@
           "en": "Tần suất dày (hằng ngày) khi đào và khi tháo dỡ thanh chống."
         },
         {
-          "vi": "Trong AitoMonitoring: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án.",
-          "en": "Trong AitoMonitoring: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án."
+          "vi": "Trong AitoGSM: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án.",
+          "en": "Trong AitoGSM: IPI cho tường vây, load cell/strain gauge thanh chống, mốc lún và đo nứt công trình lân cận cùng một dự án."
         }
       ],
       "related": [
@@ -77,8 +77,8 @@
           "en": "Nứt do lún lệch thường xiên 45° hướng về phía móng lún nhiều; nứt do co ngót – nhiệt thường thẳng đứng, đều."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc.",
-          "en": "Trong AitoMonitoring: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc."
+          "vi": "Trong AitoGSM: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc.",
+          "en": "Trong AitoGSM: Tools › Lún công trình tính mặt phẳng lún, độ nghiêng theo hai hướng và lún lệch giữa các mốc."
         }
       ],
       "related": [
@@ -116,8 +116,8 @@
           "en": "Vết nứt «sống» (tiếp tục mở rộng) nguy hiểm hơn vết nứt «chết» ổn định; nhiệt độ ngày đêm làm chiều rộng dao động – so sánh cùng giờ đo hoặc hiệu chỉnh nhiệt."
         },
         {
-          "vi": "Trong AitoMonitoring: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt».",
-          "en": "Trong AitoMonitoring: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt»."
+          "vi": "Trong AitoGSM: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt».",
+          "en": "Trong AitoGSM: cảm biến đo nứt dây rung, Dữ liệu đo «Chuyển vị khe nhiệt»."
         }
       ],
       "related": [
@@ -230,8 +230,8 @@
           "en": "Thời điểm làm kết cấu áo đường: khi độ cố kết đạt yêu cầu (thường ≥ 90 %) và lún dư còn lại nằm trong giới hạn cho phép – xác định bằng dự báo lún (Asaoka, hyperbol) từ số liệu bàn đo lún."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp.",
-          "en": "Trong AitoMonitoring: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp."
+          "vi": "Trong AitoGSM: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp.",
+          "en": "Trong AitoGSM: Tools › Lún nền đắp & dự báo cố kết; dự án mẫu 5 lỗ khoan minh họa piezometer và lún sâu dưới nền đắp."
         }
       ],
       "related": [

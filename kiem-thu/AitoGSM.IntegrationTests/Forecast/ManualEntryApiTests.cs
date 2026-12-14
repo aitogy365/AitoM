@@ -1,14 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.DuBao;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.DuBao;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.Forecast;
+namespace AitoGSM.IntegrationTests.Forecast;
 
 /// <summary>F3 nhập định kỳ + F4 kỳ đo (G1-DOT1/02 F3-1…F3-6, F4-1). Dữ liệu HƯ CẤU.</summary>
 public sealed class ManualEntryApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

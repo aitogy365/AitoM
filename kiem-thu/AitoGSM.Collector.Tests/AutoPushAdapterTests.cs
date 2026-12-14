@@ -1,13 +1,13 @@
 using System.Net;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Collector.Core.Upload;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Upload;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>B2 (duyệt 26/11/2026): cổng nhận TCP của VW-RTU / DCT20S tự mở theo cấu hình từ website. Dữ liệu HƯ CẤU.</summary>
 public sealed class AutoPushAdapterTests : IDisposable

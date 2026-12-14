@@ -1,8 +1,8 @@
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
 
-namespace AitoMonitoring.Api;
+namespace AitoGSM.Api;
 
 /// <summary>
 /// Mọi endpoint: lỗi kho bền không sẵn sàng → 503 Problem Details (ICD-08 §2 DURABLE_STORE_UNAVAILABLE),

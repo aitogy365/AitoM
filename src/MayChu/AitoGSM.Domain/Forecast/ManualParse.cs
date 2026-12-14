@@ -1,7 +1,7 @@
 using System.Globalization;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Đọc số và ngày giờ của bảng nhập tay / Excel mẫu Việt Nam (F3; Asaoka ICD §8; ST §7):

@@ -1,8 +1,8 @@
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Collector.Core.Upload;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Upload;
 
-namespace AitoMonitoring.Collector;
+namespace AitoGSM.Collector;
 
 /// <summary>Dịch vụ nền chạy <see cref="CollectorEngine"/> cùng các adapter đã bật.</summary>
 public sealed class CollectorHost(SpoolStore spool, IPlatformClient platform, CollectorOptions options, TimeProvider clock,

@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Báo cáo khoa học "Dự báo lún cố kết" (30/11/2026): đủ mục, bảng, 4 đồ thị; hệ số khớp lời giải đúng; mốc dự báo và thời điểm đạt U nhất quán.</summary>
 public sealed class SettlementReportTests

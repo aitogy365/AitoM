@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Forecast;
+using AitoGSM.Domain.Forecast;
 
-namespace AitoMonitoring.UnitTests.Forecast;
+namespace AitoGSM.UnitTests.Forecast;
 
 /// <summary>
 /// Asaoka R02 – bộ nghiệm tham chiếu TC01–TC04 (G1-DOT1/02_VALIDATION_PLAN §1). Không sửa ca kiểm thử để che lỗi.

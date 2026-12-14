@@ -1,13 +1,13 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Alarms;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.Api.CanhBao;
+namespace AitoGSM.Api.CanhBao;
 
 public sealed record CreateRuleRequest(Guid MeasurementId, List<ThresholdLevel> Levels, DateTimeOffset? EffectiveFrom, string? Phase, string? SourceDocument, string? Note);
 public sealed record RuleDto(Guid RuleId, Guid RuleKey, int Revision, Guid MeasurementId, string MeasurementCode, string Unit, string? Phase, IReadOnlyList<ThresholdLevel> Levels,

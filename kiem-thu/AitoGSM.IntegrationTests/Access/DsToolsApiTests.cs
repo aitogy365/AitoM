@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
 /// Tools – lõi Dam Safe với số liệu nhập tay (chủ dự án 30/11/2026): HST-2, Thấm & đẩy nổi, Ổn định trọng lực + nêm vai, Khe & biến dạng nhiệt + bất thường,

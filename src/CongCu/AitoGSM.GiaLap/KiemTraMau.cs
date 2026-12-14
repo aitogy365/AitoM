@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// kiem-tra-mau: đối chiếu số liệu dự án mẫu trên website với đáp án (mô hình tất định – không cần tệp đáp án):

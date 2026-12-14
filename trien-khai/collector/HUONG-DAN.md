@@ -1,8 +1,8 @@
 # Hướng dẫn cài đặt và vận hành aito-collector
 
-Collector thu dữ liệu từ datalogger, **lưu bền tại chỗ** rồi gửi về AitoMonitoring qua HTTPS. Mất mạng vẫn thu và lưu; có mạng lại thì gửi bù đúng thứ tự, không trùng.
+Collector thu dữ liệu từ datalogger, **lưu bền tại chỗ** rồi gửi về AitoGSM qua HTTPS. Mất mạng vẫn thu và lưu; có mạng lại thì gửi bù đúng thứ tự, không trùng.
 
-## 1. Khai báo trên AitoMonitoring (Menu 05 – Trạm & Thiết bị)
+## 1. Khai báo trên AitoGSM (Menu 05 – Trạm & Thiết bị)
 1. **Trạm**: thêm trạm cho dự án.
 2. **Thiết bị**: "Khai báo thiết bị" → chọn hồ sơ (Seneca Z-8AI / Huasi DCT20S / Geositer VW-RTU / Huasi C2000) → nhập **số serial**:
    - Seneca: số serial ghi trên nhãn (MachineID không dùng làm serial).
@@ -21,7 +21,7 @@ Collector thu dữ liệu từ datalogger, **lưu bền tại chỗ** rồi gử
 ```bash
 sudo useradd --system --home /opt/aito-collector aito-collector
 sudo mkdir -p /opt/aito-collector /etc/aito-collector /var/lib/aito-collector
-# chép bản build: dotnet publish src/Edge/AitoMonitoring.Collector -c Release -r linux-x64 --self-contained -o /opt/aito-collector
+# chép bản build: dotnet publish src/Edge/AitoGSM.Collector -c Release -r linux-x64 --self-contained -o /opt/aito-collector
 sudo cp appsettings.mau.json /opt/aito-collector/appsettings.json      # bật/tắt adapter cần dùng
 sudo chown -R aito-collector: /var/lib/aito-collector /etc/aito-collector # khóa máy tự sinh ở /etc/aito-collector/token lần chạy đầu (quyền 600)
 sudo usermod -aG dialout aito-collector                                # quyền cổng USB-RS485

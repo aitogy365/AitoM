@@ -1,13 +1,13 @@
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.ThietLap;
+namespace AitoGSM.Api.ThietLap;
 
 public sealed record AddDataloggerRequest(string ProfileCode, string Serial, string StationName, int? Channels, ConnectionInput? Connection = null);
 

@@ -1,7 +1,7 @@
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>Chu kỳ đo + múi giờ dự án của một phép đo – căn cứ chọn "giá trị tại mốc" (QĐ 25/11/2026).</summary>
 public sealed record MarkSpec(int PeriodSeconds, TimeZoneInfo Zone)

@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Ingestion;
-using AitoMonitoring.Domain.Temporal;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Ingestion;
+using AitoGSM.Domain.Temporal;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.Infrastructure.Ingestion;
+namespace AitoGSM.Infrastructure.Ingestion;
 
 public enum IngestionResultKind
 {

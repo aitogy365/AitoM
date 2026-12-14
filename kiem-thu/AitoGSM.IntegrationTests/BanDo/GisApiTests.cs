@@ -2,14 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.BanDo;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.BanDo;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
 
-namespace AitoMonitoring.IntegrationTests.BanDo;
+namespace AitoGSM.IntegrationTests.BanDo;
 
 /// <summary>
 /// GIS-W1 – nền dữ liệu không gian + API bản đồ (GIS R01/R03/R05; TC-15/16, ICD07-T07). Dữ liệu và tọa độ HƯ CẤU.

@@ -1,8 +1,8 @@
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Contracts.Ingestion;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Contracts.Ingestion;
 
-namespace AitoMonitoring.Collector.Core.Mapping;
+namespace AitoGSM.Collector.Core.Mapping;
 
 /// <summary>
 /// Ánh xạ giá trị nguồn → (SignalSource, Measurement) theo cấu hình máy chủ và thời điểm đo (ICD-01 §5; ICD03-T04).

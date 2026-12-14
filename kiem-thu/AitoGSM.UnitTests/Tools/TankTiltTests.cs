@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>
 /// Thẻ 2 API 653 – độ nghiêng và lồi lõm thân bồn/tháp từ tọa độ các vòng (chủ dự án 04/12/2026). Bồn giả định có đáp án:

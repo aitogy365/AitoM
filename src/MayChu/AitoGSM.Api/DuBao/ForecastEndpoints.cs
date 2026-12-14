@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Forecast;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Forecast;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DuBao;
+namespace AitoGSM.Api.DuBao;
 
 public sealed record DecisionBody(string? Note);
 public sealed record RunBody(double HorizonDays);
@@ -106,15 +106,15 @@ public static class ForecastEndpoints
             var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == r.ProjectId, ct);
             var customer = await db.Customers.AsNoTracking().Where(c => c.CustomerId == project.CustomerId).Select(c => c.Name).SingleOrDefaultAsync(ct);
             var (mc, pc) = await Codes(db, m.MeasurementId, ct);
-            AitoMonitoring.Domain.Tools.Lx.En = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
-            var doc = m.Algorithm == "ASAOKA" ? AitoMonitoring.Infrastructure.BaoCao.ForecastReportBuilder.Asaoka(project, customer, m, r, mc ?? "", pc, clock.GetUtcNow())
-                : AitoMonitoring.Infrastructure.BaoCao.ForecastReportBuilder.Generic(project, customer, m, r, mc ?? "", pc, clock.GetUtcNow());
+            AitoGSM.Domain.Tools.Lx.En = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+            var doc = m.Algorithm == "ASAOKA" ? AitoGSM.Infrastructure.BaoCao.ForecastReportBuilder.Asaoka(project, customer, m, r, mc ?? "", pc, clock.GetUtcNow())
+                : AitoGSM.Infrastructure.BaoCao.ForecastReportBuilder.Generic(project, customer, m, r, mc ?? "", pc, clock.GetUtcNow());
             var name = $"du-bao-{m.Algorithm.ToLowerInvariant()}_{project.Code}_{pc ?? mc}_{r.CreatedAt:yyyyMMdd-HHmm}";
             return (format ?? "pdf").ToLowerInvariant() switch
             {
-                "docx" => Results.File(AitoMonitoring.Infrastructure.BaoCao.OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),
-                "xlsx" => Results.File(AitoMonitoring.Infrastructure.BaoCao.OfficeReportRenderer.Xlsx(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
-                _ => Results.File(AitoMonitoring.Infrastructure.BaoCao.PdfReportRenderer.Render(doc, false, true, true), "application/pdf", name + ".pdf"),
+                "docx" => Results.File(AitoGSM.Infrastructure.BaoCao.OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),
+                "xlsx" => Results.File(AitoGSM.Infrastructure.BaoCao.OfficeReportRenderer.Xlsx(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
+                _ => Results.File(AitoGSM.Infrastructure.BaoCao.PdfReportRenderer.Render(doc, false, true, true), "application/pdf", name + ".pdf"),
             };
         });
         return app;
@@ -138,7 +138,7 @@ public static class ForecastEndpoints
         try { return await f(); }
         catch (ForecastException e) when (e.Code == "NOT_FOUND") { return ApiProblem.NotFound(http); }
         catch (ForecastException e) { return ApiProblem.Of(http, 422, e.Code, e.Message); }
-        catch (AitoMonitoring.Domain.Tools.ToolException e) { return ApiProblem.Of(http, 422, "MODEL_NOT_APPLICABLE", e.Message); }
+        catch (AitoGSM.Domain.Tools.ToolException e) { return ApiProblem.Of(http, 422, "MODEL_NOT_APPLICABLE", e.Message); }
     }
 
     private static async Task<(string? M, string? P)> Codes(AitoDbContext db, Guid measurementId, CancellationToken ct)

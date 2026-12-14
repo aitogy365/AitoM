@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Ingestion;
+using AitoGSM.Domain.Ingestion;
 
-namespace AitoMonitoring.UnitTests.Ingestion;
+namespace AitoGSM.UnitTests.Ingestion;
 
 /// <summary>ICD-04 §6: lùi thời gian thử lại theo hàm mũ có trần và nhiễu.</summary>
 public class RetryPolicyTests

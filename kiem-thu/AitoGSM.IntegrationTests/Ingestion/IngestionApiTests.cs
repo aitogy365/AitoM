@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.Ingestion;
+namespace AitoGSM.IntegrationTests.Ingestion;
 
 /// <summary>
 /// POST /api/v1/ingestion/batches với PostgreSQL thật – ICD-04 §4, ICD-02 §5. Tên test gắn mã ca ICD.

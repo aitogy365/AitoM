@@ -2,14 +2,14 @@ using System.Globalization;
 using System.IO.Ports;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Clock;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Contracts.Devices;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Clock;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Contracts.Devices;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core.Adapters.Ace;
+namespace AitoGSM.Collector.Core.Adapters.Ace;
 
 /// <summary>Kết quả một lần gửi lệnh ASCII và gom phản hồi trên một đường RS-485.</summary>
 public sealed record AceExchange(IReadOnlyList<string> Lines, int Ms, int Bytes, string? ErrorCode = null, string? Error = null);

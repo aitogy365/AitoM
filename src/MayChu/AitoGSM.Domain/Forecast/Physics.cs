@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Mô hình vật lý tối giản có tham số hiệu chỉnh theo số liệu ("hộp xám" – SP M07, ST M08, A07) và mô hình lai (SP M08, ST M09):

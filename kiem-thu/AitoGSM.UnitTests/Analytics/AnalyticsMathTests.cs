@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Analytics;
+using AitoGSM.Domain.Analytics;
 
-namespace AitoMonitoring.UnitTests.Analytics;
+namespace AitoGSM.UnitTests.Analytics;
 
 /// <summary>ANA-R01: đối chiếu 19 ca tham chiếu Python (04_KiemThu/test_analytics_reference.py) + ca bổ sung. Dữ liệu GIẢ LẬP.</summary>
 public sealed class AnalyticsMathTests

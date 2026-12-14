@@ -1,12 +1,12 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.Devices;
+namespace AitoGSM.IntegrationTests.Devices;
 
 /// <summary>
 /// G1-3: bất biến thực thể và lịch sử theo ICD-R01-01 §5, kiểm chứng ở MỨC CSDL thật (không chỉ ở mã C#).

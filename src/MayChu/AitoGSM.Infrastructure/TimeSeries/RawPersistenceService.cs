@@ -1,10 +1,10 @@
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 public sealed record OutboxRunResult(int Claimed, int Done, int Retried, int Failed);
 public sealed record ReconcileResult(int BatchesChecked, int BatchesRepaired, long SamplesInserted);

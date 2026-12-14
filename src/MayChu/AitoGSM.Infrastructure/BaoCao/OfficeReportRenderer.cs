@@ -5,9 +5,9 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using W = DocumentFormat.OpenXml.Wordprocessing;
-using RS = AitoMonitoring.Infrastructure.BaoCao.ReportStyle;
+using RS = AitoGSM.Infrastructure.BaoCao.ReportStyle;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// Xuất Word (.docx) và Excel (.xlsx) từ CÙNG ReportDocument (REP-B5-003/004).
@@ -34,7 +34,7 @@ public static class OfficeReportRenderer
             body.Append(Para(d.TemplateTitle, "Title"));
             body.Append(Para($"{d.ProjectCode} – {d.ProjectName}", "Subtitle"));
             if (d.CustomerName is { } cn) body.Append(Para(cn));
-            body.Append(Para(d.Tool ? $"{d.L("Kết quả tính toán · lập lúc", "Calculation results · generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoMonitoring Tools"
+            body.Append(Para(d.Tool ? $"{d.L("Kết quả tính toán · lập lúc", "Calculation results · generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoGSM Tools"
                 : $"{d.Period.Label} · Dữ liệu chốt đến {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
             if (d.Promo is { } promo) body.Append(Para(promo, null, bold: true));
             foreach (var w in d.Warnings) body.Append(Para(w, null, italic: true));
@@ -184,7 +184,7 @@ public static class OfficeReportRenderer
         return t;
     }
 
-    /// <summary>Đầu trang: dự án (trái, đậm) · mã báo cáo + kỳ (phải, Roboto Mono). Chân trang: AitoMonitoring • lúc lập | Trang i / n.</summary>
+    /// <summary>Đầu trang: dự án (trái, đậm) · mã báo cáo + kỳ (phải, Roboto Mono). Chân trang: AitoGSM • lúc lập | Trang i / n.</summary>
     private static (string Header, string Footer) HeaderFooter(MainDocumentPart main, ReportDocument d)
     {
         var right = RS.Twip(21.0 - 2 * RS.MarginLrCm);
@@ -195,13 +195,13 @@ public static class OfficeReportRenderer
         W.Run Tab() => new(new W.TabChar());
         var hp = main.AddNewPart<HeaderPart>();
         var hl = Line();
-        hl.Append(R(d.Tool ? $"AitoMonitoring Tools  /  {d.ProjectName}" : $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}", bold: true, color: RS.Ink), Tab(),
+        hl.Append(R(d.Tool ? $"AitoGSM Tools  /  {d.ProjectName}" : $"AitoGSM  /  {d.ProjectCode} — {d.ProjectName}", bold: true, color: RS.Ink), Tab(),
             R(d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}", mono: true));
         hp.Header = new W.Header(hl);
         var fp = main.AddNewPart<FooterPart>();
         var fl = Line();
-        var footText = d.Tool ? $"AitoMonitoring Tools • {d.L("lập", "generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
-            : $"AitoMonitoring • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành";
+        var footText = d.Tool ? $"AitoGSM Tools • {d.L("lập", "generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
+            : $"AitoGSM • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành";
         fl.Append(R(footText, size: RS.Footer), Tab(), R(d.L("Trang ", "Page "), size: RS.Footer),
             new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " PAGE " }, R(" / ", size: RS.Footer), new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " NUMPAGES " });
         fp.Footer = new W.Footer(fl);

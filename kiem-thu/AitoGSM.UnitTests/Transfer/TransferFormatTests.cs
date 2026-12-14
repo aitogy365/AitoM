@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Infrastructure.Transfer;
+using AitoGSM.Infrastructure.Transfer;
 
-namespace AitoMonitoring.UnitTests.Transfer;
+namespace AitoGSM.UnitTests.Transfer;
 
 /// <summary>Định dạng truyền dữ liệu theo TT 17/2021/TT-BTNMT Phụ lục III II.4–II.5 (ví dụ trong văn bản: nhà máy bia Heineken, HCM).</summary>
 public sealed class TransferFormatTests

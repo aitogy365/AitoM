@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.GiaLap;
+using AitoGSM.GiaLap;
 
-// aito-gia-lap – giả lập thiết bị cho AitoMonitoring (Phase 1: 30 cảm biến Seneca Z-8AI qua Ethernet/Modbus TCP, chủ dự án duyệt 26/11/2026).
+// aito-gia-lap – giả lập thiết bị cho AitoGSM (Phase 1: 30 cảm biến Seneca Z-8AI qua Ethernet/Modbus TCP, chủ dự án duyệt 26/11/2026).
 //   tao-du-an  : tạo dự án "GIẢ LẬP – Z-8AI (Phase 1)" trên website (đăng nhập quản trị)
 //   chay       : chạy 4 Z-8AI ảo (mặc định 8 giờ) – máy thu thập thật đọc qua Modbus TCP
 //   bao-cao    : đối chiếu đáp án với số liệu trên máy chủ → bao-cao.html + bao-cao.csv (ĐẠT / KHÔNG ĐẠT) – lần chạy mới nhất, Phase 1 hoặc Phase 2
@@ -56,7 +56,7 @@ catch (Exception e) when (e is InvalidOperationException or HttpRequestException
     return 2;
 }
 
-namespace AitoMonitoring.GiaLap
+namespace AitoGSM.GiaLap
 {
     public sealed record Options(string Command, Uri Server, string Dir, string ModbusHost, int ModbusPort, double Hours, string? Run, int? PortArg = null)
     {
@@ -73,7 +73,7 @@ namespace AitoMonitoring.GiaLap
         public static string DefaultDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "aito-gia-lap");
 
         public const string Help = """
-            aito-gia-lap – giả lập thiết bị cho AitoMonitoring
+            aito-gia-lap – giả lập thiết bị cho AitoGSM
 
             Phase 1 – 30 cảm biến Seneca Z-8AI (Modbus TCP):
               aito-gia-lap tao-du-an    [--may-chu https://monitoring.aitogy.vn] [--cong 5502]
@@ -86,7 +86,7 @@ namespace AitoMonitoring.GiaLap
               aito-gia-lap kiem-tra-mau  [--may-chu …]
               aito-gia-lap demo-thiet-bi [--dia-chi demo-collector] [--cong 5021] [--bat-dau 2026-01-27] [--toc-do 2] [--du-an thac-bac|lo-khoan]   (trên VPS)
             Dự án mẫu 5 lỗ khoan (25 cảm biến dây rung, lịch sử từ 01/09/2026 + mỗi giờ):
-              aito-gia-lap xuat-du-an-lo-khoan [--bat-dau 2026-09-01]   (in gói nhập cho "AitoMonitoring.Api nhap-du-an -")
+              aito-gia-lap xuat-du-an-lo-khoan [--bat-dau 2026-09-01]   (in gói nhập cho "AitoGSM.Api nhap-du-an -")
             Chung:
               aito-gia-lap bao-cao      [--lan <thư mục lần chạy>]   (mặc định: lần chạy mới nhất)
 

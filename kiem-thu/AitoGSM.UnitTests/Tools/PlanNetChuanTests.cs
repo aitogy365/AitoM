@@ -1,8 +1,8 @@
 using System.Globalization;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 using Xunit.Abstractions;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>
 /// Chế độ CHUẨN của bình sai (chủ dự án 11/12/2026: "cập nhật toàn bộ lõi Bình sai để đáp ứng đúng – đầy đủ theo chuẩn quốc tế và Việt Nam";

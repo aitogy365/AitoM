@@ -1,10 +1,10 @@
 using System.IO.Ports;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Discovery;
+namespace AitoGSM.Collector.Core.Discovery;
 
 /// <summary>Một thiết bị Modbus RTU tìm thấy khi dò (chỉ đọc 40001–40002, và 40062 nếu là Z-8AI).</summary>
 public sealed record DiscoveredDevice(

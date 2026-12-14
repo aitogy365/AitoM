@@ -6,7 +6,7 @@ import { pal } from '../palette'
 /**
  * AitoGeoConvert R02 (chủ dự án 29/11/2026 – "lập trình module mới và để vào phần Tools").
  * MỘT màn hình (UX-001): 1 Chọn tệp → 2 Hệ tọa độ → 3 Hình học & cao độ → 4 Xem trước → 5 Chuyển đổi → 6 Tải xuống.
- * Không tự đoán hệ tọa độ (FR-004); mục chưa chắc chắn phải xác nhận trước khi chạy. Dùng tài khoản AitoMonitoring (FR-001), không đăng nhập riêng.
+ * Không tự đoán hệ tọa độ (FR-004); mục chưa chắc chắn phải xác nhận trước khi chạy. Dùng tài khoản AitoGSM (FR-001), không đăng nhập riêng.
  * Tệp có từ điển vi/en riêng (khai trong scripts/kiem-chuyen-ngu.mjs).
  */
 type Lang = 'vi' | 'en'

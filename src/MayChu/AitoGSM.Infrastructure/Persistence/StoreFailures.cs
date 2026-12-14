@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Nhận diện lỗi "kho bền không sẵn sàng" (ICD-08 DURABLE_STORE_UNAVAILABLE → 503).

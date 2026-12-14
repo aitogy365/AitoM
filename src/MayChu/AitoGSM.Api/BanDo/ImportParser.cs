@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace AitoMonitoring.Api.BanDo;
+namespace AitoGSM.Api.BanDo;
 
 /// <summary>
 /// Đọc tệp vị trí (GIS-R03 SRS-017…027). Không đoán: thiếu cột/giá trị sai → lỗi từng dòng; tọa độ dùng dấu chấm thập phân.

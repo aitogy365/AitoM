@@ -1,5 +1,5 @@
 #!/bin/bash
-# AitoMonitoring – sao lưu ClickHouse (số đo thô + kết quả kỹ thuật) – G5-C, chủ dự án duyệt 25/11/2026 (Q-G5-02, Q-G5-03).
+# AitoGSM – sao lưu ClickHouse (số đo thô + kết quả kỹ thuật) – G5-C, chủ dự án duyệt 25/11/2026 (Q-G5-02, Q-G5-03).
 # Theo PHÂN VÙNG THÁNG: tháng nào có thay đổi (gửi bù, tính lại) mới xuất lại → không sao lưu toàn bộ mỗi ngày (SANFR §16).
 # Kho tháng (ch/<bảng>/<tháng>.native.gz) GIỮ LÂU DÀI – cũng là bản lưu trữ trước khi xóa số liệu quá 12 tháng (Q-G5-03).
 # Mỗi tệp được ClickHouse ĐẾM LẠI số dòng ngay trong tệp vừa xuất; bảng kê manifest-<thời điểm>.tsv ghi (bảng, tháng, số dòng, SHA-256).

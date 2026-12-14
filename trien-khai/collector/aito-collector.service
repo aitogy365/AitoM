@@ -1,6 +1,6 @@
 # Dịch vụ systemd cho aito-collector (máy trạm Linux). Cài: xem trien-khai/collector/HUONG-DAN.md
 [Unit]
-Description=AitoMonitoring collector
+Description=AitoGSM collector
 After=network-online.target
 Wants=network-online.target
 

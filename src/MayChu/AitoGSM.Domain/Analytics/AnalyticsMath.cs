@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Analytics;
+namespace AitoGSM.Domain.Analytics;
 
 // =====================================================================================
 // ANALYTICS & QA R01 – thuật toán (ALG-07…ALG-15). Mọi phát hiện là CHỨNG CỨ / CAN_XAC_MINH, không phải mức cảnh báo an toàn

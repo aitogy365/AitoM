@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.DamSafe;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>
 /// Phát hiện dị thường trên PHẦN DƯ đã chuẩn hóa (R07.2 SP-07, R07.5 AC-02): EWMA, CUSUM hai phía, điểm thay đổi trung bình (một điểm, kiểm định

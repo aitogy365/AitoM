@@ -20548,30 +20548,30 @@
    ]
   },
   {
-   "id": "ui-khach-hang-aitomonitoring-tools",
+   "id": "ui-khach-hang-aitogsm-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Khách hàng AitoMonitoring",
-    "en": "AitoMonitoring customer"
+    "vi": "Khách hàng AitoGSM",
+    "en": "AitoGSM customer"
    },
    "keys": [
-    "Khách hàng AitoMonitoring",
-    "AitoMonitoring customer"
+    "Khách hàng AitoGSM",
+    "AitoGSM customer"
    ],
    "answer": {
-    "vi": "«Khách hàng AitoMonitoring» nằm ở Tools.",
-    "en": "\"AitoMonitoring customer\" is on Tools."
+    "vi": "«Khách hàng AitoGSM» nằm ở Tools.",
+    "en": "\"AitoGSM customer\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Khách hàng AitoMonitoring",
+     "text": "Khách hàng AitoGSM",
      "say": {
-      "vi": "Đây là «Khách hàng AitoMonitoring» (Tools).",
-      "en": "This is \"AitoMonitoring customer\" (Tools)."
+      "vi": "Đây là «Khách hàng AitoGSM» (Tools).",
+      "en": "This is \"AitoGSM customer\" (Tools)."
      }
     }
    ]
@@ -22984,30 +22984,30 @@
    ]
   },
   {
-   "id": "ui-dung-nen-tang-quan-trac-aitomonitoring-tools",
+   "id": "ui-dung-nen-tang-quan-trac-aitogsm-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Dùng nền tảng quan trắc AitoMonitoring",
-    "en": "Use the AitoMonitoring monitoring platform"
+    "vi": "Dùng nền tảng quan trắc AitoGSM",
+    "en": "Use the AitoGSM monitoring platform"
    },
    "keys": [
-    "Dùng nền tảng quan trắc AitoMonitoring",
-    "Use the AitoMonitoring monitoring platform"
+    "Dùng nền tảng quan trắc AitoGSM",
+    "Use the AitoGSM monitoring platform"
    ],
    "answer": {
-    "vi": "«Dùng nền tảng quan trắc AitoMonitoring» nằm ở Tools.",
-    "en": "\"Use the AitoMonitoring monitoring platform\" is on Tools."
+    "vi": "«Dùng nền tảng quan trắc AitoGSM» nằm ở Tools.",
+    "en": "\"Use the AitoGSM monitoring platform\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Dùng nền tảng quan trắc AitoMonitoring",
+     "text": "Dùng nền tảng quan trắc AitoGSM",
      "say": {
-      "vi": "Đây là «Dùng nền tảng quan trắc AitoMonitoring» (Tools).",
-      "en": "This is \"Use the AitoMonitoring monitoring platform\" (Tools)."
+      "vi": "Đây là «Dùng nền tảng quan trắc AitoGSM» (Tools).",
+      "en": "This is \"Use the AitoGSM monitoring platform\" (Tools)."
      }
     }
    ]
@@ -30084,6 +30084,64 @@
      "say": {
       "vi": "Đây là «Độ cao TB khu đo (m)» (Tools › Bình sai lưới mặt bằng).",
       "en": "This is \"Mean site height (m)\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phuong-vi-do-la-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Phương vị đo là",
+    "en": "Measured azimuths are"
+   },
+   "keys": [
+    "Phương vị đo là",
+    "Measured azimuths are"
+   ],
+   "answer": {
+    "vi": "«Phương vị đo là» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Measured azimuths are\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Phương vị đo là",
+     "say": {
+      "vi": "Đây là «Phương vị đo là» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Measured azimuths are\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phuong-vi-toa-do-luoi-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Phương vị tọa độ (lưới)",
+    "en": "Grid azimuths"
+   },
+   "keys": [
+    "Phương vị tọa độ (lưới)",
+    "Grid azimuths"
+   ],
+   "answer": {
+    "vi": "«Phương vị tọa độ (lưới)» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Grid azimuths\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Phương vị tọa độ (lưới)",
+     "say": {
+      "vi": "Đây là «Phương vị tọa độ (lưới)» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Grid azimuths\" (Tools › Horizontal network)."
      }
     }
    ]
@@ -39198,6 +39256,10 @@
     {
      "vi": "Tự do – định vị theo điểm gần đúng",
      "en": "Free – positioned on approximate points"
+    },
+    {
+     "vi": "Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ",
+     "en": "Geodetic (astronomic, gyro, GNSS) – convergence applied"
     },
     {
      "vi": "chưa chắc – kiểm tra cột \"Giá trị hiểu\"",

@@ -3,12 +3,12 @@ using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Tables;
 using ACadSharp.Types.Units;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.GeoConvert;
 using CSMath;
 using Xunit;
 
-namespace AitoMonitoring.UnitTests.GeoConvert;
+namespace AitoGSM.UnitTests.GeoConvert;
 
 /// <summary>
 /// Bảo toàn đối tượng DWG (CAD-001…CAD-008): bản vẽ tổng hợp đủ loại (LINE, ARC, CIRCLE, ELLIPSE, LWPOLYLINE có bulge, POLYLINE 2D/3D, SPLINE, TEXT xoay,

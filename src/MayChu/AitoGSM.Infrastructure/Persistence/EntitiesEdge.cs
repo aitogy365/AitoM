@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // G2-1 – Nền tảng thiết bị & collector (QĐ-G2-01…06, chủ dự án duyệt 23/11/2026).

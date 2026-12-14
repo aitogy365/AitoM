@@ -2,11 +2,11 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core.Clock;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Clock;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Adapters;
+namespace AitoGSM.Collector.Core.Adapters;
 
 /// <summary>Phiên TCP được phép gửi byte về thiết bị (chỉ dùng cho 2 lệnh đã duyệt – QĐ 25/11/2026).</summary>
 public interface IReplySession

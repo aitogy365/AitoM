@@ -1,10 +1,10 @@
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Persistence;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 public sealed record FcPt(DateTimeOffset T, double V);
 public sealed record FcSeriesIn(string Name, List<FcPt> Points);
@@ -343,7 +343,7 @@ public static partial class ToolsEndpoints
     }
 
     private static Task<IResult> FcReport(HttpContext http, string? format, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct, string tool, int n,
-        Func<DateTimeOffset, string?, AitoMonitoring.Infrastructure.BaoCao.ReportDocument> build)
+        Func<DateTimeOffset, string?, AitoGSM.Infrastructure.BaoCao.ReportDocument> build)
     {
         UseLang(http);
         var fmt = (format ?? "pdf").ToLowerInvariant();
@@ -354,7 +354,7 @@ public static partial class ToolsEndpoints
             if (fmt != "pdf" && !lim.Office) throw new ToolLimitException(L2("Xuất Word / Excel dành cho người dùng đã để lại email (miễn phí).", "Word / Excel export is for users who left an email (free)."));
             var now = clock.GetUtcNow();
             var doc = build(now, lim.Promo ? PromoText : null);
-            var name = $"AitoMonitoring-Tools-{tool}-{now:yyyyMMdd-HHmm}";
+            var name = $"AitoGSM-Tools-{tool}-{now:yyyyMMdd-HHmm}";
             return fmt switch
             {
                 "docx" => Results.File(OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", name + ".docx"),

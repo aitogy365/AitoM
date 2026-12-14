@@ -1,14 +1,14 @@
 using System.IO.Ports;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Discovery;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Discovery;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Đường RS485 giả: các thiết bị trả lời ở đúng (cổng, baud, parity, slave). Ghi lại mọi lần đọc để kiểm "chỉ đọc FC03".

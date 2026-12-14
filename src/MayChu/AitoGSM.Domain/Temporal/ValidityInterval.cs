@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Temporal;
+namespace AitoGSM.Domain.Temporal;
 
 /// <summary>
 /// Khoảng hiệu lực nửa mở [From, To) theo UTC; To = null nghĩa là còn hiệu lực

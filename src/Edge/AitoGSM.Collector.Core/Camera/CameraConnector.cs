@@ -5,10 +5,10 @@ using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Camera;
+using AitoGSM.Contracts.Camera;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core.Camera;
+namespace AitoGSM.Collector.Core.Camera;
 
 /// <summary>
 /// Bộ kết nối camera tại công trường (AitoCamera R04, collector ≥ 1.3) – chạy TÁCH khỏi luồng thu cảm biến (lỗi camera không làm dừng quan trắc – SRS-VID-04).

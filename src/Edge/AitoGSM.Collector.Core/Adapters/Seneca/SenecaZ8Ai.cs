@@ -1,14 +1,14 @@
 using Microsoft.Extensions.Logging;
-using AitoMonitoring.Collector.Core.Clock;
+using AitoGSM.Collector.Core.Clock;
 using System.Globalization;
 using System.IO.Ports;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Adapters.Seneca;
+namespace AitoGSM.Collector.Core.Adapters.Seneca;
 
 /// <summary>Cấu hình thang đo một kênh đọc từ thiết bị (SENECA-ICD-23/24).</summary>
 public sealed record ChannelScale(int Channel, short Ess, short Ees, short Nss, short Nes, ushort Flags)
@@ -38,7 +38,7 @@ public static class ChannelStates
     public const string Ok = "OK";
     /// <summary>Kênh tắt trong cấu hình thiết bị (FLAGS bit7 = 0).</summary>
     public const string DisabledInDevice = "DISABLED_IN_DEVICE";
-    /// <summary>Kênh chưa gán cảm biến/phép đo trong AitoMonitoring (không có ánh xạ hiệu lực) – không phải lỗi.</summary>
+    /// <summary>Kênh chưa gán cảm biến/phép đo trong AitoGSM (không có ánh xạ hiệu lực) – không phải lỗi.</summary>
     public const string NotUsed = "NOT_USED";
     /// <summary>Thang đo không hợp lệ (NES = NSS).</summary>
     public const string InvalidScale = "INVALID_SCALE";

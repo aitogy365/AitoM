@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.BaoTri;
+namespace AitoGSM.Api.BaoTri;
 
 public sealed record MeasureNote(DateTimeOffset? At, string Item, double? Value, string? Unit, string? Source, string? Quality, string? Note);
 public sealed record ChecklistItem(string Code, string Label, string? Response, string? Remarks);
@@ -221,7 +221,7 @@ public static class MaintenanceEndpoints
             var e = new MaintenanceEvidence
             {
                 EvidenceId = Guid.CreateVersion7(), WorkOrderId = id, ProjectId = w.ProjectId, Kind = string.IsNullOrWhiteSpace(kind) ? "KHAC" : kind.Trim(),
-                FileName = AitoMonitoring.Domain.Reporting.ReportPeriod.SafeFileName(Path.GetFileNameWithoutExtension(file.FileName), "bang-chung", ext.TrimStart('.').ToLowerInvariant()),
+                FileName = AitoGSM.Domain.Reporting.ReportPeriod.SafeFileName(Path.GetFileNameWithoutExtension(file.FileName), "bang-chung", ext.TrimStart('.').ToLowerInvariant()),
                 ContentType = ctype, Size = bytes.Length, Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), Content = bytes,
                 CapturedAt = capturedAt, UploadedAt = clock.GetUtcNow(), UploadedBy = Actor(http), Note = note?.Trim(),
             };

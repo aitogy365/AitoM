@@ -1,15 +1,15 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters;
-using AitoMonitoring.Collector.Core.Adapters.Huasi;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters;
+using AitoGSM.Collector.Core.Adapters.Huasi;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.GiaLap;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Dự án MẪU (chủ dự án duyệt 27/11/2026): bộ đọc DCT20S THẬT của máy thu thập đọc bản tin của DCT20S ảo khớp đáp án (Hz, °C, giờ Việt Nam của mốc giờ);

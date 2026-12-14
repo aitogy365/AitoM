@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Engineering;
-using M = AitoMonitoring.Domain.Engineering.EngineeringMethods;
+using AitoGSM.Domain.Engineering;
+using M = AitoGSM.Domain.Engineering.EngineeringMethods;
 
-namespace AitoMonitoring.UnitTests.Engineering;
+namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>
 /// Phương pháp tính G3 đợt 1. Ca "ví dụ hãng" dùng ĐÚNG số trong tài liệu hãng (REQ-ENG-014); các ca khác dùng hệ số HƯ CẤU

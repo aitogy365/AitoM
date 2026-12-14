@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// CAMERA GIẢ LẬP cho kiểm thử AitoCamera R04 (QĐ Q7: chưa có camera thật) – tên thiết bị "AITO-SIM", KHÔNG giả danh hãng nào.

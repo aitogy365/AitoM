@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Danh mục đơn vị gốc – CHỈ các đơn vị SI/thông dụng có hệ số quy đổi theo định nghĩa chuẩn (BIPM SI),

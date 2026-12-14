@@ -182,8 +182,8 @@
           "en": "Temperature correction at the sensor; tube/reservoir temperature affects density."
         },
         {
-          "vi": "Trong AitoMonitoring: loại «Settlement Sensor – có cảm biến chuẩn» trừ số đo cảm biến chuẩn đặt ở điểm ổn định; Dữ liệu đo «Lún sâu».",
-          "en": "AitoMonitoring: settlement with reference sensor."
+          "vi": "Trong AitoGSM: loại «Settlement Sensor – có cảm biến chuẩn» trừ số đo cảm biến chuẩn đặt ở điểm ổn định; Dữ liệu đo «Lún sâu».",
+          "en": "AitoGSM: settlement with reference sensor."
         }
       ],
       "related": [
@@ -223,8 +223,8 @@
           "en": "Deflection = L·sin(Δθ)."
         },
         {
-          "vi": "Trong AitoMonitoring: Dữ liệu đo «Đo góc nghiêng»; tiltmeter 2 trục có hai kênh A/B.",
-          "en": "AitoMonitoring: Tilt Measurement; biaxial A/B channels."
+          "vi": "Trong AitoGSM: Dữ liệu đo «Đo góc nghiêng»; tiltmeter 2 trục có hai kênh A/B.",
+          "en": "AitoGSM: Tilt Measurement; biaxial A/B channels."
         }
       ],
       "related": [
@@ -268,8 +268,8 @@
           "en": "Without connecting tubes, use sensor spacing."
         },
         {
-          "vi": "Trong AitoMonitoring: loại «IPI chuỗi n điểm»; Dữ liệu đo «Thiết bị đo nghiêng đa trục».",
-          "en": "AitoMonitoring: IPI string types."
+          "vi": "Trong AitoGSM: loại «IPI chuỗi n điểm»; Dữ liệu đo «Thiết bị đo nghiêng đa trục».",
+          "en": "AitoGSM: IPI string types."
         }
       ],
       "related": [
@@ -313,8 +313,8 @@
           "en": "Take a field no-load reading and compare with the calibration sheet."
         },
         {
-          "vi": "Trong AitoMonitoring: loại «Load Cell n dây» – tự lấy trung bình các dây.",
-          "en": "AitoMonitoring averages the gauges."
+          "vi": "Trong AitoGSM: loại «Load Cell n dây» – tự lấy trung bình các dây.",
+          "en": "AitoGSM averages the gauges."
         }
       ]
     }

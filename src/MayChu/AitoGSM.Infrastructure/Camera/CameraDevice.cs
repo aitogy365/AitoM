@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using AitoMonitoring.Domain.Camera;
+using AitoGSM.Domain.Camera;
 
-namespace AitoMonitoring.Infrastructure.Camera;
+namespace AitoGSM.Infrastructure.Camera;
 
 /// <summary>Đích nối: camera / đầu ghi trong LAN công trường, đi qua máy thu thập <see cref="MachineId"/>.</summary>
 public sealed record CameraTarget(Guid MachineId, string Host, int OnvifPort, string OnvifPath, int RtspPort, IReadOnlyList<string> Networks, string? User, string? Password);

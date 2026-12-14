@@ -1,15 +1,15 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 public static class GcRegistration
 {
@@ -30,7 +30,7 @@ public static class GcRegistration
 /// <summary>
 /// Bộ xử lý nền AitoGeoConvert (NFR-003): kiểm tra tệp, chạy tác vụ theo hàng đợi (một tác vụ một lúc – VPS nhỏ), cập nhật tiến độ/nhịp tim, hủy an toàn,
 /// thử lại khi tiến trình mất (tối đa 2 lần), ghi tạm → xác minh → mới công bố (NFR-006), dọn tệp hết hạn (NFR-005).
-/// Trên VPS chạy trong container riêng (geoconvert-worker, giới hạn RAM/CPU riêng) để không làm nghẽn AitoMonitoring.
+/// Trên VPS chạy trong container riêng (geoconvert-worker, giới hạn RAM/CPU riêng) để không làm nghẽn AitoGSM.
 /// </summary>
 public sealed class GcWorker(IServiceScopeFactory scopes, GcStorage storage, ILogger<GcWorker> log, TimeProvider clock) : BackgroundService
 {

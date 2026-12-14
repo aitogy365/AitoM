@@ -4,16 +4,16 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.Edge;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.Edge;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.IntegrationTests.Edge;
+namespace AitoGSM.IntegrationTests.Edge;
 
 /// <summary>G2-1: API collector (ICD-R01-03 §8) và quản trị thiết bị. Thiết bị/serial HƯ CẤU.</summary>
 public sealed class EdgeApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

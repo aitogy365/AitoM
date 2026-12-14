@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // G3 – Lõi tính toán kỹ thuật (QĐ-G3-01…05, chủ dự án duyệt 23/11/2026). Căn cứ ICD-R01-05 §2, SRS Ch.06–07, SENSOR_ENGINE_R01.

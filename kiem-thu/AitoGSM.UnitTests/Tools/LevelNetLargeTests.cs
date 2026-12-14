@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 using Xunit.Abstractions;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>
 /// Lưới độ cao lớn (chủ dự án 03/12/2026: 8 mốc gốc GPS1–GPS8, 2 439 điểm, 2 438 chênh cao, 7 trị đo thừa → HTTP 504 vì nghiệm đặc O(u³) quá 60 s).

@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Edge;
+namespace AitoGSM.IntegrationTests.Edge;
 
 /// <summary>Menu 05 – luồng khai báo thiết bị đến khi collector nhận được cấu hình (REQ-STA-001…007, 013). Dữ liệu HƯ CẤU.</summary>
 public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>
@@ -121,7 +121,7 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(6, cfg.Signals.Count(s => s.DataloggerId == dev.DataloggerId));
 
         // Tổng quan: 1 thiết bị chưa có máy trạm báo về, 6 cảm biến chưa có số liệu – người xem không cần hiểu khái niệm nội bộ
-        var ov = (await a.GetFromJsonAsync<AitoMonitoring.Api.TongQuan.OverviewDto>($"/api/v1/projects/{p}/overview"))!;
+        var ov = (await a.GetFromJsonAsync<AitoGSM.Api.TongQuan.OverviewDto>($"/api/v1/projects/{p}/overview"))!;
         Assert.Equal(("CHUA_KET_NOI", serial), (Assert.Single(ov.Devices).Status, ov.Devices[0].Serial));
         Assert.Equal(6, ov.Sensors.Count);
         Assert.All(ov.Sensors, x => Assert.Equal(("CHUA_CO_SO_LIEU", serial), (x.Status, x.Device)));
@@ -133,7 +133,7 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
                 ["error"] = "Không có cổng COM4 trên máy (các cổng hiện có: COM1)", ["unitId"] = 1, ["elapsedMs"] = null } } })).StatusCode);
         var ovLoi = await a.GetAsync($"/api/v1/projects/{p}/overview");
         Assert.True(ovLoi.IsSuccessStatusCode, await ovLoi.Content.ReadAsStringAsync());
-        var dLoi = Assert.Single((await ovLoi.Content.ReadFromJsonAsync<AitoMonitoring.Api.TongQuan.OverviewDto>())!.Devices);
+        var dLoi = Assert.Single((await ovLoi.Content.ReadFromJsonAsync<AitoGSM.Api.TongQuan.OverviewDto>())!.Devices);
         Assert.Equal("LOI", dLoi.Status);
         Assert.Contains("COM4", dLoi.Detail);
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Lõi collector (ICD-R01-03): spool bền, ánh xạ, đóng lô, gửi, adapter theo hãng. Không phụ thuộc mã máy chủ. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\DungChung\AitoMonitoring.Contracts\AitoMonitoring.Contracts.csproj" />
+    <ProjectReference Include="..\..\DungChung\AitoGSM.Contracts\AitoGSM.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
@@ -10,6 +10,6 @@
     <PackageReference Include="System.IO.Ports" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="AitoMonitoring.Collector.Tests" />
+    <InternalsVisibleTo Include="AitoGSM.Collector.Tests" />
   </ItemGroup>
 </Project>

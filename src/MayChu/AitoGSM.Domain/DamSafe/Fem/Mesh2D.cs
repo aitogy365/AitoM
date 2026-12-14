@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe.Fem;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe.Fem;
 
 /// <summary>
 /// Lưới tam giác cho mặt cắt đập (đa giác ngược chiều kim đồng hồ): điểm biên rải đều theo bước h trên từng cạnh + điểm trong theo lưới lệch hàng,

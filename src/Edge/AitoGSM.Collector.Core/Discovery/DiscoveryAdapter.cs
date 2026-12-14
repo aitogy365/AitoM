@@ -1,7 +1,7 @@
-using AitoMonitoring.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Comm;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Collector.Core.Discovery;
+namespace AitoGSM.Collector.Core.Discovery;
 
 /// <summary>
 /// Tự dò thiết bị (QĐ đơn giản hóa 24/11 điểm 4): định kỳ liệt kê cổng COM, dò cổng MỚI xuất hiện ngay và dò lại toàn bộ mỗi

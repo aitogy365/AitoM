@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.Forecast;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.Forecast;
 
-namespace AitoMonitoring.UnitTests.DamSafe;
+namespace AitoGSM.UnitTests.DamSafe;
 
 /// <summary>Bộ kiểm thử khoa học HST R07.1 (T01–T06, T10, T11, T15) và bằng chứng theo cơ chế R07.5 (TC-02, TC-15).</summary>
 public sealed class DamHstEvidenceTests

@@ -1,5 +1,5 @@
 [Unit]
-Description=AitoMonitoring – sao luu PostgreSQL (pg_dump)
+Description=AitoGSM – sao luu PostgreSQL (pg_dump)
 After=docker.service
 Requires=docker.service
 [Service]
@@ -7,7 +7,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/aito-sao-luu-pg
 
 [Unit]
-Description=AitoMonitoring – lich sao luu PostgreSQL hang ngay 02:30
+Description=AitoGSM – lich sao luu PostgreSQL hang ngay 02:30
 [Timer]
 OnCalendar=*-*-* 02:30:00
 Persistent=true

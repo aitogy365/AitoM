@@ -1,8 +1,8 @@
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Setup;
-using M = AitoMonitoring.Domain.Engineering.EngineeringMethods;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Setup;
+using M = AitoGSM.Domain.Engineering.EngineeringMethods;
 
-namespace AitoMonitoring.UnitTests.Engineering;
+namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>
 /// Danh mục đại lượng cấu trúc lại 25/11/2026. Ca "ví dụ hãng / tiêu chuẩn" dùng ĐÚNG số trong tài liệu (REQ-ENG-014):

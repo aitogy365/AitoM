@@ -4,18 +4,18 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
-using AitoMonitoring.IntegrationTests.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.TimeSeries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Hardening;
+namespace AitoGSM.IntegrationTests.Hardening;
 
 /// <summary>
 /// G5-B (HN-10, NFR-SEC-01…04, G5-04): quét TỰ ĐỘNG mọi API người dùng lấy từ bảng định tuyến của chính ứng dụng (API thêm sau cũng được quét):

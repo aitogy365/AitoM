@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.BanDo;
+namespace AitoGSM.Api.BanDo;
 
 /// <summary>Ba trục trạng thái của một điểm trên bản đồ (cảnh báo tính riêng ở AlarmByPoint).</summary>
 public sealed record PointAxes(string Quality, string QualityReason, string Connectivity, string ConnectivityReason, string Freshness, string FreshnessReason);

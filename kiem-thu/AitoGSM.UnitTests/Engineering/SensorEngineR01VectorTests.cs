@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Engineering;
-using M = AitoMonitoring.Domain.Engineering.EngineeringMethods;
+using AitoGSM.Domain.Engineering;
+using M = AitoGSM.Domain.Engineering.EngineeringMethods;
 
-namespace AitoMonitoring.UnitTests.Engineering;
+namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>
 /// QĐ-SE-06: vector đối chứng SENSOR_ENGINE R01 (rfcode/7 – 06_KiemThu/Vectors_DoiChung_R01.json) chạy qua mã sản xuất.

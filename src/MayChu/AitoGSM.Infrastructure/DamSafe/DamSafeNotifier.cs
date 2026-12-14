@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 /// <summary>
 /// Gửi thông báo sự kiện (QĐ Q6: Email + Telegram; SMS sau). Kênh chính trước; tất cả kênh chính thất bại → kênh dự phòng (R07.5 TC-14); mọi lần gửi ghi

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // NỀN PHÂN TÍCH – DỰ BÁO DÙNG CHUNG (schema "fc", migration FC_001 – G1-DOT1/03_THIET-KE-NEN; chủ dự án duyệt 28/11/2026).

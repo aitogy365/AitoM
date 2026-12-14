@@ -1618,7 +1618,7 @@ export const EN = {
   'Camera đang dùng chuẩn nén trình duyệt không phát được. Hãy đặt luồng phụ của Camera sang H.264 rồi thử lại.': 'The camera uses a codec the browser cannot play. Set the camera sub-stream to H.264 and try again.',
   'Chưa có Camera liên kết với cảm biến này.': 'No camera is linked to this sensor yet.',
   'Chưa có Camera nào đã kết nối và kiểm chứng hình ảnh.': 'No camera has been connected and video-verified yet.',
-  'Chưa có bộ kết nối tại công trường. Hệ thống không thể tự tìm Camera trong mạng nội bộ từ máy chủ đám mây. Hãy cài / cập nhật máy thu thập AitoMonitoring (bản 1.3 trở lên) tại công trường, hoặc chọn Kết nối bằng cách khác.': 'No site connector is available. The cloud server cannot automatically discover cameras on the local site network. Install / update the AitoMonitoring collector (version 1.3 or later) on site, or choose another connection method.',
+  'Chưa có bộ kết nối tại công trường. Hệ thống không thể tự tìm Camera trong mạng nội bộ từ máy chủ đám mây. Hãy cài / cập nhật máy thu thập AitoGSM (bản 1.3 trở lên) tại công trường, hoặc chọn Kết nối bằng cách khác.': 'No site connector is available. The cloud server cannot automatically discover cameras on the local site network. Install / update the AitoGSM collector (version 1.3 or later) on site, or choose another connection method.',
   'Chưa kiểm chứng': 'Unverified',
   'Chưa kết nối được ngay? Có thể khai báo trước rồi kết nối sau:': 'Cannot connect right now? You can declare it now and connect later:',
   'Chưa nhận được khung hình – Camera chưa được coi là đã kết nối.': 'No frame received yet – the camera is not considered connected.',

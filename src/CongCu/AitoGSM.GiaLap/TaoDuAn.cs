@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Tạo dự án giả lập Phase 1 qua API thiết lập một cửa (POST /api/v1/project-plan): 4 Z-8AI qua Ethernet (Modbus TCP tới chương trình giả lập trên máy này),

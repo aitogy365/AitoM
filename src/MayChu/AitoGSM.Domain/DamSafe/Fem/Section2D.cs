@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe.Fem;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe.Fem;
 
 /// <summary>Điều kiện biên nhiệt trên một cạnh đa giác: đối lưu h(T − T∞) (h W/m²K, T∞ °C), nhiệt độ áp đặt, hoặc cách nhiệt (null).</summary>
 public sealed record ThermalBc(double? H = null, double? TInf = null, double? Fixed = null);

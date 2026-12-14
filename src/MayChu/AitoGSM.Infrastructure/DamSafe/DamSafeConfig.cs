@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 /// <summary>Vai trò của một phép đo trong phân hệ an toàn đập (gán theo từng đập – Q9).</summary>
 public static class DamRoles

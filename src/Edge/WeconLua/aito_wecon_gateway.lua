@@ -1,6 +1,6 @@
 --[[
-AitoMonitoring – WECON V-BOX H-AG gateway script (R03, 24/11/2026)
-Đọc SENECA Z-8AI qua RS485/Modbus RTU → gửi bản tin chung (schema 1.0) lên AitoMonitoring bằng 4 đường:
+AitoGSM – WECON V-BOX H-AG gateway script (R03, 24/11/2026)
+Đọc SENECA Z-8AI qua RS485/Modbus RTU → gửi bản tin chung (schema 1.0) lên AitoGSM bằng 4 đường:
   P1 Ethernet+MQTT/TLS · P2 4G+MQTT/TLS · P3 Ethernet+HTTPS · P4 4G+HTTPS   (thứ tự/bật-tắt do WEBSITE điều khiển)
 
 Chỉ dùng hàm có trong tài liệu WECON Lua Functions (cập nhật 18/08/2026): serial, mqtt, https, json, os.date/os.time.

@@ -2,7 +2,7 @@
 
 Thiết kế đã duyệt ngày 26/11/2026, chọn cách A (Ethernet / Modbus TCP).
 
-Chương trình đóng vai **phần cứng**: 4 bộ Seneca Z-8AI nối qua bộ chuyển Ethernet. **Máy thu thập thật** trên máy Windows này đọc các bộ đó mỗi 5 phút, đúng mốc giờ, rồi gửi số liệu lên AitoMonitoring trên VPS.
+Chương trình đóng vai **phần cứng**: 4 bộ Seneca Z-8AI nối qua bộ chuyển Ethernet. **Máy thu thập thật** trên máy Windows này đọc các bộ đó mỗi 5 phút, đúng mốc giờ, rồi gửi số liệu lên AitoGSM trên VPS.
 
 ```
 aito-gia-lap chay (Z-8AI ảo, 127.0.0.1:5502) ──Modbus TCP──▶ aito-collector (máy này) ──HTTPS──▶ monitoring.aitogy.vn
@@ -41,7 +41,7 @@ Gõ lệnh trong PowerShell, từ thư mục `E:\AitoMonitoring`.
 $env:Collector__TokenFile = "$env:USERPROFILE\aito-gia-lap\collector\token"
 $env:Collector__SpoolPath = "$env:USERPROFILE\aito-gia-lap\collector\spool.db"
 $env:Discovery__Enabled = "false"
-dotnet run --project src\Edge\AitoMonitoring.Collector -c Release
+dotnet run --project src\Edge\AitoGSM.Collector -c Release
 ```
 - Lần đầu chạy, máy thu thập tự đăng ký lên website theo tên máy Windows.
 - Thư mục dữ liệu riêng giữ máy thu thập dùng cho giả lập tách biệt với máy thu thập thật sau này.
@@ -49,7 +49,7 @@ dotnet run --project src\Edge\AitoMonitoring.Collector -c Release
 
 **2. Cửa sổ thứ hai: tạo dự án.** Chỉ làm một lần. Lệnh hỏi email, mật khẩu và mã xác thực của tài khoản quản trị; mật khẩu và mã không được lưu.
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- tao-du-an
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- tao-du-an
 ```
 Lệnh tạo dự án **"GIẢ LẬP – Z-8AI (Phase 1)"** (mã `GIALAP-Z8AI`) gồm:
 - 4 Z-8AI, nối qua Ethernet tới `127.0.0.1:5502`;
@@ -58,14 +58,14 @@ Lệnh tạo dự án **"GIẢ LẬP – Z-8AI (Phase 1)"** (mã `GIALAP-Z8AI`) 
 
 **3. Chạy giả lập 8 giờ** trong cửa sổ thứ hai.
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- chay
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- chay
 ```
 - Muốn thử nhanh trước thì thêm `--gio 1`.
 - Mỗi lần chạy có một thư mục riêng: `%USERPROFILE%\aito-gia-lap\lan-chay-<ngày-giờ>\`, gồm `kich-ban.json`, `dap-an.csv` và `nhat-ky.txt`.
 
 **4. Lập báo cáo.** Chờ khoảng 5 phút sau khi kết thúc để máy thu thập gửi hết số liệu, rồi chạy:
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- bao-cao
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- bao-cao
 ```
 Báo cáo ra hai tệp `bao-cao.html` và `bao-cao.csv` trong thư mục lần chạy.
 
@@ -91,7 +91,7 @@ Báo cáo ra hai tệp `bao-cao.html` và `bao-cao.csv` trong thư mục lần c
 
 Thiết kế đã duyệt ngày 27/11/2026, chọn cách B: VW-RTU và DCT20S, không cài thêm gì vào Windows.
 
-Chương trình đóng vai **10 datalogger dây rung** gửi số qua 4G như thiết bị thật: 5 bộ Geositer VW-RTU (bản tin SL651) và 5 bộ Huasi DCT20S. Mỗi bộ tự nối TCP tới **máy thu thập trên máy Windows này**, cứ đúng mốc 5 phút theo **đồng hồ của chính thiết bị** thì gửi một bản tin. Máy thu thập nhận số rồi đẩy lên AitoMonitoring trên VPS. Thiết bị ảo cũng trả lời hai lệnh của máy thu thập (chỉnh giờ, đặt chu kỳ) như thiết bị thật.
+Chương trình đóng vai **10 datalogger dây rung** gửi số qua 4G như thiết bị thật: 5 bộ Geositer VW-RTU (bản tin SL651) và 5 bộ Huasi DCT20S. Mỗi bộ tự nối TCP tới **máy thu thập trên máy Windows này**, cứ đúng mốc 5 phút theo **đồng hồ của chính thiết bị** thì gửi một bản tin. Máy thu thập nhận số rồi đẩy lên AitoGSM trên VPS. Thiết bị ảo cũng trả lời hai lệnh của máy thu thập (chỉnh giờ, đặt chu kỳ) như thiết bị thật.
 
 ```
 aito-gia-lap chay-vw (10 datalogger ảo) ──TCP 5601 (VW-RTU) / 5602 (DCT20S)──▶ aito-collector (máy này) ──HTTPS──▶ monitoring.aitogy.vn
@@ -140,19 +140,19 @@ Gõ lệnh trong PowerShell, từ thư mục `E:\AitoMonitoring`. Chạy Phase 2
 $env:Collector__TokenFile = "$env:USERPROFILE\aito-gia-lap\collector-vw\token"
 $env:Collector__SpoolPath = "$env:USERPROFILE\aito-gia-lap\collector-vw\spool.db"
 $env:Discovery__Enabled = "false"
-dotnet run --project src\Edge\AitoMonitoring.Collector -c Release
+dotnet run --project src\Edge\AitoGSM.Collector -c Release
 ```
 - Máy thu thập mở cổng nhận 5601 và 5602. Nếu Windows hỏi về tường lửa, chọn **Allow** hay **Cancel** đều được, vì thiết bị ảo nối qua 127.0.0.1 ngay trên máy này.
 
 **2. Cửa sổ thứ hai: tạo dự án.** Chỉ làm một lần. Lệnh hỏi email, mật khẩu và mã xác thực.
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- tao-du-an-vw
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- tao-du-an-vw
 ```
 Lệnh tạo dự án **"GIẢ LẬP – Dây rung (Phase 2)"** (mã `GIALAP-VW`). Sau khi tạo, **chờ khoảng 5 phút** để máy thu thập lấy cấu hình mới và mở cổng nhận.
 
 **3. Chạy giả lập 8 giờ** trong cửa sổ thứ hai.
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- chay-vw
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- chay-vw
 ```
 - Muốn thử nhanh trước thì thêm `--gio 1`.
 - Nếu máy thu thập chưa mở cổng, thiết bị ảo giữ bản tin rồi tự gửi lại sau mỗi 10 giây, đúng như thiết bị 4G thật.
@@ -160,7 +160,7 @@ dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- chay-vw
 
 **4. Lập báo cáo.** Chờ khoảng 5 phút sau khi kết thúc, rồi chạy:
 ```powershell
-dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- bao-cao
+dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- bao-cao
 ```
 Lệnh tự nhận ra lần chạy mới nhất là Phase 2. Báo cáo gồm `bao-cao.html` và `bao-cao.csv`.
 
@@ -225,14 +225,14 @@ Số liệu gửi bù cho quá khứ chỉ được lưu làm lịch sử, máy 
    - Máy thu thập **GIA-LAP-DEMO** tự đăng ký lên website.
 2. **Trên máy Windows, tạo dự án.** Đăng nhập tài khoản quản trị rồi chạy:
    ```powershell
-   dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- tao-du-an-mau
+   dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- tao-du-an-mau
    ```
    - Lệnh tạo dự án có hiệu lực từ 27/01/2026, phiếu bảo trì, và tài khoản xem cho khách (`xem.mau@aitogy.vn`; đổi bằng `--email-khach`).
    - **Mật khẩu tạm chỉ hiện một lần.** Ghi lại ngay.
 3. Trong vòng 30 giây, máy thu thập nhận cấu hình. Bộ giả lập bắt đầu gửi 10 tháng lịch sử, mất khoảng 1 giờ (2 bản tin/giây/datalogger), sau đó đo mỗi giờ tròn.
 4. **Kiểm tra đáp án**, chạy được bất cứ lúc nào sau khi nạp xong:
    ```powershell
-   dotnet run --project src\CongCu\AitoMonitoring.GiaLap -c Release -- kiem-tra-mau
+   dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- kiem-tra-mau
    ```
    Lệnh kiểm tra các mục sau:
    - Đủ mốc giờ.
@@ -300,7 +300,7 @@ Khu xử lý nền đất yếu dưới nền đắp, **giả định**. Số li
 3. Tạo dự án ngay trên VPS, không cần đăng nhập:
    ```bash
    docker run --rm aitomonitoring/gia-lap-mau:$MAU_TAG /app/gia-lap/aito-gia-lap.dll xuat-du-an-lo-khoan \
-     | docker exec -i -e AITO_LY_DO="Dự án mẫu 5 lỗ khoan" <container api> dotnet AitoMonitoring.Api.dll nhap-du-an -
+     | docker exec -i -e AITO_LY_DO="Dự án mẫu 5 lỗ khoan" <container api> dotnet AitoGSM.Api.dll nhap-du-an -
    ```
    Trong vòng 30 giây, máy thu thập nhận thêm 2 DCT20S. Bộ giả lập gửi khoảng 2 200 mốc lịch sử (mất chừng 20 phút), sau đó đo mỗi giờ tròn.
 4. Theo dõi:

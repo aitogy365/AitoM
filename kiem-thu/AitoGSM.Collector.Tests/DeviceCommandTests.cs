@@ -1,15 +1,15 @@
 using System.Globalization;
 using System.Text;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters;
-using AitoMonitoring.Collector.Core.Adapters.Geositer;
-using AitoMonitoring.Collector.Core.Adapters.Huasi;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters;
+using AitoGSM.Collector.Core.Adapters.Geositer;
+using AitoGSM.Collector.Core.Adapters.Huasi;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// QĐ 25/11/2026 – 2 lệnh xuống datalogger được mở có kiểm soát: CHỈNH GIỜ và ĐẶT CHU KỲ. Bản tin dựng theo ví dụ của hãng

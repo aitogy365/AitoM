@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>Số đo gốc gần nhất (measured_at ≤ asOf) của một phép đo.</summary>
 public sealed record LatestRaw(

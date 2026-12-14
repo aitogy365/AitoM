@@ -5,7 +5,7 @@ Node-RED do AITOGY lập (`src/Edge/M300NodeRed`). Tài liệu hãng: datasheet 
 (github.com/May-Liu1/PUSRDoc, nhánh May-Liu1-M300).
 
 ## Chương trình làm gì
-- Tải cấu hình từ AitoMonitoring qua HTTPS (`/api/v1/gateway-ingestion/config?gatewayId=…`) mỗi phút: thiết bị, cổng, ID/slave, chu kỳ dự án, giờ máy chủ.
+- Tải cấu hình từ AitoGSM qua HTTPS (`/api/v1/gateway-ingestion/config?gatewayId=…`) mỗi phút: thiết bị, cổng, ID/slave, chu kỳ dự án, giờ máy chủ.
 - Đo **đúng mốc tròn** theo giờ dự án (vd. 1 giờ: 08:00, 09:00…). COM1 và COM2 chạy song song; trên một cổng hỏi lần lượt từng thiết bị.
   - ACE ADL-200A: `>>?1,ID,MEA;` – gửi nguyên văn dòng MES; không trả lời → hỏi lại 1 lần. Mỗi ngày đọc giờ (GDD/GTT), lệch > 2 s thì chỉnh (SDD/STT + SVE).
   - Seneca Z-8AI: Modbus RTU FC03 (chỉ đọc) – trạng thái, 8 kênh, thang đo (6 thanh ghi/lần), lỗi; sai CRC/hết giờ → hỏi lại; lỗi → không gửi số (không thay bằng 0).
@@ -19,13 +19,13 @@ Cài đặt › Dự án › mở dự án → **Truyền tin**: "+ Thêm USR-M3
 
 ## Cài trên M300
 1. Trang web M300: chuyển sang chế độ **lập trình đồ họa (Node-RED)** → khởi động lại M300.
-2. Mở Node-RED → Menu › **Import** → chọn tệp `aito-m300-<mã>.json` vừa tải. Tab "AitoMonitoring – USR-M300" đã có sẵn mã gateway và máy chủ
+2. Mở Node-RED → Menu › **Import** → chọn tệp `aito-m300-<mã>.json` vừa tải. Tab "AitoGSM – USR-M300" đã có sẵn mã gateway và máy chủ
    (biến môi trường của tab: `AITO_GATEWAY_ID`, `AITO_SERVER`).
 3. Theo 3 ghi chú trong tab:
    - Kéo 2 nút **serial config** (COM1, COM2: 8 bit, không parity, 1 stop bit, baud theo website) – nối nút "Cấu hình cổng (1 lần)" vào cả hai.
    - Kéo 2 nút **serial send** (COM1, COM2) – nối từ "→ gửi COM1" / "→ gửi COM2".
    - Kéo 2 nút **serial receive** (COM1, COM2) – nối "Bật nhận (1 lần)" vào; nối đầu ra vào "nhận COM1" / "nhận COM2".
-4. **Deploy**. Nút "AitoMonitoring M300" hiện xanh "cấu hình vN · chờ gửi 0" là đã chạy; nhật ký ở tab Debug.
+4. **Deploy**. Nút "AitoGSM M300" hiện xanh "cấu hình vN · chờ gửi 0" là đã chạy; nhật ký ở tab Debug.
 
 ## Thử trên M300 thật (tài liệu hãng chưa nêu rõ – ghi kết quả vào đây)
 | Mã | Việc thử | Đạt khi |

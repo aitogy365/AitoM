@@ -1,8 +1,8 @@
 using System.IO.Ports;
 using System.Net.Sockets;
-using AitoMonitoring.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Comm;
 
-namespace AitoMonitoring.Collector.Core.Modbus;
+namespace AitoGSM.Collector.Core.Modbus;
 
 /// <summary>Kết quả đọc Holding Registers (FC03) kèm byte hỏi/đáp nguyên văn để lưu bằng chứng.</summary>
 public sealed record ModbusRead(ushort[]? Registers, byte[] Request, byte[] Response, byte? ExceptionCode, string? Error, string? Code = null, int? ElapsedMs = null)

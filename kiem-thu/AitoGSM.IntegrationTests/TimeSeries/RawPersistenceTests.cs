@@ -1,11 +1,11 @@
 using System.Net.Http.Headers;
 using System.Text;
-using AitoMonitoring.Domain.Ingestion;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Domain.Ingestion;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>Cần PostgreSQL THẬT và ClickHouse THẬT (AITO_TEST_PG + AITO_TEST_CH). Không có → bỏ qua (không tính đạt).</summary>
 public sealed class ClickHouseFactAttribute : FactAttribute

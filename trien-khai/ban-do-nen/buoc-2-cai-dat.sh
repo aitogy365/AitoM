@@ -46,5 +46,5 @@ rm -f "$W/vn-lao.pmtiles.tam"
 echo "== $(date -Iseconds) HOÀN TẤT"
 JOB
 chmod 700 "$W/cai-dat.sh"
-systemd-run --unit=aito-ban-do-nen --collect --description="AitoMonitoring – cài bản đồ nền VN+Lào" bash "$W/cai-dat.sh"
+systemd-run --unit=aito-ban-do-nen --collect --description="AitoGSM – cài bản đồ nền VN+Lào" bash "$W/cai-dat.sh"
 echo "Đã khởi chạy nền. Khoảng 3–15 phút. Xem tiến độ bằng buoc-3-kiem-tra.sh"

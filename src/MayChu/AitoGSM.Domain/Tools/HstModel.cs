@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Một lần đo: ngày, mực nước hồ H (m), giá trị quan trắc y (chuyển vị, áp lực, thấm…).</summary>
 public sealed record HstRow(DateOnly Date, double H, double Y);

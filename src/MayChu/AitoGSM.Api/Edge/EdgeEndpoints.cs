@@ -1,14 +1,14 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Edge;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Edge;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Edge;
+namespace AitoGSM.Api.Edge;
 
 public sealed record DeviceProfileDto(string Code, string Manufacturer, string ModelCode, string InterfaceType, string SpecVersion,
     string ClockPolicy, int? MinCycleSeconds, string ApprovalStatus, string SourceDoc, string? Notes);

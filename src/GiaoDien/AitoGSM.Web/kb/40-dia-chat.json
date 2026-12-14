@@ -34,8 +34,8 @@
           "en": "Mức độ cố kết theo áp lực: U = 1 − Δu(t)/Δu₀."
         },
         {
-          "vi": "Trong AitoMonitoring: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán.",
-          "en": "Trong AitoMonitoring: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán."
+          "vi": "Trong AitoGSM: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán.",
+          "en": "Trong AitoGSM: nhóm «Áp lực nước lỗ rỗng»; dự án mẫu 5 lỗ khoan minh họa Δu tăng khi đắp rồi tiêu tán."
         }
       ],
       "related": [
@@ -79,8 +79,8 @@
           "en": "Dự báo lún từ số liệu quan trắc (phương pháp Asaoka, hyperbol) thường tin cậy hơn tính từ thí nghiệm trong phòng; cần đủ số liệu sau khi đắp xong."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…).",
-          "en": "Trong AitoMonitoring: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…)."
+          "vi": "Trong AitoGSM: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…).",
+          "en": "Trong AitoGSM: Tools › Dự báo lún cố kết (Asaoka, hyperbol, Hoshino…)."
         }
       ],
       "related": [
@@ -242,8 +242,8 @@
           "en": "Quan trắc: inclinometer xác định mặt trượt, piezometer, mốc chuyển vị bề mặt; theo dõi VẬN TỐC và GIA TỐC chuyển vị (phương pháp nghịch đảo vận tốc để ước thời điểm phá hoại)."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị.",
-          "en": "Trong AitoMonitoring: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị."
+          "vi": "Trong AitoGSM: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị.",
+          "en": "Trong AitoGSM: Tools Dam Safe › Ổn định trượt; cảnh báo theo ngưỡng chuyển vị."
         }
       ],
       "related": [
@@ -284,8 +284,8 @@
           "en": "Biện pháp: tầng lọc ngược, đệm thoát nước, giếng giảm áp, tường chống thấm/màn khoan phụt."
         },
         {
-          "vi": "Trong AitoMonitoring: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa».",
-          "en": "Trong AitoMonitoring: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa»."
+          "vi": "Trong AitoGSM: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa».",
+          "en": "Trong AitoGSM: Tools Dam Safe › Thấm và đường bão hòa; nhóm «Lưu lượng nước», «Đường bão hòa»."
         }
       ],
       "related": [

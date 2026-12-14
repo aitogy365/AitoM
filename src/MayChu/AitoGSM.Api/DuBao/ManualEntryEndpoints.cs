@@ -1,13 +1,13 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Forecast;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Forecast;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DuBao;
+namespace AitoGSM.Api.DuBao;
 
 public sealed record ManualPointRole(string Role, string? Unit = null);
 public sealed record ManualPointRequest(string Code, string? Name, string PointType, List<ManualPointRole> Roles, string? GroupCode = null, Guid? StructureId = null);

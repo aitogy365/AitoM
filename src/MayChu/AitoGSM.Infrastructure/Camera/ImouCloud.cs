@@ -2,9 +2,9 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Camera;
+using AitoGSM.Domain.Camera;
 
-namespace AitoMonitoring.Infrastructure.Camera;
+namespace AitoGSM.Infrastructure.Camera;
 
 /// <summary>
 /// Nhánh đám mây Imou (AC-IMO-01 nhánh 2) – CHỈ qua Imou Open Platform chính thức bằng tài khoản nhà phát triển CỦA DỰ ÁN (QĐ Q3); không dùng

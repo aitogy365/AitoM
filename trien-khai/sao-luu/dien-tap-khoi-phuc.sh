@@ -1,5 +1,5 @@
 #!/bin/bash
-# AitoMonitoring – DIỄN TẬP KHÔI PHỤC (G5-C, G5-03; SANFR §16 "phải kiểm thử restore, không chỉ kiểm tra file tồn tại").
+# AitoGSM – DIỄN TẬP KHÔI PHỤC (G5-C, G5-03; SANFR §16 "phải kiểm thử restore, không chỉ kiểm tra file tồn tại").
 # Khôi phục bản sao lưu MỚI NHẤT vào CSDL TẠM `aito_dien_tap` (PostgreSQL + ClickHouse) – KHÔNG đụng dữ liệu đang chạy – rồi kiểm:
 #   1. SHA-256 tệp sao lưu PG và từng tệp tháng ClickHouse khớp bảng kê;
 #   2. pg_restore không lỗi; số dòng các bảng cấu hình/ưu tiên phục hồi (SANFR §16: cấu hình, tài khoản, công thức, hiệu chuẩn, ngưỡng, kiểm toán);
@@ -28,7 +28,7 @@ chqi() { docker exec -i "$CHC" sh -c 'clickhouse-client --user "$CLICKHOUSE_USER
 don_dep() { psqlq postgres "DROP DATABASE IF EXISTS $TMP WITH (FORCE)" >/dev/null 2>&1; chq --query "DROP DATABASE IF EXISTS $TMP" >/dev/null 2>&1; docker exec "$CHC" rm -rf /var/lib/clickhouse/user_files/aito_dien_tap; }
 trap don_dep EXIT
 
-echo "=== DIỄN TẬP KHÔI PHỤC AitoMonitoring – $(date -Is) ==="
+echo "=== DIỄN TẬP KHÔI PHỤC AitoGSM – $(date -Is) ==="
 # ------------------------------------------------------------------ chọn bản sao lưu
 PGF=$(ls -1t "$DPG"/aitomonitoring-*.dump 2>/dev/null | head -1)
 MAN=$(ls -1t "$DCH"/manifest-*.tsv 2>/dev/null | head -1)

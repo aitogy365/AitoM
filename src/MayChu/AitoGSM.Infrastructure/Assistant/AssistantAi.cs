@@ -5,12 +5,12 @@ using System.Text.Json.Nodes;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Assistant;
+namespace AitoGSM.Infrastructure.Assistant;
 
 /// <summary>Cấu hình Trợ lý AI (mục "Assistant"; khóa API đặt qua biến môi trường Assistant__ApiKey – không ghi vào kho mã).</summary>
 public sealed class AssistantOptions
@@ -44,7 +44,7 @@ public sealed class AssistantLimiter
 }
 
 /// <summary>
-/// Trợ lý AI (Claude) cho AitoMonitoring – dịch vụ trả phí theo khách hàng (chủ dự án 29/11/2026).
+/// Trợ lý AI (Claude) cho AitoGSM – dịch vụ trả phí theo khách hàng (chủ dự án 29/11/2026).
 /// Chỉ gửi: câu hỏi, vị trí màn hình, việc cần làm hiện trên màn hình, vai trò, vài lượt hỏi gần nhất – KHÔNG gửi số liệu quan trắc.
 /// Bộ tri thức /assist-kb.json (cùng nguồn với trợ lý ngoại tuyến) nằm trong system prompt, có prompt caching.
 /// Trả lời theo lược đồ JSON cố định; tuyến điều hướng chỉ được lấy từ danh sách tuyến của bộ tri thức (lọc lại phía máy chủ).
@@ -89,7 +89,7 @@ public sealed class AssistantAi(AssistantOptions o, ILogger<AssistantAi> log)
     }
 
     private const string Rules = """
-        Bạn là Trợ lý của phần mềm AitoMonitoring (quan trắc công trình: đập, nền đắp, hố đào, kết cấu; cảm biến dây rung, datalogger, máy thu thập, cảnh báo, báo cáo, Tools tính toán, AitoGeoConvert) do Aitogy Co.,Ltd phát triển.
+        Bạn là Trợ lý của phần mềm AitoGSM (quan trắc công trình: đập, nền đắp, hố đào, kết cấu; cảm biến dây rung, datalogger, máy thu thập, cảnh báo, báo cáo, Tools tính toán, AitoGeoConvert) do Aitogy Co.,Ltd phát triển.
         Nhiệm vụ: hiểu ý người dùng, trả lời ngắn gọn – chính xác – dễ làm theo, chỉ đúng màn hình và từng bước thao tác.
 
         Nguyên tắc:
@@ -149,7 +149,7 @@ public sealed class AssistantAi(AssistantOptions o, ILogger<AssistantAi> log)
                 OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema } },
                 System = new List<TextBlockParam>
                 {
-                    new() { Text = Rules + "\n\nBỘ TRI THỨC AitoMonitoring\n\n" + kb.Value.Text, CacheControl = new CacheControlEphemeral() },
+                    new() { Text = Rules + "\n\nBỘ TRI THỨC AitoGSM\n\n" + kb.Value.Text, CacheControl = new CacheControlEphemeral() },
                 },
                 Messages = [new UserMessageParam { Content = ctx.ToString() }],
             }, ct);

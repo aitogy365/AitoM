@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// AitoGeoConvert R02 (29/11/2026) – tệp tải lên (ICD FileAsset). Tệp nằm trong vùng lưu tạm theo dự án, hết hạn tự xóa (NFR-005);

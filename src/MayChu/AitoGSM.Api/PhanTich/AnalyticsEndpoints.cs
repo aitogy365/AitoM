@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Analytics;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Analytics;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.PhanTich;
+namespace AitoGSM.Api.PhanTich;
 
 public sealed record RunRequest(Guid MeasurementId, DateTimeOffset From, DateTimeOffset To, int? HampelWindow, double? HampelK, int? StuckMinRun, bool? IncludeSuspect,
     int? ExpectedSeconds, double? Repeatability);
@@ -75,7 +75,7 @@ public static class AnalyticsEndpoints
             {
                 unit, source, expectedSeconds = expected, truncated,
                 points = pts.Select(x => new { t = x.MeasuredAt, r = x.ReceivedAt, v = x.Value, q = x.Quality, seg = x.Segment, flags = x.Flags, inc = x.Included }),
-                gaps = AitoMonitoring.Domain.Analytics.AnalyticsMath.GapIntervals(pts.Select(x => x.MeasuredAt).Distinct().Order().ToList(), Math.Max(expected, 60))
+                gaps = AitoGSM.Domain.Analytics.AnalyticsMath.GapIntervals(pts.Select(x => x.MeasuredAt).Distinct().Order().ToList(), Math.Max(expected, 60))
                     .Select(g => new { from = g.From, to = g.To, missing = g.Missing }),
             });
         });

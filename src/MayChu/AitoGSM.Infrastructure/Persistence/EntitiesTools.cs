@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Người dùng Tools để lại email (bậc 2 – chủ dự án 27/11/2026): khách hàng tiềm năng. Chỉ lưu thông tin liên hệ + đồng ý,

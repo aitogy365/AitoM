@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 /// <summary>
 /// Xác thực người dùng bằng cookie HttpOnly + Secure + SameSite=Strict (ICD-06 §6). Mỗi yêu cầu đối chiếu lại tài khoản

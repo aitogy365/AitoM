@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>Đo chữ bằng phông nhúng thật (Roboto Condensed) – cùng phông với PDF xuất, kể cả dấu tiếng Việt.</summary>
 public sealed class PdfTextMeasure : ITextMeasure
@@ -40,7 +40,7 @@ public static class LevelDiagramRenderer
     {
         EmbeddedFontResolver.Ensure();
         var doc = new PdfDocument();
-        doc.Info.Title = r.Title; doc.Info.Creator = "AitoMonitoring – " + LevelDiagram.Algorithm;
+        doc.Info.Title = r.Title; doc.Info.Creator = "AitoGSM – " + LevelDiagram.Algorithm;
         var page = doc.AddPage();
         page.Width = XUnit.FromMillimeter(r.PageW); page.Height = XUnit.FromMillimeter(r.PageH);
         using (var g = XGraphics.FromPdfPage(page))
@@ -90,7 +90,7 @@ public static class LevelDiagramRenderer
             lx += 26; g.DrawEllipse(np, XBrushes.White, lx, ly - 1.75, 3.5, 3.5); g.DrawString(L("Mốc cần xác định", "New point"), F(8), muted, lx + 5, ly + 1.2);
             lx += 34; g.DrawLine(line, lx, ly, lx + 10, ly); var (q1, qt, q2) = Chevron(new LdArrow(lx + 6, ly, 0), r.ArrowLenMm, r.ArrowWidthMm); g.DrawLines(ap, [new XPoint(q1.X, q1.Y), new XPoint(qt.X, qt.Y), new XPoint(q2.X, q2.Y)]);
             g.DrawString(L("Chiều đo (đầu → cuối)", "Direction (from → to)").Replace("→", "»"), F(8), muted, lx + 12, ly + 1.2);
-            var info = $"AitoMonitoring · {now:dd/MM/yyyy HH:mm} · {L("in tỷ lệ 100 %", "print at 100 %")}" + (footerExtra is null ? "" : " · " + footerExtra);
+            var info = $"AitoGSM · {now:dd/MM/yyyy HH:mm} · {L("in tỷ lệ 100 %", "print at 100 %")}" + (footerExtra is null ? "" : " · " + footerExtra);
             g.DrawString(PdfGlyphs.Safe(info), F(7.5), muted, new XRect(r.Footer.X, ly - 1.8, r.Footer.W, 4), XStringFormats.TopRight);
         }
         using var ms = new MemoryStream(); doc.Save(ms); return ms.ToArray();

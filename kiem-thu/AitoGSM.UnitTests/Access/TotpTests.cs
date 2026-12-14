@@ -1,7 +1,7 @@
 using System.Text;
-using AitoMonitoring.Domain.Access;
+using AitoGSM.Domain.Access;
 
-namespace AitoMonitoring.UnitTests.Access;
+namespace AitoGSM.UnitTests.Access;
 
 /// <summary>TOTP – vector chuẩn RFC 6238 Phụ lục B (SHA1, khóa "12345678901234567890").</summary>
 public sealed class TotpTests
@@ -44,6 +44,6 @@ public sealed class TotpTests
 
     [Fact]
     public void OtpAuthUri_DungDinhDang() =>
-        Assert.Equal("otpauth://totp/AitoMonitoring:a%40b.c?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=AitoMonitoring&algorithm=SHA1&digits=6&period=30",
-            Totp.OtpAuthUri("AitoMonitoring", "a@b.c", Key));
+        Assert.Equal("otpauth://totp/AitoGSM:a%40b.c?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=AitoGSM&algorithm=SHA1&digits=6&period=30",
+            Totp.OtpAuthUri("AitoGSM", "a@b.c", Key));
 }

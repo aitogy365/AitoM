@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Domain.Temporal;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Domain.Temporal;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Alarms;
+namespace AitoGSM.Infrastructure.Alarms;
 
 /// <summary>
 /// Đánh giá vượt ngưỡng phía máy chủ (ALM-R01). Đọc số đo MỚI ĐƯỢC LƯU (raw_reading.persisted_at / engineering_result.computed_at) của các phép đo

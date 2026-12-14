@@ -3,15 +3,15 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.BanDo;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
-using AitoMonitoring.IntegrationTests.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.BanDo;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.TimeSeries;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.BanDo;
+namespace AitoGSM.IntegrationTests.BanDo;
 
 /// <summary>
 /// GIS-W3 – phân tích không gian (GIS-R04). Tọa độ, số đo HƯ CẤU. Khoảng cách kỳ vọng tính tay:

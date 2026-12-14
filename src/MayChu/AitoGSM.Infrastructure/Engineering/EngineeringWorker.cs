@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Engineering;
+namespace AitoGSM.Infrastructure.Engineering;
 
 /// <summary>Tính tự động (AUTO) cho mẫu raw mới mỗi 30 giây. Chỉ chạy khi ClickHouse đã cấu hình. Lỗi → thử lại lượt sau, không mất mốc.</summary>
 public sealed class EngineeringWorker(IServiceScopeFactory scopes, ILogger<EngineeringWorker> log) : BackgroundService

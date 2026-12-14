@@ -1,22 +1,22 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.DuBao;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.DamSafe;
-using AitoMonitoring.Infrastructure.Forecast;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
-using AitoMonitoring.IntegrationTests.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.DuBao;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.DamSafe;
+using AitoGSM.Infrastructure.Forecast;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.TimeSeries;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Forecast;
+namespace AitoGSM.IntegrationTests.Forecast;
 
 /// <summary>
 /// Đầu cuối AitoDam Safety (R09; QĐ 30/11/2026): hồ sơ đập + cấu hình phiên bản → phân tích (HST, cột nước, đẩy nổi thực đo, ổn định, FEM, bằng chứng) lưu BẤT BIẾN

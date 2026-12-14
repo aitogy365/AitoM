@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Adapters.Huasi;
+namespace AitoGSM.Collector.Core.Adapters.Huasi;
 
 /// <summary>Một trường TLV của khung DCT20S V2.3.2.</summary>
 public sealed record Dct20sField(byte Type, byte[] Data);

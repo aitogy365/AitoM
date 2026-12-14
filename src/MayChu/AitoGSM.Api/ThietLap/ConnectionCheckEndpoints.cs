@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.BanDo;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.BanDo;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.ThietLap;
+namespace AitoGSM.Api.ThietLap;
 
 public sealed record ConnLink(string Kind, string? Name, string State, string Reason, DateTimeOffset? LastSeenAt);
 public sealed record ConnSensor(Guid PointId, string Name, string State, string Reason, double? Value, string? Unit, DateTimeOffset? At);
@@ -15,7 +15,7 @@ public sealed record ConnDatalogger(Guid DataloggerId, string Model, string Seri
 public sealed record ConnCheck(DateTimeOffset At, string State, string Summary, IReadOnlyList<ConnDatalogger> Dataloggers);
 
 /// <summary>
-/// Kiểm tra kết nối sau khi khai báo (chủ dự án 27/11/2026: "sau khi kết thúc khai báo cần biết AitoMonitoring đã kết nối được với các cảm biến
+/// Kiểm tra kết nối sau khi khai báo (chủ dự án 27/11/2026: "sau khi kết thúc khai báo cần biết AitoGSM đã kết nối được với các cảm biến
 /// và datalogger chưa"). Ba tầng, mỗi tầng một trạng thái + lý do dễ hiểu:
 ///  1. Đường truyền: máy thu thập (báo về ≤ 5 phút) hoặc USR-M300 / gateway;
 ///  2. Datalogger: lượt đọc gần nhất của máy thu thập (thiết bị được hỏi) hoặc bản tin gần nhất (thiết bị tự gửi) – cùng logic Bản đồ / Tổng quan;

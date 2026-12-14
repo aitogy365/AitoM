@@ -1,9 +1,9 @@
 using System.Net;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.GiaLap;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Chương trình giả lập Phase 1 (aito-gia-lap): bộ đọc Z-8AI THẬT của máy thu thập đọc qua Modbus TCP từ Z-8AI ảo → số đo khớp đáp án,

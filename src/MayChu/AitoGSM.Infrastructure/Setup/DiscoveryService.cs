@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Setup;
+namespace AitoGSM.Infrastructure.Setup;
 
 /// <summary>
 /// Datalogger của dự án đang xem có thể chính là thiết bị vừa phát hiện: chưa có cổng (Code = NO_PORT) hoặc đang mất cổng trên đúng máy này

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>Vị trí cảm biến trên đập mẫu: mặt cắt, tọa độ trong mặt cắt (x từ gót thượng lưu, y từ đáy – m), cao độ đầu đo, vùng.</summary>
 public sealed record DemoPlace(string Zone, double K, double LagDays, double P0, double Lat, double Lon, double Elevation, string? Section = null, double X = 0, double Y = 0);

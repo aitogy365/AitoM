@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Ingestion;
+namespace AitoGSM.Domain.Ingestion;
 
 /// <summary>
 /// Lùi thời gian thử lại theo hàm mũ có trần và nhiễu (ICD-04 §6: "capped exponential backoff + jitter").

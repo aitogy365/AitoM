@@ -2,15 +2,15 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.BaoTri;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.BaoTri;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Edge;
+namespace AitoGSM.IntegrationTests.Edge;
 
 /// <summary>Menu 13 Bảo trì R01 – các ca TC-MNT chạy được không cần phần cứng. Dữ liệu HƯ CẤU.</summary>
 public sealed class MaintenanceApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

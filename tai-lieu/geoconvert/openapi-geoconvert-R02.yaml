@@ -3,7 +3,7 @@ info:
   title: AitoGeoConvert R02 API
   version: "R02"
   description: |
-    Module chuyển đổi DWG / KML / KMZ / bảng tọa độ của AitoMonitoring (Tools). Xác thực bằng phiên đăng nhập AitoMonitoring (cookie HttpOnly,
+    Module chuyển đổi DWG / KML / KMZ / bảng tọa độ của AitoGSM (Tools). Xác thực bằng phiên đăng nhập AitoGSM (cookie HttpOnly,
     SameSite=Strict); mọi yêu cầu ghi phải có header `X-Aito-Csrf: 1`. Quyền theo dự án (`projectId`): không có quyền đọc → 404.
     Lỗi trả `application/problem+json` với `code`, `messageVi`, `recoverable`, `correlationId`, `details?` – không lộ đường dẫn máy chủ.
     Phiên bản lược đồ đặc tả tác vụ: `schemaVersion = "1"`. Tương thích ngược: chỉ THÊM trường mới (không đổi nghĩa trường cũ); đổi nghĩa → `schemaVersion` mới.

@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>5 module phân tích – dự báo trong Tools (28/11/2026): không đăng nhập, không lưu; mô hình + kiểm định + kịch bản; không gian; trễ; gradient; báo cáo PDF.</summary>
 public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

@@ -12,13 +12,13 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MayChu\AitoMonitoring.Infrastructure\AitoMonitoring.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MayChu\AitoGSM.Infrastructure\AitoGSM.Infrastructure.csproj" />
     <!-- Giả lập Phase 2: đối chiếu công thức tự cài của chương trình giả lập với lõi tính thật (chỉ kiểm thử – mã sản xuất không tham chiếu giả lập) -->
-    <ProjectReference Include="..\..\src\CongCu\AitoMonitoring.GiaLap\AitoMonitoring.GiaLap.csproj" />
+    <ProjectReference Include="..\..\src\CongCu\AitoGSM.GiaLap\AitoGSM.GiaLap.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Fixture HƯ CẤU nguyên văn từ gói ICD-R01 -->
-    <None Include="..\..\src\DungChung\AitoMonitoring.Contracts\Schemas\fixture_canonical_batch_FICTIONAL.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\DungChung\AitoGSM.Contracts\Schemas\fixture_canonical_batch_FICTIONAL.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Payload mẫu nguyên văn từ gói WECON R03 (05_sample_payloads.json) -->
     <None Include="Gateway\05_sample_payloads.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Tools/MauHhmaps/*.json" CopyToOutputDirectory="PreserveNewest" />

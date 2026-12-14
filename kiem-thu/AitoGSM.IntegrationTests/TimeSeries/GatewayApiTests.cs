@@ -2,19 +2,19 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.Gateway;
-using AitoMonitoring.Api.ThietLap;
-using AitoMonitoring.Infrastructure.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.Gateway;
+using AitoGSM.Api.ThietLap;
+using AitoGSM.Infrastructure.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// WECON H-AG R03 đầu-cuối qua HTTPS (P3/P4) với PostgreSQL + ClickHouse THẬT. MQTT (P1/P2) dùng CHUNG GatewayService nên logic được kiểm ở đây;
@@ -327,13 +327,13 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
     {
         var a = await User(fx.Seed.Admin);
         var keep = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/gateways", new CreateGatewayRequest("VBOXGIU", "Gateway giữ", "ST07"))))).GetProperty("gatewayId").GetGuid();
-        var pr = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/projects", new AitoMonitoring.Api.Access.CreateProjectRequest(fx.Seed.Customer, "XOA-GW", "Dự án sẽ xóa", "Asia/Ho_Chi_Minh"))));
+        var pr = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/projects", new AitoGSM.Api.Access.CreateProjectRequest(fx.Seed.Customer, "XOA-GW", "Dự án sẽ xóa", "Asia/Ho_Chi_Minh"))));
         var pid = pr.GetProperty("projectId").GetGuid();
         var gone = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{pid}/gateways", new CreateGatewayRequest("VBOXXOA", "Gateway dự án xóa", "ST08"))))).GetProperty("gatewayId").GetGuid();
         await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("PROJECT", pid))));
         using var scope = _api!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
-        var list = await AitoMonitoring.Infrastructure.Gateway.MqttGatewayBridge.ActiveGatewaysAsync(db, default);
+        var list = await AitoGSM.Infrastructure.Gateway.MqttGatewayBridge.ActiveGatewaysAsync(db, default);
         Assert.Contains(list, x => x.Gateway.GatewayId == keep);
         Assert.DoesNotContain(list, x => x.Gateway.GatewayId == gone);
         Assert.True(await db.Gateways.AnyAsync(x => x.GatewayId == gone && x.Status == "active")); // đúng tình huống: gateway vẫn "active" trong CSDL

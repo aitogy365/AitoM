@@ -1,10 +1,10 @@
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Setup;
+using AitoGSM.GiaLap;
 
-namespace AitoMonitoring.UnitTests.Setup;
+namespace AitoGSM.UnitTests.Setup;
 
 /// <summary>
 /// BỘ THỬ NGHIỆM DAM SAFE (chủ dự án 30/11/2026, QĐ Q7 – thay dự án mẫu "đập 100 VW"): đập bê tông trọng lực giả định 48 kênh trên 4 DCT20S, 13 tháng lịch sử.

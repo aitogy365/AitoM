@@ -4,16 +4,16 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.PhanTich;
-using AitoMonitoring.Domain.Analytics;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.PhanTich;
+using AitoGSM.Domain.Analytics;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>ANA-R01 đầu-cuối với PostgreSQL + ClickHouse THẬT. Chuỗi GIẢ LẬP (không phải số liệu hiện trường).</summary>
 public sealed class AnalyticsApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime

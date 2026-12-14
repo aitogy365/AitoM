@@ -2,11 +2,11 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
 using ACadSharp.IO;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.GeoConvert;
 using Xunit;
 
-namespace AitoMonitoring.UnitTests.GeoConvert;
+namespace AitoGSM.UnitTests.GeoConvert;
 
 /// <summary>Luồng đầu-cuối của bộ xử lý (không CSDL): DWG ↔ KML/KMZ ↔ bảng, đóng gói, an toàn tệp (NFR-004), dòng lỗi bảng (TAB-002).</summary>
 public class GcProcessorTests : IDisposable

@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // Truyền dữ liệu quan trắc về cơ quan quản lý (Cục Quản lý TNN / Sở TN&MT) – chủ dự án 25/11/2026.

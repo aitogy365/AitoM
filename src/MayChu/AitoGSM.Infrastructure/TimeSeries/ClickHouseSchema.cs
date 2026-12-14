@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>
 /// Áp schema ClickHouse theo thứ tự (tệp co-so-du-lieu/clickhouse/NNN_*.sql nhúng vào assembly). Idempotent.

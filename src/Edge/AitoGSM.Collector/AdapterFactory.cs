@@ -1,6 +1,6 @@
-using AitoMonitoring.Collector.Core;
+using AitoGSM.Collector.Core;
 
-namespace AitoMonitoring.Collector;
+namespace AitoGSM.Collector;
 
 /// <summary>
 /// Tạo adapter theo mục "Adapters" trong cấu hình. Mỗi mục: { "Type": "...", ...tham số }. Adapter từng hãng được bổ sung ở G2-3…G2-6;

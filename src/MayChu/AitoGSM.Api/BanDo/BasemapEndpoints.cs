@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using AitoMonitoring.Api.Access;
+using AitoGSM.Api.Access;
 using Microsoft.Net.Http.Headers;
 
-namespace AitoMonitoring.Api.BanDo;
+namespace AitoGSM.Api.BanDo;
 
 /// <summary>
 /// Bản đồ nền tự lưu (QĐ-GIS-01, lớp L01): một tệp PMTiles OSM cắt vùng Việt Nam + Lào, phông chữ (glyph PBF) và sprite

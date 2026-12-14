@@ -1,4 +1,4 @@
-<!-- AitoMonitoring – ClickHouse môi trường KIỂM THỬ trên VPS 4 GB RAM (tạm, trước khi nâng VPS-6).
+<!-- AitoGSM – ClickHouse môi trường KIỂM THỬ trên VPS 4 GB RAM (tạm, trước khi nâng VPS-6).
      Giới hạn bộ nhớ chặt để không ảnh hưởng PostgreSQL/Nginx. KHÔNG dùng cho benchmark (SANFR §25). -->
 <clickhouse>
     <max_server_memory_usage>1288490188</max_server_memory_usage> <!-- 1,2 GiB -->

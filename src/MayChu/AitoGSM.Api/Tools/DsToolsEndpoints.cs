@@ -1,11 +1,11 @@
 using System.Globalization;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Persistence;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 // ---- hợp đồng nhập (số liệu nhập tay, không lưu)
 public sealed record DsHstRow(DateTimeOffset T, double H, double Y);
@@ -91,7 +91,7 @@ public static partial class ToolsEndpoints
                 };
                 var now = clock.GetUtcNow();
                 var doc = ToolReportBuilder.DamSafeTool(o, name ?? "", now, lim.Promo ? PromoText : null);
-                var file = $"AitoMonitoring-Tools-ds-{tool}-{now:yyyyMMdd-HHmm}";
+                var file = $"AitoGSM-Tools-ds-{tool}-{now:yyyyMMdd-HHmm}";
                 return fmt switch
                 {
                     "docx" => Results.File(OfficeReportRenderer.Docx(doc, false, false), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", file + ".docx"),

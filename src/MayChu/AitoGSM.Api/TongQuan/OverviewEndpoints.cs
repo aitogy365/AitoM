@@ -1,11 +1,11 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.TongQuan;
+namespace AitoGSM.Api.TongQuan;
 
 public sealed record OverviewDevice(Guid DataloggerId, string Serial, string Model, string? Station, string Status, string? Detail,
     DateTimeOffset? LastHeartbeat, int? ResponseMs, JsonElement? Channels);
@@ -48,7 +48,7 @@ public static class OverviewEndpoints
             var pollOf = new Dictionary<Guid, int>();
             foreach (var x in devices)
             {
-                var poll = AitoMonitoring.Api.BanDo.PointHealth.PollOf(x.d.ConnectionConfig);
+                var poll = AitoGSM.Api.BanDo.PointHealth.PollOf(x.d.ConnectionConfig);
                 pollOf[x.d.DataloggerId] = poll;
                 JsonElement? chans = null;
                 foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
@@ -58,7 +58,7 @@ public static class OverviewEndpoints
                     if (chans is not null) break;
                 }
                 // Cùng logic Bản đồ: thiết bị máy thu thập hỏi (".comm") hoặc tự gửi (".lastFrameAt")
-                var dev = AitoMonitoring.Api.BanDo.PointHealth.Device(health, x.d.SerialNumber, poll, now);
+                var dev = AitoGSM.Api.BanDo.PointHealth.Device(health, x.d.SerialNumber, poll, now);
                 var (comm, hb) = (dev.Comm, dev.Heartbeat);
                 var (status, detail) = dev.State switch
                 {
@@ -86,7 +86,7 @@ public static class OverviewEndpoints
                                select new { mv.MeasurementId, c.ChannelCode, d.DataloggerId, d.SerialNumber }).ToListAsync(ct);
             var linkOf = links.GroupBy(l => l.MeasurementId).ToDictionary(g => g.Key, g => g.First());
             // Hiển thị theo cảm biến (QĐ 24/11/2026): ẩn số đọc thô đầu vào; cảm biến có công thức hiện GIÁ TRỊ KỸ THUẬT.
-            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             meas = meas.Where(m => roles.Visible(m.MeasurementId)).ToList();
             Dictionary<Guid, (double? V, DateTime At)> last = [];
             try
@@ -124,7 +124,7 @@ public static class OverviewEndpoints
             {
                 var a = x.EffectiveFrom > since ? x.EffectiveFrom : since;
                 var b = x.EffectiveTo is { } e && e < now ? e : now;
-                return b > a ? (long)((b - a).TotalSeconds / AitoMonitoring.Api.BanDo.PointHealth.PollOf(x.ConnectionConfig)) : 0;
+                return b > a ? (long)((b - a).TotalSeconds / AitoGSM.Api.BanDo.PointHealth.PollOf(x.ConnectionConfig)) : 0;
             });
             var acc = got.Where(g => g.Key == "ACCEPTED").Sum(g => g.N);
             var qua = got.Where(g => g.Key == "QUARANTINED").Sum(g => g.N);
@@ -137,7 +137,7 @@ public static class OverviewEndpoints
 
         // Tổng quan MỌI dự án được xem (QĐ chủ dự án 26/11/2026 – cột phải của Bản đồ, gọn như thanh menu): số dự án, số cảm biến,
         // dự án có cảnh báo, cảm biến đang cảnh báo. Không có bảng thiết bị/cảm biến chi tiết (xem ở Bản đồ và Dữ liệu).
-        app.MapGet("/api/v1/overview/summary", async (HttpContext http, AitoDbContext db, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms,
+        app.MapGet("/api/v1/overview/summary", async (HttpContext http, AitoDbContext db, AitoGSM.Infrastructure.Alarms.AlarmService alarms,
             TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
@@ -146,7 +146,7 @@ public static class OverviewEndpoints
             var ids = projects.Select(p => p.ProjectId).ToList();
             var sensors = await db.MonitoringPoints.AsNoTracking().CountAsync(p => ids.Contains(p.ProjectId), ct);
             var episodes = await db.AlarmEpisodes.AsNoTracking().Where(e => ids.Contains(e.ProjectId) && e.Status == "ACTIVE").ToListAsync(ct);
-            var dtos = await AitoMonitoring.Api.CanhBao.AlarmEndpoints.ToDtos(episodes, scope.AccountId, db, alarms, clock, ct);
+            var dtos = await AitoGSM.Api.CanhBao.AlarmEndpoints.ToDtos(episodes, scope.AccountId, db, alarms, clock, ct);
             var projOf = episodes.ToDictionary(e => e.EpisodeId, e => e.ProjectId);
             var byId = projects.ToDictionary(p => p.ProjectId);
             var sensorAlarms = dtos.Select(a => (A: a, P: byId[projOf[a.EpisodeId]])).OrderByDescending(x => x.A.LevelRank).ThenByDescending(x => x.A.LastMeasuredAt)

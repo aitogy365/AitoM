@@ -59,7 +59,7 @@
         "rtsp"
       ],
       "answer": {
-        "vi": "Bấm «Tôi không biết – Tự tìm Camera» → Tìm Camera. Bộ kết nối tại công trường (máy thu thập AitoMonitoring bản 1.3 trở lên) tự tìm Camera trong mạng nội bộ. Chọn Camera → nhập tài khoản nếu Camera yêu cầu → Xem thử → bấm «Đúng Camera này» khi thấy hình → đặt tên, chọn cảm biến → Lưu. Không cần nhập IP, RTSP hay cổng.",
+        "vi": "Bấm «Tôi không biết – Tự tìm Camera» → Tìm Camera. Bộ kết nối tại công trường (máy thu thập AitoGSM bản 1.3 trở lên) tự tìm Camera trong mạng nội bộ. Chọn Camera → nhập tài khoản nếu Camera yêu cầu → Xem thử → bấm «Đúng Camera này» khi thấy hình → đặt tên, chọn cảm biến → Lưu. Không cần nhập IP, RTSP hay cổng.",
         "en": "Click «I don't know – Find cameras automatically». The site collector (v1.3+) discovers cameras; pick one, log in if asked, preview, confirm, save."
       },
       "steps": [
@@ -97,7 +97,7 @@
         "device_not_found"
       ],
       "answer": {
-        "vi": "Máy chủ đám mây KHÔNG thể tự tìm Camera trong mạng nội bộ công trường – việc tìm do máy thu thập AitoMonitoring (bản 1.3 trở lên) đặt tại công trường thực hiện. Nếu báo «Chưa có bộ kết nối»: cài / cập nhật máy thu thập tại công trường. Nếu đã có nhưng không thấy Camera: kiểm tra nguồn điện, dây mạng / Wi-Fi của Camera; Camera và máy thu thập phải cùng mạng; có thể bật ONVIF trên Camera, hoặc chọn «Nhập địa chỉ Camera», «Camera qua đầu ghi», «Camera qua ứng dụng của hãng».",
+        "vi": "Máy chủ đám mây KHÔNG thể tự tìm Camera trong mạng nội bộ công trường – việc tìm do máy thu thập AitoGSM (bản 1.3 trở lên) đặt tại công trường thực hiện. Nếu báo «Chưa có bộ kết nối»: cài / cập nhật máy thu thập tại công trường. Nếu đã có nhưng không thấy Camera: kiểm tra nguồn điện, dây mạng / Wi-Fi của Camera; Camera và máy thu thập phải cùng mạng; có thể bật ONVIF trên Camera, hoặc chọn «Nhập địa chỉ Camera», «Camera qua đầu ghi», «Camera qua ứng dụng của hãng».",
         "en": "The cloud server cannot discover cameras on the local site network – the site collector (v1.3+) does. Install / update it, check camera power and network, or choose another connection method."
       },
       "steps": [

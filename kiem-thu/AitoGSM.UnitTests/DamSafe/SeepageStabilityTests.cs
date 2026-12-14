@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.DamSafe;
+using AitoGSM.Domain.DamSafe;
 
-namespace AitoMonitoring.UnitTests.DamSafe;
+namespace AitoGSM.UnitTests.DamSafe;
 
 /// <summary>Bộ kiểm thử khoa học R07.2 (thấm – áp lực) và R07.4 (ổn định) – đáp số giải tích tính tay.</summary>
 public sealed class SeepageStabilityTests

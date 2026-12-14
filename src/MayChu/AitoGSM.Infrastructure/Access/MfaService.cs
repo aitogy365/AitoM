@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 
-namespace AitoMonitoring.Infrastructure.Access;
+namespace AitoGSM.Infrastructure.Access;
 
 /// <summary>
 /// Xác thực hai lớp (REQ-SYS-008). Khóa TOTP mã hóa AES-256-GCM bằng khóa cấu hình Security:MfaKey (base64, 32 byte) – không nằm trong CSDL;
@@ -13,7 +13,7 @@ namespace AitoMonitoring.Infrastructure.Access;
 /// </summary>
 public sealed class MfaService(IConfiguration config, TimeProvider clock)
 {
-    public const string Issuer = "AitoMonitoring";
+    public const string Issuer = "AitoGSM";
     public const int RecoveryCodeCount = 10;
     private readonly byte[]? _key = config["Security:MfaKey"] is { Length: > 0 } k ? System.Convert.FromBase64String(k) : null;
 

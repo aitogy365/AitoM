@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>
 /// Hệ phương trình chuẩn thưa đối xứng xác định dương lưu dạng bao (envelope / skyline) – dùng cho lưới lớn (chủ dự án 28/11/2026: lưới mặt bằng

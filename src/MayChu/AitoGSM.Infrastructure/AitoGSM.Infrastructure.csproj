@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\AitoMonitoring.Domain\AitoMonitoring.Domain.csproj" />
+    <ProjectReference Include="..\AitoGSM.Domain\AitoGSM.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

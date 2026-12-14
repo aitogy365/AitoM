@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // G1-4 – Tài khoản, quyền theo dự án, kiểm toán (ICD-06 §3–4, §6; ICD-08 §3; SRS Ch.19; HN-08, HN-10).
 

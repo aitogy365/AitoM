@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 /// <summary>
 /// HỒ SƠ SỰ KIỆN AN TOÀN (M05 – R07.5 AC-01/04/05; R07.6 OC-03). Lớp bên trên bộ đánh giá ngưỡng R01 (QĐ Q-01 30/11/2026: ALM R01 giữ nguyên, chỉ dự án đập):

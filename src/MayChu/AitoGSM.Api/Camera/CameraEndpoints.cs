@@ -1,14 +1,14 @@
 using System.Net.WebSockets;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Contracts.Camera;
-using AitoMonitoring.Domain.Camera;
-using AitoMonitoring.Infrastructure.Camera;
-using AitoMonitoring.Infrastructure.Edge;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Contracts.Camera;
+using AitoGSM.Domain.Camera;
+using AitoGSM.Infrastructure.Camera;
+using AitoGSM.Infrastructure.Edge;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Camera;
+namespace AitoGSM.Api.Camera;
 
 public sealed record CamDiscoverRequest(Guid? MachineId);
 public sealed record CamConfirmRequest(int Width, int Height, bool Confirmed);

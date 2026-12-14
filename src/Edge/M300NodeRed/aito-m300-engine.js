@@ -1,5 +1,5 @@
 /*
- * AitoMonitoring – lõi chương trình Node-RED cho gateway USR-M300 (QĐ chủ dự án 26/11/2026, "cách 1": M300 tự đo, tự gửi).
+ * AitoGSM – lõi chương trình Node-RED cho gateway USR-M300 (QĐ chủ dự án 26/11/2026, "cách 1": M300 tự đo, tự gửi).
  * Chuyển từ script Lua WECON đã thử trên thiết bị thật (src/Edge/WeconLua) – cùng bản tin gateway schema 1.0, cùng cấu hình từ website.
  *
  * Chạy TRONG một khối "function" của Node-RED (không require được tệp ngoài): tệp này được nhúng nguyên văn bởi build-flow.js.

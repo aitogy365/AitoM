@@ -1,13 +1,13 @@
-# Huấn luyện Trợ lý AitoMonitoring – lộ trình 3 giai đoạn
+# Huấn luyện Trợ lý AitoGSM – lộ trình 3 giai đoạn
 
 Ngày bắt đầu: 29/11/2026.
-Yêu cầu của chủ dự án: tri thức phủ từng ngóc ngách, từng con số, từng nút bấm của phiên bản hiện tại. Huấn luyện chia làm nhiều giai đoạn, vì AitoMonitoring chưa hoàn thành 100 % các ứng dụng.
+Yêu cầu của chủ dự án: tri thức phủ từng ngóc ngách, từng con số, từng nút bấm của phiên bản hiện tại. Huấn luyện chia làm nhiều giai đoạn, vì AitoGSM chưa hoàn thành 100 % các ứng dụng.
 
 ## Trợ lý ngoại tuyến được "huấn luyện" thế nào
 
 Trợ lý ngoại tuyến không phải mạng nơ-ron. Nó tìm câu trả lời trong **bộ tri thức**, nên huấn luyện gồm ba việc:
 
-1. **Viết thêm và sửa bộ tri thức**: các tệp `src/GiaoDien/AitoMonitoring.Web/kb/*.json`.
+1. **Viết thêm và sửa bộ tri thức**: các tệp `src/GiaoDien/AitoGSM.Web/kb/*.json`.
    Mỗi mục có các trường sau:
 
    | Trường | Nội dung |
@@ -112,5 +112,5 @@ Phát hiện ngoài Trợ lý: thẻ «Dự báo theo kịch bản – nhiều m
 
 1. Mở tệp `kb/*.json` theo chủ đề, thêm một mục theo mẫu các mục có sẵn. Từ khóa viết không dấu, ghi các cách hỏi thật.
 2. Thêm 2–3 câu hỏi kiểm tra vào `kb/tests/*.json`.
-3. `npm run build` trong `src/GiaoDien/AitoMonitoring.Web`, xem dòng "Bộ tri thức: … đúng câu đầu …".
+3. `npm run build` trong `src/GiaoDien/AitoGSM.Web`, xem dòng "Bộ tri thức: … đúng câu đầu …".
    Đặt `KB_VERBOSE=1` để xem các câu còn trượt.

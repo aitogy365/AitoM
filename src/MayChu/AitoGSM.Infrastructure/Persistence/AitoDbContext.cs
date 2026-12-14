@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbContext(options)
 {
@@ -704,9 +704,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("camera", "cam", t =>
             {
-                t.HasCheckConstraint("ck_cam_status", $"status IN ({In(AitoMonitoring.Domain.Camera.CamStatus.All)})");
+                t.HasCheckConstraint("ck_cam_status", $"status IN ({In(AitoGSM.Domain.Camera.CamStatus.All)})");
                 t.HasCheckConstraint("ck_cam_kind", "device_kind IN ('IP','NVR_CHANNEL','CLOUD')");
-                t.HasCheckConstraint("ck_cam_brand", $"brand IN ({In(AitoMonitoring.Domain.Camera.Brands.All)})");
+                t.HasCheckConstraint("ck_cam_brand", $"brand IN ({In(AitoGSM.Domain.Camera.Brands.All)})");
             });
             e.HasKey(x => x.CameraId);
             e.Property(x => x.Capabilities).HasColumnType("jsonb");
@@ -803,7 +803,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("safety_event", "ds", t =>
             {
-                t.HasCheckConstraint("ck_ds_event_status", $"status IN ({In(AitoMonitoring.Domain.DamSafe.EventStatus.All)})");
+                t.HasCheckConstraint("ck_ds_event_status", $"status IN ({In(AitoGSM.Domain.DamSafe.EventStatus.All)})");
                 t.HasCheckConstraint("ck_ds_event_source", "source IN ('ALARM','ANALYSIS','FIELD','DATA_LOSS')");
             });
             e.HasKey(x => x.EventId);

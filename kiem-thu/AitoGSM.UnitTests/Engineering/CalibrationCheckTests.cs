@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Engineering;
+using AitoGSM.Domain.Engineering;
 
-namespace AitoMonitoring.UnitTests.Engineering;
+namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>Bảng "Check" của tờ phiếu hiệu chuẩn Piezometer (chủ dự án 29/11/2026): tính lại bảng trên phiếu bằng lõi tính thật và chẩn đoán lỗi khai báo.</summary>
 public sealed class CalibrationCheckTests

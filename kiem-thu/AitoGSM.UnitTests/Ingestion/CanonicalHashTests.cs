@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AitoMonitoring.Domain.Ingestion;
+using AitoGSM.Domain.Ingestion;
 
-namespace AitoMonitoring.UnitTests.Ingestion;
+namespace AitoGSM.UnitTests.Ingestion;
 
 public class CanonicalHashTests
 {

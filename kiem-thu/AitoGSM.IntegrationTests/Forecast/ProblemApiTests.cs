@@ -1,19 +1,19 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.DuBao;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.Forecast;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
-using AitoMonitoring.IntegrationTests.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.DuBao;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.Forecast;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
+using AitoGSM.IntegrationTests.TimeSeries;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Forecast;
+namespace AitoGSM.IntegrationTests.Forecast;
 
 /// <summary>Đầu cuối Đợt 2–4: đập HST theo kịch bản mực nước; lún công trình – ảnh chụp không gian (ST01–03, EX05); thấm – gradient, tương quan trễ. Dữ liệu HƯ CẤU.</summary>
 public sealed class ProblemApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime

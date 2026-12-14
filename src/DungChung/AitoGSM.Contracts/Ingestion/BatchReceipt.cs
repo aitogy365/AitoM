@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Contracts.Ingestion;
+namespace AitoGSM.Contracts.Ingestion;
 
 /// <summary>Biên nhận lô – batch-receipt.schema.json; ICD-04 §4.</summary>
 public sealed record BatchReceipt(

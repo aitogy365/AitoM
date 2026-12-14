@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net.Sockets;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Một Huasi DCT20S ảo của dự án mẫu: mỗi giờ tròn đo các kênh của mình và gửi bản tin TCP tới máy thu thập (giờ trong bản tin = giờ Việt Nam).

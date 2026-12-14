@@ -1,8 +1,8 @@
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record PointSummaryDto(Guid PointId, string Code, string Name, string PointType, string? StructureElement, string Status,
     int CurrentSensors, int Measurements, DateTimeOffset? LastMeasuredAt);

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>Một dòng chuỗi: từng lần đo (Avg = Min = Max = giá trị, N = 1) hoặc một khoảng gộp giờ/ngày/tuần.</summary>
 public sealed record SeriesRow(

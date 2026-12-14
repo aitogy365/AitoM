@@ -1,7 +1,7 @@
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Contracts.Devices;
 using System.Text.Json;
 
-namespace AitoMonitoring.Domain.Gateway;
+namespace AitoGSM.Domain.Gateway;
 
 /// <summary>
 /// WECON H-AG R03 – bản tin chung cho 4 đường truyền (P1 Ethernet+MQTT/TLS, P2 4G+MQTT/TLS, P3 Ethernet+HTTPS, P4 4G+HTTPS):

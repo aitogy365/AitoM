@@ -1,4 +1,4 @@
-// Lớp gọi API AitoMonitoring. Cookie phiên HttpOnly do trình duyệt tự gửi (same-origin);
+// Lớp gọi API AitoGSM. Cookie phiên HttpOnly do trình duyệt tự gửi (same-origin);
 // mọi thao tác ghi gắn header chống CSRF X-Aito-Csrf: 1 (ICD-06 §6). Quyền thực thi ở server – giao diện chỉ hỗ trợ.
 
 export type Role = 'AITOGY_ADMIN' | 'CUSTOMER_VIEWER'

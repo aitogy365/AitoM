@@ -1,11 +1,11 @@
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.Transfer;
+using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.Transfer;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.TruyenDuLieu;
+namespace AitoGSM.Api.TruyenDuLieu;
 
 public sealed record TransferItemRequest(Guid MeasurementId, string StationCode, string ParameterCode, string Unit);
 public sealed record TransferRequest(string Name, string Agency, string Protocol, string Format, string ProvinceCode, string FacilityCode,

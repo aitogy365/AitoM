@@ -1,17 +1,17 @@
 using System.Text.Json;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.DamSafe.Fem;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.DamSafe.Fem;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 public sealed record RunSummary(Guid RunId, string Module, string Subject, string Status, bool Reused);
 
 /// <summary>
-/// Chạy các mô-đun phân tích M01–M04 trên dữ liệu AitoMonitoring cho MỘT đập (luồng phân tích – tách khỏi luồng cảnh báo khẩn; chạy trong damsafe-worker).
+/// Chạy các mô-đun phân tích M01–M04 trên dữ liệu AitoGSM cho MỘT đập (luồng phân tích – tách khỏi luồng cảnh báo khẩn; chạy trong damsafe-worker).
 /// Mỗi kết quả lưu BẤT BIẾN (ds.analysis_run) kèm phiên bản thuật toán, revision cấu hình, dấu vân tay dữ liệu – trùng thì dùng lại (R07.1 ICD §6).
 /// Kết quả chỉ tạo BẰNG CHỨNG cho M05; không tự sinh cấp cảnh báo (cảnh báo cấp do quy tắc ngưỡng đã duyệt – AlarmWorker).
 /// </summary>

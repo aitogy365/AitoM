@@ -1,4 +1,4 @@
-# AitoMonitoring
+# AitoGSM
 
 Nền tảng quan trắc tập trung của AITOGY – **một website duy nhất**, nhiều khách hàng, nhiều dự án.
 
@@ -39,7 +39,7 @@ cong-cu           Công cụ hỗ trợ kỹ thuật
 - Không đưa bí mật vào kho. Mẫu cấu hình dùng tệp `*.env.mau`.
 - Không tạo website Station riêng (MIA-01, MIA-02).
 - Môi trường: phát triển = `localhost`; kiểm thử = `test.monitoring.aitogy.vn`; chính thức = `monitoring.aitogy.vn` (QĐ-12).
-- Kho từ xa: tổ chức GitHub do AITOGY sở hữu, kho riêng tư `AitoMonitoring` – **chưa tạo**, chờ Chủ dự án xác nhận (QĐ-06).
+- Kho từ xa: tổ chức GitHub do AITOGY sở hữu, kho riêng tư `AitoGSM` – **chưa tạo**, chờ Chủ dự án xác nhận (QĐ-06).
 
 ## Kiểm tra môi trường
 

@@ -1,17 +1,17 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.Api.KyThuat;
+namespace AitoGSM.Api.KyThuat;
 
 public sealed record SensorDto(Guid SensorId, string Manufacturer, string ModelCode, string SerialNumber, string Status, string? SensorProfileCode,
     Guid? PointId, string? PointCode, Guid? ProjectId);

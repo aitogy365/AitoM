@@ -1,12 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.BaoCao;
 using DocumentFormat.OpenXml.Packaging;
 
-namespace AitoMonitoring.Api.BaoCao;
+namespace AitoGSM.Api.BaoCao;
 
 public sealed record ExportRequest(ReportRequest Request, string Format, string? FileName, bool? A3, bool? Toc, bool? PageNumbers);
 
@@ -43,7 +43,7 @@ public static class ReportEndpoints
         });
 
         g.MapPost("/projects/{projectId:guid}/reports/export", async (HttpContext http, Guid projectId, ExportRequest x, ReportBuilder builder, AccessService audit,
-            AitoMonitoring.Infrastructure.Persistence.AitoDbContext db, ILoggerFactory lf, CancellationToken ct) =>
+            AitoGSM.Infrastructure.Persistence.AitoDbContext db, ILoggerFactory lf, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
@@ -54,7 +54,7 @@ public static class ReportEndpoints
             try { d = await builder.BuildAsync(projectId, x.Request, ct); } // cùng mốc chốt với bản xem trước (Request.Cutoff)
             catch (PeriodException e) { return ApiProblem.Of(http, 422, "RP-VALIDATION", e.Message); }
             var ext = fmt.ToLowerInvariant();
-            var fallback = $"AitoMonitoring_{d.ProjectCode}_BaoCaoTongHop_{d.Period.StartLocal:yyyy-MM}";
+            var fallback = $"AitoGSM_{d.ProjectCode}_BaoCaoTongHop_{d.Period.StartLocal:yyyy-MM}";
             var name = ReportPeriod.SafeFileName(x.FileName, fallback, ext);
             byte[] bytes;
             try

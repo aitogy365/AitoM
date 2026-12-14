@@ -1,11 +1,11 @@
 using System.IO.Ports;
 using System.Text.Json;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>COMM-RS485-R01: tầng cổng nối tiếp dùng chung, mã lỗi phân loại, phân loại kênh Z-8AI. Không cần phần cứng.</summary>
 public sealed class Rs485CommTests

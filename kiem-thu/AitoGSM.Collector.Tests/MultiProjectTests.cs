@@ -1,11 +1,11 @@
 using System.Text.Json;
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Contracts.Ingestion;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Contracts.Ingestion;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.Collector.Tests;
+namespace AitoGSM.Collector.Tests;
 
 /// <summary>
 /// Một máy – nhiều dự án (chủ dự án 28/11/2026): cấu hình gộp hai dự án; mỗi lô chỉ chứa số đo của MỘT dự án, ghi đúng sourceIdentityId + projectId

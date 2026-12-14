@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Forecast;
+using AitoGSM.Domain.Forecast;
 
-namespace AitoMonitoring.UnitTests.Forecast;
+namespace AitoGSM.UnitTests.Forecast;
 
 /// <summary>Nghiệm tham chiếu cho họ mô hình dùng chung Đợt 2–4 (ST01–03, EX05, SP04, M01, A03–A06, ARX, Kalman, kiểm định).</summary>
 public sealed class ModelsTests

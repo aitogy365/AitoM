@@ -1,9 +1,9 @@
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Assistant;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Assistant;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record AssistantPlanIn(DateTimeOffset? Until);
 public sealed record AssistantFeedbackIn(string Question, string? Route, string? Matched, double? Score, bool? Helpful, string? Mode);

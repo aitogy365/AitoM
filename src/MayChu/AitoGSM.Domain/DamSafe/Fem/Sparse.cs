@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.DamSafe.Fem;
+namespace AitoGSM.Domain.DamSafe.Fem;
 
 /// <summary>Ma trận thưa ĐỐI XỨNG lắp ghép theo hàng (khóa cột → giá trị), đổi sang CSR để giải bằng Gradient liên hợp + tiền điều kiện Jacobi.</summary>
 public sealed class SparseBuilder(int n)

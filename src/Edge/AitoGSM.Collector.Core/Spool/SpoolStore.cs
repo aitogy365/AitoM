@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
-namespace AitoMonitoring.Collector.Core.Spool;
+namespace AitoGSM.Collector.Core.Spool;
 
 public sealed record PendingObservation(long Id, Observation Obs, string? Reason);
 public sealed record MappedFields(Guid SignalSourceId, Guid MeasurementId, int MappingRevision, Guid? ChannelId, Guid? DataloggerId, DateTimeOffset MeasuredAt, string TimestampQuality);

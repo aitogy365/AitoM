@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Contracts.Edge;
+namespace AitoGSM.Contracts.Edge;
 
 // Hợp đồng collector ↔ nền tảng (ICD-R01-03 §8). Dùng chung cho API và ứng dụng Collector.
 // JSON camelCase. Không có trường bí mật nào trong các hợp đồng này (ICD-03 §7).

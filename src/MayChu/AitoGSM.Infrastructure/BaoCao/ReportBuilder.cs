@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Infrastructure.Alarms;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// Bộ tổng hợp báo cáo (Reporting R01): CHỈ ĐỌC dữ liệu đã lưu, ghim mốc chốt (cutoff) để xem trước và xuất cùng số liệu (ICD-04/05/06, REP-B4-002).
@@ -334,6 +334,6 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
     public static string Fmt(DateTimeOffset t, TimeZoneInfo tz) => TimeZoneInfo.ConvertTime(t, tz).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
     public static string N(double? v) => v is { } x ? x.ToString("#,##0.000", Num) : "—"; // 3 chữ số thập phân toàn hệ thống (25/11)
     /// <summary>Định dạng số: vi-VN; báo cáo Tools tiếng Anh (Lx.En trong luồng yêu cầu Tools) dùng en-US.</summary>
-    public static CultureInfo Num => AitoMonitoring.Domain.Tools.Lx.En ? CultureInfo.GetCultureInfo("en-US") : Vi;
+    public static CultureInfo Num => AitoGSM.Domain.Tools.Lx.En ? CultureInfo.GetCultureInfo("en-US") : Vi;
     private static DateTimeOffset Utc(DateTime d) => new(DateTime.SpecifyKind(d, DateTimeKind.Utc));
 }

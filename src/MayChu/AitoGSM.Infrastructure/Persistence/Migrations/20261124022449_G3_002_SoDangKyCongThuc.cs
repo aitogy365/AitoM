@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace AitoMonitoring.Infrastructure.Persistence.Migrations
+namespace AitoGSM.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class G3_002_SoDangKyCongThuc : Migration

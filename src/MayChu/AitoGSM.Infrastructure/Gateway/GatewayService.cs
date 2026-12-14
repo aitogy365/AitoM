@@ -1,17 +1,17 @@
-using AitoMonitoring.Contracts.Devices;
+using AitoGSM.Contracts.Devices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Gateway;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Gateway;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Gateway;
+namespace AitoGSM.Infrastructure.Gateway;
 
 public enum GatewayResultKind { Accepted, Duplicate, Rejected, Forbidden, Unavailable }
 public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string> Errors, int Readings = 0, (long From, long To)? Missing = null, int ConfigVersion = 0);

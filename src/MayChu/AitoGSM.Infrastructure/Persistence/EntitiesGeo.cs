@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // GIS-W1 – Nền dữ liệu không gian (QĐ-GIS-01…05, GIS-R01…R04 đã duyệt 23/11/2026). Căn cứ DMD-R01 §12, ICD-R01-07 §5,

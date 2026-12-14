@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.IO.Ports;
-using AitoMonitoring.Collector.Core.Adapters.Seneca;
-using AitoMonitoring.Collector.Core.Comm;
-using AitoMonitoring.Collector.Core.Modbus;
+using AitoGSM.Collector.Core.Adapters.Seneca;
+using AitoGSM.Collector.Core.Comm;
+using AitoGSM.Collector.Core.Modbus;
 
-namespace AitoMonitoring.Collector;
+namespace AitoGSM.Collector;
 
 /// <summary>
 /// Công cụ kiểm tra RS485 tại máy trạm (COMM-RS485-R01 §V) – chạy độc lập, KHÔNG cần máy chủ/token, KHÔNG ghi thiết bị (chỉ FC03):

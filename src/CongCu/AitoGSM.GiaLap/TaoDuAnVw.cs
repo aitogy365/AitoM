@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Tạo dự án giả lập Phase 2 (chủ dự án duyệt 27/11/2026) qua API thiết lập một cửa: 5 Geositer VW-RTU + 5 Huasi DCT20S tự gửi TCP tới máy thu thập

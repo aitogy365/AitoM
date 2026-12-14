@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Cấu hình AitoGeoConvert (mục GeoConvert trong appsettings / biến môi trường GeoConvert__*).</summary>
 public sealed class GcOptions

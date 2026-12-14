@@ -1,8 +1,8 @@
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 
-namespace AitoMonitoring.UnitTests.Access;
+namespace AitoGSM.UnitTests.Access;
 
 /// <summary>Máy tính tin cậy (chủ dự án quyết 24/11/2026): mã chỉ hợp lệ đúng tài khoản, còn hạn, mật khẩu/MFA chưa đổi, không sửa được.</summary>
 public sealed class TrustedDeviceTests

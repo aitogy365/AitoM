@@ -3,18 +3,18 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.CanhBao;
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Infrastructure.Alarms;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.CanhBao;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// ALM-R01 đầu-cuối với PostgreSQL + ClickHouse THẬT: số đo qua tiếp nhận → raw_reading → đánh giá ngưỡng → sự kiện/chuyển cấp/thông báo → Menu Cảnh báo/Bản đồ.

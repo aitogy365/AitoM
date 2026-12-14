@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.BanDo;
+namespace AitoGSM.IntegrationTests.BanDo;
 
 /// <summary>
 /// GIS-W2 – bản đồ nền tự lưu (QĐ-GIS-01, L01): cần đăng nhập, đọc theo đoạn (Range) cho PMTiles, Cache-Control private,

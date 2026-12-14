@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Tools "Dự báo lún cố kết" dùng chung lõi Asaoka R02 (QĐ Q-04, 28/11/2026) – TC04-e trong G1-DOT1/02.</summary>
 public sealed class SettlementAsaokaR02Tests

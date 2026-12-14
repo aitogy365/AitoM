@@ -3,11 +3,11 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Camera;
-using AitoMonitoring.Domain.Camera;
+using AitoGSM.Contracts.Camera;
+using AitoGSM.Domain.Camera;
 using Microsoft.Extensions.Configuration;
 
-namespace AitoMonitoring.Infrastructure.Camera;
+namespace AitoGSM.Infrastructure.Camera;
 
 /// <summary>
 /// Bí mật camera (SRS-SEC-01): AES-256-GCM, khóa dẫn xuất HKDF từ Security:MfaKey (không thêm bí mật cấu hình mới), dữ liệu liên kết = dự án

@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Tham số Asaoka (QĐ-G1-01): Δt (ngày); τ dung sai ghép lần đo vào nút lưới (ngày, &lt; Δt/2); số cặp tối thiểu; Resample = cho phép nội suy

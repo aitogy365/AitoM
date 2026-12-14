@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.Domain.Reporting;
+namespace AitoGSM.Domain.Reporting;
 
 public static class PeriodTypes
 {

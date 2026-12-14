@@ -7,14 +7,14 @@ using ACadSharp;
 using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Types.Units;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using CSMath;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
 /// AitoGeoConvert R02 – luồng API thật trên PostgreSQL/PostGIS (worker chạy trong tiến trình): tải nhiều phần + SHA-256, kiểm tra, tạo tác vụ có

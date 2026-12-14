@@ -1,13 +1,13 @@
-using AitoMonitoring.Collector.Core;
-using AitoMonitoring.Collector.Core.Adapters.Huasi;
-using AitoMonitoring.Collector.Core.Spool;
-using AitoMonitoring.Collector.Core.Upload;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Collector.Core;
+using AitoGSM.Collector.Core.Adapters.Huasi;
+using AitoGSM.Collector.Core.Spool;
+using AitoGSM.Collector.Core.Upload;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AitoMonitoring.IntegrationTests.Edge;
+namespace AitoGSM.IntegrationTests.Edge;
 
 /// <summary>
 /// Đầu-cuối: golden frame DCT20S của HÃNG → collector (spool, ánh xạ, đóng lô) → API thật → PostgreSQL.

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>Vị trí một cảm biến trong lỗ khoan: lỗ 1–5, loại (PZ / LS / NK), độ sâu đặt (m dưới miệng lỗ), hệ số tải của lỗ.</summary>
 public sealed record LkPlace(int Hole, string Kind, double Depth, double Lat, double Lon, double Elevation, double LoadFactor);

@@ -1,6 +1,6 @@
 # AitoCamera R04 (30/11/2026) – máy chủ video MediaMTX 1.21.3 (QĐ Q1). Chỉ HLS qua nginx :443 (QĐ Q4) – KHÔNG publish cổng nào ra ngoài.
 # Không chuyển mã, không ghi hình (SRS-PERF-03). Luồng do API đăng ký qua API điều khiển (:9997, chỉ mạng docker), kéo RTSP khi có người xem.
-# Mọi lần đọc / gọi API đều hỏi API AitoMonitoring (authMethod http): chỉ vé xem còn hạn, đúng luồng mới được phát.
+# Mọi lần đọc / gọi API đều hỏi API AitoGSM (authMethod http): chỉ vé xem còn hạn, đúng luồng mới được phát.
 logLevel: info
 logDestinations: [stdout]
 readTimeout: 15s

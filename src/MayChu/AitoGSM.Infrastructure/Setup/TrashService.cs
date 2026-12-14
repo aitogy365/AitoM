@@ -1,14 +1,14 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Setup;
+namespace AitoGSM.Infrastructure.Setup;
 
 public sealed record TrashView(Guid TrashId, Guid? ProjectId, string Kind, Guid ObjectId, string Label, DateTimeOffset DeletedAt, string DeletedBy,
     DateTimeOffset PurgeAfter, int Children);

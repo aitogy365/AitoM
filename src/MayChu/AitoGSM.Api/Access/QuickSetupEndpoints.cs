@@ -1,10 +1,10 @@
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record QuickZ8AiRequest(string SerialNumber, int[] Channels, string Port, int BaudRate, string Parity, int StopBits, int UnitId,
     int? PollSeconds, string? Reason);
@@ -131,7 +131,7 @@ public static class QuickSetupEndpoints
             {
                 // QĐ 25/11: không còn mã kết nối – tạo danh tính chờ; máy thu thập tự đăng ký rồi được Gán ở "Phát hiện thiết bị".
                 var waiting = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = $"Máy trạm {station.Code}",
-                    SecretHash = AitoMonitoring.Infrastructure.Setup.SensorSetupService.Unusable() };
+                    SecretHash = AitoGSM.Infrastructure.Setup.SensorSetupService.Unusable() };
                 db.SourceIdentities.Add(waiting);
                 identityId = waiting.SourceIdentityId;
                 steps.Add("Tạo máy thu thập chờ gán");

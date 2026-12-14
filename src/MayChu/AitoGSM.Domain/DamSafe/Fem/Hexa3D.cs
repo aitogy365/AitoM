@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe.Fem;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe.Fem;
 
 /// <summary>
 /// FEM 3D đàn hồi tuyến tính – phần tử khối 8 nút có 3 mode không tương thích (Wilson; hiệu chỉnh Taylor–Beresford–Wilson 1976: đạo hàm mode bổ sung

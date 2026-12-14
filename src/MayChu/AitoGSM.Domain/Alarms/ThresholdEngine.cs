@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Domain.Alarms;
+namespace AitoGSM.Domain.Alarms;
 
 // =====================================================================================
 // CẢNH BÁO VƯỢT NGƯỠNG R01 (ALM-SRS-01…54). Máy tính ngưỡng DUY NHẤT phía máy chủ (ALM-SRS-02).

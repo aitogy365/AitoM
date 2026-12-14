@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <ProjectReference Include="..\AitoMonitoring.Infrastructure\AitoMonitoring.Infrastructure.csproj" />
+    <ProjectReference Include="..\AitoGSM.Infrastructure\AitoGSM.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

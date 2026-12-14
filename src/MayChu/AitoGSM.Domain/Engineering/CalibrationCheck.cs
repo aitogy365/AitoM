@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Engineering;
+namespace AitoGSM.Domain.Engineering;
 
 /// <summary>Đơn vị số đọc in trên bảng của phiếu hiệu chuẩn.</summary>
 public static class SheetReadingUnits

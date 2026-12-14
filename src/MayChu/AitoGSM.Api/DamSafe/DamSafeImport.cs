@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Api.ThietLap;
-using AitoMonitoring.Infrastructure.DamSafe;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.ThietLap;
+using AitoGSM.Infrastructure.DamSafe;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DamSafe;
+namespace AitoGSM.Api.DamSafe;
 
 /// <summary>Nhập hồ sơ Dam Safe kèm gói dự án (bộ thử nghiệm – QĐ Q7 30/11/2026): tạo hồ sơ đập (fc.structure_profile) + cấu hình phiên bản 1.</summary>
 public static class DamSafeImport

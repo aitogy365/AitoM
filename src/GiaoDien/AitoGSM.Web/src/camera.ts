@@ -64,7 +64,7 @@ export const camStatus = (s: string) => CAM_STATUS[s] ? tx(CAM_STATUS[s].label) 
 
 /** Lỗi theo mã ổn định (ICD §4) → câu dễ hiểu + bước tiếp theo (không bí mật). */
 const CAM_ERR: Record<string, MsgRef> = {
-  DISCOVERY_CONNECTOR_MISSING: msg('Chưa có bộ kết nối tại công trường. Hệ thống không thể tự tìm Camera trong mạng nội bộ từ máy chủ đám mây. Hãy cài / cập nhật máy thu thập AitoMonitoring (bản 1.3 trở lên) tại công trường, hoặc chọn Kết nối bằng cách khác.'),
+  DISCOVERY_CONNECTOR_MISSING: msg('Chưa có bộ kết nối tại công trường. Hệ thống không thể tự tìm Camera trong mạng nội bộ từ máy chủ đám mây. Hãy cài / cập nhật máy thu thập AitoGSM (bản 1.3 trở lên) tại công trường, hoặc chọn Kết nối bằng cách khác.'),
   DISCOVERY_SCOPE_DENIED: msg('Địa chỉ nằm ngoài mạng công trường được phép. Hãy bấm Tự tìm Camera trước, hoặc kiểm tra lại địa chỉ.'),
   DEVICE_NOT_FOUND: msg('Không tìm thấy Camera trong mạng công trường. Hãy kiểm tra nguồn điện và kết nối mạng, hoặc chọn Kết nối bằng cách khác.'),
   AUTH_FAILED: msg('Tên đăng nhập hoặc mật khẩu Camera không đúng. Hãy kiểm tra tài khoản được cấp cho Camera (không dùng mật khẩu mặc định).'),

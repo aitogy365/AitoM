@@ -1,8 +1,8 @@
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Ingestion;
-using AitoMonitoring.Domain.Temporal;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Ingestion;
+using AitoGSM.Domain.Temporal;
 
-namespace AitoMonitoring.UnitTests.Ingestion;
+namespace AitoGSM.UnitTests.Ingestion;
 
 /// <summary>Bộ quyết định tiếp nhận – ICD-04 §2–4. Toàn bộ ID và số đo là HƯ CẤU.</summary>
 public class IngestionEvaluatorTests

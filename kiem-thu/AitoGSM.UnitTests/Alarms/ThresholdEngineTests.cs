@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Alarms;
+using AitoGSM.Domain.Alarms;
 
-namespace AitoMonitoring.UnitTests.Alarms;
+namespace AitoGSM.UnitTests.Alarms;
 
 /// <summary>ALM-R01: máy tính ngưỡng + vòng đời. Số ngưỡng dưới đây là DỮ LIỆU THỬ, không phải ngưỡng vận hành.</summary>
 public sealed class ThresholdEngineTests

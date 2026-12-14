@@ -1,15 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.DuBao;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.DuBao;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.IntegrationTests.Forecast;
+namespace AitoGSM.IntegrationTests.Forecast;
 
 /// <summary>Nền phân tích – dự báo FC_001 (G1-DOT1/02 §2: F1, F2, F5, F6 bất biến, xóa vĩnh viễn). Dữ liệu HƯ CẤU.</summary>
 public sealed class StructureApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>

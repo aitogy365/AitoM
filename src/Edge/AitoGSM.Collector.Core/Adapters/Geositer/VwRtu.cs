@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using AitoMonitoring.Collector.Core.Modbus;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Collector.Core.Modbus;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Adapters.Geositer;
+namespace AitoGSM.Collector.Core.Adapters.Geositer;
 
 /// <summary>Bản tin SL651 ASCII đã tách và kiểm CRC (GEO-R03-ICD-01…03).</summary>
 public sealed record Sl651Frame(byte[] Bytes, string CentralAddress, string StationAddress, string Password, string FunctionCode, bool Uplink,

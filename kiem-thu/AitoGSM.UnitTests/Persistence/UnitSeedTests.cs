@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Setup;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Setup;
+using AitoGSM.Infrastructure.Persistence;
 
-namespace AitoMonitoring.UnitTests.Persistence;
+namespace AitoGSM.UnitTests.Persistence;
 
 /// <summary>Danh mục đơn vị: kg/cm² (kgf/cm²) theo định nghĩa 1 kgf = 9,80665 N – chủ dự án yêu cầu 25/11/2026.</summary>
 public sealed class UnitSeedTests

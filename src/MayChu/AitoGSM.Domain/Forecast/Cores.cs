@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// LÕI DÙNG CHUNG HST (chủ dự án 28/11/2026: "hợp nhất mã trùng HST cũ với HST mới") – một nơi duy nhất định nghĩa mô hình

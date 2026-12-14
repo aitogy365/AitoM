@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Domain.Engineering;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Domain.Engineering;
 
-namespace AitoMonitoring.Domain.Setup;
+namespace AitoGSM.Domain.Setup;
 
 /// <summary>
 /// Thư viện thiết lập LẬP SẴN BẰNG LẬP TRÌNH (QĐ chủ dự án 24/11/2026): loại cảm biến, loại datalogger, loại kênh.

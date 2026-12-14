@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>Giá trị tại một điểm có tọa độ phẳng (m, cùng hệ tọa độ) – lún s (mm, + xuống) hoặc cao độ cột nước H (m).</summary>
 public sealed record PointValue(string Point, double X, double Y, double Value, double? Sigma = null);

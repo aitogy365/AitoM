@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Chương trình giả lập thiết bị cho AitoMonitoring (chủ dự án duyệt 26/11/2026 – Phase 1: 30 cảm biến Z-8AI, chạy thật 8 giờ, 5 phút/lần đo).
-    Đóng vai PHẦN CỨNG (Seneca Z-8AI qua Ethernet/Modbus TCP); máy thu thập và máy chủ AitoMonitoring chạy đúng mã thật.
+    Chương trình giả lập thiết bị cho AitoGSM (chủ dự án duyệt 26/11/2026 – Phase 1: 30 cảm biến Z-8AI, chạy thật 8 giờ, 5 phút/lần đo).
+    Đóng vai PHẦN CỨNG (Seneca Z-8AI qua Ethernet/Modbus TCP); máy thu thập và máy chủ AitoGSM chạy đúng mã thật.
     Phase 2 (duyệt 27/11/2026): 150 cảm biến dây rung – 5 Geositer VW-RTU + 5 Huasi DCT20S ảo tự gửi TCP tới máy thu thập; công thức hãng tự cài để làm đáp án.
     KHÔNG dùng trong sản xuất. Không tham chiếu mã máy chủ.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>aito-gia-lap</AssemblyName>
-    <RootNamespace>AitoMonitoring.GiaLap</RootNamespace>
+    <RootNamespace>AitoGSM.GiaLap</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="AitoMonitoring.Collector.Tests" />
-    <InternalsVisibleTo Include="AitoMonitoring.UnitTests" />
+    <InternalsVisibleTo Include="AitoGSM.Collector.Tests" />
+    <InternalsVisibleTo Include="AitoGSM.UnitTests" />
   </ItemGroup>
 </Project>

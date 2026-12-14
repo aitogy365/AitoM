@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>
 /// BẰNG CHỨNG THEO CƠ CHẾ (R07.5 AC-02/AC-03; R07.4 DS-04/DS-06; R08 §07) – dùng chung cho M04 và M05 (không làm hai lần).

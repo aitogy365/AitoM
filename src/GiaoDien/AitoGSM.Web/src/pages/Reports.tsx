@@ -65,7 +65,7 @@ export function ReportsPage() {
 
   const preview = async () => {
     setBusy(true); setError(null)
-    try { const d = await api.reportPreview(project, { ...request, cutoff: null }); setDoc(d); setFileName(`AitoMonitoring_${d.projectCode}_BaoCaoTongHop_${d.period.startLocal.slice(0, 7)}`) }
+    try { const d = await api.reportPreview(project, { ...request, cutoff: null }); setDoc(d); setFileName(`AitoGSM_${d.projectCode}_BaoCaoTongHop_${d.period.startLocal.slice(0, 7)}`) }
     catch (e) { setError(e) } finally { setBusy(false) }
   }
   useEffect(() => { if (step === 3 && !doc && !busy) void preview() }, [step, doc]) // eslint-disable-line react-hooks/exhaustive-deps

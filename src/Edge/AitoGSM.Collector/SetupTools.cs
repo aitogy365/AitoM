@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using AitoMonitoring.Collector.Core;
+using AitoGSM.Collector.Core;
 
-namespace AitoMonitoring.Collector;
+namespace AitoGSM.Collector;
 
 /// <summary>
 /// Thiết lập đơn giản tại máy trạm (QĐ 25/11: không còn mã kết nối):
@@ -20,7 +20,7 @@ public static class SetupTools
 
     public static void ApplyPlatformDefaults(CollectorOptions o)
     {
-        // Bản phát hành một tệp (tải từ website) chạy không cần appsettings.json → mặc định máy chủ AitoMonitoring.
+        // Bản phát hành một tệp (tải từ website) chạy không cần appsettings.json → mặc định máy chủ AitoGSM.
         if (string.IsNullOrWhiteSpace(o.ServerUrl)) o.ServerUrl = DefaultServerUrl;
         if (!OperatingSystem.IsWindows()) return;
         if (string.IsNullOrWhiteSpace(o.TokenFile) || o.TokenFile.StartsWith('/')) o.TokenFile = Path.Combine(DataDir, "token");
@@ -69,10 +69,10 @@ public static class SetupTools
                     exe = Path.Combine(InstallDir, Path.GetFileName(exe));
                     Console.WriteLine($"Đã chép chương trình vào {InstallDir}");
                 }
-                var bin = $"binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoMonitoring Collector\"";
+                var bin = $"binPath= \"\\\"{exe}\\\"\" start= auto DisplayName= \"AitoGSM Collector\"";
                 var r = exists ? Sc($"config {ServiceName} {bin}") : Sc($"create {ServiceName} {bin}");
                 if (r != 0) { Console.Error.WriteLine("Không cài được dịch vụ – chạy lại trong cửa sổ PowerShell 'Run as administrator'."); return r; }
-                Sc($"description {ServiceName} \"AitoMonitoring – thu thập số liệu datalogger, lưu bền tại chỗ, gửi về máy chủ\"", quiet: true);
+                Sc($"description {ServiceName} \"AitoGSM – thu thập số liệu datalogger, lưu bền tại chỗ, gửi về máy chủ\"", quiet: true);
                 // Mất điện/tắt máy/đăng xuất: dịch vụ tự chạy khi Windows khởi động (không cần đăng nhập).
                 // Lỗi: khởi động lại sau 10 s / 30 s / 60 s; failureflag 1 = cả khi tiến trình tự thoát với mã lỗi (không chỉ khi sập).
                 Sc($"failure {ServiceName} reset= 86400 actions= restart/10000/restart/30000/restart/60000");

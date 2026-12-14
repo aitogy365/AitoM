@@ -1,9 +1,9 @@
 using System.IO.Ports;
 
-namespace AitoMonitoring.Collector.Core.Comm;
+namespace AitoGSM.Collector.Core.Comm;
 
 /// <summary>
-/// Tầng CỔNG NỐI TIẾP dùng chung của AitoMonitoring (COMM-RS485-R01). Tách ba tầng:
+/// Tầng CỔNG NỐI TIẾP dùng chung của AitoGSM (COMM-RS485-R01). Tách ba tầng:
 ///   (1) vật lý RS485 – dây A/B, điện trở đầu cuối, bias: do phần cứng/bộ chuyển USB–RS485 đảm nhận, phần mềm không điều khiển;
 ///   (2) cổng nối tiếp – mở/đóng cổng COM, baud/data bits/parity/stop bits, chia sẻ một cổng cho nhiều thiết bị cùng bus, tự kết nối lại;
 ///   (3) giao thức – Modbus RTU (<see cref="Modbus.ModbusRtuTransport"/>) hoặc giao thức khác của hãng dùng lại tầng (2).

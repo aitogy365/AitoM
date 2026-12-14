@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Contracts.Ingestion;
+namespace AitoGSM.Contracts.Ingestion;
 
 /// <summary>
 /// Lô dữ liệu tiếp nhận chuẩn – ICD-R01-04 §1, canonical-reading-batch.schema.json v1.0.0.

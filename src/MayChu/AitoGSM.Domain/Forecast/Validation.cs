@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 public sealed record BucketMetric(double HorizonDays, int N, double Mae, double Rmse, double Bias, double BaselineRmse, double? Q90, double? Coverage90);
 

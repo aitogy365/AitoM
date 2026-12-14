@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>Một giá trị chuỗi theo thời gian thực (UTC). V = null là THIẾU – không bao giờ coi là 0.</summary>
 public sealed record ObsPoint(DateTimeOffset T, double? V);

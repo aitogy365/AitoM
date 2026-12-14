@@ -2,14 +2,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.GeoConvert;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.GeoConvert;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Tools;
+namespace AitoGSM.Api.Tools;
 
 public sealed record GcInitiateIn(string FileName, long Size, string? Sha256, string? RelativeDir, string? Format);
 public sealed record GcInspectIn(TableIn? Table);

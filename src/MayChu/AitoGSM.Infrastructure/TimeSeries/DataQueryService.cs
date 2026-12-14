@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AitoMonitoring.Infrastructure.TimeSeries;
+namespace AitoGSM.Infrastructure.TimeSeries;
 
 /// <summary>Một giá trị gốc đọc từ ClickHouse (lớp RAW – REQ-DAT-001). Giữ nguyên biểu diễn nguồn, không quy đổi.</summary>
 public sealed record RawReadingRow(

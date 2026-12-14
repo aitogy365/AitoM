@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 /// <summary>
 /// Hồ sơ thiết bị gốc – CHỈ từ hồ sơ DAQ chủ dự án đã duyệt (QĐ-G2-01, 23/11/2026). Không chứa register map/hệ số:

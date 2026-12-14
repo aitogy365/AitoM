@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Temporal;
+namespace AitoGSM.Domain.Temporal;
 
 /// <summary>Kết quả lập kế hoạch một lượt: các mục được chọn (mỗi mốc ≤ 1) + mốc thời gian lưu (persisted) đầu tiên còn phải chờ.</summary>
 public sealed record MarkPlan<T>(IReadOnlyList<T> Selected, DateTime? HoldFromPersisted, int OpenMarks);

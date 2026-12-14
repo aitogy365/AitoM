@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace AitoMonitoring.Domain.Ingestion;
+namespace AitoGSM.Domain.Ingestion;
 
 /// <summary>
 /// Băm SHA-256 trên biểu diễn JSON chuẩn hóa (khóa sắp xếp theo thứ tự ordinal, không khoảng trắng,

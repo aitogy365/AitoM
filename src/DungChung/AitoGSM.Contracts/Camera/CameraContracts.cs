@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Xml.Linq;
 
-namespace AitoMonitoring.Contracts.Camera;
+namespace AitoGSM.Contracts.Camera;
 
 // AitoCamera R04 (30/11/2026) – hợp đồng máy thu thập (site connector) ↔ máy chủ. Dùng chung cho API và aito-collector ≥ 1.3.
 // Không có trường bí mật: mật khẩu camera KHÔNG bao giờ gửi xuống công trường (máy chủ tự nói ONVIF/RTSP qua đường hầm).

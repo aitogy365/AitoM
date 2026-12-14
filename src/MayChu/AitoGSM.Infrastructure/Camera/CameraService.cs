@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Camera;
-using AitoMonitoring.Domain.Camera;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Camera;
+using AitoGSM.Domain.Camera;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Camera;
+namespace AitoGSM.Infrastructure.Camera;
 
 public sealed record CamTestRequest(Guid? SessionId, string? CandidateId, string? ManualHost, int? ManualPort, Guid? MachineId, string? User, string? Password,
     int? Channel, string? Brand, string? CloudDeviceId, Guid? CameraId);

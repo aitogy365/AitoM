@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Tạo DỰ ÁN MẪU (chủ dự án duyệt 27/11/2026) qua API thiết lập một cửa, chạy từ máy quản trị (đăng nhập):
@@ -54,7 +54,7 @@ public static class TaoDuAnMau
 
     /// <summary>
     /// xuat-du-an-mau: in GÓI NHẬP dự án mẫu (bản thiết lập + máy thu thập GIA-LAP-DEMO + phiếu bảo trì đã hoàn thành) ra màn hình, để lệnh máy chủ
-    /// "AitoMonitoring.Api nhap-du-an -" lưu ngay trên VPS – không cần đăng nhập từ máy quản trị (chủ dự án yêu cầu 27/11/2026: mọi thứ tự chạy trên VPS).
+    /// "AitoGSM.Api nhap-du-an -" lưu ngay trên VPS – không cần đăng nhập từ máy quản trị (chủ dự án yêu cầu 27/11/2026: mọi thứ tự chạy trên VPS).
     /// </summary>
     public static object Bundle(DateTimeOffset start)
     {

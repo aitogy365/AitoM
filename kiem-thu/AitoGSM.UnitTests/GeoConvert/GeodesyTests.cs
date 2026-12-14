@@ -1,8 +1,8 @@
 using System.Globalization;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 using Xunit;
 
-namespace AitoMonitoring.UnitTests.GeoConvert;
+namespace AitoGSM.UnitTests.GeoConvert;
 
 internal static class H { public static double Hyp(double a, double b) => Math.Sqrt(a * a + b * b); }
 

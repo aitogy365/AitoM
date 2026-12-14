@@ -1,11 +1,11 @@
 using System.Text.RegularExpressions;
 using PdfSharp.Fonts;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// MỘT nơi cho diện mạo mọi báo cáo – theo chuẩn báo cáo AitoGrout V3 (services/report_style.py, bộ mẫu Rev02 chủ dự án duyệt 20/11/2026;
-/// AitoMonitoring áp dụng theo QĐ chủ dự án 27/11/2026 "thống nhất phông + trình bày báo cáo giống AitoGrout"). PDF, Word, Excel đọc từ đây –
+/// AitoGSM áp dụng theo QĐ chủ dự án 27/11/2026 "thống nhất phông + trình bày báo cáo giống AitoGrout"). PDF, Word, Excel đọc từ đây –
 /// không bộ xuất nào tự đặt phông, cỡ, màu, lề.
 /// Phông: Roboto Condensed (chữ) và Roboto Mono (số, thời gian, mã) – nhúng trong mã kèm giấy phép (Apache-2.0 / OFL-1.1), nhúng NGUYÊN tệp vào PDF.
 /// </summary>

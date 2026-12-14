@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Lõi toán menu Tools (chủ dự án 27/11/2026) – đối chiếu giá trị tra bảng và số liệu tổng hợp có đáp án biết trước.</summary>
 public sealed class ToolsMathTests
@@ -57,7 +57,7 @@ public sealed class ToolsMathTests
         // y thật = 5 + 8z − 3z² + 1,5·sin S + 0,8·cos S + 0,6·θ + 0,4·ln(1 + θ) + nhiễu 0,05 (HST-2: S lịch liên tục, θ = τ/100)
         rows = rows.Select(r =>
         {
-            var z = (hmax - r.H) / (hmax - hmin); var s = AitoMonitoring.Domain.Forecast.HstCore.SeasonPhase(new DateTimeOffset(r.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)); var th = (r.Date.DayNumber - t0.DayNumber) / 100.0;
+            var z = (hmax - r.H) / (hmax - hmin); var s = AitoGSM.Domain.Forecast.HstCore.SeasonPhase(new DateTimeOffset(r.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)); var th = (r.Date.DayNumber - t0.DayNumber) / 100.0;
             return r with { Y = 5 + 8 * z - 3 * z * z + 1.5 * Math.Sin(s) + 0.8 * Math.Cos(s) + 0.6 * th + 0.4 * Math.Log(1 + th) + nz.Gauss(0.05) };
         }).ToList();
         var k = rows.Count / 2;

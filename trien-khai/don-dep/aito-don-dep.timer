@@ -1,5 +1,5 @@
 [Unit]
-Description=AitoMonitoring – lich don dep o dia hang ngay 04:00
+Description=AitoGSM – lich don dep o dia hang ngay 04:00
 [Timer]
 OnCalendar=*-*-* 04:00:00
 RandomizedDelaySec=10min

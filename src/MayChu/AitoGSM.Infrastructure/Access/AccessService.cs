@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Access;
+namespace AitoGSM.Infrastructure.Access;
 
 public sealed record IssuedCredential(Guid SourceIdentityId, string Token);
 

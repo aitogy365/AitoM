@@ -3,11 +3,11 @@ using ACadSharp;
 using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Tables;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 using ACadSharp.Types.Units;
 using CSMath;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Kiểm kê bản vẽ (ICD CadInventory).</summary>
 public sealed record CadInventory(

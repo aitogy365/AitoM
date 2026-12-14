@@ -1,13 +1,13 @@
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.ThietLap;
+namespace AitoGSM.Api.ThietLap;
 
 /// <summary>
 /// Lệnh quản trị trên máy chủ (30/11/2026 – chủ dự án QĐ Q7 xóa dự án mẫu "đập 100 VW"):
-///   AITO_LY_DO="..." dotnet AitoMonitoring.Api.dll xoa-du-an &lt;MÃ DỰ ÁN&gt;
+///   AITO_LY_DO="..." dotnet AitoGSM.Api.dll xoa-du-an &lt;MÃ DỰ ÁN&gt;
 /// Đi ĐÚNG luồng Thùng rác: đưa vào Thùng rác rồi xóa vĩnh viễn – TỰ SAO LƯU (PostgreSQL + ClickHouse) vào thư mục sao lưu trước khi xóa; không sao lưu được → không xóa.
 /// </summary>
 public static class PurgeProjectCli

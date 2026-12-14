@@ -1,11 +1,11 @@
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DuBao;
+namespace AitoGSM.Api.DuBao;
 
 public sealed record StructureRequest(string Kind, string Name, string? VerticalDatum, string? CrsCode, JsonElement? Params, string? Reason);
 public sealed record StructureDto(Guid StructureId, Guid VersionId, Guid ProjectId, string Kind, string Name, string? VerticalDatum, string? CrsCode, JsonElement Params,

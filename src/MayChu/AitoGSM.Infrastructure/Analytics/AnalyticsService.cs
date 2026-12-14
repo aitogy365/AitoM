@@ -3,14 +3,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Analytics;
-using AitoMonitoring.Infrastructure.Alarms;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Analytics;
+using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Analytics;
+namespace AitoGSM.Infrastructure.Analytics;
 
 public sealed record AnalysisParams(int HampelWindow = 7, double HampelK = 3.0, int StuckMinRun = 0, bool IncludeSuspect = false, int? ExpectedSeconds = null,
     double Repeatability = 0);

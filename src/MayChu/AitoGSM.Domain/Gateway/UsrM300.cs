@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Gateway;
+namespace AitoGSM.Domain.Gateway;
 
 /// <summary>
 /// Gateway USR-M300 (PUSR) – QĐ chủ dự án 26/11/2026 thay USR-M100: gateway biên Linux, Ethernet + 4G dự phòng cho nhau (thiết bị tự chuyển),

@@ -2,17 +2,17 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Geo;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Geo;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace AitoMonitoring.Api.BanDo;
+namespace AitoGSM.Api.BanDo;
 
 public sealed record CreateGeometryRequest(string ObjectKind, Guid ObjectId, string Kind, string SourceCrs, double East, double North, double? Elevation,
     string? ElevationType, string? VerticalDatum, double? AccuracyM, string Method, string SourceDoc, DateTimeOffset? SourceDate, DateTimeOffset EffectiveFrom, string? Note);
@@ -86,7 +86,7 @@ public static class GisEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/map/features", async (HttpContext http, Guid projectId, string? bbox, DateTimeOffset? asOf, string? layers, int? limit,
-            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, CancellationToken ct) =>
+            AitoDbContext db, TimeProvider clock, AitoGSM.Infrastructure.Alarms.AlarmService alarms, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
             var at = (asOf ?? clock.GetUtcNow()).ToUniversalTime();
@@ -155,7 +155,7 @@ public static class GisEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/map/points/{pointId:guid}", async (HttpContext http, Guid projectId, Guid pointId, DateTimeOffset? asOf,
-            AitoDbContext db, TimeProvider clock, AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, SpatialValueQueries values, CancellationToken ct) =>
+            AitoDbContext db, TimeProvider clock, AitoGSM.Infrastructure.Alarms.AlarmService alarms, SpatialValueQueries values, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
             var p = await db.MonitoringPoints.AsNoTracking().SingleOrDefaultAsync(x => x.PointId == pointId && x.ProjectId == projectId, ct);
@@ -177,7 +177,7 @@ public static class GisEndpoints
                               orderby m.Code
                               select new { m.MeasurementId, m.Code, Quantity = qd.Code, Unit = qd.CanonicalUnit }).ToListAsync(ct);
             // Theo cảm biến (QĐ 24/11/2026): không liệt kê số đọc thô đầu vào; giá trị kỹ thuật lấy mốc thời gian theo số đọc đầu vào của nó.
-            var roles = await AitoMonitoring.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+            var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
             meas = meas.Where(m => roles.Visible(m.MeasurementId)).ToList();
             var src = meas.ToDictionary(m => m.MeasurementId, m => roles.PrimaryOf.TryGetValue(m.MeasurementId, out var pr) ? pr : m.MeasurementId);
             var bySrc = await LastSamples(db, src.Values.Distinct().ToList(), at, ct);
@@ -631,12 +631,12 @@ public static class GisEndpoints
     /// <summary>Bốn trục trạng thái độc lập (R02-08, GISR05-SRS-019). Không có chính sách độ mới duyệt → không kết luận STALE/OK (QĐ-GIS04-08).</summary>
     /// <summary>Trạng thái cảnh báo theo điểm (ALM-SRS-40). Chỉ có ý nghĩa cho thời điểm hiện tại; xem lại quá khứ → HISTORICAL_NOT_EVALUATED.</summary>
     private static async Task<Dictionary<Guid, (string State, string? Level, string? Label, string Reason)>> AlarmByPoint(Guid projectId, DateTimeOffset at, AitoDbContext db,
-        AitoMonitoring.Infrastructure.Alarms.AlarmService alarms, TimeProvider clock, CancellationToken ct)
+        AitoGSM.Infrastructure.Alarms.AlarmService alarms, TimeProvider clock, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         if ((now - at).Duration() > TimeSpan.FromMinutes(5)) return [];
-        var states = await AitoMonitoring.Api.CanhBao.AlarmEndpoints.StatesAsync(projectId, db, alarms, clock, ct);
-        return states.Where(s => s.PointId is not null).GroupBy(s => s.PointId!.Value).ToDictionary(g => g.Key, g => AitoMonitoring.Api.CanhBao.AlarmEndpoints.Combine(g));
+        var states = await AitoGSM.Api.CanhBao.AlarmEndpoints.StatesAsync(projectId, db, alarms, clock, ct);
+        return states.Where(s => s.PointId is not null).GroupBy(s => s.PointId!.Value).ToDictionary(g => g.Key, g => AitoGSM.Api.CanhBao.AlarmEndpoints.Combine(g));
     }
 
     private static object Status(DateTimeOffset? measuredAt, DateTimeOffset at, (string State, string? Level, string? Label, string Reason) alarm = default, PointAxes? h = null) => new

@@ -1,14 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.IntegrationTests.Infrastructure;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.IntegrationTests.Infrastructure;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.Edge;
+namespace AitoGSM.IntegrationTests.Edge;
 
 /// <summary>
 /// AitoCamera R04 – API trên PostgreSQL thật (CAM_001): AT-04 không có bộ kết nối → báo đúng, không kết quả giả; AT-08 không lưu VERIFIED khi chưa thấy hình;

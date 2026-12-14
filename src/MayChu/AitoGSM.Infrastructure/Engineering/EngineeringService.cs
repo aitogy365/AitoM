@@ -2,14 +2,14 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Engineering;
-using AitoMonitoring.Domain.Temporal;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
+using AitoGSM.Domain.Engineering;
+using AitoGSM.Domain.Temporal;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace AitoMonitoring.Infrastructure.Engineering;
+namespace AitoGSM.Infrastructure.Engineering;
 
 /// <summary>
 /// Engineering Calculation Engine (ICD-R01-05) – nguồn kết quả kỹ thuật DUY NHẤT. Với mỗi công thức ĐÃ DUYỆT: lấy raw tần số (+ nhiệt độ cùng thời điểm),

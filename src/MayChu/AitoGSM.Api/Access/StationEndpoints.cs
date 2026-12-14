@@ -1,9 +1,9 @@
 using System.Text.Json;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.Access;
+namespace AitoGSM.Api.Access;
 
 public sealed record QuantityDto(Guid QuantityId, string Code, string Dimension, string CanonicalUnit);
 public sealed record CreateQuantityRequest(string Code, string Dimension, string CanonicalUnit);

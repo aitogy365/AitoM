@@ -5,10 +5,10 @@
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props AitoMonitoring.slnx ./
+COPY global.json Directory.Build.props Directory.Packages.props AitoGSM.slnx ./
 COPY src/ src/
-RUN dotnet publish src/Edge/AitoMonitoring.Collector/AitoMonitoring.Collector.csproj -c Release -o /app/collector /p:UseAppHost=false \
- && dotnet publish src/CongCu/AitoMonitoring.GiaLap/AitoMonitoring.GiaLap.csproj -c Release -o /app/gia-lap /p:UseAppHost=false
+RUN dotnet publish src/Edge/AitoGSM.Collector/AitoGSM.Collector.csproj -c Release -o /app/collector /p:UseAppHost=false \
+ && dotnet publish src/CongCu/AitoGSM.GiaLap/AitoGSM.GiaLap.csproj -c Release -o /app/gia-lap /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586
 WORKDIR /app

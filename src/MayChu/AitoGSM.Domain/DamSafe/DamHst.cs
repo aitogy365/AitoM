@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.DamSafe;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>
 /// M01 – CHUYỂN VỊ ĐẬP HST chính thức (R07.1). Lõi HstCore HST-2 (dùng chung, QĐ Q5). Quy trình:

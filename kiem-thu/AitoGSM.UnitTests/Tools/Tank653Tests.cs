@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Thẻ 1 API 653 – dự đoán lún đáy bồn bằng đường cosin tối ưu (chủ dự án 28/11/2026, rút gọn 04/12/2026): số điểm đo 12.5.2, đường cosin tối ưu + Si/Smax (B.3.2).</summary>
 public sealed class Tank653Tests

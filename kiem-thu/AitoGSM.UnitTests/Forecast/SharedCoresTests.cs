@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.UnitTests.Forecast;
+namespace AitoGSM.UnitTests.Forecast;
 
 /// <summary>Hợp nhất mã trùng (28/11/2026): Tools và mô hình dự báo dùng CÙNG lõi → cùng số liệu cho cùng hệ số.</summary>
 public sealed class SharedCoresTests

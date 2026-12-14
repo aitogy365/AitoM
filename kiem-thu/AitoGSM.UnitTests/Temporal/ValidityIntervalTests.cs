@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Temporal;
+using AitoGSM.Domain.Temporal;
 
-namespace AitoMonitoring.UnitTests.Temporal;
+namespace AitoGSM.UnitTests.Temporal;
 
 /// <summary>DMD-R01 §15.2 [QA-06]: khoảng [from, to).</summary>
 public class ValidityIntervalTests

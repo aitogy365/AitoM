@@ -1,6 +1,6 @@
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Adapters.Huasi;
+namespace AitoGSM.Collector.Core.Adapters.Huasi;
 
 /// <summary>
 /// Vùng nhận tệp Huasi C2000 (HUASI_C2000_R02 – BLOCKED_VENDOR_SPEC). Chỉ NHẬN và LƯU NGUYÊN tệp (B3/B4), KHÔNG phân tích CSV:

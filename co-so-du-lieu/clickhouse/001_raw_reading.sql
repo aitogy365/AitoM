@@ -1,4 +1,4 @@
--- AitoMonitoring – ClickHouse schema 001: dữ liệu gốc (raw) – ICD-R01-02 §4; DMD-R01 §9.1.
+-- AitoGSM – ClickHouse schema 001: dữ liệu gốc (raw) – ICD-R01-02 §4; DMD-R01 §9.1.
 -- Áp bằng ClickHouseSchema (mã .NET) theo thứ tự số; idempotent (IF NOT EXISTS). Không chứa bí mật.
 -- PARTITION/ORDER BY là định hướng G1; chốt lại sau benchmark (SANFR §25, HN-04).
 -- TTL 12 tháng / giữ hợp pháp CHƯA đặt (DD-OI-02 / QA-05): purge sẽ là tác vụ chủ động có nhật ký.

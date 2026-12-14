@@ -1,5 +1,5 @@
-using AitoMonitoring.Domain.Tools;
-namespace AitoMonitoring.Domain.DamSafe;
+using AitoGSM.Domain.Tools;
+namespace AitoGSM.Domain.DamSafe;
 
 /// <summary>
 /// ỔN ĐỊNH ĐẬP – R07.4 DS-01 (trượt), DS-02 (lật / vị trí hợp lực / ứng suất nền, đáy nứt), DS-03 (khối nêm nền – vai), DS-05 (kịch bản tải).

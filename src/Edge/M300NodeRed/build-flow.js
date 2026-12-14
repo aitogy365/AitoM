@@ -19,8 +19,8 @@ const ids = {
 };
 
 const nodes = [
-  { id: TAB, type: 'tab', label: 'AitoMonitoring – USR-M300', disabled: false,
-    info: 'AitoMonitoring: đo ADL-200A / Z-8AI đúng mốc chu kỳ dự án, gửi HTTPS có xác nhận, đệm tệp khi mất mạng. Mã gateway và máy chủ ở biến môi trường của tab.',
+  { id: TAB, type: 'tab', label: 'AitoGSM – USR-M300', disabled: false,
+    info: 'AitoGSM: đo ADL-200A / Z-8AI đúng mốc chu kỳ dự án, gửi HTTPS có xác nhận, đệm tệp khi mất mạng. Mã gateway và máy chủ ở biến môi trường của tab.',
     env: [{ name: 'AITO_GATEWAY_ID', value: '__AITO_GATEWAY_ID__', type: 'str' }, { name: 'AITO_SERVER', value: '__AITO_SERVER__', type: 'str' }] },
 
   { id: ids.note1, type: 'comment', name: '① Kéo 2 nút "serial config" của M300: COM1 và COM2 – 8 bit dữ liệu, không parity, 1 stop bit, baud theo website (ADL-200A: 38400). Nối nút "Cấu hình cổng (1 lần)" vào cả hai.',
@@ -49,7 +49,7 @@ const nodes = [
   { id: ids.httpErr, type: 'change', name: 'lỗi mạng', rules: [{ t: 'set', p: 'topic', pt: 'msg', to: 'httperr', tot: 'str' }], ...at(1180, 620), wires: [[ids.eng]] },
   { id: ids.catchHttp, type: 'catch', name: 'lỗi HTTPS', scope: [ids.http], uncaught: false, ...at(980, 620), wires: [[ids.httpErr]] },
 
-  { id: ids.eng, type: 'function', name: 'AitoMonitoring M300', outputs: 5, timeout: 0, noerr: 0, initialize: engine
+  { id: ids.eng, type: 'function', name: 'AitoGSM M300', outputs: 5, timeout: 0, noerr: 0, initialize: engine
       + "\ncontext.set('engine', createEngine({ gatewayId: env.get('AITO_GATEWAY_ID'), server: env.get('AITO_SERVER') }));\n",
     finalize: '', libs: [],
     func: "const e = context.get('engine');\nconst o = e.handle(msg);\nconst s = e.state;\n"
@@ -59,11 +59,11 @@ const nodes = [
 
   { id: ids.tx1, type: 'change', name: '→ gửi COM1', rules: [{ t: 'delete', p: 'topic', pt: 'msg' }], ...at(1120, 340), wires: [[]] },
   { id: ids.tx2, type: 'change', name: '→ gửi COM2', rules: [{ t: 'delete', p: 'topic', pt: 'msg' }], ...at(1120, 380), wires: [[]] },
-  { id: ids.http, type: 'http request', name: 'HTTPS AitoMonitoring', method: 'use', ret: 'txt', paytoqs: 'ignore', url: '', tls: '', persist: false,
+  { id: ids.http, type: 'http request', name: 'HTTPS AitoGSM', method: 'use', ret: 'txt', paytoqs: 'ignore', url: '', tls: '', persist: false,
     proxy: '', insecureHTTPParser: false, authType: '', senderr: false, headers: [], ...at(1120, 440), wires: [[ids.httpBack]] },
   { id: ids.write, type: 'file', name: 'ghi aito-m300-queue.json', filename: 'aito-m300-queue.json', filenameType: 'str', appendNewline: false,
     createDir: true, overwriteFile: 'true', encoding: 'utf8', ...at(1140, 500), wires: [[]] },
-  { id: ids.dbg, type: 'debug', name: 'nhật ký AitoMonitoring', active: true, tosidebar: true, console: true, tostatus: false, complete: 'payload',
+  { id: ids.dbg, type: 'debug', name: 'nhật ký AitoGSM', active: true, tosidebar: true, console: true, tostatus: false, complete: 'payload',
     targetType: 'msg', ...at(1140, 680), wires: [] },
 ];
 

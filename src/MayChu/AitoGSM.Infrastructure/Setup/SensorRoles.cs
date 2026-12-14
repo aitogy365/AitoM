@@ -1,7 +1,7 @@
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Setup;
+namespace AitoGSM.Infrastructure.Setup;
 
 /// <summary>
 /// Vai của từng chuỗi số liệu khi hiển thị theo cảm biến (QĐ 24/11/2026): người xem thấy GIÁ TRỊ KỸ THUẬT của cảm biến (kPa, mm, °…);

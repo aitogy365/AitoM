@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Điểm đo lún thành bồn (chân thành – hình chiếu các điểm trên tấm đáy nhô ra, Hình B.1). AngleDeg trống = chia đều theo thứ tự.
 /// ElevM: cao độ đo (m); InitialM: cao độ lần đo đầu/ban đầu (m) – có đủ cho mọi điểm thì đánh giá theo độ lún (Elev − Initial).</summary>

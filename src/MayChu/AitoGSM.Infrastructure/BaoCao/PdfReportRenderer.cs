@@ -1,15 +1,15 @@
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
-using RS = AitoMonitoring.Infrastructure.BaoCao.ReportStyle;
+using RS = AitoGSM.Infrastructure.BaoCao.ReportStyle;
 
-namespace AitoMonitoring.Infrastructure.BaoCao;
+namespace AitoGSM.Infrastructure.BaoCao;
 
 /// <summary>
 /// Xuất PDF từ CÙNG ReportDocument với bản xem trước (REP-B4-002): bìa, mục lục, đầu/chân trang, số trang, bảng tự xuống trang (lặp tiêu đề cột),
 /// biểu đồ vector có đứt nét ở khoảng thiếu. A4 mặc định, A3 tùy chọn (REP-B5-005).
 /// Trình bày theo chuẩn báo cáo AitoGrout (ReportStyle – QĐ chủ dự án 27/11/2026): Roboto Condensed chữ / Roboto Mono số-giờ-mã, cỡ 18/12/11/9 pt,
-/// đầu bảng navy chữ trắng + dòng xen kẽ, lề 1,8/2,0/1,8 cm, đầu trang (dự án | mã báo cáo), chân trang (AitoMonitoring • lúc lập | Trang i / n),
+/// đầu bảng navy chữ trắng + dòng xen kẽ, lề 1,8/2,0/1,8 cm, đầu trang (dự án | mã báo cáo), chân trang (AitoGSM • lúc lập | Trang i / n),
 /// khối ký cuối báo cáo. Nội dung / cấu trúc mục giữ nguyên.
 /// </summary>
 public static class PdfReportRenderer
@@ -49,7 +49,7 @@ public static class PdfReportRenderer
         EmbeddedFontResolver.Ensure();
         var doc = new PdfDocument();
         doc.Info.Title = $"{d.TemplateTitle} – {d.ProjectCode} – {d.Period.Label}";
-        doc.Info.Author = "AitoMonitoring";
+        doc.Info.Author = "AitoGSM";
         var size = a3 ? PageSize.A3 : PageSize.A4;
         var c = new Ctx(doc, size) { En = d.En };
 
@@ -64,7 +64,7 @@ public static class PdfReportRenderer
         if (d.Tool)
         {
             Text(c, d.L("Kết quả tính toán", "Calculation results"), F(RS.Heading + 1, true), Ink);
-            Text(c, $"{d.L("Lập lúc", "Generated")} {Local(d.GeneratedAt, d.Period.TimeZone)} ({d.Period.TimeZone}) · AitoMonitoring Tools", F(RS.Body), Muted);
+            Text(c, $"{d.L("Lập lúc", "Generated")} {Local(d.GeneratedAt, d.Period.TimeZone)} ({d.Period.TimeZone}) · AitoGSM Tools", F(RS.Body), Muted);
             if (d.Promo is { } promo) { c.Y += 10; Text(c, promo, F(RS.Body, true), C("1684E8")); }
             foreach (var w in d.Warnings) Text(c, w, F(RS.Note), Red);
         }
@@ -109,10 +109,10 @@ public static class PdfReportRenderer
             }
         }
         // Đầu trang (mọi trang trừ bìa) + chân trang
-        var head = d.Tool ? $"AitoMonitoring Tools  /  {d.ProjectName}" : $"AitoMonitoring  /  {d.ProjectCode} — {d.ProjectName}";
+        var head = d.Tool ? $"AitoGSM Tools  /  {d.ProjectName}" : $"AitoGSM  /  {d.ProjectCode} — {d.ProjectName}";
         var code = d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}";
-        var foot = d.Tool ? $"AitoMonitoring Tools • {d.L("lập", "generated")} {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
-            : $"AitoMonitoring • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
+        var foot = d.Tool ? $"AitoGSM Tools • {d.L("lập", "generated")} {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
+            : $"AitoGSM • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
         for (var i = 0; i < doc.PageCount; i++)
         {
             var p = doc.Pages[i];

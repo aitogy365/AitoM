@@ -4,19 +4,19 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.ThietLap;
-using AitoMonitoring.Domain.Alarms;
-using AitoMonitoring.Infrastructure.Engineering;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.ThietLap;
+using AitoGSM.Domain.Alarms;
+using AitoGSM.Infrastructure.Engineering;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>
 /// Thiết lập theo cảm biến (QĐ 24/11/2026) đầu-cuối với PostgreSQL + ClickHouse THẬT: thêm datalogger → lắp cảm biến một lần Lưu (1 kênh, 2 kênh)
@@ -193,7 +193,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         await Task.Delay(TimeSpan.FromSeconds(3)); // bộ đánh giá chỉ lấy kết quả tính xong trước "now − 2 s" (chừa độ trễ ghi ClickHouse)
         using (var sc = _api!.Services.CreateScope())
         {
-            await sc.ServiceProvider.GetRequiredService<AitoMonitoring.Infrastructure.Alarms.AlarmService>().RunAsync(default);
+            await sc.ServiceProvider.GetRequiredService<AitoGSM.Infrastructure.Alarms.AlarmService>().RunAsync(default);
             var adb = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
             Assert.True(await adb.AlarmStates.AnyAsync(x => x.MeasurementId == outPz));
             Assert.Contains(await adb.AlarmEvaluations.Where(e => e.MeasurementId == outPz).ToListAsync(), e => e.State == AlarmStates.Normal && e.Value == 350);
@@ -262,7 +262,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         await Ingest(ch5, "current", t0, 8, "mA");
         // Ngưỡng cũ đặt theo mA trên chuỗi thô
         var rawId = old.GetProperty("measurementId").GetGuid();
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/alarm-rules", new AitoMonitoring.Api.CanhBao.CreateRuleRequest(rawId,
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/alarm-rules", new AitoGSM.Api.CanhBao.CreateRuleRequest(rawId,
             [new("YELLOW", 1, "Vàng", "ABSOLUTE", [new(">", 15)]), new("RED", 2, "Đỏ", "ABSOLUTE", [new(">", 18)])], null, null, null, null))));
 
         // Đặt tên cảm biến trùng tên chuỗi thô cũ: được phép, chuỗi thô đổi tên chuẩn, mã định danh giữ nguyên

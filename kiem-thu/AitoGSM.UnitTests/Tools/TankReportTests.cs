@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.BaoCao;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.BaoCao;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>Báo cáo API 653 (2 thẻ, 04/12/2026): dựng được PDF, Word, Excel cho từng thẻ và cả hai.</summary>
 public sealed class TankReportTests

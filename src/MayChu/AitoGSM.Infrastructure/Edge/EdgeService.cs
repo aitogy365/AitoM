@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Edge;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Edge;
+namespace AitoGSM.Infrastructure.Edge;
 
 public enum RawUploadResult { Created, Duplicate, HashMismatch, Invalid, TooLarge }
 

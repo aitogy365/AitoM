@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Access;
+namespace AitoGSM.Domain.Access;
 
 /// <summary>
 /// Hai nhóm quyền duy nhất (MIA-R02 §4; SRS-07; quyết định chủ dự án 23/11/2026 – HN-08: KHÔNG có quyền hẹp):

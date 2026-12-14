@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Điểm có tọa độ (m): X – hướng Bắc, Y – hướng Đông (quy ước trắc địa Việt Nam). Phụ thuộc: điểm gốc cố định; tự do: điểm gần đúng / mốc chuẩn chu kỳ trước.</summary>
 public sealed record PnPoint(string Point, double X, double Y);
@@ -128,8 +128,8 @@ public static class PlanNet
     /// </summary>
     public sealed class GeoRed
     {
-        private readonly double _a, _f; private readonly AitoMonitoring.Domain.GeoConvert.TransverseMercator _tm;
-        public GeoRed(double a, double f, double k0) { _a = a; _f = f; _tm = new AitoMonitoring.Domain.GeoConvert.TransverseMercator(new AitoMonitoring.Domain.GeoConvert.Ellipsoid("", a, f), 0, 105, k0, 500000, 0); }
+        private readonly double _a, _f; private readonly AitoGSM.Domain.GeoConvert.TransverseMercator _tm;
+        public GeoRed(double a, double f, double k0) { _a = a; _f = f; _tm = new AitoGSM.Domain.GeoConvert.TransverseMercator(new AitoGSM.Domain.GeoConvert.Ellipsoid("", a, f), 0, 105, k0, 500000, 0); }
         private (double Lat, double Lon) Ll((double X, double Y) p) => _tm.Inverse(p.Y, p.X);
         public bool Geodesic(double lat1, double lon1, double lat2, double lon2, out double s, out double az1)
         {

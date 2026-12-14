@@ -1,5 +1,5 @@
 [Unit]
-Description=AitoMonitoring – don dep o dia (anh cu, ma nguon cu, build cache)
+Description=AitoGSM – don dep o dia (anh cu, ma nguon cu, build cache)
 After=docker.service
 Requires=docker.service
 [Service]

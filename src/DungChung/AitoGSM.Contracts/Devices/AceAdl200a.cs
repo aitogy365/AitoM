@@ -2,7 +2,7 @@ using System.Text;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace AitoMonitoring.Contracts.Devices;
+namespace AitoGSM.Contracts.Devices;
 
 /// <summary>Một dòng số đo "MES" của ACE ADL-200A: kênh, loại cảm biến số, giờ thiết bị (địa phương, không múi giờ), giá trị nguyên như thiết bị gửi.</summary>
 public sealed record AceReading(int Channel, int Type, DateTime DeviceLocal, decimal Raw, string Line);

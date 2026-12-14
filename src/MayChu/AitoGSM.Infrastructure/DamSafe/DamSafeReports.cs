@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.Reporting;
-using AitoMonitoring.Infrastructure.BaoCao;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.Reporting;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.DamSafe;
+namespace AitoGSM.Infrastructure.DamSafe;
 
 /// <summary>
 /// Báo cáo AitoDam Safety (R07.6 OC-05; R07.5 AC-06): ca / ngày / tháng / sự kiện × lớp Công nhân · Kỹ sư · Quản lý – CÙNG một nguồn sự kiện và bằng chứng.

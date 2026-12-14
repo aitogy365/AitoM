@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AitoMonitoring.Infrastructure.Persistence;
+namespace AitoGSM.Infrastructure.Persistence;
 
 // =====================================================================================
 // CẢNH BÁO VƯỢT NGƯỠNG R01 – schema "alm". Không có bảng TARP/phân công/thời hạn xử lý (ALM-SRS-54).

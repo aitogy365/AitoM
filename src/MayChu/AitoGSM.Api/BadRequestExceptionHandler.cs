@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 
-namespace AitoMonitoring.Api;
+namespace AitoGSM.Api;
 
 /// <summary>
 /// Yêu cầu sai dạng (thiếu tham số bắt buộc, JSON không đọc được…) → trả đúng 4xx kèm Problem Details, KHÔNG thành 500

@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Temporal;
+using AitoGSM.Domain.Temporal;
 
-namespace AitoMonitoring.UnitTests.Temporal;
+namespace AitoGSM.UnitTests.Temporal;
 
 /// <summary>QĐ 25/11/2026 – giá trị tại mốc: một số đo gần mốc nhất mỗi mốc chu kỳ (giờ dự án), giữ đủ số đo gốc.</summary>
 public class MarkSelectionTests

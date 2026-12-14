@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.Domain.GeoConvert;
+namespace AitoGSM.Domain.GeoConvert;
 
 /// <summary>Ellipsoid (a, f). Tham số lấy từ định nghĩa PROJ (+ellps / +a +rf / +b) – mã nguồn không tự đặt datum.</summary>
 public sealed record Ellipsoid(string Name, double A, double F)

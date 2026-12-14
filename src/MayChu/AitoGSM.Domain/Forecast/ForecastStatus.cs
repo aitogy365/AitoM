@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 
-namespace AitoMonitoring.Domain.Forecast;
+namespace AitoGSM.Domain.Forecast;
 
 /// <summary>
 /// Bộ trạng thái HỢP NHẤT cho mọi bài toán phân tích – dự báo (QĐ Q-13, 28/11/2026; G0-TONG/02 §4).

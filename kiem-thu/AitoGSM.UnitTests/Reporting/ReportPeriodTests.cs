@@ -1,6 +1,6 @@
-using AitoMonitoring.Domain.Reporting;
+using AitoGSM.Domain.Reporting;
 
-namespace AitoMonitoring.UnitTests.Reporting;
+namespace AitoGSM.UnitTests.Reporting;
 
 /// <summary>Reporting R01 – tính kỳ và tên tệp (REP-B2-001…005, REP-B5-002, REPORTING_RULES A/C).</summary>
 public sealed class ReportPeriodTests

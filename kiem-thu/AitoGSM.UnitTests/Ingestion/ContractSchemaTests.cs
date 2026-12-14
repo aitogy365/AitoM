@@ -1,7 +1,7 @@
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
+using AitoGSM.Contracts.Ingestion;
 
-namespace AitoMonitoring.UnitTests.Ingestion;
+namespace AitoGSM.UnitTests.Ingestion;
 
 /// <summary>Kiểm tra schema nhúng nguyên văn từ ICD-R01 (canonical-reading-batch v1.0.0). Dữ liệu HƯ CẤU.</summary>
 public class ContractSchemaTests

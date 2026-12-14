@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Domain.DamSafe.Fem;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Domain.DamSafe.Fem;
 
-namespace AitoMonitoring.UnitTests.DamSafe;
+namespace AitoGSM.UnitTests.DamSafe;
 
 /// <summary>Kiểm chứng FEM theo R07.3 T01–T05, T13 và nghiệm giải tích (dầm công-xôn, ngăn giãn nở) – QĐ Q10.</summary>
 public sealed class FemTests

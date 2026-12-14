@@ -6,9 +6,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ACadSharp;
 using ACadSharp.Types.Units;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Mục cần xác nhận / chặn trước khi chạy (FR-004, UX-002).</summary>
 public sealed record GcCheck(string Code, string Message, bool Blocking, string? FileId = null, string? Fix = null);
@@ -666,7 +666,7 @@ public sealed class GcProcessor(GcCatalog? catalog, GcStorage storage)
                 sb.Append("</table>");
             }
         }
-        sb.Append("<p style=\"margin-top:32px;color:#667\">AitoMonitoring · AitoGeoConvert R02 · Aitogy Co.,Ltd</p></body></html>");
+        sb.Append("<p style=\"margin-top:32px;color:#667\">AitoGSM · AitoGeoConvert R02 · Aitogy Co.,Ltd</p></body></html>");
         return sb.ToString();
     }
 

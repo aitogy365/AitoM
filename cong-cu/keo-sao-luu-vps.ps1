@@ -1,7 +1,7 @@
-﻿# AitoMonitoring – kéo bản sao lưu PostgreSQL từ VPS kiểm thử về máy phát triển (QĐ-ENV-R02, OI-26).
+﻿# AitoGSM – kéo bản sao lưu PostgreSQL từ VPS kiểm thử về máy phát triển (QĐ-ENV-R02, OI-26).
 # Chỉ ĐỌC trên VPS (không cần sudo). Không chứa bí mật: dùng khóa SSH có sẵn trong %USERPROFILE%\.ssh.
 # Chạy tay:   powershell -NoProfile -ExecutionPolicy Bypass -File cong-cu\keo-sao-luu-vps.ps1
-# Lịch:       Task Scheduler "AitoMonitoring - Keo sao luu VPS" (hằng ngày 09:00, chạy bù nếu máy tắt).
+# Lịch:       Task Scheduler "AitoGSM - Keo sao luu VPS" (hằng ngày 09:00, chạy bù nếu máy tắt).
 param(
     [string]$MayChu   = 'aitodeploy@157.10.200.233',
     [string]$Khoa     = "$env:USERPROFILE\.ssh\aitomonitoring_vps",

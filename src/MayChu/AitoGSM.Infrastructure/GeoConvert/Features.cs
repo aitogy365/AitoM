@@ -3,10 +3,10 @@ using ACadSharp;
 using ACadSharp.Entities;
 using ACadSharp.Tables;
 using ACadSharp.Types.Units;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 using CSMath;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Đối tượng địa lý trung gian giữa DWG – KML – bảng. Tọa độ (X, Y, Z?) theo hệ đang xét (phẳng: E, N; địa lý: lon, lat).</summary>
 public sealed class GcFeature

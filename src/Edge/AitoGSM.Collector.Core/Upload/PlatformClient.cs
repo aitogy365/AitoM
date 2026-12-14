@@ -3,9 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Edge;
+using AitoGSM.Contracts.Edge;
 
-namespace AitoMonitoring.Collector.Core.Upload;
+namespace AitoGSM.Collector.Core.Upload;
 
 public sealed record PlatformResponse(int Status, string Body);
 
@@ -19,7 +19,7 @@ public interface IPlatformClient
     Task<PlatformResponse> PostDiagnosticAsync(DiagnosticRequest req, CancellationToken ct);
 }
 
-public sealed class PlatformClient(HttpClient http, Func<string> token, AitoMonitoring.Collector.Core.Clock.ServerSyncedClock? sync = null) : IPlatformClient
+public sealed class PlatformClient(HttpClient http, Func<string> token, AitoGSM.Collector.Core.Clock.ServerSyncedClock? sync = null) : IPlatformClient
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -50,8 +50,8 @@ public sealed class PlatformClient(HttpClient http, Func<string> token, AitoMoni
     {
         var sent = sync?.SystemUtcNow();
         var res = await http.SendAsync(req, ct);
-        if (sync is not null && sent is { } s && res.Headers.TryGetValues(AitoMonitoring.Collector.Core.Clock.ServerSyncedClock.HeaderName, out var v)
-            && AitoMonitoring.Collector.Core.Clock.ServerSyncedClock.TryParseHeader(v.FirstOrDefault(), out var server))
+        if (sync is not null && sent is { } s && res.Headers.TryGetValues(AitoGSM.Collector.Core.Clock.ServerSyncedClock.HeaderName, out var v)
+            && AitoGSM.Collector.Core.Clock.ServerSyncedClock.TryParseHeader(v.FirstOrDefault(), out var server))
             sync.Observe(s, sync.SystemUtcNow(), server);
         return res;
     }

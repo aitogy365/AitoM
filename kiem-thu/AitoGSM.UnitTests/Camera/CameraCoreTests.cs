@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using AitoMonitoring.Contracts.Camera;
-using AitoMonitoring.Domain.Camera;
-using AitoMonitoring.GiaLap;
+using AitoGSM.Contracts.Camera;
+using AitoGSM.Domain.Camera;
+using AitoGSM.GiaLap;
 
-namespace AitoMonitoring.UnitTests.Camera;
+namespace AitoGSM.UnitTests.Camera;
 
 /// <summary>AitoCamera R04 – lõi: phạm vi mạng (AT-20), ONVIF/RTSP theo ví dụ chuẩn, sổ hãng, và camera giả lập chạy thật trong tiến trình.</summary>
 public sealed class CameraCoreTests

@@ -1077,7 +1077,7 @@ function ConnBanner({ conn }: { conn: ConnCheck }) {
 }
 
 /**
- * Sau khi khai báo, AitoMonitoring đã kết nối được với datalogger và cảm biến chưa – ba tầng theo đúng đường đi của số liệu:
+ * Sau khi khai báo, AitoGSM đã kết nối được với datalogger và cảm biến chưa – ba tầng theo đúng đường đi của số liệu:
  * máy thu thập / USR-M300 → datalogger → từng cảm biến. Mỗi tầng một nhãn màu và lý do kèm việc cần làm.
  */
 function ConnectionPanel({ conn }: { conn: ConnCheck | null }) {

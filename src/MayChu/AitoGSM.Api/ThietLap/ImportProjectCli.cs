@@ -1,12 +1,12 @@
 using System.Text.Json;
-using AitoMonitoring.Api.BaoTri;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.Setup;
-using AitoMonitoring.Infrastructure.Transfer;
+using AitoGSM.Api.BaoTri;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.Setup;
+using AitoGSM.Infrastructure.Transfer;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.ThietLap;
+namespace AitoGSM.Api.ThietLap;
 
 /// <summary>Gói nhập dự án: bản thiết lập (như trình hướng dẫn gửi lên), tên máy thu thập để gán, phiếu bảo trì đã làm (tùy chọn).</summary>
 public sealed record ImportBundle(ProjectPlan Plan, string? MachineHostname, List<ImportMaintenance>? Maintenance, ImportDamSafe? DamSafe = null);
@@ -16,7 +16,7 @@ public sealed record ImportMaintenance(string DataloggerSerial, string Category,
 
 /// <summary>
 /// Lệnh quản trị trên máy chủ (người có quyền root vào container – chủ dự án duyệt 27/11/2026 cho dự án mẫu chạy hoàn toàn trên VPS, không cần máy quản trị):
-///   AITO_LY_DO="..." dotnet AitoMonitoring.Api.dll nhap-du-an &lt;tệp.json | -&gt;
+///   AITO_LY_DO="..." dotnet AitoGSM.Api.dll nhap-du-an &lt;tệp.json | -&gt;
 /// Lưu bằng ĐÚNG hàm lưu của trình thiết lập (một giao dịch, cùng kiểm tra). Máy thu thập gán theo tên máy (máy CHƯA gán dự án, thấy gần nhất).
 /// Dự án cùng mã đã có → không làm gì (chạy lại an toàn). Không in bí mật.
 /// </summary>
@@ -80,7 +80,7 @@ public static class ImportProjectCli
             n++;
         }
         await db.SaveChangesAsync(ct);
-        if (bundle.DamSafe is { } dsb) await AitoMonitoring.Api.DamSafe.DamSafeImport.RunAsync(db, projectId, dsb, Actor, clock.GetUtcNow(), ct);
+        if (bundle.DamSafe is { } dsb) await AitoGSM.Api.DamSafe.DamSafeImport.RunAsync(db, projectId, dsb, Actor, clock.GetUtcNow(), ct);
         Console.WriteLine($"Đã tạo dự án {plan.Project.Name} ({projectId}){(n > 0 ? $", {n} phiếu bảo trì đã hoàn thành" : "")}{(bundle.DamSafe is null ? "" : ", hồ sơ Dam Safe")}.");
         return 0;
     }

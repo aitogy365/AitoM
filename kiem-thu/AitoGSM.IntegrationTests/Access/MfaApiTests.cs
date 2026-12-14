@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.Access;
+namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>Xác thực hai lớp (REQ-SYS-008) với cấu hình BẮT BUỘC cho AITOGY như môi trường thật. Tài khoản HƯ CẤU.</summary>
 public sealed class MfaApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime
@@ -39,7 +39,7 @@ public sealed class MfaApiTests(PostgresFixture fx) : IClassFixture<PostgresFixt
     private static async Task<(byte[] Key, string[] Recovery)> Enroll(HttpClient c)
     {
         var setup = await (await c.SendAsync(W(HttpMethod.Post, "/api/v1/me/mfa/setup"))).Content.ReadFromJsonAsync<MfaSetupDto>();
-        Assert.StartsWith("otpauth://totp/AitoMonitoring:", setup!.OtpAuthUri);
+        Assert.StartsWith("otpauth://totp/AitoGSM:", setup!.OtpAuthUri);
         var key = FromBase32(setup.SecretBase32);
         Assert.Equal("MFA_CODE_INVALID", await Code(await c.SendAsync(W(HttpMethod.Post, "/api/v1/me/mfa/enable", new MfaCodeRequest("000000")))));
         var en = await c.SendAsync(W(HttpMethod.Post, "/api/v1/me/mfa/enable", new MfaCodeRequest(Totp.Code(key, Totp.Step(DateTimeOffset.UtcNow)))));

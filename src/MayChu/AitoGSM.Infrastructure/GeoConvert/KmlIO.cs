@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Giới hạn giải nén an toàn (NFR-004: chống zip bomb, path traversal).</summary>
 public sealed record ZipLimits(int MaxEntries = 2000, long MaxTotalBytes = 512L * 1024 * 1024, double MaxRatio = 200);

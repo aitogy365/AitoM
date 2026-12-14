@@ -1,5 +1,5 @@
 #!/bin/bash
-# AitoMonitoring – sao lưu PostgreSQL môi trường kiểm thử (QĐ-ENV-R02, OI-26).
+# AitoGSM – sao lưu PostgreSQL môi trường kiểm thử (QĐ-ENV-R02, OI-26).
 # Định dạng pg_dump custom (-Fc), giữ 7 ngày trên VPS; máy phát triển kéo về hằng ngày.
 set -euo pipefail
 D=/var/backups/aitomonitoring/pg

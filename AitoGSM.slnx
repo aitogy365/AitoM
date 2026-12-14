@@ -1,23 +1,23 @@
 <Solution>
   <Folder Name="/kiem-thu/">
-    <Project Path="kiem-thu/AitoMonitoring.Collector.Tests/AitoMonitoring.Collector.Tests.csproj" />
-    <Project Path="kiem-thu/AitoMonitoring.IntegrationTests/AitoMonitoring.IntegrationTests.csproj" />
-    <Project Path="kiem-thu/AitoMonitoring.UnitTests/AitoMonitoring.UnitTests.csproj" />
+    <Project Path="kiem-thu/AitoGSM.Collector.Tests/AitoGSM.Collector.Tests.csproj" />
+    <Project Path="kiem-thu/AitoGSM.IntegrationTests/AitoGSM.IntegrationTests.csproj" />
+    <Project Path="kiem-thu/AitoGSM.UnitTests/AitoGSM.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/CongCu/">
-    <Project Path="src/CongCu/AitoMonitoring.GiaLap/AitoMonitoring.GiaLap.csproj" />
+    <Project Path="src/CongCu/AitoGSM.GiaLap/AitoGSM.GiaLap.csproj" />
   </Folder>
   <Folder Name="/src/DungChung/">
-    <Project Path="src/DungChung/AitoMonitoring.Contracts/AitoMonitoring.Contracts.csproj" />
+    <Project Path="src/DungChung/AitoGSM.Contracts/AitoGSM.Contracts.csproj" />
   </Folder>
   <Folder Name="/src/Edge/">
-    <Project Path="src/Edge/AitoMonitoring.Collector.Core/AitoMonitoring.Collector.Core.csproj" />
-    <Project Path="src/Edge/AitoMonitoring.Collector/AitoMonitoring.Collector.csproj" />
+    <Project Path="src/Edge/AitoGSM.Collector.Core/AitoGSM.Collector.Core.csproj" />
+    <Project Path="src/Edge/AitoGSM.Collector/AitoGSM.Collector.csproj" />
   </Folder>
   <Folder Name="/src/MayChu/">
-    <Project Path="src/MayChu/AitoMonitoring.Api/AitoMonitoring.Api.csproj" />
-    <Project Path="src/MayChu/AitoMonitoring.Domain/AitoMonitoring.Domain.csproj" />
-    <Project Path="src/MayChu/AitoMonitoring.Infrastructure/AitoMonitoring.Infrastructure.csproj" />
+    <Project Path="src/MayChu/AitoGSM.Api/AitoGSM.Api.csproj" />
+    <Project Path="src/MayChu/AitoGSM.Domain/AitoGSM.Domain.csproj" />
+    <Project Path="src/MayChu/AitoGSM.Infrastructure/AitoGSM.Infrastructure.csproj" />
   </Folder>
 </Solution>

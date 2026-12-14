@@ -1,10 +1,10 @@
-namespace AitoMonitoring.Domain.Setup;
+namespace AitoGSM.Domain.Setup;
 
 /// <summary>Một thuật ngữ đại lượng đã duyệt: mã bất biến, tên tiếng Việt và tiếng Anh ĐÚNG như bảng của chủ dự án.</summary>
 public sealed record QuantityTerm(string Code, string Vi, string En);
 
 /// <summary>
-/// Danh mục «Dữ liệu đo» (đại lượng đo) THỐNG NHẤT TOÀN AitoMonitoring – chủ dự án chốt lại 04/12/2026 theo tệp C:\Users\AITOGY\Desktop\test\tn.docx
+/// Danh mục «Dữ liệu đo» (đại lượng đo) THỐNG NHẤT TOÀN AitoGSM – chủ dự án chốt lại 04/12/2026 theo tệp C:\Users\AITOGY\Desktop\test\tn.docx
 /// (04/12/2026 15:37 bổ sung thành 28 cặp: đổi tên mục 18, thêm 21–28; thay bảng 27 cặp tn.xlsx 29/11/2026). Viết đúng chữ hoa/thường như bảng, kể cả tiếng Anh. Khai cảm biến chọn một thuật ngữ;
 /// menu Dữ liệu nhóm + thống kê theo đúng tên này.
 /// </summary>

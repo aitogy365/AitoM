@@ -1,6 +1,6 @@
-using AitoMonitoring.Collector.Core.Camera;
+using AitoGSM.Collector.Core.Camera;
 
-namespace AitoMonitoring.Collector;
+namespace AitoGSM.Collector;
 
 /// <summary>Chạy bộ kết nối camera như một dịch vụ nền riêng – lỗi camera không làm dừng thu cảm biến (SRS-VID-04).</summary>
 public sealed class CameraHost(CameraConnector connector) : BackgroundService

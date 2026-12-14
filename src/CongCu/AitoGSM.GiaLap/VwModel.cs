@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>Loại công thức dây rung mà giả lập Phase 2 dùng – tự cài đặt lại theo tài liệu hãng (KHÔNG gọi mã máy chủ) để đáp án độc lập.</summary>
 public enum VwFormula { GintecXtp, GeokonLinear, AceLinear, Geokon4200, GeokonJoint, VwLinear, Geokon4700, Ace1010, WeirVNotch }

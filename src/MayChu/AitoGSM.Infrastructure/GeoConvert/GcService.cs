@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using AitoMonitoring.Domain.GeoConvert;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Lỗi nghiệp vụ trả ra API: mã ICD, thông điệp tiếng Việt, HTTP, có khôi phục được không.</summary>
 public sealed class GcProblem(int status, string code, string messageVi, bool recoverable = true, object? details = null) : Exception(messageVi)

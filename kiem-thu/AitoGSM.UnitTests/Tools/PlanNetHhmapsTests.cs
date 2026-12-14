@@ -1,7 +1,7 @@
-using AitoMonitoring.Domain.Tools;
+using AitoGSM.Domain.Tools;
 using Xunit.Abstractions;
 
-namespace AitoMonitoring.UnitTests.Tools;
+namespace AitoGSM.UnitTests.Tools;
 
 /// <summary>
 /// Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026): đối chiếu với hai báo cáo HHMaps 2019 của lưới "THUY DIEN SONG HINH"

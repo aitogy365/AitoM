@@ -2,14 +2,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Api.Data;
-using AitoMonitoring.Infrastructure.Persistence;
-using AitoMonitoring.Infrastructure.TimeSeries;
-using AitoMonitoring.IntegrationTests.Infrastructure;
+using AitoGSM.Api.Access;
+using AitoGSM.Api.Data;
+using AitoGSM.Infrastructure.Persistence;
+using AitoGSM.Infrastructure.TimeSeries;
+using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace AitoMonitoring.IntegrationTests.TimeSeries;
+namespace AitoGSM.IntegrationTests.TimeSeries;
 
 /// <summary>Menu 07 – Dữ liệu (SRS Ch.08): đọc RAW từ ClickHouse thật, quyền theo dự án, CSV, đối soát PG↔CH, ClickHouse lỗi → 503.</summary>
 public sealed class DataApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>, IAsyncLifetime

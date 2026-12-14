@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AitoMonitoring.Domain.GeoConvert;
+using AitoGSM.Domain.GeoConvert;
 
-namespace AitoMonitoring.Infrastructure.GeoConvert;
+namespace AitoGSM.Infrastructure.GeoConvert;
 
 /// <summary>Hệ tọa độ do người dùng khai trên datum có sẵn (CRS-002: kinh tuyến trục tùy chỉnh) – luôn USER_DECLARED_UNVERIFIED.</summary>
 public sealed record CustomCrsIn(string Base = "VN-2000", double CentralMeridian = 105, double ScaleFactor = 0.9999, double FalseEasting = 500000,

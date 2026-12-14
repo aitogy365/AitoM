@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.DamSafe;
-using AitoMonitoring.Infrastructure.DamSafe;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.DamSafe;
+using AitoGSM.Infrastructure.DamSafe;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DamSafe;
+namespace AitoGSM.Api.DamSafe;
 
 public sealed record DamConfigRequest(JsonElement Config, string? Reason);
 public sealed record RunRequest(string[]? Modules);

@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Collector.Core;
+namespace AitoGSM.Collector.Core;
 
 /// <summary>Thời gian của mẫu lấy từ đâu (ICD-03 §5 bước 4).</summary>
 public static class TimeBases

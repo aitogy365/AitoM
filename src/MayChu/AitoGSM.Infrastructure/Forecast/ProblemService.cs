@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Domain.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Domain.Tools;
-using AitoMonitoring.Infrastructure.Analytics;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Domain.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Domain.Tools;
+using AitoGSM.Infrastructure.Analytics;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Forecast;
+namespace AitoGSM.Infrastructure.Forecast;
 
 public sealed record AlgoDef(string Code, string Name, bool Enabled, string? Reason, string[] Drivers);
 public sealed record ProblemDef(string Code, string Name, string Group, string[] Targets, string[] Drivers, AlgoDef[] Algorithms, string[] Analyses);

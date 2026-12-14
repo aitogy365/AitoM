@@ -1,4 +1,4 @@
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Một dự án mẫu chạy trên VPS (bộ thiết bị ảo <see cref="DemoDevice"/> dùng chung): các Huasi DCT20S, số kênh mỗi mốc, kịch bản mất kết nối.

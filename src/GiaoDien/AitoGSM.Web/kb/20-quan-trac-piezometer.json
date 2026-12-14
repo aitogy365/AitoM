@@ -41,8 +41,8 @@
           "en": "Cable ≈48.5 Ω/km per conductor; double it for long-cable thermistor correction."
         },
         {
-          "vi": "Trong AitoMonitoring: datalogger gửi Hz (hoặc digit) + °C, máy chủ tự quy đổi theo công thức của hãng đã khai ở Thiết lập › Cảm biến.",
-          "en": "In AitoMonitoring the logger sends Hz + °C; the server applies the brand formula."
+          "vi": "Trong AitoGSM: datalogger gửi Hz (hoặc digit) + °C, máy chủ tự quy đổi theo công thức của hãng đã khai ở Thiết lập › Cảm biến.",
+          "en": "In AitoGSM the logger sends Hz + °C; the server applies the brand formula."
         }
       ]
     },
@@ -138,7 +138,7 @@
           "en": "HAE filters must be saturated while zeroing."
         },
         {
-          "vi": "Trong AitoMonitoring: nhập R0 và T0 ở ô «Số đọc zero» của cảm biến – bảng Check theo phiếu hiệu chuẩn so sánh với zero nhà máy.",
+          "vi": "Trong AitoGSM: nhập R0 và T0 ở ô «Số đọc zero» của cảm biến – bảng Check theo phiếu hiệu chuẩn so sánh với zero nhà máy.",
           "en": "Enter R0/T0 in the sensor form; the calibration-sheet check compares with factory zero."
         }
       ],
@@ -361,8 +361,8 @@
           "en": "Then add temperature correction and subtract barometric correction (unvented only)."
         },
         {
-          "vi": "Trong AitoMonitoring: công thức «Geokon tuyến tính» (G, K) hoặc «Geokon đa thức» (A, B; C tự tính từ R0) ở Thiết lập › Cảm biến.",
-          "en": "In AitoMonitoring choose Geokon linear or polynomial."
+          "vi": "Trong AitoGSM: công thức «Geokon tuyến tính» (G, K) hoặc «Geokon đa thức» (A, B; C tự tính từ R0) ở Thiết lập › Cảm biến.",
+          "en": "In AitoGSM choose Geokon linear or polynomial."
         }
       ],
       "related": [
@@ -484,8 +484,8 @@
           "en": "Unit factors."
         },
         {
-          "vi": "Trong AitoMonitoring: chọn đại lượng «Mực nước» của piezometer, nhập cao độ đặt đầu đo – máy chủ tính H = cao độ + P × 0,10197.",
-          "en": "AitoMonitoring head option."
+          "vi": "Trong AitoGSM: chọn đại lượng «Mực nước» của piezometer, nhập cao độ đặt đầu đo – máy chủ tính H = cao độ + P × 0,10197.",
+          "en": "AitoGSM head option."
         }
       ],
       "related": [
@@ -572,8 +572,8 @@
           "en": "Do not touch probes while measuring."
         },
         {
-          "vi": "Trong AitoMonitoring: tần số «M» hoặc số đọc bất thường → cảnh báo «Cần kiểm tra dữ liệu», không công bố giá trị kỹ thuật.",
-          "en": "AitoMonitoring flags missing frequency and withholds engineering values."
+          "vi": "Trong AitoGSM: tần số «M» hoặc số đọc bất thường → cảnh báo «Cần kiểm tra dữ liệu», không công bố giá trị kỹ thuật.",
+          "en": "AitoGSM flags missing frequency and withholds engineering values."
         }
       ],
       "related": [

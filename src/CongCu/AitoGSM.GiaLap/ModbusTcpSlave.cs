@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace AitoMonitoring.GiaLap;
+namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Máy chủ Modbus TCP đóng vai bộ chuyển Ethernet (Z-KEY) nối 4 Z-8AI. Chỉ FC03 (đọc thanh ghi giữ) – đúng như máy thu thập dùng.

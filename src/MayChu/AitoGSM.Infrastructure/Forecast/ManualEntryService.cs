@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AitoMonitoring.Contracts.Ingestion;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Ingestion;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Contracts.Ingestion;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Infrastructure.Forecast;
+namespace AitoGSM.Infrastructure.Forecast;
 
 /// <summary>Một giá trị nhập tay đã đọc xong: phép đo, thời điểm UTC, giá trị theo đơn vị nguồn.</summary>
 public sealed record ManualReading(Guid MeasurementId, DateTimeOffset MeasuredAt, double Value, string Unit);
@@ -24,7 +24,7 @@ public sealed record ManualCommitResult(Guid BatchId,
 /// </summary>
 public sealed class ManualEntryService(AitoDbContext db, IngestionService ingestion, TimeProvider clock)
 {
-    public const string DisplayName = "Nhập tay (AitoMonitoring)";
+    public const string DisplayName = "Nhập tay (AitoGSM)";
     private static readonly DateTimeOffset MappingFrom = new(1900, 1, 1, 0, 0, 0, TimeSpan.Zero);
     // hợp đồng lô (canonical-reading-batch.schema.json) không nhận giá trị null – bỏ hẳn trường trống
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };

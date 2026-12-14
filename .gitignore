@@ -1,4 +1,4 @@
-# ===== AitoMonitoring – .gitignore =====
+# ===== AitoGSM – .gitignore =====
 # Nguyên tắc: không đưa bí mật, dữ liệu thật hay tệp sinh ra khi biên dịch vào kho (NFR-SEC-06).
 
 # --- Thư mục tài liệu làm việc hiện có (QĐ-ENV-R01 §3 A3: giữ nguyên, không tái cấu trúc).

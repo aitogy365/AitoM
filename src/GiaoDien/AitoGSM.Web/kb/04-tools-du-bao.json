@@ -1008,7 +1008,7 @@
         "20000 dong"
       ],
       "answer": {
-        "vi": "Tools miễn phí, KHÔNG lưu số liệu trên máy chủ. Khách vãng lai: 500 dòng HST, 80 trị đo lưới độ cao, 300 dòng lún, 80 trị đo lưới mặt bằng, 30 lượt/giờ, chỉ xuất PDF (có dòng giới thiệu). Để lại email: 5 000 / 600 / 3 000 / 600, 200 lượt/giờ, xuất Word/Excel. Khách hàng AitoMonitoring (đăng nhập): 20 000 / 5 000 / 20 000 / 20 000, 1 000 lượt/giờ. Học máy mất 10–40 giây mỗi mô hình.",
+        "vi": "Tools miễn phí, KHÔNG lưu số liệu trên máy chủ. Khách vãng lai: 500 dòng HST, 80 trị đo lưới độ cao, 300 dòng lún, 80 trị đo lưới mặt bằng, 30 lượt/giờ, chỉ xuất PDF (có dòng giới thiệu). Để lại email: 5 000 / 600 / 3 000 / 600, 200 lượt/giờ, xuất Word/Excel. Khách hàng AitoGSM (đăng nhập): 20 000 / 5 000 / 20 000 / 20 000, 1 000 lượt/giờ. Học máy mất 10–40 giây mỗi mô hình.",
         "en": "Free, nothing stored. Guest: 500/80/300/80 rows, 30 runs/h, PDF only. Email: 5 000/600/3 000/600, 200/h, Word/Excel. Customer: 20 000/5 000/20 000/20 000, 1 000/h."
       },
       "steps": [

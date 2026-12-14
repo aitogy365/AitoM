@@ -1,11 +1,11 @@
-using AitoMonitoring.Api.Access;
-using AitoMonitoring.Domain.Forecast;
-using AitoMonitoring.Infrastructure.Access;
-using AitoMonitoring.Infrastructure.Forecast;
-using AitoMonitoring.Infrastructure.Persistence;
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Forecast;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Forecast;
+using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace AitoMonitoring.Api.DuBao;
+namespace AitoGSM.Api.DuBao;
 
 public sealed record SnapshotRequest(string? GroupCode, DateTimeOffset? At, double RateDays = 30);
 public sealed record GradientRequest(Guid A, Guid B, DateTimeOffset From, DateTimeOffset To);
@@ -94,7 +94,7 @@ public static class ProblemEndpoints
         try { return await f(); }
         catch (ForecastException e) when (e.Code == "NOT_FOUND") { return ApiProblem.NotFound(http); }
         catch (ForecastException e) { return ApiProblem.Of(http, 422, e.Code, e.Message); }
-        catch (AitoMonitoring.Domain.Tools.ToolException e) { return ApiProblem.Of(http, 422, "MODEL_NOT_APPLICABLE", e.Message); }
+        catch (AitoGSM.Domain.Tools.ToolException e) { return ApiProblem.Of(http, 422, "MODEL_NOT_APPLICABLE", e.Message); }
     }
 
     private static async Task<IResult?> Read(HttpContext http, Guid projectId)

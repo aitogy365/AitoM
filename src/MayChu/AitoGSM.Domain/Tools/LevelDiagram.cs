@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 // =====================================================================================================================================
 // AitoGeodesy – dựng sơ đồ lưới độ cao (SRS sdl.md R01, chủ dự án 03/12/2026).

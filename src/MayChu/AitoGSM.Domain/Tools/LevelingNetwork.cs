@@ -1,4 +1,4 @@
-namespace AitoMonitoring.Domain.Tools;
+namespace AitoGSM.Domain.Tools;
 
 /// <summary>Chênh cao đo: H(To) − H(From) = Dh (m), chiều dài tuyến L (km) để tính trọng số.</summary>
 public sealed record LevelObs(string From, string To, double Dh, double LengthKm);

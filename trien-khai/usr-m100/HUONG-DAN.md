@@ -10,13 +10,20 @@ ADL-200A (ID 1–7) ─RS-485─┴─ USR-M100 4G ══ MQTT TLS 1.2 (cổng 8
                      COM1 / COM2              ↑ lệnh MEA/GDD/GTT/SDD/STT/SVE do máy chủ gửi
 ```
 
-## 1. Trên website (làm trước)
+## 1. Trên website (làm trước) – cập nhật 15/12/2026 theo trình thiết lập
 
-1. **Cài đặt → Thiết lập → Gateway → + Thêm gateway**, chọn loại **USR-M100 4G**. Nhập mã gateway (ví dụ `M100A`), tên và mã trạm.
-2. Website hiện **tên đăng nhập và mật khẩu MQTT**. **Mật khẩu chỉ hiện một lần**, hãy sao chép ngay. Nếu quên, dùng ⋯ → **Cấp lại mật khẩu MQTT**; mật khẩu cũ hết hiệu lực ngay.
-3. Mở ⋯ → **Thông số cài đặt USR-M100** để xem máy chủ, cổng, topic của từng cổng và will. Mục 2 dưới đây nhập đúng các giá trị này.
-4. Thêm từng ADL-200A (Thêm datalogger → ACE ADL-200A). Chọn kết nối qua gateway M100, **cổng COM1 hoặc COM2**, **ID logger 1–7** (đặt bằng công tắc DIP 3–5). Hai cổng được trùng ID; cùng một cổng thì không.
-5. ⋯ → **Sửa chu kỳ & thời gian chờ**: chu kỳ đo (ít nhất 5 phút), thời gian chờ một lần đo (mặc định 120 giây), khoảng im lặng kết thúc phản hồi (mặc định 3 giây).
+1. **Cài đặt › Dự án** → mở dự án (hoặc tạo mới). Bước **Datalogger**: thêm **ADL-200A**, nhập **serial** in trên logger.
+2. Bước **Truyền tin**: chọn ADL-200A → thẻ **Bộ truyền tin USR-M100** → **+ Thêm USR-M100** → chọn **cổng COM1/COM2** và **ID 1–7**
+   (đúng công tắc DIP 3–5 của logger). Nhiều ADL-200A: hệ thống tự chia lần lượt COM1, COM2, mỗi cổng tối đa 7, ID 1–7.
+3. Bấm **Lưu**. Máy chủ cấp **mã gateway** (dạng `M100-xxxxxxxx`) và **tài khoản + mật khẩu MQTT**; mật khẩu được lưu, AITOGY luôn xem lại được
+   trong bảng gateway. Quên/lộ mật khẩu: ⋯ → **Cấp lại mật khẩu** (mật khẩu cũ hết hiệu lực ngay – phải nhập lại vào M100).
+4. Bấm **Thông số cài đặt** của gateway: hiện đủ máy chủ, cổng 8883, Client ID, tài khoản, mật khẩu, topic từng cổng (up/down), will,
+   thông số cổng nối tiếp – mục 2 dưới đây nhập đúng các giá trị này.
+5. Chu kỳ đo theo **tần suất quan trắc của dự án** (bước Dự án); có ADL-200A thì ít nhất 5 phút.
+6. Bước **Cảm biến**: trên kênh ADL-200A đã nối áp kế → **Lắp cảm biến** → loại **Áp kế dây rung** → hãng **ACE Instrument** → model
+   **1510 / 1560 – VW Piezometer** → mở tờ phiếu hiệu chuẩn, nhập đúng như phiếu:
+   - **Đa thức (ABC Factor – Hz):** A, B, C, Tct; hoặc **Tuyến tính (Gage Factor – 10³Hz²):** Gage Factor, Zero Reading;
+   - **Ti** = nhiệt độ ban đầu lúc lấy số đọc ban đầu; bảng **Check** phải khớp phiếu trước khi lưu.
 
 ## 2. Trên trang web của USR-M100
 

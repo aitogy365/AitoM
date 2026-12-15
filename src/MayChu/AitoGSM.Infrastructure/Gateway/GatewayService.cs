@@ -183,7 +183,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["mqtt"] = new JsonObject
             {
                 ["server"] = uri.Host, ["port"] = uri.Port > 0 ? uri.Port : 8883, ["version"] = "3.1.1", ["ssl"] = "TLSv1.2 – không xác thực chứng chỉ phía thiết bị (None)",
-                ["clientId"] = g.Code, ["username"] = MqttUser(g), ["password"] = "(chỉ hiện một lần khi cấp – bấm \"Cấp lại mật khẩu MQTT\" nếu quên)",
+                ["clientId"] = g.Code, ["username"] = MqttUser(g), ["password"] = Str(c, MqttPasswordKey) ?? "(chưa có – bấm \"Cấp lại mật khẩu\")",
                 ["keepAlive"] = 60, ["cleanSession"] = true,
                 ["will"] = new JsonObject { ["topic"] = UsrM100.WillTopic(topic), ["payload"] = "offline", ["qos"] = 1, ["retain"] = false },
             },

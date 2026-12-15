@@ -409,7 +409,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.EndsWith("/ST05/M100A/com2/down", ports["COM2"].GetProperty("subscribeTopic").GetString());
         Assert.False(ports["COM1"].GetProperty("carryTopic").GetBoolean());
         Assert.Equal("M1-A", ports["COM1"].GetProperty("loggers")[0].GetProperty("serial").GetString());
-        Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText());
+        Assert.Contains(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText()); // QĐ 26/11: mật khẩu lưu, AITOGY luôn xem được (thông số cài đặt chỉ AITOGY mở)
         using (var s0 = _api!.Services.CreateScope()) // QĐ 26/11/2026: mật khẩu MQTT lưu trong cấu hình – luôn xem được với AITOGY
             Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
                 .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString());

@@ -207,6 +207,71 @@ public sealed class UsrM100Poller : BackgroundService
     // ======================================================================= một chu kỳ
     private sealed record Target(string Serial, string Port, int Logger);
 
+    // ======================================================================= tự dò ADL-200A (QĐ 15/12/2026 điểm 6)
+    public const int DiscoverTimeoutMs = 2500, DiscoverGapMs = 300;
+
+    /// <summary>«Dò ADL-200A» từ trang Kết nối: hỏi giờ (GTT – chỉ đọc, logger không đo, không ghi gì) tới ID 1–7 trên COM1 và COM2. false = đang bận.</summary>
+    public bool TryDiscover(Guid gatewayId)
+    {
+        if (!_busy.TryAdd(gatewayId, 0)) return false;
+        _ = Task.Run(async () =>
+        {
+            try { await DiscoverAsync(gatewayId, CancellationToken.None); }
+            catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi dò ADL-200A", gatewayId); }
+            finally { _busy.TryRemove(gatewayId, out _); }
+        });
+        return true;
+    }
+
+    /// <summary>Dò (public để kiểm thử – bên gọi tự giữ khóa «đang hỏi»). Kết quả ghi vào tình trạng gateway (khóa m100.discovery) + sự kiện ACE_DISCOVERY.</summary>
+    public async Task<JsonObject> DiscoverAsync(Guid gatewayId, CancellationToken ct)
+    {
+        string topicBase; Persistence.Gateway g; List<Target> declared;
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+            g = await db.Gateways.AsNoTracking().SingleAsync(x => x.GatewayId == gatewayId, ct);
+            var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == g.ProjectId, ct);
+            topicBase = GatewayService.TopicBase(project.Code, g);
+            declared = [.. (await svc.LoggersAsync(g, ct)).Where(l => l.ProfileCode == AceAdl200a.ProfileCode)
+                .Select(l => new Target(l.SerialNumber, GatewayService.Str(l.ConnectionConfig!.RootElement, "port") ?? "COM1", GatewayService.Int(l.ConnectionConfig!.RootElement, "slaveId") ?? 1))];
+        }
+        var result = new JsonObject { ["at"] = _clock.GetUtcNow().ToString("O") };
+        if (!_mqtt.Connected) { result["error"] = "Máy chủ chưa nối môi giới MQTT"; await SaveDiscoveryAsync(g, result, ct); return result; }
+        var found = new System.Collections.Concurrent.ConcurrentBag<(string Port, int Id, string? Time)>();
+        await Task.WhenAll(UsrM100.Ports.Select(async port =>
+        {
+            for (var id = 1; id <= AceAdl200a.MaxLogger; id++)
+            {
+                var r = await _session.ExchangeAsync(UsrM100.UpTopic(topicBase, port), UsrM100.DownTopic(topicBase, port), AceAdl200a.Command(id, "GTT"), DiscoverTimeoutMs, DiscoverGapMs, ct);
+                var tag = $",{id:00},GTT:";
+                var line = r.Lines.FirstOrDefault(l => l.Contains(tag, StringComparison.Ordinal));
+                if (line is not null) found.Add((port, id, line[(line.IndexOf("GTT:", StringComparison.Ordinal) + 4)..].TrimEnd(';', '\r', '\n', ' ')));
+            }
+        }));
+        var arr = new JsonArray();
+        foreach (var f in found.OrderBy(x => x.Port, StringComparer.Ordinal).ThenBy(x => x.Id))
+        {
+            var dec = declared.FirstOrDefault(d => d.Port == f.Port && d.Logger == f.Id);
+            arr.Add(new JsonObject { ["port"] = f.Port, ["id"] = f.Id, ["deviceTime"] = f.Time, ["declared"] = dec is not null, ["serial"] = dec?.Serial });
+        }
+        result["found"] = arr;
+        result["missing"] = new JsonArray([.. declared.Where(d => !found.Any(f => f.Port == d.Port && f.Id == d.Logger))
+            .Select(d => (JsonNode)new JsonObject { ["port"] = d.Port, ["id"] = d.Logger, ["serial"] = d.Serial })]);
+        await SaveDiscoveryAsync(g, result, ct);
+        return result;
+    }
+
+    private async Task SaveDiscoveryAsync(Persistence.Gateway g, JsonObject result, CancellationToken ct)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var gw = await db.Gateways.SingleAsync(x => x.GatewayId == g.GatewayId, ct);
+        await scope.ServiceProvider.GetRequiredService<GatewayService>().NoteAsync(gw, "ACE_DISCOVERY", null, result.ToJsonString(),
+            new JsonObject { ["m100.discovery"] = JsonNode.Parse(result.ToJsonString()) }, ct);
+    }
+
     /// <summary>Hỏi mọi ADL-200A của gateway cho MỘT mốc (public để kiểm thử).</summary>
     public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
     {

@@ -18,6 +18,8 @@ const T = {
     copy: 'Chép', copied: 'Đã chép', filter: 'Lọc', all: 'Tất cả', onlyOff: 'Chỉ thiết bị mất kết nối', none: 'Chưa có thiết bị truyền tin nào – thêm ở Cài đặt › Dự án › Truyền tin.',
     ago: (m: number) => m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`,
     sum: (on: number, n: number) => `${on}/${n} trực tuyến`,
+    disc: 'Dò ADL-200A', discSent: (s: number) => `Đang dò ID 1–7 trên COM1 và COM2 (khoảng ${s} giây) – kết quả hiện dưới gateway.`,
+    found: 'Tìm thấy', declared: 'đã khai', notDeclared: 'chưa khai – thêm ở Cài đặt › Dự án', missingT: 'Đã khai nhưng không trả lời', noneFound: 'Không thấy ADL-200A nào trả lời – kiểm tra dây A/B, DIP 2 = OFF, nguồn logger, cấu hình cổng M100 (38400 8N1, tắt «kèm Topic»).',
     now: 'Đo ngay', sent: 'Đã gửi lệnh đo – số Hz/°C hiện sau khoảng 1–2 phút (theo thời gian chờ đo của ADL-200A).',
   },
   en: {
@@ -27,6 +29,8 @@ const T = {
     copy: 'Copy', copied: 'Copied', filter: 'Filter', all: 'All', onlyOff: 'Offline devices only', none: 'No transmission device yet – add one in Setup › Project › Transmission.',
     ago: (m: number) => m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`,
     sum: (on: number, n: number) => `${on}/${n} online`,
+    disc: 'Discover ADL-200A', discSent: (s: number) => `Scanning IDs 1–7 on COM1 and COM2 (about ${s} s) – results appear under the gateway.`,
+    found: 'Found', declared: 'declared', notDeclared: 'not declared – add in Setup › Project', missingT: 'Declared but not responding', noneFound: 'No ADL-200A answered – check A/B wiring, DIP 2 = OFF, logger power, M100 port settings (38400 8N1, “carry topic” off).',
     now: 'Measure now', sent: 'Measure command sent – Hz/°C appear in about 1–2 minutes (ADL-200A measuring time).',
   },
 }
@@ -80,13 +84,22 @@ export function ConnectPage({ go }: { go: (route: string) => void }) {
       {list.length > 0 && <div className="scroll"><table className="grid small"><thead><tr><th /><th>{L.model}</th><th>{L.project}</th><th>{L.last}</th><th>{L.net}</th><th className="num">{L.dl}</th><th /></tr></thead>
         <tbody>{list.map(d => <tr key={d.kind + d.id} className={d.online ? '' : 'tl-bad'}>
           <td><span className={'cn-dot ' + (d.online ? 'on' : 'off')} title={d.online ? L.on : L.off} /> <b className="mono">{d.code}</b>
-            {d.name !== d.code && <div className="muted">{d.name}</div>}</td>
+            {d.name !== d.code && <div className="muted">{d.name}</div>}
+            {d.discovery && <div className="small cn-disc">
+              {d.discovery.error ? <span className="err-text">{d.discovery.error}</span>
+                : (d.discovery.found?.length ?? 0) === 0 ? <span className="err-text">{L.noneFound}</span>
+                : <>{L.found}: {d.discovery.found!.map(f => <span key={f.port + f.id} className={'tag ' + (f.declared ? 'ok' : 'warn')}>{f.port} · ID {f.id}{f.declared ? ` · ${f.serial}` : ''}</span>)}
+                  {d.discovery.found!.some(f => !f.declared) && <span className="muted"> ({L.notDeclared})</span>}</>}
+              {(d.discovery.missing?.length ?? 0) > 0 && <div className="err-text">{L.missingT}: {d.discovery.missing!.map(m => `${m.port} ID ${m.id} (${m.serial})`).join(', ')}</div>}
+              <span className="muted"> · {ago(d.discovery.at)}</span></div>}</td>
           <td>{L.kind[d.kind]} · {d.model}{d.version ? ` · ${d.version}` : ''}</td>
           <td className="mono">{d.projects.join(', ') || '—'}</td>
           <td>{ago(d.lastSeenAtUtc)}</td>
           <td className="muted">{[d.network, d.transport].filter(Boolean).join(' · ') || '—'}</td>
           <td className="num">{d.dataloggers ?? '—'}</td>
           <td className="actions">
+            {d.kind === 'GATEWAY' && d.model === 'USR-M100' && <button type="button" className="small" onClick={async () => {
+              try { const r = await api.discoverAdl(d.id); setNote(L.discSent(r.seconds)); setErr(null); window.setTimeout(() => void load(), (r.seconds + 5) * 1000) } catch (e) { setErr((e as Error).message) } }}>🔍 {L.disc}</button>}
             {d.kind === 'GATEWAY' && d.model === 'USR-M100' && <button type="button" className="small primary" onClick={async () => {
               try { await api.measureNow(d.id); setNote(L.sent); setErr(null); window.setTimeout(() => void load(), 90000) } catch (e) { setErr((e as Error).message) } }}>⚡ {L.now}</button>}
             {d.kind === 'GATEWAY' && d.projectId && <button type="button" className="small" onClick={async () => {

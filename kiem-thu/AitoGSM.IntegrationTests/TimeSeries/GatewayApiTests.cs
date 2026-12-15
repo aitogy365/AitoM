@@ -473,5 +473,12 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         // chạy lại CÙNG mốc (vd. khởi động lại giữa chừng) → cùng messageId = không ghi trùng; giờ đã đồng bộ trong ngày → không đọc giờ lại
         await poller.RunCycleAsync(gwId, mark, CancellationToken.None);
         Assert.Equal((1, 2, 1), (fake.Count("com1", "GDD"), fake.Count("com1", "MEA"), fake.Count("com1", "SDD:")));
+
+        // tự dò ADL-200A (QĐ 15/12/2026): M100 giả chỉ trả lời GTT cho ID 1 trên cả 2 cổng → tìm thấy COM1·ID1 + COM2·ID1 (đã khai), ID 2–7 im lặng
+        var disc = await poller.DiscoverAsync(gwId, CancellationToken.None);
+        var found = disc["found"]!.AsArray().Select(n => (Port: n!["port"]!.GetValue<string>(), Id: n["id"]!.GetValue<int>(), Declared: n["declared"]!.GetValue<bool>())).ToList();
+        Assert.Contains(("COM1", 1, true), found);
+        Assert.DoesNotContain(found, f => f.Id > 1);
+        Assert.True(fake.Count("com1", "GTT") >= 7); // đã hỏi đủ ID 1–7
     }
 }

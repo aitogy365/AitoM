@@ -103,7 +103,7 @@ không xóa được, chứng chỉ TLS tự gia hạn, giám sát đĩa (đang 
 | A1 | Kho gốc: lưu gói tin nguyên bản, kho tệp gốc theo SHA-256 | có |
 | A2 | Xử lý theo sự kiện (LISTEN/NOTIFY + vòng quét an toàn) | không |
 | A3 | Bảng giá trị hiện thời | có |
-| A4 | Tổng hợp phút/giờ/ngày (materialized view ClickHouse) | có (ClickHouse) |
+| A4 | Tổng hợp phút/giờ/ngày – **HOÃN có điều kiện** (đo 15/12/2026 trên 1,08 tr số thô / 0,55 tr kết quả: gộp ngày 400 ngày 87 ms, giờ 48 ms, số thô 137 ms – dưới đích 300 ms). Kích hoạt khi truy vấn biểu đồ > 300 ms: bảng `engineering_current` ReplacingMergeTree(computed_at) theo (phép đo, thời điểm) nhận từ MV → MV AggregatingMergeTree giờ/ngày đọc từ bảng đó (không cộng trùng phiên bản tính lại) | (ClickHouse, khi kích hoạt) |
 | A5 | SSE + bộ đệm phía trình duyệt | không |
 | CSV | Nhập CSV: tải lên, mẫu số đo tay, TOA5, lịch sử, SFTP | có |
 | 3D | CesiumJS + địa hình DEM + IFC + DWG 3D, cảm biến theo cao độ | có |

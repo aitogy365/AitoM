@@ -291,7 +291,8 @@ export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: 
 export interface ConnectInfo { baseUrl: string; mqtt: { url: string; host: string | null; port: number | null; tls: string; topicRoot: string }
   endpoints: { name: string; method: string; path: string; auth: string }[] }
 export interface ConnectDevice { kind: 'GATEWAY' | 'COLLECTOR'; id: string; code: string; name: string; model: string; projectId: string | null; projects: string[]
-  lastSeenAtUtc: string | null; online: boolean; network: string | null; transport: string | null; dataloggers: number | null; version: string | null }
+  lastSeenAtUtc: string | null; online: boolean; network: string | null; transport: string | null; dataloggers: number | null; version: string | null
+  discovery?: { at: string; error?: string; found?: { port: string; id: number; declared: boolean; serial: string | null; deviceTime: string | null }[]; missing?: { port: string; id: number; serial: string }[] } | null }
 export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
 export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
@@ -336,6 +337,7 @@ export const api = {
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
   overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
   connectInfo: () => call<ConnectInfo>('GET', '/api/v1/connect/info'),
+  discoverAdl: (gatewayId: string) => call<{ started: boolean; seconds: number }>('POST', `/api/v1/connect/gateways/${gatewayId}/discover`),
   measureNow: (gatewayId: string) => call<{ started: boolean }>('POST', `/api/v1/connect/gateways/${gatewayId}/measure-now`),
   connectDevices: () => call<{ serverTimeUtc: string; devices: ConnectDevice[] }>('GET', '/api/v1/connect/devices'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),

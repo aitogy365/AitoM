@@ -94,6 +94,19 @@ public static class ConnectEndpoints
                 : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
         });
 
+        // «Dò ADL-200A» qua USR-M100: hỏi giờ ID 1–7 trên COM1/COM2 (chỉ đọc) – kết quả hiện ở danh sách thiết bị (discovery)
+        g.MapPost("/gateways/{gatewayId:guid}/discover", async (HttpContext http, Guid gatewayId, AitoDbContext db, IServiceProvider sp, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
+            if (x is null) return ApiProblem.NotFound(http);
+            if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tự dò ADL-200A dành cho USR-M100 (máy chủ hỏi).");
+            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            return poller.TryDiscover(gatewayId) ? Results.Accepted(value: new { started = true, seconds = 2 * AitoGSM.Contracts.Devices.AceAdl200a.MaxLogger * UsrM100Poller.DiscoverTimeoutMs / 1000 })
+                : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – thử lại sau ít phút.");
+        });
+
         g.MapGet("/devices", async (HttpContext http, AitoDbContext db, GatewayService svc, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
@@ -101,15 +114,19 @@ public static class ConnectEndpoints
             var now = clock.GetUtcNow();
             var projects = await db.Projects.AsNoTracking().ToDictionaryAsync(p => p.ProjectId, p => new { p.Code, p.Name, p.MeasureIntervalSeconds }, ct);
             var list = new List<object>();
-            foreach (var x in await db.Gateways.AsNoTracking().Where(x => x.Status == "active").OrderBy(x => x.Code).ToListAsync(ct))
+            var gwList = await db.Gateways.AsNoTracking().Where(x => x.Status == "active").OrderBy(x => x.Code).ToListAsync(ct);
+            var sids = gwList.Select(x => x.SourceIdentityId).ToList();
+            var health = await db.CollectorHealth.AsNoTracking().Where(h => sids.Contains(h.SourceIdentityId)).ToDictionaryAsync(h => h.SourceIdentityId, h => h.Snapshot, ct);
+            foreach (var x in gwList)
             {
+                System.Text.Json.JsonElement? disc = health.TryGetValue(x.SourceIdentityId, out var snap) && snap.RootElement.TryGetProperty("m100.discovery", out var dv) ? dv.Clone() : null;
                 if (!projects.TryGetValue(x.ProjectId, out var p)) continue; // dự án trong Thùng rác
                 var count = (await svc.LoggersAsync(x, ct)).Count;
                 list.Add(new
                 {
                     kind = "GATEWAY", id = x.GatewayId, code = x.Code, name = x.Name, model = x.Model, projectId = x.ProjectId, projects = new[] { p.Code },
                     lastSeenAtUtc = x.LastSeenAt, online = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
-                    network = x.LastNetwork, transport = x.Model == UsrM100.Model ? "MQTT (máy chủ hỏi)" : x.LastTransport, dataloggers = count, version = (string?)null,
+                    network = x.LastNetwork, transport = x.Model == UsrM100.Model ? "MQTT (máy chủ hỏi)" : x.LastTransport, dataloggers = count, version = (string?)null, discovery = disc,
                 });
             }
             var links = await (from l in db.EdgeMachineIdentities.AsNoTracking()
@@ -123,7 +140,7 @@ public static class ConnectEndpoints
                 {
                     kind = "COLLECTOR", id = m.MachineId, code = m.Hostname, name = m.Hostname, model = "Máy thu thập PC", projectId = ps.Count > 0 ? ps[0] : (Guid?)null,
                     projects = ps.Select(id => projects[id].Code).ToArray(), lastSeenAtUtc = (DateTimeOffset?)m.LastSeenAt, online = now - m.LastSeenAt <= win,
-                    network = (string?)null, transport = "HTTPS", dataloggers = (int?)null, version = m.CollectorVersion,
+                    network = (string?)null, transport = "HTTPS", dataloggers = (int?)null, version = m.CollectorVersion, discovery = (System.Text.Json.JsonElement?)null,
                 });
             }
             http.Response.Headers.CacheControl = "no-store";

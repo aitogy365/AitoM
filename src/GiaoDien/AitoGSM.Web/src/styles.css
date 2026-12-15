@@ -1547,3 +1547,8 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dv-swatch.on { border-color: var(--text); }
 .dv-water { display: inline-block; width: 24px; border-top: 3px dashed #1e88e5; vertical-align: middle; }
 .cn-disc { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+/* 3D bản sao số (CesiumJS, 15/12/2026) */
+.s3 { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 120px); min-height: 420px; }
+.s3-view { position: relative; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.s3-view .cesium-viewer { width: 100%; height: 100%; }

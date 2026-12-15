@@ -129,6 +129,7 @@ AitoGSM.Api.NhapTep.CsvImportEndpoints.MapCsvImportEndpoints(app); // Kiến tr�
 AitoGSM.Api.KetNoi.ConnectEndpoints.MapConnectEndpoints(app); // Giai đoạn C: Tổng quan nhẹ + Kết nối
 AitoGSM.Api.DoHoa.DrawingEndpoints.MapDrawingEndpoints(app); // Giai đoạn D: bản vẽ nền Đồ họa kiểu CAD
 AitoGSM.Api.NhapTep.SourceFileEndpoints.MapSourceFileEndpoints(app); // Kiến trúc R01 tầng ①: kho tệp gốc
+AitoGSM.Api.DoHoa.Scene3dEndpoints.MapScene3dEndpoints(app); // 3D bản sao số – bước 3D-1
 app.MapUserEndpoints();
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();

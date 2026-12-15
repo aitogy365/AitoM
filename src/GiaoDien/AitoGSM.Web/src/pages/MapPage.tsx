@@ -723,6 +723,7 @@ export function MapPage({ me }: { me: Me }) {
       <div className="map-bar">
         {/* Giai đoạn D (15/12/2026): chuyển sang Đồ họa kiểu CAD – giữ dự án đang chọn */}
         {!all && project && <button type="button" className="small" onClick={() => navPush('ban-do/do-hoa')} title={lang === 'en' ? 'CAD drawing view' : 'Màn hình Đồ họa (bản vẽ)'}>⇄ {lang === 'en' ? 'Drawing' : 'Đồ họa'}</button>}
+        {!all && project && <button type="button" className="small" onClick={() => navPush('ban-do/3d')} title={lang === 'en' ? '3D digital twin' : '3D bản sao số'}>⇄ 3D</button>}
         <select className="auto" aria-label={d.project} value={all ? '*' : project} onChange={e => { if (e.target.value === '*') setAll(true); else { setAll(false); setProject(e.target.value) } }}>
           {(projects?.length ?? 0) > 1 && <option value="*">★ {d.allProjects} ({projects!.length}){sum?.projectsAlarm ? ` · ⚠ ${sum.projectsAlarm}` : ''}</option>}
           {projects?.map(x => { const a = sum?.alarmProjects.find(y => y.projectId === x.projectId)

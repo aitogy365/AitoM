@@ -662,6 +662,7 @@ export const EN = {
   'Nhật ký tiếp nhận': 'Ingestion log',
   'Nhập số liệu': 'Import data',
   'Đồ họa': 'Drawing',
+  '3D': '3D',
   'Trạng thái thật của mọi gateway / máy thu thập, dò ADL-200A và «Đo ngay»: trang Kết nối.': 'Live status of every gateway / collector, ADL-200A discovery and “Measure now”: Connections page.',
   'Mở trang Kết nối': 'Open Connections',
   'Bộ truyền tin USR-M100': 'USR-M100 transmitter',

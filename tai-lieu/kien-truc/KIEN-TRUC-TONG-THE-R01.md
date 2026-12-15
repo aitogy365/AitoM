@@ -78,7 +78,7 @@ Chỉ tiêu:
 ### Đường chuyển đổi mô hình 3D (trên VPS, mã nguồn mở)
 | Nguồn | Đường xử lý | Kết quả |
 |---|---|---|
-| DEM (GeoTIFF – đã có cho VN + Lào) | cắt theo vùng dự án → quantized-mesh | địa hình 3D |
+| DEM – **chưa có trên VPS** (15/12/2026 kiểm: chỉ có bản đồ nền vector vn-lao.pmtiles) | bước 3D-2 (cần duyệt): tải Copernicus GLO-30 theo vùng dự án → lưới độ cao phục vụ CustomHeightmapTerrainProvider | địa hình 3D |
 | IFC | IfcOpenShell → glTF (giữ thuộc tính phần tử) → 3D Tiles | mô hình BIM |
 | DWG 3D | bộ đọc ODA sẵn có (GeoConvert) → lưới tam giác → glTF → 3D Tiles | khối 3D |
 | Định vị | tọa độ VN-2000/VN-2000 địa phương ↔ WGS-84 (lõi GeoConvert, 7 tham số) | đặt đúng chỗ trên địa cầu |

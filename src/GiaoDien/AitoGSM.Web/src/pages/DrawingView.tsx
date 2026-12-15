@@ -423,6 +423,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   return <div className="dv">
     <div className="dv-bar">
       <button type="button" className="small" onClick={() => go('ban-do')}>{L.toMap}</button>
+      <button type="button" className="small" onClick={() => go('ban-do/3d')}>⇄ 3D</button>
       <select value={project} onChange={e => setProject(e.target.value)} aria-label={L.project}>
         {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select>
       <select value={sel} onChange={e => setSel(e.target.value)} aria-label={L.drawing} disabled={sheets.length === 0}>

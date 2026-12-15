@@ -15,6 +15,7 @@ const Setup = lazy(() => import('./pages/Setup').then(m => ({ default: m.Setup }
 const DataHub = lazy(() => import('./pages/DataHub').then(m => ({ default: m.DataHub })))
 const Overview = lazy(() => import('./pages/Overview').then(m => ({ default: m.Overview })))
 const DrawingView = lazy(() => import('./pages/DrawingView').then(m => ({ default: m.DrawingView })))
+const Scene3D = lazy(() => import('./pages/Scene3D').then(m => ({ default: m.Scene3D })))
 const ConnectPage = lazy(() => import('./pages/ConnectPage').then(m => ({ default: m.ConnectPage })))
 const DamSafePage = lazy(() => import('./pages/damsafe/DamSafe').then(m => ({ default: m.DamSafePage })))
 const ToolsPage = lazy(() => import('./pages/Tools').then(m => ({ default: m.ToolsPage })))
@@ -217,6 +218,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   let page
   if (current.id === 'tong-quan') page = <Lazy><Overview go={go} /></Lazy>
   else if (current.id === 'ket-noi' && me.role === 'AITOGY_ADMIN') page = <Lazy><ConnectPage go={go} /></Lazy>
+  else if (current.id === 'ban-do' && sub === '3d') page = <Lazy><Scene3D go={go} /></Lazy>
   else if (current.id === 'ban-do' && sub === 'do-hoa') page = <Lazy><DrawingView me={me} go={go} /></Lazy>
   else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Lazy><Setup me={me} tab={sub} go={go} /></Lazy>

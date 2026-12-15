@@ -57,6 +57,10 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
 
         var sens = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/drawings/{id}/sensors")).RootElement;
         Assert.True(sens.TryGetProperty("points", out _));
+        // 3D-1: cảnh 3D của dự án; bản vẽ chưa có hệ tọa độ thì không phủ lên địa cầu được (422)
+        var scene = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/scene3d")).RootElement;
+        Assert.Equal(JsonValueKind.Array, scene.GetProperty("points").ValueKind);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/wgs84")).StatusCode);
 
         var viewer = await LoginAs(fx.Seed.Viewer);
         Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync($"/api/v1/projects/{p}/drawings")).StatusCode);

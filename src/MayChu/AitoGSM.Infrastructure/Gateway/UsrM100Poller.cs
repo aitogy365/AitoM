@@ -279,8 +279,10 @@ public sealed class UsrM100Poller : BackgroundService
         if (_clockTried.TryGetValue(key, out var tried) && now - tried < ClockRetry) return;
         _clockTried[key] = now;
         var gdd = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "GDD"), ClockTimeoutMs, ClockGapMs, ct);
+        // giờ máy chủ lấy LÚC GỬI GTT (ADL trả lời ngay) – không lấy sau khi chờ hết khoảng im lặng ClockGapMs (cộng thêm vài giây → tưởng lệch, chỉnh giờ sai; sửa 15/12/2026)
+        var sentGtt = _clock.GetUtcNow();
         var gtt = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "GTT"), ClockTimeoutMs, ClockGapMs, ct);
-        var serverLocal = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
+        var serverLocal = TimeZoneInfo.ConvertTimeFromUtc(sentGtt.UtcDateTime, zone);
         var dev = UsrM100.DeviceClock([.. gdd.Lines, .. gtt.Lines]);
         await using var scope = _scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();

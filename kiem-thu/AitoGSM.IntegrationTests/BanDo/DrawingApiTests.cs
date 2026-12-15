@@ -77,8 +77,8 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
     {
         var admin = await LoginAs(fx.Seed.Admin);
         var p = fx.Seed.Project;
-        // PNG 1×1 tối giản (kích thước khai báo kèm)
-        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+        // phần đầu PNG khai 1000×500 điểm ảnh (máy chủ đọc kích thước thật từ đầu tệp khi nắn)
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x03, 0xE8, 0, 0, 0x01, 0xF4, 8, 2, 0, 0, 0, 0, 0, 0, 0];
         var f = new MultipartFormDataContent { { new ByteArrayContent(png), "file", "mat-cat.png" }, { new StringContent("Mặt cắt K0+120"), "name" },
             { new StringContent("SECTION"), "kind" }, { new StringContent("1000"), "width" }, { new StringContent("500"), "height" } };
         var up = await admin.PostAsync($"/api/v1/projects/{p}/drawings", f);

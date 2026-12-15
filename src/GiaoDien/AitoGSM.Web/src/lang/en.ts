@@ -660,6 +660,7 @@ export const EN = {
   'Dự án & khách hàng': 'Projects & customers',
   'Thư viện': 'Library',
   'Nhật ký tiếp nhận': 'Ingestion log',
+  'Nhập số liệu': 'Import data',
   'Nâng cao': 'Advanced',
   'Thùng rác': 'Trash',
   'Trợ lý AI': 'AI Assistant',

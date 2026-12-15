@@ -27,8 +27,8 @@ export function PickMap({ lat, lon, others, onPick }: { lat: number | null; lon:
     ensureProtocol()
     const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
     const pts = others.filter(o => Number.isFinite(o.lat) && Number.isFinite(o.lon))
-    const center: [number, number] = lat != null && lon != null ? [lon, lat] : pts[0] ? [pts[0].lon, pts[0].lat] : [105.8542, 21.0285]
-    const m = new maplibregl.Map({ container: el.current, style: buildStyle(basemap, 'vi', dark), center, zoom: lat != null || pts.length ? 15 : 5, attributionControl: false })
+    const center: [number, number] = lat != null && lon != null ? [lon, lat] : pts[0] ? [pts[0].lon, pts[0].lat] : [106.0, 16.2] // chưa có tọa độ: nhìn toàn Việt Nam, không gợi ý một vị trí cụ thể (BUG-3)
+    const m = new maplibregl.Map({ container: el.current, style: buildStyle(basemap, 'vi', dark), center, zoom: lat != null || pts.length ? 15 : 4.6, attributionControl: false })
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     m.on('load', () => {
       m.addSource('khac', { type: 'geojson', data: { type: 'FeatureCollection', features: pts.map(o => ({ type: 'Feature', properties: { name: o.name }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) } })

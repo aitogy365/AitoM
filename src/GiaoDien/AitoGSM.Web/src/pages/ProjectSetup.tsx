@@ -244,7 +244,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
         const sid = typeof c.sourceIdentityId === 'string' ? c.sourceIdentityId : ''
         const owner = sid && !conn.locked && !isGw(conn.kind) ? ms.find(m => m.identities?.includes(sid)) : undefined
         if (owner) conn.machineId = owner.machineId
-        return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial, conn,
+        return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial?.startsWith('CHUA-CO-') ? '' : x.serial, conn, // mã tạm = chưa có serial (BUG-2)
           channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '', channelId: ch.channelId })).sort((a, b) => chNum(a.code) - chNum(b.code)),
           sensors: x.sensors.map(s => withChecks(fromExisting(l, s, tpOf.get(s.name) ?? ''), checks)) }
       }))
@@ -328,7 +328,7 @@ function wizardTips(step: number, p: WProject, loggers: WLogger[], lib: SetupLib
   } else if (step === 1) {
     if (loggers.length === 0) out.push({ kind: 'todo', text: tx('Bấm vào thẻ datalogger để thêm vào dự án.') })
     const noSerial = loggers.filter(l => !l.serial.trim()).length
-    if (noSerial) out.push({ kind: 'todo', text: tx('Nhập serial cho {a} datalogger (ghi trên tem thiết bị).', { a: noSerial }) })
+    if (noSerial) out.push({ kind: 'info', text: tx('{a} datalogger chưa có serial – vẫn lưu được, bổ sung sau (ghi trên tem thiết bị).', { a: noSerial }) })
   } else if (step === 2) {
     const todo = loggers.filter(l => !l.conn.locked && !connReady(l)).map(l => `${loggerShort(lib, l.profileCode)}${l.serial ? ' ' + l.serial : ''}`)
     if (todo.length) out.push({ kind: 'todo', text: tx('Cài phương pháp truyền dữ liệu cho: {a}.', { a: todo.join(', ') }) })
@@ -412,8 +412,8 @@ function StepProject({ p, setP, tr, setTr, tlib, intervals, customers, loggers, 
     </fieldset>
     <fieldset><legend>{tx('Vị trí')}</legend><div className="grid3">
       <label className="span3">{tx('Địa chỉ')}<input value={p.address} onChange={e => set({ address: e.target.value })} /></label>
-      <label>{tx('Vĩ độ')}<input className="num" value={p.lat} onChange={e => set({ lat: e.target.value })} placeholder="21.0285" /></label>
-      <label>{tx('Kinh độ')}<input className="num" value={p.lon} onChange={e => set({ lon: e.target.value })} placeholder="105.8542" /></label>
+      <label>{tx('Vĩ độ')}<input className="num" value={p.lat} onChange={e => set({ lat: e.target.value })} placeholder={tx('bấm lên bản đồ')} /></label>
+      <label>{tx('Kinh độ')}<input className="num" value={p.lon} onChange={e => set({ lon: e.target.value })} placeholder={tx('bấm lên bản đồ')} /></label>
     </div>
       <Suspense fallback={<div className="pick-map" />}><PickMap lat={num(p.lat)} lon={num(p.lon)} others={[]} onPick={(la, lo) => set({ lat: String(la), lon: String(lo) })} /></Suspense>
     </fieldset>
@@ -759,7 +759,7 @@ function TransportForm({ m, l, set, gws, setGws, loggers, setLoggers, machines, 
     </div></fieldset>}
     <fieldset><legend><Ico name="zero" />{tx('Kiểm tra kết nối')}</legend>
       {live ? <div className="conn-chain-mini">
-        <div><span className="muted small">{tx('Đường truyền')}</span><span className={'tag ' + LINK_STATE[live.link.state][0]}>{tx(LINK_STATE[live.link.state][1])}</span><span className="small">{live.link.name ?? ''} {live.link.reason}</span></div>
+        <div><span className="muted small">{tx('Đường truyền')}</span><span className={'tag ' + LINK_STATE[live.link.state][0]}>{tx(LINK_STATE[live.link.state][1])}</span><span className="small">{live.link.reason}</span></div>
         <div><span className="muted small">{tx('Datalogger')}</span><span className={'tag ' + DL_STATE[live.state][0]}>{tx(DL_STATE[live.state][1])}</span><span className="small">{live.reason}</span></div>
       </div> : <p className="muted small">{projectId ? tx('Chưa có kết quả – bấm "Lưu & kiểm tra kết nối"; kết quả tự cập nhật mỗi 10 giây.') : tx('Dự án chưa lưu – bấm "Lưu & kiểm tra kết nối" để tạo dự án, rồi xem kết quả tại đây.')}</p>}
     </fieldset>
@@ -1041,8 +1041,8 @@ function SensorEditor({ lib, projectId, l, s: init, transferOn, names, onClose, 
       </div>)}
 
       <fieldset><legend><Ico name="pin" />{tx('Vị trí')}<span className="legend-note">{tx('để trống = vị trí dự án')}</span></legend><div className="form-grid">
-        <NumField label={tx('Vĩ độ')} unit="°" value={s.lat} onChange={v => set({ lat: v })} placeholder="21.0285" />
-        <NumField label={tx('Kinh độ')} unit="°" value={s.lon} onChange={v => set({ lon: v })} placeholder="105.8542" />
+        <NumField label={tx('Vĩ độ')} unit="°" value={s.lat} onChange={v => set({ lat: v })} placeholder={tx('bấm lên bản đồ')} />
+        <NumField label={tx('Kinh độ')} unit="°" value={s.lon} onChange={v => set({ lon: v })} placeholder={tx('bấm lên bản đồ')} />
         <NumField label={tx('Cao độ')} unit="m" value={s.elev} onChange={v => set({ elev: v })} />
       </div></fieldset>
     </form>
@@ -1107,8 +1107,8 @@ function ConnectionPanel({ conn }: { conn: ConnCheck | null }) {
       return <div key={d.dataloggerId} className="conn-logger">
         <ol className="conn-chain">
           <li className={ls[0]}><small>{d.link.kind === 'GATEWAY' ? 'USR-M300 / gateway' : tx('Máy thu thập')}</small>
-            <b>{d.link.name ?? '—'}</b><span className={'tag ' + ls[0]}>{tx(ls[1])}</span><p>{d.link.reason}</p></li>
-          <li className={ds[0]}><small>{tx('Datalogger')}</small><b>{d.model} · <span className="mono">{d.serial}</span></b>
+            <b>{d.link.name ?? '—'}</b>{d.link.model && d.link.name && !d.link.name.includes(d.link.model) && <span className="muted small"> · {d.link.model}</span>}<span className={'tag ' + ls[0]}>{tx(ls[1])}</span><p>{d.link.reason}</p></li>
+          <li className={ds[0]}><small>{tx('Datalogger')}</small><b>{d.model} · {d.serial.startsWith('CHUA-CO-') ? <span className="tag warn">{tx('Chưa có serial')}</span> : <span className="mono">{d.serial}</span>}</b>
             <span className={'tag ' + ds[0]}>{tx(ds[1])}</span><p>{d.reason}</p></li>
           <li className={ss[0]}><small>{tx('Cảm biến')}</small><b>{tx('{a}/{b} có số đo', { a: ok, b: d.sensors.length })}</b>
             <span className={'tag ' + ss[0]}>{tx(ss[1])}</span><p>{tx('Đo mỗi {a}', { a: cycleText(d.pollSeconds) })}</p></li>
@@ -1128,7 +1128,7 @@ function StepReview({ lib, p, tr, gws, loggers, transferOn, customers, projectId
   if (!p.name.trim()) warn.push(tx('Chưa nhập tên dự án.'))
   if (p.customerId === 'NEW' && !p.newCustomer.trim()) warn.push(tx('Chưa nhập tên khách hàng mới.'))
   for (const l of loggers) {
-    if (!l.serial.trim()) warn.push(tx('Một datalogger chưa có serial.'))
+    if (!l.serial.trim()) warn.push(tx('Datalogger {a} chưa có serial – lưu được, nhớ bổ sung serial ghi trên tem thiết bị.', { a: loggerShort(lib, l.profileCode) }))
     if (!l.conn.locked && isGw(l.conn.kind) && (!l.conn.gatewayKey || !l.conn.port)) warn.push(tx('{a} chưa chọn USR-M300 / cổng.', { a: l.serial }))
   }
   const names = all.map(s => s.name.trim())

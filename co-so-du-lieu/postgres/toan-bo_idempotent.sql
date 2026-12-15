@@ -6382,3 +6382,22 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215080623_DATA_001_GhiChuHoSoAdl200a') THEN
+    UPDATE core.device_profile SET notes = 'Lệnh ASCII >>?1,ID,MEA; máy chủ gửi lệnh ACE qua MQTT TLS, USR-M100 truyền trong suốt (QĐ 26/11/2026). Giờ đo = giờ logger, máy chủ đọc (GTT) và chỉnh khi lệch > 2 s (STT). Chỉ lệnh đo và đọc/chỉnh giờ – không ghi cấu hình logger.'
+    WHERE code = 'ACE_ADL200A_R01';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215080623_DATA_001_GhiChuHoSoAdl200a') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261215080623_DATA_001_GhiChuHoSoAdl200a', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+

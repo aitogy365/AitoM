@@ -263,7 +263,7 @@ export interface PlanConnectionBody { kind: 'USR_M300' | 'USR_M100' | 'COLLECTOR
   /** Thiết bị tự gửi TCP (VW-RTU, DCT20S): cổng nhận trên máy thu thập + múi giờ đồng hồ thiết bị. */
   listenPort?: number | null; clockTimezone?: string | null }
 /** Máy thu thập đã tự đăng ký (chưa gán hoặc thuộc dự án). */
-export interface ConnLink { kind: string; name: string | null; state: 'ONLINE' | 'OFFLINE' | 'NONE'; reason: string; lastSeenAt: string | null }
+export interface ConnLink { kind: string; name: string | null; state: 'ONLINE' | 'OFFLINE' | 'NONE'; reason: string; lastSeenAt: string | null; model?: string | null }
 export interface ConnSensor { pointId: string; name: string; state: 'OK' | 'LATE' | 'SUSPECT' | 'RAW_ONLY' | 'NO_DATA'; reason: string; value: number | null; unit: string | null; at: string | null }
 export interface ConnDatalogger { dataloggerId: string; model: string; serial: string; link: ConnLink; state: 'ONLINE' | 'WAITING' | 'ERROR' | 'OFFLINE'; reason: string
   heartbeatAt: string | null; pollSeconds: number; sensors: ConnSensor[] }

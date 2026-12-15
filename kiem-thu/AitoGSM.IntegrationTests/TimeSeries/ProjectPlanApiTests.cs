@@ -135,6 +135,22 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
     }
 
     [ClickHouseFact]
+    public async Task Adl200a_ChuaCoSerial_VanLuuDuoc_MaTam_BoSungSau()
+    {
+        // BUG-2 (15/12/2026, phương án a): cấu hình tại văn phòng trước khi có thiết bị – không serial vẫn lưu; bổ sung serial thật khi mở lại
+        var a = await Admin();
+        var project = new PlanProject(null, null, "Khách hàng thử serial", "Dự án chưa có serial", null, null, null, null, null, null, 3600);
+        var adl = new PlanDatalogger(null, "ACE_ADL200A_R01", "", new PlanConnection("COLLECTOR", null, "COM7", 2, 38400, "NONE", 1, null), [Pz("PZ-01", "1")]);
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [adl]))))).GetProperty("projectId").GetGuid();
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        Assert.StartsWith("CHUA-CO-", l.GetProperty("serial").GetString());
+        var did = l.GetProperty("dataloggerId").GetGuid();
+        var real = $"ADL{Guid.NewGuid():N}"[..12];
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { ProjectId = pid }, null, [], [adl with { DataloggerId = did, Serial = real }]))));
+        Assert.Equal(real, Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("serial").GetString());
+    }
+
+    [ClickHouseFact]
     public async Task Adl200a_QuaMayThuThapRs485_CauHinhChoBoDoc()
     {
         var a = await Admin();

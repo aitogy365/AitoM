@@ -21,7 +21,9 @@ public sealed class EngineeringWorker(IServiceScopeFactory scopes, Events.EventB
                 if (n > 0) { log.LogInformation("Engine: ghi {N} kết quả kỹ thuật", n); await bell.RingAsync(Events.EventBell.Alarm, ct); }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogError(ex, "Engine: lỗi, thử lại lượt sau."); }
-            if (await bell.WaitAsync(Events.EventBell.Engineering, Interval, ct)) await TimeSeries.RawPersistenceWorker.Pause(ct);
+            // chuông đến ngay khi số thô vào ClickHouse – chờ hết thời gian lắng (nhiệt độ đi kèm tần số về đủ) rồi mới tính, kẻo lượt tính trống phải đợi vòng quét 30 s
+            if (await bell.WaitAsync(Events.EventBell.Engineering, Interval, ct))
+                try { await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromMilliseconds(500), ct); } catch (OperationCanceledException) { }
         }
     }
 }

@@ -661,6 +661,7 @@ export const EN = {
   'Thư viện': 'Library',
   'Nhật ký tiếp nhận': 'Ingestion log',
   'Nhập số liệu': 'Import data',
+  'Đồ họa': 'Drawing',
   'Bộ truyền tin USR-M100': 'USR-M100 transmitter',
   '4G · MQTT · máy chủ hỏi ADL-200A qua COM1/COM2': '4G · MQTT · server polls ADL-200A on COM1/COM2',
   'Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; phải nhập mật khẩu mới vào trang cấu hình của USR-M100.': 'Issue a new MQTT password for {a}? The old one stops working immediately; enter the new password in the USR-M100 web configuration.',

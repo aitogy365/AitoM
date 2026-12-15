@@ -9,7 +9,7 @@ import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
 // Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { api, ApiError, http, type Lang, type Me, type OverviewSummary, type Project } from '../api'
-import { useSharedProject, openDataPage, readNav, clearNav, navReplace, routeOf } from '../nav'
+import { useSharedProject, openDataPage, readNav, clearNav, navReplace, navPush, routeOf } from '../nav'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
 import { tx } from '../lang/tx'
@@ -721,6 +721,8 @@ export function MapPage({ me }: { me: Me }) {
 
       {/* Thanh công cụ gọn (R02-03): dự án, tìm, lớp, lọc, về công trình, toàn màn hình */}
       <div className="map-bar">
+        {/* Giai đoạn D (15/12/2026): chuyển sang Đồ họa kiểu CAD – giữ dự án đang chọn */}
+        {!all && project && <button type="button" className="small" onClick={() => navPush('ban-do/do-hoa')} title={lang === 'en' ? 'CAD drawing view' : 'Màn hình Đồ họa (bản vẽ)'}>⇄ {lang === 'en' ? 'Drawing' : 'Đồ họa'}</button>}
         <select className="auto" aria-label={d.project} value={all ? '*' : project} onChange={e => { if (e.target.value === '*') setAll(true); else { setAll(false); setProject(e.target.value) } }}>
           {(projects?.length ?? 0) > 1 && <option value="*">★ {d.allProjects} ({projects!.length}){sum?.projectsAlarm ? ` · ⚠ ${sum.projectsAlarm}` : ''}</option>}
           {projects?.map(x => { const a = sum?.alarmProjects.find(y => y.projectId === x.projectId)

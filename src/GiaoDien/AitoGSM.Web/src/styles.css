@@ -1530,3 +1530,15 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .cn-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 .cn-dot.on { background: var(--ok, #2e7d32); } .cn-dot.off { background: var(--err, #c62828); }
 @media (max-width: 640px) { .cn-addr { grid-template-columns: 1fr; } }
+
+/* Đồ họa kiểu CAD (giai đoạn D, 15/12/2026) */
+.dv { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 120px); min-height: 420px; }
+.dv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dv-main { position: relative; flex: 1; display: flex; gap: 8px; min-height: 0; }
+.dv-canvas { flex: 1; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; cursor: grab; background: var(--surface); }
+.dv-canvas.measuring { cursor: crosshair; } .dv-canvas.hovering { cursor: pointer; }
+.dv-layers { width: 220px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+.dv-layers i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.dv-busy { position: absolute; left: 12px; top: 10px; }
+.dv-upload { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; align-items: end; }
+@media (max-width: 760px) { .dv-layers { display: none; } }

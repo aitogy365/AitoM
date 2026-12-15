@@ -18,7 +18,7 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -3863,6 +3863,60 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.LatestValue", b =>
+                {
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("measured_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Quality")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("quality");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<double?>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("MeasurementId")
+                        .HasName("pk_latest_value");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_latest_value_project_id");
+
+                    b.ToTable("latest_value", "core", t =>
+                        {
+                            t.HasCheckConstraint("ck_latest_value_source", "source IN ('RAW','ENG')");
+                        });
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.LoadEvent", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -7635,6 +7689,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_installation_version_physical_sensor_sensor_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.LatestValue", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Measurement", null)
+                        .WithMany()
+                        .HasForeignKey("MeasurementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_latest_value_measurements_measurement_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.LoadEvent", b =>

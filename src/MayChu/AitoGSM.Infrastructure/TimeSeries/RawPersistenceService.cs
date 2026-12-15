@@ -84,6 +84,9 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
         var after = await PresentSampleIdsAsync(batchId, ct);
         if (rows.Any(r => !after.Contains(r.SampleId)))
             throw new OutboxVerificationException($"Lô {batchId}: ClickHouse thiếu {rows.Count(r => !after.Contains(r.SampleId))} mẫu sau khi chèn.");
+        // Kiến trúc R01 tầng ③: giá trị hiện thời của số đo gốc (bảng phái sinh – lỗi không làm hỏng lô; dựng lại được từ kho gốc)
+        try { await LatestValueWriter.UpsertAsync(db, rows.Select(r => r.Latest), clock.GetUtcNow(), ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { _ = ex; }
         return missing.Count;
     }
 
@@ -117,7 +120,7 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
         (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}')", ct))
         .Select(Guid.Parse).ToHashSet();
 
-    private sealed record Row(Guid SampleId, object Json);
+    private sealed record Row(Guid SampleId, object Json, LatestPoint Latest);
 
     private async Task<List<Row>> BuildRowsAsync(Guid batchId, CancellationToken ct)
     {
@@ -140,7 +143,8 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
                 ["payload_hash"] = s.PayloadHash.Trim(), ["batch_id"] = batchId, ["schema_version"] = journal.SchemaVersion,
                 ["mapping_revision"] = s.MappingRevision,
                 ["server_received_at"] = s.ServerReceivedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture),
-            });
+            }, new LatestPoint(s.MeasurementId, s.ProjectId, "RAW", r.RawValue.Number, r.RawValue.Text ?? (r.RawValue.Boolean is { } bo ? (bo ? "true" : "false") : null),
+                r.SourceUnit, r.QualitySource, s.MeasuredAt));
         }).ToList();
     }
 }

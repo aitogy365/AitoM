@@ -403,7 +403,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123093240_G1_001_NenTangTiepNhan') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123093240_G1_001_NenTangTiepNhan', '10.0.15');
+    VALUES ('20261123093240_G1_001_NenTangTiepNhan', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -834,7 +834,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123094530_G1_002_ThucTheThietBi') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123094530_G1_002_ThucTheThietBi', '10.0.15');
+    VALUES ('20261123094530_G1_002_ThucTheThietBi', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1006,7 +1006,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123102008_G1_003_TaiKhoanPhanQuyen') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123102008_G1_003_TaiKhoanPhanQuyen', '10.0.15');
+    VALUES ('20261123102008_G1_003_TaiKhoanPhanQuyen', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1032,7 +1032,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123103325_G1_004_DoiSoatClickHouse') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123103325_G1_004_DoiSoatClickHouse', '10.0.15');
+    VALUES ('20261123103325_G1_004_DoiSoatClickHouse', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1057,7 +1057,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123104625_G1_005_KhoaDangNhap') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123104625_G1_005_KhoaDangNhap', '10.0.15');
+    VALUES ('20261123104625_G1_005_KhoaDangNhap', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1285,7 +1285,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123123122_G2_001_NenTangThietBi') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123123122_G2_001_NenTangThietBi', '10.0.15');
+    VALUES ('20261123123122_G2_001_NenTangThietBi', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1615,7 +1615,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123133306_G3_001_LoiTinhToanKyThuat') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123133306_G3_001_LoiTinhToanKyThuat', '10.0.15');
+    VALUES ('20261123133306_G3_001_LoiTinhToanKyThuat', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1661,7 +1661,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123140146_G4_001_XacThucHaiLop') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123140146_G4_001_XacThucHaiLop', '10.0.15');
+    VALUES ('20261123140146_G4_001_XacThucHaiLop', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1876,7 +1876,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261123143917_GIS_001_NenDuLieuKhongGian') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261123143917_GIS_001_NenDuLieuKhongGian', '10.0.15');
+    VALUES ('20261123143917_GIS_001_NenDuLieuKhongGian', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1995,7 +1995,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124022449_G3_002_SoDangKyCongThuc') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124022449_G3_002_SoDangKyCongThuc', '10.0.15');
+    VALUES ('20261124022449_G3_002_SoDangKyCongThuc', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -2263,7 +2263,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124050534_ALM_001_CanhBaoVuotNguong') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124050534_ALM_001_CanhBaoVuotNguong', '10.0.15');
+    VALUES ('20261124050534_ALM_001_CanhBaoVuotNguong', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -2390,7 +2390,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124051751_ANA_001_PhanTichQA') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124051751_ANA_001_PhanTichQA', '10.0.15');
+    VALUES ('20261124051751_ANA_001_PhanTichQA', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -2557,7 +2557,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124054530_MNT_001_BaoTri') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124054530_MNT_001_BaoTri', '10.0.15');
+    VALUES ('20261124054530_MNT_001_BaoTri', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -2632,7 +2632,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124083100_SETUP_001') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124083100_SETUP_001', '10.0.15');
+    VALUES ('20261124083100_SETUP_001', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3029,7 +3029,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124091600_TRASH_001') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124091600_TRASH_001', '10.0.15');
+    VALUES ('20261124091600_TRASH_001', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3225,7 +3225,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124100348_TRASH_002') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124100348_TRASH_002', '10.0.15');
+    VALUES ('20261124100348_TRASH_002', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3333,7 +3333,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261124110909_GATEWAY_001') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261124110909_GATEWAY_001', '10.0.15');
+    VALUES ('20261124110909_GATEWAY_001', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3388,7 +3388,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125002311_MAY_001_MayThuThapTuDangKy') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261125002311_MAY_001_MayThuThapTuDangKy', '10.0.15');
+    VALUES ('20261125002311_MAY_001_MayThuThapTuDangKy', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3708,7 +3708,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125022755_TRUYEN_001_TruyenDuLieuCoQuan') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261125022755_TRUYEN_001_TruyenDuLieuCoQuan', '10.0.15');
+    VALUES ('20261125022755_TRUYEN_001_TruyenDuLieuCoQuan', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3727,7 +3727,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125094358_ACE_001_HoSoThietBiAce') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261125094358_ACE_001_HoSoThietBiAce', '10.0.15');
+    VALUES ('20261125094358_ACE_001_HoSoThietBiAce', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3746,7 +3746,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261125114810_UNIT_001_KgCm2') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261125114810_UNIT_001_KgCm2', '10.0.15');
+    VALUES ('20261125114810_UNIT_001_KgCm2', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3792,7 +3792,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261126071833_PROJECT_001_ThietLapDuAn') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261126071833_PROJECT_001_ThietLapDuAn', '10.0.15');
+    VALUES ('20261126071833_PROJECT_001_ThietLapDuAn', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3850,7 +3850,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261127122031_TOOLS_001_CongCuCongKhai') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261127122031_TOOLS_001_CongCuCongKhai', '10.0.15');
+    VALUES ('20261127122031_TOOLS_001_CongCuCongKhai', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -3898,7 +3898,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128002854_EDGE_002_MotMayNhieuDuAn') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261128002854_EDGE_002_MotMayNhieuDuAn', '10.0.15');
+    VALUES ('20261128002854_EDGE_002_MotMayNhieuDuAn', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -4530,7 +4530,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128093015_FC_001_NenDuBao') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261128093015_FC_001_NenDuBao', '10.0.15');
+    VALUES ('20261128093015_FC_001_NenDuBao', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -4782,7 +4782,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261128104211_FC_002_ThuocTinhDiem') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261128104211_FC_002_ThuocTinhDiem', '10.0.15');
+    VALUES ('20261128104211_FC_002_ThuocTinhDiem', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -4906,7 +4906,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129065534_GC_001_AitoGeoConvert') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261129065534_GC_001_AitoGeoConvert', '10.0.15');
+    VALUES ('20261129065534_GC_001_AitoGeoConvert', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -4951,7 +4951,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129082845_AI_001_TroLyAi') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261129082845_AI_001_TroLyAi', '10.0.15');
+    VALUES ('20261129082845_AI_001_TroLyAi', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -4998,7 +4998,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129085446_AI_002_CauHoiTroLy') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261129085446_AI_002_CauHoiTroLy', '10.0.15');
+    VALUES ('20261129085446_AI_002_CauHoiTroLy', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -5053,7 +5053,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129103906_CAL_001_CheckPhieuHieuChuan') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261129103906_CAL_001_CheckPhieuHieuChuan', '10.0.15');
+    VALUES ('20261129103906_CAL_001_CheckPhieuHieuChuan', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -5071,7 +5071,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261129112854_PT_001_ThuatNguDaiLuong') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261129112854_PT_001_ThuatNguDaiLuong', '10.0.15');
+    VALUES ('20261129112854_PT_001_ThuatNguDaiLuong', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -5654,7 +5654,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130003540_DS_001_AnToanDap') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261130003540_DS_001_AnToanDap', '10.0.15');
+    VALUES ('20261130003540_DS_001_AnToanDap', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -6182,7 +6182,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261130050934_CAM_001_Camera') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261130050934_CAM_001_Camera', '10.0.15');
+    VALUES ('20261130050934_CAM_001_Camera', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -6200,7 +6200,56 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261204101454_PERF_001_ChiMucSoMauTheoPhepDo') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261204101454_PERF_001_ChiMucSoMauTheoPhepDo', '10.0.15');
+    VALUES ('20261204101454_PERF_001_ChiMucSoMauTheoPhepDo', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215003454_LV_001_GiaTriHienThoi') THEN
+    CREATE TABLE core.latest_value (
+        measurement_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        source character varying(8) NOT NULL,
+        value double precision,
+        text text,
+        unit character varying(32),
+        quality character varying(32),
+        measured_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_latest_value PRIMARY KEY (measurement_id),
+        CONSTRAINT ck_latest_value_source CHECK (source IN ('RAW','ENG')),
+        CONSTRAINT fk_latest_value_measurements_measurement_id FOREIGN KEY (measurement_id) REFERENCES core.measurement (measurement_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215003454_LV_001_GiaTriHienThoi') THEN
+    CREATE INDEX ix_latest_value_project_id ON core.latest_value (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215003454_LV_001_GiaTriHienThoi') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE ON core.latest_value TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215003454_LV_001_GiaTriHienThoi') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261215003454_LV_001_GiaTriHienThoi', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;

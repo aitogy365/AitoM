@@ -106,7 +106,12 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         {
             var results = await ComputeAsync(f, rows, run.RunId, ct);
             if (results.Count > 0)
+            {
                 await q.InsertResultsAsync(results.Select(r => r.Row), $"eng:{run.RunId}", ct);
+                // Kiến trúc R01 tầng ③: cập nhật giá trị hiện thời (bảng phái sinh – lỗi chỉ ghi log, dựng lại được từ kho gốc)
+                try { await LatestValueWriter.UpsertAsync(db, results.Select(r => r.Latest), clock.GetUtcNow(), ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "Giá trị hiện thời: không cập nhật được (công thức {Formula})", f.FormulaId); }
+            }
             run.ResultCount = results.Count(r => r.HasValue);
             run.UnavailableCount = results.Count(r => !r.HasValue);
             run.Status = "DONE";
@@ -122,7 +127,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
         return run;
     }
 
-    private sealed record Out(object Row, bool HasValue);
+    private sealed record Out(object Row, bool HasValue, LatestPoint Latest);
 
     private async Task<List<Out>> ComputeAsync(FormulaVersion f, List<EngineInputRow> rows, Guid runId, CancellationToken ct)
     {
@@ -240,7 +245,7 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
                 quality = res.Quality, reason = res.Reason, qa_rule_version = EngineeringMethods.QaRuleVersion, input_sample_ids = inputIds,
                 engine_version = EngineVersion, computed_at = Ts(now),
                 intermediate = res.Intermediate is { Count: > 0 } mid ? JsonSerializer.Serialize(mid) : null, input_fingerprint = fingerprint,
-            }, res.Value is not null));
+            }, res.Value is not null, new LatestPoint(f.OutputMeasurementId, f.ProjectId, "ENG", res.Value, null, res.Unit, res.Quality, at)));
         }
         return outList;
     }

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using AitoGSM.Domain.Ingestion;
+using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.TimeSeries;
 using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -135,5 +136,52 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(1, await CountAsync(batch));
         await using var db = fx.CreateDb();
         Assert.True(await db.ReconciliationRuns.AnyAsync(x => x.BatchesRepaired >= 1));
+    }
+
+    private async Task IngestAtAsync(string measuredAt, double hz)
+    {
+        var c = fx.Factory.CreateClient();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{Guid.NewGuid()}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}",
+         "sentAt":"2026-11-25T07:00:00Z","readings":[
+          {"sourceSampleId":"lv-{{Guid.NewGuid():N}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}",
+           "measuredAt":"{{measuredAt}}","rawValue":{"kind":"number","number":{{hz.ToString(System.Globalization.CultureInfo.InvariantCulture)}}},"sourceUnit":"Hz","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+        """;
+        var r = await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"));
+        Assert.Equal(System.Net.HttpStatusCode.Accepted, r.StatusCode);
+        await Svc().RunOnceAsync(100, CancellationToken.None);
+    }
+
+    [ClickHouseFact] // Kiến trúc R01 tầng ③ (15/12/2026): giá trị hiện thời theo số mới nhất; gửi bù số cũ không làm lùi
+    public async Task GiaTriHienThoi_CapNhatSoMoi_KhongLuiKhiGuiBuSoCu()
+    {
+        await IngestAtAsync("2027-01-02T01:00:00.000Z", 2222.5); // mới nhất trong lớp kiểm thử (các ca khác dùng 2026)
+        await IngestAtAsync("2027-01-01T01:00:00.000Z", 1111.5); // gửi bù số cũ hơn
+        await using var db = fx.CreateDb();
+        var lv = await db.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
+        Assert.Equal("RAW", lv.Source);
+        Assert.Equal(2222.5, lv.Value);
+        Assert.Equal("Hz", lv.Unit);
+        Assert.Equal(new DateTimeOffset(2027, 1, 2, 1, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
+    }
+
+    [ClickHouseFact] // bảng phái sinh: xóa sạch rồi dựng lại từ kho gốc ClickHouse cho cùng kết quả
+    public async Task GiaTriHienThoi_DungLaiTuKhoGoc()
+    {
+        await IngestAtAsync("2026-11-26T02:00:00.000Z", 3333.25);
+        LatestValue before;
+        await using (var db = fx.CreateDb()) before = await db.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
+        await using (var db = fx.CreateDb()) await db.LatestValues.ExecuteDeleteAsync();
+        await using (var db = fx.CreateDb())
+        {
+            var n = await new LatestValueRebuild(db, _ch, TimeProvider.System).EnsureAsync(CancellationToken.None);
+            Assert.True(n >= 1);
+        }
+        await using var db2 = fx.CreateDb();
+        var lv = await db2.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
+        Assert.Equal(before.Value, lv.Value);
+        Assert.Equal(before.MeasuredAt, lv.MeasuredAt);
+        Assert.Equal(before.Unit, lv.Unit);
     }
 }

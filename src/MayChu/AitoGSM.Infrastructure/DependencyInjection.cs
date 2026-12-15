@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddHttpClient<TimeSeries.ClickHouseClient>(c => c.Timeout = TimeSpan.FromSeconds(config.GetValue("ClickHouse:TimeoutSeconds", 30))); // lệnh quản trị dài (xoa-du-an) đặt lớn hơn
         services.AddScoped<TimeSeries.ClickHouseSchema>();
         services.AddScoped<TimeSeries.RawPersistenceService>();
+        services.AddScoped<TimeSeries.LatestValueRebuild>();
         services.AddScoped<TimeSeries.DataQueryService>();
         services.AddScoped<TimeSeries.EngineeringQueries>();
         services.AddScoped<TimeSeries.DataSeriesQueries>();

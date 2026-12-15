@@ -47,6 +47,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<GeoImportBatch> GeoImportBatches => Set<GeoImportBatch>();
     public DbSet<ThresholdRule> ThresholdRules => Set<ThresholdRule>();
     public DbSet<AlarmMeasurementState> AlarmStates => Set<AlarmMeasurementState>();
+    public DbSet<LatestValue> LatestValues => Set<LatestValue>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
@@ -368,6 +369,18 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<AlarmMeasurementState>(e => { e.ToTable("measurement_state", "alm"); e.HasKey(x => x.MeasurementId); });
+        // Kiến trúc R01 tầng ③: giá trị hiện thời – bảng phái sinh, xóa phép đo thì xóa theo (CASCADE)
+        b.Entity<LatestValue>(e =>
+        {
+            e.ToTable("latest_value", "core");
+            e.HasKey(x => x.MeasurementId);
+            e.HasIndex(x => x.ProjectId);
+            e.Property(x => x.Source).HasMaxLength(8);
+            e.Property(x => x.Unit).HasMaxLength(32);
+            e.Property(x => x.Quality).HasMaxLength(32);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_latest_value_source", "source IN ('RAW','ENG')"));
+        });
         b.Entity<AlarmEvaluation>(e =>
         {
             e.ToTable("evaluation", "alm");

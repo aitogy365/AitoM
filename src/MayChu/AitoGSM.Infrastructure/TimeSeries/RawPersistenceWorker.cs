@@ -28,6 +28,13 @@ public sealed class RawPersistenceWorker(IServiceScopeFactory scopes, Events.Eve
                     await scope.ServiceProvider.GetRequiredService<ClickHouseSchema>().EnsureAsync(ct);
                     schemaReady = true;
                     log.LogInformation("Schema ClickHouse sẵn sàng.");
+                    // Kiến trúc R01 tầng ③: lần đầu (bảng giá trị hiện thời trống) → dựng từ kho gốc
+                    try
+                    {
+                        var n = await scope.ServiceProvider.GetRequiredService<LatestValueRebuild>().EnsureAsync(ct);
+                        if (n > 0) log.LogInformation("Giá trị hiện thời: đã dựng {N} phép đo từ kho gốc.", n);
+                    }
+                    catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogWarning(ex, "Giá trị hiện thời: dựng lần đầu thất bại (sẽ tự đầy dần theo số mới)."); }
                 }
                 var svc = scope.ServiceProvider.GetRequiredService<RawPersistenceService>();
                 var r = await svc.RunOnceAsync(100, ct);

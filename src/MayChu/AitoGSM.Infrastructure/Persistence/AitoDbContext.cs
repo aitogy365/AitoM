@@ -48,6 +48,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<ThresholdRule> ThresholdRules => Set<ThresholdRule>();
     public DbSet<AlarmMeasurementState> AlarmStates => Set<AlarmMeasurementState>();
     public DbSet<LatestValue> LatestValues => Set<LatestValue>();
+    public DbSet<DrawingSheet> Drawings => Set<DrawingSheet>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
@@ -369,6 +370,22 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<AlarmMeasurementState>(e => { e.ToTable("measurement_state", "alm"); e.HasKey(x => x.MeasurementId); });
+        // Giai đoạn D: bản vẽ nền Đồ họa kiểu CAD – xóa mềm (Thùng rác), dự án xóa thì xóa theo
+        b.Entity<DrawingSheet>(e =>
+        {
+            e.ToTable("drawing", "geo");
+            e.HasKey(x => x.DrawingId);
+            e.HasIndex(x => x.ProjectId);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.Kind).HasMaxLength(16);
+            e.Property(x => x.FileName).HasMaxLength(260);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.CrsId).HasMaxLength(64);
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')"));
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
         // Kiến trúc R01 tầng ③: giá trị hiện thời – bảng phái sinh, xóa phép đo thì xóa theo (CASCADE)
         b.Entity<LatestValue>(e =>
         {

@@ -6254,3 +6254,60 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    CREATE TABLE geo.drawing (
+        drawing_id uuid NOT NULL,
+        project_id uuid NOT NULL,
+        name character varying(120) NOT NULL,
+        kind character varying(16) NOT NULL,
+        file_name character varying(260) NOT NULL,
+        sha256 character varying(64) NOT NULL,
+        crs_id character varying(64),
+        unit_to_metre double precision NOT NULL,
+        min_x double precision NOT NULL,
+        min_y double precision NOT NULL,
+        max_x double precision NOT NULL,
+        max_y double precision NOT NULL,
+        item_count integer NOT NULL,
+        vector bytea NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        created_by character varying(64) NOT NULL,
+        deleted_at timestamp with time zone,
+        CONSTRAINT pk_drawing PRIMARY KEY (drawing_id),
+        CONSTRAINT ck_drawing_kind CHECK (kind IN ('PLAN','SECTION')),
+        CONSTRAINT fk_drawing_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    CREATE INDEX ix_drawing_project_id ON geo.drawing (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT, UPDATE ON geo.drawing TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261215035131_DRW_001_BanVeNen', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+

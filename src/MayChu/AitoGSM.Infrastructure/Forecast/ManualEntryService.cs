@@ -73,7 +73,7 @@ public sealed class ManualEntryService(AitoDbContext db, IngestionService ingest
 
     /// <summary>Ghi các giá trị nhập tay thành MỘT lô tiếp nhận. batchId tất định theo nội dung → gửi lại = ALREADY_ACCEPTED.</summary>
     public async Task<ManualCommitResult> CommitAsync(Guid projectId, IReadOnlyList<ManualReading> rows, string actor, CancellationToken ct,
-        IReadOnlyDictionary<(Guid, DateTimeOffset), int>? revisions = null)
+        IReadOnlyDictionary<(Guid, DateTimeOffset), int>? revisions = null, string timestampQuality = SourceTimestampQualities.ManualRecorded)
     {
         if (rows.Count == 0) return new(Guid.Empty, IngestionResultKind.InvalidContract, 0, 0, ["Không có giá trị nào."]);
         var identity = await SourceAsync(projectId, ct);
@@ -82,7 +82,7 @@ public sealed class ManualEntryService(AitoDbContext db, IngestionService ingest
         var readings = rows.Select(r => new CanonicalReading(
             ManualParse.SampleId(r.MeasurementId, r.MeasuredAt, revisions?.GetValueOrDefault((r.MeasurementId, r.MeasuredAt), 1) ?? 1),
             sources[r.MeasurementId], r.MeasurementId, r.MeasuredAt.ToUniversalTime(), new RawValue(RawValue.KindNumber, r.Value), r.Unit,
-            SourceTimestampQualities.ManualRecorded)).ToList();
+            timestampQuality)).ToList();
         var canon = string.Join("\n", readings.Select(x => $"{x.SourceSampleId}|{x.RawValue.Number:R}|{x.SourceUnit}"));
         var batchId = DeterministicGuid($"{projectId:N}\n{canon}");
         // cùng nội dung đã nhập (lô tất định) → trả "đã tiếp nhận" với số mẫu thật; không gửi lại (sentAt khác sẽ làm lệch băm lô → va chạm)

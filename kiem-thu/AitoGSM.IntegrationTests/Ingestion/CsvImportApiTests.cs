@@ -51,6 +51,12 @@ public sealed class CsvImportApiTests(PostgresFixture fx) : IClassFixture<Postgr
         Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
         var res1 = JsonDocument.Parse(await r1.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal(2, res1.GetProperty("accepted").GetInt32());
+        // Kiến trúc R01 tầng ①: tệp gốc giữ nguyên bản theo SHA-256, tải lại đúng nội dung
+        var sha = res1.GetProperty("sourceSha256").GetString()!;
+        Assert.Equal(64, sha.Length);
+        Assert.Equal(Csv, await c.GetStringAsync($"/api/v1/projects/{fx.Seed.Project}/source-files/{sha}"));
+        Assert.Contains(JsonDocument.Parse(await c.GetStringAsync($"/api/v1/projects/{fx.Seed.Project}/source-files")).RootElement.EnumerateArray(),
+            x => x.GetProperty("sha256").GetString() == sha && x.GetProperty("kind").GetString() == "CSV");
 
         long Count() { using var db = fx.CreateDb(); return db.IngestSamples.AsNoTracking().LongCount(s => s.MeasurementId == fx.Seed.Measurement && s.SourceSampleId.StartsWith("M|")); }
         var before = Count();

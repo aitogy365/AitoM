@@ -50,6 +50,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<LatestValue> LatestValues => Set<LatestValue>();
     public DbSet<DrawingSheet> Drawings => Set<DrawingSheet>();
     public DbSet<DrawingPlacement> DrawingPlacements => Set<DrawingPlacement>();
+    public DbSet<SourceFile> SourceFiles => Set<SourceFile>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
@@ -394,6 +395,19 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
                 t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
             });
             e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        // Kiến trúc R01 tầng ①: kho tệp gốc (thông tin mô tả; byte trên đĩa theo SHA-256)
+        b.Entity<SourceFile>(e =>
+        {
+            e.ToTable("source_file", "ingest");
+            e.HasKey(x => new { x.ProjectId, x.Sha256, x.Kind });
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.Kind).HasMaxLength(16);
+            e.Property(x => x.FileName).HasMaxLength(260);
+            e.Property(x => x.Mime).HasMaxLength(64);
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_source_file_kind", "kind IN ('CSV','DRAWING','IMAGE')"));
         });
         b.Entity<DrawingPlacement>(e =>
         {

@@ -45,7 +45,8 @@ public static class DrawingEndpoints
         });
 
         g.MapPost("", async (HttpContext http, Guid projectId, [FromForm] IFormFile file, [FromForm] string? name, [FromForm] string? kind, [FromForm] string? crsId,
-            [FromForm] double? unitToMetre, [FromForm] int? width, [FromForm] int? height, AitoDbContext db, GcCatalog catalog, TimeProvider clock, CancellationToken ct) =>
+            [FromForm] double? unitToMetre, [FromForm] int? width, [FromForm] int? height, AitoDbContext db, GcCatalog catalog, AitoGSM.Infrastructure.Import.SourceFileStore store,
+            TimeProvider clock, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
             if (file is null || file.Length == 0) return Bad(http, "Chưa chọn tệp bản vẽ.");
@@ -89,6 +90,8 @@ public static class DrawingEndpoints
                 }
                 db.Drawings.Add(d);
                 await db.SaveChangesAsync(ct);
+                // Kiến trúc R01 tầng ①: giữ nguyên bản tệp bản vẽ / ảnh (vector chỉ là bản phái sinh)
+                await store.SaveAsync(projectId, image ? "IMAGE" : "DRAWING", bare, image ? mime : (ext == ".dxf" ? "image/vnd.dxf" : "image/vnd.dwg"), bytes, d.CreatedBy, ct);
                 return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.ItemCount, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.UnitToMetre });
             }
             finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }

@@ -62,7 +62,8 @@ public static class DependencyInjection
         services.AddScoped<Alarms.AlarmService>();
         services.AddScoped<Analytics.AnalyticsService>();
         services.AddScoped<Forecast.ManualEntryService>();
-        services.AddScoped<Import.CsvImportService>(); // Kiến trúc R01 tầng ⓪: nhập tệp CSV / TOA5 / số đo tay
+        services.AddScoped<Import.CsvImportService>();
+        services.AddScoped<Import.SourceFileStore>(); // Kiến trúc R01 tầng ①: kho tệp gốc theo SHA-256 // Kiến trúc R01 tầng ⓪: nhập tệp CSV / TOA5 / số đo tay
         services.AddScoped<Forecast.ForecastService>();
         services.AddScoped<Forecast.ProblemService>();
         services.AddScoped<BaoCao.ReportBuilder>();

@@ -5852,6 +5852,56 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SourceFile", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Mime")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("mime");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.HasKey("ProjectId", "Sha256", "Kind")
+                        .HasName("pk_source_file");
+
+                    b.ToTable("source_file", "ingest", t =>
+                        {
+                            t.HasCheckConstraint("ck_source_file_kind", "kind IN ('CSV','DRAWING','IMAGE')");
+                        });
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SourceIdentity", b =>
                 {
                     b.Property<Guid>("SourceIdentityId")
@@ -8136,6 +8186,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_signal_source_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SourceFile", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_source_file_project_project_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SourceIdentity", b =>

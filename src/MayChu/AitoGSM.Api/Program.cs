@@ -128,6 +128,7 @@ AitoGSM.Api.TrucTiep.LiveEndpoints.MapLiveEndpoints(app); // Kiến trúc R01 t�
 AitoGSM.Api.NhapTep.CsvImportEndpoints.MapCsvImportEndpoints(app); // Kiến trúc R01 tầng ⓪: nhập tệp CSV trên web
 AitoGSM.Api.KetNoi.ConnectEndpoints.MapConnectEndpoints(app); // Giai đoạn C: Tổng quan nhẹ + Kết nối
 AitoGSM.Api.DoHoa.DrawingEndpoints.MapDrawingEndpoints(app); // Giai đoạn D: bản vẽ nền Đồ họa kiểu CAD
+AitoGSM.Api.NhapTep.SourceFileEndpoints.MapSourceFileEndpoints(app); // Kiến trúc R01 tầng ①: kho tệp gốc
 app.MapUserEndpoints();
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();

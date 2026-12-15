@@ -28,7 +28,7 @@ public static class CsvImportEndpoints
             AitoDbContext db, CsvImportService svc, CancellationToken ct) =>
         {
             if (await GuardAsync(http, projectId) is { } fail) return fail;
-            var (text, err) = await ReadAsync(file, ct);
+            var (text, err, raw) = await ReadAsync(file, ct);
             if (err is not null) return ApiProblem.Of(http, 422, "CSV_FILE", err);
             var zone = await ZoneAsync(db, projectId, tz, ct);
             var pv = await svc.PreviewAsync(projectId, text!, zone, Order(dateOrder), ct);
@@ -45,20 +45,22 @@ public static class CsvImportEndpoints
         }).DisableAntiforgery();
 
         g.MapPost("/commit", async (HttpContext http, Guid projectId, [FromForm] IFormFile file, [FromForm] string? tz, [FromForm] string? dateOrder,
-            [FromForm] string mapping, AitoDbContext db, CsvImportService svc, CancellationToken ct) =>
+            [FromForm] string mapping, AitoDbContext db, CsvImportService svc, SourceFileStore store, CancellationToken ct) =>
         {
             if (await GuardAsync(http, projectId) is { } fail) return fail;
             Dictionary<string, Guid>? map;
             try { map = JsonSerializer.Deserialize<Dictionary<string, Guid>>(mapping, Json); }
             catch (JsonException) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Bảng ghép cột không hợp lệ."); }
             if (map is not { Count: > 0 }) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa ghép cột nào với cảm biến.");
-            var (text, err) = await ReadAsync(file, ct);
+            var (text, err, raw) = await ReadAsync(file, ct);
             if (err is not null) return ApiProblem.Of(http, 422, "CSV_FILE", err);
             var zone = await ZoneAsync(db, projectId, tz, ct);
             try
             {
                 var r = await svc.CommitAsync(projectId, text!, zone, Order(dateOrder), map, http.User.AccountId().ToString(), ct);
-                return Results.Ok(r);
+                // Kiến trúc R01 tầng ①: giữ nguyên bản tệp đã nhập (truy nguồn)
+                var sha = await store.SaveAsync(projectId, "CSV", file.FileName ?? "so-lieu.csv", "text/csv", raw!, http.User.AccountId().ToString(), ct);
+                return Results.Ok(new { r.Readings, r.Accepted, r.Rejected, r.Batches, r.Problems, r.From, r.To, sourceSha256 = sha });
             }
             catch (InvalidOperationException ex) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", ex.Message); }
         }).DisableAntiforgery();
@@ -83,9 +85,9 @@ public static class CsvImportEndpoints
     }
 
     /// <summary>Đọc tệp (gzip tự nhận), UTF-8; không phải UTF-8 hợp lệ → Windows-1258 (Excel tiếng Việt cũ).</summary>
-    private static async Task<(string? Text, string? Error)> ReadAsync(IFormFile? file, CancellationToken ct)
+    private static async Task<(string? Text, string? Error, byte[]? Bytes)> ReadAsync(IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0) return (null, "Chưa chọn tệp.");
+        if (file is null || file.Length == 0) return (null, "Chưa chọn tệp.", null);
         await using var raw = file.OpenReadStream();
         using var ms = new MemoryStream();
         var head = new byte[2];
@@ -100,14 +102,14 @@ public static class CsvImportEndpoints
         while ((read = await src.ReadAsync(buf, ct)) > 0)
         {
             ms.Write(buf, 0, read);
-            if (ms.Length > MaxUnzipped) return (null, "Tệp quá lớn (tối đa 200 MB sau giải nén) – tách tệp theo năm.");
+            if (ms.Length > MaxUnzipped) return (null, "Tệp quá lớn (tối đa 200 MB sau giải nén) – tách tệp theo năm.", null);
         }
         var bytes = ms.ToArray();
-        try { return (new UTF8Encoding(false, true).GetString(bytes), null); }
+        try { return (new UTF8Encoding(false, true).GetString(bytes), null, bytes); }
         catch (DecoderFallbackException)
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            return (Encoding.GetEncoding(1258).GetString(bytes), null);
+            return (Encoding.GetEncoding(1258).GetString(bytes), null, bytes);
         }
     }
 

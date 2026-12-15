@@ -6341,3 +6341,44 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215044818_SRC_001_KhoTepGoc') THEN
+    CREATE TABLE ingest.source_file (
+        project_id uuid NOT NULL,
+        sha256 character varying(64) NOT NULL,
+        kind character varying(16) NOT NULL,
+        file_name character varying(260) NOT NULL,
+        mime character varying(64),
+        size_bytes bigint NOT NULL,
+        created_at timestamp with time zone NOT NULL,
+        created_by character varying(64) NOT NULL,
+        CONSTRAINT pk_source_file PRIMARY KEY (project_id, sha256, kind),
+        CONSTRAINT ck_source_file_kind CHECK (kind IN ('CSV','DRAWING','IMAGE')),
+        CONSTRAINT fk_source_file_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215044818_SRC_001_KhoTepGoc') THEN
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
+        GRANT SELECT, INSERT ON ingest.source_file TO aito_app;
+      END IF;
+    END $$;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215044818_SRC_001_KhoTepGoc') THEN
+    INSERT INTO core.__ef_migrations_history (migration_id, product_version)
+    VALUES ('20261215044818_SRC_001_KhoTepGoc', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+

@@ -61,8 +61,11 @@ public static class DependencyInjection
         services.AddScoped<Forecast.ForecastService>();
         services.AddScoped<Forecast.ProblemService>();
         services.AddScoped<BaoCao.ReportBuilder>();
+        // Kiến trúc R01 tầng ②: chuông sự kiện PostgreSQL LISTEN/NOTIFY – đánh thức worker ngay khi có số (vòng quét giữ làm lưới an toàn)
+        services.AddSingleton(new Events.EventBell(cs));
         if (chOptions.Enabled && config.GetValue("ClickHouse:WorkerEnabled", true))
         {
+            services.AddHostedService<Events.EventBellListener>();
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();
             // G3: tính tự động kết quả kỹ thuật (tắt riêng bằng Engineering:WorkerEnabled=false)
             if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();

@@ -199,6 +199,7 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
         }
 
         await db.SaveChangesAsync(ct);
+        if (accepted > 0) await Events.EventBell.NotifyInTransactionAsync(db, Events.EventBell.Raw, ct); // R01 ②: chỉ phát khi COMMIT thành công
         await tx.CommitAsync(ct); // Chỉ sau dòng này mới được trả biên nhận bền (ICD-02 §5; ICD04-T11).
 
         return status == BatchStatuses.Rejected

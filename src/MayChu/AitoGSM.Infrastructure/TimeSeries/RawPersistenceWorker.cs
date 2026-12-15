@@ -9,7 +9,7 @@ namespace AitoGSM.Infrastructure.TimeSeries;
 /// Tiến trình nền: áp schema ClickHouse, xử lý outbox RAW_PERSIST theo chu kỳ và đối soát định kỳ.
 /// Chạy trong host API ở P1 (QĐ-03 cho phép tách điểm chạy riêng khi cần). Lỗi ClickHouse không làm dừng tiếp nhận.
 /// </summary>
-public sealed class RawPersistenceWorker(IServiceScopeFactory scopes, ILogger<RawPersistenceWorker> log) : BackgroundService
+public sealed class RawPersistenceWorker(IServiceScopeFactory scopes, Events.EventBell bell, ILogger<RawPersistenceWorker> log) : BackgroundService
 {
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan ReconcileInterval = TimeSpan.FromMinutes(10);
@@ -31,6 +31,7 @@ public sealed class RawPersistenceWorker(IServiceScopeFactory scopes, ILogger<Ra
                 }
                 var svc = scope.ServiceProvider.GetRequiredService<RawPersistenceService>();
                 var r = await svc.RunOnceAsync(100, ct);
+                if (r.Done > 0) await bell.RingAsync(Events.EventBell.Engineering, ct); // R01 ②: số thô đã vào ClickHouse → tính ngay
                 if (r.Claimed > 0) log.LogInformation("Outbox: nhận {Claimed}, xong {Done}, thử lại {Retried}, thất bại {Failed}", r.Claimed, r.Done, r.Retried, r.Failed);
                 if (DateTimeOffset.UtcNow - lastReconcile > ReconcileInterval)
                 {
@@ -43,7 +44,10 @@ public sealed class RawPersistenceWorker(IServiceScopeFactory scopes, ILogger<Ra
             {
                 log.LogError(ex, "Worker raw: lỗi, sẽ thử lại.");
             }
-            try { await Task.Delay(PollInterval, ct); } catch (OperationCanceledException) { }
+            if (await bell.WaitAsync(Events.EventBell.Raw, PollInterval, ct)) await Pause(ct); // chuông tiếp nhận hoặc vòng quét 2 s
         }
     }
+
+    /// <summary>Gom các lô đến dồn dập trong 0,3 s thành một lượt.</summary>
+    internal static async Task Pause(CancellationToken ct) { try { await Task.Delay(300, ct); } catch (OperationCanceledException) { } }
 }

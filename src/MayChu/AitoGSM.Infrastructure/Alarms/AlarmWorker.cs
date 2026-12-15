@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace AitoGSM.Infrastructure.Alarms;
 
-/// <summary>Đánh giá vượt ngưỡng định kỳ (15 s) – tách khỏi tiếp nhận; lỗi chỉ ghi log và thử lại lượt sau (ALM-SRS-49/50).</summary>
-public sealed class AlarmWorker(IServiceScopeFactory scopes, ILogger<AlarmWorker> log) : BackgroundService
+/// <summary>Đánh giá vượt ngưỡng NGAY khi có kết quả kỹ thuật mới (chuông – Kiến trúc R01 ②), vòng quét 15 s giữ làm lưới an toàn – tách khỏi tiếp nhận; lỗi chỉ ghi log và thử lại lượt sau (ALM-SRS-49/50).</summary>
+public sealed class AlarmWorker(IServiceScopeFactory scopes, Events.EventBell bell, ILogger<AlarmWorker> log) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);
 
@@ -21,7 +21,7 @@ public sealed class AlarmWorker(IServiceScopeFactory scopes, ILogger<AlarmWorker
                 if (n > 0) log.LogInformation("Cảnh báo: {N} phiên đánh giá", n);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogError(ex, "Cảnh báo: lỗi, thử lại lượt sau."); }
-            try { await Task.Delay(Interval, ct); } catch (OperationCanceledException) { }
+            if (await bell.WaitAsync(Events.EventBell.Alarm, Interval, ct)) await TimeSeries.RawPersistenceWorker.Pause(ct);
         }
     }
 }

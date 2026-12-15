@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace AitoGSM.Infrastructure.Engineering;
 
-/// <summary>Tính tự động (AUTO) cho mẫu raw mới mỗi 30 giây. Chỉ chạy khi ClickHouse đã cấu hình. Lỗi → thử lại lượt sau, không mất mốc.</summary>
-public sealed class EngineeringWorker(IServiceScopeFactory scopes, ILogger<EngineeringWorker> log) : BackgroundService
+/// <summary>Tính tự động (AUTO) cho mẫu raw mới: NGAY khi chuông báo số thô đã vào ClickHouse (Kiến trúc R01 ②), vòng quét 30 giây giữ làm lưới an toàn. Chỉ chạy khi ClickHouse đã cấu hình. Lỗi → thử lại lượt sau, không mất mốc.</summary>
+public sealed class EngineeringWorker(IServiceScopeFactory scopes, Events.EventBell bell, ILogger<EngineeringWorker> log) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
@@ -18,10 +18,10 @@ public sealed class EngineeringWorker(IServiceScopeFactory scopes, ILogger<Engin
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var n = await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(ct);
-                if (n > 0) log.LogInformation("Engine: ghi {N} kết quả kỹ thuật", n);
+                if (n > 0) { log.LogInformation("Engine: ghi {N} kết quả kỹ thuật", n); await bell.RingAsync(Events.EventBell.Alarm, ct); }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogError(ex, "Engine: lỗi, thử lại lượt sau."); }
-            try { await Task.Delay(Interval, ct); } catch (OperationCanceledException) { }
+            if (await bell.WaitAsync(Events.EventBell.Engineering, Interval, ct)) await TimeSeries.RawPersistenceWorker.Pause(ct);
         }
     }
 }

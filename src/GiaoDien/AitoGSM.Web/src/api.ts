@@ -285,6 +285,13 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
   alarmProjects: { projectId: string; code: string; name: string; active: number; levelRank: number; level: string; levelLabel: string }[]
   alarmSensors: { projectId: string; projectCode: string; measurementId: string; code: string; pointId: string | null; pointCode: string | null; levelRank: number
     level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
+/** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
+export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
+  lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
+export interface ConnectInfo { baseUrl: string; mqtt: { url: string; host: string | null; port: number | null; tls: string; topicRoot: string }
+  endpoints: { name: string; method: string; path: string; auth: string }[] }
+export interface ConnectDevice { kind: 'GATEWAY' | 'COLLECTOR'; id: string; code: string; name: string; model: string; projectId: string | null; projects: string[]
+  lastSeenAtUtc: string | null; online: boolean; network: string | null; transport: string | null; dataloggers: number | null; version: string | null }
 export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }
 export interface TransferLogRow { startedAt: string; kind: string; status: string; records: number; periodFrom: string | null; periodTo: string | null; files: string | null; error: string | null }
@@ -327,6 +334,9 @@ export const api = {
   setupConnection: (p: string) => call<ConnCheck>('GET', `/api/v1/projects/${p}/setup/connection`),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
+  overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
+  connectInfo: () => call<ConnectInfo>('GET', '/api/v1/connect/info'),
+  connectDevices: () => call<{ serverTimeUtc: string; devices: ConnectDevice[] }>('GET', '/api/v1/connect/devices'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),

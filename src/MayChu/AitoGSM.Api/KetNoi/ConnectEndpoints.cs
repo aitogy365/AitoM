@@ -1,0 +1,121 @@
+using AitoGSM.Api.Access;
+using AitoGSM.Domain.Gateway;
+using AitoGSM.Infrastructure.Gateway;
+using AitoGSM.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AitoGSM.Api.KetNoi;
+
+/// <summary>
+/// Giai đoạn C (Kiến trúc R01, chủ dự án 15/12/2026: "AitoGSM cũng chính là một máy chủ, có địa chỉ, API… để truyền dữ liệu từ hiện trường về"):
+/// - GET /api/v1/overview/health – Tổng quan nhẹ: mỗi dự án số cảm biến có số mới / đã cũ (đọc bảng giá trị hiện thời), gateway + máy thu thập mất kết nối.
+/// - GET /api/v1/connect/info – địa chỉ máy chủ, cổng MQTT, các API nhận dữ liệu (AITOGY).
+/// - GET /api/v1/connect/devices – mọi thiết bị truyền tin (gateway USR-M100/M300/WECON, máy thu thập PC) của mọi dự án: trực tuyến, lần cuối, mạng (AITOGY).
+/// </summary>
+public static class ConnectEndpoints
+{
+    /// <summary>Trực tuyến khi lần liên lạc cuối trong 3 chu kỳ đo của dự án (ít nhất 15 phút).</summary>
+    public static TimeSpan OnlineWindow(int? intervalSeconds) => TimeSpan.FromSeconds(Math.Max(900, 3 * (intervalSeconds ?? 300)));
+
+    public static IEndpointRouteBuilder MapConnectEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/v1/overview/health", async (HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            var now = clock.GetUtcNow();
+            var projects = (await db.Projects.AsNoTracking().OrderBy(p => p.Code).Select(p => new { p.ProjectId, p.Code, p.Name, p.MeasureIntervalSeconds }).ToListAsync(ct))
+                .Where(p => scope.CanRead(p.ProjectId)).ToList();
+            var ids = projects.Select(p => p.ProjectId).ToList();
+            var latest = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId) && v.Source == "ENG")
+                .Select(v => new { v.ProjectId, v.MeasuredAt }).ToListAsync(ct);
+            var raw = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId))
+                .GroupBy(v => v.ProjectId).Select(g => new { ProjectId = g.Key, Last = g.Max(v => v.MeasuredAt) }).ToDictionaryAsync(x => x.ProjectId, x => x.Last, ct);
+            var gws = scope.IsAitogy ? await db.Gateways.AsNoTracking().Where(g => ids.Contains(g.ProjectId) && g.Status == "active")
+                .Select(g => new { g.ProjectId, g.LastSeenAt }).ToListAsync(ct) : [];
+            var machines = scope.IsAitogy ? await (from l in db.EdgeMachineIdentities.AsNoTracking()
+                                                  join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
+                                                  join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                                                  where ids.Contains(s.ProjectId)
+                                                  select new { s.ProjectId, m.MachineId, m.LastSeenAt }).ToListAsync(ct) : [];
+            var rows = projects.Select(p =>
+            {
+                var win = OnlineWindow(p.MeasureIntervalSeconds);
+                var mine = latest.Where(v => v.ProjectId == p.ProjectId).ToList();
+                var g = gws.Where(x => x.ProjectId == p.ProjectId).ToList();
+                var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
+                return new
+                {
+                    p.ProjectId, p.Code, p.Name, intervalSeconds = p.MeasureIntervalSeconds,
+                    sensors = mine.Count, fresh = mine.Count(v => now - v.MeasuredAt <= win), stale = mine.Count(v => now - v.MeasuredAt > win),
+                    lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
+                    gateways = g.Count, gatewaysOffline = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win),
+                    collectors = m.Count, collectorsOffline = m.Count(x => now - x.LastSeenAt > win),
+                };
+            }).ToList();
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { serverTimeUtc = now, projects = rows });
+        }).RequireAuthorization();
+
+        var g = app.MapGroup("/api/v1/connect").RequireAuthorization();
+        g.MapGet("/info", async (HttpContext http, GatewayService gw) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var mqtt = Uri.TryCreate(gw.MqttPublicUrl, UriKind.Absolute, out var u) ? u : null;
+            return Results.Ok(new
+            {
+                baseUrl = gw.PublicBaseUrl,
+                mqtt = new { url = gw.MqttPublicUrl, host = mqtt?.Host, port = mqtt?.Port, tls = "TLS 1.2", topicRoot = "aitomonitoring/v1/{dự án}/{trạm}/{gateway}" },
+                endpoints = new object[]
+                {
+                    new { name = "Tiếp nhận lô số liệu chuẩn (canonical-reading-batch v1)", method = "POST", path = "/api/v1/ingestion/batches", auth = "Bearer token của nguồn" },
+                    new { name = "Gateway – cấu hình", method = "GET", path = "/api/v1/gateway-ingestion/config?gatewayId=…", auth = "mã gateway (M300 / WECON)" },
+                    new { name = "Gateway – bản tin số liệu", method = "POST", path = "/api/v1/gateway-ingestion/telemetry", auth = "mã gateway (M300 / WECON)" },
+                    new { name = "Gateway – nhịp tim", method = "POST", path = "/api/v1/gateway-ingestion/heartbeat", auth = "mã gateway (M300 / WECON)" },
+                    new { name = "Máy thu thập PC – cấu hình / số liệu / nhịp tim", method = "GET·POST", path = "/api/v1/edge/…", auth = "khóa máy (X-Aito-Machine)" },
+                    new { name = "USR-M100 – truyền trong suốt (máy chủ hỏi)", method = "MQTT", path = "…/comN/down → …/comN/up, …/will", auth = "tài khoản MQTT riêng từng gateway" },
+                    new { name = "Nhập tệp CSV / TOA5 / số đo tay", method = "POST", path = "/api/v1/projects/{id}/import/csv/…", auth = "đăng nhập AITOGY / quản trị dự án" },
+                    new { name = "Giá trị hiện thời + luồng cập nhật trực tiếp (SSE)", method = "GET", path = "/api/v1/projects/{id}/latest · /stream", auth = "đăng nhập" },
+                },
+            });
+        });
+
+        g.MapGet("/devices", async (HttpContext http, AitoDbContext db, GatewayService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var now = clock.GetUtcNow();
+            var projects = await db.Projects.AsNoTracking().ToDictionaryAsync(p => p.ProjectId, p => new { p.Code, p.Name, p.MeasureIntervalSeconds }, ct);
+            var list = new List<object>();
+            foreach (var x in await db.Gateways.AsNoTracking().Where(x => x.Status == "active").OrderBy(x => x.Code).ToListAsync(ct))
+            {
+                if (!projects.TryGetValue(x.ProjectId, out var p)) continue; // dự án trong Thùng rác
+                var count = (await svc.LoggersAsync(x, ct)).Count;
+                list.Add(new
+                {
+                    kind = "GATEWAY", id = x.GatewayId, code = x.Code, name = x.Name, model = x.Model, projectId = x.ProjectId, projects = new[] { p.Code },
+                    lastSeenAtUtc = x.LastSeenAt, online = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
+                    network = x.LastNetwork, transport = x.Model == UsrM100.Model ? "MQTT (máy chủ hỏi)" : x.LastTransport, dataloggers = count, version = (string?)null,
+                });
+            }
+            var links = await (from l in db.EdgeMachineIdentities.AsNoTracking()
+                               join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
+                               select new { l.MachineId, s.ProjectId }).ToListAsync(ct);
+            foreach (var m in await db.EdgeMachines.AsNoTracking().OrderBy(m => m.Hostname).ToListAsync(ct))
+            {
+                var ps = links.Where(l => l.MachineId == m.MachineId && projects.ContainsKey(l.ProjectId)).Select(l => l.ProjectId).Distinct().ToList();
+                var win = ps.Count == 0 ? OnlineWindow(null) : ps.Select(id => OnlineWindow(projects[id].MeasureIntervalSeconds)).Max();
+                list.Add(new
+                {
+                    kind = "COLLECTOR", id = m.MachineId, code = m.Hostname, name = m.Hostname, model = "Máy thu thập PC", projectId = ps.Count > 0 ? ps[0] : (Guid?)null,
+                    projects = ps.Select(id => projects[id].Code).ToArray(), lastSeenAtUtc = (DateTimeOffset?)m.LastSeenAt, online = now - m.LastSeenAt <= win,
+                    network = (string?)null, transport = "HTTPS", dataloggers = (int?)null, version = m.CollectorVersion,
+                });
+            }
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { serverTimeUtc = now, devices = list });
+        });
+        return app;
+    }
+}

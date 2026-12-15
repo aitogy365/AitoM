@@ -8,14 +8,17 @@ export interface MenuItem { id: string; label: Key; ready: boolean }
 
 // QĐ chủ dự án 26/11/2026: CHỈ 3 mục – Bản đồ (cột phải = Tổng quan), Dữ liệu, Cài đặt. Truyền dữ liệu về cơ quan đã gộp vào Cài đặt › Dự án.
 // Dữ liệu = Số liệu · Phân tích · Báo cáo; Cài đặt gồm Dự án, Cảnh báo, Bảo trì, Tài khoản… Khách hàng: Bản đồ + Dữ liệu (không có Cài đặt).
+// Giai đoạn C (chủ dự án 15/12/2026): Tổng quan nhẹ làm trang đầu (Bản đồ 1,2 MB tải khi bấm) + Kết nối (AITOGY) – "AitoGSM là máy chủ".
 const all: MenuItem[] = [
+  { id: 'tong-quan', label: 'mOverview', ready: true },
   { id: 'ban-do', label: 'm02', ready: true },
   { id: 'du-lieu', label: 'm07', ready: true },
+  { id: 'ket-noi', label: 'mConnect', ready: true },
   { id: 'cai-dat', label: 'mSetup', ready: true },
   { id: 'dam-safe', label: 'mDamSafe', ready: true }, // AitoDam Safety (chủ dự án 30/11/2026, QĐ Q4) – khách hàng xem đầy đủ (Q2)
   { id: 'tools', label: 'mTools', ready: true }, // Tools công khai miễn phí (chủ dự án 27/11/2026)
 ]
-const viewerOrder = ['ban-do', 'du-lieu', 'dam-safe', 'tools']
+const viewerOrder = ['tong-quan', 'ban-do', 'du-lieu', 'dam-safe', 'tools']
 
 export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)
@@ -31,7 +34,7 @@ export const SUB_LABELS: Record<string, MsgRef> = {
 
 /** Đường dẫn cũ (đã lưu dấu trang) → vị trí mới. */
 export const LEGACY: Record<string, string> = {
-  'tong-quan': 'ban-do', 'truyen-du-lieu': 'cai-dat',
+  'truyen-du-lieu': 'cai-dat',
   'tram-thiet-bi': 'cai-dat', 'diem-quan-trac': 'cai-dat', 'khach-hang-du-an': 'cai-dat', 'cai-dat/du-an': 'cai-dat', 'cai-dat/nang-cao': 'cai-dat',
   'ho-so-thiet-bi': 'cai-dat/thu-vien', 'ky-thuat': 'cai-dat/he-so',
   'phan-tich': 'du-lieu/phan-tich', 'bao-cao': 'du-lieu/bao-cao', 'he-thong': 'cai-dat/tai-khoan',

@@ -13,6 +13,8 @@ const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.Map
 // 04/12/2026 tối ưu tải trang: mỗi trang lớn là một gói riêng, chỉ tải khi mở (gói đầu nhẹ hơn)
 const Setup = lazy(() => import('./pages/Setup').then(m => ({ default: m.Setup })))
 const DataHub = lazy(() => import('./pages/DataHub').then(m => ({ default: m.DataHub })))
+const Overview = lazy(() => import('./pages/Overview').then(m => ({ default: m.Overview })))
+const ConnectPage = lazy(() => import('./pages/ConnectPage').then(m => ({ default: m.ConnectPage })))
 const DamSafePage = lazy(() => import('./pages/damsafe/DamSafe').then(m => ({ default: m.DamSafePage })))
 const ToolsPage = lazy(() => import('./pages/Tools').then(m => ({ default: m.ToolsPage })))
 const PublicTools = lazy(() => import('./pages/Tools').then(m => ({ default: m.PublicTools })))
@@ -212,7 +214,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   })()
 
   let page
-  if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
+  if (current.id === 'tong-quan') page = <Lazy><Overview go={go} /></Lazy>
+  else if (current.id === 'ket-noi' && me.role === 'AITOGY_ADMIN') page = <Lazy><ConnectPage go={go} /></Lazy>
+  else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Lazy><Setup me={me} tab={sub} go={go} /></Lazy>
   else if (current.id === 'du-lieu') page = <Lazy><DataHub me={me} tab={sub} go={go} /></Lazy>
   else if (current.id === 'tools') page = <Lazy><ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} /></Lazy>

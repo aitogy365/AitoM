@@ -166,12 +166,12 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(new DateTimeOffset(2026, 12, 10, 1, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
     }
 
-    [ClickHouseFact] // bảng phái sinh: xóa sạch rồi dựng lại từ kho gốc ClickHouse cho cùng kết quả
+    [ClickHouseFact] // bảng phái sinh: xóa sạch rồi dựng lại từ kho gốc ClickHouse – ra đúng số mới nhất CÓ TRONG kho gốc
     public async Task GiaTriHienThoi_DungLaiTuKhoGoc()
     {
+        // Lưu ý: mỗi ca thử có CSDL ClickHouse RIÊNG (IAsyncLifetime theo ca) nhưng PostgreSQL dùng chung cả lớp → giá trị hiện thời trong PG có thể
+        // đến từ ca khác (kho ClickHouse của ca đó đã xóa). Dựng lại chỉ từ kho của ca này → phải ra đúng số 26/11 vừa nhập.
         await IngestAtAsync("2026-11-26T02:00:00.000Z", 3333.25);
-        LatestValue before;
-        await using (var db = fx.CreateDb()) before = await db.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
         await using (var db = fx.CreateDb()) await db.LatestValues.ExecuteDeleteAsync();
         await using (var db = fx.CreateDb())
         {
@@ -180,8 +180,9 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         }
         await using var db2 = fx.CreateDb();
         var lv = await db2.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
-        Assert.Equal(before.Value, lv.Value);
-        Assert.Equal(before.MeasuredAt, lv.MeasuredAt);
-        Assert.Equal(before.Unit, lv.Unit);
+        Assert.Equal("RAW", lv.Source);
+        Assert.Equal(3333.25, lv.Value);
+        Assert.Equal("Hz", lv.Unit);
+        Assert.Equal(new DateTimeOffset(2026, 11, 26, 2, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
     }
 }

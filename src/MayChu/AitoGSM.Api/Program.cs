@@ -124,6 +124,7 @@ app.UseAdminMfaEnforcement();
 
 app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
 app.MapIngestionEndpoints();
+AitoGSM.Api.TrucTiep.LiveEndpoints.MapLiveEndpoints(app); // Kiến trúc R01 tầng ④: giá trị hiện thời + SSE
 app.MapUserEndpoints();
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();

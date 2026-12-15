@@ -11,6 +11,7 @@ import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
 import { so3, so3Csv } from '../so'
 import { cycleText } from './cycle'
+import { useLive } from '../live'
 
 const DataChart = lazy(() => import('../DataChart').then(m => ({ default: m.DataChart })))
 const SEL_KEY = 'aito.du-lieu.chon'
@@ -197,6 +198,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   }, [preset, custom, tick]) // eslint-disable-line react-hooks/exhaustive-deps
   const effRes = autoRes(range.to.getTime() - range.from.getTime()) // D2: luôn tự chọn theo khoảng (chủ dự án 26/11/2026)
 
+  useLive(project.projectId, () => setAutoOk(true)) // Kiến trúc R01 tầng ④: có số mới → biểu đồ tự cập nhật ngay
   useEffect(() => {
     if (!autoOk) return
     setAutoOk(false)

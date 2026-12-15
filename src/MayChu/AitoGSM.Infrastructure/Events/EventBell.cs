@@ -19,7 +19,11 @@ public sealed class EventBell
     public const string Engineering = "aito_eng";
     /// <summary>Đã có kết quả kỹ thuật mới – đến lượt đánh giá cảnh báo.</summary>
     public const string Alarm = "aito_alarm";
-    public static readonly string[] Channels = [Raw, Engineering, Alarm];
+    /// <summary>Giá trị hiện thời của một dự án vừa đổi (payload = mã dự án) – đẩy SSE ra trình duyệt.</summary>
+    public const string Value = "aito_value";
+    /// <summary>Trạng thái cảnh báo vừa đổi (payload trống = mọi dự án) – đẩy SSE.</summary>
+    public const string AlarmChanged = "aito_almx";
+    public static readonly string[] Channels = [Raw, Engineering, Alarm, Value, AlarmChanged];
 
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _signals = new(StringComparer.Ordinal);
     private readonly NpgsqlDataSource? _source;
@@ -60,7 +64,7 @@ public sealed class EventBell
 }
 
 /// <summary>Giữ một kết nối LISTEN các kênh của <see cref="EventBell"/>; mất kết nối thì nối lại sau 5 s (trong lúc đó worker chạy theo vòng quét).</summary>
-public sealed class EventBellListener(EventBell bell, ILogger<EventBellListener> log) : BackgroundService
+public sealed class EventBellListener(EventBell bell, ProjectEventHub hub, ILogger<EventBellListener> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -70,7 +74,12 @@ public sealed class EventBellListener(EventBell bell, ILogger<EventBellListener>
             try
             {
                 await using var conn = await bell.Source.OpenConnectionAsync(ct);
-                conn.Notification += (_, e) => bell.Signal(e.Channel);
+                conn.Notification += (_, e) =>
+                {
+                    if (e.Channel == EventBell.Value) hub.Publish(new ProjectEvent("value", Guid.TryParse(e.Payload, out var p) ? p : null));
+                    else if (e.Channel == EventBell.AlarmChanged) hub.Publish(new ProjectEvent("alarm", Guid.TryParse(e.Payload, out var p) ? p : null));
+                    else bell.Signal(e.Channel);
+                };
                 foreach (var c in EventBell.Channels)
                 {
                     await using var cmd = new NpgsqlCommand($"LISTEN {c}", conn);

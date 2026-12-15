@@ -31,7 +31,7 @@ public static class LatestValueWriter
             WHERE core.latest_value.measured_at <= EXCLUDED.measured_at
             """;
         NpgsqlParameter Arr<T>(string name, NpgsqlDbType t, IEnumerable<T> v) => new(name, NpgsqlDbType.Array | t) { Value = v.ToArray() };
-        return await db.Database.ExecuteSqlRawAsync(sql, [
+        var n = await db.Database.ExecuteSqlRawAsync(sql, [
             Arr("m", NpgsqlDbType.Uuid, list.Select(x => x.MeasurementId)),
             Arr("p", NpgsqlDbType.Uuid, list.Select(x => x.ProjectId)),
             Arr("s", NpgsqlDbType.Text, list.Select(x => x.Source)),
@@ -42,5 +42,10 @@ public static class LatestValueWriter
             Arr("a", NpgsqlDbType.TimestampTz, list.Select(x => x.MeasuredAt.ToUniversalTime())),
             Arr("n", NpgsqlDbType.TimestampTz, list.Select(_ => now.ToUniversalTime())),
         ], ct);
+        // Kiến trúc R01 tầng ④: báo trang web đang mở của các dự án liên quan (SSE) – "có số mới"
+        if (n > 0)
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_notify('aito_value', x::text) FROM unnest(@p) AS x",
+                [Arr("p", NpgsqlDbType.Uuid, list.Select(x => x.ProjectId).Distinct())], ct);
+        return n;
     }
 }

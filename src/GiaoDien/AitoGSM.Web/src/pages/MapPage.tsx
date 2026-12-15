@@ -19,6 +19,7 @@ import { camApi, type Cam } from '../camera'
 import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, NearbyBlock, NO_VALUE_COLOR, RecsPanel, SnapshotReadings, useAD, ValueLegend,
   type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
 import { DARK, LIGHT, pal } from '../palette'
+import { useLive } from '../live'
 
 /**
  * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
@@ -384,6 +385,8 @@ export function MapPage({ me }: { me: Me }) {
       return r
     } catch (e) { setError(e) }
   }, [project, show])
+  // Kiến trúc R01 tầng ④: có số mới / cảnh báo đổi → tải lại lớp điểm (màu, giá trị) ngay, không chờ F5
+  useLive(project, () => { void loadFeatures() })
 
   const fitAll = useCallback((features: Feature[]) => {
     const map = mapRef.current
@@ -991,6 +994,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
     get<PointMap>(`/api/v1/projects/${project.projectId}/map/points/${pid}`).then(setData, setError)
     get<DepthView>(`/api/v1/projects/${project.projectId}/map/points/${pid}/depth`).then(setDepth, setError)
   }, [project.projectId, pid])
+  useLive(project.projectId, () => { get<PointMap>(`/api/v1/projects/${project.projectId}/map/points/${pid}`).then(setData, () => { /* giữ số cũ */ }) })
   const s = data?.status
   return (
     <>

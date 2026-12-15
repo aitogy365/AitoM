@@ -18,7 +18,7 @@ public sealed class AlarmWorker(IServiceScopeFactory scopes, Events.EventBell be
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var n = await scope.ServiceProvider.GetRequiredService<AlarmService>().RunAsync(ct);
-                if (n > 0) log.LogInformation("Cảnh báo: {N} phiên đánh giá", n);
+                if (n > 0) { log.LogInformation("Cảnh báo: {N} phiên đánh giá", n); await bell.RingAsync(Events.EventBell.AlarmChanged, ct); }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested) { log.LogError(ex, "Cảnh báo: lỗi, thử lại lượt sau."); }
             if (await bell.WaitAsync(Events.EventBell.Alarm, Interval, ct)) await TimeSeries.RawPersistenceWorker.Pause(ct);

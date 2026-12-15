@@ -175,7 +175,7 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         await using (var db = fx.CreateDb()) await db.LatestValues.ExecuteDeleteAsync();
         await using (var db = fx.CreateDb())
         {
-            var n = await new LatestValueRebuild(db, _ch, TimeProvider.System).EnsureAsync(CancellationToken.None);
+            var n = await new LatestValueRebuild(db, _ch, TimeProvider.System).RebuildAsync(CancellationToken.None); // gọi thẳng: worker nền của máy chủ thử có thể ghi lại bảng ngay sau khi xóa
             Assert.True(n >= 1);
         }
         await using var db2 = fx.CreateDb();

@@ -111,17 +111,18 @@ public static class GatewayEndpoints
             if (!System.Text.RegularExpressions.Regex.IsMatch(station, "^[A-Za-z0-9_-]{1,32}$")) errors.Add("Mã trạm 1–32 ký tự chữ/số/-/_.");
             if (await db.Gateways.AnyAsync(x => x.Code == code, ct)) errors.Add($"Đã có gateway mã {code} (mã gateway duy nhất toàn hệ thống – gateway tự nhận diện bằng mã này).");
             var model = string.IsNullOrWhiteSpace(r.Model) ? "WECON-H-AG" : r.Model.Trim();
-            if (model is not ("WECON-H-AG" or UsrM300.Model)) errors.Add("Loại gateway: WECON-H-AG hoặc USR-M300.");
+            if (model is not ("WECON-H-AG" or UsrM300.Model or UsrM100.Model)) errors.Add("Loại gateway: USR-M100, USR-M300 hoặc WECON-H-AG.");
             var m300 = model == UsrM300.Model;
+            var m100 = model == UsrM100.Model; // khôi phục 15/12/2026: máy chủ gửi lệnh ACE qua MQTT truyền trong suốt
             if (errors.Count > 0) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa thêm được gateway.", errors);
             var scope = (await http.ScopeAsync())!;
             // QĐ 25/11: không cấp mã kết nối. Danh tính máy (để ghi số liệu) không có khóa nào khớp; mật khẩu MQTT tự sinh nằm trong cấu hình.
-            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = m300 ? $"Gateway USR-M300 {code}" : $"Gateway WECON {code}",
+            var identity = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = projectId, DisplayName = m100 ? $"Gateway USR-M100 {code}" : m300 ? $"Gateway USR-M300 {code}" : $"Gateway WECON {code}",
                 SecretHash = Infrastructure.Setup.SensorSetupService.Unusable() };
             db.SourceIdentities.Add(identity);
             var mqttPassword = GatewayService.NewMqttPassword();
             // QĐ 26/11/2026: mật khẩu luôn xem được với AITOGY (AITOGY tự cài đặt) – lưu trong cấu hình
-            var config = m300 ? GatewayService.DefaultM300Config() : GatewayService.DefaultConfig();
+            var config = m100 ? GatewayService.DefaultM100Config() : m300 ? GatewayService.DefaultM300Config() : GatewayService.DefaultConfig();
             config[GatewayService.MqttPasswordKey] = mqttPassword;
             var gwy = new Infrastructure.Persistence.Gateway
             {
@@ -133,7 +134,8 @@ public static class GatewayEndpoints
             access.Audit(scope.AccountId.ToString(), "gateway.create", "gateway", gwy.GatewayId, projectId, new { code, name, station, model }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             var topicBase = GatewayService.TopicBase(project.Code, gwy);
-            var mqttNote = await mqtt.ProvisionAsync(GatewayService.MqttUser(gwy), mqttPassword, topicBase, ct);
+            var mqttNote = m100 ? await mqtt.ProvisionAsync(GatewayService.MqttUser(gwy), mqttPassword, GatewayService.M100Acls(topicBase), ct)
+                : await mqtt.ProvisionAsync(GatewayService.MqttUser(gwy), mqttPassword, topicBase, ct);
             return Results.Ok(new { gwy.GatewayId, model, mqttUser = GatewayService.MqttUser(gwy), mqttNote, mqttPassword,
                 config = await svc.BuildConfigAsync(gwy, ct) });
         });
@@ -147,7 +149,9 @@ public static class GatewayEndpoints
             if (x is null) return ApiProblem.NotFound(http);
             var project = await db.Projects.AsNoTracking().SingleAsync(z => z.ProjectId == projectId, ct);
             var pw = GatewayService.NewMqttPassword();
-            var note = await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.TopicBase(project.Code, x), ct);
+            var note = x.Model == UsrM100.Model
+                ? await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.M100Acls(GatewayService.TopicBase(project.Code, x)), ct)
+                : await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.TopicBase(project.Code, x), ct);
             if (note is not null) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", note, []);
             var cfg = JsonNode.Parse(x.Config.RootElement.GetRawText())!.AsObject();
             cfg[GatewayService.MqttPasswordKey] = pw; // lưu – luôn xem được (QĐ 26/11/2026)
@@ -173,7 +177,7 @@ public static class GatewayEndpoints
             if (r.AceGapMs is { } ag) { if (ag is < 500 or > 30_000) errors.Add("Thời gian im lặng kết thúc phản hồi ACE 0,5–30 giây."); else c["aceGapMs"] = ag; }
             // ACE ADL-200A: chu kỳ nhanh nhất 5 phút (chủ dự án 25/11)
             if (r.PollSeconds is { } pa && pa < AceAdl200a.MinPollSeconds
-                && (await svc.LoggersAsync(x, ct)).Any(l => l.ProfileCode == AceAdl200a.ProfileCode))
+                && (x.Model == UsrM100.Model || (await svc.LoggersAsync(x, ct)).Any(l => l.ProfileCode == AceAdl200a.ProfileCode)))
                 errors.Add("Gateway có ACE ADL-200A: chu kỳ đo ít nhất 5 phút.");
             if (r.Profiles is { } ps && c["profiles"] is JsonArray)
             {
@@ -192,7 +196,7 @@ public static class GatewayEndpoints
             access.Audit(http.User.AccountId().ToString(), "gateway.update", "gateway", x.GatewayId, projectId, new { old, config = c.ToJsonString(), x.Name, x.Status }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             var project = await db.Projects.AsNoTracking().SingleAsync(z => z.ProjectId == projectId, ct);
-            await mqtt.PublishConfigAsync(GatewayService.TopicBase(project.Code, x), await svc.BuildConfigAsync(x, ct), ct);
+            if (x.Model != UsrM100.Model) await mqtt.PublishConfigAsync(GatewayService.TopicBase(project.Code, x), await svc.BuildConfigAsync(x, ct), ct);
             return Results.Ok(new { x.ConfigVersion });
         });
 
@@ -247,7 +251,8 @@ public static class GatewayEndpoints
         Infrastructure.Persistence.Gateway? g;
         try { g = await svc.ByCodeAsync(code?.Trim(), ct); }
         catch (Exception ex) when (StoreFailures.IsUnavailable(ex)) { return (null, default, Results.Json(new { status = "RETRY" }, statusCode: 503)); }
-        if (g is null) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
+        // USR-M100 không dùng các endpoint này: số liệu do máy chủ tự hỏi qua MQTT
+        if (g is null || g.Model == UsrM100.Model) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
         return (g, payload, null);
     }
 

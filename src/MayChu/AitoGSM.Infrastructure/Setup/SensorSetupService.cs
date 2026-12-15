@@ -432,8 +432,11 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         // USR-M300 (QĐ 26/11/2026): 2 cổng nối tiếp – ACE ADL-200A và Seneca Z-8AI (Node-RED trên M300 hỏi theo cấu hình này)
         var m300 = g?.Model == Domain.Gateway.UsrM300.Model;
         if (m300 && !ace && d.ProfileCode != "SENECA_Z8AI_R02") errors.Add("USR-M300 đọc ACE ADL-200A và Seneca Z-8AI.");
-        if (m300 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
-            errors.Add(m300 ? "Cổng của USR-M300: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
+        // USR-M100 (khôi phục 15/12/2026): 2 cổng nối tiếp, chỉ ACE ADL-200A – máy chủ gửi lệnh MEA qua MQTT truyền trong suốt
+        var m100 = g?.Model == Domain.Gateway.UsrM100.Model;
+        if (m100 && !ace) errors.Add("USR-M100 chỉ dùng cho ACE ADL-200A.");
+        if (m300 || m100 ? c.Port is not ("COM1" or "COM2") : c.Port is not ("COM1" or "COM2" or "COM3"))
+            errors.Add(m100 ? "Cổng của USR-M100: COM1 hoặc COM2." : m300 ? "Cổng của USR-M300: COM1 hoặc COM2." : "Cổng RS485 của gateway: COM1, COM2 hoặc COM3.");
         if (ace ? c.SlaveId is not (>= 1 and <= AceAdl200a.MaxLogger) : c.SlaveId is not (>= 1 and <= 247))
             errors.Add(ace ? "ID logger ADL-200A 1–7 (đặt bằng công tắc DIP 3–5)." : "Địa chỉ slave 1–247.");
         if (c.BaudRate is not (1200 or 2400 or 4800 or 9600 or 19200 or 38400 or 57600 or 115200)) errors.Add("Baud rate không hợp lệ.");

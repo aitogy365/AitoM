@@ -1,0 +1,316 @@
+using AitoGSM.Contracts.Devices;
+using System.Collections.Concurrent;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AitoGSM.Domain.Gateway;
+using AitoGSM.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace AitoGSM.Infrastructure.Gateway;
+
+/// <summary>
+/// Phiên trao đổi byte thô qua USR-M100 (truyền trong suốt): mỗi cổng (chủ đề up) một hàng đợi – hỏi TUẦN TỰ trên một đường RS-485.
+/// Byte về khi không có lệnh đang chờ = "không yêu cầu" (đếm, không đưa vào số liệu).
+/// </summary>
+public sealed class M100Session(Func<string, byte[], CancellationToken, Task> send)
+{
+    private sealed class PortState
+    {
+        public readonly UsrM100.LineAssembler Buf = new();
+        public readonly SemaphoreSlim Lock = new(1, 1);
+        public readonly object Sync = new();
+        public long LastTicks;
+        public bool Active;
+        public long Unsolicited;
+    }
+
+    private readonly ConcurrentDictionary<string, PortState> _ports = new();
+    private PortState Port(string upTopic) => _ports.GetOrAdd(upTopic, _ => new PortState());
+
+    public void Receive(string upTopic, byte[] data)
+    {
+        var p = Port(upTopic);
+        lock (p.Sync)
+        {
+            if (!p.Active) { p.Unsolicited += data.Length; return; }
+            p.Buf.Add(data);
+            p.LastTicks = Environment.TickCount64;
+        }
+    }
+
+    public long Unsolicited(string upTopic) { var p = Port(upTopic); lock (p.Sync) return p.Unsolicited; }
+
+    /// <summary>
+    /// Gửi lệnh rồi gom phản hồi: dừng khi đã có dữ liệu và im lặng ≥ <paramref name="gapMs"/>, khi có NAK, hoặc hết <paramref name="timeoutMs"/>.
+    /// </summary>
+    public async Task<(IReadOnlyList<string> Lines, int Ms, int Bytes)> ExchangeAsync(string upTopic, string downTopic, string command, int timeoutMs, int gapMs,
+        CancellationToken ct)
+    {
+        var p = Port(upTopic);
+        await p.Lock.WaitAsync(ct);
+        try
+        {
+            lock (p.Sync) { p.Buf.Clear(); p.Active = true; p.LastTicks = 0; }
+            var start = Environment.TickCount64;
+            await send(downTopic, Encoding.ASCII.GetBytes(command), ct);
+            while (true)
+            {
+                await Task.Delay(50, ct);
+                var now = Environment.TickCount64;
+                lock (p.Sync)
+                    if ((p.Buf.Bytes > 0 && now - p.LastTicks >= gapMs) || p.Buf.HasNak || now - start >= timeoutMs)
+                        return (p.Buf.Lines(), (int)(now - start), p.Buf.Bytes);
+            }
+        }
+        finally
+        {
+            lock (p.Sync) p.Active = false;
+            p.Lock.Release();
+        }
+    }
+}
+
+/// <summary>
+/// Bộ hỏi USR-M100 phía MÁY CHỦ (QĐ chủ dự án 26/11/2026 – không có quyền Lua trên WECON): đến đúng mốc chu kỳ (giờ dự án) hỏi các cổng SONG SONG,
+/// trên mỗi cổng hỏi lần lượt từng ADL-200A bằng MEA (hỏi lại 1 lần khi không trả lời / NAK nếu còn thời gian); dựng bản tin đúng schema gateway và đưa vào
+/// GatewayService – cùng chống trùng (messageId theo mốc), ánh xạ kênh, lõi tính, cảnh báo. Mỗi ngày đọc giờ logger (GDD/GTT) và chỉnh khi lệch &gt; 2 s
+/// (SDD/STT + SVE – QĐ 25/11 mở lệnh chỉnh giờ có kiểm soát; ghi sự kiện cũ/mới/phản hồi). Không lấy bù LSD ở đợt này.
+/// </summary>
+public sealed class UsrM100Poller : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopes;
+    private readonly IGatewayMqtt _mqtt;
+    private readonly TimeProvider _clock;
+    private readonly ILogger<UsrM100Poller> _log;
+    private readonly M100Session _session;
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _lastData = new(), _will = new();
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _clockOk = new(), _clockTried = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _ingestLock = new();
+
+    public UsrM100Poller(IServiceScopeFactory scopes, IGatewayMqtt mqtt, TimeProvider clock, ILogger<UsrM100Poller> log)
+    {
+        (_scopes, _mqtt, _clock, _log) = (scopes, mqtt, clock, log);
+        _session = new M100Session((topic, data, ct) => _mqtt.PublishRawAsync(topic, data, ct));
+        _mqtt.OnRaw(OnRawAsync);
+    }
+
+    /// <summary>Đồng bộ giờ tối đa 1 lần/ngày mỗi logger; đọc giờ hỏng → thử lại sau 1 giờ.</summary>
+    public static readonly TimeSpan ClockEvery = TimeSpan.FromHours(24), ClockRetry = TimeSpan.FromHours(1);
+    private const int ClockTimeoutMs = 10_000, ClockGapMs = 1_000;
+
+    private static string BaseOf(string topic) => string.Join('/', topic.Split('/').Take(5));
+
+    private async Task OnRawAsync(string topic, byte[] body)
+    {
+        var now = _clock.GetUtcNow();
+        if (topic.EndsWith("/will", StringComparison.Ordinal))
+        {
+            var parts = topic.Split('/');
+            _will[BaseOf(topic)] = now;
+            await using var scope = _scopes.CreateAsyncScope();
+            var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+            var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
+            if (g is null || g.Model != UsrM100.Model) return;
+            await svc.NoteAsync(g, "GATEWAY_OFFLINE", null, new { note = "USR-M100 mất kết nối MQTT (will)", payload = Encoding.ASCII.GetString(body.AsSpan(0, Math.Min(body.Length, 100))) },
+                new JsonObject { ["usr.gateway.will"] = new JsonObject { ["at"] = now.ToString("O"), ["state"] = "OFFLINE" } }, CancellationToken.None);
+            return;
+        }
+        _lastData[BaseOf(topic)] = now;
+        _session.Receive(topic, body);
+    }
+
+    private bool Offline(string topicBase) => _will.TryGetValue(topicBase, out var w) && (!_lastData.TryGetValue(topicBase, out var d) || w > d);
+
+    // ======================================================================= lịch đo đúng mốc
+    private sealed record Plan(Guid GatewayId, int PollSeconds, TimeZoneInfo Zone);
+
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        var next = new Dictionary<Guid, (DateTime Mark, int Poll)>();
+        var running = new Dictionary<Guid, Task>();
+        List<Plan> plans = [];
+        var refreshAt = DateTimeOffset.MinValue;
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                var now = _clock.GetUtcNow();
+                if (now >= refreshAt) { plans = await PlansAsync(ct); refreshAt = now.AddSeconds(30); }
+                foreach (var p in plans)
+                {
+                    if (!next.TryGetValue(p.GatewayId, out var n) || n.Poll != p.PollSeconds)
+                    {
+                        next[p.GatewayId] = (UsrM100.NextMark(now.UtcDateTime, p.PollSeconds, p.Zone), p.PollSeconds);
+                        continue;
+                    }
+                    if (now.UtcDateTime < n.Mark) continue;
+                    next[p.GatewayId] = (UsrM100.NextMark(now.UtcDateTime, p.PollSeconds, p.Zone), p.PollSeconds);
+                    if (running.TryGetValue(p.GatewayId, out var t) && !t.IsCompleted)
+                    {
+                        _log.LogWarning("USR-M100 {Gateway}: chu kỳ trước chưa xong – bỏ mốc {Mark:O}", p.GatewayId, n.Mark);
+                        await NoteByIdAsync(p.GatewayId, "CYCLE_OVERRUN", new { mark = n.Mark, note = "Chu kỳ trước chưa hỏi xong – bỏ qua mốc này (tăng chu kỳ hoặc giảm thời gian chờ)" }, ct);
+                        continue;
+                    }
+                    var mark = n.Mark;
+                    running[p.GatewayId] = Task.Run(async () =>
+                    {
+                        try { await RunCycleAsync(p.GatewayId, mark, ct); }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+                        catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi chu kỳ {Mark:O}", p.GatewayId, mark); }
+                    }, ct);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { _log.LogWarning(ex, "USR-M100: lỗi lập lịch – thử lại"); refreshAt = DateTimeOffset.MinValue; }
+            try { await Task.Delay(500, ct); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    private async Task<List<Plan>> PlansAsync(CancellationToken ct)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var rows = await (from g in db.Gateways.AsNoTracking() join pr in db.Projects.AsNoTracking() on g.ProjectId equals pr.ProjectId
+                          where g.Model == UsrM100.Model && g.Status == "active" && g.DeletedAt == null
+                          select new { g.GatewayId, g.Config, pr.Timezone }).ToListAsync(ct);
+        return [.. rows.Select(r => new Plan(r.GatewayId, Math.Max(AceAdl200a.MinPollSeconds, GatewayService.Int(r.Config.RootElement, "pollSeconds") ?? AceAdl200a.MinPollSeconds),
+            TimeZoneInfo.TryFindSystemTimeZoneById(r.Timezone, out var z) ? z : TimeZoneInfo.Utc))];
+    }
+
+    private async Task NoteByIdAsync(Guid gatewayId, string code, object detail, CancellationToken ct)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var g = await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gatewayId, ct);
+        if (g is not null) await scope.ServiceProvider.GetRequiredService<GatewayService>().NoteAsync(g, code, null, detail, null, ct);
+    }
+
+    // ======================================================================= một chu kỳ
+    private sealed record Target(string Serial, string Port, int Logger);
+
+    /// <summary>Hỏi mọi ADL-200A của gateway cho MỘT mốc (public để kiểm thử).</summary>
+    public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    {
+        string projectCode, topicBase; Persistence.Gateway g; TimeZoneInfo zone; List<Target> targets;
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+            g = await db.Gateways.AsNoTracking().SingleAsync(x => x.GatewayId == gatewayId, ct);
+            var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == g.ProjectId, ct);
+            projectCode = project.Code;
+            zone = TimeZoneInfo.TryFindSystemTimeZoneById(project.Timezone, out var z) ? z : TimeZoneInfo.Utc;
+            topicBase = GatewayService.TopicBase(project.Code, g);
+            targets = [.. (await svc.LoggersAsync(g, ct)).Where(l => l.ProfileCode == AceAdl200a.ProfileCode)
+                .Select(l => new Target(l.SerialNumber, GatewayService.Str(l.ConnectionConfig!.RootElement, "port") ?? "COM1", GatewayService.Int(l.ConnectionConfig!.RootElement, "slaveId") ?? 1))
+                .Where(t => UsrM100.Ports.Contains(t.Port))];
+        }
+        if (targets.Count == 0) return;
+        if (!_mqtt.Connected)
+        {
+            await NoteByIdAsync(gatewayId, "SERVER_MQTT_DOWN", new { mark = markUtc, note = "Máy chủ chưa nối môi giới MQTT – không hỏi được USR-M100" }, ct);
+            return;
+        }
+        var c = g.Config.RootElement;
+        var poll = Math.Max(AceAdl200a.MinPollSeconds, GatewayService.Int(c, "pollSeconds") ?? AceAdl200a.MinPollSeconds);
+        var timeout = GatewayService.Int(c, "aceMeasureTimeoutMs") ?? GatewayService.AceMeasureTimeoutDefault;
+        var gap = GatewayService.Int(c, "aceGapMs") ?? GatewayService.AceGapDefault;
+        var startUtc = _clock.GetUtcNow().UtcDateTime;
+        var deadline = (markUtc > startUtc ? markUtc : startUtc).AddSeconds(poll - 10); // bắt đầu muộn (khởi động lại…) vẫn đủ thời gian hỏi lại
+        await Task.WhenAll(targets.GroupBy(t => t.Port).Select(grp => PortAsync(g, projectCode, topicBase, zone, grp.Key, [.. grp.OrderBy(t => t.Logger)],
+            markUtc, poll, timeout, gap, deadline, ct)));
+    }
+
+    private async Task PortAsync(Persistence.Gateway g, string projectCode, string topicBase, TimeZoneInfo zone, string port, List<Target> list, DateTime markUtc, int poll,
+        int timeout, int gap, DateTime deadline, CancellationToken ct)
+    {
+        var up = UsrM100.UpTopic(topicBase, port); var down = UsrM100.DownTopic(topicBase, port);
+        var silentPort = false;
+        foreach (var t in list)
+        {
+            IReadOnlyList<string> lines = []; var ms = 0; string? error = null;
+            if (silentPort && Offline(topicBase)) error = "GATEWAY_OFFLINE";
+            else
+            {
+                await ClockAsync(g, zone, up, down, t, ct);
+                var bytes = 0;
+                for (var attempt = 0; attempt <= UsrM100.Retries; attempt++)
+                {
+                    if (attempt > 0 && _clock.GetUtcNow().UtcDateTime.AddMilliseconds(timeout) > deadline) break;
+                    var ex = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger), timeout, gap, ct);
+                    (lines, ms) = (ex.Lines, ex.Ms); bytes += ex.Bytes;
+                    var parsed = AceAdl200a.Parse(lines, t.Logger);
+                    if (parsed.Readings.Count > 0 && parsed.Nak is null) break;
+                }
+                if (lines.Count == 0) error = "TIMEOUT";
+                if (bytes == 0) silentPort = true;
+            }
+            var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error);
+            await IngestAsync(g.GatewayId, payload, ct);
+        }
+    }
+
+    private async Task IngestAsync(Guid gatewayId, JsonObject payload, CancellationToken ct)
+    {
+        var l = _ingestLock.GetOrAdd(gatewayId, _ => new SemaphoreSlim(1, 1)); // một gateway – một dòng ghi sức khỏe tại một thời điểm
+        await l.WaitAsync(ct);
+        try
+        {
+            await using var scope = _scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var g = await db.Gateways.SingleAsync(x => x.GatewayId == gatewayId, ct);
+            var r = await scope.ServiceProvider.GetRequiredService<GatewayService>().ProcessTelemetryAsync(g, JsonSerializer.SerializeToElement(payload), "MQTT", ct);
+            if (r.Kind is not (GatewayResultKind.Accepted or GatewayResultKind.Duplicate))
+                _log.LogWarning("USR-M100 {Gateway}: bản tin {Kind} {Errors}", g.Code, r.Kind, string.Join("; ", r.Errors));
+        }
+        finally { l.Release(); }
+    }
+
+    // ======================================================================= đồng bộ giờ ADL-200A
+    private async Task ClockAsync(Persistence.Gateway g, TimeZoneInfo zone, string up, string down, Target t, CancellationToken ct)
+    {
+        var key = $"{g.GatewayId:N}|{t.Port}|{t.Logger}";
+        var now = _clock.GetUtcNow();
+        if (_clockOk.TryGetValue(key, out var ok) && now - ok < ClockEvery) return;
+        if (_clockTried.TryGetValue(key, out var tried) && now - tried < ClockRetry) return;
+        _clockTried[key] = now;
+        var gdd = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "GDD"), ClockTimeoutMs, ClockGapMs, ct);
+        var gtt = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "GTT"), ClockTimeoutMs, ClockGapMs, ct);
+        var serverLocal = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
+        var dev = UsrM100.DeviceClock([.. gdd.Lines, .. gtt.Lines]);
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+        var gw = await db.Gateways.SingleAsync(x => x.GatewayId == g.GatewayId, ct);
+        if (dev is not { } d)
+        {
+            await svc.NoteAsync(gw, "ACE_CLOCK_READ_FAILED", t.Serial, new { t.Port, logger = t.Logger, lines = gdd.Lines.Concat(gtt.Lines).Take(5) }, null, ct);
+            return;
+        }
+        var skew = Math.Round((d - serverLocal).TotalSeconds, 1);
+        var clockNode = new JsonObject { ["deviceTime"] = d.ToString("yyyy-MM-ddTHH:mm:ss"), ["serverTime"] = serverLocal.ToString("yyyy-MM-ddTHH:mm:ss"),
+            ["skewSeconds"] = skew, ["checkedAt"] = _clock.GetUtcNow().ToString("O") };
+        if (Math.Abs(skew) > UsrM100.ClockSyncThresholdSeconds)
+        {
+            var local = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
+            var sdd = await _session.ExchangeAsync(up, down, UsrM100.SetDate(t.Logger, local), ClockTimeoutMs, ClockGapMs, ct);
+            var local2 = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
+            var stt = await _session.ExchangeAsync(up, down, UsrM100.SetTime(t.Logger, local2), ClockTimeoutMs, ClockGapMs, ct);
+            // Tài liệu ACE: "Always save the parameters after setting the time and date" → SVE
+            var sve = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "SVE"), ClockTimeoutMs, ClockGapMs, ct);
+            var acks = new { date = UsrM100.IsAck(sdd.Lines, t.Logger), time = UsrM100.IsAck(stt.Lines, t.Logger), save = UsrM100.IsAck(sve.Lines, t.Logger) };
+            clockNode["set"] = new JsonObject { ["old"] = d.ToString("yyyy-MM-ddTHH:mm:ss"), ["new"] = local2.ToString("yyyy-MM-ddTHH:mm:ss"),
+                ["ackDate"] = acks.date, ["ackTime"] = acks.time, ["ackSave"] = acks.save };
+            await svc.NoteAsync(gw, "ACE_CLOCK_SET", t.Serial, new { t.Port, logger = t.Logger, by = "server", old = d, @new = local2, skewSeconds = skew, acks },
+                new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+            if (acks.date && acks.time) _clockOk[key] = _clock.GetUtcNow();
+            return;
+        }
+        await svc.NoteAsync(gw, "ACE_CLOCK_OK", t.Serial, new { t.Port, logger = t.Logger, skewSeconds = skew }, new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+        _clockOk[key] = _clock.GetUtcNow();
+    }
+}

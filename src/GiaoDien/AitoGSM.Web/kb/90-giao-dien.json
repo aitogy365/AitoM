@@ -2223,6 +2223,35 @@
    ]
   },
   {
+   "id": "ui-bo-truyen-tin-usr-m100-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Bộ truyền tin USR-M100",
+    "en": "USR-M100 transmitter"
+   },
+   "keys": [
+    "Bộ truyền tin USR-M100",
+    "USR-M100 transmitter"
+   ],
+   "answer": {
+    "vi": "«Bộ truyền tin USR-M100» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"USR-M100 transmitter\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Bộ truyền tin USR-M100",
+     "say": {
+      "vi": "Đây là «Bộ truyền tin USR-M100» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"USR-M100 transmitter\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-ethernet-4g-rs-485-cong-com1-com2-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2948,6 +2977,35 @@
    ]
   },
   {
+   "id": "ui-them-usr-m100-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "+ Thêm USR-M100",
+    "en": "+ Add USR-M100"
+   },
+   "keys": [
+    "+ Thêm USR-M100",
+    "+ Add USR-M100"
+   ],
+   "answer": {
+    "vi": "«+ Thêm USR-M100» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"+ Add USR-M100\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "+ Thêm USR-M100",
+     "say": {
+      "vi": "Đây là «+ Thêm USR-M100» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"+ Add USR-M100\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-them-usr-m300-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -3001,6 +3059,35 @@
      "say": {
       "vi": "Đây là «Nối datalogger vào gateway» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Connect the datalogger to the gateway\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-usr-m100-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chọn USR-M100",
+    "en": "Choose USR-M100…"
+   },
+   "keys": [
+    "Chọn USR-M100",
+    "Choose USR-M100…"
+   ],
+   "answer": {
+    "vi": "«Chọn USR-M100» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Choose USR-M100…\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chọn USR-M100",
+     "say": {
+      "vi": "Đây là «Chọn USR-M100» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Choose USR-M100…\" (Settings › Project setup)."
      }
     }
    ]
@@ -38115,6 +38202,10 @@
      "en": "as printed on the label – leave blank to add later"
     },
     {
+     "vi": "4G · MQTT · máy chủ hỏi ADL-200A qua COM1/COM2",
+     "en": "4G · MQTT · server polls ADL-200A on COM1/COM2"
+    },
+    {
      "vi": "PC tại công trường đọc trực tiếp cổng COM",
      "en": "The site PC reads the COM port directly"
     },
@@ -38147,8 +38238,16 @@
      "en": "The machine runs collector … – install version 1.1.0 or later so it also reads this project (… keeps running)."
     },
     {
+     "vi": "Cấp mật khẩu MQTT mới cho …? Mật khẩu cũ hết hiệu lực ngay; phải nhập mật khẩu mới vào trang cấu hình của USR-M100.",
+     "en": "Issue a new MQTT password for …? The old one stops working immediately; enter the new password in the USR-M100 web configuration."
+    },
+    {
      "vi": "Cấp mật khẩu MQTT mới cho …? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.",
      "en": "Issue a new MQTT password for …? The old one stops working immediately; the USR-M300 fetches the new one over HTTPS within 10 minutes."
+    },
+    {
+     "vi": "Cài trên M100: bấm «Thông số cài đặt» rồi nhập đúng các ô vào trang cấu hình của M100 (MQTT TLS, tài khoản, topic từng cổng, truyền trong suốt). Gateway mới: Lưu dự án trước để có tài khoản MQTT.",
+     "en": "On the M100: click “Settings” and enter each field into the M100 web configuration (MQTT TLS, account, per-port topics, transparent mode). New gateway: save the project first to get its MQTT account."
     },
     {
      "vi": "Cài trên M300: bật chế độ Node-RED, Import tệp chương trình đã tải, kéo các nút serial của M300 vào theo ghi chú trong chương trình, rồi Deploy. Gateway mới: Lưu dự án trước, sau đó mới tải được chương trình.",

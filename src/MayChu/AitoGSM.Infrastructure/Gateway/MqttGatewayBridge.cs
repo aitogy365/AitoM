@@ -22,6 +22,14 @@ public interface IGatewayMqtt
     Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct);
     /// <summary>Gửi cấu hình (giữ lại – retained) xuống gateway: website điều khiển chu kỳ đo/gửi, thiết bị, đường truyền.</summary>
     Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct);
+    /// <summary>Tạo/cập nhật tài khoản MQTT với danh sách quyền chủ đề riêng (USR-M100: 2 cổng up/down + will).</summary>
+    Task<string?> ProvisionAsync(string username, string password, JsonArray acls, CancellationToken ct);
+    /// <summary>Đang nối môi giới MQTT (USR-M100: máy chủ chỉ hỏi được khi đang nối).</summary>
+    bool Connected { get; }
+    /// <summary>Gửi byte thô (truyền trong suốt) – USR-M100 đẩy nguyên văn ra RS-485 của cổng.</summary>
+    Task PublishRawAsync(string topic, byte[] payload, CancellationToken ct);
+    /// <summary>Nhận byte thô từ chủ đề .../comN/up và .../will (USR-M100).</summary>
+    void OnRaw(Func<string, byte[], Task> handler);
 }
 
 public sealed class NoGatewayMqtt : IGatewayMqtt
@@ -29,6 +37,10 @@ public sealed class NoGatewayMqtt : IGatewayMqtt
     public bool Enabled => false;
     public Task<string?> ProvisionAsync(string username, string password, string topicBase, CancellationToken ct) => Task.FromResult<string?>("MQTT chưa bật trên máy chủ – gateway dùng HTTPS (P3/P4).");
     public Task PublishConfigAsync(string topicBase, JsonObject config, CancellationToken ct) => Task.CompletedTask;
+    public Task<string?> ProvisionAsync(string username, string password, JsonArray acls, CancellationToken ct) => Task.FromResult<string?>("MQTT chưa bật trên máy chủ – USR-M100 cần MQTT.");
+    public bool Connected => false;
+    public Task PublishRawAsync(string topic, byte[] payload, CancellationToken ct) => Task.CompletedTask;
+    public void OnRaw(Func<string, byte[], Task> handler) { }
 }
 
 /// <summary>
@@ -43,6 +55,16 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
     private IMqttClient? _client;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonElement>> _pending = new();
     private const string DynSec = "$CONTROL/dynamic-security/v1";
+    private Func<string, byte[], Task>? _raw;
+    public bool Connected => _client is { IsConnected: true };
+    public void OnRaw(Func<string, byte[], Task> handler) => _raw = handler;
+
+    public async Task PublishRawAsync(string topic, byte[] payload, CancellationToken ct)
+    {
+        if (_client is not { IsConnected: true }) throw new InvalidOperationException("Máy chủ chưa nối môi giới MQTT");
+        await _client.PublishAsync(new MqttApplicationMessageBuilder().WithTopic(topic).WithPayload(payload)
+            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).WithRetainFlag(false).Build(), ct);
+    }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -60,6 +82,9 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                     .WithTopicFilter("aitomonitoring/v1/+/+/+/telemetry", MqttQualityOfServiceLevel.AtLeastOnce)
                     .WithTopicFilter("aitomonitoring/v1/+/+/+/heartbeat", MqttQualityOfServiceLevel.AtLeastOnce)
                     .WithTopicFilter("aitomonitoring/v1/+/+/+/status", MqttQualityOfServiceLevel.AtLeastOnce)
+                    // USR-M100 (QĐ 26/11, khôi phục 15/12/2026): byte thô từ RS-485 của từng cổng + bản tin "will" khi M100 mất kết nối
+                    .WithTopicFilter("aitomonitoring/v1/+/+/+/+/up", MqttQualityOfServiceLevel.AtLeastOnce)
+                    .WithTopicFilter("aitomonitoring/v1/+/+/+/will", MqttQualityOfServiceLevel.AtLeastOnce)
                     .WithTopicFilter($"{DynSec}/response", MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
                 log.LogInformation("MQTT gateway: đã kết nối {Host}:{Port}", host, port);
                 await PublishAllConfigsAsync(ct);
@@ -87,6 +112,12 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             return;
         }
         var parts = topic.Split('/');
+        if ((parts.Length == 7 && parts[6] == "up") || (parts.Length == 6 && parts[5] == "will"))
+        {
+            if (_raw is { } h)
+                try { await h(topic, body); } catch (Exception ex) { log.LogWarning(ex, "MQTT: lỗi xử lý byte thô {Topic}", topic); }
+            return;
+        }
         if (parts.Length != 6) return;
         try
         {
@@ -112,7 +143,7 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
         // Chỉ gateway còn dùng của dự án còn dùng (27/11/2026: dự án "001" vào Thùng rác, gateway WECON của nó vẫn "active" → SingleAsync ném lỗi
         // → cầu nối ngắt/kết nối lại mỗi 15 giây, MỌI gateway mất đường MQTT). Lỗi một gateway chỉ ghi log, không kéo đổ cả cầu nối.
-        foreach (var (g, code) in await ActiveGatewaysAsync(db, ct))
+        foreach (var (g, code) in (await ActiveGatewaysAsync(db, ct)).Where(x => x.Gateway.Model != AitoGSM.Domain.Gateway.UsrM100.Model)) // M100 truyền trong suốt – không nhận cấu hình JSON
             try { await PublishConfigAsync(GatewayService.TopicBase(code, g), await svc.BuildConfigAsync(g, ct), ct); }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT gateway: không gửi được cấu hình cho {Gateway}", g.Code); }
     }
@@ -142,7 +173,7 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             new JsonObject { ["acltype"] = "subscribeLiteral", ["topic"] = $"{topicBase}/config", ["allow"] = true },
             new JsonObject { ["acltype"] = "publishClientReceive", ["topic"] = $"{topicBase}/config", ["allow"] = true }), ct);
 
-    private async Task<string?> ProvisionAsync(string username, string password, JsonArray acls, CancellationToken ct)
+    public async Task<string?> ProvisionAsync(string username, string password, JsonArray acls, CancellationToken ct)
     {
         if (_client is not { IsConnected: true }) return "Máy chủ chưa kết nối được Mosquitto – tài khoản MQTT sẽ cần tạo lại (cấp lại mật khẩu).";
         var role = username;

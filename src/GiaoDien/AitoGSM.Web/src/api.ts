@@ -256,7 +256,7 @@ export interface StoredSheetCheck { pointId: string; signalCode: string; method:
 export interface PlanSensorBody { pointId: string | null; name: string; serial: string | null; sensorType: string; quantity: string; unit: string; method: string
   rangeMin: number | null; rangeMax: number | null; lat: number | null; lon: number | null; elevation: number | null; signals: PlanSignalBody[]; transferParameter: string | null
   quantityTerm?: string | null }
-export interface PlanConnectionBody { kind: 'USR_M300' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
+export interface PlanConnectionBody { kind: 'USR_M300' | 'USR_M100' | 'COLLECTOR'; gatewayKey: string | null; port: string | null; slaveId: number | null; baudRate: number | null
   parity: string | null; stopBits: number | null; machineId: string | null
   /** Z-8AI qua Ethernet (Z-KEY / bộ chuyển Modbus TCP): địa chỉ + cổng TCP. */
   host?: string | null; tcpPort?: number | null
@@ -277,7 +277,7 @@ export interface PlanBody {
     effectiveFrom?: string | null }
   transfer: { agency: string; protocol: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string | null; port: number | null
     remotePath: string | null; url: string | null; authMode: string | null; username: string | null; secret: string | null; emailTo: string | null; separator: string | null } | null
-  gateways: { key: string; gatewayId: string | null; name: string }[]
+  gateways: { key: string; gatewayId: string | null; name: string; model?: string }[]
   dataloggers: { dataloggerId: string | null; profileCode: string; serial: string; connection: PlanConnectionBody | null; sensors: PlanSensorBody[] }[]
 }
 /** Tổng quan mọi dự án được xem (cột phải của Bản đồ – QĐ 26/11/2026). */

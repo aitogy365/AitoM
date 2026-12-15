@@ -27,7 +27,7 @@ ADL-200A (ID 1–7) ─RS-485─┴─ USR-M100 4G ══ MQTT TLS 1.2 (cổng 8
 
 ## 2. Trên trang web của USR-M100
 
-Nối máy tính vào cổng LAN của M100, mở `http://192.168.0.1`. Tài khoản mặc định `admin` / `admin` (§2.7); hãy đổi mật khẩu quản trị.
+Nối máy tính vào cổng mạng RJ45 của M100 bằng cáp mạng. IP mặc định của M100 là **`192.168.0.7`** (sổ tay §2.7 – 192.168.0.1 chỉ là gateway mạng): đặt IP tĩnh cho máy tính `192.168.0.10`, mặt nạ `255.255.255.0` (§2.8.3), rồi mở `http://192.168.0.7`. Tài khoản mặc định `admin` / `admin`; hãy đổi mật khẩu quản trị. Nguồn M100: 9–36 V DC (khuyến nghị 12 V / 1 A), đèn POW sáng, WORK nhấp nháy là đã khởi động.
 
 ### 2.1 Mạng 4G
 - Lắp SIM data (khuyến nghị gói ≥ 1 GB/tháng). Nhập APN của nhà mạng nếu thiết bị không tự nhận.
@@ -71,7 +71,12 @@ Bấm **Save & Apply** rồi khởi động lại M100 (§3: cấu hình có hi�
 ## 3. Đấu nối ADL-200A
 - Mỗi cổng là một đường RS-485 nối tiếp nhau: A nối A, B nối B, dùng cáp xoắn đôi có chống nhiễu.
 - Tối đa **7 logger mỗi đường**, tổng chiều dài dây ≤ 1 000 m (tài liệu ACE).
-- Trên logger: **DIP 2 = OFF** (chế độ RS-485), **bật DIP 1 (điện trở cuối) ở logger cuối dây**, ID theo DIP 3–5.
+- Trên logger: **DIP 2 = OFF** (chế độ RS-485), **bật DIP 1 (điện trở cuối 120 Ω) ở logger cuối dây**, ID theo DIP 3–5 (gạt xuống = ON):
+  ID1 = 3 ON·4 OFF·5 OFF · ID2 = OFF·ON·OFF · ID3 = ON·ON·OFF · ID4 = OFF·OFF·ON · ID5 = ON·OFF·ON · ID6 = OFF·ON·ON · ID7 = ON·ON·ON.
+- M100: dây A vào chân **A** (COM1 RS485 A), dây B vào chân **B** của cụm đầu nối 1; COM2 ở cụm đầu nối 2 (chân A, B). Nếu cổng RS-485 của logger
+  là loại 4 dây (TXD+, TXD−, RXD+, RXD−) thì nối tắt TXD+ với RXD+ (→ A) và TXD− với RXD− (→ B) như tài liệu ACE.
+- ADL-200A cấp nguồn 12 V DC qua giắc Ø5,5 × Ø2,5 mm, bật công tắc ON/OFF. Áp kế dây rung: 2 dây cuộn dây vào cổng **A, B** của kênh; 2 dây
+  nhiệt điện trở vào cổng **C, D** (màu dây theo phiếu ACE).
 - Nên lắp chống sét cho đường RS-485 và anten 4G.
 
 ## 4. Kiểm tra sau khi lắp

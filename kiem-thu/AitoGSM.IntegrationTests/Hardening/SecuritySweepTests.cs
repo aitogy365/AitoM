@@ -30,9 +30,9 @@ public sealed class SecuritySweepTests(PostgresFixture fx) : IClassFixture<Postg
     private AitoApiFactory? _api;
 
     /// <summary>Thao tác ghi mà khách hàng chỉ xem ĐƯỢC phép (tài khoản của chính mình / đánh dấu đã xem / xem trước báo cáo – NFR-SEC-01 "View + Download";
-/// mở / gia hạn / đóng phiên xem Camera của chính mình – AitoCamera R04, QĐ Q5).</summary>
+/// mở / gia hạn / đóng phiên xem Camera của chính mình – AitoCamera R04, QĐ Q5; kiểm tra định nghĩa hệ tọa độ – chỉ tính, không ghi gì).</summary>
     private static readonly Regex ViewerWriteAllowed = new(
-        @"^(POST|PUT|DELETE) /api/v1/(auth/.*|me(/.*)?|account/.*|mfa/.*|alarms/.*/read|alarms/read.*|projects/\{projectId\}/alarms/.*read.*|projects/\{projectId\}/reports/(preview|export).*|reports/.*/(preview|export).*|projects/\{projectId\}/cameras/\{cameraId\}/view-sessions|view-sessions/\{token\}(/keepalive)?)$",
+        @"^(POST|PUT|DELETE) /api/v1/(auth/.*|me(/.*)?|account/.*|mfa/.*|alarms/.*/read|alarms/read.*|projects/\{projectId\}/alarms/.*read.*|projects/\{projectId\}/reports/(preview|export).*|reports/.*/(preview|export).*|projects/\{projectId\}/cameras/\{cameraId\}/view-sessions|view-sessions/\{token\}(/keepalive)?|geoconvert/crs/validate)$",
         RegexOptions.CultureInvariant);
 
     public async Task InitializeAsync()
@@ -97,8 +97,11 @@ public sealed class SecuritySweepTests(PostgresFixture fx) : IClassFixture<Postg
     {
         var req = new HttpRequestMessage(new HttpMethod(r.Method), r.Url);
         if (r.Method != "GET") { req.Headers.Add(UserAuth.CsrfHeader, "1"); req.Content = new StringContent("{}", Encoding.UTF8, "application/json"); }
-        using var res = await c.SendAsync(req);
-        return ((int)res.StatusCode, await res.Content.ReadAsStringAsync());
+        // Luồng cập nhật trực tiếp (SSE – /stream) không bao giờ tự kết thúc: chỉ đọc tiêu đề, không chờ thân (trước 15/12/2026 CI treo 100 s rồi đỏ)
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var res = await c.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+        if (res.Content.Headers.ContentType?.MediaType == "text/event-stream") return ((int)res.StatusCode, "");
+        return ((int)res.StatusCode, await res.Content.ReadAsStringAsync(cts.Token));
     }
 
     [ClickHouseFact]

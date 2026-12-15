@@ -146,7 +146,9 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.StartsWith("CHUA-CO-", l.GetProperty("serial").GetString());
         var did = l.GetProperty("dataloggerId").GetGuid();
         var real = $"ADL{Guid.NewGuid():N}"[..12];
-        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { ProjectId = pid }, null, [], [adl with { DataloggerId = did, Serial = real }]))));
+        var pointId = l.GetProperty("sensors")[0].GetProperty("pointId").GetGuid(); // giao diện gửi lại mã điểm của cảm biến đã có
+        await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project with { ProjectId = pid }, null, [],
+            [adl with { DataloggerId = did, Serial = real, Sensors = [adl.Sensors[0] with { PointId = pointId }] }]))));
         Assert.Equal(real, Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("serial").GetString());
     }
 

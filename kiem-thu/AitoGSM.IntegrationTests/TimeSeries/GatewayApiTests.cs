@@ -265,7 +265,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
     {
         var a = await User(fx.Seed.Admin);
         var p = fx.Seed.Project;
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("M300X", "x", "ST05", "USR-M100")))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("M300X", "x", "ST05", "KHAC")))).StatusCode);
         var gw = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("M300A", "USR-M300 cụm A", "ST05", "USR-M300"))));
         var gwId = gw.GetProperty("gatewayId").GetGuid();
         Assert.Equal("USR-M300", gw.GetProperty("model").GetString());

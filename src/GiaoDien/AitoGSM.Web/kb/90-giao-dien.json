@@ -2571,6 +2571,35 @@
    ]
   },
   {
+   "id": "ui-mo-trang-ket-noi-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Mở trang Kết nối",
+    "en": "Open Connections"
+   },
+   "keys": [
+    "Mở trang Kết nối",
+    "Open Connections"
+   ],
+   "answer": {
+    "vi": "«Mở trang Kết nối» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Open Connections\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Mở trang Kết nối",
+     "say": {
+      "vi": "Đây là «Mở trang Kết nối» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Open Connections\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-may-thu-thap-pc-tai-cong-truong-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -38216,6 +38245,10 @@
     {
      "vi": "Chưa có datalogger – quay lại bước Datalogger.",
      "en": "No dataloggers – go back to the Datalogger step."
+    },
+    {
+     "vi": "Trạng thái thật của mọi gateway / máy thu thập, dò ADL-200A và «Đo ngay»: trang Kết nối.",
+     "en": "Live status of every gateway / collector, ADL-200A discovery and “Measure now”: Connections page."
     },
     {
      "vi": "Mở tệp trên PC công trường, bấm Yes: chương trình tự cài thành dịch vụ, tự chạy khi bật máy và tự hiện trong danh sách máy thu thập.",

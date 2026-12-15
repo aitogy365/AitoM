@@ -627,6 +627,8 @@ function StepTransport({ lib, loggers, setLoggers, gws, setGws, disc, machines, 
         {m === cur && <span className={'tag ' + (connReady(l) ? 'ok' : 'warn')}>{connReady(l) ? tx('Đang dùng · đã cài đặt') : tx('Đang dùng · cần cài đặt')}</span>}
       </button>)}</div>
     </fieldset> : <p className="muted">{l.conn.locked}</p>}
+    {/* Giai đoạn C (15/12/2026): trạng thái thật, dò ADL-200A, «Đo ngay» – ở trang Kết nối */}
+    <p className="hint">🔌 {tx('Trạng thái thật của mọi gateway / máy thu thập, dò ADL-200A và «Đo ngay»: trang Kết nối.')} <a className="button small" href="#/ket-noi">{tx('Mở trang Kết nối')}</a></p>
 
     {loggers.some(x => !isGw(x.conn.kind)) && <fieldset><legend><Ico name="fetch" />{tx('Máy thu thập (PC tại công trường)')}</legend>
       <div className="dl-download">

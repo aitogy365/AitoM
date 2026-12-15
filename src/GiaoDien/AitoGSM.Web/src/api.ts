@@ -336,6 +336,7 @@ export const api = {
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
   overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
   connectInfo: () => call<ConnectInfo>('GET', '/api/v1/connect/info'),
+  measureNow: (gatewayId: string) => call<{ started: boolean }>('POST', `/api/v1/connect/gateways/${gatewayId}/measure-now`),
   connectDevices: () => call<{ serverTimeUtc: string; devices: ConnectDevice[] }>('GET', '/api/v1/connect/devices'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),

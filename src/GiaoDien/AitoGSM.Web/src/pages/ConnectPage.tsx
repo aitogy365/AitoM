@@ -18,6 +18,7 @@ const T = {
     copy: 'Chép', copied: 'Đã chép', filter: 'Lọc', all: 'Tất cả', onlyOff: 'Chỉ thiết bị mất kết nối', none: 'Chưa có thiết bị truyền tin nào – thêm ở Cài đặt › Dự án › Truyền tin.',
     ago: (m: number) => m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`,
     sum: (on: number, n: number) => `${on}/${n} trực tuyến`,
+    now: 'Đo ngay', sent: 'Đã gửi lệnh đo – số Hz/°C hiện sau khoảng 1–2 phút (theo thời gian chờ đo của ADL-200A).',
   },
   en: {
     server: 'AitoGSM server', base: 'Web / API address', mqtt: 'MQTT (gateways)', topic: 'Topic root', api: 'Data intake endpoints', method: 'Method', path: 'Path', auth: 'Authentication',
@@ -26,6 +27,7 @@ const T = {
     copy: 'Copy', copied: 'Copied', filter: 'Filter', all: 'All', onlyOff: 'Offline devices only', none: 'No transmission device yet – add one in Setup › Project › Transmission.',
     ago: (m: number) => m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`,
     sum: (on: number, n: number) => `${on}/${n} online`,
+    now: 'Measure now', sent: 'Measure command sent – Hz/°C appear in about 1–2 minutes (ADL-200A measuring time).',
   },
 }
 
@@ -38,6 +40,7 @@ export function ConnectPage({ go }: { go: (route: string) => void }) {
   const [cfg, setCfg] = useState<{ title: string; text: string } | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const load = useCallback(async () => {
     try { const [a, b] = await Promise.all([api.connectInfo(), api.connectDevices()]); setInfo(a); setDev(b); setErr(null) } catch (e) { setErr((e as Error).message) }
   }, [])
@@ -56,6 +59,7 @@ export function ConnectPage({ go }: { go: (route: string) => void }) {
 
   return <div className="cn">
     {err && <div className="alert err">{err}</div>}
+    {note && <div className="alert ok" role="status">{note}</div>}
     {info && <section className="card">
       <h3>{L.server}</h3>
       <div className="cn-addr">
@@ -83,6 +87,8 @@ export function ConnectPage({ go }: { go: (route: string) => void }) {
           <td className="muted">{[d.network, d.transport].filter(Boolean).join(' · ') || '—'}</td>
           <td className="num">{d.dataloggers ?? '—'}</td>
           <td className="actions">
+            {d.kind === 'GATEWAY' && d.model === 'USR-M100' && <button type="button" className="small primary" onClick={async () => {
+              try { await api.measureNow(d.id); setNote(L.sent); setErr(null); window.setTimeout(() => void load(), 90000) } catch (e) { setErr((e as Error).message) } }}>⚡ {L.now}</button>}
             {d.kind === 'GATEWAY' && d.projectId && <button type="button" className="small" onClick={async () => {
               try { setCfg({ title: d.code, text: await api.gatewayConfigText(d.projectId!, d.id) }) } catch (e) { setErr((e as Error).message) } }}>{L.settings}</button>}
             {d.projectId && <button type="button" className="small" onClick={() => { saveProject(d.projectId!); go('cai-dat') }}>{L.setup}</button>}

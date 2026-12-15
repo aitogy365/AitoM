@@ -90,6 +90,21 @@ public sealed class UsrM100Poller : BackgroundService
     private readonly ConcurrentDictionary<string, DateTimeOffset> _lastData = new(), _will = new();
     private readonly ConcurrentDictionary<string, DateTimeOffset> _clockOk = new(), _clockTried = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _ingestLock = new();
+    /// <summary>Gateway đang được hỏi (chu kỳ định kỳ hoặc «Đo ngay») – không chồng hai lượt trên cùng đường RS-485.</summary>
+    private readonly ConcurrentDictionary<Guid, byte> _busy = new();
+
+    /// <summary>«Đo ngay» từ trang Kết nối (15/12/2026 – thử thiết bị thật không phải chờ mốc chu kỳ). false = gateway đang được hỏi.</summary>
+    public bool TryMeasureNow(Guid gatewayId)
+    {
+        if (_busy.ContainsKey(gatewayId)) return false;
+        var mark = DateTime.SpecifyKind(new DateTime(_clock.GetUtcNow().UtcDateTime.Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+        _ = Task.Run(async () =>
+        {
+            try { await RunCycleAsync(gatewayId, mark, CancellationToken.None); }
+            catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi đo ngay", gatewayId); }
+        });
+        return true;
+    }
 
     public UsrM100Poller(IServiceScopeFactory scopes, IGatewayMqtt mqtt, TimeProvider clock, ILogger<UsrM100Poller> log)
     {
@@ -194,6 +209,13 @@ public sealed class UsrM100Poller : BackgroundService
 
     /// <summary>Hỏi mọi ADL-200A của gateway cho MỘT mốc (public để kiểm thử).</summary>
     public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    {
+        if (!_busy.TryAdd(gatewayId, 0)) { _log.LogWarning("USR-M100 {Gateway}: đang hỏi – bỏ lượt {Mark:O}", gatewayId, markUtc); return; }
+        try { await CycleAsync(gatewayId, markUtc, ct); }
+        finally { _busy.TryRemove(gatewayId, out _); }
+    }
+
+    private async Task CycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
     {
         string projectCode, topicBase; Persistence.Gateway g; TimeZoneInfo zone; List<Target> targets;
         await using (var scope = _scopes.CreateAsyncScope())

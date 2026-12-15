@@ -57,7 +57,7 @@ public static class ConnectEndpoints
             return Results.Ok(new { serverTimeUtc = now, projects = rows });
         }).RequireAuthorization();
 
-        var g = app.MapGroup("/api/v1/connect").RequireAuthorization();
+        var g = app.MapGroup("/api/v1/connect").RequireAuthorization().RequireCsrfHeaderOnWrites();
         g.MapGet("/info", async (HttpContext http, GatewayService gw) =>
         {
             var scope = await http.ScopeAsync();
@@ -79,6 +79,19 @@ public static class ConnectEndpoints
                     new { name = "Giá trị hiện thời + luồng cập nhật trực tiếp (SSE)", method = "GET", path = "/api/v1/projects/{id}/latest · /stream", auth = "đăng nhập" },
                 },
             });
+        });
+
+        // «Đo ngay» cho USR-M100 (máy chủ hỏi): hỏi mọi ADL-200A của gateway ngay, không chờ mốc chu kỳ – phục vụ lắp đặt / thử thiết bị thật
+        g.MapPost("/gateways/{gatewayId:guid}/measure-now", async (HttpContext http, Guid gatewayId, AitoDbContext db, IServiceProvider sp, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
+            if (x is null) return ApiProblem.NotFound(http);
+            if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "«Đo ngay» dành cho USR-M100 (máy chủ hỏi). USR-M300 / WECON tự đo theo chu kỳ.");
+            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            return poller.TryMeasureNow(gatewayId) ? Results.Accepted(value: new { started = true })
+                : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
         });
 
         g.MapGet("/devices", async (HttpContext http, AitoDbContext db, GatewayService svc, TimeProvider clock, CancellationToken ct) =>

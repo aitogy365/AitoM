@@ -33,4 +33,18 @@ public sealed class ProjectEventHubTests
         Assert.Equal(0, hub.Count);
         Assert.True(r.Completion.IsCompleted);
     }
+
+    [Fact]
+    public void SubscribeMany_OnlyProjectsTheViewerCanRead()
+    {
+        var hub = new ProjectEventHub();
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+        var (_, r) = hub.Subscribe(p => p == a);
+        hub.Publish(new ProjectEvent("value", b));
+        Assert.False(r.TryRead(out _));
+        hub.Publish(new ProjectEvent("value", a));
+        Assert.True(r.TryRead(out var e) && e.ProjectId == a);
+        hub.Publish(new ProjectEvent("alarm", null)); // mọi dự án
+        Assert.True(r.TryRead(out var e2) && e2.Kind == "alarm");
+    }
 }

@@ -40,4 +40,19 @@ public sealed class ConnectApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.GetAsync("/api/v1/connect/info")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.GetAsync("/api/v1/connect/devices")).StatusCode);
     }
+
+    [PostgresFact]
+    public async Task LuongTongQuan_MoiDuAnDuocXem_SSE()
+    {
+        var viewer = await LoginAs(fx.Seed.Viewer);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var res = await viewer.GetAsync("/api/v1/stream", HttpCompletionOption.ResponseHeadersRead, cts.Token);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("text/event-stream", res.Content.Headers.ContentType?.MediaType);
+        using var reader = new StreamReader(await res.Content.ReadAsStreamAsync(cts.Token));
+        Assert.Equal("retry: 3000", await reader.ReadLineAsync(cts.Token));
+        Assert.Equal("event: hello", await reader.ReadLineAsync(cts.Token));
+        var anon = fx.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/v1/stream", HttpCompletionOption.ResponseHeadersRead)).StatusCode);
+    }
 }

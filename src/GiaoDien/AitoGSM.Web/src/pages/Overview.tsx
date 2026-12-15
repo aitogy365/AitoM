@@ -1,11 +1,14 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { api, type OverviewHealth, type OverviewSummary } from '../api'
 import { LangContext } from '../i18n'
+import { useLiveAll } from '../live'
 import { saveProject } from '../nav'
 
 /**
  * Tổng quan nhẹ – trang đầu (giai đoạn C, chủ dự án 15/12/2026: "website duyệt mượt mà"; trước đây trang đầu là Bản đồ 1,2 MB).
- * Chỉ đọc 2 API nhỏ (tổng hợp cảnh báo + sức khỏe từ bảng giá trị hiện thời) – mở trong khoảng 1 giây; tự làm mới 30 s khi tab đang mở.
+ * Chỉ đọc 2 API nhỏ (tổng hợp cảnh báo + sức khỏe từ bảng giá trị hiện thời) – mở trong khoảng 1 giây.
+ * Cập nhật TỨC THÌ (chủ dự án 15/12/2026): luồng sự kiện /api/v1/stream báo có số mới / cảnh báo đổi → tải lại; vòng 60 s giữ làm lưới an toàn
+ * (thiết bị mất kết nối không sinh sự kiện).
  * Mỗi dự án: cảm biến có số mới / đã cũ, lần đo cuối, cảnh báo đang mở, gateway / máy thu thập mất kết nối. Bấm → Bản đồ / Dữ liệu của dự án.
  * Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
@@ -36,12 +39,13 @@ export function Overview({ go }: { go: (route: string) => void }) {
   }, [])
   useEffect(() => {
     void load()
-    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30000)
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load() }, 60000)
     // tải trước Bản đồ ở nền khi trình duyệt rảnh – bấm sang Bản đồ là mở ngay
     const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 2500))
     idle(() => { void import('./MapPage') })
     return () => window.clearInterval(t)
   }, [load])
+  useLiveAll(() => { void load() })
 
   const now = h ? new Date(h.serverTimeUtc).getTime() : Date.now()
   const ago = (t: string | null) => t ? L.ago(Math.max(0, Math.round((now - new Date(t).getTime()) / 60000))) : L.never

@@ -8,7 +8,7 @@ import { AnomalyReview } from './AnomalyReview'
 import { SetupLibraryView } from './SetupLibraryView'
 import { TrashPage } from './TrashPage'
 import { AssistantAdmin } from './AssistantAdmin'
-import { CsvImport } from './CsvImport'
+import { DataImport } from './DataImport'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 // Tái cấu trúc 26/11/2026 (QĐ chủ dự án): thẻ "Dự án" là MỘT luồng thiết lập (Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu),
@@ -42,7 +42,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === '' && <ProjectSetup />}
       {cur === 'canh-bao' && <AlarmsPage key="a" admin go={go} status="ACTIVE" />}
       {cur === 'lich-su-canh-bao' && <AlarmsPage key="h" admin go={go} status="" />}
-      {cur === 'nhap-so-lieu' && <CsvImport />}
+      {cur === 'nhap-so-lieu' && <DataImport />}
       {cur === 'bao-tri' && <MaintenancePage />}
       {cur === 'thu-vien' && <SetupLibraryView />}
       {cur === 'bat-thuong' && <AnomalyReview />}

@@ -7,10 +7,19 @@ import { useEffect, useRef } from 'react'
  * Vòng tải lại định kỳ cũ của từng trang vẫn giữ làm lưới an toàn.
  */
 export function useLive(projectId: string | null | undefined, onChange: (kind: 'value' | 'alarm') => void, minGapMs = 1000) {
+  useLiveUrl(projectId ? `/api/v1/projects/${projectId}/stream` : null, onChange, minGapMs)
+}
+
+/** Tổng quan (15/12/2026): một luồng cho MỌI dự án người xem được đọc (/api/v1/stream). */
+export function useLiveAll(onChange: (kind: 'value' | 'alarm') => void, minGapMs = 1500) {
+  useLiveUrl('/api/v1/stream', onChange, minGapMs)
+}
+
+function useLiveUrl(url: string | null, onChange: (kind: 'value' | 'alarm') => void, minGapMs: number) {
   const cb = useRef(onChange)
   useEffect(() => { cb.current = onChange }, [onChange])
   useEffect(() => {
-    if (!projectId || typeof EventSource === 'undefined') return
+    if (!url || typeof EventSource === 'undefined') return
     let es: EventSource | null = null
     let timer: number | null = null
     let last = 0
@@ -23,7 +32,7 @@ export function useLive(projectId: string | null | undefined, onChange: (kind: '
     }
     const open = () => {
       if (es) return
-      es = new EventSource(`/api/v1/projects/${projectId}/stream`, { withCredentials: true })
+      es = new EventSource(url, { withCredentials: true })
       es.addEventListener('value', on('value'))
       es.addEventListener('alarm', on('alarm'))
     }
@@ -34,5 +43,5 @@ export function useLive(projectId: string | null | undefined, onChange: (kind: '
     if (document.visibilityState === 'visible') open()
     document.addEventListener('visibilitychange', vis)
     return () => { document.removeEventListener('visibilitychange', vis); close(); if (timer !== null) window.clearTimeout(timer) }
-  }, [projectId, minGapMs])
+  }, [url, minGapMs])
 }

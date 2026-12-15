@@ -12,15 +12,18 @@ public sealed record ProjectEvent(string Kind, Guid? ProjectId);
 /// </summary>
 public sealed class ProjectEventHub
 {
-    private readonly ConcurrentDictionary<Guid, (Guid Project, Channel<ProjectEvent> Ch)> _subs = new();
+    private readonly ConcurrentDictionary<Guid, (Func<Guid, bool> Sees, Channel<ProjectEvent> Ch)> _subs = new();
 
     public int Count => _subs.Count;
 
-    public (Guid Id, ChannelReader<ProjectEvent> Reader) Subscribe(Guid projectId)
+    public (Guid Id, ChannelReader<ProjectEvent> Reader) Subscribe(Guid projectId) => Subscribe(p => p == projectId);
+
+    /// <summary>Một kết nối theo dõi NHIỀU dự án (Tổng quan, chủ dự án 15/12/2026: "cho Tổng quan cập nhật tức thì") – sees: dự án người xem được đọc.</summary>
+    public (Guid Id, ChannelReader<ProjectEvent> Reader) Subscribe(Func<Guid, bool> sees)
     {
         var ch = Channel.CreateBounded<ProjectEvent>(new BoundedChannelOptions(8) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
         var id = Guid.NewGuid();
-        _subs[id] = (projectId, ch);
+        _subs[id] = (sees, ch);
         return (id, ch.Reader);
     }
 
@@ -30,6 +33,6 @@ public sealed class ProjectEventHub
     public void Publish(ProjectEvent e)
     {
         foreach (var (_, s) in _subs)
-            if (e.ProjectId is null || e.ProjectId == s.Project) s.Ch.Writer.TryWrite(e);
+            if (e.ProjectId is not { } p || s.Sees(p)) s.Ch.Writer.TryWrite(e);
     }
 }

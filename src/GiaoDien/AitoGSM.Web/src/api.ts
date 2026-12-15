@@ -288,6 +288,12 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
 /** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
 export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
   lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
+export interface ManualItem { measurementId: string; code: string; pointId: string; pointCode: string; pointName: string; pointType: string; role: string; unit: string
+  last: { atUtc: string; local: string; value: number } | null }
+export interface ManualSheet { timezone: string; nowLocal: string; items: ManualItem[]; epochs: { atUtc: string; local: string; count: number }[] }
+export interface ManualSheetAt { atUtc: string; values: { measurementId: string; value: number }[]; previous: { measurementId: string; value: number; atUtc: string; local: string }[] }
+export interface ManualSheetSaved { atUtc: string; rows?: { measurementId: string; status: 'NEW' | 'SAME' | 'CHANGE'; old: number | null; value: number }[]
+  added: number; changed: number; unchanged: number; problems?: string[] }
 export interface ConnectInfo { baseUrl: string; mqtt: { url: string; host: string | null; port: number | null; tls: string; topicRoot: string }
   endpoints: { name: string; method: string; path: string; auth: string }[] }
 export interface ConnectDevice { kind: 'GATEWAY' | 'COLLECTOR'; id: string; code: string; name: string; model: string; projectId: string | null; projects: string[]
@@ -336,6 +342,13 @@ export const api = {
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
   overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
+  // Nhập tay đợt đo (15/12/2026)
+  manualSheet: (p: string) => call<ManualSheet>('GET', `/api/v1/projects/${p}/manual-sheet`),
+  manualSheetAt: (p: string, local: string) => call<ManualSheetAt>('GET', `/api/v1/projects/${p}/manual-sheet/at?local=${encodeURIComponent(local)}`),
+  manualSheetSave: (p: string, body: { local: string; values: { measurementId: string; value: number }[]; reason?: string; dryRun?: boolean }) =>
+    call<ManualSheetSaved>('POST', `/api/v1/projects/${p}/manual-sheet`, body),
+  createManualPoint: (p: string, body: { code: string; name?: string | null; pointType: string; roles: { role: string; unit?: string }[] }) =>
+    call<{ pointId: string; measurements: { measurementId: string; code: string; role: string; unit: string }[] }>('POST', `/api/v1/projects/${p}/manual-points`, body),
   connectInfo: () => call<ConnectInfo>('GET', '/api/v1/connect/info'),
   discoverAdl: (gatewayId: string) => call<{ started: boolean; seconds: number }>('POST', `/api/v1/connect/gateways/${gatewayId}/discover`),
   measureNow: (gatewayId: string) => call<{ started: boolean }>('POST', `/api/v1/connect/gateways/${gatewayId}/measure-now`),

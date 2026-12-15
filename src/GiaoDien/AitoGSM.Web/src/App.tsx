@@ -258,7 +258,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
             <img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={96} height={36} /></span>
           <LangSwitch lang={lang} setLang={setLang} />
           <AccountMenu me={me} onSecurity={() => setSecOpen(true)} onPassword={() => setPwOpen(true)}
-            onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('ban-do') }} />
+            onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }} />
         </header>
         <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
       </div>

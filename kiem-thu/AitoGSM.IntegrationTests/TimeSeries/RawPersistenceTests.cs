@@ -156,14 +156,14 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
     [ClickHouseFact] // Kiến trúc R01 tầng ③ (15/12/2026): giá trị hiện thời theo số mới nhất; gửi bù số cũ không làm lùi
     public async Task GiaTriHienThoi_CapNhatSoMoi_KhongLuiKhiGuiBuSoCu()
     {
-        await IngestAtAsync("2027-01-02T01:00:00.000Z", 2222.5); // mới nhất trong lớp kiểm thử (các ca khác dùng 2026)
-        await IngestAtAsync("2027-01-01T01:00:00.000Z", 1111.5); // gửi bù số cũ hơn
+        await IngestAtAsync("2026-12-10T01:00:00.000Z", 2222.5); // mới nhất trong lớp kiểm thử (các ca khác ≤ 26/11/2026; tương lai bị từ chối)
+        await IngestAtAsync("2026-12-09T01:00:00.000Z", 1111.5); // gửi bù số cũ hơn
         await using var db = fx.CreateDb();
         var lv = await db.LatestValues.AsNoTracking().SingleAsync(x => x.MeasurementId == fx.Seed.Measurement);
         Assert.Equal("RAW", lv.Source);
         Assert.Equal(2222.5, lv.Value);
         Assert.Equal("Hz", lv.Unit);
-        Assert.Equal(new DateTimeOffset(2027, 1, 2, 1, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 1, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
     }
 
     [ClickHouseFact] // bảng phái sinh: xóa sạch rồi dựng lại từ kho gốc ClickHouse cho cùng kết quả

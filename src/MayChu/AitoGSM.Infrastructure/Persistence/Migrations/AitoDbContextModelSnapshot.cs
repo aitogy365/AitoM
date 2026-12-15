@@ -2215,7 +2215,7 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                             Manufacturer = "ACE Instrument",
                             MinCycleSeconds = 300,
                             ModelCode = "ADL-200A",
-                            Notes = "Lệnh ASCII >>?1,ID,MEA; qua gateway WECON (phương án B, 25/11). Giờ = giờ mốc gateway đã hiệu chỉnh theo máy chủ. Chỉ lệnh đo – không lệnh ghi.",
+                            Notes = "Lệnh ASCII >>?1,ID,MEA; máy chủ gửi lệnh ACE qua MQTT TLS, USR-M100 truyền trong suốt (QĐ 26/11/2026). Giờ đo = giờ logger, máy chủ đọc (GTT) và chỉnh khi lệch > 2 s (STT). Chỉ lệnh đo và đọc/chỉnh giờ – không ghi cấu hình logger.",
                             SourceDoc = "ADL-200A Specifications, Commands / Protocol (EN); Smart Logger ADL-200A manual – Documents/rfcode/ACE",
                             SpecVersion = "R01"
                         });

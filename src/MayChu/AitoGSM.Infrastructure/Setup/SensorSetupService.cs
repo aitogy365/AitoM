@@ -66,7 +66,10 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         serial = serial?.Trim() ?? ""; stationName = stationName?.Trim() ?? "";
         if (type is null) errors.Add("Chọn loại datalogger trong thư viện.");
         else if (!type.Ready) errors.Add($"{type.NameVi}: {type.NotReadyReason}.");
-        if (serial.Length is 0 or > 64) errors.Add("Nhập serial datalogger (ghi trên tem thiết bị).");
+        // BUG-2 (15/12/2026, phương án a): cấu hình tại văn phòng trước khi có thiết bị – chưa có serial vẫn lưu được (mã tạm CHUA-CO-…, như cảm biến),
+        // bổ sung serial thật sau bằng cách mở lại dự án. Giao diện coi mã tạm là "Chưa có serial".
+        if (serial.Length == 0) serial = AutoSerial();
+        if (serial.Length > 64) errors.Add("Serial datalogger tối đa 64 ký tự.");
         if (stationName.Length is 0 or > 80) errors.Add("Nhập tên datalogger / trạm (vd. Trạm đập chính).");
         var n = channels ?? type?.DefaultChannels ?? 0;
         if (n is < 1 or > 64) errors.Add("Số kênh 1–64.");
@@ -1629,6 +1632,8 @@ public sealed class SensorSetupService(AitoDbContext db, SpatialValueQueries lat
         : lo is not { } a || hi is not { } b || !double.IsFinite(a) || !double.IsFinite(b) || a >= b ? "Dải đo: nhập đủ nhỏ nhất < lớn nhất (hoặc để trống cả hai)." : null;
 
     /// <summary>Serial tạm khi chưa có (QĐ 26/11/2026: serial cảm biến không bắt buộc, sửa sau).</summary>
+    public const string AutoSerialPrefix = "CHUA-CO-";
+    public static bool IsAutoSerial(string? s) => s?.StartsWith(AutoSerialPrefix, StringComparison.Ordinal) == true;
     public static string AutoSerial() => "CHUA-CO-" + Guid.CreateVersion7().ToString("N")[^10..].ToUpperInvariant();
 
     /// <summary>Lỗi do THIẾU số liệu hiệu chuẩn (được phép – QĐ 26/11/2026: hệ số nhập đủ hoặc bổ sung sau; thiếu thì chưa tính kỹ thuật).</summary>

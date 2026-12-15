@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoGSM.Api.ThietLap;
 
-public sealed record ConnLink(string Kind, string? Name, string State, string Reason, DateTimeOffset? LastSeenAt);
+/// <summary>Model: loại gateway (USR-M100 / USR-M300 / WECON) tách riêng khỏi Name (BUG-1, 15/12/2026 – trước đây ghép "{Model} {Name}" → "USR-M100 USR-M100 1").</summary>
+public sealed record ConnLink(string Kind, string? Name, string State, string Reason, DateTimeOffset? LastSeenAt, string? Model = null);
 public sealed record ConnSensor(Guid PointId, string Name, string State, string Reason, double? Value, string? Unit, DateTimeOffset? At);
 public sealed record ConnDatalogger(Guid DataloggerId, string Model, string Serial, ConnLink Link, string State, string Reason, DateTimeOffset? HeartbeatAt,
     int PollSeconds, IReadOnlyList<ConnSensor> Sensors);
@@ -48,13 +49,22 @@ public static class ConnectionCheckEndpoints
             return Results.Ok(Build(now, loggers, health,
                 sid => machines.Where(m => sid is null ? mine.Contains(m.SourceIdentityId) : m.SourceIdentityId == sid).OrderByDescending(m => m.LastSeenAt)
                     .Select(m => (m.Hostname, m.LastSeenAt)).FirstOrDefault(),
-                (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid)).Select(x => ($"{x.Model} {x.Name}", x.LastSeenAt)).FirstOrDefault()));
+                (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid)).Select(x => ((string?)x.Name, (string?)x.Model, x.LastSeenAt)).FirstOrDefault()));
         });
         return app;
     }
 
+    /// <summary>Lý do gateway chưa / không gửi về – theo loại (BUG-1): USR-M100 truyền trong suốt (máy chủ hỏi), không có Node-RED; USR-M300 / WECON chạy chương trình gateway.</summary>
+    public static string GatewaySilent(string name, string? model, DateTimeOffset now, DateTimeOffset? lastSeen) => model == AitoGSM.Domain.Gateway.UsrM100.Model
+        ? lastSeen is { } l
+            ? $"{name} không gửi về từ {Ago(now, l)} – kiểm tra nguồn, SIM/4G và cấu hình MQTT (Subscribe tắt «kèm Topic»)."
+            : $"{name} chưa gửi về lần nào – nạp cấu hình MQTT TLS và truyền trong suốt theo «Thông số cài đặt», rồi khởi động lại M100."
+        : lastSeen is { } l2
+            ? $"{name} không gửi về từ {Ago(now, l2)} – kiểm tra nguồn, SIM/mạng và chương trình Node-RED."
+            : $"{name} chưa gửi về lần nào – nạp chương trình Node-RED và cấu hình MQTT.";
+
     public static ConnCheck Build(DateTimeOffset now, IReadOnlyList<SensorSetupService.DataloggerView> loggers, List<CollectorHealth> health,
-        Func<Guid?, (string Hostname, DateTimeOffset LastSeenAt)> machineOf, Func<Guid?, Guid?, (string Name, DateTimeOffset? LastSeenAt)> gatewayOf)
+        Func<Guid?, (string Hostname, DateTimeOffset LastSeenAt)> machineOf, Func<Guid?, Guid?, (string? Name, string? Model, DateTimeOffset? LastSeenAt)> gatewayOf)
     {
         var list = new List<ConnDatalogger>();
         foreach (var d in loggers)
@@ -79,11 +89,10 @@ public static class ConnectionCheckEndpoints
             else if (via is not null)
             {
                 var gw = gatewayOf(G("gatewayId"), G("sourceIdentityId"));
-                link = gw.Name is null ? new("GATEWAY", null, "NONE", "Chưa gán USR-M300 / gateway – chọn ở bước 3. Truyền tin rồi Lưu.", null)
+                link = gw.Name is null ? new("GATEWAY", null, "NONE", "Chưa gán bộ truyền tin – chọn ở bước 3. Truyền tin rồi Lưu.", null)
                     : gw.LastSeenAt is { } ls && now - ls <= TimeSpan.FromSeconds(Math.Max(3 * poll, MachineSilence.TotalSeconds))
-                        ? new("GATEWAY", gw.Name, "ONLINE", $"{gw.Name} đang gửi về", ls)
-                        : new("GATEWAY", gw.Name, gw.LastSeenAt is null ? "NONE" : "OFFLINE",
-                            gw.LastSeenAt is { } l2 ? $"{gw.Name} không gửi về từ {Ago(now, l2)} – kiểm tra nguồn, SIM/mạng và chương trình Node-RED." : $"{gw.Name} chưa gửi về lần nào – nạp chương trình Node-RED và cấu hình MQTT.", gw.LastSeenAt);
+                        ? new("GATEWAY", gw.Name, "ONLINE", $"{gw.Name} đang gửi về", ls, gw.Model)
+                        : new("GATEWAY", gw.Name, gw.LastSeenAt is null ? "NONE" : "OFFLINE", GatewaySilent(gw.Name, gw.Model, now, gw.LastSeenAt), gw.LastSeenAt, gw.Model);
             }
             else link = new("NONE", null, "NONE", "Chưa chọn cách truyền tin – chọn ở bước 3. Truyền tin.", null);
 

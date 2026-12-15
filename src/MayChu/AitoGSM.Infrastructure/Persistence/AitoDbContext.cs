@@ -49,6 +49,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AlarmMeasurementState> AlarmStates => Set<AlarmMeasurementState>();
     public DbSet<LatestValue> LatestValues => Set<LatestValue>();
     public DbSet<DrawingSheet> Drawings => Set<DrawingSheet>();
+    public DbSet<DrawingPlacement> DrawingPlacements => Set<DrawingPlacement>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
@@ -383,8 +384,24 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.CrsId).HasMaxLength(64);
             e.Property(x => x.CreatedBy).HasMaxLength(64);
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
-            e.ToTable(t => t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')"));
+            e.Property(x => x.SourceType).HasMaxLength(8);
+            e.Property(x => x.ImageMime).HasMaxLength(32);
+            e.Property(x => x.Georef).HasColumnType("jsonb");
+            e.Property(x => x.Markup).HasColumnType("jsonb");
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')");
+                t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
+            });
             e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        b.Entity<DrawingPlacement>(e =>
+        {
+            e.ToTable("drawing_placement", "geo");
+            e.HasKey(x => new { x.DrawingId, x.PointId });
+            e.Property(x => x.UpdatedBy).HasMaxLength(64);
+            e.HasOne<DrawingSheet>().WithMany().HasForeignKey(x => x.DrawingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<MonitoringPoint>().WithMany().HasForeignKey(x => x.PointId).OnDelete(DeleteBehavior.Cascade);
         });
         // Kiến trúc R01 tầng ③: giá trị hiện thời – bảng phái sinh, xóa phép đo thì xóa theo (CASCADE)
         b.Entity<LatestValue>(e =>

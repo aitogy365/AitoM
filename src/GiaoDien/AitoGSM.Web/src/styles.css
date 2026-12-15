@@ -1542,3 +1542,7 @@ a.button.small { min-height: 28px; padding: 1px 10px 0; font-size: var(--fs-sm);
 .dv-busy { position: absolute; left: 12px; top: 10px; }
 .dv-upload { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; align-items: end; }
 @media (max-width: 760px) { .dv-layers { display: none; } }
+.dv-chip { padding: 4px 8px; border: 1px dashed var(--line); border-radius: 6px; cursor: grab; font-size: 12px; }
+.dv-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
+.dv-swatch.on { border-color: var(--text); }
+.dv-water { display: inline-block; width: 24px; border-top: 3px dashed #1e88e5; vertical-align: middle; }

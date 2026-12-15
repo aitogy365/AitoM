@@ -3,34 +3,78 @@ import { api, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
 import { useLive } from '../live'
+import { Modal } from '../ui'
 
 /**
- * Đồ họa kiểu CAD chạy song song Bản đồ (giai đoạn D, chủ dự án 15/12/2026). Bản vẽ DWG/DXF của công trình làm nền (đơn vị mét, hệ tọa độ của bản vẽ),
- * cảm biến đặt đúng tọa độ, màu theo ngưỡng, nhấp nháy khi vượt, giá trị tự cập nhật (SSE). Thao tác CAD: lăn chuột phóng to/thu nhỏ quanh con trỏ,
- * kéo để di chuyển, «Vừa khung», bật/tắt lớp, đo khoảng cách + phương vị, bắt điểm đầu mút. Chỉ AITOGY tải / xóa bản vẽ. Từ điển vi/en riêng.
+ * Đồ họa kiểu CAD chạy song song Bản đồ (giai đoạn D, chủ dự án 15/12/2026: "làm hoàn thiện đồ họa").
+ * Nền: bản vẽ DWG/DXF (vector) hoặc ảnh PNG/JPG (trang PDF xuất ra ảnh) nắn 2 điểm. Loại: MẶT BẰNG (X Đông, Y Bắc – hệ tọa độ VN-2000…) hoặc
+ * MẶT CẮT (X lý trình, Y cao độ – lưới + đường mực nước nối các áp kế). Thao tác CAD: lăn chuột phóng quanh con trỏ, kéo, Vừa khung, lớp, đo + bắt điểm.
+ * Cảm biến: đúng tọa độ / vị trí kéo thả, màu theo ngưỡng, nhấp nháy khi vượt, số tự cập nhật (SSE), bấm → Dữ liệu.
+ * AITOGY: tải / sửa / xóa bản vẽ, nắn ảnh 2 điểm, kéo thả đặt cảm biến (mặt bằng có hệ tọa độ: ghi luôn vào hồ sơ vị trí), vẽ thêm đường / vùng / chữ.
+ * Mọi người: in theo tỷ lệ (1:100 … 1:10 000, A4/A3 ngang, khung tên, thước tỷ lệ, mũi tên Bắc). Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
 const T = {
   vi: {
-    toMap: '⇄ Bản đồ', drawing: 'Bản vẽ', none: 'Chưa có bản vẽ nào.', upload: '+ Tải bản vẽ (DWG/DXF)', name: 'Tên bản vẽ', crs: 'Hệ tọa độ của bản vẽ', crsNone: 'Chưa rõ – chỉ đặt điểm cùng hệ',
-    unit: 'Đơn vị bản vẽ', unitAuto: 'Theo bản vẽ', send: 'Tải lên', sending: 'Đang chuyển bản vẽ…', del: 'Xóa bản vẽ', confirmDel: 'Xóa bản vẽ này?', fit: 'Vừa khung',
-    layers: 'Lớp', measure: 'Đo', measuring: 'Bấm 2 điểm để đo (Esc thoát)', dist: 'Khoảng cách', az: 'Phương vị', sensors: (n: number) => `${n} cảm biến trên bản vẽ`,
-    noPos: 'Chưa đặt được cảm biến nào – khai báo hệ tọa độ của bản vẽ hoặc tọa độ cảm biến.', open: 'Mở dữ liệu', loading: 'Đang tải bản vẽ…', pick: 'Chọn tệp',
+    toMap: '⇄ Bản đồ', drawing: 'Bản vẽ', none: 'Chưa có bản vẽ nào.', upload: '+ Bản vẽ', name: 'Tên bản vẽ', kind: 'Loại', plan: 'Mặt bằng', section: 'Mặt cắt',
+    crs: 'Hệ tọa độ (mặt bằng)', crsNone: 'Chưa rõ – đặt cảm biến bằng kéo thả', unit: 'Đơn vị bản vẽ', unitAuto: 'Theo bản vẽ', send: 'Tải lên', sending: 'Đang chuyển bản vẽ…',
+    file: 'Tệp (.dwg .dxf .png .jpg – trang PDF hãy xuất ra ảnh)', del: 'Xóa bản vẽ', confirmDel: 'Xóa bản vẽ này?', fit: 'Vừa khung', settings: 'Thông tin', save: 'Lưu',
+    layers: 'Lớp', measure: 'Đo', measuring: 'Bấm 2 điểm để đo (Esc thoát)', dist: 'Khoảng cách', az: 'Phương vị', slope: 'Độ dốc',
+    sensors: (n: number) => `${n} cảm biến trên bản vẽ`, open: 'Mở dữ liệu', loading: 'Đang tải bản vẽ…',
+    place: 'Đặt cảm biến', placeHint: 'Kéo cảm biến từ danh sách vào bản vẽ; kéo cảm biến trên bản vẽ để dời. Bấm chuột phải lên cảm biến để gỡ.', unplaced: 'Chưa đặt',
+    toSurvey: (c: string) => `Ghi vị trí này vào hồ sơ tọa độ của ${c} (Bản đồ cập nhật theo)?`, surveyOk: 'Đã ghi vào hồ sơ vị trí.', surveyPending: 'Đã tạo hồ sơ vị trí – chờ một tài khoản AITOGY khác duyệt.',
+    georef: 'Nắn ảnh', grHint: (n: number) => `Nắn ảnh: bấm điểm ${n} trên ảnh rồi nhập tọa độ thật của điểm đó.`, grX: (n: number) => `Điểm ${n} – X (Đông / lý trình), m`, grY: (n: number) => `Điểm ${n} – Y (Bắc / cao độ), m`,
+    draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
+    print: 'In', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
+    project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
   },
   en: {
-    toMap: '⇄ Map', drawing: 'Drawing', none: 'No drawing yet.', upload: '+ Upload drawing (DWG/DXF)', name: 'Drawing name', crs: 'Drawing coordinate system', crsNone: 'Unknown – only same-CRS points',
-    unit: 'Drawing unit', unitAuto: 'From drawing', send: 'Upload', sending: 'Converting drawing…', del: 'Delete drawing', confirmDel: 'Delete this drawing?', fit: 'Fit',
-    layers: 'Layers', measure: 'Measure', measuring: 'Click 2 points to measure (Esc to quit)', dist: 'Distance', az: 'Azimuth', sensors: (n: number) => `${n} sensors on the drawing`,
-    noPos: 'No sensor could be placed – declare the drawing CRS or sensor coordinates.', open: 'Open data', loading: 'Loading drawing…', pick: 'Choose file',
+    toMap: '⇄ Map', drawing: 'Drawing', none: 'No drawing yet.', upload: '+ Drawing', name: 'Drawing name', kind: 'Type', plan: 'Plan', section: 'Section',
+    crs: 'Coordinate system (plan)', crsNone: 'Unknown – place sensors by drag & drop', unit: 'Drawing unit', unitAuto: 'From drawing', send: 'Upload', sending: 'Converting drawing…',
+    file: 'File (.dwg .dxf .png .jpg – export PDF pages to images)', del: 'Delete drawing', confirmDel: 'Delete this drawing?', fit: 'Fit', settings: 'Properties', save: 'Save',
+    layers: 'Layers', measure: 'Measure', measuring: 'Click 2 points to measure (Esc to quit)', dist: 'Distance', az: 'Azimuth', slope: 'Slope',
+    sensors: (n: number) => `${n} sensors on the drawing`, open: 'Open data', loading: 'Loading drawing…',
+    place: 'Place sensors', placeHint: 'Drag a sensor from the list onto the drawing; drag a placed sensor to move it. Right-click a sensor to remove it.', unplaced: 'Not placed',
+    toSurvey: (c: string) => `Write this position into the survey record of ${c} (the map follows)?`, surveyOk: 'Written to the survey record.', surveyPending: 'Survey record created – awaiting approval by another AITOGY account.',
+    georef: 'Georeference', grHint: (n: number) => `Georeference: click point ${n} on the image, then enter its real coordinates.`, grX: (n: number) => `Point ${n} – X (East / chainage), m`, grY: (n: number) => `Point ${n} – Y (North / elevation), m`,
+    draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
+    print: 'Print', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
+    project: 'Project', removed: 'Removed from the drawing.',
   },
 }
 
 interface Vec { layers: { n: string; c?: number | null; k: number }[]; items: { k: 'L' | 'G' | 'P' | 'T'; l: number; c?: number; p: number[]; t?: string }[]; bbox: number[] }
-interface Sheet { drawingId: string; name: string; crsId: string | null; bbox: number[]; itemCount: number; sha256: string }
-interface SPoint { pointId: string; code: string; name: string; x: number; y: number; measurementIds: string[] }
+interface Georef { px1: number; py1: number; x1: number; y1: number; px2: number; py2: number; x2: number; y2: number }
+interface Mark { k: 'L' | 'G' | 'T'; p: number[]; c: string; t?: string }
+interface Sheet { drawingId: string; name: string; kind: 'PLAN' | 'SECTION'; sourceType: 'CAD' | 'IMAGE'; crsId: string | null; bbox: number[]; itemCount: number; sha256: string
+  georef: Georef | null; markup: Mark[] | null }
+interface SPoint { pointId: string; code: string; name: string; pointType: string; x: number; y: number; source?: string; elevation?: number | null; measurementIds: string[] }
 interface Live { measurementId: string; value: number | null; unit: string | null; measuredAtUtc: string; alarm: { level: string; label: string; rank: number } | null }
 
-/** Bảng màu ACI rút gọn (1–9) – màu 7 theo chủ đề sáng/tối. */
 const ACI: Record<number, string> = { 1: '#e53935', 2: '#f9a825', 3: '#2e7d32', 4: '#00838f', 5: '#1565c0', 6: '#8e24aa', 8: '#808080', 9: '#b0b0b0' }
+const COLORS = ['#d32f2f', '#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#000000']
+const SCALES = [100, 200, 500, 1000, 2000, 5000, 10000]
+const PAPERS: Record<string, [number, number]> = { A4: [297, 210], A3: [420, 297] } // ngang, mm
+
+/** Phép đồng dạng nắn ảnh: điểm ảnh → mét (trùng máy chủ DrawingGeoref.Apply) – trả hệ số a, b của w = a·z + b, z = (px, −py). */
+function sim(g: Georef) {
+  const z1r = g.px1, z1i = -g.py1, dzr = g.px2 - g.px1, dzi = -(g.py2 - g.py1), dwr = g.x2 - g.x1, dwi = g.y2 - g.y1
+  const den = dzr * dzr + dzi * dzi
+  const ar = (dwr * dzr + dwi * dzi) / den, ai = (dwi * dzr - dwr * dzi) / den
+  return { ar, ai, br: g.x1 - (ar * z1r - ai * z1i), bi: g.y1 - (ar * z1i + ai * z1r) }
+}
+function pixelOf(g: Georef, x: number, y: number): [number, number] {
+  const { ar, ai, br, bi } = sim(g); const wr = x - br, wi = y - bi; const den = ar * ar + ai * ai
+  const zr = (wr * ar + wi * ai) / den, zi = (wi * ar - wr * ai) / den
+  return [zr, -zi]
+}
+/** Mực nước từ giá trị hiện thời của áp kế: đơn vị m → cao độ mực nước; kPa / kg/cm² / bar / MPa → cao độ đặt áp kế + cột nước. */
+function headOf(v: Live | undefined, y: number): number | null {
+  if (!v || v.value == null) return null
+  const u = (v.unit ?? '').toLowerCase()
+  if (u === 'm') return v.value
+  const kpa = u === 'kpa' ? v.value : u === 'kg/cm²' || u === 'kg/cm2' ? v.value * 98.0665 : u === 'bar' ? v.value * 100 : u === 'mpa' ? v.value * 1000 : null
+  return kpa == null ? null : y + kpa / 9.80665
+}
 
 export function DrawingView({ me, go }: { me: Me; go: (route: string) => void }) {
   const lang = useContext(LangContext)
@@ -40,230 +84,422 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const [project, setProject] = useSharedProject()
   const [sheets, setSheets] = useState<Sheet[]>([])
   const [sel, setSel] = useState<string>('')
+  const sheet = sheets.find(s => s.drawingId === sel) ?? null
   const [vec, setVec] = useState<Vec | null>(null)
+  const [img, setImg] = useState<HTMLImageElement | null>(null)
   const [hidden, setHidden] = useState<Set<number>>(new Set())
   const [pts, setPts] = useState<SPoint[]>([])
+  const [unplaced, setUnplaced] = useState<SPoint[]>([])
   const [live, setLive] = useState<Map<string, Live>>(new Map())
   const [note, setNote] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [up, setUp] = useState<{ file: File | null; name: string; crs: string; unit: string } | null>(null)
+  const [up, setUp] = useState<{ file: File | null; name: string; kind: 'PLAN' | 'SECTION'; crs: string; unit: string } | null>(null)
+  const [meta, setMeta] = useState<{ name: string; kind: 'PLAN' | 'SECTION'; crs: string } | null>(null)
   const [crsList, setCrsList] = useState<{ id: string; name: string }[]>([])
-  const [measure, setMeasure] = useState(false)
+  type Mode = '' | 'measure' | 'place' | 'georef' | 'draw'
+  const [mode, setMode] = useState<Mode>('')
   const [mpts, setMpts] = useState<[number, number][]>([])
+  const [gr, setGr] = useState<{ px: number; py: number; x: number; y: number }[]>([])
+  const [marks, setMarks] = useState<Mark[]>([])
+  const [pen, setPen] = useState<{ k: 'L' | 'G' | 'T'; c: string; p: number[] }>({ k: 'L', c: COLORS[0], p: [] })
   const [hover, setHover] = useState<SPoint | null>(null)
+  const [printDlg, setPrintDlg] = useState<{ scale: number; paper: string } | null>(null)
   const cv = useRef<HTMLCanvasElement>(null)
-  const view = useRef({ cx: 0, cy: 0, s: 1 }) // tâm (m) + tỷ lệ (px/m)
+  const view = useRef({ cx: 0, cy: 0, s: 1 })
   const [tick, setTick] = useState(0)
   const redraw = () => setTick(t => t + 1)
 
   useEffect(() => { api.projects().then(ps => { setProjects(ps); if (!project && ps[0]) setProject(ps[0].projectId) }, e => setErr((e as Error).message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const j = async <R,>(url: string, init?: RequestInit): Promise<R> => {
+    const r = await fetch(url, { credentials: 'same-origin', ...init, headers: { 'X-Aito-Csrf': '1', ...(init?.headers ?? {}) } })
+    const body = r.status === 204 ? null : await r.json().catch(() => null)
+    if (!r.ok) throw new Error((body as { detail?: string; title?: string } | null)?.detail ?? (body as { title?: string } | null)?.title ?? `HTTP ${r.status}`)
+    return body as R
+  }
   const loadSheets = useCallback(async () => {
     if (!project) return
-    try {
-      const r = await fetch(`/api/v1/projects/${project}/drawings`, { credentials: 'same-origin' })
-      const list = r.ok ? await r.json() as Sheet[] : []
-      setSheets(list); setSel(s => list.some(x => x.drawingId === s) ? s : list[0]?.drawingId ?? '')
-    } catch (e) { setErr((e as Error).message) }
-  }, [project])
-  useEffect(() => { setVec(null); setPts([]); void loadSheets() }, [loadSheets])
+    try { const list = await j<Sheet[]>(`/api/v1/projects/${project}/drawings`); setSheets(list); setSel(s => list.some(x => x.drawingId === s) ? s : list[0]?.drawingId ?? '') }
+    catch (e) { setErr((e as Error).message) }
+  }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setVec(null); setImg(null); setPts([]); void loadSheets() }, [loadSheets])
 
   const fit = useCallback((b: number[]) => {
     const c = cv.current; if (!c) return
     const w = c.clientWidth, h = c.clientHeight
-    view.current = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: Math.max(1e-6, 0.92 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) }
+    view.current = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: Math.max(1e-6, 0.9 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) }
     redraw()
   }, [])
 
-  // tải vector + điểm cảm biến của bản vẽ đang chọn
-  useEffect(() => {
+  const loadSensors = useCallback(async () => {
     if (!project || !sel) return
+    const s = await j<{ note: string | null; points: SPoint[]; unplaced: SPoint[] }>(`/api/v1/projects/${project}/drawings/${sel}/sensors`)
+    setPts(s.points); setUnplaced(s.unplaced); setNote(s.note)
+  }, [project, sel]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // tải nền (vector / ảnh) + cảm biến của bản vẽ đang chọn
+  useEffect(() => {
+    if (!project || !sel || !sheet) return
     let off = false
-    setBusy(true); setErr(null)
-    Promise.all([
-      fetch(`/api/v1/projects/${project}/drawings/${sel}/vector`, { credentials: 'same-origin' }).then(r => r.json() as Promise<Vec>),
-      fetch(`/api/v1/projects/${project}/drawings/${sel}/sensors`, { credentials: 'same-origin' }).then(r => r.json() as Promise<{ note: string | null; points: SPoint[] }>),
-    ]).then(([v, s]) => { if (off) return; setVec(v); setHidden(new Set()); setPts(s.points); setNote(s.points.length === 0 ? (s.note ?? L.noPos) : null); fit(v.bbox) },
-      e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
+    setBusy(true); setErr(null); setVec(null); setImg(null); setMode(''); setMarks(sheet.markup ?? [])
+    const url = `/api/v1/projects/${project}/drawings/${sel}/vector`
+    const bg = sheet.sourceType === 'IMAGE'
+      ? new Promise<void>((res, rej) => { const im = new Image(); im.onload = () => { if (!off) setImg(im); res() }; im.onerror = () => rej(new Error('image')); im.src = url })
+      : j<Vec>(url).then(v => { if (!off) { setVec(v); setHidden(new Set()) } })
+    Promise.all([bg, loadSensors()]).then(() => !off && fit(sheet.bbox), e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
     return () => { off = true }
-  }, [project, sel, fit, L.noPos])
+  }, [project, sel, sheet?.sha256, sheet?.georef?.x1, fit, loadSensors]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadLive = useCallback(async () => {
     if (!project) return
-    try {
-      const r = await fetch(`/api/v1/projects/${project}/latest`, { credentials: 'same-origin' })
-      if (!r.ok) return
-      const j = await r.json() as { values: Live[] }
-      setLive(new Map(j.values.map(v => [v.measurementId, v])))
-    } catch { /* giữ số cũ */ }
-  }, [project])
+    try { const r = await j<{ values: Live[] }>(`/api/v1/projects/${project}/latest`); setLive(new Map(r.values.map(v => [v.measurementId, v]))) } catch { /* giữ số cũ */ }
+  }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void loadLive() }, [loadLive])
   useLive(project, () => { void loadLive() })
 
-  // nhấp nháy khi có cảm biến vượt ngưỡng
   const anyAlarm = useMemo(() => pts.some(p => p.measurementIds.some(m => live.get(m)?.alarm)), [pts, live])
   useEffect(() => { if (!anyAlarm) return; const h = window.setInterval(redraw, 600); return () => window.clearInterval(h) }, [anyAlarm])
 
-  const toScreen = (x: number, y: number, w: number, h: number) => { const v = view.current; return [w / 2 + (x - v.cx) * v.s, h / 2 - (y - v.cy) * v.s] as const }
-  const toWorld = (sx: number, sy: number) => { const c = cv.current!; const v = view.current; return [v.cx + (sx - c.clientWidth / 2) / v.s, v.cy - (sy - c.clientHeight / 2) / v.s] as const }
+  const isSection = sheet?.kind === 'SECTION'
+  const waterLine = useMemo(() => {
+    if (!isSection) return [] as [number, number][]
+    return pts.filter(p => p.pointType === 'VW_PIEZOMETER' || /PZ|piezo/i.test(p.code)).map(p => {
+      const h = p.measurementIds.map(m => headOf(live.get(m), p.y)).find(v => v != null)
+      return h == null ? null : [p.x, h] as [number, number]
+    }).filter((x): x is [number, number] => !!x).sort((a, b) => a[0] - b[0])
+  }, [isSection, pts, live])
 
-  // vẽ
+  /** Vẽ toàn bộ lên một ngữ cảnh 2D theo khung nhìn (dùng chung màn hình + bản in). */
+  const paint = useCallback((g: CanvasRenderingContext2D, w: number, h: number, v: { cx: number; cy: number; s: number }, o: { fg: string; bg: string; dpr: number; print?: boolean }) => {
+    const S = (x: number, y: number) => [w / 2 + (x - v.cx) * v.s, h / 2 - (y - v.cy) * v.s] as const
+    g.fillStyle = o.bg; g.fillRect(0, 0, w, h)
+    if (img && sheet?.georef) {
+      const { ar, ai, br, bi } = sim(sheet.georef)
+      g.save()
+      g.setTransform(o.dpr * v.s * ar, -o.dpr * v.s * ai, o.dpr * v.s * ai, o.dpr * v.s * ar, o.dpr * (w / 2 + (br - v.cx) * v.s), o.dpr * (h / 2 - (bi - v.cy) * v.s))
+      g.drawImage(img, 0, 0); g.restore()
+    }
+    // lưới mặt cắt: lý trình / cao độ
+    if (isSection) {
+      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(s => s * v.s >= 60) ?? 1000
+      g.strokeStyle = o.fg + '22'; g.fillStyle = o.fg + 'aa'; g.font = '10px sans-serif'; g.lineWidth = 1
+      const x0 = v.cx - w / 2 / v.s, x1 = v.cx + w / 2 / v.s, y0 = v.cy - h / 2 / v.s, y1 = v.cy + h / 2 / v.s
+      for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { const [sx] = S(x, 0); g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, h); g.stroke(); g.fillText(String(Math.round(x * 100) / 100), sx + 2, h - 4) }
+      for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const [, sy] = S(0, y); g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke(); g.fillText(String(Math.round(y * 100) / 100), 2, sy - 2) }
+    }
+    const col = (aci?: number | null) => aci == null || aci === 7 ? o.fg : ACI[aci] ?? o.fg
+    if (vec) for (const it of vec.items) {
+      if (hidden.has(it.l)) continue
+      const color = col(it.c ?? vec.layers[it.l]?.c); const p = it.p
+      if (it.k === 'T') { if (v.s < 0.5 && !o.print) continue; const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.font = '11px sans-serif'; g.fillText(it.t ?? '', sx, sy); continue }
+      if (it.k === 'P') { const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.fillRect(sx - 1.5, sy - 1.5, 3, 3); continue }
+      g.strokeStyle = color; g.lineWidth = 1; g.beginPath()
+      for (let i = 0; i < p.length; i += 2) { const [sx, sy] = S(p[i], p[i + 1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
+      if (it.k === 'G') g.closePath(); g.stroke()
+    }
+    // vẽ thêm
+    const strokes = mode === 'draw' && pen.p.length > 0 ? [...marks, { k: pen.k, p: pen.p, c: pen.c } as Mark] : marks
+    for (const m of strokes) {
+      g.strokeStyle = m.c; g.fillStyle = m.c; g.lineWidth = 2
+      if (m.k === 'T') { const [sx, sy] = S(m.p[0], m.p[1]); g.font = 'bold 13px sans-serif'; g.fillText(m.t ?? '', sx, sy); continue }
+      g.beginPath(); for (let i = 0; i < m.p.length; i += 2) { const [sx, sy] = S(m.p[i], m.p[i + 1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
+      if (m.k === 'G') { g.closePath(); g.globalAlpha = 0.15; g.fill(); g.globalAlpha = 1 }
+      g.stroke(); g.lineWidth = 1
+    }
+    // đường mực nước (mặt cắt)
+    if (waterLine.length >= 1) {
+      g.strokeStyle = '#1e88e5'; g.lineWidth = 2.5; g.setLineDash([8, 4]); g.beginPath()
+      waterLine.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) })
+      g.stroke(); g.setLineDash([]); g.lineWidth = 1
+      for (const [x, y] of waterLine) { const [sx, sy] = S(x, y); g.fillStyle = '#1e88e5'; g.beginPath(); g.moveTo(sx - 6, sy - 9); g.lineTo(sx + 6, sy - 9); g.lineTo(sx, sy - 1); g.fill(); g.font = '10px sans-serif'; g.fillText(y.toFixed(2), sx + 7, sy - 4) }
+    }
+    // cảm biến
+    const blink = o.print ? false : Math.floor(Date.now() / 600) % 2 === 0
+    for (const sp of pts) {
+      const vals = sp.measurementIds.map(m => live.get(m)).filter((x): x is Live => !!x)
+      const rank = vals.reduce((a, b) => Math.max(a, b.alarm?.rank ?? 0), 0)
+      const fill = rank >= 3 ? '#d32f2f' : rank === 2 ? '#ef6c00' : rank === 1 ? '#f9a825' : vals.length ? '#2e7d32' : '#9e9e9e'
+      const [sx, sy] = S(sp.x, sp.y)
+      if (rank > 0 && blink) { g.beginPath(); g.arc(sx, sy, 13, 0, Math.PI * 2); g.fillStyle = fill + '55'; g.fill() }
+      g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = o.bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1
+      const main = vals.find(x => x.value != null)
+      g.fillStyle = o.fg; g.font = 'bold 12px sans-serif'
+      g.fillText(`${sp.code}${main ? `  ${main.value!.toFixed(3)} ${main.unit ?? ''}` : ''}`, sx + 9, sy - 8)
+    }
+    // đo
+    if (mpts.length > 0 && !o.print) {
+      g.strokeStyle = '#1565c0'; g.lineWidth = 2; g.beginPath()
+      mpts.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.lineWidth = 1
+    }
+  }, [img, sheet, isSection, vec, hidden, marks, mode, pen, waterLine, pts, live, mpts])
+
+  // vẽ màn hình
   useEffect(() => {
     const c = cv.current; if (!c) return
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr) }
     const g = c.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0)
     const css = getComputedStyle(c)
-    const fg = css.getPropertyValue('--text').trim() || '#222', bg = css.getPropertyValue('--surface').trim() || '#fff'
-    g.fillStyle = bg; g.fillRect(0, 0, w, h)
-    if (!vec) return
-    const col = (aci?: number | null) => aci == null || aci === 7 ? fg : ACI[aci] ?? fg
-    g.lineWidth = 1
-    const v = view.current
-    for (const it of vec.items) {
-      if (hidden.has(it.l)) continue
-      const color = col(it.c ?? vec.layers[it.l]?.c)
-      const p = it.p
-      if (it.k === 'T') {
-        if (v.s < 0.5) continue // quá nhỏ – không vẽ chữ
-        const [sx, sy] = toScreen(p[0], p[1], w, h)
-        g.fillStyle = color; g.font = '11px sans-serif'; g.fillText(it.t ?? '', sx, sy); continue
-      }
-      if (it.k === 'P') { const [sx, sy] = toScreen(p[0], p[1], w, h); g.fillStyle = color; g.fillRect(sx - 1.5, sy - 1.5, 3, 3); continue }
-      g.strokeStyle = color; g.beginPath()
-      for (let i = 0; i < p.length; i += 2) { const [sx, sy] = toScreen(p[i], p[i + 1], w, h); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
-      if (it.k === 'G') g.closePath()
-      g.stroke()
-    }
-    // cảm biến
-    const blink = Math.floor(Date.now() / 600) % 2 === 0
-    for (const sp of pts) {
-      const vals = sp.measurementIds.map(m => live.get(m)).filter((x): x is Live => !!x)
-      const top = vals.reduce<Live | null>((a, b) => (b.alarm?.rank ?? 0) > (a?.alarm?.rank ?? 0) ? b : a ?? b, null)
-      const rank = top?.alarm?.rank ?? 0
-      const fill = rank >= 3 ? '#d32f2f' : rank === 2 ? '#ef6c00' : rank === 1 ? '#f9a825' : vals.length ? '#2e7d32' : '#9e9e9e'
-      const [sx, sy] = toScreen(sp.x, sp.y, w, h)
-      if (rank > 0 && blink) { g.beginPath(); g.arc(sx, sy, 13, 0, Math.PI * 2); g.fillStyle = fill + '55'; g.fill() }
-      g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1
-      const main = vals.find(x => x.value != null)
-      g.fillStyle = fg; g.font = 'bold 12px sans-serif'
-      g.fillText(`${sp.code}${main ? `  ${main.value!.toFixed(3)} ${main.unit ?? ''}` : ''}`, sx + 9, sy - 8)
-    }
-    // đo
-    if (mpts.length > 0) {
-      g.strokeStyle = '#1565c0'; g.lineWidth = 2; g.beginPath()
-      mpts.forEach(([x, y], i) => { const [sx, sy] = toScreen(x, y, w, h); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) })
-      g.stroke(); g.lineWidth = 1
-    }
-  }, [vec, hidden, pts, live, mpts, tick]) // eslint-disable-line react-hooks/exhaustive-deps
+    paint(g, w, h, view.current, { fg: css.getPropertyValue('--text').trim() || '#222', bg: css.getPropertyValue('--surface').trim() || '#fff', dpr })
+  }, [paint, tick])
 
   useEffect(() => { const on = () => redraw(); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on) }, [])
-  useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMeasure(false); setMpts([]) } }; window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on) }, [])
 
-  // bắt điểm: đầu mút gần con trỏ trong 8 px
+  const S = (x: number, y: number) => { const c = cv.current!; const v = view.current; return [c.clientWidth / 2 + (x - v.cx) * v.s, c.clientHeight / 2 - (y - v.cy) * v.s] as const }
+  const W = (sx: number, sy: number) => { const c = cv.current!; const v = view.current; return [v.cx + (sx - c.clientWidth / 2) / v.s, v.cy - (sy - c.clientHeight / 2) / v.s] as const }
   const snap = (wx: number, wy: number): [number, number] => {
     if (!vec) return [wx, wy]
     const tol = 8 / view.current.s; let best: [number, number] = [wx, wy]; let bd = tol
-    for (const it of vec.items) {
-      if (hidden.has(it.l) || it.k === 'T') continue
-      for (let i = 0; i < it.p.length; i += 2) { const d = Math.hypot(it.p[i] - wx, it.p[i + 1] - wy); if (d < bd) { bd = d; best = [it.p[i], it.p[i + 1]] } }
-    }
+    for (const it of vec.items) { if (hidden.has(it.l) || it.k === 'T') continue; for (let i = 0; i < it.p.length; i += 2) { const d = Math.hypot(it.p[i] - wx, it.p[i + 1] - wy); if (d < bd) { bd = d; best = [it.p[i], it.p[i + 1]] } } }
     return best
   }
+  const hitPoint = (sx: number, sy: number) => pts.find(p => { const [px, py] = S(p.x, p.y); return Math.hypot(px - sx, py - sy) < 9 }) ?? null
 
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
-  const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, moved: false }; (e.target as Element).setPointerCapture(e.pointerId) }
-  const onMove = (e: React.PointerEvent) => {
+  // ---- đặt cảm biến
+  const savePlacement = async (p: SPoint, x: number, y: number) => {
+    if (!project || !sel || !sheet) return
+    try {
+      await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
+      await loadSensors()
+      if (sheet.kind === 'PLAN' && sheet.crsId && window.confirm(L.toSurvey(p.code))) {
+        const now = new Date().toISOString()
+        const gv = await j<{ geometryId: string }>(`/api/v1/projects/${project}/geometries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          objectKind: 'POINT', objectId: p.pointId, kind: 'DESIGN', sourceCrs: sheet.crsId, east: x, north: y, elevation: p.elevation ?? null, elevationType: null, verticalDatum: null,
+          accuracyM: null, method: 'DESIGN_DRAWING', sourceDoc: `Bản vẽ ${sheet.name}`, sourceDate: now, effectiveFrom: now, note: 'Đặt bằng kéo thả trên màn hình Đồ họa' }) })
+        try { await j(`/api/v1/geometries/${gv.geometryId}/approve`, { method: 'POST' }); setInfo(L.surveyOk) } catch { setInfo(L.surveyPending) }
+      }
+    } catch (e) { setErr((e as Error).message) }
+  }
+  const removePlacement = async (p: SPoint) => {
+    if (!project || !sel) return
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'DELETE' }); await loadSensors(); setInfo(L.removed) } catch (e) { setErr((e as Error).message) }
+  }
+
+  // ---- chuột
+  const drag = useRef<{ x: number; y: number; moved: boolean; point: SPoint | null } | null>(null)
+  const onDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
     const r = cv.current!.getBoundingClientRect()
-    if (drag.current) {
-      const dx = e.clientX - drag.current.x, dy = e.clientY - drag.current.y
-      if (Math.abs(dx) + Math.abs(dy) > 2) drag.current.moved = true
-      if (drag.current.moved) { view.current.cx -= dx / view.current.s; view.current.cy += dy / view.current.s; drag.current.x = e.clientX; drag.current.y = e.clientY; redraw() }
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, point: mode === 'place' && admin ? hitPoint(e.clientX - r.left, e.clientY - r.top) : null }
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+  }
+  const onMove = (e: React.PointerEvent) => {
+    const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
+    const d = drag.current
+    if (d) {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y
+      if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
+      if (!d.moved) return
+      if (d.point) { const [wx, wy] = W(sx, sy); setPts(ps => ps.map(p => p.pointId === d.point!.pointId ? { ...p, x: wx, y: wy } : p)); redraw(); return }
+      view.current.cx -= dx / view.current.s; view.current.cy += dy / view.current.s; d.x = e.clientX; d.y = e.clientY; redraw(); return
+    }
+    const hit = hitPoint(sx, sy); if (hit?.pointId !== hover?.pointId) setHover(hit)
+  }
+  const onUp = async (e: React.PointerEvent) => {
+    const d = drag.current; drag.current = null
+    const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
+    const [wx, wy] = W(sx, sy)
+    if (d?.moved) { if (d.point) await savePlacement(d.point, wx, wy); return }
+    if (mode === 'measure') { const p = snap(wx, wy); setMpts(m => m.length >= 2 ? [p] : [...m, p]); return }
+    if (mode === 'draw') {
+      if (pen.k === 'T') { const t = window.prompt(L.textAsk); if (t) await saveMarks([...marks, { k: 'T', p: [wx, wy], c: pen.c, t }]); return }
+      const p = snap(wx, wy); setPen({ ...pen, p: [...pen.p, p[0], p[1]] }); return
+    }
+    if (mode === 'georef' && sheet?.georef && gr.length < 2) {
+      const [px, py] = pixelOf(sheet.georef, wx, wy)
+      const n = gr.length + 1
+      const xs = window.prompt(L.grX(n)); if (xs == null) return
+      const ys = window.prompt(L.grY(n)); if (ys == null) return
+      const x = Number(xs.replace(',', '.')), y = Number(ys.replace(',', '.'))
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return
+      const next = [...gr, { px, py, x, y }]; setGr(next)
+      if (next.length === 2 && project && sel) {
+        try {
+          await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ georef: {
+            px1: next[0].px, py1: next[0].py, x1: next[0].x, y1: next[0].y, px2: next[1].px, py2: next[1].py, x2: next[1].x, y2: next[1].y } }) })
+          setGr([]); setMode(''); await loadSheets()
+        } catch (er) { setErr((er as Error).message); setGr([]) }
+      }
       return
     }
-    const sx = e.clientX - r.left, sy = e.clientY - r.top
-    const hit = pts.find(p => { const [px, py] = toScreen(p.x, p.y, r.width, r.height); return Math.hypot(px - sx, py - sy) < 9 }) ?? null
-    if (hit !== hover) setHover(hit)
-  }
-  const onUp = (e: React.PointerEvent) => {
-    const d = drag.current; drag.current = null
-    if (d?.moved) return
-    const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
-    if (measure) { const [wx, wy] = toWorld(sx, sy); const p = snap(wx, wy); setMpts(m => m.length >= 2 ? [p] : [...m, p]); return }
     if (hover && project) openDataPage(project, { point: hover.pointId, measurement: hover.measurementIds[0] ?? null })
+  }
+  const onContext = (e: React.MouseEvent) => {
+    if (mode !== 'place' || !admin) return
+    e.preventDefault(); const r = cv.current!.getBoundingClientRect(); const p = hitPoint(e.clientX - r.left, e.clientY - r.top)
+    if (p && p.source === 'MANUAL') void removePlacement(p)
   }
   const onWheel = (e: React.WheelEvent) => {
     const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
-    const [wx, wy] = toWorld(sx, sy); const k = Math.exp(-e.deltaY * 0.0015)
-    const v = view.current; v.s *= k; v.cx = wx - (sx - r.width / 2) / v.s; v.cy = wy + (sy - r.height / 2) / v.s; redraw()
+    const [wx, wy] = W(sx, sy); const v = view.current; v.s *= Math.exp(-e.deltaY * 0.0015); v.cx = wx - (sx - r.width / 2) / v.s; v.cy = wy + (sy - r.height / 2) / v.s; redraw()
+  }
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault(); const id = e.dataTransfer.getData('text/aito-point'); const p = unplaced.find(u => u.pointId === id) ?? pts.find(u => u.pointId === id); if (!p) return
+    const r = cv.current!.getBoundingClientRect(); const [wx, wy] = W(e.clientX - r.left, e.clientY - r.top); void savePlacement(p, wx, wy)
   }
 
-  const openUpload = async () => {
-    setUp({ file: null, name: '', crs: '', unit: '' })
-    if (crsList.length === 0) try {
-      const r = await fetch('/api/v1/geoconvert/crs', { credentials: 'same-origin' }); const j = await r.json() as { crs: { id: string; name: string }[] }
-      setCrsList(j.crs.map(c => ({ id: c.id, name: c.name })))
-    } catch { /* để trống */ }
+  // ---- vẽ thêm
+  const saveMarks = async (m: Mark[]) => {
+    if (!project || !sel) return
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/markup`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }); setMarks(m); setPen(p => ({ ...p, p: [] })) }
+    catch (e) { setErr((e as Error).message) }
   }
+  const finishStroke = () => { if (pen.p.length >= 4 && pen.k !== 'T') void saveMarks([...marks, { k: pen.k, p: pen.p, c: pen.c }]); else setPen(p => ({ ...p, p: [] })) }
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setMode(''); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })) }
+      if (e.key === 'Enter' && mode === 'draw') finishStroke()
+    }
+    window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- tải lên / thông tin
+  const needCrs = async () => { if (crsList.length) return; try { const r = await j<{ crs: { id: string; name: string }[] }>('/api/v1/geoconvert/crs'); setCrsList(r.crs.map(c => ({ id: c.id, name: c.name }))) } catch { /* trống */ } }
   const sendUpload = async () => {
     if (!up?.file || !project) return
     setBusy(true); setErr(null)
     try {
-      let blob: Blob = up.file
-      if (typeof CompressionStream !== 'undefined') try { blob = await new Response(up.file.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = up.file }
-      const fd = new FormData(); fd.append('file', blob, up.file.name)
-      if (up.name.trim()) fd.append('name', up.name.trim()); if (up.crs) fd.append('crsId', up.crs); if (up.unit) fd.append('unitToMetre', up.unit)
-      const r = await fetch(`/api/v1/projects/${project}/drawings`, { method: 'POST', credentials: 'same-origin', headers: { 'X-Aito-Csrf': '1' }, body: fd })
-      const j = await r.json().catch(() => null) as { drawingId?: string; detail?: string; title?: string } | null
-      if (!r.ok) throw new Error(j?.detail ?? j?.title ?? `HTTP ${r.status}`)
-      setUp(null); await loadSheets(); if (j?.drawingId) setSel(j.drawingId)
+      const f = up.file; const isImg = /\.(png|jpe?g|webp)$/i.test(f.name)
+      const fd = new FormData()
+      if (isImg) {
+        const dim = await new Promise<[number, number]>((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = rej; im.src = URL.createObjectURL(f) })
+        fd.append('file', f, f.name); fd.append('width', String(dim[0])); fd.append('height', String(dim[1]))
+      } else {
+        let blob: Blob = f
+        if (typeof CompressionStream !== 'undefined') try { blob = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = f }
+        fd.append('file', blob, f.name)
+      }
+      fd.append('kind', up.kind); if (up.name.trim()) fd.append('name', up.name.trim()); if (up.crs && up.kind === 'PLAN') fd.append('crsId', up.crs); if (up.unit) fd.append('unitToMetre', up.unit)
+      const res = await j<{ drawingId: string; sourceType: string }>(`/api/v1/projects/${project}/drawings`, { method: 'POST', body: fd })
+      setUp(null); await loadSheets(); setSel(res.drawingId)
+      if (res.sourceType === 'IMAGE') { setMode('georef'); setGr([]) }
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  const saveMeta = async () => {
+    if (!meta || !project || !sel) return
+    try {
+      await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: meta.name, kind: meta.kind, crsId: meta.crs || null, clearCrs: !meta.crs }) })
+      setMeta(null); await loadSheets(); await loadSensors()
+    } catch (e) { setErr((e as Error).message) }
   }
   const del = async () => {
     if (!project || !sel || !window.confirm(L.confirmDel)) return
-    await fetch(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-Aito-Csrf': '1' } })
-    await loadSheets()
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE' }); await loadSheets() } catch (e) { setErr((e as Error).message) }
   }
 
-  const md = mpts.length === 2 ? { d: Math.hypot(mpts[1][0] - mpts[0][0], mpts[1][1] - mpts[0][1]),
-    az: ((Math.atan2(mpts[1][0] - mpts[0][0], mpts[1][1] - mpts[0][1]) * 180 / Math.PI) + 360) % 360 } : null
+  // ---- in theo tỷ lệ
+  const doPrint = () => {
+    if (!printDlg || !sheet) return
+    const [pw, ph] = PAPERS[printDlg.paper]; const dpi = 150; const pxPerMm = dpi / 25.4
+    const w = Math.round((pw - 20) * pxPerMm), h = Math.round((ph - 34) * pxPerMm) // lề 10 mm, khung tên 24 mm
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const g = c.getContext('2d')!
+    const v = { cx: view.current.cx, cy: view.current.cy, s: pxPerMm * 1000 / printDlg.scale } // px / m
+    paint(g, w, h, v, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true })
+    // thước tỷ lệ + mũi tên Bắc
+    const barM = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(m => m * v.s >= 120) ?? 1000
+    g.fillStyle = '#000'; g.fillRect(20, h - 30, barM * v.s, 6); g.font = '22px sans-serif'; g.fillText(`${barM} m`, 20, h - 40)
+    if (!isSection) { g.beginPath(); g.moveTo(w - 40, 30); g.lineTo(w - 52, 70); g.lineTo(w - 28, 70); g.closePath(); g.fill(); g.fillText(L.north, w - 47, 95) }
+    const pr = projects.find(p => p.projectId === project)
+    const win = window.open('', '_blank'); if (!win) return
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${sheet.name}</title><style>@page{size:${printDlg.paper} landscape;margin:10mm}
+      body{margin:0;font-family:sans-serif}img{width:${pw - 20}mm;height:${ph - 34}mm;display:block;border:0.3mm solid #000}
+      .tb{display:flex;justify-content:space-between;border:0.3mm solid #000;border-top:0;padding:2mm 3mm;font-size:9pt;height:20mm;box-sizing:border-box}
+      .tb b{font-size:11pt}</style></head><body><img src="${c.toDataURL('image/png')}"><div class="tb"><div><b>${sheet.name}</b><br>${pr ? `${pr.code} – ${pr.name}` : ''}</div>
+      <div>${L.scale} 1:${printDlg.scale} · ${printDlg.paper}<br>${sheet.kind === 'SECTION' ? L.section : L.plan}${sheet.crsId ? ` · ${sheet.crsId}` : ''}</div>
+      <div>AitoGSM<br>${new Date().toLocaleString(lang === 'en' ? 'en-GB' : 'vi-VN')}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`)
+    win.document.close(); setPrintDlg(null)
+  }
+
+  const md = mpts.length === 2 ? (() => {
+    const dx = mpts[1][0] - mpts[0][0], dy = mpts[1][1] - mpts[0][1]
+    return { d: Math.hypot(dx, dy), az: ((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360, slope: dx !== 0 ? dy / Math.abs(dx) * 100 : null }
+  })() : null
   const azTxt = (a: number) => { const d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60); return `${d}°${String(m).padStart(2, '0')}′${String(s).padStart(2, '0')}″` }
+  const toggle = (m: Mode) => { setMode(mode === m ? '' : m); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })) }
+  const hint = mode === 'measure' ? L.measuring : mode === 'place' ? L.placeHint : mode === 'georef' ? L.grHint(gr.length + 1) : mode === 'draw' ? L.drawHint : null
 
   return <div className="dv">
     <div className="dv-bar">
       <button type="button" className="small" onClick={() => go('ban-do')}>{L.toMap}</button>
-      <select value={project} onChange={e => setProject(e.target.value)} aria-label="project">
+      <select value={project} onChange={e => setProject(e.target.value)} aria-label={L.project}>
         {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select>
       <select value={sel} onChange={e => setSel(e.target.value)} aria-label={L.drawing} disabled={sheets.length === 0}>
         {sheets.length === 0 && <option value="">{L.none}</option>}
-        {sheets.map(s => <option key={s.drawingId} value={s.drawingId}>{s.name}</option>)}</select>
-      <button type="button" className="small" onClick={() => vec && fit(vec.bbox)} disabled={!vec}>⤢ {L.fit}</button>
-      <button type="button" className={'small' + (measure ? ' primary' : '')} onClick={() => { setMeasure(!measure); setMpts([]) }} disabled={!vec}>📏 {L.measure}</button>
-      {admin && <button type="button" className="small" onClick={() => void openUpload()}>{L.upload}</button>}
-      {admin && sel && <button type="button" className="small danger" onClick={() => void del()}>{L.del}</button>}
+        {sheets.map(s => <option key={s.drawingId} value={s.drawingId}>{s.kind === 'SECTION' ? '⟂ ' : '▦ '}{s.name}</option>)}</select>
+      <button type="button" className="small" onClick={() => sheet && fit(sheet.bbox)} disabled={!sheet}>⤢ {L.fit}</button>
+      <button type="button" className={'small' + (mode === 'measure' ? ' primary' : '')} onClick={() => toggle('measure')} disabled={!sheet}>📏 {L.measure}</button>
+      <button type="button" className="small" onClick={() => setPrintDlg({ scale: 500, paper: 'A3' })} disabled={!sheet}>🖨 {L.print}</button>
+      {admin && <>
+        <button type="button" className={'small' + (mode === 'place' ? ' primary' : '')} onClick={() => toggle('place')} disabled={!sheet}>📍 {L.place}</button>
+        <button type="button" className={'small' + (mode === 'draw' ? ' primary' : '')} onClick={() => toggle('draw')} disabled={!sheet}>✏ {L.draw}</button>
+        {sheet?.sourceType === 'IMAGE' && <button type="button" className={'small' + (mode === 'georef' ? ' primary' : '')} onClick={() => toggle('georef')}>⊕ {L.georef}</button>}
+        <button type="button" className="small" onClick={() => { void needCrs(); setUp({ file: null, name: '', kind: 'PLAN', crs: '', unit: '' }) }}>{L.upload}</button>
+        {sheet && <button type="button" className="small" onClick={() => { void needCrs(); setMeta({ name: sheet.name, kind: sheet.kind, crs: sheet.crsId ?? '' }) }}>⚙ {L.settings}</button>}
+        {sheet && <button type="button" className="small danger" onClick={() => void del()}>{L.del}</button>}
+      </>}
       <span className="grow" />
       {pts.length > 0 && <span className="muted small">{L.sensors(pts.length)}</span>}
     </div>
-    {err && <div className="alert err">{err}</div>}
-    {note && <div className="alert warn small">{note}</div>}
-    {measure && <div className="muted small">{L.measuring}{md && <> · <b>{L.dist}: {md.d.toFixed(3)} m</b> · {L.az}: {azTxt(md.az)}</>}</div>}
+    {err && <div className="alert err" onClick={() => setErr(null)}>{err}</div>}
+    {info && <div className="alert ok small" onClick={() => setInfo(null)}>{info}</div>}
+    {note && !hint && <div className="alert warn small">{note}</div>}
+    {hint && <div className="muted small">{hint}{mode === 'measure' && md && <> · <b>{L.dist}: {md.d.toFixed(3)} m</b> · {L.az}: {azTxt(md.az)}{isSection && md.slope != null ? ` · ${L.slope}: ${md.slope.toFixed(2)} %` : ''}</>}</div>}
+    {mode === 'draw' && <div className="dv-bar small">
+      {(['L', 'G', 'T'] as const).map(k => <button key={k} type="button" className={'small' + (pen.k === k ? ' primary' : '')} onClick={() => setPen({ ...pen, k, p: [] })}>{k === 'L' ? L.line : k === 'G' ? L.poly : L.text}</button>)}
+      <span>{L.color}:</span>{COLORS.map(c => <button key={c} type="button" className={'dv-swatch' + (pen.c === c ? ' on' : '')} style={{ background: c }} onClick={() => setPen({ ...pen, c })} aria-label={c} />)}
+      <button type="button" className="small" onClick={finishStroke} disabled={pen.p.length < 4}>{L.finish}</button>
+      <button type="button" className="small" onClick={() => void saveMarks(marks.slice(0, -1))} disabled={marks.length === 0}>{L.undo}</button>
+      <button type="button" className="small danger" onClick={() => void saveMarks([])} disabled={marks.length === 0}>{L.clear}</button>
+    </div>}
     <div className="dv-main">
-      <canvas ref={cv} className={'dv-canvas' + (measure ? ' measuring' : hover ? ' hovering' : '')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onWheel={onWheel}
-        title={hover ? `${hover.code} – ${hover.name} · ${L.open}` : undefined} />
-      {vec && <aside className="dv-layers"><b>{L.layers}</b>{vec.layers.map((l, i) => <label key={l.n} className="small">
-        <input type="checkbox" checked={!hidden.has(i)} onChange={() => { const s = new Set(hidden); if (s.has(i)) s.delete(i); else s.add(i); setHidden(s) }} />
-        <i style={{ background: l.c == null || l.c === 7 ? 'var(--text)' : ACI[l.c] ?? 'var(--text)' }} /> {l.n} <span className="muted">({l.k})</span></label>)}</aside>}
+      <canvas ref={cv} className={'dv-canvas' + (mode ? ' measuring' : hover ? ' hovering' : '')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => void onUp(e)}
+        onWheel={onWheel} onContextMenu={onContext} onDoubleClick={() => mode === 'draw' && finishStroke()} onDragOver={e => mode === 'place' && e.preventDefault()} onDrop={onDrop}
+        title={hover ? `${hover.code} – ${hover.name}${mode ? '' : ` · ${L.open}`}` : undefined} />
+      <aside className="dv-layers">
+        {mode === 'place' && admin && <><b>{L.unplaced} ({unplaced.length})</b>
+          {unplaced.map(u => <div key={u.pointId} className="dv-chip" draggable onDragStart={e => e.dataTransfer.setData('text/aito-point', u.pointId)} title={u.name}>📍 {u.code}</div>)}
+          <hr /></>}
+        {isSection && waterLine.length > 0 && <div className="small"><span className="dv-water" /> {L.water}</div>}
+        {vec && <><b>{L.layers}</b>{vec.layers.map((l, i) => <label key={l.n} className="small">
+          <input type="checkbox" checked={!hidden.has(i)} onChange={() => { const s = new Set(hidden); if (s.has(i)) s.delete(i); else s.add(i); setHidden(s) }} />
+          <i style={{ background: l.c == null || l.c === 7 ? 'var(--text)' : ACI[l.c] ?? 'var(--text)' }} /> {l.n} <span className="muted">({l.k})</span></label>)}</>}
+      </aside>
       {busy && <div className="dv-busy muted">{up ? L.sending : L.loading}</div>}
     </div>
-    {up && <div className="card dv-upload">
-      <label className="field">{L.pick}<input type="file" accept=".dwg,.dxf" onChange={e => setUp({ ...up, file: e.target.files?.[0] ?? null })} /></label>
-      <label className="field">{L.name}<input value={up.name} maxLength={120} onChange={e => setUp({ ...up, name: e.target.value })} /></label>
-      <label className="field">{L.crs}<select value={up.crs} onChange={e => setUp({ ...up, crs: e.target.value })}>
-        <option value="">{L.crsNone}</option>{crsList.map(c => <option key={c.id} value={c.id}>{c.id} – {c.name}</option>)}</select></label>
-      <label className="field">{L.unit}<select value={up.unit} onChange={e => setUp({ ...up, unit: e.target.value })}>
-        <option value="">{L.unitAuto}</option><option value="1">m</option><option value="0.001">mm</option><option value="0.01">cm</option></select></label>
-      <div className="actions"><button type="button" onClick={() => setUp(null)}>✕</button>
-        <button type="button" className="primary" disabled={!up.file || busy} onClick={() => void sendUpload()}>{busy ? L.sending : L.send}</button></div>
-    </div>}
+
+    {up && <Modal title={L.upload} onClose={() => setUp(null)} footer={<div className="actions"><button type="button" onClick={() => setUp(null)}>✕</button>
+      <button type="button" className="primary" disabled={!up.file || busy} onClick={() => void sendUpload()}>{busy ? L.sending : L.send}</button></div>}>
+      <div className="form-grid">
+        <label className="span2"><span className="field-label">{L.file}</span><input type="file" accept=".dwg,.dxf,.png,.jpg,.jpeg,.webp" onChange={e => setUp({ ...up, file: e.target.files?.[0] ?? null })} /></label>
+        <label><span className="field-label">{L.name}</span><input value={up.name} maxLength={120} onChange={e => setUp({ ...up, name: e.target.value })} /></label>
+        <label><span className="field-label">{L.kind}</span><select value={up.kind} onChange={e => setUp({ ...up, kind: e.target.value as 'PLAN' | 'SECTION' })}>
+          <option value="PLAN">{L.plan}</option><option value="SECTION">{L.section}</option></select></label>
+        {up.kind === 'PLAN' && <label className="span2"><span className="field-label">{L.crs}</span><select value={up.crs} onChange={e => setUp({ ...up, crs: e.target.value })}>
+          <option value="">{L.crsNone}</option>{crsList.map(c => <option key={c.id} value={c.id}>{c.id} – {c.name}</option>)}</select></label>}
+        <label><span className="field-label">{L.unit}</span><select value={up.unit} onChange={e => setUp({ ...up, unit: e.target.value })}>
+          <option value="">{L.unitAuto}</option><option value="1">m</option><option value="0.001">mm</option><option value="0.01">cm</option></select></label>
+      </div>
+    </Modal>}
+
+    {meta && <Modal title={L.settings} onClose={() => setMeta(null)} footer={<div className="actions"><button type="button" className="primary" onClick={() => void saveMeta()}>{L.save}</button></div>}>
+      <div className="form-grid">
+        <label><span className="field-label">{L.name}</span><input value={meta.name} maxLength={120} onChange={e => setMeta({ ...meta, name: e.target.value })} /></label>
+        <label><span className="field-label">{L.kind}</span><select value={meta.kind} onChange={e => setMeta({ ...meta, kind: e.target.value as 'PLAN' | 'SECTION' })}>
+          <option value="PLAN">{L.plan}</option><option value="SECTION">{L.section}</option></select></label>
+        {meta.kind === 'PLAN' && <label className="span2"><span className="field-label">{L.crs}</span><select value={meta.crs} onChange={e => setMeta({ ...meta, crs: e.target.value })}>
+          <option value="">{L.crsNone}</option>{crsList.map(c => <option key={c.id} value={c.id}>{c.id} – {c.name}</option>)}</select></label>}
+      </div>
+    </Modal>}
+
+    {printDlg && <Modal title={L.print} onClose={() => setPrintDlg(null)} footer={<div className="actions"><button type="button" className="primary" onClick={doPrint}>🖨 {L.doPrint}</button></div>}>
+      <div className="form-grid">
+        <label><span className="field-label">{L.scale}</span><select value={printDlg.scale} onChange={e => setPrintDlg({ ...printDlg, scale: Number(e.target.value) })}>
+          {SCALES.map(s => <option key={s} value={s}>1:{s.toLocaleString()}</option>)}</select></label>
+        <label><span className="field-label">{L.paper}</span><select value={printDlg.paper} onChange={e => setPrintDlg({ ...printDlg, paper: e.target.value })}>
+          {Object.keys(PAPERS).map(p => <option key={p} value={p}>{p}</option>)}</select></label>
+      </div>
+    </Modal>}
   </div>
 }

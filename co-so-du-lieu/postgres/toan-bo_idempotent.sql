@@ -6258,7 +6258,7 @@ START TRANSACTION;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
     CREATE TABLE geo.drawing (
         drawing_id uuid NOT NULL,
         project_id uuid NOT NULL,
@@ -6273,12 +6273,17 @@ BEGIN
         max_x double precision NOT NULL,
         max_y double precision NOT NULL,
         item_count integer NOT NULL,
+        source_type character varying(8) NOT NULL,
+        image_mime character varying(32),
+        georef jsonb,
+        markup jsonb,
         vector bytea NOT NULL,
         created_at timestamp with time zone NOT NULL,
         created_by character varying(64) NOT NULL,
         deleted_at timestamp with time zone,
         CONSTRAINT pk_drawing PRIMARY KEY (drawing_id),
         CONSTRAINT ck_drawing_kind CHECK (kind IN ('PLAN','SECTION')),
+        CONSTRAINT ck_drawing_source CHECK (source_type IN ('CAD','IMAGE')),
         CONSTRAINT fk_drawing_project_project_id FOREIGN KEY (project_id) REFERENCES core.project (project_id) ON DELETE CASCADE
     );
     END IF;
@@ -6286,17 +6291,42 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
+    CREATE TABLE geo.drawing_placement (
+        drawing_id uuid NOT NULL,
+        point_id uuid NOT NULL,
+        x double precision NOT NULL,
+        y double precision NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        updated_by character varying(64) NOT NULL,
+        CONSTRAINT pk_drawing_placement PRIMARY KEY (drawing_id, point_id),
+        CONSTRAINT fk_drawing_placement_drawing_drawing_id FOREIGN KEY (drawing_id) REFERENCES geo.drawing (drawing_id) ON DELETE CASCADE,
+        CONSTRAINT fk_drawing_placement_monitoring_point_point_id FOREIGN KEY (point_id) REFERENCES core.monitoring_point (point_id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
     CREATE INDEX ix_drawing_project_id ON geo.drawing (project_id);
     END IF;
 END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
+    CREATE INDEX ix_drawing_placement_point_id ON geo.drawing_placement (point_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
     DO $$ BEGIN
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aito_app') THEN
         GRANT SELECT, INSERT, UPDATE ON geo.drawing TO aito_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON geo.drawing_placement TO aito_app;
       END IF;
     END $$;
     END IF;
@@ -6304,9 +6334,9 @@ END $EF$;
 
 DO $EF$
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215035131_DRW_001_BanVeNen') THEN
+    IF NOT EXISTS(SELECT 1 FROM core.__ef_migrations_history WHERE "migration_id" = '20261215041709_DRW_001_BanVeNen') THEN
     INSERT INTO core.__ef_migrations_history (migration_id, product_version)
-    VALUES ('20261215035131_DRW_001_BanVeNen', '10.0.16');
+    VALUES ('20261215041709_DRW_001_BanVeNen', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;

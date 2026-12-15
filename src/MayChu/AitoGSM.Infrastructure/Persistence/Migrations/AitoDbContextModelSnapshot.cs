@@ -2221,6 +2221,43 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.DrawingPlacement", b =>
+                {
+                    b.Property<Guid>("DrawingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("drawing_id");
+
+                    b.Property<Guid>("PointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("point_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("double precision")
+                        .HasColumnName("y");
+
+                    b.HasKey("DrawingId", "PointId")
+                        .HasName("pk_drawing_placement");
+
+                    b.HasIndex("PointId")
+                        .HasDatabaseName("ix_drawing_placement_point_id");
+
+                    b.ToTable("drawing_placement", "geo");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.DrawingSheet", b =>
                 {
                     b.Property<Guid>("DrawingId")
@@ -2253,6 +2290,15 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(260)")
                         .HasColumnName("file_name");
 
+                    b.Property<string>("Georef")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("georef");
+
+                    b.Property<string>("ImageMime")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("image_mime");
+
                     b.Property<int>("ItemCount")
                         .HasColumnType("integer")
                         .HasColumnName("item_count");
@@ -2262,6 +2308,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("kind");
+
+                    b.Property<string>("Markup")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("markup");
 
                     b.Property<double>("MaxX")
                         .HasColumnType("double precision")
@@ -2295,6 +2345,12 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("sha256");
 
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("source_type");
+
                     b.Property<double>("UnitToMetre")
                         .HasColumnType("double precision")
                         .HasColumnName("unit_to_metre");
@@ -2313,6 +2369,8 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.ToTable("drawing", "geo", t =>
                         {
                             t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')");
+
+                            t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
                         });
                 });
 
@@ -7508,6 +7566,23 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_depth_position_physical_sensor_sensor_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.DrawingPlacement", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.DrawingSheet", null)
+                        .WithMany()
+                        .HasForeignKey("DrawingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_drawing_placement_drawing_drawing_id");
+
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.MonitoringPoint", null)
+                        .WithMany()
+                        .HasForeignKey("PointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_drawing_placement_monitoring_point_point_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.DrawingSheet", b =>

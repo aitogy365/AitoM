@@ -71,4 +71,50 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/projects/{p}/drawings/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/vector")).StatusCode);
     }
+
+    [PostgresFact] // ảnh nền + nắn 2 điểm; mặt cắt + đặt cảm biến kéo thả + vẽ thêm
+    public async Task AnhNen_Nan2Diem_MatCat_DatCamBien_VeThem()
+    {
+        var admin = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        // PNG 1×1 tối giản (kích thước khai báo kèm)
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+        var f = new MultipartFormDataContent { { new ByteArrayContent(png), "file", "mat-cat.png" }, { new StringContent("Mặt cắt K0+120"), "name" },
+            { new StringContent("SECTION"), "kind" }, { new StringContent("1000"), "width" }, { new StringContent("500"), "height" } };
+        var up = await admin.PostAsync($"/api/v1/projects/{p}/drawings", f);
+        Assert.Equal(HttpStatusCode.OK, up.StatusCode);
+        var id = JsonDocument.Parse(await up.Content.ReadAsStringAsync()).RootElement.GetProperty("drawingId").GetGuid();
+        var img = await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/vector");
+        Assert.Equal("image/png", img.Content.Headers.ContentType?.MediaType);
+
+        // nắn: px (0,500) → lý trình 0, cao độ 100; px (1000,500) → lý trình 50, cao độ 100 (0,05 m/px)
+        var put = await admin.PutAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}", new { georef = new { px1 = 0, py1 = 500, x1 = 0, y1 = 100, px2 = 1000, py2 = 500, x2 = 50, y2 = 100 } });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var bbox = JsonDocument.Parse(await put.Content.ReadAsStringAsync()).RootElement.GetProperty("bbox");
+        Assert.Equal(0, bbox[0].GetDouble(), 6); Assert.Equal(50, bbox[2].GetDouble(), 6); Assert.Equal(125, bbox[3].GetDouble(), 6);
+
+        var sens = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/drawings/{id}/sensors")).RootElement;
+        Assert.Equal("SECTION", sens.GetProperty("kind").GetString());
+        var pointId = Guid.CreateVersion7();
+        await using (var db = fx.CreateDb())
+        {
+            db.MonitoringPoints.Add(new MonitoringPoint { PointId = pointId, ProjectId = p, Code = $"PZ-{pointId.ToString("N")[..6]}", Name = "Áp kế thử", PointType = "VW_PIEZOMETER" });
+            await db.SaveChangesAsync();
+        }
+        sens = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/drawings/{id}/sensors")).RootElement;
+        Assert.Contains(sens.GetProperty("unplaced").EnumerateArray(), u => u.GetProperty("pointId").GetGuid() == pointId);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/placements/{pointId}", new { x = 12.5, y = 96.25 })).StatusCode);
+        sens = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/drawings/{id}/sensors")).RootElement;
+        var placed = sens.GetProperty("points").EnumerateArray().Single(x => x.GetProperty("pointId").GetGuid() == pointId);
+        Assert.Equal(12.5, placed.GetProperty("x").GetDouble()); Assert.Equal("MANUAL", placed.GetProperty("source").GetString());
+
+        var mk = new StringContent("""[{"k":"L","p":[0,100,50,100],"c":"#d32f2f"},{"k":"T","p":[10,110],"c":"#000000","t":"Mực nước TK"}]""", System.Text.Encoding.UTF8, "application/json");
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/v1/projects/{p}/drawings/{id}/markup", mk)).StatusCode);
+        var list = JsonDocument.Parse(await admin.GetStringAsync($"/api/v1/projects/{p}/drawings")).RootElement;
+        Assert.Equal(2, list.EnumerateArray().Single(d => d.GetProperty("drawingId").GetGuid() == id).GetProperty("markup").GetArrayLength());
+
+        var viewer = await LoginAs(fx.Seed.Viewer);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PutAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/placements/{pointId}", new { x = 1, y = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/projects/{p}/drawings/{id}/placements/{pointId}")).StatusCode);
+    }
 }

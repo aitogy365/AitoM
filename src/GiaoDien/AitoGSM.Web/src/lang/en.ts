@@ -1,6 +1,7 @@
 // Bản tiếng Anh cho giao diện – KHÓA là câu tiếng Việt gốc trong mã (tx('…') / msg('…')). Thêm câu mới vào mã mà chưa thêm vào đây → lỗi biên dịch.
 // Chỗ trống {a}, {b}… giữ nguyên trong bản dịch. Sắp xếp theo thứ tự xuất hiện trong mã.
 export const EN = {
+  'Biểu đồ đã có {n} chuỗi (tối đa) – bỏ đánh dấu một chuỗi trước khi thêm.': 'The chart already has {n} series (maximum) – untick one before adding another.',
   'Mã không khớp – chưa xóa.': 'Code does not match – nothing deleted.',
   'Gõ lại mã "{a}" để xác nhận xóa. Đối tượng vào Thùng rác và khôi phục được; số liệu đo gốc không bị xóa.': 'Type the code "{a}" to confirm deletion. It goes to the Trash and can be restored; original measured data is not deleted.',
   'Cài ngưỡng': 'Thresholds',

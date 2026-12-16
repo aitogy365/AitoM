@@ -10,13 +10,15 @@ import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
 import { so3, so3Csv, tzNhan } from '../so'
+import { notify } from '../actions'
 import { cycleText } from './cycle'
 import { useLive } from '../live'
 
 const DataChart = lazy(() => import('../DataChart').then(m => ({ default: m.DataChart })))
 const SEL_KEY = 'aito.du-lieu.chon'
 /** So sánh tối đa 10 cảm biến cùng loại trên một đồ thị (chủ dự án 04/12/2026; trước đó 4). Máy chủ nhận ≤ 12 chuỗi mỗi lần (+ đại lượng thêm + mực nước hồ). */
-const MAX_SERIES = 10
+// Hồ sơ giao diện 16/12/2026 mục 3.1 (chủ dự án duyệt): tối đa 6 chuỗi – chuỗi thứ 7 bị chặn kèm lời nhắc (không tự bỏ chuỗi cũ)
+const MAX_SERIES = 6
 const MAX_API = 12
 const PAGE = 200
 const CHART_POINTS = 2000
@@ -207,8 +209,11 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const qOf = (id: string) => { const m = list?.find(x => x.measurementId === id); return m ? groupKey(m) : undefined } // cùng nhóm đại lượng + đơn vị
   // So sánh chỉ trong CÙNG loại: tích cảm biến khác loại → bắt đầu lựa chọn mới với cảm biến đó
   const toggle = (id: string) => {
+    if (!sel.includes(id) && sel.length >= MAX_SERIES && (!sel.length || qOf(sel[0]) === qOf(id))) {
+      notify(tx('Biểu đồ đã có {n} chuỗi (tối đa) – bỏ đánh dấu một chuỗi trước khi thêm.', { n: MAX_SERIES })); return
+    }
     const s = sel.includes(id) ? (sel.length > 1 ? sel.filter(x => x !== id) : sel)
-      : sel.length && qOf(sel[0]) !== qOf(id) ? [id] : sel.length >= MAX_SERIES ? [...sel.slice(1), id] : [...sel, id]
+      : sel.length && qOf(sel[0]) !== qOf(id) ? [id] : [...sel, id]
     setSel(s); sync(s, view, false)
   }
   const only = (id: string) => { if (sel.length === 1 && sel[0] === id) return; setSel([id]); sync([id], view, true) }

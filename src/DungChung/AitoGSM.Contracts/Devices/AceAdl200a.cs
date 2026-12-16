@@ -39,10 +39,14 @@ public static partial class AceAdl200a
     /// </summary>
     public const double ThA = 1.4051e-3, ThB = 2.369e-4, ThC = 1.019e-7;
 
-    [GeneratedRegex(@"^<<!(\d+),(\d+),MES:(\d+),(\d+),(\d\d)/(\d\d)/(\d\d),(\d\d):(\d\d):(\d\d),\s*([+-]?\d+(?:\.\d+)?)\s*;?$", RegexOptions.CultureInvariant)]
+    // N5 (R04, 16/12/2026): ký tự kết thúc ';' BẮT BUỘC – giao thức ASCII không có checksum, khung bị cắt (mất ';') không được đọc thành số sai
+    [GeneratedRegex(@"^<<!(\d+),(\d+),MES:(\d+),(\d+),(\d\d)/(\d\d)/(\d\d),(\d\d):(\d\d):(\d\d),\s*([+-]?\d+(?:\.\d+)?)\s*;$", RegexOptions.CultureInvariant)]
     private static partial Regex MesRe();
-    [GeneratedRegex(@"^<<!(\d+),(\d+),NAK:(\w+);?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^<<!(\d+),(\d+),NAK:(\w+);$", RegexOptions.CultureInvariant)]
     private static partial Regex NakRe();
+    /// <summary>N5: điểm bắt đầu khung – tách khung ghép đôi trên cùng một dòng ("…;&lt;&lt;!…;").</summary>
+    [GeneratedRegex(@"(?=<<!)", RegexOptions.CultureInvariant)]
+    private static partial Regex FrameStart();
 
     public static string Command(int logger, string cmd = "MEA") => $">>?{Controller},{logger},{cmd};\r";
 
@@ -53,7 +57,8 @@ public static partial class AceAdl200a
         var unknown = new List<string>();
         string? nak = null;
         foreach (var l0 in lines)
-            foreach (var raw in l0.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (var raw in l0.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                         .SelectMany(x => FrameStart().Split(x)).Select(x => x.Trim()).Where(x => x.Length > 0))
             {
                 var m = MesRe().Match(raw);
                 if (m.Success)

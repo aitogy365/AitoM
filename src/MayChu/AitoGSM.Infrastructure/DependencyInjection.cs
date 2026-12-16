@@ -81,6 +81,8 @@ public static class DependencyInjection
             if (config.GetValue("Transfer:WorkerEnabled", true)) services.AddHostedService<Transfer.TransferWorker>();
             // Thùng rác: tự xóa vĩnh viễn sau 30 ngày (tắt bằng Trash:AutoPurge=false)
             if (config.GetValue("Trash:AutoPurge", true)) services.AddHostedService<Setup.TrashWorker>();
+            // F4 (R04): tự tạo việc «Xác minh lỗi» khi thiết bị truyền tin mất liên lạc quá N chu kỳ (tắt bằng Maintenance:AutoOfflineTask=false)
+            if (config.GetValue("Maintenance:AutoOfflineTask", true)) services.AddHostedService<Maintenance.OfflineMaintenanceWorker>();
         }
         return services;
     }

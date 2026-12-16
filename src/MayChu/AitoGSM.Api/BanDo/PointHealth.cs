@@ -105,6 +105,8 @@ public static class PointHealth
                 if (now - h.ReceivedAt > TimeSpan.FromMinutes(5)) return ("OFFLINE", "Máy thu thập không báo về quá 5 phút (tắt máy / mất mạng?)", h.ReceivedAt, comm ? p.Value.Clone() : null);
                 if (comm)
                 {
+                    if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("code", out var gc) && gc.GetString() is WaitingGatewayCode or GatewayOfflineCode)
+                        return (WaitingGateway, p.Value.TryGetProperty("error", out var ge) && ge.ValueKind == JsonValueKind.String ? ge.GetString()! : "Chờ gateway", h.ReceivedAt, p.Value.Clone()); // N1
                     if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
                         return ("DEVICE_ERROR", p.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!, h.ReceivedAt, p.Value.Clone());
                     return ("ONLINE", $"Datalogger {serial} đang đọc bình thường", h.ReceivedAt, p.Value.Clone());
@@ -126,6 +128,10 @@ public static class PointHealth
         cfg is { } c && c.RootElement.ValueKind == JsonValueKind.Object && c.RootElement.TryGetProperty("pollSeconds", out var p)
             && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) && v > 0 ? v : null;
 
-    private static int Rank(string s) => s switch { "DEVICE_ERROR" => 0, "OFFLINE" => 1, "NOT_CONNECTED" => 2, "ONLINE" => 3, _ => 4 };
+    /// <summary>N1 (R04): datalogger chưa hỏi được vì gateway chưa nối / mất nối – không phải lỗi datalogger.</summary>
+    public const string WaitingGateway = "WAITING_GATEWAY";
+    public const string WaitingGatewayCode = "WAITING_GATEWAY", GatewayOfflineCode = "GATEWAY_OFFLINE";
+
+    private static int Rank(string s) => s switch { "DEVICE_ERROR" => 0, "OFFLINE" => 1, WaitingGateway => 2, "NOT_CONNECTED" => 3, "ONLINE" => 4, _ => 5 };
     private static string FormatAge(TimeSpan t) => t.TotalMinutes >= 1 ? $"{t.TotalMinutes:0.#} phút" : $"{t.TotalSeconds:0} giây";
 }

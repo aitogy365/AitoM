@@ -113,15 +113,37 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                                   from p in pj.DefaultIfEmpty()
                                   join r in db.ThresholdRules.AsNoTracking() on e.RuleId equals r.RuleId
                                   where e.ProjectId == projectId && (e.Status == "ACTIVE" || e.ClearedAt > now.AddDays(-2))
-                                  select new { e, m.Code, PointName = p != null ? p.Name : null, PointId = (Guid?)m.PointId, r.Revision, r.ApprovedBy }).ToListAsync(ct);
+                                  orderby e.OpenedAt
+                                  select new { e, m.Code, PointName = p != null ? p.Name : null, PointId = (Guid?)m.PointId, r.Revision, r.ApprovedBy, r.Levels }).ToListAsync(ct);
+            n += await MergeDuplicateAlarmEventsAsync(projectId, ct);
             foreach (var x in episodes)
             {
                 var key = $"ALARM:{x.e.EpisodeId}";
-                var ev = await db.SafetyEvents.FirstOrDefaultAsync(s => s.DedupKey == key, ct);
+                // Hồ sơ của đợt này: theo khóa của chính đợt, hoặc hồ sơ đã nhận đợt này khi gộp (A2, 16/12/2026)
+                var ev = await db.SafetyEvents.FirstOrDefaultAsync(s => s.DedupKey == key || s.AlarmEpisodeId == x.e.EpisodeId, ct);
                 var active = x.e.Status == "ACTIVE";
                 if (ev is null)
                 {
                     if (!active) continue;
+                    // A2 (16/12/2026): đã có hồ sơ vượt ngưỡng CÒN MỞ của cùng phép đo → gộp đợt mới vào hồ sơ đó, KHÔNG tạo hồ sơ thứ hai.
+                    // Trước đây số đo dao động quanh ngưỡng (DT-2 22,15 ↔ 22,00 L/s) sinh 46 hồ sơ NEW riêng → 134 "cảnh báo mở" cho 3 điều kiện vượt.
+                    var same = await OpenAlarmEventOfAsync(projectId, x.e.MeasurementId, ct);
+                    if (same is not null)
+                    {
+                        var from = same.Status;
+                        same.AlarmEpisodeId = x.e.EpisodeId; same.ConditionActive = true; same.UpdatedAt = now;
+                        Log(same, "REPEAT", Sys, from, same.Status, $"Vượt ngưỡng lại \"{x.e.LevelLabel}\": {x.e.LastValue:0.###} {x.e.Unit} lúc {TimeZoneInfo.ConvertTime(x.e.OpenedAt, tz):HH:mm dd/MM} – gộp vào hồ sơ đang mở",
+                            new { episode = x.e.EpisodeId }, $"REPEAT:{same.EventId}:{x.e.EpisodeId}");
+                        if (same.Status == EventStatus.Resolved && EventStatus.CanMove(same.Status, EventStatus.Reopened))
+                        {
+                            same.Status = EventStatus.Reopened;
+                            Log(same, "STATUS", Sys, from, same.Status, "Mở lại do vượt ngưỡng lại sau khi đã xử lý xong", null);
+                            same.DueAt = now.AddMinutes(DueMinutesOf(x.Levels, x.e.LevelRank, Response(CfgOf(same.DamId), same.Mechanism).Due));
+                            same.EscalationLevel = 0;
+                        }
+                        await db.SaveChangesAsync(ct); n++;
+                        continue;
+                    }
                     var damId = DamOf(x.e.MeasurementId); var cfg = CfgOf(damId);
                     var role = cfg.Instruments.FirstOrDefault(i => i.MeasurementId == x.e.MeasurementId)?.Role;
                     var mech = role switch
@@ -129,7 +151,8 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                         DamRoles.Displacement => Mechanisms.AbnormalDisplacement, DamRoles.Piezometer => Mechanisms.Sliding, DamRoles.DrainPiezometer => Mechanisms.DrainageDegradation,
                         DamRoles.Flow => Mechanisms.AbnormalSeepage, DamRoles.Joint or DamRoles.Strain => Mechanisms.ThermalCracking, _ => "THRESHOLD",
                     };
-                    var loc = x.PointName ?? x.Code; var (action, resp, due) = Response(cfg, mech);
+                    var loc = x.PointName ?? x.Code; var (action, resp, respDue) = Response(cfg, mech);
+                    var due = DueMinutesOf(x.Levels, x.e.LevelRank, respDue); // hạn tiếp nhận theo CẤP (Đỏ 30 phút, Vàng 24 giờ…) – A3
                     var phen = $"{loc} vượt ngưỡng \"{x.e.LevelLabel}\": {x.e.LastValue:0.###} {x.e.Unit} (giới hạn {x.e.LastLimit:0.###} {x.e.Unit})";
                     ev = new SafetyEvent
                     {
@@ -139,7 +162,8 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                         TitleVi = $"Vượt ngưỡng – {loc}", MessageVi = WorkerMessage(phen, loc, x.e.OpenedAt, tz, x.e.LevelLabel, action, resp), ActionVi = action, Responsible = resp,
                         Evidence = JsonSerializer.SerializeToDocument(new { episode = x.e.EpisodeId, rule = x.e.RuleId, ruleRevision = x.Revision, approvedBy = x.ApprovedBy,
                             value = x.e.LastValue, limit = x.e.LastLimit, unit = x.e.Unit, measuredAt = x.e.LastMeasuredAt }, DamSafeConfig.Json),
-                        ObservedAt = x.e.OpenedAt, CreatedAt = now, UpdatedAt = now, DueAt = now.AddMinutes(due),
+                        // Hạn CỐ ĐỊNH tính từ lúc phát hiện đợt vượt (không đẩy lùi) – A3
+                        ObservedAt = x.e.OpenedAt, CreatedAt = now, UpdatedAt = now, DueAt = x.e.DetectedAt.AddMinutes(due),
                     };
                     db.SafetyEvents.Add(ev); Log(ev, "CREATE", Sys, null, EventStatus.New, phen, null, $"CREATE:{key}");
                     await db.SaveChangesAsync(ct); n++;
@@ -150,11 +174,15 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                 if (active && x.e.LevelRank > ev.LevelRank)
                 {
                     var old = ev.LevelLabel; ev.LevelRank = x.e.LevelRank; ev.LevelCode = x.e.LevelCode; ev.LevelLabel = x.e.LevelLabel; ev.UpdatedAt = now;
-                    Log(ev, "ESCALATE", Sys, ev.Status, ev.Status, $"Cấp tăng {old} → {x.e.LevelLabel} theo quy tắc", null);
+                    Log(ev, "LEVEL", Sys, ev.Status, ev.Status, $"Cấp tăng {old} → {x.e.LevelLabel} theo quy tắc", null);
+                    // Cấp mới có hạn tiếp nhận ngắn hơn và hồ sơ chưa ai tiếp nhận → hạn rút về theo cấp mới (không bao giờ lùi ra xa hơn)
+                    var tighter = now.AddMinutes(DueMinutesOf(x.Levels, x.e.LevelRank, Response(CfgOf(ev.DamId), ev.Mechanism).Due));
+                    if (EventStatus.AwaitingAck(ev.Status) && (ev.DueAt is null || tighter < ev.DueAt)) ev.DueAt = tighter;
                     if (!EventStatus.IsOpen(ev.Status)) { var from = ev.Status; ev.Status = EventStatus.Reopened; Log(ev, "STATUS", Sys, from, ev.Status, "Mở lại do cấp tăng", null); }
                     await db.SaveChangesAsync(ct); await notifier.SendAsync(ev, "ESCALATE", false, ct); n++;
                 }
-                if (ev.ConditionActive != active)
+                // Điều kiện theo ĐỢT HIỆN HÀNH của hồ sơ: đợt cũ đã gộp kết thúc không được tắt điều kiện của đợt mới (A2)
+                if (ev.AlarmEpisodeId == x.e.EpisodeId && ev.ConditionActive != active)
                 {
                     ev.ConditionActive = active; ev.UpdatedAt = now;
                     Log(ev, "CONDITION", Sys, ev.Status, ev.Status, active ? "Điều kiện vượt ngưỡng xuất hiện lại" : "Số đo đã trở lại dưới ngưỡng (điều kiện kết thúc) – sự kiện vẫn cần xử lý / đóng", null);
@@ -162,15 +190,116 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                 }
             }
         }
-        // chuyển cấp quá hạn (chưa tiếp nhận)
-        var overdue = await db.SafetyEvents.Where(e => (e.Status == EventStatus.New || e.Status == EventStatus.Reopened) && e.DueAt != null && e.DueAt < now).ToListAsync(ct);
+        n += await RepairEscalationAsync(ct);
+        // Chuyển bậc người nhận khi quá hạn chưa tiếp nhận (A3, 16/12/2026): HẠN GIỮ NGUYÊN; bậc 2 khi quá hạn, bậc 3 khi quá hạn + 1 giờ; tối đa bậc 3.
+        var overdue = await db.SafetyEvents.Where(e => (e.Status == EventStatus.New || e.Status == EventStatus.Reopened) && e.DueAt != null && e.DueAt < now
+            && e.EscalationLevel < AckEscalation.MaxLevel).ToListAsync(ct);
         foreach (var e in overdue)
         {
-            e.EscalationLevel++; e.DueAt = now.AddMinutes(60); e.UpdatedAt = now;
-            Log(e, "ESCALATE", Sys, e.Status, e.Status, $"Quá hạn chưa tiếp nhận – chuyển cấp thông báo lần {e.EscalationLevel}", null);
+            var target = AckEscalation.LevelAt(e.DueAt!.Value, now);
+            if (target <= e.EscalationLevel) continue;
+            while (e.EscalationLevel < target)
+            {
+                e.EscalationLevel++;
+                Log(e, "ESCALATE", Sys, e.Status, e.Status, $"Quá hạn tiếp nhận – chuyển bậc người nhận {e.EscalationLevel + 1}", null);
+            }
+            e.UpdatedAt = now;
             await db.SaveChangesAsync(ct); await notifier.SendAsync(e, "ESCALATE", false, ct); n++;
         }
         return n;
+    }
+
+    /// <summary>Hạn tiếp nhận (phút) của một cấp: AckMinutes của cấp trong quy tắc đã duyệt; không khai → theo cấu hình ứng phó của đập.</summary>
+    private static int DueMinutesOf(JsonDocument levelsJson, int rank, int fallback)
+    {
+        try
+        {
+            var levels = JsonSerializer.Deserialize<List<Domain.Alarms.ThresholdLevel>>(levelsJson.RootElement.GetRawText(), Alarms.AlarmService.Json);
+            return levels?.FirstOrDefault(l => l.Rank == rank)?.AckMinutes ?? fallback;
+        }
+        catch (JsonException) { return fallback; }
+    }
+
+    /// <summary>Hồ sơ vượt ngưỡng còn mở (chưa đóng / chưa gộp) của một phép đo – hồ sơ cũ nhất.</summary>
+    private Task<SafetyEvent?> OpenAlarmEventOfAsync(Guid projectId, Guid measurementId, CancellationToken ct) =>
+        (from s in db.SafetyEvents
+         from ep in db.AlarmEpisodes
+         where ep.EpisodeId == s.AlarmEpisodeId && s.ProjectId == projectId && s.Source == "ALARM" && s.Status != EventStatus.Closed && s.Status != EventStatus.DuplicateLinked
+               && ep.MeasurementId == measurementId
+         orderby s.CreatedAt
+         select s).FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Dọn hồ sơ lặp đã sinh trước 16/12/2026 (A2): mỗi phép đo chỉ giữ MỘT hồ sơ vượt ngưỡng còn mở (cũ nhất); các hồ sơ còn lại chưa ai xử lý
+    /// (NEW / REOPENED / ACKNOWLEDGED) chuyển DUPLICATE_LINKED, trỏ về hồ sơ giữ lại, có lưu vết. Hồ sơ đã có người điều tra thì GIỮ NGUYÊN để người xử lý quyết.
+    /// Không xóa gì. Chạy lặp lại an toàn (không còn nhóm lặp thì không làm gì).
+    /// </summary>
+    public async Task<int> MergeDuplicateAlarmEventsAsync(Guid projectId, CancellationToken ct)
+    {
+        var rows = await (from s in db.SafetyEvents
+                          from ep in db.AlarmEpisodes
+                          where ep.EpisodeId == s.AlarmEpisodeId && s.ProjectId == projectId && s.Source == "ALARM" && s.Status != EventStatus.Closed && s.Status != EventStatus.DuplicateLinked
+                          select new { s, ep.MeasurementId, ep.OpenedAt, ep.Status }).ToListAsync(ct);
+        var n = 0; var now = clock.GetUtcNow();
+        foreach (var g in rows.GroupBy(r => r.MeasurementId).Where(g => g.Count() > 1))
+        {
+            var keep = g.OrderBy(r => r.s.CreatedAt).First();
+            var latest = g.OrderByDescending(r => r.OpenedAt).First();
+            var merged = 0;
+            foreach (var r in g.Where(r => r.s.EventId != keep.s.EventId))
+            {
+                if (!EventStatus.CanMove(r.s.Status, EventStatus.DuplicateLinked)) continue; // đang điều tra → để người xử lý
+                var from = r.s.Status;
+                r.s.Status = EventStatus.DuplicateLinked; r.s.DuplicateOf = keep.s.EventId; r.s.UpdatedAt = now;
+                Log(r.s, "STATUS", Sys, from, r.s.Status, "Gộp vào hồ sơ vượt ngưỡng đang mở của cùng cảm biến (hồ sơ lặp do số đo dao động quanh ngưỡng)",
+                    new { keep = keep.s.EventId }, $"MERGE:{r.s.EventId}");
+                merged++;
+            }
+            if (merged == 0) continue;
+            keep.s.AlarmEpisodeId = latest.s.AlarmEpisodeId;
+            keep.s.ConditionActive = g.Any(r => r.Status == "ACTIVE");
+            keep.s.LevelRank = g.Max(r => r.s.LevelRank);
+            var top = g.OrderByDescending(r => r.s.LevelRank).First().s;
+            keep.s.LevelCode = top.LevelCode; keep.s.LevelLabel = top.LevelLabel; keep.s.UpdatedAt = now;
+            Log(keep.s, "MERGE", Sys, keep.s.Status, keep.s.Status, $"Gộp {merged} hồ sơ lặp của cùng cảm biến vào hồ sơ này", new { merged });
+            n += merged;
+        }
+        if (n > 0) await db.SaveChangesAsync(ct);
+        return n;
+    }
+
+    /// <summary>
+    /// Sửa dữ liệu cũ của lỗi A3: hồ sơ có EscalationLevel vượt bậc 3 (lỗi cộng dồn mỗi 15 s) hoặc hạn bị đẩy lùi.
+    /// Hạn đặt lại = thời điểm tạo hồ sơ + hạn tiếp nhận theo cấu hình; bậc đặt lại theo hạn đó. Có lưu vết; chạy lặp lại an toàn.
+    /// </summary>
+    public async Task<int> RepairEscalationAsync(CancellationToken ct)
+    {
+        var bad = await db.SafetyEvents.Where(e => e.EscalationLevel > AckEscalation.MaxLevel).ToListAsync(ct);
+        if (bad.Count == 0) return 0;
+        var now = clock.GetUtcNow();
+        var cfgRows = await db.DamConfigs.AsNoTracking().Where(c => c.SupersededAt == null).ToListAsync(ct);
+        var episodeIds = bad.Where(e => e.AlarmEpisodeId != null).Select(e => e.AlarmEpisodeId!.Value).ToList();
+        var levelsOf = await (from ep in db.AlarmEpisodes.AsNoTracking()
+                              join r in db.ThresholdRules.AsNoTracking() on ep.RuleId equals r.RuleId
+                              where episodeIds.Contains(ep.EpisodeId)
+                              select new { ep.EpisodeId, ep.DetectedAt, r.Levels }).ToListAsync(ct);
+        foreach (var e in bad)
+        {
+            var cfgRow = cfgRows.FirstOrDefault(c => c.DamId == e.DamId);
+            var cfg = cfgRow is null ? new DamSafeConfig() : JsonSerializer.Deserialize<DamSafeConfig>(cfgRow.Config.RootElement.GetRawText(), DamSafeConfig.Json) ?? new DamSafeConfig();
+            var lv = levelsOf.FirstOrDefault(x => x.EpisodeId == e.AlarmEpisodeId);
+            var minutes = lv is null ? Response(cfg, e.Mechanism).Due : DueMinutesOf(lv.Levels, e.LevelRank, Response(cfg, e.Mechanism).Due);
+            var start = lv?.DetectedAt ?? e.CreatedAt;
+            var (oldLevel, oldDue) = (e.EscalationLevel, e.DueAt);
+            e.DueAt = start.AddMinutes(minutes);
+            e.EscalationLevel = EventStatus.AwaitingAck(e.Status) ? AckEscalation.LevelAt(e.DueAt.Value, now) : Math.Min(oldLevel, AckEscalation.MaxLevel);
+            e.UpdatedAt = now;
+            Log(e, "CORRECTION", Sys, e.Status, e.Status,
+                $"Hiệu chỉnh lỗi leo thang (16/12/2026): bậc {oldLevel} → {e.EscalationLevel}, hạn {oldDue:yyyy-MM-dd HH:mm} → {e.DueAt:yyyy-MM-dd HH:mm} UTC",
+                new { oldLevel, oldDue }, $"FIXESC:{e.EventId}");
+        }
+        await db.SaveChangesAsync(ct);
+        return bad.Count;
     }
 
     public sealed record ActionRequest(string Type, string IdempotencyKey, string? ToStatus, string? Note, JsonElement? Data, bool? TurbidOrMaterial, bool? SinkholeOrWetSpot);
@@ -200,6 +329,7 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                 if (e.Status is EventStatus.New or EventStatus.Acknowledged or EventStatus.Reopened && EventStatus.CanMove(e.Status, EventStatus.Investigating)) to = EventStatus.Investigating;
                 break;
             case "ESCALATE":
+                if (e.EscalationLevel >= AckEscalation.MaxLevel) throw new DamSafeException("REVISION_CONFLICT", "Hồ sơ đã ở bậc người nhận cao nhất (bậc 3).");
                 e.EscalationLevel++; break;
         }
         if (to is not null) e.Status = to;

@@ -33,6 +33,7 @@ const T = {
     none: 'Chưa khai báo thiết bị này.', declare: 'Khai báo ở Cài đặt › Dự án', declareHint: 'Mở dự án → bước Truyền tin → chọn thiết bị → Lưu. Sau đó quay lại đây, phiếu cài đặt hiện sẵn.',
     sensor: 'Cảm biến', logger: 'Datalogger', net4g: 'Mạng 4G', internet: 'Internet', server: 'Máy chủ AitoGSM', lan: 'LAN / RS-485',
     copy: 'Chép', copied: '✓ Đã chép', copyAll: 'Chép cả phiếu', show: 'Hiện', hide: 'Ẩn', star: 'ô quan trọng nhất',
+    passHint: 'Không kèm khi chép cả phiếu. Mỗi lần xem được ghi nhật ký (ai, giờ, IP); tự ẩn sau 30 giây.',
     noPass: 'Chưa có mật khẩu', makePass: 'Cấp mật khẩu', makePassQ: (c: string) => `Cấp mật khẩu MQTT mới cho ${c}? Mật khẩu cũ (nếu có) hết hiệu lực ngay – phải nhập lại vào thiết bị.`,
     m100Login: ['Mở trang cài đặt của M100', 'Cắm cáp mạng từ máy tính vào cổng LAN của M100. Đặt IP máy tính 192.168.0.10 / 255.255.255.0, mở trình duyệt vào địa chỉ bên dưới, đăng nhập admin / admin (đổi mật khẩu sau).'],
     secSerial: 'Cổng nối tiếp – làm giống nhau cho Port1 và Port2', secMqtt: 'MQTT', secPub: 'Publish topic (gửi lên)', secSub: 'Subscribe topic (nhận lệnh)', secWill: 'Last will (báo mất kết nối)',
@@ -72,6 +73,7 @@ const T = {
     none: 'No device of this type yet.', declare: 'Declare in Setup › Project', declareHint: 'Open the project → Transmission step → choose the device → Save. Then come back – the setup sheet is ready.',
     sensor: 'Sensors', logger: 'Datalogger', net4g: '4G network', internet: 'Internet', server: 'AitoGSM server', lan: 'LAN / RS-485',
     copy: 'Copy', copied: '✓ Copied', copyAll: 'Copy whole sheet', show: 'Show', hide: 'Hide', star: 'most important field',
+    passHint: 'Not included in Copy all. Every view is logged (who, when, IP); hides again after 30 s.',
     noPass: 'No password yet', makePass: 'Issue password', makePassQ: (c: string) => `Issue a new MQTT password for ${c}? Any old password stops working at once – enter the new one in the device.`,
     m100Login: ['Open the M100 web page', 'Connect a LAN cable from the computer to the M100. Set the computer IP to 192.168.0.10 / 255.255.255.0, open the address below and sign in with admin / admin (change it later).'],
     secSerial: 'Serial ports – same for Port1 and Port2', secMqtt: 'MQTT', secPub: 'Publish topic (uplink)', secSub: 'Subscribe topic (commands)', secWill: 'Last will (offline notice)',
@@ -223,6 +225,25 @@ function Row({ L, label, value, hint, star, secret }: { L: Dict; label: string; 
   </div>
 }
 
+/** Mật khẩu MQTT: không nằm trong phiếu; bấm Xem → máy chủ trả + ghi nhật ký, hiện 30 giây rồi tự ẩn. "Chép cả phiếu" không kèm mật khẩu. */
+function PasswordRow({ L, d, fresh }: { L: Dict; d: ConnectDevice; fresh: string | null }) {
+  const [pw, setPw] = useState<string | null>(fresh)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { setPw(fresh) }, [fresh])
+  useEffect(() => { if (!pw) return; const t = window.setTimeout(() => setPw(null), 30_000); return () => window.clearTimeout(t) }, [pw])
+  const view = async () => {
+    if (!d.projectId) return
+    try { const r = await api.viewGatewayMqtt(d.projectId, d.id); setPw(r.mqttPassword); setErr(null) } catch (e) { setErr((e as Error).message) }
+  }
+  return <div className="cn-row star">
+    <span className="cn-lbl"><span title={L.star}>★ </span>Password</span>
+    <code className="cn-val">{pw ?? '••••••••••'}</code>
+    <span className="cn-act">{pw ? <><button type="button" className="small" onClick={() => setPw(null)}>{L.hide}</button><CopyBtn L={L} v={pw} /></>
+      : <button type="button" className="small" onClick={() => void view()}>{L.show}</button>}</span>
+    <small className="cn-hint muted">{err ?? L.passHint}</small>
+  </div>
+}
+
 function useConfig<T>(d: ConnectDevice) {
   const [cfg, setCfg] = useState<T | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -240,7 +261,8 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
   if (err) return <div className="alert err">{err}</div>
   if (!cfg) return <section className="card muted">…</section>
   const m = cfg.mqtt
-  const password = pass ?? (m.password && !m.password.startsWith('(') ? m.password : '')
+  // B1 (16/12/2026): phiếu không còn chứa mật khẩu; "(ẩn …)" = đã có mật khẩu, xem qua nút Xem (ghi nhật ký, tự ẩn sau 30 s).
+  const hasPass = pass !== null || (!!m.password && m.password.startsWith('(ẩn'))
   const lines: string[] = []
   const add = (a: string, b: string | number) => { lines.push(`${a}: ${b}`); return String(b) }
   const all = () => lines.join('\n')
@@ -259,7 +281,7 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
         <Row L={L} label="Server address" value={add('Server address', m.server)} star />
         <Row L={L} label="Remote port" value={add('Remote port', m.port)} star />
         <Row L={L} label="User name" value={add('User name', m.username)} star />
-        {password ? <Row L={L} label="Password" value={add('Password', password)} star secret />
+        {hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
           : <div className="cn-row star"><span className="cn-lbl">★ Password</span><span className="err-text">{L.noPass}</span>
             <span className="cn-act"><button type="button" className="small primary" onClick={async () => {
               if (!d.projectId || !window.confirm(L.makePassQ(d.code))) return

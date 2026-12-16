@@ -91,7 +91,7 @@ public static class GatewayEndpoints
                 rows.Add(new
                 {
                     x.GatewayId, x.Code, x.Name, x.Model, x.StationCode, x.Status, x.ConfigVersion, x.LastSeenAt, x.LastNetwork, x.LastTransport,
-                    config = x.Config.RootElement, devices = loggers.Select(l => new { l.DataloggerId, l.SerialNumber, connection = l.ConnectionConfig?.RootElement }),
+                    config = GatewayService.Redacted(x.Config), devices = loggers.Select(l => new { l.DataloggerId, l.SerialNumber, connection = l.ConnectionConfig?.RootElement }),
                     health = h?.Snapshot.RootElement, mqttUser = GatewayService.MqttUser(x),
                 });
             }
@@ -160,6 +160,21 @@ public static class GatewayEndpoints
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { mqttUser = GatewayService.MqttUser(x), mqttPassword = pw });
+        });
+
+        // Xem mật khẩu MQTT hiện hành (B1, 16/12/2026): CHỈ qua endpoint riêng, quyền quản trị, ghi nhật ký (ai, giờ, IP), không lưu đệm.
+        // Danh sách / phiếu cài đặt / cấu hình xem trên website KHÔNG còn chứa mật khẩu.
+        g.MapGet("/{gatewayId:guid}/mqtt-password", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, AccessService access, CancellationToken ct) =>
+        {
+            if (await Admin(http) is { } d) return d;
+            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            if (x is null) return ApiProblem.NotFound(http);
+            var pw = x.Config.RootElement.TryGetProperty(GatewayService.MqttPasswordKey, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            access.Audit(http.User.AccountId().ToString(), "gateway.mqtt_password_view", "gateway", x.GatewayId, projectId,
+                new { x.Code, ip = http.Connection.RemoteIpAddress?.ToString() }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { mqttUser = GatewayService.MqttUser(x), mqttPassword = pw, showSeconds = 30 });
         });
 
         g.MapPut("/{gatewayId:guid}", async (HttpContext http, Guid projectId, Guid gatewayId, UpdateGatewayRequest r, AitoDbContext db, AccessService access, GatewayService svc,

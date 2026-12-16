@@ -12,7 +12,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString()
 
 /**
  * Cài đặt › Thùng rác (QĐ 24/11/2026): đối tượng đã xóa nằm đây 30 ngày – Khôi phục về đúng trạng thái cũ, hoặc Xóa vĩnh viễn
- * (gõ đúng tên để xác nhận; hệ thống tự sao lưu trước rồi xóa hẳn cả số liệu đo). Quá 30 ngày hệ thống tự xóa vĩnh viễn.
+ * (gõ đúng tên để xác nhận; tự sao lưu trước). C1 (R04, 16/12/2026): KHÔNG xóa số liệu đo gốc; không còn tự xóa sau 30 ngày.
  */
 export function TrashPage() {
   const [items, setItems] = useState<TrashEntry[] | null>(null)
@@ -21,17 +21,16 @@ export function TrashPage() {
   const load = useCallback(async () => { try { setItems(await api.trashList()); setError(null) } catch (e) { setError(e) } }, [])
   useEffect(() => { void load() }, [load])
   return <>
-    <p className="muted small">{tx('Đối tượng đã xóa nằm ở đây 30 ngày: khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn sẽ xóa hẳn cả số liệu đo (hệ thống tự sao lưu trước). Quá 30 ngày hệ thống tự xóa vĩnh viễn.')}</p>
+    <p className="muted small">{tx('Đối tượng đã xóa nằm ở đây cho tới khi quản trị xóa vĩnh viễn, khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn chỉ xóa cấu hình (có sao lưu); số liệu đo gốc luôn được giữ lại. Hệ thống không tự xóa.')}</p>
     <ErrorBox error={error} />
     <section className="card">
       {items?.length === 0 && <p className="muted">{tx('Thùng rác trống.')}</p>}
       {items && items.length > 0 && <div className="scroll"><table className="grid">
-        <thead><tr><th>{tx('Loại')}</th><th>{tx('Đối tượng')}</th><th>{tx('Xóa lúc')}</th><th>{tx('Tự xóa vĩnh viễn từ')}</th><th></th></tr></thead>
+        <thead><tr><th>{tx('Loại')}</th><th>{tx('Đối tượng')}</th><th>{tx('Xóa lúc')}</th><th></th></tr></thead>
         <tbody>{items.map(t => <tr key={t.trashId}>
           <td>{tx(KIND[t.kind])}</td>
           <td><b>{t.label}</b>{t.children > 0 && <div className="muted small">{tx('kèm {a} đối tượng con', { a: t.children })}</div>}</td>
           <td className="small">{fmt(t.deletedAt)}</td>
-          <td className="small">{fmt(t.purgeAfter)}</td>
           <td className="nowrap">
             <button className="small primary" onClick={async () => {
               try {

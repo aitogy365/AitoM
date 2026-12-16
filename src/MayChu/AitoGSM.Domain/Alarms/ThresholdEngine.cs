@@ -35,7 +35,9 @@ public sealed record ThresholdCondition(string Comparator, double Limit);
 public sealed record ThresholdLevel(
     string Code, int Rank, string LabelVi, string Kind, IReadOnlyList<ThresholdCondition> Conditions,
     int ConsecutiveValidCount = 1, bool Immediate = false,
-    ThresholdCondition? Clear = null, int ConsecutiveClearCount = 1);
+    ThresholdCondition? Clear = null, int ConsecutiveClearCount = 1,
+    // Hạn tiếp nhận của cấp (phút) – hồ sơ 4.2 cột "Hạn tiếp nhận" (vd Vàng 24 giờ, Cam 4 giờ, Đỏ 30 phút). Null = theo cấu hình ứng phó của đập.
+    int? AckMinutes = null);
 
 public sealed record AlarmInput(
     string ReadingKey, int ResultVersion, DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, double? Value, string? Unit,
@@ -82,6 +84,7 @@ public static class ThresholdEngine
             if (l.ConsecutiveValidCount < 1 || l.ConsecutiveValidCount > 1000) e.Add($"Cấp {l.Code}: số mẫu xác nhận 1–1000.");
             if (l.ConsecutiveClearCount < 1 || l.ConsecutiveClearCount > 1000) e.Add($"Cấp {l.Code}: số mẫu hồi phục 1–1000.");
             if (l.Clear is { } cl && (!Comparators.Contains(cl.Comparator) || !double.IsFinite(cl.Limit))) e.Add($"Cấp {l.Code}: điều kiện hồi phục không hợp lệ.");
+            if (l.AckMinutes is { } am && (am < 1 || am > 7 * 24 * 60)) e.Add($"Cấp {l.Code}: hạn tiếp nhận 1 phút – 7 ngày.");
         }
         // Cấp nghiêm trọng hơn phải "xa" hơn theo đúng chiều (ALM-TC-002): phía trên tăng dần, phía dưới giảm dần.
         var ordered = levels.OrderBy(l => l.Rank).ToList();

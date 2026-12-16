@@ -77,6 +77,15 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
     public static string MqttUser(Persistence.Gateway g) => $"gw-{g.GatewayId:N}";
     /// <summary>Mật khẩu MQTT do máy chủ tự sinh, lưu trong cấu hình gateway; chỉ gửi cho gateway qua HTTPS (gateway giữ trong RAM – Lua WECON không có lưu bền).</summary>
     public const string MqttPasswordKey = "mqttPassword";
+
+    /// <summary>Bản cấu hình gateway để TRẢ RA API quản trị – bỏ mật khẩu MQTT (B1, 16/12/2026). Mật khẩu chỉ xem qua GET …/mqtt-password (ghi nhật ký).</summary>
+    public static JsonObject Redacted(JsonDocument config)
+    {
+        var o = JsonNode.Parse(config.RootElement.GetRawText())!.AsObject();
+        o.Remove(MqttPasswordKey);
+        o["hasMqttPassword"] = config.RootElement.TryGetProperty(MqttPasswordKey, out var v) && v.ValueKind == JsonValueKind.String;
+        return o;
+    }
     public static string NewMqttPassword() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     /// <summary>Gateway đang hoạt động theo mã (duy nhất toàn hệ thống). Trùng mã ở nhiều dự án → null (bắt đổi mã).</summary>
@@ -183,7 +192,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["mqtt"] = new JsonObject
             {
                 ["server"] = uri.Host, ["port"] = uri.Port > 0 ? uri.Port : 8883, ["version"] = "3.1.1", ["ssl"] = "TLSv1.2 – không xác thực chứng chỉ phía thiết bị (None)",
-                ["clientId"] = g.Code, ["username"] = MqttUser(g), ["password"] = Str(c, MqttPasswordKey) ?? "(chưa có – bấm \"Cấp lại mật khẩu\")",
+                ["clientId"] = g.Code, ["username"] = MqttUser(g), ["password"] = Str(c, MqttPasswordKey) is null ? "(chưa có – bấm \"Cấp lại mật khẩu\")" : "(ẩn – bấm \"Xem\")", // B1: không bao giờ trả mật khẩu trong phiếu
                 ["keepAlive"] = 60, ["cleanSession"] = true,
                 ["will"] = new JsonObject { ["topic"] = UsrM100.WillTopic(topic), ["payload"] = "offline", ["qos"] = 1, ["retain"] = false },
             },
@@ -330,10 +339,16 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             ["logger"] = dev.SlaveId, ["measureMs"] = dev.MeasureMs, ["lines"] = dev.Lines?.Count ?? 0, ["readings"] = parsed.Readings.Count };
         string? error = dev.CommStatus != "GOOD" ? dev.ErrorCode ?? "COMM_ERROR" : parsed.Nak is { } nk ? $"NAK:{nk}" : parsed.Readings.Count == 0 ? "NO_MES_LINE" : null;
         if (error is not null) { comm["code"] = error; comm["error"] = error switch { "TIMEOUT" => "ADL-200A không trả lời trong thời gian chờ đo",
-            "GATEWAY_OFFLINE" => "USR-M100 mất kết nối – không hỏi được ADL-200A", _ => $"ADL-200A: {error}" }; }
+            "GATEWAY_OFFLINE" => "Chờ gateway: USR-M100 mất kết nối – chưa hỏi được ADL-200A",
+            "WAITING_GATEWAY" => "Chờ gateway: USR-M100 chưa kết nối MQTT lần nào – chưa hỏi được ADL-200A", _ => $"ADL-200A: {error}" }; }
         if (parsed.Unknown.Count > 0) { comm["unknownLines"] = parsed.Unknown.Count; Diag(g, "ACE_UNKNOWN_LINES", d.SerialNumber, new { lines = parsed.Unknown.Take(5) }); }
         health[$"wecon.{d.SerialNumber}.comm"] = comm;
-        if (error is not null) { Diag(g, "ACE_DEVICE_ERROR", d.SerialNumber, new { error, dev.Port, logger = dev.SlaveId, dev.MeasureMs }); return; }
+        if (error is not null)
+        {
+            // N1: gateway chưa nối / mất nối KHÔNG phải lỗi datalogger → không ghi ACE_DEVICE_ERROR
+            if (error is not ("GATEWAY_OFFLINE" or "WAITING_GATEWAY")) Diag(g, "ACE_DEVICE_ERROR", d.SerialNumber, new { error, dev.Port, logger = dev.SlaveId, dev.MeasureMs });
+            return;
+        }
 
         var temp = (Str(cfg, "temperatureSensor") ?? "THERMISTOR_3K").ToUpperInvariant();
         double D(string k, double def) => cfg.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var x) ? x : def;

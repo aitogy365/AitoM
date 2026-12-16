@@ -101,6 +101,9 @@ public static class ConnectionCheckEndpoints
             var (state, reason) = dev.State switch
             {
                 "ONLINE" => ("ONLINE", dev.Comm is null ? dev.Reason : "Đã đọc được datalogger"),
+                // N1 (R04): gateway chưa trực tuyến thì không quy lỗi cho datalogger
+                PointHealth.WaitingGateway => ("WAITING", $"Chờ gateway – {dev.Reason}. Xử lý đường truyền trước (mục 1), datalogger chưa được hỏi."),
+                "DEVICE_ERROR" when link.State != "ONLINE" => ("WAITING", $"Chờ gateway – {link.Reason}"),
                 "DEVICE_ERROR" => ("ERROR", Explain(dev.Comm, dev.Reason)),
                 "OFFLINE" => ("OFFLINE", dev.Reason),
                 _ => link.State == "ONLINE"
@@ -146,6 +149,12 @@ public static class ConnectionCheckEndpoints
     {
         var code = comm is { ValueKind: JsonValueKind.Object } c && c.TryGetProperty("code", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         var err = comm is { ValueKind: JsonValueKind.Object } c2 && c2.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+        // ADL-200A (giao thức ASCII của ACE, KHÔNG phải Modbus – N1): gợi ý riêng, không dùng cụm "địa chỉ slave"
+        var ace = comm is { ValueKind: JsonValueKind.Object } c3 && c3.TryGetProperty("logger", out _) && c3.TryGetProperty("measureMs", out _);
+        if (ace && code is "TIMEOUT" or "NO_MES_LINE")
+            return "ADL-200A không trả lời – kiểm tra nguồn datalogger, dây A/B, ID logger (DIP 3–5), DIP 2 = OFF, cổng 38400-8-N-1; trên USR-M100: Subscribe chọn «Without Topic»."
+                + (err is null ? "" : $" ({code}: {err})");
+        if (code is "WAITING_GATEWAY" or "GATEWAY_OFFLINE") return err ?? "Chờ gateway – datalogger chưa được hỏi.";
         var hint = code switch
         {
             "PORT_NOT_FOUND" => "Máy thu thập không thấy cổng COM đã chọn – kiểm tra cáp USB-RS485 đã cắm, hoặc chọn lại cổng ở bước 3.",

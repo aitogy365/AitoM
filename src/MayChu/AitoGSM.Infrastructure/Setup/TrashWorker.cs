@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AitoGSM.Infrastructure.Setup;
 
-/// <summary>Mỗi 6 giờ: tự xóa vĩnh viễn mục quá 30 ngày trong Thùng rác (vẫn sao lưu trước; không sao lưu được thì bỏ qua, thử lại lượt sau).</summary>
+/// <summary>Mỗi 6 giờ: tự xóa vĩnh viễn mục quá 30 ngày – ĐÃ TẮT 16/12/2026 (C1, R04), xem TrashService.AutoPurgeEnabled.</summary>
 public sealed class TrashWorker(IServiceScopeFactory scopes, ILogger<TrashWorker> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)

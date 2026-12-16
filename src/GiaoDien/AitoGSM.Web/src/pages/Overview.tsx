@@ -3,9 +3,12 @@ import { api, type OverviewHealth, type OverviewSummary } from '../api'
 import { LangContext } from '../i18n'
 import { useLiveAll } from '../live'
 import { saveProject } from '../nav'
+import { soDo } from '../so'
 
 /** Màu nhãn theo trạng thái máy chủ (B3). */
 const ST_CLS: Record<string, string> = { ALARM: 'err', OFFLINE: 'err', STALE: 'warn', NO_DATA: '', NORMAL: 'ok' }
+/** Màu theo CẤP cảnh báo, không theo dòng (C5): Vàng không còn nền đỏ như Đỏ. */
+const LV_CLS: Record<string, string> = { RED: 'err', ORANGE: 'warn', YELLOW: 'warn-y' }
 
 /**
  * Tổng quan nhẹ – trang đầu (giai đoạn C, chủ dự án 15/12/2026: "website duyệt mượt mà"; trước đây trang đầu là Bản đồ 1,2 MB).
@@ -88,9 +91,9 @@ export function Overview({ go }: { go: (route: string) => void }) {
     <h4>{L.alarmT}</h4>
     {s && s.alarmSensors.length === 0 && <p className="muted small">{L.none}</p>}
     {s && s.alarmSensors.length > 0 && <div className="scroll"><table className="grid small"><tbody>{s.alarmSensors.slice(0, 20).map(x =>
-      <tr key={x.measurementId} className="tl-bad" onClick={() => open(x.projectId, 'du-lieu')} style={{ cursor: 'pointer' }}>
-        <td className="mono">{x.projectCode}</td><td className="mono">{x.pointCode ?? x.code}</td><td><span className="tag err">{x.levelLabel}</span></td>
-        <td className="num mono">{x.value == null ? '—' : x.value.toFixed(3)} {x.unit}</td><td className="muted">{ago(x.lastMeasuredAt)}</td></tr>)}</tbody></table></div>}
+      <tr key={x.measurementId} className={x.level === 'RED' ? 'tl-bad' : 'tl-warn'} onClick={() => open(x.projectId, 'du-lieu')} style={{ cursor: 'pointer' }}>
+        <td className="mono">{x.projectCode}</td><td className="mono">{x.pointCode ?? x.code}</td><td><span className={'tag ' + (LV_CLS[x.level] ?? 'err')}>{x.levelLabel}</span></td>
+        <td className="num mono">{soDo(x.value, x.unit)} {x.unit}</td><td className="muted">{ago(x.lastMeasuredAt)}</td></tr>)}</tbody></table></div>}
     {h && <p className="muted small">{L.updated}: {new Date(h.serverTimeUtc).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'vi-VN')}</p>}
   </div>
 }

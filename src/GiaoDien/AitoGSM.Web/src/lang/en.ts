@@ -1,10 +1,12 @@
 // Bản tiếng Anh cho giao diện – KHÓA là câu tiếng Việt gốc trong mã (tx('…') / msg('…')). Thêm câu mới vào mã mà chưa thêm vào đây → lỗi biên dịch.
 // Chỗ trống {a}, {b}… giữ nguyên trong bản dịch. Sắp xếp theo thứ tự xuất hiện trong mã.
 export const EN = {
+  'Hạn tiếp nhận': 'Acknowledge within',
+  'Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.': 'Note: this level has no clear threshold and/or opens on a single reading – readings hovering around the limit will make the alarm toggle repeatedly. Set a clear threshold and ≥ 2 confirming readings.',
   'Đã hoàn tác.': 'Undone.',
   'Hoàn tác': 'Undo',
   'Đóng': 'Close',
-  'Xóa "{a}"? Đối tượng vào Thùng rác, khôi phục được trong 30 ngày.': 'Delete "{a}"? It goes to the Trash and can be restored within 30 days.',
+  'Xóa "{a}"? Đối tượng vào Thùng rác và khôi phục được. Số liệu đo gốc không bị xóa.': 'Delete "{a}"? It goes to the Trash and can be restored. Original measured data is not deleted.',
   'Đã xóa "{a}" – vào Thùng rác.': 'Deleted "{a}" – moved to Trash.',
   'Xóa': 'Delete',
   'Đã lưu.': 'Saved.',
@@ -753,7 +755,7 @@ export const EN = {
   'Số liệu trên kênh': 'Channel data',
   'Kế hoạch bảo trì': 'Maintenance plan',
   'Phiên phân tích': 'Analysis run',
-  'Đối tượng đã xóa nằm ở đây 30 ngày: khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn sẽ xóa hẳn cả số liệu đo (hệ thống tự sao lưu trước). Quá 30 ngày hệ thống tự xóa vĩnh viễn.': 'Deleted objects stay here for 30 days and can be restored exactly as they were. Permanent deletion also removes all measured data (a backup is made first). After 30 days they are deleted permanently.',
+  'Đối tượng đã xóa nằm ở đây cho tới khi quản trị xóa vĩnh viễn, khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn chỉ xóa cấu hình (có sao lưu); số liệu đo gốc luôn được giữ lại. Hệ thống không tự xóa.': 'Deleted objects stay here until an administrator deletes them permanently, and can be restored exactly as they were. Permanent deletion removes configuration only (backed up first); original measured data is always kept. Nothing is deleted automatically.',
   'Thùng rác trống.': 'Trash is empty.',
   'Xóa lúc': 'Deleted at',
   'Tự xóa vĩnh viễn từ': 'Auto-deleted from',

@@ -65,6 +65,7 @@ public static class OverviewEndpoints
                     "ONLINE" => ("OK", dev.Comm is null ? dev.Reason : "Đang đọc bình thường"),
                     "OFFLINE" => ("MAT_LIEN_LAC", dev.Reason),
                     "DEVICE_ERROR" => ("LOI", dev.Reason),
+                    AitoGSM.Api.BanDo.PointHealth.WaitingGateway => ("MAT_LIEN_LAC", dev.Reason), // N1: chờ gateway – không phải lỗi datalogger
                     _ => ("CHUA_KET_NOI", "Chưa có máy trạm nào báo về thiết bị này"),
                 };
                 int? ms = null;

@@ -40,7 +40,7 @@ export function UndoHost() {
 
 /** Xóa vào Thùng rác (có hỏi xác nhận) rồi báo kèm Hoàn tác (khôi phục). */
 export async function trashWithUndo(kind: TrashKind, id: string, label: string, after: () => Promise<void> | void): Promise<boolean> {
-  if (!window.confirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác, khôi phục được trong 30 ngày.', { a: label }))) return false
+  if (!window.confirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác và khôi phục được. Số liệu đo gốc không bị xóa.', { a: label }))) return false
   const r = await api.trash(kind, id)
   await after()
   notify(tx('Đã xóa "{a}" – vào Thùng rác.', { a: label }), async () => { await api.restore(r.trashId); await after() })

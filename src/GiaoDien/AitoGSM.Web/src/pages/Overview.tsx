@@ -4,6 +4,9 @@ import { LangContext } from '../i18n'
 import { useLiveAll } from '../live'
 import { saveProject } from '../nav'
 
+/** Màu nhãn theo trạng thái máy chủ (B3). */
+const ST_CLS: Record<string, string> = { ALARM: 'err', OFFLINE: 'err', STALE: 'warn', NO_DATA: '', NORMAL: 'ok' }
+
 /**
  * Tổng quan nhẹ – trang đầu (giai đoạn C, chủ dự án 15/12/2026: "website duyệt mượt mà"; trước đây trang đầu là Bản đồ 1,2 MB).
  * Chỉ đọc 2 API nhỏ (tổng hợp cảnh báo + sức khỏe từ bảng giá trị hiện thời) – mở trong khoảng 1 giây.
@@ -66,14 +69,15 @@ export function Overview({ go }: { go: (route: string) => void }) {
     </div>
     {err && <div className="alert err">{err}</div>}
     {h && h.projects.length === 0 && <p className="muted">{L.empty}</p>}
-    <div className="ov-grid">{h?.projects.map(p => {
+    <div className="ov-grid">{h && [...h.projects].sort((x, y) => x.statusOrder - y.statusOrder || x.code.localeCompare(y.code)).map(p => {
       const a = alarmOf(p.projectId)
       const total = p.fresh + p.stale
       const pct = total === 0 ? 0 : Math.round(100 * p.fresh / total)
       const off = p.gatewaysOffline + p.collectorsOffline
-      return <article key={p.projectId} className={'card ov-card' + (a ? ' ov-alarm' : off > 0 ? ' ov-warn' : '')}>
+      return <article key={p.projectId} className={'card ov-card' + (p.status === 'ALARM' ? ' ov-alarm' : p.status === 'NORMAL' ? '' : ' ov-warn')}>
         <header><b>{p.code}</b><span className="muted small">{p.name}</span>
-          {a ? <span className="tag err">{a.levelLabel} · {a.active}</span> : <span className="tag ok">{L.ok}</span>}</header>
+          {/* B3 (R04): nhãn do máy chủ tính – không tự suy ra "Bình thường" khi không có cảnh báo */}
+          <span className={'tag ' + ST_CLS[p.status]}>{p.status === 'ALARM' && a ? `${a.levelLabel} · ${a.active}` : lang === 'en' ? p.statusLabelEn : p.statusLabel}</span></header>
         <div className="ov-bar" title={`${p.fresh}/${total}`}><i style={{ width: `${pct}%` }} /></div>
         <div className="small">{p.fresh}/{total} · {L.last}: <b>{ago(p.lastMeasuredAtUtc)}</b></div>
         {(p.gateways + p.collectors) > 0 && <div className={'small ' + (off > 0 ? 'err-text' : 'muted')}>{L.devices(p.gateways, p.collectors)}{off > 0 ? ` · ${L.off(off)}` : ''}</div>}

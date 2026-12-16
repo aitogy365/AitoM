@@ -38,6 +38,10 @@ public static class ConnectEndpoints
                                                   join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
                                                   where ids.Contains(s.ProjectId)
                                                   select new { s.ProjectId, m.MachineId, m.LastSeenAt }).ToListAsync(ct) : [];
+            // Cảnh báo đang mở theo dự án – cùng nguồn với trang Cảnh báo (alm.episode ACTIVE)
+            var alarms = (await db.AlarmEpisodes.AsNoTracking().Where(e => ids.Contains(e.ProjectId) && e.Status == "ACTIVE")
+                    .Select(e => new { e.ProjectId, e.LevelRank, e.LevelCode, e.LevelLabel }).ToListAsync(ct))
+                .GroupBy(e => e.ProjectId).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.LevelRank).First());
             var rows = projects.Select(p =>
             {
                 var win = OnlineWindow(p.MeasureIntervalSeconds);
@@ -46,9 +50,15 @@ public static class ConnectEndpoints
                 var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
                 var cycle = Domain.Alarms.DataFreshness.CycleSeconds(null, p.MeasureIntervalSeconds);
                 var freshN = mine.Count(v => Domain.Alarms.DataFreshness.Of(v.MeasuredAt, cycle, now) == Domain.Alarms.DataFreshness.Fresh);
+                var offN = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win) + m.Count(x => now - x.LastSeenAt > win);
+                alarms.TryGetValue(p.ProjectId, out var al);
+                // B3 (R04, S1): trạng thái tính ở máy chủ theo thứ tự ưu tiên – giao diện chỉ hiển thị
+                var st = Domain.Alarms.ProjectStatus.Of(al?.LevelRank, al?.LevelCode, al?.LevelLabel, offN, mine.Count, mine.Count - freshN);
                 return new
                 {
                     p.ProjectId, p.Code, p.Name, intervalSeconds = p.MeasureIntervalSeconds,
+                    status = st.Status, statusLabel = st.LabelVi, statusLabelEn = st.LabelEn, statusOrder = Domain.Alarms.ProjectStatus.Order(st.Status),
+                    alarmLevel = st.AlarmLevel, alarmRank = st.AlarmRank,
                     // Độ mới cảm biến: hàm chung DataFreshness (A1, 16/12/2026) theo tần suất dự án
                     sensors = mine.Count,
                     fresh = freshN, stale = mine.Count - freshN,

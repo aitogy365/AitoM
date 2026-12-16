@@ -29,3 +29,28 @@ Kiểm tra đã chạy trong môi trường của Claude: `dotnet build` AitoGSM
 
 ## Chưa làm trong Đợt 0
 A1, A2, AR1 (CI chặn, tách môi trường, gỡ giả lập – cần GitHub/VPS); AR2 (tách tiến trình thu nhận); TT2 (cần phiếu hiệu chuẩn thật của hãng để làm test); C1 phần 2 người duyệt xóa vĩnh viễn.
+
+## Cập nhật 16/12/2026 chiều – gộp một nhánh `fix/R04-tong-hop` (theo chỉ đạo chủ dự án: «làm ngay, không chia nhỏ»)
+Một PR, mỗi mã một commit (kèm commit test đỏ trước). Trạng thái: PREPARED – chưa CHECKED, chưa APPROVED; không merge, không triển khai.
+
+| Mã | Đã làm thêm | Test |
+|---|---|---|
+| A5 | CI job `web`: npm ci, build (chuyển ngữ + tsc + vite), Vitest; quét lỗ hổng npm + .NET (High/Critical → đỏ) | so.test.ts (5 ca) |
+| A1 (3) + (2) | /health và Cài đặt › Hệ thống › Thiết lập hiện mã commit (AITO_COMMIT gắn lúc build); doi-tag.sh từ chối commit chưa có CI dotnet + web xanh | AuditLogApiTests.Health_TraMaCommit |
+| C1 (1) | Màn hình Nhật ký thao tác (chỉ AITOGY, lọc dự án/người/thao tác/thời gian, tên người, chi tiết JSON) | AuditLogApiTests |
+| F2 | Bỏ câu nội bộ «17/7 menu», «G2–G5» | – |
+| C3 (BC) + D4 | Biểu đồ mặc định gấp khúc, làm trơn có nhãn «đã làm trơn»; chuỗi 1 điểm luôn có chấm | – |
+| E1 | Bỏ «độ lún cuối trung bình» (giao diện + báo cáo), in điều kiện áp dụng từng phương pháp – CẦN kỹ sư địa kỹ thuật xác nhận câu chữ | SettlementNoMeanTests |
+| D5, C5 | Mô tả ADL-200A theo USR-M100; Permissions-Policy (nginx); không lộ tên biến Assistant__ApiKey | – |
+| KT3 | stations / lengthKm thay weight (giữ weight một phiên bản) | LevelObsFieldTests |
+
+### Không làm trong phiên này – lý do
+- **Bị khóa bởi đợt chạy thử DEMO6 (15–22/12)**: AR2 (tách thu nhận – dời MQTT bridge + poller USR-M100 khỏi API, đổi đường truyền DEMO6); N2, N4 (khóa health/trạng thái M100 đang chạy thử); G0–G2 kênh thiết bị của hãng (thêm topic MQTT `…/data`) – đã commit ở nhánh cục bộ `feat/G-vendor-ingest`, chưa đẩy.
+- **Cần quyền/hạ tầng ngoài kho**: A1 (1) ruleset GitHub; A2/AR1 tách môi trường test./chính thức trên VPS; A3 lấy cấu hình Mosquitto đang chạy từ VPS; C3 nạp CA vào USR-M100 (thiết bị).
+- **Cần tài liệu/xác nhận chuyên môn**: TT2 (phiếu hiệu chuẩn thật của hãng); TT1 phần N-trong-M và RATE hồi quy, TT3, TT4 (cần kỹ sư chuyên ngành duyệt bộ dữ liệu kiểm thử).
+- **Hồ sơ giao diện v3 (14 màn hình, 484 phần tử) và bộ bản vẽ Đồ họa**: hồ sơ giao diện ghi «chờ duyệt mockup cuối», bộ bản vẽ ghi «CHỜ DUYỆT»; theo R04 mục 3 chưa làm tính năng mới khi Đợt 0 chưa nghiệm thu. Các mục sửa lỗi trùng với hồ sơ (định dạng số 1.1, trạng thái dự án 2.1, hạn tiếp nhận 4.1/4.2, mật khẩu 30 s 5.1, làm trơn 3.1) đã nằm trong nhánh này.
+- **Đợt 1–2 còn lại** (AR3–AR6, B4, C2 mã hóa lưu, C4, D1, D3, F3, F4, N3, N5, KT1, KT2, KT4, D7, F5, C1 phần 2 người duyệt): chưa làm.
+
+### Kiểm tra đã chạy (máy phát triển, 16/12)
+`dotnet build` 0 lỗi; 778 test đơn vị + 112 test collector đạt; `tsc -b`, kiểm chuyển ngữ, Vitest 5/5 đạt; npm audit 0, .NET không gói lỗ hổng.
+Test tích hợp (PostgreSQL/ClickHouse thật) **chưa chạy được trên máy này (không có Docker)** – chờ CI của PR.

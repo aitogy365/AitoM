@@ -52,6 +52,18 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         if (_opts is not null) await new ClickHouseClient(new HttpClient(), _opts).ExecuteServerAsync($"DROP DATABASE IF EXISTS {_opts.Database}", CancellationToken.None);
     }
 
+    /// <summary>C1 phần 2 (R04): xóa vĩnh viễn cần 2 quản trị – người thứ nhất đề nghị, người thứ hai (khác) duyệt.</summary>
+    private async Task<HttpResponseMessage> Purge(HttpClient first, Guid trashId, string confirm)
+    {
+        var r1 = await first.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)));
+        if (!r1.IsSuccessStatusCode) return r1;
+        Assert.Equal(System.Net.HttpStatusCode.Accepted, r1.StatusCode); // bước 1: chỉ ghi đề nghị, chưa xóa
+        Assert.Equal(System.Net.HttpStatusCode.Conflict,                  // người đề nghị không tự duyệt
+            (await first.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)))).StatusCode);
+        var second = await User(fx.Seed.Admin2);
+        return await second.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)));
+    }
+
     private async Task<HttpClient> User(Account a)
     {
         var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
@@ -366,8 +378,8 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         // Xóa vĩnh viễn: phải gõ đúng tên; có tệp sao lưu; PostgreSQL + ClickHouse sạch
         Assert.True(await ChCount("engineering_result", outId) > 0);
         var tr2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("SENSOR", s1))))).GetProperty("trashId").GetGuid();
-        await Bad(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tr2}/purge", new PurgeRequest("sai tên"))));
-        var pg = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tr2}/purge", new PurgeRequest("TR-10"))));
+        await Bad(await Purge(a, tr2, "sai tên"));
+        var pg = await Ok(await Purge(a, tr2, "TR-10"));
         var file = Path.Combine(BackupDir, pg.GetProperty("backupFile").GetString()!);
         Assert.True(File.Exists(file));
         await using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress))
@@ -421,7 +433,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var pt = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{lg.GetProperty("dataloggerId").GetGuid()}/sensors",
             Install("OLD-3", "MA_SENSOR", "PRESSURE", "kPa", "ANALOG_CURRENT_4_20", "SN-OLD3", 0, 700, Sig("", ch3)))))).GetProperty("pointId").GetGuid();
         var tid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("SENSOR", pt))))).GetProperty("trashId").GetGuid();
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tid}/purge", new PurgeRequest("OLD-3"))));
+        await Ok(await Purge(a, tid, "OLD-3"));
         lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
         var c3 = lg.GetProperty("channels")[2];
         Assert.Equal(JsonValueKind.Null, c3.GetProperty("pointId").ValueKind);
@@ -437,7 +449,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("serial").GetString() == "Z8-OLD2");
         Assert.Equal(rawId, lg.GetProperty("channels")[2].GetProperty("raw")[0].GetProperty("measurementId").GetGuid());
         var tc2 = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3))));
-        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tc2.GetProperty("trashId").GetGuid()}/purge", new PurgeRequest("Z-8AI Z8-OLD2 · kênh 3"))));
+        await Ok(await Purge(a, tc2.GetProperty("trashId").GetGuid(), "Z-8AI Z8-OLD2 · kênh 3"));
         Assert.True(await ChCount("raw_reading", rawId) > 0); // C1 (R04): xóa vĩnh viễn KHÔNG xóa số liệu đo gốc
         await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3)))); // kênh đã trống
     }

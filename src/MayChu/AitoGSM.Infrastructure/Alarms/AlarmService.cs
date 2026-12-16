@@ -114,7 +114,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             .OrderBy(r => r.EffectiveFrom).ToListAsync(ct);
         var tracker = JsonSerializer.Deserialize<EpisodeState>(st.Tracker.RootElement.GetRawText(), Json) ?? new EpisodeState();
         var episode = st.OpenEpisodeId is { } eid ? await db.AlarmEpisodes.SingleOrDefaultAsync(e => e.EpisodeId == eid, ct) : null;
-        var staleAfter = TimeSpan.FromSeconds(3 * Math.Max(pollSeconds, 60));
+        var staleAfter = DataFreshness.MaxAge(pollSeconds);
         var n = 0;
         foreach (var r in rows.OrderBy(r => r.MeasuredAt).ThenBy(r => r.Ts))
         {
@@ -238,8 +238,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         return kept.Count > 0 ? kept : rows;
     }
 
-    /// <summary>Chu kỳ đọc theo cấu hình kết nối thiết bị đang nối phép đo (lịch đo hiệu lực, ALM-ICD-03).</summary>
-    public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.PollSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
+    /// <summary>Chu kỳ xét độ mới của từng phép đo (thiết bị → dự án → 300 s) – dùng chung với Bản đồ/Tổng quan (A1, 16/12/2026).</summary>
+    public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.CycleSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
 
     /// <summary>Chọn số đo tại mốc: ứng viên = số đo gốc đã lưu trong các khoảng xét; mốc đã có phiên đánh giá thì bỏ qua (số về muộn chỉ lưu gốc).</summary>
     private async Task<MarkPlan<Row>> PlanMarksAsync(AlarmMeasurementState st, MarkSpec spec, List<Row> mine, DateTimeOffset upTo, CancellationToken ct)

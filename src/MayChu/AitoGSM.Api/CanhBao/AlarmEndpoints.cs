@@ -215,8 +215,8 @@ public static class AlarmEndpoints
         return (AlarmStates.Normal, null, null, "Không vượt ngưỡng (không đồng nghĩa công trình an toàn)");
     }
 
-    public static string Freshness(DateTimeOffset? last, int pollSeconds, DateTimeOffset now) =>
-        last is null ? "NO_DATA" : now - last.Value <= TimeSpan.FromSeconds(3 * Math.Max(pollSeconds, 60)) ? "FRESH" : "STALE";
+    /// <summary>Một định nghĩa độ mới cho toàn hệ thống (A1, 16/12/2026) – xem <see cref="DataFreshness"/>.</summary>
+    public static string Freshness(DateTimeOffset? last, int pollSeconds, DateTimeOffset now) => DataFreshness.Of(last, pollSeconds, now);
 
     internal static async Task<List<AlarmDto>> ToDtos(List<AlarmEpisode> list, Guid me, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct)
     {

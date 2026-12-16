@@ -44,10 +44,14 @@ public static class ConnectEndpoints
                 var mine = latest.Where(v => v.ProjectId == p.ProjectId).ToList();
                 var g = gws.Where(x => x.ProjectId == p.ProjectId).ToList();
                 var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
+                var cycle = Domain.Alarms.DataFreshness.CycleSeconds(null, p.MeasureIntervalSeconds);
+                var freshN = mine.Count(v => Domain.Alarms.DataFreshness.Of(v.MeasuredAt, cycle, now) == Domain.Alarms.DataFreshness.Fresh);
                 return new
                 {
                     p.ProjectId, p.Code, p.Name, intervalSeconds = p.MeasureIntervalSeconds,
-                    sensors = mine.Count, fresh = mine.Count(v => now - v.MeasuredAt <= win), stale = mine.Count(v => now - v.MeasuredAt > win),
+                    // Độ mới cảm biến: hàm chung DataFreshness (A1, 16/12/2026) theo tần suất dự án
+                    sensors = mine.Count,
+                    fresh = freshN, stale = mine.Count - freshN,
                     lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
                     gateways = g.Count, gatewaysOffline = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win),
                     collectors = m.Count, collectorsOffline = m.Count(x => now - x.LastSeenAt > win),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project, type ThresholdLevelDef } from '../api'
-import { useSharedProject, openDataPage, openOnMap } from '../nav'
+import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap } from '../nav'
 import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { so3 } from '../so'
@@ -15,6 +15,7 @@ function levelClass(level: string) { return level === 'RED' ? 'tag err' : 'tag w
 function useProject() {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
+  usePreferAlarmProject(project, setProject, api.overviewHealth) // B5 (R04)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return { projects, project, setProject, error }

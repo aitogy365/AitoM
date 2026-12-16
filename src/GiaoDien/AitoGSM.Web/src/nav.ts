@@ -90,3 +90,24 @@ export function openDataPage(project: string, target: { measurement?: string | n
 }
 /** Mở Bản đồ đúng dự án và (nếu có) đúng điểm. */
 export function openOnMap(project: string, point?: string | null) { goTo('ban-do', { p: project, pt: point }) }
+
+/**
+ * B5 (R04, 16/12/2026): màn hình Cảnh báo / Dam Safe mở ra là thấy cảnh báo đang mở. Một lần khi vào trang: nếu dự án đang chọn
+ * KHÔNG có cảnh báo mở mà dự án khác có → chuyển sang dự án có cấp cảnh báo cao nhất. Người dùng đổi dự án sau đó thì giữ lựa chọn.
+ */
+export function usePreferAlarmProject(project: string, setProject: (p: string) => void,
+  load: () => Promise<{ projects: { projectId: string; status: string; alarmRank: number | null }[] }>) {
+  useEffect(() => {
+    let alive = true
+    load().then(h => {
+      if (!alive) return
+      const cur = h.projects.find(p => p.projectId === project)
+      if (cur?.status === 'ALARM') return
+      const top = [...h.projects].filter(p => p.status === 'ALARM').sort((a, b) => (b.alarmRank ?? 0) - (a.alarmRank ?? 0))[0]
+      if (top) setProject(top.projectId)
+    }, () => undefined)
+    return () => { alive = false }
+    // chỉ chạy khi vào trang
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}

@@ -3,8 +3,9 @@ import { tx } from './lang/tx'
 
 // Cài đặt biểu đồ màn hình Dữ liệu – tách khỏi DataChart (ECharts) để thẻ Bảng / Phân tích không phải tải thư viện biểu đồ.
 export interface DSettings { smooth: boolean; dots: boolean; area: boolean; zero: boolean; width: number }
-export const DEFAULT_SETTINGS: DSettings = { smooth: true, dots: true, area: false, zero: false, width: 2 }
-const KEY = 'aito.du-lieu.bieu-do'
+// C3 (BC 16/12/2026): làm trơn (spline) vẽ ra giá trị không đo được và có thể vượt cực trị thật → mặc định TẮT
+export const DEFAULT_SETTINGS: DSettings = { smooth: false, dots: true, area: false, zero: false, width: 2 }
+const KEY = 'aito.du-lieu.bieu-do.v2' // v2 (16/12/2026): đặt lại mặc định làm trơn = tắt cho mọi người dùng (C3)
 export function loadSettings(): DSettings {
   try { const { smooth, dots, area, zero, width } = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<DSettings>) }; return { smooth, dots, area, zero, width } }
   catch { return DEFAULT_SETTINGS }

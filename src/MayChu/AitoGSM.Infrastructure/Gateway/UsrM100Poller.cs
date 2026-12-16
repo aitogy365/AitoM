@@ -326,13 +326,21 @@ public sealed class UsrM100Poller : BackgroundService
             if (silentPort && gatewayUnproven) error = g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE";
             else
             {
-                if (!gatewayUnproven) await ClockAsync(g, zone, up, down, t, ct);
+                var clocked = false;
+                if (!gatewayUnproven) { await ClockAsync(g, zone, up, down, t, ct); clocked = true; }
                 var bytes = 0;
-                for (var attempt = 0; attempt <= (gatewayUnproven ? 0 : UsrM100.Retries); attempt++)
+                for (var attempt = 0; attempt <= UsrM100.Retries; attempt++)
                 {
+                    if (attempt > 0 && gatewayUnproven) break; // N1: gateway chưa chứng minh đang nối và im lặng → không hỏi lại
                     if (attempt > 0 && _clock.GetUtcNow().UtcDateTime.AddMilliseconds(timeout) > deadline) break;
                     var ex = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger), timeout, gap, ct);
                     (lines, ms) = (ex.Lines, ex.Ms); bytes += ex.Bytes;
+                    if (bytes > 0 && gatewayUnproven)
+                    {
+                        // có byte đi lên = M100 đang nối → từ đây chạy như bình thường: đồng bộ giờ logger, cho phép hỏi lại
+                        gatewayUnproven = false;
+                        if (!clocked) { await ClockAsync(g, zone, up, down, t, ct); clocked = true; }
+                    }
                     var parsed = AceAdl200a.Parse(lines, t.Logger);
                     if (parsed.Readings.Count > 0 && parsed.Nak is null) break;
                 }

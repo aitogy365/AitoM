@@ -136,7 +136,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                     .Select(b => (double?)b.Value).FirstOrDefaultAsync(ct);
             var prev = st.LastValue is { } lv && st.LastLiveMeasuredAt is { } lt
                 ? new AlarmInput("prev", 1, lt, lt, lv, rule.Unit, "VALID", true, st.LastCalibrationId, st.LastZeroId) : null;
-            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev);
+            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev, tracker.Samples); // TT1: tốc độ theo cửa sổ
 
             // Gửi bù: số đo cũ hơn số đo trực tiếp đã xử lý, hoặc đã quá hạn độ mới lúc nhận → chỉ ghi lịch sử (ALM-SRS-21, ALM-TC-025).
             var historical = (st.LastLiveMeasuredAt is { } last && measuredAt <= last) || now - measuredAt > staleAfter;
@@ -159,7 +159,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 if (verdict.Limit is { } lim) episode.LastLimit = lim;
                 if (episode.PeakValue is null || Math.Abs(cur) > Math.Abs(episode.PeakValue.Value)) episode.PeakValue = cur;
             }
-            var t = EpisodeTracker.Step(tracker, verdict, levels);
+            var t = EpisodeTracker.Step(tracker, verdict, levels, measuredAt); // TT1: N trong M, thời gian tối thiểu
+            EpisodeTracker.Remember(tracker, input, levels);
             if (t is null) continue;
             var to = levels.FirstOrDefault(l => l.Rank == t.ToRank);
             var fromL = levels.FirstOrDefault(l => l.Rank == t.FromRank);

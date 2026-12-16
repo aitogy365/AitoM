@@ -1,6 +1,8 @@
 // Bản tiếng Anh cho giao diện – KHÓA là câu tiếng Việt gốc trong mã (tx('…') / msg('…')). Thêm câu mới vào mã mà chưa thêm vào đây → lỗi biên dịch.
 // Chỗ trống {a}, {b}… giữ nguyên trong bản dịch. Sắp xếp theo thứ tự xuất hiện trong mã.
 export const EN = {
+  'Trong M lần đo gần nhất (N trong M, tùy chọn)': 'Within the last M readings (N of M, optional)',
+  'Vượt liên tục tối thiểu (tùy chọn)': 'Minimum continuous exceedance (optional)',
   'đã làm trơn': 'smoothed',
   'Nhật ký thao tác (chỉ đọc). Mỗi dòng: ai, lúc nào, thao tác gì, trên đối tượng nào, chi tiết trước/sau.': 'Activity log (read-only). Each row: who, when, what action, on which object, details before/after.',
   'Tất cả dự án': 'All projects',

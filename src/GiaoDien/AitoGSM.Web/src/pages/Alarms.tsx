@@ -110,8 +110,8 @@ function AlarmDetail({ id, project, admin, onClose, onRead }: { id: string; proj
 }
 
 // ------------------------------------------------------------------ Cài đặt ngưỡng (Cài đặt › Ngưỡng cảnh báo)
-interface LevelForm { on: boolean; code: string; label: string; upper: string; lower: string; n: string; immediate: boolean; clear: string; ack: string }
-const blank = (code: string, label: string, on: boolean): LevelForm => ({ on, code, label, upper: '', lower: '', n: '1', immediate: false, clear: '', ack: '' })
+interface LevelForm { on: boolean; code: string; label: string; upper: string; lower: string; n: string; immediate: boolean; clear: string; ack: string; m: string; dur: string }
+const blank = (code: string, label: string, on: boolean): LevelForm => ({ on, code, label, upper: '', lower: '', n: '1', immediate: false, clear: '', ack: '', m: '', dur: '' })
 
 export function ThresholdSetup() {
   const { projects, project, setProject, error: pe } = useProject()
@@ -152,7 +152,8 @@ function RuleForm({ project, m, current, onClose, onDone }: { project: string; m
     const l = current?.levels.find(x => x.rank === rank)
     if (!l) return blank(code, label, rank === 1 || !current)
     return { on: true, code: l.code, label: l.labelVi, upper: String(l.conditions.find(c => c.comparator.startsWith('>'))?.limit ?? ''), lower: String(l.conditions.find(c => c.comparator.startsWith('<'))?.limit ?? ''),
-      n: String(l.consecutiveValidCount), immediate: l.immediate, clear: l.clear ? String(l.clear.limit) : '', ack: l.ackMinutes != null ? String(l.ackMinutes) : '' }
+      n: String(l.consecutiveValidCount), immediate: l.immediate, clear: l.clear ? String(l.clear.limit) : '', ack: l.ackMinutes != null ? String(l.ackMinutes) : '',
+      m: l.windowCount != null ? String(l.windowCount) : '', dur: l.minDurationMinutes != null ? String(l.minDurationMinutes) : '' }
   }
   const [levels, setLevels] = useState<LevelForm[]>([init('YELLOW', tx('Vàng'), 1), init('RED', tx('Đỏ'), 2)])
   const [source, setSource] = useState(current?.sourceDocument ?? '')
@@ -165,7 +166,8 @@ function RuleForm({ project, m, current, onClose, onDone }: { project: string; m
       const up = l.upper.trim() !== ''
       return { code: l.code, rank: i + 1, labelVi: l.label, kind: 'ABSOLUTE', conditions: conds, consecutiveValidCount: Number(l.n) || 1, immediate: l.immediate,
         clear: l.clear.trim() ? { comparator: up ? '<' : '>', limit: Number(l.clear) } : null, consecutiveClearCount: 1,
-        ackMinutes: l.ack.trim() ? Number(l.ack) : null }
+        ackMinutes: l.ack.trim() ? Number(l.ack) : null,
+        windowCount: l.m.trim() ? Number(l.m) : null, minDurationMinutes: l.dur.trim() ? Number(l.dur) : null }
     })
     if (body.some(b => b.conditions.length === 0)) { setError(tx('Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.')); return }
     try { await api.createAlarmRule(project, { measurementId: m.measurementId, levels: body, effectiveFrom: null, phase: null, sourceDocument: source.trim() || null, note: null }); onClose(); await onDone() }
@@ -188,6 +190,9 @@ function RuleForm({ project, m, current, onClose, onDone }: { project: string; m
             <NumField label={tx('Số lần đọc liên tiếp để xác nhận')} unit={tx('lần')} value={l.n} onChange={v => set(i, { n: v })} />
             <NumField label={tx('Hết vượt khi trở lại (tùy chọn, chống nhấp nháy)')} unit={m.canonicalUnit} value={l.clear} onChange={v => set(i, { clear: v })} />
             <NumField label={tx('Hạn tiếp nhận')} unit={tx('phút')} value={l.ack} onChange={v => set(i, { ack: v })} />
+            {/* TT1 (R04): N trong M mẫu + thời gian vượt liên tục tối thiểu – để trống = như cũ (N lần liên tiếp) */}
+            <NumField label={tx('Trong M lần đo gần nhất (N trong M, tùy chọn)')} unit={tx('lần')} value={l.m} onChange={v => set(i, { m: v })} />
+            <NumField label={tx('Vượt liên tục tối thiểu (tùy chọn)')} unit={tx('phút')} value={l.dur} onChange={v => set(i, { dur: v })} />
             <label className="check span4"><input type="checkbox" checked={l.immediate} onChange={e => set(i, { immediate: e.target.checked })} /> {tx('Báo ngay ở lần vượt đầu tiên')}</label>
             {/* TT1/B2 (R04): nhắc – không chặn – khi mức thiếu dải trễ hoặc chỉ cần 1 lần đo (dễ bật/tắt liên tục khi số đo dao động quanh ngưỡng) */}
             {(!l.clear.trim() || (!l.immediate && (Number(l.n) || 1) < 2)) && <p className="span4 warn-text small">{tx('Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.')}</p>}

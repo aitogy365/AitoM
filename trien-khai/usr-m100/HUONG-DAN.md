@@ -96,3 +96,14 @@ Bấm **Save & Apply** rồi khởi động lại M100 (§3: cấu hình có hi�
 ## Ghi chú
 - Khi mất 4G, máy chủ không hỏi được nên mốc đó trống số liệu. ADL-200A vẫn tự đo và lưu trong bộ nhớ (60 000 bản ghi). Phần đọc bù bằng `LSD` chưa làm ở đợt này.
 - Máy chủ chỉ gửi các lệnh: `MEA` (đo), `GDD`/`GTT` (đọc giờ), `SDD`/`STT` + `SVE` (chỉnh giờ, theo QĐ 25/11 về đồng bộ thời gian). Không gửi lệnh xóa bộ nhớ, đổi kênh hay khởi động lại.
+
+## Bổ sung theo firmware V2.0.31 (phiên cài đặt 15/12/2026 – R04 F3)
+- Cấu hình MQTT ở **Gateway › MQTT Gateway**, 3 thẻ **Basic / Publish / Subscribe** dùng chung **một** nút Save&Apply.
+- Ô «Server Address (IP)» nhận cả tên miền (`mqtt.aitogy.vn`).
+- Phải tích **User Credentials** thì mới hiện ô Username / Password.
+- Thẻ Subscribe: **Transmission Mode = Without Topic** (nếu không ADL-200A báo NAK).
+- **Uart1 › Socket A** mặc định là TCP Server cổng 23, nghe trên đường 4G → chuyển **None** để đóng cổng.
+- Khởi động lại: **System › Management › Restart**.
+- Đấu nối: A↔A, B↔B; ADL-200A DIP 3–5 = ID logger, DIP 2 = OFF, 38400-8-N-1.
+- 3 điểm phải thử: Status M100 = MQTT CONNECTED; trang Kết nối «Gateway trực tuyến»; «Đo ngay» có số mới trong 30 giây.
+- Phiếu trên website có nút **In phiếu (PDF)**.

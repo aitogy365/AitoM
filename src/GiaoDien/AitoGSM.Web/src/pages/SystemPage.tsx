@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Account, type Customer, type IssuedPassword, type Lang, type Me, type Project, type Role } from '../api'
+import { api, type Account, type AuditPage, type Customer, type IssuedPassword, type Lang, type Me, type Project, type Role } from '../api'
 import { useT } from '../i18n'
 import { ErrorBox, Ico, Modal, OneTimeSecret, ReasonDialog, StatusTag } from '../ui'
 import { tx } from '../lang/tx'
@@ -16,7 +16,7 @@ export function SystemPage({ me }: { me: Me }) {
         <button className={tab === 'tk' ? 'on' : ''} onClick={() => setTab('tk')}>{t('tabAccounts')}</button>
         <button className={tab === 'nk' ? 'on' : ''} onClick={() => setTab('nk')}>{t('tabAudit')}</button>
       </div>
-      {tab === 'tk' ? <Accounts me={me} /> : <section className="card"><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>}
+      {tab === 'tk' ? <Accounts me={me} /> : tab === 'nk' ? <AuditLog /> : <SystemInfo />}
     </>
   )
 }
@@ -212,4 +212,66 @@ function GrantDialog({ account, projects, onClose, onDone }: { account: Account;
         </form>}
     </Modal>
   )
+}
+
+/** A1 (R04): Cài đặt › Hệ thống › Thiết lập – mã commit đang chạy (đối chiếu với commit có CI xanh). */
+function SystemInfo() {
+  const [v, setV] = useState<{ commit: string; serverTimeUtc: string } | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  useEffect(() => { api.systemVersion().then(setV, setErr) }, [])
+  return <section className="card">
+    <h3>{tx('Bản đang chạy')}</h3>
+    {err ? <ErrorBox error={err} /> : <table className="grid small"><tbody>
+      <tr><th>{tx('Mã commit')}</th><td className="mono">{v?.commit ?? '…'}</td></tr>
+      <tr><th>{tx('Giờ máy chủ')}</th><td>{v ? new Date(v.serverTimeUtc).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) + ' (UTC+7)' : '…'}</td></tr>
+    </tbody></table>}
+    <p className="muted small">{tx('Chỉ triển khai commit có CI xanh (kiểm tra ở bước triển khai).')}</p>
+  </section>
+}
+
+/** C1 (R04, phần 1): màn hình nhật ký thao tác – chỉ đọc, lọc theo dự án / người / thao tác / thời gian. */
+function AuditLog() {
+  const [projects, setProjects] = useState<Project[]>([])
+  const [f, setF] = useState({ projectId: '', actor: '', action: '', from: '', to: '' })
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState<AuditPage | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const [applied, setApplied] = useState(f)
+  useEffect(() => { api.projects().then(setProjects, () => undefined) }, [])
+  useEffect(() => {
+    const iso = (s: string) => (s ? new Date(s).toISOString() : '')
+    api.auditLog({ ...applied, from: iso(applied.from), to: iso(applied.to), page }).then(d => { setData(d); setErr(null) }, setErr)
+  }, [applied, page])
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
+  return <section className="card">
+    <p className="muted">{tx('Nhật ký thao tác (chỉ đọc). Mỗi dòng: ai, lúc nào, thao tác gì, trên đối tượng nào, chi tiết trước/sau.')}</p>
+    <form className="row wrap" onSubmit={e => { e.preventDefault(); setPage(1); setApplied(f) }}>
+      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value })}>
+        <option value="">{tx('Tất cả dự án')}</option>
+        {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code}</option>)}
+      </select>
+      <input placeholder={tx('Người thao tác (mã tài khoản)')} value={f.actor} onChange={e => setF({ ...f, actor: e.target.value })} />
+      <input placeholder={tx('Thao tác (bắt đầu bằng)')} value={f.action} onChange={e => setF({ ...f, action: e.target.value })} />
+      <label>{tx('Từ')} <input type="datetime-local" value={f.from} onChange={e => setF({ ...f, from: e.target.value })} /></label>
+      <label>{tx('Đến')} <input type="datetime-local" value={f.to} onChange={e => setF({ ...f, to: e.target.value })} /></label>
+      <button type="submit">{tx('Lọc')}</button>
+    </form>
+    {err ? <ErrorBox error={err} /> : null}
+    {data && data.rows.length === 0 && <p className="muted">{tx('Không có dòng nào.')}</p>}
+    {data && data.rows.length > 0 && <div className="scroll"><table className="grid small">
+      <thead><tr><th>{tx('Thời điểm (UTC+7)')}</th><th>{tx('Người')}</th><th>{tx('Thao tác')}</th><th>{tx('Dự án')}</th><th>{tx('Đối tượng')}</th><th>{tx('Chi tiết')}</th></tr></thead>
+      <tbody>{data.rows.map(r => <tr key={r.auditId}>
+        <td className="mono">{new Date(r.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</td>
+        <td title={r.actor}>{r.actorName ?? r.actor}</td>
+        <td className="mono">{r.action}</td>
+        <td className="mono">{r.projectCode ?? ''}</td>
+        <td className="mono" title={r.targetId ?? ''}>{r.targetKind}</td>
+        <td className="mono small">{r.detail == null ? '' : JSON.stringify(r.detail)}</td>
+      </tr>)}</tbody></table></div>}
+    {data && <div className="row">
+      <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tx('Trang trước')}</button>
+      <span className="muted small">{tx('Trang {p}/{n} · {t} dòng', { p: page, n: pages, t: data.total })}</span>
+      <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>{tx('Trang sau')}</button>
+    </div>}
+  </section>
 }

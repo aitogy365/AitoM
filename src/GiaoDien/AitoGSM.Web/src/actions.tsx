@@ -39,8 +39,13 @@ export function UndoHost() {
 }
 
 /** Xóa vào Thùng rác (có hỏi xác nhận) rồi báo kèm Hoàn tác (khôi phục). */
-export async function trashWithUndo(kind: TrashKind, id: string, label: string, after: () => Promise<void> | void): Promise<boolean> {
-  if (!window.confirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác, khôi phục được trong 30 ngày.', { a: label }))) return false
+export async function trashWithUndo(kind: TrashKind, id: string, label: string, after: () => Promise<void> | void, requireCode?: string): Promise<boolean> {
+  if (requireCode) {
+    // C7 (BC 16/12): đối tượng lớn (dự án) – phải gõ lại đúng mã mới xóa, tránh xóa nhầm vì nút sát dòng khác
+    const typed = window.prompt(tx('Gõ lại mã "{a}" để xác nhận xóa. Đối tượng vào Thùng rác và khôi phục được; số liệu đo gốc không bị xóa.', { a: requireCode }))
+    if (typed == null) return false
+    if (typed.trim() !== requireCode) { notify(tx('Mã không khớp – chưa xóa.')); return false }
+  } else if (!window.confirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác và khôi phục được. Số liệu đo gốc không bị xóa.', { a: label }))) return false
   const r = await api.trash(kind, id)
   await after()
   notify(tx('Đã xóa "{a}" – vào Thùng rác.', { a: label }), async () => { await api.restore(r.trashId); await after() })

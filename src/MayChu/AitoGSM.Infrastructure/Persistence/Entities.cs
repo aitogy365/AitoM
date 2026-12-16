@@ -105,6 +105,8 @@ public sealed class SourceIdentity
     public int CredentialVersion { get; set; } = 1;
     public string Status { get; set; } = "active";
     public DateTimeOffset? RevokedAt { get; set; }
+    /// <summary>AR1 (R04): nguồn của bộ giả lập thiết bị (dự án mẫu / GIẢ LẬP) – môi trường chính thức từ chối số liệu từ nguồn này.</summary>
+    public bool Simulated { get; set; }
 }
 
 public sealed class SignalSource

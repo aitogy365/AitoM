@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AitoGSM.Domain.Alarms;
 using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public sealed record PointAxes(string Quality, string QualityReason, string Conn
 /// Nối bản đồ với dữ liệu vận hành thật (25/11 – trước đây ba trục để tạm NOT_EVALUATED/UNKNOWN/POLICY_NOT_SET từ đợt GIS, trước khi có
 /// cảnh báo/QA/Tổng quan). Cùng logic trang Tổng quan:
 ///  • Kết nối = trạng thái datalogger mà cảm biến của điểm đang nối, từ heartbeat máy thu thập/gateway (OK / mất liên lạc &gt; 5 phút / lỗi đọc / chưa kết nối);
-///  • Độ mới = tuổi số đo ≤ 3 chu kỳ đọc của datalogger (mặc định 300 s) → FRESH, quá → STALE (tự động theo chu kỳ, QĐ đơn giản hóa 24/11);
+///  • Độ mới = DataFreshness (16/12/2026): tuổi số đo ≤ 3 chu kỳ (thiết bị → dự án → 300 s) → FRESH, quá → STALE;
 ///  • Chất lượng = chất lượng số đo ở lần đánh giá ngưỡng gần nhất (VALID/SUSPECT/INVALID); chưa đánh giá → NOT_EVALUATED.
 /// Xem thời điểm quá khứ: kết nối không suy ra được → UNKNOWN.
 /// </summary>
@@ -39,6 +40,7 @@ public static class PointHealth
                                  && (sids.Contains(mv.SensorId) || mids.Contains(mv.MeasurementId))
                            select new { mv.SensorId, mv.MeasurementId, d.DataloggerId, d.SerialNumber, d.ConnectionConfig }).ToListAsync(ct);
         var health = live ? await db.CollectorHealth.AsNoTracking().Where(h => h.ProjectId == projectId).ToListAsync(ct) : [];
+        var projectCycle = await db.Projects.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.MeasureIntervalSeconds).FirstOrDefaultAsync(ct);
 
         var midList = mids.Where(x => x is not null).Select(x => x!.Value).ToList();
         var lastEval = await db.AlarmEvaluations.AsNoTracking().Where(e => midList.Contains(e.MeasurementId) && e.MeasuredAt <= at)
@@ -60,13 +62,16 @@ public static class PointHealth
                 (conn, connReason) = worst;
             }
 
-            // Độ mới: theo chu kỳ đọc nhỏ nhất của các datalogger (mặc định 300 s)
-            var poll = loggers.Select(l => PollOf(l.ConnectionConfig)).DefaultIfEmpty(300).Min();
-            var maxAge = TimeSpan.FromSeconds(3 * Math.Max(poll, 1));
+            // Độ mới (A1, 16/12/2026 – hàm chung DataFreshness): chu kỳ nhỏ nhất của các datalogger đang nối → tần suất dự án → 300 s
+            var cycle = DataFreshness.CycleSeconds(loggers.Select(l => PollOfOrNull(l.ConnectionConfig)).Min(), projectCycle); // Min bỏ qua null
             var lm = lastMeasured.GetValueOrDefault(pid);
-            var (fresh, freshReason) = lm is null ? ("NO_DATA", "Chưa có số đo được chấp nhận")
-                : at - lm.Value <= maxAge ? ("FRESH", $"Trong {FormatAge(maxAge)} (3 chu kỳ đọc)")
-                : ("STALE", $"Quá {FormatAge(maxAge)} (3 chu kỳ đọc) chưa có số mới");
+            var fresh = DataFreshness.Of(lm, cycle, at);
+            var freshReason = fresh switch
+            {
+                DataFreshness.NoData => "Chưa có số đo được chấp nhận",
+                DataFreshness.Fresh => $"Trong {DataFreshness.Describe(cycle)}",
+                _ => $"Quá {DataFreshness.Describe(cycle)} chưa có số mới",
+            };
 
             // Chất lượng: lần đánh giá gần nhất của các phép đo thuộc điểm
             var ev = lastEval.Where(e => myMeas.Contains(e.MeasurementId)).OrderByDescending(e => e.MeasuredAt).FirstOrDefault();
@@ -100,6 +105,8 @@ public static class PointHealth
                 if (now - h.ReceivedAt > TimeSpan.FromMinutes(5)) return ("OFFLINE", "Máy thu thập không báo về quá 5 phút (tắt máy / mất mạng?)", h.ReceivedAt, comm ? p.Value.Clone() : null);
                 if (comm)
                 {
+                    if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("code", out var gc) && gc.GetString() is WaitingGatewayCode or GatewayOfflineCode)
+                        return (WaitingGateway, p.Value.TryGetProperty("error", out var ge) && ge.ValueKind == JsonValueKind.String ? ge.GetString()! : "Chờ gateway", h.ReceivedAt, p.Value.Clone()); // N1
                     if (p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
                         return ("DEVICE_ERROR", p.Value.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString()! : c.GetString()!, h.ReceivedAt, p.Value.Clone());
                     return ("ONLINE", $"Datalogger {serial} đang đọc bình thường", h.ReceivedAt, p.Value.Clone());
@@ -114,10 +121,17 @@ public static class PointHealth
     }
 
     /// <summary>Chu kỳ đo khai báo của datalogger (connectionConfig.pollSeconds), mặc định 300 s.</summary>
-    public static int PollOf(JsonDocument? cfg) =>
-        cfg is { } c && c.RootElement.ValueKind == JsonValueKind.Object && c.RootElement.TryGetProperty("pollSeconds", out var p)
-            && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) && v > 0 ? v : 300;
+    public static int PollOf(JsonDocument? cfg) => PollOfOrNull(cfg) ?? DataFreshness.DefaultCycleSeconds;
 
-    private static int Rank(string s) => s switch { "DEVICE_ERROR" => 0, "OFFLINE" => 1, "NOT_CONNECTED" => 2, "ONLINE" => 3, _ => 4 };
+    /// <summary>Chu kỳ đo khai báo của datalogger; null khi chưa khai (để rơi về tần suất của dự án).</summary>
+    public static int? PollOfOrNull(JsonDocument? cfg) =>
+        cfg is { } c && c.RootElement.ValueKind == JsonValueKind.Object && c.RootElement.TryGetProperty("pollSeconds", out var p)
+            && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) && v > 0 ? v : null;
+
+    /// <summary>N1 (R04): datalogger chưa hỏi được vì gateway chưa nối / mất nối – không phải lỗi datalogger.</summary>
+    public const string WaitingGateway = "WAITING_GATEWAY";
+    public const string WaitingGatewayCode = "WAITING_GATEWAY", GatewayOfflineCode = "GATEWAY_OFFLINE";
+
+    private static int Rank(string s) => s switch { "DEVICE_ERROR" => 0, "OFFLINE" => 1, WaitingGateway => 2, "NOT_CONNECTED" => 3, "ONLINE" => 4, _ => 5 };
     private static string FormatAge(TimeSpan t) => t.TotalMinutes >= 1 ? $"{t.TotalMinutes:0.#} phút" : $"{t.TotalSeconds:0} giây";
 }

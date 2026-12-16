@@ -121,8 +121,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAdminMfaEnforcement();
+app.UseProjectScopeGuard(); // N3 (R04): mặc định từ chối – mọi route {projectId} phải thuộc phạm vi được xem
 
-app.MapGet("/health", () => Results.Ok(new { trangThai = "OK" }));
+app.MapGet("/health", () => Results.Ok(new { trangThai = "OK", commit = AuditLogEndpoints.Commit() })); // A1 (R04): trả mã commit đang chạy
 app.MapIngestionEndpoints();
 AitoGSM.Api.TrucTiep.LiveEndpoints.MapLiveEndpoints(app); // Kiến trúc R01 tầng ④: giá trị hiện thời + SSE
 AitoGSM.Api.NhapTep.CsvImportEndpoints.MapCsvImportEndpoints(app); // Kiến trúc R01 tầng ⓪: nhập tệp CSV trên web
@@ -145,6 +146,7 @@ AitoGSM.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe tron
 AitoGSM.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)
 app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
+app.MapAuditLogEndpoints(); // C1 (R04): màn hình nhật ký; A1: mã commit
 app.MapGatewayEndpoints();
 app.MapTransferEndpoints();
 app.MapSeriesEndpoints();

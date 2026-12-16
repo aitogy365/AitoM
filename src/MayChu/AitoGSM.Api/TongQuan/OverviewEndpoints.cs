@@ -49,7 +49,7 @@ public static class OverviewEndpoints
             foreach (var x in devices)
             {
                 var poll = AitoGSM.Api.BanDo.PointHealth.PollOf(x.d.ConnectionConfig);
-                pollOf[x.d.DataloggerId] = poll;
+                if (AitoGSM.Api.BanDo.PointHealth.PollOfOrNull(x.d.ConnectionConfig) is { } declared) pollOf[x.d.DataloggerId] = declared;
                 JsonElement? chans = null;
                 foreach (var h in health.OrderByDescending(h => h.ReceivedAt))
                 {
@@ -65,6 +65,7 @@ public static class OverviewEndpoints
                     "ONLINE" => ("OK", dev.Comm is null ? dev.Reason : "Đang đọc bình thường"),
                     "OFFLINE" => ("MAT_LIEN_LAC", dev.Reason),
                     "DEVICE_ERROR" => ("LOI", dev.Reason),
+                    AitoGSM.Api.BanDo.PointHealth.WaitingGateway => ("MAT_LIEN_LAC", dev.Reason), // N1: chờ gateway – không phải lỗi datalogger
                     _ => ("CHUA_KET_NOI", "Chưa có máy trạm nào báo về thiết bị này"),
                 };
                 int? ms = null;
@@ -103,8 +104,10 @@ public static class OverviewEndpoints
                 var linkId = roles.PrimaryOf.TryGetValue(m.MeasurementId, out var prim) ? prim : m.MeasurementId;
                 linkOf.TryGetValue(linkId, out var l);
                 var has = last.TryGetValue(m.MeasurementId, out var v);
-                var late = TimeSpan.FromSeconds(3 * (l is not null && pollOf.TryGetValue(l.DataloggerId, out var p) ? p : 300));
-                var status = !has ? "CHUA_CO_SO_LIEU" : now - new DateTimeOffset(v.At, TimeSpan.Zero) > late ? "TRE" : "OK";
+                // Độ mới – hàm chung DataFreshness (A1, 16/12/2026): thiết bị đang nối → tần suất dự án → 300 s
+                var cycle = AitoGSM.Domain.Alarms.DataFreshness.CycleSeconds(l is not null && pollOf.TryGetValue(l.DataloggerId, out var p) ? p : null, project.MeasureIntervalSeconds);
+                var status = !has ? "CHUA_CO_SO_LIEU"
+                    : AitoGSM.Domain.Alarms.DataFreshness.Of(new DateTimeOffset(v.At, TimeSpan.Zero), cycle, now) == AitoGSM.Domain.Alarms.DataFreshness.Fresh ? "OK" : "TRE";
                 if (l is null && !has) status = "CHUA_NOI";
                 return new OverviewSensor(m.MeasurementId, m.Code, m.Point, m.CanonicalUnit, l?.SerialNumber, l?.ChannelCode, has ? v.V : null,
                     has ? new DateTimeOffset(v.At, TimeSpan.Zero) : null, status);

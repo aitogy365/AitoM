@@ -72,3 +72,32 @@ jobs:
           name: ket-qua-kiem-thu-${{ github.sha }}
           path: ket-qua-kiem-thu/
           retention-days: 90
+      - name: Quét lỗ hổng thư viện .NET (A5, R04)
+        run: |
+          dotnet list AitoGSM.slnx package --vulnerable --include-transitive 2>&1 | tee lo-hong-dotnet.txt
+          if grep -qE "\b(High|Critical)\b" lo-hong-dotnet.txt; then echo "::error::Có gói .NET lỗ hổng mức High/Critical"; exit 1; fi
+
+  # A5 (R04, 16/12/2026): CI phải đỏ khi giao diện không build được hoặc test giao diện hỏng.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/GiaoDien/AitoGSM.Web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/GiaoDien/AitoGSM.Web/package-lock.json
+      - name: Cài thư viện (khóa theo package-lock)
+        run: npm ci --no-fund
+      - name: Build (kiểm chuyển ngữ + tsc + vite)
+        run: npm run build
+      - name: Kiểm thử giao diện (Vitest)
+        run: npm test
+      - name: Ngân sách dung lượng JS (KT2)
+        run: node scripts/kiem-ngan-sach.mjs
+      - name: Quét lỗ hổng thư viện npm (mức high trở lên)
+        run: npm audit --omit=dev --audit-level=high

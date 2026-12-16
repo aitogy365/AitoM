@@ -27,6 +27,10 @@ WORKDIR /app
 COPY --from=build /app ./
 COPY --from=web /web/dist ./wwwroot
 COPY --from=build /collector/aito-collector.exe ./wwwroot/tai-ve/aito-collector.exe
+# A1 (R04): mã commit gắn vào image → /health và Cài đặt › Hệ thống hiện bản đang chạy.
+# Build: docker build --build-arg AITO_COMMIT=$(git rev-parse --short HEAD) …
+ARG AITO_COMMIT=unknown
+ENV AITO_COMMIT=$AITO_COMMIT
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
     DOTNET_gcServer=0
 # Chạy bằng người dùng không phải root có sẵn trong image chính thức.

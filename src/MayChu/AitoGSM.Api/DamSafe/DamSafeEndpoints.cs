@@ -56,7 +56,9 @@ public static class DamSafeEndpoints
                     openEvents = open.Count, maxLevel = open.Where(o => o.LevelRank > 0).Select(o => (int?)o.LevelRank).Max(),
                     maxLevelLabel = open.Where(o => o.LevelRank > 0).OrderByDescending(o => o.LevelRank).Select(o => o.LevelLabel).FirstOrDefault(),
                     activeConditions = open.Count(o => o.ConditionActive && o.Source == "ALARM"), awaitingVerification = open.Count(o => o.Status is EventStatus.New or EventStatus.Reopened),
-                    overdue = open.Count(o => o.DueAt < now && o.Status is EventStatus.New or EventStatus.Reopened),
+                    // Hồ sơ vượt ngưỡng đã hết điều kiện, chờ người xác nhận đóng – KHÔNG đếm là "đang vượt" (A2)
+                    clearedAwaiting = open.Count(o => !o.ConditionActive && o.Source == "ALARM"),
+                    overdue = open.Count(o => AckEscalation.IsOverdue(o.Status, o.DueAt, now)),
                     dataMissing = fresh.Count(f => f.Quality is "MISSING" or "STALE"), sensors = fresh, lastAnalysis = lastRun,
                     sections = cfg.Sections.Select(s => new { s.Code, s.Name, s.Polygon, s.BaseElevation }), arch = cfg.Arch is not null,
                 });
@@ -157,7 +159,7 @@ public static class DamSafeEndpoints
 
         // ------------------------------------------------ OC-API-02/03 sự kiện
         g.MapGet("/projects/{projectId:guid}/damsafe/events", async (HttpContext http, Guid projectId, Guid? damId, string? status, string? mechanism, int? minRank, DateTimeOffset? from,
-            DateTimeOffset? to, int? page, AitoDbContext db, CancellationToken ct) =>
+            DateTimeOffset? to, int? page, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;
             var q = db.SafetyEvents.AsNoTracking().Where(e => e.ProjectId == projectId);
@@ -171,8 +173,14 @@ public static class DamSafeEndpoints
             var total = await q.CountAsync(ct); var pg = Math.Max(1, page ?? 1);
             var rows = await q.OrderByDescending(e => e.Status != EventStatus.Closed).ThenByDescending(e => e.LevelRank).ThenByDescending(e => e.CreatedAt).Skip((pg - 1) * 50).Take(50)
                 .Select(e => new { e.EventId, e.DamId, e.Source, e.Mechanism, e.Location, e.PointId, e.LevelRank, e.LevelLabel, e.Status, e.DataQuality, e.Assessment, e.ConditionActive,
-                    e.TitleVi, e.MessageVi, e.ActionVi, e.Responsible, e.ObservedAt, e.CreatedAt, e.UpdatedAt, e.DueAt, e.EscalationLevel, e.RuleRevision }).ToListAsync(ct);
-            return Ok(new { total, page = pg, rows });
+                    e.TitleVi, e.MessageVi, e.ActionVi, e.Responsible, e.ObservedAt, e.CreatedAt, e.UpdatedAt, e.DueAt, e.EscalationLevel, e.RuleRevision,
+                    // Lần vượt lặp lại (hồ sơ 4.1/4.3): đợt vượt mới gộp vào hồ sơ + hồ sơ lặp cũ đã gộp (A2, 16/12/2026)
+                    repeats = db.SafetyEvents.Count(x => x.DuplicateOf == e.EventId) + db.SafetyEventActions.Count(a => a.EventId == e.EventId && a.ActionType == "REPEAT") })
+                .ToListAsync(ct);
+            var now = clock.GetUtcNow();
+            return Ok(new { total, page = pg, rows = rows.Select(r => new { r.EventId, r.DamId, r.Source, r.Mechanism, r.Location, r.PointId, r.LevelRank, r.LevelLabel, r.Status,
+                r.DataQuality, r.Assessment, r.ConditionActive, r.TitleVi, r.MessageVi, r.ActionVi, r.Responsible, r.ObservedAt, r.CreatedAt, r.UpdatedAt, r.DueAt,
+                r.EscalationLevel, tier = r.EscalationLevel + 1, overdue = AckEscalation.IsOverdue(r.Status, r.DueAt, now), r.RuleRevision, r.repeats }) });
         });
         g.MapGet("/projects/{projectId:guid}/damsafe/events/{eventId:guid}", async (HttpContext http, Guid projectId, Guid eventId, AitoDbContext db, CancellationToken ct) =>
         {

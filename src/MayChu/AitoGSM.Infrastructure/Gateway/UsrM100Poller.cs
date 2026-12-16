@@ -317,24 +317,36 @@ public sealed class UsrM100Poller : BackgroundService
     {
         var up = UsrM100.UpTopic(topicBase, port); var down = UsrM100.DownTopic(topicBase, port);
         var silentPort = false;
+        // N1 (R04, 16/12/2026): gateway CHƯA TỪNG gửi gì về, hoặc đã báo will "offline" → chỉ thăm dò MỘT lần, không thử lại; im lặng thì là
+        // "Chờ gateway" (WAITING_GATEWAY / GATEWAY_OFFLINE), KHÔNG quy thành lỗi datalogger (TIMEOUT) và không sinh ACE_DEVICE_ERROR.
+        var gatewayUnproven = Offline(topicBase) || (g.LastSeenAt is null && !_lastData.ContainsKey(topicBase));
         foreach (var t in list)
         {
             IReadOnlyList<string> lines = []; var ms = 0; string? error = null;
-            if (silentPort && Offline(topicBase)) error = "GATEWAY_OFFLINE";
+            if (silentPort && gatewayUnproven) error = g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE";
             else
             {
-                await ClockAsync(g, zone, up, down, t, ct);
+                var clocked = false;
+                if (!gatewayUnproven) { await ClockAsync(g, zone, up, down, t, ct); clocked = true; }
                 var bytes = 0;
                 for (var attempt = 0; attempt <= UsrM100.Retries; attempt++)
                 {
+                    if (attempt > 0 && gatewayUnproven) break; // N1: gateway chưa chứng minh đang nối và im lặng → không hỏi lại
                     if (attempt > 0 && _clock.GetUtcNow().UtcDateTime.AddMilliseconds(timeout) > deadline) break;
                     var ex = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger), timeout, gap, ct);
                     (lines, ms) = (ex.Lines, ex.Ms); bytes += ex.Bytes;
+                    if (bytes > 0 && gatewayUnproven)
+                    {
+                        // có byte đi lên = M100 đang nối → từ đây chạy như bình thường: đồng bộ giờ logger, cho phép hỏi lại
+                        gatewayUnproven = false;
+                        if (!clocked) { await ClockAsync(g, zone, up, down, t, ct); clocked = true; }
+                    }
                     var parsed = AceAdl200a.Parse(lines, t.Logger);
                     if (parsed.Readings.Count > 0 && parsed.Nak is null) break;
                 }
-                if (lines.Count == 0) error = "TIMEOUT";
                 if (bytes == 0) silentPort = true;
+                if (bytes > 0) gatewayUnproven = false; // có byte đi lên = M100 đang nối, từ đây lỗi là của datalogger
+                if (lines.Count == 0) error = bytes == 0 && gatewayUnproven ? (g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE") : "TIMEOUT";
             }
             var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error);
             await IngestAsync(g.GatewayId, payload, ct);

@@ -109,6 +109,8 @@ public sealed class SeedData
     // Tài khoản HƯ CẤU cho kiểm thử quyền (G1-4). Mật khẩu chỉ dùng trong CSDL tạm của kiểm thử.
     public const string Password = "mat-khau-kiem-thu-hu-cau";
     public Account Admin { get; } = Acc("quantri@hu-cau.test", Roles.AitogyAdmin, null);
+    /// <summary>Quản trị thứ hai – duyệt xóa vĩnh viễn 2 người (C1 phần 2, R04).</summary>
+    public Account Admin2 { get; } = Acc("quantri2@hu-cau.test", Roles.AitogyAdmin, null);
     public Account Viewer { get; private set; } = null!;
     public Account Outsider { get; private set; } = null!;
 
@@ -146,7 +148,7 @@ public sealed class SeedData
         Viewer = Acc("khach@hu-cau.test", Roles.CustomerViewer, Customer);
         Outsider = Acc("khach2@hu-cau.test", Roles.CustomerViewer, Customer2);
         await db.SaveChangesAsync();
-        db.Accounts.AddRange(Admin, Viewer, Outsider);
+        db.Accounts.AddRange(Admin, Viewer, Outsider); // Admin2 KHÔNG gieo sẵn: ≥ 2 quản trị bật quy tắc tách nhiệm vụ cho mọi test
         await db.SaveChangesAsync();
         db.ProjectGrants.Add(Grant(Viewer, Project));
         await db.SaveChangesAsync();

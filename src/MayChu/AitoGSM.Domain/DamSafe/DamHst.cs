@@ -74,8 +74,12 @@ public static class DamHst
         var beatsBaseline = chosen.C.Rmse < chosen.C.BaselineRmse;
         if (!beatsBaseline) warn.Add(Lx.T("Mô hình được chọn KHÔNG tốt hơn đối chứng \"giữ giá trị gần nhất\" – chỉ dùng tham khảo (REVIEW_REQUIRED).", "The selected model is NOT better than the \"keep the last value\" baseline – reference only (REVIEW_REQUIRED)."));
         var core = HstCore.Solve(chosen.S, rows);
-        var sigma = core.Sigma; var q = chosen.C.Q90 ?? 1.645 * sigma;
-        if (chosen.C.Q90 is null) warn.Add(Lx.T("Khoảng dự báo chưa hiệu chỉnh ngoài mẫu – dùng ±1,645σ phần dư (không cam kết độ phủ lý thuyết – T12).", "Band not calibrated out of sample – using ±1.645σ of residuals (no theoretical coverage guaranteed – T12)."));
+        var sigma = core.Sigma;
+        // TT3 (R04): khoảng dự phòng tính tự tương quan AR(1) của phần dư (n hiệu dụng + Student-t), không còn ±1,645σ giả định độc lập
+        var band = ResidualBand.Of([.. rows.Select((r, i) => r.Y - core.Fitted[i])], core.Terms.Count);
+        var q = chosen.C.Q90 ?? band.Q;
+        if (chosen.C.Q90 is null) warn.Add(Lx.T($"Khoảng dự báo chưa hiệu chỉnh ngoài mẫu – dùng phần dư có hiệu chỉnh tự tương quan (ρ = {band.Rho:0.00}, n hiệu dụng {band.EffectiveN:0}) – T12.",
+            $"Band not calibrated out of sample – using residuals corrected for autocorrelation (ρ = {band.Rho:0.00}, effective n {band.EffectiveN:0}) – T12."));
         var pts = new List<Point>(); double dwN = 0, dwD = 0; double? prev = null;
         for (var i = 0; i < rows.Count; i++)
         {
@@ -100,7 +104,13 @@ public static class DamHst
         var flagged = pts.Count(p => p.Flag);
         if (flagged > 0) warn.Add(Lx.T($"{flagged} lần đo nằm ngoài khoảng dự kiến – CẦN XÁC MINH (thiết bị / sự kiện vận hành / điểm lân cận), không tự kết luận mất an toàn (R07.1 T15).", $"{flagged} readings fall outside the expected band – VERIFY (instrument / operating event / nearby points); no automatic unsafe conclusion (R07.1 T15)."));
         var coef = core.Terms.Select((t, j) => (t.Name, core.Ls.X[j])).ToList();
-        var status = provisional ? ResultStatus.Provisional : beatsBaseline ? ResultStatus.Valid : ResultStatus.ReviewRequired;
+        // TT3 (R04): DW < 1,0 – phần dư tự tương quan mạnh → không phê duyệt tự động
+        // (phần dư chỉ là sai số làm tròn – khớp hoàn hảo – thì DW vô nghĩa, không xét)
+        var scale = Math.Max(1, rows.Max(r => Math.Abs(r.Y)));
+        var dwReject = sigma > 1e-9 * scale && ResidualBand.RejectsAutomaticApproval(dw);
+        if (dwReject) warn.Add(Lx.T($"Durbin–Watson = {dw:0.00} < {ResidualBand.DwRejectBelow:0.0}: mô hình thiếu thành phần – KHÔNG phê duyệt tự động, cần kỹ sư xem xét.",
+            $"Durbin–Watson = {dw:0.00} < {ResidualBand.DwRejectBelow:0.0}: model is missing components – NO automatic approval, engineer review required."));
+        var status = dwReject ? ResultStatus.ReviewRequired : provisional ? ResultStatus.Provisional : beatsBaseline ? ResultStatus.Valid : ResultStatus.ReviewRequired;
         return new(status, null, HstCore.Version, chosen.C, [.. cands.Select(c => c.C)], coef, core.HMin, core.HMax, rows[0].T, rows[^1].T, rows.Count, pts, sigma, dw, trend, warn);
     }
 

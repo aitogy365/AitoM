@@ -271,7 +271,8 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal("USR-M300", gw.GetProperty("model").GetString());
         var pw = gw.GetProperty("mqttPassword").GetString()!;
         var row = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways"))).EnumerateArray().Single(x => x.GetProperty("gatewayId").GetGuid() == gwId);
-        Assert.Equal(pw, row.GetProperty("config").GetProperty("mqttPassword").GetString()); // luôn xem được với AITOGY
+        Assert.False(row.GetProperty("config").TryGetProperty("mqttPassword", out _)); // C2: danh sách không chứa mật khẩu
+        Assert.Equal(pw, (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/mqtt-password"))).GetProperty("mqttPassword").GetString()); // xem riêng, có nhật ký
 
         var url = $"/api/v1/projects/{p}/setup/dataloggers";
         await Ok(await a.SendAsync(W(HttpMethod.Post, url, new AddDataloggerRequest("ACE_ADL200A_R01", "M3-ADL1", "Cụm M3", null, new ConnectionInput("WECON", gwId, "COM1", 1, 38400, "NONE", 1)))));
@@ -409,7 +410,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.EndsWith("/ST05/M100A/com2/down", ports["COM2"].GetProperty("subscribeTopic").GetString());
         Assert.False(ports["COM1"].GetProperty("carryTopic").GetBoolean());
         Assert.Equal("M1-A", ports["COM1"].GetProperty("loggers")[0].GetProperty("serial").GetString());
-        Assert.Contains(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText()); // QĐ 26/11: mật khẩu lưu, AITOGY luôn xem được (thông số cài đặt chỉ AITOGY mở)
+        Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText()); // C2 (R04): phiếu cài đặt không bao giờ chứa mật khẩu
         using (var s0 = _api!.Services.CreateScope()) // QĐ 26/11/2026: mật khẩu MQTT lưu trong cấu hình – luôn xem được với AITOGY
             Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
                 .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString());

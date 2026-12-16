@@ -104,7 +104,11 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var gw = Assert.Single(gws);
         Assert.Equal("USR-M300", gw.GetProperty("model").GetString());
         Assert.Equal(3600, gw.GetProperty("config").GetProperty("pollSeconds").GetInt32());
-        Assert.True(gw.GetProperty("config").GetProperty("mqttPassword").GetString()!.Length >= 24); // mật khẩu luôn xem được (QĐ 26/11/2026)
+        // C2 (R04) / B1 (BC 16/12): danh sách KHÔNG trả mật khẩu; chỉ xem qua GET …/mqtt-password (ghi nhật ký)
+        Assert.False(gw.GetProperty("config").TryGetProperty("mqttPassword", out _));
+        Assert.True(gw.GetProperty("config").GetProperty("hasMqttPassword").GetBoolean());
+        var pwView = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/gateways/{gw.GetProperty("gatewayId").GetString()}/mqtt-password"));
+        Assert.True(pwView.GetProperty("mqttPassword").GetString()!.Length >= 24);
         var gwId = gw.GetProperty("gatewayId").GetString();
 
         var setup = (await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray().ToList();

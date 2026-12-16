@@ -82,4 +82,34 @@ public static class EventStatus
     /// <summary>Chuyển trạng thái hợp lệ? (mọi chuyển đổi đều được lưu vết ở tầng lưu trữ).</summary>
     public static bool CanMove(string from, string to) => Next.TryGetValue(from, out var n) && n.Contains(to);
     public static bool IsOpen(string s) => s is not (Closed or DuplicateLinked);
+
+    /// <summary>Chưa ai tiếp nhận (mới hoặc vừa mở lại).</summary>
+    public static bool AwaitingAck(string s) => s is New or Reopened;
+}
+
+/// <summary>
+/// HẠN TIẾP NHẬN VÀ LEO THANG (Báo cáo kiểm tra độc lập 16/12/2026, A3 – S1; hồ sơ giao diện 4.1).
+/// Trước 16/12: mỗi lượt quét 15 s gặp hồ sơ quá hạn thì cộng EscalationLevel và ĐẨY hạn thêm 60 phút → hạn không bao giờ quá,
+/// ô "Quá hạn chưa tiếp nhận" = 0 và EscalationLevel tăng tới hàng trăm (PZ-B3: 380).
+/// Nay: hạn CỐ ĐỊNH = giờ mở + hạn tiếp nhận của cấp; EscalationLevel là BẬC NGƯỜI NHẬN (0 = bậc 1, 1 = bậc 2, 2 = bậc 3):
+/// bậc 2 khi quá hạn, bậc 3 khi quá hạn + 1 giờ; không vượt bậc 3.
+/// </summary>
+public static class AckEscalation
+{
+    /// <summary>EscalationLevel lớn nhất (bậc 3).</summary>
+    public const int MaxLevel = 2;
+
+    /// <summary>Khoảng cách giữa hai bậc sau khi quá hạn.</summary>
+    public static readonly TimeSpan Step = TimeSpan.FromHours(1);
+
+    /// <summary>Bậc người nhận đúng tại <paramref name="now"/> theo hạn cố định <paramref name="due"/>.</summary>
+    public static int LevelAt(DateTimeOffset due, DateTimeOffset now) =>
+        now < due ? 0 : Math.Min(MaxLevel, 1 + (int)Math.Floor((now - due) / Step));
+
+    /// <summary>Hồ sơ quá hạn tiếp nhận: chưa tiếp nhận và đã qua hạn.</summary>
+    public static bool IsOverdue(string status, DateTimeOffset? due, DateTimeOffset now) =>
+        EventStatus.AwaitingAck(status) && due is { } d && d < now;
+
+    /// <summary>Thời điểm chuyển sang bậc <paramref name="level"/> (1 hoặc 2).</summary>
+    public static DateTimeOffset LevelStartsAt(DateTimeOffset due, int level) => due + (level - 1) * Step;
 }

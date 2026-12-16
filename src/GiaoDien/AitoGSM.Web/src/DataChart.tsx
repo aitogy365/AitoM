@@ -5,7 +5,7 @@ import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, T
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
-import { so3 } from './so'
+import { so3, tzNhan } from './so'
 import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, ToolboxComponent, CanvasRenderer])
@@ -70,8 +70,10 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
       }
       const many = line.length > 150 // nhiều điểm: chấm nhỏ hơn để không che đường
       out.push({
-        name: s.label, type: 'line', yAxisIndex, smooth: s.role === 'reservoir' ? 0.2 : settings.smooth ? 0.35 : false, connectNulls: false,
-        showSymbol: s.role !== 'reservoir' && settings.dots, symbol: 'circle', symbolSize: many ? 3 : 5,
+        // C3 (BC 16/12): đường gấp khúc qua đúng các điểm đo; làm trơn chỉ khi người dùng bật và có nhãn «đã làm trơn»
+        name: settings.smooth && s.role !== 'reservoir' ? `${s.label} (${tx('đã làm trơn')})` : s.label, type: 'line', yAxisIndex, smooth: settings.smooth && s.role !== 'reservoir' ? 0.35 : false, connectNulls: false,
+        // D4 (R04): chuỗi chỉ 1 điểm vẫn phải hiện (luôn vẽ chấm khi ≤ 1 điểm)
+        showSymbol: (s.role !== 'reservoir' && settings.dots) || line.filter(x => x[1] != null).length <= 1, symbol: 'circle', symbolSize: many ? 3 : 5,
         lineStyle: { width: s.role === 'reservoir' ? 1.2 : settings.width, color, opacity: s.role === 'reservoir' ? 0.75 : 1, type: s.role === 'extra' ? 'dashed' : s.role === 'reservoir' ? [6, 3] : 'solid' },
         itemStyle: { color, borderColor: color }, emphasis: { focus: 'series' },
         areaStyle: settings.area && shown.filter(x => x.role === 'main').length === 1 && s.role === 'main' ? { opacity: 0.12, color } : undefined,
@@ -101,7 +103,7 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
         } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? fmt(p.value) : so3(p.value) } },
         valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },
-      xAxis: { type: 'time', name: tx('Thời gian'), nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
+      xAxis: { type: 'time', name: `${tx('Thời gian')} ${tzNhan(tz)}`, // C8: ghi múi giờ nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
         axisLabel: { color: c.axis, formatter: (v: number) => fmt(v), hideOverlap: true }, axisLine: { lineStyle: { color: c.frame } },
         splitLine: { show: true, lineStyle: { color: c.major } }, minorTick: { show: true, splitNumber: 5 }, minorSplitLine: { show: true, lineStyle: { color: c.minor } } },
       yAxis: axes.map((a, i) => ({

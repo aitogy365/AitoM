@@ -338,21 +338,22 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
-        var w = ChWhere(meas, projects);
-        if (w is not null)
-            try
-            {
-                var settings = new Dictionary<string, string> { ["mutations_sync"] = "1" };
-                await ch.ExecuteAsync($"ALTER TABLE {ch.Database}.raw_reading DELETE WHERE {w}", ct, settings);
-                await ch.ExecuteAsync($"ALTER TABLE {ch.Database}.engineering_result DELETE WHERE {w}", ct, settings);
-            }
-            catch (Exception ex) { log.LogError(ex, "Xóa số liệu ClickHouse sau khi xóa vĩnh viễn {Item} chưa xong – chạy lại dọn dẹp", item.TrashId); }
+        // C1 (R04, S1 – 16/12/2026): KHÔNG xóa số liệu đo gốc. raw_reading và engineering_result trong ClickHouse được GIỮ NGUYÊN
+        // (chỉ cấu hình/siêu dữ liệu bị xóa, có sao lưu). Xóa vĩnh viễn số liệu gốc chỉ làm theo quy trình 2 người duyệt (Đợt 1, chưa có).
+        if (meas.Count > 0 || projects.Count > 0)
+            log.LogInformation("Xóa vĩnh viễn {Item}: giữ nguyên số liệu đo gốc của {M} phép đo / {P} dự án trong ClickHouse (C1)", item.TrashId, meas.Count, projects.Count);
         return Path.GetFileName(file);
     }
 
-    /// <summary>Tự xóa vĩnh viễn mục quá 30 ngày trong Thùng rác (vẫn sao lưu trước).</summary>
+    /// <summary>
+    /// Tự xóa vĩnh viễn mục quá 30 ngày trong Thùng rác – TẮT từ 16/12/2026 (C1, R04): không có xóa vĩnh viễn nào mà không có người bấm.
+    /// Mục quá hạn vẫn nằm trong Thùng rác (khôi phục được) cho tới khi quản trị chủ động xóa.
+    /// </summary>
+    public static bool AutoPurgeEnabled { get; } = false;
+
     public async Task<int> PurgeExpiredAsync(CancellationToken ct)
     {
+        if (!AutoPurgeEnabled) return 0;
         var limit = clock.GetUtcNow() - Retention;
         var ids = await db.TrashItems.Where(x => x.ParentTrashId == null && x.RestoredAt == null && x.PurgedAt == null && x.DeletedAt < limit)
             .OrderBy(x => x.DeletedAt).Select(x => x.TrashId).Take(20).ToListAsync(ct);

@@ -5931,6 +5931,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("secret_hash");
 
+                    b.Property<bool>("Simulated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("simulated");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
@@ -6762,6 +6766,14 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset?>("PurgeRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purge_requested_at");
+
+                    b.Property<string>("PurgeRequestedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("purge_requested_by");
 
                     b.Property<DateTimeOffset?>("PurgedAt")
                         .HasColumnType("timestamp with time zone")

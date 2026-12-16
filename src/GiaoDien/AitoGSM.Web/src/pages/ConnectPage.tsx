@@ -33,10 +33,18 @@ const T = {
     none: 'Chưa khai báo thiết bị này.', declare: 'Khai báo ở Cài đặt › Dự án', declareHint: 'Mở dự án → bước Truyền tin → chọn thiết bị → Lưu. Sau đó quay lại đây, phiếu cài đặt hiện sẵn.',
     sensor: 'Cảm biến', logger: 'Datalogger', net4g: 'Mạng 4G', internet: 'Internet', server: 'Máy chủ AitoGSM', lan: 'LAN / RS-485',
     copy: 'Chép', copied: '✓ Đã chép', copyAll: 'Chép cả phiếu', show: 'Hiện', hide: 'Ẩn', star: 'ô quan trọng nhất',
+    passHint: 'Không kèm khi chép cả phiếu. Mỗi lần xem được ghi nhật ký (ai, giờ, IP); tự ẩn sau 30 giây.',
     noPass: 'Chưa có mật khẩu', makePass: 'Cấp mật khẩu', makePassQ: (c: string) => `Cấp mật khẩu MQTT mới cho ${c}? Mật khẩu cũ (nếu có) hết hiệu lực ngay – phải nhập lại vào thiết bị.`,
     m100Login: ['Mở trang cài đặt của M100', 'Cắm cáp mạng từ máy tính vào cổng LAN của M100. Đặt IP máy tính 192.168.0.10 / 255.255.255.0, mở trình duyệt vào địa chỉ bên dưới, đăng nhập admin / admin (đổi mật khẩu sau).'],
     secSerial: 'Cổng nối tiếp – làm giống nhau cho Port1 và Port2', secMqtt: 'MQTT', secPub: 'Publish topic (gửi lên)', secSub: 'Subscribe topic (nhận lệnh)', secWill: 'Last will (báo mất kết nối)',
-    finish: 'Bấm Save & Apply rồi khởi động lại M100. Đèn NET sáng liên tục = đã có 4G.',
+    finish: 'Bấm Save&Apply (một nút chung cho 3 thẻ Basic / Publish / Subscribe), rồi khởi động lại ở System › Management › Restart. Đèn NET sáng liên tục = đã có 4G.',
+    // F3 (R04): theo giao diện thật của M100 firmware V2.0.31 (phiên cài đặt 15/12/2026)
+    secMqttF3: 'MQTT – menu Gateway › MQTT Gateway, thẻ Basic', secPubF3: 'Thẻ Publish (gửi lên)', secSubF3: 'Thẻ Subscribe (nhận lệnh)',
+    srvHint: 'Ô ghi «IP» nhưng nhận tên miền', credHint: 'Phải tích ô này thì mới hiện Username / Password', withoutTopic: 'Chọn Without Topic – nếu không ADL-200A báo NAK',
+    secSocket: 'Đóng cổng 23 đang mở ra 4G – menu Uart1 › Socket A', socketHint: 'Mặc định là TCP Server cổng 23 (nghe trên đường 4G) – phải chuyển None',
+    secWire: 'Đấu nối & DIP của ADL-200A', wireAB: 'A ↔ A, B ↔ B (dây xoắn đôi, có chống nhiễu)', dipId: 'DIP 3–5 = ID logger (ID 1 với DEMO6)', dip2: 'DIP 2 = OFF',
+    test3: '3 điểm phải thử: (1) trang Status của M100 báo MQTT CONNECTED; (2) trang Kết nối báo «Gateway trực tuyến»; (3) bấm «Đo ngay» có số mới trong 30 giây.',
+    print: 'In phiếu (PDF)',
     hint: {
       port1: 'Port1 là cổng RS232/485 – phải chọn RS485', ssl: 'Bật, TLSv1.2, không xác thực chứng chỉ (None)', carry: 'TẮT – nếu bật, ADL-200A sẽ báo lỗi NAK',
       bind: (p: string) => `Binding port: ${p}`, transparent: 'Transmission mode: Transparent transmission',
@@ -72,10 +80,17 @@ const T = {
     none: 'No device of this type yet.', declare: 'Declare in Setup › Project', declareHint: 'Open the project → Transmission step → choose the device → Save. Then come back – the setup sheet is ready.',
     sensor: 'Sensors', logger: 'Datalogger', net4g: '4G network', internet: 'Internet', server: 'AitoGSM server', lan: 'LAN / RS-485',
     copy: 'Copy', copied: '✓ Copied', copyAll: 'Copy whole sheet', show: 'Show', hide: 'Hide', star: 'most important field',
+    passHint: 'Not included in Copy all. Every view is logged (who, when, IP); hides again after 30 s.',
     noPass: 'No password yet', makePass: 'Issue password', makePassQ: (c: string) => `Issue a new MQTT password for ${c}? Any old password stops working at once – enter the new one in the device.`,
     m100Login: ['Open the M100 web page', 'Connect a LAN cable from the computer to the M100. Set the computer IP to 192.168.0.10 / 255.255.255.0, open the address below and sign in with admin / admin (change it later).'],
     secSerial: 'Serial ports – same for Port1 and Port2', secMqtt: 'MQTT', secPub: 'Publish topic (uplink)', secSub: 'Subscribe topic (commands)', secWill: 'Last will (offline notice)',
-    finish: 'Press Save & Apply, then restart the M100. NET LED steady on = 4G connected.',
+    finish: 'Press Save&Apply (one button shared by the Basic / Publish / Subscribe tabs), then restart at System › Management › Restart. NET LED steady on = 4G connected.',
+    secMqttF3: 'MQTT – menu Gateway › MQTT Gateway, Basic tab', secPubF3: 'Publish tab (uplink)', secSubF3: 'Subscribe tab (commands)',
+    srvHint: 'Labelled «IP» but accepts a domain name', credHint: 'Tick this box to show Username / Password', withoutTopic: 'Choose Without Topic – otherwise the ADL-200A answers NAK',
+    secSocket: 'Close port 23 open to 4G – menu Uart1 › Socket A', socketHint: 'Default is TCP Server port 23 (listening on 4G) – set to None',
+    secWire: 'ADL-200A wiring & DIP', wireAB: 'A ↔ A, B ↔ B (shielded twisted pair)', dipId: 'DIP 3–5 = logger ID (ID 1 for DEMO6)', dip2: 'DIP 2 = OFF',
+    test3: '3 checks: (1) M100 Status page shows MQTT CONNECTED; (2) Connect page shows «Gateway online»; (3) «Measure now» gives a new reading within 30 s.',
+    print: 'Print sheet (PDF)',
     hint: {
       port1: 'Port1 is RS232/485 – choose RS485', ssl: 'On, TLSv1.2, no certificate verification (None)', carry: 'OFF – otherwise the ADL-200A answers NAK',
       bind: (p: string) => `Binding port: ${p}`, transparent: 'Transmission mode: Transparent transmission',
@@ -223,6 +238,25 @@ function Row({ L, label, value, hint, star, secret }: { L: Dict; label: string; 
   </div>
 }
 
+/** Mật khẩu MQTT: không nằm trong phiếu; bấm Xem → máy chủ trả + ghi nhật ký, hiện 30 giây rồi tự ẩn. "Chép cả phiếu" không kèm mật khẩu. */
+function PasswordRow({ L, d, fresh }: { L: Dict; d: ConnectDevice; fresh: string | null }) {
+  const [pw, setPw] = useState<string | null>(fresh)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { setPw(fresh) }, [fresh])
+  useEffect(() => { if (!pw) return; const t = window.setTimeout(() => setPw(null), 30_000); return () => window.clearTimeout(t) }, [pw])
+  const view = async () => {
+    if (!d.projectId) return
+    try { const r = await api.viewGatewayMqtt(d.projectId, d.id); setPw(r.mqttPassword); setErr(null) } catch (e) { setErr((e as Error).message) }
+  }
+  return <div className="cn-row star">
+    <span className="cn-lbl"><span title={L.star}>★ </span>Password</span>
+    <code className="cn-val">{pw ?? '••••••••••'}</code>
+    <span className="cn-act">{pw ? <><button type="button" className="small" onClick={() => setPw(null)}>{L.hide}</button><CopyBtn L={L} v={pw} /></>
+      : <button type="button" className="small" onClick={() => void view()}>{L.show}</button>}</span>
+    <small className="cn-hint muted">{err ?? L.passHint}</small>
+  </div>
+}
+
 function useConfig<T>(d: ConnectDevice) {
   const [cfg, setCfg] = useState<T | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -240,7 +274,8 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
   if (err) return <div className="alert err">{err}</div>
   if (!cfg) return <section className="card muted">…</section>
   const m = cfg.mqtt
-  const password = pass ?? (m.password && !m.password.startsWith('(') ? m.password : '')
+  // B1 (16/12/2026): phiếu không còn chứa mật khẩu; "(ẩn …)" = đã có mật khẩu, xem qua nút Xem (ghi nhật ký, tự ẩn sau 30 s).
+  const hasPass = pass !== null || (!!m.password && m.password.startsWith('(ẩn'))
   const lines: string[] = []
   const add = (a: string, b: string | number) => { lines.push(`${a}: ${b}`); return String(b) }
   const all = () => lines.join('\n')
@@ -252,14 +287,15 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
         <Row L={L} label="Flow control" value={add('Flow control', 'None')} />
         <Row L={L} label="Port1 – Serial type" value={add('Port1 – Serial type', 'RS485')} hint={L.hint.port1} star />
       </li>
-      <li><b>{L.secMqtt}</b>
+      <li><b>{L.secMqttF3}</b>
         <Row L={L} label="Enable MQTT" value={add('Enable MQTT', 'ON')} />
         <Row L={L} label="MQTT Version" value={add('MQTT Version', m.version)} />
         <Row L={L} label="Client ID" value={add('Client ID', m.clientId)} star />
-        <Row L={L} label="Server address" value={add('Server address', m.server)} star />
+        <Row L={L} label="Server Address (IP)" value={add('Server Address (IP)', m.server)} hint={L.srvHint} star />
         <Row L={L} label="Remote port" value={add('Remote port', m.port)} star />
-        <Row L={L} label="User name" value={add('User name', m.username)} star />
-        {password ? <Row L={L} label="Password" value={add('Password', password)} star secret />
+        <Row L={L} label="User Credentials" value={add('User Credentials', 'ON')} hint={L.credHint} star />
+        <Row L={L} label="Username" value={add('Username', m.username)} star />
+        {hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
           : <div className="cn-row star"><span className="cn-lbl">★ Password</span><span className="err-text">{L.noPass}</span>
             <span className="cn-act"><button type="button" className="small primary" onClick={async () => {
               if (!d.projectId || !window.confirm(L.makePassQ(d.code))) return
@@ -268,17 +304,22 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
         <Row L={L} label="Clean session" value={add('Clean session', 'ON')} />
         <Row L={L} label="SSL/TLS" value={add('SSL/TLS', 'TLSv1.2 · verify: None')} hint={L.hint.ssl} star />
       </li>
-      <li><b>{L.secPub}</b>{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Publish topic ${k + 1}`, p.publishTopic)}
+      <li><b>{L.secPubF3}</b>{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Publish topic ${k + 1}`, p.publishTopic)}
         hint={`${L.hint.bind(`Port${k + 1}`)} · ${L.hint.transparent} · QoS ${p.qos} · Retain OFF`} />)}</li>
-      <li><b>{L.secSub}</b>{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Subscribe topic ${k + 1}`, p.subscribeTopic)}
+      <li><b>{L.secSubF3}</b><Row L={L} label="Transmission Mode" value={add('Transmission Mode', 'Without Topic')} hint={L.withoutTopic} star />{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Subscribe topic ${k + 1}`, p.subscribeTopic)}
         hint={`${L.hint.bind(`Port${k + 1}`)} · QoS ${p.qos} · ${L.hint.carry}`} star />)}</li>
       <li><b>{L.secWill}</b>
         <Row L={L} label="Will topic" value={add('Will topic', m.will.topic)} />
         <Row L={L} label="Will message" value={add('Will message', m.will.payload)} hint={`QoS ${m.will.qos} · Retain OFF`} /></li>
-      <li><b>✓</b> {L.finish}</li>
+      <li><b>{L.secSocket}</b><Row L={L} label="Socket A – Work mode" value={add('Uart1 › Socket A', 'None')} hint={L.socketHint} star /></li>
+      <li><b>{L.secWire}</b>
+        <Row L={L} label="RS485" value={add('RS485', L.wireAB)} star />
+        <Row L={L} label="DIP" value={add('DIP', `${L.dipId} · ${L.dip2}`)} star />
+        <Row L={L} label="ADL-200A" value={add('ADL-200A', '38400 · 8N1')} /></li>
+      <li><b>✓</b> {L.finish}<p className="muted small">{L.test3}</p></li>
     </ol>
   return <section className="card cn-sheet">
-    <div className="tl-ph"><h3><span className="cn-step">2</span>{L.q2} · {d.code}</h3><span className="grow" /><CopyBtn L={{ ...L, copy: L.copyAll }} v={all()} /></div>
+    <div className="tl-ph"><h3><span className="cn-step">2</span>{L.q2} · {d.code}</h3><span className="grow" /><button type="button" className="small" onClick={() => window.print()}>{L.print}</button><CopyBtn L={{ ...L, copy: L.copyAll }} v={all()} /></div>
     {body}
   </section>
 }

@@ -9,12 +9,12 @@ import { ErrorBox } from '../ui'
  */
 const L = {
   vi: { title: 'Trợ lý AI – dịch vụ trả phí', intro: 'Trợ lý ngoại tuyến miễn phí cho mọi người dùng. Chế độ AI (Claude) chỉ dành cho khách hàng đã đăng ký: chọn ngày hết hạn rồi Lưu. Lượt hỏi và token được đếm theo tháng để tính phí.',
-    notCfg: 'Máy chủ CHƯA có khóa API Claude (biến môi trường Assistant__ApiKey) – mọi người đang dùng trợ lý ngoại tuyến.', cfg: 'Máy chủ đã cấu hình AI',
+    notCfg: 'Máy chủ chưa được cấu hình Trợ lý AI – mọi người đang dùng trợ lý ngoại tuyến. Liên hệ quản trị hệ thống Aitogy để bật.', cfg: 'Máy chủ đã cấu hình AI',
     model: 'Mô hình', limit: 'Giới hạn mỗi người/ngày', cust: 'Khách hàng', until: 'AI đến hết ngày', state: 'Trạng thái', on: 'Đang dùng AI', off: 'Ngoại tuyến',
     thisM: 'Tháng này', lastM: 'Tháng trước', q: 'lượt', tok: 'token vào/ra', save: 'Lưu', clear: 'Tắt AI', internal: 'Quản trị AITOGY (nội bộ)', saved: 'Đã lưu',
     qTitle: 'Câu hỏi Trợ lý chưa hiểu / bị chê (30 ngày)', qIntro: 'Dùng để bổ sung bộ tri thức (kb/*.json) mỗi tuần. Không lưu tên người hỏi.', qQ: 'Câu hỏi', qN: 'Số lần', qMiss: 'Chưa hiểu', qDown: '👎', qUp: '👍', qMatched: 'Trợ lý đã trả lời bằng', qWhere: 'Màn hình', qNone: 'Chưa có câu nào.' },
   en: { title: 'AI Assistant – paid service', intro: 'The offline assistant is free for everyone. AI mode (Claude) is for subscribed customers only: pick an end date and Save. Questions and tokens are counted per month for billing.',
-    notCfg: 'The server has NO Claude API key yet (env Assistant__ApiKey) – everyone uses the offline assistant.', cfg: 'AI configured on the server',
+    notCfg: 'The AI assistant is not configured on the server – everyone uses the offline assistant. Contact the Aitogy system administrator to enable it.', cfg: 'AI configured on the server',
     model: 'Model', limit: 'Limit per user/day', cust: 'Customer', until: 'AI until', state: 'Status', on: 'AI active', off: 'Offline',
     thisM: 'This month', lastM: 'Last month', q: 'questions', tok: 'tokens in/out', save: 'Save', clear: 'Turn off AI', internal: 'AITOGY admins (internal)', saved: 'Saved',
     qTitle: 'Assistant questions not understood / disliked (30 days)', qIntro: 'Use weekly to extend the knowledge base (kb/*.json). Askers are not stored.', qQ: 'Question', qN: 'Times', qMiss: 'Not understood', qDown: '👎', qUp: '👍', qMatched: 'Answered with', qWhere: 'Screen', qNone: 'Nothing yet.' },

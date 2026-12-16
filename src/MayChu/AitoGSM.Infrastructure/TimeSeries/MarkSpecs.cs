@@ -30,6 +30,26 @@ public static class MarkSpecs
         return res;
     }
 
+    /// <summary>
+    /// Chu kỳ dùng để xét ĐỘ MỚI (A1, 16/12/2026) cho MỌI phép đo được hỏi: thiết bị đang nối → tần suất quan trắc của dự án → 300 s.
+    /// Khác <see cref="PollSecondsAsync"/> (chỉ thiết bị thật, dùng chọn số đo tại mốc).
+    /// </summary>
+    public static async Task<Dictionary<Guid, int>> CycleSecondsAsync(AitoDbContext db, IReadOnlyCollection<Guid> measurements, DateTimeOffset now, CancellationToken ct)
+    {
+        if (measurements.Count == 0) return [];
+        var device = await PollSecondsAsync(db, measurements, now, ct);
+        var ids = measurements.ToList();
+        var project = await (from m in db.Measurements.AsNoTracking()
+                             join p in db.Projects.AsNoTracking() on m.ProjectId equals p.ProjectId
+                             where ids.Contains(m.MeasurementId)
+                             select new { m.MeasurementId, p.MeasureIntervalSeconds }).ToListAsync(ct);
+        var res = new Dictionary<Guid, int>();
+        foreach (var id in ids)
+            res[id] = Domain.Alarms.DataFreshness.CycleSeconds(device.TryGetValue(id, out var d) ? d : null,
+                project.FirstOrDefault(x => x.MeasurementId == id)?.MeasureIntervalSeconds);
+        return res;
+    }
+
     public static async Task<Dictionary<Guid, MarkSpec>> ForAsync(AitoDbContext db, IReadOnlyCollection<Guid> measurements, DateTimeOffset now, CancellationToken ct)
     {
         var polls = await PollSecondsAsync(db, measurements, now, ct);

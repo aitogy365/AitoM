@@ -52,7 +52,7 @@ export function ProjectSetup() {
         <td>{cust.get(p.customerId) ?? ''}</td>
         <td>{p.measureIntervalSeconds ? cycleText(p.measureIntervalSeconds) : <span className="muted">{tx('Chưa đặt')}</span>}</td>
         <td className="actions" onClick={e => e.stopPropagation()}>
-          <button type="button" className="small danger" onClick={async () => { try { await trashWithUndo('PROJECT', p.projectId, `${p.code} – ${p.name}`, load) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>
+          <button type="button" className="small danger" onClick={async () => { try { await trashWithUndo('PROJECT', p.projectId, `${p.code} – ${p.name}`, load, p.code) } catch (e) { setError(e) } }}>{tx('Xóa')}</button>
         </td></tr>)}</tbody></table>}
   </section>
 }

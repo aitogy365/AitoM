@@ -34,7 +34,9 @@ export interface OverviewData { projectId: string; projectCode: string; projectN
   devices: { dataloggerId: string; serial: string; model: string; station: string | null; status: string; detail: string | null; lastHeartbeat: string | null; responseMs: number | null; channels: unknown }[]
   sensors: { measurementId: string; code: string; point: string | null; unit: string; device: string | null; channel: string | null; value: number | null; measuredAt: string | null; status: string }[]
   samples24h?: { received: number; accepted: number; quarantined: number; expected: number } | null }
-export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number }
+export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number; ackMinutes?: number | null
+  /** TT1 (R04): N trong M mẫu, thời gian vượt tối thiểu (phút), RATE theo cửa sổ (giờ, số mẫu tối thiểu). */
+  windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null }
 export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null }
 export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string }
 export interface AlarmStateItem { measurementId: string; measurementCode: string; pointId: string | null; state: string; level: string | null; levelLabel: string | null; episodeId: string | null; lastMeasuredAt: string | null; freshness: string; reason: string | null; rank: number }
@@ -286,7 +288,10 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
   alarmSensors: { projectId: string; projectCode: string; measurementId: string; code: string; pointId: string | null; pointCode: string | null; levelRank: number
     level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
 /** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
+/** Trạng thái dự án tính ở máy chủ (B3, R04): ALARM > OFFLINE > STALE > NO_DATA > NORMAL. */
+export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NO_DATA' | 'NORMAL'
 export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
+  status: ProjectStatusCode; unassignedChannels?: number; statusLabel: string; statusLabelEn: string; statusOrder: number; alarmLevel: string | null; alarmRank: number | null
   lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
 export interface ManualItem { measurementId: string; code: string; pointId: string; pointCode: string; pointName: string; pointType: string; role: string; unit: string
   last: { atUtc: string; local: string; value: number } | null }
@@ -317,6 +322,8 @@ export const api = {
   createGateway: (p: string, body: { code: string; name: string; stationCode: string; model?: string }) =>
     call<{ gatewayId: string; model: string; mqttUser: string; mqttNote: string | null; mqttPassword: string | null }>('POST', `/api/v1/projects/${p}/gateways`, body),
   resetGatewayMqtt: (p: string, id: string) => call<{ mqttUser: string; mqttPassword: string }>('POST', `/api/v1/projects/${p}/gateways/${id}/mqtt-password`, {}),
+  /** Xem mật khẩu MQTT hiện hành – máy chủ ghi nhật ký mỗi lần xem (B1, 16/12/2026). */
+  viewGatewayMqtt: (p: string, id: string) => call<{ mqttUser: string; mqttPassword: string | null; showSeconds: number }>('GET', `/api/v1/projects/${p}/gateways/${id}/mqtt-password`),
   updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
     profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null; aceMeasureTimeoutMs?: number | null; aceGapMs?: number | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
   gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),
@@ -324,7 +331,8 @@ export const api = {
   trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),
   trashList: (projectId?: string) => call<TrashEntry[]>('GET', `/api/v1/trash${projectId ? `?projectId=${projectId}` : ''}`),
   restore: (trashId: string) => call<{ warnings: string[] }>('POST', `/api/v1/trash/${trashId}/restore`),
-  purge: (trashId: string, confirm: string) => call<{ backupFile: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
+  /** C1 phần 2: lần 1 → { status: 'PURGE_REQUESTED' } (chờ quản trị khác duyệt); lần 2 (người khác) → { backupFile }. */
+  purge: (trashId: string, confirm: string) => call<{ backupFile?: string; status?: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
   updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null; connection?: ConnectionBody | null }) =>
     call<void>('PUT', `/api/v1/projects/${p}/setup/dataloggers/${d}`, body),
   sensorHistory: (p: string, pt: string) => call<HistoryEntry[]>('GET', `/api/v1/projects/${p}/setup/sensors/${pt}/history`),
@@ -397,6 +405,10 @@ export const api = {
   logout: () => call<void>('POST', '/api/v1/auth/logout'),
   me: () => call<Me>('GET', '/api/v1/me'),
   projects: () => call<Project[]>('GET', '/api/v1/projects'),
+  /** C1 (R04): nhật ký thao tác – chỉ quản trị AITOGY; A1: mã commit đang chạy. */
+  auditLog: (q: { projectId?: string; actor?: string; action?: string; from?: string; to?: string; page?: number }) =>
+    call<AuditPage>('GET', '/api/v1/system/audit?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString()),
+  systemVersion: () => call<{ commit: string; serverTimeUtc: string }>('GET', '/api/v1/system/version'),
   customers: () => call<Customer[]>('GET', '/api/v1/customers'),
   createCustomer: (code: string, name: string) => call<Customer>('POST', '/api/v1/customers', { code, name }),
   createProject: (customerId: string, code: string, name: string, timezone: string) =>
@@ -525,3 +537,7 @@ export const api = {
   createSignalLink: (p: string, body: { sourceIdentityId: string; channelId: string; measurementId: string; effectiveFrom: string; reason: string }) =>
     call<{ id: string }>('POST', `/api/v1/projects/${p}/signal-links`, body),
 }
+
+export interface AuditRow { auditId: string; at: string; actor: string; actorName: string | null; action: string; targetKind: string; targetId: string | null
+  projectId: string | null; projectCode: string | null; correlationId: string; detail: unknown }
+export interface AuditPage { total: number; page: number; pageSize: number; rows: AuditRow[] }

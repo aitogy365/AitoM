@@ -35,7 +35,15 @@ public sealed record ThresholdCondition(string Comparator, double Limit);
 public sealed record ThresholdLevel(
     string Code, int Rank, string LabelVi, string Kind, IReadOnlyList<ThresholdCondition> Conditions,
     int ConsecutiveValidCount = 1, bool Immediate = false,
-    ThresholdCondition? Clear = null, int ConsecutiveClearCount = 1);
+    ThresholdCondition? Clear = null, int ConsecutiveClearCount = 1,
+    // Hạn tiếp nhận của cấp (phút) – hồ sơ 4.2 cột "Hạn tiếp nhận" (vd Vàng 24 giờ, Cam 4 giờ, Đỏ 30 phút). Null = theo cấu hình ứng phó của đập.
+    int? AckMinutes = null,
+    // TT1 (R04, 16/12/2026) – lọc nhiễu: mở khi ≥ N (ConsecutiveValidCount) trong M mẫu hợp lệ gần nhất (null = N liên tiếp như cũ);
+    // thời gian vượt liên tục tối thiểu (phút); RATE tính bằng hồi quy trên cửa sổ (giờ) với số mẫu tối thiểu (null = giữa 2 số đo như cũ).
+    int? WindowCount = null, int? MinDurationMinutes = null, double? RateWindowHours = null, int? RateMinSamples = null);
+
+/// <summary>Một mẫu hợp lệ lưu trong trạng thái theo dõi để tính tốc độ trên cửa sổ (TT1).</summary>
+public sealed record RateSample([property: JsonPropertyName("t")] DateTimeOffset T, [property: JsonPropertyName("v")] double V);
 
 public sealed record AlarmInput(
     string ReadingKey, int ResultVersion, DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, double? Value, string? Unit,
@@ -82,6 +90,12 @@ public static class ThresholdEngine
             if (l.ConsecutiveValidCount < 1 || l.ConsecutiveValidCount > 1000) e.Add($"Cấp {l.Code}: số mẫu xác nhận 1–1000.");
             if (l.ConsecutiveClearCount < 1 || l.ConsecutiveClearCount > 1000) e.Add($"Cấp {l.Code}: số mẫu hồi phục 1–1000.");
             if (l.Clear is { } cl && (!Comparators.Contains(cl.Comparator) || !double.IsFinite(cl.Limit))) e.Add($"Cấp {l.Code}: điều kiện hồi phục không hợp lệ.");
+            if (l.AckMinutes is { } am && (am < 1 || am > 7 * 24 * 60)) e.Add($"Cấp {l.Code}: hạn tiếp nhận 1 phút – 7 ngày.");
+            if (l.WindowCount is { } m && (m < l.ConsecutiveValidCount || m > 1000)) e.Add($"Cấp {l.Code}: N trong M – M phải ≥ N và ≤ 1000.");
+            if (l.MinDurationMinutes is { } md && (md < 0 || md > 7 * 24 * 60)) e.Add($"Cấp {l.Code}: thời gian vượt tối thiểu 0 phút – 7 ngày.");
+            if (l.RateWindowHours is { } wh && (wh < 1 || wh > 24 * 30)) e.Add($"Cấp {l.Code}: cửa sổ tính tốc độ 1 giờ – 30 ngày.");
+            if (l.RateMinSamples is { } rm && (rm < 3 || rm > 10000)) e.Add($"Cấp {l.Code}: số mẫu tối thiểu của cửa sổ tốc độ ≥ 3.");
+            if ((l.RateWindowHours is not null || l.RateMinSamples is not null) && l.Kind != ThresholdKinds.Rate) e.Add($"Cấp {l.Code}: cửa sổ tốc độ chỉ dùng cho loại RATE.");
         }
         // Cấp nghiêm trọng hơn phải "xa" hơn theo đúng chiều (ALM-TC-002): phía trên tăng dần, phía dưới giảm dần.
         var ordered = levels.OrderBy(l => l.Rank).ToList();
@@ -101,7 +115,8 @@ public static class ThresholdEngine
     /// Đánh giá MỘT số đo theo quy tắc đang hiệu lực (ALM-SRS-25…30). Không tự nâng SUSPECT/INVALID thành VALID; sai đơn vị/đồng hồ → INSUFFICIENT_DATA.
     /// baseline: giá trị baseline đã duyệt cùng đơn vị (cho BASELINE_DELTA); previous: số đo hợp lệ trước đó (cho RATE).
     /// </summary>
-    public static Verdict Evaluate(AlarmInput x, string ruleUnit, IReadOnlyList<ThresholdLevel> levels, double? baseline = null, AlarmInput? previous = null)
+    public static Verdict Evaluate(AlarmInput x, string ruleUnit, IReadOnlyList<ThresholdLevel> levels, double? baseline = null, AlarmInput? previous = null,
+        IReadOnlyList<RateSample>? history = null)
     {
         if (levels.Count == 0) return new(AlarmStates.NotConfigured, 0, null, null, null, null, null, "Chưa cấu hình ngưỡng");
         if (x.Quality != "VALID") return Insufficient($"Chất lượng số đo {x.Quality} – không đủ căn cứ kết luận");
@@ -118,10 +133,18 @@ public static class ThresholdEngine
             {
                 ThresholdKinds.Absolute => v,
                 ThresholdKinds.BaselineDelta => baseline is { } b ? v - b : null,
+                ThresholdKinds.Rate when l.RateWindowHours is { } wh =>
+                    RateWindow([.. (history ?? []).Where(h => h.T < x.MeasuredAt).Select(h => (h.T, h.V)), (x.MeasuredAt, v)], wh, l.RateMinSamples ?? 3),
                 ThresholdKinds.Rate => Rate(x, previous),
                 _ => null,
             };
-            if (cmp is not { } c) { insufficient ??= l.Kind == ThresholdKinds.Rate ? "Chưa đủ hai số đo hợp lệ cùng phiên hiệu chuẩn/zero để tính tốc độ" : "Chưa có baseline đã duyệt"; continue; }
+            if (cmp is not { } c)
+            {
+                insufficient ??= l.Kind != ThresholdKinds.Rate ? "Chưa có baseline đã duyệt"
+                    : l.RateWindowHours is { } w ? $"Chưa đủ {l.RateMinSamples ?? 3} số đo hợp lệ trong cửa sổ {w:0.#} giờ để tính tốc độ"
+                    : "Chưa đủ hai số đo hợp lệ cùng phiên hiệu chuẩn/zero để tính tốc độ";
+                continue;
+            }
             foreach (var cond in l.Conditions)
                 if (Compare(cond.Comparator, c, cond.Limit))
                 {
@@ -144,6 +167,23 @@ public static class ThresholdEngine
         return h <= 0 ? null : (v - pv) / h;
     }
 
+    /// <summary>
+    /// TT1: tốc độ /giờ = hệ số góc hồi quy bình phương nhỏ nhất trên các mẫu trong cửa sổ [t_cuối − windowH, t_cuối].
+    /// Ít hơn minSamples mẫu hoặc mọi mẫu cùng thời điểm → null (không kết luận).
+    /// </summary>
+    public static double? RateWindow(IEnumerable<(DateTimeOffset T, double V)> samples, double windowH, int minSamples)
+    {
+        var all = samples.OrderBy(s => s.T).ToList();
+        if (all.Count == 0) return null;
+        var end = all[^1].T;
+        var w = all.Where(s => (end - s.T).TotalHours <= windowH).ToList();
+        if (w.Count < Math.Max(2, minSamples)) return null;
+        var xs = w.Select(s => (s.T - end).TotalHours).ToList();
+        double mx = xs.Average(), my = w.Average(s => s.V), sxx = 0, sxy = 0;
+        for (var i = 0; i < w.Count; i++) { sxx += (xs[i] - mx) * (xs[i] - mx); sxy += (xs[i] - mx) * (w[i].V - my); }
+        return sxx <= 0 ? null : sxy / sxx;
+    }
+
     /// <summary>Điều kiện hồi phục của cấp đang mở: có Clear (vùng trễ) thì phải thỏa Clear; không có thì chỉ cần không còn vượt cấp đó.</summary>
     public static bool ClearSatisfied(ThresholdLevel open, Verdict v) =>
         v.State == AlarmStates.Normal || (v.State == AlarmStates.Active && v.Rank < open.Rank)
@@ -160,6 +200,14 @@ public sealed class EpisodeState
     /// <summary>Số mẫu hợp lệ liên tiếp đạt ≥ cấp k (theo rank).</summary>
     [JsonPropertyName("counts")] public Dictionary<int, int> Counts { get; set; } = [];
     [JsonPropertyName("clear")] public int ClearCount { get; set; }
+    /// <summary>TT1 – N trong M: chuỗi kết quả M mẫu gần nhất theo cấp ('1' = đạt ≥ cấp, '0' = không).</summary>
+    [JsonPropertyName("hist")] public Dictionary<int, string> Hist { get; set; } = [];
+    /// <summary>TT1 – thời gian tối thiểu: thời điểm bắt đầu chuỗi vượt liên tục theo cấp.</summary>
+    [JsonPropertyName("run")] public Dictionary<int, DateTimeOffset> RunStart { get; set; } = [];
+    /// <summary>TT1 – mẫu hợp lệ gần đây (cùng phiên hiệu chuẩn/zero) để tính tốc độ trên cửa sổ.</summary>
+    [JsonPropertyName("samples")] public List<RateSample> Samples { get; set; } = [];
+    [JsonPropertyName("cal")] public Guid? SampleCalibrationId { get; set; }
+    [JsonPropertyName("zero")] public Guid? SampleZeroId { get; set; }
 }
 
 public sealed record Transition(int FromRank, int ToRank);
@@ -172,17 +220,39 @@ public static class EpisodeTracker
     /// - Lên cấp: cần N mẫu hợp lệ liên tiếp ≥ cấp đó, trừ cấp Immediate (ALM-SRS-31/32).
     /// - Xuống cấp/hồi phục: cần điều kiện hồi phục (vùng trễ) đủ số mẫu (ALM-SRS-33/34).
     /// </summary>
-    public static Transition? Step(EpisodeState s, Verdict v, IReadOnlyList<ThresholdLevel> levels)
+    public static Transition? Step(EpisodeState s, Verdict v, IReadOnlyList<ThresholdLevel> levels, DateTimeOffset? at = null)
     {
-        if (v.State is AlarmStates.InsufficientData or AlarmStates.NotConfigured) { s.Counts.Clear(); s.ClearCount = 0; return null; }
+        if (v.State is AlarmStates.InsufficientData or AlarmStates.NotConfigured) { s.Counts.Clear(); s.Hist.Clear(); s.RunStart.Clear(); s.ClearCount = 0; return null; }
         var rank = v.State == AlarmStates.Active ? v.Rank : 0;
         foreach (var l in levels)
-            s.Counts[l.Rank] = rank >= l.Rank ? s.Counts.GetValueOrDefault(l.Rank) + 1 : 0;
+        {
+            var hit = rank >= l.Rank;
+            s.Counts[l.Rank] = hit ? s.Counts.GetValueOrDefault(l.Rank) + 1 : 0;
+            if (l.WindowCount is { } m)
+            {
+                var h = s.Hist.GetValueOrDefault(l.Rank, "") + (hit ? '1' : '0');
+                s.Hist[l.Rank] = h.Length > m ? h[^m..] : h;
+            }
+            if (!hit) s.RunStart.Remove(l.Rank);
+            else if (at is { } t && !s.RunStart.ContainsKey(l.Rank)) s.RunStart[l.Rank] = t;
+        }
+
+        // TT1: đủ điều kiện mở cấp – báo ngay; hoặc (N liên tiếp | N trong M) và đã vượt liên tục đủ thời gian tối thiểu
+        bool Ready(ThresholdLevel l)
+        {
+            if (l.Immediate) return true;
+            var enough = l.WindowCount is not null
+                ? s.Hist.GetValueOrDefault(l.Rank, "").Count(ch => ch == '1') >= l.ConsecutiveValidCount
+                : s.Counts[l.Rank] >= l.ConsecutiveValidCount;
+            if (!enough) return false;
+            if (l.MinDurationMinutes is not { } md || at is not { } now) return true;
+            return s.RunStart.TryGetValue(l.Rank, out var st) && (now - st).TotalMinutes >= md;
+        }
 
         if (rank > s.OpenRank)
         {
             s.ClearCount = 0;
-            var target = levels.Where(l => l.Rank > s.OpenRank && l.Rank <= rank && (l.Immediate || s.Counts[l.Rank] >= l.ConsecutiveValidCount))
+            var target = levels.Where(l => l.Rank > s.OpenRank && l.Rank <= rank && Ready(l))
                 .Select(l => l.Rank).DefaultIfEmpty(0).Max();
             if (target <= s.OpenRank) return null;
             var t = new Transition(s.OpenRank, target);
@@ -202,5 +272,24 @@ public static class EpisodeTracker
         }
         s.ClearCount = 0;
         return null;
+    }
+
+    /// <summary>
+    /// TT1: ghi số đo hợp lệ (trực tiếp) vào bộ đệm tốc độ khi quy tắc có cấp RATE theo cửa sổ. Đổi phiên hiệu chuẩn/zero → xóa bộ đệm
+    /// (không tính tốc độ qua hai phiên). Chỉ giữ mẫu trong cửa sổ lớn nhất, tối đa 5 000 mẫu.
+    /// </summary>
+    public static void Remember(EpisodeState s, AlarmInput x, IReadOnlyList<ThresholdLevel> levels)
+    {
+        var win = levels.Where(l => l.Kind == ThresholdKinds.Rate && l.RateWindowHours is not null).Select(l => l.RateWindowHours!.Value).DefaultIfEmpty(0).Max();
+        if (win <= 0) { s.Samples.Clear(); return; }
+        if (x.Quality != "VALID" || !x.TimestampTrusted || x.Value is not { } v || !double.IsFinite(v)) return;
+        if (s.SampleCalibrationId != x.CalibrationId || s.SampleZeroId != x.ZeroId)
+        {
+            s.Samples.Clear(); s.SampleCalibrationId = x.CalibrationId; s.SampleZeroId = x.ZeroId;
+        }
+        if (s.Samples.Count > 0 && x.MeasuredAt <= s.Samples[^1].T) return; // chỉ số đo mới hơn
+        s.Samples.Add(new RateSample(x.MeasuredAt, v));
+        s.Samples.RemoveAll(r => (x.MeasuredAt - r.T).TotalHours > win);
+        if (s.Samples.Count > 5000) s.Samples.RemoveRange(0, s.Samples.Count - 5000);
     }
 }

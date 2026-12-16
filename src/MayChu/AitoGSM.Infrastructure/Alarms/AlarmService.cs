@@ -114,7 +114,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             .OrderBy(r => r.EffectiveFrom).ToListAsync(ct);
         var tracker = JsonSerializer.Deserialize<EpisodeState>(st.Tracker.RootElement.GetRawText(), Json) ?? new EpisodeState();
         var episode = st.OpenEpisodeId is { } eid ? await db.AlarmEpisodes.SingleOrDefaultAsync(e => e.EpisodeId == eid, ct) : null;
-        var staleAfter = TimeSpan.FromSeconds(3 * Math.Max(pollSeconds, 60));
+        var staleAfter = DataFreshness.MaxAge(pollSeconds);
         var n = 0;
         foreach (var r in rows.OrderBy(r => r.MeasuredAt).ThenBy(r => r.Ts))
         {
@@ -136,7 +136,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                     .Select(b => (double?)b.Value).FirstOrDefaultAsync(ct);
             var prev = st.LastValue is { } lv && st.LastLiveMeasuredAt is { } lt
                 ? new AlarmInput("prev", 1, lt, lt, lv, rule.Unit, "VALID", true, st.LastCalibrationId, st.LastZeroId) : null;
-            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev);
+            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev, tracker.Samples); // TT1: tốc độ theo cửa sổ
 
             // Gửi bù: số đo cũ hơn số đo trực tiếp đã xử lý, hoặc đã quá hạn độ mới lúc nhận → chỉ ghi lịch sử (ALM-SRS-21, ALM-TC-025).
             var historical = (st.LastLiveMeasuredAt is { } last && measuredAt <= last) || now - measuredAt > staleAfter;
@@ -159,7 +159,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 if (verdict.Limit is { } lim) episode.LastLimit = lim;
                 if (episode.PeakValue is null || Math.Abs(cur) > Math.Abs(episode.PeakValue.Value)) episode.PeakValue = cur;
             }
-            var t = EpisodeTracker.Step(tracker, verdict, levels);
+            var t = EpisodeTracker.Step(tracker, verdict, levels, measuredAt); // TT1: N trong M, thời gian tối thiểu
+            EpisodeTracker.Remember(tracker, input, levels);
             if (t is null) continue;
             var to = levels.FirstOrDefault(l => l.Rank == t.ToRank);
             var fromL = levels.FirstOrDefault(l => l.Rank == t.FromRank);
@@ -238,8 +239,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         return kept.Count > 0 ? kept : rows;
     }
 
-    /// <summary>Chu kỳ đọc theo cấu hình kết nối thiết bị đang nối phép đo (lịch đo hiệu lực, ALM-ICD-03).</summary>
-    public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.PollSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
+    /// <summary>Chu kỳ xét độ mới của từng phép đo (thiết bị → dự án → 300 s) – dùng chung với Bản đồ/Tổng quan (A1, 16/12/2026).</summary>
+    public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.CycleSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
 
     /// <summary>Chọn số đo tại mốc: ứng viên = số đo gốc đã lưu trong các khoảng xét; mốc đã có phiên đánh giá thì bỏ qua (số về muộn chỉ lưu gốc).</summary>
     private async Task<MarkPlan<Row>> PlanMarksAsync(AlarmMeasurementState st, MarkSpec spec, List<Row> mine, DateTimeOffset upTo, CancellationToken ct)

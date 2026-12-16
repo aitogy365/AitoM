@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Me, type Project } from '../../api'
 import { ds, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
 import { msg, tx, type MsgRef } from '../../lang/tx'
-import { useSharedProject } from '../../nav'
+import { useSharedProject, usePreferAlarmProject } from '../../nav'
 import { ErrorBox, Ico, Modal } from '../../ui'
 import { DsAnalysis, DsDiagram } from './DsAnalysis'
 import { DsConfigPanel } from './DsConfig'
@@ -55,6 +55,7 @@ export function DamSafePage({ me, tab, go }: { me: Me; tab?: string; go: (r: str
   const admin = me.role === 'AITOGY_ADMIN'
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
+  usePreferAlarmProject(project, setProject, api.overviewHealth) // B5 (R04)
   const [dams, setDams] = useState<DamSummary[] | null>(null)
   const [dam, setDam] = useState<string>('')
   const [layer, setLayer] = useState<Layer>(() => { try { return (localStorage.getItem('aito.ds.layer') as Layer) || 'WORKER' } catch { return 'WORKER' } })

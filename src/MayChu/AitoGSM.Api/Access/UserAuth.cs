@@ -76,11 +76,15 @@ public static class UserAuth
             return await next(ctx);
         });
 
-    /// <summary>Phạm vi quyền hiện tại – đọc lại từ CSDL ở mỗi yêu cầu.</summary>
-    public static async Task<AccessScope?> ScopeAsync(this HttpContext http) =>
-        http.User.Identity?.IsAuthenticated == true
-            ? await http.RequestServices.GetRequiredService<AccessService>().GetScopeAsync(http.User.AccountId(), http.RequestAborted)
-            : null;
+    /// <summary>Phạm vi quyền hiện tại – đọc lại từ CSDL ở mỗi yêu cầu (một lần/yêu cầu: cổng N3 và handler dùng chung kết quả).</summary>
+    public static async Task<AccessScope?> ScopeAsync(this HttpContext http)
+    {
+        if (http.User.Identity?.IsAuthenticated != true) return null;
+        if (http.Items.TryGetValue(typeof(AccessScope), out var cached)) return cached as AccessScope;
+        var scope = await http.RequestServices.GetRequiredService<AccessService>().GetScopeAsync(http.User.AccountId(), http.RequestAborted);
+        http.Items[typeof(AccessScope)] = scope;
+        return scope;
+    }
 }
 
 public static class ApiProblem

@@ -1,0 +1,238 @@
+# AitoGSM – môi trường CHÍNH THỨC (A2 + AR1, R04 16/12/2026) – BẢN NHÁP, chưa triển khai.
+# Vị trí trên VPS: /opt/aitomonitoring/chinh-thuc/compose.yaml · tên miền monitoring.aitogy.vn (kiểm thử chuyển sang test.monitoring.aitogy.vn).
+# Bí mật trong .env cùng thư mục (quyền 600, KHÔNG đưa vào Git) – mẫu: trien-khai/mau-cau-hinh/chinh-thuc.env.mau
+# Khác bản kiểm thử: (1) KHÔNG có dịch vụ giả lập (AR1) – bộ giả lập chỉ chạy ở môi trường kiểm thử;
+# (2) ASPNETCORE_ENVIRONMENT=Production → máy chủ từ chối số liệu từ nguồn SIMULATED; (3) CSDL, MQTT, khóa bí mật, tài khoản riêng.
+# Quy tắc mạng (OI-24): chỉ Nginx publish ra ngoài (80/443); CSDL và MQTT 1883 chỉ gắn 127.0.0.1. Image ghim bằng digest (QĐ-05).
+
+name: aitomonitoring-chinh-thuc
+
+# Xoay vòng log Docker cho mọi dịch vụ – tránh đầy đĩa VPS (42 GB).
+x-ghi-log: &ghi-log
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  nginx:
+    logging: *ghi-log
+    # nginx 1.30.7 (stable-alpine) – kiểm tra 23/11/2026
+    image: nginx@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./certbot/www:/var/www/certbot:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+    healthcheck:
+      test: ["CMD", "nginx", "-t", "-q"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+  certbot:
+    logging: *ghi-log
+    # certbot 5.10.0 – chỉ chạy theo lệnh (profile cong-cu), không chạy thường trực
+    image: certbot/certbot@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    profiles: ["cong-cu"]
+    volumes:
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt
+
+  postgis:
+    logging: *ghi-log
+    # PostgreSQL 18.7 + PostGIS 3.7.0 – kiểm tra 23/11/2026
+    image: postgis/postgis@sha256:32d4f36c5ac6f109f99f0292d5cabb2a224e066f300046078fa71a9660e3c5bd
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_du_lieu:/var/lib/postgresql
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  mosquitto:
+    logging: *ghi-log
+    # Eclipse Mosquitto 2.0.23 (openssl) – nhánh 2.0 tạm chọn, chờ OI-09
+    image: eclipse-mosquitto@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
+      - mqtt_du_lieu:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+  clickhouse:
+    logging: *ghi-log
+    # ClickHouse 26.8.44.3 LTS (tag chính thức v26.8.44.3-lts, 22/11/2026) – PDP §30.5
+    # Tạm chạy trên VPS 4 GB: giới hạn 1,5 GB container / 1,2 GB server. Chỉ gắn 127.0.0.1 (OI-24).
+    image: clickhouse/clickhouse-server@sha256:4df95084ff95ba95fbe0c512f199b214a738f913fa9e23d2b5e379fffdfa62fc
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "0"
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - ch_du_lieu:/var/lib/clickhouse
+      - ./clickhouse/config.d/aito-kiem-thu.xml:/etc/clickhouse-server/config.d/aito-kiem-thu.xml:ro
+      - ./clickhouse/users.d/aito-gioi-han.xml:/etc/clickhouse-server/users.d/aito-gioi-han.xml:ro
+      # Tài khoản ứng dụng: sinh trên VPS, chỉ chứa băm SHA-256, chỉ CSDL aitomonitoring (OI-28). Không có trong kho mã.
+      - ./clickhouse/users.d/aito-app.xml:/etc/clickhouse-server/users.d/aito-app.xml:ro
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  api:
+    logging: *ghi-log
+    # Ứng dụng AitoGSM (G1). Image build trên VPS từ commit main (thẻ = commit). CHỈ gắn 127.0.0.1 –
+    # KHÔNG đưa ra tên miền thật khi chưa có quyết định (QĐ-ENV-R02 §3; QĐ-12).
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      ASPNETCORE_ENVIRONMENT: "Production"
+      # Không ghi từng câu SQL (worker hỏi 2 giây/lần → log phình); chỉ cảnh báo trở lên.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      # Khóa mã hóa bí mật TOTP (base64 32 byte) – sinh trên VPS vào .env, không đưa vào kho mã. Thiếu khóa → MFA "chưa cấu hình".
+      Security__MfaKey: ${APP_MFA_KEY}
+      # Bản đồ nền tự lưu (QĐ-GIS-01): PMTiles VN+Lào + phông – gắn CHỈ ĐỌC từ máy chủ.
+      Gis__BanDoNen__ThuMuc: "/var/lib/aitomonitoring/ban-do-nen"
+      # Thùng rác (QĐ 24/11/2026): tệp sao lưu tạo trước mỗi lần xóa vĩnh viễn.
+      Trash__BackupDir: "/var/lib/aitomonitoring/sao-luu-xoa"
+      # WECON P1/P2: nhận bản tin MQTT qua Mosquitto nội bộ; gateway kết nối ssl://mqtt.aitogy.vn:8883
+      Mqtt__Enabled: "true"
+      Mqtt__Host: "mosquitto"
+      Mqtt__Port: "1883"
+      Mqtt__Username: "aito-api"
+      Mqtt__Password: ${APP_MQTT_PASSWORD}
+      Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
+      # AitoGeoConvert R02 (29/11/2026): API chỉ nhận tệp + điều phối; xử lý nặng ở container geoconvert-worker (RAM/CPU riêng).
+      GeoConvert__Worker: "external"
+      GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
+      GeoConvert__MaxFileMb: "50"
+      GeoConvert__WorkerMemoryMb: "1400"
+      # AitoDam Safety (30/11/2026): luồng cảnh báo khẩn 15 s chạy trong API; thông báo Email (Smtp:*) + Telegram (QĐ Q6). Trống = chưa cấu hình (ghi lỗi giao nhận).
+      DamSafe__TelegramBotToken: ${DAMSAFE_TELEGRAM_TOKEN:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+      # AitoCamera R04 (30/11/2026): máy chủ video MediaMTX nội bộ + bí mật chung API ↔ MediaMTX (sinh trên VPS vào .env: openssl rand -hex 32).
+      Camera__MediaMtxApi: "http://mediamtx:9997"
+      Camera__RelayHost: "api"
+      Camera__InternalSecret: ${CAMERA_INTERNAL_SECRET:-}
+    volumes:
+      - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
+      - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
+      - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "dotnet", "AitoGSM.Api.dll", "kiem-tra-suc-khoe"]
+      interval: 60s
+      timeout: 5s
+      retries: 5
+
+  # ---- AitoGeoConvert R02 (29/11/2026): tiến trình xử lý DWG/KML/bảng – cùng image API, lệnh "geoconvert-worker".
+  # Giới hạn RAM/CPU riêng để tệp lớn không làm nghẽn hay làm sập API (NFR-003). ACadSharp nạp cả bản vẽ vào RAM (~120–180 MB / 1 MB DWG dày đặc).
+  # Thư mục /var/lib/aitomonitoring/geoconvert phải thuộc uid 1654 (APP_UID của image aspnet): sudo install -d -o 1654 -g 1654 -m 750 …
+  geoconvert-worker:
+    logging: *ghi-log
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    command: ["geoconvert-worker"]
+    depends_on:
+      postgis: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      DOTNET_ENVIRONMENT: "Production"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
+      GeoConvert__WorkerMemoryMb: "1400"
+      DOTNET_GCHeapHardLimit: "0x52000000"
+    volumes:
+      - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
+    mem_limit: 1536m
+    cpus: "1.5"
+    healthcheck:
+      disable: true
+
+  # ---- AitoDam Safety (30/11/2026): tiến trình phân tích nặng (HST, thấm, FEM mặt cắt, vòm 3D, ổn định) – cùng image API, lệnh "damsafe-worker".
+  # Tách khỏi API và luồng cảnh báo khẩn (R08 §04): lỗi / quá tải ở đây KHÔNG làm dừng thu thập hay cảnh báo. Đọc PostgreSQL + ClickHouse, không mở cổng.
+  damsafe-worker:
+    logging: *ghi-log
+    image: aitomonitoring/api:${API_TAG}
+    restart: unless-stopped
+    command: ["damsafe-worker"]
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      DOTNET_ENVIRONMENT: "Production"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      DamSafe__TelegramBotToken: ${DAMSAFE_TELEGRAM_TOKEN:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+    mem_limit: 768m
+    cpus: "1.0"
+    healthcheck:
+      disable: true
+
+  # ---- AitoCamera R04 (30/11/2026, QĐ Q1): máy chủ video MediaMTX 1.21.3 – chỉ HLS qua nginx (QĐ Q4), KHÔNG publish cổng.
+  # Kéo RTSP từ cổng chuyển tiếp nội bộ của API (20000–20063, chỉ mạng docker) khi có người xem; không chuyển mã, không ghi hình.
+  mediamtx:
+    logging: *ghi-log
+    image: bluenviron/mediamtx:1.21.3
+    restart: unless-stopped
+    depends_on: [api]
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    mem_limit: 256m
+    cpus: "1.0"
+
+volumes:
+  pg_du_lieu:
+  mqtt_du_lieu:
+  ch_du_lieu:

@@ -384,7 +384,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
             Assert.False(await db.Measurements.IgnoreQueryFilters().AnyAsync(x => x.MeasurementId == outId));
             Assert.False(await db.PhysicalSensors.IgnoreQueryFilters().AnyAsync(x => x.SerialNumber == "SN-TR10"));
         }
-        Assert.Equal(0, await ChCount("engineering_result", outId));
+        Assert.True(await ChCount("engineering_result", outId) > 0); // C1 (R04): kết quả kỹ thuật gốc được giữ lại
         Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/trash?projectId={p}"))).EnumerateArray(), t => t.GetProperty("trashId").GetGuid() == tr2);
 
         // Xóa datalogger kèm cảm biến → khôi phục cả hai
@@ -438,7 +438,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(rawId, lg.GetProperty("channels")[2].GetProperty("raw")[0].GetProperty("measurementId").GetGuid());
         var tc2 = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3))));
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{tc2.GetProperty("trashId").GetGuid()}/purge", new PurgeRequest("Z-8AI Z8-OLD2 · kênh 3"))));
-        Assert.Equal(0, await ChCount("raw_reading", rawId));
+        Assert.True(await ChCount("raw_reading", rawId) > 0); // C1 (R04): xóa vĩnh viễn KHÔNG xóa số liệu đo gốc
         await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("CHANNEL", ch3)))); // kênh đã trống
     }
 

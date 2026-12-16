@@ -97,5 +97,7 @@ jobs:
         run: npm run build
       - name: Kiểm thử giao diện (Vitest)
         run: npm test
+      - name: Ngân sách dung lượng JS (KT2)
+        run: node scripts/kiem-ngan-sach.mjs
       - name: Quét lỗ hổng thư viện npm (mức high trở lên)
         run: npm audit --omit=dev --audit-level=high

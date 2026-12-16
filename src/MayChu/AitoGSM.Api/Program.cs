@@ -121,6 +121,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAdminMfaEnforcement();
+app.UseProjectScopeGuard(); // N3 (R04): mặc định từ chối – mọi route {projectId} phải thuộc phạm vi được xem
 
 app.MapGet("/health", () => Results.Ok(new { trangThai = "OK", commit = AuditLogEndpoints.Commit() })); // A1 (R04): trả mã commit đang chạy
 app.MapIngestionEndpoints();

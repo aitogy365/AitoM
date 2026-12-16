@@ -54,3 +54,36 @@ Một PR, mỗi mã một commit (kèm commit test đỏ trước). Trạng thá
 ### Kiểm tra đã chạy (máy phát triển, 16/12)
 `dotnet build` 0 lỗi; 778 test đơn vị + 112 test collector đạt; `tsc -b`, kiểm chuyển ngữ, Vitest 5/5 đạt; npm audit 0, .NET không gói lỗ hổng.
 Test tích hợp (PostgreSQL/ClickHouse thật) **chưa chạy được trên máy này (không có Docker)** – chờ CI của PR.
+
+## Cập nhật 16/12/2026 tối – chủ dự án «phê duyệt hết, làm tiếp phần dở / chưa làm»
+Cùng nhánh `fix/R04-tong-hop` (PR #24). Mỗi mã một commit, commit test đỏ đứng trước.
+
+| Mã | Đã làm | Test |
+|---|---|---|
+| CI #24 | 5 ca tích hợp mã hóa QĐ cũ (mật khẩu luôn hiện, xóa vĩnh viễn xóa số liệu) → theo tiêu chí C1/C2; N1 sửa: gateway có byte trả lời → đồng bộ giờ + hỏi lại như thường | GatewayApiTests, ProjectPlanApiTests, SetupApiTests |
+| TT1 | N trong M mẫu, thời gian vượt tối thiểu, RATE hồi quy cửa sổ (số mẫu tối thiểu); 2 ô mới ở form ngưỡng | NoiseFilterTests (nhiễu trắng ≤ 1 lần, bước nhảy trong N chu kỳ, trôi chậm) |
+| TT3 | Khoảng dự báo HST hiệu chỉnh AR(1) (n hiệu dụng + Student-t); DW < 1,0 → REVIEW_REQUIRED | ResidualBandTests (độ phủ 85–95 %) |
+| AR4 | Xác nhận một lõi HstCore; test đối chiếu Tools ↔ Dam Safe | HstOneCoreTests |
+| AR5 | Ma trận truy vết tự sinh `tai-lieu/truy-vet/` (235 mã, 149 chưa có test) | – |
+| D1 | Migration DATA_002: tọa độ mặc định Hồ Hoàn Kiếm → «chưa có tọa độ» | DefaultCoordinateCleanupTests |
+| D3 + BC B3 | Trạng thái «Chờ gán cảm biến» khi có số thô chưa gắn cảm biến | ProjectStatusTests |
+| F3 | Phiếu USR-M100 theo firmware V2.0.31 + In phiếu (PDF); HUONG-DAN.md | – |
+| F4 | Tự tạo việc «Xác minh lỗi» khi thiết bị mất liên lạc > 12 chu kỳ | OfflineMaintenanceTests |
+| N3 | Cổng phạm vi dự án mặc định từ chối mọi route {projectId} | ProjectScopeGuardTests |
+| C1 phần 2 | Xóa vĩnh viễn cần 2 quản trị (migration C1_002) | SetupApiTests (202 / 409 / người thứ hai) |
+| KT2 | Ngân sách dung lượng JS trong CI | job web |
+| B5 | Cảnh báo / Dam Safe tự chọn dự án có cảnh báo cao nhất | – |
+| C7 (BC) | Nút «Cài đặt ngưỡng» → thẻ Cài ngưỡng (trước đây không gắn); xóa dự án phải gõ lại mã | – |
+| N5 | ACE: ';' bắt buộc, tách khung ghép đôi | AceFrameIntegrityTests |
+| AR1 (mã) | Cờ SIMULATED trên nguồn (migration AR1_001); Production từ chối | SimulatedSourceTests |
+| A2 (kho) | compose.chinh-thuc.yaml (không giả lập, Production) + chinh-thuc.env.mau | – |
+| C4 (1) | MFA bắt buộc cho AITOGY ĐÃ CÓ sẵn (Security:RequireAdminMfa, mặc định bật khi có khóa MFA) | – |
+
+### Vẫn chưa làm – lý do
+- Cần thao tác ngoài kho: A1 ruleset GitHub; A2/AR1 dựng test.monitoring.aitogy.vn trên VPS; A3 lấy mosquitto.conf đang chạy; C3 nạp CA vào USR-M100; gắn cờ SIMULATED cho nguồn giả lập hiện có (cần danh sách).
+- Khóa DEMO6 đến 22/12: AR2 (tách thu nhận), N2, N4, C2 mã hóa mật khẩu khi lưu (đụng bản ghi tài khoản M100-DFCA9D8C), G0–G2 (nhánh cục bộ `feat/G-vendor-ingest`).
+- Cần tài liệu: TT2 (phiếu hiệu chuẩn thật), TT4 (bảng viện dẫn TCVN/QCVN – kỹ sư xác nhận), AR5 (SRS/ICD đã duyệt), AR6 (benchmark ClickHouse trên khối lượng mục tiêu).
+- Khối lượng lớn, cần kế hoạch riêng: AR3 (lớp ứng dụng), KT1 (tách tệp > 800 dòng), C4 (2) vai trò Kỹ thuật viên/Kỹ sư trực, B4 (một nguồn trạng thái cảnh báo), KT4, C6, C8, hồ sơ giao diện v3 (14 màn hình) và bộ bản vẽ Đồ họa (7.1–7.6).
+
+### Lưu ý triển khai (khi được phép, sau 22/12)
+3 migration mới: C1_002 (trash_item), AR1_001 (source_identity.simulated), DATA_002 (dữ liệu tọa độ). N5 đổi bộ đọc ACE trên đường DEMO6 – theo dõi ACE_UNKNOWN_LINES.

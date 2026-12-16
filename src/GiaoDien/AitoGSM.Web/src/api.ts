@@ -402,6 +402,10 @@ export const api = {
   logout: () => call<void>('POST', '/api/v1/auth/logout'),
   me: () => call<Me>('GET', '/api/v1/me'),
   projects: () => call<Project[]>('GET', '/api/v1/projects'),
+  /** C1 (R04): nhật ký thao tác – chỉ quản trị AITOGY; A1: mã commit đang chạy. */
+  auditLog: (q: { projectId?: string; actor?: string; action?: string; from?: string; to?: string; page?: number }) =>
+    call<AuditPage>('GET', '/api/v1/system/audit?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString()),
+  systemVersion: () => call<{ commit: string; serverTimeUtc: string }>('GET', '/api/v1/system/version'),
   customers: () => call<Customer[]>('GET', '/api/v1/customers'),
   createCustomer: (code: string, name: string) => call<Customer>('POST', '/api/v1/customers', { code, name }),
   createProject: (customerId: string, code: string, name: string, timezone: string) =>
@@ -530,3 +534,7 @@ export const api = {
   createSignalLink: (p: string, body: { sourceIdentityId: string; channelId: string; measurementId: string; effectiveFrom: string; reason: string }) =>
     call<{ id: string }>('POST', `/api/v1/projects/${p}/signal-links`, body),
 }
+
+export interface AuditRow { auditId: string; at: string; actor: string; actorName: string | null; action: string; targetKind: string; targetId: string | null
+  projectId: string | null; projectCode: string | null; correlationId: string; detail: unknown }
+export interface AuditPage { total: number; page: number; pageSize: number; rows: AuditRow[] }

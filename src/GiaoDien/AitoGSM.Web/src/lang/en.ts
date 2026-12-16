@@ -1,6 +1,20 @@
 // Bản tiếng Anh cho giao diện – KHÓA là câu tiếng Việt gốc trong mã (tx('…') / msg('…')). Thêm câu mới vào mã mà chưa thêm vào đây → lỗi biên dịch.
 // Chỗ trống {a}, {b}… giữ nguyên trong bản dịch. Sắp xếp theo thứ tự xuất hiện trong mã.
 export const EN = {
+  'Nhật ký thao tác (chỉ đọc). Mỗi dòng: ai, lúc nào, thao tác gì, trên đối tượng nào, chi tiết trước/sau.': 'Activity log (read-only). Each row: who, when, what action, on which object, details before/after.',
+  'Tất cả dự án': 'All projects',
+  'Người thao tác (mã tài khoản)': 'Actor (account ID)',
+  'Thao tác (bắt đầu bằng)': 'Action (starts with)',
+  'Lọc': 'Filter',
+  'Thời điểm (UTC+7)': 'Time (UTC+7)',
+  'Không có dòng nào.': 'No entries.',
+  'Trang {p}/{n} · {t} dòng': 'Page {p}/{n} · {t} entries',
+  'Trang trước': 'Previous page',
+  'Trang sau': 'Next page',
+  'Bản đang chạy': 'Running build',
+  'Mã commit': 'Commit',
+  'Giờ máy chủ': 'Server time',
+  'Chỉ triển khai commit có CI xanh (kiểm tra ở bước triển khai).': 'Only commits with green CI are deployed (checked at deploy time).',
   'Hạn tiếp nhận': 'Acknowledge within',
   'Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.': 'Note: this level has no clear threshold and/or opens on a single reading – readings hovering around the limit will make the alarm toggle repeatedly. Set a clear threshold and ≥ 2 confirming readings.',
   'Đã hoàn tác.': 'Undone.',

@@ -16,7 +16,12 @@ public sealed record HstIn(List<HstRowIn> Rows, int HDegree = 4, int Harmonics =
 /// Lưới độ cao kiểu HHMaps (28/11/2026). HUnit/DhUnit: đơn vị số liệu nhập ("m" | "mm"). ByStation: trọng số theo số trạm (Weight = số trạm) –
 /// false: theo chiều dài (Weight = km). Định dạng kết quả (đơn vị + số lẻ) chỉ dùng cho báo cáo.
 /// </summary>
-public sealed record LnObsIn(string From, string To, double Dh, double Weight);
+/// <summary>KT3 (R04): số trạm máy (ByStation) hoặc chiều dài tuyến km – trọng số P = 1/n hoặc 1/L do máy chủ tính.
+/// "weight" là tên cũ (dễ hiểu nhầm là P) – vẫn nhận trong một phiên bản, sẽ bỏ.</summary>
+public sealed record LnObsIn(string From, string To, double Dh, double? Weight = null, double? Stations = null, double? LengthKm = null)
+{
+    public double Measure => Stations ?? LengthKm ?? Weight ?? throw new ArgumentException($"Tuyến {From}–{To}: thiếu số trạm (stations) hoặc chiều dài (lengthKm)");
+}
 public sealed record LnBenchIn(string Point, double H);
 public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmarks = null, List<List<string>>? Routes = null, bool ByStation = true,
     double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true, bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true,
@@ -293,7 +298,7 @@ public static partial class ToolsEndpoints
     private static HstResult SolveHst(HstIn r) => SolveHstRaw(r).Item2;
     private static double Unit(string? u) => string.Equals(u, "mm", StringComparison.OrdinalIgnoreCase) ? 0.001 : 1;
     private static LnResult SolveLn(LnIn r, bool free) =>
-        LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Weight))],
+        LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Measure))],
             [.. (r.Benchmarks ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Point)).Select(b => new LnBenchmark(b.Point, b.H * Unit(r.HUnit)))],
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
             new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial));

@@ -23,6 +23,9 @@ public sealed class TrashItem
     public string? RestoredBy { get; set; }
     public DateTimeOffset? PurgedAt { get; set; }
     public string? PurgedBy { get; set; }
+    /// <summary>C1 phần 2 (R04): xóa vĩnh viễn cần 2 người – người đề nghị (bước 1); người duyệt phải khác người đề nghị.</summary>
+    public string? PurgeRequestedBy { get; set; }
+    public DateTimeOffset? PurgeRequestedAt { get; set; }
     /// <summary>Tệp sao lưu tạo ngay trước khi xóa vĩnh viễn.</summary>
     public string? BackupFile { get; set; }
 }

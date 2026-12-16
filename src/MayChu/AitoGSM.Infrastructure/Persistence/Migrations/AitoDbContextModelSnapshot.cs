@@ -6763,6 +6763,14 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
 
+                    b.Property<DateTimeOffset?>("PurgeRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purge_requested_at");
+
+                    b.Property<string>("PurgeRequestedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("purge_requested_by");
+
                     b.Property<DateTimeOffset?>("PurgedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("purged_at");

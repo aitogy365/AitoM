@@ -1,6 +1,7 @@
 // Bản tiếng Anh cho giao diện – KHÓA là câu tiếng Việt gốc trong mã (tx('…') / msg('…')). Thêm câu mới vào mã mà chưa thêm vào đây → lỗi biên dịch.
 // Chỗ trống {a}, {b}… giữ nguyên trong bản dịch. Sắp xếp theo thứ tự xuất hiện trong mã.
 export const EN = {
+  'Đã ghi đề nghị xóa vĩnh viễn – cần một quản trị khác vào Thùng rác và xác nhận lại.': 'Permanent deletion requested – another administrator must open the Trash and confirm.',
   'Trong M lần đo gần nhất (N trong M, tùy chọn)': 'Within the last M readings (N of M, optional)',
   'Vượt liên tục tối thiểu (tùy chọn)': 'Minimum continuous exceedance (optional)',
   'đã làm trơn': 'smoothed',

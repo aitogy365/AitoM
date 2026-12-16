@@ -331,7 +331,8 @@ export const api = {
   trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),
   trashList: (projectId?: string) => call<TrashEntry[]>('GET', `/api/v1/trash${projectId ? `?projectId=${projectId}` : ''}`),
   restore: (trashId: string) => call<{ warnings: string[] }>('POST', `/api/v1/trash/${trashId}/restore`),
-  purge: (trashId: string, confirm: string) => call<{ backupFile: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
+  /** C1 phần 2: lần 1 → { status: 'PURGE_REQUESTED' } (chờ quản trị khác duyệt); lần 2 (người khác) → { backupFile }. */
+  purge: (trashId: string, confirm: string) => call<{ backupFile?: string; status?: string }>('POST', `/api/v1/trash/${trashId}/purge`, { confirm }),
   updateDatalogger: (p: string, d: string, body: { serial: string | null; stationName: string | null; channels: number | null; connection?: ConnectionBody | null }) =>
     call<void>('PUT', `/api/v1/projects/${p}/setup/dataloggers/${d}`, body),
   sensorHistory: (p: string, pt: string) => call<HistoryEntry[]>('GET', `/api/v1/projects/${p}/setup/sensors/${pt}/history`),

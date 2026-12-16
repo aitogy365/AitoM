@@ -39,14 +39,28 @@ public static class TrashEndpoints
         g.MapPost("/trash/{id:guid}/restore", async (HttpContext http, Guid id, TrashService svc, CancellationToken ct) =>
             await Admin(http) is { } d ? d : await Run(http, async () => Results.Ok(new { warnings = await svc.RestoreAsync(id, http.User.AccountId(), ct) })));
 
-        g.MapPost("/trash/{id:guid}/purge", async (HttpContext http, Guid id, PurgeRequest r, AitoDbContext db, TrashService svc, CancellationToken ct) =>
+        // C1 phần 2 (R04, 16/12/2026): xóa vĩnh viễn cần HAI quản trị – lần gọi thứ nhất ghi đề nghị (202 PURGE_REQUESTED),
+        // lần gọi của một quản trị KHÁC thì thực hiện. Cùng người gọi lại → 409. Mọi bước ghi nhật ký. Số liệu đo gốc vẫn không bị xóa (C1).
+        g.MapPost("/trash/{id:guid}/purge", async (HttpContext http, Guid id, PurgeRequest r, AitoDbContext db, TrashService svc, AccessService access, TimeProvider clock, CancellationToken ct) =>
             await Admin(http) is { } d ? d : await Run(http, async () =>
             {
-                var item = await db.TrashItems.AsNoTracking().SingleOrDefaultAsync(x => x.TrashId == id, ct);
+                var item = await db.TrashItems.SingleOrDefaultAsync(x => x.TrashId == id, ct);
                 if (item is null) return ApiProblem.NotFound(http);
                 if (!string.Equals(r.Confirm?.Trim(), item.Label, StringComparison.Ordinal))
                     return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Gõ đúng tên đối tượng để xác nhận xóa vĩnh viễn.");
-                return Results.Ok(new { backupFile = await svc.PurgeAsync(id, http.User.AccountId().ToString(), ct) });
+                var me = http.User.AccountId().ToString();
+                if (item.PurgeRequestedBy is null)
+                {
+                    item.PurgeRequestedBy = me; item.PurgeRequestedAt = clock.GetUtcNow();
+                    access.Audit(me, "trash.purge_request", "trash", item.TrashId, item.ProjectId, new { item.Kind, item.Label }, http.TraceIdentifier);
+                    await db.SaveChangesAsync(ct);
+                    return Results.Json(new { status = "PURGE_REQUESTED", requestedBy = me, message = "Đã ghi đề nghị xóa vĩnh viễn – cần một quản trị khác duyệt." }, statusCode: 202);
+                }
+                if (item.PurgeRequestedBy == me)
+                    return ApiProblem.Of(http, 409, "SECOND_APPROVER_REQUIRED", "Người đề nghị không tự duyệt được – cần một quản trị khác xác nhận xóa vĩnh viễn.");
+                access.Audit(me, "trash.purge_approve", "trash", item.TrashId, item.ProjectId, new { item.Kind, item.Label, requestedBy = item.PurgeRequestedBy }, http.TraceIdentifier);
+                await db.SaveChangesAsync(ct);
+                return Results.Ok(new { backupFile = await svc.PurgeAsync(id, $"{item.PurgeRequestedBy}+{me}", ct) });
             }));
 
         // ---------- sửa

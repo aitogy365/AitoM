@@ -42,18 +42,18 @@ export function TrashPage() {
           </td>
         </tr>)}</tbody></table></div>}
     </section>
-    {purge && <PurgeDialog t={purge} onClose={() => setPurge(null)} onDone={async f => { setPurge(null); await load(); notify(tx('Đã xóa vĩnh viễn. Bản sao lưu: {a}', { a: f })) }} />}
+    {purge && <PurgeDialog t={purge} onClose={() => setPurge(null)} onDone={async f => { setPurge(null); await load(); notify(f ? tx('Đã xóa vĩnh viễn. Bản sao lưu: {a}', { a: f }) : tx('Đã ghi đề nghị xóa vĩnh viễn – cần một quản trị khác vào Thùng rác và xác nhận lại.')) }} />}
   </>
 }
 
-function PurgeDialog({ t, onClose, onDone }: { t: TrashEntry; onClose: () => void; onDone: (file: string) => Promise<void> }) {
+function PurgeDialog({ t, onClose, onDone }: { t: TrashEntry; onClose: () => void; onDone: (file: string | null) => Promise<void> }) {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   return <Modal title={tx('Xóa vĩnh viễn')} onClose={onClose}>
     <form onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError(null)
-      try { const r = await api.purge(t.trashId, confirm); await onDone(r.backupFile) } catch (x) { setError(x) } finally { setBusy(false) }
+      try { const r = await api.purge(t.trashId, confirm); await onDone(r.backupFile ?? null) /* C1 phần 2: lần đầu chỉ ghi đề nghị */ } catch (x) { setError(x) } finally { setBusy(false) }
     }}>
       <p>{tx('Xóa HẲN "{a}" cùng mọi số liệu đo của nó. Không khôi phục lại được trên hệ thống (chỉ còn tệp sao lưu).', { a: t.label })}</p>
       {t.children > 0 && <p className="warn-text">{tx('Kèm {a} đối tượng con cũng bị xóa hẳn.', { a: t.children })}</p>}

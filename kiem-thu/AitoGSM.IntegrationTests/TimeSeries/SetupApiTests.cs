@@ -60,8 +60,23 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(System.Net.HttpStatusCode.Accepted, r1.StatusCode); // bước 1: chỉ ghi đề nghị, chưa xóa
         Assert.Equal(System.Net.HttpStatusCode.Conflict,                  // người đề nghị không tự duyệt
             (await first.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)))).StatusCode);
-        var second = await User(fx.Seed.Admin2);
-        return await second.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)));
+        await SetAdmin2(true); // quản trị thứ hai chỉ hoạt động trong bước duyệt (≥ 2 quản trị bật quy tắc tách nhiệm vụ ở chỗ khác)
+        try
+        {
+            var second = await User(fx.Seed.Admin2);
+            return await second.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{trashId}/purge", new PurgeRequest(confirm)));
+        }
+        finally { await SetAdmin2(false); }
+    }
+
+    private async Task SetAdmin2(bool active)
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var acc = await db.Accounts.SingleOrDefaultAsync(a => a.AccountId == fx.Seed.Admin2.AccountId);
+        if (acc is null) { if (!active) return; db.Accounts.Add(fx.Seed.Admin2); }
+        else acc.Status = active ? "active" : "disabled";
+        await db.SaveChangesAsync();
     }
 
     private async Task<HttpClient> User(Account a)

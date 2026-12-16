@@ -148,7 +148,7 @@ public sealed class SeedData
         Viewer = Acc("khach@hu-cau.test", Roles.CustomerViewer, Customer);
         Outsider = Acc("khach2@hu-cau.test", Roles.CustomerViewer, Customer2);
         await db.SaveChangesAsync();
-        db.Accounts.AddRange(Admin, Admin2, Viewer, Outsider);
+        db.Accounts.AddRange(Admin, Viewer, Outsider); // Admin2 KHÔNG gieo sẵn: ≥ 2 quản trị bật quy tắc tách nhiệm vụ cho mọi test
         await db.SaveChangesAsync();
         db.ProjectGrants.Add(Grant(Viewer, Project));
         await db.SaveChangesAsync();

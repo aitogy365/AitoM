@@ -22,7 +22,7 @@ public sealed class OfflineMaintenanceTests(PostgresFixture fx) : IClassFixture<
         project.MeasureIntervalSeconds = 300; // chu kỳ 5 phút → 12 chu kỳ = 1 giờ
         Gateway G(string code, DateTimeOffset? seen)
         {
-            var sid = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = project.ProjectId, DisplayName = code, SecretHash = "x" };
+            var sid = new SourceIdentity { SourceIdentityId = Guid.CreateVersion7(), ProjectId = project.ProjectId, DisplayName = code, SecretHash = $"f4-{Guid.NewGuid():N}" }; // băm phải duy nhất (ix_source_identity_secret_hash)
             db.SourceIdentities.Add(sid);
             return new()
             {

@@ -5,7 +5,7 @@ import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, T
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
-import { so3 } from './so'
+import { so3, tzNhan } from './so'
 import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, ToolboxComponent, CanvasRenderer])
@@ -103,7 +103,7 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
         } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? fmt(p.value) : so3(p.value) } },
         valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },
-      xAxis: { type: 'time', name: tx('Thời gian'), nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
+      xAxis: { type: 'time', name: `${tx('Thời gian')} ${tzNhan(tz)}`, // C8: ghi múi giờ nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
         axisLabel: { color: c.axis, formatter: (v: number) => fmt(v), hideOverlap: true }, axisLine: { lineStyle: { color: c.frame } },
         splitLine: { show: true, lineStyle: { color: c.major } }, minorTick: { show: true, splitNumber: 5 }, minorSplitLine: { show: true, lineStyle: { color: c.minor } } },
       yAxis: axes.map((a, i) => ({

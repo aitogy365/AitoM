@@ -9,7 +9,7 @@ import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
-import { so3, so3Csv } from '../so'
+import { so3, so3Csv, tzNhan } from '../so'
 import { cycleText } from './cycle'
 import { useLive } from '../live'
 
@@ -433,7 +433,8 @@ async function exportCsv({ project, ids, from, to, res, tz }: ViewArgs, projectC
   const acc: SeriesPage['rows'] = []; let cur: string | null = null; let c: SeriesColumn[] = []
   do { const p: SeriesPage = await api.dataSeries(project, ids, from, to, res, cur, 2000, all); c = p.columns; acc.push(...p.rows); cur = p.nextBefore } while (cur && acc.length < 100000)
   const q = (s: string) => /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  const head = ['thoi_diem', ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_Hz`, `${x.label}_nhiet_do_C`, `${x.label}_ghi_chu`]
+  // C8 (BC 16/12): tên cột thời điểm ghi rõ múi giờ dự án (vd thoi_diem_UTC+7) – tệp CSV không còn mơ hồ giờ UTC hay giờ địa phương
+  const head = [`thoi_diem_${tzNhan(tz).replace(/[()]/g, '')}`, ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_Hz`, `${x.label}_nhiet_do_C`, `${x.label}_ghi_chu`]
     : [`${x.label}_tb`, `${x.label}_nho_nhat`, `${x.label}_lon_nhat`, `${x.label}_so_mau`, `${x.label}_ghi_chu`])]
   const lines = [head.join(','), ...acc.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW'
     ? [so3Csv(x?.avg), so3Csv(inputOf(x, isHz)), so3Csv(inputOf(x, isTemp)), q(noteOf(x))]
@@ -552,7 +553,7 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
       <table className="grid small sticky-head">
         <thead>
           {cols.length > 1 && <tr><th />{cols.map(c => <th key={c.measurementId} colSpan={raw ? 4 : 5} className="ta-c dh-colgroup">{c.label}</th>)}</tr>}
-          <tr><th>{raw ? tx('Thời gian') : tx('Khoảng')}</th>{cols.map(c => raw
+          <tr><th>{raw ? tx('Thời gian') : tx('Khoảng')} {tzNhan(tz)}</th>{cols.map(c => raw
             ? <Frag key={c.measurementId}><th className="right">{tx('Giá trị ({a})', { a: c.unit })}</th><th className="right">{tx('Số đo Hz')}</th><th className="right">{tx('Nhiệt độ (°C)')}</th><th>{tx('Ghi chú')}</th></Frag>
             : <Frag key={c.measurementId}><th className="right">{tx('TB ({a})', { a: c.unit })}</th><th className="right">{tx('Nhỏ nhất')}</th><th className="right">{tx('Lớn nhất')}</th><th className="right">{tx('Số mẫu')}</th><th>{tx('Ghi chú')}</th></Frag>)}</tr>
         </thead>

@@ -23,3 +23,11 @@ export const soDo = (v: number | null | undefined, unit?: string | null): string
   const d = soLe(unit)
   return v.toLocaleString(soLocale(), { minimumFractionDigits: d, maximumFractionDigits: d })
 }
+
+/** C8 (BC 16/12/2026): nhãn múi giờ của dự án để ghi cạnh mọi thời điểm – "(UTC+7)". API trả UTC, giao diện hiển thị theo múi giờ dự án. */
+export const tzNhan = (tz: string | null | undefined, at: Date = new Date()): string => {
+  try {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'Asia/Ho_Chi_Minh', timeZoneName: 'shortOffset' }).formatToParts(at).find(x => x.type === 'timeZoneName')?.value ?? 'GMT+7'
+    return `(${p.replace('GMT', 'UTC') === 'UTC' ? 'UTC+0' : p.replace('GMT', 'UTC')})`
+  } catch { return '(UTC+7)' }
+}

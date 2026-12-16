@@ -54,7 +54,7 @@ export function AlarmsPage({ admin, go, status: fixed }: { admin: boolean; go: (
         </div>}
         <label className="inline check"><input type="checkbox" checked={unread} onChange={e => setUnread(e.target.checked)} /> {tx('Chỉ chưa xem')}</label>
         <span className="grow" />
-        {admin && <button onClick={() => go('cai-dat')}>{tx('Cài đặt ngưỡng')}</button>}
+        {admin && <button onClick={() => go('cai-dat/cai-nguong')}>{tx('Cài đặt ngưỡng')}</button>} {/* C7: đến thẳng màn hình ngưỡng của dự án đang chọn */}
       </div>
       <ErrorBox error={pe ?? error} />
       {rows && rows.length === 0 && <section className="card"><p>{status === 'ACTIVE' ? tx('Không có cảm biến nào đang vượt ngưỡng.') : tx('Chưa có sự kiện vượt ngưỡng.')}</p>

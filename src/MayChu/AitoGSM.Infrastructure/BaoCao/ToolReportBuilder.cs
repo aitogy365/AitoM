@@ -494,8 +494,11 @@ public static partial class ToolReportBuilder
             [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
             [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
                 m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 5, 6],
-            L($"S∞ trung bình {N(r.UltimateMean, 1)} mm; chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Asaoka: U là tỷ lệ S_n/S∞ theo mô hình.",
-              $"Mean S∞ {N(r.UltimateMean, 1)} mm; spread between methods {N(r.SpreadPct, 1)} %. Asaoka: U is the model ratio S_n/S∞."));
+            // E1 (R04, 16/12/2026): không in S∞ trung bình – các phương pháp khác giả thiết, mỗi phương pháp đọc riêng theo điều kiện áp dụng.
+            L($"Chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Điều kiện áp dụng: Hyperbol – chuỗi lún dưới tải không đổi, đã qua giai đoạn đầu; "
+              + "Asaoka – giai đoạn giữ tải, các lần đo cách đều thời gian (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
+              $"Spread between methods {N(r.SpreadPct, 1)} %. Conditions of use: Hyperbolic – settlement under constant load, past the initial stage; "
+              + "Asaoka – load-holding stage, equally spaced readings (U is the model ratio S_n/S∞); Terzaghi – one-dimensional consolidation, drainage path length required."));
         var ttu = new TableBlock(L("Bảng 7.2 – Thời điểm đạt các mức cố kết", "Table 7.2 – Time to reach degrees of consolidation"),
             ["U", "Hyperbol", "Asaoka (S/S∞)", "Terzaghi"],
             [.. r.TimeToU.Select(x => new object?[] { $"{N(x.U * 100, 0)} %", Dd(x.Hyp, hyp?.Ok == true, null), Dd(x.Asa, asa?.Ok == true, null), Dd(x.Terz, hasTerz, null) })], [],

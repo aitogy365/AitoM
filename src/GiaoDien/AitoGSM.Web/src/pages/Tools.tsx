@@ -345,7 +345,8 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
       points: pts((m.curve as any[]).map(c => ({ date: c.date, v: a ? c.s / su * 100 : (c.s - r.s0) / (su - r.s0) * 100 }))) }
   })
   return <>
-    <Kpis items={[[t.mean, r.ultimateMean == null ? '—' : `${n3(r.ultimateMean, 1)} mm`, 'ok'], [t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
+    {/* E1 (R04): không hiện "độ lún cuối trung bình" – xem từng phương pháp ở bảng bên dưới */}
+    <Kpis items={[[t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
       [s.kU, pc(hyp?.degreeNow), hyp?.degreeNow != null && hyp.degreeNow < 0.6 ? 'warn' : ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
     <p className="muted small">{s.basis}</p>
     <h4>{s.ch1}</h4>

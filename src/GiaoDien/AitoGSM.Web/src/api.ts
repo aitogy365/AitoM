@@ -289,9 +289,9 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
     level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
 /** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
 /** Trạng thái dự án tính ở máy chủ (B3, R04): ALARM > OFFLINE > STALE > NO_DATA > NORMAL. */
-export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'NO_DATA' | 'NORMAL'
+export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NO_DATA' | 'NORMAL'
 export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
-  status: ProjectStatusCode; statusLabel: string; statusLabelEn: string; statusOrder: number; alarmLevel: string | null; alarmRank: number | null
+  status: ProjectStatusCode; unassignedChannels?: number; statusLabel: string; statusLabelEn: string; statusOrder: number; alarmLevel: string | null; alarmRank: number | null
   lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
 export interface ManualItem { measurementId: string; code: string; pointId: string; pointCode: string; pointName: string; pointType: string; role: string; unit: string
   last: { atUtc: string; local: string; value: number } | null }

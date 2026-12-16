@@ -6,7 +6,7 @@ import { saveProject } from '../nav'
 import { soDo } from '../so'
 
 /** Màu nhãn theo trạng thái máy chủ (B3). */
-const ST_CLS: Record<string, string> = { ALARM: 'err', OFFLINE: 'err', STALE: 'warn', NO_DATA: '', NORMAL: 'ok' }
+const ST_CLS: Record<string, string> = { ALARM: 'err', OFFLINE: 'err', STALE: 'warn', AWAITING_ASSIGNMENT: 'warn', NO_DATA: '', NORMAL: 'ok' }
 /** Màu theo CẤP cảnh báo, không theo dòng (C5): Vàng không còn nền đỏ như Đỏ. */
 const LV_CLS: Record<string, string> = { RED: 'err', ORANGE: 'warn', YELLOW: 'warn-y' }
 

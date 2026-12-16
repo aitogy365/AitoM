@@ -29,6 +29,10 @@ public static class ConnectEndpoints
             var ids = projects.Select(p => p.ProjectId).ToList();
             var latest = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId) && v.Source == "ENG")
                 .Select(v => new { v.ProjectId, v.MeasuredAt }).ToListAsync(ct);
+            // D3 / BC B3: kênh có số thô nhưng chưa có giá trị kỹ thuật (chưa gắn cảm biến) – đếm để Tổng quan không hiện "0/0 · Bình thường"
+            var rawCh = (await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId) && v.Source != "ENG")
+                    .Select(v => new { v.ProjectId, v.MeasurementId }).ToListAsync(ct))
+                .GroupBy(v => v.ProjectId).ToDictionary(g => g.Key, g => g.Select(v => v.MeasurementId).Distinct().Count());
             var raw = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId))
                 .GroupBy(v => v.ProjectId).Select(g => new { ProjectId = g.Key, Last = g.Max(v => v.MeasuredAt) }).ToDictionaryAsync(x => x.ProjectId, x => x.Last, ct);
             var gws = scope.IsAitogy ? await db.Gateways.AsNoTracking().Where(g => ids.Contains(g.ProjectId) && g.Status == "active")
@@ -53,14 +57,15 @@ public static class ConnectEndpoints
                 var offN = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win) + m.Count(x => now - x.LastSeenAt > win);
                 alarms.TryGetValue(p.ProjectId, out var al);
                 // B3 (R04, S1): trạng thái tính ở máy chủ theo thứ tự ưu tiên – giao diện chỉ hiển thị
-                var st = Domain.Alarms.ProjectStatus.Of(al?.LevelRank, al?.LevelCode, al?.LevelLabel, offN, mine.Count, mine.Count - freshN);
+                var unassigned = mine.Count == 0 ? rawCh.GetValueOrDefault(p.ProjectId) : 0;
+                var st = Domain.Alarms.ProjectStatus.Of(al?.LevelRank, al?.LevelCode, al?.LevelLabel, offN, mine.Count, mine.Count - freshN, unassigned);
                 return new
                 {
                     p.ProjectId, p.Code, p.Name, intervalSeconds = p.MeasureIntervalSeconds,
                     status = st.Status, statusLabel = st.LabelVi, statusLabelEn = st.LabelEn, statusOrder = Domain.Alarms.ProjectStatus.Order(st.Status),
                     alarmLevel = st.AlarmLevel, alarmRank = st.AlarmRank,
                     // Độ mới cảm biến: hàm chung DataFreshness (A1, 16/12/2026) theo tần suất dự án
-                    sensors = mine.Count,
+                    sensors = mine.Count, unassignedChannels = unassigned,
                     fresh = freshN, stale = mine.Count - freshN,
                     lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
                     gateways = g.Count, gatewaysOffline = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win),

@@ -57,11 +57,11 @@ public sealed class IngestionService(AitoDbContext db, TimeProvider clock, Inges
         if (string.IsNullOrWhiteSpace(bearerToken)) return [];
         var hash = HashToken(bearerToken);
         var list = await db.SourceIdentities.AsNoTracking()
-            .Where(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null).ToListAsync(ct);
+            .Where(s => s.SecretHash == hash && s.Status == "active" && s.RevokedAt == null && !(policy.RejectSimulated && s.Simulated)).ToListAsync(ct); // AR1
         var linked = await (from m in db.EdgeMachines.AsNoTracking()
                             join l in db.EdgeMachineIdentities.AsNoTracking() on m.MachineId equals l.MachineId
                             join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
-                            where m.SecretHash == hash && s.Status == "active" && s.RevokedAt == null
+                            where m.SecretHash == hash && s.Status == "active" && s.RevokedAt == null && !(policy.RejectSimulated && s.Simulated)
                             orderby l.LinkedAt, l.SourceIdentityId
                             select s).ToListAsync(ct);
         foreach (var s in linked) if (list.All(x => x.SourceIdentityId != s.SourceIdentityId)) list.Add(s);

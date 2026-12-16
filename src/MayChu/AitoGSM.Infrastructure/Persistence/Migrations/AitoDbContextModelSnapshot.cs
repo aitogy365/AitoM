@@ -5931,6 +5931,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("secret_hash");
 
+                    b.Property<bool>("Simulated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("simulated");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")

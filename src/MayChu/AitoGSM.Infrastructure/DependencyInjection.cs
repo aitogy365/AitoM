@@ -19,7 +19,10 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         var toleranceMinutes = config.GetValue<int?>("Ingestion:FutureClockToleranceMinutes");
-        services.AddSingleton(toleranceMinutes is { } m ? new IngestionPolicy(TimeSpan.FromMinutes(m)) : IngestionPolicy.Default);
+        // AR1 (R04): Production từ chối nguồn SIMULATED (đặt riêng bằng Ingestion:RejectSimulated). Môi trường KiemThu hiện hành: không đổi hành vi.
+        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        var rejectSim = config.GetValue<bool?>("Ingestion:RejectSimulated") ?? string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase);
+        services.AddSingleton((toleranceMinutes is { } m ? new IngestionPolicy(TimeSpan.FromMinutes(m)) : IngestionPolicy.Default) with { RejectSimulated = rejectSim });
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IngestionService>();
         services.AddScoped<Access.AccessService>();

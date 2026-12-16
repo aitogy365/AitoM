@@ -35,7 +35,8 @@ public sealed record ReadingOutcome(
     public bool CreatesLedgerEntry => Status is ReadingStatuses.Accepted or ReadingStatuses.Quarantined;
 }
 
-public sealed record IngestionPolicy(TimeSpan FutureClockTolerance)
+/// <param name="RejectSimulated">AR1 (R04): môi trường chính thức từ chối mọi nguồn gắn cờ SIMULATED (bộ giả lập thiết bị).</param>
+public sealed record IngestionPolicy(TimeSpan FutureClockTolerance, bool RejectSimulated = false)
 {
     /// <summary>
     /// Dung sai thời điểm đo vượt quá hiện tại. ICD-R01 KHÔNG quy định con số – giá trị mặc định 5 phút

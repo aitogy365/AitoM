@@ -148,6 +148,7 @@ app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
 app.MapAuditLogEndpoints(); // C1 (R04): màn hình nhật ký; A1: mã commit
 app.MapGatewayEndpoints();
+app.MapVendorIngestEndpoints(); // QĐ 15/12/2026: thiết bị của hãng (MQTT …/data, HTTP mở /api/v1/ingest)
 app.MapTransferEndpoints();
 app.MapSeriesEndpoints();
 app.MapOverviewEndpoints();

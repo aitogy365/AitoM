@@ -23,7 +23,7 @@ public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string>
 /// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
 /// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
 /// </summary>
-public sealed class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log)
+public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log)
 {
     public const string Adapter = "WECON_HAG_R03";
     public const string Via = "WECON";

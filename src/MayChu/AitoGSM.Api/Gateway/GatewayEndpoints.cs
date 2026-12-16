@@ -267,7 +267,8 @@ public static class GatewayEndpoints
         try { g = await svc.ByCodeAsync(code?.Trim(), ct); }
         catch (Exception ex) when (StoreFailures.IsUnavailable(ex)) { return (null, default, Results.Json(new { status = "RETRY" }, statusCode: 503)); }
         // USR-M100 không dùng các endpoint này: số liệu do máy chủ tự hỏi qua MQTT
-        if (g is null || g.Model == UsrM100.Model) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
+        // Gateway GENERIC (QĐ 15/12/2026) chỉ nhận qua /api/v1/ingest có token – không qua đường nhận diện bằng mã
+        if (g is null || g.Model == UsrM100.Model || g.Model == VendorGateway.Model) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
         return (g, payload, null);
     }
 

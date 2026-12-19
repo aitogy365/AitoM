@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ASeries } from '../AnalysisChart'
-import { SheetGrid } from './SheetGrid'
+import { CopyResult, SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
 import { isoVn, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
@@ -338,7 +338,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     </div>
 
     {spRes && <div className="tl-panel">
-      <div className="tl-ph"><h3>{t.spatial}</h3><ExportBar path="fc/spatial" b={lastSp} /></div>
+      <div className="tl-ph"><h3>{t.spatial}</h3><CopyResult lang={lang} /><ExportBar path="fc/spatial" b={lastSp} /></div>
       <div className="tl-kpis">
         <Kp k={t.kMarks} v={String(spRes.summary.count)} />
         <Kp k={t.kMax} v={spRes.summary.max ? `${n3(spRes.summary.max.value, 1)} mm` : '—'} sub={spRes.summary.max?.code} cls="warn" />
@@ -412,7 +412,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     </div>}
 
     {res && <div className="tl-panel">
-      <div className="tl-ph"><h3>{tx.step3} – {res.algorithmName}</h3><ExportBar path="fc/model" b={lastBody} /></div>
+      <div className="tl-ph"><h3>{tx.step3} – {res.algorithmName}</h3><CopyResult lang={lang} /><ExportBar path="fc/model" b={lastBody} /></div>
       <div className="tl-kpis">
         <Kp k={t.status} v={res.statusLabel} cls={/VALID/.test(res.status) && !/INVALID/.test(res.status) ? 'ok' : /INVALID|FAILED|NOT_APPLICABLE/.test(res.status) ? 'err' : 'warn'} />
         <Kp k={t.origin} v={sig(res.fit.originValue)} sub={dmy(res.fit.origin)} />

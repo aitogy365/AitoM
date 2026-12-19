@@ -1,3 +1,4 @@
+import { chepKhungKetQua } from '../chepketqua'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cleanNum, fold, readTextFile, readXlsx, smartPaste, splitCells, toCsv, toNum, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
 
@@ -241,4 +242,15 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     </div>
     <p className="muted small sg-tips">{drag ? L.drop : L.tips}</p>
   </div>
+}
+
+/** GD-6 (hồ sơ giao diện v3 – 6.1/6.2): «Chép kết quả» dùng chung – chép tiêu đề, chỉ số và mọi bảng của khung kết quả (.tl-panel) để dán vào Excel. */
+export function CopyResult({ lang }: { lang: string }) {
+  const [ok, setOk] = useState<boolean | null>(null)
+  const ref = useRef<HTMLButtonElement>(null)
+  const en = lang === 'en'
+  return <button ref={ref} type="button" className="small" onClick={async () => {
+    const p = ref.current?.closest('.tl-panel'); const r = p ? await chepKhungKetQua(p) : false
+    setOk(r); setTimeout(() => setOk(null), 2000)
+  }}>📋 {ok === true ? (en ? 'Copied' : 'Đã chép') : ok === false ? (en ? 'Copy failed' : 'Chưa chép được') : (en ? 'Copy results' : 'Chép kết quả')}</button>
 }

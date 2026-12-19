@@ -2,7 +2,7 @@ import { boDau } from '../timnhanh'
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
-import { SheetGrid } from './SheetGrid'
+import { CopyResult, SheetGrid } from './SheetGrid'
 import { ArtCard } from '../ModuleArt'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
@@ -914,7 +914,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
       {err && <div className="alert err">{err}</div>}
     </div>
     {res != null && <div className="tl-panel">
-      <div className="tl-ph"><h3>{t.step3}</h3><span className="grow" /><span className="muted small">{t.export}</span>
+      <div className="tl-ph"><h3>{t.step3}</h3><span className="grow" /><CopyResult lang={lang} /><span className="muted small">{t.export}</span>
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
           title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       {id === 'hst' && <HstView r={res} unit={unit || '—'} t={t} />}

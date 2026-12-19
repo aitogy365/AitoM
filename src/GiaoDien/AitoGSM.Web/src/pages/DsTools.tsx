@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SheetGrid } from './SheetGrid'
+import { CopyResult, SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
 import { isoVn, parseWith, resolveOrder } from '../ngay'
 
@@ -123,7 +123,7 @@ export function DsTool({ id, office, onUnlock, lang, api }: { id: DsId; office: 
       {id === 'ds-fem' && <FemForm {...props} />}
       {err && <div className="alert err">{err}</div>}
     </div>
-    {res && <DsResult r={res} t={t} busy={busy} office={office} onExport={exp} />}
+    {res && <DsResult r={res} t={t} busy={busy} office={office} onExport={exp} lang={lang} />}
   </div>
 }
 type FormProps = { t: Dict; lang: string; name: string; busy: boolean; run: (b: Record<string, unknown>) => void; clear: () => void }
@@ -325,9 +325,9 @@ function FemForm({ t, lang, busy, run, clear }: FormProps) {
 }
 
 // ---------------------------------------------------------------- khung kết quả chung (= báo cáo)
-export function DsResult({ r, t, busy, office, onExport }: { r: Any; t: ResT; busy: boolean; office: boolean; onExport: (f: string) => void }) {
+export function DsResult({ r, t, busy, office, onExport, lang = 'vi' }: { r: Any; t: ResT; busy: boolean; office: boolean; onExport: (f: string) => void; lang?: string }) {
   return <div className="tl-panel">
-    <div className="tl-ph"><h3>{t.step3} – {r.title}</h3><span className="grow" /><span className="muted small">{t.export}</span>
+    <div className="tl-ph"><h3>{t.step3} – {r.title}</h3><span className="grow" /><CopyResult lang={lang} /><span className="muted small">{t.export}</span>
       {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => onExport(f)}
         title={f !== 'pdf' && !office ? t.locked : undefined}>{f !== 'pdf' && !office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
     <div className="tl-kpis"><div className={'tl-kpi ' + (r.status === 'VALID' ? 'ok' : /INVALID|FAILED|INSUFFICIENT/.test(r.status) ? 'err' : 'warn')}><span>{t.step3}</span><b>{r.statusLabel}</b></div>

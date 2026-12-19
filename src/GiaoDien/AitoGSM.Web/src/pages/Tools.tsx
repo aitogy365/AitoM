@@ -1011,7 +1011,7 @@ export function PublicTools({ lang, setLang, onLogin }: { lang: 'vi' | 'en'; set
   const sub = route.split('?')[0].split('/')[1]
   return <div className="tl-public">
     <header className="tl-top">
-      <a href="#/tools" className="tl-brand"><img src="/favicon.svg" alt="" width={34} height={34} /><span><b>AitoGSM</b> Tools</span></a>
+      <a href="#/tools" className="tl-brand"><img src="/logo-aitogsm.svg" alt="" width={34} height={34} /><span><b className="wordmark">Aito<span className="wm-gsm">GSM</span></b> Tools</span></a>
       <span className="grow" />
       <img className="tl-maker" src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={92} height={35} />
       <div className="lang" role="group" aria-label="language">{(['vi', 'en'] as const).map(l => <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>)}</div>

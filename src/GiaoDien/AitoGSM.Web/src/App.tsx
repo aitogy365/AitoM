@@ -121,7 +121,7 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         }
         finally { setBusy(false) }
       }}>
-        <div className="brand-row"><img src="/favicon.svg" alt="" width={32} height={32} /><h1>{t('appName')}</h1><LangSwitch lang={lang} setLang={setLang} /></div>
+        <div className="brand-row"><img src="/logo-aitogsm.svg" alt="" width={40} height={40} /><h1 className="wordmark">Aito<span className="wm-gsm">GSM</span></h1><LangSwitch lang={lang} setLang={setLang} /></div>
         <label>{t('email')}<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>{t('password')}<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {needCode && <label>{t('mfaCode')}<input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={11} value={code} onChange={e => setCode(e.target.value)} />
@@ -361,7 +361,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
     <AssistProvider>
     <div className={'shell' + (navOpen ? ' nav-open' : '') + (mini ? ' nav-mini' : '')}>
       <aside className="sidebar">
-        <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
+        <div className="brand"><img src="/logo-aitogsm-toi.svg" alt="" width={30} height={30} /><span className="lbl wordmark">Aito<span className="wm-gsm">GSM</span></span></div>
         <ProjectSwitcher projects={projects} allowAll={current.id === 'tong-quan'} />
         <nav>
           {menus.map(m => (

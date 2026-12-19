@@ -81,4 +81,31 @@ public sealed class DrawingSetApiTests(PostgresFixture fx) : IClassFixture<Postg
         Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/api/v1/projects/{p}/monitoring-lines/{line}")).StatusCode);
         Assert.Equal(0, (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings/{tmb}/section-lines")).GetProperty("sections").GetArrayLength());
     }
+
+    [Fact] // DH-3 (7.4 – 38): thay tệp giữ vẽ thêm + thuộc tính; khác loại nguồn → từ chối; khung lệch → cảnh báo
+    public async Task ThayTep_GiuVeThem_CanhBaoKhungLech()
+    {
+        var a = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.OtherProject;
+        var id = await Upload(a, p, "TMB-THAY", "PLAN");
+        Assert.Equal(HttpStatusCode.OK, (await a.PutAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}", new DrawingMetaIn(null, null, null, null, Group: "TMB", Code: "TMB-THAY"))).StatusCode);
+        var mk = new StringContent("[{\"k\":\"T\",\"p\":[10,10],\"c\":\"#d32f2f\",\"t\":\"ghi chú\"}]", System.Text.Encoding.UTF8, "application/json");
+        Assert.True((await a.PutAsync($"/api/v1/projects/{p}/drawings/{id}/markup", mk)).IsSuccessStatusCode);
+
+        var dxf = new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "file", "x.dxf" } };
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.PostAsync($"/api/v1/projects/{p}/drawings/{id}/replace", dxf)).StatusCode); // ảnh ↔ CAD
+
+        var same = new MultipartFormDataContent { { new ByteArrayContent(Png), "file", "moi.png" }, { new StringContent("1000"), "width" }, { new StringContent("500"), "height" } };
+        var r1 = await a.PostAsync($"/api/v1/projects/{p}/drawings/{id}/replace", same);
+        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(await r1.Content.ReadAsStringAsync()).RootElement.GetProperty("warning").ValueKind);
+
+        var big = new MultipartFormDataContent { { new ByteArrayContent(Png), "file", "lon.png" }, { new StringContent("3000"), "width" }, { new StringContent("1500"), "height" } };
+        var r2 = await a.PostAsync($"/api/v1/projects/{p}/drawings/{id}/replace", big);
+        Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
+        Assert.NotEqual(JsonValueKind.Null, JsonDocument.Parse(await r2.Content.ReadAsStringAsync()).RootElement.GetProperty("warning").ValueKind);
+
+        var d = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).EnumerateArray().Single(x => x.GetProperty("drawingId").GetGuid() == id);
+        Assert.Equal(("TMB-THAY", "lon.png", 1), (d.GetProperty("code").GetString(), d.GetProperty("fileName").GetString(), d.GetProperty("markup").GetArrayLength()));
+    }
 }

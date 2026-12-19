@@ -159,6 +159,54 @@ public static class DrawingEndpoints
             return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.Group, d.Code, d.LineId, d.ChainageM });
         });
 
+        // DH-3 (7.4 – 38): thay tệp bản vẽ – giữ vị trí cảm biến + vẽ thêm + thuộc tính bộ bản vẽ; báo nếu khung bản vẽ lệch (> 5 % đường chéo).
+        // Cùng loại nguồn (CAD ↔ CAD, ảnh ↔ ảnh). Tệp cũ vẫn ở kho tệp gốc (theo SHA-256).
+        g.MapPost("/{drawingId:guid}/replace", async (HttpContext http, Guid projectId, Guid drawingId, [FromForm] IFormFile file, [FromForm] double? unitToMetre,
+            [FromForm] int? width, [FromForm] int? height, AitoDbContext db, AitoGSM.Infrastructure.Import.SourceFileStore store, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
+            if (d is null) return ApiProblem.NotFound(http);
+            if (file is null || file.Length == 0) return Bad(http, "Chưa chọn tệp bản vẽ.");
+            var original = Path.GetFileName(file.FileName ?? "ban-ve.dwg");
+            var bare = original.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? original[..^3] : original;
+            var ext = Path.GetExtension(bare).ToLowerInvariant();
+            var image = ImageMime.TryGetValue(ext, out var mime);
+            if (!image && ext is not (".dwg" or ".dxf")) return Bad(http, "Bản vẽ: .dwg, .dxf hoặc ảnh .png / .jpg / .webp.");
+            if (image != (d.SourceType == "IMAGE")) return Bad(http, "Tệp thay phải cùng loại với tệp cũ (bản vẽ CAD ↔ CAD, ảnh ↔ ảnh).");
+            if (image && (width is not > 0 || height is not > 0 || width > 30000 || height > 30000)) return Bad(http, "Ảnh nền: thiếu kích thước (rộng / cao điểm ảnh).");
+            var old = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY };
+            var tmp = Path.Combine(Path.GetTempPath(), $"aito-drw-{Guid.NewGuid():N}{ext}");
+            try
+            {
+                if (await SaveAsync(file, tmp, ct) is { } err) return Bad(http, err);
+                var bytes = await File.ReadAllBytesAsync(tmp, ct);
+                if (image)
+                {
+                    d.ImageMime = mime; d.Vector = bytes; d.ItemCount = 1;
+                    var gr = d.Georef is null ? new Georef(0, height!.Value, 0, 0, width!.Value, 0, width.Value, height.Value) : JsonSerializer.Deserialize<Georef>(d.Georef, Json)!;
+                    d.Georef = JsonSerializer.Serialize(gr, Json);
+                    DrawingGeoref.SetBbox(d, gr, width!.Value, height!.Value); // giữ phép nắn cũ
+                }
+                else
+                {
+                    DrawingConverter.Result res;
+                    try { res = DrawingConverter.Convert(tmp, ext == ".dxf", unitToMetre ?? d.UnitToMetre); }
+                    catch (Exception ex) when (ex is not OperationCanceledException) { return ApiProblem.Of(http, 422, "DRAWING_INVALID", $"Không đọc được bản vẽ: {ex.Message}"); }
+                    d.UnitToMetre = res.UnitToMetre; d.MinX = res.Vector.Bbox[0]; d.MinY = res.Vector.Bbox[1]; d.MaxX = res.Vector.Bbox[2]; d.MaxY = res.Vector.Bbox[3];
+                    d.ItemCount = res.Vector.Items.Count; d.Vector = DrawingConverter.Pack(res.Vector);
+                }
+                d.FileName = bare; d.Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                await db.SaveChangesAsync(ct);
+                await store.SaveAsync(projectId, image ? "IMAGE" : "DRAWING", bare, image ? mime : (ext == ".dxf" ? "image/vnd.dxf" : "image/vnd.dwg"), bytes, http.User.AccountId().ToString(), ct);
+                var diag = Math.Max(1e-9, Math.Sqrt((old[2] - old[0]) * (old[2] - old[0]) + (old[3] - old[1]) * (old[3] - old[1])));
+                var shift = new[] { d.MinX - old[0], d.MinY - old[1], d.MaxX - old[2], d.MaxY - old[3] }.Max(Math.Abs) / diag;
+                return Results.Ok(new { d.DrawingId, d.FileName, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, shiftRatio = shift,
+                    warning = shift > 0.05 ? $"Khung bản vẽ mới lệch {shift:P0} so với bản cũ – kiểm tra vị trí cảm biến và vẽ thêm (vẫn giữ nguyên tọa độ cũ)." : null });
+            }
+            finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
+        }).DisableAntiforgery();
+
         // DH-1: đường cắt TỰ SINH trên Tổng mặt bằng – mỗi mặt cắt ngang có tuyến + lý trình → đoạn vuông góc tuyến (bấm được → mở mặt cắt)
         g.MapGet("/{drawingId:guid}/section-lines", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
         {
@@ -210,14 +258,13 @@ public static class DrawingEndpoints
             return Results.Bytes(d.Vector, "application/json");
         });
 
-        g.MapDelete("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        // DH-3 (7.4 – 39): xóa = vào Thùng rác 30 ngày (khôi phục được, kèm vị trí cảm biến và vẽ thêm) – trước đây xóa mềm không khôi phục được
+        g.MapDelete("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, AitoGSM.Infrastructure.Setup.TrashService trash, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
-            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
-            if (d is null) return ApiProblem.NotFound(http);
-            d.DeletedAt = clock.GetUtcNow();
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
+            if (!await db.Drawings.AnyAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
+            var item = await trash.TrashAsync(TrashKinds.Drawing, drawingId, http.User.AccountId(), ct);
+            return Results.Ok(new { item.TrashId, item.Label, purgeAfter = item.DeletedAt + AitoGSM.Infrastructure.Setup.TrashService.Retention });
         });
 
         // đặt / gỡ vị trí cảm biến (điểm đo) trên bản vẽ – kéo thả
@@ -249,7 +296,7 @@ public static class DrawingEndpoints
             if (d is null) return ApiProblem.NotFound(http);
             var at = clock.GetUtcNow();
             var points = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).OrderBy(p => p.Code)
-                .Select(p => new { p.PointId, p.Code, p.Name, p.PointType }).ToListAsync(ct);
+                .Select(p => new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm }).ToListAsync(ct);
             var placed = await db.DrawingPlacements.AsNoTracking().Where(x => x.DrawingId == drawingId).ToDictionaryAsync(x => x.PointId, ct);
             var geo = (await db.GeometryVersions.AsNoTracking().Where(x => x.ProjectId == projectId && x.ObjectKind == "POINT" && x.SupersededAt == null
                     && x.Status == ApprovalStatuses.Approved && x.EffectiveFrom <= at && (x.EffectiveTo == null || x.EffectiveTo > at)).ToListAsync(ct))
@@ -275,8 +322,8 @@ public static class DrawingEndpoints
                     else if (fromWgs is not null && gv.Wgs84Lon is { } lon && gv.Wgs84Lat is { } lat) { var (e, n) = fromWgs.Apply(lon, lat); x = e; y = n; src = "WGS84"; }
                 }
                 var mids = meas.GetValueOrDefault(p.PointId, []);
-                if (x is null || y is null || !double.IsFinite(x.Value) || !double.IsFinite(y.Value)) { unplaced.Add(new { p.PointId, p.Code, p.Name, p.PointType, measurementIds = mids }); continue; }
-                rows.Add(new { p.PointId, p.Code, p.Name, p.PointType, x, y, source = src, elevation = gv?.Elevation, measurementIds = mids });
+                if (x is null || y is null || !double.IsFinite(x.Value) || !double.IsFinite(y.Value)) { unplaced.Add(new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm, measurementIds = mids }); continue; }
+                rows.Add(new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm, x, y, source = src, elevation = gv?.Elevation, measurementIds = mids }); // quantityTerm: ký hiệu TCVN 8215
             }
             return Results.Ok(new { crsId = d.CrsId, kind = d.Kind, note, points = rows, unplaced });
         });

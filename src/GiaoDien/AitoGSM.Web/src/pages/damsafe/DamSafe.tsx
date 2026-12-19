@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Icon } from '../../icons'
 import { api, type Me, type Project } from '../../api'
 import { ds, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
 import { msg, tx, type MsgRef } from '../../lang/tx'
@@ -94,7 +95,7 @@ export function DamSafePage({ me, tab, go }: { me: Me; tab?: string; go: (r: str
       <nav className="tabs" aria-label={tx('Dam Safe')}>
         {TABS.filter(t => !t[2] || admin).map(([id, l]) => <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => go(`dam-safe/${id}`)}>{tx(l)}</button>)}
       </nav>
-      {cur === 'tong-quan' && <Overview p={p} d={d} layer={layer} tz={tz} go={go} />}
+      {cur === 'tong-quan' && <Overview p={p} d={d} layer={layer} tz={tz} go={go} admin={admin} />}
       {cur === 'su-kien' && <Events p={p} d={d} layer={layer} tz={tz} admin={admin} onChange={refresh} />}
       {cur === 'so-do' && <DsDiagram p={p} d={d} tz={tz} />}
       {cur === 'phan-tich' && <DsAnalysis p={p} d={d} layer={layer} tz={tz} admin={admin} />}
@@ -125,8 +126,13 @@ function NoDam({ project, admin, onCreated }: { project: Project; admin: boolean
 }
 
 // ============================================================ OC-01 tổng quan
-function Overview({ p, d, layer, tz, go }: { p: Project; d: DamSummary; layer: Layer; tz: string; go: (r: string) => void }) {
+function Overview({ p, d, layer, tz, go, admin }: { p: Project; d: DamSummary; layer: Layer; tz: string; go: (r: string) => void; admin: boolean }) {
   const [evs, setEvs] = useState<SafetyEvent[] | null>(null)
+  const [openEv, setOpenEv] = useState<string | null>(null) // GD-6 (4.3 – 30): Ghi kiểm tra hiện trường mở cùng phiếu với màn hình sự kiện
+  const [busy, setBusy] = useState<string | null>(null)
+  const reloadEvs = () => ds.events(p.projectId, { damId: d.damId, status: 'OPEN' }).then(r => setEvs(r.rows), () => setEvs([]))
+  // GD-6 (4.3 – 29): Tiếp nhận ngay từ Tổng quan (như Cảnh báo)
+  const ack = async (e: SafetyEvent) => { setBusy(e.eventId); try { await ds.act(p.projectId, e.eventId, { type: 'ACKNOWLEDGE', idempotencyKey: newKey(), note: null }); await reloadEvs() } finally { setBusy(null) } }
   const [mech, setMech] = useState<{ mechanism: string; location: string; status: string; plainVi: string; independentSupport: number; conflict: boolean; gaps: string[] }[] | null>(null)
   useEffect(() => { ds.events(p.projectId, { damId: d.damId, status: 'OPEN' }).then(r => setEvs(r.rows), () => setEvs([])) }, [p.projectId, d.damId, d.openEvents])
   useEffect(() => {
@@ -152,8 +158,13 @@ function Overview({ p, d, layer, tz, go }: { p: Project; d: DamSummary; layer: L
     <section className="card spaced">
       <h3><Ico name="alarm" /> {tx('Việc cần làm ngay')}</h3>
       {evs === null ? <p className="muted">…</p> : evs.length === 0 ? <p className="muted">{tx('Không có sự kiện đang mở.')}</p> :
-        <ul className="ds-todo">{evs.slice(0, 8).map(e => <li key={e.eventId}><LevelTag e={e} /> <b>{e.location}</b> – {e.titleVi}
-          <div className="small">{e.actionVi} · <span className="muted">{tx('Người nhận')}: {e.responsible ?? '—'} · {fmtT(e.createdAt, tz)} · {lbl(STATUS_LABEL, e.status)}</span></div></li>)}</ul>}
+        <ul className="ds-todo">{evs.slice(0, 8).map((e, i) => <li key={e.eventId}><LevelTag e={e} /> <b>{e.location}</b> – {e.titleVi}
+          <div className="small">{e.actionVi} · <span className="muted">{tx('Người nhận')}: {e.responsible ?? '—'} · {fmtT(e.createdAt, tz)} · {lbl(STATUS_LABEL, e.status)}</span></div>
+          {admin && <div className="actions ds-todo-act">
+            {(e.status === 'NEW' || e.status === 'REOPENED') && <button type="button" className={'small' + (i === 0 ? ' primary' : '')} disabled={busy === e.eventId} onClick={() => void ack(e)}><Icon name="CheckCheck" size={14} />{tx('Tiếp nhận')}</button>}
+            <button type="button" className="small" onClick={() => setOpenEv(e.eventId)}><Icon name="ClipboardPenLine" size={14} />{tx('Ghi kiểm tra hiện trường')}</button>
+          </div>}</li>)}</ul>}
+      {openEv && <EventModal p={p} id={openEv} layer={layer} tz={tz} admin={admin} onClose={() => setOpenEv(null)} onChanged={() => void reloadEvs()} />}
       {evs && evs.length > 0 && <button className="link" onClick={() => go('dam-safe/su-kien')}>{tx('Xem tất cả sự kiện')} <Ico name="next" size={12} /></button>}
     </section>
     {layer !== 'WORKER' && <section className="card spaced">

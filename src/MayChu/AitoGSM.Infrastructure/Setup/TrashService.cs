@@ -165,6 +165,13 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                 r.DeletedAt = now; item = New(r.ProjectId, $"Phiên phân tích {r.RunId.ToString()[..8]}");
                 break;
             }
+            case TrashKinds.Drawing:
+            {
+                // DH-3: bản vẽ xóa mềm – vị trí cảm biến, vẽ thêm giữ nguyên để khôi phục đầy đủ; tệp gốc vẫn ở kho tệp gốc
+                var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == id, ct) ?? throw Missing();
+                d.DeletedAt = now; item = New(d.ProjectId, d.Code ?? d.Name);
+                break;
+            }
             default: throw new SetupValidationException(["Loại đối tượng không xóa được."]);
         }
         db.TrashItems.Add(item);
@@ -261,6 +268,7 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
             }
             case TrashKinds.Plan: (await db.MaintenancePlans.IgnoreQueryFilters().SingleAsync(x => x.PlanId == id, ct)).DeletedAt = null; break;
             case TrashKinds.AnalysisRun: (await db.AnalysisRuns.IgnoreQueryFilters().SingleAsync(x => x.RunId == id, ct)).DeletedAt = null; break;
+            case TrashKinds.Drawing: (await db.Drawings.IgnoreQueryFilters().SingleAsync(x => x.DrawingId == id, ct)).DeletedAt = null; break;
         }
         item.RestoredAt = now; item.RestoredBy = actor;
         await db.SaveChangesAsync(ct);
@@ -309,6 +317,19 @@ public sealed class TrashService(AitoDbContext db, SensorSetupService setup, Cli
                     db.Gateways.Remove(gw);
                     var ident = await db.SourceIdentities.SingleAsync(x => x.SourceIdentityId == gw.SourceIdentityId, ct);
                     ident.Status = "revoked"; ident.RevokedAt = now;
+                    await db.SaveChangesAsync(ct);
+                    continue;
+                }
+                if (t.Kind == TrashKinds.Drawing)
+                {
+                    // DH-3: bản vẽ không có số liệu đo – sao lưu thông tin + vị trí cảm biến + vẽ thêm rồi xóa (tệp gốc vẫn ở kho tệp gốc theo SHA-256)
+                    var dw = await db.Drawings.IgnoreQueryFilters().SingleAsync(x => x.DrawingId == t.ObjectId, ct);
+                    var pl = await db.DrawingPlacements.Where(x => x.DrawingId == dw.DrawingId).ToListAsync(ct);
+                    pgParts.Add(JsonSerializer.Serialize(new { kind = "DRAWING", tables = new { drawing = new[] { new { dw.DrawingId, dw.ProjectId, dw.Name, dw.Kind, dw.Group, dw.Code,
+                        dw.FileName, dw.Sha256, dw.CrsId, dw.LineId, dw.ChainageM, dw.Block, dw.Georef, dw.Markup } }, drawing_placement = pl.Select(x => new { x.PointId, x.X, x.Y }) },
+                        measurements = Array.Empty<Guid>(), projects = Array.Empty<Guid>() }));
+                    db.DrawingPlacements.RemoveRange(pl);
+                    db.Drawings.Remove(dw);
                     await db.SaveChangesAsync(ct);
                     continue;
                 }

@@ -88,3 +88,10 @@ describe('1.1 – xóa luôn hỏi lại bằng hộp trong trang', () => {
     expect(bad).toEqual([])
   })
 })
+
+describe('GD-3 (khung 01) – một ô chọn dự án dùng chung ở thanh trên cùng', () => {
+  it('không trang nào còn ô chọn dự án riêng (chỉ App.tsx)', () => {
+    const own = Object.entries(RAW).filter(([f, s]) => f !== './App.tsx' && /onChange=\{e => setProject\(e\.target\.value\)\}/.test(s)).map(([f]) => f)
+    expect(own).toEqual([])
+  })
+})

@@ -81,8 +81,7 @@ export function DamSafePage({ me, tab, go }: { me: Me; tab?: string; go: (r: str
     <ErrorBox error={error} />
     <div className="ds-head card">
       <div className="ds-pick">
-        {projects && projects.length > 1 && <label><span className="field-label">{tx('Dự án')}</span>
-          <select value={project} onChange={e => setProject(e.target.value)}>{projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select></label>}
+        {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
         {dams && dams.length > 0 && <label><span className="field-label">{tx('Đập')}</span>
           <select value={dam} onChange={e => setDam(e.target.value)}>{dams.map(x => <option key={x.damId} value={x.damId}>{x.name}</option>)}</select></label>}
       </div>

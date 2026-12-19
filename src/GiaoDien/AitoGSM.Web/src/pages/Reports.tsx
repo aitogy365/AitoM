@@ -35,7 +35,7 @@ async function download(url: string, init: RequestInit, fallback: string): Promi
  * GD-4 (hồ sơ v3 – 3.3): «Gửi phê duyệt» lưu bản nháp (chốt số liệu) → quản trị khác duyệt / trả lại; danh sách «Bản nháp và phê duyệt» dưới trang.
  */
 export function ReportsPage({ admin = false }: { admin?: boolean }) {
-  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [step, setStep] = useState(0)
@@ -106,8 +106,7 @@ export function ReportsPage({ admin = false }: { admin?: boolean }) {
   return (
     <>
       <div className="toolbar">
-        {projects && projects.length > 1 && <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
-          {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>}
+        {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
       </div>
       <ol className="steps">{STEPS.map((s, i) => <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''}>
         <button type="button" disabled={i > step && !(i === step + 1 && canNext)} onClick={() => setStep(i)}>{i + 1}. {tx(s)}</button></li>)}</ol>

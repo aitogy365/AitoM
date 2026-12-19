@@ -109,15 +109,14 @@ export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string)
   return (
     <>
       <ErrorBox error={error} />
-      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} admin={admin} go={go} want={!nav?.p || nav.p === p.projectId ? nav : null}
-        setProject={id => { setProject(id); navPush(routeOf('du-lieu', { p: id })) }} />}
+      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} admin={admin} go={go} want={!nav?.p || nav.p === p.projectId ? nav : null} />}
     </>
   )
 }
 
 const asView = (v: string | null | undefined): View => VIEWS.some(([k]) => k === v) ? v as View : 'bieu-do'
 
-function Workspace({ project, projects, setProject, admin, go, want }: { project: Project; projects: Project[]; setProject: (p: string) => void; admin: boolean
+function Workspace({ project, projects, admin, go, want }: { project: Project; projects: Project[]; admin: boolean
   go: (r: string) => void; want: NavParams | null }) {
   const wantRef = useRef(want) // chỉ áp dụng lần tải đầu
   const tz = project.timezone
@@ -302,9 +301,9 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       <div className="dh-top3">
         <section className="card dh-box">
           <h3 className="dh-boxh">{tx('Chọn dự án')}</h3>
-          {projects.length > 1 ? <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
-            {projects.map(x => <option key={x.projectId} value={x.projectId}>{alarmP.has(x.projectId) ? `⚠ (${alarmP.get(x.projectId)}) ` : ''}{x.code} · {x.name}</option>)}</select>
-            : <b className="dh-projname">{project.code} · {project.name}</b>}
+          {/* GD-3 (hồ sơ v3 – khung 01): đổi dự án ở ô chọn trên thanh trên cùng (dùng chung mọi trang); ô này chỉ hiện dự án đang xem */}
+          <b className="dh-projname">{alarmP.has(project.projectId) ? `⚠ (${alarmP.get(project.projectId)}) ` : ''}{project.code} · {project.name}</b>
+          {projects.length > 1 && <div className="muted small">{tx('Đổi dự án ở ô «Dự án» trên thanh trên cùng.')}</div>}
         </section>
         <section className="card dh-box dh-box-now">
           <h3 className="dh-boxh">{primary ? tx('Giá trị hiện tại · {a}', { a: typeName(primary) }) : tx('Giá trị hiện tại của cảm biến được chọn')}</h3>

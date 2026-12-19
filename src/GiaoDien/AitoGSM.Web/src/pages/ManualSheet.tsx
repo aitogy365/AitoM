@@ -207,7 +207,7 @@ export function ManualSheet() {
     <p className="muted small">{L.lead}</p>
     <div className="ms-head">
       <label className="field">{L.project}
-        <select value={project} onChange={e => setProject(e.target.value)}>{projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>
+        {/* GD-3: dự án theo ô chọn ở thanh trên cùng – phiếu chỉ ghi tên */}<input readOnly value={(p => p ? `${p.code} – ${p.name}` : '')(projects.find(p => p.projectId === project))} /></label>
       <label className="field">{L.when}
         <span className="ms-when"><input type="datetime-local" value={when} max={sheet?.nowLocal} onChange={e => { setWhen(e.target.value); setVals({}) }} />
           <button type="button" className="small" onClick={() => { if (sheet) { setWhen(sheet.nowLocal); setVals({}) } }}>{L.now}</button></span></label>

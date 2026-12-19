@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AitoGSM.Api.Access;
+using AitoGSM.Infrastructure.Access;
 using AitoGSM.Domain.Access;
 using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.TimeSeries;
@@ -79,7 +80,7 @@ public static class DataEndpoints
         });
 
         g.MapGet("/projects/{projectId:guid}/data/readings.csv", async (HttpContext http, Guid projectId, Guid measurementId, DateTimeOffset? from, DateTimeOffset? to,
-            AitoDbContext db, DataQueryService data, TimeProvider clock, CancellationToken ct) =>
+            AitoDbContext db, DataQueryService data, AccessService svc, TimeProvider clock, CancellationToken ct) =>
         {
             var (err, project, f, t) = await Validate(http, db, clock, projectId, measurementId, from, to, ct);
             if (err is not null) return err;
@@ -105,6 +106,9 @@ public static class DataEndpoints
                   .Append(CultureInfo.InvariantCulture, $"{r.ServerReceivedAt:yyyy-MM-ddTHH:mm:ss.fffZ},").Append(Csv(r.SourceSampleId)).Append(',')
                   .Append(r.MappingRevision?.ToString(CultureInfo.InvariantCulture)).Append('\n');
             }
+            // GD-5 (3.2 – 47): ghi nhật ký người xuất
+            svc.Audit(scope.AccountId.ToString(), "data.export", "measurement", measurementId, projectId, new { format = "csv-raw", from = f, to = t, rows = rows.Count, total }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
             var name = $"{project.Code}_{m.Code}_{f:yyyyMMdd}-{t:yyyyMMdd}.csv".Replace(' ', '_');
             return Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv; charset=utf-8", name);
         });

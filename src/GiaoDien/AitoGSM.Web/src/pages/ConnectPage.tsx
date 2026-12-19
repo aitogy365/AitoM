@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { askConfirm } from '../actions'
 import { api, type ConnectDevice, type ConnectInfo, type OverviewHealth } from '../api'
 import { LangContext } from '../i18n'
 import { saveProject } from '../nav'
@@ -304,7 +305,7 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
         {hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
           : <div className="cn-row star"><span className="cn-lbl">★ Password</span><span className="err-text">{L.noPass}</span>
             <span className="cn-act"><button type="button" className="small primary" onClick={async () => {
-              if (!d.projectId || !window.confirm(L.makePassQ(d.code))) return
+              if (!d.projectId || !await askConfirm(L.makePassQ(d.code), { okLabel: L.makePass })) return
               try { const r = await api.resetGatewayMqtt(d.projectId, d.id); setPass(r.mqttPassword); void reload() } catch (e) { window.alert((e as Error).message) } }}>{L.makePass}</button></span></div>}
         <Row L={L} label="Keep alive" value={add('Keep alive', m.keepAlive)} />
         <Row L={L} label="Clean session" value={add('Clean session', 'ON')} />
@@ -387,11 +388,21 @@ function Checks({ L, path, d, health, ago, setNote, setErr, reload, go }: { L: D
     <div className="tl-ph"><h3><span className="cn-step">3</span>{L.q3}</h3><span className="grow" />
       {path === 'm100' && <>
         <button type="button" className="small" onClick={async () => { try { const r = await api.discoverAdl(d.id); setNote(L.discSent(r.seconds)); setErr(null); window.setTimeout(() => void reload(), (r.seconds + 5) * 1000) } catch (e) { setErr((e as Error).message) } }}>{L.discover}</button>
-        <button type="button" className="small primary" onClick={async () => { try { await api.measureNow(d.id); setNote(L.sent); setErr(null) } catch (e) { setErr((e as Error).message) } }}>{L.measure}</button></>}
+        <MeasureNowButton label={L.measure} onClick={async () => { try { await api.measureNow(d.id); setNote(L.sent); setErr(null); return true } catch (e) { setErr((e as Error).message); return false } }} /></>}
       {d.projectId && <button type="button" className="small" onClick={() => { saveProject(d.projectId!); go('cai-dat') }}>{L.setup}</button>}
     </div>
     <ul className="cn-checks">{items.map(c => <li key={c.title} className={c.ok === null ? 'wait' : c.ok ? 'ok' : 'bad'}>
       <span className="cn-mark">{c.ok === null ? '…' : c.ok ? '✓' : '✗'}</span>
       <div><b>{c.title}</b> <span className="muted">{c.ok === null ? L.chk.waiting : ''}</span><div>{c.text}</div>{c.fix && <div className="cn-fix">💡 {c.fix}</div>}</div></li>)}</ul>
   </section>
+}
+
+/** GD-6 (hồ sơ giao diện v3 – 5.1, 38): «Đo ngay» khóa 60 giây sau mỗi lần bấm (máy chủ cũng chặn – 429). */
+function MeasureNowButton({ label, onClick }: { label: string; onClick: () => Promise<boolean> }) {
+  const [until, setUntil] = useState(0)
+  const [, tick] = useState(0)
+  useEffect(() => { if (until <= Date.now()) return; const t = window.setInterval(() => { tick(x => x + 1); if (Date.now() >= until) window.clearInterval(t) }, 1000); return () => window.clearInterval(t) }, [until])
+  const left = Math.max(0, Math.ceil((until - Date.now()) / 1000))
+  return <button type="button" className="small primary" disabled={left > 0} onClick={async () => { if (await onClick()) setUntil(Date.now() + 60000) }}>
+    {label}{left > 0 ? ` (${left} s)` : ''}</button>
 }

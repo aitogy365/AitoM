@@ -1,15 +1,16 @@
 :root {
   /* Chuẩn AitoGrout V3 (ui/theme.py – chủ dự án 27/11/2026: thống nhất màu, phông, nút; giữ bố cục AitoGSM) */
-  --bg: #f5f7fa; --surface: #ffffff; --text: #243246; --muted: #64748b; --line: #d3e3f2;
-  --brand: #1684e8; --brand-hover: #0b5fae; --brand-ink: #ffffff; --brand-soft: #eef6ff; --select: #d9eeff; --brand-text: #0b4f8f;
-  --side: #1f3a52; --side-text: #d3e3f2; --side-on: #ffffff; --head: #1684e8;
+  --bg: #F3F5F8; --surface: #ffffff; --text: #243246; --muted: #64748b; --line: #DCE3EC;
+  --brand: #1667D9; --brand-hover: #0F4FA8; --brand-ink: #ffffff; --brand-soft: #EAF1FC; --select: #D6E4FA; --brand-text: #0F4FA8; --accent: #14C4B4;
+  --side: #0C1E33; --side-text: #C9D4E3; --side-on: #ffffff; --head: #1667D9;
   --ok: #159447; --ok-soft: #e5f4ea; --err: #c64040; --err-soft: #fbe9e9; --warn: #c38321; --warn-soft: #fbf1e1;
-  --btn-top: #3a9bf0; --btn-dark: #0b5fae; --btn-pressed: #0e6cc4; --red: #d62839; --red-top: #e2475a; --red-dark: #9e1726;
+  --btn-top: #3B82E6; --btn-dark: #0F4FA8; --btn-pressed: #1459BD; --red: #d62839; --red-top: #e2475a; --red-dark: #9e1726;
   --dis-bg: #e4e8ed; --dis-line: #c9d0d8; --dis-text: #7d8996;
   --lv-yellow: #d4b000; --lv-orange: #e08a00; --lv-red: #c64040; --st-off: #8a97a3; --logo: #0b3d6e;
-  --map-point: #1684e8; --map-station: #7a3fb0; --map-novalue: #c3cad1; --map-multi: #4a5560;
-  /* Thang chữ + bo góc theo AitoGrout V3 (ui/theme.py: caption 12, compact 13, body 14, group 16, brand 20, menu 22, metric 28; radius 6/7/8) */
-  --fs-cap: 12px; --fs-sm: 13px; --fs-body: 14px; --fs-group: 16px; --fs-brand: 20px; --fs-title: 22px; --fs-metric: 28px;
+  --map-point: #1667D9; --map-station: #7a3fb0; --map-novalue: #c3cad1; --map-multi: #4a5560;
+  /* Hồ sơ giao diện v3 (16/12/2026, mục 1.1): mã màu #0C1E33 · #1667D9 · #14C4B4 · #F3F5F8 · #DCE3EC; cỡ chữ tiêu đề 28 · nhóm 16 · nội dung 14 · chỉ số 32.
+     Thang chữ + bo góc theo AitoGrout V3 (ui/theme.py: caption 12, compact 13, body 14, group 16, brand 20, menu 22, metric 28; radius 6/7/8) */
+  --fs-cap: 12px; --fs-sm: 13px; --fs-body: 14px; --fs-group: 16px; --fs-brand: 20px; --fs-title: 28px; --fs-metric: 32px;
   --r-sm: 6px; --r-ctl: 7px; --r: 8px;
   --radius: 8px; --font: "Segoe UI", Arial, Tahoma, sans-serif; --font-mono: Consolas, "Roboto Mono", ui-monospace, monospace;
   color-scheme: light;
@@ -17,7 +18,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #10171e; --surface: #17212b; --text: #e3eaf2; --muted: #93a3b4; --line: #2a3a4a;
-    --brand: #4ba3f0; --brand-hover: #2e95f0; --brand-ink: #06121e; --brand-soft: #14273a; --select: #1b3550; --brand-text: #9fcdf7;
+    --brand: #4C8EEB; --brand-hover: #2e95f0; --brand-ink: #06121e; --brand-soft: #14273a; --select: #1b3550; --brand-text: #9fcdf7; --accent: #2FD6C6;
     --side: #0d1824; --side-text: #b9cde0; --side-on: #ffffff; --head: #0e5fae;
     --ok: #4cc27a; --ok-soft: #12301f; --err: #ff8a80; --err-soft: #3a1714; --warn: #f0b860; --warn-soft: #352a10;
     --btn-top: #2e95f0; --btn-dark: #0b4f8f; --btn-pressed: #0e6cc4; --red: #e2475a; --red-top: #ea6070; --red-dark: #9e1726;
@@ -112,6 +113,12 @@ ul.plain { margin: 0 0 8px; padding-left: 18px; }
 .modal header { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .modal header h3 { margin: 0; flex: 1; }
 .modal-body { padding: 16px; }
+/* GD-1: hộp hỏi trong trang (thay confirm/prompt của trình duyệt) */
+.modal.ask { width: min(420px, calc(100vw - 32px)); } .modal.ask .ask-msg { margin: 0 0 10px; white-space: pre-line; } .modal.ask input { width: 100%; }
+/* GD-1: biểu tượng Lucide theo màu chữ, không co giãn trong hàng nút */
+.ico { flex: none; vertical-align: -3px; }
+/* GD-1: tiêu đề cột sắp xếp */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; } th.sortable:hover { color: var(--brand); } th.sortable .sort-arrow { font-size: 10px; margin-left: 4px; color: var(--brand); }
 .secret { display: flex; gap: 8px; align-items: center; background: var(--bg); padding: 10px; border-radius: var(--r-sm); }
 .secret code { flex: 1; font-size: var(--fs-group); letter-spacing: .5px; word-break: break-all; }
 
@@ -1612,3 +1619,57 @@ tr.ms-odd td { background: var(--warn-soft); }
 .ms-types .tm-card { min-height: 0; padding: 10px 12px; }
 .ms-roles { display: flex; flex-wrap: wrap; gap: 6px; }
 .ms-roles .chip input { display: none; }
+
+/* GD-2 (hồ sơ giao diện v3 – 4.1, khung 05/13): số đỏ trên menu, chuông, chip lọc, bảng + ngăn Hồ sơ cảnh báo */
+.sidebar nav a { position: relative; }
+.nav-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; margin-left: auto; }
+.nav-mini .sidebar nav a .nav-badge { position: absolute; top: 2px; right: 4px; }
+.bell { position: relative; } .bell-btn { position: relative; } .bell-btn .nav-badge { position: absolute; top: -4px; right: -6px; }
+.bell-menu { min-width: 300px; max-height: 70vh; overflow-y: auto; } .bell-menu button { display: flex; align-items: center; gap: 6px; }
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; } .chip { border-radius: 999px; padding: 4px 12px; } .chip.on { background: var(--side); color: #fff; border-color: var(--side); }
+.alarm-layout.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .alarm-layout.with-panel { grid-template-columns: 1fr; } }
+.alarm-table tr.on td { background: var(--select); }
+.alarm-panel .panel-head { display: flex; align-items: center; gap: 8px; } .alarm-panel .panel-head h3 { flex: 1; margin: 0; }
+.alarm-panel .panel-actions { flex-wrap: wrap; margin: 8px 0; } .alarm-panel button { display: inline-flex; align-items: center; gap: 6px; }
+.ok-text { color: var(--ok); } .page-tabs { margin-bottom: 12px; } .page-tabs a { text-decoration: none; }
+
+/* GD-3 (hồ sơ giao diện v3 – khung 01, 12): ô chọn dự án ở thanh trái, Tìm nhanh ở thanh trên */
+.proj-switch { display: grid; gap: 2px; margin: 4px 12px 10px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: var(--r); background: rgba(255,255,255,.04); color: var(--side-text); }
+.proj-switch .lbl { opacity: .75; } .proj-switch select { background: transparent; color: var(--side-on); border: 0; font-weight: 600; padding: 0; width: 100%; }
+.proj-switch select option { color: var(--text); } .nav-mini .proj-switch { display: none; }
+.qsearch { position: relative; display: flex; align-items: center; min-width: 240px; max-width: 380px; flex: 1; margin-right: 8px; }
+.qsearch input { width: 100%; padding: 6px 64px 6px 32px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
+.qsearch-ico { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.qsearch-kbd { position: absolute; right: 8px; font: 11px var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; pointer-events: none; }
+.qsearch-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow-y: auto; z-index: 50; }
+.qsearch-group { padding: 6px 12px 2px; font-size: var(--fs-cap); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 760px) { .qsearch { min-width: 0; } .qsearch-kbd { display: none; } }
+
+/* GD-4 (4.2): danh sách chọn cảm biến khi áp cùng bộ ngưỡng */
+.pick-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 12px; margin-top: 6px; max-height: 180px; overflow-y: auto; }
+
+/* GD-6 (2.1): đầu trang Tổng quan, tiêu đề vùng */
+.ov-head { display: flex; margin-bottom: 8px; } .ov-head button, .ov-card footer button { display: inline-flex; align-items: center; gap: 6px; }
+.ov-sec { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; } .ov-sec h3 { margin: 0; }
+
+/* GD-6 (6.1): ô tìm công cụ */
+.tl-search { margin: 0 0 12px; } .tl-search input { width: min(420px, 100%); }
+
+/* DH-2 (bộ bản vẽ 7.1–7.6): bố cục kiểu AutoCAD – cây bộ bản vẽ · khung vẽ + thẻ + trạng thái · thuộc tính */
+.dv-body { display: grid; grid-template-columns: 250px minmax(0, 1fr) 260px; gap: 8px; min-height: 0; flex: 1; } .dv-hide { display: none; }
+.dv-tree, .dv-props { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); }
+.dv-tree input { width: 100%; } .dv-gh { font-size: var(--fs-cap); text-transform: uppercase; color: var(--muted); margin: 6px 0 2px; letter-spacing: .03em; }
+.dv-node { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: var(--r-sm); }
+.dv-node.on { background: var(--select); } .dv-node:hover { background: var(--brand-soft); } .dv-nt { flex: 1; display: grid; } .dv-nc { font: 11px var(--font-mono); color: var(--muted); }
+.dv-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .dv-center .dv-main { flex: 1; display: block; position: relative; }
+.dv-center .dv-canvas { width: 100%; height: 100%; min-height: 420px; }
+.dv-tabs { display: flex; gap: 2px; border-top: 1px solid var(--line); padding-top: 2px; overflow-x: auto; }
+.dv-tab { display: inline-flex; align-items: center; border: 1px solid var(--line); border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.dv-tab button { border: 0; background: transparent; padding: 3px 8px; } .dv-tab.on { border-bottom-color: var(--brand); font-weight: 600; }
+.dv-status { display: flex; gap: 14px; align-items: center; padding: 4px 6px; border-top: 1px solid var(--line); color: var(--muted); }
+.dv-props dl { margin: 0; } .dv-al { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; text-align: left; padding: 3px 4px; }
+.dv-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .dv-dot.r { background: var(--lv-red); } .dv-dot.y { background: var(--lv-yellow); }
+.dv-props .dv-layers { position: static; width: auto; max-height: none; border: 0; padding: 0; background: transparent; }
+.dv-empty { max-width: 560px; margin: 24px auto; text-align: center; }
+@media (max-width: 1100px) { .dv-body { grid-template-columns: 1fr; } .dv-tree, .dv-props { max-height: 260px; } }

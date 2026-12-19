@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { http } from '../api'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
-import { so3 } from '../so'
+import { soDo } from '../so'
 import { pal, RAMP } from '../palette'
 
 /**
@@ -86,7 +86,8 @@ export function colorFor(v: number, s: Scale) {
   const h = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16)
   return '#' + [0, 1, 2].map(k => Math.round(h(RAMP[i], k) + (h(RAMP[i + 1], k) - h(RAMP[i], k)) * f).toString(16).padStart(2, '0')).join('')
 }
-export const fmtNum = (v: number) => so3(v) // 3 chữ số thập phân toàn hệ thống
+/** GD-1: số đo theo độ phân giải đơn vị (thiếu đơn vị → 3 số lẻ). */
+export const fmtNum = (v: number, unit?: string | null) => soDo(v, unit)
 
 export function fmtTime(iso: string | null | undefined, tz: string) {
   if (!iso) return '—'
@@ -167,7 +168,7 @@ export function SnapshotReadings({ point, tz }: { point: SnapPoint; tz: string }
       <table className="grid small"><tbody>
         {point.readings.map(r => <tr key={r.measurementId}>
           <td><span className="mono">{r.measurementCode}</span><div className="muted">{r.source === 'DERIVED' ? d.derived : d.measured}</div></td>
-          <td>{r.value != null ? <b>{fmtNum(r.value)} {r.unit}</b> : '—'}<div className="muted">{d.status[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</div></td>
+          <td>{r.value != null ? <b>{fmtNum(r.value, r.unit)} {r.unit}</b> : '—'}<div className="muted">{d.status[r.status] ?? r.status}{r.reason ? ` · ${r.reason}` : ''}</div></td>
           <td>{fmtTime(r.measuredAtUtc, tz)}<div className="muted">{r.receivedAtUtc ? `${d.received} ${fmtTime(r.receivedAtUtc, tz)}` : r.computedAtUtc ? `${d.computed} ${fmtTime(r.computedAtUtc, tz)}` : ''}</div>
             {r.calculationRunId && <div className="muted mono">{d.run} {r.calculationRunId.slice(0, 8)}</div>}</td>
         </tr>)}
@@ -225,7 +226,7 @@ export function ComparePanel({ projectId, a, b, quantity, asOf, tz, onReset, onC
       <b>{label}: <span className="mono">{s.point.code}</span></b> {s.point.name}
       {s.options.length > 1 && <label className="small">{d.chooseElement}<select value={val} onChange={e => set(e.target.value)}>
         <option value="">—</option>{s.options.map(o => <option key={o.measurementId} value={o.measurementId}>{o.measurementCode} ({o.quantityCode}, {o.unit})</option>)}</select></label>}
-      {s.reading && <div className="small">{s.reading.value != null ? <b>{fmtNum(s.reading.value)} {s.reading.unit}</b> : '—'} · {d.status[s.reading.status] ?? s.reading.status}
+      {s.reading && <div className="small">{s.reading.value != null ? <b>{fmtNum(s.reading.value, s.reading.unit)} {s.reading.unit}</b> : '—'} · {d.status[s.reading.status] ?? s.reading.status}
         <div className="muted">{fmtTime(s.reading.measuredAtUtc, tz)} · {s.reading.source === 'DERIVED' ? d.derived : d.measured}</div></div>}
     </div>
   )
@@ -242,7 +243,7 @@ export function ComparePanel({ projectId, a, b, quantity, asOf, tz, onReset, onC
           {res.reasons.length > 0 && <ul>{res.reasons.map(x => <li key={x}>{d.reason[x] ?? x}</li>)}</ul>}
         </div>
         <dl>
-          {res.delta != null && <><dt>{d.delta}</dt><dd><b>{fmtNum(res.delta)} {res.unit}</b></dd></>}
+          {res.delta != null && <><dt>{d.delta}</dt><dd><b>{fmtNum(res.delta, res.unit)} {res.unit}</b></dd></>}
           {res.timestampSkewSeconds != null && <><dt>{d.skew}</dt><dd>{res.timestampSkewSeconds} s</dd></>}
           {res.distanceMeters != null && <><dt>{d.distance}</dt><dd>{res.distanceMeters.toFixed(1)} {d.m}</dd></>}
         </dl>

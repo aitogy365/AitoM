@@ -1,5 +1,5 @@
 import { OverviewRail } from './OverviewRail'
-import { so3 } from '../so'
+import { soDo } from '../so'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -553,7 +553,7 @@ export function MapPage({ me }: { me: Me }) {
       const pts = snap.points.map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: x.coordinates }, properties: {
         fid: x.pointId, objectKind: 'POINT', code: x.code, freshness: x.freshness,
         vcolor: x.value != null ? colorFor(x.value, sc) : x.valueStatus === 'MULTIPLE_ELEMENTS' ? MULTI_COLOR : NO_VALUE_COLOR,
-        vlabel: x.value != null ? `${fmtNum(x.value)} ${x.unit}` : x.valueStatus === 'MULTIPLE_ELEMENTS' ? `${x.readings.length} ×` : '—',
+        vlabel: x.value != null ? `${fmtNum(x.value, x.unit)} ${x.unit}` : x.valueStatus === 'MULTIPLE_ELEMENTS' ? `${x.readings.length} ×` : '—',
       } as Record<string, unknown> }))
       feats = [...pts, ...shown.filter(f => f.properties.objectKind === 'STATION').map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))]
     } else feats = shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))
@@ -866,7 +866,7 @@ function ProjectCard({ pr, sum, d, onClose, onOpen, onData, onSensorData }: { pr
       {sensors.length > 0 && <table className="grid stack-list"><thead><tr><th>{d.code}</th><th className="num">{d.value}</th><th>{d.level}</th></tr></thead>
         <tbody>{sensors.map(x => <tr key={x.measurementId} className="pick alarm" onClick={() => onSensorData(x.projectId, x.measurementId)} tabIndex={0}
           onKeyDown={e => { if (e.key === 'Enter') onSensorData(x.projectId, x.measurementId) }}>
-          <td className="mono"><b>{x.pointCode ?? x.code}</b></td><td className="num">{x.value == null ? '—' : `${fmtNum(x.value)} ${x.unit}`}</td><td>{x.levelLabel}</td></tr>)}</tbody></table>}
+          <td className="mono"><b>{x.pointCode ?? x.code}</b></td><td className="num">{x.value == null ? '—' : `${fmtNum(x.value, x.unit)} ${x.unit}`}</td><td>{x.levelLabel}</td></tr>)}</tbody></table>}
       <div className="actions left stack-detail">
         <button type="button" className="primary" onClick={() => onOpen(pr.projectId)}>{d.openProject}</button>
         <button type="button" onClick={() => onData(pr.projectId)}>{d.openData}</button>
@@ -876,7 +876,7 @@ function ProjectCard({ pr, sum, d, onClose, onOpen, onData, onSensorData }: { pr
 }
 
 /** Thẻ ngắn của TRẠM / DAQ (điểm đo dùng PointCard). */
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin: _admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
   admin: boolean }) {
   const x = f.properties
   return (
@@ -885,7 +885,7 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feat
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
       </>}
       <div className="actions left">
@@ -918,7 +918,7 @@ function kindOf(pointType: string | undefined, d: Dict) {
  * Thẻ ngắn THỐNG NHẤT cho điểm đo (chủ dự án 04/12/2026 – điểm đơn và lỗ khoan cùng một kiểu): bảng cảm biến (mã, loại, cao độ, giá trị gần nhất; nhóm trùng vị trí
  * xếp nông → sâu), dòng đang chọn tô sáng; bên dưới trong CÙNG thẻ: số đo gần nhất, cảnh báo, 4 trục trạng thái, «Xem chi tiết» / «Xem dữ liệu» của cảm biến đang chọn.
  */
-function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
+function PointCard({ list, sel, projectId, d, tz, admin: _admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
   admin: boolean; onPick: (f: Feature) => void; onDetail: () => void; onOpenData: (pointId: string) => void; onClose: () => void }) {
   const [info, setInfo] = useState<Record<string, PointMap>>({})
   useEffect(() => {
@@ -932,7 +932,7 @@ function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpe
     const m = info[f.id]?.measurements
     if (!m) return '…'
     const main = m.find(x => x.code === f.properties.code && x.value != null) ?? m.find(x => x.value != null && !/-(F|T)$/.test(x.code))
-    return main?.value != null ? `${fmtNum(main.value)} ${main.valueUnit ?? main.unit}` : '—'
+    return main?.value != null ? `${fmtNum(main.value, main.valueUnit ?? main.unit)} ${main.valueUnit ?? main.unit}` : '—'
   }
   const elev = (v: number | null) => v == null ? '—' : `${v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
   const many = list.length > 1
@@ -957,7 +957,7 @@ function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpe
       {x ? <div className="stack-detail">
         {many && <div className="small"><b className="mono">{x.code}</b></div>}
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
         <div className="actions left">
           <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
@@ -1017,7 +1017,7 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
           <table className="grid"><thead><tr><th>{isVi(d) ? 'Mã' : 'Code'}</th><th className="num">{d.latestValue}</th><th>{d.lastMeasured}</th></tr></thead><tbody>
             {data.measurements.map(m => <tr key={m.measurementId} className="link" title={d.openData} onClick={() => onOpenData(m.measurementId)}>
               <td><span className="mono">{m.code}</span><div className="small muted">{m.quantity} · {m.unit}</div></td>
-              <td className="num">{m.value != null ? <><b>{so3(m.value)}</b> <span className="small muted">{m.valueUnit ?? m.unit}</span></> : <span className="muted">—</span>}
+              <td className="num">{m.value != null ? <><b>{soDo(m.value, m.valueUnit ?? m.unit)}</b> <span className="small muted">{m.valueUnit ?? m.unit}</span></> : <span className="muted">—</span>}
                 {m.valueQuality && m.valueQuality !== 'VALID' && <div className="small muted">{d.state[m.valueQuality] ?? m.valueQuality}</div>}</td>
               <td className="small">{m.measuredAt ? fmt(m.measuredAt, tz) : <span className="muted">{d.noMeasure}</span>}
                 {m.receivedAt && <div className="muted">{d.received} {fmt(m.receivedAt, tz)}</div>}</td>

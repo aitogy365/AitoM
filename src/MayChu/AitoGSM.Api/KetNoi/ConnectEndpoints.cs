@@ -17,6 +17,9 @@ public static class ConnectEndpoints
     /// <summary>Trực tuyến khi lần liên lạc cuối trong 3 chu kỳ đo của dự án (ít nhất 15 phút).</summary>
     public static TimeSpan OnlineWindow(int? intervalSeconds) => TimeSpan.FromSeconds(Math.Max(900, 3 * (intervalSeconds ?? 300)));
 
+    /// <summary>GD-6: khóa «Đo ngay» 60 giây theo gateway (trong tiến trình API).</summary>
+    internal static readonly MeasureCooldown MeasureLock = new(TimeSpan.FromSeconds(60));
+
     public static IEndpointRouteBuilder MapConnectEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/v1/overview/health", async (HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
@@ -110,8 +113,16 @@ public static class ConnectEndpoints
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "«Đo ngay» dành cho USR-M100 (máy chủ hỏi). USR-M300 / WECON tự đo theo chu kỳ.");
             var poller = sp.GetRequiredService<IM100Control>(); // AR2: chung tiến trình = bộ hỏi; tách tiến trình = gửi lệnh sang «thu-nhan»
             if (!poller.Available) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
-            return poller.TryMeasureNow(gatewayId) ? Results.Accepted(value: new { started = true })
-                : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
+            // GD-6 (5.1 – 38): khóa 60 giây sau mỗi lần bấm, theo từng gateway
+            var left = MeasureLock.TryStart(gatewayId, DateTimeOffset.UtcNow);
+            if (left > TimeSpan.Zero)
+            {
+                http.Response.Headers.RetryAfter = ((int)Math.Ceiling(left.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return ApiProblem.Of(http, 429, "COOLDOWN", $"Vừa gửi lệnh đo – chờ {(int)Math.Ceiling(left.TotalSeconds)} giây rồi bấm lại.");
+            }
+            if (poller.TryMeasureNow(gatewayId)) return Results.Accepted(value: new { started = true, lockSeconds = (int)MeasureLock.Window.TotalSeconds });
+            MeasureLock.Cancel(gatewayId);
+            return ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
         });
 
         // «Dò ADL-200A» qua USR-M100: hỏi giờ ID 1–7 trên COM1/COM2 (chỉ đọc) – kết quả hiện ở danh sách thiết bị (discovery)

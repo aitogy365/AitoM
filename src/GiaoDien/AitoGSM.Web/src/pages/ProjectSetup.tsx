@@ -6,10 +6,10 @@ import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type Transfe
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
-import { notify, trashWithUndo } from '../actions'
+import { askConfirm, notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
-import { so3 } from '../so'
+import { soDo } from '../so'
 import { leaveTo, navPush, navReplace, readNav, routeOf } from '../nav'
 import { PointCameras } from './camera/CameraPanel'
 
@@ -150,7 +150,7 @@ function fromExisting(lib: SetupLibraryData, s: SetupSensor, tp: string): WSenso
   return {
     key: key(), pointId: s.pointId, name: s.name, serial: s.serial.startsWith('CHUA-CO-') ? '' : s.serial, ...b, type: s.type, quantity: s.quantity, unit: s.unit, method: s.method,
     lo: s2(s.rangeMin), hi: s2(s.rangeMax), lat: s2(s.lat), lon: s2(s.lon), elev: s2(s.elevation), tp, term: s.quantityTerm ?? '',
-    value: s.signals[0]?.value != null ? `${so3(s.signals[0].value)} ${s.signals[0].unit}` : undefined, reason: s.signals[0]?.value == null ? s.signals[0]?.reason : null,
+    value: s.signals[0]?.value != null ? `${soDo(s.signals[0].value, s.signals[0].unit)} ${s.signals[0].unit}` : undefined, reason: s.signals[0]?.value == null ? s.signals[0]?.reason : null,
     sigs: s.signals.map(g => {
       const sd = t?.signals.find(x => x.code === g.code)
       return { code: g.code, label: g.label, role: sd?.role ?? '', kind: sd?.kind ?? 'VW', channel: g.channelCode, coef: Object.fromEntries(Object.entries(g.coefficients).map(([k, v]) => [k, String(v)])),
@@ -704,9 +704,9 @@ function TransportForm({ m, l, set, gws, setGws, loggers, setLoggers, machines, 
               <details className="more"><summary className="button small" aria-label={tx('Khác')} title={tx('Khác')}>⋯</summary><div className="more-menu">
                 <button type="button" className="small" onClick={async () => { try { setCfg({ title: g.row!.code, text: await api.gatewayConfigText(projectId, g.row!.gatewayId) }) } catch (e) { setError(e) } }}>{tx('Thông số cài đặt')}</button>
                 <button type="button" className="small" onClick={async () => {
-                  if (!window.confirm(g.model === M100
+                  if (!await askConfirm(g.model === M100
                     ? tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; phải nhập mật khẩu mới vào trang cấu hình của USR-M100.', { a: g.row!.code })
-                    : tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }))) return
+                    : tx('Cấp mật khẩu MQTT mới cho {a}? Mật khẩu cũ hết hiệu lực ngay; USR-M300 tự tải mật khẩu mới qua HTTPS trong vòng 10 phút.', { a: g.row!.code }), { okLabel: tx('Cấp lại mật khẩu') })) return
                   try { await api.resetGatewayMqtt(projectId, g.row!.gatewayId); await reload() } catch (e) { setError(e) }
                 }}>{tx('Cấp lại mật khẩu')}</button></div></details></>}
               {!g.gatewayId && <button type="button" className="small danger" onClick={() => {
@@ -1081,7 +1081,7 @@ const clock = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleTi
 function SensorConn({ c, brief }: { c: ConnSensor; brief?: boolean }) {
   const [cls, label] = SENSOR_STATE[c.state] ?? ['none', msg('Chưa có số đo')]
   return <span className="conn-sensor" title={c.reason}><span className={'tag ' + cls}>{tx(label)}</span>
-    {c.value != null && <span className="mono"> {so3(c.value)} {c.unit}</span>}
+    {c.value != null && <span className="mono"> {soDo(c.value, c.unit)} {c.unit}</span>}
     {c.at && <span className="muted small"> · {clock(c.at)}</span>}
     {!brief && c.state !== 'OK' && c.state !== 'NO_DATA' && <span className="muted small"> · {c.reason}</span>}</span>
 }

@@ -50,11 +50,13 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<LatestValue> LatestValues => Set<LatestValue>();
     public DbSet<DrawingSheet> Drawings => Set<DrawingSheet>();
     public DbSet<DrawingPlacement> DrawingPlacements => Set<DrawingPlacement>();
+    public DbSet<MonitoringLine> MonitoringLines => Set<MonitoringLine>();
     public DbSet<SourceFile> SourceFiles => Set<SourceFile>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
     public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
+    public DbSet<AlarmFieldCheck> AlarmFieldChecks => Set<AlarmFieldCheck>();
     public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
@@ -363,7 +365,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("threshold_rule", "alm", t =>
             {
-                t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED')");
+                t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED','DRAFT','PENDING')"); // GD-4: nháp / chờ duyệt
                 t.HasCheckConstraint("ck_rule_interval", "effective_to IS NULL OR effective_to > effective_from");
             });
             e.HasKey(x => x.RuleId);
@@ -393,7 +395,25 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             {
                 t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')");
                 t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
+                t.HasCheckConstraint("ck_drawing_group", "\"group\" IS NULL OR \"group\" IN ('TMB','MCD','MCN')"); // DH-1
             });
+            e.Property(x => x.Group).HasMaxLength(4);
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Block).HasMaxLength(60);
+            e.Property(x => x.ViewDir).HasMaxLength(16);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        b.Entity<MonitoringLine>(e =>
+        {
+            e.ToTable("monitoring_line", "geo");
+            e.HasKey(x => x.LineId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique().HasFilter("deleted_at IS NULL");
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.Geometry).HasColumnType("jsonb");
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         // Kiến trúc R01 tầng ①: kho tệp gốc (thông tin mô tả; byte trên đĩa theo SHA-256)
@@ -450,6 +470,14 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.EpisodeId, x.Seq }).IsUnique();
         });
         b.Entity<AlarmReadReceipt>(e => { e.ToTable("read_receipt", "alm"); e.HasKey(x => new { x.EpisodeId, x.AccountId }); });
+        b.Entity<AlarmFieldCheck>(e =>
+        {
+            e.ToTable("field_check", "alm");
+            e.HasKey(x => x.CheckId);
+            e.Property(x => x.Note).HasMaxLength(2000);
+            e.HasIndex(x => x.EpisodeId);
+            e.HasOne<AlarmEpisode>().WithMany().HasForeignKey(x => x.EpisodeId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<AlarmNotification>(e =>
         {
             e.ToTable("notification", "alm");

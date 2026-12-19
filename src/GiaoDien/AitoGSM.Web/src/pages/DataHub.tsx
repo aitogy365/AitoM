@@ -6,10 +6,12 @@ import type { DSeries } from '../DataChart'
 import { ChartSettings, loadSettings, loadShowReservoir, saveShowReservoir, type DSettings } from '../DataChartSettings'
 import { DrawMore } from './DataDrawMore'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
-import { ErrorBox } from '../ui'
+import { ErrorBox, Modal } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
-import { so3, so3Csv, tzNhan } from '../so'
+import { soDo, tzNhan } from '../so'
+import { TimezoneSelect } from '../muiGio'
+import { Icon } from '../icons'
 import { notify } from '../actions'
 import { cycleText } from './cycle'
 import { useLive } from '../live'
@@ -28,8 +30,8 @@ const QUALITY: Record<string, MsgRef> = { VALID: msg('Hợp lệ'), SUSPECT: msg
 const STATUS: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Bình thường')], TRE: ['warn', msg('Trễ số liệu')], CHUA_CO_SO_LIEU: ['', msg('Chưa có số liệu')], CHUA_NOI: ['', msg('Chưa nối thiết bị')],
 }
-type Preset = '1h' | '24h' | '7d' | '30d' | 'custom'
-const PRESETS: [Preset, MsgRef, number][] = [['1h', msg('1 giờ'), 1], ['24h', msg('24 giờ'), 24], ['7d', msg('7 ngày'), 168], ['30d', msg('30 ngày'), 720]]
+type Preset = '1h' | '24h' | '7d' | '30d' | '1y' | 'custom'
+const PRESETS: [Preset, MsgRef, number][] = [['1h', msg('1 giờ'), 1], ['24h', msg('24 giờ'), 24], ['7d', msg('7 ngày'), 168], ['30d', msg('30 ngày'), 720], ['1y', msg('1 năm'), 8760]] // GD-5 (3.1 – 40): 1 năm, tự chuyển sang trung bình ngày
 const RES: [SeriesRes, MsgRef][] = [['RAW', msg('Từng lần đo')], ['HOUR', msg('Giờ')], ['DAY', msg('Ngày')], ['WEEK', msg('Tuần')]]
 type View = 'bieu-do' | 'bang' | 'xu-the'
 const VIEWS: [View, MsgRef][] = [['bieu-do', msg('Biểu đồ')], ['bang', msg('Bảng số liệu')], ['xu-the', msg('Phân tích')]]
@@ -58,9 +60,10 @@ const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
 }
 
-const num = so3 // 3 chữ số thập phân toàn hệ thống
+// GD-1 (hồ sơ v3 – 1.1): số đo theo độ phân giải của đơn vị (kPa 0,1 · m 0,01 · Hz 0,1 …), không còn 3 số lẻ cố định
+const num = (v: number | null | undefined, unit?: string | null) => soDo(v, unit)
 /** Độ phân giải gợi ý theo độ dài khoảng (chủ dự án 25/11): ≤ 1 ngày từng lần đo, ≤ 14 ngày theo giờ, ≤ 120 ngày theo ngày, còn lại theo tuần. */
-function autoRes(ms: number): SeriesRes { const h = ms / 3600000; return h <= 24 ? 'RAW' : h <= 24 * 14 ? 'HOUR' : h <= 24 * 120 ? 'DAY' : 'WEEK' }
+function autoRes(ms: number): SeriesRes { const h = ms / 3600000; return h <= 24 ? 'RAW' : h <= 24 * 14 ? 'HOUR' : h <= 24 * 400 ? 'DAY' : 'WEEK' } // GD-5 (3.1 – 40): 1 năm → trung bình ngày
 function fmtT(iso: string | null | undefined, tz: string, res: SeriesRes = 'RAW') {
   if (!iso) return '—'
   const o: Intl.DateTimeFormatOptions = res === 'RAW' ? { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }
@@ -270,7 +273,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       <div className="dh-eyebrow">{tx('So sánh {a} cảm biến', { a: sel.length })}</div>
       <div className="dh-cmp">{sel.map(x => { const v = latest(x)
         return <div key={x} className="dh-cmp-card"><span className="muted small">{label(x)}</span>
-          <span><b className="num">{v?.value == null ? '—' : num(v.value)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
+          <span><b className="num">{v?.value == null ? '—' : num(v.value, v.unit)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
     </>
     return <div className="dh-now2">
       <div className="dh-who">
@@ -278,7 +281,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>
       </div>
       <div className="dh-live">
-        <span><strong className="num">{s?.value == null ? '—' : num(s.value)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
+        <span><strong className="num">{s?.value == null ? '—' : num(s.value, s.unit)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
         <span className={'dh-badge ' + bad}>{[st ? tx(st[1]) : null, alarmText].filter(Boolean).join(' · ')}</span>
       </div>
     </div>
@@ -325,7 +328,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                   <input type="checkbox" checked={on} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} title={tx('Tích để so sánh cùng loại (tối đa {a})', { a: MAX_SERIES })} />
                   <span className={'dot ' + (a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] ?? '')} />
                   <span className="dh-name">{m.pointCode ?? m.code}</span>
-                  <span className="dh-val num">{s?.value == null ? '—' : num(s.value)}{s?.value != null && <small>{s.unit}</small>}</span>
+                  <span className="dh-val num">{s?.value == null ? '—' : num(s.value, s.unit)}{s?.value != null && <small>{s.unit}</small>}</span>
                 </div>
               })}</div>}
             </div>
@@ -373,7 +376,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               {shownView === 'xu-the' && primary && <>
                 <p className="alert info small">{tx('Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.')}</p>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
-                {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}
+                {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/canh-bao/bat-thuong">{tx('Cảnh báo › Duyệt bất thường')}</a>.</p>}
               </>}
             </div>}
           </>}
@@ -424,28 +427,47 @@ function ProjectStatus({ ov, al }: { ov: OverviewData | null; al: Record<string,
 
 interface ViewArgs { project: string; ids: string[]; from: string; to: string; res: SeriesRes; tz: string }
 
-/** NÚT XUẤT DUY NHẤT (chủ dự án 04/12/2026 – trước có 2 nút): đúng cảm biến + khoảng thời gian + cách xem đang chọn, cột như Bảng số liệu. */
-function ExportButton({ project, ids, from, to, res, tz, all, projectCode, disabled, onError }: ViewArgs & { all: boolean; projectCode: string; disabled: boolean; onError: (e: unknown) => void }) {
+/**
+ * GD-5 (hồ sơ giao diện v3 – 3.2, 37–47): nút «Xuất dữ liệu» mở ngăn Xuất – Excel (mỗi cảm biến một trang) hoặc CSV (dấu chấm thập phân, cho phần mềm khác).
+ * Giá trị kỹ thuật bắt buộc; tùy chọn số đọc gốc, cột chất lượng, gồm số bị loại (mặc định tắt); chọn múi giờ (ghi rõ ở trang đầu tệp). Máy chủ ghi nhật ký người xuất.
+ * Ảnh biểu đồ (PNG): dùng nút ảnh ở góc biểu đồ.
+ */
+function ExportButton({ project, ids, from, to, res, tz, projectCode, disabled, onError }: ViewArgs & { all: boolean; projectCode: string; disabled: boolean; onError: (e: unknown) => void }) {
+  const [open, setOpen] = useState(false)
+  const [fmt, setFmt] = useState<'xlsx' | 'csv'>('xlsx')
+  const [raw, setRaw] = useState(true), [quality, setQuality] = useState(true), [rejected, setRejected] = useState(false)
+  const [zone, setZone] = useState(tz)
   const [busy, setBusy] = useState(false)
   const run = async () => {
     setBusy(true)
-    try { await exportCsv({ project, ids, from, to, res, tz }, projectCode, all) } catch (e) { onError(e) } finally { setBusy(false) }
+    try {
+      const q = new URLSearchParams({ ids: ids.join(','), from, to, res, format: fmt, raw: String(raw), quality: String(quality), rejected: String(rejected), tz: zone })
+      const r = await fetch(`/api/v1/projects/${project}/data/export?${q}`, { credentials: 'same-origin' })
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail ?? `HTTP ${r.status}`)
+      const url = URL.createObjectURL(await r.blob())
+      const el = document.createElement('a'); el.href = url; el.download = `${projectCode}_${from.slice(0, 10)}_${to.slice(0, 10)}.${fmt}`; el.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+      setOpen(false)
+    } catch (e) { onError(e) } finally { setBusy(false) }
   }
-  return <button type="button" className="dh-export" disabled={busy || disabled} onClick={() => void run()}>{busy ? tx('Đang xuất…') : tx('↓ Xuất dữ liệu')}</button>
-}
-
-async function exportCsv({ project, ids, from, to, res, tz }: ViewArgs, projectCode: string, all: boolean) {
-  const acc: SeriesPage['rows'] = []; let cur: string | null = null; let c: SeriesColumn[] = []
-  do { const p: SeriesPage = await api.dataSeries(project, ids, from, to, res, cur, 2000, all); c = p.columns; acc.push(...p.rows); cur = p.nextBefore } while (cur && acc.length < 100000)
-  const q = (s: string) => /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  // C8 (BC 16/12): tên cột thời điểm ghi rõ múi giờ dự án (vd thoi_diem_UTC+7) – tệp CSV không còn mơ hồ giờ UTC hay giờ địa phương
-  const head = [`thoi_diem_${tzNhan(tz).replace(/[()]/g, '')}`, ...c.flatMap(x => res === 'RAW' ? [`${x.label}_${x.unit}`, `${x.label}_Hz`, `${x.label}_nhiet_do_C`, `${x.label}_ghi_chu`]
-    : [`${x.label}_tb`, `${x.label}_nho_nhat`, `${x.label}_lon_nhat`, `${x.label}_so_mau`, `${x.label}_ghi_chu`])]
-  const lines = [head.join(','), ...acc.map(r => [fmtT(r.t, tz, res), ...r.cells.flatMap(x => res === 'RAW'
-    ? [so3Csv(x?.avg), so3Csv(inputOf(x, isHz)), so3Csv(inputOf(x, isTemp)), q(noteOf(x))]
-    : [so3Csv(x?.avg), so3Csv(x?.min), so3Csv(x?.max), x ? String(x.n) : '', x && x.bad > 0 ? q(tx('{a} không hợp lệ', { a: x.bad })) : ''])].join(','))]
-  const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a'); a.href = url; a.download = `${projectCode}-du-lieu-${res.toLowerCase()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return <>
+    <button type="button" className="dh-export" disabled={disabled} onClick={() => setOpen(true)}><Icon name="Download" />{tx('Xuất dữ liệu')}</button>
+    {open && <Modal title={tx('Xuất dữ liệu')} onClose={() => setOpen(false)} footer={<>
+      <span className="foot-note">{tx('{a} cảm biến · {b}', { a: ids.length, b: `${from.slice(0, 16).replace('T', ' ')} – ${to.slice(0, 16).replace('T', ' ')}` })}</span>
+      <div className="actions"><button type="button" onClick={() => setOpen(false)}>{tx('Hủy')}</button>
+        <button type="button" className="primary" disabled={busy || ids.length === 0} onClick={() => void run()}><Icon name="Download" />{busy ? tx('Đang xuất…') : tx('Tải xuống')}</button></div></>}>
+      <fieldset><legend>{tx('Định dạng')}</legend>
+        <label className="check"><input type="radio" name="xfmt" checked={fmt === 'xlsx'} onChange={() => setFmt('xlsx')} /> {tx('Excel (.xlsx) – mỗi cảm biến một trang')}</label>
+        <label className="check"><input type="radio" name="xfmt" checked={fmt === 'csv'} onChange={() => setFmt('csv')} /> {tx('CSV – dấu chấm thập phân, cho phần mềm khác')}</label>
+        <p className="muted small">{tx('Ảnh biểu đồ (PNG): dùng nút ảnh ở góc phải biểu đồ.')}</p></fieldset>
+      <fieldset><legend>{tx('Nội dung')}</legend>
+        <label className="check"><input type="checkbox" checked disabled /> {tx('Giá trị kỹ thuật')}</label>
+        <label className="check"><input type="checkbox" checked={raw} onChange={e => setRaw(e.target.checked)} /> {tx('Số đọc gốc (Hz, °C)')}</label>
+        <label className="check"><input type="checkbox" checked={quality} onChange={e => setQuality(e.target.checked)} /> {tx('Cột chất lượng')}</label>
+        <label className="check"><input type="checkbox" checked={rejected} onChange={e => setRejected(e.target.checked)} /> {tx('Gồm số liệu bị loại')}</label></fieldset>
+      <label>{tx('Múi giờ')}<TimezoneSelect value={zone} required onChange={setZone} /></label>
+    </Modal>}
+  </>
 }
 
 // ======================================================================= Tóm tắt
@@ -461,18 +483,18 @@ function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
       <th className="right">{tx('Biên độ')}</th><th className="right">{tx('Mẫu hợp lệ')}</th><th>{tx('Đơn vị')}</th></tr></thead>
     <tbody>{rows.map(s => <tr key={s.measurementId}><td><b>{s.label}</b></td>
       {s.n === 0 ? <td colSpan={6} className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</td> : <>
-        <td className="mono right">{num(s.min)}</td><td className="mono right">{num(s.max)}</td><td className="mono right">{num(s.avg)}</td>
-        <td className="mono right">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</td>
+        <td className="mono right">{num(s.min, s.unit)}</td><td className="mono right">{num(s.max, s.unit)}</td><td className="mono right">{num(s.avg, s.unit)}</td>
+        <td className="mono right">{s.min != null && s.max != null ? num(s.max - s.min, s.unit) : '—'}</td>
         <td className={'mono right' + (s.bad > 0 ? ' warn-text' : '')}>{(s.n - s.bad).toLocaleString()} / {s.n.toLocaleString()}</td><td className="muted">{s.unit}</td></>}</tr>)}</tbody>
   </table></div>
   return <>
     {rows.map(s => <div key={s.measurementId} className="dh-sum">
       {rows.length > 1 && <div className="dh-sum-head small"><b>{s.label}</b>{s.engineering && <span className="muted"> · {tx('đã quy đổi')}</span>}</div>}
       {s.n === 0 ? <p className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</p> : <div className="kpis">
-        <div className="kpi"><span>{tx('Nhỏ nhất')}</span><b className="num">{num(s.min)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Lớn nhất')}</span><b className="num">{num(s.max)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Trung bình')}</span><b className="num">{num(s.avg)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Biên độ')}</span><b className="num">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Nhỏ nhất')}</span><b className="num">{num(s.min, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Lớn nhất')}</span><b className="num">{num(s.max, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Trung bình')}</span><b className="num">{num(s.avg, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Biên độ')}</span><b className="num">{s.min != null && s.max != null ? num(s.max - s.min, s.unit) : '—'}</b><i>{s.unit}</i></div>
         <div className="kpi"><span>{tx('Mẫu hợp lệ')}</span><b className="num">{(s.n - s.bad).toLocaleString()} / {s.n.toLocaleString()}</b>
           <i>{s.bad > 0 ? <span className="warn-text">{tx('{a} không hợp lệ', { a: s.bad })}</span> : tx('đến {a}', { a: fmtT(s.lastAt, tz, 'HOUR') })}</i></div>
       </div>}
@@ -565,9 +587,9 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
         <tbody>{rows.map(r => <tr key={r.t}>
           <td className="mono nowrap">{fmtT(r.t, tz, res)}</td>
           {r.cells.map((x, i) => raw
-            ? <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{num(inputOf(x, isHz))}</td><td className="mono right">{num(inputOf(x, isTemp))}</td>
+            ? <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{num(inputOf(x, isHz), 'Hz')}</td><td className="mono right">{num(inputOf(x, isTemp), '°C')}</td>
                 <td>{noteOf(x) && <span className={'tag ' + (x?.quality === 'SUSPECT' ? 'warn' : 'off')}>{noteOf(x)}</span>}</td></Frag>
-            : <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{x ? num(x.min) : ''}</td><td className="mono right">{x ? num(x.max) : ''}</td>
+            : <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.min, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.max, cols[i]?.unit) : ''}</td>
                 <td className="mono right">{x ? x.n : ''}</td><td>{x && x.bad > 0 && <span className="tag warn">{tx('{a} không hợp lệ', { a: x.bad })}</span>}</td></Frag>)}
         </tr>)}</tbody>
       </table>

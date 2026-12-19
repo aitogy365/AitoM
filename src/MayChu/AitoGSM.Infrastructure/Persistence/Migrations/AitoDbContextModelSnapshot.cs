@@ -135,6 +135,22 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("episode_id");
 
+                    b.Property<DateTimeOffset?>("AckDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ack_due_at");
+
+                    b.Property<DateTimeOffset?>("AckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acked_at");
+
+                    b.Property<Guid?>("AckedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acked_by");
+
+                    b.Property<int?>("AckedRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("acked_rank");
+
                     b.Property<DateTimeOffset?>("ClearedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cleared_at");
@@ -142,6 +158,26 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.Property<string>("ClearedReadingKey")
                         .HasColumnType("text")
                         .HasColumnName("cleared_reading_key");
+
+                    b.Property<string>("CloseCause")
+                        .HasColumnType("text")
+                        .HasColumnName("close_cause");
+
+                    b.Property<string>("CloseOverride")
+                        .HasColumnType("text")
+                        .HasColumnName("close_override");
+
+                    b.Property<string>("CloseResult")
+                        .HasColumnType("text")
+                        .HasColumnName("close_result");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
 
                     b.Property<DateTimeOffset>("DetectedAt")
                         .HasColumnType("timestamp with time zone")
@@ -176,6 +212,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("LevelRank")
                         .HasColumnType("integer")
                         .HasColumnName("level_rank");
+
+                    b.Property<DateTimeOffset?>("LevelSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("level_since");
 
                     b.Property<Guid>("MeasurementId")
                         .HasColumnType("uuid")
@@ -332,6 +372,56 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_evaluation_rule_id_reading_key_result_version");
 
                     b.ToTable("evaluation", "alm");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.AlarmFieldCheck", b =>
+                {
+                    b.Property<Guid>("CheckId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("check_id");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("EpisodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("episode_id");
+
+                    b.Property<double?>("HandheldValue")
+                        .HasColumnType("double precision")
+                        .HasColumnName("handheld_value");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text")
+                        .HasColumnName("unit");
+
+                    b.HasKey("CheckId")
+                        .HasName("pk_field_check");
+
+                    b.HasIndex("EpisodeId")
+                        .HasDatabaseName("ix_field_check_episode_id");
+
+                    b.ToTable("field_check", "alm");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.AlarmMeasurementState", b =>
@@ -2265,6 +2355,20 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("drawing_id");
 
+                    b.Property<string>("Block")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("block");
+
+                    b.Property<double?>("ChainageM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("chainage_m");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2294,6 +2398,11 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("georef");
 
+                    b.Property<string>("Group")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("group");
+
                     b.Property<string>("ImageMime")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -2308,6 +2417,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("kind");
+
+                    b.Property<Guid?>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
 
                     b.Property<string>("Markup")
                         .HasColumnType("jsonb")
@@ -2339,11 +2452,23 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
 
+                    b.Property<double?>("ScaleH")
+                        .HasColumnType("double precision")
+                        .HasColumnName("scale_h");
+
+                    b.Property<double?>("ScaleV")
+                        .HasColumnType("double precision")
+                        .HasColumnName("scale_v");
+
                     b.Property<string>("Sha256")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("sha256");
+
+                    b.Property<int?>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
 
                     b.Property<string>("SourceType")
                         .IsRequired()
@@ -2360,6 +2485,15 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("vector");
 
+                    b.Property<string>("ViewDir")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("view_dir");
+
+                    b.Property<double?>("XOriginM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("x_origin_m");
+
                     b.HasKey("DrawingId")
                         .HasName("pk_drawing");
 
@@ -2368,6 +2502,8 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
 
                     b.ToTable("drawing", "geo", t =>
                         {
+                            t.HasCheckConstraint("ck_drawing_group", "\"group\" IS NULL OR \"group\" IN ('TMB','MCD','MCN')");
+
                             t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')");
 
                             t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
@@ -4645,6 +4781,76 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.MonitoringLine", b =>
+                {
+                    b.Property<Guid>("LineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<double>("ChainageOrigin")
+                        .HasColumnType("double precision")
+                        .HasColumnName("chainage_origin");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Geometry")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("geometry");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PlanDrawingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_drawing_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<double>("SectionHalfWidth")
+                        .HasColumnType("double precision")
+                        .HasColumnName("section_half_width");
+
+                    b.HasKey("LineId")
+                        .HasName("pk_monitoring_line");
+
+                    b.HasIndex("ProjectId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_monitoring_line_project_id_code")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("monitoring_line", "geo");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.MonitoringPoint", b =>
                 {
                     b.Property<Guid>("PointId")
@@ -6397,7 +6603,7 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_rule_interval", "effective_to IS NULL OR effective_to > effective_from");
 
-                            t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED')");
+                            t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED','DRAFT','PENDING')");
                         });
                 });
 
@@ -7456,6 +7662,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_account_customer_customer_id");
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.AlarmFieldCheck", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.AlarmEpisode", null)
+                        .WithMany()
+                        .HasForeignKey("EpisodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_field_check_episode_episode_id");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.BaselineVersion", b =>
                 {
                     b.HasOne("AitoGSM.Infrastructure.Persistence.Measurement", null)
@@ -8036,6 +8252,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_model_version_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.MonitoringLine", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_monitoring_line_project_project_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.MonitoringPoint", b =>

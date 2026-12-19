@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
 using AitoGSM.Domain.Alarms;
 using AitoGSM.Infrastructure.Access;
 using AitoGSM.Infrastructure.Alarms;
@@ -9,12 +10,20 @@ using Npgsql;
 
 namespace AitoGSM.Api.CanhBao;
 
-public sealed record CreateRuleRequest(Guid MeasurementId, List<ThresholdLevel> Levels, DateTimeOffset? EffectiveFrom, string? Phase, string? SourceDocument, string? Note);
+/// <summary>Mode (GD-4): "DRAFT" lưu nháp · "SUBMIT" gửi phê duyệt · null = luồng cũ (gửi rồi tự duyệt khi không áp dụng tách nhiệm vụ – công cụ nhập, kiểm thử).</summary>
+public sealed record CreateRuleRequest(Guid MeasurementId, List<ThresholdLevel> Levels, DateTimeOffset? EffectiveFrom, string? Phase, string? SourceDocument, string? Note, string? Mode = null);
 public sealed record RuleDto(Guid RuleId, Guid RuleKey, int Revision, Guid MeasurementId, string MeasurementCode, string Unit, string? Phase, IReadOnlyList<ThresholdLevel> Levels,
-    string Status, DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, string CreatedBy, DateTimeOffset CreatedAt, string? SourceDocument, string? Note, string? RevokedReason);
+    string Status, DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, string CreatedBy, DateTimeOffset CreatedAt, string? SourceDocument, string? Note, string? RevokedReason,
+    string? ApprovedBy = null, DateTimeOffset? ApprovedAt = null);
 public sealed record AlarmDto(Guid EpisodeId, Guid MeasurementId, string MeasurementCode, string? PointCode, string? PointName, Guid? PointId, string Status,
     int LevelRank, string Level, string LevelLabel, double? Value, double? Limit, string Unit, double? Peak, DateTimeOffset OpenedAt, DateTimeOffset DetectedAt,
-    DateTimeOffset LastMeasuredAt, DateTimeOffset LastReceivedAt, DateTimeOffset? ClearedAt, bool Read, string Freshness);
+    DateTimeOffset LastMeasuredAt, DateTimeOffset LastReceivedAt, DateTimeOffset? ClearedAt, bool Read, string Freshness,
+    // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
+    Guid ProjectId = default, string? ProjectName = null, DateTimeOffset? LevelSince = null, DateTimeOffset? AckDueAt = null, bool AwaitingAck = false, int Tier = 0,
+    DateTimeOffset? AckedAt = null, string? AckedBy = null, DateTimeOffset? ClosedAt = null, string? ClosedBy = null, string? CloseResult = null, string? CloseCause = null,
+    string? CloseOverride = null, int FieldCheckCount = 0);
+public sealed record FieldCheckRequest(DateTimeOffset? CheckedAt, double? Value, string? Unit, string? Note);
+public sealed record CloseAlarmRequest(string? Result, string? Cause, string? OverrideReason);
 public sealed record MeasurementAlarmState(Guid MeasurementId, string MeasurementCode, Guid? PointId, string State, string? Level, string? LevelLabel, Guid? EpisodeId,
     DateTimeOffset? LastMeasuredAt, string Freshness, string? Reason, int Rank = 0);
 public sealed record ReasonBody(string? Reason);
@@ -41,7 +50,8 @@ public static class AlarmEndpoints
             return Results.Ok(rows.Select(x => Rule(x.r, x.Code)));
         });
 
-        // Tạo quy tắc (hoặc revision mới cho phép đo đã có quy tắc). AITOGY nhập = hiệu lực ngay (QĐ 24/11/2026).
+        // Tạo quy tắc (hoặc revision mới cho phép đo đã có quy tắc). GD-4 (hồ sơ v3 – 4.2): Lưu nháp / Gửi phê duyệt; có hiệu lực khi được duyệt
+        // (người duyệt khác người lập khi có ≥ 2 quản trị – như hồ sơ tọa độ). Luồng cũ (không ghi Mode): gửi rồi tự duyệt nếu không vướng tách nhiệm vụ.
         g.MapPost("/projects/{projectId:guid}/alarm-rules", async (HttpContext http, Guid projectId, CreateRuleRequest r, AitoDbContext db, AccessService svc,
             TimeProvider clock, CancellationToken ct) =>
         {
@@ -55,42 +65,84 @@ public static class AlarmEndpoints
             if (m is null || m.ProjectId != projectId) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Phép đo không thuộc dự án.");
             var errors = ThresholdEngine.Validate(m.CanonicalUnit, r.Levels ?? []);
             if (errors.Count > 0) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ngưỡng chưa hợp lệ.", errors);
+            var mode = r.Mode?.Trim().ToUpperInvariant();
+            if (mode is not (null or "DRAFT" or "SUBMIT")) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Mode phải là DRAFT hoặc SUBMIT.");
 
             var now = clock.GetUtcNow();
             var from = (r.EffectiveFrom ?? now).ToUniversalTime();
+            if (mode is not null)
+            {
+                // 4.2 (44, 45): căn cứ bắt buộc; hiệu lực không lùi về quá khứ (cho lệch đồng hồ 5 phút)
+                if (string.IsNullOrWhiteSpace(r.SourceDocument)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần ghi căn cứ (văn bản, điều, bảng).");
+                if (from < now.AddMinutes(-5)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Hiệu lực không được lùi về quá khứ.");
+            }
             var phase = string.IsNullOrWhiteSpace(r.Phase) ? null : r.Phase.Trim();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var current = await db.ThresholdRules.Where(x => x.MeasurementId == r.MeasurementId && x.Phase == phase && x.Status == AlarmRuleStatuses.Active
-                && (x.EffectiveTo == null || x.EffectiveTo > from)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
-            if (current is not null && current.EffectiveFrom >= from)
-                return ApiProblem.Of(http, 409, "TEMPORAL_OVERLAP", "Đã có quy tắc hiệu lực từ cùng thời điểm hoặc muộn hơn – chọn thời điểm hiệu lực sau đó.");
+            var key = await db.ThresholdRules.AsNoTracking().Where(x => x.MeasurementId == r.MeasurementId && x.Phase == phase)
+                .OrderByDescending(x => x.Revision).Select(x => new { x.RuleKey }).FirstOrDefaultAsync(ct);
             var rule = new ThresholdRule
             {
-                RuleId = Guid.CreateVersion7(), RuleKey = current?.RuleKey ?? Guid.CreateVersion7(), ProjectId = projectId, MeasurementId = r.MeasurementId,
-                Revision = current is null ? 1 : await db.ThresholdRules.Where(x => x.RuleKey == current.RuleKey).MaxAsync(x => x.Revision, ct) + 1,
+                RuleId = Guid.CreateVersion7(), RuleKey = key?.RuleKey ?? Guid.CreateVersion7(), ProjectId = projectId, MeasurementId = r.MeasurementId,
+                Revision = key is null ? 1 : await db.ThresholdRules.Where(x => x.RuleKey == key.RuleKey).MaxAsync(x => x.Revision, ct) + 1,
                 Unit = m.CanonicalUnit, Phase = phase, Levels = JsonSerializer.SerializeToDocument(r.Levels, AlarmService.Json),
-                SourceDocument = r.SourceDocument?.Trim(), Note = r.Note?.Trim(), Status = AlarmRuleStatuses.Active, EffectiveFrom = from,
-                CreatedBy = scope.AccountId.ToString(), CreatedAt = now, ApprovedBy = scope.AccountId.ToString(), ApprovedAt = now,
+                SourceDocument = r.SourceDocument?.Trim(), Note = r.Note?.Trim(), Status = mode == "DRAFT" ? AlarmRuleStatuses.Draft : AlarmRuleStatuses.Pending,
+                EffectiveFrom = from, CreatedBy = scope.AccountId.ToString(), CreatedAt = now,
             };
-            if (current is not null) { current.EffectiveTo = from; current.Status = AlarmRuleStatuses.Superseded; }
             db.ThresholdRules.Add(rule);
-            if (!await db.AlarmStates.AnyAsync(s => s.MeasurementId == r.MeasurementId, ct))
-                db.AlarmStates.Add(new AlarmMeasurementState
-                {
-                    MeasurementId = r.MeasurementId, ProjectId = projectId, Tracker = JsonSerializer.SerializeToDocument(new EpisodeState(), AlarmService.Json),
-                    Watermark = now.AddMinutes(-15), UpdatedAt = now, // đánh giá cả số đo vừa nhận gần đây
-                });
-            svc.Audit(scope.AccountId.ToString(), current is null ? "alarm_rule.create" : "alarm_rule.revise", "threshold_rule", rule.RuleId, projectId,
+            svc.Audit(scope.AccountId.ToString(), mode == "DRAFT" ? "alarm_rule.draft" : "alarm_rule.submit", "threshold_rule", rule.RuleId, projectId,
                 new { m.Code, rule.Revision, rule.Unit, r.Levels, rule.EffectiveFrom, rule.SourceDocument }, http.TraceIdentifier);
-            try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }
-            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+            await db.SaveChangesAsync(ct);
+            if (mode is null && await SodApplies(db, rule.CreatedBy, scope.AccountId.ToString(), ct) is false)
             {
-                return ApiProblem.Of(http, 409, "TEMPORAL_OVERLAP", "Hai quy tắc chồng lấn hiệu lực trên cùng phép đo.");
+                var res = await ActivateAsync(http, rule.RuleId, scope.AccountId, db, svc, clock, ct);
+                if (res is not null) { db.ThresholdRules.Remove(await db.ThresholdRules.SingleAsync(x => x.RuleId == rule.RuleId, ct)); await db.SaveChangesAsync(ct); return res; }
             }
-            return Results.Created($"/api/v1/alarm-rules/{rule.RuleId}", Rule(rule, m.Code));
+            var saved = await db.ThresholdRules.AsNoTracking().SingleAsync(x => x.RuleId == rule.RuleId, ct);
+            return Results.Created($"/api/v1/alarm-rules/{rule.RuleId}", Rule(saved, m.Code));
         });
 
-        // Thu hồi quy tắc: thay đổi cách cảnh báo → bắt buộc lý do. Sự kiện đang mở KHÔNG tự đóng (ALM-TC-036).
+        // GD-4: Gửi phê duyệt bản nháp
+        g.MapPost("/alarm-rules/{id:guid}/submit", async (HttpContext http, Guid id, AitoDbContext db, AccessService svc, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var r = await db.ThresholdRules.SingleOrDefaultAsync(x => x.RuleId == id, ct);
+            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (r.Status != AlarmRuleStatuses.Draft) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ gửi duyệt được bản nháp.");
+            if (string.IsNullOrWhiteSpace(r.SourceDocument)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Cần ghi căn cứ (văn bản, điều, bảng).");
+            r.Status = AlarmRuleStatuses.Pending; r.RevokedReason = null;
+            svc.Audit(scope.AccountId.ToString(), "alarm_rule.submit", "threshold_rule", id, r.ProjectId, new { r.Revision }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // GD-4: Phê duyệt – người duyệt phải khác người lập khi có ≥ 2 quản trị; có hiệu lực từ «Hiệu lực từ», bản cũ đóng tại đó (SUPERSEDED).
+        g.MapPost("/alarm-rules/{id:guid}/approve", async (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var r = await db.ThresholdRules.AsNoTracking().SingleOrDefaultAsync(x => x.RuleId == id, ct);
+            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (r.Status != AlarmRuleStatuses.Pending) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ duyệt được bản đang chờ duyệt.");
+            if (await SodApplies(db, r.CreatedBy, scope.AccountId.ToString(), ct))
+                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người lập.");
+            return await ActivateAsync(http, id, scope.AccountId, db, svc, clock, ct) ?? Results.NoContent();
+        });
+
+        // GD-4: Trả lại (bắt buộc lý do) – bản chờ duyệt về nháp
+        g.MapPost("/alarm-rules/{id:guid}/reject", async (HttpContext http, Guid id, ReasonBody b, AitoDbContext db, AccessService svc, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var r = await db.ThresholdRules.SingleOrDefaultAsync(x => x.RuleId == id, ct);
+            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (string.IsNullOrWhiteSpace(b.Reason)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Trả lại cần lý do.");
+            if (r.Status != AlarmRuleStatuses.Pending) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ trả lại được bản đang chờ duyệt.");
+            r.Status = AlarmRuleStatuses.Draft; r.RevokedReason = "Trả lại: " + b.Reason.Trim();
+            svc.Audit(scope.AccountId.ToString(), "alarm_rule.reject", "threshold_rule", id, r.ProjectId, new { reason = b.Reason.Trim() }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
         g.MapPost("/alarm-rules/{id:guid}/revoke", async (HttpContext http, Guid id, ReasonBody b, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
@@ -139,7 +191,76 @@ public static class AlarmEndpoints
                 rule = new { rule.RuleId, rule.Revision, rule.Unit, levels = AlarmService.Levels(rule), rule.EffectiveFrom, rule.EffectiveTo, rule.Status, rule.SourceDocument },
                 transitions = transitions.Select(x => new { x.Seq, x.FromLevel, x.ToLevel, x.ChangedAt, x.DetectedAt, x.Value, x.Limit, x.RuleRevision, x.CauseReadingKey }),
                 evaluations = evals.Select(x => new { x.MeasuredAt, x.ReceivedAt, x.Value, x.Unit, x.Quality, x.State, x.Level, x.Limit, x.HistoricalOnly, x.RuleRevision, x.Reason }),
+                fieldChecks = await (from f in db.AlarmFieldChecks.AsNoTracking()
+                                     join u in db.Accounts.AsNoTracking() on f.CreatedBy equals u.AccountId into uj
+                                     from u in uj.DefaultIfEmpty()
+                                     where f.EpisodeId == id
+                                     orderby f.CheckedAt descending
+                                     select new { f.CheckId, f.CheckedAt, f.HandheldValue, f.Unit, f.Note, createdBy = u == null ? null : u.DisplayName, f.CreatedAt }).ToListAsync(ct),
             });
+        });
+
+        // ---- GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ. Không đổi cấp kỹ thuật; mọi thao tác ghi nhật ký.
+        // Hồ sơ cần xử lý của MỌI dự án tài khoản được xem (Tổng quan «Cần xử lý ngay», chuông, số đỏ trên menu): chưa đóng.
+        g.MapGet("/alarms/open", async (HttpContext http, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId)))
+                .OrderByDescending(e => e.LevelRank).ThenBy(e => e.LevelSince ?? e.OpenedAt).Take(500).ToListAsync(ct);
+            return Results.Ok(await ToDtos(list, scope.AccountId, db, alarms, clock, ct));
+        });
+
+        // Tiếp nhận: mọi người xem được dự án (kể cả khách hàng – chủ đầu tư nhận). Ghi người + giờ, dừng nhắc lặp; bấm lại không đổi người đầu.
+        g.MapPost("/alarms/{id:guid}/ack", async (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (e.ClosedAt is not null) return ApiProblem.Of(http, 409, "CONFLICT", "Hồ sơ đã đóng.");
+            if (!AlarmHandling.AwaitingAck(e.LevelRank, e.AckedRank, false)) return Results.NoContent();
+            var now = clock.GetUtcNow();
+            e.AckedAt = now; e.AckedBy = scope.AccountId; e.AckedRank = e.LevelRank;
+            svc.Audit(scope.AccountId.ToString(), "alarm.ack", "alarm_episode", id, e.ProjectId, new { e.LevelCode, overdue = e.AckDueAt < now }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Ghi kiểm tra hiện trường (AITOGY): số đọc cầm tay + ghi chú vào diễn biến hồ sơ.
+        g.MapPost("/alarms/{id:guid}/field-checks", async (HttpContext http, Guid id, FieldCheckRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.AsNoTracking().SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (string.IsNullOrWhiteSpace(r.Note) && r.Value is null) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ghi số đọc cầm tay hoặc ghi chú.");
+            var now = clock.GetUtcNow();
+            var f = new AlarmFieldCheck
+            {
+                CheckId = Guid.CreateVersion7(), EpisodeId = id, ProjectId = e.ProjectId, CheckedAt = r.CheckedAt ?? now, HandheldValue = r.Value,
+                Unit = string.IsNullOrWhiteSpace(r.Unit) ? e.Unit : r.Unit.Trim(), Note = (r.Note ?? "").Trim(), CreatedBy = scope.AccountId, CreatedAt = now,
+            };
+            db.AlarmFieldChecks.Add(f);
+            svc.Audit(scope.AccountId.ToString(), "alarm.field_check", "alarm_episode", id, e.ProjectId, new { f.HandheldValue, f.Unit }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/alarms/{id}", new { f.CheckId });
+        });
+
+        // Đóng (AITOGY): bắt buộc kết quả xử lý + nguyên nhân; chưa hồi phục (đang ACTIVE) chỉ đóng khi ghi rõ lý do. Số liệu, lịch sử giữ nguyên.
+        g.MapPost("/alarms/{id:guid}/close", async (HttpContext http, Guid id, CloseAlarmRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (e.ClosedAt is not null) return ApiProblem.Of(http, 409, "CONFLICT", "Hồ sơ đã đóng.");
+            if (AlarmHandling.CloseError(e.Status == "CLEARED", r.Result, r.Cause, r.OverrideReason) is { } err) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", err);
+            e.ClosedAt = clock.GetUtcNow(); e.ClosedBy = scope.AccountId;
+            e.CloseResult = r.Result!.Trim(); e.CloseCause = r.Cause!.Trim(); e.CloseOverride = string.IsNullOrWhiteSpace(r.OverrideReason) ? null : r.OverrideReason.Trim();
+            svc.Audit(scope.AccountId.ToString(), "alarm.close", "alarm_episode", id, e.ProjectId,
+                new { e.Status, result = e.CloseResult, cause = e.CloseCause, overrideReason = e.CloseOverride }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
         });
 
         // "Đã xem" – chỉ ghi nhận người dùng đã đọc, không đổi cấp kỹ thuật (ALM-SRS-35, ALM-TC-037).
@@ -218,6 +339,38 @@ public static class AlarmEndpoints
     /// <summary>Một định nghĩa độ mới cho toàn hệ thống (A1, 16/12/2026) – xem <see cref="DataFreshness"/>.</summary>
     public static string Freshness(DateTimeOffset? last, int pollSeconds, DateTimeOffset now) => DataFreshness.Of(last, pollSeconds, now);
 
+    /// <summary>Tách nhiệm vụ áp dụng khi có ≥ 2 quản trị đang hoạt động và người duyệt chính là người lập (cùng quy tắc với hồ sơ tọa độ).</summary>
+    private static async Task<bool> SodApplies(AitoDbContext db, string createdBy, string approver, CancellationToken ct) =>
+        createdBy == approver && await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct) >= 2;
+
+    /// <summary>Đưa bản chờ duyệt vào hiệu lực: bản đang hiệu lực đóng tại «Hiệu lực từ» (SUPERSEDED); tạo trạng thái theo dõi nếu chưa có. Null = thành công.</summary>
+    private static async Task<IResult?> ActivateAsync(HttpContext http, Guid id, Guid approver, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var rule = await db.ThresholdRules.SingleAsync(x => x.RuleId == id, ct);
+        var current = await db.ThresholdRules.Where(x => x.MeasurementId == rule.MeasurementId && x.Phase == rule.Phase && x.Status == AlarmRuleStatuses.Active
+            && (x.EffectiveTo == null || x.EffectiveTo > rule.EffectiveFrom)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefaultAsync(ct);
+        if (current is not null && current.EffectiveFrom >= rule.EffectiveFrom)
+            return ApiProblem.Of(http, 409, "TEMPORAL_OVERLAP", "Đã có quy tắc hiệu lực từ cùng thời điểm hoặc muộn hơn – chọn thời điểm hiệu lực sau đó.");
+        if (current is not null) { current.EffectiveTo = rule.EffectiveFrom; current.Status = AlarmRuleStatuses.Superseded; }
+        rule.Status = AlarmRuleStatuses.Active; rule.ApprovedBy = approver.ToString(); rule.ApprovedAt = now;
+        if (!await db.AlarmStates.AnyAsync(s => s.MeasurementId == rule.MeasurementId, ct))
+            db.AlarmStates.Add(new AlarmMeasurementState
+            {
+                MeasurementId = rule.MeasurementId, ProjectId = rule.ProjectId, Tracker = JsonSerializer.SerializeToDocument(new EpisodeState(), AlarmService.Json),
+                Watermark = now.AddMinutes(-15), UpdatedAt = now, // đánh giá cả số đo vừa nhận gần đây
+            });
+        svc.Audit(approver.ToString(), current is null ? "alarm_rule.create" : "alarm_rule.revise", "threshold_rule", rule.RuleId, rule.ProjectId,
+            new { rule.Revision, rule.Unit, rule.EffectiveFrom, rule.SourceDocument, approvedBy = approver }, http.TraceIdentifier);
+        try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        {
+            return ApiProblem.Of(http, 409, "TEMPORAL_OVERLAP", "Hai quy tắc chồng lấn hiệu lực trên cùng phép đo.");
+        }
+        return null;
+    }
+
     internal static async Task<List<AlarmDto>> ToDtos(List<AlarmEpisode> list, Guid me, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct)
     {
         var ids = list.Select(e => e.MeasurementId).Distinct().ToList();
@@ -231,16 +384,27 @@ public static class AlarmEndpoints
         var states = await db.AlarmStates.AsNoTracking().Where(s => ids.Contains(s.MeasurementId)).ToDictionaryAsync(s => s.MeasurementId, ct);
         var polls = await alarms.PollSecondsAsync(ids, ct);
         var now = clock.GetUtcNow();
+        var pids = list.Select(e => e.ProjectId).Distinct().ToList();
+        var projects = await db.Projects.AsNoTracking().Where(p => pids.Contains(p.ProjectId)).ToDictionaryAsync(p => p.ProjectId, p => p.Name, ct);
+        var people = list.SelectMany(e => new[] { e.AckedBy, e.ClosedBy }).OfType<Guid>().Distinct().ToList();
+        var names = await db.Accounts.AsNoTracking().Where(a => people.Contains(a.AccountId)).ToDictionaryAsync(a => a.AccountId, a => a.DisplayName, ct);
+        var checks = await db.AlarmFieldChecks.AsNoTracking().Where(f => eids.Contains(f.EpisodeId)).GroupBy(f => f.EpisodeId)
+            .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+        string? Name(Guid? id) => id is { } g && names.TryGetValue(g, out var n) ? n : null;
         return list.Select(e =>
         {
             var m = meas[e.MeasurementId];
             states.TryGetValue(e.MeasurementId, out var st);
+            var awaiting = AlarmHandling.AwaitingAck(e.LevelRank, e.AckedRank, e.ClosedAt is not null);
             return new AlarmDto(e.EpisodeId, e.MeasurementId, m.Code, m.PointCode, m.PointName, m.PointId, e.Status, e.LevelRank, e.LevelCode, e.LevelLabel,
                 e.LastValue, e.LastLimit, e.Unit, e.PeakValue, e.OpenedAt, e.DetectedAt, e.LastMeasuredAt, e.LastReceivedAt, e.ClearedAt, read.Contains(e.EpisodeId),
-                Freshness(st?.LastLiveMeasuredAt, polls.GetValueOrDefault(e.MeasurementId, AlarmService.DefaultPollSeconds), now));
+                Freshness(st?.LastLiveMeasuredAt, polls.GetValueOrDefault(e.MeasurementId, AlarmService.DefaultPollSeconds), now),
+                e.ProjectId, projects.GetValueOrDefault(e.ProjectId), e.LevelSince ?? e.OpenedAt, e.AckDueAt, awaiting,
+                awaiting && e.AckDueAt is { } due ? AlarmHandling.Tier(due, now) : 0,
+                e.AckedAt, Name(e.AckedBy), e.ClosedAt, Name(e.ClosedBy), e.CloseResult, e.CloseCause, e.CloseOverride, checks.GetValueOrDefault(e.EpisodeId));
         }).ToList();
     }
 
     private static RuleDto Rule(ThresholdRule r, string code) => new(r.RuleId, r.RuleKey, r.Revision, r.MeasurementId, code, r.Unit, r.Phase, AlarmService.Levels(r),
-        r.Status, r.EffectiveFrom, r.EffectiveTo, r.CreatedBy, r.CreatedAt, r.SourceDocument, r.Note, r.RevokedReason);
+        r.Status, r.EffectiveFrom, r.EffectiveTo, r.CreatedBy, r.CreatedAt, r.SourceDocument, r.Note, r.RevokedReason, r.ApprovedBy, r.ApprovedAt);
 }

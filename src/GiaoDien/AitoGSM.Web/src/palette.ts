@@ -18,13 +18,13 @@ export interface Palette {
 }
 
 export const LIGHT: Palette = {
-  brand: '#1684e8', brandDark: '#0b5fae', text: '#243246', muted: '#64748b', grid: '#e3eaf2', surface: '#ffffff', halo: '#ffffff',
+  brand: '#1667D9', brandDark: '#0F4FA8', text: '#243246', muted: '#64748b', grid: '#e3eaf2', surface: '#ffffff', halo: '#ffffff',
   ok: '#159447', warn: '#c38321', err: '#c64040',
   lvYellow: '#d4b000', lvOrange: '#e08a00', lvRed: '#c64040',
   off: '#8a97a3',
-  point: '#1684e8', station: '#7a3fb0', cluster: '#0b5fae', selected: '#e08a00', draft: '#d9480f', area: '#d62839',
+  point: '#1667D9', station: '#7a3fb0', cluster: '#0F4FA8', selected: '#e08a00', draft: '#d9480f', area: '#d62839',
   noValue: '#c3cad1', multi: '#4a5560', mapBg: '#eef1f3',
-  series: ['#1684e8', '#c38321', '#159447', '#7a3fb0', '#c64040'],
+  series: ['#1667D9', '#c38321', '#159447', '#7a3fb0', '#c64040'],
 }
 
 export const DARK: Palette = {

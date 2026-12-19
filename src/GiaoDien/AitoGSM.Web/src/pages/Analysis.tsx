@@ -5,7 +5,7 @@ import type { ASeries } from '../AnalysisChart'
 import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { DeleteButton } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
-import { so3 } from '../so'
+import { soDo } from '../so'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90], [msg('1 năm'), 365]]
@@ -14,7 +14,8 @@ export const CLS: Record<string, MsgRef> = {
   CAN_XAC_MINH: msg('Cần xác minh'), LOI_THIET_BI: msg('Lỗi thiết bị/hệ thống'), DAO_DONG_BINH_THUONG: msg('Nhiễu/dao động bình thường'),
   UNG_XU_THAT_GIAI_THICH_DUOC: msg('Ứng xử thật – giải thích được'), UNG_XU_THAT_CHUA_GIAI_THICH_DUOC: msg('Ứng xử thật – chưa giải thích được'),
 }
-export const n4 = so3 // 3 chữ số thập phân toàn hệ thống
+/** Thống kê không có đơn vị đo (Z, p, độ lớn mục xem xét): 3 số lẻ. Giá trị có đơn vị: soDo (GD-1). */
+export const n4 = (v: number | null | undefined) => soDo(v)
 
 /**
  * Phân tích (ANA-R01): hai thẻ dùng CHUNG một lựa chọn (dự án, cảm biến, khoảng thời gian) – ANA-SRS-051.
@@ -127,10 +128,10 @@ export function TrendTab({ project, m, code, from, to, admin }: { project: strin
           </div>
           {r.segments.map((s, i) => <div key={i} className="subcard">
             <h4>{r.segments.length > 1 ? tx('Đoạn {a} (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) · ', { a: i + 1 }) : ''}{new Date(s.startUtc).toLocaleString()} → {new Date(s.endUtc).toLocaleString()}</h4>
-            {s.trend && 'slopePerDay' in s.trend && <p><b>{tx('Xu thế: {a} {b}', { a: n4(s.trend.slopePerDay), b: s.trend.unit })}</b> <span className="muted small">{tx('(Theil–Sen, {a} cặp, {b} ngày)', { a: s.trend.pairs, b: s.trend.spanDays.toFixed(1) })}</span>
+            {s.trend && 'slopePerDay' in s.trend && <p><b>{tx('Xu thế: {a} {b}', { a: soDo(s.trend.slopePerDay, s.trend.unit?.split('/')[0]), b: s.trend.unit })}</b> <span className="muted small">{tx('(Theil–Sen, {a} cặp, {b} ngày)', { a: s.trend.pairs, b: s.trend.spanDays.toFixed(1) })}</span>
               {s.trend.label && <span className="tag warn small">{s.trend.label}</span>}
               {s.trend.exceedsRepeatability === false && <span className="tag small">{tx('Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế')}</span>}</p>}
-            {s.stats && <p className="small">{tx('Trung vị {a} · MAD {b} · IQR {c} · nhỏ nhất {d} · lớn nhất {e} {f}', { a: n4(s.stats.median), b: n4(s.stats.mad), c: n4(s.stats.iqr), d: n4(s.stats.min), e: n4(s.stats.max), f: r.unit })}</p>}
+            {s.stats && <p className="small">{tx('Trung vị {a} · MAD {b} · IQR {c} · nhỏ nhất {d} · lớn nhất {e} {f}', { a: soDo(s.stats.median, r.unit), b: soDo(s.stats.mad, r.unit), c: soDo(s.stats.iqr, r.unit), d: soDo(s.stats.min, r.unit), e: soDo(s.stats.max, r.unit), f: r.unit })}</p>}
             {s.mannKendall && <p className="muted small">{tx('Kiểm định xu thế Mann–Kendall:')} {s.mannKendall.status === 'EVALUATED' ? `Z = ${n4(s.mannKendall.z)}, p = ${n4(s.mannKendall.pValue)} (${s.mannKendall.reason})` : tx('chưa đánh giá – {a}', { a: s.mannKendall.reason })}</p>}
           </div>)}
           <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: new Date(run.dataCutoff).toLocaleString(), d: run.methodVersion })}
@@ -141,7 +142,7 @@ export function TrendTab({ project, m, code, from, to, admin }: { project: strin
         <h3>{tx('Mục cần xem xét')}</h3>
         <table className="grid small"><thead><tr><th>{tx('Loại')}</th><th>{tx('Thời điểm')}</th><th>{tx('Mức thay đổi')}</th><th>{tx('Phương pháp')}</th><th>{tx('Kết luận')}</th><th></th></tr></thead>
           <tbody>{run.cases.map(c => <tr key={c.caseId}><td>{txOr(KIND[c.kind], c.kind)}</td><td>{new Date(c.onsetAt).toLocaleString()}{c.endAt && ` → ${new Date(c.endAt).toLocaleString()}`}</td>
-            <td className="mono">{n4(c.magnitude)}</td><td className="muted">{c.method}</td>
+            <td className="mono">{soDo(c.magnitude, r?.unit)}</td><td className="muted">{c.method}</td>
             <td><span className={'tag ' + (c.classification === 'CAN_XAC_MINH' ? 'warn' : '')}>{txOr(CLS[c.classification], c.classification)}</span></td>
             <td>{admin && <button className="small" onClick={() => setReview(c)}>{tx('Kết luận')}</button>}</td></tr>)}</tbody></table>
       </section>}

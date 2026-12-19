@@ -4,7 +4,8 @@ import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, T
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
-import { so3 } from './so'
+import { soDo } from './so'
+const fv = (u: string) => (v: unknown) => typeof v === 'number' ? soDo(v, u) : String(v ?? '—') // GD-1: số theo độ phân giải đơn vị của chuỗi
 import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, CanvasRenderer])
@@ -44,7 +45,7 @@ export function AnalysisChart({ series, tz, yNames }: { series: ASeries[]; tz: s
         line.push([t, p.v])
         if (gapStarts.has(t)) line.push([t + 1, null])
       }
-      out.push({ name: s.label, type: 'line', yAxisIndex, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: c.s[i % c.s.length], type: s.dashed ? 'dashed' : 'solid' }, itemStyle: { color: c.s[i % c.s.length] }, data: line,
+      out.push({ name: s.label, type: 'line', yAxisIndex, tooltip: { valueFormatter: fv(s.unit) }, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: c.s[i % c.s.length], type: s.dashed ? 'dashed' : 'solid' }, itemStyle: { color: c.s[i % c.s.length] }, data: line,
         markArea: { silent: true, itemStyle: { color: c.gap }, data: s.gaps.map(g => [{ xAxis: new Date(g.from).getTime() }, { xAxis: new Date(g.to).getTime() }]) } })
       const flagged = pts.filter(p => p.v != null && (p.flags.includes('OUTLIER_CANDIDATE') || p.flags.includes('CONFLICT') || p.q === 'INVALID'))
       if (flagged.length) out.push({ name: tx('{a} – điểm lệch/xung đột/không hợp lệ', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag },
@@ -57,7 +58,7 @@ export function AnalysisChart({ series, tz, yNames }: { series: ASeries[]; tz: s
       animation: false, backgroundColor: 'transparent',
       grid: { left: 78, right: units.length > 1 ? 78 : 24, top: 40, bottom: 76, show: true, borderColor: c.frame, borderWidth: 1 },
       legend: { top: 0, textStyle: { color: c.text } },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, valueFormatter: fv(units[0] ?? '') },
       xAxis: { type: 'time', name: tx('Thời gian'), nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
         axisLabel: { color: c.axis, formatter: (v: number) => fmt(v), hideOverlap: true }, axisLine: { lineStyle: { color: c.frame } },
         splitLine: { show: true, lineStyle: { color: c.major, width: 1 } }, minorTick: { show: true, splitNumber: 5 },

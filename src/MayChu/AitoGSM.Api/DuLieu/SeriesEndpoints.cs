@@ -1,4 +1,9 @@
+using System.Globalization;
+using System.Text;
 using AitoGSM.Api.Access;
+using AitoGSM.Domain.Access;
+using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.BaoCao;
 using AitoGSM.Api.KyThuat;
 using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.TimeSeries;
@@ -69,6 +74,97 @@ public static class SeriesEndpoints
             catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho số liệu tạm không đọc được – thử lại sau."); }
         });
 
+        // GD-5 (hồ sơ giao diện v3 – 3.2, 37–47): ngăn Xuất dữ liệu. Excel – mỗi cảm biến một trang; CSV – dấu chấm thập phân cho phần mềm khác.
+        // Giá trị kỹ thuật luôn có; tùy chọn: số đọc gốc (Hz, °C), cột chất lượng, gồm số bị loại; múi giờ ghi rõ ở đầu tệp. Ghi nhật ký người xuất.
+        g.MapGet("/projects/{projectId:guid}/data/export", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to, string? res,
+            string? format, bool? raw, bool? quality, bool? rejected, string? tz, AitoDbContext db, DataSeriesQueries q, EngineeringQueries eng, AccessService svc,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct, all: true);
+            if (fail is not null) return fail;
+            var scope = (await http.ScopeAsync())!;
+            if (!scope.Has(projectId, Capabilities.DataDownload)) return ApiProblem.Forbidden(http);
+            var r = (res ?? DataSeriesQueries.Raw).ToUpperInvariant();
+            if (!DataSeriesQueries.Resolutions.Contains(r)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Xem theo: RAW, HOUR, DAY hoặc WEEK.");
+            var fmt = (format ?? "xlsx").ToLowerInvariant();
+            if (fmt is not ("xlsx" or "csv")) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Định dạng: xlsx hoặc csv.");
+            var zoneId = string.IsNullOrWhiteSpace(tz) ? ctx!.Timezone : tz.Trim();
+            if (!TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Múi giờ không hợp lệ.");
+            bool withRaw = raw ?? true, withQ = quality ?? true, withRejected = rejected ?? false;
+            var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == projectId, ct);
+            var sheets = new List<(string Name, IReadOnlyList<string> Info, IReadOnlyList<string> Header, IEnumerable<object?[]> Rows)>();
+            var csv = new StringBuilder();
+            var total = 0; var truncated = false;
+            try
+            {
+                foreach (var c in ctx!.Columns)
+                {
+                    var rows = new List<SeriesRow>();
+                    var before = to;
+                    while (rows.Count < ExportMaxRows)
+                    {
+                        var page = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, before, 5001, ct);
+                        rows.AddRange(page.Take(5000));
+                        if (page.Count <= 5000) break;
+                        before = new DateTimeOffset(DateTime.SpecifyKind(page[4999].T, DateTimeKind.Utc));
+                    }
+                    if (rows.Count >= ExportMaxRows) { truncated = true; rows = rows.Take(ExportMaxRows).ToList(); }
+                    if (!withRejected) rows = rows.Where(x => x.Quality is not ("REJECTED" or "INVALID")).ToList();
+                    Dictionary<string, RawInputValue> rawIn = [];
+                    if (withRaw && r == DataSeriesQueries.Raw && c.Engineering)
+                    {
+                        var sids = rows.SelectMany(x => x.InputIds ?? []).Distinct().ToList();
+                        if (sids.Count > 0) rawIn = await eng.RawBySamplesAsync(projectId, sids, from, to, ct);
+                    }
+                    double? Input(SeriesRow x, bool temp) => (x.InputIds ?? []).Where(rawIn.ContainsKey).Select(i => rawIn[i])
+                        .FirstOrDefault(v => (v.SourceUnit is "°C" or "C") == temp)?.RawNumber;
+                    var header = new List<string> { $"Thời điểm ({zoneId})", r == DataSeriesQueries.Raw ? $"Giá trị ({c.Unit})" : $"Trung bình ({c.Unit})" };
+                    if (r != DataSeriesQueries.Raw) header.AddRange(["Nhỏ nhất", "Lớn nhất", "Số mẫu"]);
+                    if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) header.AddRange(["Số đọc gốc", "Nhiệt độ (°C)"]);
+                    if (withQ) header.Add("Chất lượng");
+                    var data = rows.OrderBy(x => x.T).Select(x =>
+                    {
+                        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(x.T, DateTimeKind.Utc), zone);
+                        var cells = new List<object?> { local, x.Avg };
+                        if (r != DataSeriesQueries.Raw) cells.AddRange([x.Min, x.Max, (double)x.N]);
+                        if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) cells.AddRange([Input(x, false), Input(x, true)]);
+                        if (withQ) cells.Add(x.Quality ?? (x.Bad > 0 ? $"{x.Bad} không hợp lệ" : "Hợp lệ"));
+                        return cells.ToArray();
+                    }).ToList();
+                    total += data.Count;
+                    var info = new List<string>
+                    {
+                        $"AitoGSM – dự án {project.Code} · cảm biến {c.Label} ({c.Unit}) · {(c.Engineering ? "giá trị kỹ thuật" : "số đo gốc")}",
+                        $"Khoảng: {TimeZoneInfo.ConvertTime(from, zone):yyyy-MM-dd HH:mm} – {TimeZoneInfo.ConvertTime(to, zone):yyyy-MM-dd HH:mm} · múi giờ {zoneId} · xem theo {r}",
+                        $"Xuất lúc {TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone):yyyy-MM-dd HH:mm} bởi tài khoản {scope.AccountId} · {data.Count} dòng{(withRejected ? " (gồm số bị loại)" : "")}{(truncated ? " – BỊ CẮT, thu hẹp khoảng thời gian" : "")}",
+                    };
+                    if (fmt == "xlsx") sheets.Add((c.Label, info, header, data));
+                    else
+                    {
+                        foreach (var line in info) csv.Append("# ").AppendLine(line);
+                        csv.AppendLine("sensor," + string.Join(',', header.Select(CsvCell)));
+                        foreach (var row in data)
+                            csv.AppendLine(CsvCell(c.Label) + "," + string.Join(',', row.Select(v => v switch
+                            {
+                                DateTime t => t.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                                double d => d.ToString("R", CultureInfo.InvariantCulture),
+                                null => "",
+                                _ => CsvCell(v.ToString() ?? ""),
+                            })));
+                    }
+                }
+            }
+            catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho số liệu tạm không đọc được – thử lại sau."); }
+            svc.Audit(scope.AccountId.ToString(), "data.export", "project", projectId, projectId,
+                new { format = fmt, res = r, measurements = ctx.Columns.Select(c => c.MeasurementId), from, to, tz = zoneId, raw = withRaw, quality = withQ, rejected = withRejected, rows = total, truncated },
+                http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            var name = $"{project.Code}_{from:yyyyMMdd}-{to:yyyyMMdd}.{fmt}".Replace(' ', '_');
+            return fmt == "xlsx"
+                ? Results.File(OfficeReportRenderer.DataWorkbook(sheets), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name)
+                : Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8", name);
+        });
+
         g.MapGet("/projects/{projectId:guid}/data/summary", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
             bool? all, AitoDbContext db, DataSeriesQueries q, CancellationToken ct) =>
         {
@@ -89,6 +185,10 @@ public static class SeriesEndpoints
         });
         return app;
     }
+
+    /// <summary>Số dòng tối đa mỗi cảm biến trong một lần xuất (GD-5).</summary>
+    public const int ExportMaxRows = 200_000;
+    private static string CsvCell(string v) => v.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
 
     private sealed record Ctx(string Timezone, IReadOnlyList<SeriesColumn> Columns, Dictionary<Guid, MarkSpec> Marks);
 

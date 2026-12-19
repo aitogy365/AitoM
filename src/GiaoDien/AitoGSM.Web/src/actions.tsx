@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type TrashKind } from './api'
 import { tx } from './lang/tx'
 import { ErrorBox, Modal } from './ui'
@@ -42,10 +42,11 @@ export function UndoHost() {
 export async function trashWithUndo(kind: TrashKind, id: string, label: string, after: () => Promise<void> | void, requireCode?: string): Promise<boolean> {
   if (requireCode) {
     // C7 (BC 16/12): đối tượng lớn (dự án) – phải gõ lại đúng mã mới xóa, tránh xóa nhầm vì nút sát dòng khác
-    const typed = window.prompt(tx('Gõ lại mã "{a}" để xác nhận xóa. Đối tượng vào Thùng rác và khôi phục được; số liệu đo gốc không bị xóa.', { a: requireCode }))
+    const typed = await askText(tx('Gõ lại mã "{a}" để xác nhận xóa. Đối tượng vào Thùng rác và khôi phục được; số liệu đo gốc không bị xóa.', { a: requireCode }),
+      { title: tx('Xóa "{a}"', { a: label }), okLabel: tx('Xóa'), danger: true, mustEqual: requireCode })
     if (typed == null) return false
     if (typed.trim() !== requireCode) { notify(tx('Mã không khớp – chưa xóa.')); return false }
-  } else if (!window.confirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác và khôi phục được. Số liệu đo gốc không bị xóa.', { a: label }))) return false
+  } else if (!await askConfirm(tx('Xóa "{a}"? Đối tượng vào Thùng rác và khôi phục được. Số liệu đo gốc không bị xóa.', { a: label }), { okLabel: tx('Xóa'), danger: true })) return false
   const r = await api.trash(kind, id)
   await after()
   notify(tx('Đã xóa "{a}" – vào Thùng rác.', { a: label }), async () => { await api.restore(r.trashId); await after() })
@@ -105,4 +106,56 @@ export function ContextMenuHost() {
   return <div className="ctx-menu" role="menu" style={{ left, top }} onMouseDown={e => e.stopPropagation()}>
     {m.items.map((i, k) => <button key={k} type="button" role="menuitem" className={i.danger ? 'danger' : ''} onClick={() => { setM(null); void i.onClick() }}>{i.label}</button>)}
   </div>
+}
+
+// ======================================================================= Hộp hỏi trong trang (GD-1, hồ sơ giao diện v3 – 1.1)
+// Thay window.confirm / window.prompt của trình duyệt: cùng chuẩn biểu mẫu, song ngữ, không chặn trang; nút xóa chữ đỏ.
+interface Ask { id: number; kind: 'confirm' | 'text'; message: string; title?: string; okLabel?: string; danger?: boolean; initial?: string
+  placeholder?: string; mustEqual?: string; done: (v: string | boolean | null) => void }
+let askSeq = 0
+let pushAsk: ((a: Ask) => void) | null = null
+const queued: Ask[] = []
+const enqueue = (a: Ask) => { if (pushAsk) pushAsk(a); else queued.push(a) }
+
+export interface AskOptions { title?: string; okLabel?: string; danger?: boolean }
+/** Hỏi Có / Không trong trang. Esc hoặc Hủy → false. */
+export function askConfirm(message: string, o: AskOptions = {}): Promise<boolean> {
+  return new Promise(res => enqueue({ id: ++askSeq, kind: 'confirm', message, ...o, done: v => res(v === true) }))
+}
+/** Hỏi một dòng chữ trong trang. Esc hoặc Hủy → null. mustEqual: nút xác nhận chỉ bật khi gõ đúng (xóa đối tượng lớn). */
+export function askText(message: string, o: AskOptions & { initial?: string; placeholder?: string; mustEqual?: string } = {}): Promise<string | null> {
+  return new Promise(res => enqueue({ id: ++askSeq, kind: 'text', message, ...o, done: v => res(typeof v === 'string' ? v : null) }))
+}
+
+export function AskHost() {
+  const [list, setList] = useState<Ask[]>([])
+  useEffect(() => {
+    pushAsk = a => setList(x => [...x, a])
+    if (queued.length) setList(x => [...x, ...queued.splice(0)])
+    return () => { pushAsk = null }
+  }, [])
+  const a = list[0]
+  if (!a) return null
+  return <AskDialog key={a.id} a={a} onDone={v => { setList(x => x.slice(1)); a.done(v) }} />
+}
+
+function AskDialog({ a, onDone }: { a: Ask; onDone: (v: string | boolean | null) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [text, setText] = useState(a.initial ?? '')
+  useEffect(() => { ref.current?.showModal() }, [])
+  const ok = a.kind === 'confirm' ? true : a.mustEqual != null ? text.trim() === a.mustEqual : true
+  return <dialog ref={ref} className="modal ask" onCancel={e => { e.preventDefault(); onDone(a.kind === 'confirm' ? false : null) }}>
+    <form method="dialog" onSubmit={e => { e.preventDefault(); if (ok) onDone(a.kind === 'confirm' ? true : text) }}>
+      <header><h3>{a.title ?? (a.danger ? tx('Xác nhận xóa') : tx('Xác nhận'))}</h3></header>
+      <div className="modal-body">
+        <p className="ask-msg">{a.message}</p>
+        {a.kind === 'text' && <input autoFocus value={text} placeholder={a.placeholder ?? a.mustEqual} onChange={e => setText(e.target.value)} />}
+      </div>
+      <footer className="modal-foot"><span />
+        <div className="actions">
+          <button type="button" onClick={() => onDone(a.kind === 'confirm' ? false : null)}>{tx('Hủy')}</button>
+          <button type="submit" autoFocus={a.kind === 'confirm'} className={a.danger ? 'danger' : 'primary'} disabled={!ok}>{a.okLabel ?? tx('Đồng ý')}</button>
+        </div></footer>
+    </form>
+  </dialog>
 }

@@ -246,12 +246,12 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var a1 = await db.Dataloggers.AsNoTracking().SingleAsync(d => d.SerialNumber == "ADL-A1");
         var gwRow = await db.Gateways.SingleAsync(x => x.GatewayId == gwId);
         var health = (await db.CollectorHealth.SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
-        var c1 = health.GetProperty("wecon.ADL-A1.comm");
+        var c1 = health.GetProperty("gateway.ADL-A1.comm");
         Assert.Equal((28000, 4, 4, "COM2"), (c1.GetProperty("measureMs").GetInt32(), c1.GetProperty("lines").GetInt32(), c1.GetProperty("readings").GetInt32(), c1.GetProperty("port").GetString()));
-        Assert.Equal("TIMEOUT", health.GetProperty("wecon.ADL-A2.comm").GetProperty("code").GetString());
-        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
+        Assert.Equal("TIMEOUT", health.GetProperty("gateway.ADL-A2.comm").GetProperty("code").GetString());
+        Assert.Contains(health.GetProperty("gateway.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
         // chủ dự án 25/11: datalogger dây rung mặc định chỉ lấy Hz + °C – điện áp kênh 3 không tạo chuỗi số liệu
-        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
+        Assert.Contains(health.GetProperty("gateway.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
         Assert.Equal(["frequency", "temperature"], a1.ConnectionConfig!.RootElement.GetProperty("dimensions").EnumerateArray().Select(x => x.GetString()));
     }
 

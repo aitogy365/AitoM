@@ -82,7 +82,9 @@ public sealed class VendorIngestApiTests(PostgresFixture fx) : IClassFixture<Pos
         var gwId = created.GetProperty("gatewayId").GetGuid();
         var sheet = created.GetProperty("sheet");
         Assert.EndsWith("/ST09/GEN01/data", sheet.GetProperty("mqtt").GetProperty("topic").GetString());
-        Assert.True(sheet.GetProperty("mqtt").GetProperty("password").GetString()!.Length >= 24);
+        // B1/C2 (16/12, 19/12): phiếu cài đặt KHÔNG chứa mật khẩu – xem qua GET …/mqtt-password (quyền quản trị, có nhật ký)
+        Assert.Equal("(ẩn – bấm Xem)", sheet.GetProperty("mqtt").GetProperty("password").GetString());
+        Assert.True((await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/mqtt-password"))).GetProperty("mqttPassword").GetString()!.Length >= 24);
         var token = sheet.GetProperty("http").GetProperty("token").GetString()!;
         Assert.True(token.Length >= 40);
         Assert.Equal(JsonValueKind.Null, sheet.GetProperty("http").GetProperty("urlWithToken").ValueKind); // token trong URL mặc định TẮT

@@ -6,7 +6,7 @@ namespace AitoGSM.UnitTests.Engineering;
 
 /// <summary>
 /// TT2 (R04, S1) – công thức hiệu chuẩn kiểm bằng VÍ DỤ SỐ TRÊN PHIẾU THẬT của hãng.
-/// Bộ dữ liệu: kiem-thu/du-lieu/TT2-geositer/phieu-geositer.json – trích từ phiếu Geositter (DU LIEU PHAT TRIEN AITOMONITORING/Geositer):
+/// Bộ dữ liệu: kiem-thu/bo-du-lieu/TT2-geositer/phieu-geositer.json – trích từ phiếu Geositter (DU LIEU PHAT TRIEN AITOMONITORING/Geositer):
 /// 23 piezometer GS-P01-0.5MPa + 19 joint meter GS-VWJM01-50mm (phiếu 1625051378 hãng in thiếu hệ số B – không đưa vào).
 /// Mỗi phiếu: 6 cấp, số đọc trung bình (digit = f²/1000), cột «Calculated Linear» và «Calculated Polynomial» của hãng.
 /// Phát hiện: phiếu piezometer 2226032474 có hệ số KHÔNG khớp bảng của chính nó (G in −0,0942 – bảng cho ≈ −0,1085 kPa/digit) → bộ kiểm phải báo FAIL.
@@ -25,7 +25,7 @@ public sealed class Tt2GeositerSheetTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AitoGSM.slnx"))) dir = dir.Parent;
-        var path = Path.Combine(dir?.FullName ?? throw new InvalidOperationException("Không tìm thấy gốc kho mã"), "kiem-thu", "du-lieu", "TT2-geositer", "phieu-geositer.json");
+        var path = Path.Combine(dir?.FullName ?? throw new InvalidOperationException("Không tìm thấy gốc kho mã"), "kiem-thu", "bo-du-lieu", "TT2-geositer", "phieu-geositer.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         return doc.RootElement.GetProperty("phieu").EnumerateArray().Select(s => new Sheet(
             s.GetProperty("kind").GetString()!, s.GetProperty("serial").GetString()!, s.GetProperty("unit").GetString()!,

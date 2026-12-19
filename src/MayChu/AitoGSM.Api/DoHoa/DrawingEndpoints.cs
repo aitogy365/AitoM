@@ -159,6 +159,54 @@ public static class DrawingEndpoints
             return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.Group, d.Code, d.LineId, d.ChainageM });
         });
 
+        // DH-3 (7.4 – 38): thay tệp bản vẽ – giữ vị trí cảm biến + vẽ thêm + thuộc tính bộ bản vẽ; báo nếu khung bản vẽ lệch (> 5 % đường chéo).
+        // Cùng loại nguồn (CAD ↔ CAD, ảnh ↔ ảnh). Tệp cũ vẫn ở kho tệp gốc (theo SHA-256).
+        g.MapPost("/{drawingId:guid}/replace", async (HttpContext http, Guid projectId, Guid drawingId, [FromForm] IFormFile file, [FromForm] double? unitToMetre,
+            [FromForm] int? width, [FromForm] int? height, AitoDbContext db, AitoGSM.Infrastructure.Import.SourceFileStore store, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
+            if (d is null) return ApiProblem.NotFound(http);
+            if (file is null || file.Length == 0) return Bad(http, "Chưa chọn tệp bản vẽ.");
+            var original = Path.GetFileName(file.FileName ?? "ban-ve.dwg");
+            var bare = original.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? original[..^3] : original;
+            var ext = Path.GetExtension(bare).ToLowerInvariant();
+            var image = ImageMime.TryGetValue(ext, out var mime);
+            if (!image && ext is not (".dwg" or ".dxf")) return Bad(http, "Bản vẽ: .dwg, .dxf hoặc ảnh .png / .jpg / .webp.");
+            if (image != (d.SourceType == "IMAGE")) return Bad(http, "Tệp thay phải cùng loại với tệp cũ (bản vẽ CAD ↔ CAD, ảnh ↔ ảnh).");
+            if (image && (width is not > 0 || height is not > 0 || width > 30000 || height > 30000)) return Bad(http, "Ảnh nền: thiếu kích thước (rộng / cao điểm ảnh).");
+            var old = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY };
+            var tmp = Path.Combine(Path.GetTempPath(), $"aito-drw-{Guid.NewGuid():N}{ext}");
+            try
+            {
+                if (await SaveAsync(file, tmp, ct) is { } err) return Bad(http, err);
+                var bytes = await File.ReadAllBytesAsync(tmp, ct);
+                if (image)
+                {
+                    d.ImageMime = mime; d.Vector = bytes; d.ItemCount = 1;
+                    var gr = d.Georef is null ? new Georef(0, height!.Value, 0, 0, width!.Value, 0, width.Value, height.Value) : JsonSerializer.Deserialize<Georef>(d.Georef, Json)!;
+                    d.Georef = JsonSerializer.Serialize(gr, Json);
+                    DrawingGeoref.SetBbox(d, gr, width!.Value, height!.Value); // giữ phép nắn cũ
+                }
+                else
+                {
+                    DrawingConverter.Result res;
+                    try { res = DrawingConverter.Convert(tmp, ext == ".dxf", unitToMetre ?? d.UnitToMetre); }
+                    catch (Exception ex) when (ex is not OperationCanceledException) { return ApiProblem.Of(http, 422, "DRAWING_INVALID", $"Không đọc được bản vẽ: {ex.Message}"); }
+                    d.UnitToMetre = res.UnitToMetre; d.MinX = res.Vector.Bbox[0]; d.MinY = res.Vector.Bbox[1]; d.MaxX = res.Vector.Bbox[2]; d.MaxY = res.Vector.Bbox[3];
+                    d.ItemCount = res.Vector.Items.Count; d.Vector = DrawingConverter.Pack(res.Vector);
+                }
+                d.FileName = bare; d.Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                await db.SaveChangesAsync(ct);
+                await store.SaveAsync(projectId, image ? "IMAGE" : "DRAWING", bare, image ? mime : (ext == ".dxf" ? "image/vnd.dxf" : "image/vnd.dwg"), bytes, http.User.AccountId().ToString(), ct);
+                var diag = Math.Max(1e-9, Math.Sqrt((old[2] - old[0]) * (old[2] - old[0]) + (old[3] - old[1]) * (old[3] - old[1])));
+                var shift = new[] { d.MinX - old[0], d.MinY - old[1], d.MaxX - old[2], d.MaxY - old[3] }.Max(Math.Abs) / diag;
+                return Results.Ok(new { d.DrawingId, d.FileName, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, shiftRatio = shift,
+                    warning = shift > 0.05 ? $"Khung bản vẽ mới lệch {shift:P0} so với bản cũ – kiểm tra vị trí cảm biến và vẽ thêm (vẫn giữ nguyên tọa độ cũ)." : null });
+            }
+            finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
+        }).DisableAntiforgery();
+
         // DH-1: đường cắt TỰ SINH trên Tổng mặt bằng – mỗi mặt cắt ngang có tuyến + lý trình → đoạn vuông góc tuyến (bấm được → mở mặt cắt)
         g.MapGet("/{drawingId:guid}/section-lines", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
         {

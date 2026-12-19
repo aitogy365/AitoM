@@ -30,6 +30,7 @@ const T = {
     draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
     print: 'In', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
     project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
+    replace: 'Thay tệp…', replaceHint: 'Tải tệp mới thay tệp cũ – giữ vị trí cảm biến và vẽ thêm', replaced: 'Đã thay tệp bản vẽ – vị trí cảm biến và vẽ thêm giữ nguyên.',
     writeSurvey: 'Ghi vị trí vào hồ sơ tọa độ (người thứ hai duyệt)', writeSurveyNote: 'Vị trí sẽ ghi vào hồ sơ tọa độ ở trạng thái nháp – một quản trị khác duyệt mới có hiệu lực.',
     enterCoord: 'Nhập tọa độ', remove: 'Gỡ', done: 'Xong (Esc)', removedCode: (c: string) => `Đã gỡ ${c} khỏi bản vẽ (cảm biến giữ nguyên).`, badCoord: 'Tọa độ không hợp lệ.',
     confirmDelCode: (c: string) => `Gõ lại mã «${c}» để xóa bản vẽ. Bản vẽ vào Thùng rác 30 ngày (khôi phục được cùng vị trí cảm biến).`, deleted: (c: string) => `Đã xóa ${c} – vào Thùng rác.`,
@@ -52,6 +53,7 @@ const T = {
     draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
     print: 'Print', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
     project: 'Project', removed: 'Removed from the drawing.',
+    replace: 'Replace file…', replaceHint: 'Upload a new file to replace the old one – sensor positions and markup are kept', replaced: 'Drawing file replaced – sensor positions and markup kept.',
     writeSurvey: 'Write position to the survey record (second-person approval)', writeSurveyNote: 'The position is written to the survey record as a draft – another admin must approve it.',
     enterCoord: 'Enter coordinates', remove: 'Remove', done: 'Done (Esc)', removedCode: (c: string) => `${c} removed from the drawing (sensor kept).`, badCoord: 'Invalid coordinates.',
     confirmDelCode: (c: string) => `Type «${c}» to delete the drawing. It goes to the Trash for 30 days (restorable with sensor positions).`, deleted: (c: string) => `${c} deleted – moved to Trash.`,
@@ -447,6 +449,25 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
 
   // ---- tải lên / thông tin
   const needCrs = async () => { if (crsList.length) return; try { const r = await j<{ crs: { id: string; name: string }[] }>('/api/v1/geoconvert/crs'); setCrsList(r.crs.map(c => ({ id: c.id, name: c.name }))) } catch { /* trống */ } }
+  /** DH-3 (7.4 – 38): thay tệp bản vẽ – giữ vị trí cảm biến, vẽ thêm; máy chủ báo nếu khung lệch. */
+  const replaceFile = async (f: File) => {
+    if (!project || !sel || !sheet) return
+    setBusy(true); setErr(null)
+    try {
+      const fd = new FormData()
+      if (/\.(png|jpe?g|webp)$/i.test(f.name)) {
+        const dim = await new Promise<[number, number]>((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = rej; im.src = URL.createObjectURL(f) })
+        fd.append('file', f, f.name); fd.append('width', String(dim[0])); fd.append('height', String(dim[1]))
+      } else {
+        let blob: Blob = f
+        if (typeof CompressionStream !== 'undefined') try { blob = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = f }
+        fd.append('file', blob, f.name)
+      }
+      const r = await j<{ warning: string | null }>(`/api/v1/projects/${project}/drawings/${sel}/replace`, { method: 'POST', body: fd })
+      await loadSheets()
+      if (r.warning) setErr(r.warning); else setInfo(L.replaced)
+    } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
   const sendUpload = async () => {
     if (!up?.file || !project) return
     setBusy(true); setErr(null)
@@ -546,6 +567,8 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
         {sheet && <button type="button" className="small" onClick={() => { void needCrs(); void j<{ lineId: string; code: string; name: string }[]>(`/api/v1/projects/${project}/monitoring-lines`).then(setLines, () => undefined)
           setMeta({ name: sheet.name, kind: sheet.kind, crs: sheet.crsId ?? '', group: groupOf(sheet), code: sheet.code ?? '', line: sheet.lineId ?? '', chainage: sheet.chainage ?? '', block: sheet.block ?? '', view: sheet.viewDir ?? '',
             sh: sheet.scaleH != null ? String(sheet.scaleH) : '', sv: sheet.scaleV != null ? String(sheet.scaleV) : '' }) }}>⚙ {L.settings}</button>}
+        {sheet && <label className="button small" title={L.replaceHint}>{L.replace}<input type="file" hidden accept={sheet.sourceType === 'IMAGE' ? '.png,.jpg,.jpeg,.webp' : '.dwg,.dxf'}
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replaceFile(f) }} /></label>}
         {sheet && <button type="button" className="small danger" onClick={() => void del()}>{L.del}</button>}
       </>}
       <span className="grow" />

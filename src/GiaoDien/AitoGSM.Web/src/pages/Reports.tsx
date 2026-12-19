@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Icon } from '../icons'
 import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
 import { useSharedProject } from '../nav'
 import { ErrorBox, Ico } from '../ui'
@@ -70,12 +71,12 @@ export function ReportsPage() {
   }
   useEffect(() => { if (step === 3 && !doc && !busy) void preview() }, [step, doc]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const exportFile = async () => {
+  const exportFile = async (draft = false) => {
     setBusy(true); setError(null); setDone(null)
     try {
       const res = await fetch(`/api/v1/projects/${project}/reports/export`, {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' },
-        body: JSON.stringify({ request, format, fileName, a3, toc, pageNumbers: pageNo }),
+        body: JSON.stringify({ request, format, fileName, a3, toc, pageNumbers: pageNo, draft }),
       })
       if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? tx('Tạo tệp không thành công')) }
       const blob = await res.blob()
@@ -162,7 +163,9 @@ export function ReportsPage() {
             {format === 'PDF' && <label className="inline check"><input type="checkbox" checked={pageNo} onChange={e => setPageNo(e.target.checked)} /> {tx('Số trang')}</label>}</div></details>}
         {!doc && <div className="alert warn">{tx('Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.')}</div>}
         {done && <div className="alert ok">✓ {done}</div>}
-        <div className="actions left"><button className="primary" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile()}>{busy ? tx('Đang tạo tệp…') : tx('Xuất báo cáo')}</button></div>
+        {/* GD-4 (hồ sơ v3 – 3.3, 37): «Tạo bản nháp» là nút chính – tệp có dấu BẢN NHÁP; xuất bản chính thức là lệnh phụ */}
+        <div className="actions left"><button className="primary" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile(true)}><Icon name="FilePenLine" />{busy ? tx('Đang tạo tệp…') : tx('Tạo bản nháp')}</button>
+          <button type="button" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile(false)}>{tx('Xuất báo cáo')}</button></div>
       </section>}
 
       <div className="actions">

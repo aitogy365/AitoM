@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AitoGSM.Api.Access;
@@ -8,7 +9,8 @@ using DocumentFormat.OpenXml.Packaging;
 
 namespace AitoGSM.Api.BaoCao;
 
-public sealed record ExportRequest(ReportRequest Request, string Format, string? FileName, bool? A3, bool? Toc, bool? PageNumbers);
+/// <summary>Draft (GD-4, hồ sơ v3 – 3.3, 37): bản nháp – dấu «BẢN NHÁP» ở tiêu đề, bìa và mọi chân trang; tên tệp thêm _BAN-NHAP; nhật ký report.draft.</summary>
+public sealed record ExportRequest(ReportRequest Request, string Format, string? FileName, bool? A3, bool? Toc, bool? PageNumbers, bool? Draft = null);
 
 /// <summary>
 /// Báo cáo (Reporting R01, quy trình 5 bước): mẫu → kỳ → nội dung → xem trước → xuất. Chỉ đọc, theo quyền xem dự án hiện hành (REP-GEN-003).
@@ -56,6 +58,14 @@ public static class ReportEndpoints
             var ext = fmt.ToLowerInvariant();
             var fallback = $"AitoGSM_{d.ProjectCode}_BaoCaoTongHop_{d.Period.StartLocal:yyyy-MM}";
             var name = ReportPeriod.SafeFileName(x.FileName, fallback, ext);
+            if (x.Draft == true)
+            {
+                // GD-4 (3.3 – 37): bản nháp, trạng thái «Lập» – chưa phải bản phát hành; chỉ người có quyền mới phê duyệt (luồng phê duyệt: đợt sau)
+                var by = await db.Accounts.AsNoTracking().Where(a => a.AccountId == scope.AccountId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? scope.AccountId.ToString();
+                d = d with { TemplateTitle = "BẢN NHÁP – " + d.TemplateTitle, Warnings = ["BẢN NHÁP – chưa phê duyệt, không dùng làm văn bản chính thức.", .. d.Warnings],
+                    Promo = $"BẢN NHÁP · Lập: {by} · {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC" };
+                name = Path.GetFileNameWithoutExtension(name) + "_BAN-NHAP." + ext;
+            }
             byte[] bytes;
             try
             {
@@ -72,7 +82,7 @@ public static class ReportEndpoints
                 lf.CreateLogger("BaoCao").LogError(e, "Tạo tệp báo cáo {Format} lỗi", fmt);
                 return ApiProblem.Of(http, 500, "RP-GENERATION", "Tạo tệp báo cáo không thành công – thử lại.");
             }
-            audit.Audit(scope.AccountId.ToString(), "report.export", "project", projectId, projectId,
+            audit.Audit(scope.AccountId.ToString(), x.Draft == true ? "report.draft" : "report.export", "project", projectId, projectId,
                 new { fmt, name, size = bytes.Length, period = d.Period.Label, cutoff = d.Period.CutoffUtc, sections = d.Sections.Select(s => s.Id) }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { SheetGrid } from './SheetGrid'
+import { CopyResult, SheetGrid } from './SheetGrid'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
 import { CLASSES, preClosures, samplePn } from './plannet'
@@ -443,7 +443,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
       </div>
     </div>
     {res && <div className="tl-panel">
-      <div className="tl-ph"><h3>{tx.step3}</h3><span className="grow" /><span className="muted small">{tx.export}</span>
+      <div className="tl-ph"><h3>{tx.step3}</h3><span className="grow" /><CopyResult lang={lang} /><span className="muted small">{tx.export}</span>
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
           title={f !== 'pdf' && !office ? tx.locked : undefined}>{f !== 'pdf' && !office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       <div className="tl-kpis">{([

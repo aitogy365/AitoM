@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -121,5 +122,77 @@ public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(HttpStatusCode.NotFound, (await o.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(), "PDF", null, null, null, null)))).StatusCode);
         var v = await User(fx.Seed.Viewer); // khách hàng được xem dự án → được lập báo cáo
         Assert.True((await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(), "XLSX", null, null, null, null)))).IsSuccessStatusCode);
+    }
+
+    // GD-4 (hồ sơ giao diện v3 – 3.3): gửi phê duyệt bản nháp → người khác duyệt / trả lại; tệp chưa duyệt mang dấu BẢN NHÁP
+    [ClickHouseFact]
+    public async Task BanNhap_GuiDuyet_NguoiKhacDuyet_TraLaiCoLyDo()
+    {
+        await SetAdmin2(true);
+        try
+        {
+            var v = await User(fx.Seed.Viewer);   // người lập: khách hàng được xem dự án
+            var a = await User(fx.Seed.Admin);
+            var a2 = await User(fx.Seed.Admin2);
+            var p = fx.Seed.Project;
+            var c = await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/drafts", new ExportRequest(Req(), "DOCX", "bao cao duyet", null, null, null)));
+            Assert.Equal(HttpStatusCode.Created, c.StatusCode);
+            var id = (await c.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("draftId").GetGuid();
+
+            var list = await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/reports/drafts");
+            Assert.Equal("PENDING", list[0].GetProperty("status").GetString());
+            Assert.True(list[0].GetProperty("canApprove").GetBoolean());
+            var f = await a.GetAsync($"/api/v1/report-drafts/{id}/file");
+            Assert.Equal(HttpStatusCode.OK, f.StatusCode);
+            Assert.Contains("_BAN-NHAP", f.Content.Headers.ContentDisposition!.FileNameStar ?? f.Content.Headers.ContentDisposition.FileName);
+
+            // khách hàng không được duyệt; trả lại phải có lý do
+            Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/reject", new DraftReason(" ")))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/reject", new DraftReason("Thiếu nhận xét mục 3")))).StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode); // đã trả lại
+            Assert.Equal(HttpStatusCode.NoContent, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/resubmit"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode);
+            var ok = await v.GetAsync($"/api/v1/report-drafts/{id}/file");
+            Assert.DoesNotContain("_BAN-NHAP", ok.Content.Headers.ContentDisposition!.FileNameStar ?? ok.Content.Headers.ContentDisposition.FileName);
+
+            // tự lập – tự duyệt bị chặn khi có ≥ 2 quản trị
+            var c2 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/drafts", new ExportRequest(Req(), "PDF", null, null, null, null)));
+            var id2 = (await c2.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("draftId").GetGuid();
+            var self = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id2}/approve"));
+            Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
+            Assert.Contains("SEPARATION_OF_DUTIES", await self.Content.ReadAsStringAsync());
+        }
+        finally { await SetAdmin2(false); }
+
+    }
+
+    // GD-5 (hồ sơ giao diện v3 – 3.3): ngôn ngữ báo cáo – English / song ngữ; tệp Word sinh được, khung và nội dung theo ngôn ngữ đã chọn
+    [ClickHouseFact]
+    public async Task NgonNgu_TiengAnh_SongNgu()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var en = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req() with { Language = "EN" }))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Monitoring summary report", en.GetProperty("templateTitle").GetString());
+        Assert.Equal("General information", en.GetProperty("sections")[0].GetProperty("title").GetString());
+        Assert.StartsWith("Month 09/2026", en.GetProperty("period").GetProperty("label").GetString());
+        var bi = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req() with { Language = "BI" }))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Báo cáo tổng hợp quan trắc / Monitoring summary report", bi.GetProperty("templateTitle").GetString());
+        var vi = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req()))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Báo cáo tổng hợp quan trắc", vi.GetProperty("templateTitle").GetString()); // mặc định Tiếng Việt như cũ
+        foreach (var fmt in new[] { "PDF", "DOCX", "XLSX" })
+            Assert.True((await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/export", new ExportRequest(Req() with { Language = "BI" }, fmt, null, null, null, null)))).IsSuccessStatusCode, fmt);
+    }
+
+    /// <summary>Quản trị thứ hai chỉ bật trong ca cần duyệt hai người (≥ 2 quản trị bật quy tắc tách nhiệm vụ) – như SetupApiTests.</summary>
+    private async Task SetAdmin2(bool active)
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var acc = await db.Accounts.SingleOrDefaultAsync(a => a.AccountId == fx.Seed.Admin2.AccountId);
+        if (acc is null) { if (!active) return; db.Accounts.Add(fx.Seed.Admin2); }
+        else acc.Status = active ? "active" : "disabled";
+        await db.SaveChangesAsync();
     }
 }

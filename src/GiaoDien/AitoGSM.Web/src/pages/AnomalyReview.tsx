@@ -10,7 +10,7 @@ import { CLS, KIND, n4, ReviewForm } from './Analysis'
  * Liệt kê nghi vấn do các phiên phân tích phát hiện; kết luận theo bằng chứng (ALG-15) – phân loại do hệ thống tính.
  */
 export function AnomalyReview() {
-  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
   const [onlyOpen, setOnlyOpen] = useState(true)
   const [cases, setCases] = useState<AnomalyCaseItem[] | null>(null)
@@ -30,8 +30,7 @@ export function AnomalyReview() {
 
   return <>
     <div className="toolbar">
-      {projects && projects.length > 1 && <select value={project} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
-        {projects.map(x => <option key={x.projectId} value={x.projectId}>{x.code} – {x.name}</option>)}</select>}
+      {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
       <div className="lang" role="group">
         <button type="button" className={onlyOpen ? 'on' : ''} onClick={() => setOnlyOpen(true)}>{tx('Cần xác minh')}</button>
         <button type="button" className={!onlyOpen ? 'on' : ''} onClick={() => setOnlyOpen(false)}>{tx('Tất cả')}</button></div>

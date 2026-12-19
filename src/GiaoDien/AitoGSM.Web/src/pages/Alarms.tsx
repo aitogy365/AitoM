@@ -4,7 +4,7 @@ import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap, readN
 import { ErrorBox, Ico, Modal, NumField, SortTh } from '../ui'
 import { Icon } from '../icons'
 import { askText, notify } from '../actions'
-import { kiemTraNguong } from '../nguong'
+import { kiemTraNguong, xemTruocNguong } from '../nguong'
 import { sortRows, type SortState } from '../bang'
 import { conLai, demChip, locCanhBao, type Chip } from '../canhbao'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
@@ -266,6 +266,15 @@ function RuleForm({ project, m, all, current, onClose, onDone }: { project: stri
   const problems = kiemTraNguong(on.map(l => ({ code: l.code, upper: nOrNull(l.upper), lower: nOrNull(l.lower), clear: nOrNull(l.clear), n: Number(l.n) || 1, immediate: l.immediate })),
     source, fromMs, Date.now())
   const sameUnit = all.filter(x => x.measurementId !== m.measurementId && x.canonicalUnit === m.canonicalUnit)
+  // 4.2 «Xem trước 30 ngày»: áp thử bộ ngưỡng đang soạn lên số liệu 30 ngày qua của cảm biến này (không ghi gì).
+  const [hist, setHist] = useState<{ t: number; v: number }[] | null>(null)
+  useEffect(() => {
+    const to = new Date(); const fromD = new Date(to.getTime() - 30 * 86400000)
+    api.dataSeries(project, [m.measurementId], fromD.toISOString(), to.toISOString(), 'RAW', null, 5000)
+      .then(pg => setHist(pg.rows.flatMap(r => { const c = r.cells[0]; return c?.avg != null && (c.quality == null || c.quality === 'VALID') ? [{ t: new Date(r.t).getTime(), v: c.avg }] : [] })))
+      .catch(() => setHist([]))
+  }, [project, m.measurementId])
+  const preview = hist ? xemTruocNguong(hist, on.map(l => ({ code: l.code, upper: nOrNull(l.upper), lower: nOrNull(l.lower), n: Number(l.n) || 1, immediate: l.immediate })), kind) : null
   const save = async (mode: 'DRAFT' | 'SUBMIT') => {
     setError(null)
     const body: ThresholdLevelDef[] = on.map((l, i) => {
@@ -325,6 +334,14 @@ function RuleForm({ project, m, all, current, onClose, onDone }: { project: stri
                 onChange={e => setMore(v => e.target.checked ? [...v, x.measurementId] : v.filter(y => y !== x.measurementId))} /> <span className="mono">{x.code}</span></label>)}</div>}
             </div>
           </div>
+        </fieldset>
+        <fieldset>
+          <legend><Icon name="CalendarRange" size={14} />{tx('Xem trước 30 ngày')}</legend>
+          {preview == null ? <p className="muted small">{tx('Đang tải số liệu…')}</p>
+            : hist!.length === 0 ? <p className="muted small">{tx('Chưa có số liệu 30 ngày qua để áp thử.')}</p>
+            : <><table className="grid small"><thead><tr><th>{tx('Mức')}</th><th>{tx('Số lần đo vượt')}</th><th>{tx('Số lần sẽ báo')}</th><th>{tx('Lần báo đầu tiên')}</th></tr></thead>
+              <tbody>{preview.map((r, i) => <tr key={r.code}><td>{on[i].label}</td><td className="num">{r.points}</td><td className="num"><b>{r.episodes}</b></td><td>{r.firstAt ? new Date(r.firstAt).toLocaleString() : '—'}</td></tr>)}</tbody></table>
+              <p className="muted small">{tx('Áp thử bộ ngưỡng đang soạn lên {a} lần đo trong 30 ngày qua (bỏ số nghi vấn). Chỉ để tham khảo – không tạo cảnh báo.', { a: hist!.length })}</p></>}
         </fieldset>
         {problems.length > 1 && <ul className="err-text small">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <ErrorBox error={error} />

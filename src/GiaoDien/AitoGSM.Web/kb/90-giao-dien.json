@@ -1269,6 +1269,470 @@
    ]
   },
   {
+   "id": "ui-luu-va-gui-duyet-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu và gửi duyệt",
+    "en": "Save and submit for approval"
+   },
+   "keys": [
+    "Lưu và gửi duyệt",
+    "Save and submit for approval"
+   ],
+   "answer": {
+    "vi": "«Lưu và gửi duyệt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Save and submit for approval\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Lưu và gửi duyệt",
+     "say": {
+      "vi": "Đây là «Lưu và gửi duyệt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Save and submit for approval\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-duyet-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+   },
+   "keys": [
+    "Đã duyệt",
+    "Approved"
+   ],
+   "answer": {
+    "vi": "«Đã duyệt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Approved\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Đã duyệt",
+     "say": {
+      "vi": "Đây là «Đã duyệt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Approved\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-duyet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+   },
+   "keys": [
+    "Đã duyệt",
+    "Approved"
+   ],
+   "answer": {
+    "vi": "«Đã duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Approved\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Đã duyệt",
+     "say": {
+      "vi": "Đây là «Đã duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Approved\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bi-tra-lai-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Bị trả lại",
+    "en": "Returned"
+   },
+   "keys": [
+    "Bị trả lại",
+    "Returned"
+   ],
+   "answer": {
+    "vi": "«Bị trả lại» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Returned\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Bị trả lại",
+     "say": {
+      "vi": "Đây là «Bị trả lại» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Returned\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bi-tra-lai-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Bị trả lại",
+    "en": "Returned"
+   },
+   "keys": [
+    "Bị trả lại",
+    "Returned"
+   ],
+   "answer": {
+    "vi": "«Bị trả lại» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Returned\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Bị trả lại",
+     "say": {
+      "vi": "Đây là «Bị trả lại» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Returned\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thiet-lap-cho-duyet-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Thiết lập chờ duyệt",
+    "en": "Setup awaiting approval"
+   },
+   "keys": [
+    "Thiết lập chờ duyệt",
+    "Setup awaiting approval"
+   ],
+   "answer": {
+    "vi": "«Thiết lập chờ duyệt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Setup awaiting approval\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Thiết lập chờ duyệt",
+     "say": {
+      "vi": "Đây là «Thiết lập chờ duyệt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Setup awaiting approval\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-quyet-dinh-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Quyết định",
+    "en": "Decided:"
+   },
+   "keys": [
+    "Quyết định",
+    "Decided:"
+   ],
+   "answer": {
+    "vi": "«Quyết định» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Decided:\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Quyết định",
+     "say": {
+      "vi": "Đây là «Quyết định» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Decided:\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Lý do",
+    "en": "Reason:"
+   },
+   "keys": [
+    "Lý do",
+    "Reason:"
+   ],
+   "answer": {
+    "vi": "«Lý do» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Reason:\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Lý do",
+     "say": {
+      "vi": "Đây là «Lý do» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Reason:\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Lý do",
+    "en": "Reason:"
+   },
+   "keys": [
+    "Lý do",
+    "Reason:"
+   ],
+   "answer": {
+    "vi": "«Lý do» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Reason:\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Lý do",
+     "say": {
+      "vi": "Đây là «Lý do» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Reason:\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-tra-lai-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Lý do trả lại",
+    "en": "Reason for returning"
+   },
+   "keys": [
+    "Lý do trả lại",
+    "Reason for returning"
+   ],
+   "answer": {
+    "vi": "«Lý do trả lại» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Reason for returning\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Lý do trả lại",
+     "say": {
+      "vi": "Đây là «Lý do trả lại» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Reason for returning\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-tra-lai-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Lý do trả lại",
+    "en": "Reason for returning"
+   },
+   "keys": [
+    "Lý do trả lại",
+    "Reason for returning"
+   ],
+   "answer": {
+    "vi": "«Lý do trả lại» nằm ở Cảnh báo.",
+    "en": "\"Reason for returning\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Lý do trả lại",
+     "say": {
+      "vi": "Đây là «Lý do trả lại» (Cảnh báo).",
+      "en": "This is \"Reason for returning\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-tra-lai-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Lý do trả lại",
+    "en": "Reason for returning"
+   },
+   "keys": [
+    "Lý do trả lại",
+    "Reason for returning"
+   ],
+   "answer": {
+    "vi": "«Lý do trả lại» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Reason for returning\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Lý do trả lại",
+     "say": {
+      "vi": "Đây là «Lý do trả lại» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Reason for returning\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tra-lai-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Trả lại",
+    "en": "Return"
+   },
+   "keys": [
+    "Trả lại",
+    "Return"
+   ],
+   "answer": {
+    "vi": "«Trả lại» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Return\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Trả lại",
+     "say": {
+      "vi": "Đây là «Trả lại» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Return\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tra-lai-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Trả lại",
+    "en": "Return"
+   },
+   "keys": [
+    "Trả lại",
+    "Return"
+   ],
+   "answer": {
+    "vi": "«Trả lại» nằm ở Cảnh báo.",
+    "en": "\"Return\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Trả lại",
+     "say": {
+      "vi": "Đây là «Trả lại» (Cảnh báo).",
+      "en": "This is \"Return\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tra-lai-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Trả lại",
+    "en": "Return"
+   },
+   "keys": [
+    "Trả lại",
+    "Return"
+   ],
+   "answer": {
+    "vi": "«Trả lại» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Return\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Trả lại",
+     "say": {
+      "vi": "Đây là «Trả lại» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Return\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huy-gui-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Hủy gửi",
+    "en": "Withdraw"
+   },
+   "keys": [
+    "Hủy gửi",
+    "Withdraw"
+   ],
+   "answer": {
+    "vi": "«Hủy gửi» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Withdraw\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Hủy gửi",
+     "say": {
+      "vi": "Đây là «Hủy gửi» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Withdraw\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tt17-ftp-03-mot-tep-nhieu-tram-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -6924,6 +7388,35 @@
    ]
   },
   {
+   "id": "ui-gui-lai-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Gửi lại",
+    "en": "Re-send"
+   },
+   "keys": [
+    "Gửi lại",
+    "Re-send"
+   ],
+   "answer": {
+    "vi": "«Gửi lại» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Re-send\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Gửi lại",
+     "say": {
+      "vi": "Đây là «Gửi lại» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Re-send\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-thanh-cong-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -9822,6 +10315,93 @@
    ]
   },
   {
+   "id": "ui-da-loai-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Đã loại",
+    "en": "Rejected"
+   },
+   "keys": [
+    "Đã loại",
+    "Rejected"
+   ],
+   "answer": {
+    "vi": "«Đã loại» nằm ở Dữ liệu.",
+    "en": "\"Rejected\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Đã loại",
+     "say": {
+      "vi": "Đây là «Đã loại» (Dữ liệu).",
+      "en": "This is \"Rejected\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-chap-nhan-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Đã chấp nhận",
+    "en": "Accepted"
+   },
+   "keys": [
+    "Đã chấp nhận",
+    "Accepted"
+   ],
+   "answer": {
+    "vi": "«Đã chấp nhận» nằm ở Dữ liệu.",
+    "en": "\"Accepted\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Đã chấp nhận",
+     "say": {
+      "vi": "Đây là «Đã chấp nhận» (Dữ liệu).",
+      "en": "This is \"Accepted\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-co-ghi-chu-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Có ghi chú",
+    "en": "Has note"
+   },
+   "keys": [
+    "Có ghi chú",
+    "Has note"
+   ],
+   "answer": {
+    "vi": "«Có ghi chú» nằm ở Dữ liệu.",
+    "en": "\"Has note\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Có ghi chú",
+     "say": {
+      "vi": "Đây là «Có ghi chú» (Dữ liệu).",
+      "en": "This is \"Has note\" (Data)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tre-so-lieu-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -12200,6 +12780,35 @@
    ]
   },
   {
+   "id": "ui-chi-dong-co-van-de-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chỉ dòng có vấn đề",
+    "en": "Only rows with issues"
+   },
+   "keys": [
+    "Chỉ dòng có vấn đề",
+    "Only rows with issues"
+   ],
+   "answer": {
+    "vi": "«Chỉ dòng có vấn đề» nằm ở Dữ liệu.",
+    "en": "\"Only rows with issues\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chỉ dòng có vấn đề",
+     "say": {
+      "vi": "Đây là «Chỉ dòng có vấn đề» (Dữ liệu).",
+      "en": "This is \"Only rows with issues\" (Data)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-gia-tri-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -12369,6 +12978,180 @@
      "say": {
       "vi": "Đây là «Số mẫu» (Tools › phân tích – dự báo).",
       "en": "This is \"Samples\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-xet-so-do-nay-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Xem xét số đo này",
+    "en": "Review this reading"
+   },
+   "keys": [
+    "Xem xét số đo này",
+    "Review this reading"
+   ],
+   "answer": {
+    "vi": "«Xem xét số đo này» nằm ở Dữ liệu.",
+    "en": "\"Review this reading\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Xem xét số đo này",
+     "say": {
+      "vi": "Đây là «Xem xét số đo này» (Dữ liệu).",
+      "en": "This is \"Review this reading\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-xet-so-do-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Xem xét số đo –",
+    "en": "Review reading –"
+   },
+   "keys": [
+    "Xem xét số đo –",
+    "Review reading –"
+   ],
+   "answer": {
+    "vi": "«Xem xét số đo –» nằm ở Dữ liệu.",
+    "en": "\"Review reading –\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Xem xét số đo –",
+     "say": {
+      "vi": "Đây là «Xem xét số đo –» (Dữ liệu).",
+      "en": "This is \"Review reading –\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bo-quyet-dinh-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Bỏ quyết định",
+    "en": "Clear decision"
+   },
+   "keys": [
+    "Bỏ quyết định",
+    "Clear decision"
+   ],
+   "answer": {
+    "vi": "«Bỏ quyết định» nằm ở Dữ liệu.",
+    "en": "\"Clear decision\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Bỏ quyết định",
+     "say": {
+      "vi": "Đây là «Bỏ quyết định» (Dữ liệu).",
+      "en": "This is \"Clear decision\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chap-nhan-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chấp nhận",
+    "en": "Accept"
+   },
+   "keys": [
+    "Chấp nhận",
+    "Accept"
+   ],
+   "answer": {
+    "vi": "«Chấp nhận» nằm ở Dữ liệu.",
+    "en": "\"Accept\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chấp nhận",
+     "say": {
+      "vi": "Đây là «Chấp nhận» (Dữ liệu).",
+      "en": "This is \"Accept\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chi-ghi-chu-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chỉ ghi chú",
+    "en": "Note only"
+   },
+   "keys": [
+    "Chỉ ghi chú",
+    "Note only"
+   ],
+   "answer": {
+    "vi": "«Chỉ ghi chú» nằm ở Dữ liệu.",
+    "en": "\"Note only\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chỉ ghi chú",
+     "say": {
+      "vi": "Đây là «Chỉ ghi chú» (Dữ liệu).",
+      "en": "This is \"Note only\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-bat-buoc-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Lý do (bắt buộc)",
+    "en": "Reason (required)"
+   },
+   "keys": [
+    "Lý do (bắt buộc)",
+    "Reason (required)"
+   ],
+   "answer": {
+    "vi": "«Lý do (bắt buộc)» nằm ở Dữ liệu.",
+    "en": "\"Reason (required)\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Lý do (bắt buộc)",
+     "say": {
+      "vi": "Đây là «Lý do (bắt buộc)» (Dữ liệu).",
+      "en": "This is \"Reason (required)\" (Data)."
      }
     }
    ]
@@ -13331,64 +14114,6 @@
    ]
   },
   {
-   "id": "ui-cho-duyet-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Chờ duyệt",
-    "en": "Awaiting approval"
-   },
-   "keys": [
-    "Chờ duyệt",
-    "Awaiting approval"
-   ],
-   "answer": {
-    "vi": "«Chờ duyệt» nằm ở Cảnh báo.",
-    "en": "\"Awaiting approval\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Chờ duyệt",
-     "say": {
-      "vi": "Đây là «Chờ duyệt» (Cảnh báo).",
-      "en": "This is \"Awaiting approval\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-cho-duyet-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "admin",
-   "title": {
-    "vi": "Chờ duyệt",
-    "en": "Awaiting approval"
-   },
-   "keys": [
-    "Chờ duyệt",
-    "Awaiting approval"
-   ],
-   "answer": {
-    "vi": "«Chờ duyệt» nằm ở Bản đồ › khai báo vị trí.",
-    "en": "\"Awaiting approval\" is on Map › locations."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Chờ duyệt",
-     "say": {
-      "vi": "Đây là «Chờ duyệt» (Bản đồ › khai báo vị trí).",
-      "en": "This is \"Awaiting approval\" (Map › locations)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-hieu-luc-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -13563,59 +14288,30 @@
    ]
   },
   {
-   "id": "ui-ly-do-tra-lai-canh-bao",
+   "id": "ui-gui-phe-duyet-du-lieu-bao-cao",
    "kind": "ui",
-   "route": "canh-bao",
+   "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Lý do trả lại",
-    "en": "Reason for returning"
+    "vi": "Gửi phê duyệt",
+    "en": "Submit for approval"
    },
    "keys": [
-    "Lý do trả lại",
-    "Reason for returning"
+    "Gửi phê duyệt",
+    "Submit for approval"
    ],
    "answer": {
-    "vi": "«Lý do trả lại» nằm ở Cảnh báo.",
-    "en": "\"Reason for returning\" is on Alarms."
+    "vi": "«Gửi phê duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Submit for approval\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Lý do trả lại",
+     "route": "du-lieu/bao-cao",
+     "text": "Gửi phê duyệt",
      "say": {
-      "vi": "Đây là «Lý do trả lại» (Cảnh báo).",
-      "en": "This is \"Reason for returning\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tra-lai-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Trả lại",
-    "en": "Return"
-   },
-   "keys": [
-    "Trả lại",
-    "Return"
-   ],
-   "answer": {
-    "vi": "«Trả lại» nằm ở Cảnh báo.",
-    "en": "\"Return\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Trả lại",
-     "say": {
-      "vi": "Đây là «Trả lại» (Cảnh báo).",
-      "en": "This is \"Return\" (Alarms)."
+      "vi": "Đây là «Gửi phê duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Submit for approval\" (Data › Reports)."
      }
     }
    ]
@@ -14254,6 +14950,151 @@
      "say": {
       "vi": "Đây là «Sẽ áp cho» (Cảnh báo).",
       "en": "This is \"Will apply to:\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-truoc-30-ngay-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Xem trước 30 ngày",
+    "en": "30-day preview"
+   },
+   "keys": [
+    "Xem trước 30 ngày",
+    "30-day preview"
+   ],
+   "answer": {
+    "vi": "«Xem trước 30 ngày» nằm ở Cảnh báo.",
+    "en": "\"30-day preview\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Xem trước 30 ngày",
+     "say": {
+      "vi": "Đây là «Xem trước 30 ngày» (Cảnh báo).",
+      "en": "This is \"30-day preview\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-tai-so-lieu-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Đang tải số liệu",
+    "en": "Loading data…"
+   },
+   "keys": [
+    "Đang tải số liệu",
+    "Loading data…"
+   ],
+   "answer": {
+    "vi": "«Đang tải số liệu» nằm ở Cảnh báo.",
+    "en": "\"Loading data…\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Đang tải số liệu",
+     "say": {
+      "vi": "Đây là «Đang tải số liệu» (Cảnh báo).",
+      "en": "This is \"Loading data…\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-lan-do-vuot-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Số lần đo vượt",
+    "en": "Readings beyond"
+   },
+   "keys": [
+    "Số lần đo vượt",
+    "Readings beyond"
+   ],
+   "answer": {
+    "vi": "«Số lần đo vượt» nằm ở Cảnh báo.",
+    "en": "\"Readings beyond\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Số lần đo vượt",
+     "say": {
+      "vi": "Đây là «Số lần đo vượt» (Cảnh báo).",
+      "en": "This is \"Readings beyond\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-lan-se-bao-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Số lần sẽ báo",
+    "en": "Alarms that would fire"
+   },
+   "keys": [
+    "Số lần sẽ báo",
+    "Alarms that would fire"
+   ],
+   "answer": {
+    "vi": "«Số lần sẽ báo» nằm ở Cảnh báo.",
+    "en": "\"Alarms that would fire\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Số lần sẽ báo",
+     "say": {
+      "vi": "Đây là «Số lần sẽ báo» (Cảnh báo).",
+      "en": "This is \"Alarms that would fire\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lan-bao-dau-tien-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Lần báo đầu tiên",
+    "en": "First alarm at"
+   },
+   "keys": [
+    "Lần báo đầu tiên",
+    "First alarm at"
+   ],
+   "answer": {
+    "vi": "«Lần báo đầu tiên» nằm ở Cảnh báo.",
+    "en": "\"First alarm at\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Lần báo đầu tiên",
+     "say": {
+      "vi": "Đây là «Lần báo đầu tiên» (Cảnh báo).",
+      "en": "This is \"First alarm at\" (Alarms)."
      }
     }
    ]
@@ -15882,6 +16723,120 @@
    ]
   },
   {
+   "id": "ui-tieng-viet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+   },
+   "keys": [
+    "Tiếng Việt"
+   ],
+   "answer": {
+    "vi": "«Tiếng Việt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Tiếng Việt\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Tiếng Việt",
+     "say": {
+      "vi": "Đây là «Tiếng Việt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Tiếng Việt\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tieng-viet-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+   },
+   "keys": [
+    "Tiếng Việt"
+   ],
+   "answer": {
+    "vi": "«Tiếng Việt» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Tiếng Việt\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Tiếng Việt",
+     "say": {
+      "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tieng-anh-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Tiếng Anh",
+    "en": "English"
+   },
+   "keys": [
+    "Tiếng Anh",
+    "English"
+   ],
+   "answer": {
+    "vi": "«Tiếng Anh» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"English\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Tiếng Anh",
+     "say": {
+      "vi": "Đây là «Tiếng Anh» (Dữ liệu › Báo cáo).",
+      "en": "This is \"English\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-song-ngu-viet-anh-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Song ngữ Việt – Anh",
+    "en": "Bilingual Vietnamese – English"
+   },
+   "keys": [
+    "Song ngữ Việt – Anh",
+    "Bilingual Vietnamese – English"
+   ],
+   "answer": {
+    "vi": "«Song ngữ Việt – Anh» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Bilingual Vietnamese – English\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Song ngữ Việt – Anh",
+     "say": {
+      "vi": "Đây là «Song ngữ Việt – Anh» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Bilingual Vietnamese – English\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-khong-co-du-lieu-da-kiem-tra-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -16404,6 +17359,35 @@
    ]
   },
   {
+   "id": "ui-ngon-ngu-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Ngôn ngữ báo cáo",
+    "en": "Report language"
+   },
+   "keys": [
+    "Ngôn ngữ báo cáo",
+    "Report language"
+   ],
+   "answer": {
+    "vi": "«Ngôn ngữ báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Report language\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Ngôn ngữ báo cáo",
+     "say": {
+      "vi": "Đây là «Ngôn ngữ báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Report language\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-dang-lap-ban-xem-truoc-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -16774,6 +17758,122 @@
      "say": {
       "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
       "en": "This is \"Create draft\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ban-nhap-va-phe-duyet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Bản nháp và phê duyệt",
+    "en": "Drafts and approval"
+   },
+   "keys": [
+    "Bản nháp và phê duyệt",
+    "Drafts and approval"
+   ],
+   "answer": {
+    "vi": "«Bản nháp và phê duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Drafts and approval\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Bản nháp và phê duyệt",
+     "say": {
+      "vi": "Đây là «Bản nháp và phê duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Drafts and approval\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo",
+    "en": "Reports"
+   },
+   "keys": [
+    "Báo cáo",
+    "Reports"
+   ],
+   "answer": {
+    "vi": "«Báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Reports\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo",
+     "say": {
+      "vi": "Đây là «Báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Reports\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nguoi-lap-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Người lập",
+    "en": "Generated by"
+   },
+   "keys": [
+    "Người lập",
+    "Generated by"
+   ],
+   "answer": {
+    "vi": "«Người lập» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Generated by\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Người lập",
+     "say": {
+      "vi": "Đây là «Người lập» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Generated by\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nguoi-duyet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Người duyệt",
+    "en": "Approver"
+   },
+   "keys": [
+    "Người duyệt",
+    "Approver"
+   ],
+   "answer": {
+    "vi": "«Người duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Approver\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Người duyệt",
+     "say": {
+      "vi": "Đây là «Người duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Approver\" (Data › Reports)."
      }
     }
    ]
@@ -17702,34 +18802,6 @@
      "say": {
       "vi": "Đây là «Tên hiển thị» (Cài đặt › Hệ thống › Tài khoản).",
       "en": "This is \"Display name\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-viet-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Tiếng Việt",
-    "en": "Tiếng Việt"
-   },
-   "keys": [
-    "Tiếng Việt"
-   ],
-   "answer": {
-    "vi": "«Tiếng Việt» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Tiếng Việt\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Tiếng Việt",
-     "say": {
-      "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
      }
     }
    ]
@@ -40204,8 +41276,32 @@
      "en": "No projects yet. Click \"+ New project\" and follow the steps."
     },
     {
+     "vi": "Đã gửi duyệt – thiết lập ở trạng thái «Chờ duyệt», chưa áp vào dự án.",
+     "en": "Submitted – the setup is «Awaiting approval» and not yet applied."
+    },
+    {
      "vi": "Đã lưu dự án ….",
      "en": "Project … saved."
+    },
+    {
+     "vi": "Thay đổi chỉ có hiệu lực khi một quản trị khác duyệt",
+     "en": "Changes take effect only after another administrator approves"
+    },
+    {
+     "vi": "Đã duyệt – thiết lập đã áp vào dự án.",
+     "en": "Approved – the setup has been applied to the project."
+    },
+    {
+     "vi": "Đã trả lại bản nháp.",
+     "en": "Draft returned."
+    },
+    {
+     "vi": "Đã hủy bản chờ duyệt.",
+     "en": "Pending submission withdrawn."
+    },
+    {
+     "vi": "Người duyệt phải khác người lập. Trong lúc chờ duyệt không lưu thẳng được thay đổi khác.",
+     "en": "The approver must be different from the author. While approval is pending, other changes cannot be saved directly."
     },
     {
      "vi": "Nhập tên dự án.",
@@ -40494,18 +41590,210 @@
     {
      "vi": "Chưa có lần gửi nào có số liệu.",
      "en": "No send with data yet."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-alarms",
+   "kind": "note",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Cảnh báo",
+    "en": "Explanations on Alarms"
+   },
+   "keys": [
+    "giai thich canh bao",
+    "chu thich canh bao"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Cảnh báo:",
+    "en": "Explanations and messages shown on Alarms:"
+   },
+   "steps": [
+    {
+     "vi": "Đã trả lại bản nháp.",
+     "en": "Draft returned."
     },
     {
-     "vi": "Đã gửi lại … bản ghi.",
-     "en": "Re-sent … records."
+     "vi": "Không có hồ sơ cảnh báo nào cần xử lý.",
+     "en": "No alarm records need action."
     },
     {
-     "vi": "Không có số liệu trong khoảng này.",
-     "en": "No data in this period."
+     "vi": "Chưa có hồ sơ đã đóng.",
+     "en": "No closed records yet."
     },
     {
-     "vi": "Chỉ dùng khi cơ quan yêu cầu gửi lại. Phụ lục III cấm truyền trùng – số liệu trong khoảng này có thể đã được gửi tự động.",
-     "en": "Use only when the agency asks for a re-send. Appendix III forbids duplicate transmission – data in this period may already have been sent automatically."
+     "vi": "Cảm biến chưa cấu hình ngưỡng sẽ không bao giờ báo vượt ngưỡng – xem cột \"Cảnh báo\" ở Tổng quan.",
+     "en": "Sensors without thresholds never raise alarms – see the \"Alarm\" column in Overview."
+    },
+    {
+     "vi": "Thông tin vượt ngưỡng tự động từ số đo hợp lệ. \"Không vượt ngưỡng\" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.",
+     "en": "Threshold exceedances are detected automatically from valid readings. \"Within thresholds\" does not mean the structure is safe. Stale data or lost connection never closes an alarm."
+    },
+    {
+     "vi": "Đã tiếp nhận hồ sơ ….",
+     "en": "Record … acknowledged."
+    },
+    {
+     "vi": "lên cấp sau khi tiếp nhận – cần tiếp nhận lại",
+     "en": "escalated after acknowledgement – acknowledge again"
+    },
+    {
+     "vi": "Đã lưu kiểm tra hiện trường.",
+     "en": "Field check saved."
+    },
+    {
+     "vi": "Tình trạng đầu đo, hiện trường, ảnh đã chụp…",
+     "en": "Sensor condition, site, photos taken…"
+    },
+    {
+     "vi": "Đã đóng hồ sơ ….",
+     "en": "Record … closed."
+    },
+    {
+     "vi": "Số liệu đã hồi phục lúc ….",
+     "en": "Data recovered at …."
+    },
+    {
+     "vi": "Số liệu CHƯA hồi phục dưới ngưỡng hết vượt – chỉ đóng được khi ghi rõ lý do.",
+     "en": "Data has NOT recovered below the clear level – the record can only be closed with a stated reason."
+    },
+    {
+     "vi": "Lý do đóng khi chưa hồi phục (bắt buộc)",
+     "en": "Reason for closing before recovery (required)"
+    },
+    {
+     "vi": "Đóng hồ sơ không xóa số liệu đo gốc và lịch sử. Nếu cảm biến lại lên cấp, hồ sơ tự mở lại.",
+     "en": "Closing a record does not delete raw data or history. If the sensor escalates again, the record reopens automatically."
+    },
+    {
+     "vi": "Ngưỡng do kỹ sư dự án quyết định – hệ thống không có số ngưỡng mặc định. Cảm biến chưa đặt ngưỡng hiện \"Chưa cấu hình ngưỡng\", không hiện \"Bình thường\".",
+     "en": "Thresholds are set by the project engineer – the system has no default values. Sensors without a threshold show \"No threshold configured\", never \"Normal\"."
+    },
+    {
+     "vi": "Ngưỡng mới chỉ có hiệu lực khi được phê duyệt; người duyệt phải khác người lập.",
+     "en": "New thresholds take effect only after approval; the approver must differ from the author."
+    },
+    {
+     "vi": "Đã gửi phê duyệt.",
+     "en": "Submitted for approval."
+    },
+    {
+     "vi": "Đã phê duyệt – ngưỡng có hiệu lực từ ….",
+     "en": "Approved – threshold in force from …."
+    },
+    {
+     "vi": "Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.",
+     "en": "Each enabled level needs an upper or lower limit."
+    },
+    {
+     "vi": "Đã lưu nháp – chưa có hiệu lực.",
+     "en": "Draft saved – not in force yet."
+    },
+    {
+     "vi": "Đã gửi phê duyệt … cảm biến.",
+     "en": "Submitted … sensor(s) for approval."
+    },
+    {
+     "vi": "Khi được duyệt sẽ thành phiên bản mới; phiên bản … kết thúc tại thời điểm hiệu lực, lịch sử cảnh báo giữ nguyên.",
+     "en": "Once approved this becomes a new version; version … ends at the effective time and alarm history is kept."
+    },
+    {
+     "vi": "(điền một hoặc cả hai). Vàng < Cam < Đỏ; ngưỡng hồi phục thấp hơn ngưỡng vượt.",
+     "en": "(fill one or both). Yellow < Orange < Red; the clear limit is below the exceed limit."
+    },
+    {
+     "vi": "Trong M lần đo gần nhất (N trong M, tùy chọn)",
+     "en": "Within the last M readings (N of M, optional)"
+    },
+    {
+     "vi": "Căn cứ (bắt buộc – văn bản, điều, bảng)",
+     "en": "Basis (required – document, clause, table)"
+    },
+    {
+     "vi": "Chưa có số liệu 30 ngày qua để áp thử.",
+     "en": "No data in the last 30 days to test against."
+    },
+    {
+     "vi": "Áp thử bộ ngưỡng đang soạn lên … lần đo trong 30 ngày qua (bỏ số nghi vấn). Chỉ để tham khảo – không tạo cảnh báo.",
+     "en": "The draft threshold set applied to … readings from the last 30 days (suspect values excluded). For reference only – no alarms are created."
+    },
+    {
+     "vi": "Cảm biến sẽ chuyển về \"Chưa cấu hình ngưỡng\". Cảnh báo đang mở không tự đóng.",
+     "en": "The sensor returns to \"No threshold configured\". Open alarms are not closed."
+    },
+    {
+     "vi": "Lý do (bắt buộc – thay đổi cách cảnh báo)",
+     "en": "Reason (required – changes alarming)"
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-reports",
+   "kind": "note",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Dữ liệu › Báo cáo",
+    "en": "Explanations on Data › Reports"
+   },
+   "keys": [
+    "giai thich du lieu bao cao",
+    "chu thich du lieu bao cao"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Dữ liệu › Báo cáo:",
+    "en": "Explanations and messages shown on Data › Reports:"
+   },
+   "steps": [
+    {
+     "vi": "Đã trả lại bản nháp.",
+     "en": "Draft returned."
+    },
+    {
+     "vi": "Đã gửi phê duyệt.",
+     "en": "Submitted for approval."
+    },
+    {
+     "vi": "Đã tạo … (… KB).",
+     "en": "Created … (… KB)."
+    },
+    {
+     "vi": "Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.",
+     "en": "Submitted for approval – data frozen at the preview time."
+    },
+    {
+     "vi": "Từ ngày không được sau Đến ngày.",
+     "en": "From date cannot be after To date."
+    },
+    {
+     "vi": "Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.",
+     "en": "Weeks start on Monday. Periods use the project time zone; an unfinished period is summarised up to the data cut-off."
+    },
+    {
+     "vi": "Toàn bộ điểm quan trắc của dự án",
+     "en": "All monitoring points of the project"
+    },
+    {
+     "vi": "Dự án chưa có điểm quan trắc.",
+     "en": "This project has no monitoring points."
+    },
+    {
+     "vi": "Chọn ít nhất một nội dung ngoài Thông tin chung.",
+     "en": "Select at least one section besides General information."
+    },
+    {
+     "vi": "Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.",
+     "en": "Selections changed – go back to Preview to pin the data before exporting."
+    },
+    {
+     "vi": "Đã phê duyệt báo cáo.",
+     "en": "Report approved."
+    },
+    {
+     "vi": "Người duyệt phải khác người lập.",
+     "en": "The approver must be different from the author."
     }
    ]
   },
@@ -40616,6 +41904,10 @@
      "en": "Select a sensor in the «Measured data» column."
     },
     {
+     "vi": "Đổi dự án ở ô «Dự án» trên thanh trên cùng.",
+     "en": "Change the project in the «Project» box on the top bar."
+    },
+    {
      "vi": "Giá trị hiện tại của cảm biến được chọn",
      "en": "Current value of the selected sensor"
     },
@@ -40710,6 +42002,26 @@
     {
      "vi": "Hết dữ liệu trong khoảng.",
      "en": "End of data for this period."
+    },
+    {
+     "vi": "Đã lưu xem xét – số gốc giữ nguyên.",
+     "en": "Review saved – original value kept."
+    },
+    {
+     "vi": "Đã bỏ quyết định xem xét.",
+     "en": "Review decision cleared."
+    },
+    {
+     "vi": "Số bị loại không vẽ, không vào thống kê và mặc định không xuất; số gốc vẫn lưu nguyên.",
+     "en": "Rejected readings are not plotted, excluded from statistics and not exported by default; the original value is kept."
+    },
+    {
+     "vi": "Số nghi vấn được chấp nhận sẽ tính như số hợp lệ.",
+     "en": "An accepted suspect reading counts as valid."
+    },
+    {
+     "vi": "Chỉ lưu ghi chú, không đổi chất lượng.",
+     "en": "Only saves the note; quality is unchanged."
     }
    ]
   },
@@ -40798,182 +42110,6 @@
     {
      "vi": "Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là \"Cần xác minh\".",
      "en": "Tick the evidence you have. The system classifies automatically; without QA and independent cross-checking it stays \"To verify\"."
-    }
-   ]
-  },
-  {
-   "id": "ghi-chu-alarms",
-   "kind": "note",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Giải thích trên màn hình Cảnh báo",
-    "en": "Explanations on Alarms"
-   },
-   "keys": [
-    "giai thich canh bao",
-    "chu thich canh bao"
-   ],
-   "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Cảnh báo:",
-    "en": "Explanations and messages shown on Alarms:"
-   },
-   "steps": [
-    {
-     "vi": "Không có hồ sơ cảnh báo nào cần xử lý.",
-     "en": "No alarm records need action."
-    },
-    {
-     "vi": "Chưa có hồ sơ đã đóng.",
-     "en": "No closed records yet."
-    },
-    {
-     "vi": "Cảm biến chưa cấu hình ngưỡng sẽ không bao giờ báo vượt ngưỡng – xem cột \"Cảnh báo\" ở Tổng quan.",
-     "en": "Sensors without thresholds never raise alarms – see the \"Alarm\" column in Overview."
-    },
-    {
-     "vi": "Thông tin vượt ngưỡng tự động từ số đo hợp lệ. \"Không vượt ngưỡng\" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.",
-     "en": "Threshold exceedances are detected automatically from valid readings. \"Within thresholds\" does not mean the structure is safe. Stale data or lost connection never closes an alarm."
-    },
-    {
-     "vi": "Đã tiếp nhận hồ sơ ….",
-     "en": "Record … acknowledged."
-    },
-    {
-     "vi": "lên cấp sau khi tiếp nhận – cần tiếp nhận lại",
-     "en": "escalated after acknowledgement – acknowledge again"
-    },
-    {
-     "vi": "Đã lưu kiểm tra hiện trường.",
-     "en": "Field check saved."
-    },
-    {
-     "vi": "Tình trạng đầu đo, hiện trường, ảnh đã chụp…",
-     "en": "Sensor condition, site, photos taken…"
-    },
-    {
-     "vi": "Đã đóng hồ sơ ….",
-     "en": "Record … closed."
-    },
-    {
-     "vi": "Số liệu đã hồi phục lúc ….",
-     "en": "Data recovered at …."
-    },
-    {
-     "vi": "Số liệu CHƯA hồi phục dưới ngưỡng hết vượt – chỉ đóng được khi ghi rõ lý do.",
-     "en": "Data has NOT recovered below the clear level – the record can only be closed with a stated reason."
-    },
-    {
-     "vi": "Lý do đóng khi chưa hồi phục (bắt buộc)",
-     "en": "Reason for closing before recovery (required)"
-    },
-    {
-     "vi": "Đóng hồ sơ không xóa số liệu đo gốc và lịch sử. Nếu cảm biến lại lên cấp, hồ sơ tự mở lại.",
-     "en": "Closing a record does not delete raw data or history. If the sensor escalates again, the record reopens automatically."
-    },
-    {
-     "vi": "Ngưỡng do kỹ sư dự án quyết định – hệ thống không có số ngưỡng mặc định. Cảm biến chưa đặt ngưỡng hiện \"Chưa cấu hình ngưỡng\", không hiện \"Bình thường\".",
-     "en": "Thresholds are set by the project engineer – the system has no default values. Sensors without a threshold show \"No threshold configured\", never \"Normal\"."
-    },
-    {
-     "vi": "Ngưỡng mới chỉ có hiệu lực khi được phê duyệt; người duyệt phải khác người lập.",
-     "en": "New thresholds take effect only after approval; the approver must differ from the author."
-    },
-    {
-     "vi": "Đã gửi phê duyệt.",
-     "en": "Submitted for approval."
-    },
-    {
-     "vi": "Đã phê duyệt – ngưỡng có hiệu lực từ ….",
-     "en": "Approved – threshold in force from …."
-    },
-    {
-     "vi": "Đã trả lại bản nháp.",
-     "en": "Draft returned."
-    },
-    {
-     "vi": "Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.",
-     "en": "Each enabled level needs an upper or lower limit."
-    },
-    {
-     "vi": "Đã lưu nháp – chưa có hiệu lực.",
-     "en": "Draft saved – not in force yet."
-    },
-    {
-     "vi": "Đã gửi phê duyệt … cảm biến.",
-     "en": "Submitted … sensor(s) for approval."
-    },
-    {
-     "vi": "Khi được duyệt sẽ thành phiên bản mới; phiên bản … kết thúc tại thời điểm hiệu lực, lịch sử cảnh báo giữ nguyên.",
-     "en": "Once approved this becomes a new version; version … ends at the effective time and alarm history is kept."
-    },
-    {
-     "vi": "(điền một hoặc cả hai). Vàng < Cam < Đỏ; ngưỡng hồi phục thấp hơn ngưỡng vượt.",
-     "en": "(fill one or both). Yellow < Orange < Red; the clear limit is below the exceed limit."
-    },
-    {
-     "vi": "Trong M lần đo gần nhất (N trong M, tùy chọn)",
-     "en": "Within the last M readings (N of M, optional)"
-    },
-    {
-     "vi": "Căn cứ (bắt buộc – văn bản, điều, bảng)",
-     "en": "Basis (required – document, clause, table)"
-    },
-    {
-     "vi": "Cảm biến sẽ chuyển về \"Chưa cấu hình ngưỡng\". Cảnh báo đang mở không tự đóng.",
-     "en": "The sensor returns to \"No threshold configured\". Open alarms are not closed."
-    },
-    {
-     "vi": "Lý do (bắt buộc – thay đổi cách cảnh báo)",
-     "en": "Reason (required – changes alarming)"
-    }
-   ]
-  },
-  {
-   "id": "ghi-chu-reports",
-   "kind": "note",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Giải thích trên màn hình Dữ liệu › Báo cáo",
-    "en": "Explanations on Data › Reports"
-   },
-   "keys": [
-    "giai thich du lieu bao cao",
-    "chu thich du lieu bao cao"
-   ],
-   "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Dữ liệu › Báo cáo:",
-    "en": "Explanations and messages shown on Data › Reports:"
-   },
-   "steps": [
-    {
-     "vi": "Đã tạo … (… KB).",
-     "en": "Created … (… KB)."
-    },
-    {
-     "vi": "Từ ngày không được sau Đến ngày.",
-     "en": "From date cannot be after To date."
-    },
-    {
-     "vi": "Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.",
-     "en": "Weeks start on Monday. Periods use the project time zone; an unfinished period is summarised up to the data cut-off."
-    },
-    {
-     "vi": "Toàn bộ điểm quan trắc của dự án",
-     "en": "All monitoring points of the project"
-    },
-    {
-     "vi": "Dự án chưa có điểm quan trắc.",
-     "en": "This project has no monitoring points."
-    },
-    {
-     "vi": "Chọn ít nhất một nội dung ngoài Thông tin chung.",
-     "en": "Select at least one section besides General information."
-    },
-    {
-     "vi": "Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.",
-     "en": "Selections changed – go back to Preview to pin the data before exporting."
     }
    ]
   },
@@ -41410,6 +42546,10 @@
     {
      "vi": "Mật độ điểm (không phải giá trị đo)",
      "en": "Point density (not measured values)"
+    },
+    {
+     "vi": "Đồng mức theo giá trị đang xem (vd. lún)",
+     "en": "Contours of the shown value (e.g. settlement)"
     },
     {
      "vi": "Nội suy không gian – khóa (cần điều kiện kỹ thuật được kỹ sư duyệt, QĐ-GIS04-03)",

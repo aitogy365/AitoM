@@ -166,6 +166,7 @@ app.MapGatewayEndpoints();
 app.MapVendorIngestEndpoints(); // QĐ 15/12/2026: thiết bị của hãng (MQTT …/data, HTTP mở /api/v1/ingest)
 app.MapTransferEndpoints();
 app.MapSeriesEndpoints();
+app.MapReadingReviewEndpoints(); // GD-5 (3.2) «Xem xét từng số»
 app.MapOverviewEndpoints();
 app.MapAlarmEndpoints();
 app.MapAnalyticsEndpoints();

@@ -51,3 +51,19 @@ Trạng thái kế hoạch: PREPARED (Claude) – chưa lập trình. Mỗi đ�
 - ACadSharp thiếu một số đối tượng DWG (proxy, Civil 3D); chưa có ODA.
 - Cao độ đầu đo trong hồ sơ vị trí còn thiếu nhiều (7.6: 0/35 có tọa độ) → mặt cắt sẽ trống nếu không nhập bổ sung.
 - Đổi mã màu toàn cục ảnh hưởng mọi màn hình → cần chụp ảnh so sánh trước/sau.
+
+## 5. Trạng thái 20/12/2026 – PR #29 «GD-v3 hoàn thiện» (chủ dự án: «hoàn thiện tiếp để website đạt 100 % mọi tính năng»)
+
+| Mục | Đã làm (mỗi mục 1 commit, có test) |
+|---|---|
+| 4.2 Cài ngưỡng | Xem trước 30 ngày (số lần vượt / sẽ báo / lần đầu) |
+| 3.2 Bảng | Xem xét từng số: Chấp nhận / Loại (bắt buộc lý do) / Ghi chú, số gốc giữ nguyên, lọc «Chỉ dòng có vấn đề» – migration GD5_003 |
+| 3.3 Báo cáo | Gửi phê duyệt bản nháp → người khác duyệt / trả lại – migration GD4_002; ngôn ngữ VI / EN / song ngữ |
+| 5.2 Cảm biến & kênh | «Lưu và gửi duyệt» → Chờ duyệt, người khác duyệt mới áp – migration GD4_003 |
+| 5.1 Kết nối | «Gán ngay» từ ADL dò thấy |
+| 6.1 / 6.2 Tools | «Chép kết quả» mọi thẻ (Tải mẫu đã có ở bảng nhập) |
+| Khung 01 | Bỏ ô chọn dự án riêng ở mọi trang (test hồi quy) |
+| 7.4 / 7.5 Đồ họa | In PDF cả bộ (A3, khung tên); phóng vùng; bắt điểm đầu mút / giao điểm / trên nét có chỉ mục không gian |
+| 2.2 Bản đồ | Đồng mức theo giá trị (IDW + marching squares) – **KHÓA theo QĐ-GIS04-03, chờ kỹ sư duyệt điều kiện nội suy** |
+
+Quy tắc duyệt hai người dùng chung (`TwoPersonRule`): chặn tự duyệt khi có ≥ 2 quản trị đang hoạt động; chỉ 1 quản trị → cho tự duyệt, có nhật ký (mục 3.4 – chủ dự án chưa quyết, dùng mặc định như ngưỡng cảnh báo).

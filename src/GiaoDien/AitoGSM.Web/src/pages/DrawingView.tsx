@@ -4,6 +4,7 @@ import { Icon } from '../icons'
 import { soDo } from '../so'
 import { headOf } from '../dohoa'
 import { kyHieuCho, veKyHieu } from '../kyhieu'
+import { batDiem, taoChiMuc } from '../batdiem'
 import { api, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
@@ -23,13 +24,13 @@ const T = {
     toMap: '⇄ Bản đồ', drawing: 'Bản vẽ', none: 'Chưa có bản vẽ nào.', upload: '+ Bản vẽ', name: 'Tên bản vẽ', kind: 'Loại', plan: 'Mặt bằng', section: 'Mặt cắt',
     crs: 'Hệ tọa độ (mặt bằng)', crsNone: 'Chưa rõ – đặt cảm biến bằng kéo thả', unit: 'Đơn vị bản vẽ', unitAuto: 'Theo bản vẽ', send: 'Tải lên', sending: 'Đang chuyển bản vẽ…',
     file: 'Tệp (.dwg .dxf .png .jpg – trang PDF hãy xuất ra ảnh)', del: 'Xóa bản vẽ', confirmDel: 'Xóa bản vẽ này?', fit: 'Vừa khung', settings: 'Thông tin', save: 'Lưu',
-    layers: 'Lớp', measure: 'Đo', measuring: 'Bấm 2 điểm để đo (Esc thoát)', dist: 'Khoảng cách', az: 'Phương vị', slope: 'Độ dốc',
+    layers: 'Lớp', zoomWin: 'Phóng vùng', zoomHint: 'Kéo một khung chữ nhật để phóng tới vùng đó (Esc để thôi)', snapEnd: 'đầu mút', snapInt: 'giao điểm', snapNear: 'trên nét', measure: 'Đo', measuring: 'Bấm 2 điểm để đo (Esc thoát)', dist: 'Khoảng cách', az: 'Phương vị', slope: 'Độ dốc',
     sensors: (n: number) => `${n} cảm biến trên bản vẽ`, open: 'Mở dữ liệu', loading: 'Đang tải bản vẽ…',
     place: 'Đặt cảm biến', placeHint: 'Kéo cảm biến từ danh sách vào bản vẽ; kéo cảm biến trên bản vẽ để dời. Bấm chuột phải lên cảm biến để gỡ.', unplaced: 'Chưa đặt',
     toSurvey: (c: string) => `Ghi vị trí này vào hồ sơ tọa độ của ${c} (Bản đồ cập nhật theo)?`, surveyOk: 'Đã ghi vào hồ sơ vị trí.', surveyPending: 'Đã tạo hồ sơ vị trí – chờ một tài khoản AITOGY khác duyệt.',
     georef: 'Nắn ảnh', grHint: (n: number) => `Nắn ảnh: bấm điểm ${n} trên ảnh rồi nhập tọa độ thật của điểm đó.`, grX: (n: number) => `Điểm ${n} – X (Đông / lý trình), m`, grY: (n: number) => `Điểm ${n} – Y (Bắc / cao độ), m`,
     draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
-    print: 'In', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
+    print: 'In', printSet: 'In cả bộ (PDF)', printingSet: (i: number, n: number) => `Đang in tờ ${i}/${n}…`, printSetHint: 'Mỗi tờ một trang A3 có khung tên, theo thứ tự cây bản vẽ', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
     project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
     replace: 'Thay tệp…', replaceHint: 'Tải tệp mới thay tệp cũ – giữ vị trí cảm biến và vẽ thêm', replaced: 'Đã thay tệp bản vẽ – vị trí cảm biến và vẽ thêm giữ nguyên.',
     writeSurvey: 'Ghi vị trí vào hồ sơ tọa độ (người thứ hai duyệt)', writeSurveyNote: 'Vị trí sẽ ghi vào hồ sơ tọa độ ở trạng thái nháp – một quản trị khác duyệt mới có hiệu lực.',
@@ -46,13 +47,13 @@ const T = {
     toMap: '⇄ Map', drawing: 'Drawing', none: 'No drawing yet.', upload: '+ Drawing', name: 'Drawing name', kind: 'Type', plan: 'Plan', section: 'Section',
     crs: 'Coordinate system (plan)', crsNone: 'Unknown – place sensors by drag & drop', unit: 'Drawing unit', unitAuto: 'From drawing', send: 'Upload', sending: 'Converting drawing…',
     file: 'File (.dwg .dxf .png .jpg – export PDF pages to images)', del: 'Delete drawing', confirmDel: 'Delete this drawing?', fit: 'Fit', settings: 'Properties', save: 'Save',
-    layers: 'Layers', measure: 'Measure', measuring: 'Click 2 points to measure (Esc to quit)', dist: 'Distance', az: 'Azimuth', slope: 'Slope',
+    layers: 'Layers', zoomWin: 'Zoom window', zoomHint: 'Drag a rectangle to zoom to that area (Esc to cancel)', snapEnd: 'endpoint', snapInt: 'intersection', snapNear: 'on line', measure: 'Measure', measuring: 'Click 2 points to measure (Esc to quit)', dist: 'Distance', az: 'Azimuth', slope: 'Slope',
     sensors: (n: number) => `${n} sensors on the drawing`, open: 'Open data', loading: 'Loading drawing…',
     place: 'Place sensors', placeHint: 'Drag a sensor from the list onto the drawing; drag a placed sensor to move it. Right-click a sensor to remove it.', unplaced: 'Not placed',
     toSurvey: (c: string) => `Write this position into the survey record of ${c} (the map follows)?`, surveyOk: 'Written to the survey record.', surveyPending: 'Survey record created – awaiting approval by another AITOGY account.',
     georef: 'Georeference', grHint: (n: number) => `Georeference: click point ${n} on the image, then enter its real coordinates.`, grX: (n: number) => `Point ${n} – X (East / chainage), m`, grY: (n: number) => `Point ${n} – Y (North / elevation), m`,
     draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
-    print: 'Print', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
+    print: 'Print', printSet: 'Print whole set (PDF)', printingSet: (i: number, n: number) => `Printing sheet ${i}/${n}…`, printSetHint: 'One A3 page per sheet with a title block, in drawing-tree order', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
     project: 'Project', removed: 'Removed from the drawing.',
     replace: 'Replace file…', replaceHint: 'Upload a new file to replace the old one – sensor positions and markup are kept', replaced: 'Drawing file replaced – sensor positions and markup kept.',
     writeSurvey: 'Write position to the survey record (second-person approval)', writeSurveyNote: 'The position is written to the survey record as a draft – another admin must approve it.',
@@ -108,6 +109,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const [cursor, setCursor] = useState<[number, number] | null>(null)
   const [secLines, setSecLines] = useState<{ drawingId: string; code: string; chainage: string; a: number[]; b: number[]; center: number[] }[]>([])
   const keepView = useRef(false)
+  const loaded = useRef('') // bản vẽ đã tải xong nền + cảm biến (in cả bộ chờ cờ này)
   const [writeSurvey, setWriteSurvey] = useState(false) // DH-3 (7.4 – 33): ghi vị trí vào hồ sơ tọa độ cho CẢ phiên đặt
   const [picked, setPicked] = useState<SPoint | null>(null)
   const [coordDlg, setCoordDlg] = useState<{ x: string; y: string } | null>(null)
@@ -127,7 +129,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const [meta, setMeta] = useState<{ name: string; kind: 'PLAN' | 'SECTION'; crs: string; group: string; code: string; line: string; chainage: string; block: string; view: string; sh: string; sv: string } | null>(null)
   const [lines, setLines] = useState<{ lineId: string; code: string; name: string }[]>([])
   const [crsList, setCrsList] = useState<{ id: string; name: string }[]>([])
-  type Mode = '' | 'measure' | 'place' | 'georef' | 'draw'
+  type Mode = '' | 'measure' | 'place' | 'georef' | 'draw' | 'zoom'
   const [mode, setMode] = useState<Mode>('')
   const [mpts, setMpts] = useState<[number, number][]>([])
   const [gr, setGr] = useState<{ px: number; py: number; x: number; y: number }[]>([])
@@ -194,7 +196,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     const bg = sheet.sourceType === 'IMAGE'
       ? new Promise<void>((res, rej) => { const im = new Image(); im.onload = () => { if (!off) setImg(im); res() }; im.onerror = () => rej(new Error('image')); im.src = url })
       : j<Vec>(url).then(v => { if (!off) { setVec(v); setHidden(new Set()) } })
-    Promise.all([bg, loadSensors()]).then(() => { if (off) return; if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox) }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
+    Promise.all([bg, loadSensors()]).then(() => { if (off) return; loaded.current = sel; if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox) }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
     return () => { off = true }
   }, [project, sel, sheet?.sha256, sheet?.georef?.x1, fit, loadSensors]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -322,12 +324,12 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
 
   const S = (x: number, y: number) => { const c = cv.current!; const v = view.current; return [c.clientWidth / 2 + (x - v.cx) * v.s, c.clientHeight / 2 - (y - v.cy) * v.s] as const }
   const W = (sx: number, sy: number) => { const c = cv.current!; const v = view.current; return [v.cx + (sx - c.clientWidth / 2) / v.s, v.cy - (sy - c.clientHeight / 2) / v.s] as const }
-  const snap = (wx: number, wy: number): [number, number] => {
-    if (!vec || !snapOn) return [wx, wy]
-    const tol = 8 / view.current.s; let best: [number, number] = [wx, wy]; let bd = tol
-    for (const it of vec.items) { if (hidden.has(it.l) || it.k === 'T') continue; for (let i = 0; i < it.p.length; i += 2) { const d = Math.hypot(it.p[i] - wx, it.p[i + 1] - wy); if (d < bd) { bd = d; best = [it.p[i], it.p[i + 1]] } } }
-    return best
-  }
+  // DH-3 (7.4): bắt điểm kiểu CAD – đầu mút → giao điểm → trên nét; chỉ mục lưới (không duyệt toàn bộ nét mỗi lần di chuột)
+  const snapIx = useMemo(() => vec ? taoChiMuc(vec.items, hidden) : null, [vec, hidden])
+  const snapHit = (wx: number, wy: number) => snapIx && snapOn ? batDiem(snapIx, wx, wy, 8 / view.current.s) : null
+  const snap = (wx: number, wy: number): [number, number] => { const h = snapHit(wx, wy); return h ? [h.x, h.y] : [wx, wy] }
+  const [snapMark, setSnapMark] = useState<{ sx: number; sy: number; kind: 'END' | 'INT' | 'NEAR' } | null>(null)
+  const [zoomBox, setZoomBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const hitPoint = (sx: number, sy: number) => pts.find(p => { const [px, py] = S(p.x, p.y); return Math.hypot(px - sx, py - sy) < 9 }) ?? null
 
   // ---- đặt cảm biến
@@ -365,11 +367,14 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     const r = cv.current!.getBoundingClientRect()
+    if (mode === 'zoom') { const sx = e.clientX - r.left, sy = e.clientY - r.top; setZoomBox({ x0: sx, y0: sy, x1: sx, y1: sy }); (e.target as Element).setPointerCapture(e.pointerId); return }
     drag.current = { x: e.clientX, y: e.clientY, moved: false, point: mode === 'place' && admin ? hitPoint(e.clientX - r.left, e.clientY - r.top) : null }
     ;(e.target as Element).setPointerCapture(e.pointerId)
   }
   const onMove = (e: React.PointerEvent) => {
     const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
+    if (mode === 'zoom') { if (zoomBox) setZoomBox({ ...zoomBox, x1: sx, y1: sy }); return }
+    if ((mode === 'measure' || mode === 'draw') && !drag.current) { const [wx, wy] = W(sx, sy); const h = snapHit(wx, wy); setSnapMark(h ? { sx: S(h.x, h.y)[0], sy: S(h.x, h.y)[1], kind: h.kind } : null) }
     const d = drag.current
     if (d) {
       const dx = e.clientX - d.x, dy = e.clientY - d.y
@@ -382,8 +387,14 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     setCursor(W(sx, sy) as [number, number])
   }
   const onUp = async (e: React.PointerEvent) => {
-    const d = drag.current; drag.current = null
     const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
+    if (mode === 'zoom' && zoomBox) { // phóng vùng: khung đủ lớn → vừa khung; bấm một điểm → phóng ×2 tại đó
+      const b = zoomBox; setZoomBox(null)
+      if (Math.abs(b.x1 - b.x0) > 6 && Math.abs(b.y1 - b.y0) > 6) { const [ax, ay] = W(Math.min(b.x0, b.x1), Math.max(b.y0, b.y1)); const [bx, by] = W(Math.max(b.x0, b.x1), Math.min(b.y0, b.y1)); fit([ax, ay, bx, by]) }
+      else { const [wx, wy] = W(sx, sy); view.current = { cx: wx, cy: wy, s: view.current.s * 2 }; redraw() }
+      return
+    }
+    const d = drag.current; drag.current = null
     const [wx, wy] = W(sx, sy)
     if (d?.moved) { if (d.point) await savePlacement(d.point, wx, wy); return }
     if (mode === 'measure') { const p = snap(wx, wy); setMpts(m => m.length >= 2 ? [p] : [...m, p]); return }
@@ -441,7 +452,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const finishStroke = () => { if (pen.p.length >= 4 && pen.k !== 'T') void saveMarks([...marks, { k: pen.k, p: pen.p, c: pen.c }]); else setPen(p => ({ ...p, p: [] })) }
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMode(''); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })) }
+      if (e.key === 'Escape') { setMode(''); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })); setZoomBox(null) }
       if (e.key === 'Enter' && mode === 'draw') finishStroke()
       if ((e.target as HTMLElement)?.closest?.('input, textarea, select')) return
       if (e.key === 'PageUp') { e.preventDefault(); step(-1) }
@@ -517,6 +528,42 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     } catch (e) { setErr((e as Error).message) }
   }
 
+  // ---- DH-3 (7.5): in PDF CẢ BỘ – mở lần lượt từng tờ theo thứ tự cây, vẽ như bản in (nền trắng, nét đen, vừa khung), máy chủ ghép PDF + khung tên
+  const [batch, setBatch] = useState<{ ids: string[]; i: number; pages: { drawingId: string; scale: string; image: string }[]; back: string } | null>(null)
+  const printSet = () => {
+    if (sheets.length === 0) return
+    if (sheets[0].drawingId !== sel) loaded.current = '' // tờ đầu đang mở sẵn thì dùng luôn
+    setErr(null); setBatch({ ids: sheets.map(x => x.drawingId), i: 0, pages: [], back: sel }); setSel(sheets[0].drawingId)
+  }
+  useEffect(() => { if (batch && err) { setSel(batch.back); setBatch(null) } }, [err]) // eslint-disable-line react-hooks/exhaustive-deps -- tờ nào lỗi tải thì dừng, báo lỗi
+  useEffect(() => {
+    if (!batch || busy || sel !== batch.ids[batch.i] || loaded.current !== sel || !sheet) return
+    const dpi = 150, pxPerMm = dpi / 25.4
+    const w = Math.round(400 * pxPerMm), h = Math.round((297 - 20 - 18) * pxPerMm) // A3 ngang: lề 10 mm, khung tên 18 mm (như máy chủ)
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const g = c.getContext('2d')!
+    const b = sheet.bbox
+    const sc = Math.max(1e-6, 0.95 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) // px / m
+    paint(g, w, h, { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: sc }, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true })
+    const n = Math.round(1000 * pxPerMm / sc)
+    const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000].find(x => x >= n * 0.98) ?? n
+    const pages = [...batch.pages, { drawingId: sel, scale: sheet.sourceType === 'IMAGE' ? '' : `≈1:${nice}`, image: c.toDataURL('image/jpeg', 0.88) }]
+    if (batch.i + 1 < batch.ids.length) { loaded.current = ''; setBatch({ ...batch, i: batch.i + 1, pages }); setSel(batch.ids[batch.i + 1]); return }
+    const back = batch.back
+    setBatch(null); setSel(back)
+    void (async () => {
+      try {
+        const res = await fetch(`/api/v1/projects/${project}/drawings/print-pdf`, { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' }, body: JSON.stringify({ paper: 'A3', pages }) })
+        if (!res.ok) { const d = await res.json().catch(() => null); throw new Error(d?.detail ?? `HTTP ${res.status}`) }
+        const blob = await res.blob()
+        const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : 'bo-ban-ve.pdf'
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      } catch (e) { setErr((e as Error).message) }
+    })()
+  }, [batch, busy, sel, tick]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- in theo tỷ lệ
   const doPrint = () => {
     if (!printDlg || !sheet) return
@@ -552,8 +599,8 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     return { d: Math.hypot(dx, dy), az: ((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360, slope: dx !== 0 ? dy / Math.abs(dx) * 100 : null }
   })() : null
   const azTxt = (a: number) => { const d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60); return `${d}°${String(m).padStart(2, '0')}′${String(s).padStart(2, '0')}″` }
-  const toggle = (m: Mode) => { setMode(mode === m ? '' : m); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })) }
-  const hint = mode === 'measure' ? L.measuring : mode === 'place' ? L.placeHint : mode === 'georef' ? L.grHint(gr.length + 1) : mode === 'draw' ? L.drawHint : null
+  const toggle = (m: Mode) => { setMode(mode === m ? '' : m); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })); setZoomBox(null); setSnapMark(null) }
+  const hint = mode === 'zoom' ? L.zoomHint : mode === 'measure' ? L.measuring : mode === 'place' ? L.placeHint : mode === 'georef' ? L.grHint(gr.length + 1) : mode === 'draw' ? L.drawHint : null
 
   return <div className="dv">
     <div className="dv-bar">
@@ -563,8 +610,10 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       <button type="button" className="small" title={L.next} aria-label={L.next} disabled={!sheet} onClick={() => step(1)}><Icon name="ChevronRight" size={14} /></button>
       <button type="button" className={'small' + (snapOn ? ' primary' : '')} onClick={() => setSnapOn(v => !v)}>{L.snap}</button>
       <button type="button" className="small" onClick={() => sheet && fit(sheet.bbox)} disabled={!sheet}>⤢ {L.fit}</button>
+      <button type="button" className={'small' + (mode === 'zoom' ? ' primary' : '')} onClick={() => toggle('zoom')} disabled={!sheet} title={L.zoomHint}>⬚ {L.zoomWin}</button>
       <button type="button" className={'small' + (mode === 'measure' ? ' primary' : '')} onClick={() => toggle('measure')} disabled={!sheet}>📏 {L.measure}</button>
       <button type="button" className="small" onClick={() => setPrintDlg({ scale: 500, paper: 'A3' })} disabled={!sheet}>🖨 {L.print}</button>
+      <button type="button" className="small" onClick={printSet} disabled={sheets.length === 0 || !!batch} title={L.printSetHint}>{batch ? L.printingSet(batch.i + 1, batch.ids.length) : '🖨 ' + L.printSet}</button>
       {admin && <>
         <button type="button" className={'small' + (mode === 'place' ? ' primary' : '')} onClick={() => toggle('place')} disabled={!sheet}>📍 {L.place}</button>
         <button type="button" className={'small' + (mode === 'draw' ? ' primary' : '')} onClick={() => toggle('draw')} disabled={!sheet}>✏ {L.draw}</button>
@@ -612,7 +661,10 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     <div className="dv-main">
       <canvas ref={cv} className={'dv-canvas' + (mode ? ' measuring' : hover ? ' hovering' : '')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => void onUp(e)}
         onWheel={onWheel} onContextMenu={onContext} onDoubleClick={() => mode === 'draw' && finishStroke()} onDragOver={e => mode === 'place' && e.preventDefault()} onDrop={onDrop}
-        title={hover ? `${hover.code} – ${hover.name}${mode ? '' : ` · ${L.open}`}` : undefined} />
+        title={hover ? `${hover.code} – ${hover.name}${mode ? '' : ` · ${L.open}`}` : undefined} onPointerLeave={() => setSnapMark(null)} />
+      {zoomBox && <div className="dv-zoombox" style={{ left: Math.min(zoomBox.x0, zoomBox.x1), top: Math.min(zoomBox.y0, zoomBox.y1), width: Math.abs(zoomBox.x1 - zoomBox.x0), height: Math.abs(zoomBox.y1 - zoomBox.y0) }} />}
+      {snapMark && (mode === 'measure' || mode === 'draw') && <div className={'dv-snap ' + snapMark.kind.toLowerCase()} style={{ left: snapMark.sx, top: snapMark.sy }}
+        title={snapMark.kind === 'END' ? L.snapEnd : snapMark.kind === 'INT' ? L.snapInt : L.snapNear} />}
       <div className="dv-layers">
         {mode === 'place' && admin && <>
           <label className="check small"><input type="checkbox" checked={writeSurvey} disabled={!sheet?.crsId || sheet.kind !== 'PLAN'} onChange={e => setWriteSurvey(e.target.checked)} /> {L.writeSurvey}</label>

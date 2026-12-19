@@ -14,6 +14,7 @@ import { TimezoneSelect } from '../muiGio'
 import { Icon } from '../icons'
 import { notify } from '../actions'
 import { cycleText } from './cycle'
+import { coVanDe, kiemTraXemXet, type QuyetDinh } from '../xemxet'
 import { useLive } from '../live'
 
 const DataChart = lazy(() => import('../DataChart').then(m => ({ default: m.DataChart })))
@@ -26,7 +27,8 @@ const PAGE = 200
 const CHART_POINTS = 2000
 /** Đại lượng "Mực nước hồ" theo bảng thuật ngữ – cảm biến này của dự án được gắn vào trục phải của mọi biểu đồ. */
 const RESERVOIR_TERM = 'RESERVOIR_WATER_LEVEL'
-const QUALITY: Record<string, MsgRef> = { VALID: msg('Hợp lệ'), SUSPECT: msg('Nghi vấn'), INVALID: msg('Không hợp lệ'), OTHER: msg('Khác') }
+const QUALITY: Record<string, MsgRef> = { VALID: msg('Hợp lệ'), SUSPECT: msg('Nghi vấn'), INVALID: msg('Không hợp lệ'), REJECTED: msg('Đã loại'), OTHER: msg('Khác') }
+const REVIEW: Record<string, MsgRef> = { ACCEPTED: msg('Đã chấp nhận'), REJECTED: msg('Đã loại'), NOTE: msg('Có ghi chú') }
 const STATUS: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Bình thường')], TRE: ['warn', msg('Trễ số liệu')], CHUA_CO_SO_LIEU: ['', msg('Chưa có số liệu')], CHUA_NOI: ['', msg('Chưa nối thiết bị')],
 }
@@ -102,20 +104,19 @@ export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const p = projects?.find(x => x.projectId === project)
 
-  if (tab === 'bao-cao') return <ReportsPage /> // quay lại: nút "← Dữ liệu" chung trên thanh trên cùng
+  if (tab === 'bao-cao') return <ReportsPage admin={me.role === 'AITOGY_ADMIN'} /> // quay lại: nút "← Dữ liệu" chung trên thanh trên cùng
   if (projects?.length === 0) return <section className="card"><p className="muted">{tx('Chưa có dự án')}</p></section>
   return (
     <>
       <ErrorBox error={error} />
-      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} admin={admin} go={go} want={!nav?.p || nav.p === p.projectId ? nav : null}
-        setProject={id => { setProject(id); navPush(routeOf('du-lieu', { p: id })) }} />}
+      {p && <Workspace key={p.projectId} project={p} projects={projects ?? []} admin={admin} go={go} want={!nav?.p || nav.p === p.projectId ? nav : null} />}
     </>
   )
 }
 
 const asView = (v: string | null | undefined): View => VIEWS.some(([k]) => k === v) ? v as View : 'bieu-do'
 
-function Workspace({ project, projects, setProject, admin, go, want }: { project: Project; projects: Project[]; setProject: (p: string) => void; admin: boolean
+function Workspace({ project, projects, admin, go, want }: { project: Project; projects: Project[]; admin: boolean
   go: (r: string) => void; want: NavParams | null }) {
   const wantRef = useRef(want) // chỉ áp dụng lần tải đầu
   const tz = project.timezone
@@ -300,9 +301,9 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       <div className="dh-top3">
         <section className="card dh-box">
           <h3 className="dh-boxh">{tx('Chọn dự án')}</h3>
-          {projects.length > 1 ? <select className="dh-project" value={project.projectId} onChange={e => setProject(e.target.value)} aria-label={tx('Dự án')}>
-            {projects.map(x => <option key={x.projectId} value={x.projectId}>{alarmP.has(x.projectId) ? `⚠ (${alarmP.get(x.projectId)}) ` : ''}{x.code} · {x.name}</option>)}</select>
-            : <b className="dh-projname">{project.code} · {project.name}</b>}
+          {/* GD-3 (hồ sơ v3 – khung 01): đổi dự án ở ô chọn trên thanh trên cùng (dùng chung mọi trang); ô này chỉ hiện dự án đang xem */}
+          <b className="dh-projname">{alarmP.has(project.projectId) ? `⚠ (${alarmP.get(project.projectId)}) ` : ''}{project.code} · {project.name}</b>
+          {projects.length > 1 && <div className="muted small">{tx('Đổi dự án ở ô «Dự án» trên thanh trên cùng.')}</div>}
         </section>
         <section className="card dh-box dh-box-now">
           <h3 className="dh-boxh">{primary ? tx('Giá trị hiện tại · {a}', { a: typeName(primary) }) : tx('Giá trị hiện tại của cảm biến được chọn')}</h3>
@@ -385,7 +386,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                   meta={id => { const m = full.find(x => x.measurementId === id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}
                   settings={chartSet} fileName={`${project.code}-${sel.map(label).join('-')}`.slice(0, 80)} />
               </>}
-              {shownView === 'bang' && <TableList key={JSON.stringify(args) + allRaw} {...args} all={allRaw} setAll={setAllRaw} />}
+              {shownView === 'bang' && <TableList key={JSON.stringify(args) + allRaw} {...args} all={allRaw} setAll={setAllRaw} admin={admin} />}
               {shownView === 'xu-the' && primary && <>
                 <p className="alert info small">{tx('Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.')}</p>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
@@ -556,8 +557,10 @@ function ChartView({ project, ids, from, to, res, tz, extras, reservoir, meta, s
 }
 
 // ======================================================================= Bảng – mới nhất ở trên, cuộn tự tải tiếp
-function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & { all: boolean; setAll: (v: boolean) => void }) {
+function TableList({ project, ids, from, to, res, tz, all, setAll, admin }: ViewArgs & { all: boolean; setAll: (v: boolean) => void; admin: boolean }) {
   const [cols, setCols] = useState<SeriesColumn[]>([])
+  const [onlyIssues, setOnlyIssues] = useState(false) // 3.2: «chỉ dòng có vấn đề»
+  const [rv, setRv] = useState<{ t: string; i: number } | null>(null) // 3.2: ô đang xem xét
   const [rows, setRows] = useState<SeriesPage['rows']>([])
   const [next, setNext] = useState<string | null | undefined>(undefined) // undefined = chưa tải trang đầu; null = hết
   const [busy, setBusy] = useState(false)
@@ -584,10 +587,23 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
 
   const mark = cols.find(c => c.atMarkSeconds)?.atMarkSeconds
   const raw = res === 'RAW'
+  const shown = onlyIssues ? rows.filter(r => coVanDe(r.cells)) : rows
+  // sau khi lưu: đọc lại đúng dòng đó từ máy chủ (chất lượng sau xem xét do máy chủ tính)
+  const refreshRow = async (t: string) => {
+    try {
+      const p = await api.dataSeries(project, ids, from, to, res, new Date(new Date(t).getTime() + 1).toISOString(), 1, all)
+      const fresh = p.rows.find(x => x.t === t)
+      if (fresh) setRows(rs => rs.map(r => r.t === t ? fresh : r))
+    } catch (e) { setError(e) }
+  }
+  const rvCell = rv ? rows.find(r => r.t === rv.t)?.cells[rv.i] ?? null : null
   return <>
     <div className="toolbar"><span className="muted small grow">{tx('Mới nhất ở trên – cuộn xuống để xem tiếp. Đã tải {a} dòng.', { a: rows.length })}
       {mark ? ' ' + tx('Giá trị tại mốc: mỗi mốc {a} một số đo gần mốc nhất.', { a: cycleText(mark) }) : ''}</span>
-      {raw && (mark || all) && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {tx('Hiện cả số đo gốc')}</label>}</div>
+      {raw && (mark || all) && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {tx('Hiện cả số đo gốc')}</label>}
+      {raw && <label className="inline" style={{ margin: 0 }}><input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)} /> {tx('Chỉ dòng có vấn đề')}</label>}</div>
+    {rv && rvCell && <ReviewDialog project={project} col={cols[rv.i]} t={rv.t} tz={tz} cell={rvCell} onClose={() => setRv(null)}
+      onDone={() => { const t = rv.t; setRv(null); void refreshRow(t) }} />}
     <ErrorBox error={error} />
     <div className="scroll table-scroll dh-table" ref={box}>
       <table className="grid small sticky-head">
@@ -597,11 +613,14 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
             ? <Frag key={c.measurementId}><th className="right">{tx('Giá trị ({a})', { a: c.unit })}</th><th className="right">{tx('Số đo Hz')}</th><th className="right">{tx('Nhiệt độ (°C)')}</th><th>{tx('Ghi chú')}</th></Frag>
             : <Frag key={c.measurementId}><th className="right">{tx('TB ({a})', { a: c.unit })}</th><th className="right">{tx('Nhỏ nhất')}</th><th className="right">{tx('Lớn nhất')}</th><th className="right">{tx('Số mẫu')}</th><th>{tx('Ghi chú')}</th></Frag>)}</tr>
         </thead>
-        <tbody>{rows.map(r => <tr key={r.t}>
+        <tbody>{shown.map(r => <tr key={r.t} className={r.cells.some(c => c?.quality === 'REJECTED') ? 'row-rejected' : undefined}>
           <td className="mono nowrap">{fmtT(r.t, tz, res)}</td>
           {r.cells.map((x, i) => raw
             ? <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{num(inputOf(x, isHz), 'Hz')}</td><td className="mono right">{num(inputOf(x, isTemp), '°C')}</td>
-                <td>{noteOf(x) && <span className={'tag ' + (x?.quality === 'SUSPECT' ? 'warn' : 'off')}>{noteOf(x)}</span>}</td></Frag>
+                <td className="nowrap">{noteOf(x) && <span className={'tag ' + (x?.quality === 'SUSPECT' ? 'warn' : 'off')}>{noteOf(x)}</span>}
+                  {x?.review && x.review !== 'REJECTED' && <span className={'tag ' + (x.review === 'ACCEPTED' ? 'ok' : '')} title={x.reviewNote ?? ''}>{tx(REVIEW[x.review] ?? REVIEW.NOTE)}</span>}
+                  {x?.reviewNote && <span className="muted small" title={x.reviewNote}> {x.reviewNote.length > 40 ? x.reviewNote.slice(0, 40) + '…' : x.reviewNote}</span>}
+                  {admin && x && x.avg != null && <button className="small link" title={tx('Xem xét số đo này')} onClick={() => setRv({ t: r.t, i })}><Icon name="ClipboardPenLine" size={14} /></button>}</td></Frag>
             : <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.min, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.max, cols[i]?.unit) : ''}</td>
                 <td className="mono right">{x ? x.n : ''}</td><td>{x && x.bad > 0 && <span className="tag warn">{tx('{a} không hợp lệ', { a: x.bad })}</span>}</td></Frag>)}
         </tr>)}</tbody>
@@ -612,3 +631,38 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
 }
 
 function Frag({ children }: { children: React.ReactNode }) { return <>{children}</> }
+
+/** GD-5 (3.2) «Xem xét từng số»: Chấp nhận / Loại (bắt buộc lý do) / Ghi chú. Số gốc giữ nguyên; mọi thay đổi ghi nhật ký. */
+function ReviewDialog({ project, col, t, tz, cell, onClose, onDone }: { project: string; col: SeriesColumn; t: string; tz: string; cell: SeriesCell
+  onClose: () => void; onDone: () => void }) {
+  const [d, setD] = useState<QuyetDinh>((cell.review as QuyetDinh) ?? (cell.quality === 'SUSPECT' ? 'ACCEPTED' : 'NOTE'))
+  const [note, setNote] = useState(cell.reviewNote ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const problem = kiemTraXemXet(d, note)
+  const save = async () => {
+    setBusy(true); setError(null)
+    try { await api.reviewReading(project, { measurementId: col.measurementId, measuredAt: t, decision: d, note: note.trim() || null }); notify(tx('Đã lưu xem xét – số gốc giữ nguyên.')); onDone() }
+    catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  const clear = async () => {
+    setBusy(true); setError(null)
+    try { await api.clearReadingReview(project, col.measurementId, t); notify(tx('Đã bỏ quyết định xem xét.')); onDone() }
+    catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  return <Modal title={tx('Xem xét số đo – {a}', { a: col.label })} onClose={onClose} footer={<>
+    <span className="foot-note">{problem && <span className="err-text">{problem}</span>}</span>
+    <div className="actions">{cell.review && <button type="button" disabled={busy} onClick={() => void clear()}>{tx('Bỏ quyết định')}</button>}
+      <button type="button" onClick={onClose}>{tx('Hủy')}</button>
+      <button type="button" className="primary" disabled={busy || !!problem} onClick={() => void save()}><Icon name="Save" />{tx('Lưu')}</button></div></>}>
+    <div className="modal-form">
+      <p><span className="mono">{fmtT(t, tz)}</span> · <b className="mono">{num(cell.avg, col.unit)}</b> {col.unit} · {tx(QUALITY[cell.quality ?? 'VALID'] ?? QUALITY.OTHER)}</p>
+      <div className="seg">{(['ACCEPTED', 'REJECTED', 'NOTE'] as const).map(k => <label key={k} className="check"><input type="radio" name="rv" checked={d === k} onChange={() => setD(k)} />
+        {' '}{k === 'ACCEPTED' ? tx('Chấp nhận') : k === 'REJECTED' ? tx('Loại') : tx('Chỉ ghi chú')}</label>)}</div>
+      <p className="muted small">{d === 'REJECTED' ? tx('Số bị loại không vẽ, không vào thống kê và mặc định không xuất; số gốc vẫn lưu nguyên.')
+        : d === 'ACCEPTED' ? tx('Số nghi vấn được chấp nhận sẽ tính như số hợp lệ.') : tx('Chỉ lưu ghi chú, không đổi chất lượng.')}</p>
+      <label>{d === 'REJECTED' ? tx('Lý do (bắt buộc)') : tx('Ghi chú')}<textarea rows={3} maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></label>
+      <ErrorBox error={error} />
+    </div>
+  </Modal>
+}

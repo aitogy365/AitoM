@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using AitoGSM.Api.Access;
 using AitoGSM.Domain.Access;
+using AitoGSM.Domain.DataReview;
 using AitoGSM.Infrastructure.Access;
 using AitoGSM.Infrastructure.BaoCao;
 using AitoGSM.Api.KyThuat;
@@ -13,7 +14,11 @@ namespace AitoGSM.Api.Data;
 
 /// <summary>AtMarkSeconds: chu kỳ đo khi cột số đo gốc đang lọc "giá trị tại mốc" (null = mọi số đo).</summary>
 public sealed record SeriesColumn(Guid MeasurementId, string Label, string Unit, bool Engineering, int? AtMarkSeconds = null);
-public sealed record SeriesCell(double? Avg, double? Min, double? Max, int N, int Bad, string? Quality, IReadOnlyList<RawInputDto>? Inputs);
+public sealed record SeriesCell(double? Avg, double? Min, double? Max, int N, int Bad, string? Quality, IReadOnlyList<RawInputDto>? Inputs,
+    string? Review = null, string? ReviewNote = null);
+/// <summary>GD-5 (3.2) «Xem xét từng số» – Chấp nhận / Loại / Ghi chú một lần đo.</summary>
+public sealed record ReadingReviewRequest(Guid MeasurementId, DateTimeOffset MeasuredAt, string Decision, string? Note);
+public sealed record ReadingReviewDto(Guid MeasurementId, DateTimeOffset MeasuredAt, string Decision, string? Note, Guid ReviewedBy, string? ReviewedByName, DateTimeOffset ReviewedAt);
 public sealed record SeriesRowDto(DateTimeOffset T, IReadOnlyList<SeriesCell?> Cells);
 public sealed record SeriesPageDto(string Timezone, string Resolution, IReadOnlyList<SeriesColumn> Columns, IReadOnlyList<SeriesRowDto> Rows, DateTimeOffset? NextBefore);
 public sealed record SeriesSummaryDto(Guid MeasurementId, string Label, string Unit, bool Engineering, int N, int Bad, double? Min, double? Max, double? Avg,
@@ -45,9 +50,11 @@ public static class SeriesEndpoints
             try
             {
                 var pages = new List<(SeriesColumn Col, List<SeriesRow> Rows, bool More)>();
+                var reviews = await LoadReviewsAsync(db, projectId, ctx!.Columns.Select(c => c.MeasurementId).ToList(), from, to, ct);
                 foreach (var c in ctx!.Columns)
                 {
-                    var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, b, n + 1, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId));
+                    var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, b, n + 1, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId),
+                        Overlay(reviews, c.MeasurementId));
                     pages.Add((c, rows.Take(n).ToList(), rows.Count > n));
                 }
                 // nhiều cột: chỉ trả các mốc mà MỌI cột đều đã đủ (≥ mốc cuối của cột còn dữ liệu cũ hơn) → cuộn tiếp không hở/không trùng
@@ -66,7 +73,8 @@ public static class SeriesEndpoints
                     if (x is null) return null;
                     IReadOnlyList<RawInputDto>? inputs = x.InputIds is { Length: > 0 } ii
                         ? ii.Where(raw.ContainsKey).Select(i => new RawInputDto(raw[i].RawNumber, raw[i].SourceUnit)).OrderBy(i => i.Unit is "°C" ? 1 : 0).ToList() : null;
-                    return new SeriesCell(x.Avg, x.Min, x.Max, x.N, x.Bad, x.Quality, inputs);
+                    var rv = r == DataSeriesQueries.Raw ? reviews.GetValueOrDefault((p.Col.MeasurementId, Utc(x.T))) : null;
+                    return new SeriesCell(x.Avg, x.Min, x.Max, x.N, x.Bad, x.Quality, inputs, rv?.Decision, rv?.Note);
                 }).ToList())).ToList();
                 http.Response.Headers.CacheControl = "no-store";
                 return Results.Ok(new SeriesPageDto(ctx.Timezone, r, ctx.Columns, outRows, cutoff is { } cc ? Utc(cc) : null));
@@ -97,13 +105,14 @@ public static class SeriesEndpoints
             var total = 0; var truncated = false;
             try
             {
+                var reviews = await LoadReviewsAsync(db, projectId, ctx!.Columns.Select(c => c.MeasurementId).ToList(), from, to, ct);
                 foreach (var c in ctx!.Columns)
                 {
                     var rows = new List<SeriesRow>();
                     var before = to;
                     while (rows.Count < ExportMaxRows)
                     {
-                        var page = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, before, 5001, ct);
+                        var page = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, before, 5001, ct, review: Overlay(reviews, c.MeasurementId));
                         rows.AddRange(page.Take(5000));
                         if (page.Count <= 5000) break;
                         before = new DateTimeOffset(DateTime.SpecifyKind(page[4999].T, DateTimeKind.Utc));
@@ -173,9 +182,10 @@ public static class SeriesEndpoints
             try
             {
                 var list = new List<SeriesSummaryDto>();
+                var reviews = await LoadReviewsAsync(db, projectId, ctx!.Columns.Select(c => c.MeasurementId).ToList(), from, to, ct);
                 foreach (var c in ctx!.Columns)
                 {
-                    var s = await q.SummaryAsync(projectId, c.MeasurementId, c.Engineering, from, to, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId));
+                    var s = await q.SummaryAsync(projectId, c.MeasurementId, c.Engineering, from, to, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId), Overlay(reviews, c.MeasurementId));
                     list.Add(new(c.MeasurementId, c.Label, c.Unit, c.Engineering, s.N, s.Bad, s.Min, s.Max, s.Avg, s.First,
                         s.FirstAt is { } fa ? Utc(fa) : null, s.Last, s.LastAt is { } la ? Utc(la) : null));
                 }
@@ -222,4 +232,76 @@ public static class SeriesEndpoints
     }
 
     private static DateTimeOffset Utc(DateTime t) => new(DateTime.SpecifyKind(t, DateTimeKind.Utc));
+
+    /// <summary>Quyết định xem xét trong khoảng, khóa (cảm biến, mốc UTC).</summary>
+    private static async Task<Dictionary<(Guid, DateTimeOffset), ReadingReview>> LoadReviewsAsync(AitoDbContext db, Guid projectId, List<Guid> ids,
+        DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
+        (await db.ReadingReviews.AsNoTracking()
+            .Where(x => x.ProjectId == projectId && ids.Contains(x.MeasurementId) && x.MeasuredAt >= from && x.MeasuredAt < to).ToListAsync(ct))
+        .ToDictionary(x => (x.MeasurementId, x.MeasuredAt.ToUniversalTime()));
+
+    private static ReviewOverlay Overlay(Dictionary<(Guid, DateTimeOffset), ReadingReview> all, Guid id)
+    {
+        var mine = all.Values.Where(x => x.MeasurementId == id).ToList();
+        return mine.Count == 0 ? ReviewOverlay.None : new(
+            mine.Where(x => x.Decision == ReadingReviewRules.Rejected).Select(x => x.MeasuredAt).ToList(),
+            mine.Where(x => x.Decision == ReadingReviewRules.Accepted).Select(x => x.MeasuredAt).ToList());
+    }
+
+    /// <summary>GD-5 (3.2) «Xem xét từng số»: đọc (mọi người xem được dự án) · ghi / bỏ (AITOGY). Số gốc giữ nguyên (C1); mỗi thay đổi ghi nhật ký «data.review».</summary>
+    public static IEndpointRouteBuilder MapReadingReviewEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/v1").RequireAuthorization();
+
+        g.MapGet("/projects/{projectId:guid}/data/reviews", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
+            AitoDbContext db, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            var list = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => Guid.TryParse(s, out var x) ? x : Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
+            var rows = await db.ReadingReviews.AsNoTracking()
+                .Where(v => v.ProjectId == projectId && list.Contains(v.MeasurementId) && v.MeasuredAt >= from && v.MeasuredAt < to)
+                .OrderByDescending(v => v.MeasuredAt).Take(5000)
+                .Select(v => new ReadingReviewDto(v.MeasurementId, v.MeasuredAt, v.Decision, v.Note, v.ReviewedBy, null, v.ReviewedAt)).ToListAsync(ct);
+            return Results.Ok(rows);
+        });
+
+        g.MapPut("/projects/{projectId:guid}/data/reviews", async (HttpContext http, Guid projectId, ReadingReviewRequest r, AitoDbContext db, AccessService svc,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            if (!scope.Has(projectId, Capabilities.ConfigWrite)) return ApiProblem.Forbidden(http);
+            var decision = (r.Decision ?? "").Trim().ToUpperInvariant();
+            var note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim();
+            if (ReadingReviewRules.Validate(decision, note) is { } err) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", err);
+            if (!await db.Measurements.AnyAsync(m => m.MeasurementId == r.MeasurementId && m.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
+            var at = r.MeasuredAt.ToUniversalTime();
+            var now = clock.GetUtcNow();
+            var v = await db.ReadingReviews.SingleOrDefaultAsync(x => x.MeasurementId == r.MeasurementId && x.MeasuredAt == at, ct);
+            var before = v is null ? null : new { v.Decision, v.Note };
+            if (v is null) db.ReadingReviews.Add(v = new ReadingReview { ReviewId = Guid.CreateVersion7(), ProjectId = projectId, MeasurementId = r.MeasurementId, MeasuredAt = at, Decision = decision });
+            v.Decision = decision; v.Note = note; v.ReviewedBy = scope.AccountId; v.ReviewedAt = now;
+            svc.Audit(scope.AccountId.ToString(), "data.review", "measurement", r.MeasurementId, projectId, new { measuredAt = at, decision, note, before }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new ReadingReviewDto(v.MeasurementId, v.MeasuredAt, v.Decision, v.Note, v.ReviewedBy, null, v.ReviewedAt));
+        });
+
+        g.MapDelete("/projects/{projectId:guid}/data/reviews", async (HttpContext http, Guid projectId, Guid measurementId, DateTimeOffset measuredAt,
+            AitoDbContext db, AccessService svc, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            if (!scope.Has(projectId, Capabilities.ConfigWrite)) return ApiProblem.Forbidden(http);
+            var at = measuredAt.ToUniversalTime();
+            var v = await db.ReadingReviews.SingleOrDefaultAsync(x => x.ProjectId == projectId && x.MeasurementId == measurementId && x.MeasuredAt == at, ct);
+            if (v is null) return ApiProblem.NotFound(http);
+            db.ReadingReviews.Remove(v);
+            svc.Audit(scope.AccountId.ToString(), "data.review_clear", "measurement", measurementId, projectId, new { measuredAt = at, v.Decision, v.Note }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+        return app;
+    }
 }

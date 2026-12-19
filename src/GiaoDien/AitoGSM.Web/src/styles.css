@@ -1686,3 +1686,13 @@ tr.ms-odd td { background: var(--warn-soft); }
 
 /* Thư viện ký hiệu TCVN 8215 */
 .ky-hieu { color: var(--text); vertical-align: middle; } .ky-hieu-bang td { vertical-align: middle; }
+
+/* GD-5 (3.2) Xem xét từng số */
+.dh-table tr.row-rejected td { color: var(--muted); text-decoration: line-through; } .dh-table tr.row-rejected td:last-child { text-decoration: none; }
+
+/* DH-3 (7.4) phóng vùng + dấu bắt điểm kiểu CAD: □ đầu mút · ✕ giao điểm · ⊥ trên nét */
+.dv-main { position: relative; }
+.dv-zoombox { position: absolute; border: 1px dashed var(--accent, #1667D9); background: rgba(22, 103, 217, .08); pointer-events: none; }
+.dv-snap { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; border: 2px solid #14C4B4; box-sizing: border-box; }
+.dv-snap.int { border: 0; background: linear-gradient(45deg, transparent 43%, #14C4B4 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #14C4B4 43% 57%, transparent 57%); }
+.dv-snap.near { border: 0; border-bottom: 2px solid #14C4B4; border-left: 2px solid #14C4B4; }

@@ -1,3 +1,4 @@
+using AitoGSM.Domain.Access;
 using AitoGSM.Domain.Engineering;
 using AitoGSM.Contracts.Devices;
 using System.Text.Json;
@@ -57,6 +58,10 @@ public sealed record PlanSensor(Guid? PointId, string Name, string? Serial, stri
 public sealed record PlanDatalogger(Guid? DataloggerId, string ProfileCode, string Serial, PlanConnection? Connection, List<PlanSensor> Sensors);
 
 public sealed record ProjectPlan(PlanProject Project, PlanTransfer? Transfer, List<PlanGateway>? Gateways, List<PlanDatalogger>? Dataloggers);
+/// <summary>GD-4 (5.2): bản thiết lập chờ duyệt (danh sách).</summary>
+public sealed record SetupChangeDto(Guid ChangeId, string Summary, string Status, Guid CreatedBy, string? CreatedByName, DateTimeOffset CreatedAt,
+    Guid? DecidedBy, string? DecidedByName, DateTimeOffset? DecidedAt, string? RejectReason, bool CanApprove);
+public sealed record SetupReason(string? Reason);
 
 public static class ProjectPlanEndpoints
 {
@@ -100,7 +105,19 @@ public static class ProjectPlanEndpoints
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
             if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
-            var actor = scope.AccountId.ToString();
+            // GD-4 (5.2): đang có bản chờ duyệt → không cho lưu thẳng (bản duyệt sau sẽ ghi đè thay đổi này)
+            if (plan.Project.ProjectId is { } pid && await db.SetupChanges.AnyAsync(x => x.ProjectId == pid && x.Status == ApprovalFlow.Pending, ct))
+                return ApiProblem.Of(http, 409, "SETUP_PENDING", "Dự án đang có bản thiết lập chờ duyệt – duyệt hoặc trả lại bản đó trước.");
+            return await ApplyPlanAsync(http, plan, scope.AccountId.ToString(), db, svc, access, transfer, mqtt, secret, clock, ct);
+        });
+        MapSetupApproval(g);
+        return app;
+    }
+
+    /// <summary>Áp một bản thiết lập (một giao dịch), cấp tài khoản MQTT gateway mới, tính lại kết quả kỹ thuật khi hệ số đổi.</summary>
+    private static async Task<IResult> ApplyPlanAsync(HttpContext http, ProjectPlan plan, string actor, AitoDbContext db, SensorSetupService svc, AccessService access,
+        TransferService transfer, IGatewayMqtt mqtt, MqttSecret secret, TimeProvider clock, CancellationToken ct)
+    {
             try
             {
                 var (projectId, provision, recalc) = await SaveAsync(plan, db, svc, access, transfer, clock, actor, http.TraceIdentifier, ct, secret);
@@ -114,8 +131,117 @@ public static class ProjectPlanEndpoints
             }
             catch (SetupValidationException ex) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa lưu được – kiểm tra các mục được báo.", ex.Errors); }
             catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho chuỗi thời gian chưa sẵn sàng – thử lại sau."); }
+    }
+
+    /// <summary>
+    /// GD-4 (hồ sơ giao diện v3 – 5.2): «Lưu và gửi duyệt» – bản thiết lập của dự án ĐÃ CÓ nằm ở «Chờ duyệt», chưa áp; quản trị khác người lập Duyệt (áp đúng bản đã gửi)
+    /// hoặc Trả lại (bắt buộc lý do). Mỗi dự án tối đa một bản chờ duyệt. Dự án mới vẫn tạo trực tiếp.
+    /// </summary>
+    private static void MapSetupApproval(RouteGroupBuilder g)
+    {
+        g.MapPost("/project-plan/submit", async (HttpContext http, ProjectPlan plan, AitoDbContext db, AccessService access, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (plan.Project.ProjectId is not { } pid) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Dự án mới: bấm Lưu để tạo; gửi duyệt dùng cho thay đổi thiết lập của dự án đã có.");
+            if (!await db.Projects.AnyAsync(p => p.ProjectId == pid, ct)) return ApiProblem.NotFound(http);
+            if (await db.SetupChanges.AnyAsync(x => x.ProjectId == pid && x.Status == ApprovalFlow.Pending, ct))
+                return ApiProblem.Of(http, 409, "SETUP_PENDING", "Dự án đang có bản thiết lập chờ duyệt.");
+            var loggers = plan.Dataloggers ?? [];
+            var summary = $"{loggers.Count} datalogger · {loggers.Sum(d => d.Sensors?.Count ?? 0)} cảm biến · {plan.Gateways?.Count ?? 0} gateway";
+            var c = new SetupChange
+            {
+                ChangeId = Guid.CreateVersion7(), ProjectId = pid, PlanJson = JsonSerializer.Serialize(plan, JsonSerializerOptions.Web), Summary = summary,
+                Status = ApprovalFlow.Pending, CreatedBy = scope.AccountId, CreatedAt = clock.GetUtcNow(),
+            };
+            db.SetupChanges.Add(c);
+            access.Audit(scope.AccountId.ToString(), "setup.submit", "setup_change", c.ChangeId, pid, new { summary }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/setup-changes/{c.ChangeId}", new { c.ChangeId });
         });
-        return app;
+
+        g.MapGet("/projects/{projectId:guid}/setup/changes", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
+            var rows = await (from x in db.SetupChanges.AsNoTracking()
+                              join c in db.Accounts.AsNoTracking() on x.CreatedBy equals c.AccountId into cj
+                              from c in cj.DefaultIfEmpty()
+                              join a in db.Accounts.AsNoTracking() on x.DecidedBy equals a.AccountId into aj
+                              from a in aj.DefaultIfEmpty()
+                              where x.ProjectId == projectId
+                              orderby x.CreatedAt descending
+                              select new { x, Creator = c == null ? null : c.DisplayName, Decider = a == null ? null : a.DisplayName }).Take(50).ToListAsync(ct);
+            return Results.Ok(rows.Select(r => new SetupChangeDto(r.x.ChangeId, r.x.Summary, r.x.Status, r.x.CreatedBy, r.Creator, r.x.CreatedAt, r.x.DecidedBy, r.Decider,
+                r.x.DecidedAt, r.x.RejectReason, r.x.Status == ApprovalFlow.Pending && !TwoPersonRule.Blocks(r.x.CreatedBy.ToString(), scope.AccountId.ToString(), admins))));
+        });
+
+        g.MapPost("/setup-changes/{id:guid}/approve", async (HttpContext http, Guid id, AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer,
+            IGatewayMqtt mqtt, MqttSecret secret, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var c = await db.SetupChanges.SingleOrDefaultAsync(x => x.ChangeId == id, ct);
+            if (c is null) return ApiProblem.NotFound(http);
+            if (ApprovalFlow.Next(c.Status, ApprovalFlow.Approve) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ duyệt được bản đang chờ duyệt.");
+            var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
+            if (TwoPersonRule.Blocks(c.CreatedBy.ToString(), scope.AccountId.ToString(), admins))
+                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người lập.");
+            var plan = JsonSerializer.Deserialize<ProjectPlan>(c.PlanJson, JsonSerializerOptions.Web)!;
+            var result = await ApplyPlanAsync(http, plan, c.CreatedBy.ToString(), db, svc, access, transfer, mqtt, secret, clock, ct);
+            if (result is not IStatusCodeHttpResult { StatusCode: 200 }) return result; // không áp được → vẫn chờ duyệt, báo lỗi để người lập sửa và gửi lại
+            db.ChangeTracker.Clear();
+            var fresh = await db.SetupChanges.SingleAsync(x => x.ChangeId == id, ct);
+            fresh.Status = next; fresh.DecidedBy = scope.AccountId; fresh.DecidedAt = clock.GetUtcNow();
+            access.Audit(scope.AccountId.ToString(), "setup.approve", "setup_change", id, fresh.ProjectId, new { selfApproved = fresh.CreatedBy == scope.AccountId }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return result;
+        });
+
+        g.MapPost("/setup-changes/{id:guid}/reject", async (HttpContext http, Guid id, SetupReason b, AitoDbContext db, AccessService access, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var c = await db.SetupChanges.SingleOrDefaultAsync(x => x.ChangeId == id, ct);
+            if (c is null) return ApiProblem.NotFound(http);
+            if (string.IsNullOrWhiteSpace(b.Reason)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Trả lại cần lý do.");
+            if (ApprovalFlow.Next(c.Status, ApprovalFlow.Reject) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ trả lại được bản đang chờ duyệt.");
+            c.Status = next; c.DecidedBy = scope.AccountId; c.DecidedAt = clock.GetUtcNow();
+            c.RejectReason = b.Reason.Trim()[..Math.Min(1000, b.Reason.Trim().Length)];
+            access.Audit(scope.AccountId.ToString(), "setup.reject", "setup_change", id, c.ProjectId, new { reason = c.RejectReason }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // người lập mở lại bản đã gửi (đang chờ hoặc bị trả lại) để sửa tiếp
+        g.MapGet("/setup-changes/{id:guid}/plan", async (HttpContext http, Guid id, AitoDbContext db, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var c = await db.SetupChanges.AsNoTracking().SingleOrDefaultAsync(x => x.ChangeId == id, ct);
+            return c is null ? ApiProblem.NotFound(http) : Results.Content(c.PlanJson, "application/json");
+        });
+
+        // hủy bản chờ duyệt của chính mình (để lưu thẳng / gửi bản khác)
+        g.MapDelete("/setup-changes/{id:guid}", async (HttpContext http, Guid id, AitoDbContext db, AccessService access, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            var c = await db.SetupChanges.SingleOrDefaultAsync(x => x.ChangeId == id, ct);
+            if (c is null) return ApiProblem.NotFound(http);
+            if (c.Status != ApprovalFlow.Pending) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ hủy được bản đang chờ duyệt.");
+            c.Status = ApprovalFlow.Rejected; c.DecidedBy = scope.AccountId; c.DecidedAt = clock.GetUtcNow(); c.RejectReason = "Người gửi hủy";
+            access.Audit(scope.AccountId.ToString(), "setup.withdraw", "setup_change", id, c.ProjectId, null, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
     }
 
     /// <summary>Lưu bằng chứng Check (máy chủ tự tính lại); bỏ qua nếu giống hệt lần gần nhất của cùng tín hiệu.</summary>

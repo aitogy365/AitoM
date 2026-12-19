@@ -17,7 +17,7 @@ const localInput = (s: string | null | undefined) => s ? new Date(new Date(s).ge
 
 /** Bảo trì (Menu 13 R01): chỉ hai thẻ Công việc / Lịch sử. Lưu phiếu không thay đổi cấu hình, hệ số, cảnh báo hay số liệu. */
 export function MaintenancePage() {
-  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
   const [tab, setTab] = useState<'cv' | 'ls'>('cv')
   const [error, setError] = useState<unknown>(null)
@@ -25,8 +25,7 @@ export function MaintenancePage() {
   return (
     <>
       <div className="toolbar">
-        {projects && projects.length > 1 && <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
-          {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>}
+        {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
       </div>
       <div className="tabs"><button type="button" className={tab === 'cv' ? 'on' : ''} onClick={() => setTab('cv')}>{tx('Công việc')}</button>
         <button type="button" className={tab === 'ls' ? 'on' : ''} onClick={() => setTab('ls')}>{tx('Lịch sử')}</button></div>

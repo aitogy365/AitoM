@@ -21,6 +21,10 @@ import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, Ne
   type Mode, type QuantityInfo, type RecItem, type Scale, type Snapshot, type SnapPoint } from './MapAnalysis'
 import { DARK, LIGHT, pal } from '../palette'
 import { useLive } from '../live'
+import { dongMuc, luoiIdw, mucDongMuc } from '../dongmuc'
+
+/** QĐ-GIS04-03: nội suy không gian (đồng mức) KHÓA cho tới khi kỹ sư duyệt điều kiện kỹ thuật (mật độ mốc, phương pháp, phạm vi). Duyệt xong → đổi thành true. */
+const NOI_SUY_DA_DUYET: boolean = false
 
 /**
  * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
@@ -205,6 +209,7 @@ export function MapPage({ me }: { me: Me }) {
   const [drawing, setDrawing] = useState(false)
   const [verts, setVerts] = useState<[number, number][]>([])
   const [density, setDensity] = useState(false)
+  const [contour, setContour] = useState(false) // GD-6 (2.2): đồng mức theo giá trị đang xem – khóa theo QĐ-GIS04-03
   const modeRef = useRef(mode); modeRef.current = mode
   const drawRef = useRef(drawing); drawRef.current = drawing
   const cmpRef = useRef<[string | null, string | null]>([cmpA, cmpB]); cmpRef.current = [cmpA, cmpB]
@@ -282,6 +287,10 @@ export function MapPage({ me }: { me: Me }) {
       map.addSource('vung-du-an', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'vung-du-an-nen', type: 'fill', source: 'vung-du-an', paint: { 'fill-color': P.area, 'fill-opacity': 0.08 } })
       map.addLayer({ id: 'vung-du-an-vien', type: 'line', source: 'vung-du-an', paint: { 'line-color': P.area, 'line-width': 2, 'line-dasharray': [3, 2] } })
+      map.addSource('dong-muc', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'dong-muc', type: 'line', source: 'dong-muc', paint: { 'line-color': '#1667D9', 'line-width': 1.4, 'line-opacity': 0.85 } })
+      map.addLayer({ id: 'dong-muc-nhan', type: 'symbol', source: 'dong-muc', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-size': 11 },
+        paint: { 'text-color': '#1667D9', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
       map.addSource('mat-do', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'mat-do', type: 'heatmap', source: 'mat-do', layout: { visibility: 'none' },
         paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 12, 15, 40], 'heatmap-opacity': 0.65 } }, 'cum')
@@ -588,6 +597,24 @@ export function MapPage({ me }: { me: Me }) {
     map.setLayoutProperty('mat-do', 'visibility', density ? 'visible' : 'none')
   }, [density, ready])
 
+  // GD-6 (2.2): đồng mức của giá trị đang xem (vd. lún) – IDW trên hệ mét cục bộ, marching squares; chỉ khi đã mở khóa nội suy (QĐ-GIS04-03)
+  useEffect(() => {
+    const src = mapRef.current?.getSource('dong-muc') as GeoJSONSource | undefined
+    if (!src) return
+    const vals = (snap?.points ?? []).filter(x => x.value != null && Number.isFinite(x.value))
+    if (!NOI_SUY_DA_DUYET || !contour || vals.length < 3) { src.setData(EMPTY as unknown as SourceData); return }
+    const lat0 = vals.reduce((a, x) => a + x.coordinates[1], 0) / vals.length, lon0 = vals.reduce((a, x) => a + x.coordinates[0], 0) / vals.length
+    const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540
+    const pts = vals.map(x => ({ x: (x.coordinates[0] - lon0) * kx, y: (x.coordinates[1] - lat0) * ky, v: x.value! }))
+    const xs = pts.map(q => q.x), ys = pts.map(q => q.y), pad = 0.05 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1)
+    const g = luoiIdw(pts, [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad], 60)
+    const vs = pts.map(q => q.v)
+    const unit = snap?.quantity.unit ?? ''
+    const feats = dongMuc(g, mucDongMuc(Math.min(...vs), Math.max(...vs))).flatMap(l => l.segs.map(sg => ({ type: 'Feature', properties: { label: `${l.level} ${unit}` },
+      geometry: { type: 'LineString', coordinates: sg.map(([x, y]) => [lon0 + x / kx, lat0 + y / ky]) } })))
+    src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
+  }, [snap, contour, ready])
+
   // Vùng đang vẽ / đã vẽ
   useEffect(() => {
     const src = mapRef.current?.getSource('vung') as GeoJSONSource | undefined
@@ -817,6 +844,9 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" className="menu-item" onClick={() => { setPop(null); setSel(null); setVerts([]); setDrawing(true); setPanel('area') }}>{ad.area}</button>
           <label className="check"><input type="checkbox" checked={valuesBar} onChange={e => { setValuesBar(e.target.checked); if (!e.target.checked) { setQuantity(''); setMode('diem'); setAsOf(null) } }} />{tx('Giá trị theo thời gian')}</label>
           <label className="check"><input type="checkbox" checked={density} onChange={e => setDensity(e.target.checked)} />{ad.density}</label>
+          <label className={'check' + (NOI_SUY_DA_DUYET ? '' : ' muted')} title={NOI_SUY_DA_DUYET ? undefined : ad.interp}>
+            <input type="checkbox" checked={contour} disabled={!NOI_SUY_DA_DUYET || !snap} onChange={e => setContour(e.target.checked)} />{ad.contour}{!NOI_SUY_DA_DUYET && <span className="small"> 🔒</span>}</label>
+          {!NOI_SUY_DA_DUYET && <div className="muted small">{ad.interp}</div>}
         </div>}
         {pop === 'filter' && <div className="map-pop" role="dialog" aria-label={d.filter}>
           {(['all', 'data', 'nodata'] as const).map(k => <label key={k} className="check">

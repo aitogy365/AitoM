@@ -316,10 +316,18 @@ export interface TransferLogRow { startedAt: string; kind: string; status: strin
 // Trang Dữ liệu (tái cấu trúc 25/11): chuỗi mới nhất trước, gộp Giờ/Ngày/Tuần, so sánh ≤ 4 cảm biến
 export type SeriesRes = 'RAW' | 'HOUR' | 'DAY' | 'WEEK'
 export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null }
-export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null }
+export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null
+  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null }
 export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: SeriesColumn[]; rows: { t: string; cells: (SeriesCell | null)[] }[]; nextBefore: string | null }
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
   avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
+
+/** GD-4 (5.2): bản thiết lập chờ duyệt. status: PENDING | APPROVED | REJECTED */
+export interface SetupChange { changeId: string; summary: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
+  decidedBy: string | null; decidedByName: string | null; decidedAt: string | null; rejectReason: string | null; canApprove: boolean }
+/** GD-4 (3.3): bản nháp báo cáo chờ phê duyệt. status: PENDING | APPROVED | REJECTED */
+export interface ReportDraft { draftId: string; title: string; periodLabel: string; format: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
+  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean }
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
@@ -367,6 +375,12 @@ export const api = {
   measureNow: (gatewayId: string) => call<{ started: boolean }>('POST', `/api/v1/connect/gateways/${gatewayId}/measure-now`),
   connectDevices: () => call<{ serverTimeUtc: string; devices: ConnectDevice[] }>('GET', '/api/v1/connect/devices'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
+  // GD-4 (5.2) «Lưu và gửi duyệt» thiết lập – Chờ duyệt, chưa áp
+  submitPlan: (b: PlanBody) => call<{ changeId: string }>('POST', '/api/v1/project-plan/submit', b),
+  setupChanges: (p: string) => call<SetupChange[]>('GET', `/api/v1/projects/${p}/setup/changes`),
+  approveSetupChange: (id: string) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', `/api/v1/setup-changes/${id}/approve`),
+  rejectSetupChange: (id: string, reason: string) => call<void>('POST', `/api/v1/setup-changes/${id}/reject`, { reason }),
+  withdrawSetupChange: (id: string) => call<void>('DELETE', `/api/v1/setup-changes/${id}`),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
   transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),
@@ -469,6 +483,11 @@ export const api = {
   dataMeasurements: (p: string) => call<DataMeasurement[]>('GET', `/api/v1/projects/${p}/data/measurements`),
   dataSeries: (p: string, ids: string[], from: string, to: string, res: SeriesRes, before: string | null, limit: number, all = false) =>
     call<SeriesPage>('GET', `/api/v1/projects/${p}/data/series?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&res=${res}&limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}${all ? '&all=true' : ''}`),
+  // GD-5 (3.2) «Xem xét từng số» – số gốc giữ nguyên, chỉ lưu quyết định
+  reviewReading: (p: string, body: { measurementId: string; measuredAt: string; decision: 'ACCEPTED' | 'REJECTED' | 'NOTE'; note: string | null }) =>
+    call<unknown>('PUT', `/api/v1/projects/${p}/data/reviews`, body),
+  clearReadingReview: (p: string, m: string, at: string) =>
+    call<void>('DELETE', `/api/v1/projects/${p}/data/reviews?measurementId=${m}&measuredAt=${encodeURIComponent(at)}`),
   dataSummary: (p: string, ids: string[], from: string, to: string) =>
     call<SeriesSummary[]>('GET', `/api/v1/projects/${p}/data/summary?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   readings: (p: string, m: string, from: string, to: string) =>
@@ -528,6 +547,12 @@ export const api = {
   anomalyCases: (p: string, open: boolean) => call<AnomalyCaseItem[]>('GET', `/api/v1/projects/${p}/analytics/cases${open ? '?open=true' : ''}`),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
+  // GD-4 (3.3) phê duyệt bản nháp báo cáo
+  reportDrafts: (p: string) => call<ReportDraft[]>('GET', `/api/v1/projects/${p}/reports/drafts`),
+  submitReportDraft: (p: string, body: object) => call<{ draftId: string }>('POST', `/api/v1/projects/${p}/reports/drafts`, body),
+  approveReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/approve`),
+  rejectReportDraft: (id: string, reason: string) => call<void>('POST', `/api/v1/report-drafts/${id}/reject`, { reason }),
+  resubmitReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/resubmit`),
   reportPreview: (p: string, body: object) => call<ReportDoc>('POST', `/api/v1/projects/${p}/reports/preview`, body),
   mntTargets: (p: string) => call<MntTarget[]>('GET', `/api/v1/projects/${p}/maintenance/targets`),
   workOrders: (p: string, f: { status: string; category: string; due: string; q: string }) => call<{ stats: { todo: number; doing: number; overdue: number; awaitingRts: number }; total: number

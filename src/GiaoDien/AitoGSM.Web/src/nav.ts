@@ -28,14 +28,15 @@ export function useSharedProject(initial?: string | null): [string, (p: string) 
 }
 
 /** p = dự án · m = cảm biến (nhiều thì cách bằng dấu phẩy) · pt = điểm · v = khung xem · o = đang mở chi tiết · da = dự án đang thiết lập */
-export interface NavParams { p: string | null; m: string | null; pt: string | null; v: string | null; o: string | null; da: string | null }
+export interface NavParams { p: string | null; m: string | null; pt: string | null; v: string | null; o: string | null; da: string | null
+  /** GD-6 (5.1) «Gán ngay»: gateway|cổng|ID|serial của ADL dò thấy */ gan?: string | null }
 
 /** Tham số chuyển trang trên đường dẫn của trang `page` (không sửa gì – gọi được nhiều lần). */
 export function readNav(page: string): NavParams | null {
   const [path, q] = currentRoute().split('?')
   if (path !== page || !q) return null
   const s = new URLSearchParams(q)
-  return { p: s.get('p'), m: s.get('m'), pt: s.get('pt'), v: s.get('v'), o: s.get('o'), da: s.get('da') }
+  return { p: s.get('p'), m: s.get('m'), pt: s.get('pt'), v: s.get('v'), o: s.get('o'), da: s.get('da'), gan: s.get('gan') }
 }
 /** Đã dùng tham số → bỏ khỏi đường dẫn (không kích hoạt chuyển trang, giữ nguyên bước lịch sử). */
 export function clearNav(page: string) {

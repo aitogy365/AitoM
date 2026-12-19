@@ -14,6 +14,11 @@ public static class ReportSections
         [General] = "Thông tin chung", [Summary] = "Tổng hợp kết quả quan trắc", [Charts] = "Biểu đồ quan trắc", [Comments] = "Nhận xét và đánh giá",
         [Alarms] = "Cảnh báo và sự kiện", [Devices] = "Tình trạng thiết bị", [Detail] = "Bảng số liệu chi tiết", [Appendix] = "Phụ lục",
     };
+    public static readonly Dictionary<string, string> TitlesEn = new()
+    {
+        [General] = "General information", [Summary] = "Monitoring results summary", [Charts] = "Monitoring charts", [Comments] = "Comments and assessment",
+        [Alarms] = "Alarms and events", [Devices] = "Device status", [Detail] = "Detailed data table", [Appendix] = "Appendix",
+    };
 }
 
 public static class SectionStatus
@@ -23,7 +28,7 @@ public static class SectionStatus
 
 /// <summary>Yêu cầu lập báo cáo (ICD ReportRequest). Phạm vi: toàn bộ điểm (PointIds rỗng) hoặc danh sách điểm.</summary>
 public sealed record ReportRequest(string Template, string PeriodType, DateOnly Anchor, DateOnly? To, List<Guid>? PointIds, List<string> Sections,
-    string Level, bool ComparePrevious, DateTimeOffset? Cutoff);
+    string Level, bool ComparePrevious, DateTimeOffset? Cutoff, string? Language = null); // GD-5 (3.3): VI | EN | BI (song ngữ)
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ParagraphBlock), "p")]
@@ -86,5 +91,7 @@ public sealed record ReportDocument(string Template, string TemplateTitle, strin
     public string[]? Signers { get; init; }
     /// <summary>Các mục nối tiếp nhau (không sang trang mới mỗi mục) – báo cáo dạng bảng tính toán như HHMaps.</summary>
     public bool Continuous { get; init; }
-    public string L(string vi, string en) => En ? en : vi;
+    /// <summary>GD-5 (3.3): báo cáo song ngữ – nhãn khung báo cáo «Việt / Anh».</summary>
+    public bool Bilingual { get; init; }
+    public string L(string vi, string en) => Bilingual ? (vi == en ? vi : $"{vi} / {en}") : En ? en : vi;
 }

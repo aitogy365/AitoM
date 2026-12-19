@@ -57,6 +57,9 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
     public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
     public DbSet<AlarmFieldCheck> AlarmFieldChecks => Set<AlarmFieldCheck>();
+    public DbSet<ReadingReview> ReadingReviews => Set<ReadingReview>();
+    public DbSet<ReportDraft> ReportDrafts => Set<ReportDraft>();
+    public DbSet<SetupChange> SetupChanges => Set<SetupChange>();
     public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
@@ -470,6 +473,42 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.EpisodeId, x.Seq }).IsUnique();
         });
         b.Entity<AlarmReadReceipt>(e => { e.ToTable("read_receipt", "alm"); e.HasKey(x => new { x.EpisodeId, x.AccountId }); });
+        b.Entity<SetupChange>(e => // GD-4 (5.2) thiết lập chờ duyệt
+        {
+            e.ToTable("setup_change", "core");
+            e.HasKey(x => x.ChangeId);
+            e.Property(x => x.PlanJson).HasColumnType("jsonb");
+            e.Property(x => x.Summary).HasMaxLength(500);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.RejectReason).HasMaxLength(1000);
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            // mỗi dự án tối đa MỘT bản chờ duyệt – tránh hai bản thiết lập ghi đè nhau
+            e.HasIndex(x => x.ProjectId).IsUnique().HasFilter("status = 'PENDING'").HasDatabaseName("ux_setup_change_pending");
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ReportDraft>(e => // GD-4 (3.3) phê duyệt bản nháp báo cáo
+        {
+            e.ToTable("report_draft", "core");
+            e.HasKey(x => x.DraftId);
+            e.Property(x => x.Title).HasMaxLength(300);
+            e.Property(x => x.PeriodLabel).HasMaxLength(200);
+            e.Property(x => x.Format).HasMaxLength(8);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.RejectReason).HasMaxLength(1000);
+            e.Property(x => x.RequestJson).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ReadingReview>(e => // GD-5 (3.2) «Xem xét từng số»
+        {
+            e.ToTable("reading_review", "ingest");
+            e.HasKey(x => x.ReviewId);
+            e.Property(x => x.Decision).HasMaxLength(16);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.MeasurementId, x.MeasuredAt }).IsUnique();
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<AlarmFieldCheck>(e =>
         {
             e.ToTable("field_check", "alm");

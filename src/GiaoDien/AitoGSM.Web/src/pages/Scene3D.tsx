@@ -32,7 +32,7 @@ export function Scene3D({ go }: { go: (route: string) => void }) {
   const L = lang === 'en' ? T.en : T.vi
   const box = useRef<HTMLDivElement>(null)
   const cz = useRef<{ C: CesiumNs; viewer: import('cesium').Viewer } | null>(null)
-  const [projects, setProjects] = useState<Project[]>([])
+  const [, setProjects] = useState<Project[]>([])
   const [project, setProject] = useSharedProject()
   const [pts, setPts] = useState<P3[]>([])
   const [center, setCenter] = useState<{ lon: number; lat: number } | null>(null)
@@ -176,8 +176,7 @@ export function Scene3D({ go }: { go: (route: string) => void }) {
     <div className="dv-bar">
       <button type="button" className="small" onClick={() => go('ban-do')}>{L.toMap}</button>
       <button type="button" className="small" onClick={() => go('ban-do/do-hoa')}>{L.toDrawing}</button>
-      <select value={project} onChange={e => setProject(e.target.value)} aria-label={L.project}>
-        {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select>
+      {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
       <select value={drw} onChange={e => setDrw(e.target.value)} aria-label={L.drawing}>
         <option value="">{L.noDrawing}</option>{sheets.map(s => <option key={s.drawingId} value={s.drawingId}>{s.name}</option>)}</select>
       <label className="small"><input type="checkbox" checked={osm} onChange={e => setOsm(e.target.checked)} /> {L.imagery}</label>

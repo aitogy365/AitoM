@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { SheetGrid } from './SheetGrid'
+import { CopyResult, SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
 
 /**
@@ -303,7 +303,7 @@ export function Tank653Tool({ office, onUnlock, lang, api, tx }: { office: boole
       </div>
     </div>
     {res && <div className="tl-panel">
-      <div className="tl-ph"><h3>{tx.step3}</h3><span className="grow" /><span className="muted small">{tx.export}</span>
+      <div className="tl-ph"><h3>{tx.step3}</h3><span className="grow" /><CopyResult lang={lang} /><span className="muted small">{tx.export}</span>
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
           title={f !== 'pdf' && !office ? tx.locked : undefined}>{f !== 'pdf' && !office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       {tab === 'settle' ? <SettleResult res={res} L={L} /> : <TiltResult res={res} L={L} />}

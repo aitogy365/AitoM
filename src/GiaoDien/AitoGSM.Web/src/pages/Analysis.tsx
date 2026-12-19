@@ -41,8 +41,7 @@ export function AnalysisPage({ admin }: { admin: boolean }) {
   return (
     <>
       <div className="toolbar">
-        {projects && projects.length > 1 && <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
-          {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>}
+        {/* GD-3 (hồ sơ v3 – khung 01): dự án chọn ở thanh trên cùng, dùng chung mọi trang */}
         <label className="inline">{tx('Cảm biến')}<select value={a} onChange={e => setA(e.target.value)}>{meas.map(m => <option key={m.measurementId} value={m.measurementId}>{m.code}</option>)}</select></label>
         <label className="inline">{tx('Khoảng')}<select value={days} onChange={e => setDays(Number(e.target.value))}>{RANGES.map(([l, d]) => <option key={d} value={d}>{tx(l)}</option>)}</select></label>
       </div>

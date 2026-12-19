@@ -1917,6 +1917,13 @@ export const EN = {
   'so sánh {a} cảm biến – bỏ bớt để vẽ thêm đại lượng': 'comparing {a} sensors – untick some to plot extra quantities',
   'điểm đo không có đại lượng khác': 'no other quantities for this point',
   '▸ Mở nhóm để xem các điểm đo. Tích thêm điểm cùng loại (tối đa {a}) để vẽ chung một đồ thị.': '▸ Open a group to see its points. Tick more points of the same type (up to {a}) to plot them on one chart.',
+  'Xem trước 30 ngày': '30-day preview',
+  'Đang tải số liệu…': 'Loading data…',
+  'Chưa có số liệu 30 ngày qua để áp thử.': 'No data in the last 30 days to test against.',
+  'Số lần đo vượt': 'Readings beyond',
+  'Số lần sẽ báo': 'Alarms that would fire',
+  'Lần báo đầu tiên': 'First alarm at',
+  'Áp thử bộ ngưỡng đang soạn lên {a} lần đo trong 30 ngày qua (bỏ số nghi vấn). Chỉ để tham khảo – không tạo cảnh báo.': 'The draft threshold set applied to {a} readings from the last 30 days (suspect values excluded). For reference only – no alarms are created.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

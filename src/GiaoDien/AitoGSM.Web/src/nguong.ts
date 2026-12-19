@@ -20,3 +20,25 @@ export function kiemTraNguong(levels: readonly MucNguong[], basis: string, effec
   if (effectiveFrom < now - 5 * 60000) err.push(tx('Hiệu lực không được lùi về quá khứ.'))
   return err
 }
+
+/** 4.2 «Xem trước 30 ngày»: áp thử bộ ngưỡng lên chuỗi số liệu (t = ms, v = giá trị). RATE = tốc độ/ngày giữa hai lần đo liền kề.
+ *  points = số lần đo vượt; episodes = số đợt sẽ báo (chuỗi vượt liên tiếp đạt N lần, hoặc báo ngay); firstAt = lúc lần báo đầu tiên. */
+export interface MucXemTruoc { code: string; upper?: number | null; lower?: number | null; n: number; immediate: boolean }
+export interface KetQuaXemTruoc { code: string; points: number; episodes: number; firstAt: number | null }
+export function xemTruocNguong(pts: readonly { t: number; v: number }[], levels: readonly MucXemTruoc[], kind: 'ABSOLUTE' | 'RATE'): KetQuaXemTruoc[] {
+  const s = [...pts].filter(p => Number.isFinite(p.v)).sort((a, b) => a.t - b.t)
+  const vals = kind === 'RATE'
+    ? s.slice(1).map((p, i) => ({ t: p.t, v: (p.v - s[i].v) / Math.max((p.t - s[i].t) / 86400000, 1e-9) }))
+    : s
+  return levels.map(l => {
+    const need = l.immediate ? 1 : Math.max(1, l.n)
+    let points = 0, episodes = 0, run = 0, firstAt: number | null = null
+    for (const p of vals) {
+      const over = (l.upper != null && p.v > l.upper) || (l.lower != null && p.v < l.lower)
+      if (!over) { run = 0; continue }
+      points++; run++
+      if (run === need) { episodes++; if (firstAt == null) firstAt = p.t }
+    }
+    return { code: l.code, points, episodes, firstAt }
+  })
+}

@@ -57,6 +57,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
     public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
     public DbSet<AlarmFieldCheck> AlarmFieldChecks => Set<AlarmFieldCheck>();
+    public DbSet<ReadingReview> ReadingReviews => Set<ReadingReview>();
     public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
@@ -470,6 +471,16 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.EpisodeId, x.Seq }).IsUnique();
         });
         b.Entity<AlarmReadReceipt>(e => { e.ToTable("read_receipt", "alm"); e.HasKey(x => new { x.EpisodeId, x.AccountId }); });
+        b.Entity<ReadingReview>(e => // GD-5 (3.2) «Xem xét từng số»
+        {
+            e.ToTable("reading_review", "ingest");
+            e.HasKey(x => x.ReviewId);
+            e.Property(x => x.Decision).HasMaxLength(16);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.MeasurementId, x.MeasuredAt }).IsUnique();
+            e.HasIndex(x => x.ProjectId);
+            e.HasOne<Measurement>().WithMany().HasForeignKey(x => x.MeasurementId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<AlarmFieldCheck>(e =>
         {
             e.ToTable("field_check", "alm");

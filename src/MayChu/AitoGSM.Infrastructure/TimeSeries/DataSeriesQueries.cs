@@ -15,6 +15,13 @@ public sealed record SeriesRow(
     [property: JsonPropertyName("quality")] string? Quality,
     [property: JsonPropertyName("ids")] string[]? InputIds);
 
+/// <summary>GD-5 (3.2) «Xem xét từng số»: mốc thời gian (UTC) các lần đo bị Loại / được Chấp nhận – áp lên chất lượng khi đọc, số gốc giữ nguyên.</summary>
+public sealed record ReviewOverlay(IReadOnlyCollection<DateTimeOffset> Rejected, IReadOnlyCollection<DateTimeOffset> Accepted)
+{
+    public static readonly ReviewOverlay None = new([], []);
+    public bool IsEmpty => Rejected.Count == 0 && Accepted.Count == 0;
+}
+
 /// <summary>Thống kê một cảm biến trong khoảng (khung Tóm tắt).</summary>
 public sealed record SeriesSummary(
     [property: JsonPropertyName("n")] int N,
@@ -31,7 +38,7 @@ public sealed record SeriesSummary(
 /// Chuỗi số liệu cho trang Dữ liệu (tái cấu trúc 25/11, chủ dự án chốt): mới nhất trước, phân trang theo mốc thời gian,
 /// gộp Giờ/Ngày/Tuần (TB, nhỏ nhất, lớn nhất, số mẫu) tính trong ClickHouse theo múi giờ dự án – không tải điểm thô của khoảng dài
 /// (SANFR NFR-PERF-02/03, AC-08; G5-GAP-06). Cảm biến có công thức → giá trị kỹ thuật hiện hành; không có → số đo.
-/// Số đo INVALID không vào TB/min/max nhưng được đếm (Bad).
+/// Số đo INVALID và số bị Loại khi xem xét (REJECTED) không vào TB/min/max nhưng được đếm (Bad).
 /// </summary>
 public sealed class DataSeriesQueries(ClickHouseClient ch)
 {
@@ -65,6 +72,21 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
             FROM ({raw}) GROUP BY mk)
           """;
 
+    /// <summary>Áp quyết định xem xét: Loại → REJECTED; Chấp nhận số nghi vấn → VALID (cùng quy tắc ReadingReviewRules.Apply).</summary>
+    private string Reviewed(bool engineering, MarkSpec? mark, ReviewOverlay? rv) => rv is null || rv.IsEmpty ? Source(engineering, mark) : $"""
+        SELECT measured_at, value,
+               multiIf(has({"{rj:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'REJECTED',
+                       quality = 'SUSPECT' AND has({"{ac:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'VALID', quality) AS quality, ids
+        FROM ({Source(engineering, mark)})
+        """;
+
+    private static void AddReview(Dictionary<string, string> p, ReviewOverlay? rv)
+    {
+        if (rv is null || rv.IsEmpty) return;
+        static string Arr(IEnumerable<DateTimeOffset> ts) => "[" + string.Join(",", ts.Select(t => $"'{T(t)}'")) + "]";
+        p["param_rj"] = Arr(rv.Rejected); p["param_ac"] = Arr(rv.Accepted);
+    }
+
     private static void AddMark(Dictionary<string, string> p, MarkSpec? mark)
     {
         if (mark is null) return;
@@ -82,22 +104,22 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
 
     /// <summary>Các dòng có mốc &lt; <paramref name="before"/>, mới nhất trước, tối đa <paramref name="limit"/>.</summary>
     public Task<List<SeriesRow>> PageAsync(Guid project, Guid measurement, bool engineering, string res, string tz, DateTimeOffset from, DateTimeOffset to,
-        DateTimeOffset before, int limit, CancellationToken ct, MarkSpec? mark = null)
+        DateTimeOffset before, int limit, CancellationToken ct, MarkSpec? mark = null, ReviewOverlay? review = null)
     {
         var p = P(project, measurement, from, to, tz);
-        AddMark(p, mark);
+        AddMark(p, mark); AddReview(p, review);
         p["param_c"] = T(before); p["param_n"] = limit.ToString(CultureInfo.InvariantCulture);
         var sql = res == Raw
             ? $"""
-              SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality = 'INVALID') AS bad, quality, ids
-              FROM ({Source(engineering, mark)})
+              SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality IN ('INVALID', 'REJECTED')) AS bad, quality, ids
+              FROM ({Reviewed(engineering, mark, review)})
               WHERE measured_at < {"{c:DateTime64(3, 'UTC')}"}
               ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """
             : $"""
               SELECT bucket AS t, avgIf(value, ok) AS avg, minIf(value, ok) AS min, maxIf(value, ok) AS max,
                      toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids
-              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering, mark)}))
+              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED')) AS ok FROM ({Reviewed(engineering, mark, review)}))
               WHERE bucket < {"{c:DateTime64(3, 'UTC')}"}
               GROUP BY bucket ORDER BY bucket DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """;
@@ -105,17 +127,17 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
     }
 
     public async Task<SeriesSummary> SummaryAsync(Guid project, Guid measurement, bool engineering, DateTimeOffset from, DateTimeOffset to, CancellationToken ct,
-        MarkSpec? mark = null)
+        MarkSpec? mark = null, ReviewOverlay? review = null)
     {
         var sql = $"""
             SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
                    argMinIf(value, measured_at, ok) AS first, if(countIf(ok) = 0, NULL, minIf(measured_at, ok)) AS first_at,
                    argMaxIf(value, measured_at, ok) AS last, if(countIf(ok) = 0, NULL, maxIf(measured_at, ok)) AS last_at
-            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality != 'INVALID') AS ok FROM ({Source(engineering, mark)}))
+            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED')) AS ok FROM ({Reviewed(engineering, mark, review)}))
             FORMAT JSONEachRow
             """;
         var p = P(project, measurement, from, to, "UTC");
-        AddMark(p, mark);
+        AddMark(p, mark); AddReview(p, review);
         return (await Rows<SeriesSummary>(sql, p, ct)).Single();
     }
 

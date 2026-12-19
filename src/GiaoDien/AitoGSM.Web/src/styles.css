@@ -1686,3 +1686,6 @@ tr.ms-odd td { background: var(--warn-soft); }
 
 /* Thư viện ký hiệu TCVN 8215 */
 .ky-hieu { color: var(--text); vertical-align: middle; } .ky-hieu-bang td { vertical-align: middle; }
+
+/* GD-5 (3.2) Xem xét từng số */
+.dh-table tr.row-rejected td { color: var(--muted); text-decoration: line-through; } .dh-table tr.row-rejected td:last-child { text-decoration: none; }

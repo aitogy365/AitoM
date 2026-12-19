@@ -227,3 +227,17 @@ public sealed class ReconciliationRun
     public int BatchesRepaired { get; set; }
     public long SamplesInserted { get; set; }
 }
+
+/// <summary>GD-5 (hồ sơ giao diện v3 – 3.2): quyết định xem xét một lần đo (Chấp nhận / Loại / Ghi chú). Số gốc trong ClickHouse giữ nguyên (C1).
+/// Mỗi lần đo một bản ghi hiện hành; lịch sử thay đổi nằm trong nhật ký (audit «data.review»).</summary>
+public sealed class ReadingReview
+{
+    public Guid ReviewId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid MeasurementId { get; set; }
+    public DateTimeOffset MeasuredAt { get; set; }
+    public required string Decision { get; set; }
+    public string? Note { get; set; }
+    public Guid ReviewedBy { get; set; }
+    public DateTimeOffset ReviewedAt { get; set; }
+}

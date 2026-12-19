@@ -5437,6 +5437,57 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ReadingReview", b =>
+                {
+                    b.Property<Guid>("ReviewId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("review_id");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("decision");
+
+                    b.Property<DateTimeOffset>("MeasuredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("measured_at");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.HasKey("ReviewId")
+                        .HasName("pk_reading_review");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_reading_review_project_id");
+
+                    b.HasIndex("MeasurementId", "MeasuredAt")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reading_review_measurement_id_measured_at");
+
+                    b.ToTable("reading_review", "ingest");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ReconciliationRun", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -8372,6 +8423,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_raw_artifact_source_identity_source_identity_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ReadingReview", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Measurement", null)
+                        .WithMany()
+                        .HasForeignKey("MeasurementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reading_review_measurements_measurement_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SafetyEvent", b =>

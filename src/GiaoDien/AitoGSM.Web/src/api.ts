@@ -316,7 +316,8 @@ export interface TransferLogRow { startedAt: string; kind: string; status: strin
 // Trang Dữ liệu (tái cấu trúc 25/11): chuỗi mới nhất trước, gộp Giờ/Ngày/Tuần, so sánh ≤ 4 cảm biến
 export type SeriesRes = 'RAW' | 'HOUR' | 'DAY' | 'WEEK'
 export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null }
-export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null }
+export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null
+  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null }
 export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: SeriesColumn[]; rows: { t: string; cells: (SeriesCell | null)[] }[]; nextBefore: string | null }
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
   avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
@@ -469,6 +470,11 @@ export const api = {
   dataMeasurements: (p: string) => call<DataMeasurement[]>('GET', `/api/v1/projects/${p}/data/measurements`),
   dataSeries: (p: string, ids: string[], from: string, to: string, res: SeriesRes, before: string | null, limit: number, all = false) =>
     call<SeriesPage>('GET', `/api/v1/projects/${p}/data/series?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&res=${res}&limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}${all ? '&all=true' : ''}`),
+  // GD-5 (3.2) «Xem xét từng số» – số gốc giữ nguyên, chỉ lưu quyết định
+  reviewReading: (p: string, body: { measurementId: string; measuredAt: string; decision: 'ACCEPTED' | 'REJECTED' | 'NOTE'; note: string | null }) =>
+    call<unknown>('PUT', `/api/v1/projects/${p}/data/reviews`, body),
+  clearReadingReview: (p: string, m: string, at: string) =>
+    call<void>('DELETE', `/api/v1/projects/${p}/data/reviews?measurementId=${m}&measuredAt=${encodeURIComponent(at)}`),
   dataSummary: (p: string, ids: string[], from: string, to: string) =>
     call<SeriesSummary[]>('GET', `/api/v1/projects/${p}/data/summary?ids=${ids.join(',')}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   readings: (p: string, m: string, from: string, to: string) =>

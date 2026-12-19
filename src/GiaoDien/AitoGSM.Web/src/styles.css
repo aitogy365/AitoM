@@ -1655,3 +1655,21 @@ tr.ms-odd td { background: var(--warn-soft); }
 
 /* GD-6 (6.1): ô tìm công cụ */
 .tl-search { margin: 0 0 12px; } .tl-search input { width: min(420px, 100%); }
+
+/* DH-2 (bộ bản vẽ 7.1–7.6): bố cục kiểu AutoCAD – cây bộ bản vẽ · khung vẽ + thẻ + trạng thái · thuộc tính */
+.dv-body { display: grid; grid-template-columns: 250px minmax(0, 1fr) 260px; gap: 8px; min-height: 0; flex: 1; } .dv-hide { display: none; }
+.dv-tree, .dv-props { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); }
+.dv-tree input { width: 100%; } .dv-gh { font-size: var(--fs-cap); text-transform: uppercase; color: var(--muted); margin: 6px 0 2px; letter-spacing: .03em; }
+.dv-node { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: var(--r-sm); }
+.dv-node.on { background: var(--select); } .dv-node:hover { background: var(--brand-soft); } .dv-nt { flex: 1; display: grid; } .dv-nc { font: 11px var(--font-mono); color: var(--muted); }
+.dv-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .dv-center .dv-main { flex: 1; display: block; position: relative; }
+.dv-center .dv-canvas { width: 100%; height: 100%; min-height: 420px; }
+.dv-tabs { display: flex; gap: 2px; border-top: 1px solid var(--line); padding-top: 2px; overflow-x: auto; }
+.dv-tab { display: inline-flex; align-items: center; border: 1px solid var(--line); border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.dv-tab button { border: 0; background: transparent; padding: 3px 8px; } .dv-tab.on { border-bottom-color: var(--brand); font-weight: 600; }
+.dv-status { display: flex; gap: 14px; align-items: center; padding: 4px 6px; border-top: 1px solid var(--line); color: var(--muted); }
+.dv-props dl { margin: 0; } .dv-al { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; text-align: left; padding: 3px 4px; }
+.dv-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .dv-dot.r { background: var(--lv-red); } .dv-dot.y { background: var(--lv-yellow); }
+.dv-props .dv-layers { position: static; width: auto; max-height: none; border: 0; padding: 0; background: transparent; }
+.dv-empty { max-width: 560px; margin: 24px auto; text-align: center; }
+@media (max-width: 1100px) { .dv-body { grid-template-columns: 1fr; } .dv-tree, .dv-props { max-height: 260px; } }

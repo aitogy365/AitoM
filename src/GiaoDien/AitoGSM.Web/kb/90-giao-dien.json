@@ -22300,6 +22300,64 @@
    ]
   },
   {
+   "id": "ui-tim-cong-cu-ten-cong-thuc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tìm công cụ (tên, công thức)",
+    "en": "Search tools (name, formula)…"
+   },
+   "keys": [
+    "Tìm công cụ (tên, công thức)",
+    "Search tools (name, formula)…"
+   ],
+   "answer": {
+    "vi": "«Tìm công cụ (tên, công thức)» nằm ở Tools.",
+    "en": "\"Search tools (name, formula)…\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Tìm công cụ (tên, công thức)",
+     "say": {
+      "vi": "Đây là «Tìm công cụ (tên, công thức)» (Tools).",
+      "en": "This is \"Search tools (name, formula)…\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-kiem-so-hoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đã kiểm số học",
+    "en": "Arithmetic checked"
+   },
+   "keys": [
+    "Đã kiểm số học",
+    "Arithmetic checked"
+   ],
+   "answer": {
+    "vi": "«Đã kiểm số học» nằm ở Tools.",
+    "en": "\"Arithmetic checked\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đã kiểm số học",
+     "say": {
+      "vi": "Đây là «Đã kiểm số học» (Tools).",
+      "en": "This is \"Arithmetic checked\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-khach-vang-lai-tools",
    "kind": "ui",
    "route": "tools",
@@ -40966,6 +41024,10 @@
     {
      "vi": "Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.",
      "en": "Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server."
+    },
+    {
+     "vi": "Không có công cụ khớp.",
+     "en": "No matching tool."
     },
     {
      "vi": "Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.",

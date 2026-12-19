@@ -63,7 +63,7 @@ const DEV: Record<string, [string, MsgRef]> = {
 // GD-1 (hồ sơ v3 – 1.1): số đo theo độ phân giải của đơn vị (kPa 0,1 · m 0,01 · Hz 0,1 …), không còn 3 số lẻ cố định
 const num = (v: number | null | undefined, unit?: string | null) => soDo(v, unit)
 /** Độ phân giải gợi ý theo độ dài khoảng (chủ dự án 25/11): ≤ 1 ngày từng lần đo, ≤ 14 ngày theo giờ, ≤ 120 ngày theo ngày, còn lại theo tuần. */
-function autoRes(ms: number): SeriesRes { const h = ms / 3600000; return h <= 24 ? 'RAW' : h <= 24 * 14 ? 'HOUR' : h <= 24 * 400 ? 'DAY' : 'WEEK' // GD-5 (3.1 – 40): 1 năm → trung bình ngày }
+function autoRes(ms: number): SeriesRes { const h = ms / 3600000; return h <= 24 ? 'RAW' : h <= 24 * 14 ? 'HOUR' : h <= 24 * 400 ? 'DAY' : 'WEEK' } // GD-5 (3.1 – 40): 1 năm → trung bình ngày
 function fmtT(iso: string | null | undefined, tz: string, res: SeriesRes = 'RAW') {
   if (!iso) return '—'
   const o: Intl.DateTimeFormatOptions = res === 'RAW' ? { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }

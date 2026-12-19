@@ -108,7 +108,8 @@ public static class ConnectEndpoints
             var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "«Đo ngay» dành cho USR-M100 (máy chủ hỏi). USR-M300 / WECON tự đo theo chu kỳ.");
-            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            var poller = sp.GetRequiredService<IM100Control>(); // AR2: chung tiến trình = bộ hỏi; tách tiến trình = gửi lệnh sang «thu-nhan»
+            if (!poller.Available) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
             return poller.TryMeasureNow(gatewayId) ? Results.Accepted(value: new { started = true })
                 : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
         });
@@ -121,7 +122,8 @@ public static class ConnectEndpoints
             var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tự dò ADL-200A dành cho USR-M100 (máy chủ hỏi).");
-            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            var poller = sp.GetRequiredService<IM100Control>(); // AR2: chung tiến trình = bộ hỏi; tách tiến trình = gửi lệnh sang «thu-nhan»
+            if (!poller.Available) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
             return poller.TryDiscover(gatewayId) ? Results.Accepted(value: new { started = true, seconds = 2 * AitoGSM.Contracts.Devices.AceAdl200a.MaxLogger * UsrM100Poller.DiscoverTimeoutMs / 1000 })
                 : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – thử lại sau ít phút.");
         });

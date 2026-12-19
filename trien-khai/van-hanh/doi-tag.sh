@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Đổi API_TAG sang $1 và khởi động lại MỌI dịch vụ dùng image aitomonitoring/api; chờ API healthy (không in bí mật).
-# Cách dùng trên VPS: sudo bash /opt/aitomonitoring/van-hanh/doi-tag.sh <commit>
+# Cách dùng trên VPS: sudo bash /opt/aitomonitoring/van-hanh/doi-tag.sh <commit> [--thu-nhan]
+# AR2 (R04, 19/12/2026): tiến trình thu nhận (dịch vụ thu-nhan) có thẻ riêng API_TAG_THU_NHAN – mặc định KHÔNG đổi (triển khai API không làm
+# dừng hỏi số liệu). Chỉ thêm --thu-nhan khi commit có thay đổi ở phần thu nhận (Gateway/, Ingestion/, TimeSeries/, Alarms/, Engineering/…).
 # 04/12/2026: đưa vào kho mã; bản cũ chỉ "up -d api" → damsafe-worker và geoconvert-worker vẫn chạy image cũ (d828251) nhiều ngày.
 set -euo pipefail
 h=${1:?thiếu mã commit}
+THU_NHAN=0; [ "${2:-}" = "--thu-nhan" ] && THU_NHAN=1
 [[ "$h" =~ ^[0-9a-f]{7}$ ]] || { echo "mã commit không hợp lệ: $h" >&2; exit 2; }
 docker image inspect "aitomonitoring/api:$h" >/dev/null 2>&1 || { echo "chưa có image aitomonitoring/api:$h – build trước" >&2; exit 3; }
 
@@ -24,12 +27,27 @@ old=$(grep '^API_TAG=' .env | cut -d= -f2)
 sed -i "s/^API_TAG=.*/API_TAG=$h/" .env
 echo "API_TAG $old -> $(grep '^API_TAG=' .env | cut -d= -f2)"
 SERVICES="api geoconvert-worker damsafe-worker"
+# AR2: ghim thẻ thu-nhan trong .env (nếu chưa có thì giữ thẻ cũ) – «docker compose up -d» toàn bộ cũng không vô tình đổi tiến trình thu nhận
+grep -q '^API_TAG_THU_NHAN=' .env || echo "API_TAG_THU_NHAN=$old" >> .env
+if [ "$THU_NHAN" = 1 ]; then
+  sed -i "s/^API_TAG_THU_NHAN=.*/API_TAG_THU_NHAN=$h/" .env
+  SERVICES="$SERVICES thu-nhan"
+fi
+echo "API_TAG_THU_NHAN = $(grep '^API_TAG_THU_NHAN=' .env | cut -d= -f2)"
 docker compose up -d $SERVICES >/tmp/doi-tag.log 2>&1 || { tail -20 /tmp/doi-tag.log; exit 1; }
 for i in $(seq 1 30); do
   s=$(docker inspect -f '{{.State.Health.Status}}' aitomonitoring-kiem-thu-api-1 2>/dev/null || echo none)
   [ "$s" = healthy ] && break
   sleep 5
 done
+if [ "$THU_NHAN" = 1 ]; then
+  for i in $(seq 1 40); do
+    s=$(docker inspect -f '{{.State.Health.Status}}' aitomonitoring-kiem-thu-thu-nhan-1 2>/dev/null || echo none)
+    [ "$s" = healthy ] && break
+    sleep 5
+  done
+  echo "thu-nhan: $s"
+fi
 for s in $SERVICES; do docker ps --filter "name=aitomonitoring-kiem-thu-$s-1" --format '{{.Names}}: {{.Image}} {{.Status}}'; done
 curl -s -o /dev/null -w 'GET / -> %{http_code}\n' http://127.0.0.1:8080/
 curl -s -o /dev/null -w 'GET /api/v1/projects (chua dang nhap) -> %{http_code}\n' http://127.0.0.1:8080/api/v1/projects

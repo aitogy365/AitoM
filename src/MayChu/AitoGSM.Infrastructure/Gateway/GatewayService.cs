@@ -216,6 +216,28 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>AR2: mốc chu kỳ định kỳ gần nhất đã bắt đầu hỏi (khóa health "gateway.cycle") – để tính MISSED_POLL sau khi tiến trình thu nhận dừng.</summary>
+    public async Task<DateTime?> LastCycleMarkAsync(Guid gatewayId, CancellationToken ct)
+    {
+        var sid = await db.Gateways.AsNoTracking().Where(x => x.GatewayId == gatewayId).Select(x => (Guid?)x.SourceIdentityId).SingleOrDefaultAsync(ct);
+        if (sid is null) return null;
+        var h = await db.CollectorHealth.AsNoTracking().SingleOrDefaultAsync(x => x.SourceIdentityId == sid, ct);
+        return h is not null && h.Snapshot.RootElement.TryGetProperty($"{HealthPrefix}cycle", out var c) && c.TryGetProperty("mark", out var m)
+               && m.ValueKind == JsonValueKind.String
+               && DateTimeOffset.TryParse(m.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+            ? t.UtcDateTime : null;
+    }
+
+    public async Task SetCycleMarkAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    {
+        var g = await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gatewayId, ct);
+        if (g is null) return;
+        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        var now = clock.GetUtcNow();
+        await MergeHealthAsync(identity, g, new JsonObject { [$"{HealthPrefix}cycle"] = new JsonObject { ["mark"] = DateTime.SpecifyKind(markUtc, DateTimeKind.Utc).ToString("O") } }, now, now, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<List<Datalogger>> LoggersAsync(Persistence.Gateway g, CancellationToken ct)
     {
         var all = await db.Dataloggers.AsNoTracking().Where(d => d.Transport == Via && d.ConnectionConfig != null).ToListAsync(ct);

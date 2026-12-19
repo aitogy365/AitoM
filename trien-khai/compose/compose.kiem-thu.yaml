@@ -139,6 +139,8 @@ services:
       Mqtt__Username: "aito-api"
       Mqtt__Password: ${APP_MQTT_PASSWORD}
       Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
+      # AR2: API chỉ phục vụ web + gửi lệnh; thu nhận chạy ở dịch vụ thu-nhan
+      Acquisition__Mode: "Api"
       # AitoGeoConvert R02 (29/11/2026): API chỉ nhận tệp + điều phối; xử lý nặng ở container geoconvert-worker (RAM/CPU riêng).
       GeoConvert__Worker: "external"
       GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"
@@ -167,6 +169,47 @@ services:
       interval: 60s
       timeout: 5s
       retries: 5
+
+  # ---- AR2 (R04, 19/12/2026): tiến trình THU NHẬN riêng – cùng image API, lệnh "thu-nhan". Cầu nối MQTT nhận số liệu, bộ hỏi USR-M100,
+  # ghi kho, tính kỹ thuật, cảnh báo, truyền dữ liệu. Triển khai / khởi động lại API KHÔNG làm dừng hỏi số liệu; chỉ triển khai lại dịch vụ
+  # này khi phần thu nhận thay đổi (doi-tag.sh … --thu-nhan). Tắt máy êm: chờ chu kỳ đang hỏi xong (stop_grace_period). Không mở cổng.
+  thu-nhan:
+    logging: *ghi-log
+    image: aitomonitoring/api:${API_TAG_THU_NHAN:-${API_TAG}}
+    restart: unless-stopped
+    command: ["thu-nhan"]
+    stop_grace_period: 120s
+    depends_on:
+      postgis: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+      mosquitto: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: "Host=postgis;Port=5432;Database=${POSTGRES_DB};Username=${APP_PG_USER};Password=${APP_PG_PASSWORD}"
+      ClickHouse__Url: "http://clickhouse:8123"
+      ClickHouse__Database: ${CLICKHOUSE_DB}
+      ClickHouse__User: ${APP_CH_USER}
+      ClickHouse__Password: ${APP_CH_PASSWORD}
+      DOTNET_ENVIRONMENT: "KiemThu"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: "Warning"
+      Security__MfaKey: ${APP_MFA_KEY}
+      Trash__BackupDir: "/var/lib/aitomonitoring/sao-luu-xoa"
+      Mqtt__Enabled: "true"
+      Mqtt__Host: "mosquitto"
+      Mqtt__Port: "1883"
+      Mqtt__Username: "aito-api"
+      Mqtt__Password: ${APP_MQTT_PASSWORD}
+      Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
+      # Client ID cố định + phiên bền: môi giới giữ bản tin QoS 1 trong lúc tiến trình này khởi động lại
+      Mqtt__ClientId: "aito-thu-nhan"
+    volumes:
+      - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "dotnet", "AitoGSM.Api.dll", "kiem-tra-thu-nhan"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # ---- AitoGeoConvert R02 (29/11/2026): tiến trình xử lý DWG/KML/bảng – cùng image API, lệnh "geoconvert-worker".
   # Giới hạn RAM/CPU riêng để tệp lớn không làm nghẽn hay làm sập API (NFR-003). ACadSharp nạp cả bản vẽ vào RAM (~120–180 MB / 1 MB DWG dày đặc).

@@ -35,6 +35,19 @@ public static partial class UsrM100
         return new DateTime((local / p + 1) * p - off, DateTimeKind.Utc);
     }
 
+    /// <summary>
+    /// AR2 (R04): số mốc bị bỏ lỡ giữa lần hỏi cuối <paramref name="lastMarkUtc"/> và mốc kế tiếp sẽ hỏi <paramref name="nextMarkUtc"/>
+    /// (vd. tiến trình thu nhận dừng / khởi động lại) – ghi MISSED_POLL để phân biệt với lỗi thiết bị. Các mốc cách nhau đúng một chu kỳ.
+    /// </summary>
+    public static (int Count, DateTime From, DateTime To) MissedMarks(DateTime lastMarkUtc, DateTime nextMarkUtc, int periodSeconds)
+    {
+        if (periodSeconds < 1) throw new ArgumentOutOfRangeException(nameof(periodSeconds));
+        var gap = (nextMarkUtc - lastMarkUtc).Ticks;
+        var p = TimeSpan.TicksPerSecond * (long)periodSeconds;
+        var n = gap <= p ? 0 : (int)Math.Min(int.MaxValue, (gap - 1) / p);
+        return n == 0 ? (0, default, default) : (n, lastMarkUtc.AddTicks(p), lastMarkUtc.AddTicks(p * n));
+    }
+
     /// <summary>Ghép mẩu thành dòng ACE – dùng chung (AceAdl200a.LineAssembler).</summary>
     public sealed class LineAssembler : AceAdl200a.LineAssembler;
 

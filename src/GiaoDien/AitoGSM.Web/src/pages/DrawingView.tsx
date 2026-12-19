@@ -29,7 +29,7 @@ const T = {
     toSurvey: (c: string) => `Ghi vị trí này vào hồ sơ tọa độ của ${c} (Bản đồ cập nhật theo)?`, surveyOk: 'Đã ghi vào hồ sơ vị trí.', surveyPending: 'Đã tạo hồ sơ vị trí – chờ một tài khoản AITOGY khác duyệt.',
     georef: 'Nắn ảnh', grHint: (n: number) => `Nắn ảnh: bấm điểm ${n} trên ảnh rồi nhập tọa độ thật của điểm đó.`, grX: (n: number) => `Điểm ${n} – X (Đông / lý trình), m`, grY: (n: number) => `Điểm ${n} – Y (Bắc / cao độ), m`,
     draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
-    print: 'In', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
+    print: 'In', printSet: 'In cả bộ (PDF)', printingSet: (i: number, n: number) => `Đang in tờ ${i}/${n}…`, printSetHint: 'Mỗi tờ một trang A3 có khung tên, theo thứ tự cây bản vẽ', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
     project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
     replace: 'Thay tệp…', replaceHint: 'Tải tệp mới thay tệp cũ – giữ vị trí cảm biến và vẽ thêm', replaced: 'Đã thay tệp bản vẽ – vị trí cảm biến và vẽ thêm giữ nguyên.',
     writeSurvey: 'Ghi vị trí vào hồ sơ tọa độ (người thứ hai duyệt)', writeSurveyNote: 'Vị trí sẽ ghi vào hồ sơ tọa độ ở trạng thái nháp – một quản trị khác duyệt mới có hiệu lực.',
@@ -52,7 +52,7 @@ const T = {
     toSurvey: (c: string) => `Write this position into the survey record of ${c} (the map follows)?`, surveyOk: 'Written to the survey record.', surveyPending: 'Survey record created – awaiting approval by another AITOGY account.',
     georef: 'Georeference', grHint: (n: number) => `Georeference: click point ${n} on the image, then enter its real coordinates.`, grX: (n: number) => `Point ${n} – X (East / chainage), m`, grY: (n: number) => `Point ${n} – Y (North / elevation), m`,
     draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
-    print: 'Print', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
+    print: 'Print', printSet: 'Print whole set (PDF)', printingSet: (i: number, n: number) => `Printing sheet ${i}/${n}…`, printSetHint: 'One A3 page per sheet with a title block, in drawing-tree order', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
     project: 'Project', removed: 'Removed from the drawing.',
     replace: 'Replace file…', replaceHint: 'Upload a new file to replace the old one – sensor positions and markup are kept', replaced: 'Drawing file replaced – sensor positions and markup kept.',
     writeSurvey: 'Write position to the survey record (second-person approval)', writeSurveyNote: 'The position is written to the survey record as a draft – another admin must approve it.',
@@ -108,6 +108,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const [cursor, setCursor] = useState<[number, number] | null>(null)
   const [secLines, setSecLines] = useState<{ drawingId: string; code: string; chainage: string; a: number[]; b: number[]; center: number[] }[]>([])
   const keepView = useRef(false)
+  const loaded = useRef('') // bản vẽ đã tải xong nền + cảm biến (in cả bộ chờ cờ này)
   const [writeSurvey, setWriteSurvey] = useState(false) // DH-3 (7.4 – 33): ghi vị trí vào hồ sơ tọa độ cho CẢ phiên đặt
   const [picked, setPicked] = useState<SPoint | null>(null)
   const [coordDlg, setCoordDlg] = useState<{ x: string; y: string } | null>(null)
@@ -194,7 +195,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     const bg = sheet.sourceType === 'IMAGE'
       ? new Promise<void>((res, rej) => { const im = new Image(); im.onload = () => { if (!off) setImg(im); res() }; im.onerror = () => rej(new Error('image')); im.src = url })
       : j<Vec>(url).then(v => { if (!off) { setVec(v); setHidden(new Set()) } })
-    Promise.all([bg, loadSensors()]).then(() => { if (off) return; if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox) }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
+    Promise.all([bg, loadSensors()]).then(() => { if (off) return; loaded.current = sel; if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox) }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
     return () => { off = true }
   }, [project, sel, sheet?.sha256, sheet?.georef?.x1, fit, loadSensors]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -517,6 +518,42 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     } catch (e) { setErr((e as Error).message) }
   }
 
+  // ---- DH-3 (7.5): in PDF CẢ BỘ – mở lần lượt từng tờ theo thứ tự cây, vẽ như bản in (nền trắng, nét đen, vừa khung), máy chủ ghép PDF + khung tên
+  const [batch, setBatch] = useState<{ ids: string[]; i: number; pages: { drawingId: string; scale: string; image: string }[]; back: string } | null>(null)
+  const printSet = () => {
+    if (sheets.length === 0) return
+    if (sheets[0].drawingId !== sel) loaded.current = '' // tờ đầu đang mở sẵn thì dùng luôn
+    setErr(null); setBatch({ ids: sheets.map(x => x.drawingId), i: 0, pages: [], back: sel }); setSel(sheets[0].drawingId)
+  }
+  useEffect(() => { if (batch && err) { setSel(batch.back); setBatch(null) } }, [err]) // eslint-disable-line react-hooks/exhaustive-deps -- tờ nào lỗi tải thì dừng, báo lỗi
+  useEffect(() => {
+    if (!batch || busy || sel !== batch.ids[batch.i] || loaded.current !== sel || !sheet) return
+    const dpi = 150, pxPerMm = dpi / 25.4
+    const w = Math.round(400 * pxPerMm), h = Math.round((297 - 20 - 18) * pxPerMm) // A3 ngang: lề 10 mm, khung tên 18 mm (như máy chủ)
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const g = c.getContext('2d')!
+    const b = sheet.bbox
+    const sc = Math.max(1e-6, 0.95 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) // px / m
+    paint(g, w, h, { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: sc }, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true })
+    const n = Math.round(1000 * pxPerMm / sc)
+    const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000].find(x => x >= n * 0.98) ?? n
+    const pages = [...batch.pages, { drawingId: sel, scale: sheet.sourceType === 'IMAGE' ? '' : `≈1:${nice}`, image: c.toDataURL('image/jpeg', 0.88) }]
+    if (batch.i + 1 < batch.ids.length) { loaded.current = ''; setBatch({ ...batch, i: batch.i + 1, pages }); setSel(batch.ids[batch.i + 1]); return }
+    const back = batch.back
+    setBatch(null); setSel(back)
+    void (async () => {
+      try {
+        const res = await fetch(`/api/v1/projects/${project}/drawings/print-pdf`, { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' }, body: JSON.stringify({ paper: 'A3', pages }) })
+        if (!res.ok) { const d = await res.json().catch(() => null); throw new Error(d?.detail ?? `HTTP ${res.status}`) }
+        const blob = await res.blob()
+        const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : 'bo-ban-ve.pdf'
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      } catch (e) { setErr((e as Error).message) }
+    })()
+  }, [batch, busy, sel, tick]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- in theo tỷ lệ
   const doPrint = () => {
     if (!printDlg || !sheet) return
@@ -565,6 +602,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       <button type="button" className="small" onClick={() => sheet && fit(sheet.bbox)} disabled={!sheet}>⤢ {L.fit}</button>
       <button type="button" className={'small' + (mode === 'measure' ? ' primary' : '')} onClick={() => toggle('measure')} disabled={!sheet}>📏 {L.measure}</button>
       <button type="button" className="small" onClick={() => setPrintDlg({ scale: 500, paper: 'A3' })} disabled={!sheet}>🖨 {L.print}</button>
+      <button type="button" className="small" onClick={printSet} disabled={sheets.length === 0 || !!batch} title={L.printSetHint}>{batch ? L.printingSet(batch.i + 1, batch.ids.length) : '🖨 ' + L.printSet}</button>
       {admin && <>
         <button type="button" className={'small' + (mode === 'place' ? ' primary' : '')} onClick={() => toggle('place')} disabled={!sheet}>📍 {L.place}</button>
         <button type="button" className={'small' + (mode === 'draw' ? ' primary' : '')} onClick={() => toggle('draw')} disabled={!sheet}>✏ {L.draw}</button>

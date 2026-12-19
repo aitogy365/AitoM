@@ -5,6 +5,8 @@ using System.Text.Json;
 using AitoGSM.Api.Access;
 using AitoGSM.Domain.Engineering;
 using AitoGSM.Domain.GeoConvert;
+using AitoGSM.Infrastructure.BaoCao;
+using AitoGSM.Infrastructure.Access;
 using AitoGSM.Infrastructure.Drawing;
 using AitoGSM.Infrastructure.GeoConvert;
 using AitoGSM.Infrastructure.Persistence;
@@ -20,6 +22,9 @@ public sealed record DrawingMetaIn(string? Name, string? Kind, string? CrsId, Ge
     double? ScaleH = null, double? ScaleV = null, double? XOriginM = null, int? SortOrder = null);
 public sealed record MonitoringLineIn(string? Code, string? Name, string? Description, double[][]? Geometry, double? ChainageOrigin, double? SectionHalfWidth, Guid? PlanDrawingId);
 public sealed record PlacementIn(double X, double Y);
+/// <summary>DH-3 (7.5): một tờ in – ảnh PNG/JPG (base64) do màn hình Đồ họa vẽ (nền trắng nét đen).</summary>
+public sealed record PrintPageIn(Guid DrawingId, string? Scale, string Image);
+public sealed record PrintSetIn(string? Paper, List<PrintPageIn> Pages);
 
 /// <summary>
 /// Giai đoạn D – Đồ họa kiểu CAD chạy song song Bản đồ (chủ dự án 15/12/2026: "làm hoàn thiện đồ họa"):
@@ -242,6 +247,38 @@ public static class DrawingEndpoints
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
+
+        // DH-3 (bộ bản vẽ – 7.5): in PDF CẢ BỘ – mỗi tờ một trang khổ ngang + khung tên; tên/mã/loại lấy từ hồ sơ bản vẽ (không tin giao diện). Mọi người xem được dự án đều in được.
+        g.MapPost("/print-pdf", async (HttpContext http, Guid projectId, PrintSetIn r, AitoDbContext db, AccessService audit, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await ReadAsync(http, projectId) is { } f) return f;
+            if (r.Pages is not { Count: > 0 and <= 200 }) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chọn 1–200 tờ để in.");
+            var ids = r.Pages.Select(x => x.DrawingId).Distinct().ToList();
+            var meta = await db.Drawings.AsNoTracking().Where(x => x.ProjectId == projectId && ids.Contains(x.DrawingId) && x.DeletedAt == null)
+                .Select(x => new { x.DrawingId, x.Name, x.Code, x.Kind }).ToDictionaryAsync(x => x.DrawingId, ct);
+            if (meta.Count != ids.Count) return ApiProblem.NotFound(http);
+            var pages = new List<DrawingPrintPage>();
+            long total = 0;
+            foreach (var x in r.Pages)
+            {
+                byte[] img;
+                try { img = Convert.FromBase64String(x.Image.Contains(',') ? x.Image[(x.Image.IndexOf(',') + 1)..] : x.Image); }
+                catch (FormatException) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ảnh tờ in không hợp lệ."); }
+                bool png = img.Length > 8 && img[0] == 0x89 && img[1] == 0x50, jpg = img.Length > 3 && img[0] == 0xFF && img[1] == 0xD8;
+                if (!png && !jpg) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tờ in phải là ảnh PNG hoặc JPG.");
+                total += img.Length;
+                var m = meta[x.DrawingId];
+                pages.Add(new DrawingPrintPage(m.Name, m.Code, m.Kind == "SECTION" ? "Mặt cắt" : "Mặt bằng", string.IsNullOrWhiteSpace(x.Scale) ? null : x.Scale.Trim()[..Math.Min(20, x.Scale.Trim().Length)], img));
+            }
+            if (total > 120L * 1024 * 1024) return ApiProblem.Of(http, 413, "PAYLOAD_TOO_LARGE", "Tổng ảnh quá 120 MB – in ít tờ hơn.");
+            var proj = await db.Projects.AsNoTracking().Where(x => x.ProjectId == projectId).Select(x => new { x.Code, x.Name }).SingleAsync(ct);
+            var bytes = DrawingSetPdf.Render(pages, r.Paper ?? "A3", $"{proj.Code} – {proj.Name}", clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)));
+            var scope = (await http.ScopeAsync())!;
+            audit.Audit(scope.AccountId.ToString(), "drawing.print", "project", projectId, projectId, new { pages = pages.Count, paper = r.Paper ?? "A3", size = bytes.Length }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(bytes, "application/pdf", $"AitoGSM_{proj.Code}_BoBanVe.pdf");
+        }).WithMetadata(new RequestSizeLimitAttribute(170L * 1024 * 1024));
 
         g.MapGet("/{drawingId:guid}/vector", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
         {

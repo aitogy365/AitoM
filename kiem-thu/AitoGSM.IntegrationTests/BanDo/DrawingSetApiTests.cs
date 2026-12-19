@@ -108,4 +108,25 @@ public sealed class DrawingSetApiTests(PostgresFixture fx) : IClassFixture<Postg
         var d = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).EnumerateArray().Single(x => x.GetProperty("drawingId").GetGuid() == id);
         Assert.Equal(("TMB-THAY", "lon.png", 1), (d.GetProperty("code").GetString(), d.GetProperty("fileName").GetString(), d.GetProperty("markup").GetArrayLength()));
     }
+
+    // DH-3 (7.5): in PDF cả bộ – mỗi tờ một trang, tên tờ lấy từ hồ sơ bản vẽ; ảnh không hợp lệ bị chặn; có nhật ký
+    [Fact]
+    public async Task InPdf_CaBo_MoiToMotTrang()
+    {
+        var a = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var d1 = await Upload(a, p, "TMB in thử", "PLAN");
+        var d2 = await Upload(a, p, "MC in thử", "SECTION");
+        const string Px = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        var r = await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(d1, "1:500", "data:image/png;base64," + Px), new(d2, "1:200", Px)]));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("application/pdf", r.Content.Headers.ContentType!.MediaType);
+        var bytes = await r.Content.ReadAsByteArrayAsync();
+        using (var pdf = PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(bytes), PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import))
+            Assert.Equal(2, pdf.PageCount);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(d1, null, "bm90IGFuIGltYWdl")]))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(Guid.NewGuid(), null, Px)]))).StatusCode);
+        var v = await LoginAs(fx.Seed.Viewer); // khách hàng xem được dự án → in được
+        Assert.Equal(HttpStatusCode.OK, (await v.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn(null, [new(d2, null, Px)]))).StatusCode);
+    }
 }

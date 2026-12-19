@@ -49,12 +49,13 @@ DAT=0; HONG=0
 kiem() { # kiem <tên> <điều kiện bash>
   if eval "$2"; then echo "ĐẠT  $1"; DAT=$((DAT+1)); else echo "HỎNG $1"; echo "      lệnh đã gọi:"; sed 's/^/        /' "$LOG" 2>/dev/null; HONG=$((HONG+1)); fi
 }
+khong_chu_thich() { grep -vE '^[[:space:]]*#' "$1"; }  # bỏ dòng chú thích khi kiểm tra tĩnh
 chay_giam_sat() { : > "$LOG"; GIA_TRANG_THAI="$1" GIA_SUC_KHOE="$2" bash "$GIAM_SAT" > "$TAM/ra.txt" 2>&1; }
 
 # ---------- T1 ----------
 : > "$LOG"
 bash "$CAP_NHAT" > /dev/null 2>&1
-kiem "T1a cap-nhat-chung-chi không chứa và không gọi docker kill" '! grep -qE "docker[[:space:]]+kill" "$CAP_NHAT" && ! grep -q "^docker kill" "$LOG"'
+kiem "T1a cap-nhat-chung-chi không chứa và không gọi docker kill" '! khong_chu_thich "$CAP_NHAT" | grep -qE "docker[[:space:]]+kill" && ! grep -q "^docker kill" "$LOG"'
 kiem "T1b nạp lại bằng HUP gửi trong container" 'grep -q "^docker exec aitomonitoring-kiem-thu-mosquitto-1 kill -HUP 1$" "$LOG"'
 kiem "T1c vẫn chép đủ 2 tệp chứng chỉ" '[ "$(grep -c "^install " "$LOG")" -eq 2 ]'
 
@@ -86,7 +87,7 @@ else
   kiem "T4d healthy xen giữa → xóa bộ đếm" '! grep -q "^docker restart" "$LOG"'
 
   # ---------- T5 ----------
-  kiem "T5 giám sát không chứa docker kill" '! grep -qE "docker[[:space:]]+kill" "$GIAM_SAT"'
+  kiem "T5 giám sát không chứa docker kill" '! khong_chu_thich "$GIAM_SAT" | grep -qE "docker[[:space:]]+kill"'
 
   # ---------- T6 ----------
   kiem "T6a hẹn giờ chạy sau khởi động" 'grep -qE "^OnBootSec=" "$HEN_GIO"'

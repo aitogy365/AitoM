@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# VH1 (19/12/2026) – giám sát Mosquitto (cổng MQTT 8883 của gateway). Chạy bằng aito-giam-sat-mqtt.timer:
+# 2 phút sau khi khởi động, sau đó 2 phút/lần.
+#  - Container không chạy (exited/created/dead/không tồn tại) → «docker compose up -d mosquitto».
+#  - Đang chạy nhưng healthcheck báo unhealthy 2 lần liên tiếp → «docker restart» (lần đầu chỉ cảnh báo, tránh phản ứng
+#    khi mạng chập chờn).
+#  - Không bao giờ dùng «docker kill» (xem cap-nhat-chung-chi.sh).
+# Nhật ký: journalctl -u aito-giam-sat-mqtt (dòng có MQTT_DOWN / MQTT_UNHEALTHY / MQTT_RESTART).
+# Không đổi cấu hình MQTT, topic hay tài khoản.
+set -uo pipefail
+THU_MUC="${AITO_THU_MUC:-/opt/aitomonitoring/kiem-thu}"
+CONTAINER="${AITO_MQTT_CONTAINER:-aitomonitoring-kiem-thu-mosquitto-1}"
+DICH_VU="${AITO_MQTT_DICH_VU:-mosquitto}"
+DEM="${AITO_TRANG_THAI:-/run/aito-giam-sat-mqtt.dem}"
+
+trang_thai="$(docker inspect -f '{{.State.Status}}' "$CONTAINER" 2>/dev/null)" || trang_thai="khong-co"
+if [ "$trang_thai" != running ]; then
+  echo "MQTT_DOWN container=$CONTAINER trang_thai=$trang_thai → bật lại bằng docker compose up -d $DICH_VU"
+  rm -f "$DEM"
+  cd "$THU_MUC" || exit 1
+  docker compose up -d "$DICH_VU"
+  exit $?
+fi
+
+suc_khoe="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$CONTAINER" 2>/dev/null)" || suc_khoe=""
+if [ "$suc_khoe" != unhealthy ]; then
+  rm -f "$DEM"
+  exit 0
+fi
+
+lan=$(( $(cat "$DEM" 2>/dev/null || echo 0) + 1 ))
+if [ "$lan" -lt 2 ]; then
+  echo "$lan" > "$DEM"
+  echo "MQTT_UNHEALTHY container=$CONTAINER lần $lan – chờ lần kiểm tra sau"
+  exit 0
+fi
+rm -f "$DEM"
+echo "MQTT_RESTART container=$CONTAINER unhealthy $lan lần liên tiếp → docker restart"
+docker restart "$CONTAINER"

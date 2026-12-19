@@ -1,0 +1,84 @@
+// GD-1 (hồ sơ giao diện v3, 16/12/2026 – mục 1.1, 1.3, D): nền tảng chung cho mọi màn hình.
+// Tiêu chí nghiệm thu: mã màu + cỡ chữ đúng hồ sơ; một nghĩa – một biểu tượng Lucide nét 1,75; số đo theo độ phân giải từng đơn vị;
+// tiêu đề cột sắp xếp tăng → giảm → mặc định; không còn hộp confirm/prompt của trình duyệt (hộp hỏi trong trang).
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import * as lucide from 'lucide-react'
+import { describe, expect, it } from 'vitest'
+import { COMMAND_ICONS, ICON_STROKE, MENU_ICONS } from './icons'
+import { nextSort, sortRows, type SortState } from './bang'
+
+const SRC = join(__dirname)
+const read = (p: string) => readFileSync(join(SRC, p), 'utf8')
+const tsxFiles = (dir: string): string[] => readdirSync(join(SRC, dir), { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? tsxFiles(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !e.name.endsWith('.test.ts') ? [join(dir, e.name)] : [])
+
+describe('1.1 – mã màu và cỡ chữ', () => {
+  const root = read('styles.css').split('@media')[0]
+  it.each([
+    ['--side', '#0C1E33'], ['--brand', '#1667D9'], ['--accent', '#14C4B4'], ['--bg', '#F3F5F8'], ['--line', '#DCE3EC'],
+  ])('%s = %s', (k, v) => expect(root.toLowerCase()).toContain(`${k}: ${v}`.toLowerCase()))
+  it('cỡ chữ 28 (tiêu đề) / 16 (nhóm) / 14 (nội dung) / 32 (chỉ số)', () => {
+    for (const [k, v] of [['--fs-title', '28px'], ['--fs-group', '16px'], ['--fs-body', '14px'], ['--fs-metric', '32px']]) expect(root).toContain(`${k}: ${v}`)
+  })
+  it('không còn mã màu cũ của bộ màu trước (#1684e8, #1f3a52, #d3e3f2, #f5f7fa) trong phần sáng', () => {
+    for (const old of ['#1684e8', '#1f3a52', '#d3e3f2', '#f5f7fa']) expect(root.toLowerCase()).not.toContain(old)
+  })
+})
+
+describe('1.3 / D – bộ biểu tượng Lucide', () => {
+  it('nét 1,75', () => expect(ICON_STROKE).toBe(1.75))
+  it('mọi lệnh ở bảng D đều có biểu tượng có thật trong lucide-react', () => {
+    const missing = Object.entries(COMMAND_ICONS).filter(([, n]) => !(n in lucide)).map(([k]) => k)
+    expect(missing).toEqual([])
+    expect(Object.keys(COMMAND_ICONS).length).toBeGreaterThanOrEqual(56)
+  })
+  it('một nghĩa – một biểu tượng: các lệnh cùng nghĩa dùng chung biểu tượng (bảng D)', () => {
+    expect(COMMAND_ICONS['Tiếp nhận']).toBe(COMMAND_ICONS['Tiếp nhận cảnh báo'])
+    expect(COMMAND_ICONS['Xuất dữ liệu']).toBe('Download')
+    expect(COMMAND_ICONS['Ghi kiểm tra hiện trường']).toBe('ClipboardPenLine')
+    expect(COMMAND_ICONS['Dò datalogger']).toBe('Radar')
+  })
+  it('menu trái: 8 mục, đúng biểu tượng bảng D', () => {
+    expect(MENU_ICONS).toEqual({
+      'tong-quan': 'LayoutDashboard', 'ban-do': 'Map', 'du-lieu': 'ChartLine', 'canh-bao': 'Siren', 'dam-safe': 'ShieldCheck',
+      'ket-noi': 'Router', 'cai-dat': 'Settings', 'tools': 'Calculator',
+    })
+  })
+  it('không còn biểu tượng vẽ tay (đường path tô kín) trong ui.tsx', () => expect(read('ui.tsx')).not.toContain("fillRule=\"evenodd\""))
+  it('menu trái không còn đánh số 01, 02… thay biểu tượng', () => expect(read('App.tsx')).not.toMatch(/padStart\(2, '0'\)/))
+})
+
+describe('1.1 – độ phân giải số theo đơn vị', () => {
+  // So3 (3 số lẻ cố định) chỉ còn được dùng ở bảng báo cáo chung (không biết đơn vị từng ô) – mọi chỗ hiện giá trị đo khác dùng soDo(v, đơn vị).
+  const ALLOWED = new Set(['pages/Reports.tsx'])
+  it('không trang nào còn hiện giá trị đo bằng so3', () => {
+    const bad = tsxFiles('.').map(f => f.replace(/\\/g, '/').replace(/^\.\//, ''))
+      .filter(f => f !== 'so.ts' && !ALLOWED.has(f) && /\bso3\(|= so3\b/.test(read(f)))
+    expect(bad).toEqual([])
+  })
+})
+
+describe('Bảng dùng chung – tiêu đề cột sắp xếp', () => {
+  it('bấm lần lượt: tăng → giảm → mặc định', () => {
+    let s: SortState = null
+    s = nextSort(s, 'muc'); expect(s).toEqual({ key: 'muc', dir: 'asc' })
+    s = nextSort(s, 'muc'); expect(s).toEqual({ key: 'muc', dir: 'desc' })
+    s = nextSort(s, 'muc'); expect(s).toBeNull()
+  })
+  it('đổi cột thì bắt đầu lại từ tăng', () => expect(nextSort({ key: 'a', dir: 'desc' }, 'b')).toEqual({ key: 'b', dir: 'asc' }))
+  it('sắp xếp ổn định, mặc định giữ thứ tự gốc, số và chữ tiếng Việt', () => {
+    const rows = [{ m: 'PZ-B3', v: 362.3 }, { m: 'DT-2', v: 22.15 }, { m: 'JM-4', v: null }, { m: 'Đ-1', v: 3.3 }]
+    expect(sortRows(rows, null, {}).map(r => r.m)).toEqual(['PZ-B3', 'DT-2', 'JM-4', 'Đ-1'])
+    expect(sortRows(rows, { key: 'v', dir: 'asc' }, { v: r => r.v }).map(r => r.m)).toEqual(['Đ-1', 'DT-2', 'PZ-B3', 'JM-4']) // trống luôn cuối
+    expect(sortRows(rows, { key: 'v', dir: 'desc' }, { v: r => r.v }).map(r => r.m)).toEqual(['PZ-B3', 'DT-2', 'Đ-1', 'JM-4'])
+    expect(sortRows(rows, { key: 'm', dir: 'asc' }, { m: r => r.m }).map(r => r.m)).toEqual(['DT-2', 'Đ-1', 'JM-4', 'PZ-B3'])
+  })
+})
+
+describe('1.1 – xóa luôn hỏi lại bằng hộp trong trang', () => {
+  it('không còn window.confirm / window.prompt', () => {
+    const bad = tsxFiles('.').filter(f => /window\.(confirm|prompt)\(/.test(read(f)))
+    expect(bad).toEqual([])
+  })
+})

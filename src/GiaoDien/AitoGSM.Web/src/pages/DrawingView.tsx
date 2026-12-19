@@ -3,6 +3,7 @@ import { askText, notify } from '../actions'
 import { Icon } from '../icons'
 import { soDo } from '../so'
 import { headOf } from '../dohoa'
+import { kyHieuCho, veKyHieu } from '../kyhieu'
 import { api, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
@@ -71,7 +72,7 @@ interface Mark { k: 'L' | 'G' | 'T'; p: number[]; c: string; t?: string }
 interface Sheet { scaleH?: number | null; scaleV?: number | null; group?: 'TMB' | 'MCD' | 'MCN'; code?: string | null; chainage?: string | null; chainageM?: number | null; block?: string | null; sensorCount?: number; lineId?: string | null; viewDir?: string | null
   drawingId: string; name: string; kind: 'PLAN' | 'SECTION'; sourceType: 'CAD' | 'IMAGE'; crsId: string | null; bbox: number[]; itemCount: number; sha256: string
   georef: Georef | null; markup: Mark[] | null }
-interface SPoint { pointId: string; code: string; name: string; pointType: string; x: number; y: number; source?: string; elevation?: number | null; measurementIds: string[] }
+interface SPoint { quantityTerm?: string | null; pointId: string; code: string; name: string; pointType: string; x: number; y: number; source?: string; elevation?: number | null; measurementIds: string[] }
 interface Live { measurementId: string; value: number | null; unit: string | null; measuredAtUtc: string; alarm: { level: string; label: string; rank: number } | null }
 
 const ACI: Record<number, string> = { 1: '#e53935', 2: '#f9a825', 3: '#2e7d32', 4: '#00838f', 5: '#1565c0', 6: '#8e24aa', 8: '#808080', 9: '#b0b0b0' }
@@ -289,8 +290,13 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       const rank = vals.reduce((a, b) => Math.max(a, b.alarm?.rank ?? 0), 0)
       const fill = rank >= 3 ? '#d32f2f' : rank === 2 ? '#ef6c00' : rank === 1 ? '#f9a825' : vals.length ? '#2e7d32' : '#9e9e9e'
       const [sx, sy] = S(sp.x, sp.y)
-      if (rank >= 3 && blink) { g.beginPath(); g.arc(sx, sy, 13, 0, Math.PI * 2); g.fillStyle = fill + '55'; g.fill() } // DH-2: chỉ Đỏ có quầng
-      g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = o.bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1
+      if (rank >= 3 && blink) { g.beginPath(); g.arc(sx, sy, 15, 0, Math.PI * 2); g.fillStyle = fill + '55'; g.fill() } // DH-2: chỉ Đỏ có quầng
+      // Thư viện ký hiệu TCVN 8215:2009 (Phụ lục B): mặt bằng trên bản vẽ mặt bằng, mặt đứng trên mặt cắt; màu theo trạng thái. Không có ký hiệu → chấm tròn.
+      const sym = kyHieuCho(sp)
+      if (sym) {
+        g.beginPath(); g.arc(sx, sy, 11, 0, Math.PI * 2); g.fillStyle = o.bg; g.fill()
+        veKyHieu(g, sym, isSection ? 'elev' : 'plan', sx, sy, 20, fill)
+      } else { g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = o.bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1 }
       const main = vals.find(x => x.value != null)
       g.fillStyle = o.fg; g.font = 'bold 12px sans-serif'
       g.fillText(`${sp.code}${main ? `  ${soDo(main.value, main.unit)} ${main.unit ?? ''}` : ''}`, sx + 9, sy - 8) // DH-2: độ phân giải theo đại lượng

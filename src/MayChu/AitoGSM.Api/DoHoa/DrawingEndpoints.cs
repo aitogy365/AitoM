@@ -322,8 +322,8 @@ public static class DrawingEndpoints
                     else if (fromWgs is not null && gv.Wgs84Lon is { } lon && gv.Wgs84Lat is { } lat) { var (e, n) = fromWgs.Apply(lon, lat); x = e; y = n; src = "WGS84"; }
                 }
                 var mids = meas.GetValueOrDefault(p.PointId, []);
-                if (x is null || y is null || !double.IsFinite(x.Value) || !double.IsFinite(y.Value)) { unplaced.Add(new { p.PointId, p.Code, p.Name, p.PointType, measurementIds = mids }); continue; }
-                rows.Add(new { p.PointId, p.Code, p.Name, p.PointType, x, y, source = src, elevation = gv?.Elevation, measurementIds = mids });
+                if (x is null || y is null || !double.IsFinite(x.Value) || !double.IsFinite(y.Value)) { unplaced.Add(new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm, measurementIds = mids }); continue; }
+                rows.Add(new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm, x, y, source = src, elevation = gv?.Elevation, measurementIds = mids }); // quantityTerm: ký hiệu TCVN 8215
             }
             return Results.Ok(new { crsId = d.CrsId, kind = d.Kind, note, points = rows, unplaced });
         });

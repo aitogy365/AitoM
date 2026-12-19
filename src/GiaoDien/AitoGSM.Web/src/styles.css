@@ -1683,3 +1683,6 @@ tr.ms-odd td { background: var(--warn-soft); }
 
 /* GD-5 (3.1): chip lọc danh sách cảm biến */
 .dh-chips { margin: 6px 0; }
+
+/* Thư viện ký hiệu TCVN 8215 */
+.ky-hieu { color: var(--text); vertical-align: middle; } .ky-hieu-bang td { vertical-align: middle; }

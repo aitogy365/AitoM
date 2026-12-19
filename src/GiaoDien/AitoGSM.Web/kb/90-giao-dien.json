@@ -6489,6 +6489,35 @@
    ]
   },
   {
+   "id": "ui-ky-hieu-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Ký hiệu",
+    "en": "Codes"
+   },
+   "keys": [
+    "Ký hiệu",
+    "Codes"
+   ],
+   "answer": {
+    "vi": "«Ký hiệu» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Codes\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Ký hiệu",
+     "say": {
+      "vi": "Đây là «Ký hiệu» (Cài đặt › Thư viện).",
+      "en": "This is \"Codes\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-da-gui-so-lieu-den-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -11156,6 +11185,35 @@
    ]
   },
   {
+   "id": "ui-mat-du-lieu-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Mất dữ liệu",
+    "en": "Missing data"
+   },
+   "keys": [
+    "Mất dữ liệu",
+    "Missing data"
+   ],
+   "answer": {
+    "vi": "«Mất dữ liệu» nằm ở Dữ liệu.",
+    "en": "\"Missing data\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Mất dữ liệu",
+     "say": {
+      "vi": "Đây là «Mất dữ liệu» (Dữ liệu).",
+      "en": "This is \"Missing data\" (Data)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-so-sanh-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11209,6 +11267,93 @@
      "say": {
       "vi": "Đây là «So sánh» (Bản đồ › phân tích không gian).",
       "en": "This is \"Compare\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tu-chon-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Tự chọn ()",
+    "en": "Automatic ()"
+   },
+   "keys": [
+    "Tự chọn ()",
+    "Automatic ()"
+   ],
+   "answer": {
+    "vi": "«Tự chọn ()» nằm ở Dữ liệu.",
+    "en": "\"Automatic ()\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Tự chọn ()",
+     "say": {
+      "vi": "Đây là «Tự chọn ()» (Dữ liệu).",
+      "en": "This is \"Automatic ()\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trung-binh-gio-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Trung bình giờ",
+    "en": "Hourly mean"
+   },
+   "keys": [
+    "Trung bình giờ",
+    "Hourly mean"
+   ],
+   "answer": {
+    "vi": "«Trung bình giờ» nằm ở Dữ liệu.",
+    "en": "\"Hourly mean\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Trung bình giờ",
+     "say": {
+      "vi": "Đây là «Trung bình giờ» (Dữ liệu).",
+      "en": "This is \"Hourly mean\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trung-binh-ngay-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Trung bình ngày",
+    "en": "Daily mean"
+   },
+   "keys": [
+    "Trung bình ngày",
+    "Daily mean"
+   ],
+   "answer": {
+    "vi": "«Trung bình ngày» nằm ở Dữ liệu.",
+    "en": "\"Daily mean\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Trung bình ngày",
+     "say": {
+      "vi": "Đây là «Trung bình ngày» (Dữ liệu).",
+      "en": "This is \"Daily mean\" (Data)."
      }
     }
    ]
@@ -16605,6 +16750,35 @@
    ]
   },
   {
+   "id": "ui-tao-ban-nhap-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Tạo bản nháp",
+    "en": "Create draft"
+   },
+   "keys": [
+    "Tạo bản nháp",
+    "Create draft"
+   ],
+   "answer": {
+    "vi": "«Tạo bản nháp» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Create draft\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Tạo bản nháp",
+     "say": {
+      "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Create draft\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tai-khoan-cai-dat-thung-rac",
    "kind": "ui",
    "route": "cai-dat/thung-rac",
@@ -17151,6 +17325,122 @@
      "say": {
       "vi": "Đây là «A. Cảm biến dây rung» (Cài đặt › Thư viện).",
       "en": "This is \"A. Vibrating-wire sensors\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ten-goi-va-cong-dung-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Tên gọi và công dụng",
+    "en": "Name and purpose"
+   },
+   "keys": [
+    "Tên gọi và công dụng",
+    "Name and purpose"
+   ],
+   "answer": {
+    "vi": "«Tên gọi và công dụng» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Name and purpose\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Tên gọi và công dụng",
+     "say": {
+      "vi": "Đây là «Tên gọi và công dụng» (Cài đặt › Thư viện).",
+      "en": "This is \"Name and purpose\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mat-dung-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Mặt đứng",
+    "en": "Elevation"
+   },
+   "keys": [
+    "Mặt đứng",
+    "Elevation"
+   ],
+   "answer": {
+    "vi": "«Mặt đứng» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Elevation\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Mặt đứng",
+     "say": {
+      "vi": "Đây là «Mặt đứng» (Cài đặt › Thư viện).",
+      "en": "This is \"Elevation\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mat-bang-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Mặt bằng",
+    "en": "Plan"
+   },
+   "keys": [
+    "Mặt bằng",
+    "Plan"
+   ],
+   "answer": {
+    "vi": "«Mặt bằng» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Plan\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Mặt bằng",
+     "say": {
+      "vi": "Đây là «Mặt bằng» (Cài đặt › Thư viện).",
+      "en": "This is \"Plan\" (Settings › Library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mat-canh-cai-dat-thu-vien",
+   "kind": "ui",
+   "route": "cai-dat/thu-vien",
+   "role": "admin",
+   "title": {
+    "vi": "Mặt cạnh",
+    "en": "Side view"
+   },
+   "keys": [
+    "Mặt cạnh",
+    "Side view"
+   ],
+   "answer": {
+    "vi": "«Mặt cạnh» nằm ở Cài đặt › Thư viện.",
+    "en": "\"Side view\" is on Settings › Library."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thu-vien",
+     "text": "Mặt cạnh",
+     "say": {
+      "vi": "Đây là «Mặt cạnh» (Cài đặt › Thư viện).",
+      "en": "This is \"Side view\" (Settings › Library)."
      }
     }
    ]
@@ -40330,6 +40620,14 @@
      "en": "Current value of the selected sensor"
     },
     {
+     "vi": "Không có cảm biến nào đang vượt ngưỡng.",
+     "en": "No sensor is exceeding a threshold."
+    },
+    {
+     "vi": "Không có cảm biến nào mất dữ liệu.",
+     "en": "No sensor has lost data."
+    },
+    {
      "vi": "Dự án chưa có cảm biến.",
      "en": "This project has no sensors yet."
     },
@@ -40784,6 +41082,14 @@
     {
      "vi": "Thư viện do AITOGY lập sẵn bằng lập trình. Khi thiết lập chỉ cần chọn đúng loại; cần thêm loại mới thì báo bộ phận kỹ thuật.",
      "en": "The library is built in by AITOGY. When setting up, just pick the right type; ask the technical team to add a new type."
+    },
+    {
+     "vi": "Ký hiệu cảm biến (TCVN 8215:2009 – Phụ lục B)",
+     "en": "Sensor symbols (TCVN 8215:2009 – Annex B)"
+    },
+    {
+     "vi": "Phần mềm tự gán ký hiệu theo đại lượng đo (ưu tiên) hoặc loại thiết bị; cảm biến không có trong tiêu chuẩn hiện chấm tròn.",
+     "en": "Symbols are assigned automatically from the measured quantity (preferred) or the instrument type; sensors not covered by the standard show a dot."
     }
    ]
   },

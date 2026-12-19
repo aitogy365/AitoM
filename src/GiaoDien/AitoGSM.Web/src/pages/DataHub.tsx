@@ -201,7 +201,9 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
     const h = PRESETS.find(x => x[0] === preset)![2]
     return { from: new Date(to.getTime() - h * 3600000), to, ok: true }
   }, [preset, custom, tick]) // eslint-disable-line react-hooks/exhaustive-deps
-  const effRes = autoRes(range.to.getTime() - range.from.getTime()) // D2: luôn tự chọn theo khoảng (chủ dự án 26/11/2026)
+  // D2 (26/11/2026): tự chọn theo khoảng; GD-5 (3.1 – 42): người dùng chọn Từng lần đo / TB giờ / TB ngày (trung bình không tính số nghi vấn)
+  const [resPick, setResPick] = useState<'AUTO' | SeriesRes>('AUTO')
+  const effRes = resPick === 'AUTO' ? autoRes(range.to.getTime() - range.from.getTime()) : resPick
 
   useLive(project.projectId, () => setAutoOk(true)) // Kiến trúc R01 tầng ④: có số mới → biểu đồ tự cập nhật ngay
   useEffect(() => {
@@ -222,11 +224,16 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
   const only = (id: string) => { if (sel.length === 1 && sel[0] === id) return; setSel([id]); sync([id], view, true) }
   const pickView = (v: View) => { if (v === view) return; setView(v); sync(sel, v, true) }
   const shownView: View = view === 'xu-the' && sel.length > 1 ? 'bieu-do' : view
+  // GD-5 (hồ sơ v3 – 3.1, 24–26): chip Tất cả · Cảnh báo · Mất dữ liệu (bằng 0 vẫn bấm được, danh sách trống có lời giải thích)
+  const [chip, setChip] = useState<'all' | 'alarm' | 'lost'>('all')
+  const isAlarm = (id: string) => al[id]?.state === 'ACTIVE'
+  const isLost = (id: string) => ov?.sensors.find(x => x.measurementId === id)?.status === 'TRE'
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase()
     return (list ?? []).filter(m => !k || m.code.toLowerCase().includes(k) || (m.pointCode ?? '').toLowerCase().includes(k) || (m.pointName ?? '').toLowerCase().includes(k))
+      .filter(m => chip === 'all' || (chip === 'alarm' ? isAlarm(m.measurementId) : isLost(m.measurementId)))
       .sort((x, y) => (x.pointCode ?? x.code).localeCompare(y.pointCode ?? y.code, undefined, { numeric: true }))
-  }, [list, q])
+  }, [list, q, chip, al, ov]) // eslint-disable-line react-hooks/exhaustive-deps
   const latest = (id: string) => ov?.sensors.find(s => s.measurementId === id)
   const label = (id: string) => { const m = full.find(x => x.measurementId === id); return m ? (m.pointCode ?? m.code) : id }
   const primary = list?.find(m => m.measurementId === sel[0])
@@ -312,6 +319,10 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         <aside className="card dh-list">
           <h3 className="dh-title">{tx('Dữ liệu đo')}</h3>
           <input type="search" placeholder={tx('Tìm loại hoặc mã điểm đo…')} value={q} onChange={e => setQ(e.target.value)} aria-label={tx('Tìm loại hoặc mã điểm đo…')} />
+          {list && list.length > 0 && <div className="chips dh-chips">{([['all', tx('Tất cả'), list.length], ['alarm', tx('Cảnh báo'), list.filter(m => isAlarm(m.measurementId)).length],
+            ['lost', tx('Mất dữ liệu'), list.filter(m => isLost(m.measurementId)).length]] as const).map(([k, l, n]) =>
+            <button key={k} type="button" className={'chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l} <b>{n}</b></button>)}</div>}
+          {list && list.length > 0 && shown.length === 0 && chip !== 'all' && <p className="muted small">{chip === 'alarm' ? tx('Không có cảm biến nào đang vượt ngưỡng.') : tx('Không có cảm biến nào mất dữ liệu.')}</p>}
           {list?.length === 0 && <p className="muted">{tx('Dự án chưa có cảm biến.')}</p>}
           <div className="dh-items">{groups.filter(g => g.items.length > 0).map(g => {
             const isOpen = q.trim() !== '' || open.has(g.key)
@@ -346,7 +357,9 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                 <span>→</span>
                 <input type="datetime-local" value={custom.to} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} aria-label={tx('Đến')} /></div>}
               <span className="grow" />
-              <span className="muted small">{tx('Xem theo: {a}', { a: tx(RES.find(r => r[0] === effRes)![1]) })}</span>
+              <label className="inline small">{tx('Giá trị')}<select value={resPick} onChange={e => setResPick(e.target.value as 'AUTO' | SeriesRes)}>
+                <option value="AUTO">{tx('Tự chọn ({a})', { a: tx(RES.find(r => r[0] === autoRes(range.to.getTime() - range.from.getTime()))![1]) })}</option>
+                <option value="RAW">{tx('Từng lần đo')}</option><option value="HOUR">{tx('Trung bình giờ')}</option><option value="DAY">{tx('Trung bình ngày')}</option></select></label>
               <ExportButton {...args} all={allRaw} projectCode={project.code} disabled={!range.ok} onError={setError} />
             </div>
             <div className="dh-tabs" role="tablist">{VIEWS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={shownView === k} className={shownView === k ? 'on' : ''}

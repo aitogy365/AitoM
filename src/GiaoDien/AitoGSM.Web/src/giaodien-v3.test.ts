@@ -1,17 +1,18 @@
 // GD-1 (hồ sơ giao diện v3, 16/12/2026 – mục 1.1, 1.3, D): nền tảng chung cho mọi màn hình.
 // Tiêu chí nghiệm thu: mã màu + cỡ chữ đúng hồ sơ; một nghĩa – một biểu tượng Lucide nét 1,75; số đo theo độ phân giải từng đơn vị;
 // tiêu đề cột sắp xếp tăng → giảm → mặc định; không còn hộp confirm/prompt của trình duyệt (hộp hỏi trong trang).
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import * as lucide from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { COMMAND_ICONS, ICON_STROKE, MENU_ICONS } from './icons'
 import { nextSort, sortRows, type SortState } from './bang'
 
-const SRC = join(__dirname)
-const read = (p: string) => readFileSync(join(SRC, p), 'utf8')
-const tsxFiles = (dir: string): string[] => readdirSync(join(SRC, dir), { withFileTypes: true }).flatMap(e =>
-  e.isDirectory() ? tsxFiles(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !e.name.endsWith('.test.ts') ? [join(dir, e.name)] : [])
+// Mã nguồn đọc qua Vite (?raw) – không cần node:fs (tsc của giao diện chỉ có kiểu vite/client)
+const RAW = import.meta.glob(['./**/*.{ts,tsx}', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+// Vitest không nạp nội dung .css qua ?raw (trả chuỗi rỗng) → đọc tệp CSS bằng fs (nạp động để tsc của giao diện không cần kiểu node)
+const fs = await import(/* @vite-ignore */ 'node:' + 'fs') as { readFileSync: (u: URL, e: string) => string }
+const CSS = fs.readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+const read = (p: string) => p === 'styles.css' ? CSS : RAW['./' + p] ?? ''
+const tsxFiles = (_dir: string): string[] => Object.keys(RAW).filter(f => /\.tsx?$/.test(f)).map(f => f.slice(2))
 
 describe('1.1 – mã màu và cỡ chữ', () => {
   const root = read('styles.css').split('@media')[0]

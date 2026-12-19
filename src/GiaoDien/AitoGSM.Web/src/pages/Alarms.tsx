@@ -3,13 +3,13 @@ import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project,
 import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap } from '../nav'
 import { ErrorBox, Ico, Modal, NumField } from '../ui'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
-import { so3 } from '../so'
+import { soDo } from '../so'
 import { PointCameras } from './camera/CameraPanel'
 
 const FRESH: Record<string, MsgRef> = { FRESH: msg('Mới'), STALE: msg('Số liệu cũ'), NO_DATA: msg('Chưa có số liệu') }
 
 function fmt(iso: string | null | undefined) { return iso ? new Date(iso).toLocaleString() : '—' }
-const num = so3 // 3 chữ số thập phân toàn hệ thống
+const num = (v: number | null | undefined, unit?: string | null) => soDo(v, unit) // GD-1: độ phân giải theo đơn vị
 function levelClass(level: string) { return level === 'RED' ? 'tag err' : 'tag warn' }
 
 function useProject() {
@@ -65,7 +65,7 @@ export function AlarmsPage({ admin, go, status: fixed }: { admin: boolean; go: (
             <td><span className={levelClass(a.level)}>{a.levelLabel}</span></td>
             <td className="mono">{a.measurementCode}</td>
             <td>{a.pointCode ? <button type="button" className="link" onClick={() => openOnMap(project, a.pointId)}>{a.pointCode}</button> : '—'}</td>
-            <td className="mono">{num(a.value)} / {num(a.limit)} {a.unit}</td>
+            <td className="mono">{num(a.value, a.unit)} / {num(a.limit, a.unit)} {a.unit}</td>
             <td>{fmt(a.lastMeasuredAt)}</td>
             <td><span className={'tag ' + (a.freshness === 'FRESH' ? 'ok' : 'off')}>{txOr(FRESH[a.freshness], a.freshness)}</span></td>
             <td>{a.status === 'ACTIVE' ? tx('Đang vượt') : tx('Hết vượt {a}', { a: fmt(a.clearedAt) })}{!a.read && <span className="tag warn small"> {tx('mới')}</span>}</td>
@@ -91,7 +91,7 @@ function AlarmDetail({ id, project, admin, onClose, onRead }: { id: string; proj
       {a && d && <>
         <dl>
           <dt>{tx('Trạng thái')}</dt><dd>{a.status === 'ACTIVE' ? <span className={levelClass(a.level)}>{tx('Đang vượt {a}', { a: a.levelLabel })}</span> : tx('Đã hết vượt lúc {a}', { a: fmt(a.clearedAt) })}</dd>
-          <dt>{tx('Giá trị mới nhất')}</dt><dd className="mono">{tx('{a} {b} (ngưỡng {c} {d}) · lớn nhất {e}', { a: num(a.value), b: a.unit, c: num(a.limit), d: a.unit, e: num(a.peak) })}</dd>
+          <dt>{tx('Giá trị mới nhất')}</dt><dd className="mono">{tx('{a} {b} (ngưỡng {c} {d}) · lớn nhất {e}', { a: num(a.value, a.unit), b: a.unit, c: num(a.limit, a.unit), d: a.unit, e: num(a.peak, a.unit) })}</dd>
           <dt>{tx('Bắt đầu vượt')}</dt><dd>{fmt(a.openedAt)} <span className="muted small">{tx('(hệ thống phát hiện {a})', { a: fmt(a.detectedAt) })}</span></dd>
           <dt>{tx('Đo / nhận gần nhất')}</dt><dd>{fmt(a.lastMeasuredAt)} / {fmt(a.lastReceivedAt)}</dd>
           <dt>{tx('Vị trí')}</dt><dd>{a.pointCode ? `${a.pointCode} – ${a.pointName ?? ''}` : '—'}</dd>
@@ -100,10 +100,10 @@ function AlarmDetail({ id, project, admin, onClose, onRead }: { id: string; proj
         {a.pointId && <PointCameras projectId={project} pointId={a.pointId} admin={admin} episodeId={id} />}
         <h4>{tx('Diễn biến')}</h4>
         <table className="grid small"><thead><tr><th>#</th><th>{tx('Từ')}</th><th>{tx('Sang')}</th><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th></tr></thead>
-          <tbody>{d.transitions.map(t => <tr key={t.seq}><td>{t.seq}</td><td>{t.fromLevel ?? tx('Bình thường')}</td><td>{t.toLevel ?? tx('Hết vượt')}</td><td>{fmt(t.changedAt)}</td><td className="mono">{num(t.value)}</td></tr>)}</tbody></table>
+          <tbody>{d.transitions.map(t => <tr key={t.seq}><td>{t.seq}</td><td>{t.fromLevel ?? tx('Bình thường')}</td><td>{t.toLevel ?? tx('Hết vượt')}</td><td>{fmt(t.changedAt)}</td><td className="mono">{num(t.value, a.unit)}</td></tr>)}</tbody></table>
         <h4>{tx('Số đo đã đánh giá')}</h4>
         <div className="scroll-y"><table className="grid small"><thead><tr><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th><th>{tx('Chất lượng')}</th><th>{tx('Kết quả')}</th></tr></thead>
-          <tbody>{d.evaluations.slice(0, 60).map((e, i) => <tr key={i} className={e.historicalOnly ? 'muted' : undefined}><td>{fmt(e.measuredAt)}</td><td className="mono">{num(e.value)} {e.unit}</td>
+          <tbody>{d.evaluations.slice(0, 60).map((e, i) => <tr key={i} className={e.historicalOnly ? 'muted' : undefined}><td>{fmt(e.measuredAt)}</td><td className="mono">{num(e.value, e.unit)} {e.unit}</td>
             <td>{e.quality}</td><td>{e.state === 'ACTIVE' ? e.level : e.state === 'NORMAL' ? tx('Không vượt') : tx('Chưa đủ căn cứ')}{e.historicalOnly && tx(' (gửi bù – chỉ lưu lịch sử)')}</td></tr>)}</tbody></table></div>
         </>}
     </Modal>

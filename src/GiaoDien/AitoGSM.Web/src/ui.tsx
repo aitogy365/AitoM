@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from './icons'
+import { nextSort, sortArrow, type SortState } from './bang'
+import { askConfirm } from './actions'
 import { ApiError } from './api'
 import { useT } from './i18n'
 import { tx } from './lang/tx'
@@ -40,7 +43,12 @@ export function Modal({ title, onClose, children, wide, dirty, footer }: { title
     let open = true, listening = false
     const onPop = () => {
       if (!open) return
-      if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) { history.pushState({ ...(history.state ?? {}), aitoModal: mark }, ''); return }
+      if (dirtyRef.current) {
+        // GD-1: hỏi bằng hộp trong trang – giữ lại bước lịch sử trong lúc hỏi; đồng ý thì đóng như bấm nút (bỏ bước đó)
+        history.pushState({ ...(history.state ?? {}), aitoModal: mark }, '')
+        void askConfirm(tx('Bỏ các thay đổi chưa lưu?'), { okLabel: tx('Bỏ thay đổi'), danger: true }).then(y => { if (y) closeRef.current() })
+        return
+      }
       open = false; closeRef.current()
     }
     // Hộp thoại trước vừa đóng (history.back() chạy KHÔNG đồng bộ) → chờ bước lùi đó xong mới thêm bước lịch sử và nghe Back.
@@ -63,10 +71,10 @@ export function Modal({ title, onClose, children, wide, dirty, footer }: { title
       open = false
     }
   }, [])
-  const tryClose = () => { if (dirtyRef.current && !window.confirm(tx('Bỏ các thay đổi chưa lưu?'))) return; closeRef.current() }
+  const tryClose = async () => { if (dirtyRef.current && !await askConfirm(tx('Bỏ các thay đổi chưa lưu?'), { okLabel: tx('Bỏ thay đổi'), danger: true })) return; closeRef.current() }
   return (
-    <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onCancel={e => { e.preventDefault(); tryClose() }}>
-      <header><h3>{title}</h3><button type="button" className="icon" aria-label={tx('Đóng')} onClick={tryClose}>×</button></header>
+    <dialog ref={ref} className={'modal' + (wide ? ' wide' : '')} onCancel={e => { e.preventDefault(); void tryClose() }}>
+      <header><h3>{title}</h3><button type="button" className="icon" aria-label={tx('Đóng')} onClick={() => void tryClose()}>×</button></header>
       <div className="modal-body">{children}</div>
       {footer && <footer className="modal-foot">{footer}</footer>}
     </dialog>
@@ -74,27 +82,14 @@ export function Modal({ title, onClose, children, wide, dirty, footer }: { title
 }
 
 // ======================================================================= Chuẩn biểu mẫu (29/11/2026)
+// GD-1 (hồ sơ giao diện v3 – 1.3): biểu tượng vẽ tay cũ thay bằng bộ Lucide nét 1,75 (icons.tsx); giữ tên cũ để các trang không phải sửa.
 const ICONS: Record<string, string> = {
-  sensor: 'M12 2a3 3 0 0 1 3 3v7.1a5 5 0 1 1-6 0V5a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v8.2l-.5.3a3 3 0 1 0 3 0l-.5-.3V5a1 1 0 0 0-1-1z',
-  formula: 'M5 4h14v2H8.4l5 6-5 6H19v2H5v-1.6L10.8 12 5 5.6z',
-  coef: 'M4 5h16v2H4zm0 6h10v2H4zm0 6h16v2H4zm13-7l3 2-3 2z',
-  zero: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1 3h2v5h4v2h-6z',
-  alarm: 'M12 2l10 18H2zm0 4.2L5.4 18h13.2zM11 10h2v4h-2zm0 5h2v2h-2z',
-  pin: 'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-  fetch: 'M12 3v9.6l3.3-3.3 1.4 1.4L11 16.4 5.3 10.7l1.4-1.4L10 12.6V3zM4 18h14v2H4z',
-  info: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v7h2v-7zm0-4v2h2V6z',
-  logger: 'M4 5h16v14H4zm2 2v10h12V7zm2 2h3v2H8zm0 4h8v2H8z',
-  link: 'M10.6 13.4a1 1 0 0 0 1.4 1.4l4.6-4.6a3 3 0 0 0-4.2-4.2L10 8.4l1.4 1.4 2.4-2.4a1 1 0 0 1 1.4 1.4zm2.8-2.8a1 1 0 0 0-1.4-1.4L7.4 13.8a3 3 0 0 0 4.2 4.2l2.4-2.4-1.4-1.4-2.4 2.4a1 1 0 0 1-1.4-1.4z',
-  project: 'M3 6h7l2 2h9v11H3zm2 4v7h14v-7z',
-  assist: 'M12 2a8 8 0 0 1 8 8c0 3-1.6 5.2-4 6.5V20l-4-2h-.1A8 8 0 1 1 12 2zm-1 4v2h2V6zm0 4v6h2v-6z',
-  back: 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z',
-  next: 'M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z',
-  close: 'M18.3 5.7 16.9 4.3 12 9.2 7.1 4.3 5.7 5.7l4.9 4.9-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z',
-  phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z',
+  sensor: 'Thermometer', formula: 'Sigma', coef: 'SlidersHorizontal', zero: 'Crosshair', alarm: 'TriangleAlert', pin: 'MapPin', fetch: 'Download',
+  info: 'Info', logger: 'Cpu', link: 'Link2', project: 'Folder', assist: 'MessageCircleQuestion', back: 'ArrowLeft', next: 'ArrowRight', close: 'X', phone: 'Phone',
 }
-/** Biểu tượng nét đơn của chuẩn biểu mẫu (SVG nội bộ, theo màu chữ). */
+/** Biểu tượng của chuẩn biểu mẫu (Lucide, theo màu chữ). Tên lạ → coi là tên Lucide. */
 export function Ico({ name, size = 16 }: { name: keyof typeof ICONS | string; size?: number }) {
-  return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name] ?? ICONS.info} fill="currentColor" fillRule="evenodd" /></svg>
+  return <Icon name={ICONS[name] ?? name} size={size} />
 }
 
 /**
@@ -173,4 +168,11 @@ export function ReasonDialog({ title, onSubmit, onClose, children }: { title: st
       </form>
     </Modal>
   )
+}
+
+/** GD-1 – tiêu đề cột bấm được: tăng → giảm → mặc định; mũi tên chỉ chiều đang sắp (bang.ts). */
+export function SortTh({ k, s, onSort, children, className }: { k: string; s: SortState; onSort: (s: SortState) => void; children: ReactNode; className?: string }) {
+  const on = s?.key === k
+  return <th className={'sortable' + (className ? ' ' + className : '')} aria-sort={on ? (s!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    onClick={() => onSort(nextSort(s, k))} title={tx('Bấm để sắp xếp')}>{children}{on && <span className="sort-arrow">{sortArrow(s, k)}</span>}</th>
 }

@@ -9,7 +9,7 @@ import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
 import { ReportsPage } from './Reports'
-import { so3, so3Csv, tzNhan } from '../so'
+import { so3Csv, soDo, tzNhan } from '../so'
 import { notify } from '../actions'
 import { cycleText } from './cycle'
 import { useLive } from '../live'
@@ -58,7 +58,8 @@ const DEV: Record<string, [string, MsgRef]> = {
   OK: ['ok', msg('Thiết bị đang kết nối')], MAT_LIEN_LAC: ['warn', msg('Thiết bị mất liên lạc')], LOI: ['err', msg('Thiết bị báo lỗi')], CHUA_KET_NOI: ['', msg('Thiết bị chưa kết nối')],
 }
 
-const num = so3 // 3 chữ số thập phân toàn hệ thống
+// GD-1 (hồ sơ v3 – 1.1): số đo theo độ phân giải của đơn vị (kPa 0,1 · m 0,01 · Hz 0,1 …), không còn 3 số lẻ cố định
+const num = (v: number | null | undefined, unit?: string | null) => soDo(v, unit)
 /** Độ phân giải gợi ý theo độ dài khoảng (chủ dự án 25/11): ≤ 1 ngày từng lần đo, ≤ 14 ngày theo giờ, ≤ 120 ngày theo ngày, còn lại theo tuần. */
 function autoRes(ms: number): SeriesRes { const h = ms / 3600000; return h <= 24 ? 'RAW' : h <= 24 * 14 ? 'HOUR' : h <= 24 * 120 ? 'DAY' : 'WEEK' }
 function fmtT(iso: string | null | undefined, tz: string, res: SeriesRes = 'RAW') {
@@ -270,7 +271,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
       <div className="dh-eyebrow">{tx('So sánh {a} cảm biến', { a: sel.length })}</div>
       <div className="dh-cmp">{sel.map(x => { const v = latest(x)
         return <div key={x} className="dh-cmp-card"><span className="muted small">{label(x)}</span>
-          <span><b className="num">{v?.value == null ? '—' : num(v.value)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
+          <span><b className="num">{v?.value == null ? '—' : num(v.value, v.unit)}</b>{v?.value != null && <span className="dh-unit">{v.unit}</span>}</span></div> })}</div>
     </>
     return <div className="dh-now2">
       <div className="dh-who">
@@ -278,7 +279,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
         <p className="muted small">{tx('Số đo mới nhất: {a}', { a: s?.measuredAt ? fmtT(s.measuredAt, tz) : tx('chưa có') })}{dvs ? ' · ' + tx(dvs[1]) : ''}</p>
       </div>
       <div className="dh-live">
-        <span><strong className="num">{s?.value == null ? '—' : num(s.value)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
+        <span><strong className="num">{s?.value == null ? '—' : num(s.value, s.unit)}</strong>{s?.value != null && <small>{s.unit}</small>}</span>
         <span className={'dh-badge ' + bad}>{[st ? tx(st[1]) : null, alarmText].filter(Boolean).join(' · ')}</span>
       </div>
     </div>
@@ -325,7 +326,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
                   <input type="checkbox" checked={on} onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} aria-label={tx('So sánh')} title={tx('Tích để so sánh cùng loại (tối đa {a})', { a: MAX_SERIES })} />
                   <span className={'dot ' + (a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : st?.[0] ?? '')} />
                   <span className="dh-name">{m.pointCode ?? m.code}</span>
-                  <span className="dh-val num">{s?.value == null ? '—' : num(s.value)}{s?.value != null && <small>{s.unit}</small>}</span>
+                  <span className="dh-val num">{s?.value == null ? '—' : num(s.value, s.unit)}{s?.value != null && <small>{s.unit}</small>}</span>
                 </div>
               })}</div>}
             </div>
@@ -461,18 +462,18 @@ function SummaryView({ project, ids, from, to, tz }: ViewArgs) {
       <th className="right">{tx('Biên độ')}</th><th className="right">{tx('Mẫu hợp lệ')}</th><th>{tx('Đơn vị')}</th></tr></thead>
     <tbody>{rows.map(s => <tr key={s.measurementId}><td><b>{s.label}</b></td>
       {s.n === 0 ? <td colSpan={6} className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</td> : <>
-        <td className="mono right">{num(s.min)}</td><td className="mono right">{num(s.max)}</td><td className="mono right">{num(s.avg)}</td>
-        <td className="mono right">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</td>
+        <td className="mono right">{num(s.min, s.unit)}</td><td className="mono right">{num(s.max, s.unit)}</td><td className="mono right">{num(s.avg, s.unit)}</td>
+        <td className="mono right">{s.min != null && s.max != null ? num(s.max - s.min, s.unit) : '—'}</td>
         <td className={'mono right' + (s.bad > 0 ? ' warn-text' : '')}>{(s.n - s.bad).toLocaleString()} / {s.n.toLocaleString()}</td><td className="muted">{s.unit}</td></>}</tr>)}</tbody>
   </table></div>
   return <>
     {rows.map(s => <div key={s.measurementId} className="dh-sum">
       {rows.length > 1 && <div className="dh-sum-head small"><b>{s.label}</b>{s.engineering && <span className="muted"> · {tx('đã quy đổi')}</span>}</div>}
       {s.n === 0 ? <p className="muted">{tx('Không có số đo hợp lệ trong khoảng này.')}</p> : <div className="kpis">
-        <div className="kpi"><span>{tx('Nhỏ nhất')}</span><b className="num">{num(s.min)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Lớn nhất')}</span><b className="num">{num(s.max)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Trung bình')}</span><b className="num">{num(s.avg)}</b><i>{s.unit}</i></div>
-        <div className="kpi"><span>{tx('Biên độ')}</span><b className="num">{s.min != null && s.max != null ? num(s.max - s.min) : '—'}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Nhỏ nhất')}</span><b className="num">{num(s.min, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Lớn nhất')}</span><b className="num">{num(s.max, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Trung bình')}</span><b className="num">{num(s.avg, s.unit)}</b><i>{s.unit}</i></div>
+        <div className="kpi"><span>{tx('Biên độ')}</span><b className="num">{s.min != null && s.max != null ? num(s.max - s.min, s.unit) : '—'}</b><i>{s.unit}</i></div>
         <div className="kpi"><span>{tx('Mẫu hợp lệ')}</span><b className="num">{(s.n - s.bad).toLocaleString()} / {s.n.toLocaleString()}</b>
           <i>{s.bad > 0 ? <span className="warn-text">{tx('{a} không hợp lệ', { a: s.bad })}</span> : tx('đến {a}', { a: fmtT(s.lastAt, tz, 'HOUR') })}</i></div>
       </div>}
@@ -565,9 +566,9 @@ function TableList({ project, ids, from, to, res, tz, all, setAll }: ViewArgs & 
         <tbody>{rows.map(r => <tr key={r.t}>
           <td className="mono nowrap">{fmtT(r.t, tz, res)}</td>
           {r.cells.map((x, i) => raw
-            ? <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{num(inputOf(x, isHz))}</td><td className="mono right">{num(inputOf(x, isTemp))}</td>
+            ? <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{num(inputOf(x, isHz), 'Hz')}</td><td className="mono right">{num(inputOf(x, isTemp), '°C')}</td>
                 <td>{noteOf(x) && <span className={'tag ' + (x?.quality === 'SUSPECT' ? 'warn' : 'off')}>{noteOf(x)}</span>}</td></Frag>
-            : <Frag key={i}><td className="mono right">{x ? num(x.avg) : ''}</td><td className="mono right">{x ? num(x.min) : ''}</td><td className="mono right">{x ? num(x.max) : ''}</td>
+            : <Frag key={i}><td className="mono right">{x ? num(x.avg, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.min, cols[i]?.unit) : ''}</td><td className="mono right">{x ? num(x.max, cols[i]?.unit) : ''}</td>
                 <td className="mono right">{x ? x.n : ''}</td><td>{x && x.bad > 0 && <span className="tag warn">{tx('{a} không hợp lệ', { a: x.bad })}</span>}</td></Frag>)}
         </tr>)}</tbody>
       </table>

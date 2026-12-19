@@ -1,15 +1,16 @@
 :root {
   /* Chuẩn AitoGrout V3 (ui/theme.py – chủ dự án 27/11/2026: thống nhất màu, phông, nút; giữ bố cục AitoGSM) */
-  --bg: #f5f7fa; --surface: #ffffff; --text: #243246; --muted: #64748b; --line: #d3e3f2;
-  --brand: #1684e8; --brand-hover: #0b5fae; --brand-ink: #ffffff; --brand-soft: #eef6ff; --select: #d9eeff; --brand-text: #0b4f8f;
-  --side: #1f3a52; --side-text: #d3e3f2; --side-on: #ffffff; --head: #1684e8;
+  --bg: #F3F5F8; --surface: #ffffff; --text: #243246; --muted: #64748b; --line: #DCE3EC;
+  --brand: #1667D9; --brand-hover: #0F4FA8; --brand-ink: #ffffff; --brand-soft: #EAF1FC; --select: #D6E4FA; --brand-text: #0F4FA8; --accent: #14C4B4;
+  --side: #0C1E33; --side-text: #C9D4E3; --side-on: #ffffff; --head: #1667D9;
   --ok: #159447; --ok-soft: #e5f4ea; --err: #c64040; --err-soft: #fbe9e9; --warn: #c38321; --warn-soft: #fbf1e1;
-  --btn-top: #3a9bf0; --btn-dark: #0b5fae; --btn-pressed: #0e6cc4; --red: #d62839; --red-top: #e2475a; --red-dark: #9e1726;
+  --btn-top: #3B82E6; --btn-dark: #0F4FA8; --btn-pressed: #1459BD; --red: #d62839; --red-top: #e2475a; --red-dark: #9e1726;
   --dis-bg: #e4e8ed; --dis-line: #c9d0d8; --dis-text: #7d8996;
   --lv-yellow: #d4b000; --lv-orange: #e08a00; --lv-red: #c64040; --st-off: #8a97a3; --logo: #0b3d6e;
-  --map-point: #1684e8; --map-station: #7a3fb0; --map-novalue: #c3cad1; --map-multi: #4a5560;
-  /* Thang chữ + bo góc theo AitoGrout V3 (ui/theme.py: caption 12, compact 13, body 14, group 16, brand 20, menu 22, metric 28; radius 6/7/8) */
-  --fs-cap: 12px; --fs-sm: 13px; --fs-body: 14px; --fs-group: 16px; --fs-brand: 20px; --fs-title: 22px; --fs-metric: 28px;
+  --map-point: #1667D9; --map-station: #7a3fb0; --map-novalue: #c3cad1; --map-multi: #4a5560;
+  /* Hồ sơ giao diện v3 (16/12/2026, mục 1.1): mã màu #0C1E33 · #1667D9 · #14C4B4 · #F3F5F8 · #DCE3EC; cỡ chữ tiêu đề 28 · nhóm 16 · nội dung 14 · chỉ số 32.
+     Thang chữ + bo góc theo AitoGrout V3 (ui/theme.py: caption 12, compact 13, body 14, group 16, brand 20, menu 22, metric 28; radius 6/7/8) */
+  --fs-cap: 12px; --fs-sm: 13px; --fs-body: 14px; --fs-group: 16px; --fs-brand: 20px; --fs-title: 28px; --fs-metric: 32px;
   --r-sm: 6px; --r-ctl: 7px; --r: 8px;
   --radius: 8px; --font: "Segoe UI", Arial, Tahoma, sans-serif; --font-mono: Consolas, "Roboto Mono", ui-monospace, monospace;
   color-scheme: light;
@@ -17,7 +18,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #10171e; --surface: #17212b; --text: #e3eaf2; --muted: #93a3b4; --line: #2a3a4a;
-    --brand: #4ba3f0; --brand-hover: #2e95f0; --brand-ink: #06121e; --brand-soft: #14273a; --select: #1b3550; --brand-text: #9fcdf7;
+    --brand: #4C8EEB; --brand-hover: #2e95f0; --brand-ink: #06121e; --brand-soft: #14273a; --select: #1b3550; --brand-text: #9fcdf7; --accent: #2FD6C6;
     --side: #0d1824; --side-text: #b9cde0; --side-on: #ffffff; --head: #0e5fae;
     --ok: #4cc27a; --ok-soft: #12301f; --err: #ff8a80; --err-soft: #3a1714; --warn: #f0b860; --warn-soft: #352a10;
     --btn-top: #2e95f0; --btn-dark: #0b4f8f; --btn-pressed: #0e6cc4; --red: #e2475a; --red-top: #ea6070; --red-dark: #9e1726;
@@ -112,6 +113,12 @@ ul.plain { margin: 0 0 8px; padding-left: 18px; }
 .modal header { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .modal header h3 { margin: 0; flex: 1; }
 .modal-body { padding: 16px; }
+/* GD-1: hộp hỏi trong trang (thay confirm/prompt của trình duyệt) */
+.modal.ask { width: min(420px, calc(100vw - 32px)); } .modal.ask .ask-msg { margin: 0 0 10px; white-space: pre-line; } .modal.ask input { width: 100%; }
+/* GD-1: biểu tượng Lucide theo màu chữ, không co giãn trong hàng nút */
+.ico { flex: none; vertical-align: -3px; }
+/* GD-1: tiêu đề cột sắp xếp */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; } th.sortable:hover { color: var(--brand); } th.sortable .sort-arrow { font-size: 10px; margin-left: 4px; color: var(--brand); }
 .secret { display: flex; gap: 8px; align-items: center; background: var(--bg); padding: 10px; border-radius: var(--r-sm); }
 .secret code { flex: 1; font-size: var(--fs-group); letter-spacing: .5px; word-break: break-all; }
 

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { askConfirm } from '../actions'
 import { api, type ConnectDevice, type ConnectInfo, type OverviewHealth } from '../api'
 import { LangContext } from '../i18n'
 import { saveProject } from '../nav'
@@ -304,7 +305,7 @@ function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
         {hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
           : <div className="cn-row star"><span className="cn-lbl">★ Password</span><span className="err-text">{L.noPass}</span>
             <span className="cn-act"><button type="button" className="small primary" onClick={async () => {
-              if (!d.projectId || !window.confirm(L.makePassQ(d.code))) return
+              if (!d.projectId || !await askConfirm(L.makePassQ(d.code), { okLabel: L.makePass })) return
               try { const r = await api.resetGatewayMqtt(d.projectId, d.id); setPass(r.mqttPassword); void reload() } catch (e) { window.alert((e as Error).message) } }}>{L.makePass}</button></span></div>}
         <Row L={L} label="Keep alive" value={add('Keep alive', m.keepAlive)} />
         <Row L={L} label="Clean session" value={add('Clean session', 'ON')} />

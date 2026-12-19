@@ -5,7 +5,8 @@ import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor, SUB_LABELS } from './menus'
 import { currentRoute, navPush, navReplace, previousRoute, trackRoute } from './nav'
 import { setTxLang, tx } from './lang/tx'
-import { ContextMenuHost, UndoHost } from './actions'
+import { AskHost, ContextMenuHost, UndoHost } from './actions'
+import { Icon, MENU_ICONS } from './icons'
 import { ErrorBox, Ico, Modal } from './ui'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
@@ -79,6 +80,7 @@ export default function App() {
             : <Shell key={lang} me={me} lang={lang} setLang={async l => { setLang(l); await api.setLanguage(l).catch(() => undefined) }} onLogout={() => setMe(null)} onRefresh={() => { void load() }} />}
       <UndoHost />
       <ContextMenuHost />
+      <AskHost />
     </LangContext.Provider>
   )
 }
@@ -174,7 +176,7 @@ function AccountMenu({ me, onSecurity, onPassword, onLogout }: { me: Me; onSecur
   return <div className="acct" ref={box}>
     <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)} title={`${me.displayName} · ${role}`}>
       <span className="acct-av">{initials}{!me.mfaEnabled && <i className="acct-dot" />}</span>
-      <span className="acct-name">{me.displayName}</span><span className="acct-caret">▾</span>
+      <span className="acct-name">{me.displayName}</span><span className="acct-caret"><Icon name="ChevronDown" size={14} /></span>
     </button>
     {open && <div className="acct-menu" role="menu">
       <div className="acct-head"><b>{me.displayName}</b><span>{role}</span><span className="mono">{me.email}</span></div>
@@ -235,20 +237,20 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
       <aside className="sidebar">
         <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
         <nav>
-          {menus.map((m, i) => (
+          {menus.map(m => (
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
-              <span className="num">{String(i + 1).padStart(2, '0')}</span><span className="lbl">{t(m.label)}</span>
+              <span className="num"><Icon name={MENU_ICONS[m.id] ?? 'Circle'} size={18} /></span><span className="lbl">{t(m.label)}</span>
             </a>
           ))}
         </nav>
         <Producer />
         <button type="button" className="nav-mini-btn" onClick={() => setMini(v => !v)} title={mini ? tx('Mở rộng') : tx('Thu gọn')} aria-label={mini ? tx('Mở rộng') : tx('Thu gọn')}>
-          {mini ? '»' : '«'}</button>
+          <Icon name={mini ? 'PanelLeftOpen' : 'PanelLeftClose'} size={18} /></button>
       </aside>
       <div className="main">
         <header className="topbar">
-          <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}>☰</button>
+          <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}><Icon name="Menu" size={18} /></button>
           {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
             title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}><Ico name="back" size={16} />{backLabel}</button>}
           <h2 className="page-title">{t(current.label)}{subLabel && <span className="page-sub">› {subLabel}</span>}</h2>

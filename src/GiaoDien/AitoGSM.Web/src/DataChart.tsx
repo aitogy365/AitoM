@@ -5,7 +5,8 @@ import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, T
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
-import { so3, tzNhan } from './so'
+import { soDo, tzNhan } from './so'
+const fv = (u: string) => (v: unknown) => typeof v === 'number' ? soDo(v, u) : String(v ?? '—') // GD-1: số theo độ phân giải đơn vị của chuỗi
 import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, ToolboxComponent, CanvasRenderer])
@@ -69,7 +70,7 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
         if (gapStarts.has(t)) line.push([t + 1, null])
       }
       const many = line.length > 150 // nhiều điểm: chấm nhỏ hơn để không che đường
-      out.push({
+      out.push({ tooltip: { valueFormatter: fv(s.unit) },
         // C3 (BC 16/12): đường gấp khúc qua đúng các điểm đo; làm trơn chỉ khi người dùng bật và có nhãn «đã làm trơn»
         name: settings.smooth && s.role !== 'reservoir' ? `${s.label} (${tx('đã làm trơn')})` : s.label, type: 'line', yAxisIndex, smooth: settings.smooth && s.role !== 'reservoir' ? 0.35 : false, connectNulls: false,
         // D4 (R04): chuỗi chỉ 1 điểm vẫn phải hiện (luôn vẽ chấm khi ≤ 1 điểm)
@@ -82,9 +83,9 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
         markArea: s.role !== 'main' || mi !== 1 ? undefined : { silent: true, itemStyle: { color: c.gap }, data: s.gaps.map(g => [{ xAxis: new Date(g.from).getTime() }, { xAxis: new Date(g.to).getTime() }]) },
       })
       const bad = pts.filter(p => p.v != null && p.q === 'INVALID')
-      if (bad.length) out.push({ name: tx('{a} – không hợp lệ', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag }, data: bad.map(p => [new Date(p.t).getTime(), p.v]) })
+      if (bad.length) out.push({ name: tx('{a} – không hợp lệ', { a: s.label }), type: 'scatter', yAxisIndex, tooltip: { valueFormatter: fv(s.unit) }, symbol: 'diamond', symbolSize: 9, itemStyle: { color: c.flag }, data: bad.map(p => [new Date(p.t).getTime(), p.v]) })
       const susp = pts.filter(p => p.v != null && p.q === 'SUSPECT')
-      if (susp.length) out.push({ name: tx('{a} – nghi vấn', { a: s.label }), type: 'scatter', yAxisIndex, symbol: 'triangle', symbolSize: 8, itemStyle: { color: c.susp }, data: susp.map(p => [new Date(p.t).getTime(), p.v]) })
+      if (susp.length) out.push({ name: tx('{a} – nghi vấn', { a: s.label }), type: 'scatter', yAxisIndex, tooltip: { valueFormatter: fv(s.unit) }, symbol: 'triangle', symbolSize: 8, itemStyle: { color: c.susp }, data: susp.map(p => [new Date(p.t).getTime(), p.v]) })
     }
     const rightW = 30 + place.filter(p => p.position === 'right').reduce((m, p) => Math.max(m, p.offset + 62), 0)
     const leftW = 30 + place.filter(p => p.position === 'left').reduce((m, p) => Math.max(m, p.offset + 62), 0)
@@ -101,8 +102,8 @@ export function DataChart({ series, tz, settings, fileName, onSettings }: { seri
           mySettings: { show: !!onSet.current, title: tx('Cài đặt biểu đồ'), onclick: () => onSet.current?.(),
             icon: 'path://M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.2h-4l-.3 2.7a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.3 2.7h4l.3-2.7a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z' },
         } },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? fmt(p.value) : so3(p.value) } },
-        valueFormatter: (v: unknown) => typeof v === 'number' ? so3(v) : String(v ?? '—') },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? fmt(p.value) : soDo(p.value, axes[0]?.unit) } },
+        valueFormatter: fv(axes[0]?.unit ?? '') },
       xAxis: { type: 'time', name: `${tx('Thời gian')} ${tzNhan(tz)}`, // C8: ghi múi giờ nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: c.axis, fontWeight: 600 },
         axisLabel: { color: c.axis, formatter: (v: number) => fmt(v), hideOverlap: true }, axisLine: { lineStyle: { color: c.frame } },
         splitLine: { show: true, lineStyle: { color: c.major } }, minorTick: { show: true, splitNumber: 5 }, minorSplitLine: { show: true, lineStyle: { color: c.minor } } },

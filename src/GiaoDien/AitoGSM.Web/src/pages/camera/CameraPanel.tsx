@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { askConfirm } from '../../actions'
 import { ApiError, http } from '../../api'
 import { TRANSPORTS, brandName, camApi, camError, camStatus, CAM_STATUS, type Cam } from '../../camera'
 import { tx } from '../../lang/tx'
@@ -65,7 +66,7 @@ export function CameraPanel({ projectId, admin, focus, onClose, onChanged }: { p
             <button type="button" className="small" onClick={() => setEdit(c)}>{tx('Sửa')}</button>
             <button type="button" className="small" onClick={() => setReconnect(c)}>{c.status === 'UNVERIFIED' ? tx('Kết nối') : tx('Kiểm tra lại')}</button>
             <button type="button" className="small danger" onClick={async () => {
-              if (!window.confirm(tx('Xóa Camera "{a}"? Liên kết với cảm biến sẽ bị bỏ; số liệu cảm biến không bị ảnh hưởng.', { a: c.displayName }))) return
+              if (!await askConfirm(tx('Xóa Camera "{a}"? Liên kết với cảm biến sẽ bị bỏ; số liệu cảm biến không bị ảnh hưởng.', { a: c.displayName }), { okLabel: tx('Xóa'), danger: true })) return
               try { await camApi.remove(projectId, c.cameraId); await load() } catch (e) { setErr(e instanceof ApiError ? e.code : 'INTERNAL_ERROR') }
             }}>{tx('Xóa')}</button></td>}
         </tr>)}</tbody></table>)}

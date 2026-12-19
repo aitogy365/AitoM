@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { askConfirm, askText } from '../actions'
 import { api, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
@@ -262,7 +263,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     try {
       await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
       await loadSensors()
-      if (sheet.kind === 'PLAN' && sheet.crsId && window.confirm(L.toSurvey(p.code))) {
+      if (sheet.kind === 'PLAN' && sheet.crsId && await askConfirm(L.toSurvey(p.code))) {
         const now = new Date().toISOString()
         const gv = await j<{ geometryId: string }>(`/api/v1/projects/${project}/geometries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           objectKind: 'POINT', objectId: p.pointId, kind: 'DESIGN', sourceCrs: sheet.crsId, east: x, north: y, elevation: p.elevation ?? null, elevationType: null, verticalDatum: null,
@@ -303,14 +304,14 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     if (d?.moved) { if (d.point) await savePlacement(d.point, wx, wy); return }
     if (mode === 'measure') { const p = snap(wx, wy); setMpts(m => m.length >= 2 ? [p] : [...m, p]); return }
     if (mode === 'draw') {
-      if (pen.k === 'T') { const t = window.prompt(L.textAsk); if (t) await saveMarks([...marks, { k: 'T', p: [wx, wy], c: pen.c, t }]); return }
+      if (pen.k === 'T') { const t = await askText(L.textAsk); if (t) await saveMarks([...marks, { k: 'T', p: [wx, wy], c: pen.c, t }]); return }
       const p = snap(wx, wy); setPen({ ...pen, p: [...pen.p, p[0], p[1]] }); return
     }
     if (mode === 'georef' && sheet?.georef && gr.length < 2) {
       const [px, py] = pixelOf(sheet.georef, wx, wy)
       const n = gr.length + 1
-      const xs = window.prompt(L.grX(n)); if (xs == null) return
-      const ys = window.prompt(L.grY(n)); if (ys == null) return
+      const xs = await askText(L.grX(n)); if (xs == null) return
+      const ys = await askText(L.grY(n)); if (ys == null) return
       const x = Number(xs.replace(',', '.')), y = Number(ys.replace(',', '.'))
       if (!Number.isFinite(x) || !Number.isFinite(y)) return
       const next = [...gr, { px, py, x, y }]; setGr(next)
@@ -384,7 +385,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     } catch (e) { setErr((e as Error).message) }
   }
   const del = async () => {
-    if (!project || !sel || !window.confirm(L.confirmDel)) return
+    if (!project || !sel || !await askConfirm(L.confirmDel, { okLabel: L.del, danger: true })) return
     try { await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE' }); await loadSheets() } catch (e) { setErr((e as Error).message) }
   }
 

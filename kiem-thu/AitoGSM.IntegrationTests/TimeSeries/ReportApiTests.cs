@@ -122,4 +122,41 @@ public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         var v = await User(fx.Seed.Viewer); // khách hàng được xem dự án → được lập báo cáo
         Assert.True((await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/export", new ExportRequest(Req(), "XLSX", null, null, null, null)))).IsSuccessStatusCode);
     }
+
+    // GD-4 (hồ sơ giao diện v3 – 3.3): gửi phê duyệt bản nháp → người khác duyệt / trả lại; tệp chưa duyệt mang dấu BẢN NHÁP
+    [ClickHouseFact]
+    public async Task BanNhap_GuiDuyet_NguoiKhacDuyet_TraLaiCoLyDo()
+    {
+        var v = await User(fx.Seed.Viewer);   // người lập: khách hàng được xem dự án
+        var a = await User(fx.Seed.Admin);
+        var a2 = await User(fx.Seed.Admin2);
+        var p = fx.Seed.Project;
+        var c = await v.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/drafts", new ExportRequest(Req(), "DOCX", "bao cao duyet", null, null, null)));
+        Assert.Equal(HttpStatusCode.Created, c.StatusCode);
+        var id = (await c.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("draftId").GetGuid();
+
+        var list = await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/reports/drafts");
+        Assert.Equal("PENDING", list[0].GetProperty("status").GetString());
+        Assert.True(list[0].GetProperty("canApprove").GetBoolean());
+        var f = await a.GetAsync($"/api/v1/report-drafts/{id}/file");
+        Assert.Equal(HttpStatusCode.OK, f.StatusCode);
+        Assert.Contains("_BAN-NHAP", f.Content.Headers.ContentDisposition!.FileNameStar ?? f.Content.Headers.ContentDisposition.FileName);
+
+        // khách hàng không được duyệt; trả lại phải có lý do
+        Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/reject", new DraftReason(" ")))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/reject", new DraftReason("Thiếu nhận xét mục 3")))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode); // đã trả lại
+        Assert.Equal(HttpStatusCode.NoContent, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/resubmit"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id}/approve"))).StatusCode);
+        var ok = await v.GetAsync($"/api/v1/report-drafts/{id}/file");
+        Assert.DoesNotContain("_BAN-NHAP", ok.Content.Headers.ContentDisposition!.FileNameStar ?? ok.Content.Headers.ContentDisposition.FileName);
+
+        // tự lập – tự duyệt bị chặn khi có ≥ 2 quản trị
+        var c2 = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/drafts", new ExportRequest(Req(), "PDF", null, null, null, null)));
+        var id2 = (await c2.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("draftId").GetGuid();
+        var self = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/report-drafts/{id2}/approve"));
+        Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
+        Assert.Contains("SEPARATION_OF_DUTIES", await self.Content.ReadAsStringAsync());
+    }
 }

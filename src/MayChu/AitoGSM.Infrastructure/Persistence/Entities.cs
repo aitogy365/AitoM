@@ -241,3 +241,21 @@ public sealed class ReadingReview
     public Guid ReviewedBy { get; set; }
     public DateTimeOffset ReviewedAt { get; set; }
 }
+
+/// <summary>GD-4 (hồ sơ giao diện v3 – 3.3): bản nháp báo cáo chờ phê duyệt. Lưu nguyên yêu cầu (mẫu, kỳ, phạm vi, MỐC CHỐT số liệu) để bản duyệt
+/// sinh lại đúng nội dung đã xem. Trạng thái: PENDING → APPROVED | REJECTED (có lý do) → gửi lại.</summary>
+public sealed class ReportDraft
+{
+    public Guid DraftId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Title { get; set; }
+    public required string PeriodLabel { get; set; }
+    public required string Format { get; set; }
+    public required string RequestJson { get; set; }
+    public required string Status { get; set; }
+    public Guid CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? ApprovedBy { get; set; }
+    public DateTimeOffset? ApprovedAt { get; set; }
+    public string? RejectReason { get; set; }
+}

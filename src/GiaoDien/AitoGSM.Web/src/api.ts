@@ -322,6 +322,10 @@ export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: 
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
   avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
 
+/** GD-4 (3.3): bản nháp báo cáo chờ phê duyệt. status: PENDING | APPROVED | REJECTED */
+export interface ReportDraft { draftId: string; title: string; periodLabel: string; format: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
+  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean }
+
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
   /** model: WECON-H-AG (mặc định) | USR-M300 – mật khẩu MQTT lưu, luôn xem được với AITOGY. */
@@ -534,6 +538,12 @@ export const api = {
   anomalyCases: (p: string, open: boolean) => call<AnomalyCaseItem[]>('GET', `/api/v1/projects/${p}/analytics/cases${open ? '?open=true' : ''}`),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
+  // GD-4 (3.3) phê duyệt bản nháp báo cáo
+  reportDrafts: (p: string) => call<ReportDraft[]>('GET', `/api/v1/projects/${p}/reports/drafts`),
+  submitReportDraft: (p: string, body: object) => call<{ draftId: string }>('POST', `/api/v1/projects/${p}/reports/drafts`, body),
+  approveReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/approve`),
+  rejectReportDraft: (id: string, reason: string) => call<void>('POST', `/api/v1/report-drafts/${id}/reject`, { reason }),
+  resubmitReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/resubmit`),
   reportPreview: (p: string, body: object) => call<ReportDoc>('POST', `/api/v1/projects/${p}/reports/preview`, body),
   mntTargets: (p: string) => call<MntTarget[]>('GET', `/api/v1/projects/${p}/maintenance/targets`),
   workOrders: (p: string, f: { status: string; category: string; due: string; q: string }) => call<{ stats: { todo: number; doing: number; overdue: number; awaitingRts: number }; total: number

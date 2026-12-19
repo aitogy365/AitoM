@@ -1942,6 +1942,15 @@ export const EN = {
   'Đã chấp nhận': 'Accepted',
   'Đã loại': 'Rejected',
   'Đã lưu xem xét – số gốc giữ nguyên.': 'Review saved – original value kept.',
+  'Bản nháp và phê duyệt': 'Drafts and approval',
+  'Bị trả lại': 'Returned',
+  'Lý do: {a}': 'Reason: {a}',
+  'Người duyệt phải khác người lập.': 'The approver must be different from the author.',
+  'Người duyệt': 'Approver',
+  'Tải': 'Download',
+  'Đã duyệt': 'Approved',
+  'Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.': 'Submitted for approval – data frozen at the preview time.',
+  'Đã phê duyệt báo cáo.': 'Report approved.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

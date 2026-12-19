@@ -104,7 +104,7 @@ export function DataHub({ me, tab, go }: { me: Me; tab?: string; go: (r: string)
   useEffect(() => { api.projects().then(p => { setProjects(p); if (!p.some(x => x.projectId === project) && p[0]) setProject(p[0].projectId) }, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const p = projects?.find(x => x.projectId === project)
 
-  if (tab === 'bao-cao') return <ReportsPage /> // quay lại: nút "← Dữ liệu" chung trên thanh trên cùng
+  if (tab === 'bao-cao') return <ReportsPage admin={me.role === 'AITOGY_ADMIN'} /> // quay lại: nút "← Dữ liệu" chung trên thanh trên cùng
   if (projects?.length === 0) return <section className="card"><p className="muted">{tx('Chưa có dự án')}</p></section>
   return (
     <>

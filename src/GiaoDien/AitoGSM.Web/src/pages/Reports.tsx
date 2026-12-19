@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../icons'
-import { api, ApiError, type Project, type ReportDoc, type ReportTemplate } from '../api'
+import { api, ApiError, type Project, type ReportDoc, type ReportDraft, type ReportTemplate } from '../api'
+import { askText, notify } from '../actions'
 import { useSharedProject } from '../nav'
 import { ErrorBox, Ico } from '../ui'
 import { msg, tx, type MsgRef } from '../lang/tx'
@@ -15,11 +16,25 @@ const STATUS: Record<string, MsgRef> = { KHONG_CO_DU_LIEU: msg('Không có dữ 
 function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 const cell = (v: unknown) => v == null ? '' : typeof v === 'number' ? so3(v) : String(v)
 
+/** Tải tệp từ API (POST hoặc GET) – lấy tên tệp theo Content-Disposition. Trả tên tệp + cỡ. */
+async function download(url: string, init: RequestInit, fallback: string): Promise<{ name: string; size: number }> {
+  const res = await fetch(url, { credentials: 'same-origin', ...init, headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1', ...(init.headers ?? {}) } })
+  if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? tx('Tạo tệp không thành công')) }
+  const blob = await res.blob()
+  if (blob.size === 0) throw new ApiError(500, 'RP-GENERATION', tx('Tệp rỗng'))
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : fallback
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  return { name: a.download, size: blob.size }
+}
+
 /**
  * Báo cáo (Reporting R01) – đúng quy trình 5 bước đã duyệt: Chọn mẫu → Chọn khoảng thời gian → Chọn nội dung → Xem trước → Xuất báo cáo.
- * Xem trước và tệp xuất dùng CÙNG nội dung và CÙNG thời điểm chốt dữ liệu. Không có bước phê duyệt/phiên bản riêng.
+ * Xem trước và tệp xuất dùng CÙNG nội dung và CÙNG thời điểm chốt dữ liệu.
+ * GD-4 (hồ sơ v3 – 3.3): «Gửi phê duyệt» lưu bản nháp (chốt số liệu) → quản trị khác duyệt / trả lại; danh sách «Bản nháp và phê duyệt» dưới trang.
  */
-export function ReportsPage() {
+export function ReportsPage({ admin = false }: { admin?: boolean }) {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [project, setProject] = useSharedProject()
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
@@ -74,18 +89,17 @@ export function ReportsPage() {
   const exportFile = async (draft = false) => {
     setBusy(true); setError(null); setDone(null)
     try {
-      const res = await fetch(`/api/v1/projects/${project}/reports/export`, {
-        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' },
-        body: JSON.stringify({ request, format, fileName, a3, toc, pageNumbers: pageNo, draft }),
-      })
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(res.status, d?.code ?? `HTTP_${res.status}`, d?.detail ?? tx('Tạo tệp không thành công')) }
-      const blob = await res.blob()
-      if (blob.size === 0) throw new ApiError(500, 'RP-GENERATION', tx('Tệp rỗng'))
-      const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : `${fileName}.${format.toLowerCase()}`
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      setDone(tx('Đã tạo {a} ({b} KB).', { a: a.download, b: (blob.size / 1024).toFixed(0) }))
+      const f = await download(`/api/v1/projects/${project}/reports/export`, { method: 'POST', body: JSON.stringify({ request, format, fileName, a3, toc, pageNumbers: pageNo, draft }) },
+        `${fileName}.${format.toLowerCase()}`)
+      setDone(tx('Đã tạo {a} ({b} KB).', { a: f.name, b: (f.size / 1024).toFixed(0) }))
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  const [draftsVer, setDraftsVer] = useState(0)
+  const submitDraft = async () => {
+    setBusy(true); setError(null); setDone(null)
+    try {
+      await api.submitReportDraft(project, { request, format, fileName, a3, toc, pageNumbers: pageNo })
+      setDone(tx('Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.')); setDraftsVer(v => v + 1)
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
@@ -165,6 +179,7 @@ export function ReportsPage() {
         {done && <div className="alert ok">✓ {done}</div>}
         {/* GD-4 (hồ sơ v3 – 3.3, 37): «Tạo bản nháp» là nút chính – tệp có dấu BẢN NHÁP; xuất bản chính thức là lệnh phụ */}
         <div className="actions left"><button className="primary" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile(true)}><Icon name="FilePenLine" />{busy ? tx('Đang tạo tệp…') : tx('Tạo bản nháp')}</button>
+          <button type="button" disabled={busy || !doc || !fileName.trim()} onClick={() => void submitDraft()}><Icon name="Send" />{tx('Gửi phê duyệt')}</button>
           <button type="button" disabled={busy || !doc || !fileName.trim()} onClick={() => void exportFile(false)}>{tx('Xuất báo cáo')}</button></div>
       </section>}
 
@@ -172,8 +187,42 @@ export function ReportsPage() {
         {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>{tx('Quay lại')}</button>}
         {step < 4 && <button type="button" className="primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{tx('Tiếp theo')}</button>}
       </div>
+      {project && <DraftList key={project + draftsVer} project={project} admin={admin} />}
     </>
   )
+}
+
+const DRAFT_STATUS: Record<string, [string, MsgRef]> = { PENDING: ['warn', msg('Chờ duyệt')], APPROVED: ['ok', msg('Đã duyệt')], REJECTED: ['err', msg('Bị trả lại')] }
+
+/** GD-4 (3.3): danh sách bản nháp – Duyệt / Trả lại (quản trị khác người lập) · Gửi lại · Tải tệp (chưa duyệt → dấu BẢN NHÁP). */
+function DraftList({ project, admin }: { project: string; admin: boolean }) {
+  const [rows, setRows] = useState<ReportDraft[] | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const load = async () => { try { setRows(await api.reportDrafts(project)) } catch (e) { setError(e) } }
+  useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const act = async (f: () => Promise<unknown>, ok: string) => { try { await f(); notify(ok); await load() } catch (e) { setError(e) } }
+  if (!rows || rows.length === 0) return error ? <ErrorBox error={error} /> : null
+  const fmt = (s: string | null) => s ? new Date(s).toLocaleString() : ''
+  return <section className="card">
+    <h3><Icon name="ClipboardList" />{tx('Bản nháp và phê duyệt')}</h3>
+    <ErrorBox error={error} />
+    <div className="scroll"><table className="grid small">
+      <thead><tr><th>{tx('Báo cáo')}</th><th>{tx('Kỳ')}</th><th>{tx('Người lập')}</th><th>{tx('Trạng thái')}</th><th>{tx('Người duyệt')}</th><th /></tr></thead>
+      <tbody>{rows.map(r => { const st = DRAFT_STATUS[r.status] ?? ['', msg('Chờ duyệt')]
+        return <tr key={r.draftId}>
+          <td>{r.title} <span className="muted">({r.format})</span></td><td>{r.periodLabel}</td>
+          <td>{r.createdByName ?? '—'}<div className="muted small">{fmt(r.createdAt)}</div></td>
+          <td><span className={'tag ' + st[0]}>{tx(st[1])}</span>{r.rejectReason && <div className="muted small">{tx('Lý do: {a}', { a: r.rejectReason })}</div>}</td>
+          <td>{r.approvedByName ?? ''}<div className="muted small">{fmt(r.approvedAt)}</div></td>
+          <td className="nowrap">
+            <button className="small" onClick={() => void download(`/api/v1/report-drafts/${r.draftId}/file`, { method: 'GET' }, `${r.title}.${r.format.toLowerCase()}`).catch(setError)}><Icon name="Download" size={14} />{tx('Tải')}</button>
+            {r.canApprove && <button className="small primary" onClick={() => void act(() => api.approveReportDraft(r.draftId), tx('Đã phê duyệt báo cáo.'))}>{tx('Duyệt')}</button>}
+            {admin && r.status === 'PENDING' && <button className="small" onClick={async () => { const why = await askText(tx('Lý do trả lại'), { okLabel: tx('Trả lại') }); if (why?.trim()) await act(() => api.rejectReportDraft(r.draftId, why.trim()), tx('Đã trả lại bản nháp.')) }}>{tx('Trả lại')}</button>}
+            {r.status === 'REJECTED' && <button className="small" onClick={() => void act(() => api.resubmitReportDraft(r.draftId), tx('Đã gửi phê duyệt.'))}><Icon name="Send" size={14} />{tx('Gửi lại')}</button>}
+          </td></tr> })}</tbody>
+    </table></div>
+    {rows.some(r => r.status === 'PENDING' && !r.canApprove) && admin && <p className="muted small">{tx('Người duyệt phải khác người lập.')}</p>}
+  </section>
 }
 
 function Block({ b, tz }: { b: ReportDoc['sections'][number]['blocks'][number]; tz: string }) {

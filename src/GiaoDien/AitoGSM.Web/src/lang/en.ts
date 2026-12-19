@@ -1962,6 +1962,9 @@ export const EN = {
   'Đã gửi duyệt – thiết lập ở trạng thái «Chờ duyệt», chưa áp vào dự án.': 'Submitted – the setup is «Awaiting approval» and not yet applied.',
   'Đã hủy bản chờ duyệt.': 'Pending submission withdrawn.',
   'Đổi dự án ở ô «Dự án» trên thanh trên cùng.': 'Change the project in the «Project» box on the top bar.',
+  'Ngôn ngữ báo cáo': 'Report language',
+  'Song ngữ Việt – Anh': 'Bilingual Vietnamese – English',
+  'Tiếng Anh': 'English',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

@@ -71,9 +71,9 @@ public static class PdfReportRenderer
         else
         {
             Text(c, d.Period.Label, F(RS.Heading + 1, true), Ink);
-            Text(c, $"Dữ liệu chốt đến {Local(d.Period.CutoffUtc, d.Period.TimeZone)} ({d.Period.TimeZone})", F(RS.Body), Muted);
-            if (!d.Period.Complete) Text(c, "Kỳ chưa kết thúc – số liệu tính đến thời điểm chốt.", F(RS.Note, true), Red);
-            foreach (var w in d.Warnings.Where(w => !w.StartsWith("Kỳ chưa kết thúc", StringComparison.Ordinal))) Text(c, w, F(RS.Note), Red);
+            Text(c, $"{d.L("Dữ liệu chốt đến", "Data frozen at")} {Local(d.Period.CutoffUtc, d.Period.TimeZone)} ({d.Period.TimeZone})", F(RS.Body), Muted);
+            if (!d.Period.Complete) Text(c, d.L("Kỳ chưa kết thúc – số liệu tính đến thời điểm chốt.", "Period not yet ended – data up to the cut-off."), F(RS.Note, true), Red);
+            foreach (var w in d.Warnings.Where(w => !w.StartsWith("Kỳ chưa kết thúc", StringComparison.Ordinal) && !w.StartsWith("Period not yet ended", StringComparison.Ordinal))) Text(c, w, F(RS.Note), Red);
         }
 
         var tocIndex = doc.PageCount;
@@ -87,7 +87,7 @@ public static class PdfReportRenderer
             Text(c, $"{n}. {s.Title}", F(RS.Title, true), Ink);
             c.Y += 4;
             if (s.Status is SectionStatus.NoData or SectionStatus.Unavailable or SectionStatus.Partial)
-                Text(c, s.Status switch { SectionStatus.NoData => "Không có dữ liệu (đã kiểm tra).", SectionStatus.Unavailable => "Không truy cập được nguồn dữ liệu.", _ => "Dữ liệu không đầy đủ." },
+                Text(c, s.Status switch { SectionStatus.NoData => d.L("Không có dữ liệu (đã kiểm tra).", "No data (checked)."), SectionStatus.Unavailable => d.L("Không truy cập được nguồn dữ liệu.", "Data source not accessible."), _ => d.L("Dữ liệu không đầy đủ.", "Incomplete data.") },
                     F(RS.Note, true), Red);
             foreach (var b in s.Blocks) Draw(c, b, d.Period.TimeZone);
         }
@@ -112,7 +112,7 @@ public static class PdfReportRenderer
         var head = d.Tool ? $"AitoGSM Tools  /  {d.ProjectName}" : $"AitoGSM  /  {d.ProjectCode} — {d.ProjectName}";
         var code = d.Tool ? d.Template : $"{d.Template} · {d.Period.Label}";
         var foot = d.Tool ? $"AitoGSM Tools • {d.L("lập", "generated")} {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
-            : $"AitoGSM • lập {Local(d.GeneratedAt, d.Period.TimeZone)}  |  Dữ liệu vận hành";
+            : $"AitoGSM • {d.L("lập", "generated")} {Local(d.GeneratedAt, d.Period.TimeZone)}  |  {d.L("Dữ liệu vận hành", "Operational data")}";
         for (var i = 0; i < doc.PageCount; i++)
         {
             var p = doc.Pages[i];

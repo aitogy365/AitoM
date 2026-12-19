@@ -35,7 +35,7 @@ public static class OfficeReportRenderer
             body.Append(Para($"{d.ProjectCode} – {d.ProjectName}", "Subtitle"));
             if (d.CustomerName is { } cn) body.Append(Para(cn));
             body.Append(Para(d.Tool ? $"{d.L("Kết quả tính toán · lập lúc", "Calculation results · generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))} ({d.Period.TimeZone}) · AitoGSM Tools"
-                : $"{d.Period.Label} · Dữ liệu chốt đến {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
+                : $"{d.Period.Label} · {d.L("Dữ liệu chốt đến", "Data frozen at")} {ReportBuilder.Fmt(d.Period.CutoffUtc, Zone(d))} ({d.Period.TimeZone})"));
             if (d.Promo is { } promo) body.Append(Para(promo, null, bold: true));
             foreach (var w in d.Warnings) body.Append(Para(w, null, italic: true));
             if (toc) body.Append(TocField(d.En));
@@ -45,7 +45,7 @@ public static class OfficeReportRenderer
                 n++;
                 body.Append(Para($"{n}. {s.Title}", "Heading1"));
                 if (s.Status is SectionStatus.NoData or SectionStatus.Unavailable or SectionStatus.Partial)
-                    body.Append(Para(s.Status switch { SectionStatus.NoData => "Không có dữ liệu (đã kiểm tra).", SectionStatus.Unavailable => "Không truy cập được nguồn dữ liệu.", _ => "Dữ liệu không đầy đủ." }, null, italic: true));
+                    body.Append(Para(s.Status switch { SectionStatus.NoData => d.L("Không có dữ liệu (đã kiểm tra).", "No data (checked)."), SectionStatus.Unavailable => d.L("Không truy cập được nguồn dữ liệu.", "Data source not accessible."), _ => d.L("Dữ liệu không đầy đủ.", "Incomplete data.") }, null, italic: true));
                 foreach (var b in s.Blocks)
                     switch (b)
                     {
@@ -201,7 +201,7 @@ public static class OfficeReportRenderer
         var fp = main.AddNewPart<FooterPart>();
         var fl = Line();
         var footText = d.Tool ? $"AitoGSM Tools • {d.L("lập", "generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.Promo ?? d.L("Kết quả phụ thuộc số liệu người dùng nhập", "Results depend on user-supplied data")}"
-            : $"AitoGSM • lập {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  Dữ liệu vận hành";
+            : $"AitoGSM • {d.L("lập", "generated")} {ReportBuilder.Fmt(d.GeneratedAt, Zone(d))}  |  {d.L("Dữ liệu vận hành", "Operational data")}";
         fl.Append(R(footText, size: RS.Footer), Tab(), R(d.L("Trang ", "Page "), size: RS.Footer),
             new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " PAGE " }, R(" / ", size: RS.Footer), new W.SimpleField(R("1", size: RS.Footer)) { Instruction = " NUMPAGES " });
         fp.Footer = new W.Footer(fl);
@@ -337,7 +337,7 @@ public static class OfficeReportRenderer
                 var charts = s.Blocks.OfType<ChartBlock>().ToList();
                 if (tables.Count == 0 && paras.Count == 0 && charts.Count == 0) continue;
                 var sh = Sheet(s.Title);
-                if (s.Status != SectionStatus.HasData) Row(sh, [Str(s.Status switch { SectionStatus.NoData => "Không có dữ liệu (đã kiểm tra)", SectionStatus.Unavailable => "Không truy cập được nguồn dữ liệu", _ => "Dữ liệu không đầy đủ" }, 1)]);
+                if (s.Status != SectionStatus.HasData) Row(sh, [Str(s.Status switch { SectionStatus.NoData => d.L("Không có dữ liệu (đã kiểm tra)", "No data (checked)"), SectionStatus.Unavailable => d.L("Không truy cập được nguồn dữ liệu", "Data source not accessible"), _ => d.L("Dữ liệu không đầy đủ", "Incomplete data") }, 1)]);
                 foreach (var p in paras) Row(sh, [Str(p.Text)]);
                 foreach (var t in tables)
                 {
@@ -349,7 +349,7 @@ public static class OfficeReportRenderer
                 }
                 if (charts.Count > 0) // dữ liệu vẽ biểu đồ dạng bảng dài – thời gian kiểu ngày, ngắt = ô trống
                 {
-                    Row(sh, [Str("Cảm biến", 1), Str("Thời điểm (giờ dự án)", 1), Str("Giá trị", 1), Str("Đơn vị", 1)]);
+                    Row(sh, [Str(d.L("Cảm biến", "Sensor"), 1), Str(d.L("Thời điểm (giờ dự án)", "Time (project zone)"), 1), Str(d.L("Giá trị", "Value"), 1), Str(d.L("Đơn vị", "Unit"), 1)]);
                     foreach (var ch in charts)
                     {
                         Cell Xc(ChartPoint p) => ch.NumericX ? Num(p.X) : Date(TimeZoneInfo.ConvertTime(p.T, tz).DateTime);

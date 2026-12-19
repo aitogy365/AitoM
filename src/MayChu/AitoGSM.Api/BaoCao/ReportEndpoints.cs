@@ -111,8 +111,9 @@ public static class ReportEndpoints
         await db.Accounts.AsNoTracking().Where(a => a.AccountId == id).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? id.ToString();
 
     private static (ReportDocument, string) MarkDraft(ReportDocument d, string name, string ext, string by, DateTimeOffset at) =>
-        (d with { TemplateTitle = "BẢN NHÁP – " + d.TemplateTitle, Warnings = ["BẢN NHÁP – chưa phê duyệt, không dùng làm văn bản chính thức.", .. d.Warnings],
-            Promo = $"BẢN NHÁP · Lập: {by} · {at:yyyy-MM-dd HH:mm} UTC" },
+        (d with { TemplateTitle = d.L("BẢN NHÁP", "DRAFT") + " – " + d.TemplateTitle,
+            Warnings = [d.L("BẢN NHÁP – chưa phê duyệt, không dùng làm văn bản chính thức.", "DRAFT – not approved, not an official document."), .. d.Warnings],
+            Promo = $"{d.L("BẢN NHÁP", "DRAFT")} · {d.L("Lập", "Prepared by")}: {by} · {at:yyyy-MM-dd HH:mm} UTC" },
          Path.GetFileNameWithoutExtension(name) + "_BAN-NHAP." + ext);
 
     /// <summary>
@@ -219,7 +220,7 @@ public static class ReportEndpoints
             var name = ReportPeriod.SafeFileName(x.FileName, $"AitoGSM_{d.ProjectCode}_BaoCaoTongHop_{d.Period.StartLocal:yyyy-MM}", ext);
             var by = await NameOf(db, r.CreatedBy, ct);
             if (r.Status == ApprovalFlow.Approved)
-                d = d with { Promo = $"ĐÃ PHÊ DUYỆT · Lập: {by} · Duyệt: {await NameOf(db, r.ApprovedBy!.Value, ct)} · {r.ApprovedAt:yyyy-MM-dd HH:mm} UTC" };
+                d = d with { Promo = $"{d.L("ĐÃ PHÊ DUYỆT", "APPROVED")} · {d.L("Lập", "Prepared by")}: {by} · {d.L("Duyệt", "Approved by")}: {await NameOf(db, r.ApprovedBy!.Value, ct)} · {r.ApprovedAt:yyyy-MM-dd HH:mm} UTC" };
             else (d, name) = MarkDraft(d, name, ext, by, r.CreatedAt);
             byte[] bytes;
             try { bytes = Render(r.Format, d, x); }

@@ -167,6 +167,24 @@ public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresF
 
     }
 
+    // GD-5 (hồ sơ giao diện v3 – 3.3): ngôn ngữ báo cáo – English / song ngữ; tệp Word sinh được, khung và nội dung theo ngôn ngữ đã chọn
+    [ClickHouseFact]
+    public async Task NgonNgu_TiengAnh_SongNgu()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var en = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req() with { Language = "EN" }))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Monitoring summary report", en.GetProperty("templateTitle").GetString());
+        Assert.Equal("General information", en.GetProperty("sections")[0].GetProperty("title").GetString());
+        Assert.StartsWith("Month 09/2026", en.GetProperty("period").GetProperty("label").GetString());
+        var bi = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req() with { Language = "BI" }))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Báo cáo tổng hợp quan trắc / Monitoring summary report", bi.GetProperty("templateTitle").GetString());
+        var vi = await (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/preview", Req()))).Content.ReadFromJsonAsync<JsonElement>(ReportEndpoints.Json);
+        Assert.Equal("Báo cáo tổng hợp quan trắc", vi.GetProperty("templateTitle").GetString()); // mặc định Tiếng Việt như cũ
+        foreach (var fmt in new[] { "PDF", "DOCX", "XLSX" })
+            Assert.True((await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/reports/export", new ExportRequest(Req() with { Language = "BI" }, fmt, null, null, null, null)))).IsSuccessStatusCode, fmt);
+    }
+
     /// <summary>Quản trị thứ hai chỉ bật trong ca cần duyệt hai người (≥ 2 quản trị bật quy tắc tách nhiệm vụ) – như SetupApiTests.</summary>
     private async Task SetAdmin2(bool active)
     {

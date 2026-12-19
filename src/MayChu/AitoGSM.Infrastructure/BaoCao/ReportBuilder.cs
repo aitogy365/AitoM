@@ -18,9 +18,14 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
 {
     public const string TemplateCode = "TONG_HOP_QUAN_TRAC";
     public const string TemplateTitle = "Báo cáo tổng hợp quan trắc";
+    public const string TemplateTitleEn = "Monitoring summary report";
+    private static string Title => L(TemplateTitle, TemplateTitleEn);
     public const int DetailRowsPerSensor = 1000;
     public const int ChartBuckets = 300;
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+    /// <summary>GD-5 (3.3): ngôn ngữ của báo cáo đang dựng (VI | EN | BI) – theo luồng gọi.</summary>
+    private static readonly AsyncLocal<string> Lang = new();
+    private static string L(string vi, string en) => ReportLanguage.T(Lang.Value ?? ReportLanguage.Vi, vi, en);
 
     private sealed record Meas(Guid Id, string Code, string? PointCode, string? PointName, string Quantity, string Unit, bool Eng);
     private sealed record Sum(
@@ -43,7 +48,9 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         var now = clock.GetUtcNow();
         // Xuất dùng LẠI mốc chốt của bản xem trước (nếu có, không vượt hiện tại) → cùng số liệu (REP-B4-002, RP-STALE-PREVIEW)
         var pinned = r.Cutoff is { } c0 && c0 <= now ? c0 : now;
+        Lang.Value = ReportLanguage.Normalize(r.Language);
         var period = ReportPeriod.Resolve(r.PeriodType, r.Anchor, r.To, project.Timezone, pinned);
+        period = period with { Label = L(period.Label, ReportLanguage.PeriodLabelEn(period.Type, period.StartLocal, period.EndLocalExclusive)) };
         var tz = TimeZoneInfo.FindSystemTimeZoneById(project.Timezone);
         var sections = r.Sections.Distinct().ToList();
         if (!sections.Contains(ReportSections.General)) sections.Insert(0, ReportSections.General);
@@ -69,7 +76,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
             .Select(x => new Meas(x.MeasurementId, x.Code, x.PointCode, x.PointName, x.Q, x.CanonicalUnit, engOut.Contains(x.MeasurementId))).ToList();
 
         var warnings = new List<string>();
-        if (!period.Complete) warnings.Add($"Kỳ chưa kết thúc; dữ liệu chốt đến {Fmt(period.CutoffUtc, tz)} ({project.Timezone}).");
+        if (!period.Complete) warnings.Add(L($"Kỳ chưa kết thúc; dữ liệu chốt đến {Fmt(period.CutoffUtc, tz)} ({project.Timezone}).", $"Period not yet ended; data frozen at {Fmt(period.CutoffUtc, tz)} ({project.Timezone})."));
         Dictionary<Guid, Sum> sums = [];
         Dictionary<Guid, Sum> prev = [];
         string? dataError = null;
@@ -84,7 +91,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         }
         catch (Exception e) when (e is ClickHouseException or HttpRequestException or TaskCanceledException)
         {
-            dataError = "Không đọc được kho số liệu quan trắc tại thời điểm lập báo cáo."; warnings.Add(dataError);
+            dataError = L("Không đọc được kho số liệu quan trắc tại thời điểm lập báo cáo.", "The monitoring data store could not be read when the report was generated."); warnings.Add(dataError);
         }
         var polls = await alarms.PollSecondsAsync(meas.Select(m => m.Id).ToList(), ct);
         var mapStart = (await db.SourceMappingVersions.AsNoTracking().Where(x => x.SupersededAt == null && meas.Select(m => m.Id).Contains(x.MeasurementId))
@@ -93,19 +100,20 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         var outSections = new List<ReportSection>();
         foreach (var s in sections)
         {
-            var title = ReportSections.Titles[s];
+            var title = L(ReportSections.Titles[s], ReportSections.TitlesEn[s]);
             switch (s)
             {
                 case ReportSections.General:
                     outSections.Add(new(s, title, SectionStatus.HasData, [new KeyValueBlock([
-                        new("Dự án", $"{project.Code} – {project.Name}"), new("Khách hàng", customer ?? "(chưa có thông tin)"),
-                        new("Loại báo cáo", TemplateTitle), new("Kỳ báo cáo", period.Label),
-                        new("Khoảng dữ liệu", $"{Fmt(period.StartUtc, tz)} → {Fmt(period.EndUtc, tz)} (cận cuối không bao gồm)"),
-                        new("Số liệu đến", $"{Fmt(period.CutoffUtc, tz)}" + (period.Complete ? " (hết kỳ)" : " – kỳ chưa kết thúc")),
-                        new("Thời điểm chốt dữ liệu", $"{Fmt(pinned, tz)} ({project.Timezone}) – chỉ dùng số liệu đã lưu trước mốc này"),
-                        new("Phạm vi", selected is null ? $"Toàn bộ điểm quan trắc ({pts.Count} điểm, {meas.Count} cảm biến)" : $"{selected.Count} điểm được chọn ({meas.Count} cảm biến)"),
-                        new("Mức trình bày", r.Level switch { "BRIEF" => "Ngắn gọn", "FULL" => "Đầy đủ", _ => "Tiêu chuẩn" }),
-                        new("Lập lúc", Fmt(now, tz)),
+                        new(L("Dự án", "Project"), $"{project.Code} – {project.Name}"), new(L("Khách hàng", "Client"), customer ?? L("(chưa có thông tin)", "(not provided)")),
+                        new(L("Loại báo cáo", "Report type"), Title), new(L("Kỳ báo cáo", "Reporting period"), period.Label),
+                        new(L("Khoảng dữ liệu", "Data range"), $"{Fmt(period.StartUtc, tz)} → {Fmt(period.EndUtc, tz)} " + L("(cận cuối không bao gồm)", "(end exclusive)")),
+                        new(L("Số liệu đến", "Data up to"), $"{Fmt(period.CutoffUtc, tz)}" + (period.Complete ? L(" (hết kỳ)", " (period ended)") : L(" – kỳ chưa kết thúc", " – period not ended"))),
+                        new(L("Thời điểm chốt dữ liệu", "Data cut-off"), $"{Fmt(pinned, tz)} ({project.Timezone}) – " + L("chỉ dùng số liệu đã lưu trước mốc này", "only data stored before this time is used")),
+                        new(L("Phạm vi", "Scope"), selected is null ? L($"Toàn bộ điểm quan trắc ({pts.Count} điểm, {meas.Count} cảm biến)", $"All monitoring points ({pts.Count} points, {meas.Count} sensors)")
+                            : L($"{selected.Count} điểm được chọn ({meas.Count} cảm biến)", $"{selected.Count} selected points ({meas.Count} sensors)")),
+                        new(L("Mức trình bày", "Detail level"), r.Level switch { "BRIEF" => L("Ngắn gọn", "Brief"), "FULL" => L("Đầy đủ", "Full"), _ => L("Tiêu chuẩn", "Standard") }),
+                        new(L("Lập lúc", "Generated"), Fmt(now, tz)),
                     ])]));
                     break;
                 case ReportSections.Summary:
@@ -114,13 +122,14 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     var blocks = new List<Block>();
                     foreach (var g in meas.GroupBy(m => (m.Quantity, m.Unit))) // không trộn đại lượng khác đơn vị (REP-B3-006)
                     {
-                        var cols = new List<string> { "Điểm", "Cảm biến", "Số đo hợp lệ", "Đầu kỳ", "Cuối kỳ", "Thay đổi", "Nhỏ nhất", "Lớn nhất", "Đầy đủ" };
-                        if (r.ComparePrevious) cols.AddRange(["Cuối kỳ trước", "So với kỳ trước"]);
+                        var cols = new List<string> { L("Điểm", "Point"), L("Cảm biến", "Sensor"), L("Số đo hợp lệ", "Valid readings"), L("Đầu kỳ", "Start"), L("Cuối kỳ", "End"),
+                            L("Thay đổi", "Change"), L("Nhỏ nhất", "Min"), L("Lớn nhất", "Max"), L("Đầy đủ", "Completeness") };
+                        if (r.ComparePrevious) cols.AddRange([L("Cuối kỳ trước", "Previous end"), L("So với kỳ trước", "vs previous")]);
                         var rows = g.Select(m =>
                         {
                             sums.TryGetValue(m.Id, out var x);
                             var ok = x is { Nv: > 0 };
-                            var row = new List<object?> { m.PointCode ?? "(chưa gắn điểm)", m.Code, x?.Nv ?? 0, ok ? x!.First : null, ok ? x!.Last : null,
+                            var row = new List<object?> { m.PointCode ?? L("(chưa gắn điểm)", "(no point)"), m.Code, x?.Nv ?? 0, ok ? x!.First : null, ok ? x!.Last : null,
                                 ok ? x!.Last - x.First : null, ok ? x!.Min : null, ok ? x!.Max : null, Completeness(m, x, polls, mapStart, period) };
                             if (r.ComparePrevious)
                             {
@@ -130,11 +139,12 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                             return row.ToArray();
                         }).ToList();
                         blocks.Add(new TableBlock($"{g.Key.Quantity} ({g.Key.Unit})", cols, rows, [2, 3, 4, 5, 6, 7, .. r.ComparePrevious ? new[] { 9, 10 } : []],
-                            "Chỉ tính số đo hợp lệ (VALID). Ô trống = không có số liệu (không phải 0). Đầy đủ theo chu kỳ đọc cấu hình của thiết bị."));
+                            L("Chỉ tính số đo hợp lệ (VALID). Ô trống = không có số liệu (không phải 0). Đầy đủ theo chu kỳ đọc cấu hình của thiết bị.",
+                              "Only VALID readings are counted. Empty cell = no data (not zero). Completeness is based on the configured reading interval.")));
                     }
                     var any = meas.Any(m => sums.TryGetValue(m.Id, out var x) && x.Nv > 0);
                     outSections.Add(new(s, title, meas.Count == 0 || !any ? SectionStatus.NoData : meas.All(m => sums.ContainsKey(m.Id)) ? SectionStatus.HasData : SectionStatus.Partial,
-                        meas.Count == 0 ? [new ParagraphBlock("Phạm vi đã chọn chưa có cảm biến.", "note")] : blocks));
+                        meas.Count == 0 ? [new ParagraphBlock(L("Phạm vi đã chọn chưa có cảm biến.", "The selected scope has no sensors."), "note")] : blocks));
                     break;
                 }
                 case ReportSections.Charts:
@@ -143,9 +153,9 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     var withData = meas.Where(m => sums.TryGetValue(m.Id, out var x) && x.Nv > 0).ToList();
                     var series = withData.Count == 0 ? [] : await ChartAsync(projectId, withData, period, pinned, polls, ct);
                     var blocks = withData.Select(m => (Block)new ChartBlock($"{m.Code}{(m.PointCode is null ? "" : $" – {m.PointCode}")}", m.Unit, m.Code,
-                        series.GetValueOrDefault(m.Id) ?? [], "Rút gọn giữ giá trị nhỏ nhất/lớn nhất mỗi khoảng; đường đứt = khoảng thiếu số liệu.")).ToList();
+                        series.GetValueOrDefault(m.Id) ?? [], L("Rút gọn giữ giá trị nhỏ nhất/lớn nhất mỗi khoảng; đường đứt = khoảng thiếu số liệu.", "Downsampled keeping min/max per interval; dashed line = data gap."))).ToList();
                     var none = meas.Except(withData).Select(m => m.Code).ToList();
-                    if (none.Count > 0) blocks.Add(new ParagraphBlock($"Không có số đo hợp lệ trong kỳ: {string.Join(", ", none)}.", "note"));
+                    if (none.Count > 0) blocks.Add(new ParagraphBlock(L($"Không có số đo hợp lệ trong kỳ: {string.Join(", ", none)}.", $"No valid readings in the period: {string.Join(", ", none)}."), "note"));
                     outSections.Add(new(s, title, withData.Count == 0 ? SectionStatus.NoData : none.Count > 0 ? SectionStatus.Partial : SectionStatus.HasData, blocks));
                     break;
                 }
@@ -155,13 +165,17 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     if (dataError is not null) blocks.Add(new ParagraphBlock(dataError, "note"));
                     else foreach (var m in meas)
                     {
-                        if (!sums.TryGetValue(m.Id, out var x) || x.Nv == 0) { if (r.Level != "BRIEF") blocks.Add(new ParagraphBlock($"{m.Code}: không có số đo hợp lệ trong kỳ.", "note")); continue; }
-                        var t = $"{m.Code}{(m.PointCode is null ? "" : $" ({m.PointCode})")}: biến đổi từ {N(x.First)} đến {N(x.Last)} {m.Unit} (thay đổi {N(x.Last - x.First)} {m.Unit})";
-                        if (r.Level != "BRIEF") t += $"; lớn nhất {N(x.Max)} {m.Unit} lúc {Fmt(Utc(x.TMax), tz)}, nhỏ nhất {N(x.Min)} {m.Unit} lúc {Fmt(Utc(x.TMin), tz)}";
-                        if (r.Level == "FULL") t += $"; {x.Nv}/{x.N} số đo hợp lệ";
+                        if (!sums.TryGetValue(m.Id, out var x) || x.Nv == 0) { if (r.Level != "BRIEF") blocks.Add(new ParagraphBlock(L($"{m.Code}: không có số đo hợp lệ trong kỳ.", $"{m.Code}: no valid readings in the period."), "note")); continue; }
+                        var head = $"{m.Code}{(m.PointCode is null ? "" : $" ({m.PointCode})")}: ";
+                        var t = head + L($"biến đổi từ {N(x.First)} đến {N(x.Last)} {m.Unit} (thay đổi {N(x.Last - x.First)} {m.Unit})",
+                            $"changed from {N(x.First)} to {N(x.Last)} {m.Unit} (change {N(x.Last - x.First)} {m.Unit})");
+                        if (r.Level != "BRIEF") t += L($"; lớn nhất {N(x.Max)} {m.Unit} lúc {Fmt(Utc(x.TMax), tz)}, nhỏ nhất {N(x.Min)} {m.Unit} lúc {Fmt(Utc(x.TMin), tz)}",
+                            $"; max {N(x.Max)} {m.Unit} at {Fmt(Utc(x.TMax), tz)}, min {N(x.Min)} {m.Unit} at {Fmt(Utc(x.TMin), tz)}");
+                        if (r.Level == "FULL") t += L($"; {x.Nv}/{x.N} số đo hợp lệ", $"; {x.Nv}/{x.N} valid readings");
                         blocks.Add(new ParagraphBlock(t + "."));
                     }
-                    blocks.Add(new ParagraphBlock("Nhận xét trên chỉ mô tả số liệu đã đo. Đánh giá về an toàn và ứng xử công trình: CẦN CHUYÊN GIA ĐÁNH GIÁ – hệ thống không tự kết luận.", "expert"));
+                    blocks.Add(new ParagraphBlock(L("Nhận xét trên chỉ mô tả số liệu đã đo. Đánh giá về an toàn và ứng xử công trình: CẦN CHUYÊN GIA ĐÁNH GIÁ – hệ thống không tự kết luận.",
+                        "The comments above only describe measured data. Safety and structural behaviour: EXPERT ASSESSMENT REQUIRED – the system draws no conclusions."), "expert"));
                     outSections.Add(new(s, title, dataError is null ? SectionStatus.HasData : SectionStatus.Unavailable, blocks));
                     break;
                 }
@@ -176,30 +190,35 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                     if (dataError is not null) { outSections.Add(new(s, title, SectionStatus.Unavailable, [new ParagraphBlock(dataError, "note")])); break; }
                     var rows = await DetailAsync(projectId, meas, period, pinned, ct);
                     var tblRows = rows.Select(x => { var m = meas.Single(y => y.Id == x.Mid); return new object?[] { m.Code, Fmt(Utc(x.T), tz), x.V, m.Unit, x.Q }; }).ToList();
-                    outSections.Add(new(s, title, rows.Count == 0 ? SectionStatus.NoData : SectionStatus.HasData, [new TableBlock(null, ["Cảm biến", "Thời điểm đo", "Giá trị", "Đơn vị", "Chất lượng"],
-                        tblRows, [2], $"Tối đa {DetailRowsPerSensor} số đo đầu kỳ mỗi cảm biến; dữ liệu đầy đủ tải ở mục Dữ liệu.")]));
+                    outSections.Add(new(s, title, rows.Count == 0 ? SectionStatus.NoData : SectionStatus.HasData, [new TableBlock(null, [L("Cảm biến", "Sensor"), L("Thời điểm đo", "Measured at"), L("Giá trị", "Value"), L("Đơn vị", "Unit"), L("Chất lượng", "Quality")],
+                        tblRows, [2], L($"Tối đa {DetailRowsPerSensor} số đo đầu kỳ mỗi cảm biến; dữ liệu đầy đủ tải ở mục Dữ liệu.", $"Up to {DetailRowsPerSensor} readings from the start of the period per sensor; download the full data from the Data page."))]));
                     break;
                 }
                 case ReportSections.Appendix:
                     outSections.Add(new(s, title, SectionStatus.HasData, [
-                        new ParagraphBlock("Nguồn số liệu: kết quả kỹ thuật phiên mới nhất đã tính trước thời điểm chốt (cảm biến có công thức) hoặc số đo gốc đã chuẩn hóa (cảm biến chưa có công thức). Báo cáo chỉ đọc, không thay đổi số liệu gốc, công thức, hệ số hay lịch sử cảnh báo."),
-                        new ParagraphBlock($"Quy ước thời gian: kỳ [đầu kỳ, cuối kỳ) theo múi giờ {project.Timezone}; lưu trữ và truy vấn theo UTC."),
-                        new ParagraphBlock("Chất lượng: thống kê chỉ dùng số đo VALID; số đo nghi vấn/không hợp lệ được đếm riêng, không thay bằng 0, không nội suy khoảng thiếu."),
-                        new ParagraphBlock("Cảnh báo: theo ngưỡng do dự án cấu hình trong hệ thống tại thời điểm đo; không có ngưỡng thì không kết luận vượt/không vượt."),
+                        new ParagraphBlock(L("Nguồn số liệu: kết quả kỹ thuật phiên mới nhất đã tính trước thời điểm chốt (cảm biến có công thức) hoặc số đo gốc đã chuẩn hóa (cảm biến chưa có công thức). Báo cáo chỉ đọc, không thay đổi số liệu gốc, công thức, hệ số hay lịch sử cảnh báo.",
+                            "Data source: the latest engineering results computed before the cut-off (sensors with a formula) or normalised raw readings (sensors without a formula). The report is read-only and never changes raw data, formulas, coefficients or alarm history.")),
+                        new ParagraphBlock(L($"Quy ước thời gian: kỳ [đầu kỳ, cuối kỳ) theo múi giờ {project.Timezone}; lưu trữ và truy vấn theo UTC.", $"Time convention: period [start, end) in time zone {project.Timezone}; stored and queried in UTC.")),
+                        new ParagraphBlock(L("Chất lượng: thống kê chỉ dùng số đo VALID; số đo nghi vấn/không hợp lệ được đếm riêng, không thay bằng 0, không nội suy khoảng thiếu.",
+                            "Quality: statistics use VALID readings only; suspect/invalid readings are counted separately, never replaced by zero, and gaps are not interpolated.")),
+                        new ParagraphBlock(L("Cảnh báo: theo ngưỡng do dự án cấu hình trong hệ thống tại thời điểm đo; không có ngưỡng thì không kết luận vượt/không vượt.",
+                            "Alarms: based on thresholds configured for the project at measurement time; without thresholds no exceedance conclusion is drawn.")),
                     ]));
                     break;
             }
         }
-        return new ReportDocument(r.Template, TemplateTitle, project.Code, project.Name, customer, period, pinned, now, r.Level, outSections, warnings);
+        return new ReportDocument(r.Template, Title, project.Code, project.Name, customer, period, pinned, now, r.Level, outSections, warnings)
+            { En = Lang.Value == ReportLanguage.En, Bilingual = Lang.Value == ReportLanguage.Bilingual };
     }
 
     private static object Completeness(Meas m, Sum? x, Dictionary<Guid, int> polls, Dictionary<Guid, DateTimeOffset> mapStart, ResolvedPeriod p)
     {
-        if (!polls.TryGetValue(m.Id, out var poll) || poll <= 0) return "Chưa xác định"; // chưa có lịch đo tin cậy (B.5)
+        var unknown = L("Chưa xác định", "Undetermined");
+        if (!polls.TryGetValue(m.Id, out var poll) || poll <= 0) return unknown; // chưa có lịch đo tin cậy (B.5)
         var from = mapStart.TryGetValue(m.Id, out var f) && f > p.StartUtc ? f : p.StartUtc;
-        if (p.CutoffUtc <= from) return "Chưa xác định";
+        if (p.CutoffUtc <= from) return unknown;
         var expected = Math.Floor((p.CutoffUtc - from).TotalSeconds / poll);
-        return expected <= 0 ? "Chưa xác định" : $"{Math.Min(100, (x?.Nt ?? 0) * 100.0 / expected).ToString("0.#", Vi)}%";
+        return expected <= 0 ? unknown : $"{Math.Min(100, (x?.Nt ?? 0) * 100.0 / expected).ToString("0.#", Vi)}%";
     }
 
     private async Task<ReportSection> AlarmSectionAsync(string id, string title, Guid projectId, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, TimeZoneInfo tz, CancellationToken ct)
@@ -212,18 +231,19 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
             var eps = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ProjectId == projectId && ids.Contains(e.MeasurementId) && e.OpenedAt < p.CutoffUtc
                 && e.DetectedAt <= asOf && (e.ClearedAt == null || e.ClearedAt >= p.StartUtc)).OrderBy(e => e.OpenedAt).ToListAsync(ct);
             var blocks = new List<Block>();
-            if (rules == 0) blocks.Add(new ParagraphBlock("Các cảm biến trong phạm vi chưa cấu hình ngưỡng cảnh báo trong kỳ – không có căn cứ kết luận vượt/không vượt ngưỡng.", "note"));
-            else if (eps.Count == 0) blocks.Add(new ParagraphBlock($"Không phát sinh cảnh báo vượt ngưỡng trong kỳ (đã truy vấn đầy đủ {rules} quy tắc ngưỡng)."));
+            if (rules == 0) blocks.Add(new ParagraphBlock(L("Các cảm biến trong phạm vi chưa cấu hình ngưỡng cảnh báo trong kỳ – không có căn cứ kết luận vượt/không vượt ngưỡng.",
+                "No alarm thresholds were configured for the sensors in scope during the period – no basis for an exceedance conclusion."), "note"));
+            else if (eps.Count == 0) blocks.Add(new ParagraphBlock(L($"Không phát sinh cảnh báo vượt ngưỡng trong kỳ (đã truy vấn đầy đủ {rules} quy tắc ngưỡng).", $"No threshold alarms occurred in the period ({rules} threshold rules fully queried).")));
             if (eps.Count > 0)
-                blocks.Add(new TableBlock(null, ["Cảm biến", "Mức", "Bắt đầu", "Kết thúc", "Giá trị cuối", "Ngưỡng", "Đơn vị"],
+                blocks.Add(new TableBlock(null, [L("Cảm biến", "Sensor"), L("Mức", "Level"), L("Bắt đầu", "Start"), L("Kết thúc", "End"), L("Giá trị cuối", "Last value"), L("Ngưỡng", "Threshold"), L("Đơn vị", "Unit")],
                     eps.Select(e => new object?[] { meas.Single(m => m.Id == e.MeasurementId).Code, e.LevelLabel, Fmt(e.OpenedAt, tz),
-                        e.ClearedAt is { } c && c <= p.CutoffUtc ? Fmt(c, tz) : "Còn vượt tại thời điểm chốt", e.LastValue, e.LastLimit, e.Unit }).ToList(), [4, 5]));
+                        e.ClearedAt is { } c && c <= p.CutoffUtc ? Fmt(c, tz) : L("Còn vượt tại thời điểm chốt", "Still exceeding at cut-off"), e.LastValue, e.LastLimit, e.Unit }).ToList(), [4, 5]));
             return new(id, title, rules == 0 ? SectionStatus.NoData : SectionStatus.HasData, blocks);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Không đọc được nguồn cảnh báo → KHÔNG nói "không có cảnh báo" (REP-B4-006, RP-SOURCE-ERROR)
-            return new(id, title, SectionStatus.Unavailable, [new ParagraphBlock("Chưa đủ dữ liệu cảnh báo: không truy vấn được nguồn cảnh báo.", "note")]);
+            return new(id, title, SectionStatus.Unavailable, [new ParagraphBlock(L("Chưa đủ dữ liệu cảnh báo: không truy vấn được nguồn cảnh báo.", "Insufficient alarm data: the alarm source could not be queried."), "note")]);
         }
     }
 
@@ -236,10 +256,11 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                           where s.ProjectId == projectId && a.DeviceKind == "DATALOGGER" && a.SupersededAt == null && a.EffectiveFrom <= now && (a.EffectiveTo == null || a.EffectiveTo > now)
                           select new { d.Manufacturer, d.ModelCode, d.SerialNumber, Station = s.Code }).ToListAsync(ct);
         var hb = await db.CollectorHealth.AsNoTracking().Where(h => h.ProjectId == projectId).Select(h => (DateTimeOffset?)h.ReceivedAt).MaxAsync(ct);
-        if (devs.Count == 0) return new(id, title, SectionStatus.NoData, [new ParagraphBlock("Dự án chưa có thiết bị gán trạm.", "note")]);
+        if (devs.Count == 0) return new(id, title, SectionStatus.NoData, [new ParagraphBlock(L("Dự án chưa có thiết bị gán trạm.", "The project has no devices assigned to a station."), "note")]);
         return new(id, title, SectionStatus.HasData, [
-            new TableBlock(null, ["Thiết bị", "Số serial", "Trạm"], devs.Select(d => new object?[] { $"{d.Manufacturer} {d.ModelCode}", d.SerialNumber, d.Station }).ToList(), []),
-            new ParagraphBlock($"Tình trạng tại thời điểm lập báo cáo (không phải lịch sử kỳ). Máy trạm báo về lần cuối: {(hb is { } h ? Fmt(h, tz) : "chưa có")}.", "note"),
+            new TableBlock(null, [L("Thiết bị", "Device"), L("Số serial", "Serial no."), L("Trạm", "Station")], devs.Select(d => new object?[] { $"{d.Manufacturer} {d.ModelCode}", d.SerialNumber, d.Station }).ToList(), []),
+            new ParagraphBlock(L($"Tình trạng tại thời điểm lập báo cáo (không phải lịch sử kỳ). Máy trạm báo về lần cuối: {(hb is { } h ? Fmt(h, tz) : "chưa có")}.",
+                $"Status at report time (not period history). Station computer last reported: {(hb is { } h2 ? Fmt(h2, tz) : "never")}."), "note"),
         ]);
     }
 

@@ -11,6 +11,8 @@ const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.Time
 const STEPS = [msg('Chọn mẫu'), msg('Chọn khoảng thời gian'), msg('Chọn nội dung'), msg('Xem trước'), msg('Xuất báo cáo')]
 const PERIODS: [string, MsgRef][] = [['DAY', msg('Ngày')], ['WEEK', msg('Tuần')], ['MONTH', msg('Tháng')], ['QUARTER', msg('Quý')], ['YEAR', msg('Năm')], ['CUSTOM', msg('Tùy chọn')]]
 const LEVELS: [string, MsgRef][] = [['BRIEF', msg('Ngắn gọn')], ['STANDARD', msg('Tiêu chuẩn')], ['FULL', msg('Đầy đủ')]]
+/** GD-5 (hồ sơ v3 – 3.3): ngôn ngữ báo cáo */
+const LANGS: [string, MsgRef][] = [['VI', msg('Tiếng Việt')], ['EN', msg('Tiếng Anh')], ['BI', msg('Song ngữ Việt – Anh')]]
 const STATUS: Record<string, MsgRef> = { KHONG_CO_DU_LIEU: msg('Không có dữ liệu (đã kiểm tra)'), KHONG_DAY_DU: msg('Dữ liệu không đầy đủ'), KHONG_TRUY_CAP: msg('Không truy cập được nguồn dữ liệu') }
 
 function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
@@ -49,6 +51,7 @@ export function ReportsPage({ admin = false }: { admin?: boolean }) {
   const [picked, setPicked] = useState<string[]>([])
   const [sections, setSections] = useState<string[]>([])
   const [level, setLevel] = useState('STANDARD')
+  const [language, setLanguage] = useState('VI')
   const [doc, setDoc] = useState<ReportDoc | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -69,14 +72,14 @@ export function ReportsPage({ admin = false }: { admin?: boolean }) {
     setDoc(null)
   }, [project])
   // Đổi lựa chọn sau khi xem trước → bản xem trước cũ không còn đúng (RP-STALE-PREVIEW)
-  const config = JSON.stringify([project, template, ptype, anchor, to, compare, scopeAll, picked, sections, level])
+  const config = JSON.stringify([project, template, ptype, anchor, to, compare, scopeAll, picked, sections, level, language])
   useEffect(() => { setDoc(null); setDone(null) }, [config])
 
   const tpl = templates.find(t => t.code === template)
   const request = useMemo(() => ({
     template, periodType: ptype, anchor: ptype === 'CUSTOM' ? anchor : anchor, to: ptype === 'CUSTOM' ? to : null,
-    pointIds: scopeAll ? null : picked, sections, level, comparePrevious: compare, cutoff: doc?.dataAsOf ?? null,
-  }), [template, ptype, anchor, to, scopeAll, picked, sections, level, compare, doc])
+    pointIds: scopeAll ? null : picked, sections, level, comparePrevious: compare, cutoff: doc?.dataAsOf ?? null, language,
+  }), [template, ptype, anchor, to, scopeAll, picked, sections, level, compare, doc, language])
   const canNext = [!!template, ptype !== 'CUSTOM' || anchor <= to, sections.some(s => s !== 'THONG_TIN_CHUNG') && (scopeAll || picked.length > 0), !!doc, true][step]
 
   const preview = async () => {
@@ -143,6 +146,7 @@ export function ReportsPage({ admin = false }: { admin?: boolean }) {
         </fieldset>
         <fieldset><legend><Ico name="info" />{tx('Mức trình bày')}</legend>
         <div className="toolbar">{LEVELS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" checked={level === v} onChange={() => setLevel(v)} /> {tx(l)}</label>)}</div>
+        <div className="toolbar"><span className="muted small">{tx('Ngôn ngữ báo cáo')}</span>{LANGS.map(([v, l]) => <label key={v} className="inline check"><input type="radio" name="rp-lang" checked={language === v} onChange={() => setLanguage(v)} /> {tx(l)}</label>)}</div>
         </fieldset>
       </section>}
 

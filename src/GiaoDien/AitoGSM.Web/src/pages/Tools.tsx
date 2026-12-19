@@ -1,3 +1,4 @@
+import { boDau } from '../timnhanh'
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
@@ -54,7 +55,7 @@ const KEY = 'aito.tools.key'
 
 const L = {
   vi: {
-    title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.',
+    title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.', search: 'Tìm công cụ (tên, công thức)…', checked: 'Đã kiểm số học', noTool: 'Không có công cụ khớp.',
     tier: { VANG_LAI: 'Khách vãng lai', EMAIL: 'Đã mở khóa bằng email', KHACH_HANG: 'Khách hàng AitoGSM' } as Record<string, string>,
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
@@ -112,7 +113,7 @@ const L = {
     plot: 'Sơ đồ lưới', ellScale: (k: string) => `Elip sai số phóng đại ×${k}`, vecScale: (k: string) => `Véc-tơ chuyển dịch phóng đại ×${k}`, de: 'ΔE (mm)', dn: 'ΔN (mm)', az: 'Phương vị (°)',
   },
   en: {
-    title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server.',
+    title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server.', search: 'Search tools (name, formula)…', checked: 'Arithmetic checked', noTool: 'No matching tool.',
     tier: { VANG_LAI: 'Guest', EMAIL: 'Unlocked with email', KHACH_HANG: 'AitoGSM customer' } as Record<string, string>,
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
@@ -734,7 +735,12 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             ['routes', '〰 ' + L2.tabRoutes, routes.filter(r => r.some(Boolean)).length, parsed.ir.size], ['diagram', '◇ ' + L2.tabDiagram, 0, 0]] as const).map(([k, label, cnt, bad]) =>
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}
               {cnt > 0 && <span className="ln-count">{cnt}</span>}{bad > 0 && <span className="ln-bad" title={L2.errCells(bad)}>!</span>}</button>)}</div>
-          <p className="muted small">{tab === 'bench' ? (free ? L2.benchHintFree : L2.benchHintDep) : tab === 'routes' ? L2.routesHint : tab === 'diagram' ? L2.diagramHint : L2.pasteTip}</p>
+          <p className="muted small">{tab === 'bench' ? (free ? L2.benchHintFree : L2.benchHintDep) : tab === 'routes' ? L2.routesHint : tab === 'diagram' ? L2.diagramHint : L2.pasteTip}
+            {/* GD-6 (6.2 – 20): tải tệp CSV mẫu đúng cột Từ · Đến · Δh · L (hoặc số trạm) */}
+            {' '}<button type="button" className="small" onClick={() => {
+              const csv = '﻿' + (lang === 'en' ? 'From,To,dh (m),L (km) or stations\n' : 'Từ,Đến,Δh (m),L (km) hoặc số trạm\n') + 'A,P1,0.5123,1.20\nP1,P2,0.7296,0.80\nP2,B,-0.4121,1.50\n'
+              const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = u; a.download = 'mau-binh-sai-luoi-do-cao.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000)
+            }}>📄 {lang === 'en' ? 'Template file' : 'Mở tệp mẫu'}</button></p>
           {(parsed.hintDh || parsed.hintW) && <div className="ln-hints">
             {parsed.hintDh === 'mm' && <span>💡 {L2.hintMm} <button type="button" className="small" onClick={() => setDhIn('mm')}>{L2.toMm}</button></span>}
             {parsed.hintDh === 'm' && <span>💡 {L2.hintM} <button type="button" className="small" onClick={() => setDhIn('m')}>{L2.toM}</button></span>}
@@ -769,7 +775,10 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     {res && <div className="tl-panel">
       <div className="tl-ph"><h3>{t.step3}</h3><span className="grow" /><span className="muted small">{t.export}</span>
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
-          title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
+          title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}
+        {/* GD-6 (6.2 – 36): chép bảng kết quả (điểm, H bình sai, mH) vào bộ nhớ tạm – dán thẳng vào Excel */}
+        <button type="button" className="small" onClick={() => void navigator.clipboard?.writeText([`${L2.pt}\t${L2.h} (${hOut})\t${L2.sigmaTp}`, ...pts.map((p: any) => `${p.point}\t${fmtH(p.hm)}\t${e2(p.sigmaMm)}`)].join('\n'))}>
+          📋 {lang === 'en' ? 'Copy results' : 'Chép kết quả'}</button></div>
       <Kpis items={[
         [L2.mo, `${e2(res.mo)} ${res.byStation ? 'mm/tr' : 'mm/√km'}`],
         ...(res.maxH ? [[L2.maxH, `${e2(res.maxH.sigmaMm)} mm · ${res.maxH.point}`] as [string, string]] : []),
@@ -942,6 +951,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   LANG = lang
   const [cat, setCat] = useState<Catalog | null>(null)
   const [unlock, setUnlock] = useState(false); const [flash, setFlash] = useState(false)
+  const [q, setQ] = useState('') // GD-6 (6.1 – 17): lọc thẻ theo tên / lĩnh vực / tóm tắt khi gõ
   const load = useCallback(async () => {
     try { const r = await fetch('/api/v1/tools/catalog', { credentials: 'same-origin', headers: headers(false) }); if (r.ok) setCat(await r.json() as Catalog) } catch { /* bỏ qua */ }
   }, [])
@@ -962,7 +972,13 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
       <p className="tl-intro">{t.intro}</p>
-      <div className="art-cards">{CARDS.map(x => <ArtCard key={x} kind={x} title={nm(x)} sub={fl(x)} onClick={() => go(x)} />)}</div>
+      <div className="tl-search"><input type="search" value={q} placeholder={t.search} aria-label={t.search} onChange={e => setQ(e.target.value)} /></div>
+      {(() => {
+        const k = boDau(q)
+        const shown = CARDS.filter(x => !k || boDau(`${nm(x)} ${fl(x)} ${su(x)}`).includes(k))
+        return shown.length === 0 ? <p className="muted">{t.noTool}</p>
+          : <div className="art-cards">{shown.map(x => <ArtCard key={x} kind={x} title={nm(x)} sub={fl(x)} badge={`✓ ${t.checked}`} onClick={() => go(x)} />)}</div>
+      })()}
     </> : <>
       <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2>{id !== 'geoconvert' && <span className="tl-field">{fl(MERGED[id] ?? id)}</span>}</div>
       {id !== 'geoconvert' && <p className="muted">{su(MERGED[id] ?? id)}</p>}

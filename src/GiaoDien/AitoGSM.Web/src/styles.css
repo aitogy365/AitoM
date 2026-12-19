@@ -1652,3 +1652,6 @@ tr.ms-odd td { background: var(--warn-soft); }
 /* GD-6 (2.1): đầu trang Tổng quan, tiêu đề vùng */
 .ov-head { display: flex; margin-bottom: 8px; } .ov-head button, .ov-card footer button { display: inline-flex; align-items: center; gap: 6px; }
 .ov-sec { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; } .ov-sec h3 { margin: 0; }
+
+/* GD-6 (6.1): ô tìm công cụ */
+.tl-search { margin: 0 0 12px; } .tl-search input { width: min(420px, 100%); }

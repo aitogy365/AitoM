@@ -1,3 +1,4 @@
+using AitoGSM.Domain.Drawing;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -13,7 +14,11 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoGSM.Api.DoHoa;
 
 /// <summary>Nắn ảnh 2 điểm: điểm ảnh (px, py – gốc trên trái) → tọa độ mét (x, y).</summary>
-public sealed record DrawingMetaIn(string? Name, string? Kind, string? CrsId, Georef? Georef, bool ClearCrs = false);
+public sealed record DrawingMetaIn(string? Name, string? Kind, string? CrsId, Georef? Georef, bool ClearCrs = false,
+    // DH-1: nhóm + thuộc tính trong bộ bản vẽ (null = giữ nguyên; ClearLine = bỏ gắn tuyến)
+    string? Group = null, string? Code = null, Guid? LineId = null, bool ClearLine = false, string? Chainage = null, string? Block = null, string? ViewDir = null,
+    double? ScaleH = null, double? ScaleV = null, double? XOriginM = null, int? SortOrder = null);
+public sealed record MonitoringLineIn(string? Code, string? Name, string? Description, double[][]? Geometry, double? ChainageOrigin, double? SectionHalfWidth, Guid? PlanDrawingId);
 public sealed record PlacementIn(double X, double Y);
 
 /// <summary>
@@ -36,12 +41,20 @@ public static class DrawingEndpoints
         g.MapGet("", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await ReadAsync(http, projectId) is { } f) return f;
-            var list = await db.Drawings.AsNoTracking().Where(d => d.ProjectId == projectId).OrderBy(d => d.Name)
+            var list = await db.Drawings.AsNoTracking().Where(d => d.ProjectId == projectId)
                 .Select(d => new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.FileName, d.CrsId, d.UnitToMetre, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.ItemCount, d.Sha256,
-                    d.CreatedAt, d.Georef, d.Markup })
+                    d.CreatedAt, d.Georef, d.Markup, d.Group, d.Code, d.LineId, d.ChainageM, d.Block, d.ViewDir, d.ScaleH, d.ScaleV, d.XOriginM, d.SortOrder })
                 .ToListAsync(ct);
-            return Results.Ok(list.Select(d => new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.FileName, d.CrsId, d.UnitToMetre, d.bbox, d.ItemCount, d.Sha256, d.CreatedAt,
-                georef = d.Georef is null ? null : JsonSerializer.Deserialize<Georef>(d.Georef, Json), markup = d.Markup is null ? (JsonElement?)null : JsonDocument.Parse(d.Markup).RootElement.Clone() }));
+            var counts = await db.DrawingPlacements.AsNoTracking().Where(p => list.Select(d => d.DrawingId).Contains(p.DrawingId)).GroupBy(p => p.DrawingId)
+                .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+            // DH-1: cây bộ bản vẽ – TMB → MCD → MCN theo lý trình; nhóm mặc định theo Kind cho bản vẽ cũ
+            var keyed = list.Select(d => (d, key: new DrawingSet.SheetKey(d.Code ?? d.Name, d.Group ?? (d.Kind == "SECTION" ? DrawingSet.Cross : DrawingSet.Plan), d.ChainageM, d.SortOrder))).ToList();
+            var order = DrawingSet.Order(keyed.Select(x => x.key)).ToList();
+            return Results.Ok(keyed.OrderBy(x => order.IndexOf(x.key)).Select(x => x.d).Select(d => new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.FileName, d.CrsId, d.UnitToMetre, d.bbox, d.ItemCount, d.Sha256, d.CreatedAt,
+                georef = d.Georef is null ? null : JsonSerializer.Deserialize<Georef>(d.Georef, Json), markup = d.Markup is null ? (JsonElement?)null : JsonDocument.Parse(d.Markup).RootElement.Clone(),
+                group = d.Group ?? (d.Kind == "SECTION" ? DrawingSet.Cross : DrawingSet.Plan), d.Code, d.LineId, d.ChainageM,
+                chainage = d.ChainageM is { } c ? DrawingSet.FormatChainage(c) : null, d.Block, d.ViewDir, d.ScaleH, d.ScaleV, d.XOriginM, d.SortOrder,
+                sensorCount = counts.GetValueOrDefault(d.DrawingId) }));
         });
 
         g.MapPost("", async (HttpContext http, Guid projectId, [FromForm] IFormFile file, [FromForm] string? name, [FromForm] string? kind, [FromForm] string? crsId,
@@ -121,8 +134,50 @@ public static class DrawingEndpoints
                 d.Georef = JsonSerializer.Serialize(gr, Json);
                 DrawingGeoref.SetBbox(d, gr, w, h);
             }
+            // DH-1: thuộc tính trong bộ bản vẽ
+            if (r.Group is { } grp) { grp = grp.ToUpperInvariant(); if (!DrawingSet.IsGroup(grp)) return Bad(http, "Nhóm bản vẽ: TMB, MCD hoặc MCN."); d.Group = grp; }
+            if (r.Code is { } code) d.Code = string.IsNullOrWhiteSpace(code) ? null : code.Trim()[..Math.Min(code.Trim().Length, 40)];
+            if (r.ClearLine) d.LineId = null;
+            else if (r.LineId is { } lid)
+            {
+                if (!await db.MonitoringLines.AnyAsync(l => l.LineId == lid && l.ProjectId == projectId, ct)) return Bad(http, "Tuyến quan trắc không thuộc dự án.");
+                d.LineId = lid;
+            }
+            if (r.Chainage is { } ch)
+            {
+                if (string.IsNullOrWhiteSpace(ch)) d.ChainageM = null;
+                else if (DrawingSet.ParseChainage(ch) is { } m) d.ChainageM = m;
+                else return Bad(http, "Lý trình viết dạng 0+072.");
+            }
+            if (r.Block is { } blk) d.Block = string.IsNullOrWhiteSpace(blk) ? null : blk.Trim()[..Math.Min(blk.Trim().Length, 60)];
+            if (r.ViewDir is { } vd) { vd = vd.ToUpperInvariant(); if (vd is not ("DOWNSTREAM" or "UPSTREAM" or "LEFT" or "RIGHT")) return Bad(http, "Hướng nhìn không hợp lệ."); d.ViewDir = vd; }
+            if (r.ScaleH is { } sh) { if (sh <= 0) return Bad(http, "Tỷ lệ ngang phải dương."); d.ScaleH = sh; }
+            if (r.ScaleV is { } sv) { if (sv <= 0) return Bad(http, "Tỷ lệ đứng phải dương."); d.ScaleV = sv; }
+            if (r.XOriginM is { } xo) d.XOriginM = xo;
+            if (r.SortOrder is { } so) d.SortOrder = so;
             await db.SaveChangesAsync(ct);
-            return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY } });
+            return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.Group, d.Code, d.LineId, d.ChainageM });
+        });
+
+        // DH-1: đường cắt TỰ SINH trên Tổng mặt bằng – mỗi mặt cắt ngang có tuyến + lý trình → đoạn vuông góc tuyến (bấm được → mở mặt cắt)
+        g.MapGet("/{drawingId:guid}/section-lines", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
+        {
+            if (await ReadAsync(http, projectId) is { } f) return f;
+            if (!await db.Drawings.AnyAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
+            var lines = await db.MonitoringLines.AsNoTracking().Where(l => l.ProjectId == projectId && (l.PlanDrawingId == null || l.PlanDrawingId == drawingId)).ToListAsync(ct);
+            var cross = await db.Drawings.AsNoTracking().Where(x => x.ProjectId == projectId && x.LineId != null && x.ChainageM != null && (x.Group == DrawingSet.Cross || (x.Group == null && x.Kind == "SECTION")))
+                .Select(x => new { x.DrawingId, x.Code, x.Name, x.LineId, x.ChainageM, x.Block }).ToListAsync(ct);
+            var outLines = lines.Select(l => new { l.LineId, l.Code, l.Name, geometry = JsonSerializer.Deserialize<double[][]>(l.Geometry, Json) ?? [], l.ChainageOrigin }).ToList();
+            var sections = cross.Select(c =>
+            {
+                var l = lines.FirstOrDefault(x => x.LineId == c.LineId);
+                if (l is null) return null;
+                var g2 = (JsonSerializer.Deserialize<double[][]>(l.Geometry, Json) ?? []).Where(p => p.Length >= 2).Select(p => (p[0], p[1])).ToList();
+                var s2 = DrawingSet.SectionLine(g2, l.ChainageOrigin, c.ChainageM!.Value, l.SectionHalfWidth);
+                return s2 is { } v ? new { c.DrawingId, code = c.Code ?? c.Name, chainage = DrawingSet.FormatChainage(c.ChainageM.Value), c.Block, lineCode = l.Code,
+                    a = new[] { v.A.X, v.A.Y }, b = new[] { v.B.X, v.B.Y }, center = new[] { v.Center.X, v.Center.Y } } : null;
+            }).Where(x => x is not null).ToList();
+            return Results.Ok(new { lines = outLines, sections });
         });
 
         g.MapPut("/{drawingId:guid}/markup", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
@@ -225,7 +280,67 @@ public static class DrawingEndpoints
             }
             return Results.Ok(new { crsId = d.CrsId, kind = d.Kind, note, points = rows, unplaced });
         });
+        // DH-1: tuyến quan trắc (mã, tên, mô tả, hình học trên TMB). AITOGY sửa; khách hàng xem.
+        var lg = app.MapGroup("/api/v1/projects/{projectId:guid}/monitoring-lines").RequireAuthorization().RequireCsrfHeaderOnWrites();
+        lg.MapGet("", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        {
+            if (await ReadAsync(http, projectId) is { } f) return f;
+            var list = await db.MonitoringLines.AsNoTracking().Where(l => l.ProjectId == projectId).OrderBy(l => l.Code).ToListAsync(ct);
+            return Results.Ok(list.Select(l => new { l.LineId, l.Code, l.Name, l.Description, geometry = JsonSerializer.Deserialize<double[][]>(l.Geometry, Json), l.ChainageOrigin, l.SectionHalfWidth, l.PlanDrawingId }));
+        });
+        lg.MapPost("", async (HttpContext http, Guid projectId, MonitoringLineIn r, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            if (LineError(r, true) is { } e) return Bad(http, e);
+            if (await db.MonitoringLines.AnyAsync(l => l.ProjectId == projectId && l.Code == r.Code!.Trim(), ct)) return Bad(http, $"Đã có tuyến mã {r.Code!.Trim()}.");
+            var l = new MonitoringLine
+            {
+                LineId = Guid.CreateVersion7(), ProjectId = projectId, Code = r.Code!.Trim(), Name = (r.Name ?? r.Code!).Trim(), Description = r.Description?.Trim(),
+                Geometry = JsonSerializer.Serialize(r.Geometry, Json), ChainageOrigin = r.ChainageOrigin ?? 0, SectionHalfWidth = r.SectionHalfWidth ?? 30,
+                PlanDrawingId = r.PlanDrawingId, CreatedAt = clock.GetUtcNow(), CreatedBy = http.User.AccountId().ToString(),
+            };
+            db.MonitoringLines.Add(l);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/projects/{projectId}/monitoring-lines/{l.LineId}", new { l.LineId, l.Code });
+        });
+        lg.MapPut("/{lineId:guid}", async (HttpContext http, Guid projectId, Guid lineId, MonitoringLineIn r, AitoDbContext db, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var l = await db.MonitoringLines.SingleOrDefaultAsync(x => x.LineId == lineId && x.ProjectId == projectId, ct);
+            if (l is null) return ApiProblem.NotFound(http);
+            if (LineError(r, false) is { } e) return Bad(http, e);
+            if (r.Code is { } c) l.Code = c.Trim();
+            if (r.Name is { } n) l.Name = n.Trim();
+            if (r.Description is { } d) l.Description = d.Trim();
+            if (r.Geometry is { } g2) l.Geometry = JsonSerializer.Serialize(g2, Json);
+            if (r.ChainageOrigin is { } o) l.ChainageOrigin = o;
+            if (r.SectionHalfWidth is { } w) l.SectionHalfWidth = w;
+            if (r.PlanDrawingId is { } pd) l.PlanDrawingId = pd;
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+        lg.MapDelete("/{lineId:guid}", async (HttpContext http, Guid projectId, Guid lineId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var l = await db.MonitoringLines.SingleOrDefaultAsync(x => x.LineId == lineId && x.ProjectId == projectId, ct);
+            if (l is null) return ApiProblem.NotFound(http);
+            l.DeletedAt = clock.GetUtcNow();
+            foreach (var d in await db.Drawings.Where(x => x.LineId == lineId).ToListAsync(ct)) d.LineId = null; // mặt cắt giữ nguyên, chỉ bỏ gắn tuyến
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
         return app;
+    }
+
+    private static string? LineError(MonitoringLineIn r, bool create)
+    {
+        if (create && string.IsNullOrWhiteSpace(r.Code)) return "Tuyến cần mã (vd. T1).";
+        if (r.Code is { Length: > 40 }) return "Mã tuyến tối đa 40 ký tự.";
+        if ((create || r.Geometry is not null) && (r.Geometry is null || r.Geometry.Length < 2 || r.Geometry.Any(p => p.Length < 2 || !double.IsFinite(p[0]) || !double.IsFinite(p[1]))))
+            return "Hình học tuyến cần ít nhất 2 điểm [x, y].";
+        if (r.SectionHalfWidth is <= 0) return "Bề rộng đường cắt phải dương.";
+        return null;
     }
 
     private static IResult Bad(HttpContext http, string m) => ApiProblem.Of(http, 422, "VALIDATION_ERROR", m);

@@ -50,6 +50,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<LatestValue> LatestValues => Set<LatestValue>();
     public DbSet<DrawingSheet> Drawings => Set<DrawingSheet>();
     public DbSet<DrawingPlacement> DrawingPlacements => Set<DrawingPlacement>();
+    public DbSet<MonitoringLine> MonitoringLines => Set<MonitoringLine>();
     public DbSet<SourceFile> SourceFiles => Set<SourceFile>();
     public DbSet<AlarmEvaluation> AlarmEvaluations => Set<AlarmEvaluation>();
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
@@ -394,7 +395,25 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             {
                 t.HasCheckConstraint("ck_drawing_kind", "kind IN ('PLAN','SECTION')");
                 t.HasCheckConstraint("ck_drawing_source", "source_type IN ('CAD','IMAGE')");
+                t.HasCheckConstraint("ck_drawing_group", "\"group\" IS NULL OR \"group\" IN ('TMB','MCD','MCN')"); // DH-1
             });
+            e.Property(x => x.Group).HasMaxLength(4);
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Block).HasMaxLength(60);
+            e.Property(x => x.ViewDir).HasMaxLength(16);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        b.Entity<MonitoringLine>(e =>
+        {
+            e.ToTable("monitoring_line", "geo");
+            e.HasKey(x => x.LineId);
+            e.HasIndex(x => new { x.ProjectId, x.Code }).IsUnique().HasFilter("deleted_at IS NULL");
+            e.Property(x => x.Code).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.Geometry).HasColumnType("jsonb");
+            e.Property(x => x.CreatedBy).HasMaxLength(64);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         // Kiến trúc R01 tầng ①: kho tệp gốc (thông tin mô tả; byte trên đĩa theo SHA-256)

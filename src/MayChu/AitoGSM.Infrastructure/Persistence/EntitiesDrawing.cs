@@ -34,6 +34,48 @@ public sealed class DrawingSheet
     public DateTimeOffset CreatedAt { get; set; }
     public required string CreatedBy { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
+
+    // ---- DH-1 (bộ bản vẽ Đồ họa 16/12/2026 – trang 23): nhóm, tuyến, thuộc tính mặt cắt, thứ tự trong bộ
+    /// <summary>TMB (tổng mặt bằng) · MCD (mặt cắt dọc theo tuyến) · MCN (mặt cắt ngang theo lý trình); null = theo Kind (PLAN → TMB, SECTION → MCN).</summary>
+    public string? Group { get; set; }
+    /// <summary>Mã bản vẽ trong bộ (vd. TMB-01, MCD-T1, MC-2).</summary>
+    public string? Code { get; set; }
+    /// <summary>Tuyến quan trắc: MCD gắn 1 tuyến; MCN gắn tuyến + lý trình.</summary>
+    public Guid? LineId { get; set; }
+    public double? ChainageM { get; set; }
+    /// <summary>Khối / đoạn công trình (vd. «Khối B»).</summary>
+    public string? Block { get; set; }
+    /// <summary>Hướng nhìn: DOWNSTREAM (nhìn về hạ lưu) · UPSTREAM · LEFT · RIGHT.</summary>
+    public string? ViewDir { get; set; }
+    /// <summary>Tỷ lệ ngang / đứng (mẫu số, vd. 1000 và 500 = phóng đứng 2 lần).</summary>
+    public double? ScaleH { get; set; }
+    public double? ScaleV { get; set; }
+    /// <summary>Gốc trục x của mặt cắt (m – lý trình / khoảng cách tại x = 0).</summary>
+    public double? XOriginM { get; set; }
+    public int? SortOrder { get; set; }
+}
+
+/// <summary>
+/// DH-1: tuyến quan trắc (mã, tên, mô tả, hình học trên Tổng mặt bằng – tọa độ mét của bản vẽ TMB). Mặt cắt dọc gắn 1 tuyến; mặt cắt ngang gắn
+/// tuyến + lý trình → đường cắt trên TMB TỰ SINH (không vẽ tay), đồng bộ khi thêm / xóa mặt cắt.
+/// </summary>
+public sealed class MonitoringLine
+{
+    public Guid LineId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public string? Description { get; set; }
+    /// <summary>Đa tuyến JSON [[x,y],…] theo tọa độ bản vẽ TMB.</summary>
+    public required string Geometry { get; set; }
+    /// <summary>Lý trình tại điểm đầu tuyến (m).</summary>
+    public double ChainageOrigin { get; set; }
+    /// <summary>Nửa bề rộng đường cắt vẽ trên TMB (m).</summary>
+    public double SectionHalfWidth { get; set; } = 30;
+    public Guid? PlanDrawingId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public required string CreatedBy { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
 }
 
 /// <summary>

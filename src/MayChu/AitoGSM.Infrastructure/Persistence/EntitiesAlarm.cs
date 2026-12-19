@@ -105,6 +105,36 @@ public sealed class AlarmEpisode
     public DateTimeOffset? ClearedAt { get; set; }
     public string? ClearedReadingKey { get; set; }
     public int TransitionCount { get; set; }
+
+    // ---- GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ – không đổi cấp kỹ thuật
+    /// <summary>Lúc lên cấp hiện tại (mốc tính hạn tiếp nhận).</summary>
+    public DateTimeOffset? LevelSince { get; set; }
+    /// <summary>Hạn tiếp nhận của cấp hiện tại (null = cấp không đặt hạn).</summary>
+    public DateTimeOffset? AckDueAt { get; set; }
+    public DateTimeOffset? AckedAt { get; set; }
+    public Guid? AckedBy { get; set; }
+    /// <summary>Cấp đã được tiếp nhận – lên cấp cao hơn thì phải tiếp nhận lại.</summary>
+    public int? AckedRank { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public Guid? ClosedBy { get; set; }
+    public string? CloseResult { get; set; }
+    public string? CloseCause { get; set; }
+    /// <summary>Lý do đóng khi số liệu chưa hồi phục.</summary>
+    public string? CloseOverride { get; set; }
+}
+
+/// <summary>GD-2 (4.1 – «Ghi kiểm tra hiện trường»): số đọc cầm tay + ghi chú, lưu vào diễn biến hồ sơ. Chỉ ghi thêm.</summary>
+public sealed class AlarmFieldCheck
+{
+    public Guid CheckId { get; set; }
+    public Guid EpisodeId { get; set; }
+    public Guid ProjectId { get; set; }
+    public DateTimeOffset CheckedAt { get; set; }
+    public double? HandheldValue { get; set; }
+    public string? Unit { get; set; }
+    public required string Note { get; set; }
+    public Guid CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 public sealed class AlarmTransition

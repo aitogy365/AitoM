@@ -3,7 +3,9 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { LEGACY, menusFor, SUB_LABELS } from './menus'
-import { currentRoute, navPush, navReplace, previousRoute, trackRoute } from './nav'
+import { currentRoute, navPush, navReplace, previousRoute, readProject, saveProject, trackRoute } from './nav'
+import { huyHieu } from './canhbao'
+import type { AlarmItem } from './api'
 import { setTxLang, tx } from './lang/tx'
 import { AskHost, ContextMenuHost, UndoHost } from './actions'
 import { Icon, MENU_ICONS } from './icons'
@@ -18,6 +20,7 @@ const Overview = lazy(() => import('./pages/Overview').then(m => ({ default: m.O
 const DrawingView = lazy(() => import('./pages/DrawingView').then(m => ({ default: m.DrawingView })))
 const Scene3D = lazy(() => import('./pages/Scene3D').then(m => ({ default: m.Scene3D })))
 const ConnectPage = lazy(() => import('./pages/ConnectPage').then(m => ({ default: m.ConnectPage })))
+const AlarmCenter = lazy(() => import('./pages/AlarmCenter').then(m => ({ default: m.AlarmCenter })))
 const DamSafePage = lazy(() => import('./pages/damsafe/DamSafe').then(m => ({ default: m.DamSafePage })))
 const ToolsPage = lazy(() => import('./pages/Tools').then(m => ({ default: m.ToolsPage })))
 const PublicTools = lazy(() => import('./pages/Tools').then(m => ({ default: m.PublicTools })))
@@ -187,6 +190,44 @@ function AccountMenu({ me, onSecurity, onPassword, onLogout }: { me: Me; onSecur
   </div>
 }
 
+/** GD-2: hồ sơ cảnh báo chưa đóng của mọi dự án được xem – làm mới mỗi phút (số đỏ trên menu, chuông). */
+function useOpenAlarms(): AlarmItem[] {
+  const [open, setOpen] = useState<AlarmItem[]>([])
+  useEffect(() => {
+    let alive = true
+    const load = () => api.openAlarms().then(x => { if (alive) setOpen(x) }, () => undefined)
+    void load(); const t = setInterval(load, 60000)
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+  return open
+}
+
+/** Khung 13 – chuông: số = hồ sơ chưa xem; mở ngăn danh sách, bấm một mục → đúng hồ sơ ở trang Cảnh báo (đổi luôn dự án đang chọn). */
+function Bell({ open, go }: { open: AlarmItem[]; go: (r: string) => void }) {
+  const [show, setShow] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!show) return
+    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setShow(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setShow(false) }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [show])
+  const unread = open.filter(a => !a.read)
+  return <div className="bell" ref={box}>
+    <button type="button" className="icon bell-btn" aria-haspopup="menu" aria-expanded={show} onClick={() => setShow(v => !v)}
+      title={unread.length ? tx('Thông báo cảnh báo – {a} chưa xem', { a: unread.length }) : tx('Thông báo cảnh báo')}>
+      <Icon name="Bell" size={18} />{unread.length > 0 && <span className="nav-badge">{unread.length}</span>}</button>
+    {show && <div className="acct-menu bell-menu" role="menu">
+      <div className="acct-head"><b>{tx('Cảnh báo chưa xem')}</b></div>
+      {unread.length === 0 && <p className="muted small" style={{ padding: '8px 12px' }}>{tx('Không có cảnh báo mới.')}</p>}
+      {unread.slice(0, 12).map(a => <button key={a.episodeId} type="button" role="menuitem" onClick={() => { setShow(false); saveProject(a.projectId); go(`canh-bao?o=${a.episodeId}`) }}>
+        <span className={a.level === 'RED' ? 'tag err' : 'tag warn'}>{a.levelLabel}</span> <b className="mono">{a.measurementCode}</b> <span className="muted small">{a.projectName ?? ''}</span></button>)}
+      <button type="button" role="menuitem" onClick={() => { setShow(false); go('canh-bao') }}>{tx('Mở trang Cảnh báo')} <Icon name="ArrowUpRight" size={14} /></button>
+    </div>}
+  </div>
+}
+
 function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang; setLang: (l: Lang) => void; onLogout: () => void; onRefresh: () => void }) {
   const t = useT()
   const menus = menusFor(me.role)
@@ -197,7 +238,9 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   /** Thu gọn thanh menu trái (chỉ còn số thứ tự); màn hình hẹp tự thu gọn lần đầu, sau đó nhớ lựa chọn. */
   const [mini, setMini] = useState(() => { try { const v = localStorage.getItem('aito.nav.mini'); return v === null ? window.innerWidth < 1280 : v === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('aito.nav.mini', mini ? '1' : '0') } catch { /* bỏ qua */ } }, [mini])
-  // Sửa lỗi đợt 1 (27/11/2026): KHÔNG gắn số cảnh báo lên menu bên trái – cảnh báo chỉ hiện ở cột Tổng quan bên phải (cảm biến / dự án).
+  // GD-2 (hồ sơ giao diện v3 – khung 05, 13; thay quyết định 27/11): số đỏ trên mục Cảnh báo = hồ sơ đang mở của dự án đang chọn (0 → ẩn); chuông = hồ sơ chưa xem.
+  const open = useOpenAlarms()
+  const badge = huyHieu(open, readProject())
   const path = route.split('?')[0] // tham số chuyển trang (#/du-lieu?p=&m=) do trang đích tự đọc – nav.ts
   useEffect(() => { const to = LEGACY[path]; if (to) replaceRoute(to) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps // đường dẫn cũ: thay tại chỗ, không chồng lịch sử
   const [top, sub] = path.split('/')
@@ -225,6 +268,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   else if (current.id === 'ban-do') page = <Suspense fallback={<div className="muted">…</div>}><MapPage me={me} /></Suspense>
   else if (current.id === 'cai-dat' && me.role === 'AITOGY_ADMIN') page = <Lazy><Setup me={me} tab={sub} go={go} /></Lazy>
   else if (current.id === 'du-lieu') page = <Lazy><DataHub me={me} tab={sub} go={go} /></Lazy>
+  else if (current.id === 'canh-bao') page = <Lazy><AlarmCenter admin={me.role === 'AITOGY_ADMIN'} tab={sub} go={go} /></Lazy>
   else if (current.id === 'tools') page = <Lazy><ToolsPage tool={sub} go={id => go(id ? `tools/${id}` : 'tools')} /></Lazy>
   else if (current.id === 'dam-safe') page = <Lazy><DamSafePage me={me} tab={sub} go={go} /></Lazy>
   else page = <section className="card"><h2>{t(current.label)}</h2><p>{t('notYet')}</p><p className="muted">{t('notYetDetail')}</p></section>
@@ -241,6 +285,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
             <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
               onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
               <span className="num"><Icon name={MENU_ICONS[m.id] ?? 'Circle'} size={18} /></span><span className="lbl">{t(m.label)}</span>
+              {m.id === 'canh-bao' && badge > 0 && <span className="nav-badge" aria-label={tx('{a} hồ sơ đang mở', { a: badge })}>{badge}</span>}
             </a>
           ))}
         </nav>
@@ -258,6 +303,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           {/* Logo đơn vị phát triển luôn hiện trên thanh trên cùng (chủ dự án 27/11/2026) */}
           <span className="topbar-maker" title={tx('Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331')}>
             <img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={96} height={36} /></span>
+          <Bell open={open} go={go} />
           <LangSwitch lang={lang} setLang={setLang} />
           <AccountMenu me={me} onSecurity={() => setSecOpen(true)} onPassword={() => setPwOpen(true)}
             onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }} />

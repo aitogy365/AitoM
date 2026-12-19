@@ -374,7 +374,7 @@ function Workspace({ project, projects, setProject, admin, go, want }: { project
               {shownView === 'xu-the' && primary && <>
                 <p className="alert info small">{tx('Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.')}</p>
                 <TrendTab project={project.projectId} m={primary.measurementId} code={primary.pointCode ?? primary.code} from={range.from} to={range.to} admin={false} />
-                {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/cai-dat/bat-thuong">{tx('Cài đặt › Duyệt bất thường')}</a>.</p>}
+                {admin && <p className="muted small">{tx('Kết luận các mục cần xem xét ở')} <a href="#/canh-bao/bat-thuong">{tx('Cảnh báo › Duyệt bất thường')}</a>.</p>}
               </>}
             </div>}
           </>}

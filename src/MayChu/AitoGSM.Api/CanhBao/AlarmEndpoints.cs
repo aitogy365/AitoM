@@ -14,7 +14,13 @@ public sealed record RuleDto(Guid RuleId, Guid RuleKey, int Revision, Guid Measu
     string Status, DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, string CreatedBy, DateTimeOffset CreatedAt, string? SourceDocument, string? Note, string? RevokedReason);
 public sealed record AlarmDto(Guid EpisodeId, Guid MeasurementId, string MeasurementCode, string? PointCode, string? PointName, Guid? PointId, string Status,
     int LevelRank, string Level, string LevelLabel, double? Value, double? Limit, string Unit, double? Peak, DateTimeOffset OpenedAt, DateTimeOffset DetectedAt,
-    DateTimeOffset LastMeasuredAt, DateTimeOffset LastReceivedAt, DateTimeOffset? ClearedAt, bool Read, string Freshness);
+    DateTimeOffset LastMeasuredAt, DateTimeOffset LastReceivedAt, DateTimeOffset? ClearedAt, bool Read, string Freshness,
+    // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
+    Guid ProjectId = default, string? ProjectName = null, DateTimeOffset? LevelSince = null, DateTimeOffset? AckDueAt = null, bool AwaitingAck = false, int Tier = 0,
+    DateTimeOffset? AckedAt = null, string? AckedBy = null, DateTimeOffset? ClosedAt = null, string? ClosedBy = null, string? CloseResult = null, string? CloseCause = null,
+    string? CloseOverride = null, int FieldCheckCount = 0);
+public sealed record FieldCheckRequest(DateTimeOffset? CheckedAt, double? Value, string? Unit, string? Note);
+public sealed record CloseAlarmRequest(string? Result, string? Cause, string? OverrideReason);
 public sealed record MeasurementAlarmState(Guid MeasurementId, string MeasurementCode, Guid? PointId, string State, string? Level, string? LevelLabel, Guid? EpisodeId,
     DateTimeOffset? LastMeasuredAt, string Freshness, string? Reason, int Rank = 0);
 public sealed record ReasonBody(string? Reason);
@@ -139,7 +145,76 @@ public static class AlarmEndpoints
                 rule = new { rule.RuleId, rule.Revision, rule.Unit, levels = AlarmService.Levels(rule), rule.EffectiveFrom, rule.EffectiveTo, rule.Status, rule.SourceDocument },
                 transitions = transitions.Select(x => new { x.Seq, x.FromLevel, x.ToLevel, x.ChangedAt, x.DetectedAt, x.Value, x.Limit, x.RuleRevision, x.CauseReadingKey }),
                 evaluations = evals.Select(x => new { x.MeasuredAt, x.ReceivedAt, x.Value, x.Unit, x.Quality, x.State, x.Level, x.Limit, x.HistoricalOnly, x.RuleRevision, x.Reason }),
+                fieldChecks = await (from f in db.AlarmFieldChecks.AsNoTracking()
+                                     join u in db.Accounts.AsNoTracking() on f.CreatedBy equals u.AccountId into uj
+                                     from u in uj.DefaultIfEmpty()
+                                     where f.EpisodeId == id
+                                     orderby f.CheckedAt descending
+                                     select new { f.CheckId, f.CheckedAt, f.HandheldValue, f.Unit, f.Note, createdBy = u == null ? null : u.DisplayName, f.CreatedAt }).ToListAsync(ct),
             });
+        });
+
+        // ---- GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ. Không đổi cấp kỹ thuật; mọi thao tác ghi nhật ký.
+        // Hồ sơ cần xử lý của MỌI dự án tài khoản được xem (Tổng quan «Cần xử lý ngay», chuông, số đỏ trên menu): chưa đóng.
+        g.MapGet("/alarms/open", async (HttpContext http, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId)))
+                .OrderByDescending(e => e.LevelRank).ThenBy(e => e.LevelSince ?? e.OpenedAt).Take(500).ToListAsync(ct);
+            return Results.Ok(await ToDtos(list, scope.AccountId, db, alarms, clock, ct));
+        });
+
+        // Tiếp nhận: mọi người xem được dự án (kể cả khách hàng – chủ đầu tư nhận). Ghi người + giờ, dừng nhắc lặp; bấm lại không đổi người đầu.
+        g.MapPost("/alarms/{id:guid}/ack", async (HttpContext http, Guid id, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (e.ClosedAt is not null) return ApiProblem.Of(http, 409, "CONFLICT", "Hồ sơ đã đóng.");
+            if (!AlarmHandling.AwaitingAck(e.LevelRank, e.AckedRank, false)) return Results.NoContent();
+            var now = clock.GetUtcNow();
+            e.AckedAt = now; e.AckedBy = scope.AccountId; e.AckedRank = e.LevelRank;
+            svc.Audit(scope.AccountId.ToString(), "alarm.ack", "alarm_episode", id, e.ProjectId, new { e.LevelCode, overdue = e.AckDueAt < now }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Ghi kiểm tra hiện trường (AITOGY): số đọc cầm tay + ghi chú vào diễn biến hồ sơ.
+        g.MapPost("/alarms/{id:guid}/field-checks", async (HttpContext http, Guid id, FieldCheckRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.AsNoTracking().SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (string.IsNullOrWhiteSpace(r.Note) && r.Value is null) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ghi số đọc cầm tay hoặc ghi chú.");
+            var now = clock.GetUtcNow();
+            var f = new AlarmFieldCheck
+            {
+                CheckId = Guid.CreateVersion7(), EpisodeId = id, ProjectId = e.ProjectId, CheckedAt = r.CheckedAt ?? now, HandheldValue = r.Value,
+                Unit = string.IsNullOrWhiteSpace(r.Unit) ? e.Unit : r.Unit.Trim(), Note = (r.Note ?? "").Trim(), CreatedBy = scope.AccountId, CreatedAt = now,
+            };
+            db.AlarmFieldChecks.Add(f);
+            svc.Audit(scope.AccountId.ToString(), "alarm.field_check", "alarm_episode", id, e.ProjectId, new { f.HandheldValue, f.Unit }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/alarms/{id}", new { f.CheckId });
+        });
+
+        // Đóng (AITOGY): bắt buộc kết quả xử lý + nguyên nhân; chưa hồi phục (đang ACTIVE) chỉ đóng khi ghi rõ lý do. Số liệu, lịch sử giữ nguyên.
+        g.MapPost("/alarms/{id:guid}/close", async (HttpContext http, Guid id, CloseAlarmRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (e.ClosedAt is not null) return ApiProblem.Of(http, 409, "CONFLICT", "Hồ sơ đã đóng.");
+            if (AlarmHandling.CloseError(e.Status == "CLEARED", r.Result, r.Cause, r.OverrideReason) is { } err) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", err);
+            e.ClosedAt = clock.GetUtcNow(); e.ClosedBy = scope.AccountId;
+            e.CloseResult = r.Result!.Trim(); e.CloseCause = r.Cause!.Trim(); e.CloseOverride = string.IsNullOrWhiteSpace(r.OverrideReason) ? null : r.OverrideReason.Trim();
+            svc.Audit(scope.AccountId.ToString(), "alarm.close", "alarm_episode", id, e.ProjectId,
+                new { e.Status, result = e.CloseResult, cause = e.CloseCause, overrideReason = e.CloseOverride }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
         });
 
         // "Đã xem" – chỉ ghi nhận người dùng đã đọc, không đổi cấp kỹ thuật (ALM-SRS-35, ALM-TC-037).
@@ -231,13 +306,24 @@ public static class AlarmEndpoints
         var states = await db.AlarmStates.AsNoTracking().Where(s => ids.Contains(s.MeasurementId)).ToDictionaryAsync(s => s.MeasurementId, ct);
         var polls = await alarms.PollSecondsAsync(ids, ct);
         var now = clock.GetUtcNow();
+        var pids = list.Select(e => e.ProjectId).Distinct().ToList();
+        var projects = await db.Projects.AsNoTracking().Where(p => pids.Contains(p.ProjectId)).ToDictionaryAsync(p => p.ProjectId, p => p.Name, ct);
+        var people = list.SelectMany(e => new[] { e.AckedBy, e.ClosedBy }).OfType<Guid>().Distinct().ToList();
+        var names = await db.Accounts.AsNoTracking().Where(a => people.Contains(a.AccountId)).ToDictionaryAsync(a => a.AccountId, a => a.DisplayName, ct);
+        var checks = await db.AlarmFieldChecks.AsNoTracking().Where(f => eids.Contains(f.EpisodeId)).GroupBy(f => f.EpisodeId)
+            .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+        string? Name(Guid? id) => id is { } g && names.TryGetValue(g, out var n) ? n : null;
         return list.Select(e =>
         {
             var m = meas[e.MeasurementId];
             states.TryGetValue(e.MeasurementId, out var st);
+            var awaiting = AlarmHandling.AwaitingAck(e.LevelRank, e.AckedRank, e.ClosedAt is not null);
             return new AlarmDto(e.EpisodeId, e.MeasurementId, m.Code, m.PointCode, m.PointName, m.PointId, e.Status, e.LevelRank, e.LevelCode, e.LevelLabel,
                 e.LastValue, e.LastLimit, e.Unit, e.PeakValue, e.OpenedAt, e.DetectedAt, e.LastMeasuredAt, e.LastReceivedAt, e.ClearedAt, read.Contains(e.EpisodeId),
-                Freshness(st?.LastLiveMeasuredAt, polls.GetValueOrDefault(e.MeasurementId, AlarmService.DefaultPollSeconds), now));
+                Freshness(st?.LastLiveMeasuredAt, polls.GetValueOrDefault(e.MeasurementId, AlarmService.DefaultPollSeconds), now),
+                e.ProjectId, projects.GetValueOrDefault(e.ProjectId), e.LevelSince ?? e.OpenedAt, e.AckDueAt, awaiting,
+                awaiting && e.AckDueAt is { } due ? AlarmHandling.Tier(due, now) : 0,
+                e.AckedAt, Name(e.AckedBy), e.ClosedAt, Name(e.ClosedBy), e.CloseResult, e.CloseCause, e.CloseOverride, checks.GetValueOrDefault(e.EpisodeId));
         }).ToList();
     }
 

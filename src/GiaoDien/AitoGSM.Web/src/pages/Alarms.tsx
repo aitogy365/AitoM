@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project, type ThresholdLevelDef } from '../api'
-import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap } from '../nav'
-import { ErrorBox, Ico, Modal, NumField } from '../ui'
+import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap, readNav } from '../nav'
+import { ErrorBox, Ico, Modal, NumField, SortTh } from '../ui'
+import { Icon } from '../icons'
+import { notify } from '../actions'
+import { sortRows, type SortState } from '../bang'
+import { conLai, demChip, locCanhBao, type Chip } from '../canhbao'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { soDo } from '../so'
 import { PointCameras } from './camera/CameraPanel'
@@ -28,86 +32,169 @@ function ProjectPick({ projects, project, setProject }: { projects: Project[] | 
 }
 
 /**
- * Cảnh báo vượt ngưỡng (ALM-R01): chỉ thông tin vượt ngưỡng + liên kết số liệu/bản đồ.
- * KHÔNG có kế hoạch ứng phó, phân công, thời hạn xử lý (ALM-SRS-01/08, ALM-TC-056). "Đã xem" không hạ cấp kỹ thuật.
+ * Cảnh báo – Đang vượt / Lịch sử (hồ sơ giao diện v3 – 4.1, GD-2). Danh sách hồ sơ chưa đóng (hoặc đã đóng ở Lịch sử), chip Tất cả · Đỏ · Cam · Vàng · Quá hạn,
+ * «Chỉ chưa tiếp nhận», tiêu đề cột sắp xếp; bấm dòng → ngăn Hồ sơ bên phải: Tiếp nhận (nút chính) · Ghi kiểm tra hiện trường · Đóng… (AITOGY).
+ * Tiếp nhận / Đóng KHÔNG đổi cấp kỹ thuật; số liệu đo gốc giữ nguyên. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn.
  */
-export function AlarmsPage({ admin, go, status: fixed }: { admin: boolean; go: (r: string) => void; status?: 'ACTIVE' | '' }) {
+export function AlarmsPage({ admin, go, mode = 'open' }: { admin: boolean; go: (r: string) => void; mode?: 'open' | 'history' }) {
   const { projects, project, setProject, error: pe } = useProject()
-  const [status, setStatus] = useState<'ACTIVE' | ''>(fixed ?? 'ACTIVE')
-  const [unread, setUnread] = useState(false)
+  const [chip, setChip] = useState<Chip>('all')
+  const [unacked, setUnacked] = useState(false)
+  const [sort, setSort] = useState<SortState>(null)
   const [rows, setRows] = useState<AlarmItem[] | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const [sel, setSel] = useState<string | null>(() => readNav('canh-bao')?.o ?? null)
   const [error, setError] = useState<unknown>(null)
+  const [now, setNow] = useState(Date.now())
   const load = useCallback(async () => {
     if (!project) return
-    try { setRows(await api.alarms(project, status, unread)); setError(null) } catch (e) { setError(e) }
-  }, [project, status, unread])
+    try {
+      const all = await api.alarms(project, '', false)
+      setRows(all.filter(a => mode === 'open' ? !a.closedAt : !!a.closedAt)); setNow(Date.now()); setError(null)
+    } catch (e) { setError(e) }
+  }, [project, mode])
   useEffect(() => { setRows(null); void load(); const t = setInterval(() => void load(), 30000); return () => clearInterval(t) }, [load])
-
+  const counts = rows ? demChip(rows, now) : null
+  const shown = rows ? sortRows(locCanhBao(rows, chip, unacked, now), sort, {
+    muc: a => a.levelRank, cb: a => a.measurementCode, bd: a => a.levelSince ?? a.openedAt,
+    xl: a => a.closedAt ? Number.MAX_SAFE_INTEGER : a.awaitingAck && a.ackDueAt ? new Date(a.ackDueAt).getTime() : Number.MAX_SAFE_INTEGER - 1,
+  }) : null
+  const cur = rows?.find(a => a.episodeId === sel) ?? null
+  const CHIPS: [Chip, string][] = [['all', tx('Tất cả')], ['RED', tx('Đỏ')], ['ORANGE', tx('Cam')], ['YELLOW', tx('Vàng')], ['overdue', tx('Quá hạn')]]
   return (
     <>
       <div className="toolbar">
         <ProjectPick projects={projects} project={project} setProject={setProject} />
-        {fixed === undefined && <div className="tabs inline-tabs">
-          <button type="button" className={status === 'ACTIVE' ? 'on' : ''} onClick={() => setStatus('ACTIVE')}>{tx('Đang vượt ngưỡng')}</button>
-          <button type="button" className={status === '' ? 'on' : ''} onClick={() => setStatus('')}>{tx('Tất cả (lịch sử)')}</button>
-        </div>}
-        <label className="inline check"><input type="checkbox" checked={unread} onChange={e => setUnread(e.target.checked)} /> {tx('Chỉ chưa xem')}</label>
+        {counts && <div className="chips" role="group">{CHIPS.filter(([k]) => k !== 'ORANGE' || counts.ORANGE > 0).map(([k, l]) =>
+          <button key={k} type="button" className={'chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l} <b>{counts[k]}</b></button>)}</div>}
+        {mode === 'open' && <label className="inline check"><input type="checkbox" checked={unacked} onChange={e => setUnacked(e.target.checked)} /> {tx('Chỉ chưa tiếp nhận')}</label>}
         <span className="grow" />
-        {admin && <button onClick={() => go('cai-dat/cai-nguong')}>{tx('Cài đặt ngưỡng')}</button>} {/* C7: đến thẳng màn hình ngưỡng của dự án đang chọn */}
+        {admin && <button type="button" onClick={() => go('canh-bao/cai-nguong')}>{tx('Cài ngưỡng')}</button>}
       </div>
       <ErrorBox error={pe ?? error} />
-      {rows && rows.length === 0 && <section className="card"><p>{status === 'ACTIVE' ? tx('Không có cảm biến nào đang vượt ngưỡng.') : tx('Chưa có sự kiện vượt ngưỡng.')}</p>
+      {shown && shown.length === 0 && <section className="card"><p>{mode === 'open' ? tx('Không có hồ sơ cảnh báo nào cần xử lý.') : tx('Chưa có hồ sơ đã đóng.')}</p>
         <p className="muted small">{tx('Cảm biến chưa cấu hình ngưỡng sẽ không bao giờ báo vượt ngưỡng – xem cột "Cảnh báo" ở Tổng quan.')}</p></section>}
-      {rows && rows.length > 0 && <section className="card">
-        <table className="grid"><thead><tr><th>{tx('Mức')}</th><th>{tx('Cảm biến')}</th><th>{tx('Vị trí')}</th><th>{tx('Giá trị / ngưỡng')}</th><th>{tx('Đo lúc')}</th><th>{tx('Số liệu')}</th><th>{tx('Trạng thái')}</th><th></th></tr></thead>
-          <tbody>{rows.map(a => <tr key={a.episodeId} className={a.read ? undefined : 'unread'}>
-            <td><span className={levelClass(a.level)}>{a.levelLabel}</span></td>
-            <td className="mono">{a.measurementCode}</td>
-            <td>{a.pointCode ? <button type="button" className="link" onClick={() => openOnMap(project, a.pointId)}>{a.pointCode}</button> : '—'}</td>
-            <td className="mono">{num(a.value, a.unit)} / {num(a.limit, a.unit)} {a.unit}</td>
-            <td>{fmt(a.lastMeasuredAt)}</td>
-            <td><span className={'tag ' + (a.freshness === 'FRESH' ? 'ok' : 'off')}>{txOr(FRESH[a.freshness], a.freshness)}</span></td>
-            <td>{a.status === 'ACTIVE' ? tx('Đang vượt') : tx('Hết vượt {a}', { a: fmt(a.clearedAt) })}{!a.read && <span className="tag warn small"> {tx('mới')}</span>}</td>
-            <td><button className="small" onClick={() => setOpen(a.episodeId)}>{tx('Chi tiết')}</button></td></tr>)}</tbody></table>
-        <p className="muted small">{tx('Thông tin vượt ngưỡng tự động từ số đo hợp lệ. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.')}</p>
-      </section>}
-      {open && <AlarmDetail id={open} project={project} admin={admin} onClose={() => setOpen(null)} onRead={load} />}
+      {shown && shown.length > 0 && <div className={'alarm-layout' + (cur ? ' with-panel' : '')}>
+        <section className="card">
+          <table className="grid alarm-table"><thead><tr>
+            <SortTh k="muc" s={sort} onSort={setSort}>{tx('Mức')}</SortTh><SortTh k="cb" s={sort} onSort={setSort}>{tx('Cảm biến')}</SortTh>
+            <th>{tx('Giá trị / ngưỡng')}</th><SortTh k="bd" s={sort} onSort={setSort}>{tx('Bắt đầu')}</SortTh><th>{tx('Đỉnh')}</th><th>{tx('Số liệu')}</th>
+            <SortTh k="xl" s={sort} onSort={setSort}>{tx('Xử lý')}</SortTh></tr></thead>
+            <tbody>{shown.map(a => <tr key={a.episodeId} className={(a.episodeId === sel ? 'on ' : '') + (a.read ? '' : 'unread')} onClick={() => setSel(a.episodeId)} style={{ cursor: 'pointer' }}>
+              <td className="nowrap"><span className={levelClass(a.level)}>{a.levelLabel}</span></td>
+              <td className="mono nowrap">{a.measurementCode}</td>
+              <td className="mono nowrap">{num(a.value, a.unit)} / {num(a.limit, a.unit)} {a.unit}</td>
+              <td className="nowrap">{fmt(a.levelSince ?? a.openedAt)}</td>
+              <td className="mono nowrap">{num(a.peak, a.unit)}</td>
+              <td><span className={'tag ' + (a.freshness === 'FRESH' ? 'ok' : 'off')}>{txOr(FRESH[a.freshness], a.freshness)}</span></td>
+              <td className="nowrap">{handlingText(a, now)}</td></tr>)}</tbody></table>
+          <p className="muted small">{tx('Thông tin vượt ngưỡng tự động từ số đo hợp lệ. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.')}</p>
+        </section>
+        {cur && <AlarmPanel key={cur.episodeId} a={cur} project={project} admin={admin} onClose={() => setSel(null)} onChanged={load} />}
+      </div>}
     </>
   )
 }
 
-function AlarmDetail({ id, project, admin, onClose, onRead }: { id: string; project: string; admin: boolean; onClose: () => void; onRead: () => Promise<void> }) {
+/** Cột «Xử lý»: «Quá hạn 31 ngày · bậc 3» (4.1 – rút gọn) · «Trong hạn · còn 1 giờ 33 phút» · «Đã tiếp nhận» · «Đã đóng». */
+function handlingText(a: AlarmItem, now: number): ReactNode {
+  if (a.closedAt) return <span className="muted">{tx('Đã đóng {a}', { a: fmt(a.closedAt) })}</span>
+  if (!a.awaitingAck) return <span className="ok-text">{tx('Đã tiếp nhận')}{a.ackedBy ? ` · ${a.ackedBy}` : ''}</span>
+  const t = conLai(a.ackDueAt, now)
+  if (!t) return <span className="err-text">{tx('Chưa tiếp nhận')}</span>
+  return a.tier >= 2 ? <span className="err-text">{t} · {tx('bậc {a}', { a: a.tier })}</span> : <span>{tx('Trong hạn')} · {t}</span>
+}
+
+/** Ngăn Hồ sơ cảnh báo (bên phải): chi tiết + Tiếp nhận / Ghi kiểm tra hiện trường / Đóng… */
+function AlarmPanel({ a, project, admin, onClose, onChanged }: { a: AlarmItem; project: string; admin: boolean; onClose: () => void; onChanged: () => Promise<void> }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof api.alarm>> | null>(null)
   const [error, setError] = useState<unknown>(null)
-  useEffect(() => {
-    api.alarm(id).then(async x => { setD(x); if (!x.alarm.read) { await api.markAlarmRead(id).catch(() => undefined); await onRead() } }, setError)
-  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const a = d?.alarm
+  const [busy, setBusy] = useState(false)
+  const [dlg, setDlg] = useState<'check' | 'close' | null>(null)
+  const reload = useCallback(async () => { try { setD(await api.alarm(a.episodeId)) } catch (e) { setError(e) } }, [a.episodeId])
+  useEffect(() => { void reload(); if (!a.read) void api.markAlarmRead(a.episodeId).catch(() => undefined) }, [reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ack = async () => {
+    setBusy(true)
+    try { await api.ackAlarm(a.episodeId); notify(tx('Đã tiếp nhận hồ sơ {a}.', { a: a.measurementCode })); await onChanged(); await reload() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
   return (
-    <Modal title={a ? `${a.measurementCode} – ${a.levelLabel}` : tx('Cảnh báo')} onClose={onClose} wide
-      footer={a && <div className="actions"><button type="button" onClick={() => openDataPage(project, { measurement: a.measurementId })}>{tx('Xem đồ thị')}</button>{a.pointId && <button type="button" onClick={() => openOnMap(project, a.pointId)}>{tx('Xem trên bản đồ')}</button>}<button type="button" className="primary" onClick={onClose}>{tx('Đóng')}</button></div>}>
+    <aside className="card alarm-panel">
+      <header className="panel-head"><h3>{tx('Hồ sơ cảnh báo')} · <span className="mono">{a.measurementCode}</span></h3>
+        <button type="button" className="icon" aria-label={tx('Đóng')} onClick={onClose}><Icon name="X" /></button></header>
       <ErrorBox error={error} />
-      {a && d && <>
-        <dl>
-          <dt>{tx('Trạng thái')}</dt><dd>{a.status === 'ACTIVE' ? <span className={levelClass(a.level)}>{tx('Đang vượt {a}', { a: a.levelLabel })}</span> : tx('Đã hết vượt lúc {a}', { a: fmt(a.clearedAt) })}</dd>
-          <dt>{tx('Giá trị mới nhất')}</dt><dd className="mono">{tx('{a} {b} (ngưỡng {c} {d}) · lớn nhất {e}', { a: num(a.value, a.unit), b: a.unit, c: num(a.limit, a.unit), d: a.unit, e: num(a.peak, a.unit) })}</dd>
-          <dt>{tx('Bắt đầu vượt')}</dt><dd>{fmt(a.openedAt)} <span className="muted small">{tx('(hệ thống phát hiện {a})', { a: fmt(a.detectedAt) })}</span></dd>
-          <dt>{tx('Đo / nhận gần nhất')}</dt><dd>{fmt(a.lastMeasuredAt)} / {fmt(a.lastReceivedAt)}</dd>
-          <dt>{tx('Vị trí')}</dt><dd>{a.pointCode ? `${a.pointCode} – ${a.pointName ?? ''}` : '—'}</dd>
-          <dt>{tx('Quy tắc')}</dt><dd>{tx('Phiên bản {a}', { a: d.rule.revision })} · {d.rule.levels.map(l => `${l.labelVi}: ${l.conditions.map(c => `${c.comparator} ${c.limit}`).join(` ${tx('hoặc')} `)} ${d.rule.unit}`).join(' · ')}</dd>
-        </dl>
-        {a.pointId && <PointCameras projectId={project} pointId={a.pointId} admin={admin} episodeId={id} />}
+      <dl>
+        <dt>{tx('Mức')}</dt><dd><span className={levelClass(a.level)}>{a.levelLabel}</span> {a.status === 'ACTIVE' ? tx('đang vượt') : tx('đã hết vượt lúc {a}', { a: fmt(a.clearedAt) })}</dd>
+        <dt>{tx('Giá trị mới nhất')}</dt><dd className="mono">{tx('{a} {b} (ngưỡng {c} {d}) · lớn nhất {e}', { a: num(a.value, a.unit), b: a.unit, c: num(a.limit, a.unit), d: a.unit, e: num(a.peak, a.unit) })}</dd>
+        <dt>{tx('Bắt đầu')}</dt><dd>{fmt(a.levelSince ?? a.openedAt)}{a.ackDueAt && <> · {tx('hạn tiếp nhận {a}', { a: fmt(a.ackDueAt) })}</>}</dd>
+        <dt>{tx('Tiếp nhận')}</dt><dd>{a.ackedAt ? tx('{a} lúc {b}', { a: a.ackedBy ?? '—', b: fmt(a.ackedAt) }) : <span className="err-text">{tx('Chưa tiếp nhận')}</span>}{a.awaitingAck && a.ackedAt && <> · {tx('lên cấp sau khi tiếp nhận – cần tiếp nhận lại')}</>}</dd>
+        {a.closedAt && <><dt>{tx('Đã đóng')}</dt><dd>{tx('{a} lúc {b}', { a: a.closedBy ?? '—', b: fmt(a.closedAt) })}<br />{tx('Kết quả: {a}', { a: a.closeResult ?? '' })}<br />{tx('Nguyên nhân: {a}', { a: a.closeCause ?? '' })}{a.closeOverride && <><br />{tx('Lý do đóng khi chưa hồi phục: {a}', { a: a.closeOverride })}</>}</dd></>}
+        <dt>{tx('Vị trí')}</dt><dd>{a.pointCode ? `${a.pointCode} – ${a.pointName ?? ''}` : '—'}</dd>
+      </dl>
+      {!a.closedAt && <div className="actions panel-actions">
+        {a.awaitingAck && <button type="button" className="primary" disabled={busy} onClick={() => void ack()}><Icon name="CheckCheck" />{tx('Tiếp nhận')}</button>}
+        {admin && <button type="button" onClick={() => setDlg('check')}><Icon name="ClipboardPenLine" />{tx('Ghi kiểm tra hiện trường')}</button>}
+        {admin && <button type="button" className="danger" onClick={() => setDlg('close')}><Icon name="Archive" />{tx('Đóng…')}</button>}
+      </div>}
+      <div className="actions">
+        <button type="button" className="small" onClick={() => openDataPage(project, { measurement: a.measurementId })}><Icon name="ChartLine" size={14} />{tx('Xem đồ thị')}</button>
+        {a.pointId && <button type="button" className="small" onClick={() => openOnMap(project, a.pointId)}><Icon name="MapPin" size={14} />{tx('Xem trên bản đồ')}</button>}
+      </div>
+      {d && <>
+        {a.pointId && <PointCameras projectId={project} pointId={a.pointId} admin={admin} episodeId={a.episodeId} />}
+        {d.fieldChecks.length > 0 && <><h4>{tx('Kiểm tra hiện trường')}</h4>
+          <table className="grid small"><thead><tr><th>{tx('Lúc')}</th><th>{tx('Số đọc cầm tay')}</th><th>{tx('Ghi chú')}</th><th>{tx('Người ghi')}</th></tr></thead>
+            <tbody>{d.fieldChecks.map(f => <tr key={f.checkId}><td className="nowrap">{fmt(f.checkedAt)}</td><td className="mono">{f.handheldValue == null ? '—' : `${num(f.handheldValue, f.unit)} ${f.unit ?? ''}`}</td><td>{f.note}</td><td>{f.createdBy ?? '—'}</td></tr>)}</tbody></table></>}
         <h4>{tx('Diễn biến')}</h4>
         <table className="grid small"><thead><tr><th>#</th><th>{tx('Từ')}</th><th>{tx('Sang')}</th><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th></tr></thead>
           <tbody>{d.transitions.map(t => <tr key={t.seq}><td>{t.seq}</td><td>{t.fromLevel ?? tx('Bình thường')}</td><td>{t.toLevel ?? tx('Hết vượt')}</td><td>{fmt(t.changedAt)}</td><td className="mono">{num(t.value, a.unit)}</td></tr>)}</tbody></table>
-        <h4>{tx('Số đo đã đánh giá')}</h4>
-        <div className="scroll-y"><table className="grid small"><thead><tr><th>{tx('Đo lúc')}</th><th>{tx('Giá trị')}</th><th>{tx('Chất lượng')}</th><th>{tx('Kết quả')}</th></tr></thead>
-          <tbody>{d.evaluations.slice(0, 60).map((e, i) => <tr key={i} className={e.historicalOnly ? 'muted' : undefined}><td>{fmt(e.measuredAt)}</td><td className="mono">{num(e.value, e.unit)} {e.unit}</td>
-            <td>{e.quality}</td><td>{e.state === 'ACTIVE' ? e.level : e.state === 'NORMAL' ? tx('Không vượt') : tx('Chưa đủ căn cứ')}{e.historicalOnly && tx(' (gửi bù – chỉ lưu lịch sử)')}</td></tr>)}</tbody></table></div>
-        </>}
-    </Modal>
+        <p className="muted small">{tx('Quy tắc')}: {tx('Phiên bản {a}', { a: d.rule.revision })} · {d.rule.levels.map(l => `${l.labelVi}: ${l.conditions.map(c => `${c.comparator} ${c.limit}`).join(` ${tx('hoặc')} `)} ${d.rule.unit}`).join(' · ')}</p>
+      </>}
+      {dlg === 'check' && <FieldCheckDialog a={a} onClose={() => setDlg(null)} onDone={async () => { setDlg(null); await onChanged(); await reload() }} />}
+      {dlg === 'close' && <CloseDialog a={a} onClose={() => setDlg(null)} onDone={async () => { setDlg(null); await onChanged(); onClose() }} />}
+    </aside>
   )
+}
+
+/** 4.1 (34): phiếu kiểm tra hiện trường – số đọc cầm tay + ghi chú; lưu vào diễn biến hồ sơ. */
+function FieldCheckDialog({ a, onClose, onDone }: { a: AlarmItem; onClose: () => void; onDone: () => Promise<void> }) {
+  const [value, setValue] = useState(''), [note, setNote] = useState('')
+  const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false)
+  const v = value.trim() === '' ? null : Number(value.replace(',', '.'))
+  return <Modal title={tx('Ghi kiểm tra hiện trường · {a}', { a: a.measurementCode })} onClose={onClose} dirty={value !== '' || note !== ''}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try { await api.alarmFieldCheck(a.episodeId, { checkedAt: null, value: v, unit: a.unit, note: note.trim() }); notify(tx('Đã lưu kiểm tra hiện trường.')); await onDone() }
+      catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <NumField label={tx('Số đọc cầm tay')} unit={a.unit} value={value} onChange={setValue} />
+      <label>{tx('Ghi chú')}<textarea rows={3} value={note} onChange={e => setNote(e.target.value)} placeholder={tx('Tình trạng đầu đo, hiện trường, ảnh đã chụp…')} /></label>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
+        <button type="submit" className="primary" disabled={busy || (v == null && !note.trim()) || (v != null && !Number.isFinite(v))}>{tx('Lưu')}</button></div>
+    </form>
+  </Modal>
+}
+
+/** 4.1 (35): Đóng hồ sơ – bắt buộc kết quả xử lý + nguyên nhân; chưa hồi phục thì phải ghi rõ lý do. */
+function CloseDialog({ a, onClose, onDone }: { a: AlarmItem; onClose: () => void; onDone: () => Promise<void> }) {
+  const [result, setResult] = useState(''), [cause, setCause] = useState(''), [why, setWhy] = useState('')
+  const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false)
+  const recovered = a.status === 'CLEARED'
+  const ok = result.trim() !== '' && cause.trim() !== '' && (recovered || why.trim() !== '')
+  return <Modal title={tx('Đóng hồ sơ · {a}', { a: a.measurementCode })} onClose={onClose} dirty={result !== '' || cause !== '' || why !== ''}>
+    <form onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError(null)
+      try { await api.closeAlarm(a.episodeId, { result: result.trim(), cause: cause.trim(), overrideReason: why.trim() || null }); notify(tx('Đã đóng hồ sơ {a}.', { a: a.measurementCode })); await onDone() }
+      catch (x) { setError(x) } finally { setBusy(false) }
+    }}>
+      <div className={'alert ' + (recovered ? 'ok' : 'warn')}>{recovered ? tx('Số liệu đã hồi phục lúc {a}.', { a: fmt(a.clearedAt) }) : tx('Số liệu CHƯA hồi phục dưới ngưỡng hết vượt – chỉ đóng được khi ghi rõ lý do.')}</div>
+      <label>{tx('Kết quả xử lý (bắt buộc)')}<textarea rows={2} required value={result} onChange={e => setResult(e.target.value)} /></label>
+      <label>{tx('Nguyên nhân (bắt buộc)')}<textarea rows={2} required value={cause} onChange={e => setCause(e.target.value)} /></label>
+      {!recovered && <label>{tx('Lý do đóng khi chưa hồi phục (bắt buộc)')}<textarea rows={2} required value={why} onChange={e => setWhy(e.target.value)} /></label>}
+      <p className="muted small">{tx('Đóng hồ sơ không xóa số liệu đo gốc và lịch sử. Nếu cảm biến lại lên cấp, hồ sơ tự mở lại.')}</p>
+      <ErrorBox error={error} />
+      <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" className="danger" disabled={busy || !ok}>{tx('Đóng hồ sơ')}</button></div>
+    </form>
+  </Modal>
 }
 
 // ------------------------------------------------------------------ Cài đặt ngưỡng (Cài đặt › Ngưỡng cảnh báo)

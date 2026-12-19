@@ -1,10 +1,8 @@
 import type { Me } from '../api'
 import { ProjectSetup } from './ProjectSetup'
-import { AlarmsPage, ThresholdSetup } from './Alarms'
 import { MaintenancePage } from './Maintenance'
 import { SystemPage } from './SystemPage'
 import { IngestLog } from './IngestLog'
-import { AnomalyReview } from './AnomalyReview'
 import { SetupLibraryView } from './SetupLibraryView'
 import { TrashPage } from './TrashPage'
 import { AssistantAdmin } from './AssistantAdmin'
@@ -17,7 +15,7 @@ import { msg, tx, type MsgRef } from '../lang/tx'
 type Sub = [id: string, label: MsgRef]
 const TABS: { id: string; label: MsgRef; subs?: Sub[] }[] = [
   { id: '', label: msg('Dự án') },
-  { id: 'canh-bao', label: msg('Cảnh báo'), subs: [['canh-bao', msg('Đang cảnh báo')], ['lich-su-canh-bao', msg('Lịch sử')], ['bat-thuong', msg('Duyệt bất thường')], ['cai-nguong', msg('Cài ngưỡng')]] }, // C7 (BC 16/12) + hồ sơ giao diện 4.2
+  // GD-2 (hồ sơ giao diện v3 – khung 05): Cảnh báo thành menu cấp 1 (#/canh-bao) – đường dẫn cũ #/cai-dat/canh-bao… tự chuyển (menus.ts LEGACY)
   { id: 'nhap-so-lieu', label: msg('Nhập số liệu') }, // Kiến trúc R01 tầng ⓪: nhập tệp CSV trên web (15/12/2026)
   { id: 'bao-tri', label: msg('Bảo trì') },
   { id: 'thu-vien', label: msg('Thư viện') },
@@ -40,13 +38,9 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {group.subs && <div className="tabs subtabs">{group.subs.map(([id, label]) =>
         <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => to(id)}>{tx(label)}</button>)}</div>}
       {cur === '' && <ProjectSetup />}
-      {cur === 'canh-bao' && <AlarmsPage key="a" admin go={go} status="ACTIVE" />}
-      {cur === 'lich-su-canh-bao' && <AlarmsPage key="h" admin go={go} status="" />}
       {cur === 'nhap-so-lieu' && <DataImport />}
       {cur === 'bao-tri' && <MaintenancePage />}
       {cur === 'thu-vien' && <SetupLibraryView />}
-      {cur === 'bat-thuong' && <AnomalyReview />}
-      {cur === 'cai-nguong' && <ThresholdSetup />}
       {cur === 'nhat-ky' && <IngestLog />}
       {cur === 'thung-rac' && <TrashPage />}
       {cur === 'tai-khoan' && <SystemPage me={me} />}

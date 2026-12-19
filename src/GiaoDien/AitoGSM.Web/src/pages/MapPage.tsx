@@ -876,7 +876,7 @@ function ProjectCard({ pr, sum, d, onClose, onOpen, onData, onSensorData }: { pr
 }
 
 /** Thẻ ngắn của TRẠM / DAQ (điểm đo dùng PointCard). */
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
+function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin: _admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
   admin: boolean }) {
   const x = f.properties
   return (
@@ -885,7 +885,7 @@ function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin }: { f: Feat
       <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
       {x.objectKind === 'POINT' && <>
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
       </>}
       <div className="actions left">
@@ -918,7 +918,7 @@ function kindOf(pointType: string | undefined, d: Dict) {
  * Thẻ ngắn THỐNG NHẤT cho điểm đo (chủ dự án 04/12/2026 – điểm đơn và lỗ khoan cùng một kiểu): bảng cảm biến (mã, loại, cao độ, giá trị gần nhất; nhóm trùng vị trí
  * xếp nông → sâu), dòng đang chọn tô sáng; bên dưới trong CÙNG thẻ: số đo gần nhất, cảnh báo, 4 trục trạng thái, «Xem chi tiết» / «Xem dữ liệu» của cảm biến đang chọn.
  */
-function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
+function PointCard({ list, sel, projectId, d, tz, admin: _admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
   admin: boolean; onPick: (f: Feature) => void; onDetail: () => void; onOpenData: (pointId: string) => void; onClose: () => void }) {
   const [info, setInfo] = useState<Record<string, PointMap>>({})
   useEffect(() => {
@@ -957,7 +957,7 @@ function PointCard({ list, sel, projectId, d, tz, admin, onPick, onDetail, onOpe
       {x ? <div className="stack-detail">
         {many && <div className="small"><b className="mono">{x.code}</b></div>}
         <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b>{admin && <> · <a href="#/cai-dat/canh-bao">{d.alarm}</a></>}</div>}
+        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
         <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
         <div className="actions left">
           <button type="button" className="primary" onClick={onDetail}>{d.details}</button>

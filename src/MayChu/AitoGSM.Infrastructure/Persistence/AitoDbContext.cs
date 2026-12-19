@@ -55,6 +55,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AlarmEpisode> AlarmEpisodes => Set<AlarmEpisode>();
     public DbSet<AlarmTransition> AlarmTransitions => Set<AlarmTransition>();
     public DbSet<AlarmReadReceipt> AlarmReadReceipts => Set<AlarmReadReceipt>();
+    public DbSet<AlarmFieldCheck> AlarmFieldChecks => Set<AlarmFieldCheck>();
     public DbSet<AlarmNotification> AlarmNotifications => Set<AlarmNotification>();
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
@@ -450,6 +451,14 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.HasIndex(x => new { x.EpisodeId, x.Seq }).IsUnique();
         });
         b.Entity<AlarmReadReceipt>(e => { e.ToTable("read_receipt", "alm"); e.HasKey(x => new { x.EpisodeId, x.AccountId }); });
+        b.Entity<AlarmFieldCheck>(e =>
+        {
+            e.ToTable("field_check", "alm");
+            e.HasKey(x => x.CheckId);
+            e.Property(x => x.Note).HasMaxLength(2000);
+            e.HasIndex(x => x.EpisodeId);
+            e.HasOne<AlarmEpisode>().WithMany().HasForeignKey(x => x.EpisodeId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<AlarmNotification>(e =>
         {
             e.ToTable("notification", "alm");

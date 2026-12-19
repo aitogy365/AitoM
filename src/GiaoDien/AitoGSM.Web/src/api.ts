@@ -38,11 +38,15 @@ export interface ThresholdLevelDef { code: string; rank: number; labelVi: string
   /** TT1 (R04): N trong M mẫu, thời gian vượt tối thiểu (phút), RATE theo cửa sổ (giờ, số mẫu tối thiểu). */
   windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null }
 export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null }
-export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string }
+export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string
+  // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
+  projectId: string; projectName: string | null; levelSince: string | null; ackDueAt: string | null; awaitingAck: boolean; tier: number; ackedAt: string | null; ackedBy: string | null
+  closedAt: string | null; closedBy: string | null; closeResult: string | null; closeCause: string | null; closeOverride: string | null; fieldCheckCount: number }
 export interface AlarmStateItem { measurementId: string; measurementCode: string; pointId: string | null; state: string; level: string | null; levelLabel: string | null; episodeId: string | null; lastMeasuredAt: string | null; freshness: string; reason: string | null; rank: number }
 export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null }
   transitions: { seq: number; fromLevel: string | null; toLevel: string | null; changedAt: string; detectedAt: string; value: number | null; limit: number | null; ruleRevision: number }[]
-  evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[] }
+  evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[]
+  fieldChecks: { checkId: string; checkedAt: string; handheldValue: number | null; unit: string | null; note: string; createdBy: string | null; createdAt: string }[] }
 export interface AnalysisSegment { segmentId: string; startUtc: string; endUtc: string; count: number; included: number; excluded: number
   stats: { n: number; median: number; mad: number; q1: number; q3: number; iqr: number; min: number; max: number } | null
   trend: { slopePerDay: number; unit: string; pairs: number; spanDays: number; exceedsRepeatability: boolean | null; label: string | null } | { error: string } | null
@@ -500,6 +504,11 @@ export const api = {
   alarm: (id: string) => call<AlarmDetailData>('GET', `/api/v1/alarms/${id}`),
   markAlarmRead: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/read`),
   alarmUnread: () => call<{ count: number }>('GET', '/api/v1/alarms/unread-count'),
+  // GD-2: hồ sơ cần xử lý (mọi dự án được xem), Tiếp nhận, Ghi kiểm tra hiện trường, Đóng
+  openAlarms: () => call<AlarmItem[]>('GET', '/api/v1/alarms/open'),
+  ackAlarm: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/ack`),
+  alarmFieldCheck: (id: string, b: { checkedAt: string | null; value: number | null; unit: string | null; note: string }) => call<{ checkId: string }>('POST', `/api/v1/alarms/${id}/field-checks`, b),
+  closeAlarm: (id: string, b: { result: string; cause: string; overrideReason: string | null }) => call<void>('POST', `/api/v1/alarms/${id}/close`, b),
   alarmStates: (p: string) => call<AlarmStateItem[]>('GET', `/api/v1/projects/${p}/alarm-states`),
   alarmRules: (p: string) => call<AlarmRule[]>('GET', `/api/v1/projects/${p}/alarm-rules`),
   createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null }) =>

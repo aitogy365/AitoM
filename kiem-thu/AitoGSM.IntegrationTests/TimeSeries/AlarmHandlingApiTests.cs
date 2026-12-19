@@ -7,6 +7,7 @@ using AitoGSM.Api.Access;
 using AitoGSM.Api.CanhBao;
 using AitoGSM.Domain.Alarms;
 using AitoGSM.Infrastructure.Alarms;
+using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.TimeSeries;
 using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;

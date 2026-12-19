@@ -1,5 +1,6 @@
 import { OverviewRail } from './OverviewRail'
 import { soDo } from '../so'
+import { docToaDo, khoangCachM } from '../toado'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -73,7 +74,8 @@ async function get<T>(url: string): Promise<T> {
 // ------------------------------------------------------------------ nhãn song ngữ (riêng Menu 02)
 const L = {
   vi: {
-    project: 'Dự án', search: 'Tìm mã / tên điểm, trạm…', layers: 'Lớp bản đồ', filter: 'Lọc', fit: 'Về công trình', fullscreen: 'Toàn màn hình',
+    project: 'Dự án', search: 'Tìm mã điểm hoặc tọa độ (VN-2000 / WGS84)…', ruler: 'Đo khoảng cách', rulerHint: 'Bấm các điểm trên bản đồ – Esc để thoát', basemapL: 'Nền bản đồ', bmMap: 'Bản đồ', bmWhite: 'Nền trắng',
+    badCoord: 'Sai định dạng tọa độ – vĩ độ, kinh độ (vd. 21.0285, 105.8542) hoặc E, N mét VN-2000.', coordHit: 'Tọa độ', layers: 'Lớp bản đồ', filter: 'Lọc', fit: 'Về công trình', fullscreen: 'Toàn màn hình',
     unlocated: 'Chưa định vị', all: 'Tất cả', withData: 'Có số đo', noData: 'Chưa có số đo', points: 'Điểm quan trắc', stations: 'Trạm/DAQ',
     details: 'Xem chi tiết', openData: 'Xem dữ liệu', close: 'Đóng', sensors: 'cảm biến',
     lastMeasured: 'Số đo gần nhất (thời điểm đo)', latestValue: 'Giá trị gần nhất', received: 'Máy chủ nhận', noMeasure: 'Chưa có số đo được chấp nhận',
@@ -96,7 +98,8 @@ const L = {
     kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Nhiệt kế', SETTLE: 'Đo lún', CRACK: 'Đo khe', STRAIN: 'Strain gauge', TILT: 'Đo nghiêng', INCL: 'Inclinometer', WEIR: 'Đập tràn đo thấm', LEVEL: 'Mực nước', PRESS: 'Áp suất', FLOW: 'Lưu lượng', LOAD: 'Lực', EP: 'Áp lực đất' } as Record<string, string>,
   },
   en: {
-    project: 'Project', search: 'Search point / station code or name…', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
+    project: 'Project', search: 'Search point code or coordinates (VN-2000 / WGS84)…', ruler: 'Measure distance', rulerHint: 'Click points on the map – Esc to quit', basemapL: 'Basemap', bmMap: 'Map', bmWhite: 'Blank',
+    badCoord: 'Invalid coordinates – latitude, longitude (e.g. 21.0285, 105.8542) or VN-2000 E, N in metres.', coordHit: 'Coordinates', layers: 'Map layers', filter: 'Filter', fit: 'Zoom to project', fullscreen: 'Full screen',
     unlocated: 'Not located', all: 'All', withData: 'Has data', noData: 'No data yet', points: 'Monitoring points', stations: 'Stations/DAQ',
     details: 'Details', openData: 'View data', close: 'Close', sensors: 'sensors',
     lastMeasured: 'Latest sample (measured at)', latestValue: 'Latest value', received: 'Server received', noMeasure: 'No accepted samples yet',
@@ -212,6 +215,9 @@ export function MapPage({ me }: { me: Me }) {
   const [pop, setPop] = useState<'layers' | 'filter' | 'analysis' | null>(null)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
+  const [coordErr, setCoordErr] = useState<string | null>(null)
+  const [ruler, setRuler] = useState<[number, number][] | null>(null) // GD-6 (2.2 – 26): thước đo – null = tắt
+  const [blank, setBlank] = useState(false) // GD-6 (2.2 – 27): nền trắng (ảnh vệ tinh chờ chọn nguồn)
   const [error, setError] = useState<unknown>(null)
   const [ready, setReady] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -626,9 +632,47 @@ export function MapPage({ me }: { me: Me }) {
     return () => window.removeEventListener('keydown', on)
   }, [panel])
 
+  // GD-6 (2.2 – 26): thước đo – bấm các điểm, hiện chiều dài (m); Esc thoát
+  useEffect(() => {
+    const map = mapRef.current; if (!map || !ruler) return
+    const src = () => map.getSource('thuoc') as GeoJSONSource | undefined
+    if (!src()) {
+      map.addSource('thuoc', { type: 'geojson', data: EMPTY as unknown as SourceData })
+      map.addLayer({ id: 'thuoc-duong', type: 'line', source: 'thuoc', paint: { 'line-color': '#1667D9', 'line-width': 2, 'line-dasharray': [2, 1] } })
+      map.addLayer({ id: 'thuoc-diem', type: 'circle', source: 'thuoc', paint: { 'circle-radius': 4, 'circle-color': '#1667D9' } })
+    }
+    src()?.setData({ type: 'FeatureCollection', features: [
+      ...(ruler.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ruler } }] : []),
+      ...ruler.map(c => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })),
+    ] } as unknown as SourceData as never)
+    const click = (e: maplibregl.MapMouseEvent) => setRuler(r => r ? [...r, [e.lngLat.lng, e.lngLat.lat]] : r)
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setRuler(null) }
+    map.on('click', click); window.addEventListener('keydown', key); map.getCanvas().style.cursor = 'crosshair'
+    return () => { map.off('click', click); window.removeEventListener('keydown', key); map.getCanvas().style.cursor = '' }
+  }, [ruler])
+  useEffect(() => { // tắt thước → xóa nét
+    const map = mapRef.current; if (!map || ruler) return
+    ;(map.getSource('thuoc') as GeoJSONSource | undefined)?.setData(EMPTY as unknown as SourceData as never)
+  }, [ruler])
+  // GD-6 (2.2 – 27): nền trắng – ẩn các lớp nền (nguồn «nen»), giữ lớp điểm đo / thiết bị
+  useEffect(() => {
+    const map = mapRef.current; if (!map || !map.isStyleLoaded()) return
+    for (const l of map.getStyle().layers ?? []) if ((l as { source?: string }).source === 'nen') map.setLayoutProperty(l.id, 'visibility', blank ? 'none' : 'visible')
+  }, [blank])
+
   const doSearch = async () => {
     const term = q.trim()
+    setCoordErr(null)
     if (!term || !project) { setHits(null); return }
+    // GD-6 (2.2 – 22): gõ tọa độ → bay tới; sai định dạng báo ngay dưới ô
+    const c = docToaDo(term)
+    if (c?.kind === 'ERROR') { setCoordErr(d.badCoord); setHits(null); return }
+    if (c?.kind === 'WGS84') { setHits(null); mapRef.current?.flyTo({ center: [c.lon, c.lat], zoom: Math.max(mapRef.current.getZoom(), 16) }); return }
+    if (c?.kind === 'PROJ') {
+      try { const r = await get<{ lon: number; lat: number }>(`/api/v1/projects/${project}/map/locate?east=${c.east}&north=${c.north}`); setHits(null); mapRef.current?.flyTo({ center: [r.lon, r.lat], zoom: Math.max(mapRef.current.getZoom(), 16) }) }
+      catch (e) { setCoordErr(e instanceof Error ? e.message : d.badCoord) }
+      return
+    }
     try { setHits(await get<SearchHit[]>(`/api/v1/projects/${project}/map/search?q=${encodeURIComponent(term)}`)) } catch (e) { setError(e) }
   }
   const pickHit = (h: SearchHit) => {
@@ -735,7 +779,8 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div> : <>
         <form className="map-search" onSubmit={e => { e.preventDefault(); void doSearch() }}>
-          <input type="search" placeholder={d.search} value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setHits(null) }} />
+          <input type="search" placeholder={d.search} value={q} onChange={e => { setQ(e.target.value); setCoordErr(null); if (!e.target.value) setHits(null) }} />
+          {coordErr && <div className="err-text small map-coord-err">{coordErr}</div>}
           {hits && <ul className="map-hits" role="listbox" aria-label={d.results}>
             {hits.length === 0 && <li className="muted">{d.none}</li>}
             {hits.map(h => <li key={h.objectId} role="option" aria-selected={false} tabIndex={0} onClick={() => pickHit(h)} onKeyDown={e => { if (e.key === 'Enter') pickHit(h) }}>
@@ -751,8 +796,11 @@ export function MapPage({ me }: { me: Me }) {
           <button type="button" aria-expanded={pop === 'analysis'} className={density || valuesBar || panel === 'area' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
           {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
           {project && <button type="button" className={panel === 'camera' ? 'on' : ''} onClick={() => { setCamFocus(null); setPanel(x => x === 'camera' ? null : 'camera') }}>{tx('Camera')}</button>}
+          <button type="button" className={ruler ? 'on' : ''} onClick={() => setRuler(r => r ? null : [])} title={d.rulerHint}>{d.ruler}</button>
+          <button type="button" className={blank ? 'on' : ''} onClick={() => setBlank(b => !b)} title={d.basemapL}>{blank ? d.bmMap : d.bmWhite}</button>
           <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
         </div></>}
+        {ruler && <div className="map-ruler small">{d.rulerHint}{ruler.length > 1 && <> · <b>{soDo(khoangCachM(ruler), 'm')} m</b></>}</div>}
         {pop === 'layers' && <div className="map-pop" role="dialog" aria-label={d.layers}>
           {layerList.map(l => {
             const togg = l.layerId === 'L01' || l.layerId === 'L06' || l.layerId === 'L07'

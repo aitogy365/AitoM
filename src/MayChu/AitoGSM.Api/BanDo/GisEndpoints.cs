@@ -51,6 +51,19 @@ public static class GisEndpoints
         g.MapGet("/projects/{projectId:guid}/map/crs", async (HttpContext http, Guid projectId, GeoService geo, CancellationToken ct) =>
             await ReadScope(http, projectId) ?? Results.Ok(await geo.CatalogAsync(ct)));
 
+        // GD-6 (hồ sơ giao diện v3 – 2.2, 22): tìm theo tọa độ VN-2000 / UTM – đổi sang kinh độ, vĩ độ để bay tới. Không ghi crs → hệ dùng nhiều nhất trong hồ sơ tọa độ của dự án.
+        g.MapGet("/projects/{projectId:guid}/map/locate", async (HttpContext http, Guid projectId, double east, double north, string? crs, AitoDbContext db, GeoService geo, CancellationToken ct) =>
+        {
+            if (await ReadScope(http, projectId) is { } d) return d;
+            var code = string.IsNullOrWhiteSpace(crs)
+                ? await db.GeometryVersions.AsNoTracking().Where(x => x.ProjectId == projectId).GroupBy(x => x.SourceCrs).OrderByDescending(x => x.Count()).Select(x => x.Key).FirstOrDefaultAsync(ct)
+                : crs.Trim();
+            if (string.IsNullOrWhiteSpace(code)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Dự án chưa có hồ sơ tọa độ – không biết hệ tọa độ để đổi; ghi tọa độ dạng vĩ độ, kinh độ.");
+            var t = await geo.TransformAsync(code, east, north, ct);
+            if (t.Lon is null || t.Lat is null) return ApiProblem.Of(http, 422, t.ErrorCode ?? "TRANSFORM_FAILED", t.Note);
+            return Results.Ok(new { lon = t.Lon, lat = t.Lat, crs = code, note = t.Note });
+        });
+
         g.MapGet("/projects/{projectId:guid}/map/layers", async (HttpContext http, Guid projectId, AitoDbContext db, IConfiguration cfg, TimeProvider clock, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;

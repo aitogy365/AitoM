@@ -16750,6 +16750,35 @@
    ]
   },
   {
+   "id": "ui-ban-ve-cai-dat-thung-rac",
+   "kind": "ui",
+   "route": "cai-dat/thung-rac",
+   "role": "admin",
+   "title": {
+    "vi": "Bản vẽ",
+    "en": "Drawing"
+   },
+   "keys": [
+    "Bản vẽ",
+    "Drawing"
+   ],
+   "answer": {
+    "vi": "«Bản vẽ» nằm ở Cài đặt › Hệ thống › Thùng rác.",
+    "en": "\"Drawing\" is on Settings › System › Trash."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/thung-rac",
+     "text": "Bản vẽ",
+     "say": {
+      "vi": "Đây là «Bản vẽ» (Cài đặt › Hệ thống › Thùng rác).",
+      "en": "This is \"Drawing\" (Settings › System › Trash)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-xoa-luc-cai-dat-thung-rac",
    "kind": "ui",
    "route": "cai-dat/thung-rac",
@@ -18240,30 +18269,146 @@
    ]
   },
   {
-   "id": "ui-tim-ma-ten-diem-tram-ban-do",
+   "id": "ui-do-khoang-cach-ban-do",
    "kind": "ui",
    "route": "ban-do",
    "role": "all",
    "title": {
-    "vi": "Tìm mã / tên điểm, trạm",
-    "en": "Search point / station code or name…"
+    "vi": "Đo khoảng cách",
+    "en": "Measure distance"
    },
    "keys": [
-    "Tìm mã / tên điểm, trạm",
-    "Search point / station code or name…"
+    "Đo khoảng cách",
+    "Measure distance"
    ],
    "answer": {
-    "vi": "«Tìm mã / tên điểm, trạm» nằm ở Bản đồ.",
-    "en": "\"Search point / station code or name…\" is on Map."
+    "vi": "«Đo khoảng cách» nằm ở Bản đồ.",
+    "en": "\"Measure distance\" is on Map."
    },
    "steps": [],
    "tour": [
     {
      "route": "ban-do",
-     "text": "Tìm mã / tên điểm, trạm",
+     "text": "Đo khoảng cách",
      "say": {
-      "vi": "Đây là «Tìm mã / tên điểm, trạm» (Bản đồ).",
-      "en": "This is \"Search point / station code or name…\" (Map)."
+      "vi": "Đây là «Đo khoảng cách» (Bản đồ).",
+      "en": "This is \"Measure distance\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nen-ban-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Nền bản đồ",
+    "en": "Basemap"
+   },
+   "keys": [
+    "Nền bản đồ",
+    "Basemap"
+   ],
+   "answer": {
+    "vi": "«Nền bản đồ» nằm ở Bản đồ.",
+    "en": "\"Basemap\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Nền bản đồ",
+     "say": {
+      "vi": "Đây là «Nền bản đồ» (Bản đồ).",
+      "en": "This is \"Basemap\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ban-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Bản đồ",
+    "en": "Map"
+   },
+   "keys": [
+    "Bản đồ",
+    "Map"
+   ],
+   "answer": {
+    "vi": "«Bản đồ» nằm ở Bản đồ.",
+    "en": "\"Map\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Bản đồ",
+     "say": {
+      "vi": "Đây là «Bản đồ» (Bản đồ).",
+      "en": "This is \"Map\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nen-trang-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Nền trắng",
+    "en": "Blank"
+   },
+   "keys": [
+    "Nền trắng",
+    "Blank"
+   ],
+   "answer": {
+    "vi": "«Nền trắng» nằm ở Bản đồ.",
+    "en": "\"Blank\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Nền trắng",
+     "say": {
+      "vi": "Đây là «Nền trắng» (Bản đồ).",
+      "en": "This is \"Blank\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-toa-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tọa độ",
+    "en": "Coordinates"
+   },
+   "keys": [
+    "Tọa độ",
+    "Coordinates"
+   ],
+   "answer": {
+    "vi": "«Tọa độ» nằm ở Bản đồ.",
+    "en": "\"Coordinates\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tọa độ",
+     "say": {
+      "vi": "Đây là «Tọa độ» (Bản đồ).",
+      "en": "This is \"Coordinates\" (Map)."
      }
     }
    ]
@@ -19859,35 +20004,6 @@
      "say": {
       "vi": "Đây là «Đối tượng và hệ tọa độ» (Bản đồ › khai báo vị trí).",
       "en": "This is \"Object and coordinate reference system\" (Map › locations)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-toa-do-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "admin",
-   "title": {
-    "vi": "Tọa độ",
-    "en": "Coordinates"
-   },
-   "keys": [
-    "Tọa độ",
-    "Coordinates"
-   ],
-   "answer": {
-    "vi": "«Tọa độ» nằm ở Bản đồ › khai báo vị trí.",
-    "en": "\"Coordinates\" is on Map › locations."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Tọa độ",
-     "say": {
-      "vi": "Đây là «Tọa độ» (Bản đồ › khai báo vị trí).",
-      "en": "This is \"Coordinates\" (Map › locations)."
      }
     }
    ]
@@ -40781,6 +40897,18 @@
     "en": "Explanations and messages shown on Map:"
    },
    "steps": [
+    {
+     "vi": "Tìm mã điểm hoặc tọa độ (VN-2000 / WGS84)…",
+     "en": "Search point code or coordinates (VN-2000 / WGS84)…"
+    },
+    {
+     "vi": "Bấm các điểm trên bản đồ – Esc để thoát",
+     "en": "Click points on the map – Esc to quit"
+    },
+    {
+     "vi": "Sai định dạng tọa độ – vĩ độ, kinh độ (vd. 21.0285, 105.8542) hoặc E, N mét VN-2000.",
+     "en": "Invalid coordinates – latitude, longitude (e.g. 21.0285, 105.8542) or VN-2000 E, N in metres."
+    },
     {
      "vi": "Chưa có vị trí chiều sâu đã duyệt cho điểm này.",
      "en": "No approved depth positions for this point."

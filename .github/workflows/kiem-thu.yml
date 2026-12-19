@@ -101,3 +101,14 @@ jobs:
         run: node scripts/kiem-ngan-sach.mjs
       - name: Quét lỗ hổng thư viện npm (mức high trở lên)
         run: npm audit --omit=dev --audit-level=high
+
+  # VH1 (19/12/2026): kịch bản vận hành trên VPS (mosquitto tự bật lại sau khởi động / sau khi sập).
+  kich-ban:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm tra cú pháp kịch bản vận hành
+        run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh
+      - name: Kiểm thử Mosquitto (VH1)
+        run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh

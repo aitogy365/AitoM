@@ -411,9 +411,15 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.False(ports["COM1"].GetProperty("carryTopic").GetBoolean());
         Assert.Equal("M1-A", ports["COM1"].GetProperty("loggers")[0].GetProperty("serial").GetString());
         Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText()); // C2 (R04): phiếu cài đặt không bao giờ chứa mật khẩu
-        using (var s0 = _api!.Services.CreateScope()) // QĐ 26/11/2026: mật khẩu MQTT lưu trong cấu hình – luôn xem được với AITOGY
-            Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
-                .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString());
+        using (var s0 = _api!.Services.CreateScope()) // C2 (R04, 19/12/2026): mật khẩu MQTT lưu MÃ HÓA (AES-GCM) – xem qua …/mqtt-password (có nhật ký)
+        {
+            var stored = (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
+                .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString()!;
+            Assert.StartsWith(AitoGSM.Infrastructure.Gateway.MqttSecret.Prefix, stored);
+            Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, stored);
+            Assert.Equal(gw.GetProperty("mqttPassword").GetString(), s0.ServiceProvider.GetRequiredService<AitoGSM.Infrastructure.Gateway.MqttSecret>().Unprotect(stored));
+        }
+        Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/mqtt-password"))).GetProperty("mqttPassword").GetString());
 
         string tzName;
         using (var s1 = _api!.Services.CreateScope())

@@ -72,8 +72,13 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var bad = await admin.PostAsync($"/api/v1/projects/{p}/drawings", new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "file", "x.pdf" } });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/projects/{p}/drawings/{id}")).StatusCode);
+        // DH-3 (7.4 – 39): xóa = vào Thùng rác 30 ngày, khôi phục được
+        var del = await admin.DeleteAsync($"/api/v1/projects/{p}/drawings/{id}");
+        Assert.Equal(HttpStatusCode.OK, del.StatusCode);
+        var trashId = JsonDocument.Parse(await del.Content.ReadAsStringAsync()).RootElement.GetProperty("trashId").GetGuid();
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/vector")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/trash/{trashId}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/vector")).StatusCode);
     }
 
     [PostgresFact] // ảnh nền + nắn 2 điểm; mặt cắt + đặt cảm biến kéo thả + vẽ thêm

@@ -27,6 +27,7 @@ export const EN = {
   'Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.': 'Note: this level has no clear threshold and/or opens on a single reading – readings hovering around the limit will make the alarm toggle repeatedly. Set a clear threshold and ≥ 2 confirming readings.',
   'Đã hoàn tác.': 'Undone.',
   'Hoàn tác': 'Undo',
+  'Bản vẽ': 'Drawing',
   'CSV – dấu chấm thập phân, cho phần mềm khác': 'CSV – decimal point, for other software',
   'Cột chất lượng': 'Quality column',
   'Excel (.xlsx) – mỗi cảm biến một trang': 'Excel (.xlsx) – one sheet per sensor',

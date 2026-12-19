@@ -210,14 +210,13 @@ public static class DrawingEndpoints
             return Results.Bytes(d.Vector, "application/json");
         });
 
-        g.MapDelete("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        // DH-3 (7.4 – 39): xóa = vào Thùng rác 30 ngày (khôi phục được, kèm vị trí cảm biến và vẽ thêm) – trước đây xóa mềm không khôi phục được
+        g.MapDelete("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, AitoGSM.Infrastructure.Setup.TrashService trash, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
-            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
-            if (d is null) return ApiProblem.NotFound(http);
-            d.DeletedAt = clock.GetUtcNow();
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
+            if (!await db.Drawings.AnyAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
+            var item = await trash.TrashAsync(TrashKinds.Drawing, drawingId, http.User.AccountId(), ct);
+            return Results.Ok(new { item.TrashId, item.Label, purgeAfter = item.DeletedAt + AitoGSM.Infrastructure.Setup.TrashService.Retention });
         });
 
         // đặt / gỡ vị trí cảm biến (điểm đo) trên bản vẽ – kéo thả

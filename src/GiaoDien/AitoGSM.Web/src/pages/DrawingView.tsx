@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { askConfirm, askText } from '../actions'
+import { askText, notify } from '../actions'
 import { Icon } from '../icons'
 import { soDo } from '../so'
+import { headOf } from '../dohoa'
 import { api, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
@@ -29,6 +30,9 @@ const T = {
     draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
     print: 'In', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
     project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
+    writeSurvey: 'Ghi vị trí vào hồ sơ tọa độ (người thứ hai duyệt)', writeSurveyNote: 'Vị trí sẽ ghi vào hồ sơ tọa độ ở trạng thái nháp – một quản trị khác duyệt mới có hiệu lực.',
+    enterCoord: 'Nhập tọa độ', remove: 'Gỡ', done: 'Xong (Esc)', removedCode: (c: string) => `Đã gỡ ${c} khỏi bản vẽ (cảm biến giữ nguyên).`, badCoord: 'Tọa độ không hợp lệ.',
+    confirmDelCode: (c: string) => `Gõ lại mã «${c}» để xóa bản vẽ. Bản vẽ vào Thùng rác 30 ngày (khôi phục được cùng vị trí cảm biến).`, deleted: (c: string) => `Đã xóa ${c} – vào Thùng rác.`,
     // DH-2 (bộ bản vẽ 7.1–7.6): cây · thẻ · trạng thái · thuộc tính
     setTitle: 'Bộ bản vẽ', search: 'Tìm bản vẽ, lý trình, mã cảm biến', alarmOnly: 'Chỉ bản vẽ có cảnh báo', gTMB: 'Tổng mặt bằng', gMCD: 'Mặt cắt dọc', gMCN: 'Mặt cắt ngang · theo tuyến',
     prev: 'Bản vẽ trước (PgUp)', next: 'Bản vẽ sau (PgDn)', snap: 'Bắt điểm', props: 'Thuộc tính', group: 'Nhóm', code: 'Mã', block: 'Khối', crsL: 'Hệ tọa độ', alarming: 'Đang có cảnh báo',
@@ -48,6 +52,9 @@ const T = {
     draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
     print: 'Print', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
     project: 'Project', removed: 'Removed from the drawing.',
+    writeSurvey: 'Write position to the survey record (second-person approval)', writeSurveyNote: 'The position is written to the survey record as a draft – another admin must approve it.',
+    enterCoord: 'Enter coordinates', remove: 'Remove', done: 'Done (Esc)', removedCode: (c: string) => `${c} removed from the drawing (sensor kept).`, badCoord: 'Invalid coordinates.',
+    confirmDelCode: (c: string) => `Type «${c}» to delete the drawing. It goes to the Trash for 30 days (restorable with sensor positions).`, deleted: (c: string) => `${c} deleted – moved to Trash.`,
     setTitle: 'Drawing set', search: 'Search drawing, chainage, sensor code', alarmOnly: 'Drawings with alarms only', gTMB: 'Site plan', gMCD: 'Longitudinal sections', gMCN: 'Cross sections · by line',
     prev: 'Previous drawing (PgUp)', next: 'Next drawing (PgDn)', snap: 'Snap', props: 'Properties', group: 'Group', code: 'Code', block: 'Block', crsL: 'Coordinate system', alarming: 'In alarm',
     noAlarm: 'No sensor exceeds a threshold.', clickSection: 'Click the section line to open the section', treeFoot: (n: number, s: number) => `${n} drawings · ${s} sensors placed · PgUp / PgDn: previous / next drawing`,
@@ -83,13 +90,6 @@ function pixelOf(g: Georef, x: number, y: number): [number, number] {
   return [zr, -zi]
 }
 /** Mực nước từ giá trị hiện thời của áp kế: đơn vị m → cao độ mực nước; kPa / kg/cm² / bar / MPa → cao độ đặt áp kế + cột nước. */
-function headOf(v: Live | undefined, y: number): number | null {
-  if (!v || v.value == null) return null
-  const u = (v.unit ?? '').toLowerCase()
-  if (u === 'm') return v.value
-  const kpa = u === 'kpa' ? v.value : u === 'kg/cm²' || u === 'kg/cm2' ? v.value * 98.0665 : u === 'bar' ? v.value * 100 : u === 'mpa' ? v.value * 1000 : null
-  return kpa == null ? null : y + kpa / 9.80665
-}
 
 export function DrawingView({ me, go }: { me: Me; go: (route: string) => void }) {
   const lang = useContext(LangContext)
@@ -105,6 +105,9 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   const [cursor, setCursor] = useState<[number, number] | null>(null)
   const [secLines, setSecLines] = useState<{ drawingId: string; code: string; chainage: string; a: number[]; b: number[]; center: number[] }[]>([])
   const keepView = useRef(false)
+  const [writeSurvey, setWriteSurvey] = useState(false) // DH-3 (7.4 – 33): ghi vị trí vào hồ sơ tọa độ cho CẢ phiên đặt
+  const [picked, setPicked] = useState<SPoint | null>(null)
+  const [coordDlg, setCoordDlg] = useState<{ x: string; y: string } | null>(null)
   const open = (id: string) => { setTabs(t => t.includes(id) ? t : [...t, id]); setSel(id) }
   const groupOf = (x: Sheet) => x.group ?? (x.kind === 'SECTION' ? 'MCN' : 'TMB')
   const [vec, setVec] = useState<Vec | null>(null)
@@ -203,13 +206,24 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
   useEffect(() => { if (!anyAlarm) return; const h = window.setInterval(redraw, 600); return () => window.clearInterval(h) }, [anyAlarm])
 
   const isSection = sheet?.kind === 'SECTION'
+  // DH-3 (bộ bản vẽ trang 23): mực nước trên mặt cắt nối MNTL → các áp kế → MNHL; cao độ đầu đo lấy từ HỒ SƠ VỊ TRÍ (y trên bản vẽ chỉ khi chưa có)
+  const [roles, setRoles] = useState<{ measurementId: string; role: string }[]>([])
+  useEffect(() => { if (!project) return; j<{ measurementId: string; role: string }[]>(`/api/v1/projects/${project}/series-roles`).then(setRoles, () => setRoles([])) }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
   const waterLine = useMemo(() => {
-    if (!isSection) return [] as [number, number][]
-    return pts.filter(p => p.pointType === 'VW_PIEZOMETER' || /PZ|piezo/i.test(p.code)).map(p => {
-      const h = p.measurementIds.map(m => headOf(live.get(m), p.y)).find(v => v != null)
+    if (!isSection || !sheet) return [] as [number, number][]
+    const piezo = pts.filter(p => p.pointType === 'VW_PIEZOMETER' || /PZ|piezo/i.test(p.code)).map(p => {
+      const h = p.measurementIds.map(m => headOf(live.get(m), p.elevation ?? p.y)).find(v => v != null)
       return h == null ? null : [p.x, h] as [number, number]
     }).filter((x): x is [number, number] => !!x).sort((a, b) => a[0] - b[0])
-  }, [isSection, pts, live])
+    const level = (role: string) => roles.filter(r => r.role === role).map(r => live.get(r.measurementId)?.value).find((v): v is number => v != null)
+    const up = level('RESERVOIR_UP'), down = level('RESERVOIR_DOWN')
+    const downstreamRight = sheet.viewDir !== 'UPSTREAM' // nhìn về hạ lưu: thượng lưu bên trái
+    const [x0, x1] = [sheet.bbox[0], sheet.bbox[2]]
+    const start = up == null ? [] : [[downstreamRight ? x0 : x1, up] as [number, number]]
+    const end = down == null ? [] : [[downstreamRight ? x1 : x0, down] as [number, number]]
+    const line = [...start, ...piezo, ...end]
+    return downstreamRight ? line : line.reverse()
+  }, [isSection, sheet, pts, live, roles])
 
   /** Vẽ toàn bộ lên một ngữ cảnh 2D theo khung nhìn (dùng chung màn hình + bản in). */
   const paint = useCallback((g: CanvasRenderingContext2D, w: number, h: number, v: { cx: number; cy: number; s: number }, o: { fg: string; bg: string; dpr: number; print?: boolean }) => {
@@ -314,18 +328,27 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     try {
       await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
       await loadSensors()
-      if (sheet.kind === 'PLAN' && sheet.crsId && await askConfirm(L.toSurvey(p.code))) {
+      if (sheet.kind === 'PLAN' && sheet.crsId && writeSurvey) {
         const now = new Date().toISOString()
         const gv = await j<{ geometryId: string }>(`/api/v1/projects/${project}/geometries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           objectKind: 'POINT', objectId: p.pointId, kind: 'DESIGN', sourceCrs: sheet.crsId, east: x, north: y, elevation: p.elevation ?? null, elevationType: null, verticalDatum: null,
           accuracyM: null, method: 'DESIGN_DRAWING', sourceDoc: `Bản vẽ ${sheet.name}`, sourceDate: now, effectiveFrom: now, note: 'Đặt bằng kéo thả trên màn hình Đồ họa' }) })
-        try { await j(`/api/v1/geometries/${gv.geometryId}/approve`, { method: 'POST' }); setInfo(L.surveyOk) } catch { setInfo(L.surveyPending) }
+        // DH-3: bản ghi tọa độ ở trạng thái NHÁP – người thứ hai duyệt ở Bản đồ › hồ sơ tọa độ (trước đây tự duyệt, sai quy tắc hai người)
+        void gv; setInfo(L.surveyPending)
       }
     } catch (e) { setErr((e as Error).message) }
   }
   const removePlacement = async (p: SPoint) => {
     if (!project || !sel) return
-    try { await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'DELETE' }); await loadSensors(); setInfo(L.removed) } catch (e) { setErr((e as Error).message) }
+    const old = { x: p.x, y: p.y }
+    try {
+      await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'DELETE' }); await loadSensors(); setPicked(null)
+      // DH-3 (7.4 – 36): gỡ khỏi bản vẽ (không xóa cảm biến) – hoàn tác trong ~10 giây
+      notify(L.removedCode(p.code), async () => {
+        await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(old) })
+        await loadSensors()
+      })
+    } catch (e) { setErr((e as Error).message) }
   }
 
   // ---- chuột
@@ -377,6 +400,7 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       }
       return
     }
+    if (hover && mode === 'place' && admin) { setPicked(hover); return }
     if (hover && project) { openDataPage(project, { point: hover.pointId, measurement: hover.measurementIds[0] ?? null }); return }
     // DH-2: bấm đường cắt trên Tổng mặt bằng → mở mặt cắt đó (như siêu liên kết trong AutoCAD)
     const sx0 = e.clientX - r.left, sy0 = e.clientY - r.top
@@ -453,9 +477,17 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       setMeta(null); await loadSheets(); await loadSensors()
     } catch (e) { setErr((e as Error).message) }
   }
+  // DH-3 (7.4 – 39): xóa vào Thùng rác 30 ngày – gõ đúng mã bản vẽ để xác nhận; báo kèm Hoàn tác (khôi phục)
   const del = async () => {
-    if (!project || !sel || !await askConfirm(L.confirmDel, { okLabel: L.del, danger: true })) return
-    try { await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE' }); await loadSheets() } catch (e) { setErr((e as Error).message) }
+    if (!project || !sel || !sheet) return
+    const code = sheet.code ?? sheet.name
+    const typed = await askText(L.confirmDelCode(code), { okLabel: L.del, danger: true, mustEqual: code })
+    if (typed?.trim() !== code) return
+    try {
+      const r = await j<{ trashId: string }>(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE' })
+      await loadSheets()
+      notify(L.deleted(code), async () => { await j(`/api/v1/trash/${r.trashId}/restore`, { method: 'POST' }); await loadSheets() })
+    } catch (e) { setErr((e as Error).message) }
   }
 
   // ---- in theo tỷ lệ
@@ -553,7 +585,13 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
         onWheel={onWheel} onContextMenu={onContext} onDoubleClick={() => mode === 'draw' && finishStroke()} onDragOver={e => mode === 'place' && e.preventDefault()} onDrop={onDrop}
         title={hover ? `${hover.code} – ${hover.name}${mode ? '' : ` · ${L.open}`}` : undefined} />
       <div className="dv-layers">
-        {mode === 'place' && admin && <><b>{L.unplaced} ({unplaced.length})</b>
+        {mode === 'place' && admin && <>
+          <label className="check small"><input type="checkbox" checked={writeSurvey} disabled={!sheet?.crsId || sheet.kind !== 'PLAN'} onChange={e => setWriteSurvey(e.target.checked)} /> {L.writeSurvey}</label>
+          {picked && <div className="dv-picked"><b className="mono">{picked.code}</b>
+            <button type="button" className="small" onClick={() => setCoordDlg({ x: picked.x.toFixed(3), y: picked.y.toFixed(3) })}>{L.enterCoord}</button>
+            {picked.source === 'MANUAL' && <button type="button" className="small danger" onClick={() => void removePlacement(picked)}>{L.remove}</button>}</div>}
+          <button type="button" className="small" onClick={() => { setMode(''); setPicked(null) }}>{L.done}</button>
+          <b>{L.unplaced} ({unplaced.length})</b>
           {unplaced.map(u => <div key={u.pointId} className="dv-chip" draggable onDragStart={e => e.dataTransfer.setData('text/aito-point', u.pointId)} title={u.name}>📍 {u.code}</div>)}
           <hr /></>}
         {isSection && waterLine.length > 0 && <div className="small"><span className="dv-water" /> {L.water}</div>}
@@ -619,6 +657,21 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
         {meta.group !== 'TMB' && <label><span className="field-label">{L.scaleL} H (1:…)</span><input className="num" value={meta.sh} placeholder="1000" onChange={e => setMeta({ ...meta, sh: e.target.value })} /></label>}
         {meta.group !== 'TMB' && <label><span className="field-label">{L.scaleL} V (1:…)</span><input className="num" value={meta.sv} placeholder="500" onChange={e => setMeta({ ...meta, sv: e.target.value })} /></label>}
       </div>
+    </Modal>}
+
+    {coordDlg && picked && <Modal title={`${L.enterCoord} · ${picked.code}`} onClose={() => setCoordDlg(null)} footer={<div className="actions">
+      <button type="button" onClick={() => setCoordDlg(null)}>✕</button>
+      <button type="button" className="primary" onClick={() => {
+        const chain = /\+/.test(coordDlg.x) ? (() => { const m = coordDlg.x.trim().match(/^(\d+)\s*\+\s*(\d+(?:[.,]\d+)?)$/); return m ? Number(m[1]) * 1000 + Number(m[2].replace(',', '.')) : NaN })() : Number(coordDlg.x.replace(',', '.'))
+        const yv = Number(coordDlg.y.replace(',', '.'))
+        if (!Number.isFinite(chain) || !Number.isFinite(yv)) { setErr(L.badCoord); return }
+        void savePlacement(picked, chain, yv); setCoordDlg(null)
+      }}>{L.save}</button></div>}>
+      <div className="form-grid">
+        <label><span className="field-label">{isSection ? `${L.chainage} (0+072)` : 'E (X)'}</span><input className="num" value={coordDlg.x} onChange={e => setCoordDlg({ ...coordDlg, x: e.target.value })} /></label>
+        <label><span className="field-label">{isSection ? L.elevation : 'N (Y)'}</span><input className="num" value={coordDlg.y} onChange={e => setCoordDlg({ ...coordDlg, y: e.target.value })} /></label>
+      </div>
+      {writeSurvey && !isSection && <p className="muted small">{L.writeSurveyNote}</p>}
     </Modal>}
 
     {printDlg && <Modal title={L.print} onClose={() => setPrintDlg(null)} footer={<div className="actions"><button type="button" className="primary" onClick={doPrint}>🖨 {L.doPrint}</button></div>}>

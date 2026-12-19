@@ -296,7 +296,7 @@ public static class DrawingEndpoints
             if (d is null) return ApiProblem.NotFound(http);
             var at = clock.GetUtcNow();
             var points = await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).OrderBy(p => p.Code)
-                .Select(p => new { p.PointId, p.Code, p.Name, p.PointType }).ToListAsync(ct);
+                .Select(p => new { p.PointId, p.Code, p.Name, p.PointType, p.QuantityTerm }).ToListAsync(ct);
             var placed = await db.DrawingPlacements.AsNoTracking().Where(x => x.DrawingId == drawingId).ToDictionaryAsync(x => x.PointId, ct);
             var geo = (await db.GeometryVersions.AsNoTracking().Where(x => x.ProjectId == projectId && x.ObjectKind == "POINT" && x.SupersededAt == null
                     && x.Status == ApprovalStatuses.Approved && x.EffectiveFrom <= at && (x.EffectiveTo == null || x.EffectiveTo > at)).ToListAsync(ct))

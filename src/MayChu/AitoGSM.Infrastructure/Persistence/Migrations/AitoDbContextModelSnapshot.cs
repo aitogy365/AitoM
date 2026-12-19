@@ -6152,6 +6152,69 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SetupChange", b =>
+                {
+                    b.Property<Guid>("ChangeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("PlanJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("plan_json");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("ChangeId")
+                        .HasName("pk_setup_change");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_setup_change_pending")
+                        .HasFilter("status = 'PENDING'");
+
+                    b.HasIndex("ProjectId", "CreatedAt")
+                        .HasDatabaseName("ix_setup_change_project_id_created_at");
+
+                    b.ToTable("setup_change", "core");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SignalSource", b =>
                 {
                     b.Property<Guid>("SignalSourceId")
@@ -8556,6 +8619,16 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_series_role_project_project_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SetupChange", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_setup_change_project_project_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.SignalSource", b =>

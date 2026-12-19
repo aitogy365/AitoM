@@ -322,6 +322,9 @@ export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: 
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
   avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
 
+/** GD-4 (5.2): bản thiết lập chờ duyệt. status: PENDING | APPROVED | REJECTED */
+export interface SetupChange { changeId: string; summary: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
+  decidedBy: string | null; decidedByName: string | null; decidedAt: string | null; rejectReason: string | null; canApprove: boolean }
 /** GD-4 (3.3): bản nháp báo cáo chờ phê duyệt. status: PENDING | APPROVED | REJECTED */
 export interface ReportDraft { draftId: string; title: string; periodLabel: string; format: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
   approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean }
@@ -372,6 +375,12 @@ export const api = {
   measureNow: (gatewayId: string) => call<{ started: boolean }>('POST', `/api/v1/connect/gateways/${gatewayId}/measure-now`),
   connectDevices: () => call<{ serverTimeUtc: string; devices: ConnectDevice[] }>('GET', '/api/v1/connect/devices'),
   projectPlan: (b: PlanBody) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', '/api/v1/project-plan', b),
+  // GD-4 (5.2) «Lưu và gửi duyệt» thiết lập – Chờ duyệt, chưa áp
+  submitPlan: (b: PlanBody) => call<{ changeId: string }>('POST', '/api/v1/project-plan/submit', b),
+  setupChanges: (p: string) => call<SetupChange[]>('GET', `/api/v1/projects/${p}/setup/changes`),
+  approveSetupChange: (id: string) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', `/api/v1/setup-changes/${id}/approve`),
+  rejectSetupChange: (id: string, reason: string) => call<void>('POST', `/api/v1/setup-changes/${id}/reject`, { reason }),
+  withdrawSetupChange: (id: string) => call<void>('DELETE', `/api/v1/setup-changes/${id}`),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
   transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),

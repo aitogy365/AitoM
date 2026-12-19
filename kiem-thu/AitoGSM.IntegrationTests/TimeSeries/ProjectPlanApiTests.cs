@@ -447,4 +447,42 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         var lib = await Ok(await a.GetAsync("/api/v1/setup/library"));
         Assert.Equal(28, lib.GetProperty("quantityTerms").GetArrayLength());   // danh mục tn.docx 04/12/2026 (28 cặp)
     }
+
+    // GD-4 (hồ sơ giao diện v3 – 5.2): «Lưu và gửi duyệt» – thay đổi nằm ở Chờ duyệt, CHƯA áp; quản trị khác duyệt mới áp; trả lại bắt buộc lý do
+    [ClickHouseFact]
+    public async Task ThietLap_GuiDuyet_ChuaAp_NguoiKhacDuyetMoiAp()
+    {
+        var a = await Admin();
+        var a2 = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = true });
+        Assert.Equal(HttpStatusCode.NoContent, (await a2.SendAsync(W(HttpMethod.Post, "/api/v1/auth/login", new LoginRequest(fx.Seed.Admin2.Email, SeedData.Password)))).StatusCode);
+        var project = new PlanProject(null, null, "Khách hàng thử duyệt", "Dự án thử duyệt thiết lập", null, null, null, null, null, null, 3600);
+        var adl = new PlanDatalogger(null, "ACE_ADL200A_R01", $"ADL{Guid.NewGuid():N}"[..12], new PlanConnection("COLLECTOR", null, "COM7", 2, 38400, "NONE", 1, null), [Pz("PZ-01", "1")]);
+        // dự án mới không gửi duyệt được – phải Lưu để tạo
+        await Bad(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan/submit", new ProjectPlan(project, null, [], [adl]))));
+        var pid = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", new ProjectPlan(project, null, [], [adl]))))).GetProperty("projectId").GetGuid();
+        var l = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        var did = l.GetProperty("dataloggerId").GetGuid();
+        var pointId = l.GetProperty("sensors")[0].GetProperty("pointId").GetGuid();
+        var withTwo = new ProjectPlan(project with { ProjectId = pid }, null, [], [adl with { DataloggerId = did, Sensors = [adl.Sensors[0] with { PointId = pointId }, Pz("PZ-02", "2")] }]);
+
+        var id = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan/submit", withTwo)))).GetProperty("changeId").GetGuid();
+        Assert.Single(Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("sensors").EnumerateArray()); // chưa áp
+        Assert.Equal(HttpStatusCode.Conflict, (await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan/submit", withTwo))).StatusCode);   // một bản chờ duyệt / dự án
+        Assert.Equal(HttpStatusCode.Conflict, (await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan", withTwo))).StatusCode);          // không lưu thẳng khi đang chờ
+        var list = await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup/changes"));
+        Assert.Equal("PENDING", list[0].GetProperty("status").GetString());
+        Assert.False(list[0].GetProperty("canApprove").GetBoolean());  // người lập không tự duyệt (có 2 quản trị)
+        Assert.Equal(HttpStatusCode.Forbidden, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id}/approve"))).StatusCode);
+
+        await Ok(await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id}/approve")));
+        Assert.Equal(2, Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("sensors").GetArrayLength()); // đã áp
+
+        // trả lại: bắt buộc lý do, thiết lập giữ nguyên
+        var l2 = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
+        var id2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan/submit", withTwo with { Dataloggers = [adl with { DataloggerId = did, Sensors = [adl.Sensors[0] with { PointId = pointId }] }] })))).GetProperty("changeId").GetGuid();
+        await Bad(await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id2}/reject", new SetupReason(""))));
+        Assert.Equal(HttpStatusCode.NoContent, (await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id2}/reject", new SetupReason("Thiếu hệ số PZ-02")))).StatusCode);
+        Assert.Equal(2, Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("sensors").GetArrayLength());
+        _ = l2;
+    }
 }

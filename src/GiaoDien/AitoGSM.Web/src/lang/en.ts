@@ -1951,6 +1951,16 @@ export const EN = {
   'Đã duyệt': 'Approved',
   'Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.': 'Submitted for approval – data frozen at the preview time.',
   'Đã phê duyệt báo cáo.': 'Report approved.',
+  'Gửi: {a}': 'Submitted: {a}',
+  'Hủy gửi': 'Withdraw',
+  'Lưu và gửi duyệt': 'Save and submit for approval',
+  'Người duyệt phải khác người lập. Trong lúc chờ duyệt không lưu thẳng được thay đổi khác.': 'The approver must be different from the author. While approval is pending, other changes cannot be saved directly.',
+  'Quyết định: {a}': 'Decided: {a}',
+  'Thay đổi chỉ có hiệu lực khi một quản trị khác duyệt': 'Changes take effect only after another administrator approves',
+  'Thiết lập chờ duyệt': 'Setup awaiting approval',
+  'Đã duyệt – thiết lập đã áp vào dự án.': 'Approved – the setup has been applied to the project.',
+  'Đã gửi duyệt – thiết lập ở trạng thái «Chờ duyệt», chưa áp vào dự án.': 'Submitted – the setup is «Awaiting approval» and not yet applied.',
+  'Đã hủy bản chờ duyệt.': 'Pending submission withdrawn.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

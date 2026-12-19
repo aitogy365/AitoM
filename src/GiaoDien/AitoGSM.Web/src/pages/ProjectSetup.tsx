@@ -6,7 +6,8 @@ import { api, type ConnCheck, type ConnSensor, type TransferLogRow, type Transfe
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
-import { askConfirm, notify, trashWithUndo } from '../actions'
+import { Icon } from '../icons'
+import { askConfirm, askText, notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
 import { soDo } from '../so'
@@ -258,7 +259,8 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const intervals = INTERVALS.filter(s => !hasAce || s >= 300)
   const transferOn = tr.protocol !== ''
 
-  const save = async (stay = false) => {
+  const [pendingTick, setPendingTick] = useState(0)
+  const save = async (stay = false, submit = false) => {
     setBusy(true); setError(null)
     try {
       const body: PlanBody = {
@@ -282,6 +284,9 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
               stopBits: num(l.conn.stopBits), machineId: l.conn.machineId || null },
           sensors: l.sensors.map(s => sensorBody(lib!, s)),
         })),
+      }
+      if (submit) { // GD-4 (5.2): «Lưu và gửi duyệt» – chưa áp vào dự án
+        await api.submitPlan(body); notify(tx('Đã gửi duyệt – thiết lập ở trạng thái «Chờ duyệt», chưa áp vào dự án.')); setPendingTick(t => t + 1); return
       }
       const r = await api.projectPlan(body)
       notify(tx('Đã lưu dự án {a}.', { a: p.name.trim() }))
@@ -307,14 +312,49 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
     {step === 2 && <StepTransport {...props} />}
     {step === 3 && <StepSensors {...props} />}
     {step === 4 && <StepReview {...props} customers={customers} />}
+    {projectId && <PendingSetup key={pendingTick} projectId={projectId} onApplied={async () => { await load(); setConnTick(t => t + 1) }} />}
     <ErrorBox error={error} />
     <div className="wizard-foot">
       {step > 0 ? <NavButton kind="back" onClick={() => setStep(step - 1)}>{tx('Quay lại')}</NavButton> : <span className="btn-nav-gap" />}
       <span className="grow wizard-count">{tx('Bước')} {step + 1}/{STEPS.length}</span>
       {(step === STEPS.length - 1 || projectId) && <button type="button" className={step === STEPS.length - 1 ? 'primary' : ''} disabled={busy} onClick={() => void save()}>{busy ? tx('Đang lưu…') : tx('Lưu')}</button>}
+      {projectId && <button type="button" disabled={busy} title={tx('Thay đổi chỉ có hiệu lực khi một quản trị khác duyệt')} onClick={() => void save(false, true)}><Icon name="Send" />{tx('Lưu và gửi duyệt')}</button>}
       {step < STEPS.length - 1 && <NavButton kind="next" onClick={() => setStep(step + 1)}>{tx('Tiếp')}</NavButton>}
     </div>
   </section>
+}
+
+const SETUP_STATUS: Record<string, [string, MsgRef]> = { PENDING: ['warn', msg('Chờ duyệt')], APPROVED: ['ok', msg('Đã duyệt')], REJECTED: ['err', msg('Bị trả lại')] }
+
+/** GD-4 (hồ sơ giao diện v3 – 5.2): bản thiết lập «Chờ duyệt» – quản trị khác người lập Duyệt (áp đúng bản đã gửi) / Trả lại (bắt buộc lý do); người gửi Hủy được. */
+function PendingSetup({ projectId, onApplied }: { projectId: string; onApplied: () => Promise<void> }) {
+  const [rows, setRows] = useState<import('../api').SetupChange[]>([])
+  const [error, setError] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => { try { setRows(await api.setupChanges(projectId)) } catch (e) { setError(e) } }, [projectId])
+  useEffect(() => { void load() }, [load])
+  const act = async (f: () => Promise<unknown>, ok: string, applied = false) => {
+    setBusy(true); setError(null)
+    try { await f(); notify(ok); await load(); if (applied) await onApplied() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  const recent = rows.filter((r, i) => r.status === 'PENDING' || i < 3)
+  if (recent.length === 0) return error ? <ErrorBox error={error} /> : null
+  const fmt = (s: string | null) => s ? new Date(s).toLocaleString() : ''
+  return <div className={'alert ' + (rows.some(r => r.status === 'PENDING') ? 'warn' : '')}>
+    <b>{tx('Thiết lập chờ duyệt')}</b>
+    <table className="grid small"><tbody>{recent.map(r => { const st = SETUP_STATUS[r.status] ?? ['', msg('Chờ duyệt')]
+      return <tr key={r.changeId}>
+        <td><span className={'tag ' + st[0]}>{tx(st[1])}</span></td><td>{r.summary}</td>
+        <td>{tx('Gửi: {a}', { a: `${r.createdByName ?? '—'} · ${fmt(r.createdAt)}` })}{r.decidedByName && <div className="muted small">{tx('Quyết định: {a}', { a: `${r.decidedByName} · ${fmt(r.decidedAt)}` })}</div>}
+          {r.rejectReason && <div className="muted small">{tx('Lý do: {a}', { a: r.rejectReason })}</div>}</td>
+        <td className="nowrap">{r.status === 'PENDING' && <>
+          {r.canApprove && <button className="small primary" disabled={busy} onClick={() => void act(() => api.approveSetupChange(r.changeId), tx('Đã duyệt – thiết lập đã áp vào dự án.'), true)}>{tx('Duyệt')}</button>}
+          <button className="small" disabled={busy} onClick={async () => { const why = await askText(tx('Lý do trả lại'), { okLabel: tx('Trả lại') }); if (why?.trim()) await act(() => api.rejectSetupChange(r.changeId, why.trim()), tx('Đã trả lại bản nháp.')) }}>{tx('Trả lại')}</button>
+          {!r.canApprove && <button className="small" disabled={busy} onClick={() => void act(() => api.withdrawSetupChange(r.changeId), tx('Đã hủy bản chờ duyệt.'))}>{tx('Hủy gửi')}</button>}</>}</td>
+      </tr> })}</tbody></table>
+    {rows.some(r => r.status === 'PENDING' && !r.canApprove) && <p className="muted small">{tx('Người duyệt phải khác người lập. Trong lúc chờ duyệt không lưu thẳng được thay đổi khác.')}</p>}
+    <ErrorBox error={error} />
+  </div>
 }
 
 /** Trợ lý của trình thiết lập: việc còn thiếu ở bước đang đứng, tính từ dữ liệu đang nhập (chủ dự án 29/11/2026). */

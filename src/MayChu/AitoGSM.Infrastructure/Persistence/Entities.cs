@@ -259,3 +259,19 @@ public sealed class ReportDraft
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? RejectReason { get; set; }
 }
+
+/// <summary>GD-4 (hồ sơ giao diện v3 – 5.2): «Lưu và gửi duyệt» thiết lập dự án (datalogger, kênh, cảm biến, hệ số). Bản thiết lập nằm ở «Chờ duyệt»,
+/// CHƯA áp vào dự án cho tới khi quản trị khác người lập duyệt. Trạng thái PENDING → APPROVED | REJECTED (có lý do).</summary>
+public sealed class SetupChange
+{
+    public Guid ChangeId { get; set; }
+    public Guid ProjectId { get; set; }
+    public required string PlanJson { get; set; }
+    public required string Summary { get; set; }
+    public required string Status { get; set; }
+    public Guid CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public string? RejectReason { get; set; }
+}

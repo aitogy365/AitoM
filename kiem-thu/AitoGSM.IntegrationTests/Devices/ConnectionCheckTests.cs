@@ -121,6 +121,36 @@ public sealed class ConnectionCheckTests
         Assert.DoesNotContain("Node-RED", r.Summary + l.Reason);
     }
 
+    // N2 (R04): M100 vừa kết nối MQTT là gateway «Trực tuyến» ngay, chưa cần số đo; gateway và logger hiển thị tách riêng.
+    [Fact]
+    public void UsrM100_DaNoiMqtt_ChuaCoSo_GatewayTrucTuyenNgay()
+    {
+        var r = ConnectionCheckEndpoints.Build(Now, [Logger("1000", GwConn, Sensor("PZ1", null, null))], [], _ => (null!, default),
+            (_, _) => ("USR-M100 1", "USR-M100", null), (_, _) => Now.AddMinutes(-1));
+        var d = r.Dataloggers[0];
+        Assert.Equal("ONLINE", d.Link.State);
+        Assert.Equal("USR-M100 1 trực tuyến (đã kết nối MQTT lúc " + Now.AddMinutes(-1).ToString("yyyy-MM-dd HH:mm") + " UTC) – datalogger chưa trả lời lần nào.", d.Link.Reason);
+        Assert.Equal("WAITING", d.State); // logger chưa trả lời: chờ lượt đọc, không phải lỗi gateway
+    }
+
+    [Fact]
+    public void UsrM100_DaNoiMqtt_LoggerImLang_TachRieng()
+    {
+        var r = ConnectionCheckEndpoints.Build(Now, [Logger("1000", GwConn, Sensor("PZ1", null, null))], [], _ => (null!, default),
+            (_, _) => ("USR-M100 1", "USR-M100", Now.AddHours(-2)), (_, _) => Now.AddMinutes(-30));
+        var l = r.Dataloggers[0].Link;
+        Assert.Equal("ONLINE", l.State);
+        Assert.Equal("USR-M100 1 trực tuyến (đã kết nối MQTT lúc " + Now.AddMinutes(-30).ToString("yyyy-MM-dd HH:mm") + " UTC) – datalogger không trả lời từ 2 giờ trước.", l.Reason);
+    }
+
+    [Fact]
+    public void UsrM100_MqttDaNgat_VanTheoCuCu()
+    {
+        var r = ConnectionCheckEndpoints.Build(Now, [Logger("1000", GwConn, Sensor("PZ1", null, null))], [], _ => (null!, default),
+            (_, _) => ("USR-M100 1", "USR-M100", Now.AddHours(-2)), (_, _) => null);
+        Assert.Equal("OFFLINE", r.Dataloggers[0].Link.State);
+    }
+
     [Fact]
     public void UsrM300_GiuNguyenCauNodeRed()
     {

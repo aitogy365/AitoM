@@ -23,10 +23,13 @@ public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string>
 /// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
 /// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
 /// </summary>
-public sealed class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log)
+public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log, MqttSecret secret)
 {
     public const string Adapter = "WECON_HAG_R03";
     public const string Via = "WECON";
+    /// <summary>N4 (R04): tiền tố khóa chẩn đoán của gateway (trước 19/12/2026 là "wecon." – tên sót từ phương án WECON đã bỏ, dễ nhầm khi chẩn đoán USR-M100).</summary>
+    public const string HealthPrefix = "gateway.";
+    private const string LegacyHealthPrefix = "wecon.";
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }; // schema lô chuẩn: không gửi trường null
 
     /// <summary>Cấu hình mặc định (website sửa được): chu kỳ đo/gửi, 4 đường truyền theo ưu tiên, thử lại, chống dao động khi quay về đường chính.</summary>
@@ -104,7 +107,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
         if (g.Model == UsrM100.Model) return await M100SettingsAsync(g, project, ct);
         var cfgNode = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
-        var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>();
+        var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>() is { } storedPw ? secret.Unprotect(storedPw) : null; // C2
         cfgNode.Remove(MqttPasswordKey);
         var devices = new JsonArray();
         foreach (var d in await LoggersAsync(g, ct))
@@ -213,6 +216,28 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>AR2: mốc chu kỳ định kỳ gần nhất đã bắt đầu hỏi (khóa health "gateway.cycle") – để tính MISSED_POLL sau khi tiến trình thu nhận dừng.</summary>
+    public async Task<DateTime?> LastCycleMarkAsync(Guid gatewayId, CancellationToken ct)
+    {
+        var sid = await db.Gateways.AsNoTracking().Where(x => x.GatewayId == gatewayId).Select(x => (Guid?)x.SourceIdentityId).SingleOrDefaultAsync(ct);
+        if (sid is null) return null;
+        var h = await db.CollectorHealth.AsNoTracking().SingleOrDefaultAsync(x => x.SourceIdentityId == sid, ct);
+        return h is not null && h.Snapshot.RootElement.TryGetProperty($"{HealthPrefix}cycle", out var c) && c.TryGetProperty("mark", out var m)
+               && m.ValueKind == JsonValueKind.String
+               && DateTimeOffset.TryParse(m.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+            ? t.UtcDateTime : null;
+    }
+
+    public async Task SetCycleMarkAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    {
+        var g = await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == gatewayId, ct);
+        if (g is null) return;
+        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        var now = clock.GetUtcNow();
+        await MergeHealthAsync(identity, g, new JsonObject { [$"{HealthPrefix}cycle"] = new JsonObject { ["mark"] = DateTime.SpecifyKind(markUtc, DateTimeKind.Utc).ToString("O") } }, now, now, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<List<Datalogger>> LoggersAsync(Persistence.Gateway g, CancellationToken ct)
     {
         var all = await db.Dataloggers.AsNoTracking().Where(d => d.Transport == Via && d.ConnectionConfig != null).ToListAsync(ct);
@@ -269,7 +294,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
                 await AceDeviceAsync(g, env, dev, d, readings, health, now, ct);
                 continue;
             }
-            health[$"wecon.{d.SerialNumber}.comm"] = dev.CommStatus == "GOOD"
+            health[$"{HealthPrefix}{d.SerialNumber}.comm"] = dev.CommStatus == "GOOD"
                 ? new JsonObject { ["at"] = env.Timestamp.ToString("O"), ["transport"] = $"{env.NetworkType}+{env.TransportProtocol}" }
                 : new JsonObject { ["code"] = dev.ErrorCode ?? "COMM_ERROR", ["error"] = dev.ErrorCode ?? "Gateway báo lỗi đọc Z-8AI", ["at"] = env.Timestamp.ToString("O") };
             var states = new JsonArray();
@@ -297,9 +322,9 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
                     new RawValue(RawValue.KindNumber, value), conv.Unit, SourceTimestampQualities.SourceClock, env.Sequence, ch.ChannelId, d.DataloggerId,
                     MappingRevision: map.Revision, QualitySource: notes.Count == 0 ? null : string.Join(";", notes)));
             }
-            health[$"wecon.{d.SerialNumber}.channels"] = states;
+            health[$"{HealthPrefix}{d.SerialNumber}.channels"] = states;
         }
-        health["wecon.gateway"] = new JsonObject
+        health[$"{HealthPrefix}info"] = new JsonObject
         {
             ["code"] = g.Code, ["network"] = env.NetworkType, ["transport"] = env.TransportProtocol, ["bootId"] = env.BootId, ["sequence"] = env.Sequence,
             ["messageAt"] = env.Timestamp.ToString("O"),
@@ -342,7 +367,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
             "GATEWAY_OFFLINE" => "Chờ gateway: USR-M100 mất kết nối – chưa hỏi được ADL-200A",
             "WAITING_GATEWAY" => "Chờ gateway: USR-M100 chưa kết nối MQTT lần nào – chưa hỏi được ADL-200A", _ => $"ADL-200A: {error}" }; }
         if (parsed.Unknown.Count > 0) { comm["unknownLines"] = parsed.Unknown.Count; Diag(g, "ACE_UNKNOWN_LINES", d.SerialNumber, new { lines = parsed.Unknown.Take(5) }); }
-        health[$"wecon.{d.SerialNumber}.comm"] = comm;
+        health[$"{HealthPrefix}{d.SerialNumber}.comm"] = comm;
         if (error is not null)
         {
             // N1: gateway chưa nối / mất nối KHÔNG phải lỗi datalogger → không ghi ACE_DEVICE_ERROR
@@ -373,7 +398,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
                 new RawValue(RawValue.KindNumber, v.Value), v.Unit, SourceTimestampQualities.SourceClock, env.Sequence, ch.ChannelId, d.DataloggerId,
                 MappingRevision: map.Revision));
         }
-        health[$"wecon.{d.SerialNumber}.channels"] = states;
+        health[$"{HealthPrefix}{d.SerialNumber}.channels"] = states;
     }
 
     private async Task<GatewayResult> ReusedAsync(Persistence.Gateway g, string messageId, CancellationToken ct)
@@ -396,7 +421,7 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         g.LastSeenAt = now;
         if (payload.TryGetProperty("networkType", out var n) && n.ValueKind == JsonValueKind.String) g.LastNetwork = n.GetString();
         g.LastTransport = transport;
-        await MergeHealthAsync(identity, g, new JsonObject { ["wecon.gateway.heartbeat"] = node }, at, now, ct);
+        await MergeHealthAsync(identity, g, new JsonObject { [$"{HealthPrefix}heartbeat"] = node }, at, now, ct);
         await db.SaveChangesAsync(ct);
         return g.ConfigVersion;
     }
@@ -466,10 +491,52 @@ public sealed class GatewayService(AitoDbContext db, IngestionService ingestion,
         return true;
     }
 
+    /// <summary>
+    /// N2 (R04): sự kiện kết nối / ngắt kết nối từ nhật ký Mosquitto. Kết nối: tìm gateway theo tài khoản gw-{GatewayId:N}; ngắt: Mosquitto chỉ ghi mã client
+    /// → tìm gateway có Code = mã client (USR-M100 đặt Client ID = mã gateway). Không đổi LastSeenAt (đó là «datalogger trả lời»).
+    /// Sự kiện cũ hơn mốc đã ghi bị bỏ qua (thứ tự giao tin không bảo đảm khi cầu nối kết nối lại). Trả false khi không khớp gateway nào.
+    /// </summary>
+    public async Task<bool> NotePresenceAsync(MosquittoLogEvent e, CancellationToken ct)
+    {
+        var at = e.At ?? clock.GetUtcNow();
+        Persistence.Gateway? g;
+        if (e.Kind == MosquittoLog.Connected)
+        {
+            if (e.GatewayId is not { } id) return false;
+            g = await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == id && x.Status == "active", ct);
+        }
+        else
+        {
+            var list = await db.Gateways.Where(x => x.Code == e.ClientId && x.Status == "active").ToListAsync(ct);
+            g = list.Count == 1 ? list[0] : list.Where(x => x.MqttConnectedAt != null).OrderByDescending(x => x.MqttConnectedAt).FirstOrDefault();
+        }
+        if (g is null) return false;
+        if (e.Kind == MosquittoLog.Connected)
+        {
+            if (g.MqttConnectedAt is { } c && c >= at) return true;
+            g.MqttConnectedAt = at;
+        }
+        else
+        {
+            if (g.MqttDisconnectedAt is { } d && d >= at) return true;
+            g.MqttDisconnectedAt = at;
+        }
+        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        await MergeHealthAsync(identity, g, new JsonObject
+        {
+            [$"{HealthPrefix}mqtt"] = new JsonObject { ["state"] = e.Kind == MosquittoLog.Connected ? "ONLINE" : "OFFLINE", ["at"] = at.ToString("O"), ["clientId"] = e.ClientId },
+        }, at, clock.GetUtcNow(), ct);
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Gateway {Gateway}: MQTT {Kind} lúc {At:O}", g.Code, e.Kind, at);
+        return true;
+    }
+
     private async Task MergeHealthAsync(SourceIdentity identity, Persistence.Gateway g, JsonObject add, DateTimeOffset reportedAt, DateTimeOffset now, CancellationToken ct)
     {
         var h = await db.CollectorHealth.SingleOrDefaultAsync(x => x.SourceIdentityId == identity.SourceIdentityId, ct);
         var node = h is null ? new JsonObject() : JsonNode.Parse(h.Snapshot.RootElement.GetRawText())!.AsObject();
+        // N4: bỏ khóa "wecon.*" cũ – nếu để lại, bộ đọc theo đuôi ".{serial}.comm" (PointHealth) có thể đọc nhầm trạng thái cũ
+        foreach (var k in node.Select(x => x.Key).Where(k => k.StartsWith(LegacyHealthPrefix, StringComparison.Ordinal)).ToList()) node.Remove(k);
         foreach (var kv in add.ToList()) { add.Remove(kv.Key); node[kv.Key] = kv.Value; }
         var doc = JsonSerializer.SerializeToDocument(node);
         if (h is null) db.CollectorHealth.Add(new CollectorHealth { SourceIdentityId = identity.SourceIdentityId, ProjectId = g.ProjectId, ReportedAt = reportedAt, ReceivedAt = now, CollectorVersion = g.Model, Snapshot = doc });

@@ -4,6 +4,8 @@ import { tx } from '../lang/tx'
 import { soDo } from '../so'
 
 const LV: Record<string, string> = { RED: 'err', ORANGE: 'warn', YELLOW: 'warn-y' }
+/** C5 (BC 16/12): lớp CSS của dòng cảnh báo theo MỨC – nền/chấm Vàng, Cam, Đỏ khác nhau; mức lạ coi như Đỏ (an toàn). */
+export const alarmRowClass = (level?: string | null) => 'alarm lv-' + (LV[level ?? ''] ?? 'err')
 
 /**
  * Cột phải của Bản đồ = TỔNG QUAN (QĐ chủ dự án 26/11/2026): gọn như thanh menu bên trái, chỉ những gì cần thấy ngay –
@@ -39,11 +41,11 @@ export function OverviewRail({ onProject, onSensor, onData, collapsed, onToggle 
       {s.alarmProjects.length === 0 && <p className="rail-note">{tx('Không có cảnh báo nào.')}</p>}
       {s.alarmProjects.length > 0 && <>
         <h4>{tx('Dự án có cảnh báo')}</h4>
-        <ul className="rail-list">{s.alarmProjects.map(p => <li key={p.projectId} className="alarm">
+        <ul className="rail-list">{s.alarmProjects.map(p => <li key={p.projectId} className={alarmRowClass(p.level)}>
           <button type="button" onClick={() => onProject(p.projectId)} title={tx('{a} – xem vùng 500 m quanh dự án trên bản đồ', { a: p.name })}>
           <span className={'rail-dot ' + (LV[p.level] ?? '')} /><span className="grow">{p.name}</span><span className="rail-n">{p.active}</span></button></li>)}</ul>
         <h4>{tx('Cảm biến cảnh báo')}</h4>
-        <ul className="rail-list">{s.alarmSensors.map(a => <li key={a.measurementId} className="alarm">
+        <ul className="rail-list">{s.alarmSensors.map(a => <li key={a.measurementId} className={alarmRowClass(a.level)}>
           <button type="button" onClick={() => onSensor(a.projectId, a.pointId)} title={tx('{a} · {b} – xem vị trí trên bản đồ', { a: a.projectCode, b: a.levelLabel })}>
           <span className={'rail-dot ' + (LV[a.level] ?? '')} /><span className="grow mono">{a.pointCode ?? a.code} <span className="rail-proj muted small">{a.projectCode}</span></span>
           <span className="rail-v">{soDo(a.value, a.unit)} {a.unit}</span></button>

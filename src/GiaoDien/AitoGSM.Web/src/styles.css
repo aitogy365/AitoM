@@ -540,10 +540,13 @@ input.num { width: 100%; font-variant-numeric: tabular-nums; }
 }
 /* Có cảnh báo → nhấp nháy đỏ (chủ dự án 26/11/2026) */
 @keyframes aito-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-@keyframes aito-blink-bg { 0%, 100% { background: rgba(229,57,53,.22); } 50% { background: transparent; } }
-.map-rail .rail-list li.alarm { display: flex; align-items: center; animation: aito-blink-bg 1.2s ease-in-out infinite; }
+/* C5 (BC 16/12): nền + chấm theo MỨC cảnh báo (trước đây mọi dòng nền đỏ, chấm ép đỏ – dòng Vàng trông như Đỏ) */
+@keyframes aito-blink-bg { 0%, 100% { background: color-mix(in srgb, var(--lv-c, var(--lv-red)) 22%, transparent); } 50% { background: transparent; } }
+.map-rail .rail-list li.alarm { --lv-c: var(--lv-red); display: flex; align-items: center; animation: aito-blink-bg 1.2s ease-in-out infinite; }
+.map-rail .rail-list li.alarm.lv-warn { --lv-c: var(--lv-orange); }
+.map-rail .rail-list li.alarm.lv-warn-y { --lv-c: var(--lv-yellow); }
 .map-rail .rail-list li.alarm > button:first-child { flex: 1; min-width: 0; }
-.map-rail .rail-list li.alarm .rail-dot { background: var(--lv-red) !important; box-shadow: 0 0 6px var(--lv-red); animation: aito-blink 1s steps(2, start) infinite; }
+.map-rail .rail-list li.alarm .rail-dot { background: var(--lv-c); box-shadow: 0 0 6px var(--lv-c); animation: aito-blink 1s steps(2, start) infinite; }
 .map-rail .rail-stats dd.blink { animation: aito-blink 1s steps(2, start) infinite; }
 .map-rail .rail-list li.alarm > button.rail-data { width: auto; flex: none; padding: 6px 12px 6px 4px; border-left: none; font-size: var(--fs-sm); } /* trước 27/11: rộng 100% đè mất mã cảm biến */
 .map-rail .rail-data:hover { color: var(--side-on); }

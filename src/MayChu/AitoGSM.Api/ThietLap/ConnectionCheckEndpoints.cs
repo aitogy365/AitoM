@@ -45,11 +45,13 @@ public static class ConnectionCheckEndpoints
                                   join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
                                   select new { SourceIdentityId = (Guid?)l.SourceIdentityId, m.Hostname, m.LastSeenAt }).ToListAsync(ct);
             // Datalogger không ghi máy cụ thể → mọi máy thu thập của dự án đều đọc (EdgeService) → xét các máy đó, mới nhất trước.
-            var gateways = await db.Gateways.AsNoTracking().Where(x => x.ProjectId == projectId && x.DeletedAt == null).Select(x => new { x.GatewayId, x.SourceIdentityId, x.Name, x.Model, x.LastSeenAt }).ToListAsync(ct);
+            var gateways = await db.Gateways.AsNoTracking().Where(x => x.ProjectId == projectId && x.DeletedAt == null).Select(x => new { x.GatewayId, x.SourceIdentityId, x.Name, x.Model, x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt }).ToListAsync(ct);
             return Results.Ok(Build(now, loggers, health,
                 sid => machines.Where(m => sid is null ? mine.Contains(m.SourceIdentityId) : m.SourceIdentityId == sid).OrderByDescending(m => m.LastSeenAt)
                     .Select(m => (m.Hostname, m.LastSeenAt)).FirstOrDefault(),
-                (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid)).Select(x => ((string?)x.Name, (string?)x.Model, x.LastSeenAt)).FirstOrDefault()));
+                (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid)).Select(x => ((string?)x.Name, (string?)x.Model, x.LastSeenAt)).FirstOrDefault(),
+                (gid, sid) => gateways.Where(x => x.GatewayId == gid || (sid is not null && x.SourceIdentityId == sid))
+                    .Select(x => AitoGSM.Domain.Gateway.GatewayPresence.Online(x.MqttConnectedAt, x.MqttDisconnectedAt) ? x.MqttConnectedAt : null).FirstOrDefault()));
         });
         return app;
     }
@@ -64,7 +66,8 @@ public static class ConnectionCheckEndpoints
             : $"{name} chưa gửi về lần nào – nạp chương trình Node-RED và cấu hình MQTT.";
 
     public static ConnCheck Build(DateTimeOffset now, IReadOnlyList<SensorSetupService.DataloggerView> loggers, List<CollectorHealth> health,
-        Func<Guid?, (string Hostname, DateTimeOffset LastSeenAt)> machineOf, Func<Guid?, Guid?, (string? Name, string? Model, DateTimeOffset? LastSeenAt)> gatewayOf)
+        Func<Guid?, (string Hostname, DateTimeOffset LastSeenAt)> machineOf, Func<Guid?, Guid?, (string? Name, string? Model, DateTimeOffset? LastSeenAt)> gatewayOf,
+        Func<Guid?, Guid?, DateTimeOffset?>? mqttSince = null)
     {
         var list = new List<ConnDatalogger>();
         foreach (var d in loggers)
@@ -89,9 +92,15 @@ public static class ConnectionCheckEndpoints
             else if (via is not null)
             {
                 var gw = gatewayOf(G("gatewayId"), G("sourceIdentityId"));
+                // N2 (R04): môi giới báo gateway đang kết nối MQTT → «trực tuyến» ngay, kèm tình trạng datalogger tách riêng
+                var since = gw.Name is null ? null : mqttSince?.Invoke(G("gatewayId"), G("sourceIdentityId"));
+                var answering = gw.LastSeenAt is { } la && now - la <= TimeSpan.FromSeconds(Math.Max(3 * poll, MachineSilence.TotalSeconds));
                 link = gw.Name is null ? new("GATEWAY", null, "NONE", "Chưa gán bộ truyền tin – chọn ở bước 3. Truyền tin rồi Lưu.", null)
-                    : gw.LastSeenAt is { } ls && now - ls <= TimeSpan.FromSeconds(Math.Max(3 * poll, MachineSilence.TotalSeconds))
-                        ? new("GATEWAY", gw.Name, "ONLINE", $"{gw.Name} đang gửi về", ls, gw.Model)
+                    : answering
+                        ? new("GATEWAY", gw.Name, "ONLINE", $"{gw.Name} đang gửi về", gw.LastSeenAt, gw.Model)
+                    : since is { } sc
+                        ? new("GATEWAY", gw.Name, "ONLINE", $"{gw.Name} trực tuyến (đã kết nối MQTT lúc {sc:yyyy-MM-dd HH:mm} UTC) – datalogger "
+                            + (gw.LastSeenAt is { } l0 ? $"không trả lời từ {Ago(now, l0)}." : "chưa trả lời lần nào."), sc, gw.Model)
                         : new("GATEWAY", gw.Name, gw.LastSeenAt is null ? "NONE" : "OFFLINE", GatewaySilent(gw.Name, gw.Model, now, gw.LastSeenAt), gw.LastSeenAt, gw.Model);
             }
             else link = new("NONE", null, "NONE", "Chưa chọn cách truyền tin – chọn ở bước 3. Truyền tin.", null);

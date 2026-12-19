@@ -3168,6 +3168,14 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("model");
 
+                    b.Property<DateTimeOffset?>("MqttConnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("mqtt_connected_at");
+
+                    b.Property<DateTimeOffset?>("MqttDisconnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("mqtt_disconnected_at");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")

@@ -80,7 +80,7 @@ public sealed class M100Session(Func<string, byte[], CancellationToken, Task> se
 /// GatewayService – cùng chống trùng (messageId theo mốc), ánh xạ kênh, lõi tính, cảnh báo. Mỗi ngày đọc giờ logger (GDD/GTT) và chỉnh khi lệch &gt; 2 s
 /// (SDD/STT + SVE – QĐ 25/11 mở lệnh chỉnh giờ có kiểm soát; ghi sự kiện cũ/mới/phản hồi). Không lấy bù LSD ở đợt này.
 /// </summary>
-public sealed class UsrM100Poller : BackgroundService
+public sealed class UsrM100Poller : BackgroundService, IM100Control
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly IGatewayMqtt _mqtt;
@@ -111,7 +111,19 @@ public sealed class UsrM100Poller : BackgroundService
         (_scopes, _mqtt, _clock, _log) = (scopes, mqtt, clock, log);
         _session = new M100Session((topic, data, ct) => _mqtt.PublishRawAsync(topic, data, ct));
         _mqtt.OnRaw(OnRawAsync);
+        // AR2: lệnh «Đo ngay» / «Dò ADL» từ tiến trình API (chế độ tách) – gateway đang bận thì chỉ ghi nhật ký
+        _mqtt.OnCommand((cmd, id) =>
+        {
+            var ok = cmd == M100Command.Measure ? TryMeasureNow(id) : TryDiscover(id);
+            if (!ok) _log.LogInformation("USR-M100 {Gateway}: đang hỏi – bỏ qua lệnh {Cmd} từ API", id, cmd);
+        });
     }
+
+    public bool Available => true;
+    /// <summary>AR2: khi dừng tiến trình, chờ chu kỳ đang hỏi chạy xong tối đa ngần này rồi mới hủy (lượt đo không bị cắt giữa chừng).</summary>
+    public static readonly TimeSpan ShutdownGrace = TimeSpan.FromSeconds(90);
+    private readonly CancellationTokenSource _hardStop = new();
+    private readonly HashSet<Guid> _missedChecked = [];
 
     /// <summary>Đồng bộ giờ tối đa 1 lần/ngày mỗi logger; đọc giờ hỏng → thử lại sau 1 giờ.</summary>
     public static readonly TimeSpan ClockEvery = TimeSpan.FromHours(24), ClockRetry = TimeSpan.FromHours(1);
@@ -131,7 +143,7 @@ public sealed class UsrM100Poller : BackgroundService
             var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
             if (g is null || g.Model != UsrM100.Model) return;
             await svc.NoteAsync(g, "GATEWAY_OFFLINE", null, new { note = "USR-M100 mất kết nối MQTT (will)", payload = Encoding.ASCII.GetString(body.AsSpan(0, Math.Min(body.Length, 100))) },
-                new JsonObject { ["usr.gateway.will"] = new JsonObject { ["at"] = now.ToString("O"), ["state"] = "OFFLINE" } }, CancellationToken.None);
+                new JsonObject { [$"{GatewayService.HealthPrefix}will"] = new JsonObject { ["at"] = now.ToString("O"), ["state"] = "OFFLINE" } }, CancellationToken.None);
             return;
         }
         _lastData[BaseOf(topic)] = now;
@@ -149,6 +161,7 @@ public sealed class UsrM100Poller : BackgroundService
         var running = new Dictionary<Guid, Task>();
         List<Plan> plans = [];
         var refreshAt = DateTimeOffset.MinValue;
+        var cycleCt = _hardStop.Token; // AR2: chu kỳ đang chạy dùng token riêng – dừng tiến trình không cắt ngang lượt hỏi
         while (!ct.IsCancellationRequested)
         {
             try
@@ -159,7 +172,9 @@ public sealed class UsrM100Poller : BackgroundService
                 {
                     if (!next.TryGetValue(p.GatewayId, out var n) || n.Poll != p.PollSeconds)
                     {
-                        next[p.GatewayId] = (UsrM100.NextMark(now.UtcDateTime, p.PollSeconds, p.Zone), p.PollSeconds);
+                        var first = UsrM100.NextMark(now.UtcDateTime, p.PollSeconds, p.Zone);
+                        next[p.GatewayId] = (first, p.PollSeconds);
+                        if (_missedChecked.Add(p.GatewayId)) await MissedAsync(p.GatewayId, first, p.PollSeconds, ct);
                         continue;
                     }
                     if (now.UtcDateTime < n.Mark) continue;
@@ -173,16 +188,47 @@ public sealed class UsrM100Poller : BackgroundService
                     var mark = n.Mark;
                     running[p.GatewayId] = Task.Run(async () =>
                     {
-                        try { await RunCycleAsync(p.GatewayId, mark, ct); }
-                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+                        try
+                        {
+                            await using (var scope = _scopes.CreateAsyncScope())
+                                await scope.ServiceProvider.GetRequiredService<GatewayService>().SetCycleMarkAsync(p.GatewayId, mark, cycleCt);
+                            await RunCycleAsync(p.GatewayId, mark, cycleCt);
+                        }
+                        catch (OperationCanceledException) when (cycleCt.IsCancellationRequested) { }
                         catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi chu kỳ {Mark:O}", p.GatewayId, mark); }
-                    }, ct);
+                    }, CancellationToken.None);
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { _log.LogWarning(ex, "USR-M100: lỗi lập lịch – thử lại"); refreshAt = DateTimeOffset.MinValue; }
-            try { await Task.Delay(500, ct); } catch (OperationCanceledException) { return; }
+            try { await Task.Delay(500, ct); } catch (OperationCanceledException) { break; }
         }
+        // AR2: tắt máy êm – chờ các chu kỳ đang hỏi xong (tối đa ShutdownGrace) rồi mới hủy
+        var pending = running.Values.Where(x => !x.IsCompleted).ToArray();
+        if (pending.Length > 0)
+        {
+            _log.LogInformation("USR-M100: đang dừng – chờ {Count} chu kỳ đang hỏi chạy xong (tối đa {Seconds} s)", pending.Length, ShutdownGrace.TotalSeconds);
+            try { await Task.WhenAll(pending).WaitAsync(ShutdownGrace); }
+            catch (TimeoutException) { _log.LogWarning("USR-M100: quá {Seconds} s chưa xong – hủy chu kỳ đang chạy", ShutdownGrace.TotalSeconds); }
+        }
+        _hardStop.Cancel();
+    }
+
+    /// <summary>AR2: lần đầu thấy gateway sau khi tiến trình khởi động – so mốc đã hỏi gần nhất với mốc sắp hỏi, ghi MISSED_POLL nếu có mốc bị bỏ lỡ.</summary>
+    private async Task MissedAsync(Guid gatewayId, DateTime firstMark, int poll, CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = _scopes.CreateAsyncScope();
+            var last = await scope.ServiceProvider.GetRequiredService<GatewayService>().LastCycleMarkAsync(gatewayId, ct);
+            if (last is not { } l) return;
+            var m = UsrM100.MissedMarks(l, firstMark, poll);
+            if (m.Count == 0) return;
+            _log.LogWarning("USR-M100 {Gateway}: bỏ lỡ {Count} mốc ({From:O} → {To:O}) do tiến trình thu nhận dừng", gatewayId, m.Count, m.From, m.To);
+            await NoteByIdAsync(gatewayId, "MISSED_POLL", new { count = m.Count, from = m.From, to = m.To, lastMark = l,
+                note = "Tiến trình thu nhận dừng / khởi động lại – không phải lỗi thiết bị" }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogWarning(ex, "USR-M100 {Gateway}: không tính được mốc bỏ lỡ", gatewayId); }
     }
 
     private async Task<List<Plan>> PlansAsync(CancellationToken ct)
@@ -319,7 +365,10 @@ public sealed class UsrM100Poller : BackgroundService
         var silentPort = false;
         // N1 (R04, 16/12/2026): gateway CHƯA TỪNG gửi gì về, hoặc đã báo will "offline" → chỉ thăm dò MỘT lần, không thử lại; im lặng thì là
         // "Chờ gateway" (WAITING_GATEWAY / GATEWAY_OFFLINE), KHÔNG quy thành lỗi datalogger (TIMEOUT) và không sinh ACE_DEVICE_ERROR.
-        var gatewayUnproven = Offline(topicBase) || (g.LastSeenAt is null && !_lastData.ContainsKey(topicBase));
+        // N2 (19/12/2026): môi giới báo M100 đang kết nối (mới hơn will) → gateway đã chứng minh trực tuyến; cổng im lặng là lỗi datalogger (TIMEOUT).
+        var brokerOnline = GatewayPresence.Online(g.MqttConnectedAt, g.MqttDisconnectedAt)
+                           && (!_will.TryGetValue(topicBase, out var willAt) || g.MqttConnectedAt > willAt);
+        var gatewayUnproven = !brokerOnline && (Offline(topicBase) || (g.LastSeenAt is null && !_lastData.ContainsKey(topicBase)));
         foreach (var t in list)
         {
             IReadOnlyList<string> lines = []; var ms = 0; string? error = null;
@@ -407,11 +456,11 @@ public sealed class UsrM100Poller : BackgroundService
             clockNode["set"] = new JsonObject { ["old"] = d.ToString("yyyy-MM-ddTHH:mm:ss"), ["new"] = local2.ToString("yyyy-MM-ddTHH:mm:ss"),
                 ["ackDate"] = acks.date, ["ackTime"] = acks.time, ["ackSave"] = acks.save };
             await svc.NoteAsync(gw, "ACE_CLOCK_SET", t.Serial, new { t.Port, logger = t.Logger, by = "server", old = d, @new = local2, skewSeconds = skew, acks },
-                new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+                new JsonObject { [$"{GatewayService.HealthPrefix}{t.Serial}.clock"] = clockNode }, ct);
             if (acks.date && acks.time) _clockOk[key] = _clock.GetUtcNow();
             return;
         }
-        await svc.NoteAsync(gw, "ACE_CLOCK_OK", t.Serial, new { t.Port, logger = t.Logger, skewSeconds = skew }, new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+        await svc.NoteAsync(gw, "ACE_CLOCK_OK", t.Serial, new { t.Port, logger = t.Logger, skewSeconds = skew }, new JsonObject { [$"{GatewayService.HealthPrefix}{t.Serial}.clock"] = clockNode }, ct);
         _clockOk[key] = _clock.GetUtcNow();
     }
 }

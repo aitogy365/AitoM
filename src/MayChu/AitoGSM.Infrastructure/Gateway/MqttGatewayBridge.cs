@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AitoGSM.Domain.Gateway;
 using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -30,6 +31,8 @@ public interface IGatewayMqtt
     Task PublishRawAsync(string topic, byte[] payload, CancellationToken ct);
     /// <summary>Nhận byte thô từ chủ đề .../comN/up và .../will (USR-M100).</summary>
     void OnRaw(Func<string, byte[], Task> handler);
+    /// <summary>AR2: nhận lệnh nội bộ «Đo ngay» / «Dò ADL» từ tiến trình API (chỉ tiến trình thu nhận chế độ Worker mới nghe chủ đề lệnh).</summary>
+    void OnCommand(Action<string, Guid> handler) { }
 }
 
 public sealed class NoGatewayMqtt : IGatewayMqtt
@@ -51,6 +54,11 @@ public sealed class NoGatewayMqtt : IGatewayMqtt
 public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguration cfg, ILogger<MqttGatewayBridge> log) : BackgroundService, IGatewayMqtt
 {
     public bool Enabled => true;
+    /// <summary>AR2: false ở chế độ Api – chỉ nối để gửi lệnh / cấp tài khoản, không nhận số liệu (tiến trình «thu-nhan» nhận).</summary>
+    public bool ReceivesData => _mode != AcquisitionModes.Api;
+    private readonly string _mode = AcquisitionModes.Of(cfg);
+    private Action<string, Guid>? _command;
+    public void OnCommand(Action<string, Guid> handler) => _command = handler;
     private readonly MqttFactory _factory = new();
     private IMqttClient? _client;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonElement>> _pending = new();
@@ -75,20 +83,49 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             {
                 _client = _factory.CreateMqttClient();
                 _client.ApplicationMessageReceivedAsync += OnMessage;
-                var opts = new MqttClientOptionsBuilder().WithTcpServer(host, port).WithClientId($"aito-api-{Environment.MachineName}")
-                    .WithCredentials(cfg["Mqtt:Username"], cfg["Mqtt:Password"]).WithCleanSession(false).WithKeepAlivePeriod(TimeSpan.FromSeconds(30)).Build();
+                // AR2: tiến trình thu nhận dùng Client ID CỐ ĐỊNH + phiên bền (clean session = false) → môi giới giữ bản tin QoS 1 trong lúc
+                // «thu-nhan» khởi động lại; tiến trình API (chỉ lệnh) không đăng ký số liệu nên dùng phiên sạch.
+                var clientId = _mode switch
+                {
+                    AcquisitionModes.Worker => cfg["Mqtt:ClientId"] ?? "aito-thu-nhan",
+                    AcquisitionModes.Api => $"aito-api-lenh-{Environment.MachineName}",
+                    _ => $"aito-api-{Environment.MachineName}",
+                };
+                var opts = new MqttClientOptionsBuilder().WithTcpServer(host, port).WithClientId(clientId)
+                    .WithCredentials(cfg["Mqtt:Username"], cfg["Mqtt:Password"]).WithCleanSession(!ReceivesData).WithKeepAlivePeriod(TimeSpan.FromSeconds(30)).Build();
                 await _client.ConnectAsync(opts, ct);
-                await _client.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder()
-                    .WithTopicFilter("aitomonitoring/v1/+/+/+/telemetry", MqttQualityOfServiceLevel.AtLeastOnce)
-                    .WithTopicFilter("aitomonitoring/v1/+/+/+/heartbeat", MqttQualityOfServiceLevel.AtLeastOnce)
-                    .WithTopicFilter("aitomonitoring/v1/+/+/+/status", MqttQualityOfServiceLevel.AtLeastOnce)
-                    // USR-M100 (QĐ 26/11, khôi phục 15/12/2026): byte thô từ RS-485 của từng cổng + bản tin "will" khi M100 mất kết nối
-                    .WithTopicFilter("aitomonitoring/v1/+/+/+/+/up", MqttQualityOfServiceLevel.AtLeastOnce)
-                    .WithTopicFilter("aitomonitoring/v1/+/+/+/will", MqttQualityOfServiceLevel.AtLeastOnce)
-                    .WithTopicFilter($"{DynSec}/response", MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
-                log.LogInformation("MQTT gateway: đã kết nối {Host}:{Port}", host, port);
-                await PublishAllConfigsAsync(ct);
-                while (_client.IsConnected && !ct.IsCancellationRequested) await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                if (!ReceivesData)
+                {
+                    await _client.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder()
+                        .WithTopicFilter($"{DynSec}/response", MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
+                    await GrantInternalAsync(ct);
+                    log.LogInformation("MQTT (API – chỉ lệnh, AR2): đã kết nối {Host}:{Port}", host, port);
+                    while (_client.IsConnected && !ct.IsCancellationRequested) await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                }
+                else
+                {
+                    if (_mode == AcquisitionModes.Worker)
+                        await _client.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder().WithTopicFilter(M100Command.Topic, MqttQualityOfServiceLevel.AtMostOnce) /* QoS 0: lệnh cũ không bị giữ lại chạy sau khi khởi động lại */.Build(), ct);
+                    await _client.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder()
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/telemetry", MqttQualityOfServiceLevel.AtLeastOnce)
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/heartbeat", MqttQualityOfServiceLevel.AtLeastOnce)
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/status", MqttQualityOfServiceLevel.AtLeastOnce)
+                        // USR-M100 (QĐ 26/11, khôi phục 15/12/2026): byte thô từ RS-485 của từng cổng + bản tin "will" khi M100 mất kết nối
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/+/up", MqttQualityOfServiceLevel.AtLeastOnce)
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/will", MqttQualityOfServiceLevel.AtLeastOnce)
+                        // QĐ 15/12/2026 (G1): gateway GENERIC gửi bản tin của hãng (JSON / CSV / key=value) vào …/data
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/data", MqttQualityOfServiceLevel.AtLeastOnce)
+                        .WithTopicFilter($"{DynSec}/response", MqttQualityOfServiceLevel.AtLeastOnce).Build(), ct);
+                    log.LogInformation("MQTT gateway: đã kết nối {Host}:{Port}", host, port);
+                    await SubscribePresenceAsync(ct);
+                    await PublishAllConfigsAsync(ct);
+                    _customTopics.Clear();
+                    for (var tick = 0; _client.IsConnected && !ct.IsCancellationRequested; tick++)
+                    {
+                        if (tick % 12 == 0) await RefreshCustomTopicsAsync(ct); // topic tùy chỉnh của gateway GENERIC: mỗi phút (thêm/sửa trên website)
+                        await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                    }
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning(ex, "MQTT gateway: mất kết nối, thử lại sau 15 s"); }
@@ -111,6 +148,22 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             catch (Exception ex) { log.LogWarning(ex, "MQTT dynsec: phản hồi không đọc được"); }
             return;
         }
+        if (topic == M100Command.Topic)
+        {
+            if (M100Command.Decode(body) is { } c && _command is { } h) h(c.Cmd, c.GatewayId);
+            else log.LogWarning("MQTT: lệnh nội bộ không hợp lệ / chưa có bộ xử lý");
+            return;
+        }
+        if (topic == MosquittoLog.NoticeTopic)
+        {
+            await PresenceAsync(Encoding.UTF8.GetString(body));
+            return;
+        }
+        if (_customTopics.TryGetValue(topic, out var customGatewayId))
+        {
+            await VendorAsync(customGatewayId, null, topic, body);
+            return;
+        }
         var parts = topic.Split('/');
         if ((parts.Length == 7 && parts[6] == "up") || (parts.Length == 6 && parts[5] == "will"))
         {
@@ -119,6 +172,7 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             return;
         }
         if (parts.Length != 6) return;
+        if (parts[5] == "data") { await VendorAsync(null, parts, topic, body); return; }
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -136,6 +190,107 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         catch (JsonException ex) { log.LogWarning(ex, "MQTT: bản tin không phải JSON trên {Topic}", topic); }
     }
 
+    // ======================================================================= N2 – gateway trực tuyến theo môi giới
+    /// <summary>
+    /// N2 (R04): cấp quyền đọc nhật ký notice cho vai trò của máy chủ (dynsec addRoleACL – đã có thì Mosquitto báo lỗi trùng, bỏ qua) rồi đăng ký
+    /// <see cref="MosquittoLog.NoticeTopic"/>. Cần mosquitto.conf có «log_dest topic»; thiếu thì không có tin nào đến, phần còn lại vẫn chạy như cũ.
+    /// Đăng ký tách riêng: bị từ chối (SUBACK lỗi) không ảnh hưởng các chủ đề số liệu.
+    /// </summary>
+    private async Task SubscribePresenceAsync(CancellationToken ct)
+    {
+        try
+        {
+            var role = cfg["Mqtt:Role"] ?? cfg["Mqtt:Username"] ?? "aito-api";
+            await CommandAsync(new JsonObject { ["command"] = "addRoleACL", ["rolename"] = role, ["acltype"] = "subscribePattern",
+                ["topic"] = MosquittoLog.NoticeTopic, ["allow"] = true }, ct);
+            var r = await _client!.SubscribeAsync(_factory.CreateSubscribeOptionsBuilder().WithTopicFilter(MosquittoLog.NoticeTopic, MqttQualityOfServiceLevel.AtMostOnce).Build(), ct);
+            var code = r.Items.FirstOrDefault()?.ResultCode;
+            if (code is MqttClientSubscribeResultCode.GrantedQoS0 or MqttClientSubscribeResultCode.GrantedQoS1 or MqttClientSubscribeResultCode.GrantedQoS2)
+                log.LogInformation("MQTT: đang nghe sự kiện kết nối gateway ({Topic})", MosquittoLog.NoticeTopic);
+            else log.LogWarning("MQTT: không đăng ký được {Topic} ({Code}) – trạng thái «gateway trực tuyến» chỉ dựa vào số liệu", MosquittoLog.NoticeTopic, code);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không đăng ký được nhật ký kết nối"); }
+    }
+
+    /// <summary>AR2: tiến trình API cần quyền gửi lệnh vào chủ đề nội bộ (vai trò aito-api dùng chung cho cả hai tiến trình; đã có thì Mosquitto báo trùng – bỏ qua).</summary>
+    private async Task GrantInternalAsync(CancellationToken ct)
+    {
+        try
+        {
+            var role = cfg["Mqtt:Role"] ?? cfg["Mqtt:Username"] ?? "aito-api";
+            await CommandAsync(new JsonObject { ["command"] = "addRoleACL", ["rolename"] = role, ["acltype"] = "publishClientSend",
+                ["topic"] = "aitomonitoring/internal/#", ["allow"] = true }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không cấp được quyền chủ đề lệnh nội bộ"); }
+    }
+
+    private async Task PresenceAsync(string text)
+    {
+        // một bản tin có thể chứa một dòng; tách dòng cho chắc
+        foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (MosquittoLog.Parse(line) is not { } e) continue;
+            if (e.Kind == MosquittoLog.Connected && e.GatewayId is null) continue; // máy chủ ứng dụng / tài khoản khác
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<GatewayService>().NotePresenceAsync(e, CancellationToken.None);
+            }
+            catch (Exception ex) { log.LogWarning(ex, "MQTT: lỗi ghi trạng thái kết nối {Client}", e.ClientId); }
+        }
+    }
+
+    // ======================================================================= G1 – bản tin của hãng (gateway GENERIC)
+    private readonly ConcurrentDictionary<string, Guid> _customTopics = new(StringComparer.Ordinal);
+
+    /// <summary>Bản tin hãng: qua "{topicBase}/data" (parts) hoặc topic tùy chỉnh (gatewayId). Kho tạm lỗi → ném để môi giới giao lại (QoS 1, không ACK).</summary>
+    private async Task VendorAsync(Guid? gatewayId, string[]? parts, string topic, byte[] body)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var g = gatewayId is { } id
+            ? await db.Gateways.SingleOrDefaultAsync(x => x.GatewayId == id && x.Status == "active", CancellationToken.None)
+            : await svc.ByTopicAsync(parts![2], parts[4], CancellationToken.None);
+        if (g is null || g.Model != AitoGSM.Domain.Gateway.VendorGateway.Model || (parts is not null && g.StationCode != parts[3]))
+        {
+            log.LogWarning("MQTT: chủ đề {Topic} không thuộc gateway GENERIC đã đăng ký – bỏ qua", topic);
+            return;
+        }
+        var r = await svc.ProcessVendorAsync(g, body, "MQTT", CancellationToken.None);
+        if (r.Kind == GatewayResultKind.Unavailable) throw new InvalidOperationException("Kho dữ liệu tạm không sẵn sàng");
+        if (r.Status == "QUARANTINED") log.LogInformation("MQTT {Gateway}: bản tin vào khu cách ly – {Errors}", g.Code, string.Join("; ", r.Errors.Take(3)));
+    }
+
+    /// <summary>Đăng ký nhận topic tùy chỉnh (firmware cố định topic – QĐ 15/12/2026). Topic phải duy nhất; trùng giữa 2 gateway → bỏ cả hai, ghi log.</summary>
+    private async Task RefreshCustomTopicsAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var want = (await ActiveGatewaysAsync(db, ct)).Where(x => x.Gateway.Model == AitoGSM.Domain.Gateway.VendorGateway.Model)
+                .Select(x => (Topic: GatewayService.CustomTopicOf(x.Gateway), x.Gateway.GatewayId)).Where(x => !string.IsNullOrWhiteSpace(x.Topic))
+                .GroupBy(x => x.Topic!).ToList();
+            foreach (var dup in want.Where(x => x.Count() > 1)) log.LogWarning("MQTT: topic tùy chỉnh {Topic} trùng ở {Count} gateway – không nhận", dup.Key, dup.Count());
+            var map = want.Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single().GatewayId, StringComparer.Ordinal);
+            foreach (var old in _customTopics.Keys.Where(k => !map.ContainsKey(k)).ToList())
+            {
+                _customTopics.TryRemove(old, out _);
+                await _client!.UnsubscribeAsync(old, ct);
+            }
+            var add = map.Where(kv => !_customTopics.ContainsKey(kv.Key)).ToList();
+            if (add.Count > 0)
+            {
+                var b = _factory.CreateSubscribeOptionsBuilder();
+                foreach (var kv in add) b = b.WithTopicFilter(kv.Key, MqttQualityOfServiceLevel.AtLeastOnce);
+                await _client!.SubscribeAsync(b.Build(), ct);
+            }
+            foreach (var kv in map) _customTopics[kv.Key] = kv.Value;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không cập nhật được topic tùy chỉnh"); }
+    }
+
     private async Task PublishAllConfigsAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -143,7 +298,7 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
         // Chỉ gateway còn dùng của dự án còn dùng (27/11/2026: dự án "001" vào Thùng rác, gateway WECON của nó vẫn "active" → SingleAsync ném lỗi
         // → cầu nối ngắt/kết nối lại mỗi 15 giây, MỌI gateway mất đường MQTT). Lỗi một gateway chỉ ghi log, không kéo đổ cả cầu nối.
-        foreach (var (g, code) in (await ActiveGatewaysAsync(db, ct)).Where(x => x.Gateway.Model != AitoGSM.Domain.Gateway.UsrM100.Model)) // M100 truyền trong suốt – không nhận cấu hình JSON
+        foreach (var (g, code) in (await ActiveGatewaysAsync(db, ct)).Where(x => x.Gateway.Model != AitoGSM.Domain.Gateway.UsrM100.Model && x.Gateway.Model != AitoGSM.Domain.Gateway.VendorGateway.Model)) // M100 truyền trong suốt – không nhận cấu hình JSON
             try { await PublishConfigAsync(GatewayService.TopicBase(code, g), await svc.BuildConfigAsync(g, ct), ct); }
             catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT gateway: không gửi được cấu hình cho {Gateway}", g.Code); }
     }

@@ -29,6 +29,21 @@ if (args.Length > 0 && args[0] == "kiem-tra-suc-khoe")
     catch (Exception) { return 1; }
 }
 
+// AR2 (R04, 19/12/2026): tiến trình THU NHẬN riêng (container thu-nhan) – cầu nối MQTT nhận số liệu, bộ hỏi USR-M100, ghi kho, tính kỹ thuật, cảnh báo.
+// Khởi động lại / triển khai API (Acquisition:Mode=Api) không làm dừng hỏi số liệu. Không mở cổng web.
+if (args.Length > 0 && args[0] == "thu-nhan")
+{
+    var wb = Host.CreateApplicationBuilder(args.Skip(1).ToArray());
+    wb.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Acquisition:Mode"] = AitoGSM.Infrastructure.Gateway.AcquisitionModes.Worker });
+    // tắt máy êm: chờ chu kỳ đang hỏi xong (UsrM100Poller.ShutdownGrace 90 s) – compose đặt stop_grace_period ≥ 120 s
+    wb.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(120));
+    wb.Services.AddAitoInfrastructure(wb.Configuration);
+    await wb.Build().RunAsync();
+    return 0;
+}
+if (args.Length > 0 && args[0] == "kiem-tra-thu-nhan")
+    return AitoGSM.Infrastructure.Gateway.AcquisitionHeartbeat.Check(new ConfigurationBuilder().AddEnvironmentVariables().Build());
+
 // AitoGeoConvert R02: tiến trình xử lý nền riêng (container geoconvert-worker, giới hạn RAM/CPU riêng – không làm nghẽn API)
 if (args.Length > 0 && args[0] == "geoconvert-worker")
 {
@@ -148,6 +163,7 @@ app.MapProjectPlanEndpoints();
 app.MapTrashEndpoints();
 app.MapAuditLogEndpoints(); // C1 (R04): màn hình nhật ký; A1: mã commit
 app.MapGatewayEndpoints();
+app.MapVendorIngestEndpoints(); // QĐ 15/12/2026: thiết bị của hãng (MQTT …/data, HTTP mở /api/v1/ingest)
 app.MapTransferEndpoints();
 app.MapSeriesEndpoints();
 app.MapOverviewEndpoints();

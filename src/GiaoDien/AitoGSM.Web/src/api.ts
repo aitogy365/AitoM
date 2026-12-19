@@ -302,7 +302,8 @@ export interface ManualSheetSaved { atUtc: string; rows?: { measurementId: strin
 export interface ConnectInfo { baseUrl: string; mqtt: { url: string; host: string | null; port: number | null; tls: string; topicRoot: string }
   endpoints: { name: string; method: string; path: string; auth: string }[] }
 export interface ConnectDevice { kind: 'GATEWAY' | 'COLLECTOR'; id: string; code: string; name: string; model: string; projectId: string | null; projects: string[]
-  lastSeenAtUtc: string | null; online: boolean; network: string | null; transport: string | null; dataloggers: number | null; version: string | null
+  lastSeenAtUtc: string | null; online: boolean; loggerAnswering?: boolean; mqttOnline?: boolean; mqttConnectedAtUtc?: string | null; mqttDisconnectedAtUtc?: string | null
+  network: string | null; transport: string | null; dataloggers: number | null; version: string | null
   discovery?: { at: string; error?: string; found?: { port: string; id: number; declared: boolean; serial: string | null; deviceTime: string | null }[]; missing?: { port: string; id: number; serial: string }[] } | null }
 export interface TransferLibrary { provinces: { name: string; code: string }[]; stations: { station: string; parameter: string; label: string }[]; formats: string[]; protocols: string[] }
 export interface TransferCandidate { measurementId: string; sensor: string; pointName: string | null; dimension: string; unit: string }

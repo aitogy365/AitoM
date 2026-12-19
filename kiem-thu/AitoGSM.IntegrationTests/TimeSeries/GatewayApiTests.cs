@@ -246,12 +246,12 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var a1 = await db.Dataloggers.AsNoTracking().SingleAsync(d => d.SerialNumber == "ADL-A1");
         var gwRow = await db.Gateways.SingleAsync(x => x.GatewayId == gwId);
         var health = (await db.CollectorHealth.SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
-        var c1 = health.GetProperty("wecon.ADL-A1.comm");
+        var c1 = health.GetProperty("gateway.ADL-A1.comm");
         Assert.Equal((28000, 4, 4, "COM2"), (c1.GetProperty("measureMs").GetInt32(), c1.GetProperty("lines").GetInt32(), c1.GetProperty("readings").GetInt32(), c1.GetProperty("port").GetString()));
-        Assert.Equal("TIMEOUT", health.GetProperty("wecon.ADL-A2.comm").GetProperty("code").GetString());
-        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
+        Assert.Equal("TIMEOUT", health.GetProperty("gateway.ADL-A2.comm").GetProperty("code").GetString());
+        Assert.Contains(health.GetProperty("gateway.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NO_SIGNAL");
         // chủ dự án 25/11: datalogger dây rung mặc định chỉ lấy Hz + °C – điện áp kênh 3 không tạo chuỗi số liệu
-        Assert.Contains(health.GetProperty("wecon.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
+        Assert.Contains(health.GetProperty("gateway.ADL-A1.channels").EnumerateArray(), x => x.GetProperty("state").GetString() == "NOT_SELECTED");
         Assert.Equal(["frequency", "temperature"], a1.ConnectionConfig!.RootElement.GetProperty("dimensions").EnumerateArray().Select(x => x.GetString()));
     }
 
@@ -411,9 +411,15 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.False(ports["COM1"].GetProperty("carryTopic").GetBoolean());
         Assert.Equal("M1-A", ports["COM1"].GetProperty("loggers")[0].GetProperty("serial").GetString());
         Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, set.GetRawText()); // C2 (R04): phiếu cài đặt không bao giờ chứa mật khẩu
-        using (var s0 = _api!.Services.CreateScope()) // QĐ 26/11/2026: mật khẩu MQTT lưu trong cấu hình – luôn xem được với AITOGY
-            Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
-                .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString());
+        using (var s0 = _api!.Services.CreateScope()) // C2 (R04, 19/12/2026): mật khẩu MQTT lưu MÃ HÓA (AES-GCM) – xem qua …/mqtt-password (có nhật ký)
+        {
+            var stored = (await s0.ServiceProvider.GetRequiredService<AitoDbContext>().Gateways.AsNoTracking()
+                .SingleAsync(x => x.GatewayId == gwId)).Config.RootElement.GetProperty("mqttPassword").GetString()!;
+            Assert.StartsWith(AitoGSM.Infrastructure.Gateway.MqttSecret.Prefix, stored);
+            Assert.DoesNotContain(gw.GetProperty("mqttPassword").GetString()!, stored);
+            Assert.Equal(gw.GetProperty("mqttPassword").GetString(), s0.ServiceProvider.GetRequiredService<AitoGSM.Infrastructure.Gateway.MqttSecret>().Unprotect(stored));
+        }
+        Assert.Equal(gw.GetProperty("mqttPassword").GetString(), (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/mqtt-password"))).GetProperty("mqttPassword").GetString());
 
         string tzName;
         using (var s1 = _api!.Services.CreateScope())
@@ -460,11 +466,12 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
             var gwRow = await db.Gateways.AsNoTracking().SingleAsync(x => x.GatewayId == gwId);
             Assert.NotNull(gwRow.LastSeenAt);
             var health = (await db.CollectorHealth.AsNoTracking().SingleAsync(h => h.SourceIdentityId == gwRow.SourceIdentityId)).Snapshot.RootElement;
-            var cA = health.GetProperty("wecon.M1-A.comm");
+            var cA = health.GetProperty("gateway.M1-A.comm");
             Assert.Equal(("COM1", 2), (cA.GetProperty("port").GetString(), cA.GetProperty("readings").GetInt32()));
             Assert.True(cA.GetProperty("measureMs").GetInt32() > 0);
-            Assert.Equal("NAK:04", health.GetProperty("wecon.M1-B.comm").GetProperty("code").GetString());
-            Assert.True(Math.Abs(health.GetProperty("wecon.M1-B.clock").GetProperty("skewSeconds").GetDouble()) <= 2);
+            Assert.Equal("NAK:04", health.GetProperty("gateway.M1-B.comm").GetProperty("code").GetString());
+            Assert.DoesNotContain(health.EnumerateObject(), x => x.Name.StartsWith("wecon.", StringComparison.Ordinal)); // N4: không còn khóa "wecon"
+            Assert.True(Math.Abs(health.GetProperty("gateway.M1-B.clock").GetProperty("skewSeconds").GetDouble()) <= 2);
             var codes = await db.EdgeDiagnostics.AsNoTracking().Where(e => e.SourceIdentityId == gwRow.SourceIdentityId).Select(e => new { e.Code, e.DeviceSerial, e.Detail }).ToListAsync();
             var set1 = codes.Single(x => x.Code == "ACE_CLOCK_SET" && x.DeviceSerial == "M1-A").Detail!.RootElement.GetProperty("acks");
             Assert.True(set1.GetProperty("date").GetBoolean() && set1.GetProperty("time").GetBoolean() && set1.GetProperty("save").GetBoolean());
@@ -481,5 +488,26 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Contains(("COM1", 1, true), found);
         Assert.DoesNotContain(found, f => f.Id > 1);
         Assert.True(fake.Count("com1", "GTT") >= 7); // đã hỏi đủ ID 1–7
+
+        // N2 (R04): sự kiện kết nối từ Mosquitto ($SYS/broker/log/N) → gateway «Trực tuyến» ngay; ngắt → hết trực tuyến. Không lộ mật khẩu.
+        var t1 = DateTimeOffset.UtcNow.AddSeconds(-5);
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var svc = scope.ServiceProvider.GetRequiredService<AitoGSM.Infrastructure.Gateway.GatewayService>();
+            Assert.True(await svc.NotePresenceAsync(new AitoGSM.Domain.Gateway.MosquittoLogEvent(AitoGSM.Domain.Gateway.MosquittoLog.Connected, "M100A", $"gw-{gwId:N}", t1), CancellationToken.None));
+            Assert.False(await svc.NotePresenceAsync(new AitoGSM.Domain.Gateway.MosquittoLogEvent(AitoGSM.Domain.Gateway.MosquittoLog.Connected, "la", "gw-00000000000000000000000000000000", t1), CancellationToken.None));
+        }
+        var row = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways"))).EnumerateArray().Single(x => x.GetProperty("gatewayId").GetGuid() == gwId);
+        Assert.True(row.GetProperty("mqttOnline").GetBoolean());
+        Assert.False(row.TryGetProperty("mqttPassword", out _));
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var svc = scope.ServiceProvider.GetRequiredService<AitoGSM.Infrastructure.Gateway.GatewayService>();
+            // ngắt kết nối chỉ biết mã client → tra theo mã gateway trong dự án
+            Assert.True(await svc.NotePresenceAsync(new AitoGSM.Domain.Gateway.MosquittoLogEvent(AitoGSM.Domain.Gateway.MosquittoLog.Disconnected, "M100A", null, t1.AddSeconds(2)), CancellationToken.None));
+        }
+        row = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways"))).EnumerateArray().Single(x => x.GetProperty("gatewayId").GetGuid() == gwId);
+        Assert.False(row.GetProperty("mqttOnline").GetBoolean());
+        Assert.Equal(JsonValueKind.String, row.GetProperty("mqttDisconnectedAt").ValueKind);
     }
 }

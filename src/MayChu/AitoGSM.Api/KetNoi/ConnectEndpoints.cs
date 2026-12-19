@@ -36,7 +36,7 @@ public static class ConnectEndpoints
             var raw = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId))
                 .GroupBy(v => v.ProjectId).Select(g => new { ProjectId = g.Key, Last = g.Max(v => v.MeasuredAt) }).ToDictionaryAsync(x => x.ProjectId, x => x.Last, ct);
             var gws = scope.IsAitogy ? await db.Gateways.AsNoTracking().Where(g => ids.Contains(g.ProjectId) && g.Status == "active")
-                .Select(g => new { g.ProjectId, g.LastSeenAt }).ToListAsync(ct) : [];
+                .Select(g => new { g.ProjectId, g.LastSeenAt, g.MqttConnectedAt, g.MqttDisconnectedAt }).ToListAsync(ct) : [];
             var machines = scope.IsAitogy ? await (from l in db.EdgeMachineIdentities.AsNoTracking()
                                                   join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
                                                   join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
@@ -54,7 +54,7 @@ public static class ConnectEndpoints
                 var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
                 var cycle = Domain.Alarms.DataFreshness.CycleSeconds(null, p.MeasureIntervalSeconds);
                 var freshN = mine.Count(v => Domain.Alarms.DataFreshness.Of(v.MeasuredAt, cycle, now) == Domain.Alarms.DataFreshness.Fresh);
-                var offN = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win) + m.Count(x => now - x.LastSeenAt > win);
+                var offN = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)) + m.Count(x => now - x.LastSeenAt > win);
                 alarms.TryGetValue(p.ProjectId, out var al);
                 // B3 (R04, S1): trạng thái tính ở máy chủ theo thứ tự ưu tiên – giao diện chỉ hiển thị
                 var unassigned = mine.Count == 0 ? rawCh.GetValueOrDefault(p.ProjectId) : 0;
@@ -68,7 +68,7 @@ public static class ConnectEndpoints
                     sensors = mine.Count, unassignedChannels = unassigned,
                     fresh = freshN, stale = mine.Count - freshN,
                     lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
-                    gateways = g.Count, gatewaysOffline = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win),
+                    gateways = g.Count, gatewaysOffline = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)),
                     collectors = m.Count, collectorsOffline = m.Count(x => now - x.LastSeenAt > win),
                 };
             }).ToList();
@@ -108,7 +108,8 @@ public static class ConnectEndpoints
             var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "«Đo ngay» dành cho USR-M100 (máy chủ hỏi). USR-M300 / WECON tự đo theo chu kỳ.");
-            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            var poller = sp.GetRequiredService<IM100Control>(); // AR2: chung tiến trình = bộ hỏi; tách tiến trình = gửi lệnh sang «thu-nhan»
+            if (!poller.Available) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
             return poller.TryMeasureNow(gatewayId) ? Results.Accepted(value: new { started = true })
                 : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – chờ lượt hiện tại xong (tối đa vài phút).");
         });
@@ -121,7 +122,8 @@ public static class ConnectEndpoints
             var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.Status == "active", ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM100.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tự dò ADL-200A dành cho USR-M100 (máy chủ hỏi).");
-            if (sp.GetService<UsrM100Poller>() is not { } poller) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
+            var poller = sp.GetRequiredService<IM100Control>(); // AR2: chung tiến trình = bộ hỏi; tách tiến trình = gửi lệnh sang «thu-nhan»
+            if (!poller.Available) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", "Máy chủ chưa bật MQTT – không hỏi được USR-M100.");
             return poller.TryDiscover(gatewayId) ? Results.Accepted(value: new { started = true, seconds = 2 * AitoGSM.Contracts.Devices.AceAdl200a.MaxLogger * UsrM100Poller.DiscoverTimeoutMs / 1000 })
                 : ApiProblem.Of(http, 409, "BUSY", "Gateway đang được hỏi – thử lại sau ít phút.");
         });
@@ -144,7 +146,10 @@ public static class ConnectEndpoints
                 list.Add(new
                 {
                     kind = "GATEWAY", id = x.GatewayId, code = x.Code, name = x.Name, model = x.Model, projectId = x.ProjectId, projects = new[] { p.Code },
-                    lastSeenAtUtc = x.LastSeenAt, online = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
+                    // N2: «online» = gateway hoạt động (MQTT đang nối hoặc có số gần đây); «loggerAnswering» = có số trong cửa sổ – hiển thị tách riêng
+                    lastSeenAtUtc = x.LastSeenAt, online = GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, OnlineWindow(p.MeasureIntervalSeconds)),
+                    loggerAnswering = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
+                    mqttOnline = GatewayPresence.Online(x.MqttConnectedAt, x.MqttDisconnectedAt), mqttConnectedAtUtc = x.MqttConnectedAt, mqttDisconnectedAtUtc = x.MqttDisconnectedAt,
                     network = x.LastNetwork, transport = x.Model == UsrM100.Model ? "MQTT (máy chủ hỏi)" : x.LastTransport, dataloggers = count, version = (string?)null, discovery = disc,
                 });
             }

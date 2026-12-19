@@ -56,6 +56,9 @@ const T = {
     chk: {
       link: 'Thiết bị đã nối máy chủ', loggers: 'Thấy datalogger', data: 'Có số liệu mới', waiting: 'đang chờ…',
       linkOk: (t: string) => `Trực tuyến · liên lạc ${t}`, linkNever: 'Chưa liên lạc lần nào', linkOff: (t: string) => `Mất kết nối · lần cuối ${t}`,
+      linkMqtt: (t: string) => `Trực tuyến · đã kết nối MQTT ${t}`, answer: 'Datalogger trả lời', answerOk: (t: string) => `Có trả lời · lần cuối ${t}`,
+      answerNone: 'Chưa trả lời lần nào', answerOff: (t: string) => `Không trả lời · lần cuối ${t}`,
+      answerFix: 'Gateway đã trực tuyến nên lỗi nằm ở phía datalogger: kiểm tra nguồn datalogger, dây A/B RS-485, ID logger, cổng 38400-8-N-1; trên USR-M100 Subscribe chọn «Without Topic».',
       linkFix: 'Kiểm tra: nguồn 12 V, đèn NET sáng liên tục (SIM còn tiền / có data), Server – Port – User name – Password – SSL đúng như phiếu, đã Save & Apply và khởi động lại.',
       pcFix: 'Kiểm tra: PC bật và có Internet, dịch vụ AitoCollector đang chạy.',
       lgOk: (n: number) => `Tìm thấy ${n} ADL-200A`, lgNone: 'Chưa dò', lgFix: 'Dây A–A, B–B; DIP 2 = OFF; logger có nguồn; cổng M100 38400 8N1; Subscribe tắt «kèm topic».',
@@ -102,6 +105,9 @@ const T = {
     chk: {
       link: 'Device connected to the server', loggers: 'Dataloggers found', data: 'Fresh readings', waiting: 'waiting…',
       linkOk: (t: string) => `Online · contact ${t}`, linkNever: 'Never connected', linkOff: (t: string) => `Offline · last ${t}`,
+      linkMqtt: (t: string) => `Online · MQTT connected ${t}`, answer: 'Datalogger responding', answerOk: (t: string) => `Responding · last ${t}`,
+      answerNone: 'Never responded', answerOff: (t: string) => `Not responding · last ${t}`,
+      answerFix: 'The gateway is online, so the fault is on the datalogger side: check datalogger power, RS-485 A/B wiring, logger ID, port 38400-8-N-1; on the USR-M100 set Subscribe to «Without Topic».',
       linkFix: 'Check: 12 V power, NET LED steady (SIM has data), Server – Port – User name – Password – SSL exactly as on the sheet, Save & Apply and restart.',
       pcFix: 'Check: the PC is on and online, the AitoCollector service is running.',
       lgOk: (n: number) => `${n} ADL-200A found`, lgNone: 'Not scanned yet', lgFix: 'Wires A–A, B–B; DIP 2 = OFF; logger powered; M100 port 38400 8N1; Subscribe “carry topic” off.',
@@ -364,8 +370,13 @@ function Checks({ L, path, d, health, ago, setNote, setErr, reload, go }: { L: D
   const found = d.discovery?.found ?? []
   const items = useMemo(() => {
     const out: { ok: boolean | null; title: string; text: string; fix?: string }[] = []
-    out.push({ ok: d.online, title: L.chk.link, text: d.online ? L.chk.linkOk(ago(d.lastSeenAtUtc)) : d.lastSeenAtUtc ? L.chk.linkOff(ago(d.lastSeenAtUtc)) : L.chk.linkNever,
+    // N2 (R04): gateway trực tuyến (môi giới MQTT) và datalogger trả lời là HAI dòng riêng
+    out.push({ ok: d.online, title: L.chk.link,
+      text: d.mqttOnline && !d.loggerAnswering ? L.chk.linkMqtt(ago(d.mqttConnectedAtUtc ?? null)) : d.online ? L.chk.linkOk(ago(d.lastSeenAtUtc)) : d.lastSeenAtUtc ? L.chk.linkOff(ago(d.lastSeenAtUtc)) : L.chk.linkNever,
       fix: d.online ? undefined : path === 'pc' ? L.chk.pcFix : L.chk.linkFix })
+    if (path === 'm100' && d.online) out.push({ ok: !!d.loggerAnswering, title: L.chk.answer,
+      text: d.loggerAnswering ? L.chk.answerOk(ago(d.lastSeenAtUtc)) : d.lastSeenAtUtc ? L.chk.answerOff(ago(d.lastSeenAtUtc)) : L.chk.answerNone,
+      fix: d.loggerAnswering ? undefined : L.chk.answerFix })
     if (path === 'm100') out.push({ ok: d.discovery ? found.length > 0 : null, title: L.chk.loggers,
       text: d.discovery ? (found.length ? L.chk.lgOk(found.length) + ` (${found.map(f => `${f.port}·ID${f.id}`).join(', ')})` : d.discovery.error ?? L.chk.lgOk(0)) : `${L.chk.lgNone} · ${L.chk.lgDeclared(d.dataloggers ?? 0)}`,
       fix: d.discovery && found.length === 0 ? L.chk.lgFix : undefined })

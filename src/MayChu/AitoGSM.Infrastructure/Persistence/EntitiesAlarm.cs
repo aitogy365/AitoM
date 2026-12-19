@@ -11,6 +11,10 @@ namespace AitoGSM.Infrastructure.Persistence;
 public static class AlarmRuleStatuses
 {
     public const string Active = "ACTIVE";
+    /// <summary>GD-4 (hồ sơ v3 – 4.2): bản nháp – chưa có hiệu lực, sửa / gửi duyệt được.</summary>
+    public const string Draft = "DRAFT";
+    /// <summary>GD-4: đã gửi phê duyệt – chờ người duyệt (khác người lập khi có ≥ 2 quản trị).</summary>
+    public const string Pending = "PENDING";
     public const string Revoked = "REVOKED";
     /// <summary>Bị thay bởi revision mới (đóng hiệu lực tại thời điểm bản mới bắt đầu).</summary>
     public const string Superseded = "SUPERSEDED";

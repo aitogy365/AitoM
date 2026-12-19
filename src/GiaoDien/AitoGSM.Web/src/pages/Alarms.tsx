@@ -3,7 +3,8 @@ import { api, type AlarmItem, type AlarmRule, type MeasurementDef, type Project,
 import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap, readNav } from '../nav'
 import { ErrorBox, Ico, Modal, NumField, SortTh } from '../ui'
 import { Icon } from '../icons'
-import { notify } from '../actions'
+import { askText, notify } from '../actions'
+import { kiemTraNguong } from '../nguong'
 import { sortRows, type SortState } from '../bang'
 import { conLai, demChip, locCanhBao, type Chip } from '../canhbao'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
@@ -25,11 +26,6 @@ function useProject() {
   return { projects, project, setProject, error }
 }
 
-function ProjectPick({ projects, project, setProject }: { projects: Project[] | null; project: string; setProject: (p: string) => void }) {
-  if (!projects || projects.length < 2) return projects?.[0] ? <h3>{projects[0].code} – {projects[0].name}</h3> : null
-  return <label className="inline">{tx('Dự án')}<select value={project} onChange={e => setProject(e.target.value)}>
-    {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.code} – {p.name}</option>)}</select></label>
-}
 
 /**
  * Cảnh báo – Đang vượt / Lịch sử (hồ sơ giao diện v3 – 4.1, GD-2). Danh sách hồ sơ chưa đóng (hoặc đã đóng ở Lịch sử), chip Tất cả · Đỏ · Cam · Vàng · Quá hạn,
@@ -197,12 +193,15 @@ function CloseDialog({ a, onClose, onDone }: { a: AlarmItem; onClose: () => void
   </Modal>
 }
 
-// ------------------------------------------------------------------ Cài đặt ngưỡng (Cài đặt › Ngưỡng cảnh báo)
+// ------------------------------------------------------------------ Cài ngưỡng (hồ sơ giao diện v3 – 4.2; GD-4: Lưu nháp · Gửi phê duyệt · người duyệt khác người lập)
 interface LevelForm { on: boolean; code: string; label: string; upper: string; lower: string; n: string; immediate: boolean; clear: string; ack: string; m: string; dur: string }
-const blank = (code: string, label: string, on: boolean): LevelForm => ({ on, code, label, upper: '', lower: '', n: '1', immediate: false, clear: '', ack: '', m: '', dur: '' })
+const blank = (code: string, label: string, on: boolean): LevelForm => ({ on, code, label, upper: '', lower: '', n: '2', immediate: false, clear: '', ack: '', m: '', dur: '' })
+const STATUS_TAG: Record<string, [MsgRef, string]> = { DRAFT: [msg('Nháp'), 'off'], PENDING: [msg('Chờ duyệt'), 'warn'], ACTIVE: [msg('Hiệu lực'), 'ok'] }
+const nOrNull = (s: string) => s.trim() === '' ? null : Number(s.replace(',', '.'))
+const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
 export function ThresholdSetup() {
-  const { projects, project, setProject, error: pe } = useProject()
+  const { project, error: pe } = useProject()
   const [meas, setMeas] = useState<MeasurementDef[]>([])
   const [rules, setRules] = useState<AlarmRule[]>([])
   const [edit, setEdit] = useState<MeasurementDef | null>(null)
@@ -214,84 +213,120 @@ export function ThresholdSetup() {
   }, [project])
   useEffect(() => { void load() }, [load])
   const current = (m: string) => rules.find(r => r.measurementId === m && r.status === 'ACTIVE')
+  const waiting = (m: string) => rules.filter(r => r.measurementId === m && (r.status === 'DRAFT' || r.status === 'PENDING'))
+  const act = async (f: () => Promise<void>, ok: string) => { try { await f(); notify(ok); await load() } catch (e) { setError(e) } }
   return (
     <>
-      <div className="toolbar"><ProjectPick projects={projects} project={project} setProject={setProject} /></div>
       <ErrorBox error={pe ?? error} />
       <section className="card">
-        <p className="muted small">{tx('Ngưỡng do kỹ sư dự án quyết định – hệ thống không có số ngưỡng mặc định. Cảm biến chưa đặt ngưỡng hiện "Chưa cấu hình ngưỡng", không hiện "Bình thường".')}</p>
-        <table className="grid"><thead><tr><th>{tx('Cảm biến')}</th><th>{tx('Đơn vị')}</th><th>{tx('Ngưỡng hiện hành')}</th><th></th></tr></thead>
+        <p className="muted small">{tx('Ngưỡng do kỹ sư dự án quyết định – hệ thống không có số ngưỡng mặc định. Cảm biến chưa đặt ngưỡng hiện "Chưa cấu hình ngưỡng", không hiện "Bình thường".')}
+          {' '}{tx('Ngưỡng mới chỉ có hiệu lực khi được phê duyệt; người duyệt phải khác người lập.')}</p>
+        <table className="grid"><thead><tr><th>{tx('Cảm biến')}</th><th>{tx('Đơn vị')}</th><th>{tx('Ngưỡng hiện hành')}</th><th>{tx('Bản chờ')}</th><th></th></tr></thead>
           <tbody>{meas.map(m => {
             const r = current(m.measurementId)
             return <tr key={m.measurementId}><td className="mono">{m.code}</td><td>{m.canonicalUnit}</td>
               <td>{r ? r.levels.map(l => <span key={l.code} className={levelClass(l.code) + ' small'}>{l.labelVi} {l.conditions.map(c => `${c.comparator} ${c.limit}`).join(' / ')}</span>) : <span className="muted">{tx('Chưa cấu hình')}</span>}
                 {r && <span className="muted small"> {tx('· phiên bản {a} từ {b}', { a: r.revision, b: fmt(r.effectiveFrom) })}</span>}</td>
-              <td><button className="small" onClick={() => setEdit(m)}>{r ? tx('Sửa') : tx('Đặt ngưỡng')}</button>{r && <button className="small" onClick={() => setRevoke(r)}>{tx('Bỏ ngưỡng')}</button>}</td></tr>
+              <td>{waiting(m.measurementId).map(w => <div key={w.ruleId} className="nowrap">
+                <span className={'tag small ' + (STATUS_TAG[w.status]?.[1] ?? '')}>{txOr(STATUS_TAG[w.status]?.[0], w.status)} · {tx('phiên bản {a}', { a: w.revision })}</span>
+                {w.revokedReason && <span className="muted small"> {w.revokedReason}</span>}
+                {w.status === 'DRAFT' && <button className="small" onClick={() => void act(() => api.submitAlarmRule(w.ruleId), tx('Đã gửi phê duyệt.'))}><Icon name="Send" size={14} />{tx('Gửi phê duyệt')}</button>}
+                {w.status === 'PENDING' && <><button className="small primary" onClick={() => void act(() => api.approveAlarmRule(w.ruleId), tx('Đã phê duyệt – ngưỡng có hiệu lực từ {a}.', { a: fmt(w.effectiveFrom) }))}>{tx('Duyệt')}</button>
+                  <button className="small" onClick={async () => { const why = await askText(tx('Lý do trả lại'), { okLabel: tx('Trả lại') }); if (why?.trim()) await act(() => api.rejectAlarmRule(w.ruleId, why.trim()), tx('Đã trả lại bản nháp.')) }}>{tx('Trả lại')}</button></>}
+              </div>)}</td>
+              <td className="nowrap"><button className="small" onClick={() => setEdit(m)}>{r ? tx('Sửa') : tx('Đặt ngưỡng')}</button>{r && <button className="small" onClick={() => setRevoke(r)}>{tx('Bỏ ngưỡng')}</button>}</td></tr>
           })}</tbody></table>
       </section>
-      {edit && <RuleForm project={project} m={edit} current={current(edit.measurementId)} onClose={() => setEdit(null)} onDone={load} />}
+      {edit && <RuleForm project={project} m={edit} all={meas} current={current(edit.measurementId)} onClose={() => setEdit(null)} onDone={load} />}
       {revoke && <RevokeForm rule={revoke} onClose={() => setRevoke(null)} onDone={load} />}
     </>
   )
 }
 
-function RuleForm({ project, m, current, onClose, onDone }: { project: string; m: MeasurementDef; current?: AlarmRule; onClose: () => void; onDone: () => Promise<void> }) {
+function RuleForm({ project, m, all, current, onClose, onDone }: { project: string; m: MeasurementDef; all: MeasurementDef[]; current?: AlarmRule; onClose: () => void; onDone: () => Promise<void> }) {
   const init = (code: string, label: string, rank: number): LevelForm => {
-    const l = current?.levels.find(x => x.rank === rank)
-    if (!l) return blank(code, label, rank === 1 || !current)
-    return { on: true, code: l.code, label: l.labelVi, upper: String(l.conditions.find(c => c.comparator.startsWith('>'))?.limit ?? ''), lower: String(l.conditions.find(c => c.comparator.startsWith('<'))?.limit ?? ''),
+    const l = current?.levels.find(x => x.code === code) ?? current?.levels.find(x => x.rank === rank && rank !== 2)
+    if (!l) return blank(code, label, code === 'YELLOW' || (code === 'RED' && !current))
+    return { on: true, code, label, upper: String(l.conditions.find(c => c.comparator.startsWith('>'))?.limit ?? ''), lower: String(l.conditions.find(c => c.comparator.startsWith('<'))?.limit ?? ''),
       n: String(l.consecutiveValidCount), immediate: l.immediate, clear: l.clear ? String(l.clear.limit) : '', ack: l.ackMinutes != null ? String(l.ackMinutes) : '',
       m: l.windowCount != null ? String(l.windowCount) : '', dur: l.minDurationMinutes != null ? String(l.minDurationMinutes) : '' }
   }
-  const [levels, setLevels] = useState<LevelForm[]>([init('YELLOW', tx('Vàng'), 1), init('RED', tx('Đỏ'), 2)])
+  // 4.2: ba cấp Vàng · Cam · Đỏ (Cam tùy chọn)
+  const [levels, setLevels] = useState<LevelForm[]>([init('YELLOW', tx('Vàng'), 1), init('ORANGE', tx('Cam'), 2), init('RED', tx('Đỏ'), 3)])
+  const [kind, setKind] = useState<'ABSOLUTE' | 'RATE'>(current?.levels[0]?.kind === 'RATE' ? 'RATE' : 'ABSOLUTE')
   const [source, setSource] = useState(current?.sourceDocument ?? '')
+  const [from, setFrom] = useState(() => localInput(new Date(Date.now() + 60000)))
+  const [more, setMore] = useState<string[]>([])
+  const [pickMore, setPickMore] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const set = (i: number, p: Partial<LevelForm>) => setLevels(ls => ls.map((l, j) => j === i ? { ...l, ...p } : l))
-  const save = async () => {
+  const on = levels.filter(l => l.on)
+  const fromMs = new Date(from).getTime()
+  const problems = kiemTraNguong(on.map(l => ({ code: l.code, upper: nOrNull(l.upper), lower: nOrNull(l.lower), clear: nOrNull(l.clear), n: Number(l.n) || 1, immediate: l.immediate })),
+    source, fromMs, Date.now())
+  const sameUnit = all.filter(x => x.measurementId !== m.measurementId && x.canonicalUnit === m.canonicalUnit)
+  const save = async (mode: 'DRAFT' | 'SUBMIT') => {
     setError(null)
-    const body: ThresholdLevelDef[] = levels.filter(l => l.on).map((l, i) => {
-      const conds = [...(l.upper.trim() ? [{ comparator: '>', limit: Number(l.upper) }] : []), ...(l.lower.trim() ? [{ comparator: '<', limit: Number(l.lower) }] : [])]
+    const body: ThresholdLevelDef[] = on.map((l, i) => {
+      const conds = [...(l.upper.trim() ? [{ comparator: '>', limit: Number(l.upper.replace(',', '.')) }] : []), ...(l.lower.trim() ? [{ comparator: '<', limit: Number(l.lower.replace(',', '.')) }] : [])]
       const up = l.upper.trim() !== ''
-      return { code: l.code, rank: i + 1, labelVi: l.label, kind: 'ABSOLUTE', conditions: conds, consecutiveValidCount: Number(l.n) || 1, immediate: l.immediate,
-        clear: l.clear.trim() ? { comparator: up ? '<' : '>', limit: Number(l.clear) } : null, consecutiveClearCount: 1,
-        ackMinutes: l.ack.trim() ? Number(l.ack) : null,
-        windowCount: l.m.trim() ? Number(l.m) : null, minDurationMinutes: l.dur.trim() ? Number(l.dur) : null }
+      return { code: l.code, rank: i + 1, labelVi: l.label, kind, conditions: conds, consecutiveValidCount: Number(l.n) || 1, immediate: l.immediate,
+        clear: l.clear.trim() ? { comparator: up ? '<' : '>', limit: Number(l.clear.replace(',', '.')) } : null, consecutiveClearCount: 1,
+        ackMinutes: l.ack.trim() ? Number(l.ack) : null, windowCount: l.m.trim() ? Number(l.m) : null, minDurationMinutes: l.dur.trim() ? Number(l.dur) : null }
     })
     if (body.some(b => b.conditions.length === 0)) { setError(tx('Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.')); return }
-    try { await api.createAlarmRule(project, { measurementId: m.measurementId, levels: body, effectiveFrom: null, phase: null, sourceDocument: source.trim() || null, note: null }); onClose(); await onDone() }
-    catch (err) { setError(err) }
+    setBusy(true)
+    try {
+      // 4.2 (46): áp cùng bộ ngưỡng cho các cảm biến cùng loại, cùng đơn vị đã chọn (mỗi cảm biến một bản)
+      for (const id of [m.measurementId, ...more])
+        await api.createAlarmRule(project, { measurementId: id, levels: body, effectiveFrom: new Date(fromMs).toISOString(), phase: null, sourceDocument: source.trim(), note: null, mode })
+      notify(mode === 'DRAFT' ? tx('Đã lưu nháp – chưa có hiệu lực.') : tx('Đã gửi phê duyệt {a} cảm biến.', { a: 1 + more.length }))
+      onClose(); await onDone()
+    } catch (err) { setError(err) } finally { setBusy(false) }
   }
   const foot = <>
-    <span className="foot-note">{current ? tx('Lưu sẽ tạo phiên bản {a}; phiên bản cũ kết thúc từ bây giờ, cảnh báo đã có giữ nguyên lịch sử.', { a: current.revision + 1 }) : ''}</span>
-    <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button><button type="submit" form="rule-form" className="primary">{tx('Lưu ngưỡng')}</button></div>
+    <span className="foot-note">{problems.length ? <span className="err-text">{problems[0]}</span> : current ? tx('Khi được duyệt sẽ thành phiên bản mới; phiên bản {a} kết thúc tại thời điểm hiệu lực, lịch sử cảnh báo giữ nguyên.', { a: current.revision }) : ''}</span>
+    <div className="actions"><button type="button" onClick={onClose}>{tx('Hủy')}</button>
+      <button type="button" disabled={busy || !source.trim()} onClick={() => void save('DRAFT')}><Icon name="Save" />{tx('Lưu nháp')}</button>
+      <button type="button" className="primary" disabled={busy || problems.length > 0} onClick={() => void save('SUBMIT')}><Icon name="Send" />{tx('Gửi phê duyệt')}</button></div>
   </>
   return (
     <Modal title={tx('Ngưỡng cảnh báo – {a} ({b})', { a: m.code, b: m.canonicalUnit })} onClose={onClose} wide footer={foot}>
-      <form id="rule-form" className="modal-form" onSubmit={e => { e.preventDefault(); void save() }}>
-        <p className="muted small">{tx('Vượt khi giá trị')} <b>{tx('lớn hơn ngưỡng trên')}</b> {tx('hoặc')} <b>{tx('nhỏ hơn ngưỡng dưới')}</b> {tx('(điền một hoặc cả hai). Mức Đỏ phải xa hơn mức Vàng.')}</p>
+      <form id="rule-form" className="modal-form" onSubmit={e => e.preventDefault()}>
+        <div className="form-grid">
+          <label className="span2">{tx('Loại ngưỡng')}<select value={kind} onChange={e => setKind(e.target.value as 'ABSOLUTE' | 'RATE')}>
+            <option value="ABSOLUTE">{tx('Giá trị tuyệt đối')}</option><option value="RATE">{tx('Tốc độ thay đổi')}</option></select></label>
+          <label className="span2">{tx('Hiệu lực từ')}<input type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label>
+        </div>
+        <p className="muted small">{tx('Vượt khi giá trị')} <b>{tx('lớn hơn ngưỡng trên')}</b> {tx('hoặc')} <b>{tx('nhỏ hơn ngưỡng dưới')}</b> {tx('(điền một hoặc cả hai). Vàng < Cam < Đỏ; ngưỡng hồi phục thấp hơn ngưỡng vượt.')}</p>
         {levels.map((l, i) => <fieldset key={l.code} className={l.code === 'RED' ? 'lv-r' : 'lv-y'}>
           <legend><Ico name="alarm" />{tx('Mức {a}', { a: l.label })}
-            {i > 0 && <label className="legend-note check"><input type="checkbox" checked={l.on} onChange={e => set(i, { on: e.target.checked })} /> {tx('Dùng mức này')}</label>}</legend>
+            {l.code !== 'YELLOW' && <label className="legend-note check"><input type="checkbox" checked={l.on} onChange={e => set(i, { on: e.target.checked })} /> {tx('Dùng mức này')}</label>}</legend>
           {l.on && <div className="form-grid">
-            <NumField label={tx('Ngưỡng trên (vượt khi >)')} unit={m.canonicalUnit} value={l.upper} onChange={v => set(i, { upper: v })} />
-            <NumField label={tx('Ngưỡng dưới (vượt khi <)')} unit={m.canonicalUnit} value={l.lower} onChange={v => set(i, { lower: v })} />
-            <NumField label={tx('Số lần đọc liên tiếp để xác nhận')} unit={tx('lần')} value={l.n} onChange={v => set(i, { n: v })} />
-            <NumField label={tx('Hết vượt khi trở lại (tùy chọn, chống nhấp nháy)')} unit={m.canonicalUnit} value={l.clear} onChange={v => set(i, { clear: v })} />
+            <NumField label={tx('Ngưỡng trên (vượt khi >)')} unit={kind === 'RATE' ? `${m.canonicalUnit}/${tx('ngày')}` : m.canonicalUnit} value={l.upper} onChange={v => set(i, { upper: v })} />
+            <NumField label={tx('Ngưỡng dưới (vượt khi <)')} unit={kind === 'RATE' ? `${m.canonicalUnit}/${tx('ngày')}` : m.canonicalUnit} value={l.lower} onChange={v => set(i, { lower: v })} />
+            <NumField label={tx('Hồi phục khi')} unit={m.canonicalUnit} value={l.clear} onChange={v => set(i, { clear: v })} />
+            <NumField label={tx('Số lần đo xác nhận')} unit={tx('lần')} value={l.n} onChange={v => set(i, { n: v })} />
             <NumField label={tx('Hạn tiếp nhận')} unit={tx('phút')} value={l.ack} onChange={v => set(i, { ack: v })} />
-            {/* TT1 (R04): N trong M mẫu + thời gian vượt liên tục tối thiểu – để trống = như cũ (N lần liên tiếp) */}
             <NumField label={tx('Trong M lần đo gần nhất (N trong M, tùy chọn)')} unit={tx('lần')} value={l.m} onChange={v => set(i, { m: v })} />
             <NumField label={tx('Vượt liên tục tối thiểu (tùy chọn)')} unit={tx('phút')} value={l.dur} onChange={v => set(i, { dur: v })} />
             <label className="check span4"><input type="checkbox" checked={l.immediate} onChange={e => set(i, { immediate: e.target.checked })} /> {tx('Báo ngay ở lần vượt đầu tiên')}</label>
-            {/* TT1/B2 (R04): nhắc – không chặn – khi mức thiếu dải trễ hoặc chỉ cần 1 lần đo (dễ bật/tắt liên tục khi số đo dao động quanh ngưỡng) */}
-            {(!l.clear.trim() || (!l.immediate && (Number(l.n) || 1) < 2)) && <p className="span4 warn-text small">{tx('Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.')}</p>}
           </div>}
         </fieldset>)}
         <fieldset>
-          <legend><Ico name="info" />{tx('Căn cứ ngưỡng')}</legend>
+          <legend><Ico name="info" />{tx('Căn cứ và phạm vi')}</legend>
           <div className="form-grid">
-            <label className="span4">{tx('Căn cứ ngưỡng (tài liệu thiết kế, văn bản…)')}<input maxLength={300} value={source} onChange={e => setSource(e.target.value)} /></label>
+            <label className="span4">{tx('Căn cứ (bắt buộc – văn bản, điều, bảng)')}<input required maxLength={300} value={source} onChange={e => setSource(e.target.value)} /></label>
+            <div className="span4">
+              <button type="button" className="small" disabled={sameUnit.length === 0} onClick={() => setPickMore(v => !v)}><Icon name="ListPlus" size={14} />{tx('Áp cho nhiều cảm biến…')}</button>
+              {more.length > 0 && <span className="muted small"> {tx('Sẽ áp cho: {a}', { a: [m.code, ...sameUnit.filter(x => more.includes(x.measurementId)).map(x => x.code)].join(', ') })}</span>}
+              {pickMore && <div className="pick-more">{sameUnit.map(x => <label key={x.measurementId} className="check"><input type="checkbox" checked={more.includes(x.measurementId)}
+                onChange={e => setMore(v => e.target.checked ? [...v, x.measurementId] : v.filter(y => y !== x.measurementId))} /> <span className="mono">{x.code}</span></label>)}</div>}
+            </div>
           </div>
         </fieldset>
+        {problems.length > 1 && <ul className="err-text small">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
         <ErrorBox error={error} />
       </form>
     </Modal>

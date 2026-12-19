@@ -37,7 +37,7 @@ export interface OverviewData { projectId: string; projectCode: string; projectN
 export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number; ackMinutes?: number | null
   /** TT1 (R04): N trong M mẫu, thời gian vượt tối thiểu (phút), RATE theo cửa sổ (giờ, số mẫu tối thiểu). */
   windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null }
-export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null }
+export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null; approvedBy?: string | null; approvedAt?: string | null }
 export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string
   // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
   projectId: string; projectName: string | null; levelSince: string | null; ackDueAt: string | null; awaitingAck: boolean; tier: number; ackedAt: string | null; ackedBy: string | null
@@ -513,9 +513,13 @@ export const api = {
   closeAlarm: (id: string, b: { result: string; cause: string; overrideReason: string | null }) => call<void>('POST', `/api/v1/alarms/${id}/close`, b),
   alarmStates: (p: string) => call<AlarmStateItem[]>('GET', `/api/v1/projects/${p}/alarm-states`),
   alarmRules: (p: string) => call<AlarmRule[]>('GET', `/api/v1/projects/${p}/alarm-rules`),
-  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null }) =>
+  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null; mode?: 'DRAFT' | 'SUBMIT' }) =>
     call<AlarmRule>('POST', `/api/v1/projects/${p}/alarm-rules`, body),
   revokeAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/revoke`, { reason }),
+  // GD-4 (4.2): gửi phê duyệt · duyệt (người khác người lập) · trả lại
+  submitAlarmRule: (id: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/submit`),
+  approveAlarmRule: (id: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/approve`),
+  rejectAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/reject`, { reason }),
   analyticsSeries: (p: string, m: string, from: string, to: string) => call<{ unit: string; source: string; expectedSeconds: number; truncated: boolean
     points: { t: string; r: string; v: number | null; q: string; seg: string; flags: string[]; inc: boolean }[]; gaps: { from: string; to: string; missing: number }[] }>(
     'GET', `/api/v1/projects/${p}/analytics/series?measurementId=${m}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),

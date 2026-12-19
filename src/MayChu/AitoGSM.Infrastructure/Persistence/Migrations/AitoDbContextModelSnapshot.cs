@@ -6487,7 +6487,7 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_rule_interval", "effective_to IS NULL OR effective_to > effective_from");
 
-                            t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED')");
+                            t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED','DRAFT','PENDING')");
                         });
                 });
 

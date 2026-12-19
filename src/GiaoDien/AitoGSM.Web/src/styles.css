@@ -1645,3 +1645,6 @@ tr.ms-odd td { background: var(--warn-soft); }
 .qsearch-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow-y: auto; z-index: 50; }
 .qsearch-group { padding: 6px 12px 2px; font-size: var(--fs-cap); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 760px) { .qsearch { min-width: 0; } .qsearch-kbd { display: none; } }
+
+/* GD-4 (4.2): danh sách chọn cảm biến khi áp cùng bộ ngưỡng */
+.pick-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 12px; margin-top: 6px; max-height: 180px; overflow-y: auto; }

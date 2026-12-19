@@ -364,7 +364,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("threshold_rule", "alm", t =>
             {
-                t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED')");
+                t.HasCheckConstraint("ck_rule_status", "status IN ('ACTIVE','REVOKED','SUPERSEDED','DRAFT','PENDING')"); // GD-4: nháp / chờ duyệt
                 t.HasCheckConstraint("ck_rule_interval", "effective_to IS NULL OR effective_to > effective_from");
             });
             e.HasKey(x => x.RuleId);

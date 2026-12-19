@@ -1633,3 +1633,15 @@ tr.ms-odd td { background: var(--warn-soft); }
 .alarm-panel .panel-head { display: flex; align-items: center; gap: 8px; } .alarm-panel .panel-head h3 { flex: 1; margin: 0; }
 .alarm-panel .panel-actions { flex-wrap: wrap; margin: 8px 0; } .alarm-panel button { display: inline-flex; align-items: center; gap: 6px; }
 .ok-text { color: var(--ok); } .page-tabs { margin-bottom: 12px; } .page-tabs a { text-decoration: none; }
+
+/* GD-3 (hồ sơ giao diện v3 – khung 01, 12): ô chọn dự án ở thanh trái, Tìm nhanh ở thanh trên */
+.proj-switch { display: grid; gap: 2px; margin: 4px 12px 10px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: var(--r); background: rgba(255,255,255,.04); color: var(--side-text); }
+.proj-switch .lbl { opacity: .75; } .proj-switch select { background: transparent; color: var(--side-on); border: 0; font-weight: 600; padding: 0; width: 100%; }
+.proj-switch select option { color: var(--text); } .nav-mini .proj-switch { display: none; }
+.qsearch { position: relative; display: flex; align-items: center; min-width: 240px; max-width: 380px; flex: 1; margin-right: 8px; }
+.qsearch input { width: 100%; padding: 6px 64px 6px 32px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
+.qsearch-ico { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.qsearch-kbd { position: absolute; right: 8px; font: 11px var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; pointer-events: none; }
+.qsearch-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow-y: auto; z-index: 50; }
+.qsearch-group { padding: 6px 12px 2px; font-size: var(--fs-cap); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 760px) { .qsearch { min-width: 0; } .qsearch-kbd { display: none; } }

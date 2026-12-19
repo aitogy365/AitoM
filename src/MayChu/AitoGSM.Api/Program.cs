@@ -174,6 +174,7 @@ app.MapMaintenanceEndpoints();
 app.MapDataEndpoints();
 app.MapEngineeringEndpoints();
 app.MapPointEndpoints();
+app.MapSearchEndpoints(); // GD-3: Tìm nhanh Ctrl + K
 app.MapStructureEndpoints();
 app.MapManualEntryEndpoints();
 app.MapForecastEndpoints();

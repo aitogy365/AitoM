@@ -410,6 +410,8 @@ export const api = {
   logout: () => call<void>('POST', '/api/v1/auth/logout'),
   me: () => call<Me>('GET', '/api/v1/me'),
   projects: () => call<Project[]>('GET', '/api/v1/projects'),
+  // GD-3 (khung 12): Tìm nhanh – chỉ dữ liệu được phép xem
+  search: (q: string) => call<import('./timnhanh').KetQua>('GET', `/api/v1/search?q=${encodeURIComponent(q)}`),
   /** C1 (R04): nhật ký thao tác – chỉ quản trị AITOGY; A1: mã commit đang chạy. */
   auditLog: (q: { projectId?: string; actor?: string; action?: string; from?: string; to?: string; page?: number }) =>
     call<AuditPage>('GET', '/api/v1/system/audit?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString()),

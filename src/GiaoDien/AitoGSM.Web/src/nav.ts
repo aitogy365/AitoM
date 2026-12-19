@@ -8,12 +8,22 @@ import { useEffect, useState } from 'react'
 export const PROJECT_KEY = 'aito.project'
 
 export function readProject(): string { try { return localStorage.getItem(PROJECT_KEY) ?? '' } catch { return '' } }
-export function saveProject(id: string) { try { if (id) localStorage.setItem(PROJECT_KEY, id) } catch { /* bỏ qua */ } }
+export function saveProject(id: string) {
+  if (id === readProject()) return
+  try { if (id) localStorage.setItem(PROJECT_KEY, id); else localStorage.removeItem(PROJECT_KEY) } catch { /* bỏ qua */ }
+  // GD-3 (khung 01): ô chọn dự án ở khung và các trang dùng chung một giá trị – báo cho mọi nơi đang mở
+  window.dispatchEvent(new CustomEvent('aito-project', { detail: id }))
+}
 
 /** Dự án đang chọn, dùng chung mọi trang (đọc khi mở trang, ghi khi đổi). */
 export function useSharedProject(initial?: string | null): [string, (p: string) => void] {
   const [p, setP] = useState(() => initial || readProject())
-  useEffect(() => saveProject(p), [p])
+  useEffect(() => { if (p) saveProject(p) }, [p])
+  useEffect(() => {
+    const on = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (id) setP(id) }
+    window.addEventListener('aito-project', on)
+    return () => window.removeEventListener('aito-project', on)
+  }, [])
   return [p, setP]
 }
 

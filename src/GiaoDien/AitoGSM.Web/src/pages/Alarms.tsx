@@ -37,7 +37,7 @@ function ProjectPick({ projects, project, setProject }: { projects: Project[] | 
  * Tiếp nhận / Đóng KHÔNG đổi cấp kỹ thuật; số liệu đo gốc giữ nguyên. "Không vượt ngưỡng" không đồng nghĩa công trình an toàn.
  */
 export function AlarmsPage({ admin, go, mode = 'open' }: { admin: boolean; go: (r: string) => void; mode?: 'open' | 'history' }) {
-  const { projects, project, setProject, error: pe } = useProject()
+  const { project, error: pe } = useProject()
   const [chip, setChip] = useState<Chip>('all')
   const [unacked, setUnacked] = useState(false)
   const [sort, setSort] = useState<SortState>(null)
@@ -63,7 +63,7 @@ export function AlarmsPage({ admin, go, mode = 'open' }: { admin: boolean; go: (
   return (
     <>
       <div className="toolbar">
-        <ProjectPick projects={projects} project={project} setProject={setProject} />
+        {/* GD-3: dự án chọn ở khung (khung 01) – trang không còn ô chọn riêng */}
         {counts && <div className="chips" role="group">{CHIPS.filter(([k]) => k !== 'ORANGE' || counts.ORANGE > 0).map(([k, l]) =>
           <button key={k} type="button" className={'chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l} <b>{counts[k]}</b></button>)}</div>}
         {mode === 'open' && <label className="inline check"><input type="checkbox" checked={unacked} onChange={e => setUnacked(e.target.checked)} /> {tx('Chỉ chưa tiếp nhận')}</label>}

@@ -3,7 +3,7 @@
 // tiêu đề cột sắp xếp tăng → giảm → mặc định; không còn hộp confirm/prompt của trình duyệt (hộp hỏi trong trang).
 import * as lucide from 'lucide-react'
 import { describe, expect, it } from 'vitest'
-import { COMMAND_ICONS, ICON_STROKE, MENU_ICONS } from './icons'
+import { COMMAND_ICONS, ICON_SET, ICON_STROKE, MENU_ICONS } from './icons'
 import { nextSort, sortRows, type SortState } from './bang'
 
 // Mã nguồn đọc qua Vite (?raw) – không cần node:fs (tsc của giao diện chỉ có kiểu vite/client)
@@ -29,6 +29,11 @@ describe('1.1 – mã màu và cỡ chữ', () => {
 
 describe('1.3 / D – bộ biểu tượng Lucide', () => {
   it('nét 1,75', () => expect(ICON_STROKE).toBe(1.75))
+  it('mọi biểu tượng bảng D và menu đều có trong gói (không rơi về Info)', () => {
+    const names = [...Object.values(COMMAND_ICONS), ...Object.values(MENU_ICONS)]
+    expect(names.filter(n => !(n in ICON_SET))).toEqual([])
+  })
+  it('gói giao diện không «import *» toàn bộ lucide-react (gói đầu nhẹ)', () => expect(read('icons.tsx')).not.toMatch(/import \* as \w+ from 'lucide-react'/))
   it('mọi lệnh ở bảng D đều có biểu tượng có thật trong lucide-react', () => {
     const missing = Object.entries(COMMAND_ICONS).filter(([, n]) => !(n in lucide)).map(([k]) => k)
     expect(missing).toEqual([])

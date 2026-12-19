@@ -56,7 +56,7 @@
         "getting started"
       ],
       "answer": {
-        "vi": "Trình tự đầy đủ: 1) Cài đặt › Thiết lập dự án (5 bước: Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu). 2) Cài máy thu thập (aito-collector.exe) hoặc USR-M300 tại công trường, kiểm tra kết nối 3 tầng. 3) Khai hệ số A, B, C và số đọc ban đầu cho từng cảm biến theo phiếu hiệu chuẩn. 4) Xem số liệu ở Dữ liệu. 5) Đặt ngưỡng ở Cài đặt › Cảnh báo. 6) Lập báo cáo định kỳ.",
+        "vi": "Trình tự đầy đủ: 1) Cài đặt › Thiết lập dự án (5 bước: Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu). 2) Cài máy thu thập (aito-collector.exe) hoặc USR-M300 tại công trường, kiểm tra kết nối 3 tầng. 3) Khai hệ số A, B, C và số đọc ban đầu cho từng cảm biến theo phiếu hiệu chuẩn. 4) Xem số liệu ở Dữ liệu. 5) Đặt ngưỡng ở Cảnh báo › Cài ngưỡng (gửi phê duyệt). 6) Lập báo cáo định kỳ.",
         "en": "1) Settings › Project setup (5 steps). 2) Install the collector or USR-M300, run the 3-layer connection check. 3) Enter A, B, C coefficients and initial readings. 4) View data. 5) Set alarm thresholds. 6) Build periodic reports."
       },
       "steps": [
@@ -269,7 +269,7 @@
     {
       "id": "dat-nguong",
       "kind": "task",
-      "route": "cai-dat/canh-bao",
+      "route": "canh-bao",
       "role": "admin",
       "title": {
         "vi": "Đặt ngưỡng cảnh báo",
@@ -291,7 +291,7 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Cảnh báo › Cài đặt ngưỡng (hoặc trong hộp Cảm biến khối Ngưỡng cảnh báo).",
+          "vi": "Cảnh báo › Cài ngưỡng → Đặt ngưỡng → Gửi phê duyệt (người khác người lập duyệt mới có hiệu lực).",
           "en": "Settings › Alarms › Thresholds (or the Sensor dialog's Thresholds block)."
         },
         {
@@ -301,7 +301,7 @@
       ],
       "tour": [
         {
-          "route": "cai-dat/canh-bao",
+          "route": "canh-bao",
           "text": "Cài đặt ngưỡng",
           "say": {
             "vi": "Bấm Cài đặt ngưỡng.",

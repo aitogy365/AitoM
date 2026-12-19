@@ -343,7 +343,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   })()
 
   let page
-  if (current.id === 'tong-quan') page = <Lazy><Overview go={go} /></Lazy>
+  if (current.id === 'tong-quan') page = <Lazy><Overview go={go} userName={me.displayName} /></Lazy>
   else if (current.id === 'ket-noi' && me.role === 'AITOGY_ADMIN') page = <Lazy><ConnectPage go={go} /></Lazy>
   else if (current.id === 'ban-do' && sub === '3d') page = <Lazy><Scene3D go={go} /></Lazy>
   else if (current.id === 'ban-do' && sub === 'do-hoa') page = <Lazy><DrawingView me={me} go={go} /></Lazy>

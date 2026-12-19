@@ -219,7 +219,7 @@
     {
       "id": "man-canh-bao",
       "kind": "screen",
-      "route": "cai-dat/canh-bao",
+      "route": "canh-bao",
       "role": "admin",
       "title": {
         "vi": "Cảnh báo đang vượt ngưỡng",
@@ -240,7 +240,7 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Cảnh báo › Đang cảnh báo → Chi tiết.",
+          "vi": "Cảnh báo › Đang vượt → bấm dòng (ngăn Hồ sơ bên phải).",
           "en": "Settings › Alarms › Active → Details."
         }
       ]
@@ -271,7 +271,7 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Cảnh báo › Lịch sử.",
+          "vi": "Cảnh báo › Lịch sử.",
           "en": "Settings › Alarms › History."
         }
       ]
@@ -279,7 +279,7 @@
     {
       "id": "man-bat-thuong",
       "kind": "screen",
-      "route": "cai-dat/bat-thuong",
+      "route": "canh-bao/bat-thuong",
       "role": "admin",
       "title": {
         "vi": "Duyệt bất thường",
@@ -300,7 +300,7 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Cảnh báo › Duyệt bất thường → chọn mục → Kết luận.",
+          "vi": "Cảnh báo › Duyệt bất thường → chọn mục → Kết luận.",
           "en": "Settings › Alarms › Anomaly review → item → Conclude."
         }
       ]

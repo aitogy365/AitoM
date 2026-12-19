@@ -219,7 +219,7 @@
         "en": "Each level: comparator, limit, consecutive valid count or immediate; edits create new versions; late (backfilled) data only goes to history."
       },
       "steps": [],
-      "route": "cai-dat/canh-bao",
+      "route": "canh-bao",
       "related": [
         "dat-nguong"
       ]
@@ -245,7 +245,7 @@
         "en": "In alarm, cleared, insufficient basis, not configured."
       },
       "steps": [],
-      "route": "cai-dat/canh-bao",
+      "route": "canh-bao",
       "related": [
         "thuat-ngu-trang-thai"
       ]
@@ -304,7 +304,7 @@
         "en": "QA check, independent cross-check, then conclude."
       },
       "steps": [],
-      "route": "cai-dat/bat-thuong",
+      "route": "canh-bao/bat-thuong",
       "related": [
         "man-bat-thuong"
       ]

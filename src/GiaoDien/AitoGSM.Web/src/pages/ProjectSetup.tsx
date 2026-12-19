@@ -7,6 +7,7 @@ import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox, Ico, Modal, NavButton, NumField, type Tip } from '../ui'
 import { Where } from '../assist'
 import { Icon } from '../icons'
+import { ganNgay } from '../ganngay'
 import { askConfirm, askText, notify, trashWithUndo } from '../actions'
 import { TimezoneSelect } from '../muiGio'
 import { INTERVALS, cycleText } from './cycle'
@@ -250,6 +251,22 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
           sensors: x.sensors.map(s => withChecks(fromExisting(l, s, tpOf.get(s.name) ?? ''), checks)) }
       }))
       setDisc(d)
+      // GD-6 (5.1) «Gán ngay» từ trang Kết nối: gateway|cổng|ID|serial → mở bước Datalogger, chọn hoặc thêm đúng datalogger
+      const gan = readNav('cai-dat')?.gan
+      if (gan) {
+        const [gwId, port, id, sn] = gan.split('|')
+        const gw = m300.find(g => g.gatewayId === gwId)
+        const ace = l.dataloggerTypes.find(t => t.profileCode === ACE)
+        setLoggers(cur => {
+          const r = ganNgay(cur.map(x => ({ gatewayKey: x.conn.gatewayKey, port: x.conn.port, slaveId: x.conn.slaveId, serial: x.serial })), gw?.key ?? '', port, Number(id), sn || null)
+          if (r.kind !== 'new' || !gw || !ace) return cur
+          return [...cur, { key: key(), dataloggerId: null, profileCode: ACE, serial: sn ?? '', sensors: [],
+            conn: { ...defaultConn(ACE), kind: gw.model === M100 ? 'USR_M100' : 'USR_M300', gatewayKey: gw.key, port, slaveId: id },
+            channels: Array.from({ length: ace.defaultChannels }, (_, j) => ({ code: String(j + 1), kind: ace.channelKind })) }]
+        })
+        setStep(1)
+        navReplace(routeOf('cai-dat', { da: projectId }))
+      }
       setReady(true)
     } catch (e) { setError(e) }
   }, [projectId])

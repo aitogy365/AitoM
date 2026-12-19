@@ -2,7 +2,8 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { askConfirm } from '../actions'
 import { api, type ConnectDevice, type ConnectInfo, type OverviewHealth } from '../api'
 import { LangContext } from '../i18n'
-import { saveProject } from '../nav'
+import { routeOf, saveProject } from '../nav'
+import { Icon } from '../icons'
 
 /**
  * Kết nối (chủ dự án 15/12/2026: "AitoGSM cũng chính là một máy chủ…"; bản 2 cùng ngày: "địa chỉ, cổng MQTT, các API nhận dữ liệu thật đơn giản, thông minh,
@@ -66,7 +67,7 @@ const T = {
       lgDeclared: (n: number) => `Đã khai ${n} datalogger`,
       dataOk: (n: number, t: string) => `${n} cảm biến có số mới · lần đo cuối ${t}`, dataNone: 'Chưa có số liệu', dataFix: 'Bấm «Đo ngay», chờ 1–2 phút. Vẫn chưa có: kiểm tra cảm biến đã gắn vào kênh ở Cài đặt › Dự án.',
     },
-    discover: '🔍 Dò ADL-200A', measure: '⚡ Đo ngay', discSent: (s: number) => `Đang dò ID 1–7 trên COM1 và COM2 (khoảng ${s} giây)…`, sent: 'Đã gửi lệnh đo – số Hz/°C hiện sau khoảng 1–2 phút.',
+    discover: '🔍 Dò ADL-200A', measure: '⚡ Đo ngay', assign: 'Gán ngay', assignHint: 'Mở bước Datalogger của dự án, điền sẵn cổng, ID và serial', declared: 'đã khai', discSent: (s: number) => `Đang dò ID 1–7 trên COM1 và COM2 (khoảng ${s} giây)…`, sent: 'Đã gửi lệnh đo – số Hz/°C hiện sau khoảng 1–2 phút.',
     setup: 'Mở thiết lập dự án', all: 'Tất cả thiết bị truyền tin', allSum: (on: number, n: number) => `${on}/${n} trực tuyến`,
     model: 'Loại', project: 'Dự án', last: 'Liên lạc cuối', tech: 'Dành cho kỹ thuật viên: địa chỉ máy chủ, cổng MQTT, API nhận dữ liệu',
     base: 'Địa chỉ web / API', mqtt: 'MQTT (gateway)', topic: 'Gốc chủ đề', api: 'Các cổng nhận dữ liệu', method: 'Kiểu', path: 'Đường dẫn', auth: 'Xác thực',
@@ -115,7 +116,7 @@ const T = {
       lgDeclared: (n: number) => `${n} datalogger(s) declared`,
       dataOk: (n: number, t: string) => `${n} sensors with fresh data · last reading ${t}`, dataNone: 'No readings yet', dataFix: 'Press “Measure now” and wait 1–2 minutes. Still nothing: check the sensors are attached to channels in Setup › Project.',
     },
-    discover: '🔍 Discover ADL-200A', measure: '⚡ Measure now', discSent: (s: number) => `Scanning IDs 1–7 on COM1 and COM2 (about ${s} s)…`, sent: 'Measure command sent – Hz/°C appear in about 1–2 minutes.',
+    discover: '🔍 Discover ADL-200A', measure: '⚡ Measure now', assign: 'Assign now', assignHint: 'Open the project Datalogger step with port, ID and serial filled in', declared: 'declared', discSent: (s: number) => `Scanning IDs 1–7 on COM1 and COM2 (about ${s} s)…`, sent: 'Measure command sent – Hz/°C appear in about 1–2 minutes.',
     setup: 'Open project setup', all: 'All transmission devices', allSum: (on: number, n: number) => `${on}/${n} online`,
     model: 'Model', project: 'Project', last: 'Last contact', tech: 'For technicians: server address, MQTT port, data intake API',
     base: 'Web / API address', mqtt: 'MQTT (gateways)', topic: 'Topic root', api: 'Data intake endpoints', method: 'Method', path: 'Path', auth: 'Authentication',
@@ -394,6 +395,11 @@ function Checks({ L, path, d, health, ago, setNote, setErr, reload, go }: { L: D
     <ul className="cn-checks">{items.map(c => <li key={c.title} className={c.ok === null ? 'wait' : c.ok ? 'ok' : 'bad'}>
       <span className="cn-mark">{c.ok === null ? '…' : c.ok ? '✓' : '✗'}</span>
       <div><b>{c.title}</b> <span className="muted">{c.ok === null ? L.chk.waiting : ''}</span><div>{c.text}</div>{c.fix && <div className="cn-fix">💡 {c.fix}</div>}</div></li>)}</ul>
+    {/* GD-6 (hồ sơ giao diện v3 – 5.1): «Gán ngay» – mỗi ADL dò thấy → đúng datalogger trong trình thiết lập */}
+    {path === 'm100' && d.projectId && (d.discovery?.found?.length ?? 0) > 0 && <div className="toolbar">{d.discovery!.found!.map(f =>
+      <button key={f.port + f.id} type="button" className="small" title={L.assignHint}
+        onClick={() => { saveProject(d.projectId!); go(routeOf('cai-dat', { da: d.projectId, gan: [d.id, f.port, String(f.id), f.serial ?? ''].join('|') })) }}>
+        <Icon name="Link2" size={14} />{L.assign} · {f.port}·ID{f.id}{f.serial ? ` · ${f.serial}` : ''}{f.declared ? ` (${L.declared})` : ''}</button>)}</div>}
   </section>
 }
 

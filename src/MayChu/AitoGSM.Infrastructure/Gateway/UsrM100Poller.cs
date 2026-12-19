@@ -131,7 +131,7 @@ public sealed class UsrM100Poller : BackgroundService
             var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
             if (g is null || g.Model != UsrM100.Model) return;
             await svc.NoteAsync(g, "GATEWAY_OFFLINE", null, new { note = "USR-M100 mất kết nối MQTT (will)", payload = Encoding.ASCII.GetString(body.AsSpan(0, Math.Min(body.Length, 100))) },
-                new JsonObject { ["usr.gateway.will"] = new JsonObject { ["at"] = now.ToString("O"), ["state"] = "OFFLINE" } }, CancellationToken.None);
+                new JsonObject { [$"{GatewayService.HealthPrefix}will"] = new JsonObject { ["at"] = now.ToString("O"), ["state"] = "OFFLINE" } }, CancellationToken.None);
             return;
         }
         _lastData[BaseOf(topic)] = now;
@@ -319,7 +319,10 @@ public sealed class UsrM100Poller : BackgroundService
         var silentPort = false;
         // N1 (R04, 16/12/2026): gateway CHƯA TỪNG gửi gì về, hoặc đã báo will "offline" → chỉ thăm dò MỘT lần, không thử lại; im lặng thì là
         // "Chờ gateway" (WAITING_GATEWAY / GATEWAY_OFFLINE), KHÔNG quy thành lỗi datalogger (TIMEOUT) và không sinh ACE_DEVICE_ERROR.
-        var gatewayUnproven = Offline(topicBase) || (g.LastSeenAt is null && !_lastData.ContainsKey(topicBase));
+        // N2 (19/12/2026): môi giới báo M100 đang kết nối (mới hơn will) → gateway đã chứng minh trực tuyến; cổng im lặng là lỗi datalogger (TIMEOUT).
+        var brokerOnline = GatewayPresence.Online(g.MqttConnectedAt, g.MqttDisconnectedAt)
+                           && (!_will.TryGetValue(topicBase, out var willAt) || g.MqttConnectedAt > willAt);
+        var gatewayUnproven = !brokerOnline && (Offline(topicBase) || (g.LastSeenAt is null && !_lastData.ContainsKey(topicBase)));
         foreach (var t in list)
         {
             IReadOnlyList<string> lines = []; var ms = 0; string? error = null;
@@ -407,11 +410,11 @@ public sealed class UsrM100Poller : BackgroundService
             clockNode["set"] = new JsonObject { ["old"] = d.ToString("yyyy-MM-ddTHH:mm:ss"), ["new"] = local2.ToString("yyyy-MM-ddTHH:mm:ss"),
                 ["ackDate"] = acks.date, ["ackTime"] = acks.time, ["ackSave"] = acks.save };
             await svc.NoteAsync(gw, "ACE_CLOCK_SET", t.Serial, new { t.Port, logger = t.Logger, by = "server", old = d, @new = local2, skewSeconds = skew, acks },
-                new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+                new JsonObject { [$"{GatewayService.HealthPrefix}{t.Serial}.clock"] = clockNode }, ct);
             if (acks.date && acks.time) _clockOk[key] = _clock.GetUtcNow();
             return;
         }
-        await svc.NoteAsync(gw, "ACE_CLOCK_OK", t.Serial, new { t.Port, logger = t.Logger, skewSeconds = skew }, new JsonObject { [$"wecon.{t.Serial}.clock"] = clockNode }, ct);
+        await svc.NoteAsync(gw, "ACE_CLOCK_OK", t.Serial, new { t.Port, logger = t.Logger, skewSeconds = skew }, new JsonObject { [$"{GatewayService.HealthPrefix}{t.Serial}.clock"] = clockNode }, ct);
         _clockOk[key] = _clock.GetUtcNow();
     }
 }

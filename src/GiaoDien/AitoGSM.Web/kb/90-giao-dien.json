@@ -1208,6 +1208,35 @@
    ]
   },
   {
+   "id": "ui-bam-len-ban-do-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "bấm lên bản đồ",
+    "en": "click on the map"
+   },
+   "keys": [
+    "bấm lên bản đồ",
+    "click on the map"
+   ],
+   "answer": {
+    "vi": "«bấm lên bản đồ» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"click on the map\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "bấm lên bản đồ",
+     "say": {
+      "vi": "Đây là «bấm lên bản đồ» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"click on the map\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-kinh-do-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -12515,6 +12544,64 @@
    ]
   },
   {
+   "id": "ui-han-tiep-nhan-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Hạn tiếp nhận",
+    "en": "Acknowledge within"
+   },
+   "keys": [
+    "Hạn tiếp nhận",
+    "Acknowledge within"
+   ],
+   "answer": {
+    "vi": "«Hạn tiếp nhận» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Acknowledge within\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Hạn tiếp nhận",
+     "say": {
+      "vi": "Đây là «Hạn tiếp nhận» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Acknowledge within\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-lien-tuc-toi-thieu-tuy-chon-cai-dat-canh-bao",
+   "kind": "ui",
+   "route": "cai-dat/canh-bao",
+   "role": "admin",
+   "title": {
+    "vi": "Vượt liên tục tối thiểu (tùy chọn)",
+    "en": "Minimum continuous exceedance (optional)"
+   },
+   "keys": [
+    "Vượt liên tục tối thiểu (tùy chọn)",
+    "Minimum continuous exceedance (optional)"
+   ],
+   "answer": {
+    "vi": "«Vượt liên tục tối thiểu (tùy chọn)» nằm ở Cài đặt › Cảnh báo.",
+    "en": "\"Minimum continuous exceedance (optional)\" is on Settings › Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/canh-bao",
+     "text": "Vượt liên tục tối thiểu (tùy chọn)",
+     "say": {
+      "vi": "Đây là «Vượt liên tục tối thiểu (tùy chọn)» (Cài đặt › Cảnh báo).",
+      "en": "This is \"Minimum continuous exceedance (optional)\" (Settings › Alarms)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-bao-ngay-o-lan-vuot-dau-tien-cai-dat-canh-bao",
    "kind": "ui",
    "route": "cai-dat/canh-bao",
@@ -15267,35 +15354,6 @@
    ]
   },
   {
-   "id": "ui-tu-xoa-vinh-vien-tu-cai-dat-thung-rac",
-   "kind": "ui",
-   "route": "cai-dat/thung-rac",
-   "role": "admin",
-   "title": {
-    "vi": "Tự xóa vĩnh viễn từ",
-    "en": "Auto-deleted from"
-   },
-   "keys": [
-    "Tự xóa vĩnh viễn từ",
-    "Auto-deleted from"
-   ],
-   "answer": {
-    "vi": "«Tự xóa vĩnh viễn từ» nằm ở Cài đặt › Hệ thống › Thùng rác.",
-    "en": "\"Auto-deleted from\" is on Settings › System › Trash."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/thung-rac",
-     "text": "Tự xóa vĩnh viễn từ",
-     "say": {
-      "vi": "Đây là «Tự xóa vĩnh viễn từ» (Cài đặt › Hệ thống › Thùng rác).",
-      "en": "This is \"Auto-deleted from\" (Settings › System › Trash)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-kem-doi-tuong-con-cai-dat-thung-rac",
    "kind": "ui",
    "route": "cai-dat/thung-rac",
@@ -15928,6 +15986,325 @@
      "say": {
       "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
       "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ban-dang-chay-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Bản đang chạy",
+    "en": "Running build"
+   },
+   "keys": [
+    "Bản đang chạy",
+    "Running build"
+   ],
+   "answer": {
+    "vi": "«Bản đang chạy» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Running build\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Bản đang chạy",
+     "say": {
+      "vi": "Đây là «Bản đang chạy» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Running build\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ma-commit-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Mã commit",
+    "en": "Commit"
+   },
+   "keys": [
+    "Mã commit",
+    "Commit"
+   ],
+   "answer": {
+    "vi": "«Mã commit» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Commit\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Mã commit",
+     "say": {
+      "vi": "Đây là «Mã commit» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Commit\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gio-may-chu-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Giờ máy chủ",
+    "en": "Server time"
+   },
+   "keys": [
+    "Giờ máy chủ",
+    "Server time"
+   ],
+   "answer": {
+    "vi": "«Giờ máy chủ» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Server time\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Giờ máy chủ",
+     "say": {
+      "vi": "Đây là «Giờ máy chủ» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Server time\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tat-ca-du-an-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Tất cả dự án",
+    "en": "All projects"
+   },
+   "keys": [
+    "Tất cả dự án",
+    "All projects"
+   ],
+   "answer": {
+    "vi": "«Tất cả dự án» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"All projects\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Tất cả dự án",
+     "say": {
+      "vi": "Đây là «Tất cả dự án» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"All projects\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tat-ca-du-an-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tất cả dự án",
+    "en": "All projects"
+   },
+   "keys": [
+    "Tất cả dự án",
+    "All projects"
+   ],
+   "answer": {
+    "vi": "«Tất cả dự án» nằm ở Bản đồ.",
+    "en": "\"All projects\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tất cả dự án",
+     "say": {
+      "vi": "Đây là «Tất cả dự án» (Bản đồ).",
+      "en": "This is \"All projects\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nguoi-thao-tac-ma-tai-khoan-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Người thao tác (mã tài khoản)",
+    "en": "Actor (account ID)"
+   },
+   "keys": [
+    "Người thao tác (mã tài khoản)",
+    "Actor (account ID)"
+   ],
+   "answer": {
+    "vi": "«Người thao tác (mã tài khoản)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Actor (account ID)\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Người thao tác (mã tài khoản)",
+     "say": {
+      "vi": "Đây là «Người thao tác (mã tài khoản)» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Actor (account ID)\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thao-tac-bat-dau-bang-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Thao tác (bắt đầu bằng)",
+    "en": "Action (starts with)"
+   },
+   "keys": [
+    "Thao tác (bắt đầu bằng)",
+    "Action (starts with)"
+   ],
+   "answer": {
+    "vi": "«Thao tác (bắt đầu bằng)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Action (starts with)\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Thao tác (bắt đầu bằng)",
+     "say": {
+      "vi": "Đây là «Thao tác (bắt đầu bằng)» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Action (starts with)\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-diem-utc-7-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Thời điểm (UTC+7)",
+    "en": "Time (UTC+7)"
+   },
+   "keys": [
+    "Thời điểm (UTC+7)",
+    "Time (UTC+7)"
+   ],
+   "answer": {
+    "vi": "«Thời điểm (UTC+7)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Time (UTC+7)\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Thời điểm (UTC+7)",
+     "say": {
+      "vi": "Đây là «Thời điểm (UTC+7)» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Time (UTC+7)\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thao-tac-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Thao tác",
+    "en": "Actions"
+   },
+   "keys": [
+    "Thao tác",
+    "Actions"
+   ],
+   "answer": {
+    "vi": "«Thao tác» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Actions\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Thao tác",
+     "say": {
+      "vi": "Đây là «Thao tác» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Actions\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trang-truoc-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Trang trước",
+    "en": "Previous page"
+   },
+   "keys": [
+    "Trang trước",
+    "Previous page"
+   ],
+   "answer": {
+    "vi": "«Trang trước» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Previous page\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Trang trước",
+     "say": {
+      "vi": "Đây là «Trang trước» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Previous page\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trang-dong-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Trang / · dòng",
+    "en": "Page / ·  entries"
+   },
+   "keys": [
+    "Trang / · dòng",
+    "Page / ·  entries"
+   ],
+   "answer": {
+    "vi": "«Trang / · dòng» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Page / ·  entries\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Trang / · dòng",
+     "say": {
+      "vi": "Đây là «Trang / · dòng» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Page / ·  entries\" (Settings › System › Accounts)."
      }
     }
    ]
@@ -17730,35 +18107,6 @@
      "say": {
       "vi": "Đây là «cùng vị trí, khác độ sâu» (Bản đồ).",
       "en": "This is \"same position, different depths\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tat-ca-du-an-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Tất cả dự án",
-    "en": "All projects"
-   },
-   "keys": [
-    "Tất cả dự án",
-    "All projects"
-   ],
-   "answer": {
-    "vi": "«Tất cả dự án» nằm ở Bản đồ.",
-    "en": "\"All projects\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Tất cả dự án",
-     "say": {
-      "vi": "Đây là «Tất cả dự án» (Bản đồ).",
-      "en": "This is \"All projects\" (Map)."
      }
     }
    ]
@@ -38004,8 +38352,8 @@
      "en": "Chức năng này chưa được triển khai."
     },
     {
-     "vi": "Theo lệnh giao, menu này được xây dựng ở các giai đoạn G2–G5. Mục đặt sẵn để giữ đúng cấu trúc 17/7 menu.",
-     "en": "Theo lệnh giao, menu này được xây dựng ở các giai đoạn G2–G5. Mục đặt sẵn để giữ đúng cấu trúc 17/7 menu."
+     "vi": "Mục này đang được hoàn thiện và sẽ có trong bản cập nhật sau.",
+     "en": "Mục này đang được hoàn thiện và sẽ có trong bản cập nhật sau."
     },
     {
      "vi": "Đã đổi mật khẩu.",
@@ -38069,62 +38417,6 @@
    ]
   },
   {
-   "id": "ghi-chu-systempage",
-   "kind": "note",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Giải thích trên màn hình Cài đặt › Hệ thống › Tài khoản",
-    "en": "Explanations on Settings › System › Accounts"
-   },
-   "keys": [
-    "giai thich cai dat he thong tai khoan",
-    "chu thich cai dat he thong tai khoan"
-   ],
-   "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Hệ thống › Tài khoản:",
-    "en": "Explanations and messages shown on Settings › System › Accounts:"
-   },
-   "steps": [
-    {
-     "vi": "Chức năng này chưa được triển khai.",
-     "en": "Chức năng này chưa được triển khai."
-    },
-    {
-     "vi": "Theo lệnh giao, menu này được xây dựng ở các giai đoạn G2–G5. Mục đặt sẵn để giữ đúng cấu trúc 17/7 menu.",
-     "en": "Theo lệnh giao, menu này được xây dựng ở các giai đoạn G2–G5. Mục đặt sẵn để giữ đúng cấu trúc 17/7 menu."
-    },
-    {
-     "vi": "Chỉ có hai vai trò: AITOGY (toàn quyền) và Khách hàng (xem + tải dự án được cấp của chính khách hàng đó).",
-     "en": "Chỉ có hai vai trò: AITOGY (toàn quyền) và Khách hàng (xem + tải dự án được cấp của chính khách hàng đó)."
-    },
-    {
-     "vi": "Chọn một mục ở danh sách bên trái để xem chi tiết.",
-     "en": "Chọn một mục ở danh sách bên trái để xem chi tiết."
-    },
-    {
-     "vi": "Dùng khi người dùng mất điện thoại: họ phải đăng ký lại ở lần đăng nhập tới.",
-     "en": "Dùng khi người dùng mất điện thoại: họ phải đăng ký lại ở lần đăng nhập tới."
-    },
-    {
-     "vi": "Chưa có dữ liệu.",
-     "en": "Chưa có dữ liệu."
-    },
-    {
-     "vi": "Đặt lại mật khẩu sẽ đăng xuất mọi phiên của tài khoản này. Tiếp tục?",
-     "en": "Đặt lại mật khẩu sẽ đăng xuất mọi phiên của tài khoản này. Tiếp tục?"
-    },
-    {
-     "vi": "Khách hàng này chưa có dự án nào để cấp.",
-     "en": "Khách hàng này chưa có dự án nào để cấp."
-    },
-    {
-     "vi": "Cần nhập lý do.",
-     "en": "Cần nhập lý do."
-    }
-   ]
-  },
-  {
    "id": "ghi-chu-projectsetup",
    "kind": "note",
    "route": "cai-dat",
@@ -38167,8 +38459,8 @@
      "en": "Click a datalogger card to add it to the project."
     },
     {
-     "vi": "Nhập serial cho … datalogger (ghi trên tem thiết bị).",
-     "en": "Enter the serial for … datalogger(s) (printed on the label)."
+     "vi": "… datalogger chưa có serial – vẫn lưu được, bổ sung sau (ghi trên tem thiết bị).",
+     "en": "… datalogger(s) have no serial yet – you can still save and add it later (printed on the label)."
     },
     {
      "vi": "Cài phương pháp truyền dữ liệu cho: ….",
@@ -38399,8 +38691,8 @@
      "en": "New customer name is missing."
     },
     {
-     "vi": "Một datalogger chưa có serial.",
-     "en": "A datalogger has no serial number."
+     "vi": "Datalogger … chưa có serial – lưu được, nhớ bổ sung serial ghi trên tem thiết bị.",
+     "en": "Datalogger … has no serial yet – it can be saved; remember to add the serial printed on the label."
     },
     {
      "vi": "… chưa chọn USR-M300 / cổng.",
@@ -38550,6 +38842,10 @@
     "en": "Explanations and messages shown on Data:"
    },
    "steps": [
+    {
+     "vi": "Biểu đồ đã có … chuỗi (tối đa) – bỏ đánh dấu một chuỗi trước khi thêm.",
+     "en": "The chart already has … series (maximum) – untick one before adding another."
+    },
     {
      "vi": "Chọn một cảm biến ở cột «Dữ liệu đo».",
      "en": "Select a sensor in the «Measured data» column."
@@ -38779,6 +39075,14 @@
      "en": "Clears when back to (optional, anti-flapping)"
     },
     {
+     "vi": "Trong M lần đo gần nhất (N trong M, tùy chọn)",
+     "en": "Within the last M readings (N of M, optional)"
+    },
+    {
+     "vi": "Lưu ý: mức này chưa có ngưỡng hết vượt và/hoặc chỉ cần 1 lần đo để mở – số đo dao động quanh ngưỡng sẽ làm cảnh báo bật tắt liên tục. Nên đặt ngưỡng hết vượt và ≥ 2 lần đo xác nhận.",
+     "en": "Note: this level has no clear threshold and/or opens on a single reading – readings hovering around the limit will make the alarm toggle repeatedly. Set a clear threshold and ≥ 2 confirming readings."
+    },
+    {
      "vi": "Căn cứ ngưỡng (tài liệu thiết kế, văn bản…)",
      "en": "Threshold basis (design document, letter…)"
     },
@@ -38859,8 +39163,8 @@
    },
    "steps": [
     {
-     "vi": "Đối tượng đã xóa nằm ở đây 30 ngày: khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn sẽ xóa hẳn cả số liệu đo (hệ thống tự sao lưu trước). Quá 30 ngày hệ thống tự xóa vĩnh viễn.",
-     "en": "Deleted objects stay here for 30 days and can be restored exactly as they were. Permanent deletion also removes all measured data (a backup is made first). After 30 days they are deleted permanently."
+     "vi": "Đối tượng đã xóa nằm ở đây cho tới khi quản trị xóa vĩnh viễn, khôi phục được về đúng trạng thái cũ. Xóa vĩnh viễn chỉ xóa cấu hình (có sao lưu); số liệu đo gốc luôn được giữ lại. Hệ thống không tự xóa.",
+     "en": "Deleted objects stay here until an administrator deletes them permanently, and can be restored exactly as they were. Permanent deletion removes configuration only (backed up first); original measured data is always kept. Nothing is deleted automatically."
     },
     {
      "vi": "Thùng rác trống.",
@@ -38869,6 +39173,10 @@
     {
      "vi": "Đã khôi phục \"…\".",
      "en": "Restored \"…\"."
+    },
+    {
+     "vi": "Đã ghi đề nghị xóa vĩnh viễn – cần một quản trị khác vào Thùng rác và xác nhận lại.",
+     "en": "Permanent deletion requested – another administrator must open the Trash and confirm."
     },
     {
      "vi": "Xóa HẲN \"…\" cùng mọi số liệu đo của nó. Không khôi phục lại được trên hệ thống (chỉ còn tệp sao lưu).",
@@ -38973,6 +39281,66 @@
     {
      "vi": "Chưa có nghi vấn nào.",
      "en": "No anomalies yet."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-systempage",
+   "kind": "note",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Giải thích trên màn hình Cài đặt › Hệ thống › Tài khoản",
+    "en": "Explanations on Settings › System › Accounts"
+   },
+   "keys": [
+    "giai thich cai dat he thong tai khoan",
+    "chu thich cai dat he thong tai khoan"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Hệ thống › Tài khoản:",
+    "en": "Explanations and messages shown on Settings › System › Accounts:"
+   },
+   "steps": [
+    {
+     "vi": "Chỉ triển khai commit có CI xanh (kiểm tra ở bước triển khai).",
+     "en": "Only commits with green CI are deployed (checked at deploy time)."
+    },
+    {
+     "vi": "Nhật ký thao tác (chỉ đọc). Mỗi dòng: ai, lúc nào, thao tác gì, trên đối tượng nào, chi tiết trước/sau.",
+     "en": "Activity log (read-only). Each row: who, when, what action, on which object, details before/after."
+    },
+    {
+     "vi": "Không có dòng nào.",
+     "en": "No entries."
+    },
+    {
+     "vi": "Chỉ có hai vai trò: AITOGY (toàn quyền) và Khách hàng (xem + tải dự án được cấp của chính khách hàng đó).",
+     "en": "Chỉ có hai vai trò: AITOGY (toàn quyền) và Khách hàng (xem + tải dự án được cấp của chính khách hàng đó)."
+    },
+    {
+     "vi": "Chọn một mục ở danh sách bên trái để xem chi tiết.",
+     "en": "Chọn một mục ở danh sách bên trái để xem chi tiết."
+    },
+    {
+     "vi": "Dùng khi người dùng mất điện thoại: họ phải đăng ký lại ở lần đăng nhập tới.",
+     "en": "Dùng khi người dùng mất điện thoại: họ phải đăng ký lại ở lần đăng nhập tới."
+    },
+    {
+     "vi": "Chưa có dữ liệu.",
+     "en": "Chưa có dữ liệu."
+    },
+    {
+     "vi": "Đặt lại mật khẩu sẽ đăng xuất mọi phiên của tài khoản này. Tiếp tục?",
+     "en": "Đặt lại mật khẩu sẽ đăng xuất mọi phiên của tài khoản này. Tiếp tục?"
+    },
+    {
+     "vi": "Khách hàng này chưa có dự án nào để cấp.",
+     "en": "Khách hàng này chưa có dự án nào để cấp."
+    },
+    {
+     "vi": "Cần nhập lý do.",
+     "en": "Cần nhập lý do."
     }
    ]
   },
@@ -40015,8 +40383,8 @@
      "en": "The offline assistant is free for everyone. AI mode (Claude) is for subscribed customers only: pick an end date and Save. Questions and tokens are counted per month for billing."
     },
     {
-     "vi": "Máy chủ CHƯA có khóa API Claude (biến môi trường Assistant__ApiKey) – mọi người đang dùng trợ lý ngoại tuyến.",
-     "en": "The server has NO Claude API key yet (env Assistant__ApiKey) – everyone uses the offline assistant."
+     "vi": "Máy chủ chưa được cấu hình Trợ lý AI – mọi người đang dùng trợ lý ngoại tuyến. Liên hệ quản trị hệ thống Aitogy để bật.",
+     "en": "The AI assistant is not configured on the server – everyone uses the offline assistant. Contact the Aitogy system administrator to enable it."
     },
     {
      "vi": "Câu hỏi Trợ lý chưa hiểu / bị chê (30 ngày)",

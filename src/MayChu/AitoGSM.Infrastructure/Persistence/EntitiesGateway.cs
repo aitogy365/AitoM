@@ -26,6 +26,9 @@ public sealed class Gateway
     public DateTimeOffset? LastSeenAt { get; set; }
     public string? LastNetwork { get; set; }
     public string? LastTransport { get; set; }
+    /// <summary>N2 (R04): lần cuối môi giới MQTT báo gateway kết nối / ngắt (nhật ký Mosquitto $SYS/broker/log/N) – «gateway trực tuyến», tách với LastSeenAt («datalogger trả lời»).</summary>
+    public DateTimeOffset? MqttConnectedAt { get; set; }
+    public DateTimeOffset? MqttDisconnectedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 }
 

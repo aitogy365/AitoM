@@ -91,6 +91,7 @@ public static class GatewayEndpoints
                 rows.Add(new
                 {
                     x.GatewayId, x.Code, x.Name, x.Model, x.StationCode, x.Status, x.ConfigVersion, x.LastSeenAt, x.LastNetwork, x.LastTransport,
+                    mqttOnline = AitoGSM.Domain.Gateway.GatewayPresence.Online(x.MqttConnectedAt, x.MqttDisconnectedAt), x.MqttConnectedAt, x.MqttDisconnectedAt, // N2
                     config = GatewayService.Redacted(x.Config), devices = loggers.Select(l => new { l.DataloggerId, l.SerialNumber, connection = l.ConnectionConfig?.RootElement }),
                     health = h?.Snapshot.RootElement, mqttUser = GatewayService.MqttUser(x),
                 });

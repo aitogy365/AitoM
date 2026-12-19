@@ -36,7 +36,7 @@ public static class ConnectEndpoints
             var raw = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId))
                 .GroupBy(v => v.ProjectId).Select(g => new { ProjectId = g.Key, Last = g.Max(v => v.MeasuredAt) }).ToDictionaryAsync(x => x.ProjectId, x => x.Last, ct);
             var gws = scope.IsAitogy ? await db.Gateways.AsNoTracking().Where(g => ids.Contains(g.ProjectId) && g.Status == "active")
-                .Select(g => new { g.ProjectId, g.LastSeenAt }).ToListAsync(ct) : [];
+                .Select(g => new { g.ProjectId, g.LastSeenAt, g.MqttConnectedAt, g.MqttDisconnectedAt }).ToListAsync(ct) : [];
             var machines = scope.IsAitogy ? await (from l in db.EdgeMachineIdentities.AsNoTracking()
                                                   join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
                                                   join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
@@ -54,7 +54,7 @@ public static class ConnectEndpoints
                 var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
                 var cycle = Domain.Alarms.DataFreshness.CycleSeconds(null, p.MeasureIntervalSeconds);
                 var freshN = mine.Count(v => Domain.Alarms.DataFreshness.Of(v.MeasuredAt, cycle, now) == Domain.Alarms.DataFreshness.Fresh);
-                var offN = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win) + m.Count(x => now - x.LastSeenAt > win);
+                var offN = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)) + m.Count(x => now - x.LastSeenAt > win);
                 alarms.TryGetValue(p.ProjectId, out var al);
                 // B3 (R04, S1): trạng thái tính ở máy chủ theo thứ tự ưu tiên – giao diện chỉ hiển thị
                 var unassigned = mine.Count == 0 ? rawCh.GetValueOrDefault(p.ProjectId) : 0;
@@ -68,7 +68,7 @@ public static class ConnectEndpoints
                     sensors = mine.Count, unassignedChannels = unassigned,
                     fresh = freshN, stale = mine.Count - freshN,
                     lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
-                    gateways = g.Count, gatewaysOffline = g.Count(x => x.LastSeenAt is null || now - x.LastSeenAt > win),
+                    gateways = g.Count, gatewaysOffline = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)),
                     collectors = m.Count, collectorsOffline = m.Count(x => now - x.LastSeenAt > win),
                 };
             }).ToList();
@@ -144,7 +144,10 @@ public static class ConnectEndpoints
                 list.Add(new
                 {
                     kind = "GATEWAY", id = x.GatewayId, code = x.Code, name = x.Name, model = x.Model, projectId = x.ProjectId, projects = new[] { p.Code },
-                    lastSeenAtUtc = x.LastSeenAt, online = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
+                    // N2: «online» = gateway hoạt động (MQTT đang nối hoặc có số gần đây); «loggerAnswering» = có số trong cửa sổ – hiển thị tách riêng
+                    lastSeenAtUtc = x.LastSeenAt, online = GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, OnlineWindow(p.MeasureIntervalSeconds)),
+                    loggerAnswering = x.LastSeenAt is { } ls && now - ls <= OnlineWindow(p.MeasureIntervalSeconds),
+                    mqttOnline = GatewayPresence.Online(x.MqttConnectedAt, x.MqttDisconnectedAt), mqttConnectedAtUtc = x.MqttConnectedAt, mqttDisconnectedAtUtc = x.MqttDisconnectedAt,
                     network = x.LastNetwork, transport = x.Model == UsrM100.Model ? "MQTT (máy chủ hỏi)" : x.LastTransport, dataloggers = count, version = (string?)null, discovery = disc,
                 });
             }

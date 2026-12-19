@@ -23,7 +23,7 @@ public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string>
 /// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
 /// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
 /// </summary>
-public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log)
+public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log, MqttSecret secret)
 {
     public const string Adapter = "WECON_HAG_R03";
     public const string Via = "WECON";
@@ -107,7 +107,7 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
         if (g.Model == UsrM100.Model) return await M100SettingsAsync(g, project, ct);
         var cfgNode = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
-        var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>();
+        var mqttPassword = cfgNode[MqttPasswordKey]?.GetValue<string>() is { } storedPw ? secret.Unprotect(storedPw) : null; // C2
         cfgNode.Remove(MqttPasswordKey);
         var devices = new JsonArray();
         foreach (var d in await LoggersAsync(g, ct))

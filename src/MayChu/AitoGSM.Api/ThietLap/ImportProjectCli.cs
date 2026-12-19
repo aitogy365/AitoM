@@ -59,7 +59,7 @@ public static class ImportProjectCli
         Guid projectId;
         try
         {
-            var (pid, _, recalc) = await ProjectPlanEndpoints.SaveAsync(plan, db, svc, access, sp.GetRequiredService<TransferService>(), clock, Actor, "cli", ct);
+            var (pid, _, recalc) = await ProjectPlanEndpoints.SaveAsync(plan, db, svc, access, sp.GetRequiredService<TransferService>(), clock, Actor, "cli", ct, sp.GetRequiredService<AitoGSM.Infrastructure.Gateway.MqttSecret>());
             projectId = pid;
             if (recalc.Count > 0) await svc.RecalculateAsync(recalc, Actor, ct);
         }

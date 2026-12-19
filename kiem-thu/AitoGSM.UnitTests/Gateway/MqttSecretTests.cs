@@ -30,7 +30,8 @@ public sealed class MqttSecretTests
     public void BiSua_HoacSaiKhoa_ThiNemLoi()
     {
         var enc = S().Protect("abc");
-        var tampered = enc[..^2] + (enc[^2] == 'A' ? "B" : "A") + enc[^1];
+        var i = MqttSecret.Prefix.Length + 20; // giữa bản tin (ký tự cuối base64 có bit đệm – sửa ở đó có thể không đổi dữ liệu)
+        var tampered = enc[..i] + (enc[i] == 'A' ? "B" : "A") + enc[(i + 1)..];
         Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(() => S().Unprotect(tampered));
         Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(() => S("HwAeHRwbGhkYFxYVFBMSERAPDg0MCwoJCAcGBQQDAgE=").Unprotect(enc));
     }

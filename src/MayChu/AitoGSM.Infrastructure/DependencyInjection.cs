@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<Transfer.TransferService>();
         services.AddScoped<Setup.TrashService>();
         services.AddScoped<Gateway.GatewayService>();
+        services.AddSingleton<Gateway.MqttSecret>(); // C2 (R04): mã hóa mật khẩu MQTT khi lưu
+        services.AddHostedService<Gateway.MqttSecretMigration>();
         // WECON P1/P2: MQTT qua Mosquitto nội bộ (Mqtt:Enabled=true); tắt thì HTTPS (P3/P4) vẫn đủ
         if (config.GetValue("Mqtt:Enabled", false))
         {

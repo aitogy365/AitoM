@@ -54,7 +54,7 @@ public static class GatewayEndpoints
         });
 
         // Cấu hình do website điều khiển: GET ?gatewayId=VBOX001 hoặc POST {"gatewayId": "VBOX001"} – kèm mật khẩu MQTT (gateway giữ trong RAM).
-        gw.MapMethods("/config", ["GET", "POST"], async (HttpContext http, IngestionService ing, GatewayService svc, AitoDbContext db, IGatewayMqtt mqtt, CancellationToken ct) =>
+        gw.MapMethods("/config", ["GET", "POST"], async (HttpContext http, IngestionService ing, GatewayService svc, AitoDbContext db, IGatewayMqtt mqtt, MqttSecret secret, CancellationToken ct) =>
         {
             var (g, _, fail) = await AuthAsync(http, ing, svc, ct, allowEmpty: true);
             if (fail is not null) return fail;
@@ -63,7 +63,7 @@ public static class GatewayEndpoints
             if (node[GatewayService.MqttPasswordKey] is null)
             {
                 var pw = GatewayService.NewMqttPassword();
-                node[GatewayService.MqttPasswordKey] = pw;
+                node[GatewayService.MqttPasswordKey] = secret.Protect(pw); // C2: mã hóa khi lưu
                 var tracked = await db.Gateways.SingleAsync(x => x.GatewayId == g.GatewayId, ct);
                 tracked.Config = JsonSerializer.SerializeToDocument(node);
                 await db.SaveChangesAsync(ct);
@@ -100,7 +100,7 @@ public static class GatewayEndpoints
         });
 
         g.MapPost("", async (HttpContext http, Guid projectId, CreateGatewayRequest r, AitoDbContext db, AccessService access, GatewayService svc, IGatewayMqtt mqtt,
-            CancellationToken ct) =>
+            MqttSecret secret, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var project = await db.Projects.SingleOrDefaultAsync(p => p.ProjectId == projectId, ct);
@@ -124,7 +124,7 @@ public static class GatewayEndpoints
             var mqttPassword = GatewayService.NewMqttPassword();
             // QĐ 26/11/2026: mật khẩu luôn xem được với AITOGY (AITOGY tự cài đặt) – lưu trong cấu hình
             var config = m100 ? GatewayService.DefaultM100Config() : m300 ? GatewayService.DefaultM300Config() : GatewayService.DefaultConfig();
-            config[GatewayService.MqttPasswordKey] = mqttPassword;
+            config[GatewayService.MqttPasswordKey] = secret.Protect(mqttPassword); // C2: mã hóa khi lưu
             var gwy = new Infrastructure.Persistence.Gateway
             {
                 GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = name, Model = model, StationCode = station,
@@ -143,7 +143,7 @@ public static class GatewayEndpoints
 
         // Cấp lại mật khẩu MQTT (mật khẩu cũ hết hiệu lực ngay) – lưu trong cấu hình, luôn xem được với AITOGY (QĐ 26/11/2026)
         g.MapPost("/{gatewayId:guid}/mqtt-password", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, AccessService access, IGatewayMqtt mqtt,
-            CancellationToken ct) =>
+            MqttSecret secret, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
@@ -155,7 +155,7 @@ public static class GatewayEndpoints
                 : await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.TopicBase(project.Code, x), ct);
             if (note is not null) return ApiProblem.Of(http, 503, "MQTT_UNAVAILABLE", note, []);
             var cfg = JsonNode.Parse(x.Config.RootElement.GetRawText())!.AsObject();
-            cfg[GatewayService.MqttPasswordKey] = pw; // lưu – luôn xem được (QĐ 26/11/2026)
+            cfg[GatewayService.MqttPasswordKey] = secret.Protect(pw); // C2: lưu mã hóa – xem qua GET …/mqtt-password (có nhật ký)
             x.Config = JsonSerializer.SerializeToDocument(cfg);
             access.Audit(http.User.AccountId().ToString(), "gateway.mqtt_password", "gateway", x.GatewayId, projectId, new { x.Code }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
@@ -165,12 +165,12 @@ public static class GatewayEndpoints
 
         // Xem mật khẩu MQTT hiện hành (B1, 16/12/2026): CHỈ qua endpoint riêng, quyền quản trị, ghi nhật ký (ai, giờ, IP), không lưu đệm.
         // Danh sách / phiếu cài đặt / cấu hình xem trên website KHÔNG còn chứa mật khẩu.
-        g.MapGet("/{gatewayId:guid}/mqtt-password", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, AccessService access, CancellationToken ct) =>
+        g.MapGet("/{gatewayId:guid}/mqtt-password", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, AccessService access, MqttSecret secret, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
             if (x is null) return ApiProblem.NotFound(http);
-            var pw = x.Config.RootElement.TryGetProperty(GatewayService.MqttPasswordKey, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            var pw = x.Config.RootElement.TryGetProperty(GatewayService.MqttPasswordKey, out var v) && v.ValueKind == JsonValueKind.String ? secret.Unprotect(v.GetString()!) : null;
             access.Audit(http.User.AccountId().ToString(), "gateway.mqtt_password_view", "gateway", x.GatewayId, projectId,
                 new { x.Code, ip = http.Connection.RemoteIpAddress?.ToString() }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);

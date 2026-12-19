@@ -95,7 +95,7 @@ public static class ProjectPlanEndpoints
             return Results.Ok(rows);
         });
         g.MapPost("/project-plan", async (HttpContext http, ProjectPlan plan, AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer,
-            IGatewayMqtt mqtt, TimeProvider clock, CancellationToken ct) =>
+            IGatewayMqtt mqtt, MqttSecret secret, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
@@ -103,7 +103,7 @@ public static class ProjectPlanEndpoints
             var actor = scope.AccountId.ToString();
             try
             {
-                var (projectId, provision, recalc) = await SaveAsync(plan, db, svc, access, transfer, clock, actor, http.TraceIdentifier, ct);
+                var (projectId, provision, recalc) = await SaveAsync(plan, db, svc, access, transfer, clock, actor, http.TraceIdentifier, ct, secret);
                 var notes = new List<string>();
                 foreach (var (user, pw, topicBase, m100) in provision)
                     if (await (m100 ? mqtt.ProvisionAsync(user, pw, GatewayService.M100Acls(topicBase), ct) : mqtt.ProvisionAsync(user, pw, topicBase, ct)) is { } note) notes.Add(note);
@@ -161,7 +161,8 @@ public static class ProjectPlanEndpoints
     }
 
     internal static async Task<(Guid ProjectId, List<(string User, string Password, string TopicBase, bool M100)> Provision, List<Guid> Recalc)> SaveAsync(ProjectPlan plan,
-        AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct)
+        AitoDbContext db, SensorSetupService svc, AccessService access, TransferService transfer, TimeProvider clock, string actor, string trace, CancellationToken ct,
+        MqttSecret? secret = null)
     {
         // PostgreSQL timestamptz chỉ nhận DateTimeOffset UTC – ngày gửi kèm múi giờ (vd. +07:00) quy về UTC (lỗi bắt được khi tập dượt nhập dự án mẫu 27/11/2026)
         var p = plan.Project.EffectiveFrom is { } ef0 ? plan.Project with { EffectiveFrom = ef0.ToUniversalTime() } : plan.Project;
@@ -290,7 +291,7 @@ public static class ProjectPlanEndpoints
             db.SourceIdentities.Add(identity);
             var pw = GatewayService.NewMqttPassword();
             var cfg = model == UsrM100.Model ? GatewayService.DefaultM100Config() : GatewayService.DefaultM300Config();
-            cfg[GatewayService.MqttPasswordKey] = pw;
+            cfg[GatewayService.MqttPasswordKey] = secret?.Protect(pw) ?? pw; // C2: mã hóa khi lưu
             var gw = new Infrastructure.Persistence.Gateway
             {
                 GatewayId = Guid.CreateVersion7(), ProjectId = projectId, Code = code, Name = gname, Model = model, StationCode = station.Code,

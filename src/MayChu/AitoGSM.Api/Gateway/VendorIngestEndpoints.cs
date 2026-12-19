@@ -38,7 +38,7 @@ public static class VendorIngestEndpoints
 
         // ---- tạo gateway GENERIC: danh tính máy + tài khoản MQTT riêng + token HTTP + datalogger giữ kênh → trả phiếu cài đặt
         g.MapPost("", async (HttpContext http, Guid projectId, CreateVendorGatewayRequest r, AitoDbContext db, AccessService access, GatewayService svc, IGatewayMqtt mqtt,
-            CancellationToken ct) =>
+            MqttSecret secret, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var project = await db.Projects.SingleOrDefaultAsync(p => p.ProjectId == projectId, ct);
@@ -59,7 +59,7 @@ public static class VendorIngestEndpoints
             db.SourceIdentities.Add(identity);
             var config = GatewayService.DefaultVendorConfig();
             var mqttPassword = GatewayService.NewMqttPassword();
-            config[GatewayService.MqttPasswordKey] = mqttPassword;
+            config[GatewayService.MqttPasswordKey] = secret.Protect(mqttPassword); // C2: mã hóa khi lưu
             if (topic is not null) config[GatewayService.CustomTopicKey] = topic;
             var gwy = new Infrastructure.Persistence.Gateway
             {
@@ -125,7 +125,7 @@ public static class VendorIngestEndpoints
 
         // ---- tùy chọn theo từng thiết bị (QĐ 15/12/2026): topic tùy chỉnh, token trong URL, cổng không mã hóa – mặc định tắt
         g.MapPut("/{gatewayId:guid}/options", async (HttpContext http, Guid projectId, Guid gatewayId, VendorOptionsRequest r, AitoDbContext db, AccessService access,
-            IGatewayMqtt mqtt, CancellationToken ct) =>
+            IGatewayMqtt mqtt, MqttSecret secret, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
             var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId && z.Model == VendorGateway.Model, ct);
@@ -144,7 +144,7 @@ public static class VendorIngestEndpoints
             access.Audit(http.User.AccountId().ToString(), "gateway.vendor.options", "gateway", x.GatewayId, projectId, r, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             string? mqttNote = null;
-            if (r.CustomTopic is not null && cfg[GatewayService.MqttPasswordKey]?.GetValue<string>() is { } pw)
+            if (r.CustomTopic is not null && cfg[GatewayService.MqttPasswordKey]?.GetValue<string>() is { } stored && secret.Unprotect(stored) is { } pw)
             {
                 var project = await db.Projects.AsNoTracking().SingleAsync(z => z.ProjectId == projectId, ct);
                 mqttNote = await mqtt.ProvisionAsync(GatewayService.MqttUser(x), pw, GatewayService.VendorAcls(GatewayService.TopicBase(project.Code, x), topic), ct);

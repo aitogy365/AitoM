@@ -6,6 +6,8 @@ using AitoGSM.Api.DoHoa;
 using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AitoGSM.IntegrationTests.BanDo;
 
@@ -128,5 +130,100 @@ public sealed class DrawingSetApiTests(PostgresFixture fx) : IClassFixture<Postg
         Assert.Equal(HttpStatusCode.NotFound, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(Guid.NewGuid(), null, Px)]))).StatusCode);
         var v = await LoginAs(fx.Seed.Viewer); // khách hàng xem được dự án → in được
         Assert.Equal(HttpStatusCode.OK, (await v.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn(null, [new(d2, null, Px)]))).StatusCode);
+    }
+
+    // GD-v3 7.5 (hộp «Thêm bản vẽ vào bộ»): tải lên kèm nhóm / mã / tuyến / lý trình / khối / hướng nhìn → xếp thẳng vào bộ; nhóm sai → 422
+    [Fact]
+    public async Task ThemBanVe_KemNhomTuyenLyTrinh()
+    {
+        var a = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.OtherProject;
+        var tmb = await Upload(a, p, "TMB-THEM", "PLAN");
+        var lr = await a.PostAsJsonAsync($"/api/v1/projects/{p}/monitoring-lines", new MonitoringLineIn("T9", "Tuyến T9", null, [[0, 0], [240, 0]], 0, 30, tmb));
+        var line = JsonDocument.Parse(await lr.Content.ReadAsStringAsync()).RootElement.GetProperty("lineId").GetGuid();
+        var f = new MultipartFormDataContent { { new ByteArrayContent(Png), "file", "MC-6_0+232.png" }, { new StringContent("1000"), "width" }, { new StringContent("500"), "height" },
+            { new StringContent("MCN"), "group" }, { new StringContent("MC-6"), "code" }, { new StringContent("Lý trình 0+232"), "name" }, { new StringContent(line.ToString()), "lineId" },
+            { new StringContent("0+232"), "chainage" }, { new StringContent("E"), "block" }, { new StringContent("DOWNSTREAM"), "viewDir" } };
+        var r = await a.PostAsync($"/api/v1/projects/{p}/drawings", f);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var id = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("drawingId").GetGuid();
+        var d = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).EnumerateArray().Single(x => x.GetProperty("drawingId").GetGuid() == id);
+        Assert.Equal(("MCN", "SECTION", "MC-6", "0+232", "E", "DOWNSTREAM"), (d.GetProperty("group").GetString(), d.GetProperty("kind").GetString(), d.GetProperty("code").GetString(),
+            d.GetProperty("chainage").GetString(), d.GetProperty("block").GetString(), d.GetProperty("viewDir").GetString()));
+        Assert.Equal(JsonValueKind.Array, d.GetProperty("pointIds").ValueKind);
+        Assert.Equal(0, d.GetProperty("alarmRed").GetInt32());
+
+        var bad = new MultipartFormDataContent { { new ByteArrayContent(Png), "file", "x.png" }, { new StringContent("1000"), "width" }, { new StringContent("500"), "height" }, { new StringContent("XYZ"), "group" } };
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.PostAsync($"/api/v1/projects/{p}/drawings", bad)).StatusCode);
+
+        var sum = await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings/summary");
+        Assert.True(sum.GetProperty("drawings").GetInt32() >= 2);
+        Assert.True(sum.GetProperty("sensors").GetInt32() >= sum.GetProperty("withCoords").GetInt32());
+    }
+
+    // GD-v3 7.4 «Lưu và gửi duyệt»: thuộc tính vào bản chờ duyệt (chưa áp), người gửi không tự duyệt khi có ≥ 2 quản trị, người thứ hai duyệt → áp; trả lại cần lý do
+    [Fact]
+    public async Task ThuocTinh_GuiDuyet_NguoiThuHaiDuyet()
+    {
+        var a = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.OtherProject;
+        var id = await Upload(a, p, "TMB-DUYET", "PLAN");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta", new DrawingMetaIn(null, null, null, null, Group: "XYZ"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta", new DrawingMetaIn("Tổng mặt bằng đập", null, null, null, Group: "TMB", Code: "TMB-09", SortOrder: 1))).StatusCode);
+        JsonElement Row(JsonElement list) => list.EnumerateArray().Single(x => x.GetProperty("drawingId").GetGuid() == id);
+        var d = Row(await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings"));
+        Assert.Equal("PENDING", d.GetProperty("metaStatus").GetString());
+        Assert.Equal(JsonValueKind.Null, d.GetProperty("code").ValueKind); // chưa áp
+        Assert.Equal("TMB-09", d.GetProperty("pendingMeta").GetProperty("code").GetString());
+
+        await SetAdmin2(true);
+        try
+        {
+            Assert.False(Row(await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).GetProperty("canApproveMeta").GetBoolean());
+            Assert.Equal(HttpStatusCode.Forbidden, (await a.PostAsync($"/api/v1/projects/{p}/drawings/{id}/meta/approve", null)).StatusCode); // người gửi tự duyệt → chặn
+            var a2 = await LoginAs(fx.Seed.Admin2);
+            Assert.True(Row(await a2.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).GetProperty("canApproveMeta").GetBoolean());
+            Assert.Equal(HttpStatusCode.NoContent, (await a2.PostAsync($"/api/v1/projects/{p}/drawings/{id}/meta/approve", null)).StatusCode);
+            d = Row(await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings"));
+            Assert.Equal(("APPROVED", "TMB-09", "Tổng mặt bằng đập"), (d.GetProperty("metaStatus").GetString(), d.GetProperty("code").GetString(), d.GetProperty("name").GetString()));
+
+            // vòng 2: trả lại cần lý do → REJECTED → gửi lại → PENDING
+            Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta", new DrawingMetaIn(null, null, null, null, Code: "TMB-10"))).StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a2.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta/reject", new MetaDecisionIn(" "))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await a2.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta/reject", new MetaDecisionIn("Sai mã"))).StatusCode);
+            Assert.Equal("REJECTED", Row(await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).GetProperty("metaStatus").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta", new DrawingMetaIn(null, null, null, null, Code: "TMB-11"))).StatusCode);
+            Assert.Equal("PENDING", Row(await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/drawings")).GetProperty("metaStatus").GetString());
+        }
+        finally { await SetAdmin2(false); }
+
+        var v = await LoginAs(fx.Seed.Viewer); // khách hàng không gửi duyệt được
+        Assert.NotEqual(HttpStatusCode.OK, (await v.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/meta", new DrawingMetaIn(null, null, null, null, Code: "X"))).StatusCode);
+    }
+
+    // GD-v3 7.5: in có giờ số đo + bảng cảm biến cuối trang
+    [Fact]
+    public async Task InPdf_GioSoDo_BangCamBien()
+    {
+        var a = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.OtherProject;
+        var d1 = await Upload(a, p, "TMB in bảng", "PLAN");
+        const string Px = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        var rows = Enumerable.Range(1, 30).Select(i => new PrintSensorIn($"PZ-{i}", "362,3 kPa", i == 1 ? "Đỏ" : null)).ToList();
+        var r = await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(d1, "1:500", Px, DateTimeOffset.UtcNow, rows)]));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var tooMany = Enumerable.Range(1, 501).Select(i => new PrintSensorIn($"X{i}", null, null)).ToList();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.PostAsJsonAsync($"/api/v1/projects/{p}/drawings/print-pdf", new PrintSetIn("A3", [new(d1, null, Px, null, tooMany)]))).StatusCode);
+    }
+
+    /// <summary>Quản trị thứ hai chỉ bật trong ca cần duyệt hai người (như ReportApiTests).</summary>
+    private async Task SetAdmin2(bool active)
+    {
+        using var scope = fx.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var acc = await db.Accounts.SingleOrDefaultAsync(x => x.AccountId == fx.Seed.Admin2.AccountId);
+        if (acc is null) { if (!active) return; db.Accounts.Add(fx.Seed.Admin2); }
+        else acc.Status = active ? "active" : "disabled";
+        await db.SaveChangesAsync();
     }
 }

@@ -1,3 +1,4 @@
+using AitoGSM.Domain.Access;
 using AitoGSM.Domain.Drawing;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -23,7 +24,11 @@ public sealed record DrawingMetaIn(string? Name, string? Kind, string? CrsId, Ge
 public sealed record MonitoringLineIn(string? Code, string? Name, string? Description, double[][]? Geometry, double? ChainageOrigin, double? SectionHalfWidth, Guid? PlanDrawingId);
 public sealed record PlacementIn(double X, double Y);
 /// <summary>DH-3 (7.5): một tờ in – ảnh PNG/JPG (base64) do màn hình Đồ họa vẽ (nền trắng nét đen).</summary>
-public sealed record PrintPageIn(Guid DrawingId, string? Scale, string Image);
+public sealed record PrintPageIn(Guid DrawingId, string? Scale, string Image, DateTimeOffset? MeasuredAt = null, List<PrintSensorIn>? Sensors = null);
+/// <summary>GD-v3 7.5 (ô «Bảng cảm biến cuối trang»): một dòng bảng – mã, giá trị đã định dạng (kèm đơn vị), mức.</summary>
+public sealed record PrintSensorIn(string Code, string? Value, string? Level);
+/// <summary>GD-v3 7.4: trả lại bản thuộc tính chờ duyệt (bắt buộc lý do).</summary>
+public sealed record MetaDecisionIn(string? Reason);
 public sealed record PrintSetIn(string? Paper, List<PrintPageIn> Pages);
 
 /// <summary>
@@ -43,15 +48,25 @@ public static class DrawingEndpoints
     {
         var g = app.MapGroup("/api/v1/projects/{projectId:guid}/drawings").RequireAuthorization().RequireCsrfHeaderOnWrites();
 
-        g.MapGet("", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        g.MapGet("", async (HttpContext http, Guid projectId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             if (await ReadAsync(http, projectId) is { } f) return f;
             var list = await db.Drawings.AsNoTracking().Where(d => d.ProjectId == projectId)
                 .Select(d => new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.FileName, d.CrsId, d.UnitToMetre, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.ItemCount, d.Sha256,
-                    d.CreatedAt, d.Georef, d.Markup, d.Group, d.Code, d.LineId, d.ChainageM, d.Block, d.ViewDir, d.ScaleH, d.ScaleV, d.XOriginM, d.SortOrder })
+                    d.CreatedAt, d.Georef, d.Markup, d.Group, d.Code, d.LineId, d.ChainageM, d.Block, d.ViewDir, d.ScaleH, d.ScaleV, d.XOriginM, d.SortOrder,
+                    d.PendingMeta, d.MetaStatus, d.MetaSubmittedBy, d.MetaSubmittedAt, d.MetaRejectReason })
                 .ToListAsync(ct);
-            var counts = await db.DrawingPlacements.AsNoTracking().Where(p => list.Select(d => d.DrawingId).Contains(p.DrawingId)).GroupBy(p => p.DrawingId)
-                .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+            // GD-v3 7.1: cảm biến trên từng bản vẽ (đặt tay + theo hồ sơ tọa độ) và số cảnh báo theo bản vẽ – cây «Chỉ bản vẽ có cảnh báo», huy hiệu Đỏ n / Vàng n,
+            // tìm mã cảm biến → mở bản vẽ có cảm biến đó, chân cây đếm không trùng.
+            var ids = list.Select(d => d.DrawingId).ToList();
+            var placedBy = (await db.DrawingPlacements.AsNoTracking().Where(p => ids.Contains(p.DrawingId)).Select(p => new { p.DrawingId, p.PointId }).ToListAsync(ct))
+                .GroupBy(p => p.DrawingId).ToDictionary(x => x.Key, x => x.Select(p => p.PointId).ToList());
+            var survey = await SurveyAsync(db, projectId, clock.GetUtcNow(), ct);
+            var ranks = await RanksAsync(db, projectId, ct);
+            var onSheet = list.ToDictionary(d => d.DrawingId, d => DrawingSet.PointsOnSheet(d.Kind, d.CrsId, placedBy.GetValueOrDefault(d.DrawingId, []), survey));
+            var tally = onSheet.ToDictionary(x => x.Key, x => DrawingSet.Tally(x.Value, ranks));
+            var scope = (await http.ScopeAsync())!;
+            var admins = scope.IsAitogy ? await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct) : 0;
             // DH-1: cây bộ bản vẽ – TMB → MCD → MCN theo lý trình; nhóm mặc định theo Kind cho bản vẽ cũ
             var keyed = list.Select(d => (d, key: new DrawingSet.SheetKey(d.Code ?? d.Name, d.Group ?? (d.Kind == "SECTION" ? DrawingSet.Cross : DrawingSet.Plan), d.ChainageM, d.SortOrder))).ToList();
             var order = DrawingSet.Order(keyed.Select(x => x.key)).ToList();
@@ -59,14 +74,41 @@ public static class DrawingEndpoints
                 georef = d.Georef is null ? null : JsonSerializer.Deserialize<Georef>(d.Georef, Json), markup = d.Markup is null ? (JsonElement?)null : JsonDocument.Parse(d.Markup).RootElement.Clone(),
                 group = d.Group ?? (d.Kind == "SECTION" ? DrawingSet.Cross : DrawingSet.Plan), d.Code, d.LineId, d.ChainageM,
                 chainage = d.ChainageM is { } c ? DrawingSet.FormatChainage(c) : null, d.Block, d.ViewDir, d.ScaleH, d.ScaleV, d.XOriginM, d.SortOrder,
-                sensorCount = counts.GetValueOrDefault(d.DrawingId) }));
+                sensorCount = onSheet[d.DrawingId].Count, pointIds = onSheet[d.DrawingId],
+                alarmRed = tally[d.DrawingId].Red, alarmOrange = tally[d.DrawingId].Orange, alarmYellow = tally[d.DrawingId].Yellow,
+                // GD-v3 7.4: thuộc tính chờ duyệt
+                d.MetaStatus, pendingMeta = d.PendingMeta is null ? (JsonElement?)null : JsonDocument.Parse(d.PendingMeta).RootElement.Clone(), d.MetaSubmittedBy, d.MetaSubmittedAt,
+                d.MetaRejectReason,
+                canApproveMeta = scope.IsAitogy && d.MetaStatus == ApprovalFlow.Pending && d.MetaSubmittedBy is { } by && !TwoPersonRule.Blocks(by, scope.AccountId.ToString(), admins),
+            }));
+        });
+
+        // GD-v3 7.6: thống kê dự án cho ngăn phải khi chưa có bản vẽ (số cảm biến, số đã có tọa độ) + chân cây (tổng cảm biến)
+        g.MapGet("/summary", async (HttpContext http, Guid projectId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await ReadAsync(http, projectId) is { } f) return f;
+            var sensors = await db.MonitoringPoints.AsNoTracking().CountAsync(p => p.ProjectId == projectId, ct);
+            var withCoords = (await SurveyAsync(db, projectId, clock.GetUtcNow(), ct)).Count;
+            var drawings = await db.Drawings.AsNoTracking().CountAsync(d => d.ProjectId == projectId, ct);
+            return Results.Ok(new { sensors, withCoords, drawings });
         });
 
         g.MapPost("", async (HttpContext http, Guid projectId, [FromForm] IFormFile file, [FromForm] string? name, [FromForm] string? kind, [FromForm] string? crsId,
             [FromForm] double? unitToMetre, [FromForm] int? width, [FromForm] int? height, AitoDbContext db, GcCatalog catalog, AitoGSM.Infrastructure.Import.SourceFileStore store,
-            TimeProvider clock, CancellationToken ct) =>
+            TimeProvider clock, CancellationToken ct,
+            // GD-v3 7.5 (hộp «Thêm bản vẽ vào bộ»): nhóm, mã, tuyến, lý trình, khối, hướng nhìn, tỷ lệ – xếp thẳng vào bộ khi tải lên
+            [FromForm] string? group = null, [FromForm] string? code = null, [FromForm] string? lineId = null, [FromForm] string? chainage = null,
+            [FromForm] string? block = null, [FromForm] string? viewDir = null, [FromForm] double? scaleH = null, [FromForm] double? scaleV = null) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
+            if (group is { Length: > 0 })
+            {
+                group = group.ToUpperInvariant();
+                if (!DrawingSet.IsGroup(group)) return Bad(http, "Nhóm bản vẽ: TMB, MCD hoặc MCN.");
+                kind = DrawingSet.KindOfGroup(group);
+            }
+            Guid? lid = null;
+            if (lineId is { Length: > 0 }) { if (!Guid.TryParse(lineId, out var g0)) return Bad(http, "Tuyến quan trắc không hợp lệ."); lid = g0; }
             if (file is null || file.Length == 0) return Bad(http, "Chưa chọn tệp bản vẽ.");
             var original = Path.GetFileName(file.FileName ?? "ban-ve.dwg");
             var bare = original.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? original[..^3] : original;
@@ -106,6 +148,12 @@ public static class DrawingEndpoints
                     d.UnitToMetre = res.UnitToMetre; d.MinX = res.Vector.Bbox[0]; d.MinY = res.Vector.Bbox[1]; d.MaxX = res.Vector.Bbox[2]; d.MaxY = res.Vector.Bbox[3];
                     d.ItemCount = res.Vector.Items.Count; d.Vector = DrawingConverter.Pack(res.Vector);
                 }
+                if (group is { Length: > 0 } || code is not null || lid is not null || chainage is not null || block is not null || viewDir is not null || scaleH is not null || scaleV is not null)
+                {
+                    var err2 = await ApplyMetaAsync(d, new DrawingMetaIn(null, null, null, null, Group: group is { Length: > 0 } ? group : null, Code: code, LineId: lid, Chainage: chainage,
+                        Block: block, ViewDir: string.IsNullOrWhiteSpace(viewDir) ? null : viewDir, ScaleH: scaleH, ScaleV: scaleV), db, catalog, projectId, ct);
+                    if (err2 is not null) return Bad(http, err2);
+                }
                 db.Drawings.Add(d);
                 await db.SaveChangesAsync(ct);
                 // Kiến trúc R01 tầng ①: giữ nguyên bản tệp bản vẽ / ảnh (vector chỉ là bản phái sinh)
@@ -121,14 +169,7 @@ public static class DrawingEndpoints
             if (await WriteAsync(http, projectId) is { } f) return f;
             var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
             if (d is null) return ApiProblem.NotFound(http);
-            if (r.Name is { } n) d.Name = Clip(n, d.Name);
-            if (r.Kind is { } k) { k = k.ToUpperInvariant(); if (k is not ("PLAN" or "SECTION")) return Bad(http, "Loại bản vẽ: PLAN hoặc SECTION."); d.Kind = k; if (k == "SECTION") d.CrsId = null; }
-            if (r.ClearCrs) d.CrsId = null;
-            else if (r.CrsId is { Length: > 0 } c && d.Kind == "PLAN")
-            {
-                if ((await catalog.ResolveAsync(c, null, ct)).Crs is null) return Bad(http, $"Hệ tọa độ {c} không có trong danh mục.");
-                d.CrsId = c;
-            }
+            if (await ApplyMetaAsync(d, r, db, catalog, projectId, ct) is { } bad) return Bad(http, bad);
             if (r.Georef is { } gr)
             {
                 if (d.SourceType != "IMAGE") return Bad(http, "Nắn 2 điểm chỉ dành cho ảnh nền.");
@@ -139,29 +180,60 @@ public static class DrawingEndpoints
                 d.Georef = JsonSerializer.Serialize(gr, Json);
                 DrawingGeoref.SetBbox(d, gr, w, h);
             }
-            // DH-1: thuộc tính trong bộ bản vẽ
-            if (r.Group is { } grp) { grp = grp.ToUpperInvariant(); if (!DrawingSet.IsGroup(grp)) return Bad(http, "Nhóm bản vẽ: TMB, MCD hoặc MCN."); d.Group = grp; }
-            if (r.Code is { } code) d.Code = string.IsNullOrWhiteSpace(code) ? null : code.Trim()[..Math.Min(code.Trim().Length, 40)];
-            if (r.ClearLine) d.LineId = null;
-            else if (r.LineId is { } lid)
-            {
-                if (!await db.MonitoringLines.AnyAsync(l => l.LineId == lid && l.ProjectId == projectId, ct)) return Bad(http, "Tuyến quan trắc không thuộc dự án.");
-                d.LineId = lid;
-            }
-            if (r.Chainage is { } ch)
-            {
-                if (string.IsNullOrWhiteSpace(ch)) d.ChainageM = null;
-                else if (DrawingSet.ParseChainage(ch) is { } m) d.ChainageM = m;
-                else return Bad(http, "Lý trình viết dạng 0+072.");
-            }
-            if (r.Block is { } blk) d.Block = string.IsNullOrWhiteSpace(blk) ? null : blk.Trim()[..Math.Min(blk.Trim().Length, 60)];
-            if (r.ViewDir is { } vd) { vd = vd.ToUpperInvariant(); if (vd is not ("DOWNSTREAM" or "UPSTREAM" or "LEFT" or "RIGHT")) return Bad(http, "Hướng nhìn không hợp lệ."); d.ViewDir = vd; }
-            if (r.ScaleH is { } sh) { if (sh <= 0) return Bad(http, "Tỷ lệ ngang phải dương."); d.ScaleH = sh; }
-            if (r.ScaleV is { } sv) { if (sv <= 0) return Bad(http, "Tỷ lệ đứng phải dương."); d.ScaleV = sv; }
-            if (r.XOriginM is { } xo) d.XOriginM = xo;
-            if (r.SortOrder is { } so) d.SortOrder = so;
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.Group, d.Code, d.LineId, d.ChainageM });
+        });
+
+        // GD-v3 7.4 «Lưu và gửi duyệt»: thuộc tính bản vẽ sửa trên màn hình Đồ họa thành bản CHỜ DUYỆT – người thứ hai duyệt mới áp vào bản vẽ
+        // (TwoPersonRule: hệ thống chỉ 1 quản trị thì cho tự duyệt, có nhật ký). Kiểm tra hợp lệ ngay khi gửi (trên bản sao) để không duyệt phải bản lỗi.
+        g.MapPost("/{drawingId:guid}/meta", async (HttpContext http, Guid projectId, Guid drawingId, DrawingMetaIn r, AitoDbContext db, GcCatalog catalog, AccessService audit,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
+            if (d is null) return ApiProblem.NotFound(http);
+            var meta = r with { Georef = null };
+            if (await ApplyMetaAsync(CloneMeta(d), meta, db, catalog, projectId, ct) is { } bad) return Bad(http, bad);
+            var scope = (await http.ScopeAsync())!;
+            d.PendingMeta = JsonSerializer.Serialize(meta, Json);
+            d.MetaStatus = d.MetaStatus == ApprovalFlow.Rejected ? ApprovalFlow.Next(ApprovalFlow.Rejected, ApprovalFlow.Submit) : ApprovalFlow.Pending;
+            d.MetaSubmittedBy = scope.AccountId.ToString(); d.MetaSubmittedAt = clock.GetUtcNow(); d.MetaDecidedBy = null; d.MetaDecidedAt = null; d.MetaRejectReason = null;
+            audit.Audit(scope.AccountId.ToString(), "drawing.meta.submit", "drawing", drawingId, projectId, meta, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { d.DrawingId, d.MetaStatus });
+        });
+        g.MapPost("/{drawingId:guid}/meta/approve", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, GcCatalog catalog, AccessService audit,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
+            if (d is null) return ApiProblem.NotFound(http);
+            if (d.MetaStatus is not { } st || ApprovalFlow.Next(st, ApprovalFlow.Approve) is not { } next || d.PendingMeta is null)
+                return Bad(http, "Chỉ duyệt được bản thuộc tính đang chờ duyệt.");
+            var scope = (await http.ScopeAsync())!;
+            var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
+            if (TwoPersonRule.Blocks(d.MetaSubmittedBy ?? "", scope.AccountId.ToString(), admins))
+                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người gửi.");
+            var meta = JsonSerializer.Deserialize<DrawingMetaIn>(d.PendingMeta, Json)!;
+            if (await ApplyMetaAsync(d, meta, db, catalog, projectId, ct) is { } bad) return Bad(http, bad);
+            d.MetaStatus = next; d.PendingMeta = null; d.MetaDecidedBy = scope.AccountId.ToString(); d.MetaDecidedAt = clock.GetUtcNow();
+            audit.Audit(scope.AccountId.ToString(), "drawing.meta.approve", "drawing", drawingId, projectId, new { selfApproved = d.MetaSubmittedBy == scope.AccountId.ToString() }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+        g.MapPost("/{drawingId:guid}/meta/reject", async (HttpContext http, Guid projectId, Guid drawingId, MetaDecisionIn b, AitoDbContext db, AccessService audit,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            if (await WriteAsync(http, projectId) is { } f) return f;
+            var d = await db.Drawings.SingleOrDefaultAsync(x => x.DrawingId == drawingId && x.ProjectId == projectId, ct);
+            if (d is null) return ApiProblem.NotFound(http);
+            if (string.IsNullOrWhiteSpace(b.Reason)) return Bad(http, "Trả lại cần lý do.");
+            if (d.MetaStatus is not { } st || ApprovalFlow.Next(st, ApprovalFlow.Reject) is not { } next) return Bad(http, "Chỉ trả lại được bản đang chờ duyệt.");
+            var scope = (await http.ScopeAsync())!;
+            d.MetaStatus = next; d.MetaRejectReason = b.Reason.Trim()[..Math.Min(1000, b.Reason.Trim().Length)]; d.MetaDecidedBy = scope.AccountId.ToString(); d.MetaDecidedAt = clock.GetUtcNow();
+            audit.Audit(scope.AccountId.ToString(), "drawing.meta.reject", "drawing", drawingId, projectId, new { reason = d.MetaRejectReason }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
         });
 
         // DH-3 (7.4 – 38): thay tệp bản vẽ – giữ vị trí cảm biến + vẽ thêm + thuộc tính bộ bản vẽ; báo nếu khung bản vẽ lệch (> 5 % đường chéo).
@@ -268,7 +340,10 @@ public static class DrawingEndpoints
                 if (!png && !jpg) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tờ in phải là ảnh PNG hoặc JPG.");
                 total += img.Length;
                 var m = meta[x.DrawingId];
-                pages.Add(new DrawingPrintPage(m.Name, m.Code, m.Kind == "SECTION" ? "Mặt cắt" : "Mặt bằng", string.IsNullOrWhiteSpace(x.Scale) ? null : x.Scale.Trim()[..Math.Min(20, x.Scale.Trim().Length)], img));
+                if (x.Sensors is { Count: > 500 }) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Bảng cảm biến tối đa 500 dòng mỗi tờ.");
+                var rows = x.Sensors?.Select(s => new DrawingPrintSensor(Cut(s.Code, 40), s.Value is null ? null : Cut(s.Value, 40), s.Level is null ? null : Cut(s.Level, 24))).ToList();
+                pages.Add(new DrawingPrintPage(m.Name, m.Code, m.Kind == "SECTION" ? "Mặt cắt" : "Mặt bằng", string.IsNullOrWhiteSpace(x.Scale) ? null : x.Scale.Trim()[..Math.Min(20, x.Scale.Trim().Length)], img,
+                    x.MeasuredAt, rows));
             }
             if (total > 120L * 1024 * 1024) return ApiProblem.Of(http, 413, "PAYLOAD_TOO_LARGE", "Tổng ảnh quá 120 MB – in ít tờ hơn.");
             var proj = await db.Projects.AsNoTracking().Where(x => x.ProjectId == projectId).Select(x => new { x.Code, x.Name }).SingleAsync(ct);
@@ -415,6 +490,79 @@ public static class DrawingEndpoints
         });
 
         return app;
+    }
+
+    private static string Cut(string s, int n) { var t = s.Trim(); return t.Length > n ? t[..n] : t; }
+
+    /// <summary>Áp thuộc tính (tên, loại, hệ tọa độ, nhóm, mã, tuyến, lý trình, khối, hướng nhìn, tỷ lệ, gốc trục, thứ tự) – null = giữ nguyên. Lỗi → câu báo.</summary>
+    internal static async Task<string?> ApplyMetaAsync(DrawingSheet d, DrawingMetaIn r, AitoDbContext db, GcCatalog catalog, Guid projectId, CancellationToken ct)
+    {
+        if (r.Name is { } n) d.Name = Clip(n, d.Name);
+        if (r.Kind is { } k) { k = k.ToUpperInvariant(); if (k is not ("PLAN" or "SECTION")) return "Loại bản vẽ: PLAN hoặc SECTION."; d.Kind = k; if (k == "SECTION") d.CrsId = null; }
+        if (r.Group is { } grp)
+        {
+            grp = grp.ToUpperInvariant();
+            if (!DrawingSet.IsGroup(grp)) return "Nhóm bản vẽ: TMB, MCD hoặc MCN.";
+            d.Group = grp;
+            if (r.Kind is null) { d.Kind = DrawingSet.KindOfGroup(grp); if (d.Kind == "SECTION") d.CrsId = null; } // GD-v3 7.4: đổi nhóm → đổi loại theo
+        }
+        if (r.ClearCrs) d.CrsId = null;
+        else if (r.CrsId is { Length: > 0 } c && d.Kind == "PLAN")
+        {
+            if ((await catalog.ResolveAsync(c, null, ct)).Crs is null) return $"Hệ tọa độ {c} không có trong danh mục.";
+            d.CrsId = c;
+        }
+        // DH-1: thuộc tính trong bộ bản vẽ
+        if (r.Code is { } code) d.Code = string.IsNullOrWhiteSpace(code) ? null : code.Trim()[..Math.Min(code.Trim().Length, 40)];
+        if (r.ClearLine) d.LineId = null;
+        else if (r.LineId is { } lid)
+        {
+            if (!await db.MonitoringLines.AnyAsync(l => l.LineId == lid && l.ProjectId == projectId, ct)) return "Tuyến quan trắc không thuộc dự án.";
+            d.LineId = lid;
+        }
+        if (r.Chainage is { } ch)
+        {
+            if (string.IsNullOrWhiteSpace(ch)) d.ChainageM = null;
+            else if (DrawingSet.ParseChainage(ch) is { } m) d.ChainageM = m;
+            else return "Lý trình viết dạng 0+072.";
+        }
+        if (r.Block is { } blk) d.Block = string.IsNullOrWhiteSpace(blk) ? null : blk.Trim()[..Math.Min(blk.Trim().Length, 60)];
+        if (r.ViewDir is { } vd) { vd = vd.ToUpperInvariant(); if (vd is not ("DOWNSTREAM" or "UPSTREAM" or "LEFT" or "RIGHT")) return "Hướng nhìn không hợp lệ."; d.ViewDir = vd; }
+        if (r.ScaleH is { } sh) { if (sh <= 0) return "Tỷ lệ ngang phải dương."; d.ScaleH = sh; }
+        if (r.ScaleV is { } sv) { if (sv <= 0) return "Tỷ lệ đứng phải dương."; d.ScaleV = sv; }
+        if (r.XOriginM is { } xo) d.XOriginM = xo;
+        if (r.SortOrder is { } so) d.SortOrder = so;
+        return null;
+    }
+
+    /// <summary>Bản sao chỉ phần thuộc tính – để kiểm tra bản chờ duyệt mà không sửa bản vẽ thật.</summary>
+    private static DrawingSheet CloneMeta(DrawingSheet d) => new()
+    {
+        DrawingId = d.DrawingId, ProjectId = d.ProjectId, Name = d.Name, Kind = d.Kind, FileName = d.FileName, Sha256 = d.Sha256, CreatedBy = d.CreatedBy, Vector = [],
+        CrsId = d.CrsId, SourceType = d.SourceType, Group = d.Group, Code = d.Code, LineId = d.LineId, ChainageM = d.ChainageM, Block = d.Block, ViewDir = d.ViewDir,
+        ScaleH = d.ScaleH, ScaleV = d.ScaleV, XOriginM = d.XOriginM, SortOrder = d.SortOrder,
+    };
+
+    /// <summary>Điểm có hồ sơ tọa độ đã duyệt, đang hiệu lực (cùng điều kiện GET …/sensors).</summary>
+    private static async Task<List<DrawingSet.SurveyPos>> SurveyAsync(AitoDbContext db, Guid projectId, DateTimeOffset at, CancellationToken ct)
+    {
+        var pts = (await db.MonitoringPoints.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.PointId).ToListAsync(ct)).ToHashSet();
+        var geo = await db.GeometryVersions.AsNoTracking().Where(x => x.ProjectId == projectId && x.ObjectKind == "POINT" && x.SupersededAt == null
+                && x.Status == ApprovalStatuses.Approved && x.EffectiveFrom <= at && (x.EffectiveTo == null || x.EffectiveTo > at))
+            .Select(x => new { x.ObjectId, x.EffectiveFrom, x.SourceCrs, x.Wgs84Lon, x.Wgs84Lat }).ToListAsync(ct);
+        return geo.Where(x => pts.Contains(x.ObjectId)).GroupBy(x => x.ObjectId).Select(x => x.OrderByDescending(v => v.EffectiveFrom).First())
+            .Select(x => new DrawingSet.SurveyPos(x.ObjectId, x.SourceCrs, x.Wgs84Lon is not null && x.Wgs84Lat is not null)).ToList();
+    }
+
+    /// <summary>Cấp cảnh báo đang mở cao nhất theo điểm đo (3 Đỏ · 2 Cam · 1 Vàng).</summary>
+    private static async Task<Dictionary<Guid, int>> RanksAsync(AitoDbContext db, Guid projectId, CancellationToken ct)
+    {
+        var rows = await (from s in db.AlarmStates.AsNoTracking().Where(x => x.ProjectId == projectId && x.OpenEpisodeId != null)
+                          join e in db.AlarmEpisodes.AsNoTracking() on s.OpenEpisodeId equals (Guid?)e.EpisodeId
+                          join m in db.Measurements.AsNoTracking() on s.MeasurementId equals m.MeasurementId
+                          where m.PointId != null
+                          select new { PointId = m.PointId!.Value, e.LevelRank }).ToListAsync(ct);
+        return rows.GroupBy(x => x.PointId).ToDictionary(x => x.Key, x => x.Max(v => v.LevelRank));
     }
 
     private static string? LineError(MonitoringLineIn r, bool create)

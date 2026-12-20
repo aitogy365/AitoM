@@ -404,6 +404,12 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.Code).HasMaxLength(40);
             e.Property(x => x.Block).HasMaxLength(60);
             e.Property(x => x.ViewDir).HasMaxLength(16);
+            // GD-v3 7.4: thuộc tính chờ duyệt (người thứ hai duyệt)
+            e.Property(x => x.PendingMeta).HasColumnType("jsonb");
+            e.Property(x => x.MetaStatus).HasMaxLength(16);
+            e.Property(x => x.MetaSubmittedBy).HasMaxLength(64);
+            e.Property(x => x.MetaDecidedBy).HasMaxLength(64);
+            e.Property(x => x.MetaRejectReason).HasMaxLength(1000);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         b.Entity<MonitoringLine>(e =>

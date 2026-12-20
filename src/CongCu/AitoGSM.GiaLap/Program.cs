@@ -18,6 +18,10 @@ using AitoGSM.GiaLap;
 // Dự án MẪU 5 lỗ khoan (chủ dự án 04/12/2026): 5 lỗ sâu 30 m cách 5 m, mỗi lỗ 3 PZ + 1 extensometer + 1 nhiệt kế; 2 DCT20S, cùng máy thu thập GIA-LAP-DEMO.
 //   xuat-du-an-lo-khoan : in gói nhập cho lệnh máy chủ "nhap-du-an -"
 //   demo-thiet-bi --du-an lo-khoan : chạy 2 DCT20S ảo của dự án này (trên VPS)
+// Bộ giả lập ĐẬP ĐẤT 150 VW (chủ dự án duyệt 20/12/2026): 11 DCT20S có 4G, đo mỗi 5 phút, 7 bản vẽ (TMB + MCD + 5 MCN), lịch sử từ 20/11/2026, tài khoản xem cho khách.
+//   xuat-du-an-dap-dat : in gói nhập cho lệnh máy chủ "nhap-du-an -"
+//   demo-thiet-bi --du-an dap-dat : chạy 11 DCT20S ảo (trên VPS)
+//   kiem-tra-dap-dat   : đối chiếu số liệu trên website với đáp án
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 // AitoCamera R04 (30/11/2026): camera giả lập ONVIF + RTSP H.264 cho kiểm thử (KHÔNG thay thiết bị thật)
@@ -45,6 +49,8 @@ try
         "tao-du-an-mau" => await TaoDuAnMau.RunAsync(o, cts.Token),
         "xuat-du-an-mau" => TaoDuAnMau.Export(o),
         "xuat-du-an-lo-khoan" => LkModel.Export(o),
+        "xuat-du-an-dap-dat" => DapDatGoi.Export(o),
+        "kiem-tra-dap-dat" => await KiemTraDapDat.RunAsync(o, cts.Token),
         "kiem-tra-mau" => await KiemTraMau.RunAsync(o, cts.Token),
         "bao-cao" => RunKind.IsVw(o) ? await BaoCaoVw.RunAsync(o, cts.Token) : await BaoCao.RunAsync(o, cts.Token),
         _ => 1,
@@ -84,9 +90,12 @@ namespace AitoGSM.GiaLap
             Dự án mẫu quảng cáo – 100 cảm biến dây rung, 10 tháng + mỗi giờ (bộ giả lập chạy trên VPS):
               aito-gia-lap tao-du-an-mau [--may-chu …] [--bat-dau 2026-01-27] [--email-khach xem.mau@aitogy.vn]
               aito-gia-lap kiem-tra-mau  [--may-chu …]
-              aito-gia-lap demo-thiet-bi [--dia-chi demo-collector] [--cong 5021] [--bat-dau 2026-01-27] [--toc-do 2] [--du-an thac-bac|lo-khoan]   (trên VPS)
+              aito-gia-lap demo-thiet-bi [--dia-chi demo-collector] [--cong 5021] [--bat-dau 2026-01-27] [--toc-do 2] [--du-an thac-bac|lo-khoan|dap-dat]   (trên VPS)
             Dự án mẫu 5 lỗ khoan (25 cảm biến dây rung, lịch sử từ 01/09/2026 + mỗi giờ):
               aito-gia-lap xuat-du-an-lo-khoan [--bat-dau 2026-09-01]   (in gói nhập cho "AitoGSM.Api nhap-du-an -")
+            Bộ giả lập đập đất 150 cảm biến dây rung (11 DCT20S 4G, mỗi 5 phút, 7 bản vẽ, lịch sử từ 20/11/2026):
+              aito-gia-lap xuat-du-an-dap-dat [--bat-dau 2026-11-20] [--email-khach xem.dapdat@aitogy.vn | --khong-khach]
+              aito-gia-lap kiem-tra-dap-dat   [--may-chu …] [--bat-dau 2026-11-20]
             Chung:
               aito-gia-lap bao-cao      [--lan <thư mục lần chạy>]   (mặc định: lần chạy mới nhất)
 
@@ -96,7 +105,7 @@ namespace AitoGSM.GiaLap
 
         public static Options? Parse(string[] a)
         {
-            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw" or "demo-thiet-bi" or "tao-du-an-mau" or "kiem-tra-mau" or "xuat-du-an-mau" or "xuat-du-an-lo-khoan")) return null;
+            if (a.Length == 0 || a[0] is not ("tao-du-an" or "chay" or "bao-cao" or "tao-du-an-vw" or "chay-vw" or "demo-thiet-bi" or "tao-du-an-mau" or "kiem-tra-mau" or "xuat-du-an-mau" or "xuat-du-an-lo-khoan" or "xuat-du-an-dap-dat" or "kiem-tra-dap-dat")) return null;
             string? Get(string k) { var i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
             var server = new Uri(Get("--may-chu") ?? "https://monitoring.aitogy.vn");
             var hours = double.TryParse(Get("--gio"), NumberStyles.Float, CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 8;
@@ -105,11 +114,13 @@ namespace AitoGSM.GiaLap
             DateTimeOffset? start = DateTime.TryParseExact(Get("--bat-dau"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                 ? new DateTimeOffset(d, TimeSpan.FromHours(7))
                 : a[0] == "xuat-du-an-lo-khoan" || (a[0] == "demo-thiet-bi" && site == IDemoSite.LoKhoan) ? LkModel.DefaultStart
+                : a[0] is "xuat-du-an-dap-dat" or "kiem-tra-dap-dat" || (a[0] == "demo-thiet-bi" && site == IDemoSite.DapDat) ? DapDatModel.DefaultStart
                 : a[0] is "demo-thiet-bi" or "tao-du-an-mau" or "xuat-du-an-mau" ? TaoDuAnMau.DefaultStart : null;
             var pace = double.TryParse(Get("--toc-do"), NumberStyles.Float, CultureInfo.InvariantCulture, out var pc) && pc is > 0 and <= 50 ? pc : 2;
             return new(a[0], server, Get("--thu-muc") ?? DefaultDir, Get("--dia-chi") ?? "127.0.0.1", port, hours, Get("--lan"),
                 int.TryParse(Get("--cong"), out var pa) && pa is > 1023 and < 65535 ? pa : null)
-            { DemoStart = start, Pace = pace, Site = site, ViewerEmail = Get("--email-khach") ?? (a[0] == "tao-du-an-mau" ? "xem.mau@aitogy.vn" : null) };
+            { DemoStart = start, Pace = pace, Site = site, ViewerEmail = Array.IndexOf(a, "--khong-khach") > 0 ? null
+                : Get("--email-khach") ?? (a[0] == "tao-du-an-mau" ? "xem.mau@aitogy.vn" : a[0] == "xuat-du-an-dap-dat" ? DapDatModel.ViewerEmail : null) };
         }
     }
 

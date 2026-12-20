@@ -220,7 +220,7 @@ public static class OrgEndpoints
     }
 
     /// <summary>16 ký tự ngẫu nhiên mật mã học, bỏ ký tự dễ nhầm (0/O, 1/l/I).</summary>
-    private static string NewTemporaryPassword()
+    internal static string NewTemporaryPassword()
     {
         const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
         return RandomNumberGenerator.GetString(alphabet, 16);

@@ -317,6 +317,80 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.All(setup, l => Assert.Equal(5021, l.GetProperty("connection").GetProperty("listenPort").GetInt32()));
     }
 
+    [ClickHouseFact] // Bộ giả lập đập đất 150 VW (chủ dự án duyệt 20/12/2026): gói đầy đủ → nhap-du-an: 139 điểm, 7 bản vẽ, tuyến T1, vị trí mặt cắt, vai trò mực nước, tài khoản khách
+    public async Task NhapDuAnDapDat_BanVe_Tuyen_ViTri_BanDoTrungDoHoa_TaiKhoanKhach_ChayLaiKhongTrung()
+    {
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            if (!await db.EdgeMachines.AnyAsync(x => x.Hostname.ToLower() == "gia-lap-demo"))
+            {
+                db.EdgeMachines.Add(new EdgeMachine { MachineId = Guid.CreateVersion7(), SecretHash = "x" + Guid.NewGuid().ToString("N"), Hostname = "gia-lap-demo",
+                    FirstSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), LastSeenAt = DateTimeOffset.UtcNow });
+                await db.SaveChangesAsync();
+            }
+        }
+        var start = new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(-30), DateTimeKind.Unspecified), TimeSpan.FromHours(7));
+        var email = $"xem.dd.{Guid.NewGuid():N}"[..20] + "@aitogy.vn";
+        var file = Path.Combine(Path.GetTempPath(), $"dd-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(AitoGSM.GiaLap.DapDatGoi.Bundle(start, email)));
+        var outText = new StringWriter(); var old = Console.Out;
+        Environment.SetEnvironmentVariable("AITO_LY_DO", "Kiểm thử bộ giả lập đập đất");
+        try
+        {
+            Console.SetOut(outText);
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, file]));
+            Assert.Equal(0, await ImportProjectCli.RunAsync(_api.Services, [ImportProjectCli.Command, file]));   // chạy lại: không tạo trùng
+        }
+        finally { Console.SetOut(old); Environment.SetEnvironmentVariable("AITO_LY_DO", null); File.Delete(file); }
+        Assert.Contains("CHỈ HIỆN MỘT LẦN", outText.ToString());
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(outText.ToString(), "mật khẩu tạm"));
+
+        using var sc = _api.Services.CreateScope();
+        var d = sc.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var p = Assert.Single(await d.Projects.AsNoTracking().Where(x => x.Code == AitoGSM.GiaLap.DapDatModel.ProjectCode).ToListAsync());
+        Assert.Equal(300, p.MeasureIntervalSeconds);
+        var pts = await d.MonitoringPoints.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync();
+        Assert.Equal(139, pts.Count);
+        Assert.Equal(20, pts.Select(x => x.QuantityTerm).Distinct().Count());
+        Assert.Equal(AitoGSM.GiaLap.DapDatModel.Signals.Count(g => g.Thresholds is not null), await d.ThresholdRules.CountAsync(v => v.ProjectId == p.ProjectId));
+        // bộ bản vẽ: TMB-01 (VN-2000) → MCD-T1 → MC-1…5, mặt cắt gắn tuyến T1
+        var dws = await d.Drawings.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync();
+        Assert.Equal(7, dws.Count);
+        var tmb = Assert.Single(dws, x => x.Group == "TMB");
+        Assert.Equal(("PLAN", "EPSG:5899", "TMB-01"), (tmb.Kind, tmb.CrsId, tmb.Code));
+        var line = Assert.Single(await d.MonitoringLines.AsNoTracking().Where(x => x.ProjectId == p.ProjectId).ToListAsync());
+        Assert.Equal(("T1", tmb.DrawingId), (line.Code, line.PlanDrawingId));
+        Assert.All(dws.Where(x => x.Group != "TMB"), x => { Assert.Equal("SECTION", x.Kind); Assert.Equal(line.LineId, x.LineId); });
+        Assert.Equal([120.0, 200, 300, 400, 480], dws.Where(x => x.Group == "MCN").Select(x => x.ChainageM!.Value).Order());
+        var wantPlaced = AitoGSM.GiaLap.DdBanVe.All().Sum(s => s.Placements.Count);
+        Assert.Equal(wantPlaced, await d.DrawingPlacements.CountAsync(x => dws.Select(w => w.DrawingId).Contains(x.DrawingId)));
+        Assert.Equal(2, await d.SeriesRoleSet.CountAsync(x => x.ProjectId == p.ProjectId && (x.Role == "RESERVOIR_UP" || x.Role == "RESERVOIR_DOWN")));
+        // tài khoản xem cho khách: chỉ dự án này
+        var acc = await d.Accounts.AsNoTracking().SingleAsync(a => a.Email == email);
+        Assert.Equal(("CUSTOMER_VIEWER", p.CustomerId), (acc.Role, (Guid?)acc.CustomerId));
+        Assert.Single(await d.ProjectGrants.AsNoTracking().Where(g => g.AccountId == acc.AccountId).ToListAsync(), g => g.ProjectId == p.ProjectId);
+
+        var admin = await Admin();
+        // Bản đồ ↔ Đồ họa: mọi điểm hiện trên TMB-01 (đổi WGS-84 → VN-2000), lệch ≤ 0,1 m so với tọa độ thiết kế; không còn điểm «Chưa đặt»
+        var tmbSensors = await Ok(await admin.GetAsync($"/api/v1/projects/{p.ProjectId}/drawings/{tmb.DrawingId}/sensors"));
+        Assert.Equal(0, tmbSensors.GetProperty("unplaced").GetArrayLength());
+        var onTmb = tmbSensors.GetProperty("points").EnumerateArray().ToList();
+        Assert.Equal(139, onTmb.Count);
+        foreach (var x in onTmb)
+        {
+            var pl = AitoGSM.GiaLap.DapDatModel.Places[x.GetProperty("code").GetString()!];
+            var (e, n) = AitoGSM.GiaLap.DapDatModel.PlanXY(pl.Ch, pl.Off);
+            Assert.True(Math.Abs(x.GetProperty("x").GetDouble() - e) <= 0.1 && Math.Abs(x.GetProperty("y").GetDouble() - n) <= 0.1, $"{x.GetProperty("code")}: lệch mặt bằng");
+        }
+        // đường cắt tự sinh trên TMB tại 5 lý trình; mỗi mặt cắt có đúng số cảm biến đặt sẵn
+        var cuts = await Ok(await admin.GetAsync($"/api/v1/projects/{p.ProjectId}/drawings/{tmb.DrawingId}/section-lines"));
+        Assert.Equal(5, cuts.GetProperty("sections").GetArrayLength());
+        var mc3 = dws.Single(x => x.Code == "MC-3");
+        var s3 = await Ok(await admin.GetAsync($"/api/v1/projects/{p.ProjectId}/drawings/{mc3.DrawingId}/sensors"));
+        Assert.Equal(AitoGSM.GiaLap.DdBanVe.Mcn(3).Placements.Count, s3.GetProperty("points").GetArrayLength());
+    }
+
     [ClickHouseFact] // Dự án mẫu 5 lỗ khoan (chủ dự án 04/12/2026): gói 25 cảm biến → nhap-du-an, DÙNG CHUNG máy thu thập GIA-LAP-DEMO với Thác Bạc
     public async Task NhapDuAnLoKhoan_DungChungMayThuThapVoiThacBac_DuLieuDo_Nguong()
     {

@@ -11,3 +11,18 @@ export const LOGO = { nguon: '../GiaoDien/AitoGSM.Web/public/logo-aitogsm.svg', 
 
 /** Đường dẫn ứng dụng quan trắc (SPA) – W-QĐ-01. */
 export const DUONG_APP = '/app/'
+
+/**
+ * Ảnh màn hình thật (WEB-02): chụp từ AitoGSM, dự án DEMO/giả lập → luôn kèm nhãn «Dữ liệu thử» (khung.mjs tự gắn).
+ * Đặt tệp WebP vào tai-nguyen/anh/<tep> rồi đổi co: true và kích thước thật. CHỜ CHỦ DỰ ÁN cấp/duyệt ảnh chụp.
+ */
+export const ANH = {
+  hero: { tep: 'tong-quan-hero.webp', rong: 1600, cao: 1000, co: false, alt: 'Ảnh màn hình AitoGSM' },
+  'tong-quan': { tep: 'tong-quan.webp', rong: 1200, cao: 750, co: false, alt: 'Ảnh màn hình AitoGSM' },
+  'canh-bao': { tep: 'canh-bao.webp', rong: 1200, cao: 750, co: false, alt: 'Ảnh màn hình AitoGSM' },
+  'du-lieu': { tep: 'du-lieu.webp', rong: 1200, cao: 750, co: false, alt: 'Ảnh màn hình AitoGSM' },
+  'bao-cao': { tep: 'bao-cao.webp', rong: 1200, cao: 750, co: false, alt: 'Ảnh màn hình AitoGSM' },
+}
+
+/** Liên kết «hồ sơ năng lực» ở khối AITOGY (WEB-02) – CHỜ CHỦ DỰ ÁN cấp địa chỉ; null = chưa hiện liên kết. */
+export const HO_SO_NANG_LUC = null

@@ -29,6 +29,7 @@ import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder 
 import { DatePick } from './DatePick'
 import { NetTests, testIndex, vClass } from './NetTests'
 import { coSo } from '../coso'
+import { theoDoi } from '../doluong'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 
@@ -1067,7 +1068,7 @@ function Unlock({ t, onClose, onDone, tool }: { t: Dict; onClose: () => void; on
   return <div className="tl-modal" role="dialog" aria-modal="true" aria-label={t.unlock} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
     <form className="tl-modal-box" onSubmit={async e => {
       e.preventDefault(); setBusy(true); setErr(null)
-      try { const r = await post<{ key: string }>('/register', { ...f, tool }); setKey(r.key); onDone() } catch (x) { setErr(x instanceof Error ? x.message : String(x)) } finally { setBusy(false) }
+      try { const r = await post<{ key: string }>('/register', { ...f, tool }); setKey(r.key); theoDoi('mo_khoa_tools'); onDone() } catch (x) { setErr(x instanceof Error ? x.message : String(x)) } finally { setBusy(false) }
     }}>
       <h3>{t.unlock}</h3><p className="muted small">{t.unlockHint}</p>
       <label>{t.email}<input type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoFocus /></label>

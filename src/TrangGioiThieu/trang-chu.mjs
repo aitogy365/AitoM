@@ -14,8 +14,8 @@ ${anhManHinh(k._anh)}
 <h1>${e(T.cauChinh)}</h1>
 <p class="cau-phu">${e(T.cauPhu)}</p>
 <p class="nhom-nut">
-<a class="nut chinh" href="${DUONG_APP}#/tools">${e(ctaTools)}</a>
-<a class="nut" href="/lien-he?loai=trinh-dien">${e(ctaTrinhDien)}</a>
+<a class="nut chinh" href="${DUONG_APP}#/tools" data-su-kien="bam_dung_thu_tools">${e(ctaTools)}</a>
+<a class="nut" href="/lien-he?loai=trinh-dien" data-su-kien="bam_dat_lich">${e(ctaTrinhDien)}</a>
 <a class="nut" href="/lien-he?loai=thiet-bi">${e(ctaThietBi)}</a>
 </p>
 </div>
@@ -30,7 +30,7 @@ ${khoi}
 </div></section>
 <section class="khoi"><div class="bao khoi-tools">
 <h2>Tools miễn phí</h2>
-<p class="nhom-nut"><a class="nut chinh" href="${DUONG_APP}#/tools">Dùng thử Tools</a></p>
+<p class="nhom-nut"><a class="nut chinh" href="${DUONG_APP}#/tools" data-su-kien="bam_dung_thu_tools">Dùng thử Tools</a></p>
 </div></section>
 <section class="khoi trang"><div class="bao khoi-aitogy">
 <h2>AITOGY</h2>

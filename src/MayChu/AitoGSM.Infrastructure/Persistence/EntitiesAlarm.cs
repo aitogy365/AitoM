@@ -230,6 +230,24 @@ public sealed class AnomalyReview
     public DateTimeOffset ReviewedAt { get; set; }
 }
 
+/// <summary>
+/// GD-v3 3.3 (QĐ chủ dự án 20/12/2026): phân loại kết luận của MỘT phiên phân tích do kỹ sư bấm chọn tay 1/4 (<see cref="AitoGSM.Domain.Analytics.ConclusionClasses"/>).
+/// Ghi thêm (append-only) – bản mới nhất theo ChosenAt là kết luận hiện hành; lưu người chọn + thời điểm + kết luận đề xuất hệ thống sinh lúc chọn (căn cứ).
+/// </summary>
+public sealed class AnalysisConclusion
+{
+    public Guid ConclusionId { get; set; }
+    public Guid RunId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid MeasurementId { get; set; }
+    public required string Classification { get; set; }
+    /// <summary>Kết luận đề xuất (chưa duyệt) đang hiện khi kỹ sư bấm chọn – lưu làm căn cứ.</summary>
+    public string? SuggestedText { get; set; }
+    public string? Note { get; set; }
+    public required string ChosenBy { get; set; }
+    public DateTimeOffset ChosenAt { get; set; }
+}
+
 // =====================================================================================
 // MENU 13 – BẢO TRÌ R01 – schema "mnt". Phiếu dùng ID nội bộ của đối tượng (cảm biến/bộ ghi/trạm), serial chỉ là thuộc tính (ICD §2).
 // Không ghi cấu hình phần cứng, mapping, hệ số, zero/baseline hay trạng thái cảnh báo (REQ-MNT-036). Không xóa cứng (REQ-MNT-034).

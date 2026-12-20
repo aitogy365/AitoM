@@ -204,8 +204,8 @@
     "Role"
    ],
    "answer": {
-    "vi": "«Vai trò» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Role\" is on Settings › System › Accounts."
+    "vi": "«Vai trò» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Role\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -213,8 +213,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Vai trò",
      "say": {
-      "vi": "Đây là «Vai trò» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Role\" (Settings › System › Accounts)."
+      "vi": "Đây là «Vai trò» (Cài đặt › Tài khoản).",
+      "en": "This is \"Role\" (Settings › Accounts)."
      }
     }
    ]
@@ -260,8 +260,8 @@
     "Two-factor authentication"
    ],
    "answer": {
-    "vi": "«Xác thực hai lớp» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Two-factor authentication\" is on Settings › System › Accounts."
+    "vi": "«Xác thực hai lớp» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Two-factor authentication\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -269,8 +269,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Xác thực hai lớp",
      "say": {
-      "vi": "Đây là «Xác thực hai lớp» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Two-factor authentication\" (Settings › System › Accounts)."
+      "vi": "Đây là «Xác thực hai lớp» (Cài đặt › Tài khoản).",
+      "en": "This is \"Two-factor authentication\" (Settings › Accounts)."
      }
     }
    ]
@@ -343,8 +343,8 @@
     "Off"
    ],
    "answer": {
-    "vi": "«Chưa bật» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Off\" is on Settings › System › Accounts."
+    "vi": "«Chưa bật» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Off\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -352,8 +352,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Chưa bật",
      "say": {
-      "vi": "Đây là «Chưa bật» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Off\" (Settings › System › Accounts)."
+      "vi": "Đây là «Chưa bật» (Cài đặt › Tài khoản).",
+      "en": "This is \"Off\" (Settings › Accounts)."
      }
     }
    ]
@@ -1298,6 +1298,35 @@
    ]
   },
   {
+   "id": "ui-luu-va-gui-duyet-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu và gửi duyệt",
+    "en": "Save and submit for approval"
+   },
+   "keys": [
+    "Lưu và gửi duyệt",
+    "Save and submit for approval"
+   ],
+   "answer": {
+    "vi": "«Lưu và gửi duyệt» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Save and submit for approval\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Lưu và gửi duyệt",
+     "say": {
+      "vi": "Đây là «Lưu và gửi duyệt» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Save and submit for approval\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-da-duyet-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -1327,35 +1356,6 @@
    ]
   },
   {
-   "id": "ui-da-duyet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đã duyệt",
-    "en": "Approved"
-   },
-   "keys": [
-    "Đã duyệt",
-    "Approved"
-   ],
-   "answer": {
-    "vi": "«Đã duyệt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Approved\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đã duyệt",
-     "say": {
-      "vi": "Đây là «Đã duyệt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Approved\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-bi-tra-lai-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -1380,35 +1380,6 @@
      "say": {
       "vi": "Đây là «Bị trả lại» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Returned\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-bi-tra-lai-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Bị trả lại",
-    "en": "Returned"
-   },
-   "keys": [
-    "Bị trả lại",
-    "Returned"
-   ],
-   "answer": {
-    "vi": "«Bị trả lại» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Returned\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Bị trả lại",
-     "say": {
-      "vi": "Đây là «Bị trả lại» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Returned\" (Data › Reports)."
      }
     }
    ]
@@ -2284,93 +2255,6 @@
    ]
   },
   {
-   "id": "ui-dinh-dang-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Format\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Format\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dinh-dang-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Dữ liệu.",
-    "en": "\"Format\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Dữ liệu).",
-      "en": "This is \"Format\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dinh-dang-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Format\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Tools › AitoGeoConvert).",
-      "en": "This is \"Format\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tinh-matinh-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2632,6 +2516,35 @@
    ]
   },
   {
+   "id": "ui-xac-thuc-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Xác thực",
+    "en": "Authentication"
+   },
+   "keys": [
+    "Xác thực",
+    "Authentication"
+   ],
+   "answer": {
+    "vi": "«Xác thực» nằm ở Kết nối thiết bị.",
+    "en": "\"Authentication\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Xác thực",
+     "say": {
+      "vi": "Đây là «Xác thực» (Kết nối thiết bị).",
+      "en": "This is \"Authentication\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-mat-khau-khoa-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2719,6 +2632,35 @@
    ]
   },
   {
+   "id": "ui-kenh-analog-4-20-ma-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "kênh analog 4–20 mA",
+    "en": "4–20 mA analog channels"
+   },
+   "keys": [
+    "kênh analog 4–20 mA",
+    "4–20 mA analog channels"
+   ],
+   "answer": {
+    "vi": "«kênh analog 4–20 mA» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"4–20 mA analog channels\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "kênh analog 4–20 mA",
+     "say": {
+      "vi": "Đây là «kênh analog 4–20 mA» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"4–20 mA analog channels\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-kenh-day-rung-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -2761,8 +2703,8 @@
     "vibrating-wire channel"
    ],
    "answer": {
-    "vi": "«kênh dây rung» nằm ở Cài đặt › Thư viện.",
-    "en": "\"vibrating-wire channel\" is on Settings › Library."
+    "vi": "«kênh dây rung» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"vibrating-wire channel\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -2770,8 +2712,37 @@
      "route": "cai-dat/thu-vien",
      "text": "kênh dây rung",
      "say": {
-      "vi": "Đây là «kênh dây rung» (Cài đặt › Thư viện).",
-      "en": "This is \"vibrating-wire channel\" (Settings › Library)."
+      "vi": "Đây là «kênh dây rung» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"vibrating-wire channel\" (Settings › Device library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kenh-day-rung-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "kênh dây rung",
+    "en": "vibrating-wire channel"
+   },
+   "keys": [
+    "kênh dây rung",
+    "vibrating-wire channel"
+   ],
+   "answer": {
+    "vi": "«kênh dây rung» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"vibrating-wire channel\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "kênh dây rung",
+     "say": {
+      "vi": "Đây là «kênh dây rung» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"vibrating-wire channel\" (Settings › Sensors & channels)."
      }
     }
    ]
@@ -3676,6 +3647,35 @@
    ]
   },
   {
+   "id": "ui-da-chep-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Đã chép",
+    "en": "Copied"
+   },
+   "keys": [
+    "Đã chép",
+    "Copied"
+   ],
+   "answer": {
+    "vi": "«Đã chép» nằm ở Kết nối thiết bị.",
+    "en": "\"Copied\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Đã chép",
+     "say": {
+      "vi": "Đây là «Đã chép» (Kết nối thiết bị).",
+      "en": "This is \"Copied\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chep-duong-link-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -3961,6 +3961,35 @@
      "say": {
       "vi": "Đây là «Tải chương trình Node-RED» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Download Node-RED program\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tai-chuong-trinh-node-red-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Tải chương trình Node-RED",
+    "en": "Download Node-RED program"
+   },
+   "keys": [
+    "Tải chương trình Node-RED",
+    "Download Node-RED program"
+   ],
+   "answer": {
+    "vi": "«Tải chương trình Node-RED» nằm ở Kết nối thiết bị.",
+    "en": "\"Download Node-RED program\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Tải chương trình Node-RED",
+     "say": {
+      "vi": "Đây là «Tải chương trình Node-RED» (Kết nối thiết bị).",
+      "en": "This is \"Download Node-RED program\" (Device connection)."
      }
     }
    ]
@@ -4715,6 +4744,35 @@
      "say": {
       "vi": "Đây là «Khác (công thức chung)» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Other (generic formulas)\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khac-cong-thuc-chung-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Khác (công thức chung)",
+    "en": "Other (generic formulas)"
+   },
+   "keys": [
+    "Khác (công thức chung)",
+    "Other (generic formulas)"
+   ],
+   "answer": {
+    "vi": "«Khác (công thức chung)» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Other (generic formulas)\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Khác (công thức chung)",
+     "say": {
+      "vi": "Đây là «Khác (công thức chung)» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Other (generic formulas)\" (Settings › Sensors & channels)."
      }
     }
    ]
@@ -5574,8 +5632,8 @@
     "Formula"
    ],
    "answer": {
-    "vi": "«Công thức» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Formula\" is on Settings › Library."
+    "vi": "«Công thức» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Formula\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -5583,8 +5641,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Công thức",
      "say": {
-      "vi": "Đây là «Công thức» (Cài đặt › Thư viện).",
-      "en": "This is \"Formula\" (Settings › Library)."
+      "vi": "Đây là «Công thức» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Formula\" (Settings › Device library)."
      }
     }
    ]
@@ -5701,6 +5759,35 @@
      "say": {
       "vi": "Đây là «Đơn vị áp lực theo phiếu» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Pressure unit on the calibration sheet\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-don-vi-ap-luc-theo-phieu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Đơn vị áp lực theo phiếu",
+    "en": "Pressure unit on the calibration sheet"
+   },
+   "keys": [
+    "Đơn vị áp lực theo phiếu",
+    "Pressure unit on the calibration sheet"
+   ],
+   "answer": {
+    "vi": "«Đơn vị áp lực theo phiếu» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Pressure unit on the calibration sheet\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Đơn vị áp lực theo phiếu",
+     "say": {
+      "vi": "Đây là «Đơn vị áp lực theo phiếu» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Pressure unit on the calibration sheet\" (Settings › Sensors & channels)."
      }
     }
    ]
@@ -6966,8 +7053,8 @@
     "Codes"
    ],
    "answer": {
-    "vi": "«Ký hiệu» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Codes\" is on Settings › Library."
+    "vi": "«Ký hiệu» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Codes\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -6975,8 +7062,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Ký hiệu",
      "say": {
-      "vi": "Đây là «Ký hiệu» (Cài đặt › Thư viện).",
-      "en": "This is \"Codes\" (Settings › Library)."
+      "vi": "Đây là «Ký hiệu» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Codes\" (Settings › Device library)."
      }
     }
    ]
@@ -7528,6 +7615,35 @@
      "say": {
       "vi": "Đây là «Kiểm tra» (Cài đặt › Bảo trì).",
       "en": "This is \"Inspection\" (Settings › Maintenance)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm tra",
+    "en": "Inspection"
+   },
+   "keys": [
+    "Kiểm tra",
+    "Inspection"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Inspection\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Kiểm tra",
+     "say": {
+      "vi": "Đây là «Kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Inspection\" (Data › Reports)."
      }
     }
    ]
@@ -10489,6 +10605,35 @@
    ]
   },
   {
+   "id": "ui-chua-co-so-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa có số liệu",
+    "en": "No data yet"
+   },
+   "keys": [
+    "Chưa có số liệu",
+    "No data yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có số liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"No data yet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chưa có số liệu",
+     "say": {
+      "vi": "Đây là «Chưa có số liệu» (Kết nối thiết bị).",
+      "en": "This is \"No data yet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chua-noi-thiet-bi-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11731,6 +11876,35 @@
      "say": {
       "vi": "Đây là «Lập báo cáo» (Dữ liệu).",
       "en": "This is \"Create report\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lap-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Lập báo cáo",
+    "en": "Create report"
+   },
+   "keys": [
+    "Lập báo cáo",
+    "Create report"
+   ],
+   "answer": {
+    "vi": "«Lập báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Create report\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Lập báo cáo",
+     "say": {
+      "vi": "Đây là «Lập báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Create report\" (Data › Reports)."
      }
     }
    ]
@@ -14288,35 +14462,6 @@
    ]
   },
   {
-   "id": "ui-gui-phe-duyet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Gửi phê duyệt",
-    "en": "Submit for approval"
-   },
-   "keys": [
-    "Gửi phê duyệt",
-    "Submit for approval"
-   ],
-   "answer": {
-    "vi": "«Gửi phê duyệt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Submit for approval\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Gửi phê duyệt",
-     "say": {
-      "vi": "Đây là «Gửi phê duyệt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Submit for approval\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-dat-nguong-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -15142,8 +15287,8 @@
     "Reason"
    ],
    "answer": {
-    "vi": "«Lý do» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Reason\" is on Settings › System › Accounts."
+    "vi": "«Lý do» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Reason\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -15151,8 +15296,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Lý do",
      "say": {
-      "vi": "Đây là «Lý do» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Reason\" (Settings › System › Accounts)."
+      "vi": "Đây là «Lý do» (Cài đặt › Tài khoản).",
+      "en": "This is \"Reason\" (Settings › Accounts)."
      }
     }
    ]
@@ -15621,6 +15766,151 @@
    ]
   },
   {
+   "id": "ui-xu-the-theil-sen-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Xu thế (Theil–Sen)",
+    "en": "Trend (Theil–Sen)"
+   },
+   "keys": [
+    "Xu thế (Theil–Sen)",
+    "Trend (Theil–Sen)"
+   ],
+   "answer": {
+    "vi": "«Xu thế (Theil–Sen)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Trend (Theil–Sen)\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Xu thế (Theil–Sen)",
+     "say": {
+      "vi": "Đây là «Xu thế (Theil–Sen)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Trend (Theil–Sen)\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khoang-mat-du-lieu-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Khoảng mất dữ liệu",
+    "en": "Data gaps"
+   },
+   "keys": [
+    "Khoảng mất dữ liệu",
+    "Data gaps"
+   ],
+   "answer": {
+    "vi": "«Khoảng mất dữ liệu» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Data gaps\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Khoảng mất dữ liệu",
+     "say": {
+      "vi": "Đây là «Khoảng mất dữ liệu» (Dữ liệu › Phân tích).",
+      "en": "This is \"Data gaps\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gai-buoc-nhay-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Gai / bước nhảy",
+    "en": "Spikes / steps"
+   },
+   "keys": [
+    "Gai / bước nhảy",
+    "Spikes / steps"
+   ],
+   "answer": {
+    "vi": "«Gai / bước nhảy» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Spikes / steps\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Gai / bước nhảy",
+     "say": {
+      "vi": "Đây là «Gai / bước nhảy» (Dữ liệu › Phân tích).",
+      "en": "This is \"Spikes / steps\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phân tích ·",
+    "en": "Analysis  ·"
+   },
+   "keys": [
+    "Phân tích ·",
+    "Analysis  ·"
+   ],
+   "answer": {
+    "vi": "«Phân tích ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Analysis  ·\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phân tích ·",
+     "say": {
+      "vi": "Đây là «Phân tích ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Analysis  ·\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-chat-luong-xu-the-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm tra chất lượng + xu thế",
+    "en": "Quality check + trend"
+   },
+   "keys": [
+    "Kiểm tra chất lượng + xu thế",
+    "Quality check + trend"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra chất lượng + xu thế» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Quality check + trend\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Kiểm tra chất lượng + xu thế",
+     "say": {
+      "vi": "Đây là «Kiểm tra chất lượng + xu thế» (Dữ liệu › Phân tích).",
+      "en": "This is \"Quality check + trend\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-dang-phan-tich-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
@@ -15650,30 +15940,59 @@
    ]
   },
   {
-   "id": "ui-phan-tich-du-lieu-phan-tich",
+   "id": "ui-chay-phan-tich-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "Phân tích",
-    "en": "Analyse"
+    "vi": "Chạy phân tích",
+    "en": "Run analysis"
    },
    "keys": [
-    "Phân tích",
-    "Analyse"
+    "Chạy phân tích",
+    "Run analysis"
    ],
    "answer": {
-    "vi": "«Phân tích» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Analyse\" is on Data › Analysis."
+    "vi": "«Chạy phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Run analysis\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "Phân tích",
+     "text": "Chạy phân tích",
      "say": {
-      "vi": "Đây là «Phân tích» (Dữ liệu › Phân tích).",
-      "en": "This is \"Analyse\" (Data › Analysis)."
+      "vi": "Đây là «Chạy phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Run analysis\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-dam-safe-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Mở Dam Safe – Phân tích",
+    "en": "Open Dam Safe – Analysis"
+   },
+   "keys": [
+    "Mở Dam Safe – Phân tích",
+    "Open Dam Safe – Analysis"
+   ],
+   "answer": {
+    "vi": "«Mở Dam Safe – Phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Open Dam Safe – Analysis\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Mở Dam Safe – Phân tích",
+     "say": {
+      "vi": "Đây là «Mở Dam Safe – Phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Open Dam Safe – Analysis\" (Data › Analysis)."
      }
     }
    ]
@@ -15766,320 +16085,117 @@
    ]
   },
   {
-   "id": "ui-so-do-dua-vao-phan-tich-du-lieu-phan-tich",
+   "id": "ui-ket-luan-de-xuat-chua-duyet-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "số đo ( đưa vào phân tích)",
-    "en": "readings ( analysed)"
+    "vi": "Kết luận đề xuất (chưa duyệt)",
+    "en": "Proposed conclusion (not approved)"
    },
    "keys": [
-    "số đo ( đưa vào phân tích)",
-    "readings ( analysed)"
+    "Kết luận đề xuất (chưa duyệt)",
+    "Proposed conclusion (not approved)"
    ],
    "answer": {
-    "vi": "«số đo ( đưa vào phân tích)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"readings ( analysed)\" is on Data › Analysis."
+    "vi": "«Kết luận đề xuất (chưa duyệt)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Proposed conclusion (not approved)\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "số đo ( đưa vào phân tích)",
+     "text": "Kết luận đề xuất (chưa duyệt)",
      "say": {
-      "vi": "Đây là «số đo ( đưa vào phân tích)» (Dữ liệu › Phân tích).",
-      "en": "This is \"readings ( analysed)\" (Data › Analysis)."
+      "vi": "Đây là «Kết luận đề xuất (chưa duyệt)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Proposed conclusion (not approved)\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-day-du-theo-chu-ky-s-du-lieu-phan-tich",
+   "id": "ui-phan-loai-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "đầy đủ theo chu kỳ s",
-    "en": "complete vs.  s schedule"
+    "vi": "Phân loại",
+    "en": "Classification"
    },
    "keys": [
-    "đầy đủ theo chu kỳ s",
-    "complete vs.  s schedule"
+    "Phân loại",
+    "Classification"
    ],
    "answer": {
-    "vi": "«đầy đủ theo chu kỳ s» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"complete vs.  s schedule\" is on Data › Analysis."
+    "vi": "«Phân loại» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Classification\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "đầy đủ theo chu kỳ s",
+     "text": "Phân loại",
      "say": {
-      "vi": "Đây là «đầy đủ theo chu kỳ s» (Dữ liệu › Phân tích).",
-      "en": "This is \"complete vs.  s schedule\" (Data › Analysis)."
+      "vi": "Đây là «Phân loại» (Dữ liệu › Phân tích).",
+      "en": "This is \"Classification\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-khoang-thieu-so-lieu-du-lieu-phan-tich",
+   "id": "ui-da-phan-loai-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "khoảng thiếu số liệu",
-    "en": "data gaps"
+    "vi": "Đã phân loại: · ·",
+    "en": "Classified:  ·  ·"
    },
    "keys": [
-    "khoảng thiếu số liệu",
-    "data gaps"
+    "Đã phân loại: · ·",
+    "Classified:  ·  ·"
    ],
    "answer": {
-    "vi": "«khoảng thiếu số liệu» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"data gaps\" is on Data › Analysis."
+    "vi": "«Đã phân loại: · ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Classified:  ·  ·\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "khoảng thiếu số liệu",
+     "text": "Đã phân loại: · ·",
      "say": {
-      "vi": "Đây là «khoảng thiếu số liệu» (Dữ liệu › Phân tích).",
-      "en": "This is \"data gaps\" (Data › Analysis)."
+      "vi": "Đây là «Đã phân loại: · ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Classified:  ·  ·\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-muc-can-xac-minh-du-lieu-phan-tich",
+   "id": "ui-chi-tiet-nghi-van-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "mục cần xác minh",
-    "en": "items to verify"
+    "vi": "Chi tiết nghi vấn ()",
+    "en": "Suspect details ()"
    },
    "keys": [
-    "mục cần xác minh",
-    "items to verify"
+    "Chi tiết nghi vấn ()",
+    "Suspect details ()"
    ],
    "answer": {
-    "vi": "«mục cần xác minh» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"items to verify\" is on Data › Analysis."
+    "vi": "«Chi tiết nghi vấn ()» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Suspect details ()\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "mục cần xác minh",
+     "text": "Chi tiết nghi vấn ()",
      "say": {
-      "vi": "Đây là «mục cần xác minh» (Dữ liệu › Phân tích).",
-      "en": "This is \"items to verify\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xu-the-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Xu thế",
-    "en": "Trend:"
-   },
-   "keys": [
-    "Xu thế",
-    "Trend:"
-   ],
-   "answer": {
-    "vi": "«Xu thế» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Trend:\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Xu thế",
-     "say": {
-      "vi": "Đây là «Xu thế» (Dữ liệu › Phân tích).",
-      "en": "This is \"Trend:\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-theil-sen-cap-ngay-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "(Theil–Sen, cặp, ngày)",
-    "en": "(Theil–Sen,  pairs,  days)"
-   },
-   "keys": [
-    "(Theil–Sen, cặp, ngày)",
-    "(Theil–Sen,  pairs,  days)"
-   ],
-   "answer": {
-    "vi": "«(Theil–Sen, cặp, ngày)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"(Theil–Sen,  pairs,  days)\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "(Theil–Sen, cặp, ngày)",
-     "say": {
-      "vi": "Đây là «(Theil–Sen, cặp, ngày)» (Dữ liệu › Phân tích).",
-      "en": "This is \"(Theil–Sen,  pairs,  days)\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-kiem-dinh-xu-the-mann-kendall-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Kiểm định xu thế Mann–Kendall",
-    "en": "Mann–Kendall trend test:"
-   },
-   "keys": [
-    "Kiểm định xu thế Mann–Kendall",
-    "Mann–Kendall trend test:"
-   ],
-   "answer": {
-    "vi": "«Kiểm định xu thế Mann–Kendall» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Mann–Kendall trend test:\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Kiểm định xu thế Mann–Kendall",
-     "say": {
-      "vi": "Đây là «Kiểm định xu thế Mann–Kendall» (Dữ liệu › Phân tích).",
-      "en": "This is \"Mann–Kendall trend test:\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-danh-gia-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "chưa đánh giá –",
-    "en": "not evaluated –"
-   },
-   "keys": [
-    "chưa đánh giá –",
-    "not evaluated –"
-   ],
-   "answer": {
-    "vi": "«chưa đánh giá –» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"not evaluated –\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "chưa đánh giá –",
-     "say": {
-      "vi": "Đây là «chưa đánh giá –» (Dữ liệu › Phân tích).",
-      "en": "This is \"not evaluated –\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phien-so-lieu-toi-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Phiên · số liệu tới ·",
-    "en": "Run  · data up to  ·"
-   },
-   "keys": [
-    "Phiên · số liệu tới ·",
-    "Run  · data up to  ·"
-   ],
-   "answer": {
-    "vi": "«Phiên · số liệu tới ·» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Run  · data up to  ·\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Phiên · số liệu tới ·",
-     "say": {
-      "vi": "Đây là «Phiên · số liệu tới ·» (Dữ liệu › Phân tích).",
-      "en": "This is \"Run  · data up to  ·\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phien-phan-tich-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Phiên phân tích",
-    "en": "Analysis run"
-   },
-   "keys": [
-    "Phiên phân tích",
-    "Analysis run"
-   ],
-   "answer": {
-    "vi": "«Phiên phân tích» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Analysis run\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Phiên phân tích",
-     "say": {
-      "vi": "Đây là «Phiên phân tích» (Dữ liệu › Phân tích).",
-      "en": "This is \"Analysis run\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-can-xem-xet-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Mục cần xem xét",
-    "en": "Items to review"
-   },
-   "keys": [
-    "Mục cần xem xét",
-    "Items to review"
-   ],
-   "answer": {
-    "vi": "«Mục cần xem xét» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Items to review\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Mục cần xem xét",
-     "say": {
-      "vi": "Đây là «Mục cần xem xét» (Dữ liệu › Phân tích).",
-      "en": "This is \"Items to review\" (Data › Analysis)."
+      "vi": "Đây là «Chi tiết nghi vấn ()» (Dữ liệu › Phân tích).",
+      "en": "This is \"Suspect details ()\" (Data › Analysis)."
      }
     }
    ]
@@ -16196,6 +16312,93 @@
      "say": {
       "vi": "Đây là «Mức thay đổi» (Cảnh báo › Duyệt bất thường).",
       "en": "This is \"Magnitude\" (Alarms › Anomaly review)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-chung-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Bằng chứng",
+    "en": "Evidence"
+   },
+   "keys": [
+    "Bằng chứng",
+    "Evidence"
+   ],
+   "answer": {
+    "vi": "«Bằng chứng» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Evidence\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Bằng chứng",
+     "say": {
+      "vi": "Đây là «Bằng chứng» (Dữ liệu › Phân tích).",
+      "en": "This is \"Evidence\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phien-so-lieu-toi-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phiên · số liệu tới ·",
+    "en": "Run  · data up to  ·"
+   },
+   "keys": [
+    "Phiên · số liệu tới ·",
+    "Run  · data up to  ·"
+   ],
+   "answer": {
+    "vi": "«Phiên · số liệu tới ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Run  · data up to  ·\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phiên · số liệu tới ·",
+     "say": {
+      "vi": "Đây là «Phiên · số liệu tới ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Run  · data up to  ·\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phien-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phiên phân tích",
+    "en": "Analysis run"
+   },
+   "keys": [
+    "Phiên phân tích",
+    "Analysis run"
+   ],
+   "answer": {
+    "vi": "«Phiên phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Analysis run\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phiên phân tích",
+     "say": {
+      "vi": "Đây là «Phiên phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Analysis run\" (Data › Analysis)."
      }
     }
    ]
@@ -16433,410 +16636,6 @@
    ]
   },
   {
-   "id": "ui-chon-mau-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn mẫu",
-    "en": "Choose template"
-   },
-   "keys": [
-    "Chọn mẫu",
-    "Choose template"
-   ],
-   "answer": {
-    "vi": "«Chọn mẫu» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose template\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn mẫu",
-     "say": {
-      "vi": "Đây là «Chọn mẫu» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose template\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chon-khoang-thoi-gian-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn khoảng thời gian",
-    "en": "Choose period"
-   },
-   "keys": [
-    "Chọn khoảng thời gian",
-    "Choose period"
-   ],
-   "answer": {
-    "vi": "«Chọn khoảng thời gian» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose period\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn khoảng thời gian",
-     "say": {
-      "vi": "Đây là «Chọn khoảng thời gian» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose period\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chon-noi-dung-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn nội dung",
-    "en": "Choose content"
-   },
-   "keys": [
-    "Chọn nội dung",
-    "Choose content"
-   ],
-   "answer": {
-    "vi": "«Chọn nội dung» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose content\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn nội dung",
-     "say": {
-      "vi": "Đây là «Chọn nội dung» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose content\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-truoc-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Xem trước",
-    "en": "Preview"
-   },
-   "keys": [
-    "Xem trước",
-    "Preview"
-   ],
-   "answer": {
-    "vi": "«Xem trước» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Preview\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Xem trước",
-     "say": {
-      "vi": "Đây là «Xem trước» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Preview\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-truoc-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Xem trước",
-    "en": "Preview"
-   },
-   "keys": [
-    "Xem trước",
-    "Preview"
-   ],
-   "answer": {
-    "vi": "«Xem trước» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Preview\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Xem trước",
-     "say": {
-      "vi": "Đây là «Xem trước» (Tools › AitoGeoConvert).",
-      "en": "This is \"Preview\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xuat-bao-cao-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Xuất báo cáo",
-    "en": "Export report"
-   },
-   "keys": [
-    "Xuất báo cáo",
-    "Export report"
-   ],
-   "answer": {
-    "vi": "«Xuất báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Export report\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Xuất báo cáo",
-     "say": {
-      "vi": "Đây là «Xuất báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Export report\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xuat-bao-cao-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Xuất báo cáo",
-    "en": "Export report"
-   },
-   "keys": [
-    "Xuất báo cáo",
-    "Export report"
-   ],
-   "answer": {
-    "vi": "«Xuất báo cáo» nằm ở Tools.",
-    "en": "\"Export report\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Xuất báo cáo",
-     "say": {
-      "vi": "Đây là «Xuất báo cáo» (Tools).",
-      "en": "This is \"Export report\" (Tools)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ngan-gon-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Ngắn gọn",
-    "en": "Brief"
-   },
-   "keys": [
-    "Ngắn gọn",
-    "Brief"
-   ],
-   "answer": {
-    "vi": "«Ngắn gọn» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Brief\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Ngắn gọn",
-     "say": {
-      "vi": "Đây là «Ngắn gọn» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Brief\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieu-chuan-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiêu chuẩn",
-    "en": "Standard"
-   },
-   "keys": [
-    "Tiêu chuẩn",
-    "Standard"
-   ],
-   "answer": {
-    "vi": "«Tiêu chuẩn» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Standard\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiêu chuẩn",
-     "say": {
-      "vi": "Đây là «Tiêu chuẩn» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Standard\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-day-du-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đầy đủ",
-    "en": "Completeness"
-   },
-   "keys": [
-    "Đầy đủ",
-    "Completeness"
-   ],
-   "answer": {
-    "vi": "«Đầy đủ» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Completeness\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đầy đủ",
-     "say": {
-      "vi": "Đây là «Đầy đủ» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Completeness\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-viet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiếng Việt",
-    "en": "Tiếng Việt"
-   },
-   "keys": [
-    "Tiếng Việt"
-   ],
-   "answer": {
-    "vi": "«Tiếng Việt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Tiếng Việt\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiếng Việt",
-     "say": {
-      "vi": "Đây là «Tiếng Việt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Tiếng Việt\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-viet-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Tiếng Việt",
-    "en": "Tiếng Việt"
-   },
-   "keys": [
-    "Tiếng Việt"
-   ],
-   "answer": {
-    "vi": "«Tiếng Việt» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Tiếng Việt\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Tiếng Việt",
-     "say": {
-      "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-anh-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiếng Anh",
-    "en": "English"
-   },
-   "keys": [
-    "Tiếng Anh",
-    "English"
-   ],
-   "answer": {
-    "vi": "«Tiếng Anh» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"English\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiếng Anh",
-     "say": {
-      "vi": "Đây là «Tiếng Anh» (Dữ liệu › Báo cáo).",
-      "en": "This is \"English\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-song-ngu-viet-anh-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Song ngữ Việt – Anh",
-    "en": "Bilingual Vietnamese – English"
-   },
-   "keys": [
-    "Song ngữ Việt – Anh",
-    "Bilingual Vietnamese – English"
-   ],
-   "answer": {
-    "vi": "«Song ngữ Việt – Anh» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Bilingual Vietnamese – English\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Song ngữ Việt – Anh",
-     "say": {
-      "vi": "Đây là «Song ngữ Việt – Anh» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Bilingual Vietnamese – English\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-khong-co-du-lieu-da-kiem-tra-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -16919,6 +16718,93 @@
      "say": {
       "vi": "Đây là «Không truy cập được nguồn dữ liệu» (Dữ liệu › Báo cáo).",
       "en": "This is \"Data source unavailable\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-quan-trac-dinh-ky-thang-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo quan trắc định kỳ (tháng)",
+    "en": "Periodic monitoring report (monthly)"
+   },
+   "keys": [
+    "Báo cáo quan trắc định kỳ (tháng)",
+    "Periodic monitoring report (monthly)"
+   ],
+   "answer": {
+    "vi": "«Báo cáo quan trắc định kỳ (tháng)» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Periodic monitoring report (monthly)\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo quan trắc định kỳ (tháng)",
+     "say": {
+      "vi": "Đây là «Báo cáo quan trắc định kỳ (tháng)» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Periodic monitoring report (monthly)\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-quan-trac-dinh-ky-quy-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo quan trắc định kỳ (quý)",
+    "en": "Periodic monitoring report (quarterly)"
+   },
+   "keys": [
+    "Báo cáo quan trắc định kỳ (quý)",
+    "Periodic monitoring report (quarterly)"
+   ],
+   "answer": {
+    "vi": "«Báo cáo quan trắc định kỳ (quý)» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Periodic monitoring report (quarterly)\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo quan trắc định kỳ (quý)",
+     "say": {
+      "vi": "Đây là «Báo cáo quan trắc định kỳ (quý)» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Periodic monitoring report (quarterly)\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-su-kien-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo sự kiện",
+    "en": "Event report"
+   },
+   "keys": [
+    "Báo cáo sự kiện",
+    "Event report"
+   ],
+   "answer": {
+    "vi": "«Báo cáo sự kiện» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Event report\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo sự kiện",
+     "say": {
+      "vi": "Đây là «Báo cáo sự kiện» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Event report\" (Data › Reports)."
      }
     }
    ]
@@ -17011,64 +16897,6 @@
    ]
   },
   {
-   "id": "ui-xuat-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "· xuất",
-    "en": "· exports"
-   },
-   "keys": [
-    "· xuất",
-    "· exports"
-   ],
-   "answer": {
-    "vi": "«· xuất» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"· exports\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "· xuất",
-     "say": {
-      "vi": "Đây là «· xuất» (Dữ liệu › Báo cáo).",
-      "en": "This is \"· exports\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ky-bao-cao-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Kỳ báo cáo",
-    "en": "Reporting period"
-   },
-   "keys": [
-    "Kỳ báo cáo",
-    "Reporting period"
-   ],
-   "answer": {
-    "vi": "«Kỳ báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Reporting period\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Kỳ báo cáo",
-     "say": {
-      "vi": "Đây là «Kỳ báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Reporting period\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tu-ngay-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17098,291 +16926,320 @@
    ]
   },
   {
-   "id": "ui-ngay-bat-ky-trong-ky-du-lieu-bao-cao",
+   "id": "ui-den-ngay-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Ngày bất kỳ trong kỳ",
-    "en": "Any date in the period"
+    "vi": "Đến ngày",
+    "en": "To date"
    },
    "keys": [
-    "Ngày bất kỳ trong kỳ",
-    "Any date in the period"
+    "Đến ngày",
+    "To date"
    ],
    "answer": {
-    "vi": "«Ngày bất kỳ trong kỳ» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Any date in the period\" is on Data › Reports."
+    "vi": "«Đến ngày» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"To date\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Ngày bất kỳ trong kỳ",
+     "text": "Đến ngày",
      "say": {
-      "vi": "Đây là «Ngày bất kỳ trong kỳ» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Any date in the period\" (Data › Reports)."
+      "vi": "Đây là «Đến ngày» (Dữ liệu › Báo cáo).",
+      "en": "This is \"To date\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-den-ngay-bao-gom-du-lieu-bao-cao",
+   "id": "ui-chi-cam-bien-da-chon-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Đến ngày (bao gồm)",
-    "en": "To date (inclusive)"
+    "vi": "Chỉ cảm biến đã chọn ()",
+    "en": "Selected sensors only ()"
    },
    "keys": [
-    "Đến ngày (bao gồm)",
-    "To date (inclusive)"
+    "Chỉ cảm biến đã chọn ()",
+    "Selected sensors only ()"
    ],
    "answer": {
-    "vi": "«Đến ngày (bao gồm)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"To date (inclusive)\" is on Data › Reports."
+    "vi": "«Chỉ cảm biến đã chọn ()» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Selected sensors only ()\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Đến ngày (bao gồm)",
+     "text": "Chỉ cảm biến đã chọn ()",
      "say": {
-      "vi": "Đây là «Đến ngày (bao gồm)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"To date (inclusive)\" (Data › Reports)."
+      "vi": "Đây là «Chỉ cảm biến đã chọn ()» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Selected sensors only ()\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-sanh-voi-ky-lien-truoc-du-lieu-bao-cao",
+   "id": "ui-ngon-ngu-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "So sánh với kỳ liền trước",
-    "en": "Compare with previous period"
+    "vi": "Ngôn ngữ",
+    "en": "Language"
    },
    "keys": [
-    "So sánh với kỳ liền trước",
-    "Compare with previous period"
+    "Ngôn ngữ",
+    "Language"
    ],
    "answer": {
-    "vi": "«So sánh với kỳ liền trước» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Compare with previous period\" is on Data › Reports."
+    "vi": "«Ngôn ngữ» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Language\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "So sánh với kỳ liền trước",
+     "text": "Ngôn ngữ",
      "say": {
-      "vi": "Đây là «So sánh với kỳ liền trước» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Compare with previous period\" (Data › Reports)."
+      "vi": "Đây là «Ngôn ngữ» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Language\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-pham-vi-du-lieu-bao-cao",
+   "id": "ui-ngon-ngu-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Ngôn ngữ",
+    "en": "Language"
+   },
+   "keys": [
+    "Ngôn ngữ",
+    "Language"
+   ],
+   "answer": {
+    "vi": "«Ngôn ngữ» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Language\" is on Settings › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Ngôn ngữ",
+     "say": {
+      "vi": "Đây là «Ngôn ngữ» (Cài đặt › Tài khoản).",
+      "en": "This is \"Language\" (Settings › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trinh-tu-ky-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Phạm vi",
-    "en": "Scope"
+    "vi": "Trình tự ký",
+    "en": "Signing sequence"
    },
    "keys": [
-    "Phạm vi",
-    "Scope"
+    "Trình tự ký",
+    "Signing sequence"
    ],
    "answer": {
-    "vi": "«Phạm vi» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Scope\" is on Data › Reports."
+    "vi": "«Trình tự ký» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Signing sequence\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Phạm vi",
+     "text": "Trình tự ký",
      "say": {
-      "vi": "Đây là «Phạm vi» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Scope\" (Data › Reports)."
+      "vi": "Đây là «Trình tự ký» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Signing sequence\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-chon-diem-du-lieu-bao-cao",
+   "id": "ui-dang-tao-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Chọn điểm",
-    "en": "Select points"
+    "vi": "Đang tạo",
+    "en": "Creating…"
    },
    "keys": [
-    "Chọn điểm",
-    "Select points"
+    "Đang tạo",
+    "Creating…"
    ],
    "answer": {
-    "vi": "«Chọn điểm» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Select points\" is on Data › Reports."
+    "vi": "«Đang tạo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Creating…\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Chọn điểm",
+     "text": "Đang tạo",
      "say": {
-      "vi": "Đây là «Chọn điểm» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Select points\" (Data › Reports)."
+      "vi": "Đây là «Đang tạo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Creating…\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-bat-buoc-du-lieu-bao-cao",
+   "id": "ui-tao-ban-nhap-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "(bắt buộc)",
-    "en": "(required)"
+    "vi": "Tạo bản nháp",
+    "en": "Create draft"
    },
    "keys": [
-    "(bắt buộc)",
-    "(required)"
+    "Tạo bản nháp",
+    "Create draft"
    ],
    "answer": {
-    "vi": "«(bắt buộc)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"(required)\" is on Data › Reports."
+    "vi": "«Tạo bản nháp» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Create draft\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "(bắt buộc)",
+     "text": "Tạo bản nháp",
      "say": {
-      "vi": "Đây là «(bắt buộc)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"(required)\" (Data › Reports)."
+      "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Create draft\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-tuy-chon-du-lieu-bao-cao",
+   "id": "ui-xem-truoc-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "(tùy chọn)",
-    "en": "(optional)"
+    "vi": "Xem trước",
+    "en": "Preview"
    },
    "keys": [
-    "(tùy chọn)",
-    "(optional)"
+    "Xem trước",
+    "Preview"
    ],
    "answer": {
-    "vi": "«(tùy chọn)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"(optional)\" is on Data › Reports."
+    "vi": "«Xem trước» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Preview\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "(tùy chọn)",
+     "text": "Xem trước",
      "say": {
-      "vi": "Đây là «(tùy chọn)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"(optional)\" (Data › Reports)."
+      "vi": "Đây là «Xem trước» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Preview\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-tuy-chon-tools",
+   "id": "ui-xem-truoc-tools-geoconvert",
    "kind": "ui",
-   "route": "tools",
+   "route": "tools/geoconvert",
    "role": "all",
    "title": {
-    "vi": "(tùy chọn)",
-    "en": "(optional)"
+    "vi": "Xem trước",
+    "en": "Preview"
    },
    "keys": [
-    "(tùy chọn)",
-    "(optional)"
+    "Xem trước",
+    "Preview"
    ],
    "answer": {
-    "vi": "«(tùy chọn)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"(optional)\" is on Tools › analysis & forecast."
+    "vi": "«Xem trước» nằm ở Tools › AitoGeoConvert.",
+    "en": "\"Preview\" is on Tools › AitoGeoConvert."
    },
    "steps": [],
    "tour": [
     {
-     "route": "tools",
-     "text": "(tùy chọn)",
+     "route": "tools/geoconvert",
+     "text": "Xem trước",
      "say": {
-      "vi": "Đây là «(tùy chọn)» (Tools › phân tích – dự báo).",
-      "en": "This is \"(optional)\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Xem trước» (Tools › AitoGeoConvert).",
+      "en": "This is \"Preview\" (Tools › AitoGeoConvert)."
      }
     }
    ]
   },
   {
-   "id": "ui-muc-trinh-bay-du-lieu-bao-cao",
+   "id": "ui-tai-ban-nhap-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Mức trình bày",
-    "en": "Detail level"
+    "vi": "Tải bản nháp",
+    "en": "Download draft"
    },
    "keys": [
-    "Mức trình bày",
-    "Detail level"
+    "Tải bản nháp",
+    "Download draft"
    ],
    "answer": {
-    "vi": "«Mức trình bày» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Detail level\" is on Data › Reports."
+    "vi": "«Tải bản nháp» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Download draft\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Mức trình bày",
+     "text": "Tải bản nháp",
      "say": {
-      "vi": "Đây là «Mức trình bày» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Detail level\" (Data › Reports)."
+      "vi": "Đây là «Tải bản nháp» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Download draft\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-ngon-ngu-bao-cao-du-lieu-bao-cao",
+   "id": "ui-gui-kiem-tra-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Ngôn ngữ báo cáo",
-    "en": "Report language"
+    "vi": "Gửi kiểm tra",
+    "en": "Submit for check"
    },
    "keys": [
-    "Ngôn ngữ báo cáo",
-    "Report language"
+    "Gửi kiểm tra",
+    "Submit for check"
    ],
    "answer": {
-    "vi": "«Ngôn ngữ báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Report language\" is on Data › Reports."
+    "vi": "«Gửi kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Submit for check\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Ngôn ngữ báo cáo",
+     "text": "Gửi kiểm tra",
      "say": {
-      "vi": "Đây là «Ngôn ngữ báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Report language\" (Data › Reports)."
+      "vi": "Đây là «Gửi kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Submit for check\" (Data › Reports)."
      }
     }
    ]
@@ -17531,238 +17388,6 @@
    ]
   },
   {
-   "id": "ui-lam-moi-du-lieu-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Làm mới dữ liệu",
-    "en": "Refresh data"
-   },
-   "keys": [
-    "Làm mới dữ liệu",
-    "Refresh data"
-   ],
-   "answer": {
-    "vi": "«Làm mới dữ liệu» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Refresh data\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Làm mới dữ liệu",
-     "say": {
-      "vi": "Đây là «Làm mới dữ liệu» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Refresh data\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ten-tep-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tên tệp",
-    "en": "File name"
-   },
-   "keys": [
-    "Tên tệp",
-    "File name"
-   ],
-   "answer": {
-    "vi": "«Tên tệp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"File name\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tên tệp",
-     "say": {
-      "vi": "Đây là «Tên tệp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"File name\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tuy-chon-trinh-bay-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tùy chọn trình bày",
-    "en": "Layout options"
-   },
-   "keys": [
-    "Tùy chọn trình bày",
-    "Layout options"
-   ],
-   "answer": {
-    "vi": "«Tùy chọn trình bày» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Layout options\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tùy chọn trình bày",
-     "say": {
-      "vi": "Đây là «Tùy chọn trình bày» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Layout options\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-kho-a3-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Khổ A3",
-    "en": "A3 paper"
-   },
-   "keys": [
-    "Khổ A3",
-    "A3 paper"
-   ],
-   "answer": {
-    "vi": "«Khổ A3» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"A3 paper\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Khổ A3",
-     "say": {
-      "vi": "Đây là «Khổ A3» (Dữ liệu › Báo cáo).",
-      "en": "This is \"A3 paper\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-luc-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Mục lục",
-    "en": "Table of contents"
-   },
-   "keys": [
-    "Mục lục",
-    "Table of contents"
-   ],
-   "answer": {
-    "vi": "«Mục lục» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Table of contents\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Mục lục",
-     "say": {
-      "vi": "Đây là «Mục lục» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Table of contents\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-trang-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Số trang",
-    "en": "Page numbers"
-   },
-   "keys": [
-    "Số trang",
-    "Page numbers"
-   ],
-   "answer": {
-    "vi": "«Số trang» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Page numbers\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Số trang",
-     "say": {
-      "vi": "Đây là «Số trang» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Page numbers\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dang-tao-tep-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đang tạo tệp",
-    "en": "Generating file…"
-   },
-   "keys": [
-    "Đang tạo tệp",
-    "Generating file…"
-   ],
-   "answer": {
-    "vi": "«Đang tạo tệp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Generating file…\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đang tạo tệp",
-     "say": {
-      "vi": "Đây là «Đang tạo tệp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Generating file…\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tao-ban-nhap-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tạo bản nháp",
-    "en": "Create draft"
-   },
-   "keys": [
-    "Tạo bản nháp",
-    "Create draft"
-   ],
-   "answer": {
-    "vi": "«Tạo bản nháp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Create draft\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tạo bản nháp",
-     "say": {
-      "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Create draft\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-ban-nhap-va-phe-duyet-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17850,6 +17475,35 @@
    ]
   },
   {
+   "id": "ui-nguoi-kiem-tra-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Người kiểm tra",
+    "en": "Checker"
+   },
+   "keys": [
+    "Người kiểm tra",
+    "Checker"
+   ],
+   "answer": {
+    "vi": "«Người kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Checker\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Người kiểm tra",
+     "say": {
+      "vi": "Đây là «Người kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Checker\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-nguoi-duyet-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17874,6 +17528,35 @@
      "say": {
       "vi": "Đây là «Người duyệt» (Dữ liệu › Báo cáo).",
       "en": "This is \"Approver\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phe-duyet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Phê duyệt",
+    "en": "Approve"
+   },
+   "keys": [
+    "Phê duyệt",
+    "Approve"
+   ],
+   "answer": {
+    "vi": "«Phê duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Approve\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Phê duyệt",
+     "say": {
+      "vi": "Đây là «Phê duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Approve\" (Data › Reports)."
      }
     }
    ]
@@ -17921,8 +17604,8 @@
     "Account"
    ],
    "answer": {
-    "vi": "«Tài khoản» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Account\" is on Settings › System › Accounts."
+    "vi": "«Tài khoản» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Account\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -17930,8 +17613,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Tài khoản",
      "say": {
-      "vi": "Đây là «Tài khoản» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Account\" (Settings › System › Accounts)."
+      "vi": "Đây là «Tài khoản» (Cài đặt › Tài khoản).",
+      "en": "This is \"Account\" (Settings › Accounts)."
      }
     }
    ]
@@ -18385,8 +18068,8 @@
     "analog channel"
    ],
    "answer": {
-    "vi": "«kênh analog» nằm ở Cài đặt › Thư viện.",
-    "en": "\"analog channel\" is on Settings › Library."
+    "vi": "«kênh analog» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"analog channel\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18394,8 +18077,8 @@
      "route": "cai-dat/thu-vien",
      "text": "kênh analog",
      "say": {
-      "vi": "Đây là «kênh analog» (Cài đặt › Thư viện).",
-      "en": "This is \"analog channel\" (Settings › Library)."
+      "vi": "Đây là «kênh analog» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"analog channel\" (Settings › Device library)."
      }
     }
    ]
@@ -18414,8 +18097,8 @@
     "A. Vibrating-wire sensors"
    ],
    "answer": {
-    "vi": "«A. Cảm biến dây rung» nằm ở Cài đặt › Thư viện.",
-    "en": "\"A. Vibrating-wire sensors\" is on Settings › Library."
+    "vi": "«A. Cảm biến dây rung» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"A. Vibrating-wire sensors\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18423,8 +18106,8 @@
      "route": "cai-dat/thu-vien",
      "text": "A. Cảm biến dây rung",
      "say": {
-      "vi": "Đây là «A. Cảm biến dây rung» (Cài đặt › Thư viện).",
-      "en": "This is \"A. Vibrating-wire sensors\" (Settings › Library)."
+      "vi": "Đây là «A. Cảm biến dây rung» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"A. Vibrating-wire sensors\" (Settings › Device library)."
      }
     }
    ]
@@ -18443,8 +18126,8 @@
     "Name and purpose"
    ],
    "answer": {
-    "vi": "«Tên gọi và công dụng» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Name and purpose\" is on Settings › Library."
+    "vi": "«Tên gọi và công dụng» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Name and purpose\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18452,8 +18135,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Tên gọi và công dụng",
      "say": {
-      "vi": "Đây là «Tên gọi và công dụng» (Cài đặt › Thư viện).",
-      "en": "This is \"Name and purpose\" (Settings › Library)."
+      "vi": "Đây là «Tên gọi và công dụng» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Name and purpose\" (Settings › Device library)."
      }
     }
    ]
@@ -18472,8 +18155,8 @@
     "Elevation"
    ],
    "answer": {
-    "vi": "«Mặt đứng» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Elevation\" is on Settings › Library."
+    "vi": "«Mặt đứng» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Elevation\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18481,8 +18164,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Mặt đứng",
      "say": {
-      "vi": "Đây là «Mặt đứng» (Cài đặt › Thư viện).",
-      "en": "This is \"Elevation\" (Settings › Library)."
+      "vi": "Đây là «Mặt đứng» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Elevation\" (Settings › Device library)."
      }
     }
    ]
@@ -18501,8 +18184,8 @@
     "Plan"
    ],
    "answer": {
-    "vi": "«Mặt bằng» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Plan\" is on Settings › Library."
+    "vi": "«Mặt bằng» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Plan\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18510,8 +18193,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Mặt bằng",
      "say": {
-      "vi": "Đây là «Mặt bằng» (Cài đặt › Thư viện).",
-      "en": "This is \"Plan\" (Settings › Library)."
+      "vi": "Đây là «Mặt bằng» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Plan\" (Settings › Device library)."
      }
     }
    ]
@@ -18530,8 +18213,8 @@
     "Side view"
    ],
    "answer": {
-    "vi": "«Mặt cạnh» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Side view\" is on Settings › Library."
+    "vi": "«Mặt cạnh» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Side view\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18539,8 +18222,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Mặt cạnh",
      "say": {
-      "vi": "Đây là «Mặt cạnh» (Cài đặt › Thư viện).",
-      "en": "This is \"Side view\" (Settings › Library)."
+      "vi": "Đây là «Mặt cạnh» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Side view\" (Settings › Device library)."
      }
     }
    ]
@@ -18559,8 +18242,8 @@
     "Datalogger type"
    ],
    "answer": {
-    "vi": "«Loại datalogger» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Datalogger type\" is on Settings › Library."
+    "vi": "«Loại datalogger» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Datalogger type\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18568,8 +18251,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Loại datalogger",
      "say": {
-      "vi": "Đây là «Loại datalogger» (Cài đặt › Thư viện).",
-      "en": "This is \"Datalogger type\" (Settings › Library)."
+      "vi": "Đây là «Loại datalogger» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Datalogger type\" (Settings › Device library)."
      }
     }
    ]
@@ -18588,8 +18271,8 @@
     "Channels"
    ],
    "answer": {
-    "vi": "«Số kênh» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Channels\" is on Settings › Library."
+    "vi": "«Số kênh» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Channels\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18597,8 +18280,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Số kênh",
      "say": {
-      "vi": "Đây là «Số kênh» (Cài đặt › Thư viện).",
-      "en": "This is \"Channels\" (Settings › Library)."
+      "vi": "Đây là «Số kênh» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Channels\" (Settings › Device library)."
      }
     }
    ]
@@ -18617,8 +18300,8 @@
     "Channel type"
    ],
    "answer": {
-    "vi": "«Loại kênh» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Channel type\" is on Settings › Library."
+    "vi": "«Loại kênh» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Channel type\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18626,8 +18309,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Loại kênh",
      "say": {
-      "vi": "Đây là «Loại kênh» (Cài đặt › Thư viện).",
-      "en": "This is \"Channel type\" (Settings › Library)."
+      "vi": "Đây là «Loại kênh» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Channel type\" (Settings › Device library)."
      }
     }
    ]
@@ -18646,8 +18329,8 @@
     "Ready"
    ],
    "answer": {
-    "vi": "«Sẵn sàng» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Ready\" is on Settings › Library."
+    "vi": "«Sẵn sàng» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Ready\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18655,8 +18338,8 @@
      "route": "cai-dat/thu-vien",
      "text": "Sẵn sàng",
      "say": {
-      "vi": "Đây là «Sẵn sàng» (Cài đặt › Thư viện).",
-      "en": "This is \"Ready\" (Settings › Library)."
+      "vi": "Đây là «Sẵn sàng» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Ready\" (Settings › Device library)."
      }
     }
    ]
@@ -18675,8 +18358,8 @@
     "Sensor type"
    ],
    "answer": {
-    "vi": "«Loại cảm biến» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Sensor type\" is on Settings › Library."
+    "vi": "«Loại cảm biến» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Sensor type\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18684,8 +18367,37 @@
      "route": "cai-dat/thu-vien",
      "text": "Loại cảm biến",
      "say": {
-      "vi": "Đây là «Loại cảm biến» (Cài đặt › Thư viện).",
-      "en": "This is \"Sensor type\" (Settings › Library)."
+      "vi": "Đây là «Loại cảm biến» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Sensor type\" (Settings › Device library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loai-cam-bien-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Loại cảm biến",
+    "en": "Sensor type"
+   },
+   "keys": [
+    "Loại cảm biến",
+    "Sensor type"
+   ],
+   "answer": {
+    "vi": "«Loại cảm biến» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Sensor type\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Loại cảm biến",
+     "say": {
+      "vi": "Đây là «Loại cảm biến» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Sensor type\" (Settings › Sensors & channels)."
      }
     }
    ]
@@ -18704,8 +18416,8 @@
     "Signals"
    ],
    "answer": {
-    "vi": "«Tín hiệu» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Signals\" is on Settings › Library."
+    "vi": "«Tín hiệu» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Signals\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18713,8 +18425,37 @@
      "route": "cai-dat/thu-vien",
      "text": "Tín hiệu",
      "say": {
-      "vi": "Đây là «Tín hiệu» (Cài đặt › Thư viện).",
-      "en": "This is \"Signals\" (Settings › Library)."
+      "vi": "Đây là «Tín hiệu» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Signals\" (Settings › Device library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tin-hieu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Tín hiệu",
+    "en": "Signals"
+   },
+   "keys": [
+    "Tín hiệu",
+    "Signals"
+   ],
+   "answer": {
+    "vi": "«Tín hiệu» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Signals\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Tín hiệu",
+     "say": {
+      "vi": "Đây là «Tín hiệu» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Signals\" (Settings › Sensors & channels)."
      }
     }
    ]
@@ -18733,8 +18474,8 @@
     "Quantity · unit"
    ],
    "answer": {
-    "vi": "«Đại lượng · đơn vị» nằm ở Cài đặt › Thư viện.",
-    "en": "\"Quantity · unit\" is on Settings › Library."
+    "vi": "«Đại lượng · đơn vị» nằm ở Cài đặt › Thư viện thiết bị.",
+    "en": "\"Quantity · unit\" is on Settings › Device library."
    },
    "steps": [],
    "tour": [
@@ -18742,8 +18483,2125 @@
      "route": "cai-dat/thu-vien",
      "text": "Đại lượng · đơn vị",
      "say": {
-      "vi": "Đây là «Đại lượng · đơn vị» (Cài đặt › Thư viện).",
-      "en": "This is \"Quantity · unit\" (Settings › Library)."
+      "vi": "Đây là «Đại lượng · đơn vị» (Cài đặt › Thư viện thiết bị).",
+      "en": "This is \"Quantity · unit\" (Settings › Device library)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cho-gan-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Chờ gán",
+    "en": "To assign"
+   },
+   "keys": [
+    "Chờ gán",
+    "To assign"
+   ],
+   "answer": {
+    "vi": "«Chờ gán» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"To assign\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Chờ gán",
+     "say": {
+      "vi": "Đây là «Chờ gán» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"To assign\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-dung-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Đang dùng",
+    "en": "In use"
+   },
+   "keys": [
+    "Đang dùng",
+    "In use"
+   ],
+   "answer": {
+    "vi": "«Đang dùng» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"In use\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Đang dùng",
+     "say": {
+      "vi": "Đây là «Đang dùng» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"In use\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ma-cam-bien-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "mã cảm biến",
+    "en": "sensor code"
+   },
+   "keys": [
+    "mã cảm biến",
+    "sensor code"
+   ],
+   "answer": {
+    "vi": "«mã cảm biến» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"sensor code\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "mã cảm biến",
+     "say": {
+      "vi": "Đây là «mã cảm biến» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"sensor code\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-qua-may-thu-thap-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "qua máy thu thập",
+    "en": "via collector PC"
+   },
+   "keys": [
+    "qua máy thu thập",
+    "via collector PC"
+   ],
+   "answer": {
+    "vi": "«qua máy thu thập» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"via collector PC\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "qua máy thu thập",
+     "say": {
+      "vi": "Đây là «qua máy thu thập» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"via collector PC\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-noi-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "chưa nối",
+    "en": "not connected"
+   },
+   "keys": [
+    "chưa nối",
+    "not connected"
+   ],
+   "answer": {
+    "vi": "«chưa nối» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"not connected\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "chưa nối",
+     "say": {
+      "vi": "Đây là «chưa nối» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"not connected\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-co-so-lieu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "· có số liệu",
+    "en": "·  with data"
+   },
+   "keys": [
+    "· có số liệu",
+    "·  with data"
+   ],
+   "answer": {
+    "vi": "«· có số liệu» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"·  with data\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "· có số liệu",
+     "say": {
+      "vi": "Đây là «· có số liệu» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"·  with data\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loc-theo-trang-thai-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Lọc theo trạng thái",
+    "en": "Filter by status"
+   },
+   "keys": [
+    "Lọc theo trạng thái",
+    "Filter by status"
+   ],
+   "answer": {
+    "vi": "«Lọc theo trạng thái» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Filter by status\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Lọc theo trạng thái",
+     "say": {
+      "vi": "Đây là «Lọc theo trạng thái» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Filter by status\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-tin-hieu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Không tín hiệu",
+    "en": "No signal"
+   },
+   "keys": [
+    "Không tín hiệu",
+    "No signal"
+   ],
+   "answer": {
+    "vi": "«Không tín hiệu» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"No signal\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Không tín hiệu",
+     "say": {
+      "vi": "Đây là «Không tín hiệu» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"No signal\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hien-tat-ca-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Hiện tất cả",
+    "en": "Show all"
+   },
+   "keys": [
+    "Hiện tất cả",
+    "Show all"
+   ],
+   "answer": {
+    "vi": "«Hiện tất cả» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Show all\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Hiện tất cả",
+     "say": {
+      "vi": "Đây là «Hiện tất cả» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Show all\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-doi-cong-thuc-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Đổi công thức",
+    "en": "Change formula"
+   },
+   "keys": [
+    "Đổi công thức",
+    "Change formula"
+   ],
+   "answer": {
+    "vi": "«Đổi công thức» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Change formula\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Đổi công thức",
+     "say": {
+      "vi": "Đây là «Đổi công thức» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Change formula\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gop-va-gui-lai-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Gộp và gửi lại",
+    "en": "Merge and resubmit"
+   },
+   "keys": [
+    "Gộp và gửi lại",
+    "Merge and resubmit"
+   ],
+   "answer": {
+    "vi": "«Gộp và gửi lại» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Merge and resubmit\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Gộp và gửi lại",
+     "say": {
+      "vi": "Đây là «Gộp và gửi lại» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Merge and resubmit\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gan-cam-bien-cho-kenh-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Gán cảm biến cho kênh",
+    "en": "Assign a sensor to channel"
+   },
+   "keys": [
+    "Gán cảm biến cho kênh",
+    "Assign a sensor to channel"
+   ],
+   "answer": {
+    "vi": "«Gán cảm biến cho kênh» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Assign a sensor to channel\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Gán cảm biến cho kênh",
+     "say": {
+      "vi": "Đây là «Gán cảm biến cho kênh» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Assign a sensor to channel\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ma-trung-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "mã trùng",
+    "en": "duplicate code"
+   },
+   "keys": [
+    "mã trùng",
+    "duplicate code"
+   ],
+   "answer": {
+    "vi": "«mã trùng» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"duplicate code\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "mã trùng",
+     "say": {
+      "vi": "Đây là «mã trùng» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"duplicate code\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hang-model-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Hãng · Model",
+    "en": "Brand · Model"
+   },
+   "keys": [
+    "Hãng · Model",
+    "Brand · Model"
+   ],
+   "answer": {
+    "vi": "«Hãng · Model» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Brand · Model\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Hãng · Model",
+     "say": {
+      "vi": "Đây là «Hãng · Model» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Brand · Model\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cong-thuc-theo-phieu-hieu-chuan-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Công thức (theo phiếu hiệu chuẩn)",
+    "en": "Formula (per calibration sheet)"
+   },
+   "keys": [
+    "Công thức (theo phiếu hiệu chuẩn)",
+    "Formula (per calibration sheet)"
+   ],
+   "answer": {
+    "vi": "«Công thức (theo phiếu hiệu chuẩn)» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Formula (per calibration sheet)\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Công thức (theo phiếu hiệu chuẩn)",
+     "say": {
+      "vi": "Đây là «Công thức (theo phiếu hiệu chuẩn)» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Formula (per calibration sheet)\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-seri-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Số seri",
+    "en": "Serial number"
+   },
+   "keys": [
+    "Số seri",
+    "Serial number"
+   ],
+   "answer": {
+    "vi": "«Số seri» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Serial number\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Số seri",
+     "say": {
+      "vi": "Đây là «Số seri» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Serial number\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dung-tinh-cot-nuoc-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Dùng tính cột nước",
+    "en": "Used to compute the water head"
+   },
+   "keys": [
+    "Dùng tính cột nước",
+    "Used to compute the water head"
+   ],
+   "answer": {
+    "vi": "«Dùng tính cột nước» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Used to compute the water head\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Dùng tính cột nước",
+     "say": {
+      "vi": "Đây là «Dùng tính cột nước» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Used to compute the water head\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cao-do-dau-do-m-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Cao độ đầu đo (m)",
+    "en": "Tip elevation (m)"
+   },
+   "keys": [
+    "Cao độ đầu đo (m)",
+    "Tip elevation (m)"
+   ],
+   "answer": {
+    "vi": "«Cao độ đầu đo (m)» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Tip elevation (m)\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Cao độ đầu đo (m)",
+     "say": {
+      "vi": "Đây là «Cao độ đầu đo (m)» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Tip elevation (m)\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cao-do-dau-do-m-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Cao độ đầu đo (m)",
+    "en": "Tip elevation (m)"
+   },
+   "keys": [
+    "Cao độ đầu đo (m)",
+    "Tip elevation (m)"
+   ],
+   "answer": {
+    "vi": "«Cao độ đầu đo (m)» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Tip elevation (m)\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Cao độ đầu đo (m)",
+     "say": {
+      "vi": "Đây là «Cao độ đầu đo (m)» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Tip elevation (m)\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ngoai-dai-gan-nghi-van-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Ngoài dải → gắn «nghi vấn»",
+    "en": "Out of range → flagged «suspect»"
+   },
+   "keys": [
+    "Ngoài dải → gắn «nghi vấn»",
+    "Out of range → flagged «suspect»"
+   ],
+   "answer": {
+    "vi": "«Ngoài dải → gắn «nghi vấn»» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Out of range → flagged «suspect»\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Ngoài dải → gắn «nghi vấn»",
+     "say": {
+      "vi": "Đây là «Ngoài dải → gắn «nghi vấn»» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Out of range → flagged «suspect»\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dai-do-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Dải đo ()",
+    "en": "Range ()"
+   },
+   "keys": [
+    "Dải đo ()",
+    "Range ()"
+   ],
+   "answer": {
+    "vi": "«Dải đo ()» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Range ()\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Dải đo ()",
+     "say": {
+      "vi": "Đây là «Dải đo ()» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Range ()\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tinh-thu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Tính thử",
+    "en": "Trial calculation"
+   },
+   "keys": [
+    "Tính thử",
+    "Trial calculation"
+   ],
+   "answer": {
+    "vi": "«Tính thử» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Trial calculation\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Tính thử",
+     "say": {
+      "vi": "Đây là «Tính thử» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Trial calculation\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-voi-so-doc-moi-nhat-cua-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "với số đọc mới nhất của ",
+    "en": "with the latest reading of :"
+   },
+   "keys": [
+    "với số đọc mới nhất của ",
+    "with the latest reading of :"
+   ],
+   "answer": {
+    "vi": "«với số đọc mới nhất của » nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"with the latest reading of :\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "với số đọc mới nhất của ",
+     "say": {
+      "vi": "Đây là «với số đọc mới nhất của » (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"with the latest reading of :\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-con-thieu-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Còn thiếu",
+    "en": "Missing:"
+   },
+   "keys": [
+    "Còn thiếu",
+    "Missing:"
+   ],
+   "answer": {
+    "vi": "«Còn thiếu» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Missing:\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Còn thiếu",
+     "say": {
+      "vi": "Đây là «Còn thiếu» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Missing:\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-gui-cai-dat-cam-bien",
+   "kind": "ui",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Đang gửi",
+    "en": "Submitting…"
+   },
+   "keys": [
+    "Đang gửi",
+    "Submitting…"
+   ],
+   "answer": {
+    "vi": "«Đang gửi» nằm ở Cài đặt › Cảm biến & kênh.",
+    "en": "\"Submitting…\" is on Settings › Sensors & channels."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/cam-bien",
+     "text": "Đang gửi",
+     "say": {
+      "vi": "Đây là «Đang gửi» (Cài đặt › Cảm biến & kênh).",
+      "en": "This is \"Submitting…\" (Settings › Sensors & channels)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thong-so-cho-ky-thuat-vien-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Thông số cho kỹ thuật viên",
+    "en": "Technician sheet"
+   },
+   "keys": [
+    "Thông số cho kỹ thuật viên",
+    "Technician sheet"
+   ],
+   "answer": {
+    "vi": "«Thông số cho kỹ thuật viên» nằm ở Kết nối thiết bị.",
+    "en": "\"Technician sheet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Thông số cho kỹ thuật viên",
+     "say": {
+      "vi": "Đây là «Thông số cho kỹ thuật viên» (Kết nối thiết bị).",
+      "en": "This is \"Technician sheet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-thiet-bi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm thiết bị",
+    "en": "Add device"
+   },
+   "keys": [
+    "Thêm thiết bị",
+    "Add device"
+   ],
+   "answer": {
+    "vi": "«Thêm thiết bị» nằm ở Kết nối thiết bị.",
+    "en": "\"Add device\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Thêm thiết bị",
+     "say": {
+      "vi": "Đây là «Thêm thiết bị» (Kết nối thiết bị).",
+      "en": "This is \"Add device\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thiet-bi-truyen-tin-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Thiết bị truyền tin",
+    "en": "Transmission devices"
+   },
+   "keys": [
+    "Thiết bị truyền tin",
+    "Transmission devices"
+   ],
+   "answer": {
+    "vi": "«Thiết bị truyền tin» nằm ở Kết nối thiết bị.",
+    "en": "\"Transmission devices\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Thiết bị truyền tin",
+     "say": {
+      "vi": "Đây là «Thiết bị truyền tin» (Kết nối thiết bị).",
+      "en": "This is \"Transmission devices\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phieu-cai-dat-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Phiếu cài đặt",
+    "en": "Setup sheet"
+   },
+   "keys": [
+    "Phiếu cài đặt",
+    "Setup sheet"
+   ],
+   "answer": {
+    "vi": "«Phiếu cài đặt» nằm ở Kết nối thiết bị.",
+    "en": "\"Setup sheet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Phiếu cài đặt",
+     "say": {
+      "vi": "Đây là «Phiếu cài đặt» (Kết nối thiết bị).",
+      "en": "This is \"Setup sheet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chep-ca-phieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chép cả phiếu",
+    "en": "Copy whole sheet"
+   },
+   "keys": [
+    "Chép cả phiếu",
+    "Copy whole sheet"
+   ],
+   "answer": {
+    "vi": "«Chép cả phiếu» nằm ở Kết nối thiết bị.",
+    "en": "\"Copy whole sheet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chép cả phiếu",
+     "say": {
+      "vi": "Đây là «Chép cả phiếu» (Kết nối thiết bị).",
+      "en": "This is \"Copy whole sheet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-in-phieu-pdf-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "In phiếu (PDF)",
+    "en": "Print sheet (PDF)"
+   },
+   "keys": [
+    "In phiếu (PDF)",
+    "Print sheet (PDF)"
+   ],
+   "answer": {
+    "vi": "«In phiếu (PDF)» nằm ở Kết nối thiết bị.",
+    "en": "\"Print sheet (PDF)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "In phiếu (PDF)",
+     "say": {
+      "vi": "Đây là «In phiếu (PDF)» (Kết nối thiết bị).",
+      "en": "This is \"Print sheet (PDF)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-o-quan-trong-nhat-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "ô quan trọng nhất",
+    "en": "most important field"
+   },
+   "keys": [
+    "ô quan trọng nhất",
+    "most important field"
+   ],
+   "answer": {
+    "vi": "«ô quan trọng nhất» nằm ở Kết nối thiết bị.",
+    "en": "\"most important field\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "ô quan trọng nhất",
+     "say": {
+      "vi": "Đây là «ô quan trọng nhất» (Kết nối thiết bị).",
+      "en": "This is \"most important field\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-moi-lan-xem-duoc-ghi-nhat-ky-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Mỗi lần xem được ghi nhật ký",
+    "en": "Every view is logged"
+   },
+   "keys": [
+    "Mỗi lần xem được ghi nhật ký",
+    "Every view is logged"
+   ],
+   "answer": {
+    "vi": "«Mỗi lần xem được ghi nhật ký» nằm ở Kết nối thiết bị.",
+    "en": "\"Every view is logged\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Mỗi lần xem được ghi nhật ký",
+     "say": {
+      "vi": "Đây là «Mỗi lần xem được ghi nhật ký» (Kết nối thiết bị).",
+      "en": "This is \"Every view is logged\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-mat-khau-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa có mật khẩu",
+    "en": "No password yet"
+   },
+   "keys": [
+    "Chưa có mật khẩu",
+    "No password yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có mật khẩu» nằm ở Kết nối thiết bị.",
+    "en": "\"No password yet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chưa có mật khẩu",
+     "say": {
+      "vi": "Đây là «Chưa có mật khẩu» (Kết nối thiết bị).",
+      "en": "This is \"No password yet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cap-mat-khau-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Cấp mật khẩu",
+    "en": "Issue password"
+   },
+   "keys": [
+    "Cấp mật khẩu",
+    "Issue password"
+   ],
+   "answer": {
+    "vi": "«Cấp mật khẩu» nằm ở Kết nối thiết bị.",
+    "en": "\"Issue password\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Cấp mật khẩu",
+     "say": {
+      "vi": "Đây là «Cấp mật khẩu» (Kết nối thiết bị).",
+      "en": "This is \"Issue password\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cong-noi-tiep-port1-va-port2-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Cổng nối tiếp – Port1 và Port2",
+    "en": "Serial ports – Port1 and Port2"
+   },
+   "keys": [
+    "Cổng nối tiếp – Port1 và Port2",
+    "Serial ports – Port1 and Port2"
+   ],
+   "answer": {
+    "vi": "«Cổng nối tiếp – Port1 và Port2» nằm ở Kết nối thiết bị.",
+    "en": "\"Serial ports – Port1 and Port2\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Cổng nối tiếp – Port1 và Port2",
+     "say": {
+      "vi": "Đây là «Cổng nối tiếp – Port1 và Port2» (Kết nối thiết bị).",
+      "en": "This is \"Serial ports – Port1 and Port2\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-topic-port1-port2-tuong-tu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Topic – Port1 (Port2 tương tự)",
+    "en": "Topic – Port1 (Port2 likewise)"
+   },
+   "keys": [
+    "Topic – Port1 (Port2 tương tự)",
+    "Topic – Port1 (Port2 likewise)"
+   ],
+   "answer": {
+    "vi": "«Topic – Port1 (Port2 tương tự)» nằm ở Kết nối thiết bị.",
+    "en": "\"Topic – Port1 (Port2 likewise)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Topic – Port1 (Port2 tương tự)",
+     "say": {
+      "vi": "Đây là «Topic – Port1 (Port2 tương tự)» (Kết nối thiết bị).",
+      "en": "This is \"Topic – Port1 (Port2 likewise)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chi-tiet-theo-trang-cai-dat-usr-m100-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chi tiết theo trang cài đặt USR-M100",
+    "en": "Details per USR-M100 setup page"
+   },
+   "keys": [
+    "Chi tiết theo trang cài đặt USR-M100",
+    "Details per USR-M100 setup page"
+   ],
+   "answer": {
+    "vi": "«Chi tiết theo trang cài đặt USR-M100» nằm ở Kết nối thiết bị.",
+    "en": "\"Details per USR-M100 setup page\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chi tiết theo trang cài đặt USR-M100",
+     "say": {
+      "vi": "Đây là «Chi tiết theo trang cài đặt USR-M100» (Kết nối thiết bị).",
+      "en": "This is \"Details per USR-M100 setup page\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-publish-gui-len-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Publish (gửi lên)",
+    "en": "Publish (uplink)"
+   },
+   "keys": [
+    "Publish (gửi lên)",
+    "Publish (uplink)"
+   ],
+   "answer": {
+    "vi": "«Publish (gửi lên)» nằm ở Kết nối thiết bị.",
+    "en": "\"Publish (uplink)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Publish (gửi lên)",
+     "say": {
+      "vi": "Đây là «Publish (gửi lên)» (Kết nối thiết bị).",
+      "en": "This is \"Publish (uplink)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-subscribe-nhan-lenh-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Subscribe (nhận lệnh)",
+    "en": "Subscribe (commands)"
+   },
+   "keys": [
+    "Subscribe (nhận lệnh)",
+    "Subscribe (commands)"
+   ],
+   "answer": {
+    "vi": "«Subscribe (nhận lệnh)» nằm ở Kết nối thiết bị.",
+    "en": "\"Subscribe (commands)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Subscribe (nhận lệnh)",
+     "say": {
+      "vi": "Đây là «Subscribe (nhận lệnh)» (Kết nối thiết bị).",
+      "en": "This is \"Subscribe (commands)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kem-topic-vao-du-lieu-carry-topic-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Kèm topic vào dữ liệu (Carry topic)",
+    "en": "Carry topic in data"
+   },
+   "keys": [
+    "Kèm topic vào dữ liệu (Carry topic)",
+    "Carry topic in data"
+   ],
+   "answer": {
+    "vi": "«Kèm topic vào dữ liệu (Carry topic)» nằm ở Kết nối thiết bị.",
+    "en": "\"Carry topic in data\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Kèm topic vào dữ liệu (Carry topic)",
+     "say": {
+      "vi": "Đây là «Kèm topic vào dữ liệu (Carry topic)» (Kết nối thiết bị).",
+      "en": "This is \"Carry topic in data\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-neu-bat-adl-200a-bao-loi-nak-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Nếu bật, ADL-200A báo lỗi NAK",
+    "en": "If on, the ADL-200A answers NAK"
+   },
+   "keys": [
+    "Nếu bật, ADL-200A báo lỗi NAK",
+    "If on, the ADL-200A answers NAK"
+   ],
+   "answer": {
+    "vi": "«Nếu bật, ADL-200A báo lỗi NAK» nằm ở Kết nối thiết bị.",
+    "en": "\"If on, the ADL-200A answers NAK\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Nếu bật, ADL-200A báo lỗi NAK",
+     "say": {
+      "vi": "Đây là «Nếu bật, ADL-200A báo lỗi NAK» (Kết nối thiết bị).",
+      "en": "This is \"If on, the ADL-200A answers NAK\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-o-ghi-ip-nhung-nhan-ten-mien-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Ô ghi «IP» nhưng nhận tên miền",
+    "en": "Labelled «IP» but accepts a domain name"
+   },
+   "keys": [
+    "Ô ghi «IP» nhưng nhận tên miền",
+    "Labelled «IP» but accepts a domain name"
+   ],
+   "answer": {
+    "vi": "«Ô ghi «IP» nhưng nhận tên miền» nằm ở Kết nối thiết bị.",
+    "en": "\"Labelled «IP» but accepts a domain name\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Ô ghi «IP» nhưng nhận tên miền",
+     "say": {
+      "vi": "Đây là «Ô ghi «IP» nhưng nhận tên miền» (Kết nối thiết bị).",
+      "en": "This is \"Labelled «IP» but accepts a domain name\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-trang-cai-dat-cua-m100-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Mở trang cài đặt của M100",
+    "en": "Open the M100 web page"
+   },
+   "keys": [
+    "Mở trang cài đặt của M100",
+    "Open the M100 web page"
+   ],
+   "answer": {
+    "vi": "«Mở trang cài đặt của M100» nằm ở Kết nối thiết bị.",
+    "en": "\"Open the M100 web page\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Mở trang cài đặt của M100",
+     "say": {
+      "vi": "Đây là «Mở trang cài đặt của M100» (Kết nối thiết bị).",
+      "en": "This is \"Open the M100 web page\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-last-will-bao-mat-ket-noi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Last will (báo mất kết nối)",
+    "en": "Last will (offline notice)"
+   },
+   "keys": [
+    "Last will (báo mất kết nối)",
+    "Last will (offline notice)"
+   ],
+   "answer": {
+    "vi": "«Last will (báo mất kết nối)» nằm ở Kết nối thiết bị.",
+    "en": "\"Last will (offline notice)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Last will (báo mất kết nối)",
+     "say": {
+      "vi": "Đây là «Last will (báo mất kết nối)» (Kết nối thiết bị).",
+      "en": "This is \"Last will (offline notice)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dau-noi-dip-cua-adl-200a-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Đấu nối & DIP của ADL-200A",
+    "en": "ADL-200A wiring & DIP"
+   },
+   "keys": [
+    "Đấu nối & DIP của ADL-200A",
+    "ADL-200A wiring & DIP"
+   ],
+   "answer": {
+    "vi": "«Đấu nối & DIP của ADL-200A» nằm ở Kết nối thiết bị.",
+    "en": "\"ADL-200A wiring & DIP\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Đấu nối & DIP của ADL-200A",
+     "say": {
+      "vi": "Đây là «Đấu nối & DIP của ADL-200A» (Kết nối thiết bị).",
+      "en": "This is \"ADL-200A wiring & DIP\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tai-bo-cai-windows-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Tải bộ cài (Windows)",
+    "en": "Download installer (Windows)"
+   },
+   "keys": [
+    "Tải bộ cài (Windows)",
+    "Download installer (Windows)"
+   ],
+   "answer": {
+    "vi": "«Tải bộ cài (Windows)» nằm ở Kết nối thiết bị.",
+    "en": "\"Download installer (Windows)\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Tải bộ cài (Windows)",
+     "say": {
+      "vi": "Đây là «Tải bộ cài (Windows)» (Kết nối thiết bị).",
+      "en": "This is \"Download installer (Windows)\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-da-noi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập đã nối",
+    "en": "Connected collectors"
+   },
+   "keys": [
+    "Máy thu thập đã nối",
+    "Connected collectors"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập đã nối» nằm ở Kết nối thiết bị.",
+    "en": "\"Connected collectors\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Máy thu thập đã nối",
+     "say": {
+      "vi": "Đây là «Máy thu thập đã nối» (Kết nối thiết bị).",
+      "en": "This is \"Connected collectors\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-nhap-so-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Mở Nhập số liệu",
+    "en": "Open Data import"
+   },
+   "keys": [
+    "Mở Nhập số liệu",
+    "Open Data import"
+   ],
+   "answer": {
+    "vi": "«Mở Nhập số liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"Open Data import\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Mở Nhập số liệu",
+     "say": {
+      "vi": "Đây là «Mở Nhập số liệu» (Kết nối thiết bị).",
+      "en": "This is \"Open Data import\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-thiet-bi-moi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm thiết bị mới",
+    "en": "Add a new device"
+   },
+   "keys": [
+    "Thêm thiết bị mới",
+    "Add a new device"
+   ],
+   "answer": {
+    "vi": "«Thêm thiết bị mới» nằm ở Kết nối thiết bị.",
+    "en": "\"Add a new device\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Thêm thiết bị mới",
+     "say": {
+      "vi": "Đây là «Thêm thiết bị mới» (Kết nối thiết bị).",
+      "en": "This is \"Add a new device\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tu-kiem-tra-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Tự kiểm tra",
+    "en": "Self-check"
+   },
+   "keys": [
+    "Tự kiểm tra",
+    "Self-check"
+   ],
+   "answer": {
+    "vi": "«Tự kiểm tra» nằm ở Kết nối thiết bị.",
+    "en": "\"Self-check\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Tự kiểm tra",
+     "say": {
+      "vi": "Đây là «Tự kiểm tra» (Kết nối thiết bị).",
+      "en": "This is \"Self-check\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chay-truc-tiep-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "chạy trực tiếp",
+    "en": "live"
+   },
+   "keys": [
+    "chạy trực tiếp",
+    "live"
+   ],
+   "answer": {
+    "vi": "«chạy trực tiếp» nằm ở Kết nối thiết bị.",
+    "en": "\"live\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "chạy trực tiếp",
+     "say": {
+      "vi": "Đây là «chạy trực tiếp» (Kết nối thiết bị).",
+      "en": "This is \"live\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-cho-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "đang chờ",
+    "en": "waiting…"
+   },
+   "keys": [
+    "đang chờ",
+    "waiting…"
+   ],
+   "answer": {
+    "vi": "«đang chờ» nằm ở Kết nối thiết bị.",
+    "en": "\"waiting…\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "đang chờ",
+     "say": {
+      "vi": "Đây là «đang chờ» (Kết nối thiết bị).",
+      "en": "This is \"waiting…\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gateway-noi-may-chu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Gateway nối máy chủ",
+    "en": "Gateway connected to server"
+   },
+   "keys": [
+    "Gateway nối máy chủ",
+    "Gateway connected to server"
+   ],
+   "answer": {
+    "vi": "«Gateway nối máy chủ» nằm ở Kết nối thiết bị.",
+    "en": "\"Gateway connected to server\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Gateway nối máy chủ",
+     "say": {
+      "vi": "Đây là «Gateway nối máy chủ» (Kết nối thiết bị).",
+      "en": "This is \"Gateway connected to server\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-thu-thap-noi-may-chu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Máy thu thập nối máy chủ",
+    "en": "Collector connected to server"
+   },
+   "keys": [
+    "Máy thu thập nối máy chủ",
+    "Collector connected to server"
+   ],
+   "answer": {
+    "vi": "«Máy thu thập nối máy chủ» nằm ở Kết nối thiết bị.",
+    "en": "\"Collector connected to server\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Máy thu thập nối máy chủ",
+     "say": {
+      "vi": "Đây là «Máy thu thập nối máy chủ» (Kết nối thiết bị).",
+      "en": "This is \"Collector connected to server\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tim-thay-datalogger-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Tìm thấy datalogger",
+    "en": "Datalogger found"
+   },
+   "keys": [
+    "Tìm thấy datalogger",
+    "Datalogger found"
+   ],
+   "answer": {
+    "vi": "«Tìm thấy datalogger» nằm ở Kết nối thiết bị.",
+    "en": "\"Datalogger found\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Tìm thấy datalogger",
+     "say": {
+      "vi": "Đây là «Tìm thấy datalogger» (Kết nối thiết bị).",
+      "en": "This is \"Datalogger found\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-co-so-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Có số liệu",
+    "en": "Data received"
+   },
+   "keys": [
+    "Có số liệu",
+    "Data received"
+   ],
+   "answer": {
+    "vi": "«Có số liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"Data received\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Có số liệu",
+     "say": {
+      "vi": "Đây là «Có số liệu» (Kết nối thiết bị).",
+      "en": "This is \"Data received\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gan-cam-bien-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Gán cảm biến",
+    "en": "Assign sensors"
+   },
+   "keys": [
+    "Gán cảm biến",
+    "Assign sensors"
+   ],
+   "answer": {
+    "vi": "«Gán cảm biến» nằm ở Kết nối thiết bị.",
+    "en": "\"Assign sensors\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Gán cảm biến",
+     "say": {
+      "vi": "Đây là «Gán cảm biến» (Kết nối thiết bị).",
+      "en": "This is \"Assign sensors\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-truc-tuyen-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Trực tuyến",
+    "en": "Online"
+   },
+   "keys": [
+    "Trực tuyến",
+    "Online"
+   ],
+   "answer": {
+    "vi": "«Trực tuyến» nằm ở Kết nối thiết bị.",
+    "en": "\"Online\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Trực tuyến",
+     "say": {
+      "vi": "Đây là «Trực tuyến» (Kết nối thiết bị).",
+      "en": "This is \"Online\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-lien-lac-lan-nao-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa liên lạc lần nào",
+    "en": "Never connected"
+   },
+   "keys": [
+    "Chưa liên lạc lần nào",
+    "Never connected"
+   ],
+   "answer": {
+    "vi": "«Chưa liên lạc lần nào» nằm ở Kết nối thiết bị.",
+    "en": "\"Never connected\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chưa liên lạc lần nào",
+     "say": {
+      "vi": "Đây là «Chưa liên lạc lần nào» (Kết nối thiết bị).",
+      "en": "This is \"Never connected\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-kenh-co-so-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa có kênh có số liệu",
+    "en": "No channel with data yet"
+   },
+   "keys": [
+    "Chưa có kênh có số liệu",
+    "No channel with data yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có kênh có số liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"No channel with data yet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chưa có kênh có số liệu",
+     "say": {
+      "vi": "Đây là «Chưa có kênh có số liệu» (Kết nối thiết bị).",
+      "en": "This is \"No channel with data yet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gan-ngay-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Gán ngay",
+    "en": "Assign now"
+   },
+   "keys": [
+    "Gán ngay",
+    "Assign now"
+   ],
+   "answer": {
+    "vi": "«Gán ngay» nằm ở Kết nối thiết bị.",
+    "en": "\"Assign now\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Gán ngay",
+     "say": {
+      "vi": "Đây là «Gán ngay» (Kết nối thiết bị).",
+      "en": "This is \"Assign now\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-datalogger-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Dò datalogger",
+    "en": "Scan dataloggers"
+   },
+   "keys": [
+    "Dò datalogger",
+    "Scan dataloggers"
+   ],
+   "answer": {
+    "vi": "«Dò datalogger» nằm ở Kết nối thiết bị.",
+    "en": "\"Scan dataloggers\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Dò datalogger",
+     "say": {
+      "vi": "Đây là «Dò datalogger» (Kết nối thiết bị).",
+      "en": "This is \"Scan dataloggers\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-ngay-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Đo ngay",
+    "en": "Measure now"
+   },
+   "keys": [
+    "Đo ngay",
+    "Measure now"
+   ],
+   "answer": {
+    "vi": "«Đo ngay» nằm ở Kết nối thiết bị.",
+    "en": "\"Measure now\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Đo ngay",
+     "say": {
+      "vi": "Đây là «Đo ngay» (Kết nối thiết bị).",
+      "en": "This is \"Measure now\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tat-ca-thiet-bi-truyen-tin-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Tất cả thiết bị truyền tin",
+    "en": "All transmission devices"
+   },
+   "keys": [
+    "Tất cả thiết bị truyền tin",
+    "All transmission devices"
+   ],
+   "answer": {
+    "vi": "«Tất cả thiết bị truyền tin» nằm ở Kết nối thiết bị.",
+    "en": "\"All transmission devices\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Tất cả thiết bị truyền tin",
+     "say": {
+      "vi": "Đây là «Tất cả thiết bị truyền tin» (Kết nối thiết bị).",
+      "en": "This is \"All transmission devices\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lien-lac-cuoi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Liên lạc cuối",
+    "en": "Last contact"
+   },
+   "keys": [
+    "Liên lạc cuối",
+    "Last contact"
+   ],
+   "answer": {
+    "vi": "«Liên lạc cuối» nằm ở Kết nối thiết bị.",
+    "en": "\"Last contact\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Liên lạc cuối",
+     "say": {
+      "vi": "Đây là «Liên lạc cuối» (Kết nối thiết bị).",
+      "en": "This is \"Last contact\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-in-to-nay-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "In tờ này",
+    "en": "Print this sheet"
+   },
+   "keys": [
+    "In tờ này",
+    "Print this sheet"
+   ],
+   "answer": {
+    "vi": "«In tờ này» nằm ở Kết nối thiết bị.",
+    "en": "\"Print this sheet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "In tờ này",
+     "say": {
+      "vi": "Đây là «In tờ này» (Kết nối thiết bị).",
+      "en": "This is \"Print this sheet\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-may-chu-aitogsm-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Máy chủ AitoGSM",
+    "en": "AitoGSM server"
+   },
+   "keys": [
+    "Máy chủ AitoGSM",
+    "AitoGSM server"
+   ],
+   "answer": {
+    "vi": "«Máy chủ AitoGSM» nằm ở Kết nối thiết bị.",
+    "en": "\"AitoGSM server\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Máy chủ AitoGSM",
+     "say": {
+      "vi": "Đây là «Máy chủ AitoGSM» (Kết nối thiết bị).",
+      "en": "This is \"AitoGSM server\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dia-chi-web-api-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Địa chỉ web / API",
+    "en": "Web / API address"
+   },
+   "keys": [
+    "Địa chỉ web / API",
+    "Web / API address"
+   ],
+   "answer": {
+    "vi": "«Địa chỉ web / API» nằm ở Kết nối thiết bị.",
+    "en": "\"Web / API address\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Địa chỉ web / API",
+     "say": {
+      "vi": "Đây là «Địa chỉ web / API» (Kết nối thiết bị).",
+      "en": "This is \"Web / API address\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-goc-chu-de-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Gốc chủ đề",
+    "en": "Topic root"
+   },
+   "keys": [
+    "Gốc chủ đề",
+    "Topic root"
+   ],
+   "answer": {
+    "vi": "«Gốc chủ đề» nằm ở Kết nối thiết bị.",
+    "en": "\"Topic root\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Gốc chủ đề",
+     "say": {
+      "vi": "Đây là «Gốc chủ đề» (Kết nối thiết bị).",
+      "en": "This is \"Topic root\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cac-cong-nhan-du-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Các cổng nhận dữ liệu",
+    "en": "Data intake endpoints"
+   },
+   "keys": [
+    "Các cổng nhận dữ liệu",
+    "Data intake endpoints"
+   ],
+   "answer": {
+    "vi": "«Các cổng nhận dữ liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"Data intake endpoints\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Các cổng nhận dữ liệu",
+     "say": {
+      "vi": "Đây là «Các cổng nhận dữ liệu» (Kết nối thiết bị).",
+      "en": "This is \"Data intake endpoints\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-duong-dan-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Đường dẫn",
+    "en": "Path"
+   },
+   "keys": [
+    "Đường dẫn",
+    "Path"
+   ],
+   "answer": {
+    "vi": "«Đường dẫn» nằm ở Kết nối thiết bị.",
+    "en": "\"Path\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Đường dẫn",
+     "say": {
+      "vi": "Đây là «Đường dẫn» (Kết nối thiết bị).",
+      "en": "This is \"Path\" (Device connection)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thiet-bi-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Thiết bị",
+    "en": "Device"
+   },
+   "keys": [
+    "Thiết bị",
+    "Device"
+   ],
+   "answer": {
+    "vi": "«Thiết bị» nằm ở Kết nối thiết bị.",
+    "en": "\"Device\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Thiết bị",
+     "say": {
+      "vi": "Đây là «Thiết bị» (Kết nối thiết bị).",
+      "en": "This is \"Device\" (Device connection)."
      }
     }
    ]
@@ -18762,8 +20620,8 @@
     "Edit account"
    ],
    "answer": {
-    "vi": "«Sửa tài khoản» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Edit account\" is on Settings › System › Accounts."
+    "vi": "«Sửa tài khoản» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Edit account\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18771,8 +20629,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Sửa tài khoản",
      "say": {
-      "vi": "Đây là «Sửa tài khoản» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Edit account\" (Settings › System › Accounts)."
+      "vi": "Đây là «Sửa tài khoản» (Cài đặt › Tài khoản).",
+      "en": "This is \"Edit account\" (Settings › Accounts)."
      }
     }
    ]
@@ -18791,8 +20649,8 @@
     "Display name"
    ],
    "answer": {
-    "vi": "«Tên hiển thị» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Display name\" is on Settings › System › Accounts."
+    "vi": "«Tên hiển thị» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Display name\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18800,8 +20658,36 @@
      "route": "cai-dat/tai-khoan",
      "text": "Tên hiển thị",
      "say": {
-      "vi": "Đây là «Tên hiển thị» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Display name\" (Settings › System › Accounts)."
+      "vi": "Đây là «Tên hiển thị» (Cài đặt › Tài khoản).",
+      "en": "This is \"Display name\" (Settings › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tieng-viet-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+   },
+   "keys": [
+    "Tiếng Việt"
+   ],
+   "answer": {
+    "vi": "«Tiếng Việt» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Tiếng Việt\" is on Settings › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Tiếng Việt",
+     "say": {
+      "vi": "Đây là «Tiếng Việt» (Cài đặt › Tài khoản).",
+      "en": "This is \"Tiếng Việt\" (Settings › Accounts)."
      }
     }
    ]
@@ -18820,8 +20706,8 @@
     "Running build"
    ],
    "answer": {
-    "vi": "«Bản đang chạy» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Running build\" is on Settings › System › Accounts."
+    "vi": "«Bản đang chạy» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Running build\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18829,8 +20715,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Bản đang chạy",
      "say": {
-      "vi": "Đây là «Bản đang chạy» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Running build\" (Settings › System › Accounts)."
+      "vi": "Đây là «Bản đang chạy» (Cài đặt › Tài khoản).",
+      "en": "This is \"Running build\" (Settings › Accounts)."
      }
     }
    ]
@@ -18849,8 +20735,8 @@
     "Commit"
    ],
    "answer": {
-    "vi": "«Mã commit» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Commit\" is on Settings › System › Accounts."
+    "vi": "«Mã commit» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Commit\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18858,8 +20744,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Mã commit",
      "say": {
-      "vi": "Đây là «Mã commit» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Commit\" (Settings › System › Accounts)."
+      "vi": "Đây là «Mã commit» (Cài đặt › Tài khoản).",
+      "en": "This is \"Commit\" (Settings › Accounts)."
      }
     }
    ]
@@ -18878,8 +20764,8 @@
     "Server time"
    ],
    "answer": {
-    "vi": "«Giờ máy chủ» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Server time\" is on Settings › System › Accounts."
+    "vi": "«Giờ máy chủ» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Server time\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18887,8 +20773,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Giờ máy chủ",
      "say": {
-      "vi": "Đây là «Giờ máy chủ» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Server time\" (Settings › System › Accounts)."
+      "vi": "Đây là «Giờ máy chủ» (Cài đặt › Tài khoản).",
+      "en": "This is \"Server time\" (Settings › Accounts)."
      }
     }
    ]
@@ -18907,8 +20793,8 @@
     "All projects"
    ],
    "answer": {
-    "vi": "«Tất cả dự án» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"All projects\" is on Settings › System › Accounts."
+    "vi": "«Tất cả dự án» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"All projects\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18916,8 +20802,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Tất cả dự án",
      "say": {
-      "vi": "Đây là «Tất cả dự án» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"All projects\" (Settings › System › Accounts)."
+      "vi": "Đây là «Tất cả dự án» (Cài đặt › Tài khoản).",
+      "en": "This is \"All projects\" (Settings › Accounts)."
      }
     }
    ]
@@ -18965,8 +20851,8 @@
     "Actor (account ID)"
    ],
    "answer": {
-    "vi": "«Người thao tác (mã tài khoản)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Actor (account ID)\" is on Settings › System › Accounts."
+    "vi": "«Người thao tác (mã tài khoản)» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Actor (account ID)\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -18974,8 +20860,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Người thao tác (mã tài khoản)",
      "say": {
-      "vi": "Đây là «Người thao tác (mã tài khoản)» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Actor (account ID)\" (Settings › System › Accounts)."
+      "vi": "Đây là «Người thao tác (mã tài khoản)» (Cài đặt › Tài khoản).",
+      "en": "This is \"Actor (account ID)\" (Settings › Accounts)."
      }
     }
    ]
@@ -18994,8 +20880,8 @@
     "Action (starts with)"
    ],
    "answer": {
-    "vi": "«Thao tác (bắt đầu bằng)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Action (starts with)\" is on Settings › System › Accounts."
+    "vi": "«Thao tác (bắt đầu bằng)» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Action (starts with)\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19003,8 +20889,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thao tác (bắt đầu bằng)",
      "say": {
-      "vi": "Đây là «Thao tác (bắt đầu bằng)» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Action (starts with)\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thao tác (bắt đầu bằng)» (Cài đặt › Tài khoản).",
+      "en": "This is \"Action (starts with)\" (Settings › Accounts)."
      }
     }
    ]
@@ -19023,8 +20909,8 @@
     "Time (UTC+7)"
    ],
    "answer": {
-    "vi": "«Thời điểm (UTC+7)» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Time (UTC+7)\" is on Settings › System › Accounts."
+    "vi": "«Thời điểm (UTC+7)» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Time (UTC+7)\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19032,8 +20918,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thời điểm (UTC+7)",
      "say": {
-      "vi": "Đây là «Thời điểm (UTC+7)» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Time (UTC+7)\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thời điểm (UTC+7)» (Cài đặt › Tài khoản).",
+      "en": "This is \"Time (UTC+7)\" (Settings › Accounts)."
      }
     }
    ]
@@ -19052,8 +20938,8 @@
     "Actions"
    ],
    "answer": {
-    "vi": "«Thao tác» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Actions\" is on Settings › System › Accounts."
+    "vi": "«Thao tác» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Actions\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19061,8 +20947,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thao tác",
      "say": {
-      "vi": "Đây là «Thao tác» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Actions\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thao tác» (Cài đặt › Tài khoản).",
+      "en": "This is \"Actions\" (Settings › Accounts)."
      }
     }
    ]
@@ -19081,8 +20967,8 @@
     "Previous page"
    ],
    "answer": {
-    "vi": "«Trang trước» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Previous page\" is on Settings › System › Accounts."
+    "vi": "«Trang trước» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Previous page\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19090,8 +20976,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Trang trước",
      "say": {
-      "vi": "Đây là «Trang trước» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Previous page\" (Settings › System › Accounts)."
+      "vi": "Đây là «Trang trước» (Cài đặt › Tài khoản).",
+      "en": "This is \"Previous page\" (Settings › Accounts)."
      }
     }
    ]
@@ -19110,8 +20996,8 @@
     "Page / ·  entries"
    ],
    "answer": {
-    "vi": "«Trang / · dòng» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Page / ·  entries\" is on Settings › System › Accounts."
+    "vi": "«Trang / · dòng» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Page / ·  entries\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19119,8 +21005,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Trang / · dòng",
      "say": {
-      "vi": "Đây là «Trang / · dòng» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Page / ·  entries\" (Settings › System › Accounts)."
+      "vi": "Đây là «Trang / · dòng» (Cài đặt › Tài khoản).",
+      "en": "This is \"Page / ·  entries\" (Settings › Accounts)."
      }
     }
    ]
@@ -19139,8 +21025,8 @@
     "Set up"
    ],
    "answer": {
-    "vi": "«Thiết lập» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Set up\" is on Settings › System › Accounts."
+    "vi": "«Thiết lập» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Set up\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19148,8 +21034,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thiết lập",
      "say": {
-      "vi": "Đây là «Thiết lập» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Set up\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thiết lập» (Cài đặt › Tài khoản).",
+      "en": "This is \"Set up\" (Settings › Accounts)."
      }
     }
    ]
@@ -19167,8 +21053,8 @@
     "Tài khoản & Quyền"
    ],
    "answer": {
-    "vi": "«Tài khoản & Quyền» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Tài khoản & Quyền\" is on Settings › System › Accounts."
+    "vi": "«Tài khoản & Quyền» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Tài khoản & Quyền\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19176,8 +21062,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Tài khoản & Quyền",
      "say": {
-      "vi": "Đây là «Tài khoản & Quyền» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Tài khoản & Quyền\" (Settings › System › Accounts)."
+      "vi": "Đây là «Tài khoản & Quyền» (Cài đặt › Tài khoản).",
+      "en": "This is \"Tài khoản & Quyền\" (Settings › Accounts)."
      }
     }
    ]
@@ -19195,8 +21081,8 @@
     "Nhật ký & Bảo mật"
    ],
    "answer": {
-    "vi": "«Nhật ký & Bảo mật» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Nhật ký & Bảo mật\" is on Settings › System › Accounts."
+    "vi": "«Nhật ký & Bảo mật» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Nhật ký & Bảo mật\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19204,8 +21090,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Nhật ký & Bảo mật",
      "say": {
-      "vi": "Đây là «Nhật ký & Bảo mật» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Nhật ký & Bảo mật\" (Settings › System › Accounts)."
+      "vi": "Đây là «Nhật ký & Bảo mật» (Cài đặt › Tài khoản).",
+      "en": "This is \"Nhật ký & Bảo mật\" (Settings › Accounts)."
      }
     }
    ]
@@ -19223,8 +21109,8 @@
     "Thêm tài khoản"
    ],
    "answer": {
-    "vi": "«Thêm tài khoản» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Thêm tài khoản\" is on Settings › System › Accounts."
+    "vi": "«Thêm tài khoản» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Thêm tài khoản\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19232,36 +21118,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thêm tài khoản",
      "say": {
-      "vi": "Đây là «Thêm tài khoản» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Thêm tài khoản\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ngon-ngu-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Ngôn ngữ",
-    "en": "Ngôn ngữ"
-   },
-   "keys": [
-    "Ngôn ngữ"
-   ],
-   "answer": {
-    "vi": "«Ngôn ngữ» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Ngôn ngữ\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Ngôn ngữ",
-     "say": {
-      "vi": "Đây là «Ngôn ngữ» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Ngôn ngữ\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thêm tài khoản» (Cài đặt › Tài khoản).",
+      "en": "This is \"Thêm tài khoản\" (Settings › Accounts)."
      }
     }
    ]
@@ -19279,8 +21137,8 @@
     "Đang bật"
    ],
    "answer": {
-    "vi": "«Đang bật» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Đang bật\" is on Settings › System › Accounts."
+    "vi": "«Đang bật» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Đang bật\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19288,8 +21146,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Đang bật",
      "say": {
-      "vi": "Đây là «Đang bật» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Đang bật\" (Settings › System › Accounts)."
+      "vi": "Đây là «Đang bật» (Cài đặt › Tài khoản).",
+      "en": "This is \"Đang bật\" (Settings › Accounts)."
      }
     }
    ]
@@ -19333,8 +21191,8 @@
     "Đặt lại mật khẩu"
    ],
    "answer": {
-    "vi": "«Đặt lại mật khẩu» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Đặt lại mật khẩu\" is on Settings › System › Accounts."
+    "vi": "«Đặt lại mật khẩu» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Đặt lại mật khẩu\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19342,8 +21200,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Đặt lại mật khẩu",
      "say": {
-      "vi": "Đây là «Đặt lại mật khẩu» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Đặt lại mật khẩu\" (Settings › System › Accounts)."
+      "vi": "Đây là «Đặt lại mật khẩu» (Cài đặt › Tài khoản).",
+      "en": "This is \"Đặt lại mật khẩu\" (Settings › Accounts)."
      }
     }
    ]
@@ -19361,8 +21219,8 @@
     "Đặt lại MFA"
    ],
    "answer": {
-    "vi": "«Đặt lại MFA» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Đặt lại MFA\" is on Settings › System › Accounts."
+    "vi": "«Đặt lại MFA» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Đặt lại MFA\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19370,8 +21228,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Đặt lại MFA",
      "say": {
-      "vi": "Đây là «Đặt lại MFA» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Đặt lại MFA\" (Settings › System › Accounts)."
+      "vi": "Đây là «Đặt lại MFA» (Cài đặt › Tài khoản).",
+      "en": "This is \"Đặt lại MFA\" (Settings › Accounts)."
      }
     }
    ]
@@ -19389,8 +21247,8 @@
     "Mở khóa"
    ],
    "answer": {
-    "vi": "«Mở khóa» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Mở khóa\" is on Settings › System › Accounts."
+    "vi": "«Mở khóa» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Mở khóa\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19398,8 +21256,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Mở khóa",
      "say": {
-      "vi": "Đây là «Mở khóa» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Mở khóa\" (Settings › System › Accounts)."
+      "vi": "Đây là «Mở khóa» (Cài đặt › Tài khoản).",
+      "en": "This is \"Mở khóa\" (Settings › Accounts)."
      }
     }
    ]
@@ -19445,8 +21303,8 @@
     "Dự án được cấp"
    ],
    "answer": {
-    "vi": "«Dự án được cấp» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Dự án được cấp\" is on Settings › System › Accounts."
+    "vi": "«Dự án được cấp» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Dự án được cấp\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19454,8 +21312,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Dự án được cấp",
      "say": {
-      "vi": "Đây là «Dự án được cấp» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Dự án được cấp\" (Settings › System › Accounts)."
+      "vi": "Đây là «Dự án được cấp» (Cài đặt › Tài khoản).",
+      "en": "This is \"Dự án được cấp\" (Settings › Accounts)."
      }
     }
    ]
@@ -19473,8 +21331,8 @@
     "Toàn quyền mọi dự án"
    ],
    "answer": {
-    "vi": "«Toàn quyền mọi dự án» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Toàn quyền mọi dự án\" is on Settings › System › Accounts."
+    "vi": "«Toàn quyền mọi dự án» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Toàn quyền mọi dự án\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19482,8 +21340,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Toàn quyền mọi dự án",
      "say": {
-      "vi": "Đây là «Toàn quyền mọi dự án» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Toàn quyền mọi dự án\" (Settings › System › Accounts)."
+      "vi": "Đây là «Toàn quyền mọi dự án» (Cài đặt › Tài khoản).",
+      "en": "This is \"Toàn quyền mọi dự án\" (Settings › Accounts)."
      }
     }
    ]
@@ -19501,8 +21359,8 @@
     "Thu hồi"
    ],
    "answer": {
-    "vi": "«Thu hồi» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Thu hồi\" is on Settings › System › Accounts."
+    "vi": "«Thu hồi» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Thu hồi\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19510,8 +21368,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Thu hồi",
      "say": {
-      "vi": "Đây là «Thu hồi» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Thu hồi\" (Settings › System › Accounts)."
+      "vi": "Đây là «Thu hồi» (Cài đặt › Tài khoản).",
+      "en": "This is \"Thu hồi\" (Settings › Accounts)."
      }
     }
    ]
@@ -19529,8 +21387,8 @@
     "Cấp quyền xem dự án"
    ],
    "answer": {
-    "vi": "«Cấp quyền xem dự án» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Cấp quyền xem dự án\" is on Settings › System › Accounts."
+    "vi": "«Cấp quyền xem dự án» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Cấp quyền xem dự án\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19538,8 +21396,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Cấp quyền xem dự án",
      "say": {
-      "vi": "Đây là «Cấp quyền xem dự án» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Cấp quyền xem dự án\" (Settings › System › Accounts)."
+      "vi": "Đây là «Cấp quyền xem dự án» (Cài đặt › Tài khoản).",
+      "en": "This is \"Cấp quyền xem dự án\" (Settings › Accounts)."
      }
     }
    ]
@@ -19557,8 +21415,8 @@
     "Cấp quyền"
    ],
    "answer": {
-    "vi": "«Cấp quyền» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Cấp quyền\" is on Settings › System › Accounts."
+    "vi": "«Cấp quyền» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Cấp quyền\" is on Settings › Accounts."
    },
    "steps": [],
    "tour": [
@@ -19566,8 +21424,8 @@
      "route": "cai-dat/tai-khoan",
      "text": "Cấp quyền",
      "say": {
-      "vi": "Đây là «Cấp quyền» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Cấp quyền\" (Settings › System › Accounts)."
+      "vi": "Đây là «Cấp quyền» (Cài đặt › Tài khoản).",
+      "en": "This is \"Cấp quyền\" (Settings › Accounts)."
      }
     }
    ]
@@ -22328,35 +24186,6 @@
    ]
   },
   {
-   "id": "ui-cao-do-dau-do-m-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "admin",
-   "title": {
-    "vi": "Cao độ đầu đo (m)",
-    "en": "Tip elevation (m)"
-   },
-   "keys": [
-    "Cao độ đầu đo (m)",
-    "Tip elevation (m)"
-   ],
-   "answer": {
-    "vi": "«Cao độ đầu đo (m)» nằm ở Bản đồ › khai báo vị trí.",
-    "en": "\"Tip elevation (m)\" is on Map › locations."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Cao độ đầu đo (m)",
-     "say": {
-      "vi": "Đây là «Cao độ đầu đo (m)» (Bản đồ › khai báo vị trí).",
-      "en": "This is \"Tip elevation (m)\" (Map › locations)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-da-tao-ban-nhap-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -24875,6 +26704,35 @@
      "say": {
       "vi": "Đây là «Chu kỳ 2» (Tools).",
       "en": "This is \"Epoch 2\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xuat-bao-cao-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Xuất báo cáo",
+    "en": "Export report"
+   },
+   "keys": [
+    "Xuất báo cáo",
+    "Export report"
+   ],
+   "answer": {
+    "vi": "«Xuất báo cáo» nằm ở Tools.",
+    "en": "\"Export report\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Xuất báo cáo",
+     "say": {
+      "vi": "Đây là «Xuất báo cáo» (Tools).",
+      "en": "This is \"Export report\" (Tools)."
      }
     }
    ]
@@ -30704,6 +32562,35 @@
      "say": {
       "vi": "Đây là «Cột nước điểm B (m)» (Tools › phân tích – dự báo).",
       "en": "This is \"Head at point B (m)\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tuy-chon-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "(tùy chọn)",
+    "en": "(optional)"
+   },
+   "keys": [
+    "(tùy chọn)",
+    "(optional)"
+   ],
+   "answer": {
+    "vi": "«(tùy chọn)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"(optional)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "(tùy chọn)",
+     "say": {
+      "vi": "Đây là «(tùy chọn)» (Tools › phân tích – dự báo).",
+      "en": "This is \"(optional)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -41752,48 +43639,36 @@
      "en": "Draft returned."
     },
     {
-     "vi": "Đã gửi phê duyệt.",
-     "en": "Submitted for approval."
+     "vi": "Đã tạo bản nháp – trạng thái «Lập». Gửi kiểm tra khi xong.",
+     "en": "Draft created – status «Prepare». Submit for check when ready."
     },
     {
-     "vi": "Đã tạo … (… KB).",
-     "en": "Created … (… KB)."
+     "vi": "Đã gửi kiểm tra.",
+     "en": "Submitted for check."
     },
     {
-     "vi": "Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.",
-     "en": "Submitted for approval – data frozen at the preview time."
+     "vi": "Chọn ít nhất một nội dung.",
+     "en": "Select at least one content item."
     },
     {
-     "vi": "Từ ngày không được sau Đến ngày.",
-     "en": "From date cannot be after To date."
+     "vi": "Bản xuất trước khi phê duyệt mang dấu “BẢN NHÁP”.",
+     "en": "Exports made before approval carry a “DRAFT” mark."
     },
     {
-     "vi": "Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.",
-     "en": "Weeks start on Monday. Periods use the project time zone; an unfinished period is summarised up to the data cut-off."
+     "vi": "Chọn mẫu, khoảng thời gian và nội dung ở ngăn «Lập báo cáo», rồi bấm «Tạo bản nháp». Bấm «Xem trước» để xem nội dung trước khi tạo.",
+     "en": "Choose the template, period and content in the «Create report» panel, then press «Create draft». Press «Preview» to see the content before creating it."
     },
     {
-     "vi": "Toàn bộ điểm quan trắc của dự án",
-     "en": "All monitoring points of the project"
-    },
-    {
-     "vi": "Dự án chưa có điểm quan trắc.",
-     "en": "This project has no monitoring points."
-    },
-    {
-     "vi": "Chọn ít nhất một nội dung ngoài Thông tin chung.",
-     "en": "Select at least one section besides General information."
-    },
-    {
-     "vi": "Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.",
-     "en": "Selections changed – go back to Preview to pin the data before exporting."
+     "vi": "Đã kiểm tra – chờ phê duyệt.",
+     "en": "Checked – awaiting approval."
     },
     {
      "vi": "Đã phê duyệt báo cáo.",
      "en": "Report approved."
     },
     {
-     "vi": "Người duyệt phải khác người lập.",
-     "en": "The approver must be different from the author."
+     "vi": "Người kiểm tra và người duyệt phải khác người lập.",
+     "en": "The checker and the approver must be different from the author."
     }
    ]
   },
@@ -42064,6 +43939,18 @@
      "en": "Grey band = missing data (never drawn as 0). Red ◆ = outlier/conflict/invalid; yellow ▲ = suspect. Drag/scroll to zoom."
     },
     {
+     "vi": "Đã lưu phân loại: ….",
+     "en": "Class saved: …."
+    },
+    {
+     "vi": "HST (chuyển sang Dam Safe – Phân tích)",
+     "en": "HST (go to Dam Safe – Analysis)"
+    },
+    {
+     "vi": "Mô hình HST (thủy tĩnh – mùa – thời gian) chạy ở Dam Safe › Phân tích.",
+     "en": "The HST model (hydrostatic – seasonal – time) runs in Dam Safe › Analysis."
+    },
+    {
      "vi": "Độ nhạy k (lớn hơn = ít báo hơn)",
      "en": "Sensitivity k (higher = fewer flags)"
     },
@@ -42076,20 +43963,16 @@
      "en": "Instrument repeatability (same unit, blank = unknown)"
     },
     {
-     "vi": "Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).",
-     "en": "Analysis runs on stored data and never changes it. Same data + parameters give the same result (runs are kept for comparison and reporting)."
+     "vi": "Bấm «Chạy phân tích». Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu; cùng số liệu + tham số cho cùng kết quả.",
+     "en": "Press «Run analysis». The analysis runs on stored data and never changes it; the same data and parameters give the same result."
     },
     {
-     "vi": "Đoạn … (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) ·",
-     "en": "Đoạn … (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) ·"
+     "vi": "Chỉ kỹ sư AITOGY phân loại kết luận.",
+     "en": "Only AITOGY engineers classify the conclusion."
     },
     {
-     "vi": "Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế",
-     "en": "Change within repeatability – not enough evidence of a trend"
-    },
-    {
-     "vi": "Trung vị … · MAD … · IQR … · nhỏ nhất … · lớn nhất … …",
-     "en": "Median … · MAD … · IQR … · min … · max … …"
+     "vi": "Kỹ sư chọn một trong 4 loại; hệ thống chỉ đề xuất.",
+     "en": "The engineer selects one of the 4 classes; the system only proposes."
     },
     {
      "vi": "Đã kiểm tra chất lượng số liệu (QA)",
@@ -42199,16 +44082,16 @@
    "route": "cai-dat/thu-vien",
    "role": "admin",
    "title": {
-    "vi": "Giải thích trên màn hình Cài đặt › Thư viện",
-    "en": "Explanations on Settings › Library"
+    "vi": "Giải thích trên màn hình Cài đặt › Thư viện thiết bị",
+    "en": "Explanations on Settings › Device library"
    },
    "keys": [
-    "giai thich cai dat thu vien",
-    "chu thich cai dat thu vien"
+    "giai thich cai dat thu vien thiet bi",
+    "chu thich cai dat thu vien thiet bi"
    ],
    "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Thư viện:",
-    "en": "Explanations and messages shown on Settings › Library:"
+    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Thư viện thiết bị:",
+    "en": "Explanations and messages shown on Settings › Device library:"
    },
    "steps": [
     {
@@ -42226,6 +44109,198 @@
     {
      "vi": "Phần mềm tự gán ký hiệu theo đại lượng đo (ưu tiên) hoặc loại thiết bị; cảm biến không có trong tiêu chuẩn hiện chấm tròn.",
      "en": "Symbols are assigned automatically from the measured quantity (preferred) or the instrument type; sensors not covered by the standard show a dot."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-sensorchannels",
+   "kind": "note",
+   "route": "cai-dat/cam-bien",
+   "role": "admin",
+   "title": {
+    "vi": "Giải thích trên màn hình Cài đặt › Cảm biến & kênh",
+    "en": "Explanations on Settings › Sensors & channels"
+   },
+   "keys": [
+    "giai thich cai dat cam bien kenh",
+    "chu thich cai dat cam bien kenh"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Cảm biến & kênh:",
+    "en": "Explanations and messages shown on Settings › Sensors & channels:"
+   },
+   "steps": [
+    {
+     "vi": "Chọn dự án ở ô «Dự án» trên thanh trái.",
+     "en": "Choose a project in the «Project» box on the left bar."
+    },
+    {
+     "vi": "Đang có bản thiết lập chờ duyệt: … · gửi bởi …. Duyệt ở Cài đặt › Dự án.",
+     "en": "A setup is awaiting approval: … · submitted by …. Approve it in Settings › Project."
+    },
+    {
+     "vi": "Dự án chưa có datalogger – thêm ở Cài đặt › Dự án hoặc Kết nối thiết bị.",
+     "en": "The project has no datalogger yet – add one in Settings › Project or Device connection."
+    },
+    {
+     "vi": "Không có kênh ở trạng thái này.",
+     "en": "No channel in this status."
+    },
+    {
+     "vi": "… – …: trống, ẩn bớt.",
+     "en": "… – …: empty, hidden."
+    },
+    {
+     "vi": "Đổi công thức sẽ xóa các hệ số đã nhập. Tiếp tục?",
+     "en": "Changing the formula clears the coefficients entered. Continue?"
+    },
+    {
+     "vi": "Dự án đang có bản thiết lập chờ duyệt – duyệt hoặc hủy ở Cài đặt › Dự án trước.",
+     "en": "The project has a setup awaiting approval – approve or withdraw it in Settings › Project first."
+    },
+    {
+     "vi": "Dự án đang có bản chờ duyệt (…, gửi bởi …). Gộp kênh … vào bản đó và gửi lại?",
+     "en": "The project has a submission awaiting approval (…, submitted by …). Add channel … to it and resubmit?"
+    },
+    {
+     "vi": "Bản chờ duyệt không có datalogger này – duyệt hoặc hủy ở Cài đặt › Dự án trước.",
+     "en": "The pending submission does not include this datalogger – approve or withdraw it in Settings › Project first."
+    },
+    {
+     "vi": "Đã gửi duyệt – kênh … chuyển «Chờ duyệt».",
+     "en": "Submitted – channel … is now «Awaiting approval»."
+    },
+    {
+     "vi": "Datalogger này chưa có loại cảm biến phù hợp trong thư viện.",
+     "en": "The library has no sensor type that fits this datalogger."
+    },
+    {
+     "vi": "Mã … đã có trong dự án.",
+     "en": "Code … already exists in the project."
+    },
+    {
+     "vi": "Theo phiếu Geokon, G thường mang dấu âm.",
+     "en": "On Geokon sheets, G is usually negative."
+    },
+    {
+     "vi": "Ngoài dải đo – số liệu sẽ bị gắn «nghi vấn».",
+     "en": "Out of range – readings will be flagged «suspect»."
+    },
+    {
+     "vi": "với số đọc mới nhất của … – hiện kết quả ngay khi nhập đủ hệ số. Dải đo dùng để gắn «nghi vấn» cho số ngoài dải.",
+     "en": "with the latest reading of … – the result appears as soon as the coefficients are complete. The range is used to flag out-of-range values «suspect»."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-connectpage",
+   "kind": "note",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Giải thích trên màn hình Kết nối thiết bị",
+    "en": "Explanations on Device connection"
+   },
+   "keys": [
+    "giai thich ket noi thiet bi",
+    "chu thich ket noi thiet bi"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Kết nối thiết bị:",
+    "en": "Explanations and messages shown on Device connection:"
+   },
+   "steps": [
+    {
+     "vi": "Phiếu không kèm mật khẩu – xem mật khẩu trên trang Kết nối thiết bị (mỗi lần xem được ghi nhật ký).",
+     "en": "The sheet does not include the password – view it on the Device connection page (every view is logged)."
+    },
+    {
+     "vi": "Port1 là cổng RS232/485 – phải chọn RS485",
+     "en": "Port1 is RS232/485 – choose RS485"
+    },
+    {
+     "vi": "Thiết bị không xác thực chứng chỉ máy chủ",
+     "en": "The device does not verify the server certificate"
+    },
+    {
+     "vi": "Phải bật thì mới hiện Username / Password",
+     "en": "Turn on to show Username / Password"
+    },
+    {
+     "vi": "Chọn Without Topic – nếu không ADL-200A báo NAK",
+     "en": "Choose Without Topic – otherwise the ADL-200A answers NAK"
+    },
+    {
+     "vi": "Mặc định là TCP Server cổng 23 (nghe trên đường 4G) – phải chuyển None",
+     "en": "Default is TCP Server port 23 (listening on 4G) – set to None"
+    },
+    {
+     "vi": "Cắm cáp mạng vào cổng LAN của M100, đặt IP máy tính 192.168.0.10 / 255.255.255.0, đăng nhập admin / admin (đổi mật khẩu sau).",
+     "en": "Connect a LAN cable to the M100, set the computer IP to 192.168.0.10 / 255.255.255.0, sign in with admin / admin (change it later)."
+    },
+    {
+     "vi": "Đóng cổng 23 mở ra 4G – Uart1 › Socket A",
+     "en": "Close port 23 open to 4G – Uart1 › Socket A"
+    },
+    {
+     "vi": "A ↔ A, B ↔ B (dây xoắn đôi, có chống nhiễu)",
+     "en": "A ↔ A, B ↔ B (shielded twisted pair)"
+    },
+    {
+     "vi": "Bấm Save&Apply rồi khởi động lại ở System › Management › Restart. Đèn NET sáng liên tục = đã có 4G.",
+     "en": "Press Save&Apply, then restart at System › Management › Restart. NET LED steady on = 4G connected."
+    },
+    {
+     "vi": "Thông số (M300 tự nhận – để đối chiếu)",
+     "en": "Parameters (fetched by the M300 – for reference)"
+    },
+    {
+     "vi": "Không có thiết bị truyền tin: gõ số liệu theo đợt đo hoặc nhập tệp Excel / CSV / TOA5.",
+     "en": "No transmission device: type values per survey or import an Excel / CSV / TOA5 file."
+    },
+    {
+     "vi": "Chưa khai báo thiết bị này.",
+     "en": "No device of this type yet."
+    },
+    {
+     "vi": "Khai báo ở Cài đặt › Dự án",
+     "en": "Declare in Settings › Project"
+    },
+    {
+     "vi": "Mở dự án → bước Truyền tin → chọn thiết bị → Lưu. Sau đó quay lại đây, phiếu cài đặt hiện sẵn.",
+     "en": "Open the project → Transmission step → choose the device → Save. Then come back – the setup sheet is ready."
+    },
+    {
+     "vi": "Chọn loại thiết bị ở cột trái, rồi khai báo trong Cài đặt › Dự án › Truyền tin. Sau khi lưu, phiếu cài đặt và Tự kiểm tra hiện ở đây.",
+     "en": "Choose the device type on the left, then declare it in Settings › Project › Transmission. After saving, the setup sheet and Self-check appear here."
+    },
+    {
+     "vi": "Kiểm tra: nguồn 12 V, đèn NET sáng liên tục (SIM còn data), Server – Port – User name – Password – SSL đúng như phiếu, đã Save & Apply và khởi động lại.",
+     "en": "Check: 12 V power, NET LED steady (SIM has data), Server – Port – User name – Password – SSL exactly as on the sheet, Save & Apply and restart."
+    },
+    {
+     "vi": "Kiểm tra: PC bật và có Internet, dịch vụ AitoCollector đang chạy.",
+     "en": "Check: the PC is on and online, the AitoCollector service is running."
+    },
+    {
+     "vi": "Gateway đã trực tuyến nên lỗi ở phía datalogger: nguồn datalogger, dây A/B RS-485, ID logger, cổng 38400-8-N-1, Subscribe «Without Topic».",
+     "en": "The gateway is online, so the fault is on the datalogger side: power, RS-485 A/B wiring, logger ID, port 38400-8-N-1, Subscribe «Without Topic»."
+    },
+    {
+     "vi": "Dây A–A, B–B; DIP 2 = OFF; logger có nguồn; cổng M100 38400 8N1; Carry topic TẮT.",
+     "en": "Wires A–A, B–B; DIP 2 = OFF; logger powered; M100 port 38400 8N1; Carry topic OFF."
+    },
+    {
+     "vi": "Bấm «Đo ngay», chờ 1–2 phút.",
+     "en": "Press «Measure now» and wait 1–2 minutes."
+    },
+    {
+     "vi": "Datalogger dò thấy nhưng chưa khai báo – mở bước Datalogger của dự án, điền sẵn cổng, ID, serial",
+     "en": "Datalogger found but not declared – open the project Datalogger step with port, ID and serial filled in"
+    },
+    {
+     "vi": "Đã gửi lệnh đo – số liệu hiện sau khoảng 1–2 phút.",
+     "en": "Measure command sent – data appears in about 1–2 minutes."
     }
    ]
   },
@@ -42267,16 +44342,16 @@
    "route": "cai-dat/tai-khoan",
    "role": "admin",
    "title": {
-    "vi": "Giải thích trên màn hình Cài đặt › Hệ thống › Tài khoản",
-    "en": "Explanations on Settings › System › Accounts"
+    "vi": "Giải thích trên màn hình Cài đặt › Tài khoản",
+    "en": "Explanations on Settings › Accounts"
    },
    "keys": [
-    "giai thich cai dat he thong tai khoan",
-    "chu thich cai dat he thong tai khoan"
+    "giai thich cai dat tai khoan",
+    "chu thich cai dat tai khoan"
    ],
    "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Hệ thống › Tài khoản:",
-    "en": "Explanations and messages shown on Settings › System › Accounts:"
+    "vi": "Các giải thích và thông báo hiển thị trên Cài đặt › Tài khoản:",
+    "en": "Explanations and messages shown on Settings › Accounts:"
    },
    "steps": [
     {

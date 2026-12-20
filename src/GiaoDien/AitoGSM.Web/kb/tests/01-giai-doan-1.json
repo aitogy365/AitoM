@@ -941,8 +941,8 @@
       "want": "ui-tinh-tuong-quan-tre-tools"
     },
     {
-      "q": "nút Xuất báo cáo",
-      "want": "ui-xuat-bao-cao-du-lieu-bao-cao",
+      "q": "nút Tạo bản nháp báo cáo",
+      "want": "ui-tao-ban-nhap-du-lieu-bao-cao",
       "route": "du-lieu/bao-cao"
     },
     {

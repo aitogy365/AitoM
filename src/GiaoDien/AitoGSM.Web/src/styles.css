@@ -1779,3 +1779,49 @@ tr.ms-odd td { background: var(--warn-soft); }
 .sc-panel .actions button { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 1000px) { .sc-grid { grid-template-columns: minmax(0, 1fr); } .sc-panel { position: static; } }
 @media (max-width: 560px) { .sc-coef { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-pick select { min-width: 0; width: 100%; } }
+/* === v3 Phân tích và Báo cáo 3.3 === (hồ sơ v3 trang 32–34: thẻ Phân tích + ngăn «Lập báo cáo» bên phải) */
+.pt3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+.pt3 > .card { margin: 0; }
+.pt3-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.pt3-head h3 { margin: 0; font-size: 18px; }
+.pt3-head label.inline { color: var(--muted); }
+.pt3-head select { color: var(--text); }
+.pt3-opt { margin: 0 0 10px; }
+.pt3-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pt3-card { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 12px 14px; min-height: 120px; }
+.pt3-cap { display: block; color: var(--muted); font-size: var(--fs-sm); }
+.pt3-val { display: block; font-size: 24px; line-height: 1.3; margin: 4px 0 6px; color: var(--text); font-variant-numeric: tabular-nums; }
+.pt3-card p { margin: 0; color: var(--text); }
+.pt3-concl { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-top: 14px; background: var(--surface); }
+.pt3-concl h4 { margin: 0 0 8px; font-size: var(--fs-group); }
+.pt3-concl > p:first-of-type { line-height: 1.65; margin: 0 0 12px; }
+.pt3-cls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.pt3-cls button { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: var(--r-ctl); padding: 7px 14px; font-weight: 600; }
+.pt3-cls button.on { background: var(--side); border-color: var(--side); color: #fff; }
+.pt3-cls button:disabled:not(.on) { opacity: .65; }
+.pt3-detail { margin-top: 12px; }
+.rp3 { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rp3 h3 { margin: 0 0 2px; font-size: 18px; }
+.rp3 label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: var(--fs-sm); }
+.rp3 label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: var(--fs-body); }
+.rp3 select, .rp3 input[type=date] { width: 100%; color: var(--text); }
+.rp3-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rp3-muc { border: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.rp3-muc legend { color: var(--muted); font-size: var(--fs-sm); padding: 0; margin-bottom: 4px; }
+.rp3-sign { background: var(--bg); border-radius: var(--r); padding: 10px 12px; }
+.rp3-signh { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 6px; }
+.rp3-steps { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 0 6px; padding: 0; }
+.rp3-steps li { position: relative; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-weight: 600; font-size: var(--fs-sm); }
+.rp3-steps li + li::before { content: '›'; color: var(--muted); position: absolute; left: -13px; top: 3px; font-weight: 400; }
+.rp3-steps li.on { background: var(--side); border-color: var(--side); color: #fff; }
+.rp3-steps li.done { border-color: var(--ok); color: var(--ok); }
+.rp3-sign p { margin: 0; }
+.rp3-make { width: 100%; justify-content: center; min-height: 40px; }
+.rp3-made { border-top: 1px solid var(--line); padding-top: 8px; }
+.rp3-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 16px; align-items: start; }
+.rp3-left > .card:first-child { margin-top: 0; }
+@media (max-width: 1100px) { .pt3, .rp3-page { grid-template-columns: 1fr; } .pt3-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* thẻ Phân tích đặt trong cột hẹp (vd. giữa màn hình Dữ liệu): xếp ngăn Lập báo cáo xuống dưới theo bề rộng khung chứa */
+.pt3-wrap { container-type: inline-size; }
+@container (max-width: 860px) { .pt3 { grid-template-columns: 1fr; } .pt3-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .pt3-cards, .rp3-2 { grid-template-columns: 1fr; } }

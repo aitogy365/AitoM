@@ -132,5 +132,19 @@ public sealed class AnalyticsApiTests(PostgresFixture fx) : IClassFixture<Postgr
             new ReviewRequest(new Evidence(true, true, InstrumentFaultVerified: true), "Nhiễu do chạm dây – biên bản hiện trường"))))).GetProperty("classification").GetString());
         var open = (await a.GetFromJsonAsync<List<JsonElement>>($"/api/v1/projects/{fx.Seed.Project}/analytics/cases?open=true"))!;
         Assert.DoesNotContain(open, c => c.GetProperty("caseId").GetGuid() == caseId);
+
+        // GD-v3 3.3 (QĐ chủ dự án 20/12/2026): kỹ sư BẤM CHỌN TAY 1/4 loại kết luận của phiên – lưu người chọn + thời điểm; bản mới nhất là hiện hành
+        Assert.Equal(JsonValueKind.Null, run.GetProperty("conclusion").ValueKind); // chưa chọn
+        var concl = $"/api/v1/analytics/runs/{runId}/conclusion";
+        Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, concl, new ConclusionRequest(ConclusionClasses.UngXuThat, null, null)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.SendAsync(W(HttpMethod.Post, concl, new ConclusionRequest(ConclusionClasses.UngXuThat, null, null)))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, concl, new ConclusionRequest("UNG_XU_THAT_GIAI_THICH_DUOC", null, null)))).StatusCode);
+        var c1 = await Ok(await a.SendAsync(W(HttpMethod.Post, concl, new ConclusionRequest(ConclusionClasses.CanXacMinh, "Kết luận đề xuất …", "đo đối chứng bằng máy đọc cầm tay"))));
+        Assert.Equal(ConclusionClasses.CanXacMinh, c1.GetProperty("classification").GetString());
+        Assert.Equal(fx.Seed.Admin.AccountId.ToString(), c1.GetProperty("chosenBy").GetString());
+        await Ok(await a.SendAsync(W(HttpMethod.Post, concl, new ConclusionRequest(ConclusionClasses.UngXuThat, null, null)))); // «Ứng xử thật» chọn tay được
+        var reread = await Ok(await a.GetAsync($"/api/v1/analytics/runs/{runId}"));
+        Assert.Equal(ConclusionClasses.UngXuThat, reread.GetProperty("conclusion").GetProperty("classification").GetString());
+        Assert.True(reread.GetProperty("conclusion").GetProperty("chosenAt").GetDateTimeOffset() > t0);
     }
 }

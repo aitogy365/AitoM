@@ -9,16 +9,48 @@ public static class ReportSections
         Devices = "THIET_BI", Detail = "SO_LIEU_CHI_TIET", Appendix = "PHU_LUC";
     public static readonly string[] Default = [General, Summary, Charts, Comments, Alarms];
     public static readonly string[] Optional = [Devices, Detail, Appendix];
+    /// <summary>
+    /// GD-v3 3.3 (hồ sơ v3 trang 32–34): thứ tự mục trong báo cáo theo 5 mục của ngăn «Lập báo cáo» – Tóm tắt và kết luận → Bảng giá trị theo cảm biến →
+    /// Biểu đồ theo nhóm → Sự kiện vượt ngưỡng và xử lý → (Tình trạng thiết bị) → Phụ lục số liệu gốc → Phụ lục phương pháp.
+    /// </summary>
+    public static readonly string[] Order = [General, Comments, Summary, Charts, Alarms, Devices, Detail, Appendix];
     public static readonly Dictionary<string, string> Titles = new()
     {
-        [General] = "Thông tin chung", [Summary] = "Tổng hợp kết quả quan trắc", [Charts] = "Biểu đồ quan trắc", [Comments] = "Nhận xét và đánh giá",
-        [Alarms] = "Cảnh báo và sự kiện", [Devices] = "Tình trạng thiết bị", [Detail] = "Bảng số liệu chi tiết", [Appendix] = "Phụ lục",
+        [General] = "Thông tin chung", [Summary] = "Bảng giá trị theo cảm biến", [Charts] = "Biểu đồ theo nhóm", [Comments] = "Tóm tắt và kết luận",
+        [Alarms] = "Sự kiện vượt ngưỡng và xử lý", [Devices] = "Tình trạng thiết bị", [Detail] = "Phụ lục số liệu gốc", [Appendix] = "Phụ lục phương pháp",
     };
     public static readonly Dictionary<string, string> TitlesEn = new()
     {
-        [General] = "General information", [Summary] = "Monitoring results summary", [Charts] = "Monitoring charts", [Comments] = "Comments and assessment",
-        [Alarms] = "Alarms and events", [Devices] = "Device status", [Detail] = "Detailed data table", [Appendix] = "Appendix",
+        [General] = "General information", [Summary] = "Values by sensor", [Charts] = "Charts by group", [Comments] = "Summary and conclusions",
+        [Alarms] = "Threshold events and handling", [Devices] = "Device status", [Detail] = "Appendix – original data", [Appendix] = "Appendix – methods",
     };
+}
+
+/// <summary>Một mẫu báo cáo quan trắc của dự án: mã, tên (vi/en), kỳ mặc định, mục mặc định; Signers = khối ký (null = mặc định 2 bên).</summary>
+public sealed record ReportTemplateDef(string Code, string TitleVi, string TitleEn, string DefaultPeriod, string[] DefaultSections, string[]? SignersVi = null, string[]? SignersEn = null);
+
+/// <summary>
+/// GD-v3 3.3: mẫu báo cáo. «Báo cáo tổng hợp quan trắc» giữ nguyên (trang Báo cáo cũ, tệp đã phát hành); thêm 3 mẫu theo hồ sơ v3 –
+/// định kỳ tháng / định kỳ quý / sự kiện – khối ký theo trình tự «Lập › Kiểm tra › Phê duyệt». Cùng bộ sinh nội dung, chỉ khác tên, kỳ mặc định, mục mặc định.
+/// </summary>
+public static class ReportTemplates
+{
+    public const string TongHop = "TONG_HOP_QUAN_TRAC", Thang = "DINH_KY_THANG", Quy = "DINH_KY_QUY", SuKien = "SU_KIEN";
+    private static readonly string[] SignVi = ["NGƯỜI LẬP", "NGƯỜI KIỂM TRA", "NGƯỜI PHÊ DUYỆT"];
+    private static readonly string[] SignEn = ["PREPARED BY", "CHECKED BY", "APPROVED BY"];
+    private static readonly string[] V3Default = [ReportSections.General, ReportSections.Comments, ReportSections.Summary, ReportSections.Charts, ReportSections.Alarms];
+
+    public static readonly ReportTemplateDef[] All =
+    [
+        new(TongHop, "Báo cáo tổng hợp quan trắc", "Monitoring summary report", "MONTH", ReportSections.Default),
+        new(Thang, "Báo cáo quan trắc định kỳ (tháng)", "Periodic monitoring report (monthly)", "MONTH", V3Default, SignVi, SignEn),
+        new(Quy, "Báo cáo quan trắc định kỳ (quý)", "Periodic monitoring report (quarterly)", "QUARTER", V3Default, SignVi, SignEn),
+        new(SuKien, "Báo cáo sự kiện", "Event report", "CUSTOM", V3Default, SignVi, SignEn),
+    ];
+
+    public static ReportTemplateDef? Find(string? code) => All.FirstOrDefault(t => t.Code == code);
+    /// <summary>Mẫu theo hồ sơ v3 (biểu đồ gộp theo nhóm đại lượng, khối ký 3 bước).</summary>
+    public static bool IsV3(string code) => code is Thang or Quy or SuKien;
 }
 
 public static class SectionStatus

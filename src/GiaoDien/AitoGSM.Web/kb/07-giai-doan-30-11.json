@@ -201,7 +201,7 @@
       "route": "tools/settlement",
       "role": "all",
       "title": {
-        "vi": "Báo cáo Dự báo độ lún cố kết (Asaoka · Hyperbol · Terzaghi)",
+        "vi": "Báo cáo Dự báo lún cố kết (Asaoka · Hyperbol · Terzaghi)",
         "en": "Consolidation settlement report"
       },
       "keys": [
@@ -220,7 +220,7 @@
       },
       "steps": [
         {
-          "vi": "Tools › Dự báo độ lún cố kết."
+          "vi": "Tools › Dự báo lún cố kết."
         },
         {
           "vi": "Nhập Ngày | Độ lún, chiều dài đường thấm H."

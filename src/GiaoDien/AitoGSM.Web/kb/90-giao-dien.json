@@ -3676,6 +3676,35 @@
    ]
   },
   {
+   "id": "ui-da-chep-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đã chép",
+    "en": "Copied"
+   },
+   "keys": [
+    "Đã chép",
+    "Copied"
+   ],
+   "answer": {
+    "vi": "«Đã chép» nằm ở Tools.",
+    "en": "\"Copied\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đã chép",
+     "say": {
+      "vi": "Đây là «Đã chép» (Tools).",
+      "en": "This is \"Copied\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chep-duong-link-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -9527,6 +9556,35 @@
      "say": {
       "vi": "Đây là «Không đạt» (Cài đặt › Bảo trì).",
       "en": "This is \"Fail\" (Settings › Maintenance)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-dat-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Không đạt",
+    "en": "Fail"
+   },
+   "keys": [
+    "Không đạt",
+    "Fail"
+   ],
+   "answer": {
+    "vi": "«Không đạt» nằm ở Tools.",
+    "en": "\"Fail\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Không đạt",
+     "say": {
+      "vi": "Đây là «Không đạt» (Tools).",
+      "en": "This is \"Fail\" (Tools)."
      }
     }
    ]
@@ -25607,30 +25665,30 @@
    ]
   },
   {
-   "id": "ui-tim-cong-cu-ten-cong-thuc-tools",
+   "id": "ui-tim-cong-cu-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Tìm công cụ (tên, công thức)",
-    "en": "Search tools (name, formula)…"
+    "vi": "Tìm công cụ",
+    "en": "Search tools"
    },
    "keys": [
-    "Tìm công cụ (tên, công thức)",
-    "Search tools (name, formula)…"
+    "Tìm công cụ",
+    "Search tools"
    ],
    "answer": {
-    "vi": "«Tìm công cụ (tên, công thức)» nằm ở Tools.",
-    "en": "\"Search tools (name, formula)…\" is on Tools."
+    "vi": "«Tìm công cụ» nằm ở Tools.",
+    "en": "\"Search tools\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Tìm công cụ (tên, công thức)",
+     "text": "Tìm công cụ",
      "say": {
-      "vi": "Đây là «Tìm công cụ (tên, công thức)» (Tools).",
-      "en": "This is \"Search tools (name, formula)…\" (Tools)."
+      "vi": "Đây là «Tìm công cụ» (Tools).",
+      "en": "This is \"Search tools\" (Tools)."
      }
     }
    ]
@@ -25868,6 +25926,93 @@
    ]
   },
   {
+   "id": "ui-phu-thuoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Phụ thuộc",
+    "en": "Dependent"
+   },
+   "keys": [
+    "Phụ thuộc",
+    "Dependent"
+   ],
+   "answer": {
+    "vi": "«Phụ thuộc» nằm ở Tools.",
+    "en": "\"Dependent\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Phụ thuộc",
+     "say": {
+      "vi": "Đây là «Phụ thuộc» (Tools).",
+      "en": "This is \"Dependent\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phu-thuoc-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Phụ thuộc",
+    "en": "Dependent"
+   },
+   "keys": [
+    "Phụ thuộc",
+    "Dependent"
+   ],
+   "answer": {
+    "vi": "«Phụ thuộc» nằm ở Tools › Bình sai lưới mặt bằng.",
+    "en": "\"Dependent\" is on Tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Phụ thuộc",
+     "say": {
+      "vi": "Đây là «Phụ thuộc» (Tools › Bình sai lưới mặt bằng).",
+      "en": "This is \"Dependent\" (Tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tu-do-danh-gia-on-dinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tự do – đánh giá ổn định",
+    "en": "Free – stability assessment"
+   },
+   "keys": [
+    "Tự do – đánh giá ổn định",
+    "Free – stability assessment"
+   ],
+   "answer": {
+    "vi": "«Tự do – đánh giá ổn định» nằm ở Tools.",
+    "en": "\"Free – stability assessment\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Tự do – đánh giá ổn định",
+     "say": {
+      "vi": "Đây là «Tự do – đánh giá ổn định» (Tools).",
+      "en": "This is \"Free – stability assessment\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chuyen-vi-dap-hst-tools",
    "kind": "ui",
    "route": "tools",
@@ -26071,30 +26216,88 @@
    ]
   },
   {
-   "id": "ui-du-bao-do-lun-co-ket-tools",
+   "id": "ui-du-bao-lun-co-ket-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Dự báo độ lún cố kết",
-    "en": "Consolidation Settlement"
+    "vi": "Dự báo lún cố kết",
+    "en": "Consolidation Settlement Forecast"
    },
    "keys": [
-    "Dự báo độ lún cố kết",
-    "Consolidation Settlement"
+    "Dự báo lún cố kết",
+    "Consolidation Settlement Forecast"
    ],
    "answer": {
-    "vi": "«Dự báo độ lún cố kết» nằm ở Tools.",
-    "en": "\"Consolidation Settlement\" is on Tools."
+    "vi": "«Dự báo lún cố kết» nằm ở Tools.",
+    "en": "\"Consolidation Settlement Forecast\" is on Tools."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Dự báo độ lún cố kết",
+     "text": "Dự báo lún cố kết",
      "say": {
-      "vi": "Đây là «Dự báo độ lún cố kết» (Tools).",
-      "en": "This is \"Consolidation Settlement\" (Tools)."
+      "vi": "Đây là «Dự báo lún cố kết» (Tools).",
+      "en": "This is \"Consolidation Settlement Forecast\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bon-chua-api-653-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bồn chứa API 653",
+    "en": "API 653 Tank"
+   },
+   "keys": [
+    "Bồn chứa API 653",
+    "API 653 Tank"
+   ],
+   "answer": {
+    "vi": "«Bồn chứa API 653» nằm ở Tools.",
+    "en": "\"API 653 Tank\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bồn chứa API 653",
+     "say": {
+      "vi": "Đây là «Bồn chứa API 653» (Tools).",
+      "en": "This is \"API 653 Tank\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chuyen-doi-toa-do-dwg-kmz-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chuyển đổi tọa độ · DWG–KMZ",
+    "en": "Coordinate Conversion · DWG–KMZ"
+   },
+   "keys": [
+    "Chuyển đổi tọa độ · DWG–KMZ",
+    "Coordinate Conversion · DWG–KMZ"
+   ],
+   "answer": {
+    "vi": "«Chuyển đổi tọa độ · DWG–KMZ» nằm ở Tools.",
+    "en": "\"Coordinate Conversion · DWG–KMZ\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Chuyển đổi tọa độ · DWG–KMZ",
+     "say": {
+      "vi": "Đây là «Chuyển đổi tọa độ · DWG–KMZ» (Tools).",
+      "en": "This is \"Coordinate Conversion · DWG–KMZ\" (Tools)."
      }
     }
    ]
@@ -27313,35 +27516,6 @@
      "say": {
       "vi": "Đây là «Kiểm định χ²» (Tools › Bình sai lưới mặt bằng).",
       "en": "This is \"χ² test\" (Tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-khong-dat-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "KHÔNG ĐẠT",
-    "en": "FAILED"
-   },
-   "keys": [
-    "KHÔNG ĐẠT",
-    "FAILED"
-   ],
-   "answer": {
-    "vi": "«KHÔNG ĐẠT» nằm ở Tools.",
-    "en": "\"FAILED\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "KHÔNG ĐẠT",
-     "say": {
-      "vi": "Đây là «KHÔNG ĐẠT» (Tools).",
-      "en": "This is \"FAILED\" (Tools)."
      }
     }
    ]
@@ -29841,64 +30015,6 @@
    ]
   },
   {
-   "id": "ui-phu-thuoc-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Phụ thuộc",
-    "en": "Dependent"
-   },
-   "keys": [
-    "Phụ thuộc",
-    "Dependent"
-   ],
-   "answer": {
-    "vi": "«Phụ thuộc» nằm ở Tools.",
-    "en": "\"Dependent\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Phụ thuộc",
-     "say": {
-      "vi": "Đây là «Phụ thuộc» (Tools).",
-      "en": "This is \"Dependent\" (Tools)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phu-thuoc-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "Phụ thuộc",
-    "en": "Dependent"
-   },
-   "keys": [
-    "Phụ thuộc",
-    "Dependent"
-   ],
-   "answer": {
-    "vi": "«Phụ thuộc» nằm ở Tools › Bình sai lưới mặt bằng.",
-    "en": "\"Dependent\" is on Tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "Phụ thuộc",
-     "say": {
-      "vi": "Đây là «Phụ thuộc» (Tools › Bình sai lưới mặt bằng).",
-      "en": "This is \"Dependent\" (Tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tu-do-tools",
    "kind": "ui",
    "route": "tools",
@@ -32069,6 +32185,557 @@
      "say": {
       "vi": "Đây là «Tính theo trạm đo» (Tools).",
       "en": "This is \"Weight by stations\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dan-tu-excel-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dán từ Excel",
+    "en": "Paste from Excel"
+   },
+   "keys": [
+    "Dán từ Excel",
+    "Paste from Excel"
+   ],
+   "answer": {
+    "vi": "«Dán từ Excel» nằm ở Tools.",
+    "en": "\"Paste from Excel\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dán từ Excel",
+     "say": {
+      "vi": "Đây là «Dán từ Excel» (Tools).",
+      "en": "This is \"Paste from Excel\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-tep-mau-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Mở tệp mẫu",
+    "en": "Open template"
+   },
+   "keys": [
+    "Mở tệp mẫu",
+    "Open template"
+   ],
+   "answer": {
+    "vi": "«Mở tệp mẫu» nằm ở Tools.",
+    "en": "\"Open template\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Mở tệp mẫu",
+     "say": {
+      "vi": "Đây là «Mở tệp mẫu» (Tools).",
+      "en": "This is \"Open template\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-n-tram-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "n (trạm)",
+    "en": "n (stations)"
+   },
+   "keys": [
+    "n (trạm)",
+    "n (stations)"
+   ],
+   "answer": {
+    "vi": "«n (trạm)» nằm ở Tools.",
+    "en": "\"n (stations)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "n (trạm)",
+     "say": {
+      "vi": "Đây là «n (trạm)» (Tools).",
+      "en": "This is \"n (stations)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-goc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Điểm gốc",
+    "en": "Reference points"
+   },
+   "keys": [
+    "Điểm gốc",
+    "Reference points"
+   ],
+   "answer": {
+    "vi": "«Điểm gốc» nằm ở Tools.",
+    "en": "\"Reference points\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Điểm gốc",
+     "say": {
+      "vi": "Đây là «Điểm gốc» (Tools).",
+      "en": "This is \"Reference points\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-diem-goc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Thêm điểm gốc",
+    "en": "Add reference point"
+   },
+   "keys": [
+    "Thêm điểm gốc",
+    "Add reference point"
+   ],
+   "answer": {
+    "vi": "«Thêm điểm gốc» nằm ở Tools.",
+    "en": "\"Add reference point\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Thêm điểm gốc",
+     "say": {
+      "vi": "Đây là «Thêm điểm gốc» (Tools).",
+      "en": "This is \"Add reference point\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-moc-chuan-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Thêm mốc chuẩn",
+    "en": "Add benchmark"
+   },
+   "keys": [
+    "Thêm mốc chuẩn",
+    "Add benchmark"
+   ],
+   "answer": {
+    "vi": "«Thêm mốc chuẩn» nằm ở Tools.",
+    "en": "\"Add benchmark\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Thêm mốc chuẩn",
+     "say": {
+      "vi": "Đây là «Thêm mốc chuẩn» (Tools).",
+      "en": "This is \"Add benchmark\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bo-diem-nay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Bỏ điểm này",
+    "en": "Remove this point"
+   },
+   "keys": [
+    "Bỏ điểm này",
+    "Remove this point"
+   ],
+   "answer": {
+    "vi": "«Bỏ điểm này» nằm ở Tools.",
+    "en": "\"Remove this point\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Bỏ điểm này",
+     "say": {
+      "vi": "Đây là «Bỏ điểm này» (Tools).",
+      "en": "This is \"Remove this point\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trong-so-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Trọng số",
+    "en": "Weights"
+   },
+   "keys": [
+    "Trọng số",
+    "Weights"
+   ],
+   "answer": {
+    "vi": "«Trọng số» nằm ở Tools.",
+    "en": "\"Weights\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Trọng số",
+     "say": {
+      "vi": "Đây là «Trọng số» (Tools).",
+      "en": "This is \"Weights\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-chieu-dai-p-1-l-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo chiều dài (p = 1/L)",
+    "en": "By length (p = 1/L)"
+   },
+   "keys": [
+    "Theo chiều dài (p = 1/L)",
+    "By length (p = 1/L)"
+   ],
+   "answer": {
+    "vi": "«Theo chiều dài (p = 1/L)» nằm ở Tools.",
+    "en": "\"By length (p = 1/L)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo chiều dài (p = 1/L)",
+     "say": {
+      "vi": "Đây là «Theo chiều dài (p = 1/L)» (Tools).",
+      "en": "This is \"By length (p = 1/L)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-so-tram-p-1-n-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo số trạm (p = 1/n)",
+    "en": "By stations (p = 1/n)"
+   },
+   "keys": [
+    "Theo số trạm (p = 1/n)",
+    "By stations (p = 1/n)"
+   ],
+   "answer": {
+    "vi": "«Theo số trạm (p = 1/n)» nằm ở Tools.",
+    "en": "\"By stations (p = 1/n)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo số trạm (p = 1/n)",
+     "say": {
+      "vi": "Đây là «Theo số trạm (p = 1/n)» (Tools).",
+      "en": "This is \"By stations (p = 1/n)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-han-sai-khep-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hạn sai khép",
+    "en": "Closure tolerance"
+   },
+   "keys": [
+    "Hạn sai khép",
+    "Closure tolerance"
+   ],
+   "answer": {
+    "vi": "«Hạn sai khép» nằm ở Tools.",
+    "en": "\"Closure tolerance\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hạn sai khép",
+     "say": {
+      "vi": "Đây là «Hạn sai khép» (Tools).",
+      "en": "This is \"Closure tolerance\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tuyen-khep-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Tuyến khép",
+    "en": "Loop closure"
+   },
+   "keys": [
+    "Tuyến khép",
+    "Loop closure"
+   ],
+   "answer": {
+    "vi": "«Tuyến khép» nằm ở Tools.",
+    "en": "\"Loop closure\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Tuyến khép",
+     "say": {
+      "vi": "Đây là «Tuyến khép» (Tools).",
+      "en": "This is \"Loop closure\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-h-binh-sai-m-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "H bình sai (m)",
+    "en": "Adjusted H (m)"
+   },
+   "keys": [
+    "H bình sai (m)",
+    "Adjusted H (m)"
+   ],
+   "answer": {
+    "vi": "«H bình sai (m)» nằm ở Tools.",
+    "en": "\"Adjusted H (m)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "H bình sai (m)",
+     "say": {
+      "vi": "Đây là «H bình sai (m)» (Tools).",
+      "en": "This is \"Adjusted H (m)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-h-binh-sai-mm-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "H bình sai (mm)",
+    "en": "Adjusted H (mm)"
+   },
+   "keys": [
+    "H bình sai (mm)",
+    "Adjusted H (mm)"
+   ],
+   "answer": {
+    "vi": "«H bình sai (mm)» nằm ở Tools.",
+    "en": "\"Adjusted H (mm)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "H bình sai (mm)",
+     "say": {
+      "vi": "Đây là «H bình sai (mm)» (Tools).",
+      "en": "This is \"Adjusted H (mm)\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xuat-bao-cao-word-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Xuất báo cáo Word",
+    "en": "Export Word report"
+   },
+   "keys": [
+    "Xuất báo cáo Word",
+    "Export Word report"
+   ],
+   "answer": {
+    "vi": "«Xuất báo cáo Word» nằm ở Tools.",
+    "en": "\"Export Word report\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Xuất báo cáo Word",
+     "say": {
+      "vi": "Đây là «Xuất báo cáo Word» (Tools).",
+      "en": "This is \"Export Word report\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chep-ket-qua-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chép kết quả",
+    "en": "Copy results"
+   },
+   "keys": [
+    "Chép kết quả",
+    "Copy results"
+   ],
+   "answer": {
+    "vi": "«Chép kết quả» nằm ở Tools.",
+    "en": "\"Copy results\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Chép kết quả",
+     "say": {
+      "vi": "Đây là «Chép kết quả» (Tools).",
+      "en": "This is \"Copy results\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-chep-duoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chưa chép được",
+    "en": "Copy failed"
+   },
+   "keys": [
+    "Chưa chép được",
+    "Copy failed"
+   ],
+   "answer": {
+    "vi": "«Chưa chép được» nằm ở Tools.",
+    "en": "\"Copy failed\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Chưa chép được",
+     "say": {
+      "vi": "Đây là «Chưa chép được» (Tools).",
+      "en": "This is \"Copy failed\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhap-tep-excel-csv-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Nhập tệp Excel / CSV",
+    "en": "Import Excel / CSV file…"
+   },
+   "keys": [
+    "Nhập tệp Excel / CSV",
+    "Import Excel / CSV file…"
+   ],
+   "answer": {
+    "vi": "«Nhập tệp Excel / CSV» nằm ở Tools.",
+    "en": "\"Import Excel / CSV file…\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Nhập tệp Excel / CSV",
+     "say": {
+      "vi": "Đây là «Nhập tệp Excel / CSV» (Tools).",
+      "en": "This is \"Import Excel / CSV file…\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-do-luoi-pdf-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Sơ đồ lưới (PDF)",
+    "en": "Network diagram (PDF)"
+   },
+   "keys": [
+    "Sơ đồ lưới (PDF)",
+    "Network diagram (PDF)"
+   ],
+   "answer": {
+    "vi": "«Sơ đồ lưới (PDF)» nằm ở Tools.",
+    "en": "\"Network diagram (PDF)\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Sơ đồ lưới (PDF)",
+     "say": {
+      "vi": "Đây là «Sơ đồ lưới (PDF)» (Tools).",
+      "en": "This is \"Network diagram (PDF)\" (Tools)."
      }
     }
    ]
@@ -44671,8 +45338,8 @@
    },
    "steps": [
     {
-     "vi": "Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.",
-     "en": "Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server."
+     "vi": "Dán số liệu từ Excel → hệ thống giải → xuất báo cáo Word/PDF. Số liệu của bạn không lưu trên máy chủ.",
+     "en": "Paste data from Excel → the platform solves it → export a Word/PDF report. Your data is not stored on the server."
     },
     {
      "vi": "Không có công cụ khớp.",
@@ -44703,16 +45370,16 @@
      "en": "HST analysis: water level, seasonal and time effects, statistical tests, outliers. Forecast: HTT, dynamic HST, ARX, Kalman, ML, cantilever under a water level scenario."
     },
     {
-     "vi": "Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.",
-     "en": "Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report."
+     "vi": "Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến; sơ đồ lưới, kiểm tra lưới hở trước bình sai, báo cáo Word/PDF.",
+     "en": "Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks; network diagram, open-network check before adjustment, Word/PDF report."
     },
     {
      "vi": "Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép.",
      "en": "Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closures."
     },
     {
-     "vi": "Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép (báo cáo như HHMaps).",
-     "en": "Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures (HHMaps-style report)."
+     "vi": "Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép.",
+     "en": "Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures."
     },
     {
      "vi": "Lưới tự do định vị theo các mốc chuẩn, tự loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép góc cố định và tam giác.",
@@ -44929,6 +45596,46 @@
     {
      "vi": "Số liệu tự lưu nháp trong trình duyệt này (không gửi lên máy chủ).",
      "en": "Data is saved as a draft in this browser only (never sent to the server)."
+    },
+    {
+     "vi": "Mốc chuẩn – độ cao chu kỳ trước",
+     "en": "Benchmarks – previous-epoch heights"
+    },
+    {
+     "vi": "Cần tên điểm và độ cao là số.",
+     "en": "Enter a point name and a numeric height."
+    },
+    {
+     "vi": "Bấm «Bình sai» để có độ cao sau bình sai.",
+     "en": "Click «Adjust» to get the adjusted heights."
+    },
+    {
+     "vi": "Sơ đồ lưới hiện khi bảng có chênh cao đo.",
+     "en": "The network diagram appears once height differences are entered."
+    },
+    {
+     "vi": "Bấm một điểm để tô sáng các trị đo liên quan.",
+     "en": "Click a point to highlight its observations."
+    },
+    {
+     "vi": "Tùy chọn nâng cao – cấp lưới, đơn vị, tuyến kiểm tra khép, sơ đồ lưới PDF",
+     "en": "Advanced options – network grade, units, closure check routes, PDF network diagram"
+    },
+    {
+     "vi": "Chi tiết bình sai – trị đo, kiểm định, tuyến khép",
+     "en": "Adjustment details – observations, tests, closure routes"
+    },
+    {
+     "vi": "Bộ nhớ tạm không có bảng số liệu.",
+     "en": "The clipboard holds no data table."
+    },
+    {
+     "vi": "Trình duyệt chưa cho đọc bộ nhớ tạm – bấm vào một ô của bảng rồi nhấn Ctrl+V.",
+     "en": "The browser does not allow reading the clipboard – click a table cell and press Ctrl+V."
+    },
+    {
+     "vi": "Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.",
+     "en": "Cannot read the file – use .xlsx, .csv or .txt."
     }
    ]
   },
@@ -45201,6 +45908,46 @@
    ]
   },
   {
+   "id": "ghi-chu-sheetgrid",
+   "kind": "note",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Tools › bảng nhập số liệu",
+    "en": "Explanations on Tools › data grid"
+   },
+   "keys": [
+    "giai thich tools bang nhap so lieu",
+    "chu thich tools bang nhap so lieu"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Tools › bảng nhập số liệu:",
+    "en": "Explanations and messages shown on Tools › data grid:"
+   },
+   "steps": [
+    {
+     "vi": "Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.",
+     "en": "Cannot read the file – use .xlsx, .csv or .txt."
+    },
+    {
+     "vi": "Thả tệp Excel (.xlsx), .csv, .txt vào đây",
+     "en": "Drop an Excel (.xlsx), .csv or .txt file here"
+    },
+    {
+     "vi": "Đã thay toàn bộ bảng bằng số liệu vừa dán (Ctrl+Z để hoàn tác).",
+     "en": "The whole table was replaced by the pasted data (Ctrl+Z to undo)."
+    },
+    {
+     "vi": "Trình duyệt chưa cho đọc clipboard – bấm vào một ô rồi nhấn Ctrl+V.",
+     "en": "The browser does not allow reading the clipboard – click a cell and press Ctrl+V."
+    },
+    {
+     "vi": "Mẹo: Ctrl+V dán khối từ Excel/Word/PDF · kéo chuột hoặc Shift+mũi tên để chọn nhiều ô · Delete xóa · Ctrl+Z hoàn tác.",
+     "en": "Tip: Ctrl+V pastes a block from Excel/Word/PDF · drag or Shift+arrows to select cells · Delete clears · Ctrl+Z undoes."
+    }
+   ]
+  },
+  {
    "id": "ghi-chu-fctool",
    "kind": "note",
    "route": "tools",
@@ -45385,46 +46132,6 @@
     {
      "vi": "Đã lược bớt để xem nhanh – tệp kết quả đầy đủ.",
      "en": "Simplified for quick view – result files are complete."
-    }
-   ]
-  },
-  {
-   "id": "ghi-chu-sheetgrid",
-   "kind": "note",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Giải thích trên màn hình Tools › bảng nhập số liệu",
-    "en": "Explanations on Tools › data grid"
-   },
-   "keys": [
-    "giai thich tools bang nhap so lieu",
-    "chu thich tools bang nhap so lieu"
-   ],
-   "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Tools › bảng nhập số liệu:",
-    "en": "Explanations and messages shown on Tools › data grid:"
-   },
-   "steps": [
-    {
-     "vi": "Thả tệp Excel (.xlsx), .csv, .txt vào đây",
-     "en": "Drop an Excel (.xlsx), .csv or .txt file here"
-    },
-    {
-     "vi": "Đã thay toàn bộ bảng bằng số liệu vừa dán (Ctrl+Z để hoàn tác).",
-     "en": "The whole table was replaced by the pasted data (Ctrl+Z to undo)."
-    },
-    {
-     "vi": "Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.",
-     "en": "Cannot read the file – use .xlsx, .csv or .txt."
-    },
-    {
-     "vi": "Trình duyệt chưa cho đọc clipboard – bấm vào một ô rồi nhấn Ctrl+V.",
-     "en": "The browser does not allow reading the clipboard – click a cell and press Ctrl+V."
-    },
-    {
-     "vi": "Mẹo: Ctrl+V dán khối từ Excel/Word/PDF · kéo chuột hoặc Shift+mũi tên để chọn nhiều ô · Delete xóa · Ctrl+Z hoàn tác.",
-     "en": "Tip: Ctrl+V pastes a block from Excel/Word/PDF · drag or Shift+arrows to select cells · Delete clears · Ctrl+Z undoes."
     }
    ]
   },

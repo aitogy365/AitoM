@@ -780,8 +780,8 @@
       "kind": "tool",
       "role": "all",
       "title": {
-        "vi": "Dự báo độ lún cố kết",
-        "en": "Consolidation Settlement"
+        "vi": "Dự báo lún cố kết",
+        "en": "Consolidation Settlement Forecast"
       },
       "keys": [
         "lun nen dap",
@@ -849,8 +849,8 @@
       "kind": "tool",
       "role": "all",
       "title": {
-        "vi": "API 653",
-        "en": "API 653"
+        "vi": "Bồn chứa API 653",
+        "en": "API 653 Tank"
       },
       "keys": [
         "api 653",
@@ -903,18 +903,18 @@
         "Levelling network adjustment"
       ],
       "answer": {
-        "vi": "Phụ thuộc: bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài (km); độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps. Tự do: định vị theo các mốc chuẩn ổn định, đánh giá ổn định mốc (ổn định/lún/trồi) theo TCVN 9360:2024. Đơn vị số liệu m hoặc mm; cấp lưới quy định hệ số sai số khép.",
-        "en": "Fixed or free levelling network, HHMaps-style input and report; benchmark stability per TCVN 9360:2024."
+        "vi": "Một trang, hai thẻ: Phụ thuộc (bình sai chặt chẽ theo điểm gốc) và Tự do – đánh giá ổn định (định vị theo các mốc chuẩn ổn định, kết luận ổn định / lún / trồi theo TCVN 9360:2024). Bên trái: bảng Chênh cao đo (# · Từ · Đến · Δh (m) · L (km) · v (mm)), nút Dán từ Excel và Mở tệp mẫu (.xlsx), chip điểm gốc + Thêm điểm gốc, Trọng số (theo chiều dài p = 1/L hoặc số trạm p = 1/n), Hạn sai khép (mặc định 20·√L mm, sửa được), nút Bình sai. Bên phải: Mo, Bậc tự do, Tuyến khép Đạt / Không đạt, sơ đồ lưới (bấm điểm để tô sáng trị đo liên quan), bảng Điểm · H bình sai · mH; Xuất báo cáo Word, PDF, Chép kết quả. Cấp lưới, đơn vị, tuyến kiểm tra khép và sơ đồ lưới PDF ở Tùy chọn nâng cao.",
+        "en": "One page, two tabs: Dependent and Free – stability assessment (TCVN 9360:2024). Left: Height differences table (# · From · To · Δh · L · v), Paste from Excel, Open template (.xlsx), reference point chips, weights (1/L or 1/n), closure tolerance (default 20·√L mm), Adjust. Right: Mo, degrees of freedom, loop closure, network diagram (click a point to highlight its observations), adjusted heights with mH; Word report, PDF, Copy results."
       },
       "steps": [
         {
-          "vi": "Bảng Trị đo: Điểm đầu · Điểm cuối · Chênh cao · Số trạm (hoặc km)."
+          "vi": "Bảng Chênh cao đo: Từ · Đến · Δh (m) · L (km) hoặc số trạm – bấm Dán từ Excel hoặc Mở tệp mẫu."
         },
         {
-          "vi": "Bảng Điểm gốc: tên, độ cao (lưới phụ thuộc)."
+          "vi": "Điểm gốc: bấm Thêm điểm gốc, nhập tên và độ cao (thẻ Tự do: mốc chuẩn với độ cao chu kỳ trước)."
         },
         {
-          "vi": "Tính toán → bảng độ cao, SSTP, sai số khép tuyến; xuất báo cáo."
+          "vi": "Bấm Bình sai → Mo, bậc tự do, tuyến khép, H bình sai và mH; cột v điền vào bảng; Xuất báo cáo Word / PDF hoặc Chép kết quả."
         }
       ],
       "route": "tools/level-fixed"

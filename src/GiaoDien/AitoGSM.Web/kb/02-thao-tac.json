@@ -20,7 +20,7 @@
         "export"
       ],
       "answer": {
-        "vi": "Ở màn Dữ liệu chỉ có MỘT nút «↓ Xuất dữ liệu» (trên thanh thời gian): xuất CSV đúng cảm biến, khoảng thời gian và cách xem đang chọn, cột như Bảng số liệu (thời gian, giá trị, số đo Hz, nhiệt độ, ghi chú; xem theo giờ/ngày/tuần thì trung bình, nhỏ nhất, lớn nhất, số mẫu). Muốn biểu mẫu đầy đủ thì Lập báo cáo. Bảng tọa độ dùng Tools › DWG - KMZ.",
+        "vi": "Ở màn Dữ liệu chỉ có MỘT nút «↓ Xuất dữ liệu» (trên thanh thời gian): xuất CSV đúng cảm biến, khoảng thời gian và cách xem đang chọn, cột như Bảng số liệu (thời gian, giá trị, số đo Hz, nhiệt độ, ghi chú; xem theo giờ/ngày/tuần thì trung bình, nhỏ nhất, lớn nhất, số mẫu). Muốn biểu mẫu đầy đủ thì Lập báo cáo. Bảng tọa độ dùng Tools › Chuyển đổi tọa độ · DWG–KMZ.",
         "en": "The Data screen has ONE «↓ Export data» button: CSV of the selected sensors, range and resolution, columns as in the data table. Use Build report for a full document."
       },
       "steps": [

@@ -72,7 +72,7 @@ p, li, h1, h2, h3 { overflow-wrap: anywhere; }
 .dong-may li { border: 1px solid var(--vien); border-radius: var(--r); padding: 10px 18px; font-weight: 600; color: var(--dam); background: var(--nen); }
 .khoi-tools { text-align: center; }
 .khoi-tools .nhom-nut { justify-content: center; }
-.khoi-aitogy { max-width: 820px; }
+.khoi-aitogy > * { max-width: 820px; }
 
 @media (max-width: 860px) {
   .hero-luoi, .loi-ich { grid-template-columns: minmax(0, 1fr); gap: 24px; }

@@ -4,6 +4,7 @@ import { LangContext } from '../i18n'
 import { openDataPage, useSharedProject } from '../nav'
 import { useLive } from '../live'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
+import { coSo } from '../coso'
 
 /**
  * 3D bản sao số – bước 3D-1 (Kiến trúc tổng thể R01, chủ dự án 15/12/2026; CesiumJS tự chủ, KHÔNG Cesium ion).
@@ -48,7 +49,7 @@ export function Scene3D({ go }: { go: (route: string) => void }) {
   // khởi tạo Cesium (một lần) – không ion, không Bing, không geocoder
   useEffect(() => {
     let dead = false
-    ;(window as unknown as { CESIUM_BASE_URL: string }).CESIUM_BASE_URL = '/cesium/'
+    ;(window as unknown as { CESIUM_BASE_URL: string }).CESIUM_BASE_URL = coSo('cesium/')
     import('cesium').then(C => {
       if (dead || !box.current) return
       C.Ion.defaultAccessToken = ''

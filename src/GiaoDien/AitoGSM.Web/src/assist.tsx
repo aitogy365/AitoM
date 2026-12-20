@@ -15,6 +15,7 @@ import { advise, norm, search } from './assist-engine'
  * · Nhận mã cảm biến (vd. PZ101) → tìm trong dự án đang chọn → mở số liệu / vị trí trên bản đồ.
  */
 import type { Kb, KbItem, L, TourStep } from './assist-engine'
+import { coSo } from './coso'
 const lang = () => (txLang() === 'en' ? 'en' : 'vi') as 'vi' | 'en'
 const t2 = (l: L | undefined) => (l ? l[lang()] || l.vi : '')
 const T = (vi: string, en: string) => (lang() === 'en' ? en : vi)
@@ -46,7 +47,7 @@ export function useAssist(tips: Tip[], where: string[] = []) {
 const CODE_RX = /\b([A-Za-z]{1,5}[-_.]?\d{1,4}[A-Za-z]?)\b/
 
 let kbCache: Promise<Kb> | null = null
-const loadKb = () => (kbCache ??= fetch('/assist-kb.json', { cache: 'no-cache' }).then(r => r.json() as Promise<Kb>).catch(() => ({ version: '', items: [] })))
+const loadKb = () => (kbCache ??= fetch(coSo('assist-kb.json'), { cache: 'no-cache' }).then(r => r.json() as Promise<Kb>).catch(() => ({ version: '', items: [] })))
 
 // ======================================================================= chỉ tay trên giao diện
 /** Tìm phần tử cần chỉ: theo selector hoặc theo nhãn hiển thị (menu, thẻ, nút, tiêu đề khối). */

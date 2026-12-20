@@ -16,6 +16,7 @@ import { chuaXem, dauTrang, gioMuiGio, locDuAn as locDuAnTen } from './khung'
 import { PageHeadProvider, TrangThai, useActionsSlot } from './khungui'
 import { ErrorBox, Ico, Modal } from './ui'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
+import { coSo } from './coso'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
 const MapPage = lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })))
 // 04/12/2026 tối ưu tải trang: mỗi trang lớn là một gói riêng, chỉ tải khi mở (gói đầu nhẹ hơn)
@@ -125,7 +126,7 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         }
         finally { setBusy(false) }
       }}>
-        <div className="brand-row"><img src="/logo-aitogsm.svg" alt="" width={40} height={40} /><h1 className="wordmark">Aito<span className="wm-gsm">GSM</span></h1><LangSwitch lang={lang} setLang={setLang} /></div>
+        <div className="brand-row"><img src={coSo('logo-aitogsm.svg')} alt="" width={40} height={40} /><h1 className="wordmark">Aito<span className="wm-gsm">GSM</span></h1><LangSwitch lang={lang} setLang={setLang} /></div>
         <label>{t('email')}<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>{t('password')}<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {needCode && <label>{t('mfaCode')}<input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={11} value={code} onChange={e => setCode(e.target.value)} />
@@ -413,7 +414,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
     <PageHeadProvider actionsEl={actionsEl} setTitle={setTitleOverride}>
     <div className={'shell' + (navOpen ? ' nav-open' : '') + (mini ? ' nav-mini' : '')}>
       <aside className="sidebar">
-        <div className="brand"><img src="/logo-aitogsm-toi.svg" alt="" width={30} height={30} /><span className="lbl wordmark">Aito<span className="wm-gsm">GSM</span></span></div>
+        <div className="brand"><img src={coSo('logo-aitogsm-toi.svg')} alt="" width={30} height={30} /><span className="lbl wordmark">Aito<span className="wm-gsm">GSM</span></span></div>
         <ProjectSwitcher projects={projects} allowAll={current.id === 'tong-quan'} />
         <nav aria-label={tx('Menu chính')}>
           {groups.map(g => <div key={g.id} className="nav-group" role="group" aria-label={tx(g.label)}>

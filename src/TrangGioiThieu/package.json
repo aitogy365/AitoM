@@ -1,0 +1,11 @@
+{
+  "name": "aitogsm-trang-gioi-thieu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Trang giới thiệu tĩnh monitoring.aitogy.vn (AITOGY-GSM-WEB-R01) – HTML thuần, không thư viện ngoài",
+  "scripts": {
+    "build": "node xay-dung.mjs",
+    "test": "node --test kiem-thu/"
+  }
+}

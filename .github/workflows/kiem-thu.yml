@@ -101,6 +101,12 @@ jobs:
         run: node scripts/kiem-ngan-sach.mjs
       - name: Quét lỗ hổng thư viện npm (mức high trở lên)
         run: npm audit --omit=dev --audit-level=high
+      # WEB-01 (AITOGY-GSM-WEB-R01): trang giới thiệu tĩnh ở gốc «/» – HTML thuần, không thư viện ngoài (node:test có sẵn trong Node).
+      - name: Trang giới thiệu tĩnh – kiểm thử + build
+        working-directory: src/TrangGioiThieu
+        run: |
+          node --test kiem-thu/
+          node xay-dung.mjs
 
   # VH1 (19/12/2026): kịch bản vận hành trên VPS (mosquitto tự bật lại sau khởi động / sau khi sập).
   kich-ban:

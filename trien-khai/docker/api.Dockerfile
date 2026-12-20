@@ -10,6 +10,11 @@ COPY src/GiaoDien/AitoGSM.Web/package.json src/GiaoDien/AitoGSM.Web/package-lock
 RUN npm ci --no-audit --no-fund
 COPY src/GiaoDien/AitoGSM.Web/ ./
 RUN npm run build
+# WEB-01 (AITOGY-GSM-WEB-R01): trang giới thiệu tĩnh – HTML thuần, không thư viện ngoài (logo lấy từ public/ của giao diện).
+WORKDIR /trang
+COPY src/TrangGioiThieu/ /trang/TrangGioiThieu/
+COPY src/GiaoDien/AitoGSM.Web/public/ /trang/GiaoDien/AitoGSM.Web/public/
+RUN cd TrangGioiThieu && node --test kiem-thu/ && node xay-dung.mjs /trang/dist
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
 WORKDIR /src
@@ -25,7 +30,9 @@ RUN dotnet publish src/Edge/AitoGSM.Collector/AitoGSM.Collector.csproj -c Releas
 FROM mcr.microsoft.com/dotnet/aspnet@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586
 WORKDIR /app
 COPY --from=build /app ./
-COPY --from=web /web/dist ./wwwroot
+# WEB-01: gốc «/» = trang giới thiệu tĩnh; SPA quan trắc ở /app/ (vite base /app/).
+COPY --from=web /trang/dist ./wwwroot
+COPY --from=web /web/dist ./wwwroot/app
 COPY --from=build /collector/aito-collector.exe ./wwwroot/tai-ve/aito-collector.exe
 # A1 (R04): mã commit gắn vào image → /health và Cài đặt › Hệ thống hiện bản đang chạy.
 # Build: docker build --build-arg AITO_COMMIT=$(git rev-parse --short HEAD) …

@@ -32,3 +32,9 @@ export const HO_SO_NANG_LUC = null
  * CHỜ CHỦ DỰ ÁN duyệt câu chữ → null = chưa hiện.
  */
 export const CAM_KET_PHAN_HOI = null
+
+/**
+ * Câu báo kết quả sau khi gửi biểu mẫu Liên hệ (WEB-05). Mục 5.4 KHÔNG có câu này → tạm dùng câu ngắn trung tính,
+ * CHỜ CHỦ DỰ ÁN duyệt câu chữ.
+ */
+export const THONG_BAO_GUI = { ok: 'Đã gửi.', loi: 'Chưa gửi được.' }

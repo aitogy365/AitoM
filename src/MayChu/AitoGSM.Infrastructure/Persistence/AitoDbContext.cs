@@ -102,6 +102,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<SafetyEvent> SafetyEvents => Set<SafetyEvent>();
     public DbSet<SafetyEventAction> SafetyEventActions => Set<SafetyEventAction>();
     public DbSet<NotifyChannel> NotifyChannels => Set<NotifyChannel>();
+    public DbSet<Lead> Leads => Set<Lead>(); // WEB-05: khách liên hệ (crm.lead)
     public DbSet<NotifyDelivery> NotifyDeliveries => Set<NotifyDelivery>();
     public DbSet<DsReport> DsReports => Set<DsReport>();
     public DbSet<FieldLog> FieldLogs => Set<FieldLog>();
@@ -158,6 +159,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         ConfigureDamSafe(b);
         ConfigureCamera(b);
         ConfigureTrash(b);
+        ConfigureCrm(b);
         b.Entity<ReconciliationRun>(e => { e.ToTable("reconciliation_run", "ingest"); e.HasKey(x => x.RunId); });
         b.Entity<Measurement>(e =>
         {
@@ -1134,6 +1136,38 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.Payload).HasColumnType("jsonb");
             e.HasIndex(x => new { x.Status, x.CreatedAt });
             e.HasIndex(x => x.ProjectId);
+        });
+    }
+
+    /// <summary>WEB-05 (AITOGY-GSM-WEB-R01): khách liên hệ từ trang công khai – schema crm (GRANT cho aito_app trong migration WEB_001).</summary>
+    private static void ConfigureCrm(ModelBuilder b)
+    {
+        b.Entity<Lead>(e =>
+        {
+            e.ToTable("lead", "crm", t =>
+            {
+                t.HasCheckConstraint("ck_crm_lead_need", "need IN ('trinh-dien','bao-gia','thiet-bi','khac')");
+                t.HasCheckConstraint("ck_crm_lead_file_type", "file_type IS NULL OR file_type IN ('xlsx','pdf','png','jpg')");
+                t.HasCheckConstraint("ck_crm_lead_consent", "consent");
+            });
+            e.HasKey(x => x.LeadId);
+            e.Property(x => x.FullName).HasMaxLength(120);
+            e.Property(x => x.Phone).HasMaxLength(20);
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Organization).HasMaxLength(200);
+            e.Property(x => x.Need).HasMaxLength(20);
+            e.Property(x => x.Project).HasMaxLength(20);
+            e.Property(x => x.PreferredTime).HasMaxLength(100);
+            e.Property(x => x.Message).HasMaxLength(2000);
+            e.Property(x => x.FileOriginalName).HasMaxLength(255);
+            e.Property(x => x.FileStoredName).HasMaxLength(80);
+            e.Property(x => x.FileType).HasMaxLength(8);
+            foreach (var u in new[] { nameof(Lead.UtmSource), nameof(Lead.UtmMedium), nameof(Lead.UtmCampaign), nameof(Lead.UtmContent) }) e.Property(u).HasMaxLength(200);
+            e.Property(x => x.SourcePage).HasMaxLength(300);
+            e.Property(x => x.EmailStatus).HasMaxLength(20);
+            e.Property(x => x.TelegramStatus).HasMaxLength(20);
+            e.Property(x => x.NotifyError).HasMaxLength(1000);
+            e.HasIndex(x => x.ReceivedAt);
         });
     }
 

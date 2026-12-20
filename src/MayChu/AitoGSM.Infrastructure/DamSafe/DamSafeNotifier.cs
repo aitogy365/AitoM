@@ -1,11 +1,7 @@
-using System.Net.Http.Json;
 using AitoGSM.Infrastructure.Persistence;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using MimeKit;
 
 namespace AitoGSM.Infrastructure.DamSafe;
 
@@ -65,28 +61,13 @@ public sealed class DamSafeNotifier(AitoDbContext db, IConfiguration cfg, IHttpC
         return status == "SENT";
     }
 
-    private async Task MailAsync(string to, string subject, string body, CancellationToken ct)
-    {
-        var host = cfg["Smtp:Host"];
-        if (string.IsNullOrWhiteSpace(host)) throw new InvalidOperationException("Máy chủ chưa cấu hình gửi thư (Smtp:Host)");
-        var msg = new MimeMessage();
-        msg.From.Add(MailboxAddress.Parse(cfg["Smtp:From"] ?? cfg["Smtp:User"] ?? "no-reply@aitogy.vn"));
-        msg.To.AddRange(InternetAddressList.Parse(to.Replace(';', ',')));
-        msg.Subject = subject; msg.Body = new TextPart("plain") { Text = body };
-        using var smtp = new SmtpClient { Timeout = 20000 };
-        await smtp.ConnectAsync(host, cfg.GetValue("Smtp:Port", 587), SecureSocketOptions.Auto, ct);
-        if (cfg["Smtp:User"] is { Length: > 0 } user) await smtp.AuthenticateAsync(user, cfg["Smtp:Password"] ?? "", ct);
-        await smtp.SendAsync(new MailKit.SendRequest(msg), ct);
-        await smtp.DisconnectAsync(true, ct);
-    }
+    private Task MailAsync(string to, string subject, string body, CancellationToken ct) => ThongBao.GuiThongBao.ThuAsync(cfg, to, subject, body, ct);
 
     private async Task TelegramAsync(string chatId, string text, CancellationToken ct)
     {
         var token = cfg["DamSafe:TelegramBotToken"];
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("Máy chủ chưa cấu hình Telegram (DamSafe:TelegramBotToken)");
         using var client = http.CreateClient("damsafe-telegram");
-        client.Timeout = TimeSpan.FromSeconds(20);
-        var res = await client.PostAsJsonAsync($"https://api.telegram.org/bot{token}/sendMessage", new { chat_id = chatId, text, disable_web_page_preview = true }, ct);
-        if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"Telegram trả {(int)res.StatusCode}: {await res.Content.ReadAsStringAsync(ct)}");
+        await ThongBao.GuiThongBao.TelegramAsync(client, token, chatId, text, ct);
     }
 }

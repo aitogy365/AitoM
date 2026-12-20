@@ -3,6 +3,7 @@ import { MENU } from './khung.mjs'
 import { trangChu } from './trang-chu.mjs'
 import { trangThietBi } from './thiet-bi.mjs'
 import { trangDichVu } from './dich-vu.mjs'
+import { trangLienHe } from './lien-he.mjs'
 // Nội dung chữ lấy NGUYÊN VĂN mục 5 của yêu cầu – đặt trong noi-dung.mjs, không viết chữ trực tiếp ở đây.
 
 /** @type {{ duong: string, tieuDe: string, moTa?: string, than: () => string, chuyenHuong?: boolean, script?: string[] }[]} */
@@ -13,6 +14,8 @@ export const TRANG = [
   { duong: '/thiet-bi', tieuDe: 'Thiết bị tương thích AitoGSM', than: trangThietBi, menu: 'Thiết bị tương thích' },
   // WEB-04: mục 5.3
   { duong: '/dich-vu', tieuDe: 'Dịch vụ và chi phí — AitoGSM', than: trangDichVu, menu: 'Dịch vụ và chi phí' },
+  // WEB-05: mục 5.4 – 2 biểu mẫu gửi API công khai /api/v1/cong-khai/lien-he
+  { duong: '/lien-he', tieuDe: 'Liên hệ AITOGY — Đặt lịch trình diễn AitoGSM', than: trangLienHe, menu: 'Liên hệ', script: ['/js/lien-he.js'] },
 ]
 
 // Thanh menu theo thứ tự danh mục

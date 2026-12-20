@@ -70,4 +70,38 @@ public static partial class DrawingSet
         }
         return null;
     }
+
+    // ---- GD-v3 7.1 (hồ sơ Đồ họa 16/12/2026): cảm biến trên bản vẽ + số cảnh báo theo bản vẽ (cây «Chỉ bản vẽ có cảnh báo», huy hiệu Đỏ n / Vàng n)
+    /// <summary>Vị trí theo hồ sơ tọa độ đã duyệt của một điểm: hệ tọa độ gốc + có kinh/vĩ độ WGS-84 (để đổi sang hệ của bản vẽ).</summary>
+    public readonly record struct SurveyPos(Guid PointId, string? SourceCrs, bool HasWgs84);
+
+    /// <summary>
+    /// Cảm biến hiện trên bản vẽ (trùng quy tắc GET …/sensors): vị trí đặt tay ∪ (mặt bằng có hệ tọa độ: điểm có hồ sơ tọa độ cùng hệ, hoặc có WGS-84 để đổi hệ).
+    /// Mặt cắt / mặt bằng chưa khai báo hệ: chỉ vị trí đặt tay.
+    /// </summary>
+    public static HashSet<Guid> PointsOnSheet(string kind, string? crsId, IEnumerable<Guid> placed, IEnumerable<SurveyPos> survey)
+    {
+        var set = new HashSet<Guid>(placed);
+        if (kind != "PLAN" || string.IsNullOrWhiteSpace(crsId)) return set;
+        foreach (var s in survey)
+            if (string.Equals(s.SourceCrs, crsId, StringComparison.OrdinalIgnoreCase) || s.HasWgs84) set.Add(s.PointId);
+        return set;
+    }
+
+    public readonly record struct AlarmTally(int Red, int Orange, int Yellow);
+
+    /// <summary>Đếm cảm biến đang vượt ngưỡng theo cấp cao nhất của mỗi cảm biến (3 Đỏ · 2 Cam · 1 Vàng) – mỗi cảm biến đếm một lần.</summary>
+    public static AlarmTally Tally(IEnumerable<Guid> points, IReadOnlyDictionary<Guid, int> rankByPoint)
+    {
+        int r = 0, o = 0, y = 0;
+        foreach (var p in points.Distinct())
+        {
+            if (!rankByPoint.TryGetValue(p, out var k)) continue;
+            if (k >= 3) r++; else if (k == 2) o++; else if (k == 1) y++;
+        }
+        return new AlarmTally(r, o, y);
+    }
+
+    /// <summary>Nhóm suy ra loại bản vẽ: TMB → PLAN (mặt bằng); MCD / MCN → SECTION (mặt cắt).</summary>
+    public static string KindOfGroup(string group) => group == Plan ? "PLAN" : "SECTION";
 }

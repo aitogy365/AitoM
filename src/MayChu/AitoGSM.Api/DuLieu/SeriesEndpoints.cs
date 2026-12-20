@@ -67,8 +67,10 @@ public static class SeriesEndpoints
                 Dictionary<string, RawInputValue> raw = [];
                 if (r == DataSeriesQueries.Raw)
                 {
-                    var sids = pages.Where(p => p.Col.Engineering).SelectMany(p => p.Rows).SelectMany(x => x.InputIds ?? []).Distinct().ToList();
-                    if (sids.Count > 0) raw = await eng.RawBySamplesAsync(projectId, sids, from, to, ct);
+                    var engRows = pages.Where(p => p.Col.Engineering).SelectMany(p => p.Rows).ToList();
+                    var sids = engRows.SelectMany(x => x.InputIds ?? []).Distinct().ToList();
+                    // GL-HN: chỉ quét khoảng thời gian của TRANG đang xem (vd. 100 mốc), không cả khoảng đã chọn (30 ngày → 2 triệu dòng mỗi lần cuộn)
+                    if (sids.Count > 0) raw = await eng.RawBySamplesAsync(projectId, sids, Utc(engRows.Min(x => x.T)), Utc(engRows.Max(x => x.T)), ct);
                 }
                 var outRows = times.Select(t => new SeriesRowDto(Utc(t), pages.Select(p =>
                 {

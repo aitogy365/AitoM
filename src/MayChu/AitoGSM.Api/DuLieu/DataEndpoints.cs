@@ -32,16 +32,30 @@ public static class DataEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
 
-        g.MapGet("/projects/{projectId:guid}/data/measurements", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
+        g.MapGet("/projects/{projectId:guid}/data/measurements", async (HttpContext http, Guid projectId, AitoDbContext db, EngineeringQueries eq, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
             // lọc theo phép đo của dự án → dùng chỉ mục ix_sample_ledger_measurement (đọc riêng chỉ mục), không quét bảng 782 MB (website chậm 04/12/2026)
             var pmids = await db.Measurements.AsNoTracking().Where(m => m.ProjectId == projectId).Select(m => m.MeasurementId).ToListAsync(ct);
-            var counts = await db.IngestSamples.AsNoTracking().Where(s => pmids.Contains(s.MeasurementId))
-                .GroupBy(s => new { s.MeasurementId, s.Status })
-                .Select(x => new { x.Key.MeasurementId, x.Key.Status, N = x.LongCount(), Last = x.Max(s => s.MeasuredAt) })
-                .ToListAsync(ct);
+            // GL-HN (20/12/2026): số mẫu ĐÃ NHẬN đếm trên ClickHouse theo khóa sắp xếp (vài chục ms) – quét sổ mẫu PostgreSQL mất 0,6 s / 2,7 triệu dòng và tăng theo
+            // thời gian; mẫu CÁCH LY đếm trên PostgreSQL theo chỉ mục (measurement_id, status) – ít. Không có ClickHouse → cách cũ.
+            List<(Guid MeasurementId, string Status, long N, DateTimeOffset Last)> counts;
+            try
+            {
+                var raw = await eq.RawCountsAsync(projectId, ct);
+                var qua = await db.IngestSamples.AsNoTracking().Where(s => pmids.Contains(s.MeasurementId) && s.Status == "QUARANTINED")
+                    .GroupBy(s => s.MeasurementId).Select(x => new { MeasurementId = x.Key, N = x.LongCount(), Last = x.Max(s => s.MeasuredAt) }).ToListAsync(ct);
+                counts = [.. raw.Select(r => (r.MeasurementId, "ACCEPTED", r.Count, new DateTimeOffset(DateTime.SpecifyKind(r.Last, DateTimeKind.Utc)))),
+                          .. qua.Select(x => (x.MeasurementId, "QUARANTINED", x.N, x.Last))];
+            }
+            catch (Exception ex) when (ex is ClickHouseException or InvalidOperationException or HttpRequestException)
+            {
+                counts = [.. (await db.IngestSamples.AsNoTracking().Where(s => pmids.Contains(s.MeasurementId))
+                    .GroupBy(s => new { s.MeasurementId, s.Status })
+                    .Select(x => new { x.Key.MeasurementId, x.Key.Status, N = x.LongCount(), Last = x.Max(s => s.MeasuredAt) })
+                    .ToListAsync(ct)).Select(x => (x.MeasurementId, x.Status, x.N, x.Last))];
+            }
             var stats = counts.GroupBy(c => c.MeasurementId).ToDictionary(g => g.Key, g => new
             {
                 Acc = g.Where(c => c.Status == "ACCEPTED").Sum(c => c.N),

@@ -26,6 +26,12 @@ public sealed record EngineeringRow(
     [property: JsonPropertyName("versions")] int Versions,
     [property: JsonPropertyName("input_ids")] string[]? InputIds = null);
 
+/// <summary>GL-HN: số mẫu thô đã lưu và thời điểm đo mới nhất của một phép đo.</summary>
+public sealed record RawCountRow(
+    [property: JsonPropertyName("mid")] Guid MeasurementId,
+    [property: JsonPropertyName("n")] long Count,
+    [property: JsonPropertyName("last")] DateTime Last);
+
 /// <summary>Số đo gốc (mA, Hz, °C…) làm đầu vào của kết quả kỹ thuật – để bảng số liệu hiện kèm.</summary>
 public sealed record RawInputValue(
     [property: JsonPropertyName("sid")] string SampleId,
@@ -45,6 +51,16 @@ public sealed class EngineeringQueries(ClickHouseClient ch)
             WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}
             ORDER BY persisted_at, sample_id LIMIT 1 BY sample_id LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
             """, P(project, measurement, afterPersisted, settledBefore, limit), ct);
+
+    /// <summary>
+    /// GL-HN: số mẫu thô đã lưu + thời điểm đo mới nhất theo phép đo của một dự án – đọc theo khóa sắp xếp (project_id, measurement_id, measured_at), không quét
+    /// sổ mẫu PostgreSQL (0,6 s / 2,7 triệu dòng mỗi lần mở trang Dữ liệu, 20/12/2026).
+    /// </summary>
+    public Task<List<RawCountRow>> RawCountsAsync(Guid project, CancellationToken ct) =>
+        Rows<RawCountRow>($"""
+            SELECT toString(measurement_id) AS mid, count() AS n, max(measured_at) AS last
+            FROM {ch.Database}.raw_reading WHERE project_id = {"{p:UUID}"} GROUP BY measurement_id FORMAT JSONEachRow
+            """, new Dictionary<string, string> { ["param_p"] = project.ToString() }, ct);
 
     /// <summary>Raw theo khoảng thời gian đo (tính lại; ghép nhiệt độ cùng thời điểm).</summary>
     public Task<List<EngineInputRow>> InputsByTimeAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, int limit, CancellationToken ct) =>

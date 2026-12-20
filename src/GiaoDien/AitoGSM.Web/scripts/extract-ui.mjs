@@ -18,7 +18,6 @@ const SCREENS = {
   'pages/Analysis.tsx': ['du-lieu/phan-tich', 'Dữ liệu › Phân tích', 'Data › Analysis', 'all'],
   'pages/Reports.tsx': ['du-lieu/bao-cao', 'Dữ liệu › Báo cáo', 'Data › Reports', 'all'],
   'pages/TrashPage.tsx': ['cai-dat/thung-rac', 'Cài đặt › Hệ thống › Thùng rác', 'Settings › System › Trash', 'admin'],
-  'pages/OverviewRail.tsx': ['ban-do', 'Bản đồ › cột Tổng quan', 'Map › Overview column', 'all'],
   'pages/SetupLibraryView.tsx': ['cai-dat/thu-vien', 'Cài đặt › Thư viện thiết bị', 'Settings › Device library', 'admin'], // GD-v3 5.2: 7 thẻ Cài đặt
   'pages/SensorChannels.tsx': ['cai-dat/cam-bien', 'Cài đặt › Cảm biến & kênh', 'Settings › Sensors & channels', 'admin'],
   'pages/ConnectPage.tsx': ['ket-noi', 'Kết nối thiết bị', 'Device connection', 'admin'],

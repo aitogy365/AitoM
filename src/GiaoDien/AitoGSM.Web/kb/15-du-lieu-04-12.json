@@ -177,8 +177,8 @@
         "all projects map"
       ],
       "answer": {
-        "vi": "Bản đồ › ô chọn dự án › «★ Tất cả dự án» (mặc định khi tài khoản xem từ 2 dự án trở lên): mỗi dự án là một chấm tại vị trí dự án; dự án đang có cảm biến vượt ngưỡng đổi màu theo cấp (vàng / cam / đỏ), nhấp nháy, nhãn ghi số cảm biến cảnh báo. Bấm một dự án để xem thẻ: số cảm biến vượt ngưỡng, bảng cảm biến (mã, giá trị, mức) – bấm dòng để mở số liệu – và nút «Mở dự án trên bản đồ» / «Xem dữ liệu». Ô chọn dự án ở Bản đồ và màn Dữ liệu đánh dấu ⚠ (số cảm biến) trước dự án đang cảnh báo; cột Tổng quan bên phải ghi kèm mã dự án của từng cảm biến cảnh báo.",
-        "en": "Map › project selector › «★ All projects» (default for accounts with 2+ projects): one dot per project, coloured and pulsing by active alarm level. Click a project for its alarm sensors and «Open project on map» / «View data». Selectors mark alarm projects with ⚠."
+        "vi": "Tổng quan nhiều dự án nằm ở menu Tổng quan (ô chọn dự án › «Tất cả dự án»): mỗi dự án một thẻ, dự án đang có cảm biến vượt ngưỡng ghi mức và số cảm biến vượt. Bản đồ (hồ sơ giao diện v3 – 2.2) hiển thị một dự án đang chọn: chọn dự án ở ô chọn dự án trên menu trái.",
+        "en": "The multi-project overview is on the Overview menu (project selector › «All projects»): one card per project, projects in alarm show the level and number of sensors over threshold. The Map (UI spec v3 – 2.2) shows the selected project: pick it in the project selector of the left menu."
       }
     }
   ]

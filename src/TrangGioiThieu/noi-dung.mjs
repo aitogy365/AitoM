@@ -107,3 +107,15 @@ export const NHAN_MUC_3 = {
   /** WEB-06: nhãn đầu trang pháp lý cho đến khi luật sư duyệt. */
   banThao: 'Bản thảo — đang được rà soát pháp lý',
 }
+
+/** 5.6 Meta từng trang (title ≤ 60, description ≤ 160 ký tự – kiem-thu/seo.test.mjs). Dùng cho <title>, description, OG. */
+export const META = {
+  '/': { title: 'AitoGSM — Nền tảng quan trắc công trình trên web',
+    description: 'Theo dõi đập, hồ chứa và công trình trên một website: dữ liệu tự về, cảnh báo có người nhận, báo cáo kỳ PDF/Word. Của AITOGY, Việt Nam.' },
+  '/thiet-bi': { title: 'Thiết bị tương thích AitoGSM',
+    description: 'AitoGSM đọc ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU, Seneca Z-8AI; truyền qua máy thu thập RS-485 hoặc gateway 4G.' },
+  '/dich-vu': { title: 'Dịch vụ và chi phí — AitoGSM',
+    description: 'Thuê AITOGY lắp đặt và quan trắc: xem web không tính phí. Tự lắp thiết bị: tính phí nền tảng. Báo giá theo công trình.' },
+  '/lien-he': { title: 'Liên hệ AITOGY — Đặt lịch trình diễn AitoGSM',
+    description: 'Đặt lịch xem trình diễn hoặc gửi danh sách thiết bị để nhận báo giá. Hotline +84 867 751 331.' },
+}

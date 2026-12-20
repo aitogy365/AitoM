@@ -38,3 +38,9 @@ export const CAM_KET_PHAN_HOI = null
  * CHỜ CHỦ DỰ ÁN duyệt câu chữ.
  */
 export const THONG_BAO_GUI = { ok: 'Đã gửi.', loi: 'Chưa gửi được.' }
+
+/**
+ * Ảnh OG 1200×630 (WEB-07): làm từ ảnh màn hình THẬT + logo, không dùng cảnh AI. Đặt tệp vào tai-nguyen/anh/ rồi khai báo
+ * { tep: 'og-aitogsm.jpg' }. CHỜ CHỦ DỰ ÁN cấp ảnh → null = chưa khai og:image.
+ */
+export const OG_ANH = null

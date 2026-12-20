@@ -4,7 +4,8 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { LOGO } from './cau-hinh.mjs'
-import { trangHtml } from './khung.mjs'
+import { trangHtml, urlChuan } from './khung.mjs'
+import { TEN_MIEN } from './cau-hinh.mjs'
 import { TRANG } from './trang.mjs'
 
 export { TRANG }
@@ -25,6 +26,10 @@ export function xayDung(out = join(DAY, 'dist')) {
     mkdirSync(dirname(f), { recursive: true })
     writeFileSync(f, trangHtml({ ...t, than: t.than() }))
   }
+  // WEB-07: sitemap.xml (chỉ trang được lập chỉ mục) + robots.txt (/app/ và /api/ không lập chỉ mục)
+  writeFileSync(join(out, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + TRANG.filter(t => t.chiMuc).map(t => `  <url><loc>${urlChuan(t.duong)}</loc></url>`).join('\n') + '\n</urlset>\n')
+  writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /api/\n\nSitemap: ${TEN_MIEN}/sitemap.xml\n`)
   return out
 }
 

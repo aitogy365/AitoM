@@ -1,9 +1,16 @@
 // Danh mục trang công khai (AITOGY-GSM-WEB-R01). Mỗi mã WEB-xx thêm trang của mình vào đây.
+import { MENU } from './khung.mjs'
 import { trangChu } from './trang-chu.mjs'
+import { trangThietBi } from './thiet-bi.mjs'
 // Nội dung chữ lấy NGUYÊN VĂN mục 5 của yêu cầu – đặt trong noi-dung.mjs, không viết chữ trực tiếp ở đây.
 
 /** @type {{ duong: string, tieuDe: string, moTa?: string, than: () => string, chuyenHuong?: boolean, script?: string[] }[]} */
 export const TRANG = [
   // WEB-01: trang gốc mang script chuyển hướng liên kết cũ /#/… → /app/#/…; WEB-02: nội dung trang chủ (mục 5.1).
   { duong: '/', tieuDe: 'AitoGSM', than: trangChu, chuyenHuong: true },
+  // WEB-03: mục 5.2; tiêu đề theo mục 5.6
+  { duong: '/thiet-bi', tieuDe: 'Thiết bị tương thích AitoGSM', than: trangThietBi, menu: 'Thiết bị tương thích' },
 ]
+
+// Thanh menu theo thứ tự danh mục
+for (const t of TRANG) if (t.menu) MENU.push({ duong: t.duong, nhan: t.menu })

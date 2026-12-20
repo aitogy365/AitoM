@@ -51,3 +51,18 @@ export const CHAN_TRANG = {
   baoMat: 'Bảo mật dữ liệu',
   banQuyen: '© 2026 Aitogy Co., Ltd',
 }
+
+/**
+ * 5.2 Trang /thiet-bi. Bảng «Đang phát triển» (mục 3) CHƯA CÓ nội dung ở mục 5.2 → chưa hiện (CHỜ CHỦ DỰ ÁN).
+ * Lưu ý: câu «Tất cả các hãng trên toàn cầu» lệch với mục 4 («chỉ nói đúng danh sách») – giữ nguyên văn, CHỜ CHỦ DỰ ÁN quyết.
+ */
+export const THIET_BI = {
+  moTrang: ['Thiết bị anh chị đang có nhiều khả năng dùng được ngay.', 'AitoGSM được thiết kế để đọc nhiều hãng datalogger trên cùng một website.'],
+  daKetNoi: { thietBi: 'Tất cả các cảm biến dây rung và Analog.', camBienNhan: 'Cảm biến', camBien: 'Tất cả các hãng trên toàn cầu.' },
+  duongTruyen: [
+    { ten: 'Máy thu thập AitoGSM tại công trường', mo: 'máy tính Windows đọc RS-485, tự cài dịch vụ, tự chạy lại sau mất điện, đệm số liệu khi mất mạng' },
+    { ten: 'Gateway 4G', mo: 'gửi MQTT có mã hóa về máy chủ' },
+  ],
+  ngoaiDanhSach: ['Thiết bị của anh chị không có trong danh sách?', 'Gửi tài liệu giao thức để kỹ sư AITOGY đánh giá khả năng kết nối.'],
+  nutGui: 'Gửi tài liệu thiết bị',
+}

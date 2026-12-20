@@ -47,9 +47,30 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
     private const string RawRange = Scope + " AND persisted_at <= {c:DateTime64(3, 'UTC')}";
     private const string EngRange = Scope + " AND computed_at <= {c:DateTime64(3, 'UTC')}";
 
+    /// <summary>
+    /// GL-HN (20/12/2026 – website đơ ở dự án 1,35 triệu kết quả): thử cửa sổ gần (<see cref="RecentWindow"/>) trước; chỉ phép đo chưa có số trong đó mới quét đủ
+    /// <see cref="Lookback"/>. Kết quả như quét cả cửa sổ (mốc mới nhất ≤ asOf), nhưng đọc ~1/100 số dòng khi số liệu đang về đều.
+    /// </summary>
+    public static readonly TimeSpan RecentWindow = TimeSpan.FromDays(3);
+
     public async Task<List<LatestRaw>> LatestRawAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
     {
         if (measurements.Count == 0) return [];
+        var near = await LatestRawWindowAsync(project, measurements, asOf, cutoff, RecentWindow, ct);
+        var missing = measurements.Except(near.Select(r => r.MeasurementId)).ToList();
+        return missing.Count == 0 ? near : [.. near, .. await LatestRawWindowAsync(project, missing, asOf, cutoff, Lookback, ct)];
+    }
+
+    public async Task<List<LatestEngineering>> LatestEngineeringAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
+    {
+        if (measurements.Count == 0) return [];
+        var near = await LatestEngineeringWindowAsync(project, measurements, asOf, cutoff, RecentWindow, ct);
+        var missing = measurements.Except(near.Select(r => r.MeasurementId)).ToList();
+        return missing.Count == 0 ? near : [.. near, .. await LatestEngineeringWindowAsync(project, missing, asOf, cutoff, Lookback, ct)];
+    }
+
+    private async Task<List<LatestRaw>> LatestRawWindowAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, TimeSpan window, CancellationToken ct)
+    {
         var rows = await Rows<LatestRaw>($"""
             SELECT toString(measurement_id) AS mid, measured_at, toString(sample_id) AS sid, raw_kind, raw_number, source_unit,
                    quality_source, source_timestamp_quality AS timestamp_quality, server_received_at
@@ -59,13 +80,13 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
             ORDER BY measurement_id, measured_at DESC, server_received_at DESC, sample_id
             LIMIT 1 BY measurement_id
             FORMAT JSONEachRow
-            """, P(project, measurements, asOf, cutoff), ct);
+            """, P(project, measurements, asOf, cutoff, window), ct);
         return rows.Select(r => r with { MeasuredAt = Utc(r.MeasuredAt), ServerReceivedAt = Utc(r.ServerReceivedAt) }).ToList();
     }
 
-    public async Task<List<LatestEngineering>> LatestEngineeringAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, CancellationToken ct)
+    private async Task<List<LatestEngineering>> LatestEngineeringWindowAsync(Guid project, IReadOnlyCollection<Guid> measurements, DateTimeOffset asOf, DateTimeOffset cutoff, TimeSpan window,
+        CancellationToken ct)
     {
-        if (measurements.Count == 0) return [];
         // argMax trên TUPLE (xem EngineeringQueries.CurrentAsync – argMax(Nullable) bỏ qua NULL).
         // Bí danh 'mid' KHÁC tên cột: ClickHouse cho bí danh có hiệu lực ở WHERE → 'AS measurement_id' làm điều kiện IN so chuỗi với UUID.
         var rows = await Rows<LatestEngineering>($"""
@@ -81,13 +102,13 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
             ORDER BY mid, measured_at DESC
             LIMIT 1 BY mid
             FORMAT JSONEachRow
-            """, P(project, measurements, asOf, cutoff), ct);
+            """, P(project, measurements, asOf, cutoff, window), ct);
         return rows.Select(r => r with { MeasuredAt = Utc(r.MeasuredAt), ComputedAt = Utc(r.ComputedAt) }).ToList();
     }
 
     private static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
 
-    private static Dictionary<string, string> P(Guid project, IReadOnlyCollection<Guid> ids, DateTimeOffset asOf, DateTimeOffset cutoff)
+    private static Dictionary<string, string> P(Guid project, IReadOnlyCollection<Guid> ids, DateTimeOffset asOf, DateTimeOffset cutoff, TimeSpan window)
     {
         if (ids.Count > MaxIds) throw new ArgumentException($"Tối đa {MaxIds} phép đo mỗi truy vấn.", nameof(ids));
         static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
@@ -96,7 +117,7 @@ public sealed class SpatialValueQueries(ClickHouseClient ch)
             ["param_p"] = project.ToString(),
             ["param_ids"] = "[" + string.Join(",", ids.Select(i => $"'{i}'")) + "]",
             ["param_a"] = T(asOf),
-            ["param_f"] = T(asOf - Lookback),
+            ["param_f"] = T(asOf - window),
             ["param_c"] = T(cutoff),
         };
     }

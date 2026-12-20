@@ -116,9 +116,22 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
         return new ReconcileResult(batches.Count, repaired, inserted);
     }
 
-    private async Task<HashSet<Guid>> PresentSampleIdsAsync(Guid batchId, CancellationToken ct) =>
-        (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}')", ct))
-        .Select(Guid.Parse).ToHashSet();
+    /// <summary>
+    /// Mẫu của một lô đã có trong ClickHouse. GL-HN (20/12/2026): lọc thêm dự án + phép đo + khoảng thời gian đo của chính lô (lấy từ sổ mẫu theo chỉ mục batch_id)
+    /// → ClickHouse đọc theo khóa sắp xếp thay vì quét cả bảng (45 ms × 38 000 lần / 90 phút, đọc 0,9 triệu dòng mỗi lần và tăng theo dữ liệu).
+    /// </summary>
+    private async Task<HashSet<Guid>> PresentSampleIdsAsync(Guid batchId, CancellationToken ct)
+    {
+        var keys = await db.IngestSamples.AsNoTracking().Where(s => s.BatchId == batchId && s.Status == ReadingStatuses.Accepted)
+            .Select(s => new { s.ProjectId, s.MeasurementId, s.MeasuredAt }).ToListAsync(ct);
+        if (keys.Count == 0) return [];
+        static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        var where = string.Join(" OR ", keys.GroupBy(k => k.ProjectId).Select(g =>
+            $"(project_id = toUUID('{g.Key}') AND measurement_id IN ({string.Join(",", g.Select(k => k.MeasurementId).Distinct().Select(m => $"toUUID('{m}')"))})"
+            + $" AND measured_at >= toDateTime64('{T(g.Min(k => k.MeasuredAt))}', 3, 'UTC') AND measured_at <= toDateTime64('{T(g.Max(k => k.MeasuredAt))}', 3, 'UTC'))"));
+        return (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}') AND ({where})", ct))
+            .Select(Guid.Parse).ToHashSet();
+    }
 
     private sealed record Row(Guid SampleId, object Json, LatestPoint Latest);
 

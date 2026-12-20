@@ -2494,6 +2494,34 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("max_y");
 
+                    b.Property<DateTimeOffset?>("MetaDecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meta_decided_at");
+
+                    b.Property<string>("MetaDecidedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("meta_decided_by");
+
+                    b.Property<string>("MetaRejectReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("meta_reject_reason");
+
+                    b.Property<string>("MetaStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("meta_status");
+
+                    b.Property<DateTimeOffset?>("MetaSubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meta_submitted_at");
+
+                    b.Property<string>("MetaSubmittedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("meta_submitted_by");
+
                     b.Property<double>("MinX")
                         .HasColumnType("double precision")
                         .HasColumnName("min_x");
@@ -2507,6 +2535,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
+
+                    b.Property<string>("PendingMeta")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("pending_meta");
 
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")

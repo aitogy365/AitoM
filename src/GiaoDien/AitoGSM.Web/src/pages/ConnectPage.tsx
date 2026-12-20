@@ -1,20 +1,23 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { askConfirm } from '../actions'
-import { api, type ConnectDevice, type ConnectInfo, type OverviewHealth } from '../api'
+import { api, type ConnectDevice, type ConnectInfo, type SetupDatalogger } from '../api'
 import { LangContext } from '../i18n'
-import { routeOf, saveProject } from '../nav'
+import { readProject, routeOf, saveProject } from '../nav'
 import { Icon } from '../icons'
+import { Modal } from '../ui'
+import { buocKetNoi, phieuChu, phieuHtml, quaThietBi, tomTatKenh, type DongPhieu, type NhomPhieu } from '../ketnoi'
+import { gioNgan, kenhChoDuyet, nhanKenh } from '../kenh'
 
 /**
- * Kết nối (chủ dự án 15/12/2026: "AitoGSM cũng chính là một máy chủ…"; bản 2 cùng ngày: "địa chỉ, cổng MQTT, các API nhận dữ liệu thật đơn giản, thông minh,
- * trực quan – tôi không biết gì về lập trình").
- * Ba bước, không cần hiểu kỹ thuật:
- *   ① chọn thiết bị ở hiện trường (thẻ có hình + số thiết bị đang chạy);
- *   ② PHIẾU CÀI ĐẶT – từng ô ghi đúng tên trên trang cài đặt của thiết bị, giá trị sẵn, nút Chép; sơ đồ đường đi số liệu tô màu theo trạng thái thật;
- *   ③ TỰ KIỂM TRA – máy chủ tự xác nhận từng chặng (thiết bị đã nối, thấy datalogger, có số mới), sai thì gợi ý cách sửa.
- * Địa chỉ máy chủ / API cho kỹ thuật viên gấp gọn ở cuối. Thêm / sửa thiết bị vẫn ở Cài đặt › Dự án. Chỉ AITOGY. Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
+ * Kết nối thiết bị – GD-v3 5.1 (hồ sơ giao diện v3, trang 45–47; chủ dự án 15/12/2026: "AitoGSM cũng chính là một máy chủ…").
+ * Thanh 4 bước Chọn thiết bị · Phiếu cài đặt · Tự kiểm tra · Gán cảm biến; bố cục 3 cột:
+ *   trái – thẻ thiết bị truyền tin xếp dọc (USR-M100 4G · USR-M300 · Máy tính thu thập · Nhập tay / tệp);
+ *   giữa – PHIẾU CÀI ĐẶT: từng ô ghi đúng tên trên trang cài đặt của thiết bị, nút Chép; «Chép cả phiếu» / «In phiếu (PDF)» không kèm mật khẩu;
+ *   phải – TỰ KIỂM TRA (chạy trực tiếp): Gateway nối máy chủ · Tìm thấy datalogger · Có số liệu · Gán cảm biến → «Gán ngay» mở Cài đặt › Cảm biến & kênh.
+ * Chỉ ĐỌC trạng thái thiết bị – không đổi tài khoản / topic MQTT đang chạy (trừ nút «Cấp mật khẩu» khi thiết bị chưa có, có hỏi lại). Chỉ AITOGY.
+ * Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
  */
-type Path = 'm100' | 'm300' | 'pc'
+type Path = 'm100' | 'm300' | 'pc' | 'manual'
 interface M100Cfg {
   gatewayId: string; projectId: string; pollSeconds: number
   mqtt: { server: string; port: number; version: string; clientId: string; username: string; password: string; keepAlive: number; will: { topic: string; payload: string; qos: number } }
@@ -24,102 +27,111 @@ interface M300Cfg { mqtt?: { serverUrl?: string; clientId?: string; username?: s
 
 const T = {
   vi: {
-    q1: 'Thiết bị ở hiện trường của bạn là gì?', q2: 'Phiếu cài đặt', q3: 'Tự kiểm tra',
+    techBtn: 'Thông số cho kỹ thuật viên', add: 'Thêm thiết bị', devCap: 'Thiết bị truyền tin',
+    steps: ['Chọn thiết bị', 'Phiếu cài đặt', 'Tự kiểm tra', 'Gán cảm biến'],
     paths: {
-      m100: ['USR-M100 4G', 'Bộ truyền tin 4G gắn datalogger ADL-200A. Máy chủ tự hỏi số liệu theo chu kỳ.', '📶'],
-      m300: ['USR-M300', 'Gateway Node-RED, tự đo và gửi số liệu theo chu kỳ.', '🛰'],
-      pc: ['Máy tính thu thập', 'PC đặt ở công trường đọc datalogger qua mạng LAN / RS-485, hoặc datalogger tự gửi về PC.', '💻'],
-    } as Record<Path, [string, string, string]>,
-    other: ['Không có thiết bị truyền tin?', 'Gõ tay theo đợt đo hoặc nhập tệp CSV / Excel.', '✍'],
-    count: (on: number, n: number) => n === 0 ? 'chưa có' : `${on}/${n} đang chạy`, recommended: 'Khuyên dùng',
-    none: 'Chưa khai báo thiết bị này.', declare: 'Khai báo ở Cài đặt › Dự án', declareHint: 'Mở dự án → bước Truyền tin → chọn thiết bị → Lưu. Sau đó quay lại đây, phiếu cài đặt hiện sẵn.',
-    sensor: 'Cảm biến', logger: 'Datalogger', net4g: 'Mạng 4G', internet: 'Internet', server: 'Máy chủ AitoGSM', lan: 'LAN / RS-485',
-    copy: 'Chép', copied: '✓ Đã chép', copyAll: 'Chép cả phiếu', show: 'Hiện', hide: 'Ẩn', star: 'ô quan trọng nhất',
-    passHint: 'Không kèm khi chép cả phiếu. Mỗi lần xem được ghi nhật ký (ai, giờ, IP); tự ẩn sau 30 giây.',
-    noPass: 'Chưa có mật khẩu', makePass: 'Cấp mật khẩu', makePassQ: (c: string) => `Cấp mật khẩu MQTT mới cho ${c}? Mật khẩu cũ (nếu có) hết hiệu lực ngay – phải nhập lại vào thiết bị.`,
-    m100Login: ['Mở trang cài đặt của M100', 'Cắm cáp mạng từ máy tính vào cổng LAN của M100. Đặt IP máy tính 192.168.0.10 / 255.255.255.0, mở trình duyệt vào địa chỉ bên dưới, đăng nhập admin / admin (đổi mật khẩu sau).'],
-    secSerial: 'Cổng nối tiếp – làm giống nhau cho Port1 và Port2', secMqtt: 'MQTT', secPub: 'Publish topic (gửi lên)', secSub: 'Subscribe topic (nhận lệnh)', secWill: 'Last will (báo mất kết nối)',
-    finish: 'Bấm Save&Apply (một nút chung cho 3 thẻ Basic / Publish / Subscribe), rồi khởi động lại ở System › Management › Restart. Đèn NET sáng liên tục = đã có 4G.',
-    // F3 (R04): theo giao diện thật của M100 firmware V2.0.31 (phiên cài đặt 15/12/2026)
-    secMqttF3: 'MQTT – menu Gateway › MQTT Gateway, thẻ Basic', secPubF3: 'Thẻ Publish (gửi lên)', secSubF3: 'Thẻ Subscribe (nhận lệnh)',
-    srvHint: 'Ô ghi «IP» nhưng nhận tên miền', credHint: 'Phải tích ô này thì mới hiện Username / Password', withoutTopic: 'Chọn Without Topic – nếu không ADL-200A báo NAK',
-    secSocket: 'Đóng cổng 23 đang mở ra 4G – menu Uart1 › Socket A', socketHint: 'Mặc định là TCP Server cổng 23 (nghe trên đường 4G) – phải chuyển None',
-    secWire: 'Đấu nối & DIP của ADL-200A', wireAB: 'A ↔ A, B ↔ B (dây xoắn đôi, có chống nhiễu)', dipId: 'DIP 3–5 = ID logger (ID 1 với DEMO6)', dip2: 'DIP 2 = OFF',
-    test3: '3 điểm phải thử: (1) trang Status của M100 báo MQTT CONNECTED; (2) trang Kết nối báo «Gateway trực tuyến»; (3) bấm «Đo ngay» có số mới trong 30 giây.',
-    print: 'In phiếu (PDF)',
+      m100: ['USR-M100 4G', 'Máy chủ hỏi ADL-200A theo chu kỳ'],
+      m300: ['USR-M300', 'Gateway tự đo và gửi'],
+      pc: ['Máy tính thu thập', 'LAN / RS-485 tại công trường'],
+      manual: ['Nhập tay / tệp', 'Excel, CSV theo đợt đo'],
+    } as Record<Path, [string, string]>,
+    count: (on: number, n: number) => n === 0 ? 'Chưa có' : `${on}/${n} trực tuyến`,
+    sheet: 'Phiếu cài đặt', copy: 'Chép', copied: 'Đã chép', copyAll: 'Chép cả phiếu', print: 'In phiếu (PDF)', view: 'Xem', hide: 'Ẩn', star: 'ô quan trọng nhất',
+    passHint: 'Mỗi lần xem được ghi nhật ký', noPass: 'Chưa có mật khẩu', makePass: 'Cấp mật khẩu',
+    makePassQ: (c: string) => `Cấp mật khẩu MQTT mới cho ${c}? Mật khẩu cũ (nếu có) hết hiệu lực ngay – phải nhập lại vào thiết bị.`,
+    printFoot: 'Phiếu không kèm mật khẩu – xem mật khẩu trên trang Kết nối thiết bị (mỗi lần xem được ghi nhật ký).',
+    secSerial: 'Cổng nối tiếp – Port1 và Port2', secMqtt: 'MQTT', secTopic: 'Topic – Port1 (Port2 tương tự)', more: 'Chi tiết theo trang cài đặt USR-M100',
+    lServer: 'Server : port', lUser: 'User name', lData: 'Data / Parity / Stop', lPub: 'Publish (gửi lên)', lSub: 'Subscribe (nhận lệnh)', lCarry: 'Kèm topic vào dữ liệu (Carry topic)',
+    off: 'TẮT', on: 'BẬT',
     hint: {
-      port1: 'Port1 là cổng RS232/485 – phải chọn RS485', ssl: 'Bật, TLSv1.2, không xác thực chứng chỉ (None)', carry: 'TẮT – nếu bật, ADL-200A sẽ báo lỗi NAK',
-      bind: (p: string) => `Binding port: ${p}`, transparent: 'Transmission mode: Transparent transmission',
+      port1: 'Port1 là cổng RS232/485 – phải chọn RS485', ssl: 'Thiết bị không xác thực chứng chỉ máy chủ', carry: 'Nếu bật, ADL-200A báo lỗi NAK',
+      srv: 'Ô ghi «IP» nhưng nhận tên miền', cred: 'Phải bật thì mới hiện Username / Password', withoutTopic: 'Chọn Without Topic – nếu không ADL-200A báo NAK',
+      socket: 'Mặc định là TCP Server cổng 23 (nghe trên đường 4G) – phải chuyển None', bind: (p: string) => `Binding port: ${p} · Transparent transmission`,
     },
-    m300Steps: ['Tải chương trình Node-RED cho gateway này', 'Trên M300: bật Node-RED → Import tệp vừa tải → kéo các nút serial vào theo ghi chú → Deploy. M300 tự tải cấu hình và mật khẩu qua HTTPS.'],
-    download: 'Tải chương trình Node-RED', fields300: 'Thông số (M300 tự nhận – chỉ để đối chiếu)',
-    pcSteps: ['Tải bộ cài máy thu thập', 'Mở tệp trên PC công trường, bấm Yes: chương trình tự cài thành dịch vụ, tự chạy khi bật máy và tự dò datalogger.', 'Máy tự hiện ở đây sau khoảng 1 phút. Gán máy cho dự án ở Cài đặt › Dự án › Truyền tin.'],
+    mLogin: 'Mở trang cài đặt của M100', mLoginHint: 'Cắm cáp mạng vào cổng LAN của M100, đặt IP máy tính 192.168.0.10 / 255.255.255.0, đăng nhập admin / admin (đổi mật khẩu sau).',
+    mWill: 'Last will (báo mất kết nối)', mSocket: 'Đóng cổng 23 mở ra 4G – Uart1 › Socket A', mWire: 'Đấu nối & DIP của ADL-200A',
+    wireAB: 'A ↔ A, B ↔ B (dây xoắn đôi, có chống nhiễu)', dip: 'DIP 3–5 = ID logger · DIP 2 = OFF',
+    finish: 'Bấm Save&Apply rồi khởi động lại ở System › Management › Restart. Đèn NET sáng liên tục = đã có 4G.',
+    m300Steps: ['Tải chương trình Node-RED cho gateway này', 'Trên M300: bật Node-RED → Import tệp vừa tải → Deploy. M300 tự tải cấu hình và mật khẩu qua HTTPS.'],
+    download: 'Tải chương trình Node-RED', fields300: 'Thông số (M300 tự nhận – để đối chiếu)',
+    pcSteps: ['Tải bộ cài máy thu thập', 'Mở tệp trên PC công trường, bấm Yes: chương trình tự cài thành dịch vụ và tự dò datalogger.', 'Máy tự hiện ở đây sau khoảng 1 phút.'],
     downloadPc: 'Tải bộ cài (Windows)', machines: 'Máy thu thập đã nối',
+    manualText: 'Không có thiết bị truyền tin: gõ số liệu theo đợt đo hoặc nhập tệp Excel / CSV / TOA5.', manualGo: 'Mở Nhập số liệu',
+    none: 'Chưa khai báo thiết bị này.', declare: 'Khai báo ở Cài đặt › Dự án', declareHint: 'Mở dự án → bước Truyền tin → chọn thiết bị → Lưu. Sau đó quay lại đây, phiếu cài đặt hiện sẵn.',
+    addTitle: 'Thêm thiết bị mới', addHint: 'Chọn loại thiết bị ở cột trái, rồi khai báo trong Cài đặt › Dự án › Truyền tin. Sau khi lưu, phiếu cài đặt và Tự kiểm tra hiện ở đây.',
+    check: 'Tự kiểm tra', live: 'chạy trực tiếp', waiting: 'đang chờ…',
     chk: {
-      link: 'Thiết bị đã nối máy chủ', loggers: 'Thấy datalogger', data: 'Có số liệu mới', waiting: 'đang chờ…',
-      linkOk: (t: string) => `Trực tuyến · liên lạc ${t}`, linkNever: 'Chưa liên lạc lần nào', linkOff: (t: string) => `Mất kết nối · lần cuối ${t}`,
-      linkMqtt: (t: string) => `Trực tuyến · đã kết nối MQTT ${t}`, answer: 'Datalogger trả lời', answerOk: (t: string) => `Có trả lời · lần cuối ${t}`,
-      answerNone: 'Chưa trả lời lần nào', answerOff: (t: string) => `Không trả lời · lần cuối ${t}`,
-      answerFix: 'Gateway đã trực tuyến nên lỗi nằm ở phía datalogger: kiểm tra nguồn datalogger, dây A/B RS-485, ID logger, cổng 38400-8-N-1; trên USR-M100 Subscribe chọn «Without Topic».',
-      linkFix: 'Kiểm tra: nguồn 12 V, đèn NET sáng liên tục (SIM còn tiền / có data), Server – Port – User name – Password – SSL đúng như phiếu, đã Save & Apply và khởi động lại.',
-      pcFix: 'Kiểm tra: PC bật và có Internet, dịch vụ AitoCollector đang chạy.',
-      lgOk: (n: number) => `Tìm thấy ${n} ADL-200A`, lgNone: 'Chưa dò', lgFix: 'Dây A–A, B–B; DIP 2 = OFF; logger có nguồn; cổng M100 38400 8N1; Subscribe tắt «kèm topic».',
-      lgDeclared: (n: number) => `Đã khai ${n} datalogger`,
-      dataOk: (n: number, t: string) => `${n} cảm biến có số mới · lần đo cuối ${t}`, dataNone: 'Chưa có số liệu', dataFix: 'Bấm «Đo ngay», chờ 1–2 phút. Vẫn chưa có: kiểm tra cảm biến đã gắn vào kênh ở Cài đặt › Dự án.',
+      gw: 'Gateway nối máy chủ', pc: 'Máy thu thập nối máy chủ', lg: 'Tìm thấy datalogger', data: 'Có số liệu', assign: 'Gán cảm biến',
+      online: 'Trực tuyến', never: 'Chưa liên lạc lần nào', offline: (t: string) => `Mất kết nối · lần cuối ${t}`,
+      port: 'cổng', notScanned: (n: number) => `Chưa dò · đã khai ${n} datalogger`, answer: (t: string) => `Datalogger có trả lời · lần cuối ${t}`,
+      lgN: (n: number) => `${n} datalogger`,
+      dataOk: (n: number, t: string, k: string) => `${n} kênh có số liệu · lần cuối ${t} · kênh ${k}`, dataNone: 'Chưa có số liệu',
+      todo: (n: number) => `${n} kênh có số liệu chưa gán`, done: (n: number) => `${n} kênh đã gán cảm biến`, nothing: 'Chưa có kênh có số liệu',
+      fixLink: 'Kiểm tra: nguồn 12 V, đèn NET sáng liên tục (SIM còn data), Server – Port – User name – Password – SSL đúng như phiếu, đã Save & Apply và khởi động lại.',
+      fixPc: 'Kiểm tra: PC bật và có Internet, dịch vụ AitoCollector đang chạy.',
+      fixAnswer: 'Gateway đã trực tuyến nên lỗi ở phía datalogger: nguồn datalogger, dây A/B RS-485, ID logger, cổng 38400-8-N-1, Subscribe «Without Topic».',
+      fixLg: 'Dây A–A, B–B; DIP 2 = OFF; logger có nguồn; cổng M100 38400 8N1; Carry topic TẮT.',
+      fixData: 'Bấm «Đo ngay», chờ 1–2 phút.',
     },
-    discover: '🔍 Dò ADL-200A', measure: '⚡ Đo ngay', assign: 'Gán ngay', assignHint: 'Mở bước Datalogger của dự án, điền sẵn cổng, ID và serial', declared: 'đã khai', discSent: (s: number) => `Đang dò ID 1–7 trên COM1 và COM2 (khoảng ${s} giây)…`, sent: 'Đã gửi lệnh đo – số Hz/°C hiện sau khoảng 1–2 phút.',
-    setup: 'Mở thiết lập dự án', all: 'Tất cả thiết bị truyền tin', allSum: (on: number, n: number) => `${on}/${n} trực tuyến`,
-    model: 'Loại', project: 'Dự án', last: 'Liên lạc cuối', tech: 'Dành cho kỹ thuật viên: địa chỉ máy chủ, cổng MQTT, API nhận dữ liệu',
-    base: 'Địa chỉ web / API', mqtt: 'MQTT (gateway)', topic: 'Gốc chủ đề', api: 'Các cổng nhận dữ liệu', method: 'Kiểu', path: 'Đường dẫn', auth: 'Xác thực',
+    assignNow: 'Gán ngay', declareLg: (p: string, id: number) => `Khai báo ${p} · ID ${id}`, declareLgHint: 'Datalogger dò thấy nhưng chưa khai báo – mở bước Datalogger của dự án, điền sẵn cổng, ID, serial',
+    discover: 'Dò datalogger', measure: 'Đo ngay', discSent: (s: number) => `Đang dò ID 1–7 trên COM1 và COM2 (khoảng ${s} giây)…`, sent: 'Đã gửi lệnh đo – số liệu hiện sau khoảng 1–2 phút.',
+    all: 'Tất cả thiết bị truyền tin', model: 'Loại', project: 'Dự án', last: 'Liên lạc cuối', open: 'Mở',
+    techTitle: 'Thông số cho kỹ thuật viên', techPrint: 'In tờ này', close: 'Đóng', server: 'Máy chủ AitoGSM', base: 'Địa chỉ web / API', mqttAddr: 'MQTT (gateway)', topicRoot: 'Gốc chủ đề',
+    api: 'Các cổng nhận dữ liệu', method: 'Kiểu', path: 'Đường dẫn', auth: 'Xác thực', device: 'Thiết bị',
     ago: (m: number) => m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`,
   },
   en: {
-    q1: 'What device do you have on site?', q2: 'Setup sheet', q3: 'Automatic check',
+    techBtn: 'Technician sheet', add: 'Add device', devCap: 'Transmission devices',
+    steps: ['Choose device', 'Setup sheet', 'Self-check', 'Assign sensors'],
     paths: {
-      m100: ['USR-M100 4G', '4G modem attached to ADL-200A dataloggers. The server polls readings on schedule.', '📶'],
-      m300: ['USR-M300', 'Node-RED gateway that measures and sends on schedule.', '🛰'],
-      pc: ['Site collector PC', 'A PC on site reads dataloggers over LAN / RS-485, or dataloggers push to it.', '💻'],
-    } as Record<Path, [string, string, string]>,
-    other: ['No transmission device?', 'Type survey values manually or import a CSV / Excel file.', '✍'],
-    count: (on: number, n: number) => n === 0 ? 'none yet' : `${on}/${n} running`, recommended: 'Recommended',
-    none: 'No device of this type yet.', declare: 'Declare in Setup › Project', declareHint: 'Open the project → Transmission step → choose the device → Save. Then come back – the setup sheet is ready.',
-    sensor: 'Sensors', logger: 'Datalogger', net4g: '4G network', internet: 'Internet', server: 'AitoGSM server', lan: 'LAN / RS-485',
-    copy: 'Copy', copied: '✓ Copied', copyAll: 'Copy whole sheet', show: 'Show', hide: 'Hide', star: 'most important field',
-    passHint: 'Not included in Copy all. Every view is logged (who, when, IP); hides again after 30 s.',
-    noPass: 'No password yet', makePass: 'Issue password', makePassQ: (c: string) => `Issue a new MQTT password for ${c}? Any old password stops working at once – enter the new one in the device.`,
-    m100Login: ['Open the M100 web page', 'Connect a LAN cable from the computer to the M100. Set the computer IP to 192.168.0.10 / 255.255.255.0, open the address below and sign in with admin / admin (change it later).'],
-    secSerial: 'Serial ports – same for Port1 and Port2', secMqtt: 'MQTT', secPub: 'Publish topic (uplink)', secSub: 'Subscribe topic (commands)', secWill: 'Last will (offline notice)',
-    finish: 'Press Save&Apply (one button shared by the Basic / Publish / Subscribe tabs), then restart at System › Management › Restart. NET LED steady on = 4G connected.',
-    secMqttF3: 'MQTT – menu Gateway › MQTT Gateway, Basic tab', secPubF3: 'Publish tab (uplink)', secSubF3: 'Subscribe tab (commands)',
-    srvHint: 'Labelled «IP» but accepts a domain name', credHint: 'Tick this box to show Username / Password', withoutTopic: 'Choose Without Topic – otherwise the ADL-200A answers NAK',
-    secSocket: 'Close port 23 open to 4G – menu Uart1 › Socket A', socketHint: 'Default is TCP Server port 23 (listening on 4G) – set to None',
-    secWire: 'ADL-200A wiring & DIP', wireAB: 'A ↔ A, B ↔ B (shielded twisted pair)', dipId: 'DIP 3–5 = logger ID (ID 1 for DEMO6)', dip2: 'DIP 2 = OFF',
-    test3: '3 checks: (1) M100 Status page shows MQTT CONNECTED; (2) Connect page shows «Gateway online»; (3) «Measure now» gives a new reading within 30 s.',
-    print: 'Print sheet (PDF)',
+      m100: ['USR-M100 4G', 'Server polls the ADL-200A on schedule'],
+      m300: ['USR-M300', 'Gateway measures and sends'],
+      pc: ['Collector PC', 'LAN / RS-485 on site'],
+      manual: ['Manual / file', 'Excel, CSV per survey'],
+    } as Record<Path, [string, string]>,
+    count: (on: number, n: number) => n === 0 ? 'None yet' : `${on}/${n} online`,
+    sheet: 'Setup sheet', copy: 'Copy', copied: 'Copied', copyAll: 'Copy whole sheet', print: 'Print sheet (PDF)', view: 'View', hide: 'Hide', star: 'most important field',
+    passHint: 'Every view is logged', noPass: 'No password yet', makePass: 'Issue password',
+    makePassQ: (c: string) => `Issue a new MQTT password for ${c}? Any old password stops working at once – enter the new one in the device.`,
+    printFoot: 'The sheet does not include the password – view it on the Device connection page (every view is logged).',
+    secSerial: 'Serial ports – Port1 and Port2', secMqtt: 'MQTT', secTopic: 'Topic – Port1 (Port2 likewise)', more: 'Details per USR-M100 setup page',
+    lServer: 'Server : port', lUser: 'User name', lData: 'Data / Parity / Stop', lPub: 'Publish (uplink)', lSub: 'Subscribe (commands)', lCarry: 'Carry topic in data',
+    off: 'OFF', on: 'ON',
     hint: {
-      port1: 'Port1 is RS232/485 – choose RS485', ssl: 'On, TLSv1.2, no certificate verification (None)', carry: 'OFF – otherwise the ADL-200A answers NAK',
-      bind: (p: string) => `Binding port: ${p}`, transparent: 'Transmission mode: Transparent transmission',
+      port1: 'Port1 is RS232/485 – choose RS485', ssl: 'The device does not verify the server certificate', carry: 'If on, the ADL-200A answers NAK',
+      srv: 'Labelled «IP» but accepts a domain name', cred: 'Turn on to show Username / Password', withoutTopic: 'Choose Without Topic – otherwise the ADL-200A answers NAK',
+      socket: 'Default is TCP Server port 23 (listening on 4G) – set to None', bind: (p: string) => `Binding port: ${p} · Transparent transmission`,
     },
-    m300Steps: ['Download the Node-RED program for this gateway', 'On the M300: enable Node-RED → Import the file → wire the serial nodes as noted → Deploy. The M300 fetches its configuration and password over HTTPS.'],
+    mLogin: 'Open the M100 web page', mLoginHint: 'Connect a LAN cable to the M100, set the computer IP to 192.168.0.10 / 255.255.255.0, sign in with admin / admin (change it later).',
+    mWill: 'Last will (offline notice)', mSocket: 'Close port 23 open to 4G – Uart1 › Socket A', mWire: 'ADL-200A wiring & DIP',
+    wireAB: 'A ↔ A, B ↔ B (shielded twisted pair)', dip: 'DIP 3–5 = logger ID · DIP 2 = OFF',
+    finish: 'Press Save&Apply, then restart at System › Management › Restart. NET LED steady on = 4G connected.',
+    m300Steps: ['Download the Node-RED program for this gateway', 'On the M300: enable Node-RED → Import the file → Deploy. The M300 fetches its configuration and password over HTTPS.'],
     download: 'Download Node-RED program', fields300: 'Parameters (fetched by the M300 – for reference)',
-    pcSteps: ['Download the collector installer', 'Run it on the site PC and press Yes: it installs as a service, starts with Windows and discovers dataloggers.', 'The PC shows up here within about a minute. Assign it to the project in Setup › Project › Transmission.'],
+    pcSteps: ['Download the collector installer', 'Run it on the site PC and press Yes: it installs as a service and discovers dataloggers.', 'The PC shows up here within about a minute.'],
     downloadPc: 'Download installer (Windows)', machines: 'Connected collectors',
+    manualText: 'No transmission device: type values per survey or import an Excel / CSV / TOA5 file.', manualGo: 'Open Data import',
+    none: 'No device of this type yet.', declare: 'Declare in Settings › Project', declareHint: 'Open the project → Transmission step → choose the device → Save. Then come back – the setup sheet is ready.',
+    addTitle: 'Add a new device', addHint: 'Choose the device type on the left, then declare it in Settings › Project › Transmission. After saving, the setup sheet and Self-check appear here.',
+    check: 'Self-check', live: 'live', waiting: 'waiting…',
     chk: {
-      link: 'Device connected to the server', loggers: 'Dataloggers found', data: 'Fresh readings', waiting: 'waiting…',
-      linkOk: (t: string) => `Online · contact ${t}`, linkNever: 'Never connected', linkOff: (t: string) => `Offline · last ${t}`,
-      linkMqtt: (t: string) => `Online · MQTT connected ${t}`, answer: 'Datalogger responding', answerOk: (t: string) => `Responding · last ${t}`,
-      answerNone: 'Never responded', answerOff: (t: string) => `Not responding · last ${t}`,
-      answerFix: 'The gateway is online, so the fault is on the datalogger side: check datalogger power, RS-485 A/B wiring, logger ID, port 38400-8-N-1; on the USR-M100 set Subscribe to «Without Topic».',
-      linkFix: 'Check: 12 V power, NET LED steady (SIM has data), Server – Port – User name – Password – SSL exactly as on the sheet, Save & Apply and restart.',
-      pcFix: 'Check: the PC is on and online, the AitoCollector service is running.',
-      lgOk: (n: number) => `${n} ADL-200A found`, lgNone: 'Not scanned yet', lgFix: 'Wires A–A, B–B; DIP 2 = OFF; logger powered; M100 port 38400 8N1; Subscribe “carry topic” off.',
-      lgDeclared: (n: number) => `${n} datalogger(s) declared`,
-      dataOk: (n: number, t: string) => `${n} sensors with fresh data · last reading ${t}`, dataNone: 'No readings yet', dataFix: 'Press “Measure now” and wait 1–2 minutes. Still nothing: check the sensors are attached to channels in Setup › Project.',
+      gw: 'Gateway connected to server', pc: 'Collector connected to server', lg: 'Datalogger found', data: 'Data received', assign: 'Assign sensors',
+      online: 'Online', never: 'Never connected', offline: (t: string) => `Offline · last ${t}`,
+      port: 'port', notScanned: (n: number) => `Not scanned · ${n} datalogger(s) declared`, answer: (t: string) => `Datalogger responding · last ${t}`,
+      lgN: (n: number) => `${n} datalogger(s)`,
+      dataOk: (n: number, t: string, k: string) => `${n} channel(s) with data · last ${t} · channel ${k}`, dataNone: 'No data yet',
+      todo: (n: number) => `${n} channel(s) with data not assigned`, done: (n: number) => `${n} channel(s) assigned`, nothing: 'No channel with data yet',
+      fixLink: 'Check: 12 V power, NET LED steady (SIM has data), Server – Port – User name – Password – SSL exactly as on the sheet, Save & Apply and restart.',
+      fixPc: 'Check: the PC is on and online, the AitoCollector service is running.',
+      fixAnswer: 'The gateway is online, so the fault is on the datalogger side: power, RS-485 A/B wiring, logger ID, port 38400-8-N-1, Subscribe «Without Topic».',
+      fixLg: 'Wires A–A, B–B; DIP 2 = OFF; logger powered; M100 port 38400 8N1; Carry topic OFF.',
+      fixData: 'Press «Measure now» and wait 1–2 minutes.',
     },
-    discover: '🔍 Discover ADL-200A', measure: '⚡ Measure now', assign: 'Assign now', assignHint: 'Open the project Datalogger step with port, ID and serial filled in', declared: 'declared', discSent: (s: number) => `Scanning IDs 1–7 on COM1 and COM2 (about ${s} s)…`, sent: 'Measure command sent – Hz/°C appear in about 1–2 minutes.',
-    setup: 'Open project setup', all: 'All transmission devices', allSum: (on: number, n: number) => `${on}/${n} online`,
-    model: 'Model', project: 'Project', last: 'Last contact', tech: 'For technicians: server address, MQTT port, data intake API',
-    base: 'Web / API address', mqtt: 'MQTT (gateways)', topic: 'Topic root', api: 'Data intake endpoints', method: 'Method', path: 'Path', auth: 'Authentication',
+    assignNow: 'Assign now', declareLg: (p: string, id: number) => `Declare ${p} · ID ${id}`, declareLgHint: 'Datalogger found but not declared – open the project Datalogger step with port, ID and serial filled in',
+    discover: 'Scan dataloggers', measure: 'Measure now', discSent: (s: number) => `Scanning IDs 1–7 on COM1 and COM2 (about ${s} s)…`, sent: 'Measure command sent – data appears in about 1–2 minutes.',
+    all: 'All transmission devices', model: 'Model', project: 'Project', last: 'Last contact', open: 'Open',
+    techTitle: 'Technician sheet', techPrint: 'Print this sheet', close: 'Close', server: 'AitoGSM server', base: 'Web / API address', mqttAddr: 'MQTT (gateways)', topicRoot: 'Topic root',
+    api: 'Data intake endpoints', method: 'Method', path: 'Path', auth: 'Authentication', device: 'Device',
     ago: (m: number) => m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`,
   },
 }
@@ -127,20 +139,34 @@ type Dict = typeof T.vi
 
 const pathOf = (d: ConnectDevice): Path | null => d.kind === 'COLLECTOR' ? 'pc' : d.model === 'USR-M100' ? 'm100' : d.model === 'USR-M300' ? 'm300' : null
 const KEY = 'aito.connect.path'
+const PATHS: Path[] = ['m100', 'm300', 'pc', 'manual']
+
+/** In RIÊNG tờ phiếu (không in cả trang): khung ẩn chứa tài liệu độc lập → hộp in của trình duyệt (chọn «Lưu thành PDF»). */
+function inRieng(html: string) {
+  const f = document.createElement('iframe')
+  f.setAttribute('aria-hidden', 'true')
+  Object.assign(f.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0' })
+  f.onload = () => { try { f.contentWindow?.focus(); f.contentWindow?.print() } finally { window.setTimeout(() => f.remove(), 60_000) } }
+  f.srcdoc = html
+  document.body.appendChild(f)
+}
 
 export function ConnectPage({ go }: { go: (route: string) => void }) {
   const lang = useContext(LangContext)
   const L = lang === 'en' ? T.en : T.vi
   const [info, setInfo] = useState<ConnectInfo | null>(null)
   const [dev, setDev] = useState<{ serverTimeUtc: string; devices: ConnectDevice[] } | null>(null)
-  const [health, setHealth] = useState<OverviewHealth | null>(null)
-  const [path, setPath] = useState<Path>(() => { try { const v = localStorage.getItem(KEY); return v === 'm300' || v === 'pc' ? v : 'm100' } catch { return 'm100' } })
+  const [path, setPath] = useState<Path>(() => { try { const v = localStorage.getItem(KEY); return v === 'm300' || v === 'pc' || v === 'manual' ? v : 'm100' } catch { return 'm100' } })
   const [selId, setSelId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [tech, setTech] = useState(false)
+  const [sheetGroups, setSheetGroups] = useState<NhomPhieu[]>([])
+  const refs = { left: useRef<HTMLDivElement>(null), mid: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) }
 
   const load = useCallback(async () => {
-    try { const [a, b, c] = await Promise.all([api.connectInfo(), api.connectDevices(), api.overviewHealth()]); setInfo(a); setDev(b); setHealth(c); setErr(null) }
+    try { const [a, b] = await Promise.all([api.connectInfo(), api.connectDevices()]); setInfo(a); setDev(b); setErr(null) }
     catch (e) { setErr((e as Error).message) }
   }, [])
   useEffect(() => {
@@ -151,102 +177,140 @@ export function ConnectPage({ go }: { go: (route: string) => void }) {
 
   const devices = (dev?.devices ?? []).filter(d => pathOf(d) !== null) // WECON ẩn (QĐ 15/12/2026)
   const of = (p: Path) => devices.filter(d => pathOf(d) === p)
-  const list = of(path)
-  const sel = list.find(d => d.id === selId) ?? list.find(d => !d.online) ?? list[0] ?? null
+  const list = path === 'manual' ? [] : of(path)
+  const sel = adding ? null : list.find(d => d.id === selId) ?? list.find(d => !d.online) ?? list[0] ?? null
   const now = dev ? new Date(dev.serverTimeUtc).getTime() : Date.now()
-  const ago = (t: string | null) => t ? L.ago(Math.max(0, Math.round((now - new Date(t).getTime()) / 60000))) : '—'
-  const choose = (p: Path) => { setPath(p); setSelId(null); setNote(null); try { localStorage.setItem(KEY, p) } catch { /* bỏ qua */ } }
+  const ago = (t: string | null | undefined) => t ? L.ago(Math.max(0, Math.round((now - new Date(t).getTime()) / 60000))) : '—'
+  const choose = (p: Path) => { setPath(p); setSelId(null); setNote(null); setSheetGroups([]); try { localStorage.setItem(KEY, p) } catch { /* bỏ qua */ } }
 
-  return <div className="cn">
+  // Kênh của các datalogger đi qua thiết bị đang chọn (Có số liệu / Gán cảm biến) – làm mới 30 giây
+  const [setup, setSetup] = useState<{ projectId: string; loggers: SetupDatalogger[]; pending: Set<string> } | null>(null)
+  const pid = sel?.projectId ?? null
+  useEffect(() => {
+    if (!pid) { setSetup(null); return }
+    let alive = true
+    const run = async () => {
+      try {
+        const [loggers, changes] = await Promise.all([api.setup(pid), api.setupChanges(pid).catch(() => [])])
+        const pc = changes.find(c => c.status === 'PENDING')
+        const plan = pc ? await api.setupChangePlan(pc.changeId).catch(() => null) : null
+        if (alive) setSetup({ projectId: pid, loggers, pending: kenhChoDuyet(plan, loggers) })
+      } catch { /* tạm lỗi mạng: giữ kết quả trước */ }
+    }
+    void run()
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void run() }, 30000)
+    return () => { alive = false; window.clearInterval(t) }
+  }, [pid])
+  const mine = sel && setup?.projectId === sel.projectId ? quaThietBi(setup.loggers, sel.kind, sel.id) : null
+  const tom = mine ? tomTatKenh(mine, setup?.pending) : null
+  const found = sel?.discovery?.found ?? []
+  const gatewayOk = !!sel && (sel.online || !!sel.mqttOnline)
+  const loggerOk = !!sel && (found.length > 0 || (path === 'm100' ? !!sel.loggerAnswering : (mine?.length ?? 0) > 0))
+  const steps = buocKetNoi({ chon: !!sel, gatewayOk, loggerOk, dataOk: (tom?.kenhCoSo ?? 0) > 0, chuaGan: tom?.chuaGan.length ?? 0, daGan: tom?.daGan ?? 0 })
+  const assignNow = () => {
+    const c = tom?.chuaGan[0]
+    if (!sel?.projectId) return
+    saveProject(sel.projectId)
+    go(routeOf('cai-dat/cam-bien', { p: sel.projectId, gan: c ? `${c.dataloggerId}|${c.code}` : null }))
+  }
+  const stepClick = (i: number) => {
+    if (i === 4) { assignNow(); return }
+    const r = i === 1 ? refs.left : i === 2 ? refs.mid : refs.right
+    r.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const project = sel?.projectId ?? readProject()
+
+  return <div className="cn3">
     {err && <div className="alert err">{err}</div>}
+    <div className="cn3-head">
+      <span className="grow" />
+      <button type="button" onClick={() => setTech(true)}><Icon name="ClipboardList" />{L.techBtn}</button>
+      <button type="button" className="primary" onClick={() => { setAdding(true); setNote(null); refs.left.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+        <Icon name="Plus" />{L.add}</button>
+    </div>
 
-    <section className="card">
-      <h3><span className="cn-step">1</span>{L.q1}</h3>
-      <div className="cn-paths">
-        {(['m100', 'm300', 'pc'] as Path[]).map(p => { const n = of(p); const on = n.filter(d => d.online).length; return (
-          <button key={p} type="button" className={'tm-card cn-path' + (p === path ? ' on' : '')} onClick={() => choose(p)} aria-pressed={p === path}>
-            <span className="cn-ico">{L.paths[p][2]}</span><b>{L.paths[p][0]}</b><small className="muted">{L.paths[p][1]}</small>
-            <span className={'tag ' + (n.length === 0 ? '' : on === n.length ? 'ok' : 'warn')}>{L.count(on, n.length)}</span>
-            {p === 'm100' && <span className="cn-rec">{L.recommended}</span>}
-          </button>) })}
-        <button type="button" className="tm-card cn-path" onClick={() => go('cai-dat/nhap-so-lieu')}>
-          <span className="cn-ico">{L.other[2]}</span><b>{L.other[0]}</b><small className="muted">{L.other[1]}</small></button>
+    <ol className="cn3-steps">{L.steps.map((s, i) => { const done = steps.done[i]; const on = !done && steps.hienTai === i + 1
+      return <li key={s} className={done ? 'done' : on ? 'on' : ''}>
+        <button type="button" onClick={() => stepClick(i + 1)} aria-current={on ? 'step' : undefined}>
+          <span className="n">{done ? <Icon name="CircleCheck" size={18} /> : i + 1}</span>{s}</button></li> })}</ol>
+
+    <div className={'cn3-grid' + (path === 'manual' || !sel ? ' two' : '')}>
+      <div className="cn3-left" ref={refs.left}>
+        <div className="cn3-cap">{L.devCap}</div>
+        {PATHS.map(p => {
+          const n = p === 'manual' ? [] : of(p); const on = n.filter(d => d.online).length
+          const cls = n.length === 0 ? 'muted' : on === n.length ? 'ok-text' : 'warn-text'
+          return <button key={p} type="button" className={'cn3-card' + (p === path ? ' on' : '')} aria-pressed={p === path} onClick={() => choose(p)}>
+            <b>{L.paths[p][0]}</b><span className="muted">{L.paths[p][1]}</span>
+            {p !== 'manual' && <span className={'cn3-count ' + cls}>{L.count(on, n.length)}</span>}
+          </button>
+        })}
+        {!adding && list.length > 1 && <div className="cn3-devs">{list.map(d => <button key={d.id} type="button" className={'cn3-dev' + (sel?.id === d.id ? ' on' : '')} onClick={() => setSelId(d.id)}>
+          <span className={'cn-dot ' + (d.online ? 'on' : 'off')} /> <b className="mono">{d.code}</b> <small className="muted">{d.projects.join(', ')}</small></button>)}</div>}
       </div>
-    </section>
 
-    {list.length === 0 && path !== 'pc' ? <section className="card cn-empty">
-      <p><b>{L.none}</b></p><p className="muted">{L.declareHint}</p>
-      <button type="button" className="primary" onClick={() => go('cai-dat')}>{L.declare}</button>
-    </section> : <>
-      {list.length > 1 && <div className="cn-devs">{list.map(d => <button key={d.id} type="button" className={'chip' + (sel?.id === d.id ? ' on' : '')} onClick={() => setSelId(d.id)}>
-        <span className={'cn-dot ' + (d.online ? 'on' : 'off')} /> {d.code} <small className="muted">{d.projects.join(', ')}</small></button>)}</div>}
-      {note && <div className="alert ok" role="status">{note}</div>}
-      <Flow L={L} path={path} d={sel} health={health} />
-      {path === 'm100' && sel && <M100Sheet key={sel.id} L={L} d={sel} />}
-      {path === 'm300' && sel && <M300Sheet key={sel.id} L={L} d={sel} />}
-      {path === 'pc' && <PcSheet L={L} machines={list} ago={ago} />}
-      {sel && <Checks L={L} path={path} d={sel} health={health} ago={ago} setNote={setNote} setErr={setErr} reload={load} go={go} />}
-    </>}
+      <div className="cn3-mid" ref={refs.mid}>
+        {note && <div className="alert ok" role="status">{note}</div>}
+        {adding ? <section className="card cn3-sheet">
+          <h3>{L.addTitle} · {L.paths[path][0]}</h3><p className="muted">{L.addHint}</p>
+          <div className="actions">
+            <button type="button" onClick={() => setAdding(false)}>{L.close}</button>
+            {path === 'manual' ? <button type="button" className="primary" onClick={() => go('cai-dat/nhap-so-lieu')}>{L.manualGo}</button>
+              : <button type="button" className="primary" onClick={() => go(project ? routeOf('cai-dat', { da: project }) : 'cai-dat')}>{L.declare}</button>}
+          </div>
+        </section>
+        : path === 'manual' ? <section className="card cn3-sheet">
+          <h3>{L.paths.manual[0]}</h3><p className="muted">{L.manualText}</p>
+          <div className="actions"><button type="button" className="primary" onClick={() => go('cai-dat/nhap-so-lieu')}><Icon name="FileSpreadsheet" />{L.manualGo}</button></div>
+        </section>
+        : list.length === 0 && path !== 'pc' ? <section className="card cn3-sheet">
+          <p><b>{L.none}</b></p><p className="muted">{L.declareHint}</p>
+          <div className="actions"><button type="button" className="primary" onClick={() => go(project ? routeOf('cai-dat', { da: project }) : 'cai-dat')}>{L.declare}</button></div>
+        </section>
+        : <>
+          {path === 'm100' && sel && <M100Sheet key={sel.id} L={L} d={sel} onGroups={setSheetGroups} setErr={setErr} />}
+          {path === 'm300' && sel && <M300Sheet key={sel.id} L={L} d={sel} onGroups={setSheetGroups} />}
+          {path === 'pc' && <PcSheet L={L} machines={list} ago={ago} onGroups={setSheetGroups} />}
+        </>}
+      </div>
+
+      {sel && !adding && path !== 'manual' && <div className="cn3-right" ref={refs.right}>
+        <Checks L={L} path={path} d={sel} ago={ago} tom={tom} mine={mine} gatewayOk={gatewayOk} loggerOk={loggerOk} setNote={setNote} setErr={setErr} reload={load}
+          assignNow={assignNow} go={go} />
+      </div>}
+    </div>
 
     <details className="card cn-all">
-      <summary><b>{L.all}</b> {dev && <span className="tag">{L.allSum(devices.filter(d => d.online).length, devices.length)}</span>}</summary>
+      <summary><b>{L.all}</b> {dev && <span className="tag">{L.count(devices.filter(d => d.online).length, devices.length)}</span>}</summary>
       <div className="scroll"><table className="grid small"><thead><tr><th /><th>{L.model}</th><th>{L.project}</th><th>{L.last}</th><th /></tr></thead>
         <tbody>{devices.map(d => <tr key={d.kind + d.id} className={d.online ? '' : 'tl-bad'}>
           <td><span className={'cn-dot ' + (d.online ? 'on' : 'off')} /> <b className="mono">{d.code}</b></td>
           <td>{d.model}{d.version ? ` · ${d.version}` : ''}</td><td className="mono">{d.projects.join(', ') || '—'}</td><td>{ago(d.lastSeenAtUtc)}</td>
-          <td><button type="button" className="small" onClick={() => { const p = pathOf(d); if (p) { choose(p); setSelId(d.id); window.scrollTo({ top: 0, behavior: 'smooth' }) } }}>→</button></td>
+          <td><button type="button" className="small" title={L.open} aria-label={L.open} onClick={() => { const p = pathOf(d); if (p) { choose(p); setAdding(false); setSelId(d.id); window.scrollTo({ top: 0, behavior: 'smooth' }) } }}>
+            <Icon name="ArrowRight" size={14} /></button></td>
         </tr>)}</tbody></table></div>
     </details>
 
-    {info && <details className="card cn-tech">
-      <summary>{L.tech}</summary>
-      <div className="cn-addr">
-        <span>{L.base}</span><code>{info.baseUrl}</code><CopyBtn L={L} v={info.baseUrl} />
-        <span>{L.mqtt}</span><code>{info.mqtt.host}:{info.mqtt.port} · {info.mqtt.tls}</code><CopyBtn L={L} v={`${info.mqtt.host}:${info.mqtt.port}`} />
-        <span>{L.topic}</span><code>{info.mqtt.topicRoot}</code><span />
-      </div>
-      <h4>{L.api}</h4>
-      <div className="scroll"><table className="grid small"><thead><tr><th /><th>{L.method}</th><th>{L.path}</th><th>{L.auth}</th></tr></thead>
-        <tbody>{info.endpoints.map(e => <tr key={e.path}><td>{e.name}</td><td className="mono">{e.method}</td><td className="mono">{e.path}</td><td className="muted">{e.auth}</td></tr>)}</tbody></table></div>
-    </details>}
+    {tech && <TechSheet L={L} info={info} d={sel} groups={sheetGroups} onClose={() => setTech(false)} />}
   </div>
 }
 
-function CopyBtn({ L, v }: { L: Dict; v: string }) {
+function CopyBtn({ L, v, label }: { L: Dict; v: string; label?: string }) {
   const [ok, setOk] = useState(false)
   return <button type="button" className="small cn-copy" onClick={async () => { try { await navigator.clipboard.writeText(v); setOk(true); window.setTimeout(() => setOk(false), 1500) } catch { /* bỏ qua */ } }}>
-    {ok ? L.copied : L.copy}</button>
+    <Icon name={ok ? 'CircleCheck' : 'Copy'} size={14} />{ok ? L.copied : label ?? L.copy}</button>
 }
 
-/** Sơ đồ đường đi số liệu – mỗi chặng tô màu theo trạng thái thật. */
-function Flow({ L, path, d, health }: { L: Dict; path: Path; d: ConnectDevice | null; health: OverviewHealth | null }) {
-  const proj = health?.projects.find(p => p.projectId === d?.projectId)
-  const found = d?.discovery?.found?.length ?? 0
-  const st = (ok: boolean | null) => ok === null ? '' : ok ? 'ok' : 'bad'
-  const nodes: [string, string, boolean | null][] = [
-    ['📈', L.sensor, proj ? proj.fresh > 0 : null],
-    ['🔲', path === 'm100' ? `ADL-200A${d?.dataloggers ? ` ×${d.dataloggers}` : ''}` : L.logger, found > 0 || (proj?.fresh ?? 0) > 0 ? true : d?.discovery ? false : null],
-    [L.paths[path][2], d?.code ?? L.paths[path][0], d ? d.online : null],
-    [path === 'm100' ? '📡' : '🌐', path === 'm100' ? L.net4g : path === 'pc' ? L.internet : L.internet, d ? d.online : null],
-    ['☁', L.server, true],
-  ]
-  return <div className="cn-flow" aria-label="flow">{nodes.map(([ico, t, ok], i) => <div key={i} className="cn-flow-i">
-    {i > 0 && <span className={'cn-arrow ' + st(ok)}>→</span>}
-    <div className={'cn-node ' + st(ok)}><span>{ico}</span><small>{t}</small></div></div>)}</div>
-}
-
-/** Một dòng của phiếu: tên ô đúng như trên thiết bị · giá trị · chép · ghi chú. */
-function Row({ L, label, value, hint, star, secret }: { L: Dict; label: string; value: string; hint?: string; star?: boolean; secret?: boolean }) {
-  const [show, setShow] = useState(false)
-  return <div className={'cn-row' + (star ? ' star' : '')}>
-    <span className="cn-lbl">{star && <span title={L.star}>★ </span>}{label}</span>
-    <code className="cn-val">{secret && !show ? '••••••••••' : value}</code>
-    <span className="cn-act">{secret && <button type="button" className="small" onClick={() => setShow(!show)}>{show ? L.hide : L.show}</button>}<CopyBtn L={L} v={value} /></span>
-    {hint && <small className="cn-hint muted">{hint}</small>}
+/** Một dòng của phiếu: tên ô đúng như trên thiết bị · giá trị · ghi chú · Chép. */
+function Row({ L, r }: { L: Dict; r: DongPhieu }) {
+  return <div className="cn3-row">
+    <span className="cn3-lbl">{r.star && <span className="cn3-star" title={L.star}>★</span>}{r.label}</span>
+    <span className="cn3-val"><code>{r.value}</code>{r.hint && <small className="muted">{r.hint}</small>}</span>
+    <span className="cn3-act"><CopyBtn L={L} v={r.value} /></span>
   </div>
 }
 
-/** Mật khẩu MQTT: không nằm trong phiếu; bấm Xem → máy chủ trả + ghi nhật ký, hiện 30 giây rồi tự ẩn. "Chép cả phiếu" không kèm mật khẩu. */
+/** Mật khẩu MQTT: không nằm trong phiếu; bấm Xem → máy chủ trả + ghi nhật ký, hiện 30 giây rồi tự ẩn. Chép cả phiếu / In phiếu không kèm mật khẩu. */
 function PasswordRow({ L, d, fresh }: { L: Dict; d: ConnectDevice; fresh: string | null }) {
   const [pw, setPw] = useState<string | null>(fresh)
   const [err, setErr] = useState<string | null>(null)
@@ -256,159 +320,198 @@ function PasswordRow({ L, d, fresh }: { L: Dict; d: ConnectDevice; fresh: string
     if (!d.projectId) return
     try { const r = await api.viewGatewayMqtt(d.projectId, d.id); setPw(r.mqttPassword); setErr(null) } catch (e) { setErr((e as Error).message) }
   }
-  return <div className="cn-row star">
-    <span className="cn-lbl"><span title={L.star}>★ </span>Password</span>
-    <code className="cn-val">{pw ?? '••••••••••'}</code>
-    <span className="cn-act">{pw ? <><button type="button" className="small" onClick={() => setPw(null)}>{L.hide}</button><CopyBtn L={L} v={pw} /></>
-      : <button type="button" className="small" onClick={() => void view()}>{L.show}</button>}</span>
-    <small className="cn-hint muted">{err ?? L.passHint}</small>
+  return <div className="cn3-row">
+    <span className="cn3-lbl"><span className="cn3-star" title={L.star}>★</span>Password</span>
+    <span className="cn3-val"><code>{pw ?? '•••••••••••••'}</code><small className={err ? 'err-text' : 'muted'}>{err ?? L.passHint}</small></span>
+    <span className="cn3-act">{pw ? <><button type="button" className="small" onClick={() => setPw(null)}>{L.hide}</button><CopyBtn L={L} v={pw} /></>
+      : <button type="button" className="small" onClick={() => void view()}><Icon name="Eye" size={14} />{L.view}</button>}</span>
   </div>
 }
 
-function useConfig<T>(d: ConnectDevice) {
-  const [cfg, setCfg] = useState<T | null>(null)
+function useConfig<C>(d: ConnectDevice) {
+  const [cfg, setCfg] = useState<C | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const reload = useCallback(async () => {
     if (!d.projectId) return
-    try { setCfg(JSON.parse(await api.gatewayConfigText(d.projectId, d.id)) as T); setErr(null) } catch (e) { setErr((e as Error).message) }
+    try { setCfg(JSON.parse(await api.gatewayConfigText(d.projectId, d.id)) as C); setErr(null) } catch (e) { setErr((e as Error).message) }
   }, [d.projectId, d.id])
   useEffect(() => { void reload() }, [reload])
   return { cfg, err, reload }
 }
 
-function M100Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
+/** Đầu phiếu: tên phiếu · Chép cả phiếu (copy) · In phiếu (PDF) (printer – chỉ in phiếu). */
+function SheetHead({ L, title, groups }: { L: Dict; title: string; groups: NhomPhieu[] }) {
+  const lang = useContext(LangContext)
+  return <div className="cn3-sheet-head"><h3>{title}</h3><span className="grow" />
+    <CopyBtn L={L} v={phieuChu(title, groups)} label={L.copyAll} />
+    <button type="button" className="small" onClick={() => inRieng(phieuHtml(title, groups, L.printFoot, lang))}><Icon name="Printer" size={14} />{L.print}</button>
+  </div>
+}
+
+function Groups({ L, groups, pass }: { L: Dict; groups: NhomPhieu[]; pass?: ReactNode }) {
+  return <>{groups.map(g => <div key={g.title} className="cn3-grp"><h4>{g.title}</h4>{g.rows.map(r => r.secret ? (pass ? <div key={r.label}>{pass}</div> : null) : <Row key={r.label} L={L} r={r} />)}</div>)}</>
+}
+
+function M100Sheet({ L, d, onGroups, setErr }: { L: Dict; d: ConnectDevice; onGroups: (g: NhomPhieu[]) => void; setErr: (s: string | null) => void }) {
   const { cfg, err, reload } = useConfig<M100Cfg>(d)
   const [pass, setPass] = useState<string | null>(null)
+  const m = cfg?.mqtt
+  const p1 = cfg?.ports[0]
+  const groups: NhomPhieu[] = !cfg || !m ? [] : [
+    { title: L.secSerial, rows: [
+      { label: 'Baud rate', value: String(p1?.baudRate ?? 38400), star: true },
+      { label: L.lData, value: `${p1?.dataBits ?? 8} / ${p1?.parity ?? 'None'} / ${p1?.stopBits ?? 1}` },
+      { label: 'Port1 – Serial type', value: 'RS485', hint: L.hint.port1, star: true }] },
+    { title: L.secMqtt, rows: [
+      { label: L.lServer, value: `${m.server} : ${m.port}`, star: true },
+      { label: 'Client ID', value: m.clientId, star: true },
+      { label: L.lUser, value: m.username, star: true },
+      { label: 'Password', value: '', secret: true, star: true },
+      { label: 'SSL/TLS', value: 'TLSv1.2 · verify: None', hint: L.hint.ssl }] },
+    { title: L.secTopic, rows: [
+      { label: L.lPub, value: p1?.publishTopic ?? '', star: true },
+      { label: L.lSub, value: p1?.subscribeTopic ?? '', star: true },
+      { label: L.lCarry, value: L.off, hint: L.hint.carry, star: true }] },
+  ]
+  const more: NhomPhieu[] = !cfg || !m ? [] : [
+    { title: L.mLogin, rows: [{ label: 'URL', value: 'http://192.168.0.7', hint: L.mLoginHint }] },
+    { title: 'Gateway › MQTT Gateway', rows: [
+      { label: 'Enable MQTT', value: L.on }, { label: 'MQTT Version', value: m.version }, { label: 'Server Address (IP)', value: m.server, hint: L.hint.srv },
+      { label: 'Remote port', value: String(m.port) }, { label: 'User Credentials', value: L.on, hint: L.hint.cred }, { label: 'Keep alive', value: String(m.keepAlive) },
+      { label: 'Clean session', value: L.on }, { label: 'Flow control', value: 'None' }] },
+    { title: 'Publish / Subscribe', rows: [
+      ...cfg.ports.map((p, k) => ({ label: `Publish ${k + 1} → Port${k + 1}`, value: p.publishTopic, hint: `${L.hint.bind(`Port${k + 1}`)} · QoS ${p.qos} · Retain OFF` })),
+      { label: 'Subscribe – Transmission Mode', value: 'Without Topic', hint: L.hint.withoutTopic },
+      ...cfg.ports.map((p, k) => ({ label: `Subscribe ${k + 1} → Port${k + 1}`, value: p.subscribeTopic, hint: `QoS ${p.qos}` }))] },
+    { title: L.mWill, rows: [{ label: 'Will topic', value: m.will.topic }, { label: 'Will message', value: m.will.payload, hint: `QoS ${m.will.qos} · Retain OFF` }] },
+    { title: L.mSocket, rows: [{ label: 'Socket A – Work mode', value: 'None', hint: L.hint.socket }] },
+    { title: L.mWire, rows: [{ label: 'RS485', value: L.wireAB }, { label: 'DIP', value: L.dip }, { label: 'ADL-200A', value: '38400 · 8N1' }, { label: 'Save & Apply', value: L.finish }] },
+  ]
+  const key = JSON.stringify(groups)
+  useEffect(() => { onGroups(JSON.parse(key) as NhomPhieu[]) }, [key, onGroups])
   if (err) return <div className="alert err">{err}</div>
-  if (!cfg) return <section className="card muted">…</section>
-  const m = cfg.mqtt
-  // B1 (16/12/2026): phiếu không còn chứa mật khẩu; "(ẩn …)" = đã có mật khẩu, xem qua nút Xem (ghi nhật ký, tự ẩn sau 30 s).
-  const hasPass = pass !== null || (!!m.password && m.password.startsWith('(ẩn'))
-  const lines: string[] = []
-  const add = (a: string, b: string | number) => { lines.push(`${a}: ${b}`); return String(b) }
-  const all = () => lines.join('\n')
-  const body = <ol className="cn-steps">
-      <li><b>{L.m100Login[0]}</b><p className="muted small">{L.m100Login[1]}</p><Row L={L} label="URL" value={add('URL', 'http://192.168.0.7')} /></li>
-      <li><b>{L.secSerial}</b>
-        <Row L={L} label="Baud rate" value={add('Baud rate', cfg.ports[0]?.baudRate ?? 38400)} star />
-        <Row L={L} label="Data bits / Parity / Stop bits" value={add('Data bits / Parity / Stop bits', '8 / None / 1')} />
-        <Row L={L} label="Flow control" value={add('Flow control', 'None')} />
-        <Row L={L} label="Port1 – Serial type" value={add('Port1 – Serial type', 'RS485')} hint={L.hint.port1} star />
-      </li>
-      <li><b>{L.secMqttF3}</b>
-        <Row L={L} label="Enable MQTT" value={add('Enable MQTT', 'ON')} />
-        <Row L={L} label="MQTT Version" value={add('MQTT Version', m.version)} />
-        <Row L={L} label="Client ID" value={add('Client ID', m.clientId)} star />
-        <Row L={L} label="Server Address (IP)" value={add('Server Address (IP)', m.server)} hint={L.srvHint} star />
-        <Row L={L} label="Remote port" value={add('Remote port', m.port)} star />
-        <Row L={L} label="User Credentials" value={add('User Credentials', 'ON')} hint={L.credHint} star />
-        <Row L={L} label="Username" value={add('Username', m.username)} star />
-        {hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
-          : <div className="cn-row star"><span className="cn-lbl">★ Password</span><span className="err-text">{L.noPass}</span>
-            <span className="cn-act"><button type="button" className="small primary" onClick={async () => {
-              if (!d.projectId || !await askConfirm(L.makePassQ(d.code), { okLabel: L.makePass })) return
-              try { const r = await api.resetGatewayMqtt(d.projectId, d.id); setPass(r.mqttPassword); void reload() } catch (e) { window.alert((e as Error).message) } }}>{L.makePass}</button></span></div>}
-        <Row L={L} label="Keep alive" value={add('Keep alive', m.keepAlive)} />
-        <Row L={L} label="Clean session" value={add('Clean session', 'ON')} />
-        <Row L={L} label="SSL/TLS" value={add('SSL/TLS', 'TLSv1.2 · verify: None')} hint={L.hint.ssl} star />
-      </li>
-      <li><b>{L.secPubF3}</b>{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Publish topic ${k + 1}`, p.publishTopic)}
-        hint={`${L.hint.bind(`Port${k + 1}`)} · ${L.hint.transparent} · QoS ${p.qos} · Retain OFF`} />)}</li>
-      <li><b>{L.secSubF3}</b><Row L={L} label="Transmission Mode" value={add('Transmission Mode', 'Without Topic')} hint={L.withoutTopic} star />{cfg.ports.map((p, k) => <Row key={p.port} L={L} label={`Topic ${k + 1} → Port${k + 1}`} value={add(`Subscribe topic ${k + 1}`, p.subscribeTopic)}
-        hint={`${L.hint.bind(`Port${k + 1}`)} · QoS ${p.qos} · ${L.hint.carry}`} star />)}</li>
-      <li><b>{L.secWill}</b>
-        <Row L={L} label="Will topic" value={add('Will topic', m.will.topic)} />
-        <Row L={L} label="Will message" value={add('Will message', m.will.payload)} hint={`QoS ${m.will.qos} · Retain OFF`} /></li>
-      <li><b>{L.secSocket}</b><Row L={L} label="Socket A – Work mode" value={add('Uart1 › Socket A', 'None')} hint={L.socketHint} star /></li>
-      <li><b>{L.secWire}</b>
-        <Row L={L} label="RS485" value={add('RS485', L.wireAB)} star />
-        <Row L={L} label="DIP" value={add('DIP', `${L.dipId} · ${L.dip2}`)} star />
-        <Row L={L} label="ADL-200A" value={add('ADL-200A', '38400 · 8N1')} /></li>
-      <li><b>✓</b> {L.finish}<p className="muted small">{L.test3}</p></li>
-    </ol>
-  return <section className="card cn-sheet">
-    <div className="tl-ph"><h3><span className="cn-step">2</span>{L.q2} · {d.code}</h3><span className="grow" /><button type="button" className="small" onClick={() => window.print()}>{L.print}</button><CopyBtn L={{ ...L, copy: L.copyAll }} v={all()} /></div>
-    {body}
+  if (!cfg || !m) return <section className="card muted">…</section>
+  // B1 (16/12/2026): phiếu không chứa mật khẩu; "(ẩn …)" = đã có mật khẩu, xem qua nút Xem (ghi nhật ký, tự ẩn sau 30 s).
+  const hasPass = pass !== null || (!!m.password && m.password.startsWith('(ẩn')) // i18n-bo-qua: dấu hiệu máy chủ trả về
+  const passRow = hasPass ? <PasswordRow L={L} d={d} fresh={pass} />
+    : <div className="cn3-row"><span className="cn3-lbl"><span className="cn3-star">★</span>Password</span><span className="cn3-val err-text">{L.noPass}</span>
+      <span className="cn3-act"><button type="button" className="small primary" onClick={async () => {
+        if (!d.projectId || !await askConfirm(L.makePassQ(d.code), { okLabel: L.makePass })) return
+        try { const r = await api.resetGatewayMqtt(d.projectId, d.id); setPass(r.mqttPassword); void reload() } catch (e) { setErr((e as Error).message) } }}>{L.makePass}</button></span></div>
+  const title = `${L.sheet} · ${d.code}`
+  return <section className="card cn3-sheet">
+    <SheetHead L={L} title={title} groups={[...groups, ...more]} />
+    <Groups L={L} groups={groups} pass={passRow} />
+    <details className="cn3-more"><summary>{L.more}</summary><Groups L={L} groups={more} /></details>
   </section>
 }
 
-function M300Sheet({ L, d }: { L: Dict; d: ConnectDevice }) {
+function M300Sheet({ L, d, onGroups }: { L: Dict; d: ConnectDevice; onGroups: (g: NhomPhieu[]) => void }) {
   const { cfg, err } = useConfig<M300Cfg>(d)
+  const rows: DongPhieu[] = [
+    ...(cfg?.mqtt?.serverUrl ? [{ label: 'MQTT server', value: cfg.mqtt.serverUrl, star: true }] : []),
+    ...(cfg?.mqtt?.clientId ? [{ label: 'Client ID', value: cfg.mqtt.clientId }] : []),
+    ...(cfg?.mqtt?.username ? [{ label: L.lUser, value: cfg.mqtt.username }] : []),
+    ...(cfg?.mqtt?.telemetryTopic ? [{ label: 'Telemetry topic', value: cfg.mqtt.telemetryTopic }] : []),
+    ...(cfg?.https?.configUrl ? [{ label: 'Config URL', value: cfg.https.configUrl }] : []),
+  ]
+  const groups: NhomPhieu[] = rows.length ? [{ title: L.fields300, rows }] : []
+  const key = JSON.stringify(groups)
+  useEffect(() => { onGroups(JSON.parse(key) as NhomPhieu[]) }, [key, onGroups])
   if (err) return <div className="alert err">{err}</div>
-  return <section className="card cn-sheet">
-    <h3><span className="cn-step">2</span>{L.q2} · {d.code}</h3>
+  return <section className="card cn3-sheet">
+    <SheetHead L={L} title={`${L.sheet} · ${d.code}`} groups={groups} />
     <ol className="cn-steps">
-      <li><b>{L.m300Steps[0]}</b><p><a className="button primary" href={`/api/v1/projects/${d.projectId}/gateways/${d.id}/node-red-flow`} download>⬇ {L.download}</a></p></li>
+      <li><b>{L.m300Steps[0]}</b><p><a className="button" href={`/api/v1/projects/${d.projectId}/gateways/${d.id}/node-red-flow`} download><Icon name="Download" size={14} />{L.download}</a></p></li>
       <li><b>{L.m300Steps[1]}</b></li>
-      {cfg?.mqtt && <li><b>{L.fields300}</b>
-        {cfg.mqtt.serverUrl && <Row L={L} label="MQTT server" value={cfg.mqtt.serverUrl} />}
-        {cfg.mqtt.clientId && <Row L={L} label="Client ID" value={cfg.mqtt.clientId} />}
-        {cfg.mqtt.username && <Row L={L} label="User name" value={cfg.mqtt.username} />}
-        {cfg.mqtt.telemetryTopic && <Row L={L} label="Telemetry topic" value={cfg.mqtt.telemetryTopic} />}
-        {cfg.https?.configUrl && <Row L={L} label="Config URL" value={cfg.https.configUrl} />}
-      </li>}
     </ol>
+    <Groups L={L} groups={groups} />
   </section>
 }
 
-function PcSheet({ L, machines, ago }: { L: Dict; machines: ConnectDevice[]; ago: (t: string | null) => string }) {
+function PcSheet({ L, machines, ago, onGroups }: { L: Dict; machines: ConnectDevice[]; ago: (t: string | null) => string; onGroups: (g: NhomPhieu[]) => void }) {
   const url = `${window.location.origin}/tai-ve/aito-collector.exe`
-  return <section className="card cn-sheet">
-    <h3><span className="cn-step">2</span>{L.q2}</h3>
+  const groups: NhomPhieu[] = [{ title: L.pcSteps[0], rows: [{ label: 'Link', value: url, star: true }] }]
+  const key = JSON.stringify(groups)
+  useEffect(() => { onGroups(JSON.parse(key) as NhomPhieu[]) }, [key, onGroups])
+  return <section className="card cn3-sheet">
+    <SheetHead L={L} title={L.sheet} groups={groups} />
     <ol className="cn-steps">
-      <li><b>{L.pcSteps[0]}</b><p><a className="button primary" href="/tai-ve/aito-collector.exe" download>⬇ {L.downloadPc}</a></p><Row L={L} label="Link" value={url} /></li>
+      <li><b>{L.pcSteps[0]}</b><p><a className="button" href="/tai-ve/aito-collector.exe" download><Icon name="Download" size={14} />{L.downloadPc}</a></p></li>
       <li><b>{L.pcSteps[1]}</b></li>
       <li><b>{L.pcSteps[2]}</b>
         {machines.length > 0 && <table className="grid small"><tbody>{machines.map(m => <tr key={m.id}><td><span className={'cn-dot ' + (m.online ? 'on' : 'off')} /> <b className="mono">{m.code}</b></td>
           <td className="mono">{m.projects.join(', ') || '—'}</td><td>{ago(m.lastSeenAtUtc)}</td><td className="muted">{m.version ?? ''}</td></tr>)}</tbody></table>}</li>
     </ol>
+    <Groups L={L} groups={groups} />
   </section>
 }
 
-/** Bước 3 – máy chủ tự xác nhận từng chặng; chặng nào chưa đạt thì hiện cách sửa ngay dưới. */
-function Checks({ L, path, d, health, ago, setNote, setErr, reload, go }: { L: Dict; path: Path; d: ConnectDevice; health: OverviewHealth | null; ago: (t: string | null) => string
-  setNote: (s: string | null) => void; setErr: (s: string | null) => void; reload: () => Promise<void>; go: (r: string) => void }) {
-  const proj = health?.projects.find(p => p.projectId === d.projectId)
+/** Cột phải – Tự kiểm tra (chạy trực tiếp): 4 mục; mục chưa đạt có cách sửa ngay dưới. */
+function Checks({ L, path, d, ago, tom, mine, gatewayOk, loggerOk, setNote, setErr, reload, assignNow, go }: { L: Dict; path: Path; d: ConnectDevice; ago: (t: string | null | undefined) => string
+  tom: ReturnType<typeof tomTatKenh> | null; mine: SetupDatalogger[] | null; gatewayOk: boolean; loggerOk: boolean
+  setNote: (s: string | null) => void; setErr: (s: string | null) => void; reload: () => Promise<void>; assignNow: () => void; go: (r: string) => void }) {
   const found = d.discovery?.found ?? []
-  const items = useMemo(() => {
-    const out: { ok: boolean | null; title: string; text: string; fix?: string }[] = []
-    // N2 (R04): gateway trực tuyến (môi giới MQTT) và datalogger trả lời là HAI dòng riêng
-    out.push({ ok: d.online, title: L.chk.link,
-      text: d.mqttOnline && !d.loggerAnswering ? L.chk.linkMqtt(ago(d.mqttConnectedAtUtc ?? null)) : d.online ? L.chk.linkOk(ago(d.lastSeenAtUtc)) : d.lastSeenAtUtc ? L.chk.linkOff(ago(d.lastSeenAtUtc)) : L.chk.linkNever,
-      fix: d.online ? undefined : path === 'pc' ? L.chk.pcFix : L.chk.linkFix })
-    if (path === 'm100' && d.online) out.push({ ok: !!d.loggerAnswering, title: L.chk.answer,
-      text: d.loggerAnswering ? L.chk.answerOk(ago(d.lastSeenAtUtc)) : d.lastSeenAtUtc ? L.chk.answerOff(ago(d.lastSeenAtUtc)) : L.chk.answerNone,
-      fix: d.loggerAnswering ? undefined : L.chk.answerFix })
-    if (path === 'm100') out.push({ ok: d.discovery ? found.length > 0 : null, title: L.chk.loggers,
-      text: d.discovery ? (found.length ? L.chk.lgOk(found.length) + ` (${found.map(f => `${f.port}·ID${f.id}`).join(', ')})` : d.discovery.error ?? L.chk.lgOk(0)) : `${L.chk.lgNone} · ${L.chk.lgDeclared(d.dataloggers ?? 0)}`,
-      fix: d.discovery && found.length === 0 ? L.chk.lgFix : undefined })
-    if (proj) out.push({ ok: proj.fresh > 0, title: L.chk.data, text: proj.fresh > 0 ? L.chk.dataOk(proj.fresh, ago(proj.lastMeasuredAtUtc)) : L.chk.dataNone, fix: proj.fresh > 0 ? undefined : L.chk.dataFix })
-    return out
-  }, [d, proj, path, L, ago, found])
-  return <section className="card">
-    <div className="tl-ph"><h3><span className="cn-step">3</span>{L.q3}</h3><span className="grow" />
-      {path === 'm100' && <>
-        <button type="button" className="small" onClick={async () => { try { const r = await api.discoverAdl(d.id); setNote(L.discSent(r.seconds)); setErr(null); window.setTimeout(() => void reload(), (r.seconds + 5) * 1000) } catch (e) { setErr((e as Error).message) } }}>{L.discover}</button>
-        <MeasureNowButton label={L.measure} onClick={async () => { try { await api.measureNow(d.id); setNote(L.sent); setErr(null); return true } catch (e) { setErr((e as Error).message); return false } }} /></>}
-      {d.projectId && <button type="button" className="small" onClick={() => { saveProject(d.projectId!); go('cai-dat') }}>{L.setup}</button>}
-    </div>
-    <ul className="cn-checks">{items.map(c => <li key={c.title} className={c.ok === null ? 'wait' : c.ok ? 'ok' : 'bad'}>
-      <span className="cn-mark">{c.ok === null ? '…' : c.ok ? '✓' : '✗'}</span>
-      <div><b>{c.title}</b> <span className="muted">{c.ok === null ? L.chk.waiting : ''}</span><div>{c.text}</div>{c.fix && <div className="cn-fix">💡 {c.fix}</div>}</div></li>)}</ul>
-    {/* GD-6 (hồ sơ giao diện v3 – 5.1): «Gán ngay» – mỗi ADL dò thấy → đúng datalogger trong trình thiết lập */}
-    {path === 'm100' && d.projectId && (d.discovery?.found?.length ?? 0) > 0 && <div className="toolbar">{d.discovery!.found!.map(f =>
-      <button key={f.port + f.id} type="button" className="small" title={L.assignHint}
-        onClick={() => { saveProject(d.projectId!); go(routeOf('cai-dat', { da: d.projectId, gan: [d.id, f.port, String(f.id), f.serial ?? ''].join('|') })) }}>
-        <Icon name="Link2" size={14} />{L.assign} · {f.port}·ID{f.id}{f.serial ? ` · ${f.serial}` : ''}{f.declared ? ` (${L.declared})` : ''}</button>)}</div>}
+  const undeclared = found.filter(f => !f.declared)
+  const lgText = found.length > 0 ? found.map(f => `ADL-200A · ${f.serial ?? `ID ${f.id}`} · ${L.chk.port} ${f.port}`).join('; ')
+    : path === 'm100' && d.loggerAnswering ? L.chk.answer(ago(d.lastSeenAtUtc))
+    : path !== 'm100' && mine ? `${L.chk.lgN(mine.length)}${mine.length ? ' · ' + mine.map(l => `${l.model} · ${l.serial}`).join('; ') : ''}`
+    : d.discovery?.error ?? L.chk.notScanned(d.dataloggers ?? 0)
+  const items: { ok: boolean | null; title: string; text: string; fix?: string; todo?: boolean }[] = [
+    { ok: gatewayOk, title: path === 'pc' ? L.chk.pc : L.chk.gw,
+      text: gatewayOk ? [L.chk.online, d.network, ago(d.mqttOnline && !d.loggerAnswering ? d.mqttConnectedAtUtc : d.lastSeenAtUtc)].filter(Boolean).join(' · ')
+        : d.lastSeenAtUtc ? L.chk.offline(ago(d.lastSeenAtUtc)) : L.chk.never,
+      fix: gatewayOk ? undefined : path === 'pc' ? L.chk.fixPc : L.chk.fixLink },
+    { ok: loggerOk ? true : path === 'm100' && !d.discovery && !gatewayOk ? null : false, title: L.chk.lg, text: lgText,
+      fix: loggerOk ? undefined : gatewayOk && path === 'm100' ? L.chk.fixAnswer : path === 'm100' ? L.chk.fixLg : undefined },
+    { ok: tom ? tom.kenhCoSo > 0 : null, title: L.chk.data, text: !tom ? L.waiting : tom.kenhCoSo > 0 ? L.chk.dataOk(tom.kenhCoSo, gioNgan(tom.lanCuoi), nhanKenh(tom.kenhCuoi ?? '')) : L.chk.dataNone,
+      fix: tom && tom.kenhCoSo === 0 && path === 'm100' ? L.chk.fixData : undefined },
+    { ok: !tom ? null : tom.chuaGan.length === 0 && tom.daGan > 0 ? true : null, todo: !!tom && tom.chuaGan.length > 0, title: L.chk.assign,
+      text: !tom ? L.waiting : tom.chuaGan.length > 0 ? L.chk.todo(tom.chuaGan.length) : tom.daGan > 0 ? L.chk.done(tom.daGan) : L.chk.nothing },
+  ]
+  return <section className="card cn3-checks">
+    <h3>{L.check} <span className="tag ok cn3-live">{L.live}</span></h3>
+    <ul>{items.map((c, i) => <li key={c.title} className={c.ok === true ? 'ok' : c.ok === false ? 'bad' : c.todo ? 'todo' : 'wait'}>
+      <span className="cn3-mark" aria-hidden="true" />
+      <div><b>{c.title}</b><div className="muted">{c.text}</div>{c.fix && <div className="cn-fix">{c.fix}</div>}
+        {i === 1 && path === 'm100' && d.projectId && undeclared.length > 0 && <div className="toolbar">{undeclared.map(f =>
+          <button key={f.port + f.id} type="button" className="small" title={L.declareLgHint}
+            onClick={() => { saveProject(d.projectId!); go(routeOf('cai-dat', { da: d.projectId, gan: [d.id, f.port, String(f.id), f.serial ?? ''].join('|') })) }}>
+            <Icon name="Link2" size={14} />{L.declareLg(f.port, f.id)}</button>)}</div>}
+        {i === 3 && c.todo && <button type="button" className="small primary cn3-assign" onClick={assignNow}><Icon name="Link2" size={14} />{L.assignNow}</button>}
+      </div></li>)}</ul>
+    {path === 'm100' && <div className="cn3-cmds">
+      <button type="button" onClick={async () => { try { const r = await api.discoverAdl(d.id); setNote(L.discSent(r.seconds)); setErr(null); window.setTimeout(() => void reload(), (r.seconds + 5) * 1000) } catch (e) { setErr((e as Error).message) } }}>
+        <Icon name="Radar" />{L.discover}</button>
+      <MeasureNowButton label={L.measure} onClick={async () => { try { await api.measureNow(d.id); setNote(L.sent); setErr(null); return true } catch (e) { setErr((e as Error).message); return false } }} />
+    </div>}
   </section>
 }
 
-/** GD-6 (hồ sơ giao diện v3 – 5.1, 38): «Đo ngay» khóa 60 giây sau mỗi lần bấm (máy chủ cũng chặn – 429). */
+/** GD-6 (hồ sơ giao diện v3 – 5.1, 38): «Đo ngay» khóa 60 giây sau mỗi lần bấm (máy chủ cũng chặn – 429). Nút viền (lệnh phụ). */
 function MeasureNowButton({ label, onClick }: { label: string; onClick: () => Promise<boolean> }) {
   const [until, setUntil] = useState(0)
   const [, tick] = useState(0)
   useEffect(() => { if (until <= Date.now()) return; const t = window.setInterval(() => { tick(x => x + 1); if (Date.now() >= until) window.clearInterval(t) }, 1000); return () => window.clearInterval(t) }, [until])
   const left = Math.max(0, Math.ceil((until - Date.now()) / 1000))
-  return <button type="button" className="small primary" disabled={left > 0} onClick={async () => { if (await onClick()) setUntil(Date.now() + 60000) }}>
-    {label}{left > 0 ? ` (${left} s)` : ''}</button>
+  return <button type="button" disabled={left > 0} onClick={async () => { if (await onClick()) setUntil(Date.now() + 60000) }}>
+    <Icon name="Gauge" />{label}{left > 0 ? ` (${left} s)` : ''}</button>
+}
+
+/** «Thông số cho kỹ thuật viên»: tờ rút gọn (máy chủ + phiếu thiết bị đang chọn, không kèm mật khẩu) – in RIÊNG tờ này. */
+function TechSheet({ L, info, d, groups, onClose }: { L: Dict; info: ConnectInfo | null; d: ConnectDevice | null; groups: NhomPhieu[]; onClose: () => void }) {
+  const lang = useContext(LangContext)
+  const server: NhomPhieu[] = info ? [{ title: L.server, rows: [
+    { label: L.base, value: info.baseUrl }, { label: L.mqttAddr, value: `${info.mqtt.host ?? ''} : ${info.mqtt.port ?? ''} · ${info.mqtt.tls}` }, { label: L.topicRoot, value: info.mqtt.topicRoot }] }] : []
+  const all = [...(d ? [{ title: L.device, rows: [{ label: d.model, value: d.code }] }] : []), ...groups, ...server]
+  const title = `${L.techTitle}${d ? ' · ' + d.code : ''}`
+  return <Modal title={title} onClose={onClose} wide footer={<div className="actions">
+    <button type="button" onClick={onClose}>{L.close}</button>
+    <CopyBtn L={L} v={phieuChu(title, all)} label={L.copyAll} />
+    <button type="button" className="primary" onClick={() => inRieng(phieuHtml(title, all, L.printFoot, lang))}><Icon name="Printer" />{L.techPrint}</button></div>}>
+    <div className="cn3-tech"><Groups L={L} groups={all} /></div>
+    {info && <><h4>{L.api}</h4>
+      <div className="scroll"><table className="grid small"><thead><tr><th /><th>{L.method}</th><th>{L.path}</th><th>{L.auth}</th></tr></thead>
+        <tbody>{info.endpoints.map(e => <tr key={e.path}><td>{e.name}</td><td className="mono">{e.method}</td><td className="mono">{e.path}</td><td className="muted">{e.auth}</td></tr>)}</tbody></table></div></>}
+  </Modal>
 }

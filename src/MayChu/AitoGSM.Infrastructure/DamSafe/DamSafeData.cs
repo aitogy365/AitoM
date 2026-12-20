@@ -1,3 +1,4 @@
+using AitoGSM.Domain;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -59,7 +60,7 @@ public sealed class DamSafeData(AitoDbContext db, AnalyticsService analytics, Ti
         if (src.Dimension == dst.Dimension) return (x => (x * src.ToSiFactor + src.ToSiOffset - dst.ToSiOffset) / dst.ToSiFactor, to, null);
         // piezometer khai báo theo cột nước (m) → áp lực dư kPa = γw·h (γw = 9,81 kN/m³)
         if (role is DamRoles.Piezometer or DamRoles.DrainPiezometer && src.Dimension == "length" && dst.Dimension == "pressure")
-            return (x => 9.81 * (x * src.ToSiFactor + src.ToSiOffset) / (dst.ToSiFactor / 1000.0) / 1000.0, to, "Quy đổi cột nước → áp lực bằng γw = 9,81 kN/m³");
+            return (x => HangSo.GammaW * (x * src.ToSiFactor + src.ToSiOffset) / (dst.ToSiFactor / 1000.0) / 1000.0, to, "Quy đổi cột nước → áp lực bằng γw = 9,81 kN/m³");
         return (x => x, from, $"Khác thứ nguyên {from} ≠ {to} – giữ đơn vị gốc, kiểm tra gán vai trò");
     }
 

@@ -215,7 +215,7 @@ public static class ArchDam
         double MaxVerticalTensionPa, (double X, double Y, double Z) LeftAbutmentThrustN, (double X, double Y, double Z) RightAbutmentThrustN,
         double BaseReactionZ, SolveInfo Info, string Status, string? Reason, double[][] Points, double[] RadialDisp);
 
-    public static Result Solve(Geometry g, Material mat, Mesh mesh, double waterLevel, double deltaT, bool selfWeight, double gammaW = 9810)
+    public static Result Solve(Geometry g, Material mat, Mesh mesh, double waterLevel, double deltaT, bool selfWeight, double gammaW = HangSo.GammaWNm3)
     {
         if (!(g.ExtradosRadius > 0 && g.HalfAngleDeg > 0 && g.HalfAngleDeg < 90 && g.Height > 0 && g.ThicknessBase > 0 && g.ThicknessCrest > 0))
             return Fail(Lx.T("Hình học vòm chưa đủ / không hợp lệ (R, góc, chiều cao, chiều dày)", "Arch geometry incomplete / invalid (R, angle, height, thickness)"));

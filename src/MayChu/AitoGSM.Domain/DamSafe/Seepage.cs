@@ -17,7 +17,7 @@ public sealed record Calc<T>(T? Value, string Status, string? Reason = null) whe
 /// </summary>
 public static class Seepage
 {
-    public const double GammaW = 9.81;
+    public const double GammaW = HangSo.GammaW; // WEB-11: hằng số chung (W-QĐ-03)
 
     // ------------------------------------------------------------ SP-02 áp lực lỗ rỗng → cột nước
     /// <summary>Đổi áp suất đo (kPa) sang áp lực dư: tuyệt đối → trừ khí quyển (bắt buộc có số đo khí quyển).</summary>

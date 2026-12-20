@@ -86,7 +86,7 @@ public static class Section2D
     /// mực nước (m, cùng hệ y với mặt cắt) tác dụng lên cạnh có pháp tuyến ngoài hướng −x / +x. Mặc định nút có y ≤ yBase bị ngàm; fixedNode(i) trả mặt nạ 1 = khóa x, 2 = khóa y.
     /// gravity: kể trọng lượng bản thân. Ứng suất tính theo PHẦN TỬ (dương = kéo, Pa).
     /// </summary>
-    public static StressResult ThermoElastic(Mesh2D m, ElasticMaterial mat, double[]? dT, double? waterUp, double? waterDown, bool gravity, double gammaW = 9810,
+    public static StressResult ThermoElastic(Mesh2D m, ElasticMaterial mat, double[]? dT, double? waterUp, double? waterDown, bool gravity, double gammaW = HangSo.GammaWNm3,
         double yBase = 0, Func<int, int>? fixedNode = null)
     {
         var n = m.Nodes; var dof = 2 * n;

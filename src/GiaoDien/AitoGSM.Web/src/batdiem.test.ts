@@ -26,3 +26,10 @@ describe('batDiem', () => {
     expect(r).toEqual({ x: 12345, y: 1, kind: 'END' }); expect(performance.now() - t0).toBeLessThan(1000)
   })
 })
+
+describe('batDiem – bắt tuyến (GD-v3 7.4)', () => {
+  const ix = taoChiMuc([{ k: 'L' as const, l: 0, p: [0, 0, 0, 20] }, { k: 'L' as const, l: -1, p: [-10, 10, 10, 10], tag: 1 }], new Set())
+  it('giao giữa nét CAD và tuyến quan trắc → nhãn tuyến', () => expect(batDiem(ix, 0.2, 10.3, 1)).toEqual({ x: 0, y: 10, kind: 'INT', tag: 1 }))
+  it('trên tuyến', () => expect(batDiem(ix, 5, 10.4, 1)).toMatchObject({ kind: 'NEAR', tag: 1 }))
+  it('nét CAD không có nhãn', () => expect(batDiem(ix, 0.1, 19.8, 1)).toEqual({ x: 0, y: 20, kind: 'END' }))
+})

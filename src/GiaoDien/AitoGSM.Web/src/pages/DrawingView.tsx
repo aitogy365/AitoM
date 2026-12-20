@@ -1,314 +1,430 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { askText, notify } from '../actions'
+import { askConfirm, askText, notify } from '../actions'
 import { Icon } from '../icons'
 import { soDo } from '../so'
 import { headOf } from '../dohoa'
 import { kyHieuCho, veKyHieu } from '../kyhieu'
-import { batDiem, taoChiMuc } from '../batdiem'
-import { api, type Me, type Project } from '../api'
+import { batDiem, taoChiMuc, type NetVe } from '../batdiem'
+import { api, type AlarmItem, type AlarmRule, type Me, type Project } from '../api'
 import { LangContext } from '../i18n'
-import { openDataPage, useSharedProject } from '../nav'
+import { openDataPage, openOnMap, useSharedProject } from '../nav'
 import { useLive } from '../live'
-import { Modal } from '../ui'
+import {
+  buocLuoi, buocMoc, demChan, do2Diem, docLop, doDaiTuyen, ganKe, gioPhut, khoaLop, khungIn, locCay, lyTrinh, mocLyTrinh, mucCua, nhomLoai, phongDung, phuongVi,
+  sim, soNhom, thuocTyLe, timCamBien, tronTyLe, tyLeChuan, tyLeMan, type Georef, type LopNho,
+} from '../bobanve'
+import { tuDien } from './dohoa/tudien'
+import { groupOf, type Live, type Mark, type MetaIn, type MLine, type SecLine, type Sheet, type SPoint, type Summary, type Vec } from './dohoa/kieu'
+import { DhCay, DhChuaDat } from './dohoa/DhCay'
+import { DhProjectStats, DhSensorProps, DhSheetEdit, DhSheetProps, type EditForm } from './dohoa/DhThuocTinh'
+import { AddDialog, CoordDialog, GeorefDialog, geomText, LinesDialog, PrintDialog, type AddForm, type LineDraft, type PrintOpts } from './dohoa/DhHop'
 
 /**
- * Đồ họa kiểu CAD chạy song song Bản đồ (giai đoạn D, chủ dự án 15/12/2026: "làm hoàn thiện đồ họa").
- * Nền: bản vẽ DWG/DXF (vector) hoặc ảnh PNG/JPG (trang PDF xuất ra ảnh) nắn 2 điểm. Loại: MẶT BẰNG (X Đông, Y Bắc – hệ tọa độ VN-2000…) hoặc
- * MẶT CẮT (X lý trình, Y cao độ – lưới + đường mực nước nối các áp kế). Thao tác CAD: lăn chuột phóng quanh con trỏ, kéo, Vừa khung, lớp, đo + bắt điểm.
- * Cảm biến: đúng tọa độ / vị trí kéo thả, màu theo ngưỡng, nhấp nháy khi vượt, số tự cập nhật (SSE), bấm → Dữ liệu.
- * AITOGY: tải / sửa / xóa bản vẽ, nắn ảnh 2 điểm, kéo thả đặt cảm biến (mặt bằng có hệ tọa độ: ghi luôn vào hồ sơ vị trí), vẽ thêm đường / vùng / chữ.
- * Mọi người: in theo tỷ lệ (1:100 … 1:10 000, A4/A3 ngang, khung tên, thước tỷ lệ, mũi tên Bắc). Từ điển vi/en riêng (CO_TU_DIEN_RIENG).
+ * Đồ họa – bộ bản vẽ kiểu AutoCAD (hồ sơ giao diện v3 «Đồ họa» 16/12/2026, mục 7.1–7.6; trước đó DH-1…3).
+ * Bố cục: dải thẻ Bản đồ · Đồ họa · 3D – thanh lệnh 5 nhóm (Xem · Công cụ · Duyệt bộ · Xuất · Biên tập) – cây bộ bản vẽ (trái) – khung vẽ có thanh đầu
+ * «‹ trước | mã · tên | sau ›» + huy hiệu – thẻ bản vẽ đang mở + thanh trạng thái (tọa độ, tỷ lệ, Bắt điểm · Lưới · Nhãn, giờ số đo) – ngăn Thuộc tính (phải).
+ * Nền: DWG/DXF (vector) hoặc ảnh nắn 2 điểm. Mặt bằng (X Đông, Y Bắc) / mặt cắt (X lý trình hoặc khoảng cách, Y cao độ – tỷ lệ ngang / đứng riêng).
+ * Từ điển vi/en riêng: dohoa/tudien.ts (CO_TU_DIEN_RIENG).
  */
-const T = {
-  vi: {
-    toMap: '⇄ Bản đồ', drawing: 'Bản vẽ', none: 'Chưa có bản vẽ nào.', upload: '+ Bản vẽ', name: 'Tên bản vẽ', kind: 'Loại', plan: 'Mặt bằng', section: 'Mặt cắt',
-    crs: 'Hệ tọa độ (mặt bằng)', crsNone: 'Chưa rõ – đặt cảm biến bằng kéo thả', unit: 'Đơn vị bản vẽ', unitAuto: 'Theo bản vẽ', send: 'Tải lên', sending: 'Đang chuyển bản vẽ…',
-    file: 'Tệp (.dwg .dxf .png .jpg – trang PDF hãy xuất ra ảnh)', del: 'Xóa bản vẽ', confirmDel: 'Xóa bản vẽ này?', fit: 'Vừa khung', settings: 'Thông tin', save: 'Lưu',
-    layers: 'Lớp', zoomWin: 'Phóng vùng', zoomHint: 'Kéo một khung chữ nhật để phóng tới vùng đó (Esc để thôi)', snapEnd: 'đầu mút', snapInt: 'giao điểm', snapNear: 'trên nét', measure: 'Đo', measuring: 'Bấm 2 điểm để đo (Esc thoát)', dist: 'Khoảng cách', az: 'Phương vị', slope: 'Độ dốc',
-    sensors: (n: number) => `${n} cảm biến trên bản vẽ`, open: 'Mở dữ liệu', loading: 'Đang tải bản vẽ…',
-    place: 'Đặt cảm biến', placeHint: 'Kéo cảm biến từ danh sách vào bản vẽ; kéo cảm biến trên bản vẽ để dời. Bấm chuột phải lên cảm biến để gỡ.', unplaced: 'Chưa đặt',
-    toSurvey: (c: string) => `Ghi vị trí này vào hồ sơ tọa độ của ${c} (Bản đồ cập nhật theo)?`, surveyOk: 'Đã ghi vào hồ sơ vị trí.', surveyPending: 'Đã tạo hồ sơ vị trí – chờ một tài khoản AITOGY khác duyệt.',
-    georef: 'Nắn ảnh', grHint: (n: number) => `Nắn ảnh: bấm điểm ${n} trên ảnh rồi nhập tọa độ thật của điểm đó.`, grX: (n: number) => `Điểm ${n} – X (Đông / lý trình), m`, grY: (n: number) => `Điểm ${n} – Y (Bắc / cao độ), m`,
-    draw: 'Vẽ thêm', line: 'Đường', poly: 'Vùng', text: 'Chữ', color: 'Màu', finish: 'Xong nét (Enter)', undo: 'Bỏ nét cuối', clear: 'Xóa hết', drawHint: 'Bấm các điểm; Enter / bấm đúp để kết thúc nét.', textAsk: 'Nội dung chữ:',
-    print: 'In', printSet: 'In cả bộ (PDF)', printingSet: (i: number, n: number) => `Đang in tờ ${i}/${n}…`, printSetHint: 'Mỗi tờ một trang A3 có khung tên, theo thứ tự cây bản vẽ', scale: 'Tỷ lệ', paper: 'Khổ giấy', doPrint: 'In / lưu PDF', chainage: 'Lý trình (m)', elevation: 'Cao độ (m)', water: 'Đường mực nước (từ áp kế)', north: 'B',
-    project: 'Dự án', removed: 'Đã gỡ khỏi bản vẽ.',
-    replace: 'Thay tệp…', replaceHint: 'Tải tệp mới thay tệp cũ – giữ vị trí cảm biến và vẽ thêm', replaced: 'Đã thay tệp bản vẽ – vị trí cảm biến và vẽ thêm giữ nguyên.',
-    writeSurvey: 'Ghi vị trí vào hồ sơ tọa độ (người thứ hai duyệt)', writeSurveyNote: 'Vị trí sẽ ghi vào hồ sơ tọa độ ở trạng thái nháp – một quản trị khác duyệt mới có hiệu lực.',
-    enterCoord: 'Nhập tọa độ', remove: 'Gỡ', done: 'Xong (Esc)', removedCode: (c: string) => `Đã gỡ ${c} khỏi bản vẽ (cảm biến giữ nguyên).`, badCoord: 'Tọa độ không hợp lệ.',
-    confirmDelCode: (c: string) => `Gõ lại mã «${c}» để xóa bản vẽ. Bản vẽ vào Thùng rác 30 ngày (khôi phục được cùng vị trí cảm biến).`, deleted: (c: string) => `Đã xóa ${c} – vào Thùng rác.`,
-    // DH-2 (bộ bản vẽ 7.1–7.6): cây · thẻ · trạng thái · thuộc tính
-    setTitle: 'Bộ bản vẽ', search: 'Tìm bản vẽ, lý trình, mã cảm biến', alarmOnly: 'Chỉ bản vẽ có cảnh báo', gTMB: 'Tổng mặt bằng', gMCD: 'Mặt cắt dọc', gMCN: 'Mặt cắt ngang · theo tuyến',
-    prev: 'Bản vẽ trước (PgUp)', next: 'Bản vẽ sau (PgDn)', snap: 'Bắt điểm', props: 'Thuộc tính', group: 'Nhóm', code: 'Mã', block: 'Khối', crsL: 'Hệ tọa độ', alarming: 'Đang có cảnh báo',
-    noAlarm: 'Không có cảm biến đang vượt ngưỡng.', clickSection: 'Bấm đường cắt để mở mặt cắt', treeFoot: (n: number, s: number) => `${n} bản vẽ · ${s} cảm biến đã đặt · PgUp / PgDn: sang bản vẽ trước / sau`,
-    emptyTitle: 'Dự án chưa có bản vẽ', emptyText: 'Thêm Tổng mặt bằng (DWG / DXF / ảnh) rồi các mặt cắt dọc, mặt cắt ngang theo tuyến.', toMapBtn: 'Xem trên Bản đồ', scaleL: 'Tỷ lệ',
-    lineL: 'Tuyến', viewL: 'Hướng nhìn', zoomTo: 'Bấm dòng: phóng tới cảm biến trên bản vẽ.',
-  },
-  en: {
-    toMap: '⇄ Map', drawing: 'Drawing', none: 'No drawing yet.', upload: '+ Drawing', name: 'Drawing name', kind: 'Type', plan: 'Plan', section: 'Section',
-    crs: 'Coordinate system (plan)', crsNone: 'Unknown – place sensors by drag & drop', unit: 'Drawing unit', unitAuto: 'From drawing', send: 'Upload', sending: 'Converting drawing…',
-    file: 'File (.dwg .dxf .png .jpg – export PDF pages to images)', del: 'Delete drawing', confirmDel: 'Delete this drawing?', fit: 'Fit', settings: 'Properties', save: 'Save',
-    layers: 'Layers', zoomWin: 'Zoom window', zoomHint: 'Drag a rectangle to zoom to that area (Esc to cancel)', snapEnd: 'endpoint', snapInt: 'intersection', snapNear: 'on line', measure: 'Measure', measuring: 'Click 2 points to measure (Esc to quit)', dist: 'Distance', az: 'Azimuth', slope: 'Slope',
-    sensors: (n: number) => `${n} sensors on the drawing`, open: 'Open data', loading: 'Loading drawing…',
-    place: 'Place sensors', placeHint: 'Drag a sensor from the list onto the drawing; drag a placed sensor to move it. Right-click a sensor to remove it.', unplaced: 'Not placed',
-    toSurvey: (c: string) => `Write this position into the survey record of ${c} (the map follows)?`, surveyOk: 'Written to the survey record.', surveyPending: 'Survey record created – awaiting approval by another AITOGY account.',
-    georef: 'Georeference', grHint: (n: number) => `Georeference: click point ${n} on the image, then enter its real coordinates.`, grX: (n: number) => `Point ${n} – X (East / chainage), m`, grY: (n: number) => `Point ${n} – Y (North / elevation), m`,
-    draw: 'Markup', line: 'Line', poly: 'Area', text: 'Text', color: 'Colour', finish: 'Finish (Enter)', undo: 'Undo last', clear: 'Clear all', drawHint: 'Click points; Enter / double-click finishes the stroke.', textAsk: 'Text:',
-    print: 'Print', printSet: 'Print whole set (PDF)', printingSet: (i: number, n: number) => `Printing sheet ${i}/${n}…`, printSetHint: 'One A3 page per sheet with a title block, in drawing-tree order', scale: 'Scale', paper: 'Paper', doPrint: 'Print / save PDF', chainage: 'Chainage (m)', elevation: 'Elevation (m)', water: 'Water line (piezometers)', north: 'N',
-    project: 'Project', removed: 'Removed from the drawing.',
-    replace: 'Replace file…', replaceHint: 'Upload a new file to replace the old one – sensor positions and markup are kept', replaced: 'Drawing file replaced – sensor positions and markup kept.',
-    writeSurvey: 'Write position to the survey record (second-person approval)', writeSurveyNote: 'The position is written to the survey record as a draft – another admin must approve it.',
-    enterCoord: 'Enter coordinates', remove: 'Remove', done: 'Done (Esc)', removedCode: (c: string) => `${c} removed from the drawing (sensor kept).`, badCoord: 'Invalid coordinates.',
-    confirmDelCode: (c: string) => `Type «${c}» to delete the drawing. It goes to the Trash for 30 days (restorable with sensor positions).`, deleted: (c: string) => `${c} deleted – moved to Trash.`,
-    setTitle: 'Drawing set', search: 'Search drawing, chainage, sensor code', alarmOnly: 'Drawings with alarms only', gTMB: 'Site plan', gMCD: 'Longitudinal sections', gMCN: 'Cross sections · by line',
-    prev: 'Previous drawing (PgUp)', next: 'Next drawing (PgDn)', snap: 'Snap', props: 'Properties', group: 'Group', code: 'Code', block: 'Block', crsL: 'Coordinate system', alarming: 'In alarm',
-    noAlarm: 'No sensor exceeds a threshold.', clickSection: 'Click the section line to open the section', treeFoot: (n: number, s: number) => `${n} drawings · ${s} sensors placed · PgUp / PgDn: previous / next drawing`,
-    emptyTitle: 'This project has no drawings yet', emptyText: 'Add the site plan (DWG / DXF / image), then longitudinal and cross sections along the lines.', toMapBtn: 'View on map', scaleL: 'Scale',
-    lineL: 'Line', viewL: 'View', zoomTo: 'Click a row to zoom to the sensor on the drawing.',
-  },
-}
-
-interface Vec { layers: { n: string; c?: number | null; k: number }[]; items: { k: 'L' | 'G' | 'P' | 'T'; l: number; c?: number; p: number[]; t?: string }[]; bbox: number[] }
-interface Georef { px1: number; py1: number; x1: number; y1: number; px2: number; py2: number; x2: number; y2: number }
-interface Mark { k: 'L' | 'G' | 'T'; p: number[]; c: string; t?: string }
-interface Sheet { scaleH?: number | null; scaleV?: number | null; group?: 'TMB' | 'MCD' | 'MCN'; code?: string | null; chainage?: string | null; chainageM?: number | null; block?: string | null; sensorCount?: number; lineId?: string | null; viewDir?: string | null
-  drawingId: string; name: string; kind: 'PLAN' | 'SECTION'; sourceType: 'CAD' | 'IMAGE'; crsId: string | null; bbox: number[]; itemCount: number; sha256: string
-  georef: Georef | null; markup: Mark[] | null }
-interface SPoint { quantityTerm?: string | null; pointId: string; code: string; name: string; pointType: string; x: number; y: number; source?: string; elevation?: number | null; measurementIds: string[] }
-interface Live { measurementId: string; value: number | null; unit: string | null; measuredAtUtc: string; alarm: { level: string; label: string; rank: number } | null }
-
 const ACI: Record<number, string> = { 1: '#e53935', 2: '#f9a825', 3: '#2e7d32', 4: '#00838f', 5: '#1565c0', 6: '#8e24aa', 8: '#808080', 9: '#b0b0b0' }
 const COLORS = ['#d32f2f', '#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#000000']
-const SCALES = [100, 200, 500, 1000, 2000, 5000, 10000]
-const PAPERS: Record<string, [number, number]> = { A4: [297, 210], A3: [420, 297] } // ngang, mm
-
-/** Phép đồng dạng nắn ảnh: điểm ảnh → mét (trùng máy chủ DrawingGeoref.Apply) – trả hệ số a, b của w = a·z + b, z = (px, −py). */
-function sim(g: Georef) {
-  const z1r = g.px1, z1i = -g.py1, dzr = g.px2 - g.px1, dzi = -(g.py2 - g.py1), dwr = g.x2 - g.x1, dwi = g.y2 - g.y1
-  const den = dzr * dzr + dzi * dzi
-  const ar = (dwr * dzr + dwi * dzi) / den, ai = (dwi * dzr - dwr * dzi) / den
-  return { ar, ai, br: g.x1 - (ar * z1r - ai * z1i), bi: g.y1 - (ar * z1i + ai * z1r) }
-}
-function pixelOf(g: Georef, x: number, y: number): [number, number] {
-  const { ar, ai, br, bi } = sim(g); const wr = x - br, wi = y - bi; const den = ar * ar + ai * ai
-  const zr = (wr * ar + wi * ai) / den, zi = (wi * ar - wr * ai) / den
-  return [zr, -zi]
-}
-/** Mực nước từ giá trị hiện thời của áp kế: đơn vị m → cao độ mực nước; kPa / kg/cm² / bar / MPa → cao độ đặt áp kế + cột nước. */
+type Mode = '' | 'measure' | 'place' | 'draw' | 'zoom' | 'line'
+const DEF_LOP: LopNho = { cad: [], sensors: true, markup: true, sections: true }
+interface PaintOpts { fg: string; bg: string; dpr: number; print?: boolean; values?: boolean; decor?: boolean }
+interface PrintPage { drawingId: string; scale: string; image: string; measuredAt: string | null; sensors: { code: string; value: string | null; level: string | null }[] | null }
 
 export function DrawingView({ me, go }: { me: Me; go: (route: string) => void }) {
   const lang = useContext(LangContext)
-  const L = lang === 'en' ? T.en : T.vi
+  const L = tuDien(lang)
   const admin = me.role === 'AITOGY_ADMIN'
-  const [project, setProject] = useSharedProject()
+  const [project] = useSharedProject()
+  const [projList, setProjList] = useState<Project[]>([])
+  useEffect(() => { api.projects().then(setProjList, () => undefined) }, [])
+  const proj = projList.find(p => p.projectId === project)
+  const tz = proj?.timezone || 'Asia/Ho_Chi_Minh'
+
   const [sheets, setSheets] = useState<Sheet[]>([])
-  const [sel, setSel] = useState<string>('')
+  const [loadedList, setLoadedList] = useState(false)
+  const [sel, setSel] = useState('')
   const sheet = sheets.find(s => s.drawingId === sel) ?? null
+  const grp = sheet ? groupOf(sheet) : 'TMB'
+  const isSection = sheet?.kind === 'SECTION'
+  const ex = sheet ? phongDung(sheet) : 1
+  const xo = sheet?.xOriginM ?? 0
   const [tabs, setTabs] = useState<string[]>([])
   const [q, setQ] = useState('')
+  const [alarmOnly, setAlarmOnly] = useState(false)
   const [snapOn, setSnapOn] = useState(true)
+  const [gridOn, setGridOn] = useState(true)
+  const [labelsOn, setLabelsOn] = useState(true)
   const [cursor, setCursor] = useState<[number, number] | null>(null)
-  const [secLines, setSecLines] = useState<{ drawingId: string; code: string; chainage: string; a: number[]; b: number[]; center: number[] }[]>([])
-  const keepView = useRef(false)
-  const loaded = useRef('') // bản vẽ đã tải xong nền + cảm biến (in cả bộ chờ cờ này)
-  const [writeSurvey, setWriteSurvey] = useState(false) // DH-3 (7.4 – 33): ghi vị trí vào hồ sơ tọa độ cho CẢ phiên đặt
-  const [picked, setPicked] = useState<SPoint | null>(null)
-  const [coordDlg, setCoordDlg] = useState<{ x: string; y: string } | null>(null)
-  const open = (id: string) => { setTabs(t => t.includes(id) ? t : [...t, id]); setSel(id) }
-  const groupOf = (x: Sheet) => x.group ?? (x.kind === 'SECTION' ? 'MCN' : 'TMB')
   const [vec, setVec] = useState<Vec | null>(null)
   const [img, setImg] = useState<HTMLImageElement | null>(null)
-  const [hidden, setHidden] = useState<Set<number>>(new Set())
+  const [lop, setLop] = useState<LopNho>(DEF_LOP)
+  const hidden = useMemo(() => new Set(lop.cad), [lop.cad])
   const [pts, setPts] = useState<SPoint[]>([])
   const [unplaced, setUnplaced] = useState<SPoint[]>([])
+  const [codes, setCodes] = useState<{ pointId: string; code: string }[]>([])
   const [live, setLive] = useState<Map<string, Live>>(new Map())
   const [note, setNote] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [up, setUp] = useState<{ file: File | null; name: string; kind: 'PLAN' | 'SECTION'; crs: string; unit: string } | null>(null)
-  const [meta, setMeta] = useState<{ name: string; kind: 'PLAN' | 'SECTION'; crs: string; group: string; code: string; line: string; chainage: string; block: string; view: string; sh: string; sv: string } | null>(null)
-  const [lines, setLines] = useState<{ lineId: string; code: string; name: string }[]>([])
+  const [lines, setLines] = useState<MLine[]>([])
+  const [secData, setSecData] = useState<{ lines: MLine[]; sections: SecLine[] }>({ lines: [], sections: [] })
+  const [miniSec, setMiniSec] = useState<{ lines: MLine[]; sections: SecLine[] } | null>(null)
+  const [summary, setSummary] = useState<Summary | null>(null)
   const [crsList, setCrsList] = useState<{ id: string; name: string }[]>([])
-  type Mode = '' | 'measure' | 'place' | 'georef' | 'draw' | 'zoom'
+  const [alarms, setAlarms] = useState<AlarmItem[]>([])
+  const [rules, setRules] = useState<AlarmRule[] | null>(null)
   const [mode, setMode] = useState<Mode>('')
   const [mpts, setMpts] = useState<[number, number][]>([])
-  const [gr, setGr] = useState<{ px: number; py: number; x: number; y: number }[]>([])
   const [marks, setMarks] = useState<Mark[]>([])
   const [pen, setPen] = useState<{ k: 'L' | 'G' | 'T'; c: string; p: number[] }>({ k: 'L', c: COLORS[0], p: [] })
   const [hover, setHover] = useState<SPoint | null>(null)
-  const [printDlg, setPrintDlg] = useState<{ scale: number; paper: string } | null>(null)
+  const [hoverSec, setHoverSec] = useState<{ sl: SecLine; x: number; y: number } | null>(null)
+  const [selPoint, setSelPoint] = useState<string | null>(null) // 7.1: chọn đồng bộ giữa các bản vẽ
+  const [picked, setPicked] = useState<SPoint | null>(null)    // 7.4: thẻ nổi cảm biến đã đặt
+  const [writeSurvey, setWriteSurvey] = useState(false)
+  const [dragPoint, setDragPoint] = useState<SPoint | null>(null)
+  const [dragTip, setDragTip] = useState<{ sx: number; sy: number; wx: number; wy: number; kind: string | null; tag?: number } | null>(null)
+  const [layersOpen, setLayersOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const [grOpen, setGrOpen] = useState(false)
+  const [coordOpen, setCoordOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [linesOpen, setLinesOpen] = useState(false)
+  const [lineDraft, setLineDraft] = useState<LineDraft | null>(null)
+  const [linePts, setLinePts] = useState<number[][]>([])
+  const [form, setForm] = useState<EditForm | null>(null)
+  const pendingFocus = useRef<string | null>(null)
+  const pendingGeoref = useRef<string | null>(null)
+  const keepView = useRef(false)
+  const loaded = useRef('')
   const cv = useRef<HTMLCanvasElement>(null)
   const view = useRef({ cx: 0, cy: 0, s: 1 })
+  const ringHits = useRef<{ id: string; sx: number; sy: number }[]>([])
   const [tick, setTick] = useState(0)
   const redraw = () => setTick(t => t + 1)
 
-  // DH-2: dự án chọn ở khung (khung 01) – màn hình không còn ô chọn dự án riêng
-  const [projList, setProjList] = useState<Project[]>([]) // tên dự án cho khung tên bản in
-  useEffect(() => { api.projects().then(ps => { setProjList(ps); if (!project && ps[0]) setProject(ps[0].projectId) }, e => setErr((e as Error).message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const j = async <R,>(url: string, init?: RequestInit): Promise<R> => {
     const r = await fetch(url, { credentials: 'same-origin', ...init, headers: { 'X-Aito-Csrf': '1', ...(init?.headers ?? {}) } })
     const body = r.status === 204 ? null : await r.json().catch(() => null)
     if (!r.ok) throw new Error((body as { detail?: string; title?: string } | null)?.detail ?? (body as { title?: string } | null)?.title ?? `HTTP ${r.status}`)
     return body as R
   }
+  const jsonInit = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const crsName = (id: string | null) => id ? crsList.find(c => c.id === id)?.name ?? id : null
+
+  // ---- tải bộ bản vẽ, tuyến, thống kê, hồ sơ cảnh báo
   const loadSheets = useCallback(async () => {
     if (!project) return
-    try { const list = await j<Sheet[]>(`/api/v1/projects/${project}/drawings`); setSheets(list); setSel(s => list.some(x => x.drawingId === s) ? s : list[0]?.drawingId ?? '') }
-    catch (e) { setErr((e as Error).message) }
+    try {
+      const list = await j<Sheet[]>(`/api/v1/projects/${project}/drawings`)
+      setSheets(list); setLoadedList(true)
+      setSel(s => list.some(x => x.drawingId === s) ? s : list[0]?.drawingId ?? '')
+    } catch (e) { setErr((e as Error).message); setLoadedList(true) }
   }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setVec(null); setImg(null); setPts([]); setTabs([]); void loadSheets() }, [loadSheets])
-  useEffect(() => { if (sel) setTabs(t => t.includes(sel) ? t : [...t, sel]) }, [sel])
-  // DH-1/2: đường cắt tự sinh trên Tổng mặt bằng
+  const loadLines = useCallback(async () => { if (project) try { setLines(await j<MLine[]>(`/api/v1/projects/${project}/monitoring-lines`)) } catch { setLines([]) } }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
+  const loadAlarms = useCallback(() => { api.openAlarms().then(a => setAlarms(a.filter(x => x.projectId === project)), () => undefined) }, [project])
   useEffect(() => {
-    setSecLines([])
-    if (!project || !sel || !sheet || groupOf(sheet) !== 'TMB') return
-    j<{ sections: { drawingId: string; code: string; chainage: string; a: number[]; b: number[]; center: number[] }[] }>(`/api/v1/projects/${project}/drawings/${sel}/section-lines`)
-      .then(r => setSecLines(r.sections), () => undefined)
-  }, [project, sel, sheet?.group]) // eslint-disable-line react-hooks/exhaustive-deps
-  /** PgUp / PgDn: bản vẽ trước / sau theo thứ tự cây; giữa hai mặt cắt ngang giữ tỷ lệ và vị trí xem để so sánh. */
+    setVec(null); setImg(null); setPts([]); setTabs([]); setSheets([]); setLoadedList(false); setSelPoint(null); setRules(null); setMode('')
+    void loadSheets(); void loadLines(); loadAlarms()
+    if (project) j<Summary>(`/api/v1/projects/${project}/drawings/summary`).then(setSummary, () => setSummary(null))
+  }, [loadSheets, loadLines, loadAlarms]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { j<{ crs: { id: string; name: string }[] }>('/api/v1/geoconvert/crs').then(r => setCrsList(r.crs.map(c => ({ id: c.id, name: c.name }))), () => undefined) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sel && !tabs.includes(sel)) setTabs(t => t.includes(sel) ? t : [...t, sel]) }, [sel, tabs])
+  const open = (id: string) => { setTabs(t => t.includes(id) ? t : [...t, id]); setSel(id); setHoverSec(null); setPicked(null) }
+
+  // ---- lớp: nhớ theo người dùng + bản vẽ (localStorage – lỗi thì dùng mặc định)
+  useEffect(() => {
+    if (!sel) return
+    let v: LopNho | null = null
+    try { v = docLop(localStorage.getItem(khoaLop(me.accountId, sel))) } catch { v = null }
+    setLop(v ?? DEF_LOP)
+  }, [sel, me.accountId])
+  const saveLop = (v: LopNho) => { setLop(v); try { localStorage.setItem(khoaLop(me.accountId, sel), JSON.stringify(v)) } catch { /* bỏ qua */ } }
+
+  // ---- đường cắt + tuyến trên TMB; sơ đồ vị trí thu nhỏ trên MCN
+  const tmbId = sheets.find(s => groupOf(s) === 'TMB')?.drawingId ?? null
+  const secKey = sheets.map(s => `${s.drawingId}:${s.lineId ?? ''}:${s.chainageM ?? ''}:${s.viewDir ?? ''}`).join('|') // đường cắt đồng bộ khi thêm / xóa / sửa mặt cắt
+  useEffect(() => {
+    setSecData({ lines: [], sections: [] })
+    if (!project || !sel || !sheet || grp !== 'TMB') return
+    j<{ lines: MLine[]; sections: SecLine[] }>(`/api/v1/projects/${project}/drawings/${sel}/section-lines`).then(setSecData, () => undefined)
+  }, [project, sel, grp, lines, secKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setMiniSec(null)
+    if (!project || !tmbId || grp !== 'MCN') return
+    j<{ lines: MLine[]; sections: SecLine[] }>(`/api/v1/projects/${project}/drawings/${tmbId}/section-lines`).then(setMiniSec, () => undefined)
+  }, [project, tmbId, grp, lines, secKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** PgUp / PgDn / ↑ ↓: bản vẽ trước / sau theo thứ tự cây; giữa hai mặt cắt ngang giữ tỷ lệ và vị trí xem để so sánh. */
   const step = (d: number) => {
     if (!sheet) return
-    const i = sheets.findIndex(x => x.drawingId === sheet.drawingId); const n = sheets[i + d]
+    const nb = ganKe(sheets, sheet.drawingId); const n = d < 0 ? nb.prev : nb.next
     if (!n) return
     keepView.current = groupOf(sheet) === 'MCN' && groupOf(n) === 'MCN'
     open(n.drawingId)
   }
 
-  const fit = useCallback((b: number[]) => {
+  const fit = useCallback((b: number[], e = ex) => {
     const c = cv.current; if (!c) return
     const w = c.clientWidth, h = c.clientHeight
-    view.current = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: Math.max(1e-6, 0.9 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) }
+    view.current = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: Math.max(1e-6, 0.9 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, (b[3] - b[1]) * e))) }
     redraw()
-  }, [])
+  }, [ex])
 
   const loadSensors = useCallback(async () => {
     if (!project || !sel) return
     const s = await j<{ note: string | null; points: SPoint[]; unplaced: SPoint[] }>(`/api/v1/projects/${project}/drawings/${sel}/sensors`)
     setPts(s.points); setUnplaced(s.unplaced); setNote(s.note)
+    setCodes([...s.points, ...s.unplaced].map(p => ({ pointId: p.pointId, code: p.code })))
   }, [project, sel]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // tải nền (vector / ảnh) + cảm biến của bản vẽ đang chọn
+  // ---- tải nền (vector / ảnh) + cảm biến của bản vẽ đang chọn
   useEffect(() => {
     if (!project || !sel || !sheet) return
     let off = false
-    setBusy(true); setErr(null); setVec(null); setImg(null); setMode(''); setMarks(sheet.markup ?? [])
+    setBusy(true); setErr(null); setVec(null); setImg(null); setMarks(sheet.markup ?? []); setMpts([])
+    if (mode !== 'place') setMode('')
     const url = `/api/v1/projects/${project}/drawings/${sel}/vector`
     const bg = sheet.sourceType === 'IMAGE'
       ? new Promise<void>((res, rej) => { const im = new Image(); im.onload = () => { if (!off) setImg(im); res() }; im.onerror = () => rej(new Error('image')); im.src = url })
-      : j<Vec>(url).then(v => { if (!off) { setVec(v); setHidden(new Set()) } })
-    Promise.all([bg, loadSensors()]).then(() => { if (off) return; loaded.current = sel; if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox) }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
+      : j<Vec>(url).then(v => { if (!off) setVec(v) })
+    Promise.all([bg, loadSensors()]).then(() => {
+      if (off) return
+      loaded.current = sel
+      if (keepView.current) { keepView.current = false; redraw() } else fit(sheet.bbox, phongDung(sheet))
+      if (pendingGeoref.current === sel) { pendingGeoref.current = null; setGrOpen(true) }
+    }, e => !off && setErr((e as Error).message)).finally(() => !off && setBusy(false))
     return () => { off = true }
-  }, [project, sel, sheet?.sha256, sheet?.georef?.x1, fit, loadSensors]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project, sel, sheet?.sha256, sheet?.georef?.x1, sheet?.scaleH, sheet?.scaleV, loadSensors]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // tìm cảm biến → mở bản vẽ có nó + phóng tới (sau khi tải xong)
+  useEffect(() => {
+    const id = pendingFocus.current
+    if (!id || busy) return
+    const p = pts.find(x => x.pointId === id)
+    if (!p) return
+    pendingFocus.current = null
+    view.current = { cx: p.x, cy: p.y, s: Math.max(view.current.s, view.current.s * 2) }
+    setSelPoint(p.pointId); redraw()
+  }, [pts, busy])
 
   const loadLive = useCallback(async () => {
     if (!project) return
     try { const r = await j<{ values: Live[] }>(`/api/v1/projects/${project}/latest`); setLive(new Map(r.values.map(v => [v.measurementId, v]))) } catch { /* giữ số cũ */ }
   }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void loadLive() }, [loadLive])
-  useLive(project, () => { void loadLive() })
+  useLive(project, k => { void loadLive(); if (k === 'alarm') { loadAlarms(); void loadSheets() } })
 
-  const anyAlarm = useMemo(() => pts.some(p => p.measurementIds.some(m => (live.get(m)?.alarm?.rank ?? 0) >= 3)), [pts, live]) // DH-2: không nhấp nháy mặc định – chỉ Đỏ
-  useEffect(() => { if (!anyAlarm) return; const h = window.setInterval(redraw, 600); return () => window.clearInterval(h) }, [anyAlarm])
-
-  const isSection = sheet?.kind === 'SECTION'
-  // DH-3 (bộ bản vẽ trang 23): mực nước trên mặt cắt nối MNTL → các áp kế → MNHL; cao độ đầu đo lấy từ HỒ SƠ VỊ TRÍ (y trên bản vẽ chỉ khi chưa có)
+  // mực nước: MNTL / MNHL từ vai trò chuỗi số (RESERVOIR_UP / RESERVOIR_DOWN); mực áp tại áp kế = cao độ đầu đo (hồ sơ vị trí) + cột nước
   const [roles, setRoles] = useState<{ measurementId: string; role: string }[]>([])
   useEffect(() => { if (!project) return; j<{ measurementId: string; role: string }[]>(`/api/v1/projects/${project}/series-roles`).then(setRoles, () => setRoles([])) }, [project]) // eslint-disable-line react-hooks/exhaustive-deps
-  const waterLine = useMemo(() => {
-    if (!isSection || !sheet) return [] as [number, number][]
-    const piezo = pts.filter(p => p.pointType === 'VW_PIEZOMETER' || /PZ|piezo/i.test(p.code)).map(p => {
+  const level = useCallback((role: string) => roles.filter(r => r.role === role).map(r => live.get(r.measurementId)?.value).find((v): v is number => v != null) ?? null, [roles, live])
+  const water = useMemo(() => {
+    if (!isSection || !sheet) return null
+    const piezo = pts.filter(p => nhomLoai(p) === 'PIEZO').map(p => {
       const h = p.measurementIds.map(m => headOf(live.get(m), p.elevation ?? p.y)).find(v => v != null)
       return h == null ? null : [p.x, h] as [number, number]
     }).filter((x): x is [number, number] => !!x).sort((a, b) => a[0] - b[0])
-    const level = (role: string) => roles.filter(r => r.role === role).map(r => live.get(r.measurementId)?.value).find((v): v is number => v != null)
-    const up = level('RESERVOIR_UP'), down = level('RESERVOIR_DOWN')
-    const downstreamRight = sheet.viewDir !== 'UPSTREAM' // nhìn về hạ lưu: thượng lưu bên trái
-    const [x0, x1] = [sheet.bbox[0], sheet.bbox[2]]
-    const start = up == null ? [] : [[downstreamRight ? x0 : x1, up] as [number, number]]
-    const end = down == null ? [] : [[downstreamRight ? x1 : x0, down] as [number, number]]
-    const line = [...start, ...piezo, ...end]
-    return downstreamRight ? line : line.reverse()
-  }, [isSection, sheet, pts, live, roles])
+    return { piezo, up: level('RESERVOIR_UP'), down: level('RESERVOIR_DOWN') }
+  }, [isSection, sheet, pts, live, level])
+
+  /** Màu mức dùng chung (biến CSS --lv-*, --ok, --st-off). */
+  const levelColors = () => {
+    const css = cv.current ? getComputedStyle(cv.current) : null
+    const v = (n: string, d: string) => css?.getPropertyValue(n).trim() || d
+    return { red: v('--lv-red', '#c64040'), orange: v('--lv-orange', '#e08a00'), yellow: v('--lv-yellow', '#d4b000'), ok: v('--ok', '#159447'), none: v('--st-off', '#8a97a3'), brand: v('--brand', '#1667D9') }
+  }
+  const rings = useMemo(() => !sheet || grp !== 'MCD' ? [] : sheets.filter(s => groupOf(s) === 'MCN' && s.lineId && s.lineId === sheet.lineId && s.chainageM != null)
+    .map(s => ({ id: s.drawingId, x: s.chainageM! - xo, n: (s.code ?? '').replace(/^\D+-?/, '') || '•', on: s.drawingId === sel })), [sheet, grp, sheets, xo, sel])
+  const lastSection = useRef<string | null>(null)
+  useEffect(() => { if (sheet && grp === 'MCN') lastSection.current = sheet.drawingId }, [sheet, grp])
 
   /** Vẽ toàn bộ lên một ngữ cảnh 2D theo khung nhìn (dùng chung màn hình + bản in). */
-  const paint = useCallback((g: CanvasRenderingContext2D, w: number, h: number, v: { cx: number; cy: number; s: number }, o: { fg: string; bg: string; dpr: number; print?: boolean }) => {
-    const S = (x: number, y: number) => [w / 2 + (x - v.cx) * v.s, h / 2 - (y - v.cy) * v.s] as const
+  const paint = useCallback((g: CanvasRenderingContext2D, w: number, h: number, v: { cx: number; cy: number; s: number }, o: PaintOpts) => {
+    const S = (x: number, y: number) => [w / 2 + (x - v.cx) * v.s, h / 2 - (y - v.cy) * v.s * ex] as const
+    const C = levelColors()
+    const k = o.print ? 2 : 1 // bản in 150 dpi: chữ / nét to gấp đôi
     g.fillStyle = o.bg; g.fillRect(0, 0, w, h)
     if (img && sheet?.georef) {
       const { ar, ai, br, bi } = sim(sheet.georef)
       g.save()
-      g.setTransform(o.dpr * v.s * ar, -o.dpr * v.s * ai, o.dpr * v.s * ai, o.dpr * v.s * ar, o.dpr * (w / 2 + (br - v.cx) * v.s), o.dpr * (h / 2 - (bi - v.cy) * v.s))
+      g.setTransform(o.dpr * v.s * ar, -o.dpr * v.s * ex * ai, o.dpr * v.s * ai, o.dpr * v.s * ex * ar, o.dpr * (w / 2 + (br - v.cx) * v.s), o.dpr * (h / 2 - (bi - v.cy) * v.s * ex))
       g.drawImage(img, 0, 0); g.restore()
     }
-    // lưới mặt cắt: lý trình / cao độ
-    if (isSection) {
-      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(s => s * v.s >= 60) ?? 1000
-      g.strokeStyle = o.fg + '22'; g.fillStyle = o.fg + 'aa'; g.font = '10px sans-serif'; g.lineWidth = 1
-      const x0 = v.cx - w / 2 / v.s, x1 = v.cx + w / 2 / v.s, y0 = v.cy - h / 2 / v.s, y1 = v.cy + h / 2 / v.s
-      for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { const [sx] = S(x, 0); g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, h); g.stroke(); g.fillText(String(Math.round(x * 100) / 100), sx + 2, h - 4) }
-      for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const [, sy] = S(0, y); g.beginPath(); g.moveTo(0, sy); g.lineTo(w, sy); g.stroke(); g.fillText(String(Math.round(y * 100) / 100), 2, sy - 2) }
+    const x0 = v.cx - w / 2 / v.s, x1 = v.cx + w / 2 / v.s, y0 = v.cy - h / 2 / (v.s * ex), y1 = v.cy + h / 2 / (v.s * ex)
+    // lưới + nhãn trục: mặt cắt dọc «0+024», mặt cắt ngang khoảng cách (m), mặt bằng E / N
+    if (gridOn) {
+      const sx = buocLuoi(v.s, 60 * k), sy = buocLuoi(v.s * ex, 40 * k)
+      g.strokeStyle = o.fg + '1f'; g.fillStyle = o.fg + '99'; g.font = `${10 * k}px ${isSection ? 'monospace' : 'sans-serif'}`; g.lineWidth = 1
+      for (let x = Math.ceil(x0 / sx) * sx; x <= x1; x += sx) {
+        const [px] = S(x, 0); g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.stroke()
+        if (grp === 'MCD' && x + xo < -1e-9) continue
+        g.fillText(grp === 'MCD' ? lyTrinh(x + xo, 0) : isSection ? soNhom(x, sx < 1 ? 1 : 0) : `E ${soNhom(x, 0)}`, px + 2, h - 4 * k)
+      }
+      for (let y = Math.ceil(y0 / sy) * sy; y <= y1; y += sy) {
+        const [, py] = S(0, y); g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke()
+        g.fillText(isSection ? soNhom(y, sy < 1 ? 1 : 0) : `N ${soNhom(y, 0)}`, 2, py - 2)
+      }
+      if (grp === 'MCN') { g.font = `${10 * k}px sans-serif`; g.fillText(L.elevAxis, 4, 12 * k); const t = L.xAxisTL; g.fillText(t, w - g.measureText(t).width - 6, h - 16 * k) }
     }
     const col = (aci?: number | null) => aci == null || aci === 7 ? o.fg : ACI[aci] ?? o.fg
     if (vec) for (const it of vec.items) {
       if (hidden.has(it.l)) continue
       const color = col(it.c ?? vec.layers[it.l]?.c); const p = it.p
-      if (it.k === 'T') { if (v.s < 0.5 && !o.print) continue; const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.font = '11px sans-serif'; g.fillText(it.t ?? '', sx, sy); continue }
-      if (it.k === 'P') { const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.fillRect(sx - 1.5, sy - 1.5, 3, 3); continue }
-      g.strokeStyle = color; g.lineWidth = 1; g.beginPath()
+      if (it.k === 'T') { if (v.s < 0.5 && !o.print) continue; const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.font = `${11 * k}px sans-serif`; g.fillText(it.t ?? '', sx, sy); continue }
+      if (it.k === 'P' && p.length === 2) { const [sx, sy] = S(p[0], p[1]); g.fillStyle = color; g.fillRect(sx - 1.5, sy - 1.5, 3, 3); continue }
+      g.strokeStyle = color; g.lineWidth = k; g.beginPath()
       for (let i = 0; i < p.length; i += 2) { const [sx, sy] = S(p[i], p[i + 1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
       if (it.k === 'G') g.closePath(); g.stroke()
     }
-    // DH-1/2: đường cắt tự sinh (bấm được → mở mặt cắt)
-    if (secLines.length > 0) {
-      g.strokeStyle = '#1667D9'; g.fillStyle = '#1667D9'; g.lineWidth = 1.5; g.setLineDash([10, 4, 2, 4]); g.font = 'bold 11px sans-serif'
-      for (const sl of secLines) {
-        const [ax, ay] = S(sl.a[0], sl.a[1]); const [bx, by] = S(sl.b[0], sl.b[1])
-        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke()
-        for (const [x, y] of [[ax, ay], [bx, by]]) { g.setLineDash([]); g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.stroke(); g.fillText(sl.code.replace(/^MC-?/i, ''), x - 4, y + 4); g.setLineDash([10, 4, 2, 4]) }
-        g.fillText(sl.chainage, ax + 12, ay - 6)
+    // 7.1: tuyến quan trắc (nét đứt xanh lá, nhãn, mốc lý trình) + đường cắt tự sinh (mũi tên hướng nhìn, tô mặt cắt đang chọn)
+    if (lop.sections && grp === 'TMB') {
+      for (const ln of secData.lines) {
+        const gm = ln.geometry ?? []; if (gm.length < 2) continue
+        g.strokeStyle = C.ok; g.lineWidth = 1.6 * k; g.setLineDash([7 * k, 4 * k]); g.beginPath()
+        gm.forEach((p, i) => { const [sx, sy] = S(p[0], p[1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.setLineDash([])
+        const [lx, ly] = S(gm[0][0], gm[0][1])
+        g.font = `bold ${11 * k}px sans-serif`; const tw = g.measureText(ln.code).width + 12 * k
+        g.fillStyle = o.bg; g.strokeStyle = C.ok; g.lineWidth = k; g.beginPath(); g.roundRect(lx - tw - 4 * k, ly - 9 * k, tw, 18 * k, 9 * k); g.fill(); g.stroke()
+        g.fillStyle = C.ok; g.fillText(ln.code, lx - tw + 2 * k, ly + 4 * k)
+        const len = doDaiTuyen(gm)
+        for (const m of mocLyTrinh(gm, ln.chainageOrigin, buocMoc(len))) {
+          const [mx, my] = S(m.x, m.y); g.fillStyle = C.ok; g.fillRect(mx - 1.5 * k, my - 4 * k, 3 * k, 8 * k)
+          g.fillStyle = o.fg + 'aa'; g.font = `${10 * k}px monospace`; g.fillText(lyTrinh(m.m, 0), mx + 3 * k, my - 6 * k)
+        }
       }
-      g.setLineDash([]); g.lineWidth = 1
+      for (const sl of secData.sections) {
+        const on = sl.drawingId === lastSection.current || sl.drawingId === hoverSec?.sl.drawingId
+        const [ax, ay] = S(sl.a[0], sl.a[1]); const [bx, by] = S(sl.b[0], sl.b[1])
+        g.strokeStyle = on ? C.brand : o.fg + '99'; g.fillStyle = g.strokeStyle; g.lineWidth = (on ? 2 : 1.2) * k; g.setLineDash([10 * k, 4 * k, 2 * k, 4 * k])
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([])
+        // mũi tên hướng nhìn: dọc tuyến (vuông góc đường cắt) – nhìn về hạ lưu / trái: ngược chiều tuyến
+        const len = Math.hypot(ax - bx, ay - by) || 1, ux = (ax - bx) / len, uy = (ay - by) / len
+        const sgn = (sheets.find(s => s.drawingId === sl.drawingId)?.viewDir ?? 'DOWNSTREAM') === 'UPSTREAM' || sheets.find(s => s.drawingId === sl.drawingId)?.viewDir === 'RIGHT' ? 1 : -1
+        const tx2 = -uy * sgn, ty2 = ux * sgn
+        for (const [x, y] of [[ax, ay], [bx, by]]) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + tx2 * 22 * k, y + ty2 * 22 * k); g.stroke()
+          const hx = x + tx2 * 22 * k, hy = y + ty2 * 22 * k
+          g.beginPath(); g.moveTo(hx + tx2 * 6 * k, hy + ty2 * 6 * k); g.lineTo(hx - ty2 * 4 * k, hy + tx2 * 4 * k); g.lineTo(hx + ty2 * 4 * k, hy - tx2 * 4 * k); g.closePath(); g.fill()
+          g.fillStyle = o.bg; g.beginPath(); g.arc(x, y, 9 * k, 0, Math.PI * 2); g.fill(); g.stroke()
+          g.fillStyle = g.strokeStyle; g.font = `bold ${10 * k}px sans-serif`; const t = sl.code.replace(/^\D+-?/, ''); g.fillText(t, x - g.measureText(t).width / 2, y + 3.5 * k)
+        }
+        g.fillStyle = o.fg + 'aa'; g.font = `${10 * k}px monospace`; g.fillText(sl.chainage, (ax + bx) / 2 + 6 * k, Math.min(ay, by) - 14 * k)
+      }
+      g.lineWidth = 1
     }
+    // vòng số mặt cắt ngang trên mặt cắt dọc (bấm được)
+    if (rings.length > 0 && sheet && lop.sections) {
+      const top = S(0, sheet.bbox[3])[1] - 26 * k
+      const hits: { id: string; sx: number; sy: number }[] = []
+      for (const r of rings) {
+        const [rx] = S(r.x, 0); const ry = Math.max(14 * k, top)
+        g.strokeStyle = r.on ? C.brand : o.fg + '88'; g.lineWidth = k; g.setLineDash([8 * k, 3 * k, 2 * k, 3 * k]); g.beginPath(); g.moveTo(rx, ry + 10 * k); g.lineTo(rx, S(0, sheet.bbox[1])[1]); g.stroke(); g.setLineDash([])
+        g.fillStyle = o.bg; g.beginPath(); g.arc(rx, ry, 10 * k, 0, Math.PI * 2); g.fill(); g.stroke()
+        g.fillStyle = g.strokeStyle; g.font = `bold ${11 * k}px sans-serif`; g.fillText(r.n, rx - g.measureText(r.n).width / 2, ry + 4 * k)
+        hits.push({ id: r.id, sx: rx, sy: ry })
+      }
+      if (!o.print) ringHits.current = hits
+    } else if (!o.print) ringHits.current = []
     // vẽ thêm
-    const strokes = mode === 'draw' && pen.p.length > 0 ? [...marks, { k: pen.k, p: pen.p, c: pen.c } as Mark] : marks
-    for (const m of strokes) {
-      g.strokeStyle = m.c; g.fillStyle = m.c; g.lineWidth = 2
-      if (m.k === 'T') { const [sx, sy] = S(m.p[0], m.p[1]); g.font = 'bold 13px sans-serif'; g.fillText(m.t ?? '', sx, sy); continue }
-      g.beginPath(); for (let i = 0; i < m.p.length; i += 2) { const [sx, sy] = S(m.p[i], m.p[i + 1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
-      if (m.k === 'G') { g.closePath(); g.globalAlpha = 0.15; g.fill(); g.globalAlpha = 1 }
-      g.stroke(); g.lineWidth = 1
+    if (lop.markup) {
+      const strokes = mode === 'draw' && pen.p.length > 0 ? [...marks, { k: pen.k, p: pen.p, c: pen.c } as Mark] : marks
+      for (const m of strokes) {
+        g.strokeStyle = m.c; g.fillStyle = m.c; g.lineWidth = 2 * k
+        if (m.k === 'T') { const [sx, sy] = S(m.p[0], m.p[1]); g.font = `bold ${13 * k}px sans-serif`; g.fillText(m.t ?? '', sx, sy); continue }
+        g.beginPath(); for (let i = 0; i < m.p.length; i += 2) { const [sx, sy] = S(m.p[i], m.p[i + 1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }
+        if (m.k === 'G') { g.closePath(); g.globalAlpha = 0.15; g.fill(); g.globalAlpha = 1 }
+        g.stroke(); g.lineWidth = 1
+      }
     }
-    // đường mực nước (mặt cắt)
-    if (waterLine.length >= 1) {
-      g.strokeStyle = '#1e88e5'; g.lineWidth = 2.5; g.setLineDash([8, 4]); g.beginPath()
-      waterLine.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) })
-      g.stroke(); g.setLineDash([]); g.lineWidth = 1
-      for (const [x, y] of waterLine) { const [sx, sy] = S(x, y); g.fillStyle = '#1e88e5'; g.beginPath(); g.moveTo(sx - 6, sy - 9); g.lineTo(sx + 6, sy - 9); g.lineTo(sx, sy - 1); g.fill(); g.font = '10px sans-serif'; g.fillText(y.toFixed(2), sx + 7, sy - 4) }
+    // tuyến đang vẽ
+    if (mode === 'line' && linePts.length > 0 && !o.print) {
+      g.strokeStyle = C.ok; g.lineWidth = 2; g.setLineDash([7, 4]); g.beginPath()
+      linePts.forEach((p, i) => { const [sx, sy] = S(p[0], p[1]); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.setLineDash([])
     }
-    // cảm biến
-    const blink = o.print ? false : Math.floor(Date.now() / 600) % 2 === 0
-    for (const sp of pts) {
+    // mực nước trên mặt cắt: MNTL / MNHL là đường ngang có nhãn; mặt cắt dọc: MNTL «phía sau», không chèn vào đầu đường mực áp
+    if (water && lop.sensors && sheet) {
+      const [bx0, bx1] = [sheet.bbox[0], sheet.bbox[2]]
+      const blue = '#1e88e5'
+      const hline = (y: number, xa: number, xb: number, text: string, dashed: boolean) => {
+        const [ax, ay] = S(xa, y); const [bx] = S(xb, y)
+        g.strokeStyle = blue; g.lineWidth = 1.5 * k; g.setLineDash(dashed ? [6 * k, 4 * k] : []); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, ay); g.stroke(); g.setLineDash([])
+        g.fillStyle = blue; g.beginPath(); g.moveTo(ax + 10 * k, ay - 9 * k); g.lineTo(ax + 20 * k, ay - 9 * k); g.lineTo(ax + 15 * k, ay - 1); g.fill()
+        g.font = `${11 * k}px sans-serif`; g.fillText(text, ax + 24 * k, ay - 4 * k)
+      }
+      const pz = water.piezo
+      if (grp === 'MCD') {
+        if (water.up != null) hline(water.up, bx0, bx1, `${L.mntl} ${soNhom(water.up, 2)} (${L.behind})`, true)
+      } else {
+        const xu = bx0 <= 0 && bx1 >= 0 ? 0 : (pz[0]?.[0] ?? bx0)
+        const lastX = pz.length ? pz[pz.length - 1][0] : xu
+        const xd = lastX + (bx1 - lastX) * 0.35
+        if (water.up != null) hline(water.up, bx0, xu, `${L.mntl} ${soNhom(water.up, 2)}`, false)
+        if (water.down != null) hline(water.down, xd, bx1, `${L.mnhl} ${soNhom(water.down, 2)}`, false)
+        const chain = [...(water.up != null ? [[xu, water.up] as [number, number]] : []), ...pz, ...(water.down != null ? [[xd, water.down] as [number, number]] : [])]
+        if (chain.length >= 2) {
+          g.strokeStyle = blue; g.lineWidth = 2 * k; g.setLineDash([8 * k, 4 * k]); g.beginPath()
+          chain.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.setLineDash([])
+        }
+      }
+      if (grp === 'MCD' && pz.length >= 2) {
+        g.strokeStyle = blue; g.lineWidth = 2 * k; g.setLineDash([8 * k, 4 * k]); g.beginPath()
+        pz.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.setLineDash([])
+      }
+      for (const [x, y] of pz) {
+        const [sx, sy] = S(x, y); g.fillStyle = blue; g.beginPath(); g.moveTo(sx - 5 * k, sy - 9 * k); g.lineTo(sx + 5 * k, sy - 9 * k); g.lineTo(sx, sy - 1); g.fill()
+        g.font = `${10 * k}px monospace`; g.fillText(soNhom(y, 2), sx + 7 * k, sy - 4 * k)
+      }
+      g.lineWidth = 1
+    }
+    // cảm biến: ký hiệu TCVN 8215 màu mức; chỉ Đỏ có quầng (không chớp); nhãn 2 dòng (mã / giá trị màu mức); vòng chọn đồng bộ giữa các bản vẽ
+    if (lop.sensors) for (const sp of pts) {
       const vals = sp.measurementIds.map(m => live.get(m)).filter((x): x is Live => !!x)
       const rank = vals.reduce((a, b) => Math.max(a, b.alarm?.rank ?? 0), 0)
-      const fill = rank >= 3 ? '#d32f2f' : rank === 2 ? '#ef6c00' : rank === 1 ? '#f9a825' : vals.length ? '#2e7d32' : '#9e9e9e'
+      const muc = mucCua(rank, vals.some(x => x.value != null))
+      const fill = C[muc]
       const [sx, sy] = S(sp.x, sp.y)
-      if (rank >= 3 && blink) { g.beginPath(); g.arc(sx, sy, 15, 0, Math.PI * 2); g.fillStyle = fill + '55'; g.fill() } // DH-2: chỉ Đỏ có quầng
-      // Thư viện ký hiệu TCVN 8215:2009 (Phụ lục B): mặt bằng trên bản vẽ mặt bằng, mặt đứng trên mặt cắt; màu theo trạng thái. Không có ký hiệu → chấm tròn.
+      if (muc === 'red') { g.beginPath(); g.arc(sx, sy, 16 * k, 0, Math.PI * 2); g.fillStyle = fill + '40'; g.fill() }
+      if (sp.pointId === selPoint && !o.print) { g.beginPath(); g.arc(sx, sy, 14, 0, Math.PI * 2); g.strokeStyle = C.brand; g.lineWidth = 2.5; g.stroke(); g.lineWidth = 1 }
       const sym = kyHieuCho(sp)
-      if (sym) {
-        g.beginPath(); g.arc(sx, sy, 11, 0, Math.PI * 2); g.fillStyle = o.bg; g.fill()
-        veKyHieu(g, sym, isSection ? 'elev' : 'plan', sx, sy, 20, fill)
-      } else { g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = o.bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1 }
-      const main = vals.find(x => x.value != null)
-      g.fillStyle = o.fg; g.font = 'bold 12px sans-serif'
-      g.fillText(`${sp.code}${main ? `  ${soDo(main.value, main.unit)} ${main.unit ?? ''}` : ''}`, sx + 9, sy - 8) // DH-2: độ phân giải theo đại lượng
+      if (sym) { g.beginPath(); g.arc(sx, sy, 11 * k, 0, Math.PI * 2); g.fillStyle = o.bg; g.fill(); veKyHieu(g, sym, isSection ? 'elev' : 'plan', sx, sy, 20 * k, fill) }
+      else { g.beginPath(); g.arc(sx, sy, 6 * k, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = o.bg; g.lineWidth = 2; g.stroke(); g.lineWidth = 1 }
+      if (labelsOn || o.print) {
+        const main = vals.find(x => x.value != null)
+        const l2 = main && o.values !== false ? `${soDo(main.value, main.unit)} ${main.unit ?? ''}`.trim() : ''
+        g.font = `bold ${11 * k}px monospace`; const w1 = g.measureText(sp.code).width
+        g.font = `${11 * k}px monospace`; const w2 = l2 ? g.measureText(l2).width : 0
+        const bw = Math.max(w1, w2) + 8 * k, bh = (l2 ? 28 : 16) * k, lx = sx + 10 * k, ly = sy - bh - 2 * k
+        g.fillStyle = o.bg + 'e6'; g.fillRect(lx, ly, bw, bh)
+        g.fillStyle = o.fg; g.font = `bold ${11 * k}px monospace`; g.fillText(sp.code, lx + 4 * k, ly + 12 * k)
+        if (l2) { g.fillStyle = muc === 'red' || muc === 'orange' || muc === 'yellow' ? fill : o.fg; g.font = `${11 * k}px monospace`; g.fillText(l2, lx + 4 * k, ly + 25 * k) }
+      }
     }
     // đo
     if (mpts.length > 0 && !o.print) {
-      g.strokeStyle = '#1565c0'; g.lineWidth = 2; g.beginPath()
+      g.strokeStyle = C.brand; g.lineWidth = 2; g.beginPath()
       mpts.forEach(([x, y], i) => { const [sx, sy] = S(x, y); if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy) }); g.stroke(); g.lineWidth = 1
+      for (const [x, y] of mpts) { const [sx, sy] = S(x, y); g.fillStyle = C.brand; g.fillRect(sx - 3, sy - 3, 6, 6) }
     }
-  }, [img, sheet, isSection, vec, hidden, marks, mode, pen, waterLine, pts, live, mpts, secLines])
+    // mũi tên Bắc (mặt bằng) + thước tỷ lệ – trên màn hình và bản in
+    if (o.decor !== false) {
+      g.fillStyle = o.fg; g.strokeStyle = o.fg
+      if (!isSection) {
+        const nx = w - 30 * k, ny = 22 * k
+        g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx - 8 * k, ny + 22 * k); g.lineTo(nx, ny + 16 * k); g.lineTo(nx + 8 * k, ny + 22 * k); g.closePath(); g.fill()
+        g.font = `bold ${11 * k}px sans-serif`; g.fillText(L.north, nx - 4 * k, ny - 4 * k)
+      }
+      const m = thuocTyLe(v.s, 100 * k), bw = m * v.s, bx = w - bw - 24 * k, by = h - 26 * k
+      g.fillStyle = o.bg + 'cc'; g.fillRect(bx - 6 * k, by - 16 * k, bw + 40 * k, 26 * k)
+      g.fillStyle = o.fg; g.fillRect(bx, by, bw / 2, 4 * k); g.strokeRect(bx, by, bw, 4 * k)
+      g.font = `${10 * k}px sans-serif`; g.fillText('0', bx - 3 * k, by - 4 * k); const t = `${soNhom(m, m < 1 ? 1 : 0)} m`; g.fillText(t, bx + bw - g.measureText(t).width / 2, by - 4 * k)
+    }
+  }, [img, sheet, isSection, grp, ex, xo, vec, hidden, lop, marks, mode, pen, water, pts, live, mpts, secData, hoverSec, rings, selPoint, labelsOn, gridOn, linePts, sheets, L]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // vẽ màn hình
   useEffect(() => {
@@ -319,71 +435,104 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     const css = getComputedStyle(c)
     paint(g, w, h, view.current, { fg: css.getPropertyValue('--text').trim() || '#222', bg: css.getPropertyValue('--surface').trim() || '#fff', dpr })
   }, [paint, tick])
-
   useEffect(() => { const on = () => redraw(); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on) }, [])
 
-  const S = (x: number, y: number) => { const c = cv.current!; const v = view.current; return [c.clientWidth / 2 + (x - v.cx) * v.s, c.clientHeight / 2 - (y - v.cy) * v.s] as const }
-  const W = (sx: number, sy: number) => { const c = cv.current!; const v = view.current; return [v.cx + (sx - c.clientWidth / 2) / v.s, v.cy - (sy - c.clientHeight / 2) / v.s] as const }
-  // DH-3 (7.4): bắt điểm kiểu CAD – đầu mút → giao điểm → trên nét; chỉ mục lưới (không duyệt toàn bộ nét mỗi lần di chuột)
-  const snapIx = useMemo(() => vec ? taoChiMuc(vec.items, hidden) : null, [vec, hidden])
+  const S = (x: number, y: number) => { const c = cv.current!; const v = view.current; return [c.clientWidth / 2 + (x - v.cx) * v.s, c.clientHeight / 2 - (y - v.cy) * v.s * ex] as const }
+  const W = (sx: number, sy: number) => { const c = cv.current!; const v = view.current; return [v.cx + (sx - c.clientWidth / 2) / v.s, v.cy - (sy - c.clientHeight / 2) / (v.s * ex)] as const }
+  // bắt điểm kiểu CAD: nét CAD (theo lớp đang bật) + tuyến quan trắc (nhãn 1 → «giao tuyến / trên tuyến»)
+  const snapIx = useMemo(() => {
+    const items: NetVe[] = vec ? vec.items.filter(it => !hidden.has(it.l)) : []
+    if (grp === 'TMB') for (const ln of secData.lines) if ((ln.geometry?.length ?? 0) >= 2) items.push({ k: 'L', l: -1, p: ln.geometry!.flat(), tag: 1 })
+    return items.length ? taoChiMuc(items, new Set()) : null
+  }, [vec, hidden, secData, grp])
   const snapHit = (wx: number, wy: number) => snapIx && snapOn ? batDiem(snapIx, wx, wy, 8 / view.current.s) : null
   const snap = (wx: number, wy: number): [number, number] => { const h = snapHit(wx, wy); return h ? [h.x, h.y] : [wx, wy] }
-  const [snapMark, setSnapMark] = useState<{ sx: number; sy: number; kind: 'END' | 'INT' | 'NEAR' } | null>(null)
+  const snapLabel = (kind: string | null, tag?: number) => kind ? (tag === 1 ? L.snapLine[kind] : L.snapKind[kind]) : null
+  const [snapMark, setSnapMark] = useState<{ sx: number; sy: number; kind: 'END' | 'INT' | 'NEAR'; tag?: number } | null>(null)
   const [zoomBox, setZoomBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
-  const hitPoint = (sx: number, sy: number) => pts.find(p => { const [px, py] = S(p.x, p.y); return Math.hypot(px - sx, py - sy) < 9 }) ?? null
+  const hitPoint = (sx: number, sy: number) => !lop.sensors ? null : pts.find(p => { const [px, py] = S(p.x, p.y); return Math.hypot(px - sx, py - sy) < 10 }) ?? null
+  const hitSection = (sx: number, sy: number) => {
+    if (grp !== 'TMB' || !lop.sections) return null
+    for (const sl of secData.sections) {
+      const [ax, ay] = S(sl.a[0], sl.a[1]); const [bx, by] = S(sl.b[0], sl.b[1])
+      const L2 = (bx - ax) ** 2 + (by - ay) ** 2; const t = L2 ? Math.max(0, Math.min(1, ((sx - ax) * (bx - ax) + (sy - ay) * (by - ay)) / L2)) : 0
+      if (Math.hypot(sx - (ax + t * (bx - ax)), sy - (ay + t * (by - ay))) < 8) return sl
+    }
+    return null
+  }
+  const hitLine = (sx: number, sy: number) => {
+    if (grp !== 'TMB' || !lop.sections) return null
+    for (const ln of secData.lines) {
+      const gm = ln.geometry ?? []
+      for (let i = 1; i < gm.length; i++) {
+        const [ax, ay] = S(gm[i - 1][0], gm[i - 1][1]); const [bx, by] = S(gm[i][0], gm[i][1])
+        const L2 = (bx - ax) ** 2 + (by - ay) ** 2; const t = L2 ? Math.max(0, Math.min(1, ((sx - ax) * (bx - ax) + (sy - ay) * (by - ay)) / L2)) : 0
+        if (Math.hypot(sx - (ax + t * (bx - ax)), sy - (ay + t * (by - ay))) < 6) return ln
+      }
+    }
+    return null
+  }
+  const hitRing = (sx: number, sy: number) => ringHits.current.find(r => Math.hypot(r.sx - sx, r.sy - sy) < 12) ?? null
 
-  // ---- đặt cảm biến
+  // ---- đặt cảm biến (lưu ngay từng lần đặt; ô «Ghi vị trí…» cho cả phiên)
   const savePlacement = async (p: SPoint, x: number, y: number) => {
     if (!project || !sel || !sheet) return
     try {
-      await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ x, y }) })
-      await loadSensors()
+      await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, jsonInit('PUT', { x, y }))
+      await loadSensors(); void loadSheets()
       if (sheet.kind === 'PLAN' && sheet.crsId && writeSurvey) {
         const now = new Date().toISOString()
-        const gv = await j<{ geometryId: string }>(`/api/v1/projects/${project}/geometries`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        await j(`/api/v1/projects/${project}/geometries`, jsonInit('POST', {
           objectKind: 'POINT', objectId: p.pointId, kind: 'DESIGN', sourceCrs: sheet.crsId, east: x, north: y, elevation: p.elevation ?? null, elevationType: null, verticalDatum: null,
-          accuracyM: null, method: 'DESIGN_DRAWING', sourceDoc: `Bản vẽ ${sheet.name}`, sourceDate: now, effectiveFrom: now, note: 'Đặt bằng kéo thả trên màn hình Đồ họa' }) })
-        // DH-3: bản ghi tọa độ ở trạng thái NHÁP – người thứ hai duyệt ở Bản đồ › hồ sơ tọa độ (trước đây tự duyệt, sai quy tắc hai người)
-        void gv; setInfo(L.surveyPending)
+          accuracyM: null, method: 'DESIGN_DRAWING', sourceDoc: `Bản vẽ ${sheet.code ?? sheet.name}`, sourceDate: now, effectiveFrom: now, note: 'Đặt trên màn hình Đồ họa' })) // i18n-bo-qua: ghi chú hồ sơ
+        setInfo(L.surveyPending)
       }
     } catch (e) { setErr((e as Error).message) }
   }
   const removePlacement = async (p: SPoint) => {
     if (!project || !sel) return
-    const old = { x: p.x, y: p.y }
+    const old = { x: p.x, y: p.y }, sid = sel
     try {
-      await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'DELETE' }); await loadSensors(); setPicked(null)
-      // DH-3 (7.4 – 36): gỡ khỏi bản vẽ (không xóa cảm biến) – hoàn tác trong ~10 giây
-      notify(L.removedCode(p.code), async () => {
-        await j(`/api/v1/projects/${project}/drawings/${sel}/placements/${p.pointId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(old) })
-        await loadSensors()
-      })
+      await j(`/api/v1/projects/${project}/drawings/${sid}/placements/${p.pointId}`, { method: 'DELETE' }); await loadSensors(); setPicked(null); void loadSheets()
+      notify(L.removedCode(p.code), async () => { await j(`/api/v1/projects/${project}/drawings/${sid}/placements/${p.pointId}`, jsonInit('PUT', old)); await loadSensors(); void loadSheets() })
     } catch (e) { setErr((e as Error).message) }
   }
 
-  // ---- chuột
-  const drag = useRef<{ x: number; y: number; moved: boolean; point: SPoint | null } | null>(null)
+  // ---- chuột: trái = chọn / kéo; giữa = dời (nháy đúp nút giữa = Vừa khung); lăn = phóng quanh con trỏ
+  const drag = useRef<{ x: number; y: number; moved: boolean; point: SPoint | null; mid: boolean } | null>(null)
+  const lastMid = useRef(0)
   const zPressed = useRef(0)
   const onDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return
     const r = cv.current!.getBoundingClientRect()
+    if (e.button === 1) {
+      e.preventDefault()
+      const now = Date.now()
+      if (now - lastMid.current < 350) { lastMid.current = 0; if (sheet) fit(sheet.bbox); return }
+      lastMid.current = now
+      drag.current = { x: e.clientX, y: e.clientY, moved: false, point: null, mid: true }; (e.target as Element).setPointerCapture(e.pointerId); return
+    }
+    if (e.button !== 0) return
     if (mode === 'zoom') { const sx = e.clientX - r.left, sy = e.clientY - r.top; setZoomBox({ x0: sx, y0: sy, x1: sx, y1: sy }); (e.target as Element).setPointerCapture(e.pointerId); return }
-    drag.current = { x: e.clientX, y: e.clientY, moved: false, point: mode === 'place' && admin ? hitPoint(e.clientX - r.left, e.clientY - r.top) : null }
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, point: mode === 'place' && admin ? hitPoint(e.clientX - r.left, e.clientY - r.top) : null, mid: false }
     ;(e.target as Element).setPointerCapture(e.pointerId)
   }
   const onMove = (e: React.PointerEvent) => {
     const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
     if (mode === 'zoom') { if (zoomBox) setZoomBox({ ...zoomBox, x1: sx, y1: sy }); return }
-    if ((mode === 'measure' || mode === 'draw') && !drag.current) { const [wx, wy] = W(sx, sy); const h = snapHit(wx, wy); setSnapMark(h ? { sx: S(h.x, h.y)[0], sy: S(h.x, h.y)[1], kind: h.kind } : null) }
     const d = drag.current
+    if ((mode === 'measure' || mode === 'draw' || mode === 'line' || (mode === 'place' && d?.point)) && (!d || d.point)) {
+      const [wx, wy] = W(sx, sy); const h = snapHit(wx, wy); setSnapMark(h ? { sx: S(h.x, h.y)[0], sy: S(h.x, h.y)[1], kind: h.kind, tag: h.tag } : null)
+    }
     if (d) {
       const dx = e.clientX - d.x, dy = e.clientY - d.y
       if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
       if (!d.moved) return
-      if (d.point) { const [wx, wy] = W(sx, sy); setPts(ps => ps.map(p => p.pointId === d.point!.pointId ? { ...p, x: wx, y: wy } : p)); redraw(); return }
-      view.current.cx -= dx / view.current.s; view.current.cy += dy / view.current.s; d.x = e.clientX; d.y = e.clientY; redraw(); return
+      if (d.point) { const [wx, wy] = snap(...W(sx, sy)); setPts(ps => ps.map(p => p.pointId === d.point!.pointId ? { ...p, x: wx, y: wy } : p)); setCursor([wx, wy]); redraw(); return }
+      view.current.cx -= dx / view.current.s; view.current.cy += dy / (view.current.s * ex); d.x = e.clientX; d.y = e.clientY; redraw(); return
     }
     const hit = hitPoint(sx, sy); if (hit?.pointId !== hover?.pointId) setHover(hit)
+    const hs = !hit && !mode ? hitSection(sx, sy) : null
+    if (hs?.drawingId !== hoverSec?.sl.drawingId) setHoverSec(hs ? { sl: hs, x: sx, y: sy } : null)
     setCursor(W(sx, sy) as [number, number])
   }
   const onUp = async (e: React.PointerEvent) => {
@@ -395,127 +544,141 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
       return
     }
     const d = drag.current; drag.current = null
+    if (d?.mid) return
     const [wx, wy] = W(sx, sy)
-    if (d?.moved) { if (d.point) await savePlacement(d.point, wx, wy); return }
+    if (d?.moved) { if (d.point) { const [x, y] = snap(wx, wy); setSnapMark(null); await savePlacement(d.point, x, y) } return }
     if (mode === 'measure') { const p = snap(wx, wy); setMpts(m => m.length >= 2 ? [p] : [...m, p]); return }
+    if (mode === 'line') { const p = snap(wx, wy); setLinePts(l => [...l, [p[0], p[1]]]); return }
     if (mode === 'draw') {
       if (pen.k === 'T') { const t = await askText(L.textAsk); if (t) await saveMarks([...marks, { k: 'T', p: [wx, wy], c: pen.c, t }]); return }
       const p = snap(wx, wy); setPen({ ...pen, p: [...pen.p, p[0], p[1]] }); return
     }
-    if (mode === 'georef' && sheet?.georef && gr.length < 2) {
-      const [px, py] = pixelOf(sheet.georef, wx, wy)
-      const n = gr.length + 1
-      const xs = await askText(L.grX(n)); if (xs == null) return
-      const ys = await askText(L.grY(n)); if (ys == null) return
-      const x = Number(xs.replace(',', '.')), y = Number(ys.replace(',', '.'))
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return
-      const next = [...gr, { px, py, x, y }]; setGr(next)
-      if (next.length === 2 && project && sel) {
-        try {
-          await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ georef: {
-            px1: next[0].px, py1: next[0].py, x1: next[0].x, y1: next[0].y, px2: next[1].px, py2: next[1].py, x2: next[1].x, y2: next[1].y } }) })
-          setGr([]); setMode(''); await loadSheets()
-        } catch (er) { setErr((er as Error).message); setGr([]) }
-      }
-      return
-    }
-    if (hover && mode === 'place' && admin) { setPicked(hover); return }
-    if (hover && project) { openDataPage(project, { point: hover.pointId, measurement: hover.measurementIds[0] ?? null }); return }
-    // DH-2: bấm đường cắt trên Tổng mặt bằng → mở mặt cắt đó (như siêu liên kết trong AutoCAD)
-    const sx0 = e.clientX - r.left, sy0 = e.clientY - r.top
-    for (const sl of secLines) {
-      const [ax, ay] = S(sl.a[0], sl.a[1]); const [bx, by] = S(sl.b[0], sl.b[1])
-      const L2 = (bx - ax) ** 2 + (by - ay) ** 2; const t = L2 ? Math.max(0, Math.min(1, ((sx0 - ax) * (bx - ax) + (sy0 - ay) * (by - ay)) / L2)) : 0
-      if (Math.hypot(sx0 - (ax + t * (bx - ax)), sy0 - (ay + t * (by - ay))) < 8) { open(sl.drawingId); return }
-    }
-  }
-  const onContext = (e: React.MouseEvent) => {
-    if (mode !== 'place' || !admin) return
-    e.preventDefault(); const r = cv.current!.getBoundingClientRect(); const p = hitPoint(e.clientX - r.left, e.clientY - r.top)
-    if (p && p.source === 'MANUAL') void removePlacement(p)
+    if (mode === 'place' && admin) { setPicked(hover); return }
+    const ring = hitRing(sx, sy); if (ring) { open(ring.id); return }
+    if (hover) { setSelPoint(hover.pointId); return }
+    const hs = hitSection(sx, sy); if (hs) { open(hs.drawingId); return } // bấm đường cắt → mở mặt cắt (như siêu liên kết AutoCAD)
+    const hl = hitLine(sx, sy); if (hl) { const mcd = sheets.find(s => groupOf(s) === 'MCD' && s.lineId === hl.lineId); if (mcd) open(mcd.drawingId); return }
+    setSelPoint(null)
   }
   const onWheel = (e: React.WheelEvent) => {
     const r = cv.current!.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top
-    const [wx, wy] = W(sx, sy); const v = view.current; v.s *= Math.exp(-e.deltaY * 0.0015); v.cx = wx - (sx - r.width / 2) / v.s; v.cy = wy + (sy - r.height / 2) / v.s; redraw()
+    const [wx, wy] = W(sx, sy); const v = view.current; v.s *= Math.exp(-e.deltaY * 0.0015); v.cx = wx - (sx - r.width / 2) / v.s; v.cy = wy + (sy - r.height / 2) / (v.s * ex); redraw()
   }
+  const dropPoint = (e: React.DragEvent) => {
+    const r = cv.current!.getBoundingClientRect(); const [wx, wy] = W(e.clientX - r.left, e.clientY - r.top); const h = snapHit(wx, wy)
+    return { sx: e.clientX - r.left, sy: e.clientY - r.top, wx: h ? h.x : wx, wy: h ? h.y : wy, kind: h?.kind ?? null, tag: h?.tag }
+  }
+  const onDragOver = (e: React.DragEvent) => { if (mode !== 'place') return; e.preventDefault(); setDragTip(dropPoint(e)) }
   const onDrop = (e: React.DragEvent) => {
-    e.preventDefault(); const id = e.dataTransfer.getData('text/aito-point'); const p = unplaced.find(u => u.pointId === id) ?? pts.find(u => u.pointId === id); if (!p) return
-    const r = cv.current!.getBoundingClientRect(); const [wx, wy] = W(e.clientX - r.left, e.clientY - r.top); void savePlacement(p, wx, wy)
+    e.preventDefault(); const id = e.dataTransfer.getData('text/aito-point'); const p = unplaced.find(u => u.pointId === id) ?? pts.find(u => u.pointId === id)
+    const t = dropPoint(e); setDragTip(null); setDragPoint(null); if (!p) return
+    void savePlacement(p, t.wx, t.wy)
   }
 
   // ---- vẽ thêm
   const saveMarks = async (m: Mark[]) => {
     if (!project || !sel) return
-    try { await j(`/api/v1/projects/${project}/drawings/${sel}/markup`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }); setMarks(m); setPen(p => ({ ...p, p: [] })) }
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/markup`, jsonInit('PUT', m)); setMarks(m); setPen(p => ({ ...p, p: [] })) }
     catch (e) { setErr((e as Error).message) }
   }
   const finishStroke = () => { if (pen.p.length >= 4 && pen.k !== 'T') void saveMarks([...marks, { k: pen.k, p: pen.p, c: pen.c }]); else setPen(p => ({ ...p, p: [] })) }
+  const finishLine = () => {
+    if (lineDraft && linePts.length >= 2) setLineDraft({ ...lineDraft, geom: geomText(linePts) })
+    setLinePts([]); setMode(''); setLinesOpen(true)
+  }
+  const resetMode = () => { setMpts([]); setPen(p => ({ ...p, p: [] })); setZoomBox(null); setSnapMark(null); setPicked(null); setDragTip(null) }
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMode(''); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })); setZoomBox(null) }
+      if (document.querySelector('dialog[open]')) return
+      if (e.key === 'Escape') { if (mode === 'line') { setLinePts([]); setMode(''); setLinesOpen(true); return } setMode(''); resetMode(); setLayersOpen(false) }
       if (e.key === 'Enter' && mode === 'draw') finishStroke()
+      if (e.key === 'Enter' && mode === 'line') finishLine()
       if ((e.target as HTMLElement)?.closest?.('input, textarea, select')) return
-      if (e.key === 'PageUp') { e.preventDefault(); step(-1) }
-      if (e.key === 'PageDown') { e.preventDefault(); step(1) }
+      if (e.key === 'PageUp' || e.key === 'ArrowUp') { e.preventDefault(); step(-1) }
+      if (e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); step(1) }
       if (e.key.toLowerCase() === 'e' && zPressed.current && Date.now() - zPressed.current < 1500 && sheet) { fit(sheet.bbox); zPressed.current = 0 }
       zPressed.current = e.key.toLowerCase() === 'z' ? Date.now() : 0
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && sheet) { e.preventDefault(); setPrintDlg({ scale: 500, paper: 'A3' }) }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && sheet) { e.preventDefault(); openPrint() }
     }
     window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on)
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- tải lên / thông tin
-  const needCrs = async () => { if (crsList.length) return; try { const r = await j<{ crs: { id: string; name: string }[] }>('/api/v1/geoconvert/crs'); setCrsList(r.crs.map(c => ({ id: c.id, name: c.name }))) } catch { /* trống */ } }
-  /** DH-3 (7.4 – 38): thay tệp bản vẽ – giữ vị trí cảm biến, vẽ thêm; máy chủ báo nếu khung lệch. */
+  // ---- biên tập thuộc tính (7.4) – Lưu và gửi duyệt
+  const formOf = (s: Sheet): EditForm => ({ group: groupOf(s), code: s.code ?? '', name: s.name, crs: s.crsId ?? '', unit: String(s.unitToMetre ?? 1), order: s.sortOrder != null ? String(s.sortOrder) : '',
+    line: s.lineId ?? '', chainage: s.chainage ?? '', block: s.block ?? '', view: s.viewDir ?? '', sh: s.scaleH != null ? String(s.scaleH) : '', sv: s.scaleV != null ? String(s.scaleV) : '' })
+  useEffect(() => { if (mode === 'place' && sheet) setForm(formOf(sheet)) }, [mode, sheet?.drawingId, sheet?.metaStatus]) // eslint-disable-line react-hooks/exhaustive-deps
+  const submitMeta = async () => {
+    if (!form || !project || !sel) return
+    const num = (x: string) => x.trim() === '' ? null : Number(x.replace(',', '.'))
+    const body: MetaIn = { name: form.name, group: form.group, code: form.code, sortOrder: num(form.order),
+      ...(form.group === 'TMB' ? (form.crs ? { crsId: form.crs } : { clearCrs: true }) : { ...(form.line ? { lineId: form.line } : { clearLine: true }), chainage: form.group === 'MCN' ? form.chainage : '',
+        block: form.block, viewDir: form.view || null, scaleH: num(form.sh), scaleV: num(form.sv) }) }
+    setBusy(true)
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/meta`, jsonInit('POST', body)); await loadSheets(); setInfo(L.submitted) }
+    catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  const approveMeta = async () => {
+    if (!project || !sel) return
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/meta/approve`, { method: 'POST' }); await loadSheets(); setInfo(L.approvedMsg) } catch (e) { setErr((e as Error).message) }
+  }
+  const rejectMeta = async () => {
+    if (!project || !sel) return
+    const reason = await askText(L.rejectAsk); if (!reason?.trim()) return
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}/meta/reject`, jsonInit('POST', { reason })); await loadSheets() } catch (e) { setErr((e as Error).message) }
+  }
+
+  // ---- tệp: thêm / thay / xóa / nắn ảnh
+  const fileForm = async (f: File) => {
+    const fd = new FormData()
+    if (/\.(png|jpe?g|webp)$/i.test(f.name)) {
+      const dim = await new Promise<[number, number]>((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = rej; im.src = URL.createObjectURL(f) })
+      fd.append('file', f, f.name); fd.append('width', String(dim[0])); fd.append('height', String(dim[1]))
+    } else {
+      let blob: Blob = f
+      if (typeof CompressionStream !== 'undefined') try { blob = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = f }
+      fd.append('file', blob, f.name)
+    }
+    return fd
+  }
   const replaceFile = async (f: File) => {
     if (!project || !sel || !sheet) return
     setBusy(true); setErr(null)
     try {
-      const fd = new FormData()
-      if (/\.(png|jpe?g|webp)$/i.test(f.name)) {
-        const dim = await new Promise<[number, number]>((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = rej; im.src = URL.createObjectURL(f) })
-        fd.append('file', f, f.name); fd.append('width', String(dim[0])); fd.append('height', String(dim[1]))
-      } else {
-        let blob: Blob = f
-        if (typeof CompressionStream !== 'undefined') try { blob = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = f }
-        fd.append('file', blob, f.name)
-      }
+      const fd = await fileForm(f)
+      if (sheet.sourceType === 'CAD' && form?.unit) fd.append('unitToMetre', form.unit)
       const r = await j<{ warning: string | null }>(`/api/v1/projects/${project}/drawings/${sel}/replace`, { method: 'POST', body: fd })
       await loadSheets()
       if (r.warning) setErr(r.warning); else setInfo(L.replaced)
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
-  const sendUpload = async () => {
-    if (!up?.file || !project) return
+  const sendAdd = async (a: AddForm) => {
+    if (!a.file || !project) return
     setBusy(true); setErr(null)
     try {
-      const f = up.file; const isImg = /\.(png|jpe?g|webp)$/i.test(f.name)
-      const fd = new FormData()
-      if (isImg) {
-        const dim = await new Promise<[number, number]>((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = rej; im.src = URL.createObjectURL(f) })
-        fd.append('file', f, f.name); fd.append('width', String(dim[0])); fd.append('height', String(dim[1]))
-      } else {
-        let blob: Blob = f
-        if (typeof CompressionStream !== 'undefined') try { blob = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob() } catch { blob = f }
-        fd.append('file', blob, f.name)
+      const fd = await fileForm(a.file)
+      fd.append('group', a.group)
+      if (a.code.trim()) fd.append('code', a.code.trim())
+      if (a.name.trim()) fd.append('name', a.name.trim())
+      if (a.unit) fd.append('unitToMetre', a.unit)
+      if (a.group === 'TMB') { if (a.crs) fd.append('crsId', a.crs) }
+      else {
+        if (a.line) fd.append('lineId', a.line)
+        if (a.group === 'MCN' && a.chainage.trim()) fd.append('chainage', a.chainage.trim())
+        if (a.block.trim()) fd.append('block', a.block.trim())
+        if (a.view) fd.append('viewDir', a.view)
+        if (a.sh.trim()) fd.append('scaleH', a.sh.trim().replace(',', '.'))
+        if (a.sv.trim()) fd.append('scaleV', a.sv.trim().replace(',', '.'))
       }
-      fd.append('kind', up.kind); if (up.name.trim()) fd.append('name', up.name.trim()); if (up.crs && up.kind === 'PLAN') fd.append('crsId', up.crs); if (up.unit) fd.append('unitToMetre', up.unit)
       const res = await j<{ drawingId: string; sourceType: string }>(`/api/v1/projects/${project}/drawings`, { method: 'POST', body: fd })
-      setUp(null); await loadSheets(); setSel(res.drawingId)
-      if (res.sourceType === 'IMAGE') { setMode('georef'); setGr([]) }
+      setAddOpen(false); await loadSheets(); open(res.drawingId)
+      if (res.sourceType === 'IMAGE') pendingGeoref.current = res.drawingId // ảnh → tự mở bước nắn ảnh
+      j<Summary>(`/api/v1/projects/${project}/drawings/summary`).then(setSummary, () => undefined)
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
-  const saveMeta = async () => {
-    if (!meta || !project || !sel) return
-    try {
-      const num = (x: string) => x.trim() === '' ? null : Number(x.replace(',', '.'))
-      await j(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: meta.name, kind: meta.kind, crsId: meta.crs || null, clearCrs: !meta.crs,
-        // DH-2 (7.4): thuộc tính trong bộ bản vẽ
-        group: meta.group, code: meta.code, lineId: meta.line || null, clearLine: !meta.line, chainage: meta.chainage, block: meta.block, viewDir: meta.view || null, scaleH: num(meta.sh), scaleV: num(meta.sv) }) })
-      setMeta(null); await loadSheets(); await loadSensors()
-    } catch (e) { setErr((e as Error).message) }
+  const applyGeoref = async (g: Georef) => {
+    if (!project || !sel) return
+    try { await j(`/api/v1/projects/${project}/drawings/${sel}`, jsonInit('PUT', { georef: g })); setGrOpen(false); await loadSheets(); setInfo(L.grSaved) } catch (e) { setErr((e as Error).message) }
   }
-  // DH-3 (7.4 – 39): xóa vào Thùng rác 30 ngày – gõ đúng mã bản vẽ để xác nhận; báo kèm Hoàn tác (khôi phục)
   const del = async () => {
     if (!project || !sel || !sheet) return
     const code = sheet.code ?? sheet.name
@@ -523,245 +686,298 @@ export function DrawingView({ me, go }: { me: Me; go: (route: string) => void })
     if (typed?.trim() !== code) return
     try {
       const r = await j<{ trashId: string }>(`/api/v1/projects/${project}/drawings/${sel}`, { method: 'DELETE' })
-      await loadSheets()
+      setMode(''); await loadSheets()
       notify(L.deleted(code), async () => { await j(`/api/v1/trash/${r.trashId}/restore`, { method: 'POST' }); await loadSheets() })
     } catch (e) { setErr((e as Error).message) }
   }
 
-  // ---- DH-3 (7.5): in PDF CẢ BỘ – mở lần lượt từng tờ theo thứ tự cây, vẽ như bản in (nền trắng, nét đen, vừa khung), máy chủ ghép PDF + khung tên
-  const [batch, setBatch] = useState<{ ids: string[]; i: number; pages: { drawingId: string; scale: string; image: string }[]; back: string } | null>(null)
-  const printSet = () => {
-    if (sheets.length === 0) return
-    if (sheets[0].drawingId !== sel) loaded.current = '' // tờ đầu đang mở sẵn thì dùng luôn
-    setErr(null); setBatch({ ids: sheets.map(x => x.drawingId), i: 0, pages: [], back: sel }); setSel(sheets[0].drawingId)
+  // ---- tuyến quan trắc
+  const saveLine = async (d: LineDraft, geometry: number[][]) => {
+    if (!project) return
+    const body = { code: d.code.trim(), name: d.name.trim() || d.code.trim(), description: d.description.trim() || null, geometry, chainageOrigin: Number(d.origin.replace(',', '.')) || 0,
+      sectionHalfWidth: Number(d.halfW.replace(',', '.')) || 30, planDrawingId: grp === 'TMB' ? sel : tmbId }
+    try {
+      if (d.lineId) await j(`/api/v1/projects/${project}/monitoring-lines/${d.lineId}`, jsonInit('PUT', body))
+      else await j(`/api/v1/projects/${project}/monitoring-lines`, jsonInit('POST', body))
+      setLineDraft(null); await loadLines(); setInfo(L.lineSaved)
+    } catch (e) { setErr((e as Error).message) }
   }
-  useEffect(() => { if (batch && err) { setSel(batch.back); setBatch(null) } }, [err]) // eslint-disable-line react-hooks/exhaustive-deps -- tờ nào lỗi tải thì dừng, báo lỗi
+  const deleteLine = async (l: MLine) => {
+    if (!project || !await askConfirm(L.confirmDelLine(l.code), { danger: true, okLabel: L.delL })) return
+    try { await j(`/api/v1/projects/${project}/monitoring-lines/${l.lineId}`, { method: 'DELETE' }); await loadLines(); await loadSheets() } catch (e) { setErr((e as Error).message) }
+  }
+  const sectionsOf = (lineId: string) => sheets.filter(s => groupOf(s) === 'MCN' && s.lineId === lineId).length
+
+  // ---- In · xuất PDF (7.5 – hộp 3; Xuất PDF nhanh – 28)
+  const measuredOf = (list: SPoint[]) => list.flatMap(p => p.measurementIds.map(m => live.get(m)?.measuredAtUtc)).filter((x): x is string => !!x).sort().pop() ?? null
+  const pageFor = (s: Sheet, o: PrintOpts, center: { cx: number; cy: number } | null): PrintPage => {
+    const rows = o.table ? pts.map(p => {
+      const vals = p.measurementIds.map(m => live.get(m)).filter((x): x is Live => !!x); const main = vals.find(x => x.value != null)
+      const rk = vals.reduce((a, b) => Math.max(a, b.alarm?.rank ?? 0), 0)
+      return { code: p.code, value: main && o.values ? `${soDo(main.value, main.unit)} ${main.unit ?? ''}`.trim() : null, level: rk > 0 ? L.levels[mucCua(rk, true)] : null }
+    }) : null
+    const { w: wMm, h: hMm } = khungIn(o.paper, rows?.length ?? 0)
+    const pxPerMm = 150 / 25.4, w = Math.round(wMm * pxPerMm), h = Math.round(hMm * pxPerMm)
+    const e = phongDung(s), b = s.bbox
+    let sc = pxPerMm * 1000 / o.scale, label = `1:${soNhom(o.scale)}`, c = center
+    if (!c) {
+      c = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2 }
+      if ((b[2] - b[0]) * sc > w || (b[3] - b[1]) * sc * e > h) { sc = 0.95 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, (b[3] - b[1]) * e)); label = `≈1:${soNhom(tronTyLe(pxPerMm * 1000 / sc))}` }
+    }
+    const cvs = document.createElement('canvas'); cvs.width = w; cvs.height = h
+    paint(cvs.getContext('2d')!, w, h, { cx: c.cx, cy: c.cy, s: sc }, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true, values: o.values, decor: o.frame })
+    return { drawingId: s.drawingId, scale: label, image: cvs.toDataURL('image/jpeg', 0.88), measuredAt: o.values ? measuredOf(pts) : null, sensors: rows }
+  }
+  const [batch, setBatch] = useState<{ ids: string[]; i: number; pages: PrintPage[]; back: string; o: PrintOpts } | null>(null)
+  const sendPdf = async (pages: PrintPage[], o: PrintOpts) => {
+    try {
+      const res = await fetch(`/api/v1/projects/${project}/drawings/print-pdf`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' },
+        body: JSON.stringify({ paper: o.paper, titleBlock: o.frame, pages }) })
+      if (!res.ok) { const d = await res.json().catch(() => null); throw new Error(d?.detail ?? `HTTP ${res.status}`) }
+      const blob = await res.blob()
+      const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : 'bo-ban-ve.pdf'
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    } catch (e) { setErr((e as Error).message) }
+  }
+  const exportPdf = (o: PrintOpts) => {
+    if (!sheet) return
+    if (o.scope === 'cur') { setPrintOpen(false); void sendPdf([pageFor(sheet, o, { cx: view.current.cx, cy: view.current.cy })], o); return }
+    const ids = o.scope === 'all' ? sheets.map(s => s.drawingId) : sheets.filter(s => o.picked.includes(s.drawingId)).map(s => s.drawingId)
+    if (!ids.length) { setErr(L.pickNone); return }
+    if (ids[0] !== sel) loaded.current = ''
+    setErr(null); setBatch({ ids, i: 0, pages: [], back: sel, o }); setSel(ids[0])
+  }
+  useEffect(() => { if (batch && err) { setSel(batch.back); setBatch(null) } }, [err]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!batch || busy || sel !== batch.ids[batch.i] || loaded.current !== sel || !sheet) return
-    const dpi = 150, pxPerMm = dpi / 25.4
-    const w = Math.round(400 * pxPerMm), h = Math.round((297 - 20 - 18) * pxPerMm) // A3 ngang: lề 10 mm, khung tên 18 mm (như máy chủ)
-    const c = document.createElement('canvas'); c.width = w; c.height = h
-    const g = c.getContext('2d')!
-    const b = sheet.bbox
-    const sc = Math.max(1e-6, 0.95 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, b[3] - b[1]))) // px / m
-    paint(g, w, h, { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s: sc }, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true })
-    const n = Math.round(1000 * pxPerMm / sc)
-    const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000].find(x => x >= n * 0.98) ?? n
-    const pages = [...batch.pages, { drawingId: sel, scale: sheet.sourceType === 'IMAGE' ? '' : `≈1:${nice}`, image: c.toDataURL('image/jpeg', 0.88) }]
+    const pages = [...batch.pages, pageFor(sheet, batch.o, null)]
     if (batch.i + 1 < batch.ids.length) { loaded.current = ''; setBatch({ ...batch, i: batch.i + 1, pages }); setSel(batch.ids[batch.i + 1]); return }
-    const back = batch.back
-    setBatch(null); setSel(back)
-    void (async () => {
-      try {
-        const res = await fetch(`/api/v1/projects/${project}/drawings/print-pdf`, { method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-Aito-Csrf': '1' }, body: JSON.stringify({ paper: 'A3', pages }) })
-        if (!res.ok) { const d = await res.json().catch(() => null); throw new Error(d?.detail ?? `HTTP ${res.status}`) }
-        const blob = await res.blob()
-        const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name ? decodeURIComponent(name) : 'bo-ban-ve.pdf'
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      } catch (e) { setErr((e as Error).message) }
-    })()
+    const o = batch.o, back = batch.back
+    setBatch(null); setSel(back); setPrintOpen(false)
+    void sendPdf(pages, o)
   }, [batch, busy, sel, tick]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ---- in theo tỷ lệ
-  const doPrint = () => {
-    if (!printDlg || !sheet) return
-    const [pw, ph] = PAPERS[printDlg.paper]; const dpi = 150; const pxPerMm = dpi / 25.4
-    const w = Math.round((pw - 20) * pxPerMm), h = Math.round((ph - 34) * pxPerMm) // lề 10 mm, khung tên 24 mm
-    const c = document.createElement('canvas'); c.width = w; c.height = h
-    const g = c.getContext('2d')!
-    const v = { cx: view.current.cx, cy: view.current.cy, s: pxPerMm * 1000 / printDlg.scale } // px / m
-    paint(g, w, h, v, { fg: '#000000', bg: '#ffffff', dpr: 1, print: true })
-    // thước tỷ lệ + mũi tên Bắc
-    const barM = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(m => m * v.s >= 120) ?? 1000
-    g.fillStyle = '#000'; g.fillRect(20, h - 30, barM * v.s, 6); g.font = '22px sans-serif'; g.fillText(`${barM} m`, 20, h - 40)
-    if (!isSection) { g.beginPath(); g.moveTo(w - 40, 30); g.lineTo(w - 52, 70); g.lineTo(w - 28, 70); g.closePath(); g.fill(); g.fillText(L.north, w - 47, 95) }
-    const pr = projList.find(p => p.projectId === project)
-    const win = window.open('', '_blank'); if (!win) return
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${sheet.name}</title><style>@page{size:${printDlg.paper} landscape;margin:10mm}
-      body{margin:0;font-family:sans-serif}img{width:${pw - 20}mm;height:${ph - 34}mm;display:block;border:0.3mm solid #000}
-      .tb{display:flex;justify-content:space-between;border:0.3mm solid #000;border-top:0;padding:2mm 3mm;font-size:9pt;height:20mm;box-sizing:border-box}
-      .tb b{font-size:11pt}</style></head><body><img src="${c.toDataURL('image/png')}"><div class="tb"><div><b>${sheet.name}</b><br>${pr ? `${pr.code} – ${pr.name}` : ''}</div>
-      <div>${L.scale} 1:${printDlg.scale} · ${printDlg.paper}<br>${sheet.kind === 'SECTION' ? L.section : L.plan}${sheet.crsId ? ` · ${sheet.crsId}` : ''}</div>
-      <div>AitoGSM<br>${new Date().toLocaleString(lang === 'en' ? 'en-GB' : 'vi-VN')}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`)
-    win.document.close(); setPrintDlg(null)
+  const curScale = () => tyLeChuan(tyLeMan(view.current.s))
+  const openPrint = () => {
+    if (!sheet || !cv.current) return
+    const w = 480, h = 300, c = document.createElement('canvas'); c.width = w; c.height = h
+    const b = sheet.bbox, e = phongDung(sheet), s = 0.92 * Math.min(w / Math.max(1e-6, b[2] - b[0]), h / Math.max(1e-6, (b[3] - b[1]) * e))
+    paint(c.getContext('2d')!, w, h, { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, s }, { fg: '#000000', bg: '#ffffff', dpr: 1, print: false, decor: false })
+    setPreview(c.toDataURL('image/png')); setPrintOpen(true)
   }
+  const quickPdf = () => { if (sheet) void sendPdf([pageFor(sheet, { scope: 'cur', picked: [], scale: curScale(), paper: 'A3', frame: true, values: true, table: false }, { cx: view.current.cx, cy: view.current.cy })],
+    { scope: 'cur', picked: [], scale: curScale(), paper: 'A3', frame: true, values: true, table: false }) }
 
-  const treeShown = (() => {
-    const k = q.trim().toLowerCase()
-    if (!k) return sheets
-    return sheets.filter(x => [x.code, x.name, x.chainage, x.block].some(v => v?.toLowerCase().includes(k))
-      || (x.drawingId === sel && pts.some(p => p.code.toLowerCase().includes(k))))
-  })()
-  const md = mpts.length === 2 ? (() => {
-    const dx = mpts[1][0] - mpts[0][0], dy = mpts[1][1] - mpts[0][1]
-    return { d: Math.hypot(dx, dy), az: ((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360, slope: dx !== 0 ? dy / Math.abs(dx) * 100 : null }
-  })() : null
-  const azTxt = (a: number) => { const d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60); return `${d}°${String(m).padStart(2, '0')}′${String(s).padStart(2, '0')}″` }
-  const toggle = (m: Mode) => { setMode(mode === m ? '' : m); setMpts([]); setGr([]); setPen(p => ({ ...p, p: [] })); setZoomBox(null); setSnapMark(null) }
-  const hint = mode === 'zoom' ? L.zoomHint : mode === 'measure' ? L.measuring : mode === 'place' ? L.placeHint : mode === 'georef' ? L.grHint(gr.length + 1) : mode === 'draw' ? L.drawHint : null
+  // ---- dẫn xuất cho giao diện
+  const codeOf = useMemo(() => { const m = new Map(codes.map(c => [c.pointId, c.code])); return (id: string) => m.get(id) }, [codes])
+  const treeShown = useMemo(() => locCay(sheets, q, alarmOnly, codeOf), [sheets, q, alarmOnly, codeOf])
+  const foot = useMemo(() => summary || codes.length ? demChan(sheets, Math.max(summary?.sensors ?? 0, codes.length)) : null, [sheets, summary, codes])
+  const onSearchEnter = () => {
+    const hit = timCamBien(sheets, q, codes)
+    if (hit) { pendingFocus.current = hit.pointId; if (hit.drawingId === sel) { const p = pts.find(x => x.pointId === hit.pointId); if (p) { view.current = { ...view.current, cx: p.x, cy: p.y }; setSelPoint(p.pointId); pendingFocus.current = null; redraw() } } else open(hit.drawingId); return }
+    const f = treeShown[0]; if (f) open(f.drawingId); else setInfo(L.notFound)
+  }
+  const zoomTo = (p: SPoint) => { view.current = { cx: p.x, cy: p.y, s: view.current.s * 1.5 }; setSelPoint(p.pointId); redraw() }
+  const nb = sheet ? ganKe(sheets, sheet.drawingId) : { prev: null, next: null }
+  const nbLabel = (s: Sheet | null) => s ? [s.code ?? s.name, groupOf(s) === 'MCN' ? s.chainage : null].filter(Boolean).join(' · ') : ''
+  const title = sheet ? [sheet.code, sheet.name, grp === 'MCN' ? sheet.block : null,
+    grp === 'MCD' ? `${lyTrinh(sheet.bbox[0] + xo, 0)} – ${lyTrinh(sheet.bbox[2] + xo, 0)}` : null].filter(Boolean).join(' · ') : ''
+  const allPiezo = pts.length > 0 && pts.every(p => nhomLoai(p) === 'PIEZO')
+  const liveAt = measuredOf(pts)
+  const selP = selPoint ? pts.find(p => p.pointId === selPoint) ?? null : null
+  const selAlarm = selP ? alarms.filter(a => selP.measurementIds.includes(a.measurementId) && !a.closedAt).sort((a, b) => b.levelRank - a.levelRank)[0] : undefined
+  useEffect(() => { if (selP && rules === null && project) api.alarmRules(project).then(setRules, () => setRules([])) }, [selP, rules, project])
+  const selRule = selP && rules ? rules.find(r => selP.measurementIds.includes(r.measurementId) && r.status === 'ACTIVE') : undefined
+  const md = mpts.length === 2 ? do2Diem(mpts[0], mpts[1]) : null
+  const toggle = (m: Mode) => { setMode(mode === m ? '' : m); resetMode() }
+  const hint = mode === 'zoom' ? L.zoomHint : mode === 'measure' ? L.measuring : mode === 'draw' ? L.drawHint : mode === 'line' ? L.lineDrawHint : null
+  const H = sheet ? tyLeMan(view.current.s) : 0, V = sheet ? tyLeMan(view.current.s * ex) : 0
+  const statusPos = !cursor || !sheet ? '–' : grp === 'MCD' ? `${L.chainage} ${lyTrinh(cursor[0] + xo, 1)} ${L.elev} ${soNhom(cursor[1], 2)} · 1:${soNhom(H)}${ex !== 1 ? ` / 1:${soNhom(V)}` : ''}`
+    : grp === 'MCN' ? `x ${soNhom(cursor[0], 2)} m ${L.elev} ${soNhom(cursor[1], 2)} m · 1:${soNhom(H)}${ex !== 1 ? ` / 1:${soNhom(V)}` : ''}`
+      : `E ${soNhom(cursor[0], 2)} N ${soNhom(cursor[1], 2)} · 1:${soNhom(H)}`
+  const empty = loadedList && sheets.length === 0
+  const projName = proj?.name ?? ''
+  const pickedPos = picked && cv.current ? S(picked.x, picked.y) : null
 
+  // ---- giao diện
+  const tool = (icon: string, label: string, on: boolean, onClick: () => void, o: { disabled?: boolean; title?: string; iconOnly?: boolean } = {}) =>
+    <button type="button" className={'dv-tool' + (on ? ' on' : '')} aria-pressed={on || undefined} disabled={o.disabled} title={o.title ?? label} aria-label={o.iconOnly ? label : undefined} onClick={onClick}>
+      <Icon name={icon} size={16} />{!o.iconOnly && <span>{label}</span>}</button>
   return <div className="dv">
-    <div className="dv-bar">
-      <button type="button" className="small" onClick={() => go('ban-do')}>{L.toMap}</button>
-      <button type="button" className="small" onClick={() => go('ban-do/3d')}>⇄ 3D</button>
-      <button type="button" className="small" title={L.prev} aria-label={L.prev} disabled={!sheet} onClick={() => step(-1)}><Icon name="ChevronLeft" size={14} /></button>
-      <button type="button" className="small" title={L.next} aria-label={L.next} disabled={!sheet} onClick={() => step(1)}><Icon name="ChevronRight" size={14} /></button>
-      <button type="button" className={'small' + (snapOn ? ' primary' : '')} onClick={() => setSnapOn(v => !v)}>{L.snap}</button>
-      <button type="button" className="small" onClick={() => sheet && fit(sheet.bbox)} disabled={!sheet}>⤢ {L.fit}</button>
-      <button type="button" className={'small' + (mode === 'zoom' ? ' primary' : '')} onClick={() => toggle('zoom')} disabled={!sheet} title={L.zoomHint}>⬚ {L.zoomWin}</button>
-      <button type="button" className={'small' + (mode === 'measure' ? ' primary' : '')} onClick={() => toggle('measure')} disabled={!sheet}>📏 {L.measure}</button>
-      <button type="button" className="small" onClick={() => setPrintDlg({ scale: 500, paper: 'A3' })} disabled={!sheet}>🖨 {L.print}</button>
-      <button type="button" className="small" onClick={printSet} disabled={sheets.length === 0 || !!batch} title={L.printSetHint}>{batch ? L.printingSet(batch.i + 1, batch.ids.length) : '🖨 ' + L.printSet}</button>
-      {admin && <>
-        <button type="button" className={'small' + (mode === 'place' ? ' primary' : '')} onClick={() => toggle('place')} disabled={!sheet}>📍 {L.place}</button>
-        <button type="button" className={'small' + (mode === 'draw' ? ' primary' : '')} onClick={() => toggle('draw')} disabled={!sheet}>✏ {L.draw}</button>
-        {sheet?.sourceType === 'IMAGE' && <button type="button" className={'small' + (mode === 'georef' ? ' primary' : '')} onClick={() => toggle('georef')}>⊕ {L.georef}</button>}
-        <button type="button" className="small" onClick={() => { void needCrs(); setUp({ file: null, name: '', kind: 'PLAN', crs: '', unit: '' }) }}>{L.upload}</button>
-        {sheet && <button type="button" className="small" onClick={() => { void needCrs(); void j<{ lineId: string; code: string; name: string }[]>(`/api/v1/projects/${project}/monitoring-lines`).then(setLines, () => undefined)
-          setMeta({ name: sheet.name, kind: sheet.kind, crs: sheet.crsId ?? '', group: groupOf(sheet), code: sheet.code ?? '', line: sheet.lineId ?? '', chainage: sheet.chainage ?? '', block: sheet.block ?? '', view: sheet.viewDir ?? '',
-            sh: sheet.scaleH != null ? String(sheet.scaleH) : '', sv: sheet.scaleV != null ? String(sheet.scaleV) : '' }) }}>⚙ {L.settings}</button>}
-        {sheet && <label className="button small" title={L.replaceHint}>{L.replace}<input type="file" hidden accept={sheet.sourceType === 'IMAGE' ? '.png,.jpg,.jpeg,.webp' : '.dwg,.dxf'}
-          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replaceFile(f) }} /></label>}
-        {sheet && <button type="button" className="small danger" onClick={() => void del()}>{L.del}</button>}
-      </>}
-      <span className="grow" />
-      {pts.length > 0 && <span className="muted small">{L.sensors(pts.length)}</span>}
+    <div className="tabs dv-maptabs" role="tablist">
+      <button type="button" role="tab" aria-selected={false} onClick={() => openOnMap(project, selPoint)}>{L.tMap}</button>
+      <button type="button" role="tab" aria-selected className="on">{L.tDrawing}</button>
+      <button type="button" role="tab" aria-selected={false} onClick={() => go('ban-do/3d')}>{L.t3d}</button>
     </div>
-    {err && <div className="alert err" onClick={() => setErr(null)}>{err}</div>}
+    <div className="dv-bar">
+      {!empty && <>
+        <div className="dv-tg"><div className="dv-tgb">
+          {tool('Scan', L.fit, false, () => sheet && fit(sheet.bbox), { disabled: !sheet, title: L.fitTip })}
+          {tool('ZoomIn', L.zoomWin, mode === 'zoom', () => toggle('zoom'), { disabled: !sheet, iconOnly: true })}
+          {tool('Layers', L.layers, layersOpen, () => setLayersOpen(v => !v), { disabled: !sheet })}
+        </div><span className="dv-tgl">{L.gView}</span></div>
+        <div className="dv-tg"><div className="dv-tgb">
+          {tool('Ruler', L.measure, mode === 'measure', () => toggle('measure'), { disabled: !sheet })}
+          {tool('Magnet', L.snap, snapOn, () => setSnapOn(v => !v))}
+        </div><span className="dv-tgl">{L.gTools}</span></div>
+        <div className="dv-tg"><div className="dv-tgb">
+          {tool('ChevronLeft', L.prev, false, () => step(-1), { disabled: !nb.prev, iconOnly: true })}
+          {tool('ChevronRight', L.next, false, () => step(1), { disabled: !nb.next, iconOnly: true })}
+        </div><span className="dv-tgl">{L.gSet}</span></div>
+        <div className="dv-tg"><div className="dv-tgb">
+          {tool('Printer', batch ? L.printing(batch.i + 1, batch.ids.length) : L.print, false, openPrint, { disabled: !sheet || !!batch })}
+          {tool('Download', L.pdf, false, quickPdf, { disabled: !sheet || !!batch, title: L.pdfTip })}
+        </div><span className="dv-tgl">{L.gExport}</span></div>
+      </>}
+      {admin && <div className="dv-tg"><div className="dv-tgb">
+        {!empty && tool('MapPinPlus', L.place, mode === 'place', () => toggle('place'), { disabled: !sheet })}
+        {!empty && tool('Pencil', L.draw, mode === 'draw', () => toggle('draw'), { disabled: !sheet })}
+        {tool('FilePlus', L.add, false, () => setAddOpen(true))}
+      </div><span className="dv-tgl">{L.gEdit}</span></div>}
+      {empty && <span className="muted small dv-emptytools">{L.emptyTools}</span>}
+    </div>
+    {err && <div className="alert err" role="alert" onClick={() => setErr(null)}>{err}</div>}
     {info && <div className="alert ok small" onClick={() => setInfo(null)}>{info}</div>}
-    {note && !hint && <div className="alert warn small">{note}</div>}
-    {hint && <div className="muted small">{hint}{mode === 'measure' && md && <> · <b>{L.dist}: {md.d.toFixed(3)} m</b> · {L.az}: {azTxt(md.az)}{isSection && md.slope != null ? ` · ${L.slope}: ${md.slope.toFixed(2)} %` : ''}</>}</div>}
-    {mode === 'draw' && <div className="dv-bar small">
-      {(['L', 'G', 'T'] as const).map(k => <button key={k} type="button" className={'small' + (pen.k === k ? ' primary' : '')} onClick={() => setPen({ ...pen, k, p: [] })}>{k === 'L' ? L.line : k === 'G' ? L.poly : L.text}</button>)}
+    {mode === 'draw' && <div className="dv-sub small">
+      {(['L', 'G', 'T'] as const).map(k => <button key={k} type="button" className={'small' + (pen.k === k ? ' primary' : '')} onClick={() => setPen({ ...pen, k, p: [] })}>{k === 'L' ? L.lineK : k === 'G' ? L.poly : L.text}</button>)}
       <span>{L.color}:</span>{COLORS.map(c => <button key={c} type="button" className={'dv-swatch' + (pen.c === c ? ' on' : '')} style={{ background: c }} onClick={() => setPen({ ...pen, c })} aria-label={c} />)}
       <button type="button" className="small" onClick={finishStroke} disabled={pen.p.length < 4}>{L.finish}</button>
       <button type="button" className="small" onClick={() => void saveMarks(marks.slice(0, -1))} disabled={marks.length === 0}>{L.undo}</button>
       <button type="button" className="small danger" onClick={() => void saveMarks([])} disabled={marks.length === 0}>{L.clear}</button>
     </div>}
-    {sheets.length === 0 && !busy && <section className="card dv-empty"><h3>{L.emptyTitle}</h3><p className="muted">{L.emptyText}</p>
-      <div className="actions">{admin && <button type="button" className="primary" onClick={() => { void needCrs(); setUp({ file: null, name: '', kind: 'PLAN', crs: '', unit: '' }) }}>{L.upload}</button>}
-        <button type="button" onClick={() => go('ban-do')}>{L.toMapBtn}</button></div></section>}
-    <div className={'dv-body' + (sheets.length === 0 ? ' dv-hide' : '')}>
-    <aside className="dv-tree">
-      <b>{L.setTitle}</b>
-      <input type="search" value={q} placeholder={L.search} aria-label={L.search} onChange={e => setQ(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') { const f = treeShown[0]; if (f) open(f.drawingId) } }} />
-      {(['TMB', 'MCD', 'MCN'] as const).map(gk => {
-        const list = treeShown.filter(x => groupOf(x) === gk)
-        return list.length === 0 ? null : <div key={gk} className="dv-group"><div className="dv-gh">{gk === 'TMB' ? L.gTMB : gk === 'MCD' ? L.gMCD : L.gMCN} <span className="muted">{list.length}</span></div>
-          {list.map(x => <button key={x.drawingId} type="button" className={'dv-node' + (x.drawingId === sel ? ' on' : '')} onClick={() => open(x.drawingId)}>
-            <span className="dv-nt"><b>{x.code ?? x.name}</b>{x.chainage ? ` · ${x.chainage}` : ''}<small className="muted">{[x.block, x.sourceType === 'IMAGE' ? 'IMG' : 'DWG/DXF'].filter(Boolean).join(' · ')}</small></span>
-            <span className="dv-nc">{x.sensorCount ?? 0}</span></button>)}</div>
-      })}
-      <p className="muted small">{L.treeFoot(sheets.length, sheets.reduce((n, x) => n + (x.sensorCount ?? 0), 0))}</p>
-    </aside>
-    <div className="dv-center">
-    <div className="dv-main">
-      <canvas ref={cv} className={'dv-canvas' + (mode ? ' measuring' : hover ? ' hovering' : '')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => void onUp(e)}
-        onWheel={onWheel} onContextMenu={onContext} onDoubleClick={() => mode === 'draw' && finishStroke()} onDragOver={e => mode === 'place' && e.preventDefault()} onDrop={onDrop}
-        title={hover ? `${hover.code} – ${hover.name}${mode ? '' : ` · ${L.open}`}` : undefined} onPointerLeave={() => setSnapMark(null)} />
-      {zoomBox && <div className="dv-zoombox" style={{ left: Math.min(zoomBox.x0, zoomBox.x1), top: Math.min(zoomBox.y0, zoomBox.y1), width: Math.abs(zoomBox.x1 - zoomBox.x0), height: Math.abs(zoomBox.y1 - zoomBox.y0) }} />}
-      {snapMark && (mode === 'measure' || mode === 'draw') && <div className={'dv-snap ' + snapMark.kind.toLowerCase()} style={{ left: snapMark.sx, top: snapMark.sy }}
-        title={snapMark.kind === 'END' ? L.snapEnd : snapMark.kind === 'INT' ? L.snapInt : L.snapNear} />}
-      <div className="dv-layers">
-        {mode === 'place' && admin && <>
-          <label className="check small"><input type="checkbox" checked={writeSurvey} disabled={!sheet?.crsId || sheet.kind !== 'PLAN'} onChange={e => setWriteSurvey(e.target.checked)} /> {L.writeSurvey}</label>
-          {picked && <div className="dv-picked"><b className="mono">{picked.code}</b>
-            <button type="button" className="small" onClick={() => setCoordDlg({ x: picked.x.toFixed(3), y: picked.y.toFixed(3) })}>{L.enterCoord}</button>
-            {picked.source === 'MANUAL' && <button type="button" className="small danger" onClick={() => void removePlacement(picked)}>{L.remove}</button>}</div>}
-          <button type="button" className="small" onClick={() => { setMode(''); setPicked(null) }}>{L.done}</button>
-          <b>{L.unplaced} ({unplaced.length})</b>
-          {unplaced.map(u => <div key={u.pointId} className="dv-chip" draggable onDragStart={e => e.dataTransfer.setData('text/aito-point', u.pointId)} title={u.name}>📍 {u.code}</div>)}
-          <hr /></>}
-        {isSection && waterLine.length > 0 && <div className="small"><span className="dv-water" /> {L.water}</div>}
-        {vec && <><b>{L.layers}</b>{vec.layers.map((l, i) => <label key={l.n} className="small">
-          <input type="checkbox" checked={!hidden.has(i)} onChange={() => { const s = new Set(hidden); if (s.has(i)) s.delete(i); else s.add(i); setHidden(s) }} />
-          <i style={{ background: l.c == null || l.c === 7 ? 'var(--text)' : ACI[l.c] ?? 'var(--text)' }} /> {l.n} <span className="muted">({l.k})</span></label>)}</>}
+    <div className="dv-body">
+      {mode === 'place' && admin && sheet
+        ? <DhChuaDat L={L} code={sheet.code ?? sheet.name} unplaced={unplaced} dragging={dragPoint?.code ?? null} onDrag={setDragPoint} />
+        : <DhCay L={L} projectName={projName} all={sheets} shown={treeShown} sel={sel} onOpen={open} q={q} setQ={setQ} alarmOnly={alarmOnly} setAlarmOnly={setAlarmOnly}
+          onEnter={onSearchEnter} foot={foot} lines={lines} crsName={crsName} />}
+      <div className="dv-center">
+        {sheet && <div className="dv-head">
+          {nb.prev && <button type="button" className="link small dv-nb" onClick={() => step(-1)}><Icon name="ChevronLeft" size={14} /> {nbLabel(nb.prev)}</button>}
+          <b className="dv-title">{title}</b>
+          {nb.next && <button type="button" className="link small dv-nb" onClick={() => step(1)}>{nbLabel(nb.next)} <Icon name="ChevronRight" size={14} /></button>}
+          <span className="grow" />
+          {mode === 'place' ? <span className="dv-badge edit">{L.editBadge}</span> : <>
+            {(sheet.alarmRed ?? 0) > 0 && <span className="dv-badge r">{L.badge.red(sheet.alarmRed!)}</span>}
+            {(sheet.alarmOrange ?? 0) > 0 && <span className="dv-badge o">{L.badge.orange(sheet.alarmOrange!)}</span>}
+            {(sheet.alarmYellow ?? 0) > 0 && <span className="dv-badge y">{L.badge.yellow(sheet.alarmYellow!)}</span>}
+            <span className="dv-badge">{grp === 'MCN' && allPiezo ? L.nPiezo(pts.length) : L.nSensors(pts.length)}</span></>}
+        </div>}
+        <div className="dv-main">
+          {empty ? <div className="dv-empty">
+            <div className="dv-empty-ic"><Icon name="Layers" size={22} /></div>
+            <h3>{L.emptyTitle}</h3><p className="muted">{L.emptyText}</p>
+            <div className="actions">{admin && <button type="button" className="primary" onClick={() => setAddOpen(true)}><Icon name="FilePlus" size={16} /> {L.add}</button>}
+              <button type="button" onClick={() => openOnMap(project)}><Icon name="Map" size={16} /> {L.toMapBtn}</button></div>
+            {!admin && <p className="muted small">{L.emptyCustomer}</p>}
+          </div> : <>
+            {mode === 'place' && admin && <div className="dv-band">
+              <Icon name="MapPinPlus" size={16} /><b>{L.placeTitle}</b><span className="muted">{L.placeHint}</span><span className="grow" />
+              <label className="check small" title={!sheet?.crsId || sheet.kind !== 'PLAN' ? L.writeSurveyOff : undefined}>
+                <input type="checkbox" checked={writeSurvey} disabled={!sheet?.crsId || sheet.kind !== 'PLAN'} onChange={e => setWriteSurvey(e.target.checked)} /> {L.writeSurvey}</label>
+              <button type="button" className="small" onClick={() => { setMode(''); resetMode() }}><Icon name="X" size={14} /> {L.done}</button>
+            </div>}
+            {hint && <div className="dv-band muted small">{hint}</div>}
+            <canvas ref={cv} className={'dv-canvas' + (mode ? ' measuring' : hover || hoverSec ? ' hovering' : '')} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => void onUp(e)}
+              onWheel={onWheel} onAuxClick={e => e.preventDefault()} onDoubleClick={() => { if (mode === 'draw') finishStroke(); else if (mode === 'line') finishLine(); else if (hover && project) openDataPage(project, { point: hover.pointId, measurement: hover.measurementIds[0] ?? null }) }}
+              onDragOver={onDragOver} onDragLeave={() => setDragTip(null)} onDrop={onDrop}
+              title={hover && !mode ? `${hover.code} – ${hover.name}` : undefined} onPointerLeave={() => { setSnapMark(null); setHoverSec(null) }} />
+            {zoomBox && <div className="dv-zoombox" style={{ left: Math.min(zoomBox.x0, zoomBox.x1), top: Math.min(zoomBox.y0, zoomBox.y1), width: Math.abs(zoomBox.x1 - zoomBox.x0), height: Math.abs(zoomBox.y1 - zoomBox.y0) }} />}
+            {snapMark && mode && <div className={'dv-snap ' + snapMark.kind.toLowerCase()} style={{ left: snapMark.sx, top: snapMark.sy }} title={snapLabel(snapMark.kind, snapMark.tag) ?? undefined} />}
+            {dragTip && dragPoint && <>
+              {dragTip.kind && <div className={'dv-snap ' + dragTip.kind.toLowerCase()} style={{ left: S(dragTip.wx, dragTip.wy)[0], top: S(dragTip.wx, dragTip.wy)[1] }} />}
+              <div className="dv-tip mono" style={{ left: dragTip.sx + 14, top: dragTip.sy + 14 }}>{dragPoint.code}{dragTip.kind ? ` · ${L.snapPrefix}: ${snapLabel(dragTip.kind, dragTip.tag)}` : ''}<br />
+                {isSection ? `${L.chainage} ${grp === 'MCD' ? lyTrinh(dragTip.wx + xo, 1) : soNhom(dragTip.wx, 2)} · ${L.elev} ${soNhom(dragTip.wy, 2)}` : `E ${soNhom(dragTip.wx, 2)} · N ${soNhom(dragTip.wy, 2)}`}</div></>}
+            {hoverSec && !mode && (() => { const s2 = sheets.find(s => s.drawingId === hoverSec.sl.drawingId); return <div className="dv-card" style={{ left: hoverSec.x + 14, top: hoverSec.y + 10 }}>
+              <div><b>{[hoverSec.sl.code, s2?.name ?? `${L.chainage} ${hoverSec.sl.chainage}`].join(' · ')}</b>
+                {(s2?.alarmRed ?? 0) > 0 && <span className="dv-badge r">{L.badge.red(s2!.alarmRed!)}</span>}
+                {!(s2?.alarmRed) && (s2?.alarmYellow ?? 0) > 0 && <span className="dv-badge y">{L.badge.yellow(s2!.alarmYellow!)}</span>}</div>
+              <div className="muted small">{L.secCard(s2?.block ?? hoverSec.sl.block ?? '', s2?.sensorCount ?? 0, s2?.viewDir ? L.viewsShort[s2.viewDir] ?? '' : '')}</div>
+              <div className="small dv-card-link"><Icon name="Rows3" size={14} /> {L.clickSection}</div></div> })()}
+            {picked && pickedPos && mode === 'place' && <div className="dv-card" style={{ left: pickedPos[0] + 16, top: pickedPos[1] + 8 }}>
+              <div><b className="mono">{picked.code}</b> · {L.placed}</div>
+              <div className="muted small mono">{isSection ? `${L.chainage} ${grp === 'MCD' ? lyTrinh(picked.x + xo, 1) : soNhom(picked.x, 2)} · ${L.elev} ${soNhom(picked.y, 2)}` : `E ${soNhom(picked.x, 2)} · N ${soNhom(picked.y, 2)}`} · {L.sourceL}: {L.src[picked.source ?? 'MANUAL'] ?? picked.source}</div>
+              <div className="actions"><button type="button" className="small" onClick={() => setCoordOpen(true)}><Icon name="Crosshair" size={14} /> {L.enterCoord}</button>
+                {picked.source === 'MANUAL' ? <button type="button" className="small" onClick={() => void removePlacement(picked)}><Icon name="Trash2" size={14} /> {L.remove}</button>
+                  : <span className="muted small">{L.removeNote}</span>}</div></div>}
+            {layersOpen && sheet && <div className="dv-layers">
+              <b>{L.layers}</b>
+              <label className="check small"><input type="checkbox" checked={lop.sensors} onChange={e => saveLop({ ...lop, sensors: e.target.checked })} /> {L.lSensors}</label>
+              <label className="check small"><input type="checkbox" checked={lop.markup} onChange={e => saveLop({ ...lop, markup: e.target.checked })} /> {L.lMarkup}</label>
+              <label className="check small"><input type="checkbox" checked={lop.sections} onChange={e => saveLop({ ...lop, sections: e.target.checked })} /> {L.lSections}</label>
+              {isSection && <div className="small"><span className="dv-water" /> {L.water}</div>}
+              <b>{L.lCad}</b>
+              {vec ? <>{vec.layers.map((l, i) => <label key={l.n + i} className="check small">
+                <input type="checkbox" checked={!hidden.has(i)} onChange={() => { const s = new Set(hidden); if (s.has(i)) s.delete(i); else s.add(i); saveLop({ ...lop, cad: [...s] }) }} />
+                <i style={{ background: l.c == null || l.c === 7 ? 'var(--text)' : ACI[l.c] ?? 'var(--text)' }} /> {l.n} <span className="muted">({l.k})</span></label>)}
+                {hidden.size > 0 && <button type="button" className="small link" onClick={() => saveLop({ ...lop, cad: [] })}>{L.allOn}</button>}</> : <p className="muted small">{L.noCad}</p>}
+              <p className="muted small">{L.remembered}</p>
+            </div>}
+            {sheet && isSection && (() => {
+              const hv = sheet.scaleH && sheet.scaleV ? L.titleHV(soNhom(sheet.scaleH), soNhom(sheet.scaleV)) : null
+              const sub = grp === 'MCN' ? L.titleView(sheet.viewDir ? (L.viewsShort[sheet.viewDir] ?? '') : '', soNhom(sheet.scaleV ?? sheet.scaleH ?? H)) : hv ?? L.titleView('', soNhom(H))
+              return <div className={'dv-tblock' + (grp === 'MCN' ? ' top' : '')}><b>{[sheet.code, sheet.name, grp === 'MCN' ? sheet.block : null].filter(Boolean).join(' · ')}</b><span>{sub.replace(/^ · /, '')}</span>
+                {grp === 'MCN' && miniSec && miniSec.sections.length > 0 && <MiniMap L={L} data={miniSec} sel={sel} onOpen={open} />}</div>
+            })()}
+            {busy && <div className="dv-busy muted">{addOpen ? L.sending : L.loading}</div>}
+          </>}
+        </div>
+        {md && mode === 'measure' && <div className="dv-measure small mono">
+          {isSection ? <>{L.distH} <b>{soNhom(Math.abs(md.dx), 2)} m</b> · {L.dh} <b>{soNhom(md.dh, 2)} m</b> · {L.slope} <b>{md.slope != null ? `${soNhom(md.slope, 2)} %` : '—'}</b> · {L.dist} {soNhom(md.d, 2)} m</>
+            : <>{L.dist} <b>{soNhom(md.d, 2)} m</b> · {L.az} <b>{phuongVi(md.az)}</b></>}</div>}
+        {!empty && <div className="dv-tabs">{tabs.map(id => { const x = sheets.find(s => s.drawingId === id); if (!x) return null
+          return <span key={id} className={'dv-tab' + (id === sel ? ' on' : '')}><button type="button" onClick={() => setSel(id)}>{x.code ?? x.name}</button>
+            <button type="button" className="icon" aria-label={L.close} onClick={() => { setTabs(t => t.filter(z => z !== id)); if (id === sel) { const rest = tabs.filter(z => z !== id); setSel(rest[rest.length - 1] ?? sel) } }}><Icon name="X" size={12} /></button></span> })}
+          {admin && <button type="button" className="icon dv-tabadd" aria-label={L.add} title={L.add} onClick={() => setAddOpen(true)}><Icon name="Plus" size={14} /></button>}</div>}
+        <div className="dv-status small">
+          <span className="mono">{empty ? '–' : statusPos}{mode === 'place' && dragTip?.kind ? ` · ${snapLabel(dragTip.kind, dragTip.tag)}` : ''}</span>
+          <span className="grow" />
+          <button type="button" className={'dv-chip-st' + (snapOn ? ' on' : '')} aria-pressed={snapOn} onClick={() => setSnapOn(v => !v)}>{L.snap}</button>
+          <button type="button" className={'dv-chip-st' + (gridOn ? ' on' : '')} aria-pressed={gridOn} onClick={() => setGridOn(v => !v)}>{L.grid}</button>
+          <button type="button" className={'dv-chip-st' + (labelsOn ? ' on' : '')} aria-pressed={labelsOn} onClick={() => setLabelsOn(v => !v)}>{L.labels}</button>
+          <span className="dv-live"><i />{empty ? L.noSheetStatus : mode === 'place' ? L.editing : liveAt ? L.live(gioPhut(liveAt, tz)) : '—'}</span>
+        </div>
       </div>
-      {busy && <div className="dv-busy muted">{up ? L.sending : L.loading}</div>}
-    </div>
-    <div className="dv-tabs">{tabs.map(id => { const x = sheets.find(s => s.drawingId === id); if (!x) return null
-      return <span key={id} className={'dv-tab' + (id === sel ? ' on' : '')}><button type="button" onClick={() => setSel(id)}>{x.code ?? x.name}</button>
-        <button type="button" className="icon" aria-label="×" onClick={() => { setTabs(t => t.filter(z => z !== id)); if (id === sel) { const rest = tabs.filter(z => z !== id); setSel(rest[rest.length - 1] ?? sel) } }}>×</button></span> })}</div>
-    <div className="dv-status small">
-      <span className="mono">{cursor ? (isSection ? `${L.chainage}: ${cursor[0].toFixed(2)} · ${L.elevation}: ${cursor[1].toFixed(2)}` : `E ${cursor[0].toFixed(2)} · N ${cursor[1].toFixed(2)}`) : '—'}</span>
-      <span>{L.scaleL} 1:{Math.max(1, Math.round(1 / (view.current.s * 0.0002645833))).toLocaleString()}</span>
-      <span className={'tag ' + (snapOn ? 'ok' : 'off')}>{L.snap}</span>
-      {secLines.length > 0 && <span className="muted">{L.clickSection}</span>}
-    </div>
-    </div>
-    <aside className="dv-props">
-      <b>{L.props}</b>
-      {sheet && <dl className="small"><dt>{L.code}</dt><dd>{sheet.code ?? sheet.name}</dd><dt>{L.group}</dt><dd>{groupOf(sheet) === 'TMB' ? L.gTMB : groupOf(sheet) === 'MCD' ? L.gMCD : L.gMCN}</dd>
-        {sheet.chainage && <><dt>{L.chainage}</dt><dd className="mono">{sheet.chainage}</dd></>}{sheet.block && <><dt>{L.block}</dt><dd>{sheet.block}</dd></>}
-        {sheet.crsId && <><dt>{L.crsL}</dt><dd>{sheet.crsId}</dd></>}<dt>{L.sensors(pts.length)}</dt><dd /></dl>}
-      <b>{L.alarming}</b>
-      {(() => { const al = pts.map(p => ({ p, v: p.measurementIds.map(m => live.get(m)).find(x => x?.alarm) })).filter(x => x.v)
-        return al.length === 0 ? <p className="muted small">{L.noAlarm}</p> : <>{al.map(({ p, v }) => <button key={p.pointId} type="button" className="dv-al" onClick={() => { view.current.cx = p.x; view.current.cy = p.y; redraw() }}>
-          <i className={'dv-dot ' + ((v!.alarm!.rank ?? 0) >= 3 ? 'r' : 'y')} /><b className="mono">{p.code}</b> <span className="mono">{soDo(v!.value, v!.unit)} {v!.unit}</span></button>)}<p className="muted small">{L.zoomTo}</p></> })()}
-    
-    </aside>
+      <aside className="dv-props">
+        {empty ? <DhProjectStats L={L} name={projName} sum={summary} />
+          : mode === 'place' && admin && sheet && form ? <DhSheetEdit L={L} sheet={sheet} form={form} setForm={setForm} crsList={crsList} lines={lines} busy={busy} onSubmit={() => void submitMeta()}
+            onReplace={f => void replaceFile(f)} onDelete={() => void del()} onGeoref={() => setGrOpen(true)} onApprove={() => void approveMeta()} onReject={() => void rejectMeta()}
+            onManageLines={() => setLinesOpen(true)} />
+            : selP && sheet ? <DhSensorProps L={L} lang={lang} project={project} p={selP} sheet={sheet} live={live} alarm={selAlarm} rule={selRule} tz={tz}
+              onAck={async id => { try { await api.ackAlarm(id); notify(L.ackDone); loadAlarms() } catch (e) { setErr((e as Error).message) } }}
+              onOpenData={() => openDataPage(project, { point: selP.pointId, measurement: selP.measurementIds[0] ?? null })} onClose={() => setSelPoint(null)} />
+              : sheet ? <DhSheetProps L={L} sheet={sheet} pts={pts} live={live} lines={lines} crsName={crsName} sectionsOnLine={sectionsOf} onZoom={zoomTo}
+                onManageLines={() => setLinesOpen(true)} admin={admin} layerCount={vec?.layers.length ?? null} /> : null}
+        {note && sheet && !isSection && mode === 'place' && <p className="muted small">{note}</p>}
+      </aside>
     </div>
 
-    {up && <Modal title={L.upload} onClose={() => setUp(null)} footer={<div className="actions"><button type="button" onClick={() => setUp(null)}>✕</button>
-      <button type="button" className="primary" disabled={!up.file || busy} onClick={() => void sendUpload()}>{busy ? L.sending : L.send}</button></div>}>
-      <div className="form-grid">
-        <label className="span2"><span className="field-label">{L.file}</span><input type="file" accept=".dwg,.dxf,.png,.jpg,.jpeg,.webp" onChange={e => setUp({ ...up, file: e.target.files?.[0] ?? null })} /></label>
-        <label><span className="field-label">{L.name}</span><input value={up.name} maxLength={120} onChange={e => setUp({ ...up, name: e.target.value })} /></label>
-        <label><span className="field-label">{L.kind}</span><select value={up.kind} onChange={e => setUp({ ...up, kind: e.target.value as 'PLAN' | 'SECTION' })}>
-          <option value="PLAN">{L.plan}</option><option value="SECTION">{L.section}</option></select></label>
-        {up.kind === 'PLAN' && <label className="span2"><span className="field-label">{L.crs}</span><select value={up.crs} onChange={e => setUp({ ...up, crs: e.target.value })}>
-          <option value="">{L.crsNone}</option>{crsList.map(c => <option key={c.id} value={c.id}>{c.id} – {c.name}</option>)}</select></label>}
-        <label><span className="field-label">{L.unit}</span><select value={up.unit} onChange={e => setUp({ ...up, unit: e.target.value })}>
-          <option value="">{L.unitAuto}</option><option value="1">m</option><option value="0.001">mm</option><option value="0.01">cm</option></select></label>
-      </div>
-    </Modal>}
-
-    {meta && <Modal title={L.settings} onClose={() => setMeta(null)} footer={<div className="actions"><button type="button" className="primary" onClick={() => void saveMeta()}>{L.save}</button></div>}>
-      <div className="form-grid">
-        <label><span className="field-label">{L.name}</span><input value={meta.name} maxLength={120} onChange={e => setMeta({ ...meta, name: e.target.value })} /></label>
-        <label><span className="field-label">{L.kind}</span><select value={meta.kind} onChange={e => setMeta({ ...meta, kind: e.target.value as 'PLAN' | 'SECTION' })}>
-          <option value="PLAN">{L.plan}</option><option value="SECTION">{L.section}</option></select></label>
-        {meta.kind === 'PLAN' && <label className="span2"><span className="field-label">{L.crs}</span><select value={meta.crs} onChange={e => setMeta({ ...meta, crs: e.target.value })}>
-          <option value="">{L.crsNone}</option>{crsList.map(c => <option key={c.id} value={c.id}>{c.id} – {c.name}</option>)}</select></label>}
-        <label><span className="field-label">{L.group}</span><select value={meta.group} onChange={e => setMeta({ ...meta, group: e.target.value })}>
-          <option value="TMB">{L.gTMB}</option><option value="MCD">{L.gMCD}</option><option value="MCN">{L.gMCN}</option></select></label>
-        <label><span className="field-label">{L.code}</span><input value={meta.code} maxLength={40} placeholder="MC-2" onChange={e => setMeta({ ...meta, code: e.target.value })} /></label>
-        {meta.group !== 'TMB' && <label><span className="field-label">{L.lineL}</span><select value={meta.line} onChange={e => setMeta({ ...meta, line: e.target.value })}>
-          <option value="">—</option>{lines.map(l => <option key={l.lineId} value={l.lineId}>{l.code} – {l.name}</option>)}</select></label>}
-        {meta.group === 'MCN' && <label><span className="field-label">{L.chainage}</span><input value={meta.chainage} placeholder="0+072" onChange={e => setMeta({ ...meta, chainage: e.target.value })} /></label>}
-        {meta.group !== 'TMB' && <label><span className="field-label">{L.block}</span><input value={meta.block} maxLength={60} onChange={e => setMeta({ ...meta, block: e.target.value })} /></label>}
-        {meta.group !== 'TMB' && <label><span className="field-label">{L.viewL}</span><select value={meta.view} onChange={e => setMeta({ ...meta, view: e.target.value })}>
-          <option value="">—</option><option value="DOWNSTREAM">↓ DOWNSTREAM</option><option value="UPSTREAM">↑ UPSTREAM</option><option value="LEFT">← LEFT</option><option value="RIGHT">→ RIGHT</option></select></label>}
-        {meta.group !== 'TMB' && <label><span className="field-label">{L.scaleL} H (1:…)</span><input className="num" value={meta.sh} placeholder="1000" onChange={e => setMeta({ ...meta, sh: e.target.value })} /></label>}
-        {meta.group !== 'TMB' && <label><span className="field-label">{L.scaleL} V (1:…)</span><input className="num" value={meta.sv} placeholder="500" onChange={e => setMeta({ ...meta, sv: e.target.value })} /></label>}
-      </div>
-    </Modal>}
-
-    {coordDlg && picked && <Modal title={`${L.enterCoord} · ${picked.code}`} onClose={() => setCoordDlg(null)} footer={<div className="actions">
-      <button type="button" onClick={() => setCoordDlg(null)}>✕</button>
-      <button type="button" className="primary" onClick={() => {
-        const chain = /\+/.test(coordDlg.x) ? (() => { const m = coordDlg.x.trim().match(/^(\d+)\s*\+\s*(\d+(?:[.,]\d+)?)$/); return m ? Number(m[1]) * 1000 + Number(m[2].replace(',', '.')) : NaN })() : Number(coordDlg.x.replace(',', '.'))
-        const yv = Number(coordDlg.y.replace(',', '.'))
-        if (!Number.isFinite(chain) || !Number.isFinite(yv)) { setErr(L.badCoord); return }
-        void savePlacement(picked, chain, yv); setCoordDlg(null)
-      }}>{L.save}</button></div>}>
-      <div className="form-grid">
-        <label><span className="field-label">{isSection ? `${L.chainage} (0+072)` : 'E (X)'}</span><input className="num" value={coordDlg.x} onChange={e => setCoordDlg({ ...coordDlg, x: e.target.value })} /></label>
-        <label><span className="field-label">{isSection ? L.elevation : 'N (Y)'}</span><input className="num" value={coordDlg.y} onChange={e => setCoordDlg({ ...coordDlg, y: e.target.value })} /></label>
-      </div>
-      {writeSurvey && !isSection && <p className="muted small">{L.writeSurveyNote}</p>}
-    </Modal>}
-
-    {printDlg && <Modal title={L.print} onClose={() => setPrintDlg(null)} footer={<div className="actions"><button type="button" className="primary" onClick={doPrint}>🖨 {L.doPrint}</button></div>}>
-      <div className="form-grid">
-        <label><span className="field-label">{L.scale}</span><select value={printDlg.scale} onChange={e => setPrintDlg({ ...printDlg, scale: Number(e.target.value) })}>
-          {SCALES.map(s => <option key={s} value={s}>1:{s.toLocaleString()}</option>)}</select></label>
-        <label><span className="field-label">{L.paper}</span><select value={printDlg.paper} onChange={e => setPrintDlg({ ...printDlg, paper: e.target.value })}>
-          {Object.keys(PAPERS).map(p => <option key={p} value={p}>{p}</option>)}</select></label>
-      </div>
-    </Modal>}
+    {addOpen && <AddDialog L={L} crsList={crsList} lines={lines} sheets={sheets} busy={busy} onCancel={() => setAddOpen(false)} onSubmit={f => void sendAdd(f)} />}
+    {grOpen && sheet?.sourceType === 'IMAGE' && <GeorefDialog L={L} url={`/api/v1/projects/${project}/drawings/${sel}/vector`} initial={null} onCancel={() => setGrOpen(false)} onApply={g => void applyGeoref(g)} />}
+    {printOpen && sheet && <PrintDialog L={L} sheets={sheets} current={sheet} preview={preview} defScale={curScale()} busy={batch ? L.printing(batch.i + 1, batch.ids.length) : null}
+      onCancel={() => setPrintOpen(false)} onExport={exportPdf} />}
+    {coordOpen && picked && <CoordDialog L={L} code={picked.code} section={isSection} x0={isSection && grp === 'MCD' ? lyTrinh(picked.x + xo, 3) : String(Math.round(picked.x * 1000) / 1000)}
+      y0={String(Math.round(picked.y * 1000) / 1000)} note={writeSurvey} onCancel={() => setCoordOpen(false)} onError={setErr}
+      onSave={(x, y) => { void savePlacement(picked, isSection && grp === 'MCD' ? x - xo : x, y); setCoordOpen(false); setPicked(null) }} />}
+    {linesOpen && <LinesDialog L={L} lines={lines} sectionsOf={sectionsOf} draft={lineDraft} setDraft={setLineDraft} canDraw={grp === 'TMB' && !!sheet}
+      onClose={() => { setLinesOpen(false); setLineDraft(null) }} onSave={saveLine} onDelete={l => void deleteLine(l)}
+      onDraw={d => { setLineDraft(d); setLinesOpen(false); setLinePts([]); setMode('line') }} />}
   </div>
+}
+
+/** 7.3: sơ đồ vị trí thu nhỏ – tuyến + đường cắt trên tổng mặt bằng; mặt cắt đang xem tô đậm; bấm đường cắt khác để chuyển. */
+function MiniMap({ L, data, sel, onOpen }: { L: ReturnType<typeof tuDien>; data: { lines: MLine[]; sections: SecLine[] }; sel: string; onOpen: (id: string) => void }) {
+  const pts = [...data.lines.flatMap(l => l.geometry ?? []), ...data.sections.flatMap(s => [s.a, s.b])]
+  if (pts.length < 2) return null
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const W = 200, H = 64, k = Math.min((W - 16) / Math.max(1e-6, x1 - x0), (H - 20) / Math.max(1e-6, y1 - y0))
+  const X = (x: number) => 8 + (x - x0) * k, Y = (y: number) => 6 + (y1 - y) * k
+  return <div className="dv-mini" title={L.miniMap}><span className="muted">{L.miniMap}</span>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L.miniMap}>
+      <rect x={4} y={2} width={W - 8} height={H - 14} className="dv-mini-bg" />
+      {data.lines.map(l => <polyline key={l.lineId} points={(l.geometry ?? []).map(p => `${X(p[0])},${Y(p[1])}`).join(' ')} className="dv-mini-line" />)}
+      {data.sections.map(s => <g key={s.drawingId} className={'dv-mini-sec' + (s.drawingId === sel ? ' on' : '')} onClick={() => onOpen(s.drawingId)}>
+        <line x1={X(s.a[0])} y1={Y(s.a[1])} x2={X(s.b[0])} y2={Y(s.b[1])} />
+        <text x={X(s.center[0])} y={H - 3} textAnchor="middle">{s.code}</text></g>)}
+    </svg></div>
 }

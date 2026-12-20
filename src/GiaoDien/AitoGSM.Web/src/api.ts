@@ -315,12 +315,15 @@ export interface TransferLogRow { startedAt: string; kind: string; status: strin
 
 // Trang Dữ liệu (tái cấu trúc 25/11): chuỗi mới nhất trước, gộp Giờ/Ngày/Tuần, so sánh ≤ 4 cảm biến
 export type SeriesRes = 'RAW' | 'HOUR' | 'DAY' | 'WEEK'
-export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null }
+export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null
+  /** GD-v3 3.2: chu kỳ đo theo lịch (giây) – sinh dòng «Thiếu số liệu»; nguồn «model · kênh» */ cycleSeconds?: number | null; source?: string | null }
 export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null
-  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null }
+  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null
+  /** GD-v3 3.2: lý do nghi vấn */ reason?: string | null }
 export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: SeriesColumn[]; rows: { t: string; cells: (SeriesCell | null)[] }[]; nextBefore: string | null }
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
-  avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
+  avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null
+  /** GD-v3 3.1: nghi vấn · số mốc theo lịch đo · mốc thiếu · chu kỳ đo (giây) */ suspect?: number; expected?: number; missing?: number; cycleSeconds?: number | null }
 
 /** GD-4 (5.2): bản thiết lập chờ duyệt. status: PENDING | APPROVED | REJECTED */
 export interface SetupChange { changeId: string; summary: string; status: string; createdBy: string; createdByName: string | null; createdAt: string

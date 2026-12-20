@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { tx } from '../lang/tx'
+import { Icon } from '../icons'
 
 export interface DrawItem { id: string; label: string; on: boolean; group?: string }
 
 /**
- * «Vẽ thêm» dạng CHECK LIST (chủ dự án 04/12/2026, check.docx): một nút mở danh sách đánh dấu – đại lượng khác của điểm đo đang xem
- * (nhiệt độ, tần số Hz…) và đường tham chiếu (mực nước hồ); tích / bỏ tích thì đồ thị cập nhật ngay. Thay hàng nút rời rạc trước đây.
+ * «Vẽ thêm đại lượng» (hồ sơ v3 – 3.1, mục 43): nút plus trên thanh thời gian mở danh sách đánh dấu – mực nước hồ, nhiệt độ, mưa…
+ * vẽ lên trục phải để đối chiếu; tối đa `max` đại lượng phụ (mặc định 2) – đủ thì các mục chưa chọn bị khóa.
  */
-export function DrawMore({ items, note, onToggle }: { items: DrawItem[]; note?: string | null; onToggle: (id: string) => void }) {
+export function DrawMore({ items, note, onToggle, max = 2 }: { items: DrawItem[]; note?: string | null; onToggle: (id: string) => void; max?: number }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -16,18 +17,19 @@ export function DrawMore({ items, note, onToggle }: { items: DrawItem[]; note?: 
     document.addEventListener('mousedown', off); return () => document.removeEventListener('mousedown', off)
   }, [open])
   const on = items.filter(x => x.on)
+  const full = on.length >= max
   const groups = [...new Set(items.map(x => x.group ?? ''))]
   return <div className="dh-draw" ref={box}>
     <button type="button" className={'dh-draw-btn' + (on.length ? ' on' : '')} aria-expanded={open} onClick={() => setOpen(o => !o)}>
-      {tx('Vẽ thêm')}{on.length > 0 && <span className="dh-draw-n">{on.length}</span>} <span aria-hidden="true">▾</span></button>
-    {on.length > 0 && <span className="dh-draw-sel muted small">{on.map(x => x.label).join(' · ')}</span>}
-    {open && <div className="dh-draw-pop" role="dialog" aria-label={tx('Vẽ thêm')}>
-      {items.length === 0 ? <p className="muted small">{note ?? tx('Điểm đo không có đại lượng khác để vẽ thêm.')}</p> : <>
+      <Icon name="Plus" />{tx('Vẽ thêm đại lượng')}{on.length > 0 && <span className="dh-draw-n">{on.length}</span>}</button>
+    {open && <div className="dh-draw-pop" role="dialog" aria-label={tx('Vẽ thêm đại lượng')}>
+      {items.length === 0 ? <p className="muted small">{note ?? tx('Không có đại lượng khác để vẽ thêm.')}</p> : <>
         {groups.map(g => <div key={g} className="dh-draw-group">
           {g && <div className="dh-draw-gh">{g}</div>}
           {items.filter(x => (x.group ?? '') === g).map(x => <label key={x.id} className="dh-set-row">
-            <input type="checkbox" checked={x.on} onChange={() => onToggle(x.id)} /> {x.label}</label>)}
+            <input type="checkbox" checked={x.on} disabled={!x.on && full} onChange={() => onToggle(x.id)} /> {x.label}</label>)}
         </div>)}
+        <p className="muted small">{tx('Tối đa {a} đại lượng phụ, vẽ trên trục phải.', { a: max })}</p>
         {note && <p className="muted small">{note}</p>}
       </>}
     </div>}

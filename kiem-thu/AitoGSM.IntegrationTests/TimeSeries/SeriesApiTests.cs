@@ -172,6 +172,12 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
             Assert.Equal(JsonValueKind.Null, full.GetProperty("columns")[0].GetProperty("atMarkSeconds").ValueKind);
             var sum = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/data/summary?ids={m}&from={Q(from)}&to={Q(to)}"))[0];
             Assert.Equal((4, 100d, 200d), (sum.GetProperty("n").GetInt32(), sum.GetProperty("min").GetDouble(), sum.GetProperty("max").GetDouble()));
+            // GD-v3 3.1: «Mẫu hợp lệ x / y – n thiếu · n nghi vấn» theo lịch đo (chu kỳ 1 giờ, 2 ngày = 48 mốc; 4 mốc có số → 44 thiếu)
+            Assert.Equal((48, 44, 0, 3600), (sum.GetProperty("expected").GetInt32(), sum.GetProperty("missing").GetInt32(), sum.GetProperty("suspect").GetInt32(),
+                sum.GetProperty("cycleSeconds").GetInt32()));
+            // GD-v3 3.2: cột Nguồn «model · kênh» và chu kỳ đo để giao diện sinh dòng «Thiếu số liệu»
+            Assert.Equal("LG · CH1", page.GetProperty("columns")[0].GetProperty("source").GetString());
+            Assert.Equal(3600, page.GetProperty("columns")[0].GetProperty("cycleSeconds").GetInt32());
             // gộp theo giờ dùng giá trị tại mốc: giờ 09 chỉ còn 09:05 (120) và 09:50 (150)
             var h = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{p}/data/series?ids={m}&from={Q(from)}&to={Q(to)}&res=HOUR")).GetProperty("rows").EnumerateArray()
                 .Single(r => r.GetProperty("t").GetDateTimeOffset() == new DateTimeOffset(2026, 11, 23, 9, 0, 0, TimeSpan.FromHours(7))).GetProperty("cells")[0];

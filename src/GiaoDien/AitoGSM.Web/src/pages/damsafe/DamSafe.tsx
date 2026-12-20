@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../../icons'
 import { api, type Me, type Project } from '../../api'
-import { ds, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
+import { ds, MECH_LABEL, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
 import { msg, tx, type MsgRef } from '../../lang/tx'
 import { useSharedProject, usePreferAlarmProject } from '../../nav'
 import { ErrorBox, Ico, Modal } from '../../ui'
@@ -26,11 +26,7 @@ export const ROLE_LABEL: Record<string, MsgRef> = {
   SEEPAGE_FLOW: msg('Lưu lượng thấm'), STRAIN: msg('Biến dạng'), NO_STRESS: msg('Biến dạng không ứng suất'), REBAR: msg('Ứng suất cốt thép'), JOINT: msg('Khe / vết nứt'),
   CONCRETE_TEMP: msg('Nhiệt độ bê tông'),
 }
-export const MECH_LABEL: Record<string, MsgRef> = {
-  SLIDING: msg('Trượt thân đập'), BASE_CONTACT_LOSS: msg('Mất tiếp xúc đáy đập'), ABNORMAL_SEEPAGE: msg('Thấm bất thường'), DRAINAGE_DEGRADATION: msg('Suy giảm thoát nước'),
-  INTERNAL_EROSION: msg('Xói ngầm'), THERMAL_CRACKING: msg('Nứt / biến dạng nhiệt'), ABUTMENT_INSTABILITY: msg('Mất ổn định vai đập'), ABNORMAL_DISPLACEMENT: msg('Chuyển vị bất thường'),
-  INSTRUMENT_FAULT: msg('Lỗi thiết bị / mất dữ liệu'), THRESHOLD: msg('Vượt ngưỡng'),
-}
+export { MECH_LABEL } // GD-v3 4.1: danh mục cơ chế chuyển sang damsafe.ts (dùng chung với Cảnh báo)
 export const STATUS_LABEL: Record<string, MsgRef> = {
   NEW: msg('Mới'), ACKNOWLEDGED: msg('Đã tiếp nhận'), INVESTIGATING: msg('Đang xác minh'), ACTION_PENDING: msg('Đang xử lý'), RESOLVED: msg('Đã xử lý'), CLOSED: msg('Đã đóng'),
   REOPENED: msg('Mở lại'), DUPLICATE_LINKED: msg('Trùng – đã gộp'), CANNOT_VERIFY: msg('Không xác minh được'),

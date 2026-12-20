@@ -36,14 +36,23 @@ export interface OverviewData { projectId: string; projectCode: string; projectN
   samples24h?: { received: number; accepted: number; quarantined: number; expected: number } | null }
 export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number; ackMinutes?: number | null
   /** TT1 (R04): N trong M mẫu, thời gian vượt tối thiểu (phút), RATE theo cửa sổ (giờ, số mẫu tối thiểu). */
-  windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null }
-export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null; approvedBy?: string | null; approvedAt?: string | null }
+  windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null
+  /** GD-v3 4.2 – loại RESERVOIR «Theo mực nước hồ»: bảng mực nước hồ (m) → giá trị chuẩn; phép đo mực nước (null = «Mực nước thượng lưu» của đập). */
+  reservoirCurve?: { level: number; value: number }[] | null; reservoirMeasurementId?: string | null }
+/** GD-v3 4.2 «Leo thang khi quá hạn»: bậc 1 ngay khi mở · bậc 2 quá hạn · bậc 3 quá hạn + 1 giờ; nhắc lại mỗi repeatHours giờ, tối đa repeatMax lần. */
+export interface EscalationTier { tier: number; recipients: string | null; channels: string[] }
+export interface EscalationPolicy { tiers: EscalationTier[]; repeatHours: number; repeatMax: number }
+export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null; approvedBy?: string | null; approvedAt?: string | null; escalation?: EscalationPolicy | null }
 export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string
   // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
   projectId: string; projectName: string | null; levelSince: string | null; ackDueAt: string | null; awaitingAck: boolean; tier: number; ackedAt: string | null; ackedBy: string | null
-  closedAt: string | null; closedBy: string | null; closeResult: string | null; closeCause: string | null; closeOverride: string | null; fieldCheckCount: number }
+  closedAt: string | null; closedBy: string | null; closeResult: string | null; closeCause: string | null; closeOverride: string | null; fieldCheckCount: number
+  /** GD-v3 4.1: số lần vượt lặp lại trong hồ sơ */ repeatCount?: number }
 export interface AlarmStateItem { measurementId: string; measurementCode: string; pointId: string | null; state: string; level: string | null; levelLabel: string | null; episodeId: string | null; lastMeasuredAt: string | null; freshness: string; reason: string | null; rank: number }
-export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null }
+export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null
+    escalation?: EscalationPolicy | null }
+  /** GD-v3 4.1: cơ chế an toàn đập liên quan (mã) */ mechanism?: string | null
+  photos?: { attachmentId: string; checkId: string; fileName: string; contentType: string; at: string }[]
   transitions: { seq: number; fromLevel: string | null; toLevel: string | null; changedAt: string; detectedAt: string; value: number | null; limit: number | null; ruleRevision: number }[]
   evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[]
   fieldChecks: { checkId: string; checkedAt: string; handheldValue: number | null; unit: string | null; note: string; createdBy: string | null; createdAt: string }[] }
@@ -532,7 +541,10 @@ export const api = {
   closeAlarm: (id: string, b: { result: string; cause: string; overrideReason: string | null }) => call<void>('POST', `/api/v1/alarms/${id}/close`, b),
   alarmStates: (p: string) => call<AlarmStateItem[]>('GET', `/api/v1/projects/${p}/alarm-states`),
   alarmRules: (p: string) => call<AlarmRule[]>('GET', `/api/v1/projects/${p}/alarm-rules`),
-  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null; mode?: 'DRAFT' | 'SUBMIT' }) =>
+  alarmFieldCheckPhoto: (id: string, checkId: string, file: File) => http.upload<{ attachmentId: string }>(`/api/v1/alarms/${id}/field-checks/${checkId}/photos`, file),
+  alarmPhotoUrl: (id: string, photoId: string) => `/api/v1/alarms/${id}/photos/${photoId}`,
+  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null; mode?: 'DRAFT' | 'SUBMIT'
+    escalation?: EscalationPolicy | null }) =>
     call<AlarmRule>('POST', `/api/v1/projects/${p}/alarm-rules`, body),
   revokeAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/revoke`, { reason }),
   // GD-4 (4.2): gửi phê duyệt · duyệt (người khác người lập) · trả lại

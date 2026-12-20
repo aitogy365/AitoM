@@ -11,10 +11,13 @@ RUN npm ci --no-audit --no-fund
 COPY src/GiaoDien/AitoGSM.Web/ ./
 RUN npm run build
 # WEB-01 (AITOGY-GSM-WEB-R01): trang giới thiệu tĩnh – HTML thuần, không thư viện ngoài (logo lấy từ public/ của giao diện).
+# Chép ĐÚNG bố cục kho dưới /trang (test đọc tài liệu yêu cầu ở tai-lieu/ và index.html của SPA – lỗi build 20/12/2026 khi thiếu).
 WORKDIR /trang
-COPY src/TrangGioiThieu/ /trang/TrangGioiThieu/
-COPY src/GiaoDien/AitoGSM.Web/public/ /trang/GiaoDien/AitoGSM.Web/public/
-RUN cd TrangGioiThieu && node --test "kiem-thu/*.test.mjs" && node xay-dung.mjs /trang/dist
+COPY src/TrangGioiThieu/ /trang/src/TrangGioiThieu/
+COPY src/GiaoDien/AitoGSM.Web/public/ /trang/src/GiaoDien/AitoGSM.Web/public/
+COPY src/GiaoDien/AitoGSM.Web/index.html /trang/src/GiaoDien/AitoGSM.Web/index.html
+COPY tai-lieu/website/AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md /trang/tai-lieu/website/
+RUN cd /trang/src/TrangGioiThieu && node --test "kiem-thu/*.test.mjs" && node xay-dung.mjs /trang/dist
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
 WORKDIR /src

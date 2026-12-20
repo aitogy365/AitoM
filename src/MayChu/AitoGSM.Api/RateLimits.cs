@@ -16,11 +16,14 @@ public static class RateLimits
 {
     public const string Ingestion = "tiep-nhan";
     public const string Login = "dang-nhap";
+    /// <summary>WEB-05: biểu mẫu khách liên hệ công khai – theo IP, mặc định 5 yêu cầu/giờ (RateLimit:LeadPerHour).</summary>
+    public const string Lead = "lien-he";
 
     public static IServiceCollection AddAitoRateLimits(this IServiceCollection services, IConfiguration config)
     {
         var ingestPerMinute = config.GetValue("RateLimit:IngestionPerMinute", 600);
         var loginPerMinute = config.GetValue("RateLimit:LoginPerMinute", 20);
+        var leadPerHour = config.GetValue("RateLimit:LeadPerHour", 5);
 
         services.AddRateLimiter(o =>
         {
@@ -43,6 +46,12 @@ public static class RateLimits
                 "ip:" + (http.Connection.RemoteIpAddress?.ToString() ?? "khong-ro"), _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = loginPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true,
+                }));
+
+            o.AddPolicy(Lead, http => RateLimitPartition.GetFixedWindowLimiter(
+                "lh:" + (http.Connection.RemoteIpAddress?.ToString() ?? "khong-ro"), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = leadPerHour, Window = TimeSpan.FromHours(1), QueueLimit = 0, AutoReplenishment = true,
                 }));
         });
         return services;

@@ -15,6 +15,7 @@ const MUC5 = YEU_CAU.slice(YEU_CAU.indexOf('## 5.'), YEU_CAU.indexOf('## 6.'))
 const QUYET_DINH = {
   'aitogycoltd@gmail.com': 'W-QĐ-04 – chủ dự án chốt 20/12/2026 (tài liệu ghi aitlgycoltd@gmail.com – gõ nhầm)',
 }
+const MUC3 = YEU_CAU.slice(YEU_CAU.indexOf('## 3.'), YEU_CAU.indexOf('## 4.'))
 
 /** Mọi chuỗi chữ trong noi-dung.mjs (đệ quy), trừ khóa bắt đầu bằng «_» (siêu dữ liệu: đường dẫn, mã). */
 function chuoi(v, out = []) {
@@ -23,7 +24,8 @@ function chuoi(v, out = []) {
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!k.startsWith('_')) chuoi(x, out)
   return out
 }
-const TAT_CA = chuoi(Object.fromEntries(Object.entries(ND).filter(([k]) => k !== 'CHO')))
+const TAT_CA = chuoi(Object.fromEntries(Object.entries(ND).filter(([k]) => k !== 'NHAN_MUC_3')))
+const TU_MUC_3 = chuoi(ND.NHAN_MUC_3 ?? {})
 
 /** Chữ hiển thị (bỏ thẻ, giải thực thể) của mọi tệp HTML build ra. */
 const OUT = mkdtempSync(join(tmpdir(), 'trang-nd-'))
@@ -40,9 +42,13 @@ test('mọi chữ trong noi-dung.mjs là NGUYÊN VĂN mục 5 của yêu cầu',
   assert.equal(ND.CHAN_TRANG.email, 'aitogycoltd@gmail.com') // W-QĐ-04
 })
 
+test('nhãn lấy từ mục 3 (NHAN_MUC_3) là nguyên văn mục 3', () => {
+  assert.deepEqual(TU_MUC_3.filter(s => !MUC3.includes(s)), [])
+})
+
 test('mọi chữ trong noi-dung.mjs có mặt trên trang build ra', () => {
   const toan = Object.values(TRANG_HTML).map(chuHien).join(' \n ') + Object.values(TRANG_HTML).map(giai).join(' ')
-  const thieu = TAT_CA.filter(s => !toan.includes(s))
+  const thieu = [...TAT_CA, ...TU_MUC_3].filter(s => !toan.includes(s))
   assert.deepEqual(thieu, [])
 })
 

@@ -152,6 +152,11 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # WEB-05 (AITOGY-GSM-WEB-R01): khách liên hệ từ trang công khai – tệp đính kèm NGOÀI web root; báo Email (W-QĐ-04) + Telegram bot/chat riêng.
+      Web__LeadUploadDir: "/var/lib/aitomonitoring/lien-he"
+      Web__LeadEmailTo: ${WEB_LEAD_EMAIL_TO:-}
+      Web__TelegramBotToken: ${WEB_TELEGRAM_TOKEN:-}
+      Web__TelegramChatId: ${WEB_TELEGRAM_CHAT_ID:-}
       # AitoCamera R04 (30/11/2026): máy chủ video MediaMTX nội bộ + bí mật chung API ↔ MediaMTX (sinh trên VPS vào .env: openssl rand -hex 32).
       Camera__MediaMtxApi: "http://mediamtx:9997"
       Camera__RelayHost: "api"
@@ -160,6 +165,7 @@ services:
       - /var/lib/aitomonitoring/ban-do-nen:/var/lib/aitomonitoring/ban-do-nen:ro
       - /var/lib/aitomonitoring/sao-luu-xoa:/var/lib/aitomonitoring/sao-luu-xoa:rw
       - /var/lib/aitomonitoring/geoconvert:/var/lib/aitomonitoring/geoconvert:rw
+      - /var/lib/aitomonitoring/lien-he:/var/lib/aitomonitoring/lien-he:rw   # WEB-05: tệp khách liên hệ gửi kèm
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 512m

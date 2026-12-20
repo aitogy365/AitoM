@@ -109,3 +109,17 @@ p, li, h1, h2, h3 { overflow-wrap: anywhere; }
   align-items: center; justify-content: center; margin-right: 8px; font-size: 14px; }
 .cam-ket { color: var(--phu); font-size: 15px; }
 .the h2 { font-size: 22px; }
+
+/* WEB-05 – biểu mẫu Liên hệ */
+.bieu-mau { background: var(--trang); border: 1px solid var(--vien); border-radius: var(--r); padding: 22px; }
+.bieu-mau h2 { font-size: 22px; }
+.o { margin: 0 0 14px; }
+.o label { display: block; font-weight: 600; color: var(--dam); margin-bottom: 4px; font-size: 15px; }
+.o input, .o select, .o textarea { width: 100%; font: inherit; color: var(--chu); border: 1px solid var(--vien); border-radius: 7px; padding: 9px 11px; background: var(--trang); }
+.o input[type="file"] { padding: 7px; }
+.dong-y label { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.dong-y input { margin-top: 5px; flex: none; }
+.cam-ket-bm { font-size: 14px; color: var(--phu); }
+.ket-qua { font-weight: 600; color: var(--dam); min-height: 1.6em; margin: 10px 0 0; }
+.thong-bao-gui { background: var(--trang); color: var(--dam); border-left: 4px solid var(--ngoc); padding: 10px 14px; border-radius: 6px; font-weight: 600; }
+.bay { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

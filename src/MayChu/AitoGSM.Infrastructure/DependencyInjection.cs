@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IngestionService>();
         services.AddScoped<Access.AccessService>();
+        services.AddScoped<CongKhai.LeadService>(); // WEB-05: khách liên hệ từ trang công khai
+        services.AddHttpClient(CongKhai.LeadService.TelegramClient);
         services.AddSingleton<Access.MfaService>();
         services.AddScoped<Edge.EdgeService>();
 

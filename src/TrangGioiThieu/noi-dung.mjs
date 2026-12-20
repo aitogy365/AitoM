@@ -83,3 +83,25 @@ export const DICH_VU = {
   gia: 'Mỗi công trình khác nhau về số kênh, điều kiện hiện trường và phạm vi công việc, vì vậy AITOGY báo giá theo từng công trình.',
   nutBaoGia: 'Nhận báo giá dịch vụ',
 }
+
+/** 5.4 Trang /lien-he – nhãn biểu mẫu. Nút gửi dùng đúng nhãn CTA của 5.1. */
+export const LIEN_HE = {
+  formA: {
+    tieuDe: 'Đặt lịch xem trình diễn',
+    nhan: ['Họ tên*', 'Số điện thoại*', 'Email', 'Đơn vị', 'Công trình quan tâm', 'Thời gian mong muốn', 'Lời nhắn'],
+    congTrinh: [{ _v: 'dap-ho-chua', nhan: 'đập/hồ chứa' }, { _v: 'nen-dap', nhan: 'nền đắp' }, { _v: 'bon-chua', nhan: 'bồn chứa' }, { _v: 'khac', nhan: 'khác' }],
+    nutGui: 'Đặt lịch xem trình diễn',
+  },
+  formB: {
+    tieuDe: 'Gửi danh sách thiết bị / nhận báo giá',
+    nhan: ['Họ tên*', 'Số điện thoại*', 'Email', 'Đơn vị', 'Tệp danh sách thiết bị (Excel/PDF/ảnh, tối đa 5 MB)', 'Lời nhắn'],
+    nutGui: 'Gửi danh sách thiết bị',
+  },
+  camKet: 'AITOGY chỉ dùng thông tin này để liên hệ tư vấn, không chia sẻ cho bên thứ ba.',
+}
+
+/** Nhãn cho sẵn ở MỤC 3 của yêu cầu (không có ở mục 5) – kiểm thử đối chiếu với mục 3. */
+export const NHAN_MUC_3 = {
+  /** WEB-05: ô đồng ý – bắt buộc tick. */
+  dongY: 'Tôi đồng ý cho AITOGY lưu và dùng thông tin trên để liên hệ tư vấn',
+}

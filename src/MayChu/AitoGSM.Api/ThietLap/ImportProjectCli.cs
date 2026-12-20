@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoGSM.Api.ThietLap;
 
 /// <summary>Gói nhập dự án: bản thiết lập (như trình hướng dẫn gửi lên), tên máy thu thập để gán, phiếu bảo trì đã làm (tùy chọn).</summary>
-public sealed record ImportBundle(ProjectPlan Plan, string? MachineHostname, List<ImportMaintenance>? Maintenance, ImportDamSafe? DamSafe = null);
+/// <remarks>20/12/2026 (bộ giả lập đập đất 150 VW): thêm tọa độ phẳng của điểm đo, tuyến quan trắc, bộ bản vẽ Đồ họa + vị trí trên mặt cắt, vai trò mực nước, tài khoản khách.</remarks>
+public sealed record ImportBundle(ProjectPlan Plan, string? MachineHostname, List<ImportMaintenance>? Maintenance, ImportDamSafe? DamSafe = null,
+    ImportCoordinates? Coordinates = null, List<ImportLine>? Lines = null, List<ImportDrawing>? Drawings = null, List<ImportRole>? Roles = null, ImportViewer? Viewer = null);
 /// <summary>Dam Safe (30/11/2026): hồ sơ đập + cấu hình; cảm biến ghi theo TÊN ("sensor") – đổi sang phép đo kết quả kỹ thuật của điểm cùng tên khi nhập.</summary>
 public sealed record ImportDamSafe(string Name, string Kind, string? VerticalDatum, JsonElement Config);
 public sealed record ImportMaintenance(string DataloggerSerial, string Category, string Reason, DateTimeOffset From, DateTimeOffset To, string? Actions, string? Result, string? Assignee);
@@ -53,6 +55,12 @@ public static class ImportProjectCli
                 Dataloggers = plan.Dataloggers?.Select(l => l.Connection is { Kind: "COLLECTOR" } c ? l with { Connection = c with { MachineId = machine.MachineId } } : l).ToList(),
             };
         }
+        if (bundle.Coordinates is { } coords)
+        {
+            var (withLl, cerr) = await ImportExtras.ApplyCoordinatesAsync(plan, coords, sp.GetRequiredService<AitoGSM.Infrastructure.GeoConvert.GcCatalog>(), ct);
+            if (withLl is null) { Console.Error.WriteLine("Chưa lưu được: " + cerr); return 1; }
+            plan = withLl;
+        }
         var access = sp.GetRequiredService<AccessService>();
         var svc = sp.GetRequiredService<SensorSetupService>();
         var clock = sp.GetRequiredService<TimeProvider>();
@@ -81,6 +89,8 @@ public static class ImportProjectCli
         }
         await db.SaveChangesAsync(ct);
         if (bundle.DamSafe is { } dsb) await AitoGSM.Api.DamSafe.DamSafeImport.RunAsync(db, projectId, dsb, Actor, clock.GetUtcNow(), ct);
+        if (bundle.Drawings is { Count: > 0 } || bundle.Lines is { Count: > 0 } || bundle.Roles is { Count: > 0 } || bundle.Viewer is not null)
+            foreach (var note in await ImportExtras.ApplyAsync(sp, projectId, bundle, Actor, reason, ct)) Console.Error.WriteLine(" - " + note);
         Console.WriteLine($"Đã tạo dự án {plan.Project.Name} ({projectId}){(n > 0 ? $", {n} phiếu bảo trì đã hoàn thành" : "")}{(bundle.DamSafe is null ? "" : ", hồ sơ Dam Safe")}.");
         return 0;
     }

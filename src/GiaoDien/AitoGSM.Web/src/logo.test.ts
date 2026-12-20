@@ -27,8 +27,8 @@ describe('logo AitoGSM theo hồ sơ v3 mục 1.1', () => {
   })
   it('menu trái dùng logo nền tối, đăng nhập dùng logo đầy đủ, chữ «GSM» tô màu riêng', () => {
     const app = doc('./App.tsx')
-    expect(app).toContain('/logo-aitogsm-toi.svg')
-    expect(app).toContain('/logo-aitogsm.svg')
+    expect(app).toContain("coSo('logo-aitogsm-toi.svg')") // WEB-01: theo gốc ứng dụng /app/
+    expect(app).toContain("coSo('logo-aitogsm.svg')")
     expect(app.match(/Aito<span className="wm-gsm">GSM<\/span>/g)?.length).toBe(2)
   })
 })

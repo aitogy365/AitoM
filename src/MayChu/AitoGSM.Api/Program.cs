@@ -125,12 +125,14 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-// Giao diện web tĩnh (wwwroot do Dockerfile build từ src/GiaoDien). Tệp có băm trong tên → cache lâu; index.html luôn kiểm tra lại.
+// Giao diện web tĩnh. WEB-01 (AITOGY-GSM-WEB-R01): wwwroot/ = trang giới thiệu tĩnh (src/TrangGioiThieu, gốc «/», /thiet-bi/ …),
+// wwwroot/app/ = SPA quan trắc (src/GiaoDien, vite base /app/). «/app» và «/thiet-bi» không gạch cuối → chuyển sang có gạch (DefaultFiles).
+// Tệp có băm trong tên (/app/assets) → cache lâu; HTML luôn kiểm tra lại.
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl =
-        ctx.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+        ctx.Context.Request.Path.StartsWithSegments("/app/assets") ? "public, max-age=31536000, immutable" : "no-cache",
 });
 
 app.UseWebSockets(); // đường hầm camera của máy thu thập (AitoCamera R04)

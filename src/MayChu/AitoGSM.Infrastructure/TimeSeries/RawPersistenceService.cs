@@ -99,11 +99,20 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
                              where o.Status == "DONE" && j.AcceptedAt >= since
                              select o.BatchId).Distinct().ToListAsync(ct);
         int repaired = 0; long inserted = 0;
+        // GL-HN2 (20/12/2026): đếm theo NHÓM lô – một truy vấn PostgreSQL (chỉ mục batch_id) + một truy vấn ClickHouse mỗi 500 lô; trước đây 2 truy vấn MỖI lô
+        // (8 600 lô sau khi nạp lịch sử → 8 600 lần quét raw_reading mỗi 10 phút). Chỉ lô thiếu mới đi đường bổ sung từng lô như cũ.
+        var expected = new Dictionary<Guid, int>();
+        foreach (var chunk in batches.Chunk(2000))
+        {
+            var ids = chunk.ToList();
+            foreach (var x in await db.IngestSamples.AsNoTracking().Where(s => ids.Contains(s.BatchId) && s.Status == ReadingStatuses.Accepted)
+                         .GroupBy(s => s.BatchId).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct))
+                expected[x.Key] = x.N;
+        }
+        var present = await PresentCountsAsync(batches, ct);
         foreach (var b in batches)
         {
-            var expected = await db.IngestSamples.CountAsync(s => s.BatchId == b && s.Status == ReadingStatuses.Accepted, ct);
-            var actual = (await PresentSampleIdsAsync(b, ct)).Count;
-            if (actual >= expected) continue;
+            if (present.GetValueOrDefault(b) >= expected.GetValueOrDefault(b)) continue;
             inserted += await PersistBatchAsync(b, ct, repair: true);
             repaired++;
         }
@@ -117,20 +126,27 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
     }
 
     /// <summary>
-    /// Mẫu của một lô đã có trong ClickHouse. GL-HN (20/12/2026): lọc thêm dự án + phép đo + khoảng thời gian đo của chính lô (lấy từ sổ mẫu theo chỉ mục batch_id)
-    /// → ClickHouse đọc theo khóa sắp xếp thay vì quét cả bảng (45 ms × 38 000 lần / 90 phút, đọc 0,9 triệu dòng mỗi lần và tăng theo dữ liệu).
+    /// Mẫu của một lô đã có trong ClickHouse. GL-HN2 (20/12/2026): batch_id có chỉ mục phụ bloom-filter (co-so-du-lieu/clickhouse/004) → chỉ đọc các khối chứa lô;
+    /// lọc thêm theo phép đo không giúp được với lô nhiều thiết bị (một lô 11 DCT20S phủ đủ 306 phép đo của dự án).
     /// </summary>
-    private async Task<HashSet<Guid>> PresentSampleIdsAsync(Guid batchId, CancellationToken ct)
+    private async Task<HashSet<Guid>> PresentSampleIdsAsync(Guid batchId, CancellationToken ct) =>
+        (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}')", ct))
+        .Select(Guid.Parse).ToHashSet();
+
+    /// <summary>Số mẫu (khác nhau) đã có trong ClickHouse theo lô – một truy vấn cho cả nhóm lô (đối soát), thay vì một truy vấn mỗi lô.</summary>
+    private async Task<Dictionary<Guid, long>> PresentCountsAsync(IReadOnlyList<Guid> batches, CancellationToken ct)
     {
-        var keys = await db.IngestSamples.AsNoTracking().Where(s => s.BatchId == batchId && s.Status == ReadingStatuses.Accepted)
-            .Select(s => new { s.ProjectId, s.MeasurementId, s.MeasuredAt }).ToListAsync(ct);
-        if (keys.Count == 0) return [];
-        static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
-        var where = string.Join(" OR ", keys.GroupBy(k => k.ProjectId).Select(g =>
-            $"(project_id = toUUID('{g.Key}') AND measurement_id IN ({string.Join(",", g.Select(k => k.MeasurementId).Distinct().Select(m => $"toUUID('{m}')"))})"
-            + $" AND measured_at >= toDateTime64('{T(g.Min(k => k.MeasuredAt))}', 3, 'UTC') AND measured_at <= toDateTime64('{T(g.Max(k => k.MeasuredAt))}', 3, 'UTC'))"));
-        return (await ch.ColumnAsync($"SELECT DISTINCT toString(sample_id) FROM {ch.Database}.raw_reading WHERE batch_id = toUUID('{batchId}') AND ({where})", ct))
-            .Select(Guid.Parse).ToHashSet();
+        var d = new Dictionary<Guid, long>();
+        foreach (var chunk in batches.Chunk(500))
+        {
+            var ids = string.Join(",", chunk.Select(b => $"toUUID('{b}')"));
+            foreach (var line in await ch.ColumnAsync($"SELECT concat(toString(batch_id), ',', toString(uniqExact(sample_id))) FROM {ch.Database}.raw_reading WHERE batch_id IN ({ids}) GROUP BY batch_id", ct))
+            {
+                var parts = line.Split(',');
+                d[Guid.Parse(parts[0])] = long.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        return d;
     }
 
     private sealed record Row(Guid SampleId, object Json, LatestPoint Latest);

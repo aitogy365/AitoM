@@ -80,3 +80,12 @@ test('màu theo bảng v3', () => {
   const css = doc('css/trang.css')
   for (const c of ['#0C1E33', '#1667D9', '#14C4B4', '#F3F5F8', '#DCE3EC']) assert.ok(css.includes(c), c)
 })
+
+test('Dockerfile chép đủ tệp kiểm thử cần, ĐÚNG bố cục kho (lỗi build 20/12/2026: thiếu tai-lieu/ và index.html của SPA)', () => {
+  const df = readFileSync(join(import.meta.dirname, '..', '..', '..', 'trien-khai', 'docker', 'api.Dockerfile'), 'utf8')
+  const web = df.slice(0, df.indexOf('AS build'))
+  for (const [nguon, dich] of [['src/TrangGioiThieu/', 'src/TrangGioiThieu/'], ['src/GiaoDien/AitoGSM.Web/public/', 'src/GiaoDien/AitoGSM.Web/public/'],
+    ['src/GiaoDien/AitoGSM.Web/index.html', 'src/GiaoDien/AitoGSM.Web/index.html'], ['tai-lieu/website/AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md', 'tai-lieu/website/']])
+    assert.match(web, new RegExp(`COPY ${nguon.replace(/[.]/g, '\.')} /trang/${dich.replace(/[.]/g, '\.')}\n`), nguon)
+  assert.match(web, /RUN cd \/trang\/src\/TrangGioiThieu && node --test "kiem-thu\/\*\.test\.mjs" && node xay-dung\.mjs \/trang\/dist/)
+})

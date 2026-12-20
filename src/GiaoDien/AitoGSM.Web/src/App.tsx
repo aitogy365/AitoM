@@ -2,7 +2,7 @@ import { AssistProvider, Assistant } from './assist'
 import { Fragment as Frag, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
-import { LEGACY, menusFor, SUB_LABELS } from './menus'
+import { groupMenus, groupOf, LEGACY, menusFor, SUB_LABELS } from './menus'
 import { currentRoute, navPush, navReplace, previousRoute, readProject, saveProject, trackRoute } from './nav'
 import { huyHieu } from './canhbao'
 import { danhSachPhang, duTimKiem, khopLenh, type KetQua, type MucTim } from './timnhanh'
@@ -12,6 +12,8 @@ import type { AlarmItem, Project } from './api'
 import { setTxLang, tx } from './lang/tx'
 import { AskHost, ContextMenuHost, UndoHost } from './actions'
 import { Icon, MENU_ICONS } from './icons'
+import { chuaXem, dauTrang, gioMuiGio, locDuAn as locDuAnTen } from './khung'
+import { PageHeadProvider, TrangThai, useActionsSlot } from './khungui'
 import { ErrorBox, Ico, Modal } from './ui'
 import { MfaRequiredScreen, SecurityDialog } from './pages/Mfa'
 // Menu 02 tải trễ: MapLibre ~1 MB chỉ tải khi mở Bản đồ.
@@ -92,10 +94,12 @@ export default function App() {
 }
 
 function LangSwitch({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  // Khung 14/15: nút đang chọn nền tối #0C1E33; tên đầy đủ cho trình đọc màn hình
   return (
-    <div className="lang" role="group" aria-label="language">
+    <div className="lang" role="group" aria-label={tx('Ngôn ngữ')}>
       {(['vi', 'en'] as const).map(l => (
-        <button key={l} type="button" className={l === lang ? 'on' : ''} onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>
+        <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} title={l === 'vi' ? 'Tiếng Việt' : 'English'} // i18n-bo-qua: tên ngôn ngữ viết theo chính ngôn ngữ đó
+          onClick={() => setLang(l)}>{l === 'vi' ? 'VI' : 'EN'}</button>
       ))}
     </div>
   )
@@ -138,25 +142,20 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
 }
 
 /**
- * Đơn vị phát triển (chủ dự án 27/11/2026 – "thật đẹp, chuyên nghiệp, thu hút"): nhãn PHÁT TRIỂN BỞI, thẻ trắng chứa logo AITOGY chuẩn
- * (Trust & Quality), nút đường dây nóng gọi được, dòng bản quyền. Chân menu trái (ẩn khi thu gọn) + dưới trang đăng nhập.
+ * Chân menu trái (hồ sơ v3 – 1.2, khung 10–11): nút Trợ lý gọn (message-circle-question · «Trợ lý» · «Ctrl /») + Hotline (biểu tượng phone Lucide) + bản quyền.
+ * Trang đăng nhập: chỉ Hotline + bản quyền (chủ dự án 29/11/2026).
  */
 function Producer({ login }: { login?: boolean }) {
   return <div className={login ? 'producer login-producer' : 'producer'}>
-    {/* Chân menu trái chỉ còn Hotline + bản quyền (chủ dự án 27/11/2026); logo AITOGY đã ở thanh trên cùng */}
-    {/* 29/11/2026 chủ dự án: trang đăng nhập bỏ logo ("cầu kỳ quá") – chỉ còn hotline + bản quyền, nền phẳng */}
-    {/* 04/12/2026 chủ dự án: Trợ lý đặt TO, rõ ngay trên Hotline để người dùng nhớ (thay nút tròn góc dưới phải khi menu trái mở) */}
     {!login && <button type="button" className="assist-side" onClick={() => window.dispatchEvent(new Event('aito-assist'))}
-      title={tx('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)')}>
-      <span className="assist-side-ico"><img src="/tro-ly-64.png" alt="" width={44} height={44} /></span>
-      <span className="assist-side-t"><b>{tx('Trợ lý')}</b><small>{tx('Hỏi bất cứ điều gì')}</small></span>
+      title={tx('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)')} aria-label={tx('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)')}>
+      <Icon name="MessageCircleQuestion" size={18} /><span className="assist-side-t">{tx('Trợ lý')}</span><kbd className="assist-side-k">Ctrl /</kbd>
     </button>}
     <a className="producer-tel" href="tel:+84867751331" title={tx('Gọi đường dây nóng hỗ trợ')} onClick={e => {
       // Khung 11: trên máy tính không gọi được – chép số vào bộ nhớ tạm
       if (!window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); void navigator.clipboard?.writeText('+84867751331').then(() => notify(tx('Đã chép số hotline +84 867 751 331.')), () => undefined) }
     }}>
-      <span className="producer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor"
-        d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span>
+      <span className="producer-ico" aria-hidden="true"><Icon name="Phone" size={18} /></span>
       <span className="producer-tel-t"><small>{tx('Hotline hỗ trợ')}</small><b>+84 867 751 331</b></span>
     </a>
     <span className="producer-copy">© {new Date().getFullYear()} Aitogy Co.,Ltd · AitoGSM</span>
@@ -164,8 +163,8 @@ function Producer({ login }: { login?: boolean }) {
 }
 
 /**
- * Khu vực tài khoản gọn (chủ dự án 27/11/2026): một nút (vòng chữ tắt + tên) → menu Bảo mật · Đổi mật khẩu · Đăng xuất.
- * Chưa bật xác thực 2 bước → chấm đỏ trên vòng chữ tắt và dòng Bảo mật. Esc / bấm ra ngoài → đóng.
+ * Khung 16 – tài khoản (hồ sơ v3 – 1.2): vòng chữ tắt + tên (không mũi tên) → menu Hồ sơ (circle-user) · Xác thực hai lớp (shield-user) · Đăng xuất (log-out).
+ * «Đổi mật khẩu» nằm trong hộp Hồ sơ. Chưa bật xác thực hai lớp → chấm đỏ trên vòng chữ tắt và nhãn ở dòng Xác thực hai lớp. Esc / bấm ra ngoài → đóng.
  */
 function AccountMenu({ me, onSecurity, onPassword, onLogout }: { me: Me; onSecurity: () => void; onPassword: () => void; onLogout: () => void }) {
   const t = useT()
@@ -184,21 +183,24 @@ function AccountMenu({ me, onSecurity, onPassword, onLogout }: { me: Me; onSecur
   const pick = (f: () => void) => () => { setOpen(false); f() }
   const [profile, setProfile] = useState(false)
   return <div className="acct" ref={box}>
-    <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)} title={`${me.displayName} · ${role}`}>
-      <span className="acct-av">{initials}{!me.mfaEnabled && <i className="acct-dot" />}</span>
-      <span className="acct-name">{me.displayName}</span><span className="acct-caret"><Icon name="ChevronDown" size={14} /></span>
+    <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
+      title={tx('Tài khoản – {a}', { a: `${me.displayName} · ${role}` })} aria-label={tx('Tài khoản – {a}', { a: me.displayName })}>
+      <span className="acct-av">{initials || <Icon name="CircleUser" size={18} />}{!me.mfaEnabled && <i className="acct-dot" />}</span>
+      <span className="acct-name">{me.displayName}</span>
     </button>
     {open && <div className="acct-menu" role="menu">
       <div className="acct-head"><b>{me.displayName}</b><span>{role}</span><span className="mono">{me.email}</span></div>
-      <button type="button" role="menuitem" onClick={pick(() => setProfile(true))}><Icon name="User" size={14} />{tx('Hồ sơ')}</button>
-      <button type="button" role="menuitem" onClick={pick(onSecurity)}>{t('security')}{!me.mfaEnabled && <span className="tag err">{tx('Chưa bật 2 bước')}</span>}</button>
-      <button type="button" role="menuitem" onClick={pick(onPassword)}>{t('changePassword')}</button>
-      <button type="button" role="menuitem" className="acct-out" onClick={pick(onLogout)}>{t('logout')}</button>
+      <button type="button" role="menuitem" onClick={pick(() => setProfile(true))}><span className="acct-mi"><Icon name="CircleUser" size={16} />{tx('Hồ sơ')}</span></button>
+      <button type="button" role="menuitem" onClick={pick(onSecurity)}><span className="acct-mi"><Icon name="ShieldUser" size={16} />{tx('Xác thực hai lớp')}</span>
+        {!me.mfaEnabled && <span className="tag err">{tx('Chưa bật')}</span>}</button>
+      <button type="button" role="menuitem" className="acct-out" onClick={pick(onLogout)}><span className="acct-mi"><Icon name="LogOut" size={16} />{t('logout')}</span></button>
     </div>}
     {profile && <Modal title={tx('Hồ sơ')} onClose={() => setProfile(false)}>
       <dl><dt>{tx('Tên')}</dt><dd>{me.displayName}</dd><dt>Email</dt><dd className="mono">{me.email}</dd><dt>{tx('Vai trò')}</dt><dd>{role}</dd>
         <dt>{tx('Xác thực hai lớp')}</dt><dd>{me.mfaEnabled ? tx('Đã bật') : tx('Chưa bật')}</dd></dl>
-      <div className="actions"><button type="button" className="primary" onClick={() => setProfile(false)}>{tx('Đóng')}</button></div></Modal>}
+      <div className="actions">
+        <button type="button" onClick={() => { setProfile(false); onPassword() }}><Icon name="KeyRound" size={16} />{t('changePassword')}</button>
+        <button type="button" className="primary" onClick={() => setProfile(false)}>{tx('Đóng')}</button></div></Modal>}
   </div>
 }
 
@@ -215,22 +217,54 @@ function useHasDam(project: string): boolean | null {
 }
 
 /**
- * Khung 01 – chọn dự án: cả ứng dụng chuyển sang dự án đó, giữ nguyên màn hình đang mở. Chỉ liệt kê dự án tài khoản được xem;
- * «Tất cả dự án» chỉ có ở Tổng quan. Tìm theo tên / mã khi có nhiều dự án.
+ * Khung 01 – chọn dự án (hồ sơ v3 – 1.2): ô «Dự án / tên» + ChevronsUpDown; bấm → danh sách tìm theo tên/mã (gõ không dấu được), Enter chọn mục đầu, Esc đóng.
+ * Cả ứng dụng chuyển sang dự án đó, giữ nguyên màn hình đang mở. Chỉ liệt kê dự án tài khoản được xem; «Tất cả dự án» chỉ có ở Tổng quan.
  */
 function ProjectSwitcher({ projects, allowAll }: { projects: Project[] | null; allowAll: boolean }) {
   const [cur, setCur] = useState(readProject())
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const [hi, setHi] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => { const on = (e: Event) => setCur((e as CustomEvent<string>).detail); window.addEventListener('aito-project', on); return () => window.removeEventListener('aito-project', on) }, [])
   useEffect(() => { if (projects?.length && !allowAll && !projects.some(p => p.projectId === cur)) saveProject(projects[0].projectId) }, [projects, allowAll, cur])
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', down); return () => document.removeEventListener('mousedown', down)
+  }, [open])
   if (!projects || projects.length === 0) return null
-  const value = allowAll && !projects.some(p => p.projectId === cur) ? '' : cur
-  return <label className="proj-switch" title={tx('Dự án')}>
-    <span className="lbl small">{tx('Dự án')}</span>
-    <select value={value} onChange={e => saveProject(e.target.value)} aria-label={tx('Dự án')}>
-      {allowAll && <option value="">{tx('Tất cả dự án ({a})', { a: projects.length })}</option>}
-      {projects.map(p => <option key={p.projectId} value={p.projectId}>{p.name}</option>)}
-    </select>
-  </label>
+  const selected = projects.find(p => p.projectId === cur)
+  const isAll = allowAll && !selected
+  const allLabel = tx('Tất cả dự án ({a})', { a: projects.length })
+  const found = locDuAnTen(projects, q)
+  const items: { id: string; name: string; code: string }[] = [...(allowAll && !q.trim() ? [{ id: '', name: allLabel, code: '' }] : []),
+    ...found.map(p => ({ id: p.projectId, name: p.name, code: p.code }))]
+  const pick = (id: string) => { saveProject(id); setOpen(false); setQ('') }
+  return <div className="proj-switch" ref={box}>
+    <button type="button" className="proj-btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(o => !o); setHi(0) }}
+      title={tx('Chọn dự án')} aria-label={tx('Chọn dự án – đang xem {a}', { a: isAll ? allLabel : selected?.name ?? '' })}>
+      <span className="proj-btn-t"><small className="lbl">{tx('Dự án')}</small><b className="lbl">{isAll ? allLabel : selected?.name ?? '…'}</b></span>
+      <Icon name="ChevronsUpDown" size={16} />
+    </button>
+    {open && <div className="proj-pop" role="dialog" aria-label={tx('Chọn dự án')}>
+      <div className="proj-search"><Icon name="Search" size={14} />
+        <input autoFocus value={q} placeholder={tx('Tìm theo tên hoặc mã…')} aria-label={tx('Tìm dự án theo tên hoặc mã')}
+          onChange={e => { setQ(e.target.value); setHi(0) }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') { setOpen(false); setQ('') }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(items.length - 1, h + 1)) }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)) }
+            else if (e.key === 'Enter' && items[hi]) { e.preventDefault(); pick(items[hi].id) }
+          }} /></div>
+      <ul role="listbox" aria-label={tx('Dự án')}>
+        {items.length === 0 && <li className="muted small proj-none">{tx('Không tìm thấy.')}</li>}
+        {items.map((p, i) => <li key={p.id || '*'} role="option" aria-selected={p.id === (isAll ? '' : cur)}>
+          <button type="button" className={(i === hi ? 'hi ' : '') + (p.id === (isAll ? '' : cur) ? 'on' : '')} onMouseEnter={() => setHi(i)} onClick={() => pick(p.id)}>
+            <b>{p.name}</b>{p.code && <span className="mono small muted">{p.code}</span>}</button></li>)}
+      </ul>
+    </div>}
+  </div>
 }
 
 /** Khung 12 – Tìm nhanh: gõ ≥ 2 ký tự → gợi ý theo nhóm; Enter mở mục đầu; Esc đóng; Ctrl + K đưa con trỏ vào ô. */
@@ -266,20 +300,29 @@ function QuickSearch({ menus, go }: { menus: { id: string; label: string }[]; go
   </div>
 }
 
-/** GD-2: hồ sơ cảnh báo chưa đóng của mọi dự án được xem – làm mới mỗi phút (số đỏ trên menu, chuông). */
-function useOpenAlarms(): AlarmItem[] {
-  const [open, setOpen] = useState<AlarmItem[]>([])
+/** GD-2: hồ sơ cảnh báo chưa đóng của mọi dự án được xem – làm mới mỗi phút (số đỏ trên menu, chuông). GD-v3 1.2: kèm giờ cập nhật cuối + trạng thái máy chủ (ô «● Trực tuyến · hh:mm»). */
+function useOpenAlarms(): { open: AlarmItem[]; at: Date | null; online: boolean } {
+  const [s, setS] = useState<{ open: AlarmItem[]; at: Date | null; online: boolean }>({ open: [], at: null, online: true })
   useEffect(() => {
     let alive = true
-    const load = () => api.openAlarms().then(x => { if (alive) setOpen(x) }, () => undefined)
+    const load = () => api.openAlarms().then(x => { if (alive) setS({ open: x, at: new Date(), online: true }) },
+      e => { if (alive) setS(p => ({ ...p, online: !(e instanceof ApiError && e.status === 0) })) })
     void load(); const t = setInterval(load, 60000)
     return () => { alive = false; clearInterval(t) }
   }, [])
-  return open
+  return s
 }
 
-/** Khung 13 – chuông: số = hồ sơ chưa xem; mở ngăn danh sách, bấm một mục → đúng hồ sơ ở trang Cảnh báo (đổi luôn dự án đang chọn). */
-function Bell({ open, go }: { open: AlarmItem[]; go: (r: string) => void }) {
+/** Thanh trên (hồ sơ v3 – 1.2 «Trạng thái kết nối»): máy chủ trực tuyến và giờ cập nhật cuối theo múi giờ dự án – «● Trực tuyến · 07:27 (UTC+7)». */
+function OnlinePill({ online, at, tz }: { online: boolean; at: Date | null; tz: string | null }) {
+  const time = at ? gioMuiGio(at, tz) : '…'
+  return <span className={'online-pill' + (online ? '' : ' off')} role="status" title={online ? tx('Máy chủ trực tuyến · cập nhật lúc {a}', { a: time }) : tx('Mất kết nối máy chủ – đang thử lại')}>
+    <i aria-hidden="true" />{online ? tx('Trực tuyến') : tx('Mất kết nối')} · {time}
+  </span>
+}
+
+/** Khung 13 – chuông: số = hồ sơ chưa xem CỦA DỰ ÁN ĐANG CHỌN («Tất cả dự án» → mọi dự án); bấm một mục → đúng hồ sơ ở trang Cảnh báo (đổi luôn dự án đang chọn). */
+function Bell({ open, project, go }: { open: AlarmItem[]; project: string; go: (r: string) => void }) {
   const [show, setShow] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -289,16 +332,16 @@ function Bell({ open, go }: { open: AlarmItem[]; go: (r: string) => void }) {
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
   }, [show])
-  const unread = open.filter(a => !a.read)
+  const unread = chuaXem(open, project)
+  const label = unread.length ? tx('Thông báo cảnh báo – {a} chưa xem', { a: unread.length }) : tx('Thông báo cảnh báo')
   return <div className="bell" ref={box}>
-    <button type="button" className="icon bell-btn" aria-haspopup="menu" aria-expanded={show} onClick={() => setShow(v => !v)}
-      title={unread.length ? tx('Thông báo cảnh báo – {a} chưa xem', { a: unread.length }) : tx('Thông báo cảnh báo')}>
+    <button type="button" className="icon bell-btn" aria-haspopup="menu" aria-expanded={show} onClick={() => setShow(v => !v)} title={label} aria-label={label}>
       <Icon name="Bell" size={18} />{unread.length > 0 && <span className="nav-badge">{unread.length}</span>}</button>
     {show && <div className="acct-menu bell-menu" role="menu">
       <div className="acct-head"><b>{tx('Cảnh báo chưa xem')}</b></div>
       {unread.length === 0 && <p className="muted small" style={{ padding: '8px 12px' }}>{tx('Không có cảnh báo mới.')}</p>}
       {unread.slice(0, 12).map(a => <button key={a.episodeId} type="button" role="menuitem" onClick={() => { setShow(false); saveProject(a.projectId); go(`canh-bao?o=${a.episodeId}`) }}>
-        <span className={a.level === 'RED' ? 'tag err' : 'tag warn'}>{a.levelLabel}</span> <b className="mono">{a.measurementCode}</b> <span className="muted small">{a.projectName ?? ''}</span></button>)}
+        <TrangThai status={a.level}>{a.levelLabel}</TrangThai> <b className="mono">{a.pointCode ?? a.measurementCode}</b> <span className="muted small">{a.projectName ?? ''}</span></button>)}
       <button type="button" role="menuitem" onClick={() => { setShow(false); go('canh-bao') }}>{tx('Mở trang Cảnh báo')} <Icon name="ArrowUpRight" size={14} /></button>
     </div>}
   </div>
@@ -317,12 +360,12 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   const [pwOpen, setPwOpen] = useState(false)
   const [secOpen, setSecOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
-  /** Thu gọn thanh menu trái (chỉ còn số thứ tự); màn hình hẹp tự thu gọn lần đầu, sau đó nhớ lựa chọn. */
+  /** Thu gọn thanh menu trái (chỉ còn biểu tượng); màn hình hẹp tự thu gọn lần đầu, sau đó nhớ lựa chọn. */
   const [mini, setMini] = useState(() => { try { const v = localStorage.getItem('aito.nav.mini'); return v === null ? window.innerWidth < 1280 : v === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('aito.nav.mini', mini ? '1' : '0') } catch { /* bỏ qua */ } }, [mini])
-  // GD-2 (hồ sơ giao diện v3 – khung 05, 13; thay quyết định 27/11): số đỏ trên mục Cảnh báo = hồ sơ đang mở của dự án đang chọn (0 → ẩn); chuông = hồ sơ chưa xem.
-  const open = useOpenAlarms()
-  const badge = huyHieu(open, readProject())
+  // GD-2 (hồ sơ giao diện v3 – khung 05, 13; thay quyết định 27/11): số đỏ trên mục Cảnh báo = hồ sơ đang mở của dự án đang chọn (0 → ẩn); chuông = hồ sơ chưa xem của dự án đang chọn.
+  const alarms = useOpenAlarms()
+  const badge = huyHieu(alarms.open, selProject)
   const path = route.split('?')[0] // tham số chuyển trang (#/du-lieu?p=&m=) do trang đích tự đọc – nav.ts
   useEffect(() => { const to = LEGACY[path]; if (to) replaceRoute(to) }, [path]) // eslint-disable-line react-hooks/exhaustive-deps // đường dẫn cũ: thay tại chỗ, không chồng lịch sử
   const [top, sub] = path.split('/')
@@ -343,7 +386,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
   })()
 
   let page
-  if (current.id === 'tong-quan') page = <Lazy><Overview go={go} userName={me.displayName} /></Lazy>
+  if (current.id === 'tong-quan') page = <Lazy><Overview go={go} userName={me.displayName} project={selProject} /></Lazy>
   else if (current.id === 'ket-noi' && me.role === 'AITOGY_ADMIN') page = <Lazy><ConnectPage go={go} /></Lazy>
   else if (current.id === 'ban-do' && sub === '3d') page = <Lazy><Scene3D go={go} /></Lazy>
   else if (current.id === 'ban-do' && sub === 'do-hoa') page = <Lazy><DrawingView me={me} go={go} /></Lazy>
@@ -357,47 +400,67 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
 
   const subLabel = sub && SUB_LABELS[sub] ? tx(SUB_LABELS[sub]) : sub && current.id === 'tools' ? sub : ''
   const crumbs = [t(current.label), ...(subLabel ? [subLabel] : [])]
+  // Đầu trang (hồ sơ v3 – 1.2): «Nhóm › Dự án» + tiêu đề màu mực + vùng nút lệnh bên phải (PageActions). Tools không theo dự án.
+  const proj = projects?.find(p => p.projectId === selProject) ?? null
+  const projLabel = current.id === 'tools' ? null
+    : proj ? proj.name : current.id === 'tong-quan' && projects?.length ? tx('Tất cả dự án') : null
+  const head = dauTrang(tx(groupOf(current.id).label), projLabel, t(current.label), subLabel || null)
+  const [titleOverride, setTitleOverride] = useState<string | null>(null)
+  const [actionsEl, setActionsEl] = useActionsSlot()
+  const groups = groupMenus(menus)
   return (
     <AssistProvider>
+    <PageHeadProvider actionsEl={actionsEl} setTitle={setTitleOverride}>
     <div className={'shell' + (navOpen ? ' nav-open' : '') + (mini ? ' nav-mini' : '')}>
       <aside className="sidebar">
-        <div className="brand"><img src="/favicon.svg" alt="" width={26} height={26} /><span className="lbl">{t('appName')}</span></div>
+        <div className="brand"><img src="/favicon.svg" alt="" width={30} height={30} /><span className="lbl brand-name">Aito<b>GSM</b></span></div>
         <ProjectSwitcher projects={projects} allowAll={current.id === 'tong-quan'} />
-        <nav>
-          {menus.map(m => (
-            <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
-              onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
-              <span className="num"><Icon name={MENU_ICONS[m.id] ?? 'Circle'} size={18} /></span><span className="lbl">{t(m.label)}</span>
-              {m.id === 'canh-bao' && badge > 0 && <span className="nav-badge" aria-label={tx('{a} hồ sơ đang mở', { a: badge })}>{badge}</span>}
-            </a>
-          ))}
+        <nav aria-label={tx('Menu chính')}>
+          {groups.map(g => <div key={g.id} className="nav-group" role="group" aria-label={tx(g.label)}>
+            <div className="nav-group-t lbl">{tx(g.label)}</div>
+            {g.items.map(m => (
+              <a key={m.id} href={'#/' + m.id} className={(m.id === current.id ? 'on ' : '') + (m.ready ? '' : 'pending')}
+                onClick={() => setNavOpen(false)} aria-current={m.id === current.id ? 'page' : undefined} title={t(m.label)}>
+                <span className="num"><Icon name={MENU_ICONS[m.id] ?? 'Circle'} size={18} /></span><span className="lbl">{t(m.label)}</span>
+                {m.id === 'canh-bao' && badge > 0 && <span className="nav-badge" aria-label={tx('{a} hồ sơ đang mở', { a: badge })}>{badge}</span>}
+              </a>
+            ))}
+          </div>)}
         </nav>
         <Producer />
         <button type="button" className="nav-mini-btn" onClick={() => setMini(v => !v)} title={mini ? tx('Mở rộng') : tx('Thu gọn')} aria-label={mini ? tx('Mở rộng') : tx('Thu gọn')}>
           <Icon name={mini ? 'PanelLeftOpen' : 'PanelLeftClose'} size={18} /></button>
       </aside>
       <div className="main">
+        {/* Thanh trên (hồ sơ v3 – 1.2): Tìm nhanh bên trái · Trực tuyến · chuông · VI/EN · tài khoản. Không còn logo AITOGY (QĐ chủ dự án 20/12/2026). */}
         <header className="topbar">
-          <button type="button" className="icon burger" aria-label="menu" onClick={() => setNavOpen(o => !o)}><Icon name="Menu" size={18} /></button>
-          {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
-            title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}><Ico name="back" size={16} />{backLabel}</button>}
-          <h2 className="page-title">{t(current.label)}{subLabel && <span className="page-sub">› {subLabel}</span>}</h2>
-          <div className="spacer" />
+          <button type="button" className="icon burger" aria-label={tx('Mở menu')} title={tx('Mở menu')} onClick={() => setNavOpen(o => !o)}><Icon name="Menu" size={18} /></button>
           <QuickSearch menus={menus.map(m => ({ id: m.id, label: t(m.label) }))} go={go} />
-          {/* Logo đơn vị phát triển luôn hiện trên thanh trên cùng (chủ dự án 27/11/2026) */}
-          <span className="topbar-maker" title={tx('Phát triển bởi Aitogy Co.,Ltd · +84 867 751 331')}>
-            <img src="/aitogy-logo.png" alt="AITOGY Co.,Ltd – Trust & Quality" width={96} height={36} /></span>
-          <Bell open={open} go={go} />
+          <div className="spacer" />
+          <OnlinePill online={alarms.online} at={alarms.at} tz={proj?.timezone ?? null} />
+          <Bell open={alarms.open} project={selProject} go={go} />
           <LangSwitch lang={lang} setLang={setLang} />
           <AccountMenu me={me} onSecurity={() => setSecOpen(true)} onPassword={() => setPwOpen(true)}
             onLogout={async () => { await api.logout().catch(() => undefined); onLogout(); go('tong-quan') }} />
         </header>
+        <div className={'page-head' + (current.id === 'ban-do' ? ' page-head-map' : '')}>
+          <div className="page-head-l">
+            <div className="crumbs">
+              {backTo && <button type="button" className="back-btn" onClick={() => { if (prev) window.history.back(); else navPush(parent!) }}
+                title={tx('Quay lại {a}', { a: backLabel })} aria-label={tx('Quay lại {a}', { a: backLabel })}><Ico name="back" size={14} /></button>}
+              {head.crumbs.map((c, i) => <Frag key={i}>{i > 0 && <span className="crumb-sep" aria-hidden="true">›</span>}<span>{c}</span></Frag>)}
+            </div>
+            <h1 className="page-title">{titleOverride ?? head.title}</h1>
+          </div>
+          <div className="page-head-actions" ref={setActionsEl} />
+        </div>
         <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}
       <Assistant route={path} crumbs={crumbs} admin={me.role === 'AITOGY_ADMIN'} />
     </div>
+    </PageHeadProvider>
     </AssistProvider>
   )
 }

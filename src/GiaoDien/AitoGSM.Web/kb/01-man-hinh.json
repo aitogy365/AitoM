@@ -445,8 +445,8 @@
       "route": "tools",
       "role": "all",
       "title": {
-        "vi": "Tools – công cụ tính toán quan trắc",
-        "en": "Tools – monitoring calculators"
+        "vi": "Tools kỹ thuật – công cụ tính toán quan trắc",
+        "en": "Engineering tools – monitoring calculators"
       },
       "keys": [
         "tools",
@@ -463,8 +463,8 @@
       },
       "steps": [
         {
-          "vi": "Menu Tools → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
-          "en": "Tools → pick a card → Sample data → paste → Solve → Export."
+          "vi": "Menu Tools kỹ thuật → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
+          "en": "Engineering tools → pick a card → Sample data → paste → Solve → Export."
         }
       ]
     }

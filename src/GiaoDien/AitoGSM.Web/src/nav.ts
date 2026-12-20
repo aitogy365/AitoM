@@ -122,3 +122,38 @@ export function usePreferAlarmProject(project: string, setProject: (p: string) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 }
+
+// ------------------------------------------------------------------ GD-v3 1.x (hồ sơ v3 – khung 04): Dữ liệu nhớ lựa chọn lần trước
+// «Mở Dữ liệu, thẻ Biểu đồ – nhớ cảm biến và khoảng thời gian chọn lần trước (theo người dùng)». Lưu ở trình duyệt theo người dùng + dự án;
+// trang Dữ liệu (DataHub – nhóm Dữ liệu) gọi readDataMemory khi mở và saveDataMemory khi người dùng đổi lựa chọn.
+/** range: mã khoảng có sẵn (vd. '24h', '7d', '30d') hoặc 'custom' kèm from/to (ISO). */
+export interface DataMemory { sensors?: string[]; range?: string; from?: string | null; to?: string | null }
+const DATA_MEM_KEY = 'aito.du-lieu.nho'
+const DATA_MEM_MAX = 50 // giữ tối đa 50 cặp người dùng–dự án gần nhất
+type DataMemoryRow = DataMemory & { at?: number }
+
+/** Thuần (kiểm thử được): đọc lựa chọn của (user, project) từ chuỗi đã lưu. */
+export function pickDataMemory(stored: string | null, user: string, project: string): DataMemory | null {
+  try {
+    const v = (JSON.parse(stored ?? '{}') as Record<string, DataMemoryRow>)[`${user}|${project}`]
+    if (!v) return null
+    const rest: DataMemoryRow = { ...v }
+    delete rest.at
+    return rest
+  } catch { return null }
+}
+/** Thuần: ghi lựa chọn mới, bỏ bớt mục cũ nhất khi quá DATA_MEM_MAX. */
+export function putDataMemory(stored: string | null, user: string, project: string, v: DataMemory, now = Date.now()): string {
+  let m: Record<string, DataMemoryRow> = {}
+  try { m = (JSON.parse(stored ?? '{}') as Record<string, DataMemoryRow> | null) ?? {} } catch { m = {} }
+  m[`${user}|${project}`] = { ...v, at: now }
+  const keys = Object.keys(m).sort((a, b) => (m[b].at ?? 0) - (m[a].at ?? 0))
+  for (const k of keys.slice(DATA_MEM_MAX)) delete m[k]
+  return JSON.stringify(m)
+}
+export function readDataMemory(user: string, project: string): DataMemory | null {
+  try { return pickDataMemory(localStorage.getItem(DATA_MEM_KEY), user, project) } catch { return null }
+}
+export function saveDataMemory(user: string, project: string, v: DataMemory) {
+  try { localStorage.setItem(DATA_MEM_KEY, putDataMemory(localStorage.getItem(DATA_MEM_KEY), user, project, v)) } catch { /* trình duyệt chặn lưu trữ – bỏ qua */ }
+}

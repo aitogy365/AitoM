@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { txLang } from './lang/tx'
 import { Ico, NavButton, type Tip } from './ui'
+import { Icon } from './icons'
 import { navPush, openDataPage, openOnMap, readProject } from './nav'
 import { advise, norm, search } from './assist-engine'
 
@@ -244,13 +245,14 @@ export function Assistant({ route, crumbs, admin }: { route: string; crumbs: str
   return <>
     <button type="button" className={'assist-fab2' + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open}
       title={T('Trợ lý – hỏi bất cứ điều gì (Ctrl + /)', 'Assistant – ask anything (Ctrl + /)')} aria-label={T('Trợ lý', 'Assistant')}>
-      <img src="/tro-ly-64.png" alt="" className="assist-logo" width={34} height={34} />{todo > 0 && !open && <b>{todo}</b>}
+      {/* GD-v3 1.x (khung 10): biểu tượng message-circle-question thay ảnh – nút nổi chỉ hiện khi menu trái thu gọn / màn hình hẹp */}
+      <Icon name="MessageCircleQuestion" size={22} />{todo > 0 && !open && <b>{todo}</b>}
     </button>
     {open && <aside className={'assist-panel' + (pos ? ' moved' : '')} role="complementary" aria-label={T('Trợ lý', 'Assistant')}
       style={pos ? { left: pos.x, top: pos.y } : undefined}>
       <header onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
         title={T('Kéo để di chuyển khung Trợ lý', 'Drag to move the Assistant')}>
-        <img src="/tro-ly-64.png" alt="" width={22} height={22} /><b>{T('Trợ lý AitoGSM', 'AitoGSM Assistant')}</b>
+        <Icon name="MessageCircleQuestion" size={18} /><b>{T('Trợ lý AitoGSM', 'AitoGSM Assistant')}</b>
         <span className={'assist-mode' + (ai?.ai ? ' ai' : '')} title={ai?.ai ? T('Trả lời bằng AI (Claude)', 'Answers by AI (Claude)') : (ai?.reason ?? T('Bộ tri thức ngoại tuyến – miễn phí', 'Offline knowledge base – free'))}>{ai?.ai ? 'AI' : T('Ngoại tuyến', 'Offline')}</span>
         <button type="button" className="icon" aria-label={T('Đóng', 'Close')} onClick={() => setOpen(false)}>×</button>
       </header>

@@ -1965,6 +1965,19 @@ export const EN = {
   'Ngôn ngữ báo cáo': 'Report language',
   'Song ngữ Việt – Anh': 'Bilingual Vietnamese – English',
   'Tiếng Anh': 'English',
+  // v3 Khung + Tổng quan (GD-v3 1.x/2.1)
+  'Giám sát': 'Monitoring',
+  'An toàn đập': 'Dam safety',
+  'Công cụ': 'Tools',
+  'Menu chính': 'Main menu',
+  'Mở menu': 'Open menu',
+  'Ngôn ngữ': 'Language',
+  'Tài khoản – {a}': 'Account – {a}',
+  'Chọn dự án – đang xem {a}': 'Select project – viewing {a}',
+  'Tìm theo tên hoặc mã…': 'Search by name or code…',
+  'Tìm dự án theo tên hoặc mã': 'Search projects by name or code',
+  'Máy chủ trực tuyến · cập nhật lúc {a}': 'Server online · updated at {a}',
+  'Mất kết nối máy chủ – đang thử lại': 'Server connection lost – retrying',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

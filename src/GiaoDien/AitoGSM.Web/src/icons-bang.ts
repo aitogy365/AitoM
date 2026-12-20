@@ -19,7 +19,7 @@ export const COMMAND_ICONS = {
   'Đóng': 'X', 'Phóng vùng chọn': 'ZoomIn',
   // khung chung (01–16) và lệnh dùng chung khác
   'Thông báo': 'Bell', 'Hotline': 'Phone', 'Trợ lý': 'MessageCircleQuestion', 'Quay lại': 'ArrowLeft', 'Tiếp': 'ArrowRight',
-  'Tài khoản': 'User', 'Đăng xuất': 'LogOut', 'Bảo mật': 'KeyRound', 'Mở rộng': 'PanelLeftOpen', 'Thu gọn': 'PanelLeftClose', 'Menu': 'Menu',
+  'Tài khoản': 'CircleUser', 'Xác thực hai lớp': 'ShieldUser', 'Chọn dự án': 'ChevronsUpDown', 'Đăng xuất': 'LogOut', 'Bảo mật': 'KeyRound', 'Mở rộng': 'PanelLeftOpen', 'Thu gọn': 'PanelLeftClose', 'Menu': 'Menu',
 } as const satisfies Record<string, keyof typeof L>
 
 export type CommandName = keyof typeof COMMAND_ICONS

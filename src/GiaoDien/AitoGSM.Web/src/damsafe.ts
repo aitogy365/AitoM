@@ -10,10 +10,11 @@ export interface SensorState { measurementId: string; role: string; section: str
   value: number | null; quality: 'ACCEPTED' | 'MISSING' | 'STALE' | 'REVIEW_REQUIRED'; x: number | null; y: number | null }
 export interface DamSummary { damId: string; name: string; kind: string; configRevision: number; configured: boolean; openEvents: number; maxLevel: number | null
   maxLevelLabel: string | null; activeConditions: number; awaitingVerification: number; overdue: number; dataMissing: number; sensors: SensorState[]
-  lastAnalysis: string | null; sections: { code: string; name: string; polygon: number[][]; baseElevation: number }[]; arch: boolean }
+  lastAnalysis: string | null; sections: { code: string; name: string; polygon: number[][]; baseElevation: number; drainX?: number | null; drainEfficiency?: number | null }[]; arch: boolean }
 export interface SafetyEvent { eventId: string; damId: string; source: string; mechanism: string; location: string; pointId: string | null; levelRank: number
   levelLabel: string | null; status: string; dataQuality: string; assessment: string; conditionActive: boolean; titleVi: string; messageVi: string
-  actionVi: string | null; responsible: string | null; observedAt: string; createdAt: string; updatedAt: string; dueAt: string | null; escalationLevel: number; ruleRevision: number | null }
+  actionVi: string | null; responsible: string | null; observedAt: string; createdAt: string; updatedAt: string; dueAt: string | null; escalationLevel: number; ruleRevision: number | null
+  /** GD-v3 4.3 */ alarmEpisodeId?: string | null; levelCode?: string | null; repeats?: number; overdue?: boolean; tier?: number }
 export interface EventDetail { evt: SafetyEvent & { evidence: unknown; alarmEpisodeId: string | null; ruleId: string | null; levelCode: string | null }
   actions: { actionId: string; actionType: string; actor: string; fromStatus: string | null; toStatus: string | null; note: string | null; data: unknown; at: string }[]
   deliveries: { kind: string; reason: string; status: string; error: string | null; at: string; attempt: number }[]

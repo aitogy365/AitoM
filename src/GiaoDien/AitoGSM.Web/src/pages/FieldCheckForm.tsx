@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ErrorBox, Modal, NumField } from '../ui'
 import { Icon } from '../icons'
 import { tx } from '../lang/tx'
+import { api } from '../api'
+import { notify } from '../actions'
 
 export interface FieldCheckData { value: number | null; note: string; files: File[] }
 
@@ -44,4 +46,12 @@ export function FieldCheckDialog({ title, unit, onClose, onSave }: { title: stri
         <button type="submit" className="primary" disabled={!ok}><Icon name="Save" />{tx('Lưu')}</button></div>
     </form>
   </Modal>
+}
+
+/** Lưu phiếu kiểm tra hiện trường vào hồ sơ cảnh báo: số đọc + ghi chú rồi tải từng ảnh (dùng chung với Dam Safe 4.3). */
+export async function saveAlarmFieldCheck(a: { episodeId: string; unit: string | null }, f: { value: number | null; note: string; files: File[] }) {
+  const note = f.note || (f.files.length ? tx('Ảnh hiện trường') : '')
+  const r = await api.alarmFieldCheck(a.episodeId, { checkedAt: null, value: f.value, unit: a.unit, note })
+  for (const file of f.files) await api.alarmFieldCheckPhoto(a.episodeId, r.checkId, file)
+  notify(f.files.length ? tx('Đã lưu kiểm tra hiện trường kèm {a} ảnh.', { a: f.files.length }) : tx('Đã lưu kiểm tra hiện trường.'))
 }

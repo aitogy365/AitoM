@@ -1764,3 +1764,33 @@ table.th-table input.num { width: 110px; text-align: right; } table.th-table inp
 .th-check { background: var(--warn-soft); border-radius: var(--r); padding: 12px 14px; color: var(--text); }
 .th-check ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .th-check li { display: flex; gap: 6px; align-items: center; } .th-check li.ok .ico { color: var(--ok); } .th-check li.no { color: var(--warn); }
+/* 4.3 – Dam Safe Tổng quan: 5 ô, mặt cắt đẩy nổi (trái) + Việc cần làm ngay (phải) */
+.ds-kpi5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .ds-kpi5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; display: grid; gap: 4px; }
+.ds-kpi span { color: var(--muted); font-size: var(--fs-sm); } .ds-kpi b { font-size: var(--fs-metric, 26px); line-height: 1.2; }
+.ds-kpi.hot { background: var(--err-soft); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.ds-ov { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.ds-ov.worker { grid-template-columns: 1fr; }
+@media (max-width: 1100px) { .ds-ov { grid-template-columns: 1fr; } }
+.ds-up-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .ds-up-head h3 { margin: 0; }
+.ds-up-leg { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+.ds-up-leg i { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--brand); margin-left: 6px; } .ds-up-leg i.dash { border-top: 2px dashed var(--muted); }
+.ds-up { width: 100%; height: auto; display: block; margin: 8px 0; }
+.ds-up .ds-wl { stroke: var(--brand); stroke-width: 1.5; } .ds-up .ds-drain { stroke: var(--muted); stroke-dasharray: 3 3; }
+.ds-up .ds-up-fill { fill: color-mix(in srgb, var(--brand) 12%, transparent); } .ds-up .ds-up-meas { fill: none; stroke: var(--brand); stroke-width: 2.2; }
+.ds-up .ds-up-design { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ds-up .ds-interp { font-style: italic; } .ds-up .ds-pt-name { font-weight: 700; fill: var(--text); font-size: 12px; }
+.ds-up .ds-pt-name.err, .ds-up .ds-pt-val.err { fill: var(--err); } .ds-up .ds-pt-val { fill: var(--brand-text); font-weight: 600; font-size: 12px; }
+.ds-pt.off circle { fill: var(--st-off); }
+.ds-up-eff { text-align: center; margin: 0; }
+.ds-todo-card h3 { margin-top: 0; }
+.ds-jobs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.ds-job { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; display: grid; gap: 6px; } .ds-job p { margin: 0; }
+.ds-job.lv-red { background: var(--err-soft); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.ds-job.lv-orange { background: color-mix(in srgb, var(--lv-orange) 10%, var(--surface)); }
+.ds-job-head { display: flex; align-items: center; gap: 8px; }
+.ds-job-tag { padding: 2px 10px; border-radius: 999px; font-size: var(--fs-cap); font-weight: 600; background: var(--bg); }
+.ds-job-tag.lv-red { background: var(--err); color: #fff; } .ds-job-tag.lv-orange { background: color-mix(in srgb, var(--lv-orange) 22%, transparent); }
+.ds-job-tag.lv-yellow { background: color-mix(in srgb, var(--lv-yellow) 22%, transparent); }
+.ds-job-act { margin: 0; }

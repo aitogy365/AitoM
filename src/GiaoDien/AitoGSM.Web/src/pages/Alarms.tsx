@@ -10,7 +10,7 @@ import { MECH_LABEL } from '../damsafe'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { soDo } from '../so'
 import { PointCameras } from './camera/CameraPanel'
-import { FieldCheckDialog } from './FieldCheckForm'
+import { FieldCheckDialog, saveAlarmFieldCheck } from './FieldCheckForm'
 
 const FRESH: Record<string, [MsgRef, string]> = { FRESH: [msg('Đúng hạn'), 'ok-text'], STALE: [msg('Số liệu cũ'), 'err-text'], NO_DATA: [msg('Chưa có số liệu'), 'err-text'] }
 const num = (v: number | null | undefined, unit?: string | null) => soDo(v, unit) // GD-1: độ phân giải theo đơn vị
@@ -27,9 +27,9 @@ export function useProject() {
   return { projects, project, setProject, error }
 }
 
-/** «Tất cả dự án» (thẻ Đang vượt): mở từ Tổng quan với ?tatca=1, hoặc ô chọn dự án ở khung báo «Tất cả» (sự kiện aito-project rỗng). */
+/** «Tất cả dự án» (thẻ Đang vượt): mở từ Tổng quan với ?v=all (nhóm Khung) hoặc ?tatca=1, hoặc ô chọn dự án ở khung báo «Tất cả» (sự kiện aito-project rỗng). */
 function useAllProjects() {
-  const [all, setAll] = useState(() => new URLSearchParams(currentRoute().split('?')[1] ?? '').get('tatca') === '1')
+  const [all, setAll] = useState(() => { const q = new URLSearchParams(currentRoute().split('?')[1] ?? ''); return q.get('v') === 'all' || q.get('tatca') === '1' })
   useEffect(() => {
     const on = (e: Event) => setAll((e as CustomEvent<string>).detail === '')
     window.addEventListener('aito-project', on)
@@ -187,14 +187,6 @@ function AlarmPanel({ a, tz, admin, now, onClose, onChanged }: { a: AlarmItem; t
       {dlg === 'close' && <CloseDialog a={a} tz={tz} onClose={() => setDlg(null)} onDone={async () => { setDlg(null); await onChanged(); onClose() }} />}
     </aside>
   )
-}
-
-/** Lưu phiếu kiểm tra hiện trường vào hồ sơ cảnh báo: số đọc + ghi chú rồi tải từng ảnh (dùng chung với Dam Safe 4.3). */
-export async function saveAlarmFieldCheck(a: { episodeId: string; unit: string | null }, f: { value: number | null; note: string; files: File[] }) {
-  const note = f.note || (f.files.length ? tx('Ảnh hiện trường') : '')
-  const r = await api.alarmFieldCheck(a.episodeId, { checkedAt: null, value: f.value, unit: a.unit, note })
-  for (const file of f.files) await api.alarmFieldCheckPhoto(a.episodeId, r.checkId, file)
-  notify(f.files.length ? tx('Đã lưu kiểm tra hiện trường kèm {a} ảnh.', { a: f.files.length }) : tx('Đã lưu kiểm tra hiện trường.'))
 }
 
 /** 4.1 (35): Đóng hồ sơ – bắt buộc kết quả xử lý + nguyên nhân; chưa hồi phục thì phải ghi rõ lý do. */

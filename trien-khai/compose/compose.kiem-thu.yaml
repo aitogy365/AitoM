@@ -317,6 +317,19 @@ services:
       - mau-lk-thiet-bi:/data/mau
     mem_limit: 128m
 
+  # Bộ giả lập ĐẬP ĐẤT 150 VW (chủ dự án duyệt 20/12/2026): 11 Huasi DCT20S ảo (giao thức như bản 4G), đo mỗi 5 phút, lịch sử từ 20/11/2026 rồi chạy mãi.
+  # Cùng máy thu thập GIA-LAP-DEMO, cùng cổng 5021 (máy thu thập nhận DCT20S theo số serial). Dự án tạo bằng «xuat-du-an-dap-dat | nhap-du-an -».
+  mau-dd-thiet-bi:
+    logging: *ghi-log
+    profiles: ["mau"]
+    image: aitomonitoring/gia-lap-mau:${MAU_TAG}
+    restart: unless-stopped
+    depends_on: [mau-may-thu-thap]
+    command: ["/app/gia-lap/aito-gia-lap.dll", "demo-thiet-bi", "--du-an", "dap-dat", "--dia-chi", "mau-may-thu-thap", "--cong", "5021", "--thu-muc", "/data/mau", "--bat-dau", "2026-11-20", "--toc-do", "2"]
+    volumes:
+      - mau-dd-thiet-bi:/data/mau
+    mem_limit: 192m
+
   # Camera GIẢ LẬP AITO-SIM (AitoCamera R04, QĐ Q7) cùng mạng với máy thu thập mẫu: WS-Discovery + ONVIF :8080 + RTSP H.264 :8554.
   # KHÔNG thay thiết bị thật – AT-11…AT-16 vẫn CHƯA KIỂM CHỨNG THIẾT BỊ. Mật khẩu lấy từ .env (CAM_SIM_PASSWORD).
   mau-camera:
@@ -337,3 +350,4 @@ volumes:
   mau-may-thu-thap:
   mau-thiet-bi:
   mau-lk-thiet-bi:
+  mau-dd-thiet-bi:

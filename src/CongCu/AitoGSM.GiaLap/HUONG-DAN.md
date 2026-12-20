@@ -308,3 +308,58 @@ Khu xử lý nền đất yếu dưới nền đắp, **giả định**. Số li
    docker logs --tail 30 aitomonitoring-kiem-thu-mau-lk-thiet-bi-1
    ```
    Làm lại từ đầu: đưa dự án `MAU-LO-KHOAN` vào Thùng rác rồi xóa volume `mau-lk-thiet-bi`. **Không** xóa volume `mau-may-thu-thap`, vì máy thu thập đó dùng chung với Thác Bạc.
+
+---
+
+# Bộ giả lập ĐẬP ĐẤT 150 cảm biến dây rung (chủ dự án duyệt 20/12/2026)
+
+Thiết kế đầy đủ: `tai-lieu/gia-lap-dap-dat/THIET-KE.md`. Công trình, tọa độ và địa chất là **giả định**; số liệu do bộ giả lập tạo ra.
+
+| Thành phần | Bố trí |
+|---|---|
+| Công trình | Đập đất lõi sét dài 600 m, cao 32 m; cống lấy nước K0+120; tràn xả lũ vai phải (ngưỡng +42) |
+| Cảm biến | 150 đầu đo dây rung = 139 điểm đo = 153 kênh, đủ 20 / 28 thuật ngữ «Dữ liệu đo» |
+| Datalogger | 11 Huasi DCT20S `MAUDDDCT200001…11` (DL-01…DL-11), giao thức như bản 4G, đo mỗi 5 phút |
+| Bản vẽ | TMB-01 (VN-2000 / TM-3 107°45′, EPSG:5899), MCD-T1, MC-1…MC-5; tuyến quan trắc T1 = tim đập |
+| Đường số liệu | DCT20S ảo → máy thu thập GIA-LAP-DEMO (cổng 5021, dùng chung với các dự án mẫu khác) → API |
+| Lịch sử | từ 20/11/2026: lũ 25–28/11, đỉnh +44,0. Sau đó chạy mãi |
+
+**Sự kiện cài sẵn:**
+- MC4-DBH02 đứt dây 5–7/12.
+- GN-05 kẹt số 10–12/12.
+- Chạy thật:
+  - MC3-PZ05 vượt ngưỡng vàng mỗi thứ Ba 10–13 giờ;
+  - DL-07 mất 4G Chủ nhật đầu tháng 02–06 giờ rồi gửi bù;
+  - Q-03 tăng 1 %/ngày.
+
+**Dựng trên VPS.** Claude làm, sau khi chủ dự án đồng ý triển khai.
+1. Triển khai bản API có `nhap-du-an` mở rộng. Build image `gia-lap-mau`, đặt `MAU_TAG`.
+2. Chạy:
+   ```bash
+   docker compose --profile mau up -d mau-may-thu-thap mau-dd-thiet-bi
+   ```
+3. Tạo dự án ngay trên VPS. Lệnh tạo dự án, 7 bản vẽ, tuyến T1, vị trí cảm biến trên mặt cắt, vai trò mực nước và tài khoản xem cho khách:
+   ```bash
+   docker run --rm aitomonitoring/gia-lap-mau:$MAU_TAG /app/gia-lap/aito-gia-lap.dll xuat-du-an-dap-dat      | docker exec -i -e AITO_LY_DO="Bộ giả lập đập đất 150 VW" <container api> dotnet AitoGSM.Api.dll nhap-du-an -
+   ```
+   - Đổi email khách bằng `--email-khach <email>`; không tạo tài khoản khách thì thêm `--khong-khach`.
+   - **Mật khẩu tạm chỉ in một lần.** Ghi lại ngay.
+4. Trong vòng 30 giây, máy thu thập nhận thêm 11 DCT20S. Bộ giả lập gửi khoảng 8 640 mốc lịch sử mỗi bộ (mất chừng 75 phút), rồi đo mỗi 5 phút.
+5. Kiểm tra đáp án, chạy từ máy quản trị sau khi nạp xong:
+   ```powershell
+   dotnet run --project src\CongCu\AitoGSM.GiaLap -c Release -- kiem-tra-dap-dat
+   ```
+   Lệnh kiểm tra các mục sau:
+   - Đủ mốc 5 phút.
+   - Khoảng đứt dây phải thiếu đúng.
+   - Hz đúng từng mốc.
+   - Giá trị kỹ thuật bằng công thức hãng (chuỗi nghiêng cộng dồn).
+   - Giá trị gần giá trị chọn trước.
+   - Lũ làm áp lực đẩy nổi dưới ngưỡng tràn vượt ngưỡng vàng.
+
+**Theo dõi:**
+```bash
+docker logs --tail 30 aitomonitoring-kiem-thu-mau-dd-thiet-bi-1
+```
+
+**Làm lại từ đầu:** đưa dự án `GIALAP-DAP-DAT` vào Thùng rác, rồi xóa volume `mau-dd-thiet-bi`. **Không** xóa volume `mau-may-thu-thap`, vì đó là máy thu thập dùng chung.

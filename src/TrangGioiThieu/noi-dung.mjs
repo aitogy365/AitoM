@@ -104,4 +104,6 @@ export const LIEN_HE = {
 export const NHAN_MUC_3 = {
   /** WEB-05: ô đồng ý – bắt buộc tick. */
   dongY: 'Tôi đồng ý cho AITOGY lưu và dùng thông tin trên để liên hệ tư vấn',
+  /** WEB-06: nhãn đầu trang pháp lý cho đến khi luật sư duyệt. */
+  banThao: 'Bản thảo — đang được rà soát pháp lý',
 }

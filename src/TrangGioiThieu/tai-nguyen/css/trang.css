@@ -123,3 +123,7 @@ p, li, h1, h2, h3 { overflow-wrap: anywhere; }
 .ket-qua { font-weight: 600; color: var(--dam); min-height: 1.6em; margin: 10px 0 0; }
 .thong-bao-gui { background: var(--trang); color: var(--dam); border-left: 4px solid var(--ngoc); padding: 10px 14px; border-radius: 6px; font-weight: 600; }
 .bay { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* WEB-06 – trang pháp lý */
+.ban-thao { display: inline-block; margin: 0 0 14px; background: #FFF4D6; color: #6B4A00; border: 1px solid #E8C76A; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 15px; }
+.noi-dung-phap-ly { min-height: 120px; }

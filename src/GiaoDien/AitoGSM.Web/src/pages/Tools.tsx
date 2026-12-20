@@ -5,7 +5,7 @@ import { PageTitle } from '../khungui'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
-import { CONG_THUC, KIEM_TRA_TONG, LUU_Y, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
+import { CANH_BAO_TAM, CONG_THUC, KIEM_TRA_TONG, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
 import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
 import { mauLuoiDoCao, taoXlsx } from './xlsxghi'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
@@ -1085,7 +1085,7 @@ function Unlock({ t, onClose, onDone, tool }: { t: Dict; onClose: () => void; on
 /** GD-v3 6.1 – hộp «phụ lục kiểm tra» khi bấm nhãn «Đã kiểm số học» trên thẻ: kho chưa có tệp phụ lục → tóm tắt tĩnh có ghi nguồn (toolsdanhmuc.ts). */
 function CheckAppendix({ id, name, lang, onClose }: { id: string; name: string; lang: 'vi' | 'en'; onClose: () => void }) {
   const en = lang === 'en'
-  const files = TEP_KIEM[id] ?? []; const note = LUU_Y[id]
+  const files = TEP_KIEM[id] ?? []; const note = CANH_BAO_TAM[id]
   return <Modal title={`${en ? 'Arithmetic check' : 'Kiểm tra số học'} ${NGAY_KIEM} – ${name}`} onClose={onClose}>
     <div className="tl-apx">
       <p><Icon name="CircleCheck" size={16} className="tl-apx-ok" />{en
@@ -1149,7 +1149,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
         return groups.length === 0 ? <p className="muted">{t.noTool}</p> : groups.map(g => <section key={g.key} className="tl-group">
           <h3>{g.ten[lang]}</h3>
           <div className="tl-cards">{g.ids.map(x => <ToolCard key={x} id={x} formula={CONG_THUC[x] ?? '∑'} title={nm(x as ToolId)} desc={MO_TA[x]?.[lang] ?? fl(x as ToolId)}
-            checked={`${t.checked} ${NGAY_KIEM}`} note={LUU_Y[x]?.[lang]} onOpen={() => go(x as ToolId)} onChecked={() => setApx(x as ToolId)} />)}</div>
+            checked={`${t.checked} ${NGAY_KIEM}`} note={CANH_BAO_TAM[x]?.[lang]} onOpen={() => go(x as ToolId)} onChecked={() => setApx(x as ToolId)} />)}</div>
         </section>)
       })()}
     </> : <>

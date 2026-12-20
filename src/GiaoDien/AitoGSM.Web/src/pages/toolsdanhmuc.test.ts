@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { chiaNhom, CONG_THUC, dongGioiHan, khopThe, LUU_Y, MO_TA, NHOM_THE, soNghin, TEP_KIEM, tongCa } from './toolsdanhmuc'
+import { CANH_BAO_TAM, chiaNhom, CONG_THUC, dongGioiHan, khopThe, MO_TA, NGAY_KIEM, NHOM_THE, soNghin, TEP_KIEM, tongCa } from './toolsdanhmuc'
+
+// Mã nguồn giao diện Tools công khai đọc qua Vite (?raw)
+const RAW = import.meta.glob(['./Tools.tsx', './DsTools.tsx', './toolsdanhmuc.ts', '../ModuleArt.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 // 13 thẻ hiện trên danh mục (CARDS của Tools.tsx sau khi gộp)
 const CARDS = ['ds-hst', 'ds-seepage', 'ds-stability', 'ds-thermal', 'ds-fem', 'level-fixed', 'level-free', 'plan-fixed', 'plan-free', 'settlement', 'tank-653', 'geoconvert', 'fc-structure']
@@ -26,11 +29,21 @@ describe('GD-v3 6.1 – danh mục Tools theo hồ sơ v3 trang 51–53', () => 
     }
     expect(CONG_THUC['ds-stability']).toBe('FS = R/T'); expect(CONG_THUC['tank-653']).toBe('API 653')
   })
-  it('lưu ý T01 (Ổn định) · T02 (FEM) · T03 (Thấm) nằm đúng thẻ, đúng nội dung hồ sơ', () => {
-    expect(LUU_Y['ds-stability'].ma).toBe('T01'); expect(LUU_Y['ds-stability'].vi).toContain('hợp lực ra ngoài đáy móng')
-    expect(LUU_Y['ds-fem'].ma).toBe('T02'); expect(LUU_Y['ds-fem'].vi).toContain('vòm 3D sai số rời rạc ~3 %')
-    expect(LUU_Y['ds-seepage'].ma).toBe('T03'); expect(LUU_Y['ds-seepage'].vi).toContain('9,81 và 9,80665')
-    expect(Object.keys(LUU_Y).sort()).toEqual(['ds-fem', 'ds-seepage', 'ds-stability'])
+  it('WEB-09: không còn ghi chú nội bộ «Lưu ý T01/T02/T03» trên giao diện Tools công khai – chỉ giữ nhãn «Đã kiểm số học 16/12/2026»', () => {
+    expect(Object.keys(RAW).length).toBe(4)
+    for (const [f, src] of Object.entries(RAW)) {
+      expect(src, f).not.toMatch(/Lưu ý T0[123]|Note T0[123]|LUU_Y/)
+      expect(src, f).not.toContain('hợp lực ra ngoài đáy móng vẫn báo')
+      expect(src, f).not.toContain('9,81 và 9,80665')
+      expect(src, f).not.toContain('sai số rời rạc ~3 %')
+    }
+    expect(NGAY_KIEM).toBe('16/12/2026')
+  })
+  it('WEB-09: riêng Ổn định đập trọng lực có dòng cảnh báo trung tính (gỡ cùng PR với WEB-10)', () => {
+    expect(Object.keys(CANH_BAO_TAM)).toEqual(['ds-stability'])
+    expect(CANH_BAO_TAM['ds-stability'].vi).toBe('Phiên bản đang hoàn thiện kiểm tra trường hợp hợp lực ngoài đáy móng; kết quả trường hợp này cần kỹ sư thẩm tra.')
+    expect(RAW['./Tools.tsx']).toContain('CANH_BAO_TAM[x]?.[lang]')
+    expect(RAW['./DsTools.tsx']).toContain("CANH_BAO_TAM['ds-stability']")
   })
   it('tìm theo tên (không dấu) và theo công thức', () => {
     expect(khopThe('binh sai', 'level-fixed', 'Bình sai lưới độ cao', 'vi')).toBe(true)

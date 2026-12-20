@@ -2151,6 +2151,18 @@ export const EN = {
   'Đường nối đã làm trơn (chỉ để xem xu thế).': 'Lines are smoothed (for viewing trends only).',
   'Ảnh biểu đồ (PNG)': 'Chart image (PNG)',
   'Ảnh biểu đồ đang xem · {a}': 'Current chart image · {a}',
+  // v3 Khung + Tổng quan (GD-v3 1.x/2.1)
+  'Giám sát': 'Monitoring',
+  'An toàn đập': 'Dam safety',
+  'Công cụ': 'Tools',
+  'Menu chính': 'Main menu',
+  'Mở menu': 'Open menu',
+  'Tài khoản – {a}': 'Account – {a}',
+  'Chọn dự án – đang xem {a}': 'Select project – viewing {a}',
+  'Tìm theo tên hoặc mã…': 'Search by name or code…',
+  'Tìm dự án theo tên hoặc mã': 'Search projects by name or code',
+  'Máy chủ trực tuyến · cập nhật lúc {a}': 'Server online · updated at {a}',
+  'Mất kết nối máy chủ – đang thử lại': 'Server connection lost – retrying',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

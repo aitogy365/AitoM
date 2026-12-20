@@ -202,11 +202,14 @@ public static class AlarmEndpoints
 
         // ---- GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ. Không đổi cấp kỹ thuật; mọi thao tác ghi nhật ký.
         // Hồ sơ cần xử lý của MỌI dự án tài khoản được xem (Tổng quan «Cần xử lý ngay», chuông, số đỏ trên menu): chưa đóng.
-        g.MapGet("/alarms/open", async (HttpContext http, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
+        // GD-v3 1.x/2.1: ?projectId= → chỉ dự án đang chọn (Tổng quan một dự án); không có → mọi dự án được xem («Mở trang Cảnh báo» chế độ tất cả dự án).
+        g.MapGet("/alarms/open", async (HttpContext http, Guid? projectId, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
-            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId)))
+            if (projectId is { } only && !scope.CanRead(only)) return ApiProblem.NotFound(http);
+            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId))
+                    && (projectId == null || e.ProjectId == projectId))
                 .OrderByDescending(e => e.LevelRank).ThenBy(e => e.LevelSince ?? e.OpenedAt).Take(500).ToListAsync(ct);
             return Results.Ok(await ToDtos(list, scope.AccountId, db, alarms, clock, ct));
         });

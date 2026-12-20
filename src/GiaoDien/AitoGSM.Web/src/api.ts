@@ -296,10 +296,11 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
     level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
 /** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
 /** Trạng thái dự án tính ở máy chủ (B3, R04): ALARM > OFFLINE > STALE > NO_DATA > NORMAL. */
-export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NO_DATA' | 'NORMAL'
+export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NOT_CONFIGURED' | 'NO_DATA' | 'NORMAL'
 export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
   status: ProjectStatusCode; unassignedChannels?: number; statusLabel: string; statusLabelEn: string; statusOrder: number; alarmLevel: string | null; alarmRank: number | null
-  lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
+  lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number
+  /** GD-v3 2.1 */ timezone?: string; alarmSensors?: number; sensorsWithRule?: number; gatewayModels?: string[] }[] }
 export interface ManualItem { measurementId: string; code: string; pointId: string; pointCode: string; pointName: string; pointType: string; role: string; unit: string
   last: { atUtc: string; local: string; value: number } | null }
 export interface ManualSheet { timezone: string; nowLocal: string; items: ManualItem[]; epochs: { atUtc: string; local: string; count: number }[] }
@@ -369,7 +370,10 @@ export const api = {
   setupConnection: (p: string) => call<ConnCheck>('GET', `/api/v1/projects/${p}/setup/connection`),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
-  overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
+  /** GD-v3 2.1: projectId = dự án đang chọn ('' / không có = mọi dự án được xem). */
+  overviewHealth: (projectId?: string) => call<OverviewHealth>('GET', '/api/v1/overview/health' + (projectId ? `?projectId=${projectId}` : '')),
+  /** GD-v3 2.1 (17): bản tin trạng thái PDF 1 trang – tải trực tiếp. */
+  overviewBulletinUrl: (projectId: string, lang: Lang) => `/api/v1/overview/bulletin.pdf?${projectId ? `projectId=${projectId}&` : ''}lang=${lang}`,
   // Nhập tay đợt đo (15/12/2026)
   manualSheet: (p: string) => call<ManualSheet>('GET', `/api/v1/projects/${p}/manual-sheet`),
   manualSheetAt: (p: string, local: string) => call<ManualSheetAt>('GET', `/api/v1/projects/${p}/manual-sheet/at?local=${encodeURIComponent(local)}`),
@@ -535,7 +539,7 @@ export const api = {
   markAlarmRead: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/read`),
   alarmUnread: () => call<{ count: number }>('GET', '/api/v1/alarms/unread-count'),
   // GD-2: hồ sơ cần xử lý (mọi dự án được xem), Tiếp nhận, Ghi kiểm tra hiện trường, Đóng
-  openAlarms: () => call<AlarmItem[]>('GET', '/api/v1/alarms/open'),
+  openAlarms: (projectId?: string) => call<AlarmItem[]>('GET', '/api/v1/alarms/open' + (projectId ? `?projectId=${projectId}` : '')),
   ackAlarm: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/ack`),
   alarmFieldCheck: (id: string, b: { checkedAt: string | null; value: number | null; unit: string | null; note: string }) => call<{ checkId: string }>('POST', `/api/v1/alarms/${id}/field-checks`, b),
   closeAlarm: (id: string, b: { result: string; cause: string; overrideReason: string | null }) => call<void>('POST', `/api/v1/alarms/${id}/close`, b),

@@ -7,6 +7,8 @@ import {
   LayoutDashboard, Link2, ListPlus, Lock, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
   Printer, Radar, Router, Ruler, Save, ScanSearch, Search, Send, Settings, ShieldCheck, Sigma, Siren, SlidersHorizontal, Thermometer, Trash2, TriangleAlert, User, Waves,
   X, ZoomIn, type LucideIcon,
+  // GD-v3 1.x – khung: ô chọn dự án, tài khoản, xác thực hai lớp
+  ChevronsUpDown, CircleUser, ShieldUser,
 } from 'lucide-react'
 
 export const ICON_STROKE = 1.75
@@ -21,6 +23,7 @@ export const ICON_SET: Record<string, LucideIcon> = {
   LayoutDashboard, Link2, ListPlus, Lock, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
   Printer, Radar, Router, Ruler, Save, ScanSearch, Search, Send, Settings, ShieldCheck, Sigma, Siren, SlidersHorizontal, Thermometer, Trash2, TriangleAlert, User, Waves,
   X, ZoomIn,
+  ChevronsUpDown, CircleUser, ShieldUser,
 }
 
 /** Biểu tượng theo tên Lucide; cỡ chuẩn 14 / 16 / 18 / 22 px, nét 1,75, theo màu chữ. Tên chưa có trong ICON_SET → Info. */

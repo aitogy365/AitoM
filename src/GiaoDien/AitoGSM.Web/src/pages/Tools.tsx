@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
+import { PageTitle } from '../khungui'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
@@ -1125,6 +1126,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   // GD-v3 6.2: hai thẻ độ cao cùng MỘT trang «Bình sai lưới độ cao»
   const head = id && isLn(id) ? 'level-fixed' : id ? MERGED[id] ?? id : null
   return <div className="tl">
+    {/* Đầu trang: tên công cụ đang mở thay cho mã đường dẫn (vd. «level-fixed») */}
+    {head && <PageTitle title={isLn(head as ToolId) ? (lang === 'en' ? 'Levelling network adjustment' : 'Bình sai lưới độ cao') : nm(head as ToolId)} />}
     {id !== null && id !== 'geoconvert' && <div className="tl-bar">
       <span className="tl-free">{t.free}</span>{lim && <span className="muted small">{t.limits(lim.hstRows, lim.perHour)}</span>}
       <span className="grow" />{tierBox}

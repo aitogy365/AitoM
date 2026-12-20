@@ -8,6 +8,7 @@ import { DrawMore } from './DataDrawMore'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { ErrorBox } from '../ui'
 import { TrendTab } from './Analysis'
+import { PageActions } from '../khungui'
 import { ReportsPage } from './Reports'
 import { soDo } from '../so'
 import { Icon } from '../icons'
@@ -241,15 +242,15 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
 
   return (
     <div className="dh3">
-      <div className="dh3-head">
-        <span className="grow" />
+      {/* 3.1-17/18: hai nút ở góc phải đầu trang (vùng nút chung của khung) */}
+      <PageActions>
         {view === 'bang'
           ? <button type="button" className="primary" onClick={() => setExportOpen(true)} disabled={exportIds.length === 0}><Icon name="Download" />{tx('Xuất dữ liệu')}</button>
           : <>
             <button type="button" onClick={() => setExportOpen(true)} disabled={exportIds.length === 0}><Icon name="Download" />{tx('Xuất dữ liệu')}</button>
             <button type="button" className="primary" onClick={lapBaoCao}><Icon name="FilePenLine" />{tx('Lập báo cáo')}</button>
           </>}
-      </div>
+      </PageActions>
       <div className="dh3-tabs" role="tablist">{VIEWS.map(([k, l]) =>
         <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => pickView(k)}>{tx(l)}</button>)}</div>
       <ErrorBox error={error} />

@@ -14,7 +14,7 @@ public sealed record RecordResult(int Inserted, int Duplicates, IReadOnlyList<Ob
 /// <summary>
 /// Spool bền tại collector (ICD-R01-03 §6, IEdgeSpool): SQLite WAL + synchronous=FULL – một bản ghi đã trả về là đã fsync.
 /// Trạng thái mẫu: PENDING (chưa ánh xạ được) → READY → IN_BATCH → ACKED | REJECTED. Không bao giờ xóa mẫu chưa ACK.
-/// Đầy dung lượng → <see cref="SpoolFullException"/> (không âm thầm bỏ – ICD03-T08).
+/// Đầy dung lượng → <see cref="SpoolFullException"/> (không âm thầm bỏ – ICD03-T08). Dung lượng = phần đang dùng; thiếu chỗ thì dọn bản đã ACK trước (GL-SP).
 /// </summary>
 public sealed class SpoolStore : IDisposable
 {
@@ -31,7 +31,17 @@ public sealed class SpoolStore : IDisposable
         _clock = clock; _maxBytes = maxBytes;
         _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _path, Pooling = false }.ToString());
         _db.Open();
+        // GL-SP (20/12/2026): trả dung lượng đã dọn về ổ đĩa – bộ đệm mới bật auto_vacuum=INCREMENTAL (phải đặt trước khi tạo bảng);
+        // bộ đệm cũ (auto_vacuum=NONE) có nhiều trang trống thì chuyển đổi bằng VACUUM khi mở (chỉ chép phần đang dùng – nhanh).
+        var fresh = Scalar("PRAGMA page_count") == 0;
+        if (fresh) Exec("PRAGMA auto_vacuum=INCREMENTAL;");
         Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;");
+        if (!fresh && Scalar("PRAGMA auto_vacuum") != 2)
+        {
+            long pages = Scalar("PRAGMA page_count"), free = Scalar("PRAGMA freelist_count");
+            if (free * 4 >= pages || pages * Scalar("PRAGMA page_size") < LegacyConvertAlwaysBytes)
+                Exec("PRAGMA auto_vacuum=INCREMENTAL; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+        }
         Exec("""
             CREATE TABLE IF NOT EXISTS raw_frame(
               id INTEGER PRIMARY KEY, sha256 TEXT NOT NULL UNIQUE, content BLOB NOT NULL, content_type TEXT NOT NULL,
@@ -71,7 +81,9 @@ public sealed class SpoolStore : IDisposable
         await _lock.WaitAsync(ct);
         try
         {
-            if (SizeBytes() >= _maxBytes) throw new SpoolFullException($"Spool đạt giới hạn {_maxBytes} byte – ngừng nhận để không ghi đè dữ liệu chưa gửi.");
+            // GL-SP: thiếu chỗ → dọn ngay bản ĐÃ được máy chủ xác nhận (không chờ hết hạn giữ); chỉ báo đầy khi dữ liệu CHƯA GỬI vượt giới hạn.
+            if (UsedBytes() >= _maxBytes) Reclaim(null);
+            if (UsedBytes() >= _maxBytes) throw new SpoolFullException($"Spool đạt giới hạn {_maxBytes} byte dữ liệu chưa gửi – ngừng nhận để không ghi đè dữ liệu chưa gửi.");
             using var tx = _db.BeginTransaction();
             string? sha = null;
             if (frame is not null)
@@ -294,7 +306,8 @@ public sealed class SpoolStore : IDisposable
             s["batchesPending"] = Cmd("SELECT COUNT(*) FROM batch WHERE state='PENDING'", null).ExecuteScalar();
             s["batchesRejected"] = Cmd("SELECT COUNT(*) FROM batch WHERE state='REJECTED'", null).ExecuteScalar();
             s["rawPendingUpload"] = Cmd("SELECT COUNT(*) FROM raw_frame WHERE uploaded_at IS NULL", null).ExecuteScalar();
-            s["spoolBytes"] = SizeBytes();
+            s["spoolBytes"] = UsedBytes();
+            s["spoolFileBytes"] = FileBytes();
             s["spoolMaxBytes"] = _maxBytes;
             return s;
         }
@@ -315,21 +328,36 @@ public sealed class SpoolStore : IDisposable
         finally { _lock.Release(); }
     }
 
-    /// <summary>Xóa bản sao cục bộ ĐÃ được máy chủ xác nhận, quá hạn giữ. Không đụng dữ liệu chưa ACK.</summary>
+    /// <summary>
+    /// Xóa bản sao cục bộ ĐÃ được máy chủ xác nhận, quá hạn giữ – hoặc mọi bản đã xác nhận khi spool đã dùng quá <see cref="HighWaterFraction"/> giới hạn
+    /// (GL-SP 20/12/2026). Không đụng dữ liệu chưa ACK. Sau khi dọn trả dung lượng về ổ đĩa (incremental_vacuum) và thu gọn WAL.
+    /// </summary>
     public async Task<int> PurgeAsync(TimeSpan retention, CancellationToken ct = default)
     {
         await _lock.WaitAsync(ct);
-        try
+        try { return Reclaim(UsedBytes() >= (long)(_maxBytes * HighWaterFraction) ? null : Iso(_clock.GetUtcNow() - retention)); }
+        finally { _lock.Release(); }
+    }
+
+    /// <summary>Spool đã dùng quá tỉ lệ này của giới hạn → dọn định kỳ xóa cả bản đã xác nhận chưa quá hạn giữ.</summary>
+    public const double HighWaterFraction = 0.8;
+    /// <summary>Bộ đệm cũ nhỏ hơn mức này luôn được chuyển sang auto_vacuum khi mở (VACUUM rất nhanh).</summary>
+    private const long LegacyConvertAlwaysBytes = 64L << 20;
+
+    /// <summary>Dọn bản đã ACK (cutoff null = mọi bản đã ACK) + bản tin gốc đã gửi; gọi khi đang giữ khóa.</summary>
+    private int Reclaim(string? cutoff)
+    {
+        cutoff ??= "9999-12-31T23:59:59.9999999Z";
+        int n;
+        using (var tx = _db.BeginTransaction())
         {
-            var cutoff = Iso(_clock.GetUtcNow() - retention);
-            using var tx = _db.BeginTransaction();
-            var n = Cmd("DELETE FROM observation WHERE state='ACKED' AND batch_id IN (SELECT batch_id FROM batch WHERE state='ACKED' AND acked_at < $c)", tx, ("$c", cutoff)).ExecuteNonQuery();
+            n = Cmd("DELETE FROM observation WHERE state='ACKED' AND batch_id IN (SELECT batch_id FROM batch WHERE state='ACKED' AND acked_at < $c)", tx, ("$c", cutoff)).ExecuteNonQuery();
             n += Cmd("DELETE FROM batch WHERE state='ACKED' AND acked_at < $c AND NOT EXISTS (SELECT 1 FROM observation o WHERE o.batch_id = batch.batch_id)", tx, ("$c", cutoff)).ExecuteNonQuery();
             n += Cmd("DELETE FROM raw_frame WHERE artifact_id IS NOT NULL AND uploaded_at < $c", tx, ("$c", cutoff)).ExecuteNonQuery();
             tx.Commit();
-            return n;
         }
-        finally { _lock.Release(); }
+        if (n > 0) Exec("PRAGMA incremental_vacuum; PRAGMA wal_checkpoint(TRUNCATE);");
+        return n;
     }
 
     public void Dispose() { _db.Dispose(); _lock.Dispose(); }
@@ -344,13 +372,25 @@ public sealed class SpoolStore : IDisposable
         r.IsDBNull(10) ? null : DateTime.ParseExact(r.GetString(10), "yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture),
         r.GetString(11), Str(r, 12));
 
-    private long SizeBytes()
+    /// <summary>
+    /// Dung lượng ĐANG DÙNG (GL-SP 20/12/2026): trang có dữ liệu × kích thước trang + WAL. Không dùng kích thước tệp – SQLite không tự co tệp khi xóa dòng,
+    /// tính theo tệp làm spool «đầy» vĩnh viễn sau một đợt nạp lớn dù đã dọn.
+    /// </summary>
+    private long UsedBytes()
+    {
+        var used = (Scalar("PRAGMA page_count") - Scalar("PRAGMA freelist_count")) * Scalar("PRAGMA page_size");
+        return used + (File.Exists(_path + "-wal") ? new FileInfo(_path + "-wal").Length : 0);
+    }
+
+    private long FileBytes()
     {
         long size = 0;
         foreach (var f in new[] { _path, _path + "-wal" })
             if (File.Exists(f)) size += new FileInfo(f).Length;
         return size;
     }
+
+    private long Scalar(string sql) { using var c = _db.CreateCommand(); c.CommandText = sql; return Convert.ToInt64(c.ExecuteScalar(), CultureInfo.InvariantCulture); }
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
     private static string Iso(DateTimeOffset t) => t.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);

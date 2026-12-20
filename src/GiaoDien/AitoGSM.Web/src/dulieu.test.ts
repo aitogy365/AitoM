@@ -1,7 +1,7 @@
 // GD-v3 3.1 / 3.2 (hồ sơ giao diện v3, trang 24–31): tiêu chí nghiệm thu phần logic thuần của màn hình Dữ liệu.
 import { describe, expect, it } from 'vitest'
 import {
-  chenDongThieu, chonCamBien, chuThichBieuDo, demBang, docKhoang, docKhoangNav, dongCoVanDe, dongDem, duongNguong, giaTriMacDinh, isoSangONhap, khoangMat,
+  chenDongThieu, chonCamBien, xemRieng, TOI_DA_CHUOI, chuThichBieuDo, demBang, docKhoang, docKhoangNav, dongCoVanDe, dongDem, duongNguong, giaTriMacDinh, isoSangONhap, khoangMat,
   khopTim, kiemTraKhoang, luuKhoang, mauHopLe, ngayGio, nhomChatLuong, oNhapSangIso, sapKe, sapTrang, tenTep, tomTatXuat, type DongBang,
 } from './dulieu'
 
@@ -120,4 +120,26 @@ describe('3.2 – xuất', () => {
     expect(tenTep('TB', h('15T22:00'), h('16T07:00'), TZ, 'xlsx')).toBe('TB_20261215-2200_20261216-0700.xlsx')
     expect(tomTatXuat(1, 10, h('15T22:00'), h('16T07:00'), TZ)).toBe('1 cảm biến · 10 dòng · 15/12 22:00 – 16/12 07:00')
   })
+})
+
+// GL-DT (chủ dự án 20/12/2026): mặc định 1 đường của đại lượng đo chính; chỉ cảm biến đo NHIỀU đại lượng (nghiêng 2 trục, chuỗi nghiêng, extensometer nhiều điểm)
+// mới vẽ nhiều đường – các trục của chính cảm biến đó. So sánh nhiều cảm biến chỉ khi chủ động đánh dấu.
+describe('xemRieng', () => {
+  const list = [
+    { measurementId: 'pz', pointId: 'P1' },
+    { measurementId: 'ngA', pointId: 'P2' }, { measurementId: 'ngB', pointId: 'P2' },
+    { measurementId: 'le', pointId: null },
+    ...Array.from({ length: 8 }, (_, i) => ({ measurementId: `s${i}`, pointId: 'P3' })),
+  ]
+  it('cảm biến một đại lượng → đúng 1 đường', () => expect(xemRieng(list, 'pz')).toEqual(['pz']))
+  it('nghiêng 2 trục → cả 2 trục của chính cảm biến đó', () => {
+    expect(xemRieng(list, 'ngA')).toEqual(['ngA', 'ngB'])
+    expect(xemRieng(list, 'ngB')).toEqual(['ngA', 'ngB'])
+  })
+  it('không gắn điểm đo → chỉ chính nó; quá 6 trục → cắt 6', () => {
+    expect(xemRieng(list, 'le')).toEqual(['le'])
+    expect(xemRieng(list, 's3')).toHaveLength(TOI_DA_CHUOI)
+    expect(xemRieng(list, 's7')).toContain('s7')
+  })
+  it('không thấy trong danh sách → rỗng', () => expect(xemRieng(list, 'x')).toEqual([]))
 })

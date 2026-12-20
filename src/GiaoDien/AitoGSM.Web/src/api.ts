@@ -55,13 +55,16 @@ export interface AnomalyCaseItem { caseId: string; runId: string; measurementId:
 export interface AnalysisRunData { runId: string; measurementId: string; measurementCode: string; from: string; to: string; dataCutoff: string; methodVersion: string; status: string; createdAt: string; inputFingerprint: string
   result: { source: string; unit: string; truncated: boolean; expectedSeconds: number; pointCount: number; includedCount: number; completeness: number | null; expectedCount: number
     qualityCounts: Record<string, number>; flagCounts: Record<string, number>; segments: AnalysisSegment[]; gaps: { from: string; to: string; missing: number }[]; caseCount: number; note: string }
-  cases: AnomalyCaseItem[] }
-export interface ReportTemplate { code: string; title: string; formats: string[]; sections: { id: string; title: string; required: boolean; default: boolean }[] }
+  cases: AnomalyCaseItem[]
+  /** GD-v3 3.3: phân loại kỹ sư đã chọn tay cho phiên (null = chưa chọn). classification: LOI_THIET_BI | DAO_DONG_BINH_THUONG | CAN_XAC_MINH | UNG_XU_THAT */
+  conclusion?: AnalysisConclusion | null }
+export interface AnalysisConclusion { classification: string; chosenBy: string; chosenByName: string | null; chosenAt: string; note: string | null; suggestedText: string | null }
+export interface ReportTemplate { code: string; title: string; titleEn?: string; periodType?: string; formats: string[]; sections: { id: string; title: string; titleEn?: string; required: boolean; default: boolean }[] }
 export type ReportBlock =
   | { type: 'p'; text: string; kind: string }
   | { type: 'kv'; rows: { key: string; value: string }[] }
   | { type: 'table'; title: string | null; columns: string[]; rows: (string | number | null)[][]; numeric: number[]; note: string | null }
-  | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null }
+  | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null; extra?: { label: string; points: { t: string; v: number | null }[]; dashed: boolean }[] }
 export interface ReportDoc { template: string; templateTitle: string; projectCode: string; projectName: string; customerName: string | null
   period: { type: string; startLocal: string; endLocalExclusive: string; startUtc: string; endUtc: string; cutoffUtc: string; complete: boolean; label: string; timeZone: string }
   dataAsOf: string; generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
@@ -325,9 +328,10 @@ export interface SeriesSummary { measurementId: string; label: string; unit: str
 /** GD-4 (5.2): bản thiết lập chờ duyệt. status: PENDING | APPROVED | REJECTED */
 export interface SetupChange { changeId: string; summary: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
   decidedBy: string | null; decidedByName: string | null; decidedAt: string | null; rejectReason: string | null; canApprove: boolean }
-/** GD-4 (3.3): bản nháp báo cáo chờ phê duyệt. status: PENDING | APPROVED | REJECTED */
+/** GD-v3 3.3: bản nháp báo cáo – trình tự ký Lập › Kiểm tra › Phê duyệt. status: DRAFT (Lập) | PENDING (chờ kiểm tra) | CHECKED (chờ phê duyệt) | APPROVED | REJECTED */
 export interface ReportDraft { draftId: string; title: string; periodLabel: string; format: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
-  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean }
+  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean
+  checkedBy?: string | null; checkedByName?: string | null; checkedAt?: string | null; canSubmit?: boolean; canCheck?: boolean; canReject?: boolean; step?: number }
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
@@ -546,10 +550,16 @@ export const api = {
     call<AnalysisRunData>('POST', `/api/v1/projects/${p}/analytics/runs`, body),
   anomalyCases: (p: string, open: boolean) => call<AnomalyCaseItem[]>('GET', `/api/v1/projects/${p}/analytics/cases${open ? '?open=true' : ''}`),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
+  /** GD-v3 3.3: kỹ sư chọn 1/4 loại kết luận của phiên phân tích (lưu người chọn + thời điểm + kết luận đề xuất làm căn cứ). */
+  setConclusion: (runId: string, classification: string, suggestedText: string | null, note: string | null = null) =>
+    call<AnalysisConclusion>('POST', `/api/v1/analytics/runs/${runId}/conclusion`, { classification, suggestedText, note }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
   // GD-4 (3.3) phê duyệt bản nháp báo cáo
   reportDrafts: (p: string) => call<ReportDraft[]>('GET', `/api/v1/projects/${p}/reports/drafts`),
-  submitReportDraft: (p: string, body: object) => call<{ draftId: string }>('POST', `/api/v1/projects/${p}/reports/drafts`, body),
+  /** GD-v3 3.3: «Tạo bản nháp» → trạng thái Lập (DRAFT); submit = true tạo và gửi kiểm tra luôn. */
+  submitReportDraft: (p: string, body: object, submit = false) => call<{ draftId: string; status?: string }>('POST', `/api/v1/projects/${p}/reports/drafts${submit ? '?submit=true' : ''}`, body),
+  sendReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/submit`),
+  checkReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/check`),
   approveReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/approve`),
   rejectReportDraft: (id: string, reason: string) => call<void>('POST', `/api/v1/report-drafts/${id}/reject`, { reason }),
   resubmitReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/resubmit`),

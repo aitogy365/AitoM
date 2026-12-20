@@ -1298,6 +1298,93 @@
    ]
   },
   {
+   "id": "ui-cho-duyet-cai-dat",
+   "kind": "ui",
+   "route": "cai-dat",
+   "role": "admin",
+   "title": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+   },
+   "keys": [
+    "Chờ duyệt",
+    "Awaiting approval"
+   ],
+   "answer": {
+    "vi": "«Chờ duyệt» nằm ở Cài đặt › Thiết lập dự án.",
+    "en": "\"Awaiting approval\" is on Settings › Project setup."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat",
+     "text": "Chờ duyệt",
+     "say": {
+      "vi": "Đây là «Chờ duyệt» (Cài đặt › Thiết lập dự án).",
+      "en": "This is \"Awaiting approval\" (Settings › Project setup)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cho-duyet-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+   },
+   "keys": [
+    "Chờ duyệt",
+    "Awaiting approval"
+   ],
+   "answer": {
+    "vi": "«Chờ duyệt» nằm ở Cảnh báo.",
+    "en": "\"Awaiting approval\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Chờ duyệt",
+     "say": {
+      "vi": "Đây là «Chờ duyệt» (Cảnh báo).",
+      "en": "This is \"Awaiting approval\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cho-duyet-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "admin",
+   "title": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+   },
+   "keys": [
+    "Chờ duyệt",
+    "Awaiting approval"
+   ],
+   "answer": {
+    "vi": "«Chờ duyệt» nằm ở Bản đồ › khai báo vị trí.",
+    "en": "\"Awaiting approval\" is on Map › locations."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chờ duyệt",
+     "say": {
+      "vi": "Đây là «Chờ duyệt» (Bản đồ › khai báo vị trí).",
+      "en": "This is \"Awaiting approval\" (Map › locations)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-da-duyet-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -1327,35 +1414,6 @@
    ]
   },
   {
-   "id": "ui-da-duyet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đã duyệt",
-    "en": "Approved"
-   },
-   "keys": [
-    "Đã duyệt",
-    "Approved"
-   ],
-   "answer": {
-    "vi": "«Đã duyệt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Approved\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đã duyệt",
-     "say": {
-      "vi": "Đây là «Đã duyệt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Approved\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-bi-tra-lai-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -1380,35 +1438,6 @@
      "say": {
       "vi": "Đây là «Bị trả lại» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Returned\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-bi-tra-lai-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Bị trả lại",
-    "en": "Returned"
-   },
-   "keys": [
-    "Bị trả lại",
-    "Returned"
-   ],
-   "answer": {
-    "vi": "«Bị trả lại» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Returned\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Bị trả lại",
-     "say": {
-      "vi": "Đây là «Bị trả lại» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Returned\" (Data › Reports)."
      }
     }
    ]
@@ -2279,93 +2308,6 @@
      "say": {
       "vi": "Đây là «Cơ quan tiếp nhận» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Receiving agency\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dinh-dang-cai-dat",
-   "kind": "ui",
-   "route": "cai-dat",
-   "role": "admin",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Cài đặt › Thiết lập dự án.",
-    "en": "\"Format\" is on Settings › Project setup."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Cài đặt › Thiết lập dự án).",
-      "en": "This is \"Format\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dinh-dang-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Dữ liệu.",
-    "en": "\"Format\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Dữ liệu).",
-      "en": "This is \"Format\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dinh-dang-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Định dạng",
-    "en": "Format"
-   },
-   "keys": [
-    "Định dạng",
-    "Format"
-   ],
-   "answer": {
-    "vi": "«Định dạng» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Format\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Định dạng",
-     "say": {
-      "vi": "Đây là «Định dạng» (Tools › AitoGeoConvert).",
-      "en": "This is \"Format\" (Tools › AitoGeoConvert)."
      }
     }
    ]
@@ -7533,6 +7475,35 @@
    ]
   },
   {
+   "id": "ui-kiem-tra-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm tra",
+    "en": "Inspection"
+   },
+   "keys": [
+    "Kiểm tra",
+    "Inspection"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Inspection\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Kiểm tra",
+     "say": {
+      "vi": "Đây là «Kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Inspection\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-kiem-tra-tools",
    "kind": "ui",
    "route": "tools",
@@ -11736,6 +11707,35 @@
    ]
   },
   {
+   "id": "ui-lap-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Lập báo cáo",
+    "en": "Create report"
+   },
+   "keys": [
+    "Lập báo cáo",
+    "Create report"
+   ],
+   "answer": {
+    "vi": "«Lập báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Create report\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Lập báo cáo",
+     "say": {
+      "vi": "Đây là «Lập báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Create report\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tim-loai-hoac-ma-diem-do-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -14288,35 +14288,6 @@
    ]
   },
   {
-   "id": "ui-gui-phe-duyet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Gửi phê duyệt",
-    "en": "Submit for approval"
-   },
-   "keys": [
-    "Gửi phê duyệt",
-    "Submit for approval"
-   ],
-   "answer": {
-    "vi": "«Gửi phê duyệt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Submit for approval\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Gửi phê duyệt",
-     "say": {
-      "vi": "Đây là «Gửi phê duyệt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Submit for approval\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-dat-nguong-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -15621,6 +15592,151 @@
    ]
   },
   {
+   "id": "ui-xu-the-theil-sen-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Xu thế (Theil–Sen)",
+    "en": "Trend (Theil–Sen)"
+   },
+   "keys": [
+    "Xu thế (Theil–Sen)",
+    "Trend (Theil–Sen)"
+   ],
+   "answer": {
+    "vi": "«Xu thế (Theil–Sen)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Trend (Theil–Sen)\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Xu thế (Theil–Sen)",
+     "say": {
+      "vi": "Đây là «Xu thế (Theil–Sen)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Trend (Theil–Sen)\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khoang-mat-du-lieu-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Khoảng mất dữ liệu",
+    "en": "Data gaps"
+   },
+   "keys": [
+    "Khoảng mất dữ liệu",
+    "Data gaps"
+   ],
+   "answer": {
+    "vi": "«Khoảng mất dữ liệu» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Data gaps\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Khoảng mất dữ liệu",
+     "say": {
+      "vi": "Đây là «Khoảng mất dữ liệu» (Dữ liệu › Phân tích).",
+      "en": "This is \"Data gaps\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gai-buoc-nhay-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Gai / bước nhảy",
+    "en": "Spikes / steps"
+   },
+   "keys": [
+    "Gai / bước nhảy",
+    "Spikes / steps"
+   ],
+   "answer": {
+    "vi": "«Gai / bước nhảy» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Spikes / steps\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Gai / bước nhảy",
+     "say": {
+      "vi": "Đây là «Gai / bước nhảy» (Dữ liệu › Phân tích).",
+      "en": "This is \"Spikes / steps\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phân tích ·",
+    "en": "Analysis  ·"
+   },
+   "keys": [
+    "Phân tích ·",
+    "Analysis  ·"
+   ],
+   "answer": {
+    "vi": "«Phân tích ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Analysis  ·\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phân tích ·",
+     "say": {
+      "vi": "Đây là «Phân tích ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Analysis  ·\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-chat-luong-xu-the-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm tra chất lượng + xu thế",
+    "en": "Quality check + trend"
+   },
+   "keys": [
+    "Kiểm tra chất lượng + xu thế",
+    "Quality check + trend"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra chất lượng + xu thế» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Quality check + trend\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Kiểm tra chất lượng + xu thế",
+     "say": {
+      "vi": "Đây là «Kiểm tra chất lượng + xu thế» (Dữ liệu › Phân tích).",
+      "en": "This is \"Quality check + trend\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-dang-phan-tich-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
@@ -15650,30 +15766,59 @@
    ]
   },
   {
-   "id": "ui-phan-tich-du-lieu-phan-tich",
+   "id": "ui-chay-phan-tich-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "Phân tích",
-    "en": "Analyse"
+    "vi": "Chạy phân tích",
+    "en": "Run analysis"
    },
    "keys": [
-    "Phân tích",
-    "Analyse"
+    "Chạy phân tích",
+    "Run analysis"
    ],
    "answer": {
-    "vi": "«Phân tích» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Analyse\" is on Data › Analysis."
+    "vi": "«Chạy phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Run analysis\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "Phân tích",
+     "text": "Chạy phân tích",
      "say": {
-      "vi": "Đây là «Phân tích» (Dữ liệu › Phân tích).",
-      "en": "This is \"Analyse\" (Data › Analysis)."
+      "vi": "Đây là «Chạy phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Run analysis\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mo-dam-safe-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Mở Dam Safe – Phân tích",
+    "en": "Open Dam Safe – Analysis"
+   },
+   "keys": [
+    "Mở Dam Safe – Phân tích",
+    "Open Dam Safe – Analysis"
+   ],
+   "answer": {
+    "vi": "«Mở Dam Safe – Phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Open Dam Safe – Analysis\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Mở Dam Safe – Phân tích",
+     "say": {
+      "vi": "Đây là «Mở Dam Safe – Phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Open Dam Safe – Analysis\" (Data › Analysis)."
      }
     }
    ]
@@ -15766,320 +15911,117 @@
    ]
   },
   {
-   "id": "ui-so-do-dua-vao-phan-tich-du-lieu-phan-tich",
+   "id": "ui-ket-luan-de-xuat-chua-duyet-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "số đo ( đưa vào phân tích)",
-    "en": "readings ( analysed)"
+    "vi": "Kết luận đề xuất (chưa duyệt)",
+    "en": "Proposed conclusion (not approved)"
    },
    "keys": [
-    "số đo ( đưa vào phân tích)",
-    "readings ( analysed)"
+    "Kết luận đề xuất (chưa duyệt)",
+    "Proposed conclusion (not approved)"
    ],
    "answer": {
-    "vi": "«số đo ( đưa vào phân tích)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"readings ( analysed)\" is on Data › Analysis."
+    "vi": "«Kết luận đề xuất (chưa duyệt)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Proposed conclusion (not approved)\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "số đo ( đưa vào phân tích)",
+     "text": "Kết luận đề xuất (chưa duyệt)",
      "say": {
-      "vi": "Đây là «số đo ( đưa vào phân tích)» (Dữ liệu › Phân tích).",
-      "en": "This is \"readings ( analysed)\" (Data › Analysis)."
+      "vi": "Đây là «Kết luận đề xuất (chưa duyệt)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Proposed conclusion (not approved)\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-day-du-theo-chu-ky-s-du-lieu-phan-tich",
+   "id": "ui-phan-loai-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "đầy đủ theo chu kỳ s",
-    "en": "complete vs.  s schedule"
+    "vi": "Phân loại",
+    "en": "Classification"
    },
    "keys": [
-    "đầy đủ theo chu kỳ s",
-    "complete vs.  s schedule"
+    "Phân loại",
+    "Classification"
    ],
    "answer": {
-    "vi": "«đầy đủ theo chu kỳ s» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"complete vs.  s schedule\" is on Data › Analysis."
+    "vi": "«Phân loại» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Classification\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "đầy đủ theo chu kỳ s",
+     "text": "Phân loại",
      "say": {
-      "vi": "Đây là «đầy đủ theo chu kỳ s» (Dữ liệu › Phân tích).",
-      "en": "This is \"complete vs.  s schedule\" (Data › Analysis)."
+      "vi": "Đây là «Phân loại» (Dữ liệu › Phân tích).",
+      "en": "This is \"Classification\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-khoang-thieu-so-lieu-du-lieu-phan-tich",
+   "id": "ui-da-phan-loai-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "khoảng thiếu số liệu",
-    "en": "data gaps"
+    "vi": "Đã phân loại: · ·",
+    "en": "Classified:  ·  ·"
    },
    "keys": [
-    "khoảng thiếu số liệu",
-    "data gaps"
+    "Đã phân loại: · ·",
+    "Classified:  ·  ·"
    ],
    "answer": {
-    "vi": "«khoảng thiếu số liệu» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"data gaps\" is on Data › Analysis."
+    "vi": "«Đã phân loại: · ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Classified:  ·  ·\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "khoảng thiếu số liệu",
+     "text": "Đã phân loại: · ·",
      "say": {
-      "vi": "Đây là «khoảng thiếu số liệu» (Dữ liệu › Phân tích).",
-      "en": "This is \"data gaps\" (Data › Analysis)."
+      "vi": "Đây là «Đã phân loại: · ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Classified:  ·  ·\" (Data › Analysis)."
      }
     }
    ]
   },
   {
-   "id": "ui-muc-can-xac-minh-du-lieu-phan-tich",
+   "id": "ui-chi-tiet-nghi-van-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
    "role": "all",
    "title": {
-    "vi": "mục cần xác minh",
-    "en": "items to verify"
+    "vi": "Chi tiết nghi vấn ()",
+    "en": "Suspect details ()"
    },
    "keys": [
-    "mục cần xác minh",
-    "items to verify"
+    "Chi tiết nghi vấn ()",
+    "Suspect details ()"
    ],
    "answer": {
-    "vi": "«mục cần xác minh» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"items to verify\" is on Data › Analysis."
+    "vi": "«Chi tiết nghi vấn ()» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Suspect details ()\" is on Data › Analysis."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/phan-tich",
-     "text": "mục cần xác minh",
+     "text": "Chi tiết nghi vấn ()",
      "say": {
-      "vi": "Đây là «mục cần xác minh» (Dữ liệu › Phân tích).",
-      "en": "This is \"items to verify\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xu-the-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Xu thế",
-    "en": "Trend:"
-   },
-   "keys": [
-    "Xu thế",
-    "Trend:"
-   ],
-   "answer": {
-    "vi": "«Xu thế» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Trend:\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Xu thế",
-     "say": {
-      "vi": "Đây là «Xu thế» (Dữ liệu › Phân tích).",
-      "en": "This is \"Trend:\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-theil-sen-cap-ngay-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "(Theil–Sen, cặp, ngày)",
-    "en": "(Theil–Sen,  pairs,  days)"
-   },
-   "keys": [
-    "(Theil–Sen, cặp, ngày)",
-    "(Theil–Sen,  pairs,  days)"
-   ],
-   "answer": {
-    "vi": "«(Theil–Sen, cặp, ngày)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"(Theil–Sen,  pairs,  days)\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "(Theil–Sen, cặp, ngày)",
-     "say": {
-      "vi": "Đây là «(Theil–Sen, cặp, ngày)» (Dữ liệu › Phân tích).",
-      "en": "This is \"(Theil–Sen,  pairs,  days)\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-kiem-dinh-xu-the-mann-kendall-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Kiểm định xu thế Mann–Kendall",
-    "en": "Mann–Kendall trend test:"
-   },
-   "keys": [
-    "Kiểm định xu thế Mann–Kendall",
-    "Mann–Kendall trend test:"
-   ],
-   "answer": {
-    "vi": "«Kiểm định xu thế Mann–Kendall» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Mann–Kendall trend test:\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Kiểm định xu thế Mann–Kendall",
-     "say": {
-      "vi": "Đây là «Kiểm định xu thế Mann–Kendall» (Dữ liệu › Phân tích).",
-      "en": "This is \"Mann–Kendall trend test:\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-danh-gia-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "chưa đánh giá –",
-    "en": "not evaluated –"
-   },
-   "keys": [
-    "chưa đánh giá –",
-    "not evaluated –"
-   ],
-   "answer": {
-    "vi": "«chưa đánh giá –» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"not evaluated –\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "chưa đánh giá –",
-     "say": {
-      "vi": "Đây là «chưa đánh giá –» (Dữ liệu › Phân tích).",
-      "en": "This is \"not evaluated –\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phien-so-lieu-toi-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Phiên · số liệu tới ·",
-    "en": "Run  · data up to  ·"
-   },
-   "keys": [
-    "Phiên · số liệu tới ·",
-    "Run  · data up to  ·"
-   ],
-   "answer": {
-    "vi": "«Phiên · số liệu tới ·» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Run  · data up to  ·\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Phiên · số liệu tới ·",
-     "say": {
-      "vi": "Đây là «Phiên · số liệu tới ·» (Dữ liệu › Phân tích).",
-      "en": "This is \"Run  · data up to  ·\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phien-phan-tich-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Phiên phân tích",
-    "en": "Analysis run"
-   },
-   "keys": [
-    "Phiên phân tích",
-    "Analysis run"
-   ],
-   "answer": {
-    "vi": "«Phiên phân tích» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Analysis run\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Phiên phân tích",
-     "say": {
-      "vi": "Đây là «Phiên phân tích» (Dữ liệu › Phân tích).",
-      "en": "This is \"Analysis run\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-can-xem-xet-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Mục cần xem xét",
-    "en": "Items to review"
-   },
-   "keys": [
-    "Mục cần xem xét",
-    "Items to review"
-   ],
-   "answer": {
-    "vi": "«Mục cần xem xét» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Items to review\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Mục cần xem xét",
-     "say": {
-      "vi": "Đây là «Mục cần xem xét» (Dữ liệu › Phân tích).",
-      "en": "This is \"Items to review\" (Data › Analysis)."
+      "vi": "Đây là «Chi tiết nghi vấn ()» (Dữ liệu › Phân tích).",
+      "en": "This is \"Suspect details ()\" (Data › Analysis)."
      }
     }
    ]
@@ -16196,6 +16138,93 @@
      "say": {
       "vi": "Đây là «Mức thay đổi» (Cảnh báo › Duyệt bất thường).",
       "en": "This is \"Magnitude\" (Alarms › Anomaly review)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bang-chung-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Bằng chứng",
+    "en": "Evidence"
+   },
+   "keys": [
+    "Bằng chứng",
+    "Evidence"
+   ],
+   "answer": {
+    "vi": "«Bằng chứng» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Evidence\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Bằng chứng",
+     "say": {
+      "vi": "Đây là «Bằng chứng» (Dữ liệu › Phân tích).",
+      "en": "This is \"Evidence\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phien-so-lieu-toi-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phiên · số liệu tới ·",
+    "en": "Run  · data up to  ·"
+   },
+   "keys": [
+    "Phiên · số liệu tới ·",
+    "Run  · data up to  ·"
+   ],
+   "answer": {
+    "vi": "«Phiên · số liệu tới ·» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Run  · data up to  ·\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phiên · số liệu tới ·",
+     "say": {
+      "vi": "Đây là «Phiên · số liệu tới ·» (Dữ liệu › Phân tích).",
+      "en": "This is \"Run  · data up to  ·\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phien-phan-tich-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Phiên phân tích",
+    "en": "Analysis run"
+   },
+   "keys": [
+    "Phiên phân tích",
+    "Analysis run"
+   ],
+   "answer": {
+    "vi": "«Phiên phân tích» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Analysis run\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Phiên phân tích",
+     "say": {
+      "vi": "Đây là «Phiên phân tích» (Dữ liệu › Phân tích).",
+      "en": "This is \"Analysis run\" (Data › Analysis)."
      }
     }
    ]
@@ -16433,410 +16462,6 @@
    ]
   },
   {
-   "id": "ui-chon-mau-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn mẫu",
-    "en": "Choose template"
-   },
-   "keys": [
-    "Chọn mẫu",
-    "Choose template"
-   ],
-   "answer": {
-    "vi": "«Chọn mẫu» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose template\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn mẫu",
-     "say": {
-      "vi": "Đây là «Chọn mẫu» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose template\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chon-khoang-thoi-gian-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn khoảng thời gian",
-    "en": "Choose period"
-   },
-   "keys": [
-    "Chọn khoảng thời gian",
-    "Choose period"
-   ],
-   "answer": {
-    "vi": "«Chọn khoảng thời gian» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose period\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn khoảng thời gian",
-     "say": {
-      "vi": "Đây là «Chọn khoảng thời gian» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose period\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chon-noi-dung-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Chọn nội dung",
-    "en": "Choose content"
-   },
-   "keys": [
-    "Chọn nội dung",
-    "Choose content"
-   ],
-   "answer": {
-    "vi": "«Chọn nội dung» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Choose content\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Chọn nội dung",
-     "say": {
-      "vi": "Đây là «Chọn nội dung» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Choose content\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-truoc-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Xem trước",
-    "en": "Preview"
-   },
-   "keys": [
-    "Xem trước",
-    "Preview"
-   ],
-   "answer": {
-    "vi": "«Xem trước» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Preview\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Xem trước",
-     "say": {
-      "vi": "Đây là «Xem trước» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Preview\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-truoc-tools-geoconvert",
-   "kind": "ui",
-   "route": "tools/geoconvert",
-   "role": "all",
-   "title": {
-    "vi": "Xem trước",
-    "en": "Preview"
-   },
-   "keys": [
-    "Xem trước",
-    "Preview"
-   ],
-   "answer": {
-    "vi": "«Xem trước» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Preview\" is on Tools › AitoGeoConvert."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/geoconvert",
-     "text": "Xem trước",
-     "say": {
-      "vi": "Đây là «Xem trước» (Tools › AitoGeoConvert).",
-      "en": "This is \"Preview\" (Tools › AitoGeoConvert)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xuat-bao-cao-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Xuất báo cáo",
-    "en": "Export report"
-   },
-   "keys": [
-    "Xuất báo cáo",
-    "Export report"
-   ],
-   "answer": {
-    "vi": "«Xuất báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Export report\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Xuất báo cáo",
-     "say": {
-      "vi": "Đây là «Xuất báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Export report\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xuat-bao-cao-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Xuất báo cáo",
-    "en": "Export report"
-   },
-   "keys": [
-    "Xuất báo cáo",
-    "Export report"
-   ],
-   "answer": {
-    "vi": "«Xuất báo cáo» nằm ở Tools.",
-    "en": "\"Export report\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Xuất báo cáo",
-     "say": {
-      "vi": "Đây là «Xuất báo cáo» (Tools).",
-      "en": "This is \"Export report\" (Tools)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ngan-gon-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Ngắn gọn",
-    "en": "Brief"
-   },
-   "keys": [
-    "Ngắn gọn",
-    "Brief"
-   ],
-   "answer": {
-    "vi": "«Ngắn gọn» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Brief\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Ngắn gọn",
-     "say": {
-      "vi": "Đây là «Ngắn gọn» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Brief\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieu-chuan-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiêu chuẩn",
-    "en": "Standard"
-   },
-   "keys": [
-    "Tiêu chuẩn",
-    "Standard"
-   ],
-   "answer": {
-    "vi": "«Tiêu chuẩn» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Standard\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiêu chuẩn",
-     "say": {
-      "vi": "Đây là «Tiêu chuẩn» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Standard\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-day-du-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đầy đủ",
-    "en": "Completeness"
-   },
-   "keys": [
-    "Đầy đủ",
-    "Completeness"
-   ],
-   "answer": {
-    "vi": "«Đầy đủ» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Completeness\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đầy đủ",
-     "say": {
-      "vi": "Đây là «Đầy đủ» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Completeness\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-viet-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiếng Việt",
-    "en": "Tiếng Việt"
-   },
-   "keys": [
-    "Tiếng Việt"
-   ],
-   "answer": {
-    "vi": "«Tiếng Việt» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Tiếng Việt\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiếng Việt",
-     "say": {
-      "vi": "Đây là «Tiếng Việt» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Tiếng Việt\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-viet-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Tiếng Việt",
-    "en": "Tiếng Việt"
-   },
-   "keys": [
-    "Tiếng Việt"
-   ],
-   "answer": {
-    "vi": "«Tiếng Việt» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Tiếng Việt\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Tiếng Việt",
-     "say": {
-      "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tieng-anh-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tiếng Anh",
-    "en": "English"
-   },
-   "keys": [
-    "Tiếng Anh",
-    "English"
-   ],
-   "answer": {
-    "vi": "«Tiếng Anh» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"English\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tiếng Anh",
-     "say": {
-      "vi": "Đây là «Tiếng Anh» (Dữ liệu › Báo cáo).",
-      "en": "This is \"English\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-song-ngu-viet-anh-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Song ngữ Việt – Anh",
-    "en": "Bilingual Vietnamese – English"
-   },
-   "keys": [
-    "Song ngữ Việt – Anh",
-    "Bilingual Vietnamese – English"
-   ],
-   "answer": {
-    "vi": "«Song ngữ Việt – Anh» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Bilingual Vietnamese – English\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Song ngữ Việt – Anh",
-     "say": {
-      "vi": "Đây là «Song ngữ Việt – Anh» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Bilingual Vietnamese – English\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-khong-co-du-lieu-da-kiem-tra-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -16919,6 +16544,93 @@
      "say": {
       "vi": "Đây là «Không truy cập được nguồn dữ liệu» (Dữ liệu › Báo cáo).",
       "en": "This is \"Data source unavailable\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-quan-trac-dinh-ky-thang-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo quan trắc định kỳ (tháng)",
+    "en": "Periodic monitoring report (monthly)"
+   },
+   "keys": [
+    "Báo cáo quan trắc định kỳ (tháng)",
+    "Periodic monitoring report (monthly)"
+   ],
+   "answer": {
+    "vi": "«Báo cáo quan trắc định kỳ (tháng)» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Periodic monitoring report (monthly)\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo quan trắc định kỳ (tháng)",
+     "say": {
+      "vi": "Đây là «Báo cáo quan trắc định kỳ (tháng)» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Periodic monitoring report (monthly)\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-quan-trac-dinh-ky-quy-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo quan trắc định kỳ (quý)",
+    "en": "Periodic monitoring report (quarterly)"
+   },
+   "keys": [
+    "Báo cáo quan trắc định kỳ (quý)",
+    "Periodic monitoring report (quarterly)"
+   ],
+   "answer": {
+    "vi": "«Báo cáo quan trắc định kỳ (quý)» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Periodic monitoring report (quarterly)\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo quan trắc định kỳ (quý)",
+     "say": {
+      "vi": "Đây là «Báo cáo quan trắc định kỳ (quý)» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Periodic monitoring report (quarterly)\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-su-kien-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo sự kiện",
+    "en": "Event report"
+   },
+   "keys": [
+    "Báo cáo sự kiện",
+    "Event report"
+   ],
+   "answer": {
+    "vi": "«Báo cáo sự kiện» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Event report\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo sự kiện",
+     "say": {
+      "vi": "Đây là «Báo cáo sự kiện» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Event report\" (Data › Reports)."
      }
     }
    ]
@@ -17011,64 +16723,6 @@
    ]
   },
   {
-   "id": "ui-xuat-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "· xuất",
-    "en": "· exports"
-   },
-   "keys": [
-    "· xuất",
-    "· exports"
-   ],
-   "answer": {
-    "vi": "«· xuất» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"· exports\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "· xuất",
-     "say": {
-      "vi": "Đây là «· xuất» (Dữ liệu › Báo cáo).",
-      "en": "This is \"· exports\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ky-bao-cao-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Kỳ báo cáo",
-    "en": "Reporting period"
-   },
-   "keys": [
-    "Kỳ báo cáo",
-    "Reporting period"
-   ],
-   "answer": {
-    "vi": "«Kỳ báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Reporting period\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Kỳ báo cáo",
-     "say": {
-      "vi": "Đây là «Kỳ báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Reporting period\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tu-ngay-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17098,291 +16752,320 @@
    ]
   },
   {
-   "id": "ui-ngay-bat-ky-trong-ky-du-lieu-bao-cao",
+   "id": "ui-den-ngay-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Ngày bất kỳ trong kỳ",
-    "en": "Any date in the period"
+    "vi": "Đến ngày",
+    "en": "To date"
    },
    "keys": [
-    "Ngày bất kỳ trong kỳ",
-    "Any date in the period"
+    "Đến ngày",
+    "To date"
    ],
    "answer": {
-    "vi": "«Ngày bất kỳ trong kỳ» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Any date in the period\" is on Data › Reports."
+    "vi": "«Đến ngày» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"To date\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Ngày bất kỳ trong kỳ",
+     "text": "Đến ngày",
      "say": {
-      "vi": "Đây là «Ngày bất kỳ trong kỳ» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Any date in the period\" (Data › Reports)."
+      "vi": "Đây là «Đến ngày» (Dữ liệu › Báo cáo).",
+      "en": "This is \"To date\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-den-ngay-bao-gom-du-lieu-bao-cao",
+   "id": "ui-chi-cam-bien-da-chon-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Đến ngày (bao gồm)",
-    "en": "To date (inclusive)"
+    "vi": "Chỉ cảm biến đã chọn ()",
+    "en": "Selected sensors only ()"
    },
    "keys": [
-    "Đến ngày (bao gồm)",
-    "To date (inclusive)"
+    "Chỉ cảm biến đã chọn ()",
+    "Selected sensors only ()"
    ],
    "answer": {
-    "vi": "«Đến ngày (bao gồm)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"To date (inclusive)\" is on Data › Reports."
+    "vi": "«Chỉ cảm biến đã chọn ()» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Selected sensors only ()\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Đến ngày (bao gồm)",
+     "text": "Chỉ cảm biến đã chọn ()",
      "say": {
-      "vi": "Đây là «Đến ngày (bao gồm)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"To date (inclusive)\" (Data › Reports)."
+      "vi": "Đây là «Chỉ cảm biến đã chọn ()» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Selected sensors only ()\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-sanh-voi-ky-lien-truoc-du-lieu-bao-cao",
+   "id": "ui-ngon-ngu-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "So sánh với kỳ liền trước",
-    "en": "Compare with previous period"
+    "vi": "Ngôn ngữ",
+    "en": "Language"
    },
    "keys": [
-    "So sánh với kỳ liền trước",
-    "Compare with previous period"
+    "Ngôn ngữ",
+    "Language"
    ],
    "answer": {
-    "vi": "«So sánh với kỳ liền trước» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Compare with previous period\" is on Data › Reports."
+    "vi": "«Ngôn ngữ» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Language\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "So sánh với kỳ liền trước",
+     "text": "Ngôn ngữ",
      "say": {
-      "vi": "Đây là «So sánh với kỳ liền trước» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Compare with previous period\" (Data › Reports)."
+      "vi": "Đây là «Ngôn ngữ» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Language\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-pham-vi-du-lieu-bao-cao",
+   "id": "ui-ngon-ngu-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Ngôn ngữ",
+    "en": "Language"
+   },
+   "keys": [
+    "Ngôn ngữ",
+    "Language"
+   ],
+   "answer": {
+    "vi": "«Ngôn ngữ» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Language\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Ngôn ngữ",
+     "say": {
+      "vi": "Đây là «Ngôn ngữ» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Language\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trinh-tu-ky-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Phạm vi",
-    "en": "Scope"
+    "vi": "Trình tự ký",
+    "en": "Signing sequence"
    },
    "keys": [
-    "Phạm vi",
-    "Scope"
+    "Trình tự ký",
+    "Signing sequence"
    ],
    "answer": {
-    "vi": "«Phạm vi» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Scope\" is on Data › Reports."
+    "vi": "«Trình tự ký» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Signing sequence\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Phạm vi",
+     "text": "Trình tự ký",
      "say": {
-      "vi": "Đây là «Phạm vi» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Scope\" (Data › Reports)."
+      "vi": "Đây là «Trình tự ký» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Signing sequence\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-chon-diem-du-lieu-bao-cao",
+   "id": "ui-dang-tao-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Chọn điểm",
-    "en": "Select points"
+    "vi": "Đang tạo",
+    "en": "Creating…"
    },
    "keys": [
-    "Chọn điểm",
-    "Select points"
+    "Đang tạo",
+    "Creating…"
    ],
    "answer": {
-    "vi": "«Chọn điểm» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Select points\" is on Data › Reports."
+    "vi": "«Đang tạo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Creating…\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Chọn điểm",
+     "text": "Đang tạo",
      "say": {
-      "vi": "Đây là «Chọn điểm» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Select points\" (Data › Reports)."
+      "vi": "Đây là «Đang tạo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Creating…\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-bat-buoc-du-lieu-bao-cao",
+   "id": "ui-tao-ban-nhap-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "(bắt buộc)",
-    "en": "(required)"
+    "vi": "Tạo bản nháp",
+    "en": "Create draft"
    },
    "keys": [
-    "(bắt buộc)",
-    "(required)"
+    "Tạo bản nháp",
+    "Create draft"
    ],
    "answer": {
-    "vi": "«(bắt buộc)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"(required)\" is on Data › Reports."
+    "vi": "«Tạo bản nháp» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Create draft\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "(bắt buộc)",
+     "text": "Tạo bản nháp",
      "say": {
-      "vi": "Đây là «(bắt buộc)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"(required)\" (Data › Reports)."
+      "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Create draft\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-tuy-chon-du-lieu-bao-cao",
+   "id": "ui-xem-truoc-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "(tùy chọn)",
-    "en": "(optional)"
+    "vi": "Xem trước",
+    "en": "Preview"
    },
    "keys": [
-    "(tùy chọn)",
-    "(optional)"
+    "Xem trước",
+    "Preview"
    ],
    "answer": {
-    "vi": "«(tùy chọn)» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"(optional)\" is on Data › Reports."
+    "vi": "«Xem trước» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Preview\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "(tùy chọn)",
+     "text": "Xem trước",
      "say": {
-      "vi": "Đây là «(tùy chọn)» (Dữ liệu › Báo cáo).",
-      "en": "This is \"(optional)\" (Data › Reports)."
+      "vi": "Đây là «Xem trước» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Preview\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-tuy-chon-tools",
+   "id": "ui-xem-truoc-tools-geoconvert",
    "kind": "ui",
-   "route": "tools",
+   "route": "tools/geoconvert",
    "role": "all",
    "title": {
-    "vi": "(tùy chọn)",
-    "en": "(optional)"
+    "vi": "Xem trước",
+    "en": "Preview"
    },
    "keys": [
-    "(tùy chọn)",
-    "(optional)"
+    "Xem trước",
+    "Preview"
    ],
    "answer": {
-    "vi": "«(tùy chọn)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"(optional)\" is on Tools › analysis & forecast."
+    "vi": "«Xem trước» nằm ở Tools › AitoGeoConvert.",
+    "en": "\"Preview\" is on Tools › AitoGeoConvert."
    },
    "steps": [],
    "tour": [
     {
-     "route": "tools",
-     "text": "(tùy chọn)",
+     "route": "tools/geoconvert",
+     "text": "Xem trước",
      "say": {
-      "vi": "Đây là «(tùy chọn)» (Tools › phân tích – dự báo).",
-      "en": "This is \"(optional)\" (Tools › analysis & forecast)."
+      "vi": "Đây là «Xem trước» (Tools › AitoGeoConvert).",
+      "en": "This is \"Preview\" (Tools › AitoGeoConvert)."
      }
     }
    ]
   },
   {
-   "id": "ui-muc-trinh-bay-du-lieu-bao-cao",
+   "id": "ui-tai-ban-nhap-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Mức trình bày",
-    "en": "Detail level"
+    "vi": "Tải bản nháp",
+    "en": "Download draft"
    },
    "keys": [
-    "Mức trình bày",
-    "Detail level"
+    "Tải bản nháp",
+    "Download draft"
    ],
    "answer": {
-    "vi": "«Mức trình bày» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Detail level\" is on Data › Reports."
+    "vi": "«Tải bản nháp» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Download draft\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Mức trình bày",
+     "text": "Tải bản nháp",
      "say": {
-      "vi": "Đây là «Mức trình bày» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Detail level\" (Data › Reports)."
+      "vi": "Đây là «Tải bản nháp» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Download draft\" (Data › Reports)."
      }
     }
    ]
   },
   {
-   "id": "ui-ngon-ngu-bao-cao-du-lieu-bao-cao",
+   "id": "ui-gui-kiem-tra-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
    "role": "all",
    "title": {
-    "vi": "Ngôn ngữ báo cáo",
-    "en": "Report language"
+    "vi": "Gửi kiểm tra",
+    "en": "Submit for check"
    },
    "keys": [
-    "Ngôn ngữ báo cáo",
-    "Report language"
+    "Gửi kiểm tra",
+    "Submit for check"
    ],
    "answer": {
-    "vi": "«Ngôn ngữ báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Report language\" is on Data › Reports."
+    "vi": "«Gửi kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Submit for check\" is on Data › Reports."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu/bao-cao",
-     "text": "Ngôn ngữ báo cáo",
+     "text": "Gửi kiểm tra",
      "say": {
-      "vi": "Đây là «Ngôn ngữ báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Report language\" (Data › Reports)."
+      "vi": "Đây là «Gửi kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Submit for check\" (Data › Reports)."
      }
     }
    ]
@@ -17531,238 +17214,6 @@
    ]
   },
   {
-   "id": "ui-lam-moi-du-lieu-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Làm mới dữ liệu",
-    "en": "Refresh data"
-   },
-   "keys": [
-    "Làm mới dữ liệu",
-    "Refresh data"
-   ],
-   "answer": {
-    "vi": "«Làm mới dữ liệu» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Refresh data\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Làm mới dữ liệu",
-     "say": {
-      "vi": "Đây là «Làm mới dữ liệu» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Refresh data\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ten-tep-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tên tệp",
-    "en": "File name"
-   },
-   "keys": [
-    "Tên tệp",
-    "File name"
-   ],
-   "answer": {
-    "vi": "«Tên tệp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"File name\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tên tệp",
-     "say": {
-      "vi": "Đây là «Tên tệp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"File name\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tuy-chon-trinh-bay-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tùy chọn trình bày",
-    "en": "Layout options"
-   },
-   "keys": [
-    "Tùy chọn trình bày",
-    "Layout options"
-   ],
-   "answer": {
-    "vi": "«Tùy chọn trình bày» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Layout options\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tùy chọn trình bày",
-     "say": {
-      "vi": "Đây là «Tùy chọn trình bày» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Layout options\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-kho-a3-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Khổ A3",
-    "en": "A3 paper"
-   },
-   "keys": [
-    "Khổ A3",
-    "A3 paper"
-   ],
-   "answer": {
-    "vi": "«Khổ A3» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"A3 paper\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Khổ A3",
-     "say": {
-      "vi": "Đây là «Khổ A3» (Dữ liệu › Báo cáo).",
-      "en": "This is \"A3 paper\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-luc-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Mục lục",
-    "en": "Table of contents"
-   },
-   "keys": [
-    "Mục lục",
-    "Table of contents"
-   ],
-   "answer": {
-    "vi": "«Mục lục» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Table of contents\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Mục lục",
-     "say": {
-      "vi": "Đây là «Mục lục» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Table of contents\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-trang-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Số trang",
-    "en": "Page numbers"
-   },
-   "keys": [
-    "Số trang",
-    "Page numbers"
-   ],
-   "answer": {
-    "vi": "«Số trang» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Page numbers\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Số trang",
-     "say": {
-      "vi": "Đây là «Số trang» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Page numbers\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dang-tao-tep-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Đang tạo tệp",
-    "en": "Generating file…"
-   },
-   "keys": [
-    "Đang tạo tệp",
-    "Generating file…"
-   ],
-   "answer": {
-    "vi": "«Đang tạo tệp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Generating file…\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Đang tạo tệp",
-     "say": {
-      "vi": "Đây là «Đang tạo tệp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Generating file…\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tao-ban-nhap-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Tạo bản nháp",
-    "en": "Create draft"
-   },
-   "keys": [
-    "Tạo bản nháp",
-    "Create draft"
-   ],
-   "answer": {
-    "vi": "«Tạo bản nháp» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Create draft\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Tạo bản nháp",
-     "say": {
-      "vi": "Đây là «Tạo bản nháp» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Create draft\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-ban-nhap-va-phe-duyet-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17850,6 +17301,35 @@
    ]
   },
   {
+   "id": "ui-nguoi-kiem-tra-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Người kiểm tra",
+    "en": "Checker"
+   },
+   "keys": [
+    "Người kiểm tra",
+    "Checker"
+   ],
+   "answer": {
+    "vi": "«Người kiểm tra» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Checker\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Người kiểm tra",
+     "say": {
+      "vi": "Đây là «Người kiểm tra» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Checker\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-nguoi-duyet-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",
@@ -17874,6 +17354,35 @@
      "say": {
       "vi": "Đây là «Người duyệt» (Dữ liệu › Báo cáo).",
       "en": "This is \"Approver\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phe-duyet-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Phê duyệt",
+    "en": "Approve"
+   },
+   "keys": [
+    "Phê duyệt",
+    "Approve"
+   ],
+   "answer": {
+    "vi": "«Phê duyệt» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Approve\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Phê duyệt",
+     "say": {
+      "vi": "Đây là «Phê duyệt» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Approve\" (Data › Reports)."
      }
     }
    ]
@@ -18807,6 +18316,34 @@
    ]
   },
   {
+   "id": "ui-tieng-viet-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+   },
+   "keys": [
+    "Tiếng Việt"
+   ],
+   "answer": {
+    "vi": "«Tiếng Việt» nằm ở Cài đặt › Hệ thống › Tài khoản.",
+    "en": "\"Tiếng Việt\" is on Settings › System › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Tiếng Việt",
+     "say": {
+      "vi": "Đây là «Tiếng Việt» (Cài đặt › Hệ thống › Tài khoản).",
+      "en": "This is \"Tiếng Việt\" (Settings › System › Accounts)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-ban-dang-chay-cai-dat-tai-khoan",
    "kind": "ui",
    "route": "cai-dat/tai-khoan",
@@ -19234,34 +18771,6 @@
      "say": {
       "vi": "Đây là «Thêm tài khoản» (Cài đặt › Hệ thống › Tài khoản).",
       "en": "This is \"Thêm tài khoản\" (Settings › System › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ngon-ngu-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Ngôn ngữ",
-    "en": "Ngôn ngữ"
-   },
-   "keys": [
-    "Ngôn ngữ"
-   ],
-   "answer": {
-    "vi": "«Ngôn ngữ» nằm ở Cài đặt › Hệ thống › Tài khoản.",
-    "en": "\"Ngôn ngữ\" is on Settings › System › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Ngôn ngữ",
-     "say": {
-      "vi": "Đây là «Ngôn ngữ» (Cài đặt › Hệ thống › Tài khoản).",
-      "en": "This is \"Ngôn ngữ\" (Settings › System › Accounts)."
      }
     }
    ]
@@ -24875,6 +24384,35 @@
      "say": {
       "vi": "Đây là «Chu kỳ 2» (Tools).",
       "en": "This is \"Epoch 2\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xuat-bao-cao-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Xuất báo cáo",
+    "en": "Export report"
+   },
+   "keys": [
+    "Xuất báo cáo",
+    "Export report"
+   ],
+   "answer": {
+    "vi": "«Xuất báo cáo» nằm ở Tools.",
+    "en": "\"Export report\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Xuất báo cáo",
+     "say": {
+      "vi": "Đây là «Xuất báo cáo» (Tools).",
+      "en": "This is \"Export report\" (Tools)."
      }
     }
    ]
@@ -30704,6 +30242,35 @@
      "say": {
       "vi": "Đây là «Cột nước điểm B (m)» (Tools › phân tích – dự báo).",
       "en": "This is \"Head at point B (m)\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tuy-chon-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "(tùy chọn)",
+    "en": "(optional)"
+   },
+   "keys": [
+    "(tùy chọn)",
+    "(optional)"
+   ],
+   "answer": {
+    "vi": "«(tùy chọn)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"(optional)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "(tùy chọn)",
+     "say": {
+      "vi": "Đây là «(tùy chọn)» (Tools › phân tích – dự báo).",
+      "en": "This is \"(optional)\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -41752,48 +41319,36 @@
      "en": "Draft returned."
     },
     {
-     "vi": "Đã gửi phê duyệt.",
-     "en": "Submitted for approval."
+     "vi": "Đã tạo bản nháp – trạng thái «Lập». Gửi kiểm tra khi xong.",
+     "en": "Draft created – status «Prepare». Submit for check when ready."
     },
     {
-     "vi": "Đã tạo … (… KB).",
-     "en": "Created … (… KB)."
+     "vi": "Đã gửi kiểm tra.",
+     "en": "Submitted for check."
     },
     {
-     "vi": "Đã gửi phê duyệt – số liệu chốt tại thời điểm xem trước.",
-     "en": "Submitted for approval – data frozen at the preview time."
+     "vi": "Chọn ít nhất một nội dung.",
+     "en": "Select at least one content item."
     },
     {
-     "vi": "Từ ngày không được sau Đến ngày.",
-     "en": "From date cannot be after To date."
+     "vi": "Bản xuất trước khi phê duyệt mang dấu “BẢN NHÁP”.",
+     "en": "Exports made before approval carry a “DRAFT” mark."
     },
     {
-     "vi": "Tuần bắt đầu Thứ Hai. Kỳ tính theo múi giờ dự án; kỳ chưa kết thúc chỉ tổng hợp đến thời điểm chốt dữ liệu.",
-     "en": "Weeks start on Monday. Periods use the project time zone; an unfinished period is summarised up to the data cut-off."
+     "vi": "Chọn mẫu, khoảng thời gian và nội dung ở ngăn «Lập báo cáo», rồi bấm «Tạo bản nháp». Bấm «Xem trước» để xem nội dung trước khi tạo.",
+     "en": "Choose the template, period and content in the «Create report» panel, then press «Create draft». Press «Preview» to see the content before creating it."
     },
     {
-     "vi": "Toàn bộ điểm quan trắc của dự án",
-     "en": "All monitoring points of the project"
-    },
-    {
-     "vi": "Dự án chưa có điểm quan trắc.",
-     "en": "This project has no monitoring points."
-    },
-    {
-     "vi": "Chọn ít nhất một nội dung ngoài Thông tin chung.",
-     "en": "Select at least one section besides General information."
-    },
-    {
-     "vi": "Lựa chọn đã thay đổi – quay lại bước Xem trước để chốt dữ liệu trước khi xuất.",
-     "en": "Selections changed – go back to Preview to pin the data before exporting."
+     "vi": "Đã kiểm tra – chờ phê duyệt.",
+     "en": "Checked – awaiting approval."
     },
     {
      "vi": "Đã phê duyệt báo cáo.",
      "en": "Report approved."
     },
     {
-     "vi": "Người duyệt phải khác người lập.",
-     "en": "The approver must be different from the author."
+     "vi": "Người kiểm tra và người duyệt phải khác người lập.",
+     "en": "The checker and the approver must be different from the author."
     }
    ]
   },
@@ -42064,6 +41619,18 @@
      "en": "Grey band = missing data (never drawn as 0). Red ◆ = outlier/conflict/invalid; yellow ▲ = suspect. Drag/scroll to zoom."
     },
     {
+     "vi": "Đã lưu phân loại: ….",
+     "en": "Class saved: …."
+    },
+    {
+     "vi": "HST (chuyển sang Dam Safe – Phân tích)",
+     "en": "HST (go to Dam Safe – Analysis)"
+    },
+    {
+     "vi": "Mô hình HST (thủy tĩnh – mùa – thời gian) chạy ở Dam Safe › Phân tích.",
+     "en": "The HST model (hydrostatic – seasonal – time) runs in Dam Safe › Analysis."
+    },
+    {
      "vi": "Độ nhạy k (lớn hơn = ít báo hơn)",
      "en": "Sensitivity k (higher = fewer flags)"
     },
@@ -42076,20 +41643,16 @@
      "en": "Instrument repeatability (same unit, blank = unknown)"
     },
     {
-     "vi": "Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).",
-     "en": "Analysis runs on stored data and never changes it. Same data + parameters give the same result (runs are kept for comparison and reporting)."
+     "vi": "Bấm «Chạy phân tích». Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu; cùng số liệu + tham số cho cùng kết quả.",
+     "en": "Press «Run analysis». The analysis runs on stored data and never changes it; the same data and parameters give the same result."
     },
     {
-     "vi": "Đoạn … (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) ·",
-     "en": "Đoạn … (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) ·"
+     "vi": "Chỉ kỹ sư AITOGY phân loại kết luận.",
+     "en": "Only AITOGY engineers classify the conclusion."
     },
     {
-     "vi": "Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế",
-     "en": "Change within repeatability – not enough evidence of a trend"
-    },
-    {
-     "vi": "Trung vị … · MAD … · IQR … · nhỏ nhất … · lớn nhất … …",
-     "en": "Median … · MAD … · IQR … · min … · max … …"
+     "vi": "Kỹ sư chọn một trong 4 loại; hệ thống chỉ đề xuất.",
+     "en": "The engineer selects one of the 4 classes; the system only proposes."
     },
     {
      "vi": "Đã kiểm tra chất lượng số liệu (QA)",

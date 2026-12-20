@@ -3,9 +3,12 @@ import { api, type AnalysisRunData, type AnomalyCaseItem, type MeasurementDef, t
 import { useSharedProject } from '../nav'
 import type { ASeries } from '../AnalysisChart'
 import { ErrorBox, Ico, Modal, NumField } from '../ui'
-import { DeleteButton } from '../actions'
+import { DeleteButton, notify } from '../actions'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { soDo } from '../so'
+import { Icon } from '../icons'
+import { gioNgan, ketLuan, nhanKhoang, PHAN_LOAI, PHAN_LOAI_NHAN, theGai, theKet, theMat, theXuThe, tomTat, type PhanLoai } from '../phantich'
+import { ReportPanel, type ReportPreset } from './Reports'
 
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
 const RANGES: [MsgRef, number][] = [[msg('24 giờ'), 1], [msg('7 ngày'), 7], [msg('30 ngày'), 30], [msg('90 ngày'), 90], [msg('1 năm'), 365]]
@@ -52,7 +55,7 @@ export function AnalysisPage({ admin }: { admin: boolean }) {
       <ErrorBox error={error} />
       {meas.length === 0 && <section className="card"><p className="muted">{tx('Dự án chưa có cảm biến.')}</p></section>}
       {a && tab === 'bd' && <ChartTab project={project} a={a} b={b} setB={setB} meas={meas} from={from} to={to} tz={tz} />}
-      {a && tab === 'xt' && <TrendTab project={project} m={a} code={meas.find(x => x.measurementId === a)?.code ?? ''} from={from} to={to} admin={admin} />}
+      {a && tab === 'xt' && <TrendTab project={project} m={a} code={meas.find(x => x.measurementId === a)?.code ?? ''} from={from} to={to} admin={admin} tz={tz} />}
     </>
   )
 }
@@ -85,69 +88,105 @@ function ChartTab({ project, a, b, setB, meas, from, to, tz }: { project: string
   )
 }
 
-export function TrendTab({ project, m, code, from, to, admin }: { project: string; m: string; code: string; from: Date; to: Date; admin: boolean }) {
+/**
+ * GD-v3 3.3 (hồ sơ giao diện v3 trang 32–34): thẻ Phân tích – tiêu đề «Phân tích <mã> · <khoảng>», ô Phương pháp (Kiểm tra chất lượng + xu thế / HST → Dam Safe),
+ * «Chạy phân tích», 4 thẻ kết quả (Xu thế Theil–Sen + Mann–Kendall · Khoảng mất dữ liệu · Gai / bước nhảy · Kẹt số), «Kết luận đề xuất (chưa duyệt)» bằng lời,
+ * 4 nút phân loại kỹ sư CHỌN TAY 1/4 (QĐ chủ dự án 20/12/2026 – lưu người chọn + thời điểm); ngăn «Lập báo cáo» bên phải (report = false để ẩn).
+ * Props cũ giữ nguyên (DataHub): project, m, code, from, to, admin. Kết luận từng nghi vấn theo bằng chứng (ALG-15) giữ ở «Chi tiết nghi vấn» làm căn cứ.
+ */
+export function TrendTab({ project, m, code, from, to, admin, tz = 'Asia/Ho_Chi_Minh', report = true, reportPreset }: {
+  project: string; m: string; code: string; from: Date; to: Date; admin: boolean
+  /** Múi giờ dự án (giờ hiển thị «16/12 02:00»); mặc định UTC+7. */ tz?: string
+  /** Hiện ngăn «Lập báo cáo» bên phải (mặc định có – đúng mockup). */ report?: boolean
+  /** Điền sẵn cho ngăn Lập báo cáo (cảm biến + khoảng) – không có thì mẫu tháng, tháng trước đủ tháng. */ reportPreset?: ReportPreset
+}) {
+  const [method, setMethod] = useState<'QA' | 'HST'>('QA')
   const [win, setWin] = useState('7')
   const [k, setK] = useState('3')
-  const [stuck, setStuck] = useState('')
+  const [stuck, setStuck] = useState('12')
   const [rep, setRep] = useState('')
   const [run, setRun] = useState<AnalysisRunData | null>(null)
   const [busy, setBusy] = useState(false)
   const [review, setReview] = useState<AnomalyCaseItem | null>(null)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [used, setUsed] = useState({ k: 3, stuck: true })
   useEffect(() => { setRun(null) }, [m, from.toISOString()]) // eslint-disable-line react-hooks/exhaustive-deps
   const go = async () => {
     setBusy(true); setError(null)
     try {
-      setRun(await api.runAnalysis(project, { measurementId: m, from: from.toISOString(), to: to.toISOString(), hampelWindow: Number(win), hampelK: Number(k),
-        stuckMinRun: stuck ? Number(stuck) : null, includeSuspect: false, expectedSeconds: null, repeatability: rep ? Number(rep) : null }))
+      const kk = Number(k), st = stuck ? Number(stuck) : null
+      setRun(await api.runAnalysis(project, { measurementId: m, from: from.toISOString(), to: to.toISOString(), hampelWindow: Number(win), hampelK: kk,
+        stuckMinRun: st, includeSuspect: false, expectedSeconds: null, repeatability: rep ? Number(rep) : null }))
+      setUsed({ k: kk, stuck: st != null && st >= 2 })
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
+  const khoang = nhanKhoang(from, to, tz)
   const r = run?.result
-  return (
-    <>
-      <section className="card">
-        <div className="toolbar">
-          <button className="primary" disabled={busy} onClick={() => void go()}>{busy ? tx('Đang phân tích…') : tx('Phân tích {a}', { a: code })}</button>
-          <details className="grow"><summary className="small">{tx('Tùy chỉnh')}</summary>
-            <fieldset><legend><Ico name="coef" />{tx('Tham số phân tích')}</legend><div className="form-grid">
-              <NumField label={tx('Cửa sổ điểm lệch (số lẻ)')} unit={tx('điểm')} value={win} onChange={setWin} />
-              <NumField label={tx('Độ nhạy k (lớn hơn = ít báo hơn)')} value={k} onChange={setK} />
-              <NumField label={tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')} unit={tx('giá trị')} value={stuck} onChange={setStuck} />
-              <NumField label={tx('Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)')} unit={r?.unit} value={rep} onChange={setRep} />
-            </div></fieldset></details>
-        </div>
-        <ErrorBox error={error} />
-        {!r && !busy && <p className="muted small">{tx('Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu. Cùng số liệu + tham số cho cùng kết quả (lưu phiên để đối chiếu, báo cáo).')}</p>}
-        {r && <>
-          <div className="tiles">
-            <div className="tile"><b>{r.pointCount}</b><span>{tx('số đo ({a} đưa vào phân tích)', { a: r.includedCount })}</span></div>
-            <div className={'tile ' + (r.completeness != null && r.completeness < 0.95 ? 'bad' : 'good')}><b>{r.completeness == null ? '—' : `${(r.completeness * 100).toFixed(1)}%`}</b><span>{tx('đầy đủ theo chu kỳ {a} s', { a: r.expectedSeconds })}</span></div>
-            <div className={'tile ' + (r.gaps.length ? 'bad' : '')}><b>{r.gaps.length}</b><span>{tx('khoảng thiếu số liệu')}</span></div>
-            <div className={'tile ' + (run.cases.length ? 'bad' : '')}><b>{run.cases.filter(c => c.classification === 'CAN_XAC_MINH').length}</b><span>{tx('mục cần xác minh')}</span></div>
-          </div>
-          {r.segments.map((s, i) => <div key={i} className="subcard">
-            <h4>{r.segments.length > 1 ? tx('Đoạn {a} (tách tại thay đổi hiệu chuẩn/zero/ánh xạ) · ', { a: i + 1 }) : ''}{new Date(s.startUtc).toLocaleString()} → {new Date(s.endUtc).toLocaleString()}</h4>
-            {s.trend && 'slopePerDay' in s.trend && <p><b>{tx('Xu thế: {a} {b}', { a: soDo(s.trend.slopePerDay, s.trend.unit?.split('/')[0]), b: s.trend.unit })}</b> <span className="muted small">{tx('(Theil–Sen, {a} cặp, {b} ngày)', { a: s.trend.pairs, b: s.trend.spanDays.toFixed(1) })}</span>
-              {s.trend.label && <span className="tag warn small">{s.trend.label}</span>}
-              {s.trend.exceedsRepeatability === false && <span className="tag small">{tx('Thay đổi chưa vượt độ lặp lại – chưa đủ căn cứ là xu thế')}</span>}</p>}
-            {s.stats && <p className="small">{tx('Trung vị {a} · MAD {b} · IQR {c} · nhỏ nhất {d} · lớn nhất {e} {f}', { a: soDo(s.stats.median, r.unit), b: soDo(s.stats.mad, r.unit), c: soDo(s.stats.iqr, r.unit), d: soDo(s.stats.min, r.unit), e: soDo(s.stats.max, r.unit), f: r.unit })}</p>}
-            {s.mannKendall && <p className="muted small">{tx('Kiểm định xu thế Mann–Kendall:')} {s.mannKendall.status === 'EVALUATED' ? `Z = ${n4(s.mannKendall.z)}, p = ${n4(s.mannKendall.pValue)} (${s.mannKendall.reason})` : tx('chưa đánh giá – {a}', { a: s.mannKendall.reason })}</p>}
-          </div>)}
-          <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: new Date(run.dataCutoff).toLocaleString(), d: run.methodVersion })}
-            {admin && <> <DeleteButton kind="ANALYSIS_RUN" id={run.runId} label={tx('Phiên phân tích {a}', { a: run.runId.slice(0, 8) })} after={() => setRun(null)} onError={setError} /></>}</p>
-        </>}
-      </section>
-      {run && run.cases.length > 0 && <section className="card">
-        <h3>{tx('Mục cần xem xét')}</h3>
-        <table className="grid small"><thead><tr><th>{tx('Loại')}</th><th>{tx('Thời điểm')}</th><th>{tx('Mức thay đổi')}</th><th>{tx('Phương pháp')}</th><th>{tx('Kết luận')}</th><th></th></tr></thead>
-          <tbody>{run.cases.map(c => <tr key={c.caseId}><td>{txOr(KIND[c.kind], c.kind)}</td><td>{new Date(c.onsetAt).toLocaleString()}{c.endAt && ` → ${new Date(c.endAt).toLocaleString()}`}</td>
-            <td className="mono">{soDo(c.magnitude, r?.unit)}</td><td className="muted">{c.method}</td>
-            <td><span className={'tag ' + (c.classification === 'CAN_XAC_MINH' ? 'warn' : '')}>{txOr(CLS[c.classification], c.classification)}</span></td>
-            <td>{admin && <button className="small" onClick={() => setReview(c)}>{tx('Kết luận')}</button>}</td></tr>)}</tbody></table>
-      </section>}
-      {review && <ReviewForm c={review} onClose={() => setReview(null)} onDone={go} />}
-    </>
-  )
+  const kq = run ? tomTat(run, used.k, used.stuck) : null
+  const text = kq ? ketLuan(kq, code, khoang, tz) : ''
+  const chosen = run?.conclusion?.classification as PhanLoai | undefined
+  const pick = async (c: PhanLoai) => {
+    if (!run || saving || c === chosen) return
+    setSaving(true); setError(null)
+    try {
+      const res = await api.setConclusion(run.runId, c, text)
+      setRun({ ...run, conclusion: res })
+      notify(tx('Đã lưu phân loại: {a}.', { a: tx(PHAN_LOAI_NHAN[c]) }))
+    } catch (e) { setError(e) } finally { setSaving(false) }
+  }
+  const cards = kq ? [
+    { h: tx('Xu thế (Theil–Sen)'), ...theXuThe(kq.xuThe) }, { h: tx('Khoảng mất dữ liệu'), ...theMat(kq.mat, tz) },
+    { h: tx('Gai / bước nhảy'), ...theGai(kq.gai, kq.unit, tz) }, { h: tx('Kẹt số'), ...theKet(kq.ket, kq.unit, tz) },
+  ] : [tx('Xu thế (Theil–Sen)'), tx('Khoảng mất dữ liệu'), tx('Gai / bước nhảy'), tx('Kẹt số')].map(h => ({ h, giaTri: '—', moTa: '' }))
+  const review4 = run?.cases.filter(c => c.kind !== 'GAP') ?? []
+
+  const main = <div className="pt3-main">
+    <div className="pt3-head">
+      <h3>{tx('Phân tích {a} · {b}', { a: code, b: khoang })}</h3>
+      <span className="grow" />
+      <label className="inline">{tx('Phương pháp')}<select value={method} onChange={e => setMethod(e.target.value as 'QA' | 'HST')}>
+        <option value="QA">{tx('Kiểm tra chất lượng + xu thế')}</option><option value="HST">{tx('HST (chuyển sang Dam Safe – Phân tích)')}</option></select></label>
+      <button type="button" className="primary" disabled={busy || method !== 'QA'} onClick={() => void go()}><Icon name="Play" />{busy ? tx('Đang phân tích…') : tx('Chạy phân tích')}</button>
+    </div>
+    {method === 'HST' && <p className="alert info small">{tx('Mô hình HST (thủy tĩnh – mùa – thời gian) chạy ở Dam Safe › Phân tích.')} <a href="#/dam-safe/phan-tich">{tx('Mở Dam Safe – Phân tích')}</a></p>}
+    <details className="pt3-opt"><summary className="small">{tx('Tùy chỉnh')}</summary>
+      <fieldset><legend><Ico name="coef" />{tx('Tham số phân tích')}</legend><div className="form-grid">
+        <NumField label={tx('Cửa sổ điểm lệch (số lẻ)')} unit={tx('điểm')} value={win} onChange={setWin} />
+        <NumField label={tx('Độ nhạy k (lớn hơn = ít báo hơn)')} value={k} onChange={setK} />
+        <NumField label={tx('Báo kẹt số khi ≥ N giá trị bằng nhau (trống = tắt)')} unit={tx('giá trị')} value={stuck} onChange={setStuck} />
+        <NumField label={tx('Độ lặp lại thiết bị (cùng đơn vị, trống = chưa biết)')} unit={r?.unit} value={rep} onChange={setRep} />
+      </div></fieldset></details>
+    <ErrorBox error={error} />
+    <div className="pt3-cards">{cards.map(c => <div key={c.h} className="pt3-card">
+      <span className="pt3-cap">{c.h}</span><b className="pt3-val">{c.giaTri}</b>{c.moTa && <p className="small">{c.moTa}</p>}</div>)}</div>
+    {!run && !busy && <p className="muted small">{tx('Bấm «Chạy phân tích». Phân tích chạy trên số liệu đã lưu, không sửa dữ liệu; cùng số liệu + tham số cho cùng kết quả.')}</p>}
+    {run && kq && <section className="pt3-concl">
+      <h4>{tx('Kết luận đề xuất (chưa duyệt)')}</h4>
+      <p>{text}</p>
+      <div className="pt3-cls" role="group" aria-label={tx('Phân loại')}>{PHAN_LOAI.map(c => <button key={c} type="button" className={chosen === c ? 'on' : ''} aria-pressed={chosen === c}
+        disabled={!admin || saving} title={!admin ? tx('Chỉ kỹ sư AITOGY phân loại kết luận.') : undefined} onClick={() => void pick(c)}>{tx(PHAN_LOAI_NHAN[c])}</button>)}</div>
+      <p className="muted small">{run.conclusion
+        ? tx('Đã phân loại: {a} · {b} · {c}', { a: tx(PHAN_LOAI_NHAN[run.conclusion.classification as PhanLoai] ?? msg('Cần xác minh')), b: run.conclusion.chosenByName ?? run.conclusion.chosenBy.slice(0, 8), c: gioNgan(run.conclusion.chosenAt, tz) })
+        : tx('Kỹ sư chọn một trong 4 loại; hệ thống chỉ đề xuất.')}</p>
+    </section>}
+    {run && review4.length > 0 && <details className="pt3-detail"><summary className="small">{tx('Chi tiết nghi vấn ({n})', { n: review4.length })}</summary>
+      <table className="grid small"><thead><tr><th>{tx('Loại')}</th><th>{tx('Thời điểm')}</th><th>{tx('Mức thay đổi')}</th><th>{tx('Phương pháp')}</th><th>{tx('Kết luận')}</th><th></th></tr></thead>
+        <tbody>{review4.map(c => <tr key={c.caseId}><td>{txOr(KIND[c.kind], c.kind)}</td><td>{gioNgan(c.onsetAt, tz)}{c.endAt && ` → ${gioNgan(c.endAt, tz)}`}</td>
+          <td className="mono">{soDo(c.magnitude, r?.unit)}</td><td className="muted">{c.method}</td>
+          <td><span className={'tag ' + (c.classification === 'CAN_XAC_MINH' ? 'warn' : '')}>{txOr(CLS[c.classification], c.classification)}</span></td>
+          <td>{admin && <button className="small" onClick={() => setReview(c)}>{tx('Bằng chứng')}</button>}</td></tr>)}</tbody></table>
+    </details>}
+    {run && r && <p className="muted small">{tx('{a} Phiên {b} · số liệu tới {c} · {d}', { a: r.note, b: run.runId.slice(0, 8), c: gioNgan(run.dataCutoff, tz), d: run.methodVersion })}
+      {admin && <> <DeleteButton kind="ANALYSIS_RUN" id={run.runId} label={tx('Phiên phân tích {a}', { a: run.runId.slice(0, 8) })} after={() => setRun(null)} onError={setError} /></>}</p>}
+    {review && <ReviewForm c={review} onClose={() => setReview(null)} onDone={go} />}
+  </div>
+
+  if (!report) return <section className="card pt3 pt3-solo">{main}</section>
+  return <div className="pt3-wrap"><div className="pt3">
+    <section className="card">{main}</section>
+    <ReportPanel project={project} tz={tz} {...reportPreset} />
+  </div></div>
 }
 
 /** Kết luận nghi vấn theo bằng chứng (ALG-15): người dùng tích bằng chứng đã có; phân loại do hệ thống tính – không chọn tay nhãn "ứng xử thật". */

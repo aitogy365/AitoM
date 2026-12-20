@@ -1,5 +1,5 @@
 // WEB-01 (AITOGY-GSM-WEB-R01 mục 3): khung trang tĩnh, chuyển SPA về /app/, chuyển hướng hash cũ.
-// Chạy: node --test kiem-thu/   (không cần thư viện ngoài)
+// Chạy: node --test "kiem-thu/*.test.mjs"   (không cần thư viện ngoài)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, statSync, mkdtempSync } from 'node:fs'

@@ -4,7 +4,7 @@ Phần công khai của website (trang chủ, Thiết bị, Dịch vụ, Liên h
 Ứng dụng quan trắc (SPA React) chạy ở `/app/`; liên kết cũ dạng `/#/…` được `js/chuyen-huong.js` chuyển sang `/app/#/…`.
 
 ```bash
-node --test kiem-thu/     # kiểm thử (node:test có sẵn)
+node --test "kiem-thu/*.test.mjs"     # kiểm thử (node:test có sẵn)
 node xay-dung.mjs         # build → dist/
 ```
 

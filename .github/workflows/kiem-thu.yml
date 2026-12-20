@@ -105,7 +105,7 @@ jobs:
       - name: Trang giới thiệu tĩnh – kiểm thử + build
         working-directory: src/TrangGioiThieu
         run: |
-          node --test kiem-thu/
+          node --test "kiem-thu/*.test.mjs"
           node xay-dung.mjs
 
   # VH1 (19/12/2026): kịch bản vận hành trên VPS (mosquitto tự bật lại sau khởi động / sau khi sập).

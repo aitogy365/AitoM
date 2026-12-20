@@ -6,6 +6,6 @@
   "description": "Trang giới thiệu tĩnh monitoring.aitogy.vn (AITOGY-GSM-WEB-R01) – HTML thuần, không thư viện ngoài",
   "scripts": {
     "build": "node xay-dung.mjs",
-    "test": "node --test kiem-thu/"
+    "test": "node --test \"kiem-thu/*.test.mjs\""
   }
 }

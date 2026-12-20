@@ -14,7 +14,7 @@ RUN npm run build
 WORKDIR /trang
 COPY src/TrangGioiThieu/ /trang/TrangGioiThieu/
 COPY src/GiaoDien/AitoGSM.Web/public/ /trang/GiaoDien/AitoGSM.Web/public/
-RUN cd TrangGioiThieu && node --test kiem-thu/ && node xay-dung.mjs /trang/dist
+RUN cd TrangGioiThieu && node --test "kiem-thu/*.test.mjs" && node xay-dung.mjs /trang/dist
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
 WORKDIR /src

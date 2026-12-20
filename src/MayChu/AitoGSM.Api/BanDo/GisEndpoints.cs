@@ -31,7 +31,7 @@ public sealed record CreateImportRequest(string Format, string FileName, string 
 /// Bốn trục trạng thái tách riêng; Cảnh báo/QA chưa có lõi → trả "chưa có", không tô xanh giả (GISR05-SRS-019/024).
 /// Ghi: chỉ AITOGY; mọi phiên bản cần duyệt, người duyệt khác người nhập khi có ≥ 2 quản trị (như G3).
 /// </summary>
-public static class GisEndpoints
+public static partial class GisEndpoints
 {
     private static readonly string[] ObjectKinds = ["POINT", "STATION"];
     private static readonly string[] Kinds = ["DESIGN", "AS_BUILT"];
@@ -81,7 +81,8 @@ public static class GisEndpoints
                 {
                     L("L01", "NEN", "Nền đường và địa danh", basemap, true,
                         basemap ? BasemapEndpoints.Attribution + ", không gọi máy chủ tile cộng đồng" : "Chưa cài tệp bản đồ nền tự lưu trên máy chủ (QĐ-GIS-01)"),
-                    L("L02", "NEN", "Ảnh vệ tinh / ảnh trực giao", false, false, "Cần nguồn có giấy phép – đợt sau"),
+                    L("L02", "NEN", "Ảnh vệ tinh / ảnh trực giao", BasemapEndpoints.SatelliteInfo(cfg).Exists, false,
+                        BasemapEndpoints.SatelliteInfo(cfg).Exists ? "Ảnh tự lưu trên máy chủ (nút Nền bản đồ)" : "Cần nguồn có giấy phép – đặt tệp ve-tinh.pmtiles vào thư mục bản đồ nền"),
                     L("L03", "NEN", "Địa hình / đường đồng mức", false, false, "Cần bản đồ khảo sát đã kiểm chứng – đợt sau"),
                     L("L04", "CONG_TRINH", "Ranh giới dự án / vùng quản lý", false, false, "Chưa có dữ liệu ranh giới"),
                     L("L05", "CONG_TRINH", "Công trình", false, false, "Chưa có dữ liệu công trình"),
@@ -542,6 +543,7 @@ public static class GisEndpoints
             return Results.NoContent();
         });
 
+        MapCardEndpoints(g); // GD-v3 2.2 – ngăn chi tiết điểm, nhãn hồ, lớp bản vẽ nền (GisEndpoints.MapCard.cs)
         return app;
     }
 

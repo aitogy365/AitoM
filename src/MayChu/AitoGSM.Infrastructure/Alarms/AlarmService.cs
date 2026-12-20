@@ -115,6 +115,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         var tracker = JsonSerializer.Deserialize<EpisodeState>(st.Tracker.RootElement.GetRawText(), Json) ?? new EpisodeState();
         var episode = st.OpenEpisodeId is { } eid ? await db.AlarmEpisodes.SingleOrDefaultAsync(e => e.EpisodeId == eid, ct) : null;
         var staleAfter = DataFreshness.MaxAge(pollSeconds);
+        var reservoirCache = new Dictionary<Guid, List<(DateTimeOffset T, double V)>>();
         var n = 0;
         foreach (var r in rows.OrderBy(r => r.MeasuredAt).ThenBy(r => r.Ts))
         {
@@ -136,7 +137,10 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                     .Select(b => (double?)b.Value).FirstOrDefaultAsync(ct);
             var prev = st.LastValue is { } lv && st.LastLiveMeasuredAt is { } lt
                 ? new AlarmInput("prev", 1, lt, lt, lv, rule.Unit, "VALID", true, st.LastCalibrationId, st.LastZeroId) : null;
-            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev, tracker.Samples); // TT1: tốc độ theo cửa sổ
+            double? reservoir = null;
+            if (levels.FirstOrDefault(l => l.Kind == ThresholdKinds.Reservoir) is { } rl)
+                reservoir = await ReservoirAtAsync(st.ProjectId, rl.ReservoirMeasurementId, measuredAt, reservoirCache, ct); // GD-v3 4.2
+            var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev, tracker.Samples, reservoir); // TT1: tốc độ theo cửa sổ
 
             // Gửi bù: số đo cũ hơn số đo trực tiếp đã xử lý, hoặc đã quá hạn độ mới lúc nhận → chỉ ghi lịch sử (ALM-SRS-21, ALM-TC-025).
             var historical = (st.LastLiveMeasuredAt is { } last && measuredAt <= last) || now - measuredAt > staleAfter;
@@ -164,6 +168,18 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             if (t is null) continue;
             var to = levels.FirstOrDefault(l => l.Rank == t.ToRank);
             var fromL = levels.FirstOrDefault(l => l.Rank == t.FromRank);
+            var reopened = false;
+            if (episode is null && t.ToRank > 0)
+            {
+                // GD-v3 4.1: hồ sơ đã hết vượt nhưng CHƯA đóng → vượt lặp lại ghi vào chính hồ sơ đó (không tạo hồ sơ mới)
+                var lastEp = await db.AlarmEpisodes.Where(e => e.MeasurementId == st.MeasurementId).OrderByDescending(e => e.OpenedAt).FirstOrDefaultAsync(ct);
+                if (lastEp is not null && AlarmHandling.ReopenInsteadOfNew(lastEp.Status, lastEp.ClosedAt))
+                {
+                    episode = lastEp; reopened = true;
+                    episode.Status = "ACTIVE"; episode.ClearedAt = null; episode.ClearedReadingKey = null; episode.RuleId = rule.RuleId;
+                    st.OpenEpisodeId = episode.EpisodeId;
+                }
+            }
             if (episode is null && t.ToRank > 0)
             {
                 episode = new AlarmEpisode
@@ -184,12 +200,13 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 Value = r.Value, Limit = verdict.Limit,
             };
             db.AlarmTransitions.Add(tr);
+            var prevRank = episode.LevelRank;
             if (t.ToRank > 0) { episode.LevelRank = t.ToRank; episode.LevelCode = to!.Code; episode.LevelLabel = to.LabelVi; }
             if (t.ToRank > t.FromRank)
             {
-                // GD-2: mở / LÊN cấp → hạn tiếp nhận tính lại theo cấp mới; hồ sơ đã đóng (có lý do khi chưa hồi phục) mà lại lên cấp → mở lại phần xử lý
-                episode.LevelSince = measuredAt;
-                episode.AckDueAt = AlarmHandling.DueAt(measuredAt, to?.AckMinutes);
+                // GD-2: mở / LÊN cấp → hạn tiếp nhận tính lại theo cấp mới; hồ sơ đã đóng (có lý do khi chưa hồi phục) mà lại lên cấp → mở lại phần xử lý.
+                // GD-v3 4.1: vượt lặp lại không cao hơn cấp cũ → giữ mốc và hạn cũ (hạn không tự lùi).
+                (episode.LevelSince, episode.AckDueAt) = AlarmHandling.OnRaise(reopened, prevRank, t.ToRank, episode.LevelSince, episode.AckDueAt, measuredAt, to?.AckMinutes);
                 if (episode.ClosedAt is not null) { episode.ClosedAt = null; episode.ClosedBy = null; }
             }
             else { episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key; st.OpenEpisodeId = null; }
@@ -205,6 +222,48 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         st.Tracker = JsonSerializer.SerializeToDocument(tracker, Json);
         return n;
     }
+
+    /// <summary>
+    /// GD-v3 4.2 «Theo mực nước hồ»: mực nước hồ (m) hợp lệ gần nhất TRƯỚC hoặc TẠI thời điểm đo, trong vòng 24 giờ. Phép đo mực nước: theo cấp
+    /// (ReservoirMeasurementId) hoặc cảm biến «Mực nước thượng lưu» trong cấu hình đập của dự án. Không có → null (không đủ căn cứ, không kết luận).
+    /// Đọc một lần mỗi lượt cho mỗi phép đo mực nước (bộ nhớ đệm theo lượt).
+    /// </summary>
+    private async Task<double?> ReservoirAtAsync(Guid projectId, Guid? measurementId, DateTimeOffset at, Dictionary<Guid, List<(DateTimeOffset T, double V)>> cache, CancellationToken ct)
+    {
+        var mid = measurementId;
+        if (mid is null)
+        {
+            var cfgs = await db.DamConfigs.AsNoTracking().Where(c => c.ProjectId == projectId && c.SupersededAt == null).Select(c => c.Config).ToListAsync(ct);
+            foreach (var c in cfgs)
+            {
+                if (!c.RootElement.TryGetProperty("instruments", out var ins) || ins.ValueKind != JsonValueKind.Array) continue;
+                foreach (var i in ins.EnumerateArray())
+                    if (i.TryGetProperty("role", out var r) && r.GetString() == "RESERVOIR_UP" && i.TryGetProperty("measurementId", out var m) && m.TryGetGuid(out var g)) { mid = g; break; }
+                if (mid is not null) break;
+            }
+        }
+        if (mid is not { } id) return null;
+        if (!cache.TryGetValue(id, out var series))
+        {
+            var isEng = await db.Formulas.AsNoTracking().AnyAsync(f => f.OutputMeasurementId == id && f.Status == ApprovalStatuses.Approved && f.SupersededAt == null, ct);
+            static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+            var p = new Dictionary<string, string> { ["param_m"] = id.ToString(), ["param_f"] = T(at.AddDays(-3)), ["param_t"] = T(clock.GetUtcNow()) };
+            var sql = isEng
+                ? $"SELECT measured_at AS t, value AS v FROM {ch.Database}.engineering_result WHERE measurement_id = {{m:UUID}} AND measured_at >= {{f:DateTime64(3, 'UTC')}} AND measured_at <= {{t:DateTime64(3, 'UTC')}} AND quality = 'VALID' AND isNotNull(value) ORDER BY measured_at LIMIT 20000 FORMAT JSONEachRow"
+                : $"SELECT measured_at AS t, raw_number AS v FROM {ch.Database}.raw_reading WHERE measurement_id = {{m:UUID}} AND measured_at >= {{f:DateTime64(3, 'UTC')}} AND measured_at <= {{t:DateTime64(3, 'UTC')}} AND raw_kind = 'number' AND isNull(quality_source) AND isNotNull(raw_number) ORDER BY measured_at LIMIT 20000 FORMAT JSONEachRow";
+            try
+            {
+                var text = await ch.QueryAsync(sql, p, ct);
+                series = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<ReservoirRow>(l)!)
+                    .Where(r => r.V is { } v && double.IsFinite(v)).Select(r => (new DateTimeOffset(Utc(r.T)), r.V!.Value)).ToList();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { series = []; }
+            cache[id] = series;
+        }
+        return ReservoirLookup.At(series, at, TimeSpan.FromHours(24));
+    }
+
+    private sealed record ReservoirRow([property: JsonPropertyName("t")] DateTime T, [property: JsonPropertyName("v")] double? V);
 
     /// <summary>
     /// Số đo mới của từng phép đo – mỗi phép đo so với MỐC CỦA CHÍNH NÓ. Trước 27/11/2026 lấy từ mốc nhỏ nhất của cả nhóm:

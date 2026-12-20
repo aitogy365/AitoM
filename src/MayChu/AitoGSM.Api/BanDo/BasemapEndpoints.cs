@@ -14,6 +14,9 @@ namespace AitoGSM.Api.BanDo;
 public static partial class BasemapEndpoints
 {
     private const string TilesFile = "vn-lao.pmtiles";
+    /// <summary>GD-v3 2.2 (nút Nền bản đồ – «ảnh vệ tinh»): ảnh vệ tinh / ảnh trực giao dạng PMTiles raster TỰ LƯU cùng thư mục, chỉ khi đơn vị vận hành
+    /// có nguồn được phép dùng (giấy phép). Không có tệp → không có lựa chọn ảnh vệ tinh (không gọi máy chủ tile bên ngoài – QĐ-GIS-01, CSP 'self').</summary>
+    private const string SatelliteFile = "ve-tinh.pmtiles";
     private const string CacheHeader = "private, max-age=86400";
     public const string Attribution = "© OpenStreetMap contributors (ODbL) – bản đồ nền tự lưu";
 
@@ -29,6 +32,7 @@ public static partial class BasemapEndpoints
     public static string Root(IConfiguration cfg) => Path.GetFullPath(cfg["Gis:BanDoNen:ThuMuc"] ?? "/var/lib/aitomonitoring/ban-do-nen");
 
     public static FileInfo TilesInfo(IConfiguration cfg) => new(Path.Combine(Root(cfg), TilesFile));
+    public static FileInfo SatelliteInfo(IConfiguration cfg) => new(Path.Combine(Root(cfg), SatelliteFile));
 
     public static IEndpointRouteBuilder MapBasemapEndpoints(this IEndpointRouteBuilder app)
     {
@@ -40,6 +44,7 @@ public static partial class BasemapEndpoints
             var tiles = TilesInfo(cfg);
             var fonts = Directory.Exists(Path.Combine(root, "fonts"));
             var sprite = File.Exists(Path.Combine(root, "sprites", "light.json"));
+            var sat = SatelliteInfo(cfg);
             return Results.Ok(new
             {
                 available = tiles.Exists,
@@ -49,6 +54,8 @@ public static partial class BasemapEndpoints
                 sizeBytes = tiles.Exists ? tiles.Length : (long?)null,
                 updatedAt = tiles.Exists ? new DateTimeOffset(tiles.LastWriteTimeUtc, TimeSpan.Zero) : (DateTimeOffset?)null,
                 attribution = Attribution,
+                satelliteUrl = sat.Exists ? "/api/v1/map/basemap/" + SatelliteFile : null,
+                satelliteAttribution = sat.Exists ? cfg["Gis:BanDoNen:VeTinhGhiCong"] ?? "Ảnh vệ tinh tự lưu" : null,
                 note = tiles.Exists ? null : "Chưa cài tệp bản đồ nền tự lưu trên máy chủ (QĐ-GIS-01) – bản đồ vẫn hiển thị điểm đã định vị trên nền trống",
             });
         });
@@ -56,6 +63,12 @@ public static partial class BasemapEndpoints
         g.MapGet("/" + TilesFile, (HttpContext http, IConfiguration cfg) =>
         {
             var f = TilesInfo(cfg);
+            return f.Exists ? Serve(http, f, "application/vnd.pmtiles") : ApiProblem.NotFound(http);
+        });
+
+        g.MapGet("/" + SatelliteFile, (HttpContext http, IConfiguration cfg) =>
+        {
+            var f = SatelliteInfo(cfg);
             return f.Exists ? Serve(http, f, "application/vnd.pmtiles") : ApiProblem.NotFound(http);
         });
 

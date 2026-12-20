@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { msg, tx, type MsgRef } from '../lang/tx'
-import { AlarmsPage, ThresholdSetup } from './Alarms'
+import { AlarmsPage } from './Alarms'
+import { ThresholdSetup } from './ThresholdSetup'
 const AnomalyReview = lazy(() => import('./AnomalyReview').then(m => ({ default: m.AnomalyReview })))
 
 /**

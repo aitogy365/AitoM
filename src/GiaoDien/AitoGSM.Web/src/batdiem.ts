@@ -1,18 +1,20 @@
 // DH-3 (bộ bản vẽ Đồ họa – 7.4): bắt điểm kiểu CAD trên nền DWG/DXF. Ưu tiên: đỉnh / đầu mút (END) → giao điểm hai nét (INT) → điểm gần nhất trên nét (NEAR).
 // Chỉ mục lưới đều (≈ 256 × 256 ô theo khung bản vẽ): mỗi lần di chuột chỉ xét các nét quanh con trỏ – tránh duyệt 200 nghìn nét (rủi ro ghi ở kế hoạch).
-export interface NetVe { k: 'L' | 'G' | 'P' | 'T'; l: number; p: number[] }
-interface Seg { ax: number; ay: number; bx: number; by: number }
+// GD-v3 7.4: nét có thể mang nhãn `tag` (vd. 1 = tuyến quan trắc) – kết quả bắt điểm trả lại nhãn để chú thích «bắt điểm: giao tuyến».
+export interface NetVe { k: 'L' | 'G' | 'P' | 'T'; l: number; p: number[]; tag?: number }
+interface Seg { ax: number; ay: number; bx: number; by: number; t?: number }
 export interface ChiMuc { x0: number; y0: number; cell: number; nx: number; ny: number; grid: Map<number, Seg[]> }
-export interface KetQuaBat { x: number; y: number; kind: 'END' | 'INT' | 'NEAR' }
+export interface KetQuaBat { x: number; y: number; kind: 'END' | 'INT' | 'NEAR'; tag?: number }
 
 export function taoChiMuc(items: readonly NetVe[], hidden: ReadonlySet<number>): ChiMuc {
   const segs: Seg[] = []
   for (const it of items) {
     if (it.k === 'T' || hidden.has(it.l)) continue
     const p = it.p
-    if (p.length === 2) segs.push({ ax: p[0], ay: p[1], bx: p[0], by: p[1] })
-    for (let i = 0; i + 3 < p.length; i += 2) segs.push({ ax: p[i], ay: p[i + 1], bx: p[i + 2], by: p[i + 3] })
-    if (it.k === 'G' && p.length >= 6) segs.push({ ax: p[p.length - 2], ay: p[p.length - 1], bx: p[0], by: p[1] }) // vùng kín
+    const t = it.tag
+    if (p.length === 2) segs.push({ ax: p[0], ay: p[1], bx: p[0], by: p[1], t })
+    for (let i = 0; i + 3 < p.length; i += 2) segs.push({ ax: p[i], ay: p[i + 1], bx: p[i + 2], by: p[i + 3], t })
+    if (it.k === 'G' && p.length >= 6) segs.push({ ax: p[p.length - 2], ay: p[p.length - 1], bx: p[0], by: p[1], t }) // vùng kín
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
   for (const s of segs) { x0 = Math.min(x0, s.ax, s.bx); y0 = Math.min(y0, s.ay, s.by); x1 = Math.max(x1, s.ax, s.bx); y1 = Math.max(y1, s.ay, s.by) }
@@ -49,14 +51,14 @@ export function batDiem(ix: ChiMuc, x: number, y: number, tol: number): KetQuaBa
   // 1. đỉnh / đầu mút
   let best: KetQuaBat | null = null, bd = tol
   for (const s of segs) for (const [px, py] of [[s.ax, s.ay], [s.bx, s.by]] as const) {
-    const d = Math.hypot(px - x, py - y); if (d <= bd) { bd = d; best = { x: px, y: py, kind: 'END' } }
+    const d = Math.hypot(px - x, py - y); if (d <= bd) { bd = d; best = { x: px, y: py, kind: 'END', ...(s.t != null ? { tag: s.t } : {}) } }
   }
   if (best) return best
   // 2. giao điểm hai nét gần con trỏ (giới hạn số cặp)
   const lim = segs.slice(0, 300)
   for (let i = 0; i < lim.length; i++) for (let j = i + 1; j < lim.length; j++) {
     const p = giao(lim[i], lim[j]); if (!p) continue
-    const d = Math.hypot(p[0] - x, p[1] - y); if (d <= bd) { bd = d; best = { x: p[0], y: p[1], kind: 'INT' } }
+    const d = Math.hypot(p[0] - x, p[1] - y); if (d <= bd) { const tg = lim[i].t ?? lim[j].t; bd = d; best = { x: p[0], y: p[1], kind: 'INT', ...(tg != null ? { tag: tg } : {}) } }
   }
   if (best) return best
   // 3. điểm gần nhất trên nét
@@ -64,7 +66,7 @@ export function batDiem(ix: ChiMuc, x: number, y: number, tol: number): KetQuaBa
     const dx = s.bx - s.ax, dy = s.by - s.ay, L2 = dx * dx + dy * dy
     const t = L2 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / L2)) : 0
     const px = s.ax + t * dx, py = s.ay + t * dy, d = Math.hypot(px - x, py - y)
-    if (d <= bd) { bd = d; best = { x: px, y: py, kind: 'NEAR' } }
+    if (d <= bd) { bd = d; best = { x: px, y: py, kind: 'NEAR', ...(s.t != null ? { tag: s.t } : {}) } }
   }
   return best
 }

@@ -23,8 +23,8 @@
         "man hinh chinh o dau"
       ],
       "answer": {
-        "vi": "Bản đồ là màn hình chính: mọi công trình, cảm biến và cảnh báo trên nền bản đồ. Cột bên phải là Tổng quan (số cảm biến, số cảnh báo, dự án có cảnh báo). Điểm nhấp nháy đỏ là đang vượt ngưỡng.",
-        "en": "The Map is the home screen: all sites, sensors and alarms on a basemap. The right column is the Overview (sensor count, alarms, projects in alarm). Blinking red points are in alarm."
+        "vi": "Bản đồ: mọi cảm biến của dự án trên nền bản đồ, màu điểm theo mức (Đỏ · Cam · Vàng · Không vượt ngưỡng · Mất dữ liệu; số trong vòng xanh là cụm điểm). Hàng nút góc phải đầu trang bật/tắt lớp Điểm đo · Thiết bị · Camera · Bản vẽ · Đường đồng mức lún. Bấm một điểm → cột phải mở ngăn chi tiết: giá trị mới nhất, mức và thời điểm vượt, thang ngưỡng, đồ thị 7 ngày, cao độ đầu đo, cột nước, thiết bị · kênh, Tiếp nhận cảnh báo, Xem dữ liệu. Tổng quan các dự án ở menu Tổng quan.",
+        "en": "Map: every sensor of the project on a basemap, coloured by level (Red · Orange · Yellow · Within thresholds · Data lost; a number in a blue circle is a cluster). The buttons at the top right toggle the Points · Devices · Camera · Drawing · Settlement contours layers. Click a point → the right column opens its detail panel: latest value, level and since when, threshold scale, 7-day chart, tip elevation, water head, device · channel, Acknowledge alarm, View data. The multi-project overview is on the Overview menu."
       },
       "steps": [
         {
@@ -32,8 +32,8 @@
           "en": "Pick a project at the top, or type a sensor code in the search box."
         },
         {
-          "vi": "Bấm một điểm để xem số đo mới nhất và biểu đồ nhanh.",
-          "en": "Click a point to see its latest value and a quick chart."
+          "vi": "Bấm một điểm để mở ngăn chi tiết ở cột phải (giá trị, thang ngưỡng, đồ thị 7 ngày).",
+          "en": "Click a point to open its detail panel in the right column (value, threshold scale, 7-day chart)."
         },
         {
           "vi": "Bấm \"Xem dữ liệu\" để mở đầy đủ số liệu của cảm biến đó.",
@@ -50,10 +50,10 @@
           }
         },
         {
-          "text": "Tổng quan",
+          "text": "Điểm đo",
           "say": {
-            "vi": "Cột Tổng quan: cảm biến, cảnh báo, dự án có cảnh báo.",
-            "en": "Overview column: sensors, alarms, projects in alarm."
+            "vi": "Hàng nút lớp: Điểm đo · Thiết bị · Camera · Bản vẽ · Đường đồng mức lún.",
+            "en": "Layer buttons: Points · Devices · Camera · Drawing · Settlement contours."
           }
         }
       ]
@@ -378,8 +378,36 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Thư viện.",
-          "en": "Settings › Library."
+          "vi": "Cài đặt › Thư viện thiết bị.",
+          "en": "Settings › Device library."
+        }
+      ]
+    },
+    {
+      "id": "man-cam-bien-kenh",
+      "kind": "screen",
+      "route": "cai-dat/cam-bien",
+      "role": "admin",
+      "title": {
+        "vi": "Cảm biến và kênh (gán cảm biến cho kênh datalogger)",
+        "en": "Sensors and channels (assign sensors to datalogger channels)"
+      },
+      "keys": [
+        "cam bien va kenh",
+        "gan cam bien cho kenh",
+        "kenh cho gan",
+        "kenh trong",
+        "bang kenh datalogger",
+        "sensors channels"
+      ],
+      "answer": {
+        "vi": "Chọn datalogger → bảng kênh K1…Kn (tín hiệu thô gần nhất, cảm biến, trạng thái Chờ gán / Trống / Chờ duyệt / Đang dùng). Bấm «Gán» ở kênh có số liệu → nhập loại, mã, hãng/model/công thức, hệ số G, R₀, T₀ → Tính thử với số đọc mới nhất → «Lưu và gửi duyệt»: kênh chuyển «Chờ duyệt» cho tới khi một quản trị khác duyệt.",
+        "en": "Pick a datalogger → channel table K1…Kn (latest raw signal, sensor, status To assign / Empty / Awaiting approval / In use). Press «Assign» on a channel with data → type, code, brand/model/formula, coefficients G, R₀, T₀ → trial calculation with the latest reading → «Save and submit for approval»: the channel shows «Awaiting approval» until another administrator approves."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảm biến & kênh, hoặc Kết nối thiết bị › Tự kiểm tra › Gán ngay.",
+          "en": "Settings › Sensors & channels, or Device connection › Self-check › Assign now."
         }
       ]
     },
@@ -445,8 +473,8 @@
       "route": "tools",
       "role": "all",
       "title": {
-        "vi": "Tools – công cụ tính toán quan trắc",
-        "en": "Tools – monitoring calculators"
+        "vi": "Tools kỹ thuật – công cụ tính toán quan trắc",
+        "en": "Engineering tools – monitoring calculators"
       },
       "keys": [
         "tools",
@@ -458,13 +486,13 @@
         "cong cu mien phi"
       ],
       "answer": {
-        "vi": "Tools là các công cụ tính toán quan trắc miễn phí, không cần dự án: nhóm Đập – hồ chứa (Chuyển vị đập HST, Thấm và áp lực đẩy nổi, Ổn định đập trọng lực, Khe và biến dạng nhiệt, FEM mặt cắt 2D / vòm 3D), Bình sai lưới độ cao và lưới mặt bằng (phụ thuộc / tự do), Dự báo độ lún cố kết (Asaoka · Hyperbol · Terzaghi), Dự báo lún công trình, API 653 (lún đáy bồn bằng đường cosin tối ưu; độ nghiêng – lồi lõm bồn bể / tháp từ tọa độ các vòng) và DWG - KMZ (AitoGeoConvert – chuyển hệ tọa độ bản vẽ). Dán số liệu từ Excel, bấm Tính, xuất báo cáo PDF (Word/Excel khi để lại email). Máy chủ không lưu số liệu của bạn.",
+        "vi": "Tools là các công cụ tính toán quan trắc miễn phí, không cần dự án: nhóm Đập – hồ chứa (Chuyển vị đập HST, Thấm và áp lực đẩy nổi, Ổn định đập trọng lực, Khe và biến dạng nhiệt, FEM mặt cắt 2D / vòm 3D), Bình sai lưới độ cao và lưới mặt bằng (phụ thuộc / tự do), Dự báo lún cố kết (Asaoka · Hyperbol · Terzaghi), Dự báo lún công trình, Bồn chứa API 653 (lún đáy bồn bằng đường cosin tối ưu; độ nghiêng – lồi lõm bồn bể / tháp từ tọa độ các vòng) và Chuyển đổi tọa độ · DWG–KMZ (AitoGeoConvert – chuyển hệ tọa độ bản vẽ). Dán số liệu từ Excel, bấm Tính, xuất báo cáo PDF (Word/Excel khi để lại email). Máy chủ không lưu số liệu của bạn.",
         "en": "Tools are free monitoring calculators (no project needed): dam group (HST, seepage & uplift, gravity dam stability, joints & thermal, 2D/3D FEM), levelling and horizontal network adjustment, consolidation settlement forecast, structure settlement forecast, API 653 (bottom settlement by optimum cosine; tank/tower tilt and bulges from ring coordinates) and DWG - KMZ (AitoGeoConvert). Paste from Excel, compute, export a PDF report."
       },
       "steps": [
         {
-          "vi": "Menu Tools → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
-          "en": "Tools → pick a card → Sample data → paste → Solve → Export."
+          "vi": "Menu Tools kỹ thuật → chọn thẻ công cụ → Dùng số liệu mẫu để xem cách nhập → dán số liệu → Tính toán → Xuất.",
+          "en": "Engineering tools → pick a card → Sample data → paste → Solve → Export."
         }
       ]
     }

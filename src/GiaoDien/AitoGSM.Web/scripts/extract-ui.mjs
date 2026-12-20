@@ -11,25 +11,29 @@ const SCREENS = {
   'pages/ProjectSetup.tsx': ['cai-dat', 'Cài đặt › Thiết lập dự án', 'Settings › Project setup', 'admin'],
   'pages/Maintenance.tsx': ['cai-dat/bao-tri', 'Cài đặt › Bảo trì', 'Settings › Maintenance', 'admin'],
   'pages/DataHub.tsx': ['du-lieu', 'Dữ liệu', 'Data', 'all'],
+  'pages/DataTable.tsx': ['du-lieu', 'Dữ liệu › Bảng số liệu', 'Data › Data table', 'all'], // GD-v3 3.2
+  'pages/DataExport.tsx': ['du-lieu', 'Dữ liệu › Xuất dữ liệu', 'Data › Export data', 'all'], // GD-v3 3.2
   'pages/Alarms.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'], // GD-2: menu cấp 1 cho mọi vai trò
   'pages/AlarmCenter.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'],
+  'pages/ThresholdSetup.tsx': ['canh-bao/cai-nguong', 'Cảnh báo › Cài ngưỡng', 'Alarms › Thresholds', 'admin'], // GD-v3 4.2: tách khỏi Alarms.tsx
   'pages/Analysis.tsx': ['du-lieu/phan-tich', 'Dữ liệu › Phân tích', 'Data › Analysis', 'all'],
   'pages/Reports.tsx': ['du-lieu/bao-cao', 'Dữ liệu › Báo cáo', 'Data › Reports', 'all'],
   'pages/TrashPage.tsx': ['cai-dat/thung-rac', 'Cài đặt › Hệ thống › Thùng rác', 'Settings › System › Trash', 'admin'],
-  'pages/OverviewRail.tsx': ['ban-do', 'Bản đồ › cột Tổng quan', 'Map › Overview column', 'all'],
-  'pages/SetupLibraryView.tsx': ['cai-dat/thu-vien', 'Cài đặt › Thư viện', 'Settings › Library', 'admin'],
+  'pages/SetupLibraryView.tsx': ['cai-dat/thu-vien', 'Cài đặt › Thư viện thiết bị', 'Settings › Device library', 'admin'], // GD-v3 5.2: 7 thẻ Cài đặt
+  'pages/SensorChannels.tsx': ['cai-dat/cam-bien', 'Cài đặt › Cảm biến & kênh', 'Settings › Sensors & channels', 'admin'],
+  'pages/ConnectPage.tsx': ['ket-noi', 'Kết nối thiết bị', 'Device connection', 'admin'],
   'pages/AnomalyReview.tsx': ['canh-bao/bat-thuong', 'Cảnh báo › Duyệt bất thường', 'Alarms › Anomaly review', 'admin'],
-  'pages/SystemPage.tsx': ['cai-dat/tai-khoan', 'Cài đặt › Hệ thống › Tài khoản', 'Settings › System › Accounts', 'admin'],
+  'pages/SystemPage.tsx': ['cai-dat/tai-khoan', 'Cài đặt › Tài khoản', 'Settings › Accounts', 'admin'],
   'pages/IngestLog.tsx': ['cai-dat/nhat-ky', 'Cài đặt › Hệ thống › Nhật ký tiếp nhận', 'Settings › System › Ingestion log', 'admin'],
   'pages/MapPage.tsx': ['ban-do', 'Bản đồ', 'Map', 'all'],
   'pages/MapAdmin.tsx': ['ban-do', 'Bản đồ › khai báo vị trí', 'Map › locations', 'admin'],
   'pages/MapAnalysis.tsx': ['ban-do', 'Bản đồ › phân tích không gian', 'Map › spatial analysis', 'all'],
-  'pages/Tools.tsx': ['tools', 'Tools', 'Tools', 'all'],
-  'pages/FcTool.tsx': ['tools', 'Tools › phân tích – dự báo', 'Tools › analysis & forecast', 'all'],
-  'pages/PlanNetTool.tsx': ['tools/plan-fixed', 'Tools › Bình sai lưới mặt bằng', 'Tools › Horizontal network', 'all'],
-  'pages/Tank653Tool.tsx': ['tools/tank-653', 'Tools › Bồn chứa API 653', 'Tools › API 653 tank', 'all'],
-  'pages/GeoConvertTool.tsx': ['tools/geoconvert', 'Tools › AitoGeoConvert', 'Tools › AitoGeoConvert', 'all'],
-  'pages/SheetGrid.tsx': ['tools', 'Tools › bảng nhập số liệu', 'Tools › data grid', 'all'],
+  'pages/Tools.tsx': ['tools', 'Tools kỹ thuật', 'Engineering tools', 'all'],
+  'pages/FcTool.tsx': ['tools', 'Tools kỹ thuật › phân tích – dự báo', 'Engineering tools › analysis & forecast', 'all'],
+  'pages/PlanNetTool.tsx': ['tools/plan-fixed', 'Tools kỹ thuật › Bình sai lưới mặt bằng', 'Engineering tools › Horizontal network', 'all'],
+  'pages/Tank653Tool.tsx': ['tools/tank-653', 'Tools kỹ thuật › Bồn chứa API 653', 'Engineering tools › API 653 tank', 'all'],
+  'pages/GeoConvertTool.tsx': ['tools/geoconvert', 'Tools kỹ thuật › AitoGeoConvert', 'Engineering tools › AitoGeoConvert', 'all'],
+  'pages/SheetGrid.tsx': ['tools', 'Tools kỹ thuật › bảng nhập số liệu', 'Engineering tools › data grid', 'all'],
   'pages/AssistantAdmin.tsx': ['cai-dat/tro-ly-ai', 'Cài đặt › Hệ thống › Trợ lý AI', 'Settings › System › AI Assistant', 'admin'],
   'pages/Mfa.tsx': ['', 'Hộp Bảo mật (xác thực 2 bước)', 'Security dialog (2-step)', 'all'],
 }

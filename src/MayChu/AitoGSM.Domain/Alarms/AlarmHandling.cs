@@ -26,6 +26,29 @@ public static class AlarmHandling
     /// <summary>Chờ tiếp nhận: chưa đóng và chưa tiếp nhận ở cấp hiện tại (lên cấp sau khi tiếp nhận → phải tiếp nhận lại; hạ cấp thì không).</summary>
     public static bool AwaitingAck(int levelRank, int? ackedRank, bool closed) => !closed && levelRank > 0 && (ackedRank ?? 0) < levelRank;
 
+    /// <summary>
+    /// GD-v3 4.1: «Mỗi cảm biến một hồ sơ cảnh báo cho tới khi đóng» – hồ sơ đã hết vượt (CLEARED) nhưng CHƯA đóng mà số đo lại vượt
+    /// → ghi vào chính hồ sơ đó (mở lại), không tạo hồ sơ mới.
+    /// </summary>
+    public static bool ReopenInsteadOfNew(string status, DateTimeOffset? closedAt) => status == "CLEARED" && closedAt is null;
+
+    /// <summary>
+    /// GD-v3 4.1 «Lần vượt lặp lại»: số lần số đo trở lại vượt sau khi đã xuống dưới ngưỡng hồi phục trong CÙNG hồ sơ
+    /// = số lần mở (0 → cấp &gt; 0) trừ lần mở đầu. <paramref name="raises"/> = số chuyển cấp từ 0 lên cấp &gt; 0 của hồ sơ.
+    /// </summary>
+    public static int RepeatCount(int raises) => Math.Max(0, raises - 1);
+
+    /// <summary>
+    /// Mốc tính hạn khi mở / lên cấp / vượt lặp lại (S09, «hạn không tự lùi»). Vượt lặp lại ở cấp KHÔNG cao hơn cấp đã có của hồ sơ → giữ mốc và hạn cũ;
+    /// mở mới hoặc lên cấp cao hơn → mốc = lúc lên cấp, hạn = mốc + hạn tiếp nhận của cấp mới.
+    /// </summary>
+    public static (DateTimeOffset LevelSince, DateTimeOffset? AckDueAt) OnRaise(bool reopened, int episodeRank, int newRank,
+        DateTimeOffset? levelSince, DateTimeOffset? ackDueAt, DateTimeOffset at, int? ackMinutes)
+    {
+        if (reopened && newRank <= episodeRank && levelSince is { } ls) return (ls, ackDueAt);
+        return (at, DueAt(at, ackMinutes));
+    }
+
     /// <summary>Lý do không cho Đóng (null = được đóng). Bắt buộc kết quả xử lý + nguyên nhân; số liệu chưa hồi phục thì phải ghi lý do.</summary>
     public static string? CloseError(bool recovered, string? result, string? cause, string? overrideReason)
     {

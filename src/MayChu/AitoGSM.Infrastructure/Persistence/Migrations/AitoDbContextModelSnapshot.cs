@@ -611,6 +611,66 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.ToTable("transition", "alm");
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.AnalysisConclusion", b =>
+                {
+                    b.Property<Guid>("ConclusionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("conclusion_id");
+
+                    b.Property<DateTimeOffset>("ChosenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("chosen_at");
+
+                    b.Property<string>("ChosenBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chosen_by");
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("classification");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("measurement_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("SuggestedText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("suggested_text");
+
+                    b.HasKey("ConclusionId")
+                        .HasName("pk_analysis_conclusion");
+
+                    b.HasIndex("ProjectId", "ChosenAt")
+                        .HasDatabaseName("ix_analysis_conclusion_project_id_chosen_at");
+
+                    b.HasIndex("RunId", "ChosenAt")
+                        .HasDatabaseName("ix_analysis_conclusion_run_id_chosen_at");
+
+                    b.ToTable("analysis_conclusion", "ana", t =>
+                        {
+                            t.HasCheckConstraint("ck_conclusion_class", "classification IN ('LOI_THIET_BI','DAO_DONG_BINH_THUONG','CAN_XAC_MINH','UNG_XU_THAT')");
+                        });
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.AnalysisRun", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -2434,6 +2494,34 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("max_y");
 
+                    b.Property<DateTimeOffset?>("MetaDecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meta_decided_at");
+
+                    b.Property<string>("MetaDecidedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("meta_decided_by");
+
+                    b.Property<string>("MetaRejectReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("meta_reject_reason");
+
+                    b.Property<string>("MetaStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("meta_status");
+
+                    b.Property<DateTimeOffset?>("MetaSubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meta_submitted_at");
+
+                    b.Property<string>("MetaSubmittedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("meta_submitted_by");
+
                     b.Property<double>("MinX")
                         .HasColumnType("double precision")
                         .HasColumnName("min_x");
@@ -2447,6 +2535,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
+
+                    b.Property<string>("PendingMeta")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("pending_meta");
 
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")
@@ -5536,6 +5628,14 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("approved_by");
 
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<Guid?>("CheckedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("checked_by");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6722,6 +6822,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EffectiveTo")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("effective_to");
+
+                    b.Property<JsonDocument>("Escalation")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("escalation");
 
                     b.Property<JsonDocument>("Levels")
                         .IsRequired()

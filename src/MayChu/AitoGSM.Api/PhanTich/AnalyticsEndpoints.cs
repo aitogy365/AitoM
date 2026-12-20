@@ -11,6 +11,8 @@ namespace AitoGSM.Api.PhanTich;
 public sealed record RunRequest(Guid MeasurementId, DateTimeOffset From, DateTimeOffset To, int? HampelWindow, double? HampelK, int? StuckMinRun, bool? IncludeSuspect,
     int? ExpectedSeconds, double? Repeatability);
 public sealed record ReviewRequest(Evidence Evidence, string? Reason);
+/// <summary>GD-v3 3.3: kỹ sư chọn 1/4 loại kết luận của phiên (Classification ∈ <see cref="ConclusionClasses.All"/>); SuggestedText = kết luận đề xuất đang hiện (căn cứ).</summary>
+public sealed record ConclusionRequest(string Classification, string? SuggestedText, string? Note);
 
 /// <summary>
 /// Phân tích & QA R01 (menu Phân tích + Dữ liệu › Chất lượng). Đọc/chạy: AITOGY hoặc khách hàng được cấp dự án (chạy phân tích không sửa dữ liệu);
@@ -112,7 +114,37 @@ public static class AnalyticsEndpoints
             return Results.Ok(new { classification = cls });
         });
 
+        // GD-v3 3.3 (QĐ chủ dự án 20/12/2026): kỹ sư BẤM CHỌN TAY 1/4 loại kết luận cho phiên; ghi thêm, bản mới nhất là hiện hành; lưu người chọn + thời điểm.
+        g.MapPost("/analytics/runs/{id:guid}/conclusion", async (HttpContext http, Guid id, ConclusionRequest r, AitoDbContext db, AccessService audit, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var run = await db.AnalysisRuns.AsNoTracking().SingleOrDefaultAsync(x => x.RunId == id, ct);
+            if (scope is null || run is null || !scope.CanRead(run.ProjectId)) return ApiProblem.NotFound(http); // chống IDOR
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http); // kết luận: kỹ sư AITOGY (ANA-SRS-060)
+            if (!ConclusionClasses.IsValid(r.Classification))
+                return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Phân loại phải là một trong: Lỗi thiết bị, Dao động bình thường, Cần xác minh, Ứng xử thật.");
+            var suggested = string.IsNullOrWhiteSpace(r.SuggestedText) ? null : r.SuggestedText.Trim()[..Math.Min(4000, r.SuggestedText.Trim().Length)];
+            var c = new AnalysisConclusion
+            {
+                ConclusionId = Guid.CreateVersion7(), RunId = id, ProjectId = run.ProjectId, MeasurementId = run.MeasurementId, Classification = r.Classification,
+                SuggestedText = suggested, Note = ConclusionClasses.CleanNote(r.Note), ChosenBy = scope.AccountId.ToString(), ChosenAt = clock.GetUtcNow(),
+            };
+            db.AnalysisConclusions.Add(c);
+            audit.Audit(scope.AccountId.ToString(), "analysis.conclusion", "analysis_run", id, run.ProjectId, new { cls = c.Classification, note = c.Note }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(await ConclusionDto(db, c, ct));
+        });
+
         return app;
+    }
+
+    public sealed record ConclusionDtoRec(string Classification, string ChosenBy, string? ChosenByName, DateTimeOffset ChosenAt, string? Note, string? SuggestedText);
+
+    private static async Task<ConclusionDtoRec> ConclusionDto(AitoDbContext db, AnalysisConclusion c, CancellationToken ct)
+    {
+        string? name = null;
+        if (Guid.TryParse(c.ChosenBy, out var acc)) name = await db.Accounts.AsNoTracking().Where(a => a.AccountId == acc).Select(a => a.DisplayName).FirstOrDefaultAsync(ct);
+        return new(c.Classification, c.ChosenBy, name, c.ChosenAt, c.Note, c.SuggestedText);
     }
 
     public sealed record CaseDtoRec(Guid CaseId, Guid RunId, Guid MeasurementId, string Kind, DateTimeOffset OnsetAt, DateTimeOffset? EndAt, double? Magnitude,
@@ -130,11 +162,13 @@ public static class AnalyticsEndpoints
         var cases = await db.AnomalyCases.AsNoTracking().Where(c => c.RunId == run.RunId).OrderBy(c => c.OnsetAt).ToListAsync(ct);
         var reviews = await LatestReviews(db, cases.Select(c => c.CaseId).ToList(), ct);
         var code = await db.Measurements.AsNoTracking().Where(m => m.MeasurementId == run.MeasurementId).Select(m => m.Code).SingleAsync(ct);
+        var last = await db.AnalysisConclusions.AsNoTracking().Where(c => c.RunId == run.RunId).OrderByDescending(c => c.ChosenAt).FirstOrDefaultAsync(ct);
         return new
         {
             run.RunId, run.ProjectId, run.MeasurementId, measurementCode = code, run.From, run.To, run.DataCutoff, run.MethodVersion, run.Status, run.CreatedAt,
             run.InputFingerprint, @params = run.Params.RootElement.Clone(), result = run.Result.RootElement.Clone(),
             cases = cases.Select(c => CaseDto(c, reviews.GetValueOrDefault(c.CaseId))),
+            conclusion = last is null ? null : await ConclusionDto(db, last, ct), // GD-v3 3.3: phân loại kỹ sư đã chọn (null = chưa chọn)
         };
     }
 }

@@ -53,6 +53,17 @@ public sealed class DrawingSheet
     /// <summary>Gốc trục x của mặt cắt (m – lý trình / khoảng cách tại x = 0).</summary>
     public double? XOriginM { get; set; }
     public int? SortOrder { get; set; }
+
+    // ---- GD-v3 7.4 («Lưu và gửi duyệt»): thuộc tính bản vẽ sửa trên màn hình Đồ họa → bản chờ duyệt, người thứ hai duyệt (TwoPersonRule + ApprovalFlow)
+    /// <summary>Thuộc tính đang chờ duyệt (JSON DrawingMetaIn – không gồm nắn ảnh); áp vào bản vẽ khi duyệt. null = không có bản chờ.</summary>
+    public string? PendingMeta { get; set; }
+    /// <summary>PENDING (chờ duyệt) · APPROVED · REJECTED – theo ApprovalFlow; null = chưa từng gửi duyệt.</summary>
+    public string? MetaStatus { get; set; }
+    public string? MetaSubmittedBy { get; set; }
+    public DateTimeOffset? MetaSubmittedAt { get; set; }
+    public string? MetaDecidedBy { get; set; }
+    public DateTimeOffset? MetaDecidedAt { get; set; }
+    public string? MetaRejectReason { get; set; }
 }
 
 /// <summary>

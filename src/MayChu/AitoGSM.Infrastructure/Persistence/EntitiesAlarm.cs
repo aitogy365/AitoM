@@ -32,6 +32,8 @@ public sealed class ThresholdRule
     public string? Phase { get; set; }
     /// <summary>Danh sách ThresholdLevel (Domain.Alarms) dạng JSON.</summary>
     public required JsonDocument Levels { get; set; }
+    /// <summary>GD-v3 4.2 «Leo thang khi quá hạn» (EscalationPolicy – Domain.Alarms) dạng JSON; null = mặc định (3 bậc, nhắc 24 giờ, tối đa 7 lần).</summary>
+    public JsonDocument? Escalation { get; set; }
     public string? SourceDocument { get; set; }
     public required string Status { get; set; }
     public DateTimeOffset EffectiveFrom { get; set; }
@@ -228,6 +230,24 @@ public sealed class AnomalyReview
     public required string Reason { get; set; }
     public required string ReviewedBy { get; set; }
     public DateTimeOffset ReviewedAt { get; set; }
+}
+
+/// <summary>
+/// GD-v3 3.3 (QĐ chủ dự án 20/12/2026): phân loại kết luận của MỘT phiên phân tích do kỹ sư bấm chọn tay 1/4 (<see cref="AitoGSM.Domain.Analytics.ConclusionClasses"/>).
+/// Ghi thêm (append-only) – bản mới nhất theo ChosenAt là kết luận hiện hành; lưu người chọn + thời điểm + kết luận đề xuất hệ thống sinh lúc chọn (căn cứ).
+/// </summary>
+public sealed class AnalysisConclusion
+{
+    public Guid ConclusionId { get; set; }
+    public Guid RunId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid MeasurementId { get; set; }
+    public required string Classification { get; set; }
+    /// <summary>Kết luận đề xuất (chưa duyệt) đang hiện khi kỹ sư bấm chọn – lưu làm căn cứ.</summary>
+    public string? SuggestedText { get; set; }
+    public string? Note { get; set; }
+    public required string ChosenBy { get; set; }
+    public DateTimeOffset ChosenAt { get; set; }
 }
 
 // =====================================================================================

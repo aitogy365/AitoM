@@ -14,8 +14,10 @@ namespace AitoGSM.Api.BaoCao;
 /// <summary>Draft (GD-4, hồ sơ v3 – 3.3, 37): bản nháp – dấu «BẢN NHÁP» ở tiêu đề, bìa và mọi chân trang; tên tệp thêm _BAN-NHAP; nhật ký report.draft.</summary>
 public sealed record ExportRequest(ReportRequest Request, string Format, string? FileName, bool? A3, bool? Toc, bool? PageNumbers, bool? Draft = null);
 /// <summary>GD-4 (3.3): bản nháp chờ duyệt (danh sách).</summary>
+/// <summary>GD-v3 3.3: thêm bước Kiểm tra (CheckedBy/At) và quyền từng lệnh của người đang xem (CanSubmit / CanCheck / CanApprove / CanReject).</summary>
 public sealed record ReportDraftDto(Guid DraftId, string Title, string PeriodLabel, string Format, string Status, Guid CreatedBy, string? CreatedByName, DateTimeOffset CreatedAt,
-    Guid? ApprovedBy, string? ApprovedByName, DateTimeOffset? ApprovedAt, string? RejectReason, bool CanApprove);
+    Guid? ApprovedBy, string? ApprovedByName, DateTimeOffset? ApprovedAt, string? RejectReason, bool CanApprove,
+    Guid? CheckedBy = null, string? CheckedByName = null, DateTimeOffset? CheckedAt = null, bool CanSubmit = false, bool CanCheck = false, bool CanReject = false, int Step = 0);
 public sealed record DraftReason(string? Reason);
 
 /// <summary>
@@ -30,16 +32,13 @@ public static class ReportEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
 
-        // Chỉ liệt kê mẫu đã có bộ sinh tệp (REP-B1-002)
-        g.MapGet("/reports/templates", () => Results.Ok(new[]
+        // Chỉ liệt kê mẫu đã có bộ sinh tệp (REP-B1-002). GD-v3 3.3: thêm mẫu định kỳ tháng / quý / sự kiện (cùng bộ sinh) – mẫu tổng hợp giữ ở đầu danh sách.
+        g.MapGet("/reports/templates", () => Results.Ok(ReportTemplates.All.Select(t => new
         {
-            new
-            {
-                code = ReportBuilder.TemplateCode, title = ReportBuilder.TemplateTitle, formats = new[] { "PDF", "DOCX", "XLSX" },
-                sections = ReportSections.Default.Select(s => new { id = s, title = ReportSections.Titles[s], required = s == ReportSections.General, @default = true })
-                    .Concat(ReportSections.Optional.Select(s => new { id = s, title = ReportSections.Titles[s], required = false, @default = false })),
-            },
-        }));
+            code = t.Code, title = t.TitleVi, titleEn = t.TitleEn, periodType = t.DefaultPeriod, formats = new[] { "PDF", "DOCX", "XLSX" },
+            sections = ReportSections.Order.Select(s => new { id = s, title = ReportSections.Titles[s], titleEn = ReportSections.TitlesEn[s], required = s == ReportSections.General,
+                @default = t.DefaultSections.Contains(s) }),
+        })));
 
         g.MapPost("/projects/{projectId:guid}/reports/preview", async (HttpContext http, Guid projectId, ReportRequest r, ReportBuilder builder, CancellationToken ct) =>
         {
@@ -117,12 +116,14 @@ public static class ReportEndpoints
          Path.GetFileNameWithoutExtension(name) + "_BAN-NHAP." + ext);
 
     /// <summary>
+    /// GD-v3 3.3: trình tự ký Lập › Kiểm tra › Phê duyệt (<see cref="ReportFlow"/>): «Tạo bản nháp» → DRAFT; Gửi kiểm tra → PENDING; Kiểm tra → CHECKED; Phê duyệt → APPROVED.
     /// GD-4 (hồ sơ giao diện v3 – 3.3): «Gửi phê duyệt» bản nháp báo cáo. Lưu nguyên yêu cầu và CHỐT mốc số liệu lúc gửi → bản duyệt sinh lại đúng nội dung.
     /// Duyệt / trả lại: AITOGY; người duyệt khác người lập (<see cref="TwoPersonRule"/>). Tệp: chưa duyệt → dấu BẢN NHÁP; đã duyệt → ghi người lập, người duyệt, ngày duyệt.
     /// </summary>
     private static void MapDraftApproval(RouteGroupBuilder g)
     {
-        g.MapPost("/projects/{projectId:guid}/reports/drafts", async (HttpContext http, Guid projectId, ExportRequest x, ReportBuilder builder, AccessService audit,
+        // GD-v3 3.3: «Tạo bản nháp» → trạng thái Lập (DRAFT); ?submit=true tạo và gửi kiểm tra luôn (PENDING)
+        g.MapPost("/projects/{projectId:guid}/reports/drafts", async (HttpContext http, Guid projectId, ExportRequest x, bool? submit, ReportBuilder builder, AccessService audit,
             AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
@@ -138,12 +139,13 @@ public static class ReportEndpoints
             var draft = new ReportDraft
             {
                 DraftId = Guid.CreateVersion7(), ProjectId = projectId, Title = d.TemplateTitle, PeriodLabel = d.Period.Label, Format = fmt,
-                RequestJson = JsonSerializer.Serialize(frozen, Json), Status = ApprovalFlow.Pending, CreatedBy = scope.AccountId, CreatedAt = now,
+                RequestJson = JsonSerializer.Serialize(frozen, Json), Status = submit == true ? ReportFlow.Pending : ReportFlow.Draft, CreatedBy = scope.AccountId, CreatedAt = now,
             };
             db.ReportDrafts.Add(draft);
-            audit.Audit(scope.AccountId.ToString(), "report.submit", "report_draft", draft.DraftId, projectId, new { fmt, period = d.Period.Label, cutoff = frozen.Request.Cutoff }, http.TraceIdentifier);
+            audit.Audit(scope.AccountId.ToString(), submit == true ? "report.submit" : "report.prepare", "report_draft", draft.DraftId, projectId,
+                new { fmt, period = d.Period.Label, cutoff = frozen.Request.Cutoff, status = draft.Status }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/v1/report-drafts/{draft.DraftId}", new { draft.DraftId });
+            return Results.Created($"/api/v1/report-drafts/{draft.DraftId}", new { draft.DraftId, draft.Status });
         });
 
         g.MapGet("/projects/{projectId:guid}/reports/drafts", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
@@ -156,12 +158,54 @@ public static class ReportEndpoints
                               from c in cj.DefaultIfEmpty()
                               join a in db.Accounts.AsNoTracking() on r.ApprovedBy equals a.AccountId into aj
                               from a in aj.DefaultIfEmpty()
+                              join k in db.Accounts.AsNoTracking() on r.CheckedBy equals k.AccountId into kj
+                              from k in kj.DefaultIfEmpty()
                               where r.ProjectId == projectId
                               orderby r.CreatedAt descending
-                              select new { r, Creator = c == null ? null : c.DisplayName, Approver = a == null ? null : a.DisplayName }).Take(200).ToListAsync(ct);
+                              select new { r, Creator = c == null ? null : c.DisplayName, Approver = a == null ? null : a.DisplayName, Checker = k == null ? null : k.DisplayName })
+                .Take(200).ToListAsync(ct);
+            var me = scope.AccountId.ToString();
             return Results.Ok(rows.Select(x => new ReportDraftDto(x.r.DraftId, x.r.Title, x.r.PeriodLabel, x.r.Format, x.r.Status, x.r.CreatedBy, x.Creator, x.r.CreatedAt,
                 x.r.ApprovedBy, x.Approver, x.r.ApprovedAt, x.r.RejectReason,
-                scope.IsAitogy && x.r.Status == ApprovalFlow.Pending && !TwoPersonRule.Blocks(x.r.CreatedBy.ToString(), scope.AccountId.ToString(), admins))));
+                CanApprove: scope.IsAitogy && x.r.Status == ReportFlow.Checked && !ReportFlow.BlocksApprove(x.r.CreatedBy.ToString(), x.r.CheckedBy?.ToString(), me, admins),
+                CheckedBy: x.r.CheckedBy, CheckedByName: x.Checker, CheckedAt: x.r.CheckedAt,
+                CanSubmit: (x.r.CreatedBy == scope.AccountId || scope.IsAitogy) && ReportFlow.Next(x.r.Status, ReportFlow.Submit) is not null,
+                CanCheck: scope.IsAitogy && x.r.Status == ReportFlow.Pending && !ReportFlow.BlocksCheck(x.r.CreatedBy.ToString(), me, admins),
+                CanReject: scope.IsAitogy && ReportFlow.Next(x.r.Status, ReportFlow.Reject) is not null,
+                Step: ReportFlow.Step(x.r.Status))));
+        });
+
+        // GD-v3 3.3: Gửi kiểm tra (Lập → chờ kiểm tra); bản bị trả lại gửi lại cũng qua đây. /resubmit giữ làm tên cũ.
+        foreach (var path in new[] { "/report-drafts/{id:guid}/submit", "/report-drafts/{id:guid}/resubmit" })
+            g.MapPost(path, async (HttpContext http, Guid id, AitoDbContext db, AccessService audit, CancellationToken ct) =>
+            {
+                var scope = await http.ScopeAsync();
+                var r = await db.ReportDrafts.SingleOrDefaultAsync(x => x.DraftId == id, ct);
+                if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+                if (r.CreatedBy != scope.AccountId && !scope.IsAitogy) return ApiProblem.Forbidden(http);
+                if (ReportFlow.Next(r.Status, ReportFlow.Submit) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ gửi kiểm tra được bản đang lập hoặc bị trả lại.");
+                var from = r.Status;
+                r.Status = next; r.CheckedBy = null; r.CheckedAt = null;
+                audit.Audit(scope.AccountId.ToString(), from == ReportFlow.Rejected ? "report.resubmit" : "report.submit", "report_draft", id, r.ProjectId, null, http.TraceIdentifier);
+                await db.SaveChangesAsync(ct);
+                return Results.NoContent();
+            });
+
+        // GD-v3 3.3: bước Kiểm tra – AITOGY, người kiểm tra khác người lập (≥ 2 quản trị)
+        g.MapPost("/report-drafts/{id:guid}/check", async (HttpContext http, Guid id, AitoDbContext db, AccessService audit, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var r = await db.ReportDrafts.SingleOrDefaultAsync(x => x.DraftId == id, ct);
+            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (ReportFlow.Next(r.Status, ReportFlow.Check) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ kiểm tra được bản đang chờ kiểm tra.");
+            var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
+            if (ReportFlow.BlocksCheck(r.CreatedBy.ToString(), scope.AccountId.ToString(), admins))
+                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người kiểm tra phải khác người lập.");
+            r.Status = next; r.CheckedBy = scope.AccountId; r.CheckedAt = clock.GetUtcNow();
+            audit.Audit(scope.AccountId.ToString(), "report.check", "report_draft", id, r.ProjectId, new { selfChecked = r.CreatedBy == scope.AccountId }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
         });
 
         g.MapPost("/report-drafts/{id:guid}/approve", async (HttpContext http, Guid id, AitoDbContext db, AccessService audit, TimeProvider clock, CancellationToken ct) =>
@@ -170,12 +214,14 @@ public static class ReportEndpoints
             var r = await db.ReportDrafts.SingleOrDefaultAsync(x => x.DraftId == id, ct);
             if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
             if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
-            if (ApprovalFlow.Next(r.Status, ApprovalFlow.Approve) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ duyệt được bản đang chờ duyệt.");
+            if (ReportFlow.Next(r.Status, ReportFlow.Approve) is not { } next)
+                return ApiProblem.Of(http, 422, "VALIDATION_ERROR", r.Status == ReportFlow.Pending ? "Bản chưa qua bước Kiểm tra." : "Chỉ phê duyệt được bản đã kiểm tra.");
             var admins = await db.Accounts.CountAsync(a => a.Role == Roles.AitogyAdmin && a.Status == "active", ct);
-            if (TwoPersonRule.Blocks(r.CreatedBy.ToString(), scope.AccountId.ToString(), admins))
-                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", "Người duyệt phải khác người lập.");
+            if (ReportFlow.BlocksApprove(r.CreatedBy.ToString(), r.CheckedBy?.ToString(), scope.AccountId.ToString(), admins))
+                return ApiProblem.Of(http, 403, "SEPARATION_OF_DUTIES", r.CreatedBy == scope.AccountId ? "Người duyệt phải khác người lập." : "Người phê duyệt phải khác người kiểm tra.");
             r.Status = next; r.ApprovedBy = scope.AccountId; r.ApprovedAt = clock.GetUtcNow(); r.RejectReason = null;
-            audit.Audit(scope.AccountId.ToString(), "report.approve", "report_draft", id, r.ProjectId, new { selfApproved = r.CreatedBy == scope.AccountId }, http.TraceIdentifier);
+            audit.Audit(scope.AccountId.ToString(), "report.approve", "report_draft", id, r.ProjectId,
+                new { selfApproved = r.CreatedBy == scope.AccountId, sameAsChecker = r.CheckedBy == scope.AccountId }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
@@ -187,22 +233,9 @@ public static class ReportEndpoints
             if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
             if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
             if (string.IsNullOrWhiteSpace(b.Reason)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Trả lại cần lý do.");
-            if (ApprovalFlow.Next(r.Status, ApprovalFlow.Reject) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ trả lại được bản đang chờ duyệt.");
+            if (ReportFlow.Next(r.Status, ReportFlow.Reject) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ trả lại được bản đang chờ kiểm tra hoặc chờ phê duyệt.");
             r.Status = next; r.RejectReason = b.Reason.Trim()[..Math.Min(1000, b.Reason.Trim().Length)];
             audit.Audit(scope.AccountId.ToString(), "report.reject", "report_draft", id, r.ProjectId, new { reason = r.RejectReason }, http.TraceIdentifier);
-            await db.SaveChangesAsync(ct);
-            return Results.NoContent();
-        });
-
-        g.MapPost("/report-drafts/{id:guid}/resubmit", async (HttpContext http, Guid id, AitoDbContext db, AccessService audit, CancellationToken ct) =>
-        {
-            var scope = await http.ScopeAsync();
-            var r = await db.ReportDrafts.SingleOrDefaultAsync(x => x.DraftId == id, ct);
-            if (scope is null || r is null || !scope.CanRead(r.ProjectId)) return ApiProblem.NotFound(http);
-            if (r.CreatedBy != scope.AccountId && !scope.IsAitogy) return ApiProblem.Forbidden(http);
-            if (ApprovalFlow.Next(r.Status, ApprovalFlow.Submit) is not { } next) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ gửi lại được bản bị trả lại.");
-            r.Status = next;
-            audit.Audit(scope.AccountId.ToString(), "report.resubmit", "report_draft", id, r.ProjectId, null, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         });
@@ -219,8 +252,10 @@ public static class ReportEndpoints
             var ext = r.Format.ToLowerInvariant();
             var name = ReportPeriod.SafeFileName(x.FileName, $"AitoGSM_{d.ProjectCode}_BaoCaoTongHop_{d.Period.StartLocal:yyyy-MM}", ext);
             var by = await NameOf(db, r.CreatedBy, ct);
-            if (r.Status == ApprovalFlow.Approved)
-                d = d with { Promo = $"{d.L("ĐÃ PHÊ DUYỆT", "APPROVED")} · {d.L("Lập", "Prepared by")}: {by} · {d.L("Duyệt", "Approved by")}: {await NameOf(db, r.ApprovedBy!.Value, ct)} · {r.ApprovedAt:yyyy-MM-dd HH:mm} UTC" };
+            if (r.Status == ReportFlow.Approved)
+                d = d with { Promo = $"{d.L("ĐÃ PHÊ DUYỆT", "APPROVED")} · {d.L("Lập", "Prepared by")}: {by}"
+                    + (r.CheckedBy is { } ck ? $" · {d.L("Kiểm tra", "Checked by")}: {await NameOf(db, ck, ct)}" : "")
+                    + $" · {d.L("Duyệt", "Approved by")}: {await NameOf(db, r.ApprovedBy!.Value, ct)} · {r.ApprovedAt:yyyy-MM-dd HH:mm} UTC" };
             else (d, name) = MarkDraft(d, name, ext, by, r.CreatedAt);
             byte[] bytes;
             try { bytes = Render(r.Format, d, x); }
@@ -229,7 +264,7 @@ public static class ReportEndpoints
                 lf.CreateLogger("BaoCao").LogError(e, "Tạo tệp báo cáo {Format} lỗi", r.Format);
                 return ApiProblem.Of(http, 500, "RP-GENERATION", "Tạo tệp báo cáo không thành công – thử lại.");
             }
-            audit.Audit(scope.AccountId.ToString(), r.Status == ApprovalFlow.Approved ? "report.export" : "report.draft", "report_draft", id, r.ProjectId,
+            audit.Audit(scope.AccountId.ToString(), r.Status == ReportFlow.Approved ? "report.export" : "report.draft", "report_draft", id, r.ProjectId,
                 new { fmt = r.Format, name, status = r.Status }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";

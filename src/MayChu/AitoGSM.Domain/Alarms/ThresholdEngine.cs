@@ -23,10 +23,18 @@ public static class ThresholdKinds
     public const string BaselineDelta = "BASELINE_DELTA";
     /// <summary>Tốc độ thay đổi theo giờ giữa hai số đo hợp lệ liên tiếp cùng phiên hiệu chuẩn/zero – ALM-SRS-12/24.</summary>
     public const string Rate = "RATE";
-    public static readonly string[] All = [Absolute, BaselineDelta, Rate];
+    /// <summary>
+    /// GD-v3 4.2 «Theo mực nước hồ»: so sánh độ chênh của số đo với GIÁ TRỊ CHUẨN theo mực nước hồ (bảng nội suy tuyến tính mực nước → giá trị,
+    /// ngoài bảng lấy giá trị ở đầu bảng gần nhất). Ngưỡng vượt / hồi phục là độ chênh so với giá trị chuẩn đó (cùng đơn vị số đo).
+    /// </summary>
+    public const string Reservoir = "RESERVOIR";
+    public static readonly string[] All = [Absolute, BaselineDelta, Rate, Reservoir];
 }
 
 public sealed record ThresholdCondition(string Comparator, double Limit);
+
+/// <summary>Một dòng bảng «Theo mực nước hồ»: mực nước hồ (m) → giá trị chuẩn của số đo.</summary>
+public sealed record ReservoirPoint(double Level, double Value);
 
 /// <summary>
 /// Một cấp vượt ngưỡng (ALM-ICD-07/08/09/10). Conditions là "bất kỳ điều kiện nào thỏa" – ngưỡng hai phía = hai điều kiện (&lt; thấp, &gt; cao).
@@ -40,7 +48,9 @@ public sealed record ThresholdLevel(
     int? AckMinutes = null,
     // TT1 (R04, 16/12/2026) – lọc nhiễu: mở khi ≥ N (ConsecutiveValidCount) trong M mẫu hợp lệ gần nhất (null = N liên tiếp như cũ);
     // thời gian vượt liên tục tối thiểu (phút); RATE tính bằng hồi quy trên cửa sổ (giờ) với số mẫu tối thiểu (null = giữa 2 số đo như cũ).
-    int? WindowCount = null, int? MinDurationMinutes = null, double? RateWindowHours = null, int? RateMinSamples = null);
+    int? WindowCount = null, int? MinDurationMinutes = null, double? RateWindowHours = null, int? RateMinSamples = null,
+    // GD-v3 4.2 – loại RESERVOIR: bảng mực nước hồ → giá trị chuẩn; phép đo mực nước hồ (null = cảm biến «Mực nước thượng lưu» của cấu hình đập).
+    IReadOnlyList<ReservoirPoint>? ReservoirCurve = null, Guid? ReservoirMeasurementId = null);
 
 /// <summary>Một mẫu hợp lệ lưu trong trạng thái theo dõi để tính tốc độ trên cửa sổ (TT1).</summary>
 public sealed record RateSample([property: JsonPropertyName("t")] DateTimeOffset T, [property: JsonPropertyName("v")] double V);
@@ -74,7 +84,15 @@ public static class ThresholdEngine
         foreach (var l in levels)
         {
             if (string.IsNullOrWhiteSpace(l.Code)) e.Add("Thiếu mã cấp.");
-            if (!ThresholdKinds.All.Contains(l.Kind)) e.Add($"Cấp {l.Code}: loại ngưỡng phải là ABSOLUTE / BASELINE_DELTA / RATE.");
+            if (!ThresholdKinds.All.Contains(l.Kind)) e.Add($"Cấp {l.Code}: loại ngưỡng phải là ABSOLUTE / BASELINE_DELTA / RATE / RESERVOIR.");
+            if (l.Kind == ThresholdKinds.Reservoir)
+            {
+                var c = l.ReservoirCurve ?? [];
+                if (c.Count < 2) e.Add($"Cấp {l.Code}: bảng theo mực nước hồ cần ít nhất 2 dòng.");
+                else if (c.Any(p => !double.IsFinite(p.Level) || !double.IsFinite(p.Value))) e.Add($"Cấp {l.Code}: bảng theo mực nước hồ có giá trị không hợp lệ.");
+                else if (c.Zip(c.Skip(1)).Any(z => z.Second.Level <= z.First.Level)) e.Add($"Cấp {l.Code}: mực nước hồ trong bảng phải tăng dần, không trùng.");
+            }
+            else if (l.ReservoirCurve is { Count: > 0 }) e.Add($"Cấp {l.Code}: bảng mực nước hồ chỉ dùng cho loại RESERVOIR.");
             if (l.Conditions.Count is 0 or > 2) e.Add($"Cấp {l.Code}: cần 1 điều kiện (một phía) hoặc 2 điều kiện (hai phía).");
             foreach (var c in l.Conditions)
             {
@@ -116,7 +134,7 @@ public static class ThresholdEngine
     /// baseline: giá trị baseline đã duyệt cùng đơn vị (cho BASELINE_DELTA); previous: số đo hợp lệ trước đó (cho RATE).
     /// </summary>
     public static Verdict Evaluate(AlarmInput x, string ruleUnit, IReadOnlyList<ThresholdLevel> levels, double? baseline = null, AlarmInput? previous = null,
-        IReadOnlyList<RateSample>? history = null)
+        IReadOnlyList<RateSample>? history = null, double? reservoirLevel = null)
     {
         if (levels.Count == 0) return new(AlarmStates.NotConfigured, 0, null, null, null, null, null, "Chưa cấu hình ngưỡng");
         if (x.Quality != "VALID") return Insufficient($"Chất lượng số đo {x.Quality} – không đủ căn cứ kết luận");
@@ -136,11 +154,13 @@ public static class ThresholdEngine
                 ThresholdKinds.Rate when l.RateWindowHours is { } wh =>
                     RateWindow([.. (history ?? []).Where(h => h.T < x.MeasuredAt).Select(h => (h.T, h.V)), (x.MeasuredAt, v)], wh, l.RateMinSamples ?? 3),
                 ThresholdKinds.Rate => Rate(x, previous),
+                ThresholdKinds.Reservoir => reservoirLevel is { } h && ReservoirExpected(l.ReservoirCurve, h) is { } ex ? v - ex : null,
                 _ => null,
             };
             if (cmp is not { } c)
             {
-                insufficient ??= l.Kind != ThresholdKinds.Rate ? "Chưa có baseline đã duyệt"
+                insufficient ??= l.Kind == ThresholdKinds.Reservoir ? "Chưa có số đo mực nước hồ hợp lệ gần thời điểm đo"
+                    : l.Kind != ThresholdKinds.Rate ? "Chưa có baseline đã duyệt"
                     : l.RateWindowHours is { } w ? $"Chưa đủ {l.RateMinSamples ?? 3} số đo hợp lệ trong cửa sổ {w:0.#} giờ để tính tốc độ"
                     : "Chưa đủ hai số đo hợp lệ cùng phiên hiệu chuẩn/zero để tính tốc độ";
                 continue;
@@ -156,6 +176,25 @@ public static class ThresholdEngine
         if (top is not null) return top;
         if (insufficient is not null && levels.All(l => l.Kind != ThresholdKinds.Absolute)) return Insufficient(insufficient);
         return new(AlarmStates.Normal, 0, null, v, null, null, null, "Không vượt ngưỡng (không đồng nghĩa công trình an toàn)");
+    }
+
+    /// <summary>
+    /// GD-v3 4.2: giá trị chuẩn theo mực nước hồ – nội suy tuyến tính trên bảng (sắp theo mực nước); ngoài phạm vi bảng lấy giá trị đầu bảng gần nhất.
+    /// Bảng thiếu (&lt; 2 dòng) hoặc mực nước không hợp lệ → null.
+    /// </summary>
+    public static double? ReservoirExpected(IReadOnlyList<ReservoirPoint>? curve, double level)
+    {
+        if (curve is not { Count: >= 2 } || !double.IsFinite(level)) return null;
+        var c = curve.OrderBy(p => p.Level).ToList();
+        if (level <= c[0].Level) return c[0].Value;
+        if (level >= c[^1].Level) return c[^1].Value;
+        for (var i = 1; i < c.Count; i++)
+            if (level <= c[i].Level)
+            {
+                var a = c[i - 1]; var b = c[i];
+                return b.Level == a.Level ? b.Value : a.Value + (b.Value - a.Value) * (level - a.Level) / (b.Level - a.Level);
+            }
+        return c[^1].Value;
     }
 
     /// <summary>Tốc độ /giờ; không tính khi Δt ≤ 0 hoặc khác phiên hiệu chuẩn/zero (ALM-TC-027/028).</summary>
@@ -291,5 +330,20 @@ public static class EpisodeTracker
         s.Samples.Add(new RateSample(x.MeasuredAt, v));
         s.Samples.RemoveAll(r => (x.MeasuredAt - r.T).TotalHours > win);
         if (s.Samples.Count > 5000) s.Samples.RemoveRange(0, s.Samples.Count - 5000);
+    }
+}
+
+/// <summary>GD-v3 4.2: mực nước hồ dùng cho một số đo – số đo mực nước gần nhất TRƯỚC hoặc TẠI thời điểm đo, không cũ quá <c>maxAge</c>.</summary>
+public static class ReservoirLookup
+{
+    public static double? At(IReadOnlyList<(DateTimeOffset T, double V)> sorted, DateTimeOffset at, TimeSpan maxAge)
+    {
+        double? best = null; DateTimeOffset bt = default;
+        foreach (var (t, v) in sorted)
+        {
+            if (t > at) break;
+            best = v; bt = t;
+        }
+        return best is { } b && at - bt <= maxAge ? b : null;
     }
 }

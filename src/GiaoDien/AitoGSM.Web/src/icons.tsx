@@ -4,9 +4,13 @@
 import {
   Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, Calculator, CalendarRange, Cctv, ChartLine, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck,
   ClipboardList, ClipboardPaste, ClipboardPenLine, Copy, Cpu, Crosshair, Download, Eye, FilePenLine, FileSpreadsheet, Focus, Folder, Gauge, Info, KeyRound, Layers,
-  LayoutDashboard, Link2, ListPlus, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
+  LayoutDashboard, Link2, ListPlus, Lock, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
   Printer, Radar, Router, Ruler, Save, ScanSearch, Search, Send, Settings, ShieldCheck, Sigma, Siren, SlidersHorizontal, Thermometer, Trash2, TriangleAlert, User, Waves,
   X, ZoomIn, type LucideIcon,
+  // GD-v3 1.x – khung: ô chọn dự án, tài khoản, xác thực hai lớp
+  ChevronsUpDown, CircleUser, ShieldUser,
+  // GD-v3 7.x (Đồ họa – bộ bản vẽ): Vừa khung, Bắt điểm, Đặt cảm biến, Vẽ thêm, Thêm bản vẽ, tải tệp, mặt cắt ngang, tay kéo, phóng tới, tuyến
+  Scan, Magnet, MapPinPlus, Pencil, FilePlus, FileUp, Rows3, GripVertical, LocateFixed, Spline,
 } from 'lucide-react'
 
 export const ICON_STROKE = 1.75
@@ -18,9 +22,11 @@ import { COMMAND_ICONS, type CommandName } from './icons-bang'
 export const ICON_SET: Record<string, LucideIcon> = {
   Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, Calculator, CalendarRange, Cctv, ChartLine, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck,
   ClipboardList, ClipboardPaste, ClipboardPenLine, Copy, Cpu, Crosshair, Download, Eye, FilePenLine, FileSpreadsheet, Focus, Folder, Gauge, Info, KeyRound, Layers,
-  LayoutDashboard, Link2, ListPlus, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
+  LayoutDashboard, Link2, ListPlus, Lock, LogOut, Map, MapPin, Maximize, Menu, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, PencilRuler, Phone, Play, Plus,
   Printer, Radar, Router, Ruler, Save, ScanSearch, Search, Send, Settings, ShieldCheck, Sigma, Siren, SlidersHorizontal, Thermometer, Trash2, TriangleAlert, User, Waves,
   X, ZoomIn,
+  ChevronsUpDown, CircleUser, ShieldUser,
+  Scan, Magnet, MapPinPlus, Pencil, FilePlus, FileUp, Rows3, GripVertical, LocateFixed, Spline, // GD-v3 7.x Đồ họa
 }
 
 /** Biểu tượng theo tên Lucide; cỡ chuẩn 14 / 16 / 18 / 22 px, nét 1,75, theo màu chữ. Tên chưa có trong ICON_SET → Info. */

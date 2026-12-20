@@ -68,4 +68,32 @@ public sealed class DrawingSetTests
     [InlineData("MCN", true)]
     [InlineData("XYZ", false)]
     public void NhomHopLe(string g, bool ok) => Assert.Equal(ok, DrawingSet.IsGroup(g));
+
+    // GD-v3 7.1: cảm biến trên bản vẽ (đặt tay + hồ sơ tọa độ) và số cảnh báo theo bản vẽ
+    private static readonly Guid A = Guid.Parse("00000000-0000-0000-0000-00000000000a"), B = Guid.Parse("00000000-0000-0000-0000-00000000000b"),
+        C = Guid.Parse("00000000-0000-0000-0000-00000000000c"), D = Guid.Parse("00000000-0000-0000-0000-00000000000d");
+
+    [Fact]
+    public void CamBienTrenMatBang_GomHoSoToaDo()
+    {
+        var survey = new[] { new DrawingSet.SurveyPos(B, "VN2000-105-30", false), new DrawingSet.SurveyPos(C, "EPSG:32648", true), new DrawingSet.SurveyPos(D, "EPSG:32648", false) };
+        var s = DrawingSet.PointsOnSheet("PLAN", "VN2000-105-30", [A], survey);
+        Assert.Equal(new HashSet<Guid> { A, B, C }, s); // D: khác hệ, không có WGS-84 → không đổi được
+        Assert.Equal(new HashSet<Guid> { A }, DrawingSet.PointsOnSheet("PLAN", null, [A], survey));     // chưa khai hệ tọa độ
+        Assert.Equal(new HashSet<Guid> { A }, DrawingSet.PointsOnSheet("SECTION", null, [A, A], survey)); // mặt cắt: chỉ đặt tay, không trùng
+    }
+
+    [Fact]
+    public void DemCanhBao_MoiCamBienMotLan_TheoCapCaoNhat()
+    {
+        var ranks = new Dictionary<Guid, int> { [A] = 3, [B] = 1, [C] = 2 };
+        Assert.Equal(new DrawingSet.AlarmTally(1, 1, 1), DrawingSet.Tally([A, B, C, D, A], ranks));
+        Assert.Equal(new DrawingSet.AlarmTally(0, 0, 0), DrawingSet.Tally([D], ranks));
+    }
+
+    [Theory]
+    [InlineData("TMB", "PLAN")]
+    [InlineData("MCD", "SECTION")]
+    [InlineData("MCN", "SECTION")]
+    public void NhomSuyRaLoai(string g, string kind) => Assert.Equal(kind, DrawingSet.KindOfGroup(g));
 }

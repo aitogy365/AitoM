@@ -279,7 +279,7 @@
         "tep tai len luu"
       ],
       "answer": {
-        "vi": "Thẻ DWG - KMZ (AitoGeoConvert) không cần tạo hay chọn dự án: chỉ cần đăng nhập, tệp được lưu tạm trong không gian của tài khoản và tự xóa sau 24 giờ. Thứ tự làm việc: 1 Chọn tệp → 2 Hệ tọa độ (Dời – xoay · Dời – xoay – tỷ lệ · Chuyển hệ tọa độ; rê chuột lên nút để xem giải thích) → 3 Hình học & cao độ → 4 Xem trước → 5 Chuyển đổi → 6 Tải xuống. Nếu thấy dòng «Tài khoản chưa có quyền lưu tệp tạm» – tài khoản chưa được cấp quyền dự án nào, liên hệ quản trị AITOGY.",
+        "vi": "Thẻ Chuyển đổi tọa độ · DWG–KMZ (AitoGeoConvert) không cần tạo hay chọn dự án: chỉ cần đăng nhập, tệp được lưu tạm trong không gian của tài khoản và tự xóa sau 24 giờ. Thứ tự làm việc: 1 Chọn tệp → 2 Hệ tọa độ (Dời – xoay · Dời – xoay – tỷ lệ · Chuyển hệ tọa độ; rê chuột lên nút để xem giải thích) → 3 Hình học & cao độ → 4 Xem trước → 5 Chuyển đổi → 6 Tải xuống. Nếu thấy dòng «Tài khoản chưa có quyền lưu tệp tạm» – tài khoản chưa được cấp quyền dự án nào, liên hệ quản trị AITOGY.",
         "en": "DWG - KMZ needs no project: sign in, files are kept temporarily per account and deleted after 24 h. Steps 1–6. If you see «no temporary file storage», ask AITOGY to grant the account access to a project."
       },
       "related": [

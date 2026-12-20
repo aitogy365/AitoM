@@ -1,4 +1,3 @@
-import { OverviewRail } from './OverviewRail'
 import { soDo } from '../so'
 import { docToaDo, khoangCachM } from '../toado'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -9,11 +8,11 @@ import { Protocol } from 'pmtiles'
 import { layers as basemapLayers, namedFlavor } from '@protomaps/basemaps'
 // Worker MapLibre đóng gói thành tệp cùng tên miền → không cần nới CSP cho blob: (G0-GIS-X04).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { api, ApiError, http, type Lang, type Me, type OverviewSummary, type Project } from '../api'
-import { useSharedProject, openDataPage, readNav, clearNav, navReplace, navPush, routeOf } from '../nav'
+import { api, ApiError, http, type Lang, type Me, type Project } from '../api'
+import { useSharedProject, readNav, clearNav, navReplace, navPush, routeOf, openDataPage, saveProject } from '../nav'
 import { LangContext } from '../i18n'
 import { ErrorBox } from '../ui'
-import { tx } from '../lang/tx'
+import { Icon } from '../icons'
 import { LocationManager, type ManageTab, type PreviewPoint } from './MapAdmin'
 import { CameraPanel, PointCameras } from './camera/CameraPanel'
 import { camApi, type Cam } from '../camera'
@@ -22,15 +21,16 @@ import { AnalysisBar, AreaPanel, colorFor, ComparePanel, fmtNum, MULTI_COLOR, Ne
 import { DARK, LIGHT, pal } from '../palette'
 import { useLive } from '../live'
 import { dongMuc, luoiIdw, mucDongMuc } from '../dongmuc'
+import { cotNuoc, daiLuongLun, duMocLun, duongNho, gioPhut, mucDiem, ngayGio, phutTruoc, thangNguong, thuocTyLe, type MucDiem, type Vach } from '../bando'
 
 /** QĐ-GIS04-03: nội suy không gian (đồng mức) KHÓA cho tới khi kỹ sư duyệt điều kiện kỹ thuật (mật độ mốc, phương pháp, phạm vi). Duyệt xong → đổi thành true. */
 const NOI_SUY_DA_DUYET: boolean = false
 
 /**
- * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09).
- * Chỉ đối tượng có vị trí ĐÃ DUYỆT, hiệu lực hiện tại, chuyển được sang WGS84 mới thành marker (R02-04);
- * mọi trường hợp khác nằm ở danh sách "Chưa định vị" kèm lý do. Bốn trục trạng thái tách riêng, không tô xanh giả (R02-08).
- * Màu marker chỉ phân biệt loại đối tượng / có số đo – KHÔNG phải mức an toàn công trình.
+ * Menu 02 – Bản đồ (GIS-R02 R02-01…08, UID-R01 §5.02, GIS-R03 L01/L06/L07/L09; hồ sơ giao diện v3 2.2 – trang 21–23).
+ * Chỉ đối tượng có vị trí ĐÃ DUYỆT, hiệu lực hiện tại, chuyển được sang WGS84 mới thành điểm (R02-04); mọi trường hợp khác ở danh sách "Chưa định vị" kèm lý do.
+ * GD-v3 2.2: màu điểm theo MỨC (Đỏ / Cam / Vàng / Không vượt ngưỡng / Mất dữ liệu; chưa cấu hình ngưỡng → không tô xanh giả); cột phải dành cho điểm đang chọn;
+ * hàng nút lớp đầu trang; cột nút biểu tượng góc trên phải bản đồ; nhãn mã điểm luôn hiện; nhãn hồ theo số đo mực nước hồ.
  */
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -43,7 +43,8 @@ export function ensureProtocol() {
 
 
 // ------------------------------------------------------------------ kiểu dữ liệu API GIS-W1/W2
-export interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null }
+export interface Basemap { available: boolean; tilesUrl: string | null; glyphsUrl: string | null; spriteUrl: string | null; attribution: string; note: string | null; sizeBytes: number | null; updatedAt: string | null
+  /** GD-v3 2.2: ảnh vệ tinh tự lưu (PMTiles raster) – chỉ khi máy chủ có tệp được phép dùng */ satelliteUrl?: string | null; satelliteAttribution?: string | null }
 interface Layer { layerId: string; group: string; name: string; available: boolean; defaultOn: boolean; note: string | null; extra: { total: number; located: number; unlocated: number } | null }
 interface FeatureProps {
   objectKind: 'POINT' | 'STATION'; pointId: string | null; stationId: string | null; code: string; name: string
@@ -66,6 +67,19 @@ interface PointMap {
   status: { alarm: Axis; quality: Axis; connectivity: Axis; freshness: Axis }
 }
 interface DepthView { elevationVerified: boolean; items: { depthId: string; sensorId: string; serialNo: string; modelCode: string; elementCode: string | null; measuredDepthM: number; tipElevationM: number | null; verticalDatum: string | null; inclined: boolean; sourceDoc: string }[]; sensorsWithoutDepth: string[] }
+/** GD-v3 2.2 – ngăn chi tiết điểm (GET /map/points/{id}/card). */
+interface PointCardData {
+  point: { pointId: string; code: string; name: string; pointType: string; structureElement: string | null; quantityTerm: string | null }
+  measurement: { measurementId: string; code: string; quantity: string; unit: string } | null
+  value: number | null; unit: string | null; quality: string | null; measuredAt: string | null
+  alarm: { state: string; level: string | null; levelLabel: string | null; levelRank: number; since: string | null; openedAt: string | null; episodeId: string | null; awaitingAck: boolean; ackedAt: string | null }
+  thresholdUnit: string | null; thresholds: Vach[]; series: { t: string; v: number }[]
+  tipElevationM: number | null; tipElevationSource: string | null; verticalDatum: string | null
+  device: { model: string; serial: string; channel: string } | null
+  freshness: { state: string; reason: string; ageSeconds: number | null }
+}
+interface Reservoir { pointId: string; code: string; measurementId: string; value: number | null; unit: string; measuredAt: string | null; coordinates: [number, number] | null }
+interface DrawingOverlay { drawingId: string; name: string; code: string | null; url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] }
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => { throw new ApiError(0, 'NETWORK', 'network') })
@@ -99,6 +113,16 @@ const L = {
     code: 'Mã', type: 'Loại', value: 'Giá trị gần nhất', pickHint: 'Bấm một dòng để xem trạng thái cảm biến đó.',
     allProjects: 'Tất cả dự án', projAlarm: 'cảm biến đang vượt ngưỡng', projOk: 'Không có cảm biến vượt ngưỡng', openProject: 'Mở dự án trên bản đồ',
     level: 'Mức', noLatLon: 'dự án chưa có tọa độ', allHint: 'Bấm một dự án để xem cảnh báo của dự án đó.',
+    // v3 Bản đồ 2.2 (hồ sơ giao diện v3 trang 21–23)
+    layerGroup: 'Lớp hiển thị', lyPoints: 'Điểm đo', lyDevices: 'Thiết bị', lyCamera: 'Camera', lyDrawing: 'Bản vẽ', lyContour: 'Đường đồng mức lún',
+    opacity: 'Độ mờ', noOverlay: 'Chưa có bản vẽ mặt bằng dạng ảnh đã nắn và có hệ tọa độ (nắn ở Đồ họa).',
+    contourLocked: 'Nội suy không gian đang khóa – cần kỹ sư duyệt điều kiện kỹ thuật (QĐ-GIS04-03).', contourNeed: 'Đường đồng mức lún cần ≥ 4 mốc lún có số mới.', interp: 'nội suy',
+    searchPh: 'Tìm điểm, đi tới tọa độ…', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ', bmSat: 'Ảnh vệ tinh', bmSatNone: 'Máy chủ chưa có nguồn ảnh vệ tinh được phép dùng (cần tệp ảnh có giấy phép).',
+    legendL: 'Chú giải', lgRed: 'Đỏ', lgOrange: 'Cam', lgYellow: 'Vàng', lgOk: 'Không vượt ngưỡng', lgLost: 'Mất dữ liệu', lgNone: 'Chưa cấu hình ngưỡng', lgCluster: 'Cụm điểm',
+    since: 'vượt từ', last7: '7 ngày qua', scaleL: 'Thang ngưỡng', tip: 'Cao độ đầu đo', head: 'Cột nước', device: 'Thiết bị', channel: 'kênh', dataSt: 'Số liệu',
+    onTime: 'Đúng hạn', late: 'Trễ hạn', noDataYet: 'Chưa có số liệu', ack: 'Tiếp nhận cảnh báo', acked: 'Đã tiếp nhận', justNow: 'vừa xong', more: 'Chi tiết kỹ thuật',
+    lake: 'Hồ chứa', lakeLevel: 'mực nước', drawingView: 'Đồ họa', drawingTitle: 'Màn hình Đồ họa (bản vẽ)', view3d: '3D bản sao số', cameraAdmin: 'Quản lý camera',
+    noSeries: 'Chưa có số liệu trong 7 ngày qua.', cleared: 'Đã hồi phục – chờ đóng hồ sơ', noValueYet: 'Chưa có số đo', valuesOverTime: 'Giá trị theo thời gian', unlocatedN: '{a} điểm chưa có vị trí',
     kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Nhiệt kế', SETTLE: 'Đo lún', CRACK: 'Đo khe', STRAIN: 'Strain gauge', TILT: 'Đo nghiêng', INCL: 'Inclinometer', WEIR: 'Đập tràn đo thấm', LEVEL: 'Mực nước', PRESS: 'Áp suất', FLOW: 'Lưu lượng', LOAD: 'Lực', EP: 'Áp lực đất' } as Record<string, string>,
   },
   en: {
@@ -123,6 +147,16 @@ const L = {
     code: 'Code', type: 'Type', value: 'Latest value', pickHint: 'Click a row to see that sensor status.',
     allProjects: 'All projects', projAlarm: 'sensors over threshold', projOk: 'No sensor over threshold', openProject: 'Open project on map',
     level: 'Level', noLatLon: 'projects without coordinates', allHint: 'Click a project to see its alarms.',
+    // v3 Bản đồ 2.2
+    layerGroup: 'Layers', lyPoints: 'Points', lyDevices: 'Devices', lyCamera: 'Camera', lyDrawing: 'Drawing', lyContour: 'Settlement contours',
+    opacity: 'Opacity', noOverlay: 'No georeferenced plan image with a coordinate system yet (georeference it in Drawings).',
+    contourLocked: 'Spatial interpolation is locked – requires engineer-approved technical conditions (QĐ-GIS04-03).', contourNeed: 'Settlement contours need ≥ 4 settlement points with recent data.', interp: 'interpolated',
+    searchPh: 'Find a point, go to coordinates…', zoomIn: 'Zoom in', zoomOut: 'Zoom out', bmSat: 'Satellite', bmSatNone: 'No licensed satellite imagery installed on the server.',
+    legendL: 'Legend', lgRed: 'Red', lgOrange: 'Orange', lgYellow: 'Yellow', lgOk: 'Within thresholds', lgLost: 'Data lost', lgNone: 'No threshold configured', lgCluster: 'Cluster',
+    since: 'since', last7: 'Last 7 days', scaleL: 'Threshold scale', tip: 'Tip elevation', head: 'Water head', device: 'Device', channel: 'channel', dataSt: 'Data',
+    onTime: 'On time', late: 'Late', noDataYet: 'No data yet', ack: 'Acknowledge alarm', acked: 'Acknowledged', justNow: 'just now', more: 'Technical details',
+    lake: 'Reservoir', lakeLevel: 'water level', drawingView: 'Drawings', drawingTitle: 'CAD drawing view', view3d: '3D digital twin', cameraAdmin: 'Manage cameras',
+    noSeries: 'No data in the last 7 days.', cleared: 'Recovered – awaiting closure', noValueYet: 'No reading yet', valuesOverTime: 'Values over time', unlocatedN: '{a} points without location',
     kind: { PIEZO: 'Piezometer', EXT: 'Extensometer', TEMP: 'Thermometer', SETTLE: 'Settlement', CRACK: 'Crack/joint meter', STRAIN: 'Strain gauge', TILT: 'Tilt', INCL: 'Inclinometer', WEIR: 'Seepage weir', LEVEL: 'Water level', PRESS: 'Pressure', FLOW: 'Flow', LOAD: 'Load', EP: 'Earth pressure' } as Record<string, string>,
   },
 }
@@ -160,8 +194,10 @@ export function buildStyle(b: Basemap | null, lang: Lang, dark: boolean): StyleS
 type SourceData = Parameters<GeoJSONSource['setData']>[0]
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', truncated: false, limit: 0, features: [] }
 
-/** Cột phải mặc định của Bản đồ = Tổng quan (QĐ chủ dự án 26/11/2026: chỉ còn 3 menu Bản đồ · Dữ liệu · Cài đặt). */
-const OVERVIEW_KEY = 'aito.map.overview'
+
+/** GD-v3 2.2: màu điểm theo mức (palette.ts = token CSS chung). «chua» (chưa cấu hình ngưỡng / chưa đủ căn cứ): nền trắng viền xám – không tô xanh giả. */
+const MUC_MAU: Record<MucDiem, string> = { do: P.lvRed, cam: P.lvOrange, vang: P.lvYellow, ok: P.ok, mat: P.off, chua: P.surface }
+type NenBanDo = 'ban-do' | 've-tinh' | 'trang'
 
 export function MapPage({ me }: { me: Me }) {
   const lang = useContext(LangContext)
@@ -172,26 +208,22 @@ export function MapPage({ me }: { me: Me }) {
   const [project, setProject] = useSharedProject(nav?.p)
   const [basemap, setBasemap] = useState<Basemap | null>(null)
   const [layerList, setLayerList] = useState<Layer[]>([])
-  const [show, setShow] = useState({ L01: true, L06: true, L07: false })
-  const [filter, setFilter] = useState<'all' | 'data' | 'nodata'>('all')
+  /** Hàng nút lớp (hồ sơ 2.2 – 17…21): Điểm đo (L06) · Thiết bị (L07) · Camera · Bản vẽ · Đường đồng mức lún – bật độc lập. */
+  const [show, setShow] = useState({ L01: true, L06: true, L07: false, cam: true, ve: false })
+  const [veOpacity, setVeOpacity] = useState(0.6)
+  const [overlays, setOverlays] = useState<DrawingOverlay[]>([])
+  const [reservoir, setReservoir] = useState<Reservoir | null>(null)
   const [fc, setFc] = useState<FeatureCollection>(EMPTY)
   const [unlocated, setUnlocated] = useState<Unlocated[] | null>(null)
+  /** Điểm đang chọn – cột phải hiện ngăn chi tiết (hồ sơ 2.2: bấm điểm mở thẳng ngăn chi tiết). */
   const [sel, setSel] = useState<Feature | null>(null)
   /** Các cảm biến trùng / gần trùng vị trí tại chỗ vừa bấm (chủ dự án 04/12/2026 – lỗ khoan nhiều đầu đo ở các độ sâu khác nhau). */
   const [stack, setStack] = useState<Feature[] | null>(null)
-  /** «Tất cả dự án» (chủ dự án 04/12/2026): quản trị / khách nhiều dự án thấy MỌI dự án trên một bản đồ, dự án đang cảnh báo nhấp nháy theo cấp. */
-  const [all, setAll] = useState(false)
-  const allRef = useRef(all); allRef.current = all
-  const [sum, setSum] = useState<OverviewSummary | null>(null)
-  const [projSel, setProjSel] = useState<string | null>(null)
-  const [panel, setPanel] = useState<'detail' | 'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | 'camera' | null>(null)
+  const [panel, setPanel] = useState<'unlocated' | 'manage' | 'compare' | 'area' | 'recs' | 'camera' | null>(null)
   const [camFocus, setCamFocus] = useState<string | null>(null)
   const [cams, setCams] = useState<Cam[]>([])
-  const [overview, setOverview] = useState(() => { try { const v = localStorage.getItem(OVERVIEW_KEY); return v === null ? window.innerWidth >= 1280 : v !== '0' } catch { return true } })
   /** B5: thanh giá trị theo thời gian ẩn mặc định – mở ở Phân tích › Giá trị theo thời gian. */
   const [valuesBar, setValuesBar] = useState(false)
-  useEffect(() => { try { localStorage.setItem(OVERVIEW_KEY, overview ? '1' : '0') } catch { /* bỏ qua */ } }, [overview])
-  /** Cột Tổng quan: bấm cảm biến / dự án (có thể thuộc dự án khác) → chờ điểm của dự án đó tải xong rồi tới đúng điểm, hoặc vùng 500 m quanh dự án. */
   const [pending, setPending] = useState<{ project: string; point: string | null; detail?: boolean } | null>(() => nav?.p ? { project: nav.p, point: nav.pt, detail: nav.o === '1' } : null)
   const [fcFor, setFcFor] = useState('')
   // GIS-W3 – phân tích
@@ -209,7 +241,7 @@ export function MapPage({ me }: { me: Me }) {
   const [drawing, setDrawing] = useState(false)
   const [verts, setVerts] = useState<[number, number][]>([])
   const [density, setDensity] = useState(false)
-  const [contour, setContour] = useState(false) // GD-6 (2.2): đồng mức theo giá trị đang xem – khóa theo QĐ-GIS04-03
+  const [contour, setContour] = useState(false) // 2.2 – 21: đường đồng mức lún – khóa theo QĐ-GIS04-03
   const modeRef = useRef(mode); modeRef.current = mode
   const drawRef = useRef(drawing); drawRef.current = drawing
   const cmpRef = useRef<[string | null, string | null]>([cmpA, cmpB]); cmpRef.current = [cmpA, cmpB]
@@ -217,27 +249,26 @@ export function MapPage({ me }: { me: Me }) {
   const [preselect, setPreselect] = useState<string | null>(null)
   const [rev, setRev] = useState(0)
   const admin = me.role === 'AITOGY_ADMIN'
-  const [pop, setPop] = useState<'layers' | 'filter' | 'analysis' | null>(null)
+  const [pop, setPop] = useState<'nen' | 'analysis' | 've' | null>(null)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [coordErr, setCoordErr] = useState<string | null>(null)
-  const [ruler, setRuler] = useState<[number, number][] | null>(null) // GD-6 (2.2 – 26): thước đo – null = tắt
-  const [blank, setBlank] = useState(false) // GD-6 (2.2 – 27): nền trắng (ảnh vệ tinh chờ chọn nguồn)
+  const [ruler, setRuler] = useState<[number, number][] | null>(null) // 2.2 – 26: thước đo – null = tắt
+  const [nen, setNen] = useState<NenBanDo>('ban-do') // 2.2 – 27: bản đồ / ảnh vệ tinh / trắng
+  const [scaleBar, setScaleBar] = useState<{ px: number; nhan: string } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [ready, setReady] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const mapEl = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
+  const lakeRef = useRef<maplibregl.Marker | null>(null)
   const fcRef = useRef(fc)
   fcRef.current = fc
   const dark = useMemo(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false, [])
   const p = projects?.find(x => x.projectId === project)
 
   useEffect(() => {
-    api.projects().then(ps => {
-      setProjects(ps); if (!ps.some(x => x.projectId === project) && ps[0]) setProject(ps[0].projectId)
-      if (!nav?.p && ps.length > 1) setAll(true) // nhiều dự án: mở bản đồ ở chế độ Tất cả dự án
-    }, setError)
+    api.projects().then(ps => { setProjects(ps); if (!ps.some(x => x.projectId === project) && ps[0]) setProject(ps[0].projectId) }, setError)
     get<Basemap>('/api/v1/map/basemap').then(setBasemap, () => setBasemap({ available: false, tilesUrl: null, glyphsUrl: null, spriteUrl: null, attribution: '', note: null, sizeBytes: null, updatedAt: null }))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -252,76 +283,75 @@ export function MapPage({ me }: { me: Me }) {
       maxBounds: [[95, 4], [116, 26]],
     })
     map.touchZoomRotate.disableRotation()
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-    map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
+    // 2.2: phóng / thu / thước / nền / toàn màn hình ở cột nút biểu tượng góc trên phải (không dùng nút mặc định của MapLibre); thước tỷ lệ trong chú giải
+    const onMove = () => { const c = map.getCenter(); const t = thuocTyLe(c.lat, map.getZoom(), 90); setScaleBar({ px: t.px, nhan: t.nhan }) }
+    map.on('move', onMove)
     map.on('load', () => {
+      onMove()
+      // Ảnh vệ tinh tự lưu (nếu máy chủ có) – dưới mọi lớp, ẩn mặc định
+      if (basemap.satelliteUrl) {
+        map.addSource('ve-tinh', { type: 'raster', url: 'pmtiles://' + window.location.origin + basemap.satelliteUrl, tileSize: 256, attribution: basemap.satelliteAttribution ?? '' })
+        const first = map.getStyle().layers?.find(l => l.type !== 'background')?.id
+        map.addLayer({ id: 've-tinh', type: 'raster', source: 've-tinh', layout: { visibility: 'none' } }, first)
+      }
       // Quầng nhấp nháy dưới điểm đang vượt ngưỡng (30/11/2026) – nguồn riêng KHÔNG gom cụm: điểm nằm trong cụm khi thu nhỏ vẫn nhấp nháy
       map.addSource('canh-bao', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'canh-bao-nhay', type: 'circle', source: 'canh-bao',
-        paint: { 'circle-color': ['case', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow],
+        paint: { 'circle-color': ['case', ['==', ['get', 'muc'], 'do'], P.lvRed, ['==', ['get', 'muc'], 'cam'], P.lvOrange, P.lvYellow],
           'circle-radius': 24, 'circle-opacity': 0.5, 'circle-blur': 0.5, 'circle-pitch-alignment': 'map' } })
       map.addSource('doi-tuong', { type: 'geojson', data: EMPTY as unknown as SourceData, cluster: true, clusterRadius: 42, clusterMaxZoom: 15 })
       map.addLayer({ id: 'cum', type: 'circle', source: 'doi-tuong', filter: ['has', 'point_count'],
-        paint: { 'circle-color': COLORS.cluster, 'circle-opacity': 0.85, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
-          'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24, 1000, 30] } })
+        paint: { 'circle-color': P.brand, 'circle-opacity': 1, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
+          'circle-radius': ['step', ['get', 'point_count'], 15, 20, 18, 100, 24, 1000, 30] } })
       map.addLayer({ id: 'diem', type: 'circle', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['case', ['has', 'vcolor'], ['get', 'vcolor'], ['==', ['get', 'objectKind'], 'STATION'], COLORS.station, ['==', ['get', 'freshness'], 'NO_DATA'], COLORS.pointNoData, COLORS.point],
+          // Màu theo MỨC (GD-v3 2.2); chế độ giá trị: thang giá trị (vcolor); trạm/thiết bị: màu riêng
+          'circle-color': ['case', ['has', 'vcolor'], ['get', 'vcolor'], ['==', ['get', 'objectKind'], 'STATION'], P.station,
+            ['match', ['get', 'muc'], 'do', MUC_MAU.do, 'cam', MUC_MAU.cam, 'vang', MUC_MAU.vang, 'ok', MUC_MAU.ok, 'mat', MUC_MAU.mat, MUC_MAU.chua]],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 14, 8],
-          // Viền màu chỉ khi đang vượt ngưỡng THẬT (ALM-SRS-40); màu nền không phải mức an toàn
-          'circle-stroke-color': ['case', ['!=', ['get', 'alarmState'], 'ACTIVE'], '#ffffff', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow],
-          'circle-stroke-width': ['case', ['==', ['get', 'alarmState'], 'ACTIVE'], 4, 1.5],
+          'circle-stroke-color': ['case', ['==', ['get', 'muc'], 'chua'], P.off, '#ffffff'],
+          'circle-stroke-width': 2,
         } })
       map.addLayer({ id: 'chon', type: 'circle', source: 'doi-tuong', filter: ['==', ['get', 'fid'], ''],
-        paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 13, 'circle-stroke-color': COLORS.selected, 'circle-stroke-width': 3 } })
+        paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 14, 'circle-stroke-color': P.selected, 'circle-stroke-width': 3, 'circle-stroke-opacity': 0.85 } })
       // Vòng sóng lan tỏa TRÊN cùng (không bị cụm điểm che) – viền màu theo cấp cảnh báo
       map.addLayer({ id: 'canh-bao-vong', type: 'circle', source: 'canh-bao',
         paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 20, 'circle-stroke-width': 4, 'circle-stroke-opacity': 0.9, 'circle-pitch-alignment': 'map',
-          'circle-stroke-color': ['case', ['==', ['get', 'alarmLevel'], 'RED'], P.lvRed, ['==', ['get', 'alarmLevel'], 'ORANGE'], P.lvOrange, P.lvYellow] } })
+          'circle-stroke-color': ['case', ['==', ['get', 'muc'], 'do'], P.lvRed, ['==', ['get', 'muc'], 'cam'], P.lvOrange, P.lvYellow] } })
       // Thống kê vùng (đa giác người dùng vẽ) và mật độ điểm (tắt mặc định – QĐ-GIS04-01)
       map.addSource('vung', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'vung-nen', type: 'fill', source: 'vung', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': COLORS.selected, 'fill-opacity': 0.12 } })
-      map.addLayer({ id: 'vung-vien', type: 'line', source: 'vung', paint: { 'line-color': COLORS.selected, 'line-width': 2, 'line-dasharray': [2, 1] } })
-      map.addLayer({ id: 'vung-dinh', type: 'circle', source: 'vung', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': COLORS.selected } })
-      // Vùng bán kính 500 m quanh dự án (bấm dự án / cảm biến chưa định vị ở cột Tổng quan)
+      map.addLayer({ id: 'vung-nen', type: 'fill', source: 'vung', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': P.selected, 'fill-opacity': 0.12 } })
+      map.addLayer({ id: 'vung-vien', type: 'line', source: 'vung', paint: { 'line-color': P.selected, 'line-width': 2, 'line-dasharray': [2, 1] } })
+      map.addLayer({ id: 'vung-dinh', type: 'circle', source: 'vung', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': P.selected } })
+      // Vùng bán kính 500 m quanh dự án (dự án chưa có điểm định vị)
       map.addSource('vung-du-an', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'vung-du-an-nen', type: 'fill', source: 'vung-du-an', paint: { 'fill-color': P.area, 'fill-opacity': 0.08 } })
       map.addLayer({ id: 'vung-du-an-vien', type: 'line', source: 'vung-du-an', paint: { 'line-color': P.area, 'line-width': 2, 'line-dasharray': [3, 2] } })
       map.addSource('dong-muc', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'dong-muc', type: 'line', source: 'dong-muc', paint: { 'line-color': '#1667D9', 'line-width': 1.4, 'line-opacity': 0.85 } })
-      map.addLayer({ id: 'dong-muc-nhan', type: 'symbol', source: 'dong-muc', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-size': 11 },
-        paint: { 'text-color': '#1667D9', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
+      map.addLayer({ id: 'dong-muc', type: 'line', source: 'dong-muc', paint: { 'line-color': P.brand, 'line-width': 1.4, 'line-opacity': 0.85 } })
+      if (basemap.glyphsUrl) map.addLayer({ id: 'dong-muc-nhan', type: 'symbol', source: 'dong-muc', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 },
+        paint: { 'text-color': P.brand, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
       map.addSource('mat-do', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'mat-do', type: 'heatmap', source: 'mat-do', layout: { visibility: 'none' },
         paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 12, 15, 40], 'heatmap-opacity': 0.65 } }, 'cum')
       // Xem trước bản NHÁP (chưa duyệt) – chỉ AITOGY, không phải vị trí chính thức
       map.addSource('xem-truoc', { type: 'geojson', data: EMPTY as unknown as SourceData })
       map.addLayer({ id: 'nhap', type: 'circle', source: 'xem-truoc',
-        paint: { 'circle-color': '#ffffff', 'circle-radius': 7, 'circle-stroke-color': COLORS.draft, 'circle-stroke-width': 3 } })
+        paint: { 'circle-color': '#ffffff', 'circle-radius': 7, 'circle-stroke-color': P.draft, 'circle-stroke-width': 3 } })
       if (basemap.glyphsUrl) {
         map.addLayer({ id: 'nhap-nhan', type: 'symbol', source: 'xem-truoc',
           layout: { 'text-field': ['concat', 'NHÁP ', ['get', 'label']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-allow-overlap': true },
-          paint: { 'text-color': COLORS.draft, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
+          paint: { 'text-color': P.draft, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } })
         map.addLayer({ id: 'cum-so', type: 'symbol', source: 'doi-tuong', filter: ['has', 'point_count'],
-          layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12 }, paint: { 'text-color': '#ffffff' } })
-        map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']], minzoom: 12,
-          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['has', 'stackLabel'], ['get', 'stackLabel'], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true },
-          paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 } })
+          layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } })
+        // 2.2: mã điểm LUÔN hiện đầy đủ (mọi mức phóng, cho phép chồng nhãn)
+        map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
+          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['has', 'stackLabel'], ['get', 'stackLabel'], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-allow-overlap': true, 'text-ignore-placement': true },
+          paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 2 } })
       }
-      // Tất cả dự án: mỗi dự án một chấm tại tọa độ dự án; màu theo cấp cảnh báo đang hoạt động (không phải mức an toàn khi không có cảnh báo)
-      map.addSource('du-an', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'du-an-diem', type: 'circle', source: 'du-an', layout: { visibility: 'none' },
-        paint: { 'circle-radius': 11, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5,
-          'circle-color': ['match', ['get', 'level'], 'RED', P.lvRed, 'ORANGE', P.lvOrange, 'YELLOW', P.lvYellow, COLORS.point] } })
-      if (basemap.glyphsUrl) map.addLayer({ id: 'du-an-nhan', type: 'symbol', source: 'du-an', layout: { visibility: 'none',
-        'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-optional': true },
-        paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5 } })
-      map.on('click', 'du-an-diem', (e: MapLayerMouseEvent) => { const id = e.features?.[0]?.properties?.id as string | undefined; if (id) setProjSel(id) })
-      map.on('mouseenter', 'du-an-diem', () => { map.getCanvas().classList.add('pointer') })
-      map.on('mouseleave', 'du-an-diem', () => { map.getCanvas().classList.remove('pointer') })
-      // AitoCamera R04: lớp Camera (vị trí riêng hoặc theo điểm đo liên kết) – bấm để xem
+      // AitoCamera R04: lớp Camera (vị trí riêng hoặc theo điểm đo liên kết) – bấm để xem ảnh mới nhất
       map.addSource('camera', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'camera-diem', type: 'circle', source: 'camera', paint: { 'circle-radius': 7, 'circle-color': P.selected, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+      map.addLayer({ id: 'camera-diem', type: 'circle', source: 'camera', paint: { 'circle-radius': 7, 'circle-color': P.text, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
         'circle-opacity': ['case', ['get', 'ok'], 1, 0.45] } })
       if (basemap.glyphsUrl) map.addLayer({ id: 'camera-nhan', type: 'symbol', source: 'camera', minzoom: 13,
         layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, -1.4], 'text-anchor': 'bottom', 'text-optional': true },
@@ -330,8 +360,6 @@ export function MapPage({ me }: { me: Me }) {
         const id = e.features?.[0]?.properties?.id as string | undefined
         if (id) { setCamFocus(id); setPanel('camera') }
       })
-      map.on('mouseenter', 'camera-diem', () => { map.getCanvas().classList.add('pointer') })
-      map.on('mouseleave', 'camera-diem', () => { map.getCanvas().classList.remove('pointer') })
       map.on('click', 'cum', async (e: MapLayerMouseEvent) => {
         const f = e.features?.[0]
         if (!f) return
@@ -355,16 +383,14 @@ export function MapPage({ me }: { me: Me }) {
         const near = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], { layers: ['diem'] })
         const ids = [...new Set(near.map(x => x.properties?.fid as string | undefined).filter((x): x is string => !!x))]
         const list = ids.map(id => fcRef.current.features.find(x => x.id === id)).filter((x): x is Feature => !!x && x.properties.objectKind === 'POINT')
-        if (list.length > 1) { setStack(sortStack(list)); setSel(null); setPanel(pp => pp === 'unlocated' || pp === 'recs' || pp === 'detail' ? null : pp); return }
+        if (list.length > 1) { setStack(sortStack(list)); setSel(null); return }
         const hit = fcRef.current.features.find(x => x.id === fid)
-        if (hit) { setStack(null); setSel(hit); setPanel(pp => pp === 'unlocated' || pp === 'recs' ? null : pp) }
+        if (hit) { setStack(null); setSel(hit) } // bấm điểm → mở thẳng ngăn chi tiết ở cột phải
       })
       map.on('click', (e: maplibregl.MapMouseEvent) => {
         if (drawRef.current) { setVerts(v => [...v, [Number(e.lngLat.lng.toFixed(7)), Number(e.lngLat.lat.toFixed(7))]]); return }
-        if (allRef.current) { if (map.queryRenderedFeatures(e.point, { layers: ['du-an-diem'] }).length === 0) setProjSel(null); return }
-        if (map.queryRenderedFeatures(e.point, { layers: ['diem', 'cum'] }).length === 0) { setSel(null); setStack(null); setPanel(pp => pp === 'detail' ? null : pp) }
       })
-      for (const id of ['diem', 'cum']) {
+      for (const id of ['diem', 'cum', 'camera-diem']) {
         map.on('mouseenter', id, () => { map.getCanvas().classList.add('pointer') })
         map.on('mouseleave', id, () => { map.getCanvas().classList.remove('pointer') })
       }
@@ -374,7 +400,7 @@ export function MapPage({ me }: { me: Me }) {
     return () => { map.remove(); mapRef.current = null; setReady(false) }
   }, [basemap]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---------------------------------------------------------------- lớp Camera (AitoCamera R04)
+  // ---------------------------------------------------------------- lớp Camera (AitoCamera R04) – nút «Camera» chỉ khi dự án có camera
   useEffect(() => {
     if (!project) { setCams([]); return }
     camApi.list(project).then(setCams, () => setCams([]))
@@ -388,20 +414,24 @@ export function MapPage({ me }: { me: Me }) {
       properties: { id: c.cameraId, name: c.displayName, ok: c.status === 'VERIFIED' } }))
     src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
   }, [cams, fc, ready])
+  useEffect(() => {
+    const map = mapRef.current; if (!map || !ready) return
+    for (const id of ['camera-diem', 'camera-nhan']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show.cam ? 'visible' : 'none')
+  }, [show.cam, ready])
 
   // ---------------------------------------------------------------- tải dữ liệu dự án
   const loadFeatures = useCallback(async (bbox?: string) => {
     if (!project) return
     const layers = ['L06', 'L07'].filter(l => show[l as 'L06' | 'L07']).join(',')
-    if (!layers) { setFc(EMPTY); return }
+    if (!layers) { setFc(EMPTY); setFcFor(project); return EMPTY }
     try {
       const r = await get<FeatureCollection>(`/api/v1/projects/${project}/map/features?layers=${layers}&limit=5000${bbox ? '&bbox=' + bbox : ''}`)
       setFc(r); setFcFor(project)
       return r
     } catch (e) { setError(e) }
-  }, [project, show])
+  }, [project, show.L06, show.L07]) // eslint-disable-line react-hooks/exhaustive-deps
   // Kiến trúc R01 tầng ④: có số mới / cảnh báo đổi → tải lại lớp điểm (màu, giá trị) ngay, không chờ F5
-  useLive(project, () => { void loadFeatures() })
+  useLive(project, () => { void loadFeatures(); if (project) get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(r => setReservoir(r.reservoir), () => undefined) })
 
   const fitAll = useCallback((features: Feature[]) => {
     const map = mapRef.current
@@ -413,15 +443,17 @@ export function MapPage({ me }: { me: Me }) {
 
   useEffect(() => {
     if (!project) return
-    setSel(null); setStack(null); setPanel(null); setHits(null); setUnlocated(null); setError(null)
+    setSel(null); setStack(null); setPanel(null); setHits(null); setUnlocated(null); setError(null); setReservoir(null); setOverlays([])
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
     get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
+    get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(r => setReservoir(r.reservoir), () => setReservoir(null))
+    get<{ items: DrawingOverlay[] }>(`/api/v1/projects/${project}/map/drawing-overlays`).then(r => setOverlays(r.items), () => setOverlays([]))
   }, [project])
 
   // ---------------------------------------------------------------- GIS-W3: đại lượng + ảnh chụp theo asOf
   useEffect(() => {
     if (!project) return
-    setQuantity(''); setSnap(null); setScale(null); setCmpA(null); setCmpB(null); setVerts([]); setDrawing(false)
+    setQuantity(''); setSnap(null); setScale(null); setCmpA(null); setCmpB(null); setVerts([]); setDrawing(false); setContour(false)
   }, [project])
   useEffect(() => {
     if (!project) return
@@ -450,7 +482,7 @@ export function MapPage({ me }: { me: Me }) {
     else { setSel(null); setPanel('compare') }
   }, [mode])
 
-  // Sau khi nhập/duyệt vị trí: tải lại lớp, danh sách chưa định vị và marker (không đóng panel).
+  // Sau khi nhập/duyệt vị trí: tải lại lớp, danh sách chưa định vị và điểm (không đóng panel).
   useEffect(() => {
     if (!project || rev === 0) return
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
@@ -471,10 +503,11 @@ export function MapPage({ me }: { me: Me }) {
     }
   }, [])
 
+  const fittedFor = useRef('')
   useEffect(() => {
     if (!ready) return
-    void loadFeatures().then(r => { if (r) fitAll(r.features) })
-  }, [ready, loadFeatures, fitAll])
+    void loadFeatures().then(r => { if (r && project && fittedFor.current !== project) { fittedFor.current = project; fitAll(r.features) } })
+  }, [ready, loadFeatures, fitAll]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Khi kết quả bị cắt (quá giới hạn), tải lại theo khung nhìn sau mỗi lần di chuyển.
   useEffect(() => {
@@ -492,16 +525,13 @@ export function MapPage({ me }: { me: Me }) {
     return () => { map.off('moveend', on); window.clearTimeout(timer) }
   }, [ready, fc.truncated, loadFeatures])
 
-  // Nhấp nháy trên bản đồ khi có cảm biến vượt ngưỡng (cùng nhịp với cột thông tin bên phải); giảm chuyển động → quầng tĩnh
+  // Nhấp nháy trên bản đồ khi có cảm biến vượt ngưỡng; giảm chuyển động → quầng tĩnh
   useEffect(() => {
     const map = mapRef.current
     const src = map?.getSource('canh-bao') as GeoJSONSource | undefined
     if (!map || !src) return
-    const hot = all
-      ? (sum?.alarmProjects ?? []).map(a => ({ a, pr: projects?.find(x => x.projectId === a.projectId) })).filter(x => x.pr?.latitude != null && x.pr?.longitude != null)
-        .map(({ a, pr }) => ({ geometry: { type: 'Point', coordinates: [pr!.longitude!, pr!.latitude!] }, level: a.level }))
-      : fc.features.filter(f => f.properties.alarmState === 'ACTIVE').map(f => ({ geometry: f.geometry, level: f.properties.alarmLevel ?? 'YELLOW' }))
-    src.setData({ type: 'FeatureCollection', features: hot.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { alarmLevel: f.level } })) } as unknown as SourceData)
+    const hot = show.L06 ? fc.features.filter(f => f.properties.alarmState === 'ACTIVE') : []
+    src.setData({ type: 'FeatureCollection', features: hot.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { muc: mucDiem(f.properties) } })) } as unknown as SourceData)
     if (hot.length === 0) return
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (still) { map.setPaintProperty('canh-bao-nhay', 'circle-opacity', 0.5); map.setPaintProperty('canh-bao-vong', 'circle-radius', 22); return }
@@ -520,48 +550,14 @@ export function MapPage({ me }: { me: Me }) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [fc, ready, all, sum, projects])
+  }, [fc, ready, show.L06])
 
-  // ---------------------------------------------------------------- Tất cả dự án
-  useEffect(() => {
-    if (!all) return
-    let off = false
-    const load = () => api.overviewSummary().then(r => { if (!off) setSum(r) }, () => { /* giữ số cũ */ })
-    void load(); const t = window.setInterval(load, 30000)
-    return () => { off = true; window.clearInterval(t) }
-  }, [all])
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map || !ready) return
-    const vis = (id: string, on: boolean) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none') }
-    for (const id of ['cum', 'diem', 'chon', 'cum-so', 'diem-ma', 'camera-diem', 'camera-nhan', 'vung-du-an-nen', 'vung-du-an-vien']) vis(id, !all)
-    for (const id of ['du-an-diem', 'du-an-nhan']) vis(id, all)
-    if (!all) { setProjSel(null); return }
-    setSel(null); setStack(null); setPanel(pp => pp === 'detail' || pp === 'compare' || pp === 'area' || pp === 'camera' ? null : pp)
-    const src = map.getSource('du-an') as GeoJSONSource | undefined
-    const pts = (projects ?? []).filter(x => x.latitude != null && x.longitude != null)
-    src?.setData({ type: 'FeatureCollection', features: pts.map(x => {
-      const a = sum?.alarmProjects.find(y => y.projectId === x.projectId)
-      return { type: 'Feature', geometry: { type: 'Point', coordinates: [x.longitude!, x.latitude!] },
-        properties: { id: x.projectId, level: a?.level ?? 'OK', label: a ? `${x.code} (${a.active})` : x.code } }
-    }) } as unknown as SourceData)
-  }, [all, sum, projects, ready])
-  const fitProjects = useCallback(() => {
-    const map = mapRef.current
-    const pts = (projects ?? []).filter(x => x.latitude != null && x.longitude != null)
-    if (!map || pts.length === 0) return
-    if (pts.length === 1) { map.flyTo({ center: [pts[0].longitude!, pts[0].latitude!], zoom: 12 }); return }
-    const b = new maplibregl.LngLatBounds(); pts.forEach(x => b.extend([x.longitude!, x.latitude!]))
-    map.fitBounds(b, { padding: 90, maxZoom: 12, duration: 600 })
-  }, [projects])
-  useEffect(() => { if (all && ready) fitProjects() }, [all, ready, fitProjects])
-
-  // Đổ dữ liệu + lọc vào nguồn bản đồ
+  // Đổ dữ liệu vào nguồn bản đồ (mức của từng điểm → màu)
   useEffect(() => {
     const src = mapRef.current?.getSource('doi-tuong') as GeoJSONSource | undefined
     if (!src) return
-    const shown = fc.features.filter(f => filter === 'all' || f.properties.objectKind === 'STATION' || (filter === 'data') === (f.properties.freshness !== 'NO_DATA'))
     let feats: { type: string; geometry: unknown; properties: Record<string, unknown> }[]
+    const base = (f: Feature) => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id, muc: mucDiem(f.properties) } as Record<string, unknown> })
     if (snap && mode !== 'sosanh') {
       // Chế độ giá trị: dùng vị trí HIỆU LỰC TẠI asOf của ảnh chụp (SRS-016); trạm giữ từ lớp vị trí hiện tại.
       const sc = scale ?? { min: 0, max: 1, locked: false }
@@ -570,8 +566,8 @@ export function MapPage({ me }: { me: Me }) {
         vcolor: x.value != null ? colorFor(x.value, sc) : x.valueStatus === 'MULTIPLE_ELEMENTS' ? MULTI_COLOR : NO_VALUE_COLOR,
         vlabel: x.value != null ? `${fmtNum(x.value, x.unit)} ${x.unit}` : x.valueStatus === 'MULTIPLE_ELEMENTS' ? `${x.readings.length} ×` : '—',
       } as Record<string, unknown> }))
-      feats = [...pts, ...shown.filter(f => f.properties.objectKind === 'STATION').map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))]
-    } else feats = shown.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, fid: f.id } as Record<string, unknown> }))
+      feats = [...pts, ...fc.features.filter(f => f.properties.objectKind === 'STATION').map(base)]
+    } else feats = fc.features.map(base)
     // Điểm đo trùng vị trí (~1 m): nhãn chung «LK1 · 5 cảm biến» thay vì chỉ hiện mã một điểm (chủ dự án 04/12/2026)
     const groups = new Map<string, typeof feats>()
     for (const f of feats) {
@@ -587,9 +583,7 @@ export function MapPage({ me }: { me: Me }) {
     src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
     const md = mapRef.current?.getSource('mat-do') as GeoJSONSource | undefined
     md?.setData({ type: 'FeatureCollection', features: feats.filter(f => f.properties.objectKind === 'POINT') } as unknown as SourceData)
-    // Nhãn giá trị hiện từ mức phóng 10 khi đang xem giá trị
-    if (mapRef.current?.getLayer('diem-ma')) mapRef.current.setLayerZoomRange('diem-ma', snap && mode !== 'sosanh' ? 10 : 12, 24)
-  }, [fc, filter, ready, snap, scale, mode, d])
+  }, [fc, ready, snap, scale, mode, d])
 
   useEffect(() => {
     const map = mapRef.current
@@ -597,12 +591,14 @@ export function MapPage({ me }: { me: Me }) {
     map.setLayoutProperty('mat-do', 'visibility', density ? 'visible' : 'none')
   }, [density, ready])
 
-  // GD-6 (2.2): đồng mức của giá trị đang xem (vd. lún) – IDW trên hệ mét cục bộ, marching squares; chỉ khi đã mở khóa nội suy (QĐ-GIS04-03)
+  // 2.2 – 21: đường đồng mức lún – IDW trên hệ mét cục bộ, marching squares; chỉ khi đã mở khóa nội suy (QĐ-GIS04-03) và có ≥ 4 mốc lún có số
+  const lunVals = (snap?.points ?? []).filter(x => x.value != null && Number.isFinite(x.value))
+  const contourReady = NOI_SUY_DA_DUYET && contour && duMocLun(lunVals.map(x => x.value))
   useEffect(() => {
     const src = mapRef.current?.getSource('dong-muc') as GeoJSONSource | undefined
     if (!src) return
     const vals = (snap?.points ?? []).filter(x => x.value != null && Number.isFinite(x.value))
-    if (!NOI_SUY_DA_DUYET || !contour || vals.length < 3) { src.setData(EMPTY as unknown as SourceData); return }
+    if (!NOI_SUY_DA_DUYET || !contour || !duMocLun(vals.map(x => x.value))) { src.setData(EMPTY as unknown as SourceData); return }
     const lat0 = vals.reduce((a, x) => a + x.coordinates[1], 0) / vals.length, lon0 = vals.reduce((a, x) => a + x.coordinates[0], 0) / vals.length
     const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540
     const pts = vals.map(x => ({ x: (x.coordinates[0] - lon0) * kx, y: (x.coordinates[1] - lat0) * ky, v: x.value! }))
@@ -614,6 +610,43 @@ export function MapPage({ me }: { me: Me }) {
       geometry: { type: 'LineString', coordinates: sg.map(([x, y]) => [lon0 + x / kx, lat0 + y / ky]) } })))
     src.setData({ type: 'FeatureCollection', features: feats } as unknown as SourceData)
   }, [snap, contour, ready])
+  const toggleContour = () => {
+    if (!NOI_SUY_DA_DUYET) return
+    const on = !contour
+    setContour(on)
+    // bật → xem giá trị lún (ảnh chụp đại lượng lún) để nội suy
+    if (on && !quantity) { const c = daiLuongLun(quantities.map(x => x.code)); if (c) setQuantity(c) }
+  }
+
+  // 2.2 – 20: lớp bản vẽ nền (ảnh mặt bằng đã nắn) + độ mờ
+  useEffect(() => {
+    const map = mapRef.current; if (!map || !ready) return
+    const ids = (map.getStyle().layers ?? []).filter(l => l.id.startsWith('ban-ve-')).map(l => l.id)
+    for (const id of ids) { map.removeLayer(id); if (map.getSource(id)) map.removeSource(id) }
+    if (!show.ve) return
+    const before = map.getLayer('canh-bao-nhay') ? 'canh-bao-nhay' : undefined
+    overlays.forEach((o, i) => {
+      const id = `ban-ve-${i}`
+      map.addSource(id, { type: 'image', url: window.location.origin + o.url, coordinates: o.coordinates })
+      map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': veOpacity, 'raster-fade-duration': 0 } }, before)
+    })
+  }, [show.ve, overlays, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const map = mapRef.current; if (!map || !ready) return
+    for (const l of map.getStyle().layers ?? []) if (l.id.startsWith('ban-ve-')) map.setPaintProperty(l.id, 'raster-opacity', veOpacity)
+  }, [veOpacity, ready])
+
+  // Nhãn hồ «Hồ chứa · mực nước 158,34 m (07:00)» – đặt tại điểm đo mực nước hồ nếu đã định vị (không cần phông bản đồ)
+  const lakeText = reservoir && reservoir.value != null && p
+    ? `${d.lake} · ${d.lakeLevel} ${soDo(reservoir.value, reservoir.unit)} ${reservoir.unit} (${gioPhut(reservoir.measuredAt, p.timezone)})` : null
+  useEffect(() => {
+    lakeRef.current?.remove(); lakeRef.current = null
+    const map = mapRef.current
+    if (!map || !ready || !lakeText || !reservoir?.coordinates) return
+    const el = document.createElement('div'); el.className = 'map-lake'; el.textContent = lakeText
+    lakeRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(reservoir.coordinates).addTo(map)
+    return () => { lakeRef.current?.remove(); lakeRef.current = null }
+  }, [lakeText, reservoir, ready])
 
   // Vùng đang vẽ / đã vẽ
   useEffect(() => {
@@ -637,36 +670,38 @@ export function MapPage({ me }: { me: Me }) {
     map.setFilter('chon', ['in', ['get', 'fid'], ['literal', ids]])
   }, [sel, ready, mode, cmpA, cmpB])
 
-  // Bật/tắt nền L01
+  // 2.2 – 27: nền bản đồ / ảnh vệ tinh / trắng
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready) return
     for (const l of map.getStyle().layers ?? []) {
-      if ('source' in l && l.source === 'nen') map.setLayoutProperty(l.id, 'visibility', show.L01 ? 'visible' : 'none')
+      if ('source' in l && l.source === 'nen') map.setLayoutProperty(l.id, 'visibility', nen === 'ban-do' && show.L01 ? 'visible' : 'none')
     }
-  }, [show.L01, ready])
+    if (map.getLayer('ve-tinh')) map.setLayoutProperty('ve-tinh', 'visibility', nen === 've-tinh' ? 'visible' : 'none')
+  }, [nen, show.L01, ready])
 
   useEffect(() => {
     const on = () => { window.setTimeout(() => mapRef.current?.resize(), 50) }
     document.addEventListener('fullscreenchange', on)
     return () => document.removeEventListener('fullscreenchange', on)
   }, [])
-  useEffect(() => { window.setTimeout(() => mapRef.current?.resize(), 0) }, [panel])
-  useEffect(() => { // Esc đóng khung chi tiết giữa bản đồ
-    if (panel !== 'detail') return
-    const on = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPanel(null) }
+  const sideOpen = !!(sel || stack)
+  useEffect(() => { window.setTimeout(() => mapRef.current?.resize(), 0) }, [panel, sideOpen])
+  useEffect(() => { // Esc đóng ngăn chi tiết điểm (bản đồ mở rộng)
+    if (!sideOpen || ruler) return
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { setSel(null); setStack(null) } }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [panel])
+  }, [sideOpen, ruler])
 
-  // GD-6 (2.2 – 26): thước đo – bấm các điểm, hiện chiều dài (m); Esc thoát
+  // 2.2 – 26: thước đo – bấm các điểm, hiện chiều dài (m); Esc thoát
   useEffect(() => {
     const map = mapRef.current; if (!map || !ruler) return
     const src = () => map.getSource('thuoc') as GeoJSONSource | undefined
     if (!src()) {
       map.addSource('thuoc', { type: 'geojson', data: EMPTY as unknown as SourceData })
-      map.addLayer({ id: 'thuoc-duong', type: 'line', source: 'thuoc', paint: { 'line-color': '#1667D9', 'line-width': 2, 'line-dasharray': [2, 1] } })
-      map.addLayer({ id: 'thuoc-diem', type: 'circle', source: 'thuoc', paint: { 'circle-radius': 4, 'circle-color': '#1667D9' } })
+      map.addLayer({ id: 'thuoc-duong', type: 'line', source: 'thuoc', paint: { 'line-color': P.brand, 'line-width': 2, 'line-dasharray': [2, 1] } })
+      map.addLayer({ id: 'thuoc-diem', type: 'circle', source: 'thuoc', paint: { 'circle-radius': 4, 'circle-color': P.brand } })
     }
     src()?.setData({ type: 'FeatureCollection', features: [
       ...(ruler.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ruler } }] : []),
@@ -681,17 +716,16 @@ export function MapPage({ me }: { me: Me }) {
     const map = mapRef.current; if (!map || ruler) return
     ;(map.getSource('thuoc') as GeoJSONSource | undefined)?.setData(EMPTY as unknown as SourceData as never)
   }, [ruler])
-  // GD-6 (2.2 – 27): nền trắng – ẩn các lớp nền (nguồn «nen»), giữ lớp điểm đo / thiết bị
-  useEffect(() => {
-    const map = mapRef.current; if (!map || !map.isStyleLoaded()) return
-    for (const l of map.getStyle().layers ?? []) if ((l as { source?: string }).source === 'nen') map.setLayoutProperty(l.id, 'visibility', blank ? 'none' : 'visible')
-  }, [blank])
 
+  const selectFeature = (f: Feature, fly = true) => {
+    if (fly) mapRef.current?.flyTo({ center: f.geometry.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
+    setStack(null); setSel(f)
+  }
   const doSearch = async () => {
     const term = q.trim()
     setCoordErr(null)
     if (!term || !project) { setHits(null); return }
-    // GD-6 (2.2 – 22): gõ tọa độ → bay tới; sai định dạng báo ngay dưới ô
+    // 2.2 – 22: gõ tọa độ → bay tới; sai định dạng báo ngay dưới ô
     const c = docToaDo(term)
     if (c?.kind === 'ERROR') { setCoordErr(d.badCoord); setHits(null); return }
     if (c?.kind === 'WGS84') { setHits(null); mapRef.current?.flyTo({ center: [c.lon, c.lat], zoom: Math.max(mapRef.current.getZoom(), 16) }); return }
@@ -700,26 +734,36 @@ export function MapPage({ me }: { me: Me }) {
       catch (e) { setCoordErr(e instanceof Error ? e.message : d.badCoord) }
       return
     }
-    try { setHits(await get<SearchHit[]>(`/api/v1/projects/${project}/map/search?q=${encodeURIComponent(term)}`)) } catch (e) { setError(e) }
+    try {
+      const r = await get<SearchHit[]>(`/api/v1/projects/${project}/map/search?q=${encodeURIComponent(term)}`)
+      // đúng một kết quả đã định vị → mở luôn
+      if (r.length === 1 && r[0].located) { pickHit(r[0]); return }
+      setHits(r)
+    } catch (e) { setError(e) }
   }
   const pickHit = (h: SearchHit) => {
     setHits(null)
     if (!h.located || !h.coordinates) { setPanel('unlocated'); setSel(null); return }
-    mapRef.current?.flyTo({ center: h.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
-    const f = fc.features.find(x => x.id === h.objectId)
-    if (f) setSel(f)
+    const f = fcRef.current.features.find(x => x.id === h.objectId)
+    if (f) selectFeature(f)
+    else mapRef.current?.flyTo({ center: h.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
   }
   const toggleFull = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void wrapRef.current?.requestFullscreen?.()
   }
-  /** Trước khi sang trang Dữ liệu: ghi điểm đang xem (và chi tiết đang mở) vào bước lịch sử của Bản đồ → "← Bản đồ" / Back mở lại đúng chỗ (Sửa lỗi đợt 1, 27/11/2026). */
-  const rememberMap = () => { if (project) navReplace(routeOf('ban-do', { p: project, pt: sel?.id ?? null, o: sel && panel === 'detail' ? '1' : null })) }
+  /** Trước khi sang trang Dữ liệu: ghi điểm đang xem vào bước lịch sử của Bản đồ → "← Bản đồ" / Back mở lại đúng chỗ (Sửa lỗi đợt 1, 27/11/2026). */
+  const rememberMap = () => { if (project) navReplace(routeOf('ban-do', { p: project, pt: sel?.id ?? null, o: sel ? '1' : null })) }
   const openData = (measurementId: string) => { rememberMap(); openDataPage(project, { measurement: measurementId }) }
   const openPointData = (pointId: string) => { rememberMap(); openDataPage(project, { point: pointId }) }
+  /** 2.2 – 31: «Xem dữ liệu» → Dữ liệu (Biểu đồ) với điểm này, 30 ngày. Tham số khoang=30d (trang Dữ liệu đọc). */
+  const openData30 = (pointId: string, measurementId: string | null) => {
+    rememberMap(); saveProject(project)
+    navPush(routeOf('du-lieu', { p: project, pt: pointId, m: measurementId, khoang: '30d' }))
+  }
 
   const unlocatedList = <>
-        <p className="small muted">{lang === 'vi' ? 'Không dựng marker cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
+        <p className="small muted">{lang === 'vi' ? 'Không dựng điểm cho các đối tượng này (R02-04). Lý do:' : 'No marker is drawn for these objects (R02-04). Reason:'}</p>
         {unlocated === null ? <p className="muted">…</p> : unlocated.length === 0 ? <p className="muted">{d.none}</p> :
           <ul className="items">{unlocated.map(u => <li key={u.objectId} className={admin || u.objectKind === 'POINT' ? '' : 'static'}
             onClick={() => { if (admin) { setPreselect(u.objectId); setManageTab(u.reason === 'PENDING_APPROVAL' ? 'duyet' : 'tay'); setPanel('manage') } else if (u.objectKind === 'POINT') openPointData(u.objectId) }}>
@@ -739,10 +783,12 @@ export function MapPage({ me }: { me: Me }) {
     else if (r.targetMenu === '07') openData(r.objectId)
     else if (admin) window.location.hash = '/cai-dat' // lắp cảm biến / liên kết kênh / hệ số: Cài đặt › Dự án
   }
+  // Mở từ trang khác (#/ban-do?p=&pt=&o=1): chờ điểm của dự án tải xong rồi chọn đúng điểm, hoặc vùng 500 m quanh dự án
   useEffect(() => {
     if (!pending || fcFor !== pending.project || !ready) return
-    if (pending.point && fc.features.some(x => x.id === pending.point)) selectPointById(pending.point, pending.detail ?? true)
-    else focusArea(pending.project) // cảm biến chưa định vị / bấm dự án → vùng 500 m quanh dự án
+    const f = pending.point ? fc.features.find(x => x.id === pending.point) : undefined
+    if (f) selectFeature(f)
+    else focusArea(pending.project)
     setPending(null)
   }, [fc, fcFor, pending, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -759,161 +805,284 @@ export function MapPage({ me }: { me: Me }) {
     src?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }] } as unknown as SourceData)
     map.fitBounds([[lon - dLon, lat - dLat], [lon + dLon, lat + dLat]], { padding: 40, duration: 800 })
   }
-  const goSensor = (projectId: string, point: string | null) => {
-    setPanel(null); setAll(false)
-    if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point }); return }
-    if (point && fc.features.some(x => x.id === point)) selectPointById(point); else focusArea(projectId)
-  }
-  const goProject = (projectId: string) => {
-    setAll(false); setProjSel(null)
-    if (projectId !== project) { setProject(projectId); setPending({ project: projectId, point: null }) } else focusArea(projectId)
-  }
-  const goData = (projectId: string, measurementId: string) => { rememberMap(); openDataPage(projectId, { measurement: measurementId }) }
-  const selectPointById = (id: string, detail = true) => {
-    const f = fc.features.find(x => x.id === id)
-    if (!f) return
-    mapRef.current?.flyTo({ center: f.geometry.coordinates, zoom: Math.max(mapRef.current.getZoom(), 16) })
-    setSel(f); setPanel(detail ? 'detail' : null)
-  }
+  /** «Về công trình»: khung vừa mọi điểm; chưa có điểm định vị → vùng quanh dự án. */
+  const goHome = () => { if (fc.features.length > 0) fitAll(fc.features); else if (project) focusArea(project) }
+  const selectPointById = (id: string) => { const f = fc.features.find(x => x.id === id); if (f) selectFeature(f) }
   const snapPoint = (id: string): SnapPoint | undefined => snap?.points.find(x => x.pointId === id)
-  /** Các dòng của thẻ ngắn: nhóm trùng vị trí đang mở (nếu điểm chọn thuộc nhóm) hoặc chỉ điểm đang chọn. */
-  const cardList = stack && (!sel || stack.some(x => x.id === sel.id)) ? stack : sel ? [sel] : null
-  /** Cột Tổng quan luôn hiện cả khi đang xem chi tiết điểm (chi tiết nằm giữa bản đồ). */
-  const railShown = (panel === null || panel === 'detail') && !drawing && mode !== 'sosanh'
-  const noLatLon = (projects ?? []).filter(x => x.latitude == null || x.longitude == null).length
 
   if (projects?.length === 0) return <section className="card"><p className="muted">{lang === 'vi' ? 'Chưa có dự án nào được cấp quyền.' : 'No projects granted.'}</p></section>
   const lay = (id: string) => layerList.find(l => l.layerId === id)
   const located = fc.features.length
+  const mucs = new Set(show.L06 ? fc.features.filter(f => f.properties.objectKind === 'POINT').map(f => mucDiem(f.properties)) : [])
+  const hasCams = cams.length > 0
+  const lyBtn = (on: boolean, icon: string, label: string, onClick: () => void, opts?: { disabled?: boolean; title?: string; lock?: boolean }) =>
+    <button type="button" className={'map-ly' + (on ? ' on' : '')} aria-pressed={on} disabled={opts?.disabled} title={opts?.title} onClick={onClick}>
+      <Icon name={icon} size={16} />{label}{opts?.lock && <Icon name="Lock" size={14} className="map-ly-lock" />}</button>
 
   return (
-    <div className={'map-wrap' + (railShown ? (overview ? ' rail-full' : ' rail-mini') : '') + (panel === 'detail' ? ' detail-open' : '')} ref={wrapRef}>
-      <div className="map-canvas" ref={mapEl} aria-label={d.layers} />
+    <div className="map-page">
+      {/* Hàng nút lớp góc phải đầu trang (hồ sơ 2.2 – 17…21): bật/tắt độc lập, nhiều lớp cùng lúc */}
+      <div className="map-head" role="toolbar" aria-label={d.layerGroup}>
+        {lyBtn(show.L06, 'MapPin', d.lyPoints, () => setShow(s => ({ ...s, L06: !s.L06 })))}
+        {lyBtn(show.L07, 'Router', d.lyDevices, () => setShow(s => ({ ...s, L07: !s.L07 })), { disabled: lay('L07')?.available === false })}
+        {hasCams && lyBtn(show.cam, 'Cctv', d.lyCamera, () => setShow(s => ({ ...s, cam: !s.cam })))}
+        <span className="map-ly-wrap">
+          {lyBtn(show.ve, 'PencilRuler', d.lyDrawing, () => { setShow(s => ({ ...s, ve: !s.ve })); setPop(x => !show.ve ? 've' : x === 've' ? null : x) },
+            { disabled: overlays.length === 0, title: overlays.length === 0 ? d.noOverlay : undefined })}
+          {show.ve && pop === 've' && <div className="map-pop map-ve-pop" role="dialog" aria-label={d.lyDrawing}>
+            <label className="small">{d.opacity} · {Math.round(veOpacity * 100)} %
+              <input type="range" min={0.1} max={1} step={0.05} value={veOpacity} onChange={e => setVeOpacity(Number(e.target.value))} /></label>
+            <ul className="plain small">{overlays.map(o => <li key={o.drawingId}>{o.code ? <span className="mono">{o.code}</span> : null} {o.name}</li>)}</ul>
+          </div>}
+        </span>
+        {lyBtn(contourReady, 'Waves', d.lyContour, toggleContour, { disabled: !NOI_SUY_DA_DUYET, lock: !NOI_SUY_DA_DUYET,
+          title: !NOI_SUY_DA_DUYET ? d.contourLocked : contour && !duMocLun(lunVals.map(x => x.value)) ? d.contourNeed : undefined })}
+      </div>
 
-      {/* Thanh công cụ gọn (R02-03): dự án, tìm, lớp, lọc, về công trình, toàn màn hình */}
-      <div className="map-bar">
-        {/* Giai đoạn D (15/12/2026): chuyển sang Đồ họa kiểu CAD – giữ dự án đang chọn */}
-        {!all && project && <button type="button" className="small" onClick={() => navPush('ban-do/do-hoa')} title={lang === 'en' ? 'CAD drawing view' : 'Màn hình Đồ họa (bản vẽ)'}>⇄ {lang === 'en' ? 'Drawing' : 'Đồ họa'}</button>}
-        {!all && project && <button type="button" className="small" onClick={() => navPush('ban-do/3d')} title={lang === 'en' ? '3D digital twin' : '3D bản sao số'}>⇄ 3D</button>}
-        <select className="auto" aria-label={d.project} value={all ? '*' : project} onChange={e => { if (e.target.value === '*') setAll(true); else { setAll(false); setProject(e.target.value) } }}>
-          {(projects?.length ?? 0) > 1 && <option value="*">★ {d.allProjects} ({projects!.length}){sum?.projectsAlarm ? ` · ⚠ ${sum.projectsAlarm}` : ''}</option>}
-          {projects?.map(x => { const a = sum?.alarmProjects.find(y => y.projectId === x.projectId)
-            return <option key={x.projectId} value={x.projectId}>{a ? '⚠ ' : ''}{x.code} – {x.name}</option> })}
-        </select>
-        {all ? <div className="map-tools">
-          <button type="button" onClick={fitProjects}>{d.fit}</button>
-          {noLatLon > 0 && <span className="small muted">{noLatLon} {d.noLatLon}</span>}
-          <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
-        </div> : <>
-        <form className="map-search" onSubmit={e => { e.preventDefault(); void doSearch() }}>
-          <input type="search" placeholder={d.search} value={q} onChange={e => { setQ(e.target.value); setCoordErr(null); if (!e.target.value) setHits(null) }} />
-          {coordErr && <div className="err-text small map-coord-err">{coordErr}</div>}
-          {hits && <ul className="map-hits" role="listbox" aria-label={d.results}>
-            {hits.length === 0 && <li className="muted">{d.none}</li>}
-            {hits.map(h => <li key={h.objectId} role="option" aria-selected={false} tabIndex={0} onClick={() => pickHit(h)} onKeyDown={e => { if (e.key === 'Enter') pickHit(h) }}>
-              <span className="mono">{h.code}</span> {h.name}
-              <span className="muted small"> · {h.objectKind === 'STATION' ? d.stations : d.points}{!h.located && ` · ${d.notLocatedHit}`}</span>
-            </li>)}
-          </ul>}
-        </form>
-        <div className="map-tools">
-          <button type="button" aria-expanded={pop === 'layers'} onClick={() => setPop(x => x === 'layers' ? null : 'layers')}>{d.layers}</button>
-          <button type="button" aria-expanded={pop === 'filter'} className={filter !== 'all' ? 'on' : ''} onClick={() => setPop(x => x === 'filter' ? null : 'filter')}>{d.filter}</button>
-          <button type="button" onClick={() => fitAll(fc.features)} disabled={located === 0}>{d.fit}</button>
-          <button type="button" aria-expanded={pop === 'analysis'} className={density || valuesBar || panel === 'area' ? 'on' : ''} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
-          {admin && <button type="button" className={panel === 'manage' ? 'on' : ''} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
-          {project && <button type="button" className={panel === 'camera' ? 'on' : ''} onClick={() => { setCamFocus(null); setPanel(x => x === 'camera' ? null : 'camera') }}>{tx('Camera')}</button>}
-          <button type="button" className={ruler ? 'on' : ''} onClick={() => setRuler(r => r ? null : [])} title={d.rulerHint}>{d.ruler}</button>
-          <button type="button" className={blank ? 'on' : ''} onClick={() => setBlank(b => !b)} title={d.basemapL}>{blank ? d.bmMap : d.bmWhite}</button>
-          <button type="button" onClick={toggleFull} aria-label={d.fullscreen} title={d.fullscreen}>⛶</button>
-        </div></>}
+      <div className={'map-body' + (sideOpen ? ' side-open' : '')}>
+      <div className="map-wrap" ref={wrapRef}>
+        <div className="map-canvas" ref={mapEl} aria-label={d.layers} />
+
+        {/* Ô tìm + Về công trình (2.2 – 22, 23) + lệnh phụ */}
+        <div className="map-bar">
+          <form className="map-search" role="search" onSubmit={e => { e.preventDefault(); void doSearch() }}>
+            <Icon name="Search" size={16} className="map-search-ico" />
+            <input type="search" placeholder={d.searchPh} aria-label={d.searchPh} value={q} onChange={e => { setQ(e.target.value); setCoordErr(null); if (!e.target.value) setHits(null) }} />
+            {coordErr && <div className="err-text small map-coord-err">{coordErr}</div>}
+            {hits && <ul className="map-hits" role="listbox" aria-label={d.results}>
+              {hits.length === 0 && <li className="muted">{d.none}</li>}
+              {hits.map(h => <li key={h.objectId} role="option" aria-selected={false} tabIndex={0} onClick={() => pickHit(h)} onKeyDown={e => { if (e.key === 'Enter') pickHit(h) }}>
+                <span className="mono">{h.code}</span> {h.name}
+                <span className="muted small"> · {h.objectKind === 'STATION' ? d.stations : d.points}{!h.located && ` · ${d.notLocatedHit}`}</span>
+              </li>)}
+            </ul>}
+          </form>
+          <div className="map-tools">
+            <button type="button" className="map-chip" onClick={goHome}><Icon name="Focus" size={16} />{d.fit}</button>
+            {project && <button type="button" className="map-chip" onClick={() => navPush('ban-do/do-hoa')} title={d.drawingTitle}>{d.drawingView}</button>}
+            {project && <button type="button" className="map-chip" onClick={() => navPush('ban-do/3d')} title={d.view3d}>3D</button>}
+            <button type="button" className={'map-chip' + (density || valuesBar || panel === 'area' ? ' on' : '')} aria-expanded={pop === 'analysis'} onClick={() => setPop(x => x === 'analysis' ? null : 'analysis')}>{ad.analysis}</button>
+            {admin && <button type="button" className={'map-chip' + (panel === 'manage' ? ' on' : '')} onClick={() => { setPreselect(null); setPanel(x => x === 'manage' ? null : 'manage') }}>{d.manage}</button>}
+            {admin && project && <button type="button" className={'map-chip' + (panel === 'camera' ? ' on' : '')} onClick={() => { setCamFocus(null); setPanel(x => x === 'camera' ? null : 'camera') }}>{d.cameraAdmin}</button>}
+          </div>
+          {pop === 'analysis' && <div className="map-pop map-pop-left" role="dialog" aria-label={ad.analysis}>
+            <button type="button" className="menu-item" onClick={() => { setPop(null); setSel(null); setVerts([]); setDrawing(true); setPanel('area') }}>{ad.area}</button>
+            <label className="check"><input type="checkbox" checked={valuesBar} onChange={e => { setValuesBar(e.target.checked); if (!e.target.checked) { setQuantity(''); setMode('diem'); setAsOf(null) } }} />{d.valuesOverTime}</label>
+            <label className="check"><input type="checkbox" checked={density} onChange={e => setDensity(e.target.checked)} />{ad.density}</label>
+          </div>}
+        </div>
+
+        {/* Cột 5 nút chỉ biểu tượng góc trên phải bản đồ (2.2 – 24…28) */}
+        <div className="map-ctrl" role="toolbar" aria-label={d.basemapL}>
+          <button type="button" className="icon" aria-label={d.zoomIn} title={d.zoomIn} onClick={() => mapRef.current?.zoomIn()}><Icon name="Plus" size={18} /></button>
+          <button type="button" className="icon" aria-label={d.zoomOut} title={d.zoomOut} onClick={() => mapRef.current?.zoomOut()}><Icon name="Minus" size={18} /></button>
+          <button type="button" className={'icon' + (ruler ? ' on' : '')} aria-pressed={!!ruler} aria-label={d.ruler} title={d.rulerHint} onClick={() => setRuler(r => r ? null : [])}><Icon name="Ruler" size={18} /></button>
+          <button type="button" className={'icon' + (pop === 'nen' ? ' on' : '')} aria-expanded={pop === 'nen'} aria-label={d.basemapL} title={d.basemapL} onClick={() => setPop(x => x === 'nen' ? null : 'nen')}><Icon name="Layers" size={18} /></button>
+          <button type="button" className="icon" aria-label={d.fullscreen} title={d.fullscreen} onClick={toggleFull}><Icon name="Maximize" size={18} /></button>
+          {pop === 'nen' && <div className="map-pop map-nen-pop" role="dialog" aria-label={d.basemapL}>
+            {([['ban-do', d.bmMap, !basemap?.available], ['ve-tinh', d.bmSat, !basemap?.satelliteUrl], ['trang', d.bmWhite, false]] as [NenBanDo, string, boolean][]).map(([k, label, off]) =>
+              <label key={k} className={'check' + (off ? ' muted' : '')} title={k === 've-tinh' && off ? d.bmSatNone : k === 'ban-do' && off ? d.noBasemap : undefined}>
+                <input type="radio" name="nen-ban-do" checked={nen === k} disabled={off} onChange={() => { setNen(k); setPop(null) }} />{label}</label>)}
+            {!basemap?.satelliteUrl && <p className="small muted">{d.bmSatNone}</p>}
+          </div>}
+        </div>
         {ruler && <div className="map-ruler small">{d.rulerHint}{ruler.length > 1 && <> · <b>{soDo(khoangCachM(ruler), 'm')} m</b></>}</div>}
-        {pop === 'layers' && <div className="map-pop" role="dialog" aria-label={d.layers}>
-          {layerList.map(l => {
-            const togg = l.layerId === 'L01' || l.layerId === 'L06' || l.layerId === 'L07'
-            return <label key={l.layerId} className={'check' + (l.available ? '' : ' muted')}>
-              <input type="checkbox" disabled={!l.available || !togg}
-                checked={togg ? l.available && show[l.layerId as 'L01' | 'L06' | 'L07'] : l.available && l.defaultOn}
-                onChange={e => setShow(s => ({ ...s, [l.layerId]: e.target.checked }))} />
-              <span><b>{l.layerId}</b> {l.name}{l.extra && ` · ${l.extra.located}/${l.extra.total}`}
-                {l.note && <span className="small muted block">{l.available ? l.note : `${d.unavailable}: ${l.note}`}</span>}</span>
-            </label>
-          })}
-        </div>}
-        {pop === 'analysis' && <div className="map-pop" role="dialog" aria-label={ad.analysis}>
-          <button type="button" className="menu-item" onClick={() => { setPop(null); setSel(null); setVerts([]); setDrawing(true); setPanel('area') }}>{ad.area}</button>
-          <label className="check"><input type="checkbox" checked={valuesBar} onChange={e => { setValuesBar(e.target.checked); if (!e.target.checked) { setQuantity(''); setMode('diem'); setAsOf(null) } }} />{tx('Giá trị theo thời gian')}</label>
-          <label className="check"><input type="checkbox" checked={density} onChange={e => setDensity(e.target.checked)} />{ad.density}</label>
-          <label className={'check' + (NOI_SUY_DA_DUYET ? '' : ' muted')} title={NOI_SUY_DA_DUYET ? undefined : ad.interp}>
-            <input type="checkbox" checked={contour} disabled={!NOI_SUY_DA_DUYET || !snap} onChange={e => setContour(e.target.checked)} />{ad.contour}{!NOI_SUY_DA_DUYET && <span className="small"> 🔒</span>}</label>
-          {!NOI_SUY_DA_DUYET && <div className="muted small">{ad.interp}</div>}
-        </div>}
-        {pop === 'filter' && <div className="map-pop" role="dialog" aria-label={d.filter}>
-          {(['all', 'data', 'nodata'] as const).map(k => <label key={k} className="check">
-            <input type="radio" name="loc" checked={filter === k} onChange={() => setFilter(k)} />{k === 'all' ? d.all : k === 'data' ? d.withData : d.noData}</label>)}
-          <p className="small muted">{d.legend}</p>
-        </div>}
+
+        {/* Nhãn hồ khi điểm mực nước hồ chưa định vị: hiện cố định góc trên bản đồ */}
+        {lakeText && !reservoir?.coordinates && <div className="map-lake fixed">{lakeText}</div>}
+
+        <div className="map-notes">
+          <ErrorBox error={error} />
+          {basemap && !basemap.available && nen === 'ban-do' && <div className="alert warn small">{d.noBasemap}</div>}
+          {fc.truncated && <div className="alert warn small">{d.truncated}</div>}
+          {(unlocated?.length ?? 0) > 0 && panel !== 'unlocated' && !admin && <button type="button" className="map-note-link small" onClick={() => setPanel('unlocated')}>
+            {d.unlocatedN.replace('{a}', String(unlocated!.length))}</button>}
+          {ready && lay('L06') && located === 0 && (unlocated?.length ?? 0) > 0 && <div className="alert small">{d.noLocated}</div>}
+          {contour && NOI_SUY_DA_DUYET && !duMocLun(lunVals.map(x => x.value)) && <div className="alert warn small">{d.contourNeed}</div>}
+        </div>
+
+        {p && (valuesBar || mode === 'sosanh') && <AnalysisBar mode={mode} setMode={setMode} quantities={quantities} quantity={quantity} setQuantity={setQuantity} asOf={asOf} setAsOf={setAsOf} tz={p.timezone}
+          scale={scale} setLocked={b => setScale(sc => sc ? { ...sc, locked: b } : sc)} flags={flags} setFlags={setFlags} loading={snapLoading} />}
+        {snap && scale && mode !== 'sosanh' && <ValueLegend snap={snap} scale={scale} />}
+        {density && <div className="map-density-note small">{ad.density}</div>}
+
+        {/* Chú giải 5 mục + thước tỷ lệ (Cam / Chưa cấu hình ngưỡng / Thiết bị chỉ hiện khi có) */}
+        <div className="map-legend v3 small" aria-label={d.legendL}>
+          <span><i className="lg do" />{d.lgRed}</span>
+          {mucs.has('cam') && <span><i className="lg cam" />{d.lgOrange}</span>}
+          <span><i className="lg vang" />{d.lgYellow}</span>
+          <span><i className="lg ok" />{d.lgOk}</span>
+          <span><i className="lg mat" />{d.lgLost}</span>
+          {mucs.has('chua') && <span><i className="lg chua" />{d.lgNone}</span>}
+          <span><i className="lg cum" />{d.lgCluster}</span>
+          {show.L07 && <span><i className="lg tb" />{d.stations}</span>}
+          {contourReady && <span>{d.lyContour} ({d.interp})</span>}
+          {scaleBar && <span className="lg-scale"><span>0</span><i style={{ width: Math.round(scaleBar.px) }} /><span>{scaleBar.nhan}</span></span>}
+        </div>
+
+        {panel === 'compare' && project && p && <aside className="map-panel" aria-label={ad.compare}>
+          <ComparePanel projectId={project} a={cmpA} b={cmpB} quantity={quantity} asOf={asOf} tz={p.timezone}
+            onReset={() => { setCmpA(null); setCmpB(null) }} onClose={() => { setMode('diem'); setPanel(null) }} />
+        </aside>}
+        {panel === 'area' && project && <aside className="map-panel" aria-label={ad.area}>
+          <AreaPanel projectId={project} drawing={drawing} vertices={verts} quantity={quantity} asOf={asOf}
+            onDone={() => setDrawing(false)} onRedraw={() => { setVerts([]); setDrawing(true) }} onClose={() => { setDrawing(false); setVerts([]); setPanel(null) }} />
+        </aside>}
+
+        {panel === 'unlocated' && !admin && <aside className="map-panel" aria-label={d.unlocated}>
+          <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}><Icon name="X" size={18} /></button></header>
+          {unlocatedList}
+        </aside>}
+
+        {panel === 'camera' && project && <CameraPanel projectId={project} admin={admin} focus={camFocus} onClose={() => { setPanel(null); setCamFocus(null) }} onChanged={setCams} />}
+
+        {panel === 'manage' && admin && project && <aside className="map-panel wide" aria-label={d.manage}>
+          <LocationManager me={me} projectId={project} tab={manageTab} setTab={setManageTab} preselect={preselect}
+            unlocatedCount={unlocated?.length ?? 0} unlocated={unlocatedList} recs={<RecsPanel projectId={project} rev={rev} onAction={onRec} onClose={() => setPanel(null)} embedded />}
+            onPreview={showPreview} onChanged={() => setRev(r => r + 1)} onClose={() => { setPanel(null); showPreview([]) }} />
+        </aside>}
       </div>
 
-      <div className="map-notes">
-        <ErrorBox error={error} />
-        {basemap && !basemap.available && <div className="alert warn small">{d.noBasemap}</div>}
-        {fc.truncated && <div className="alert warn small">{d.truncated}</div>}
-        {!admin && (unlocated?.length ?? 0) > 0 && panel !== 'unlocated' && <button type="button" className="map-note-link small" onClick={() => setPanel('unlocated')}>
-          {tx('{a} điểm chưa có vị trí', { a: unlocated!.length })}</button>}
-        {ready && lay('L06') && located === 0 && (unlocated?.length ?? 0) > 0 && <div className="alert small">{d.noLocated}</div>}
+      {/* Cột phải dành cho điểm đang chọn (hồ sơ 2.2): ngăn chi tiết; nhiều cảm biến cùng vị trí → chọn một */}
+      {sideOpen && p && project && <aside className="map-side" aria-label={d.details}>
+        {stack && !sel ? <StackList list={stack} d={d} onPick={f => selectFeature(f, false)} onClose={() => setStack(null)} />
+          : sel && sel.properties.objectKind === 'POINT'
+            ? <PointDetail key={sel.id} f={sel} project={p} d={d} admin={admin} onClose={() => { setSel(null); setStack(null) }}
+                onBack={stack ? () => setSel(null) : undefined} onData30={openData30} onOpenPoint={openPointData} onOpenData={openData}
+                snapPoint={snapPoint(sel.id)} onPick={selectPointById}
+                onCompare={() => { const id = sel.id; setMode('sosanh'); window.setTimeout(() => { setCmpA(id); setCmpB(null); setPanel('compare') }, 0) }} />
+            : sel ? <StationPanel f={sel} d={d} tz={p.timezone} onClose={() => setSel(null)} /> : null}
+      </aside>}
       </div>
+    </div>
+  )
+}
 
-      {p && (valuesBar || mode === 'sosanh') && <AnalysisBar mode={mode} setMode={setMode} quantities={quantities} quantity={quantity} setQuantity={setQuantity} asOf={asOf} setAsOf={setAsOf} tz={p.timezone}
-        scale={scale} setLocked={b => setScale(sc => sc ? { ...sc, locked: b } : sc)} flags={flags} setFlags={setFlags} loading={snapLoading} />}
-      {snap && scale && mode !== 'sosanh' && <ValueLegend snap={snap} scale={scale} />}
-      {density && <div className="map-density-note small">{ad.density}</div>}
+/** Tên mức theo ngôn ngữ giao diện (nhãn cấp lưu trong quy tắc là tiếng Việt). */
+function mucNhan(m: MucDiem, d: Dict): string | null {
+  return m === 'do' ? d.lgRed : m === 'cam' ? d.lgOrange : m === 'vang' ? d.lgYellow : null
+}
 
-      <div className="map-legend small" aria-hidden="true">
-        <span><i className="dot pt" />{d.points}</span><span><i className="dot nd" />{d.noData}</span>{show.L07 && <span><i className="dot st" />{d.stations}</span>}
-      </div>
+/** Danh sách cảm biến cùng vị trí (lỗ khoan nhiều đầu đo) – xếp nông → sâu; bấm một dòng mở ngăn chi tiết. */
+function StackList({ list, d, onPick, onClose }: { list: Feature[]; d: Dict; onPick: (f: Feature) => void; onClose: () => void }) {
+  const elev = (v: number | null) => v == null ? '—' : `${v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
+  return (
+    <div className="md">
+      <header className="md-head"><div><div className="md-kind">{d.stackHint}</div>
+        <h3 className="md-code">{stackName(list.map(f => f.properties.code))} · {list.length} {d.stackTitle}</h3></div>
+        <button type="button" className="icon md-x" aria-label={d.close} title={d.close} onClick={onClose}><Icon name="X" size={18} /></button></header>
+      <table className="grid stack-list"><thead><tr><th>{d.code}</th><th className="num">{d.elevation}</th><th>{d.level}</th></tr></thead>
+        <tbody>{list.map(f => { const m = mucDiem(f.properties)
+          return <tr key={f.id} className="pick" tabIndex={0} onClick={() => onPick(f)} onKeyDown={e => { if (e.key === 'Enter') onPick(f) }}>
+            <td className="mono"><i className={'lg ' + m} /> <b>{f.properties.code}</b></td><td className="num">{elev(f.properties.elevation)}</td>
+            <td className="small">{f.properties.alarmState === 'ACTIVE' ? f.properties.alarmLabel ?? f.properties.alarmLevel : d.state[f.properties.alarmState ?? 'NOT_CONFIGURED'] ?? ''}</td></tr> })}</tbody></table>
+      <p className="small muted">{d.pickHint}</p>
+    </div>
+  )
+}
 
-      {/* Thẻ ngắn (R02-01) – MỘT kiểu thống nhất cho điểm đơn và nhóm trùng vị trí (chủ dự án 04/12/2026); chi tiết chỉ mở khi bấm */}
-      {all && projSel && sum && <ProjectCard pr={projects?.find(x => x.projectId === projSel)} sum={sum} d={d} onClose={() => setProjSel(null)}
-        onOpen={id => goProject(id)} onData={id => { rememberMap(); openDataPage(id, {}) }} onSensorData={(pid, mid) => goData(pid, mid)} />}
-      {!all && cardList && panel !== 'detail' && mode !== 'sosanh' && !drawing && p && project && (cardList[0].properties.objectKind === 'STATION'
-        ? <ShortCard f={cardList[0]} d={d} tz={p.timezone} onClose={() => { setSel(null); setStack(null) }} onDetail={() => setPanel('detail')} onOpenData={openPointData} admin={admin} />
-        : <PointCard list={cardList} sel={sel} projectId={project} d={d} tz={p.timezone} admin={admin} onPick={f => setSel(f)}
-            onDetail={() => setPanel('detail')} onOpenData={openPointData} onClose={() => { setSel(null); setStack(null) }} />)}
+/**
+ * Ngăn chi tiết điểm (hồ sơ giao diện v3 2.2 – trang 21–23): Loại · vị trí, mã lớn, huy hiệu mức «vượt từ …», giá trị lớn + «hh:mm · n phút trước»,
+ * thang ngưỡng có vạch Vàng / Cam / Đỏ, đồ thị nhỏ 7 ngày có đường ngưỡng, 4 ô (Cao độ đầu đo · Cột nước = kPa / 9,80665 · Thiết bị · kênh · Số liệu),
+ * «Tiếp nhận cảnh báo» khi có hồ sơ chờ tiếp nhận, «Xem dữ liệu» (30 ngày). Phần kỹ thuật cũ (phép đo, vị trí, chiều sâu, camera) ở «Chi tiết kỹ thuật».
+ */
+function PointDetail({ f, project, d, admin, onClose, onBack, onData30, onOpenPoint, onOpenData, snapPoint, onPick, onCompare }: { f: Feature; project: Project; d: Dict; admin: boolean
+  onClose: () => void; onBack?: () => void; onData30: (pointId: string, measurementId: string | null) => void; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void
+  snapPoint?: SnapPoint; onPick: (id: string) => void; onCompare: () => void }) {
+  const [card, setCard] = useState<PointCardData | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [acking, setAcking] = useState(false)
+  const [more, setMore] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const tz = project.timezone
+  const pid = f.properties.pointId!
+  const load = useCallback(() => get<PointCardData>(`/api/v1/projects/${project.projectId}/map/points/${pid}/card`).then(c => { setCard(c); setError(null) }, setError), [project.projectId, pid])
+  useEffect(() => { void load() }, [load])
+  useLive(project.projectId, () => { void load() })
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t) }, [])
+  const x = f.properties
+  const kind = kindOf(card?.point.pointType ?? '', d)
+  const where = card?.point.structureElement || (card && card.point.name !== card.point.code ? card.point.name : '') || ''
+  const a = card?.alarm
+  const muc: MucDiem = a?.state === 'ACTIVE' ? mucDiem({ alarmState: 'ACTIVE', alarmLevel: a.level }) : mucDiem({ alarmState: a?.state, freshness: card?.freshness.state })
+  const unit = card?.unit ?? card?.measurement?.unit ?? ''
+  const ago = phutTruoc(card?.measuredAt, now)
+  const agoText = ago == null ? '' : ago.don === 'vuaxong' ? d.justNow : `${ago.n} ${ago.don === 'phut' ? d.min : ago.don === 'gio' ? d.hour : d.day} ${d.ago}`
+  // Ngưỡng cùng đơn vị với giá trị mới vẽ thang / đường ngưỡng
+  const vach = card && (!card.thresholdUnit || card.thresholdUnit === unit) ? card.thresholds : []
+  const thang = thangNguong(vach, card?.value)
+  const W = 300, H = 72
+  const spark = card ? duongNho(card.series, vach, W, H, now - 7 * 86400000, now) : null
+  const head = cotNuoc(card?.value, unit)
+  const chan = card?.device ? (/^(?:CH|K|KENH|KÊNH)?\s*0*(\d+)$/i.exec(card.device.channel)?.[1] ?? card.device.channel) : null
+  const fr = card?.freshness.state
+  const ack = async () => {
+    if (!a?.episodeId) return
+    setAcking(true)
+    try { await api.ackAlarm(a.episodeId); await load() } catch (e) { setError(e) } finally { setAcking(false) }
+  }
+  /** Nhãn vạch thang: số tròn không ghi phần lẻ («Vàng 260»), còn lại theo độ phân giải của đơn vị. */
+  const tick = (v: number) => Number.isInteger(v) ? v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US') : soDo(v, unit)
+  const nf = (v: number) => v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return (
+    <div className="md">
+      <header className="md-head">
+        <div>
+          <div className="md-kind">{kind}{where && <> · {where}</>}</div>
+          <h3 className="md-code">{x.code}</h3>
+        </div>
+        <button type="button" className="icon md-x" aria-label={d.close} title={d.close} onClick={onClose}><Icon name="X" size={18} /></button>
+      </header>
+      {onBack && <button type="button" className="link small" onClick={onBack}>‹ {d.stackTitle}</button>}
+      <ErrorBox error={error} />
+      {!card ? <p className="muted">…</p> : <>
+        {a?.state === 'ACTIVE'
+          ? <span className={'md-badge ' + muc}><Icon name="TriangleAlert" size={14} />{mucNhan(muc, d) ?? a.levelLabel ?? a.level} · {d.since} {ngayGio(a.since, tz)}</span>
+          : a?.state === 'CLEARED' ? <span className="md-badge cleared">{d.cleared}</span>
+          : <span className={'md-badge ' + muc}>{muc === 'ok' ? d.lgOk : muc === 'mat' ? d.lgLost : d.state[a?.state ?? 'NOT_CONFIGURED'] ?? d.lgNone}</span>}
 
-      {railShown && <OverviewRail collapsed={!overview} onToggle={() => setOverview(v => !v)}
-        onProject={goProject} onSensor={goSensor} onData={goData} />}
+        <div className="md-val">
+          {card.value != null ? <><b>{soDo(card.value, unit)}</b><span className="md-unit">{unit}</span></> : <span className="muted">{d.noValueYet}</span>}
+          {card.measuredAt && <span className="md-time">{gioPhut(card.measuredAt, tz)}{agoText && <> · {agoText}</>}</span>}
+        </div>
 
-      {/* Chi tiết điểm: khung nổi GIỮA bản đồ, không che cột trái/phải (Sửa lỗi đợt 1, 27/11/2026); Esc hoặc × để đóng */}
-      {panel === 'detail' && sel && p && <aside className="map-panel mid" role="dialog" aria-label={d.details}>
-        {sel.properties.objectKind === 'POINT'
-          ? <PointPanel key={sel.id} f={sel} project={p} d={d} admin={me.role === 'AITOGY_ADMIN'} onClose={() => setPanel(null)} onOpenPoint={openPointData} onOpenData={openData}
-              snapPoint={snapPoint(sel.id)} onPick={selectPointById}
-              onCompare={() => { const id = sel.id; setMode('sosanh'); window.setTimeout(() => { setCmpA(id); setCmpB(null); setPanel('compare') }, 0) }} />
-          : <StationPanel f={sel} d={d} tz={p.timezone} onClose={() => setPanel(null)} />}
-      </aside>}
+        {thang && <div className="md-scale" aria-label={d.scaleL}>
+          <div className="md-bar">
+            {thang.segs.map((s, i) => <i key={i} className={'seg ' + s.muc} style={{ left: `${s.x0 * 100}%`, width: `${(s.x1 - s.x0) * 100}%` }} />)}
+            {thang.value != null && <b className="md-needle" style={{ left: `${thang.value * 100}%` }} />}
+          </div>
+          <div className="md-ticks">
+            <span style={{ left: '0%' }}>{tick(thang.lo)}</span>
+            {thang.marks.map((m, i) => <span key={i} style={{ left: `${m.x * 100}%` }}>{mucNhan(m.muc, d) ?? m.label} {tick(m.limit)}</span>)}
+            <span style={{ left: '100%' }}>{tick(thang.hi)}</span>
+          </div>
+        </div>}
 
-      {panel === 'compare' && project && p && <aside className="map-panel" aria-label={ad.compare}>
-        <ComparePanel projectId={project} a={cmpA} b={cmpB} quantity={quantity} asOf={asOf} tz={p.timezone}
-          onReset={() => { setCmpA(null); setCmpB(null) }} onClose={() => { setMode('diem'); setPanel(null) }} />
-      </aside>}
-      {panel === 'area' && project && <aside className="map-panel" aria-label={ad.area}>
-        <AreaPanel projectId={project} drawing={drawing} vertices={verts} quantity={quantity} asOf={asOf}
-          onDone={() => setDrawing(false)} onRedraw={() => { setVerts([]); setDrawing(true) }} onClose={() => { setDrawing(false); setVerts([]); setPanel(null) }} />
-      </aside>}
+        <div className="md-cap">{d.last7}</div>
+        {spark ? <svg className="md-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={d.last7}>
+          {spark.lines.map((l, i) => <g key={i}><line x1={0} x2={W} y1={l.y} y2={l.y} className={'thr ' + l.muc} /><text x={W - 2} y={l.y - 3} textAnchor="end" className={'thr-t ' + l.muc}>{mucNhan(l.muc, d) ?? l.label} {tick(l.limit)}</text></g>)}
+          <path d={spark.d} className="ln" />
+          {spark.last && <circle cx={spark.last.x} cy={spark.last.y} r={2.5} className="dot" />}
+        </svg> : <p className="small muted md-nospark">{d.noSeries}</p>}
 
-      {panel === 'unlocated' && !admin && <aside className="map-panel" aria-label={d.unlocated}>
-        <header className="panel-head"><h3>{d.unlocated}</h3><button type="button" className="icon" aria-label={d.close} onClick={() => setPanel(null)}>×</button></header>
-        {unlocatedList}
-      </aside>}
+        <dl className="md-grid">
+          <div><dt>{d.tip}</dt><dd>{card.tipElevationM != null ? `${nf(card.tipElevationM)} m` : '—'}</dd></div>
+          {head != null && <div><dt>{d.head}</dt><dd>{nf(head)} m</dd></div>}
+          <div><dt>{d.device}</dt><dd>{card.device ? `${card.device.model} · ${d.channel} ${chan}` : '—'}</dd></div>
+          <div><dt>{d.dataSt}</dt><dd className={fr === 'FRESH' ? 'ok' : fr === 'STALE' ? 'warn' : 'muted'} title={card.freshness.reason}>
+            {fr === 'FRESH' ? d.onTime : fr === 'STALE' ? d.late : d.noDataYet}</dd></div>
+        </dl>
 
-      {panel === 'camera' && project && <CameraPanel projectId={project} admin={admin} focus={camFocus} onClose={() => { setPanel(null); setCamFocus(null) }} onChanged={setCams} />}
-
-      {panel === 'manage' && admin && project && <aside className="map-panel wide" aria-label={d.manage}>
-        <LocationManager me={me} projectId={project} tab={manageTab} setTab={setManageTab} preselect={preselect}
-          unlocatedCount={unlocated?.length ?? 0} unlocated={unlocatedList} recs={<RecsPanel projectId={project} rev={rev} onAction={onRec} onClose={() => setPanel(null)} embedded />}
-          onPreview={showPreview} onChanged={() => setRev(r => r + 1)} onClose={() => { setPanel(null); showPreview([]) }} />
-      </aside>}
+        <div className="md-actions">
+          {a?.episodeId && a.awaitingAck && <button type="button" className="primary" disabled={acking} onClick={() => void ack()}><Icon name="CheckCheck" size={16} />{d.ack}</button>}
+          <button type="button" onClick={() => onData30(pid, card.measurement?.measurementId ?? null)}><Icon name="ChartLine" size={16} />{d.openData}</button>
+        </div>
+        {a?.episodeId && !a.awaitingAck && a.ackedAt && <p className="small muted">{d.acked} · {ngayGio(a.ackedAt, tz)}</p>}
+      </>}
+      <details className="md-more" onToggle={e => setMore((e.target as HTMLDetailsElement).open)}>
+        <summary className="small">{d.more}</summary>
+        {more && <PointPanel f={f} project={project} d={d} admin={admin} onOpenPoint={onOpenPoint} onOpenData={onOpenData} snapPoint={snapPoint} onPick={onPick} onCompare={onCompare} />}
+      </details>
     </div>
   )
 }
@@ -926,50 +1095,6 @@ function Axes({ d, alarm, quality, connectivity, freshness, ageSeconds }: { d: D
       <span className="axis"><b>{d.quality}</b>{d.state[quality] ?? quality}</span>
       <span className="axis"><b>{d.connectivity}</b>{d.state[connectivity] ?? connectivity}</span>
       <span className="axis"><b>{d.freshness}</b>{freshness === 'NO_DATA' ? d.state.NO_DATA : `${age ?? '—'} · ${d.state[freshness] ?? freshness}`}</span>
-    </div>
-  )
-}
-
-/** Thẻ dự án ở chế độ «Tất cả dự án» – cùng kiểu với thẻ điểm đo: tiêu đề, trạng thái, bảng cảm biến đang vượt ngưỡng, nút mở dự án / dữ liệu. */
-function ProjectCard({ pr, sum, d, onClose, onOpen, onData, onSensorData }: { pr: Project | undefined; sum: OverviewSummary; d: Dict; onClose: () => void
-  onOpen: (projectId: string) => void; onData: (projectId: string) => void; onSensorData: (projectId: string, measurementId: string) => void }) {
-  if (!pr) return null
-  const a = sum.alarmProjects.find(x => x.projectId === pr.projectId)
-  const sensors = sum.alarmSensors.filter(x => x.projectId === pr.projectId)
-  return (
-    <div className="map-card card stack-card" role="dialog" aria-label={pr.code}>
-      <header className="panel-head"><h3><span className="mono">{pr.code}</span> {pr.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
-      {a ? <div className={'alert ' + (a.level === 'RED' ? 'err' : 'warn')}>⚠ <b>{a.active}</b> {d.projAlarm} · {a.levelLabel}</div>
-        : <div className="small muted">{d.projOk}</div>}
-      {sensors.length > 0 && <table className="grid stack-list"><thead><tr><th>{d.code}</th><th className="num">{d.value}</th><th>{d.level}</th></tr></thead>
-        <tbody>{sensors.map(x => <tr key={x.measurementId} className="pick alarm" onClick={() => onSensorData(x.projectId, x.measurementId)} tabIndex={0}
-          onKeyDown={e => { if (e.key === 'Enter') onSensorData(x.projectId, x.measurementId) }}>
-          <td className="mono"><b>{x.pointCode ?? x.code}</b></td><td className="num">{x.value == null ? '—' : `${fmtNum(x.value, x.unit)} ${x.unit}`}</td><td>{x.levelLabel}</td></tr>)}</tbody></table>}
-      <div className="actions left stack-detail">
-        <button type="button" className="primary" onClick={() => onOpen(pr.projectId)}>{d.openProject}</button>
-        <button type="button" onClick={() => onData(pr.projectId)}>{d.openData}</button>
-      </div>
-    </div>
-  )
-}
-
-/** Thẻ ngắn của TRẠM / DAQ (điểm đo dùng PointCard). */
-function ShortCard({ f, d, tz, onClose, onDetail, onOpenData, admin: _admin }: { f: Feature; d: Dict; tz: string; onClose: () => void; onDetail: () => void; onOpenData: (pointId: string) => void
-  admin: boolean }) {
-  const x = f.properties
-  return (
-    <div className="map-card card" role="dialog" aria-label={x.code}>
-      <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
-      <div className="small muted">{x.objectKind === 'STATION' ? d.stations : `${x.sensorCount} ${d.sensors}`} · {x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {x.sourceCrs}</div>
-      {x.objectKind === 'POINT' && <>
-        <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
-        <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
-      </>}
-      <div className="actions left">
-        <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
-        {x.pointId && <button type="button" onClick={() => onOpenData(x.pointId!)}>{d.openData}</button>}
-      </div>
     </div>
   )
 }
@@ -992,60 +1117,6 @@ function kindOf(pointType: string | undefined, d: Dict) {
   return k ? d.kind[k] : pointType ?? '…'
 }
 
-/**
- * Thẻ ngắn THỐNG NHẤT cho điểm đo (chủ dự án 04/12/2026 – điểm đơn và lỗ khoan cùng một kiểu): bảng cảm biến (mã, loại, cao độ, giá trị gần nhất; nhóm trùng vị trí
- * xếp nông → sâu), dòng đang chọn tô sáng; bên dưới trong CÙNG thẻ: số đo gần nhất, cảnh báo, 4 trục trạng thái, «Xem chi tiết» / «Xem dữ liệu» của cảm biến đang chọn.
- */
-function PointCard({ list, sel, projectId, d, tz, admin: _admin, onPick, onDetail, onOpenData, onClose }: { list: Feature[]; sel: Feature | null; projectId: string; d: Dict; tz: string
-  admin: boolean; onPick: (f: Feature) => void; onDetail: () => void; onOpenData: (pointId: string) => void; onClose: () => void }) {
-  const [info, setInfo] = useState<Record<string, PointMap>>({})
-  useEffect(() => {
-    let off = false
-    void Promise.all(list.map(f => f.properties.pointId
-      ? get<PointMap>(`/api/v1/projects/${projectId}/map/points/${f.properties.pointId}`).then(r => [f.id, r] as const).catch(() => null) : Promise.resolve(null)))
-      .then(rs => { if (!off) setInfo(Object.fromEntries(rs.filter((x): x is readonly [string, PointMap] => !!x))) })
-    return () => { off = true }
-  }, [list, projectId])
-  const value = (f: Feature) => {
-    const m = info[f.id]?.measurements
-    if (!m) return '…'
-    const main = m.find(x => x.code === f.properties.code && x.value != null) ?? m.find(x => x.value != null && !/-(F|T)$/.test(x.code))
-    return main?.value != null ? `${fmtNum(main.value, main.valueUnit ?? main.unit)} ${main.valueUnit ?? main.unit}` : '—'
-  }
-  const elev = (v: number | null) => v == null ? '—' : `${v.toLocaleString(isVi(d) ? 'vi-VN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
-  const many = list.length > 1
-  const x = sel?.properties
-  const head = list[0].properties
-  return (
-    <div className="map-card card stack-card" role="dialog" aria-label={many ? `${list.length} ${d.stackTitle}` : head.code}>
-      <header className="panel-head"><h3>{many ? <>{stackName(list.map(f => f.properties.code))} · {list.length} {d.stackTitle}</> : <><span className="mono">{head.code}</span> {head.name !== head.code && head.name}</>}</h3>
-        <button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
-      <div className="small muted">{(x ?? head).geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design} · {(x ?? head).sourceCrs}{many && <> · {d.stackHint}</>}</div>
-      <table className="grid stack-list"><thead><tr><th>{d.code}</th><th>{d.type}</th><th className="num">{d.elevation}</th><th className="num">{d.value}</th></tr></thead>
-        <tbody>{list.map(f => {
-          const y = f.properties; const al = y.alarmState === 'ACTIVE'
-          return <tr key={f.id} className={'pick' + (al ? ' alarm' : '') + (sel?.id === f.id ? ' on' : '')} aria-selected={sel?.id === f.id}
-            onClick={() => onPick(f)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onPick(f) }}>
-            <td className="mono"><b>{y.code}</b>{al && <span className={'chip ' + (y.alarmLevel === 'RED' ? 'err' : 'warn')}> ⚠</span>}</td>
-            <td>{kindOf(info[f.id]?.point.pointType, d)}</td>
-            <td className="num">{elev(y.elevation)}</td>
-            <td className="num">{y.freshness === 'NO_DATA' ? d.state.NO_DATA : value(f)}</td>
-          </tr>
-        })}</tbody></table>
-      {x ? <div className="stack-detail">
-        {many && <div className="small"><b className="mono">{x.code}</b></div>}
-        <div className="small">{d.lastMeasured}: <b>{fmt(x.measuredAt, tz)}</b>{x.receivedAt && <span className="muted"> · {d.received} {fmt(x.receivedAt, tz)}</span>}</div>
-        {x.alarmState === 'ACTIVE' && <div className={'alert ' + (x.alarmLevel === 'RED' ? 'err' : 'warn')}>⚠ {d.state.ACTIVE}: <b>{x.alarmLabel ?? x.alarmLevel}</b><> · <a href="#/canh-bao">{d.alarm}</a></></div>}
-        <Axes d={d} alarm={x.alarmState ?? 'NOT_CONFIGURED'} quality={x.dataQuality ?? 'NOT_EVALUATED'} connectivity={x.connectivity ?? 'UNKNOWN'} freshness={x.freshness} ageSeconds={x.ageSeconds} />
-        <div className="actions left">
-          <button type="button" className="primary" onClick={onDetail}>{d.details}</button>
-          {x.pointId && <button type="button" onClick={() => onOpenData(x.pointId!)}>{d.openData}</button>}
-        </div>
-      </div> : <p className="small muted stack-detail">{d.pickHint}</p>}
-    </div>
-  )
-}
-
 function GeometryBlock({ g, d, tz }: { g: GeometryV; d: Dict; tz: string }) {
   return (
     <dl>
@@ -1063,7 +1134,8 @@ function GeometryBlock({ g, d, tz }: { g: GeometryV; d: Dict; tz: string }) {
   )
 }
 
-function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, snapPoint, onPick, onCompare }: { f: Feature; project: Project; d: Dict; admin: boolean; onClose: () => void; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void
+/** Chi tiết kỹ thuật của điểm (phép đo, vị trí, chiều sâu, điểm lân cận, camera) – trong «Chi tiết kỹ thuật» của ngăn chi tiết. */
+function PointPanel({ f, project, d, admin, onOpenPoint, onOpenData, snapPoint, onPick, onCompare }: { f: Feature; project: Project; d: Dict; admin: boolean; onOpenPoint: (id: string) => void; onOpenData: (id: string) => void
   snapPoint?: SnapPoint; onPick: (id: string) => void; onCompare: () => void }) {
   const [tab, setTab] = useState<'tq' | 'sd'>('tq')
   const [data, setData] = useState<PointMap | null>(null)
@@ -1079,8 +1151,6 @@ function PointPanel({ f, project, d, admin, onClose, onOpenPoint, onOpenData, sn
   const s = data?.status
   return (
     <>
-      <header className="panel-head"><h3><span className="mono">{f.properties.code}</span> {f.properties.name}</h3>
-        <button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
       <div className="tabs">
         <button type="button" className={tab === 'tq' ? 'on' : ''} onClick={() => setTab('tq')}>{d.overview}</button>
         <button type="button" className={tab === 'sd' ? 'on' : ''} onClick={() => setTab('sd')}>{d.depth}{depth && depth.items.length > 0 ? ` (${depth.items.length})` : ''}</button>
@@ -1120,8 +1190,9 @@ function StationPanel({ f, d, tz, onClose }: { f: Feature; d: Dict; tz: string; 
   const x = f.properties
   return (
     <>
-      <header className="panel-head"><h3><span className="mono">{x.code}</span> {x.name}</h3><button type="button" className="icon" aria-label={d.close} onClick={onClose}>×</button></header>
-      <p className="small muted">{d.stations} · {isVi(d) ? 'mạng logic, không phải tuyến cáp thực' : 'logical network, not actual cable route'}</p>
+      <header className="md-head"><div><div className="md-kind">{d.stations}</div><h3 className="md-code">{x.code}</h3></div>
+        <button type="button" className="icon md-x" aria-label={d.close} title={d.close} onClick={onClose}><Icon name="X" size={18} /></button></header>
+      <p className="small muted">{x.name} · {d.stations} · {isVi(d) ? 'mạng logic, không phải tuyến cáp thực' : 'logical network, not actual cable route'}</p>
       <dl>
         <dt>{d.location}</dt><dd>{x.geometryStatus === 'AS_BUILT' ? d.asBuilt : d.design}</dd>
         <dt>{d.sourceCrs}</dt><dd>{x.sourceCrs}{x.horizontalDatum && ` · ${x.horizontalDatum}`}</dd>

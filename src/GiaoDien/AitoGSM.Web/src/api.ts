@@ -36,14 +36,23 @@ export interface OverviewData { projectId: string; projectCode: string; projectN
   samples24h?: { received: number; accepted: number; quarantined: number; expected: number } | null }
 export interface ThresholdLevelDef { code: string; rank: number; labelVi: string; kind: string; conditions: { comparator: string; limit: number }[]; consecutiveValidCount: number; immediate: boolean; clear: { comparator: string; limit: number } | null; consecutiveClearCount: number; ackMinutes?: number | null
   /** TT1 (R04): N trong M mẫu, thời gian vượt tối thiểu (phút), RATE theo cửa sổ (giờ, số mẫu tối thiểu). */
-  windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null }
-export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null; approvedBy?: string | null; approvedAt?: string | null }
+  windowCount?: number | null; minDurationMinutes?: number | null; rateWindowHours?: number | null; rateMinSamples?: number | null
+  /** GD-v3 4.2 – loại RESERVOIR «Theo mực nước hồ»: bảng mực nước hồ (m) → giá trị chuẩn; phép đo mực nước (null = «Mực nước thượng lưu» của đập). */
+  reservoirCurve?: { level: number; value: number }[] | null; reservoirMeasurementId?: string | null }
+/** GD-v3 4.2 «Leo thang khi quá hạn»: bậc 1 ngay khi mở · bậc 2 quá hạn · bậc 3 quá hạn + 1 giờ; nhắc lại mỗi repeatHours giờ, tối đa repeatMax lần. */
+export interface EscalationTier { tier: number; recipients: string | null; channels: string[] }
+export interface EscalationPolicy { tiers: EscalationTier[]; repeatHours: number; repeatMax: number }
+export interface AlarmRule { ruleId: string; ruleKey: string; revision: number; measurementId: string; measurementCode: string; unit: string; phase: string | null; levels: ThresholdLevelDef[]; status: string; effectiveFrom: string; effectiveTo: string | null; createdBy: string; createdAt: string; sourceDocument: string | null; note: string | null; revokedReason: string | null; approvedBy?: string | null; approvedAt?: string | null; escalation?: EscalationPolicy | null }
 export interface AlarmItem { episodeId: string; measurementId: string; measurementCode: string; pointCode: string | null; pointName: string | null; pointId: string | null; status: string; levelRank: number; level: string; levelLabel: string; value: number | null; limit: number | null; unit: string; peak: number | null; openedAt: string; detectedAt: string; lastMeasuredAt: string; lastReceivedAt: string; clearedAt: string | null; read: boolean; freshness: string
   // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
   projectId: string; projectName: string | null; levelSince: string | null; ackDueAt: string | null; awaitingAck: boolean; tier: number; ackedAt: string | null; ackedBy: string | null
-  closedAt: string | null; closedBy: string | null; closeResult: string | null; closeCause: string | null; closeOverride: string | null; fieldCheckCount: number }
+  closedAt: string | null; closedBy: string | null; closeResult: string | null; closeCause: string | null; closeOverride: string | null; fieldCheckCount: number
+  /** GD-v3 4.1: số lần vượt lặp lại trong hồ sơ */ repeatCount?: number }
 export interface AlarmStateItem { measurementId: string; measurementCode: string; pointId: string | null; state: string; level: string | null; levelLabel: string | null; episodeId: string | null; lastMeasuredAt: string | null; freshness: string; reason: string | null; rank: number }
-export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null }
+export interface AlarmDetailData { alarm: AlarmItem; rule: { ruleId: string; revision: number; unit: string; levels: ThresholdLevelDef[]; effectiveFrom: string; effectiveTo: string | null; status: string; sourceDocument: string | null
+    escalation?: EscalationPolicy | null }
+  /** GD-v3 4.1: cơ chế an toàn đập liên quan (mã) */ mechanism?: string | null
+  photos?: { attachmentId: string; checkId: string; fileName: string; contentType: string; at: string }[]
   transitions: { seq: number; fromLevel: string | null; toLevel: string | null; changedAt: string; detectedAt: string; value: number | null; limit: number | null; ruleRevision: number }[]
   evaluations: { measuredAt: string; receivedAt: string; value: number | null; unit: string | null; quality: string; state: string; level: string | null; limit: number | null; historicalOnly: boolean; ruleRevision: number; reason: string }[]
   fieldChecks: { checkId: string; checkedAt: string; handheldValue: number | null; unit: string | null; note: string; createdBy: string | null; createdAt: string }[] }
@@ -55,13 +64,16 @@ export interface AnomalyCaseItem { caseId: string; runId: string; measurementId:
 export interface AnalysisRunData { runId: string; measurementId: string; measurementCode: string; from: string; to: string; dataCutoff: string; methodVersion: string; status: string; createdAt: string; inputFingerprint: string
   result: { source: string; unit: string; truncated: boolean; expectedSeconds: number; pointCount: number; includedCount: number; completeness: number | null; expectedCount: number
     qualityCounts: Record<string, number>; flagCounts: Record<string, number>; segments: AnalysisSegment[]; gaps: { from: string; to: string; missing: number }[]; caseCount: number; note: string }
-  cases: AnomalyCaseItem[] }
-export interface ReportTemplate { code: string; title: string; formats: string[]; sections: { id: string; title: string; required: boolean; default: boolean }[] }
+  cases: AnomalyCaseItem[]
+  /** GD-v3 3.3: phân loại kỹ sư đã chọn tay cho phiên (null = chưa chọn). classification: LOI_THIET_BI | DAO_DONG_BINH_THUONG | CAN_XAC_MINH | UNG_XU_THAT */
+  conclusion?: AnalysisConclusion | null }
+export interface AnalysisConclusion { classification: string; chosenBy: string; chosenByName: string | null; chosenAt: string; note: string | null; suggestedText: string | null }
+export interface ReportTemplate { code: string; title: string; titleEn?: string; periodType?: string; formats: string[]; sections: { id: string; title: string; titleEn?: string; required: boolean; default: boolean }[] }
 export type ReportBlock =
   | { type: 'p'; text: string; kind: string }
   | { type: 'kv'; rows: { key: string; value: string }[] }
   | { type: 'table'; title: string | null; columns: string[]; rows: (string | number | null)[][]; numeric: number[]; note: string | null }
-  | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null }
+  | { type: 'chart'; title: string; unit: string; seriesLabel: string; points: { t: string; v: number | null }[]; note: string | null; extra?: { label: string; points: { t: string; v: number | null }[]; dashed: boolean }[] }
 export interface ReportDoc { template: string; templateTitle: string; projectCode: string; projectName: string; customerName: string | null
   period: { type: string; startLocal: string; endLocalExclusive: string; startUtc: string; endUtc: string; cutoffUtc: string; complete: boolean; label: string; timeZone: string }
   dataAsOf: string; generatedAt: string; level: string; sections: { id: string; title: string; status: string; blocks: ReportBlock[] }[]; warnings: string[] }
@@ -293,10 +305,11 @@ export interface OverviewSummary { at: string; projects: number; sensors: number
     level: string; levelLabel: string; value: number | null; unit: string; lastMeasuredAt: string; read: boolean }[] }
 /** Tổng quan nhẹ (giai đoạn C, 15/12/2026) – đọc bảng giá trị hiện thời. */
 /** Trạng thái dự án tính ở máy chủ (B3, R04): ALARM > OFFLINE > STALE > NO_DATA > NORMAL. */
-export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NO_DATA' | 'NORMAL'
+export type ProjectStatusCode = 'ALARM' | 'OFFLINE' | 'STALE' | 'AWAITING_ASSIGNMENT' | 'NOT_CONFIGURED' | 'NO_DATA' | 'NORMAL'
 export interface OverviewHealth { serverTimeUtc: string; projects: { projectId: string; code: string; name: string; intervalSeconds: number | null; sensors: number; fresh: number; stale: number
   status: ProjectStatusCode; unassignedChannels?: number; statusLabel: string; statusLabelEn: string; statusOrder: number; alarmLevel: string | null; alarmRank: number | null
-  lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number }[] }
+  lastMeasuredAtUtc: string | null; gateways: number; gatewaysOffline: number; collectors: number; collectorsOffline: number
+  /** GD-v3 2.1 */ timezone?: string; alarmSensors?: number; sensorsWithRule?: number; gatewayModels?: string[] }[] }
 export interface ManualItem { measurementId: string; code: string; pointId: string; pointCode: string; pointName: string; pointType: string; role: string; unit: string
   last: { atUtc: string; local: string; value: number } | null }
 export interface ManualSheet { timezone: string; nowLocal: string; items: ManualItem[]; epochs: { atUtc: string; local: string; count: number }[] }
@@ -315,19 +328,23 @@ export interface TransferLogRow { startedAt: string; kind: string; status: strin
 
 // Trang Dữ liệu (tái cấu trúc 25/11): chuỗi mới nhất trước, gộp Giờ/Ngày/Tuần, so sánh ≤ 4 cảm biến
 export type SeriesRes = 'RAW' | 'HOUR' | 'DAY' | 'WEEK'
-export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null }
+export interface SeriesColumn { measurementId: string; label: string; unit: string; engineering: boolean; atMarkSeconds?: number | null
+  /** GD-v3 3.2: chu kỳ đo theo lịch (giây) – sinh dòng «Thiếu số liệu»; nguồn «model · kênh» */ cycleSeconds?: number | null; source?: string | null }
 export interface SeriesCell { avg: number | null; min: number | null; max: number | null; n: number; bad: number; quality: string | null; inputs: { value: number | null; unit: string }[] | null
-  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null }
+  /** GD-5 (3.2) «Xem xét từng số»: ACCEPTED | REJECTED | NOTE */ review?: string | null; reviewNote?: string | null
+  /** GD-v3 3.2: lý do nghi vấn */ reason?: string | null }
 export interface SeriesPage { timezone: string; resolution: SeriesRes; columns: SeriesColumn[]; rows: { t: string; cells: (SeriesCell | null)[] }[]; nextBefore: string | null }
 export interface SeriesSummary { measurementId: string; label: string; unit: string; engineering: boolean; n: number; bad: number; min: number | null; max: number | null
-  avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null }
+  avg: number | null; first: number | null; firstAt: string | null; last: number | null; lastAt: string | null
+  /** GD-v3 3.1: nghi vấn · số mốc theo lịch đo · mốc thiếu · chu kỳ đo (giây) */ suspect?: number; expected?: number; missing?: number; cycleSeconds?: number | null }
 
 /** GD-4 (5.2): bản thiết lập chờ duyệt. status: PENDING | APPROVED | REJECTED */
 export interface SetupChange { changeId: string; summary: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
   decidedBy: string | null; decidedByName: string | null; decidedAt: string | null; rejectReason: string | null; canApprove: boolean }
-/** GD-4 (3.3): bản nháp báo cáo chờ phê duyệt. status: PENDING | APPROVED | REJECTED */
+/** GD-v3 3.3: bản nháp báo cáo – trình tự ký Lập › Kiểm tra › Phê duyệt. status: DRAFT (Lập) | PENDING (chờ kiểm tra) | CHECKED (chờ phê duyệt) | APPROVED | REJECTED */
 export interface ReportDraft { draftId: string; title: string; periodLabel: string; format: string; status: string; createdBy: string; createdByName: string | null; createdAt: string
-  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean }
+  approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean
+  checkedBy?: string | null; checkedByName?: string | null; checkedAt?: string | null; canSubmit?: boolean; canCheck?: boolean; canReject?: boolean; step?: number }
 
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
@@ -362,7 +379,10 @@ export const api = {
   setupConnection: (p: string) => call<ConnCheck>('GET', `/api/v1/projects/${p}/setup/connection`),
   collectorMachines: (p: string) => call<CollectorMachine[]>('GET', `/api/v1/projects/${p}/collector-machines`),
   overviewSummary: () => call<OverviewSummary>('GET', '/api/v1/overview/summary'),
-  overviewHealth: () => call<OverviewHealth>('GET', '/api/v1/overview/health'),
+  /** GD-v3 2.1: projectId = dự án đang chọn ('' / không có = mọi dự án được xem). */
+  overviewHealth: (projectId?: string) => call<OverviewHealth>('GET', '/api/v1/overview/health' + (projectId ? `?projectId=${projectId}` : '')),
+  /** GD-v3 2.1 (17): bản tin trạng thái PDF 1 trang – tải trực tiếp. */
+  overviewBulletinUrl: (projectId: string, lang: Lang) => `/api/v1/overview/bulletin.pdf?${projectId ? `projectId=${projectId}&` : ''}lang=${lang}`,
   // Nhập tay đợt đo (15/12/2026)
   manualSheet: (p: string) => call<ManualSheet>('GET', `/api/v1/projects/${p}/manual-sheet`),
   manualSheetAt: (p: string, local: string) => call<ManualSheetAt>('GET', `/api/v1/projects/${p}/manual-sheet/at?local=${encodeURIComponent(local)}`),
@@ -381,6 +401,8 @@ export const api = {
   approveSetupChange: (id: string) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', `/api/v1/setup-changes/${id}/approve`),
   rejectSetupChange: (id: string, reason: string) => call<void>('POST', `/api/v1/setup-changes/${id}/reject`, { reason }),
   withdrawSetupChange: (id: string) => call<void>('DELETE', `/api/v1/setup-changes/${id}`),
+  /** GD-v3 5.2: bản thiết lập đã gửi (kênh «Chờ duyệt»). */
+  setupChangePlan: (id: string) => call<PlanBody>('GET', `/api/v1/setup-changes/${id}/plan`),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
   transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),
@@ -526,13 +548,16 @@ export const api = {
   markAlarmRead: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/read`),
   alarmUnread: () => call<{ count: number }>('GET', '/api/v1/alarms/unread-count'),
   // GD-2: hồ sơ cần xử lý (mọi dự án được xem), Tiếp nhận, Ghi kiểm tra hiện trường, Đóng
-  openAlarms: () => call<AlarmItem[]>('GET', '/api/v1/alarms/open'),
+  openAlarms: (projectId?: string) => call<AlarmItem[]>('GET', '/api/v1/alarms/open' + (projectId ? `?projectId=${projectId}` : '')),
   ackAlarm: (id: string) => call<void>('POST', `/api/v1/alarms/${id}/ack`),
   alarmFieldCheck: (id: string, b: { checkedAt: string | null; value: number | null; unit: string | null; note: string }) => call<{ checkId: string }>('POST', `/api/v1/alarms/${id}/field-checks`, b),
   closeAlarm: (id: string, b: { result: string; cause: string; overrideReason: string | null }) => call<void>('POST', `/api/v1/alarms/${id}/close`, b),
   alarmStates: (p: string) => call<AlarmStateItem[]>('GET', `/api/v1/projects/${p}/alarm-states`),
   alarmRules: (p: string) => call<AlarmRule[]>('GET', `/api/v1/projects/${p}/alarm-rules`),
-  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null; mode?: 'DRAFT' | 'SUBMIT' }) =>
+  alarmFieldCheckPhoto: (id: string, checkId: string, file: File) => http.upload<{ attachmentId: string }>(`/api/v1/alarms/${id}/field-checks/${checkId}/photos`, file),
+  alarmPhotoUrl: (id: string, photoId: string) => `/api/v1/alarms/${id}/photos/${photoId}`,
+  createAlarmRule: (p: string, body: { measurementId: string; levels: ThresholdLevelDef[]; effectiveFrom: string | null; phase: string | null; sourceDocument: string | null; note: string | null; mode?: 'DRAFT' | 'SUBMIT'
+    escalation?: EscalationPolicy | null }) =>
     call<AlarmRule>('POST', `/api/v1/projects/${p}/alarm-rules`, body),
   revokeAlarmRule: (id: string, reason: string) => call<void>('POST', `/api/v1/alarm-rules/${id}/revoke`, { reason }),
   // GD-4 (4.2): gửi phê duyệt · duyệt (người khác người lập) · trả lại
@@ -546,10 +571,16 @@ export const api = {
     call<AnalysisRunData>('POST', `/api/v1/projects/${p}/analytics/runs`, body),
   anomalyCases: (p: string, open: boolean) => call<AnomalyCaseItem[]>('GET', `/api/v1/projects/${p}/analytics/cases${open ? '?open=true' : ''}`),
   reviewCase: (id: string, evidence: Record<string, boolean>, reason: string) => call<{ classification: string }>('POST', `/api/v1/analytics/cases/${id}/review`, { evidence, reason }),
+  /** GD-v3 3.3: kỹ sư chọn 1/4 loại kết luận của phiên phân tích (lưu người chọn + thời điểm + kết luận đề xuất làm căn cứ). */
+  setConclusion: (runId: string, classification: string, suggestedText: string | null, note: string | null = null) =>
+    call<AnalysisConclusion>('POST', `/api/v1/analytics/runs/${runId}/conclusion`, { classification, suggestedText, note }),
   reportTemplates: () => call<ReportTemplate[]>('GET', '/api/v1/reports/templates'),
   // GD-4 (3.3) phê duyệt bản nháp báo cáo
   reportDrafts: (p: string) => call<ReportDraft[]>('GET', `/api/v1/projects/${p}/reports/drafts`),
-  submitReportDraft: (p: string, body: object) => call<{ draftId: string }>('POST', `/api/v1/projects/${p}/reports/drafts`, body),
+  /** GD-v3 3.3: «Tạo bản nháp» → trạng thái Lập (DRAFT); submit = true tạo và gửi kiểm tra luôn. */
+  submitReportDraft: (p: string, body: object, submit = false) => call<{ draftId: string; status?: string }>('POST', `/api/v1/projects/${p}/reports/drafts${submit ? '?submit=true' : ''}`, body),
+  sendReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/submit`),
+  checkReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/check`),
   approveReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/approve`),
   rejectReportDraft: (id: string, reason: string) => call<void>('POST', `/api/v1/report-drafts/${id}/reject`, { reason }),
   resubmitReportDraft: (id: string) => call<void>('POST', `/api/v1/report-drafts/${id}/resubmit`),

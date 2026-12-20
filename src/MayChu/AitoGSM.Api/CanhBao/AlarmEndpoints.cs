@@ -11,17 +11,20 @@ using Npgsql;
 namespace AitoGSM.Api.CanhBao;
 
 /// <summary>Mode (GD-4): "DRAFT" lưu nháp · "SUBMIT" gửi phê duyệt · null = luồng cũ (gửi rồi tự duyệt khi không áp dụng tách nhiệm vụ – công cụ nhập, kiểm thử).</summary>
-public sealed record CreateRuleRequest(Guid MeasurementId, List<ThresholdLevel> Levels, DateTimeOffset? EffectiveFrom, string? Phase, string? SourceDocument, string? Note, string? Mode = null);
+public sealed record CreateRuleRequest(Guid MeasurementId, List<ThresholdLevel> Levels, DateTimeOffset? EffectiveFrom, string? Phase, string? SourceDocument, string? Note, string? Mode = null,
+    EscalationPolicy? Escalation = null);
 public sealed record RuleDto(Guid RuleId, Guid RuleKey, int Revision, Guid MeasurementId, string MeasurementCode, string Unit, string? Phase, IReadOnlyList<ThresholdLevel> Levels,
     string Status, DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, string CreatedBy, DateTimeOffset CreatedAt, string? SourceDocument, string? Note, string? RevokedReason,
-    string? ApprovedBy = null, DateTimeOffset? ApprovedAt = null);
+    string? ApprovedBy = null, DateTimeOffset? ApprovedAt = null, EscalationPolicy? Escalation = null);
 public sealed record AlarmDto(Guid EpisodeId, Guid MeasurementId, string MeasurementCode, string? PointCode, string? PointName, Guid? PointId, string Status,
     int LevelRank, string Level, string LevelLabel, double? Value, double? Limit, string Unit, double? Peak, DateTimeOffset OpenedAt, DateTimeOffset DetectedAt,
     DateTimeOffset LastMeasuredAt, DateTimeOffset LastReceivedAt, DateTimeOffset? ClearedAt, bool Read, string Freshness,
     // GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ
     Guid ProjectId = default, string? ProjectName = null, DateTimeOffset? LevelSince = null, DateTimeOffset? AckDueAt = null, bool AwaitingAck = false, int Tier = 0,
     DateTimeOffset? AckedAt = null, string? AckedBy = null, DateTimeOffset? ClosedAt = null, string? ClosedBy = null, string? CloseResult = null, string? CloseCause = null,
-    string? CloseOverride = null, int FieldCheckCount = 0);
+    string? CloseOverride = null, int FieldCheckCount = 0,
+    // GD-v3 4.1: số lần vượt lặp lại trong hồ sơ (xuống dưới ngưỡng hồi phục rồi vượt lại)
+    int RepeatCount = 0);
 public sealed record FieldCheckRequest(DateTimeOffset? CheckedAt, double? Value, string? Unit, string? Note);
 public sealed record CloseAlarmRequest(string? Result, string? Cause, string? OverrideReason);
 public sealed record MeasurementAlarmState(Guid MeasurementId, string MeasurementCode, Guid? PointId, string State, string? Level, string? LevelLabel, Guid? EpisodeId,
@@ -64,6 +67,7 @@ public static class AlarmEndpoints
                            select new { me.ProjectId, me.Code, q.CanonicalUnit }).SingleOrDefaultAsync(ct);
             if (m is null || m.ProjectId != projectId) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Phép đo không thuộc dự án.");
             var errors = ThresholdEngine.Validate(m.CanonicalUnit, r.Levels ?? []);
+            errors.AddRange(AlarmEscalation.Validate(r.Escalation));
             if (errors.Count > 0) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ngưỡng chưa hợp lệ.", errors);
             var mode = r.Mode?.Trim().ToUpperInvariant();
             if (mode is not (null or "DRAFT" or "SUBMIT")) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Mode phải là DRAFT hoặc SUBMIT.");
@@ -84,12 +88,13 @@ public static class AlarmEndpoints
                 RuleId = Guid.CreateVersion7(), RuleKey = key?.RuleKey ?? Guid.CreateVersion7(), ProjectId = projectId, MeasurementId = r.MeasurementId,
                 Revision = key is null ? 1 : await db.ThresholdRules.Where(x => x.RuleKey == key.RuleKey).MaxAsync(x => x.Revision, ct) + 1,
                 Unit = m.CanonicalUnit, Phase = phase, Levels = JsonSerializer.SerializeToDocument(r.Levels, AlarmService.Json),
+                Escalation = r.Escalation is null ? null : JsonSerializer.SerializeToDocument(AlarmEscalation.Normalize(r.Escalation), AlarmService.Json),
                 SourceDocument = r.SourceDocument?.Trim(), Note = r.Note?.Trim(), Status = mode == "DRAFT" ? AlarmRuleStatuses.Draft : AlarmRuleStatuses.Pending,
                 EffectiveFrom = from, CreatedBy = scope.AccountId.ToString(), CreatedAt = now,
             };
             db.ThresholdRules.Add(rule);
             svc.Audit(scope.AccountId.ToString(), mode == "DRAFT" ? "alarm_rule.draft" : "alarm_rule.submit", "threshold_rule", rule.RuleId, projectId,
-                new { m.Code, rule.Revision, rule.Unit, r.Levels, rule.EffectiveFrom, rule.SourceDocument }, http.TraceIdentifier);
+                new { m.Code, rule.Revision, rule.Unit, r.Levels, rule.EffectiveFrom, rule.SourceDocument, r.Escalation }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             if (mode is null && await SodApplies(db, rule.CreatedBy, scope.AccountId.ToString(), ct) is false)
             {
@@ -185,10 +190,17 @@ public static class AlarmEndpoints
             var evals = await db.AlarmEvaluations.AsNoTracking().Where(x => x.MeasurementId == e.MeasurementId && x.MeasuredAt >= e.OpenedAt.AddHours(-1)
                 && (e.ClearedAt == null || x.MeasuredAt <= e.ClearedAt.Value.AddHours(1))).OrderByDescending(x => x.MeasuredAt).Take(200).ToListAsync(ct);
             var rule = await db.ThresholdRules.AsNoTracking().SingleAsync(x => x.RuleId == e.RuleId, ct);
+            // GD-v3 4.1: cơ chế liên quan (hồ sơ an toàn đập nhận đợt vượt này) + ảnh của các lần kiểm tra hiện trường
+            var mechanism = await db.SafetyEvents.AsNoTracking().Where(s => s.AlarmEpisodeId == id).OrderByDescending(s => s.CreatedAt).Select(s => s.Mechanism).FirstOrDefaultAsync(ct);
+            var checkIds = await db.AlarmFieldChecks.AsNoTracking().Where(f => f.EpisodeId == id).Select(f => (Guid?)f.CheckId).ToListAsync(ct);
+            var photos = await db.DsAttachments.AsNoTracking().Where(a => a.ProjectId == e.ProjectId && a.EventId == null && checkIds.Contains(a.EntryId))
+                .OrderBy(a => a.At).Select(a => new { a.AttachmentId, a.EntryId, a.FileName, a.ContentType, a.At }).ToListAsync(ct);
             return Results.Ok(new
             {
                 alarm = dto,
-                rule = new { rule.RuleId, rule.Revision, rule.Unit, levels = AlarmService.Levels(rule), rule.EffectiveFrom, rule.EffectiveTo, rule.Status, rule.SourceDocument },
+                rule = new { rule.RuleId, rule.Revision, rule.Unit, levels = AlarmService.Levels(rule), rule.EffectiveFrom, rule.EffectiveTo, rule.Status, rule.SourceDocument,
+                    escalation = Escalation(rule) },
+                mechanism,
                 transitions = transitions.Select(x => new { x.Seq, x.FromLevel, x.ToLevel, x.ChangedAt, x.DetectedAt, x.Value, x.Limit, x.RuleRevision, x.CauseReadingKey }),
                 evaluations = evals.Select(x => new { x.MeasuredAt, x.ReceivedAt, x.Value, x.Unit, x.Quality, x.State, x.Level, x.Limit, x.HistoricalOnly, x.RuleRevision, x.Reason }),
                 fieldChecks = await (from f in db.AlarmFieldChecks.AsNoTracking()
@@ -197,16 +209,20 @@ public static class AlarmEndpoints
                                      where f.EpisodeId == id
                                      orderby f.CheckedAt descending
                                      select new { f.CheckId, f.CheckedAt, f.HandheldValue, f.Unit, f.Note, createdBy = u == null ? null : u.DisplayName, f.CreatedAt }).ToListAsync(ct),
+                photos = photos.Select(p => new { p.AttachmentId, checkId = p.EntryId, p.FileName, p.ContentType, p.At }),
             });
         });
 
         // ---- GD-2 (hồ sơ giao diện v3 – 2.1, 4.1): xử lý hồ sơ. Không đổi cấp kỹ thuật; mọi thao tác ghi nhật ký.
         // Hồ sơ cần xử lý của MỌI dự án tài khoản được xem (Tổng quan «Cần xử lý ngay», chuông, số đỏ trên menu): chưa đóng.
-        g.MapGet("/alarms/open", async (HttpContext http, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
+        // GD-v3 1.x/2.1: ?projectId= → chỉ dự án đang chọn (Tổng quan một dự án); không có → mọi dự án được xem («Mở trang Cảnh báo» chế độ tất cả dự án).
+        g.MapGet("/alarms/open", async (HttpContext http, Guid? projectId, AitoDbContext db, AlarmService alarms, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
-            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId)))
+            if (projectId is { } only && !scope.CanRead(only)) return ApiProblem.NotFound(http);
+            var list = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && (scope.IsAitogy || scope.ViewerProjects.Contains(e.ProjectId))
+                    && (projectId == null || e.ProjectId == projectId))
                 .OrderByDescending(e => e.LevelRank).ThenBy(e => e.LevelSince ?? e.OpenedAt).Take(500).ToListAsync(ct);
             return Results.Ok(await ToDtos(list, scope.AccountId, db, alarms, clock, ct));
         });
@@ -244,6 +260,39 @@ public static class AlarmEndpoints
             svc.Audit(scope.AccountId.ToString(), "alarm.field_check", "alarm_episode", id, e.ProjectId, new { f.HandheldValue, f.Unit }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/v1/alarms/{id}", new { f.CheckId });
+        });
+
+        // GD-v3 4.1 (34): ảnh của phiếu kiểm tra hiện trường – dùng chung kho tệp hiện trường (ds.attachment, entry_id = mã phiếu), ≤ 8 MB, chỉ ảnh.
+        g.MapPost("/alarms/{id:guid}/field-checks/{checkId:guid}/photos", async (HttpContext http, Guid id, Guid checkId, IFormFile file, AitoDbContext db, AccessService svc,
+            TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var f = await db.AlarmFieldChecks.AsNoTracking().SingleOrDefaultAsync(x => x.CheckId == checkId && x.EpisodeId == id, ct);
+            if (scope is null || f is null || !scope.CanRead(f.ProjectId)) return ApiProblem.NotFound(http);
+            if (!scope.IsAitogy) return ApiProblem.Forbidden(http);
+            if (file.Length is 0 or > 8 * 1024 * 1024) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Ảnh phải từ 1 byte tới 8 MB.");
+            if (!file.ContentType.StartsWith("image/", StringComparison.Ordinal)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ nhận tệp ảnh.");
+            if (await db.DsAttachments.CountAsync(a => a.EntryId == checkId && a.EventId == null, ct) >= 10) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Tối đa 10 ảnh mỗi lần kiểm tra.");
+            using var ms = new MemoryStream(); await file.CopyToAsync(ms, ct); var bytes = ms.ToArray();
+            var who = await db.Accounts.AsNoTracking().Where(a => a.AccountId == scope.AccountId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? scope.AccountId.ToString();
+            var a = new DsAttachment
+            {
+                AttachmentId = Guid.CreateVersion7(), ProjectId = f.ProjectId, EventId = null, EntryId = checkId, FileName = Path.GetFileName(file.FileName), ContentType = file.ContentType,
+                Bytes = bytes, Sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)), UploadedBy = who, At = clock.GetUtcNow(),
+            };
+            db.DsAttachments.Add(a);
+            svc.Audit(scope.AccountId.ToString(), "alarm.field_check_photo", "alarm_episode", id, f.ProjectId, new { checkId, a.FileName, a.Sha256 }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/alarms/{id}/photos/{a.AttachmentId}", new { a.AttachmentId });
+        }).DisableAntiforgery();
+        g.MapGet("/alarms/{id:guid}/photos/{photoId:guid}", async (HttpContext http, Guid id, Guid photoId, AitoDbContext db, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            var e = await db.AlarmEpisodes.AsNoTracking().SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
+            if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
+            var checkIds = await db.AlarmFieldChecks.AsNoTracking().Where(f => f.EpisodeId == id).Select(f => (Guid?)f.CheckId).ToListAsync(ct);
+            var a = await db.DsAttachments.AsNoTracking().FirstOrDefaultAsync(x => x.AttachmentId == photoId && x.EventId == null && checkIds.Contains(x.EntryId), ct);
+            return a is null ? ApiProblem.NotFound(http) : Results.File(a.Bytes, a.ContentType, a.FileName);
         });
 
         // Đóng (AITOGY): bắt buộc kết quả xử lý + nguyên nhân; chưa hồi phục (đang ACTIVE) chỉ đóng khi ghi rõ lý do. Số liệu, lịch sử giữ nguyên.
@@ -390,6 +439,8 @@ public static class AlarmEndpoints
         var names = await db.Accounts.AsNoTracking().Where(a => people.Contains(a.AccountId)).ToDictionaryAsync(a => a.AccountId, a => a.DisplayName, ct);
         var checks = await db.AlarmFieldChecks.AsNoTracking().Where(f => eids.Contains(f.EpisodeId)).GroupBy(f => f.EpisodeId)
             .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+        var raises = await db.AlarmTransitions.AsNoTracking().Where(t => eids.Contains(t.EpisodeId) && t.FromRank == 0 && t.ToRank > 0).GroupBy(t => t.EpisodeId)
+            .Select(x => new { x.Key, N = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
         string? Name(Guid? id) => id is { } g && names.TryGetValue(g, out var n) ? n : null;
         return list.Select(e =>
         {
@@ -401,10 +452,15 @@ public static class AlarmEndpoints
                 Freshness(st?.LastLiveMeasuredAt, polls.GetValueOrDefault(e.MeasurementId, AlarmService.DefaultPollSeconds), now),
                 e.ProjectId, projects.GetValueOrDefault(e.ProjectId), e.LevelSince ?? e.OpenedAt, e.AckDueAt, awaiting,
                 awaiting && e.AckDueAt is { } due ? AlarmHandling.Tier(due, now) : 0,
-                e.AckedAt, Name(e.AckedBy), e.ClosedAt, Name(e.ClosedBy), e.CloseResult, e.CloseCause, e.CloseOverride, checks.GetValueOrDefault(e.EpisodeId));
+                e.AckedAt, Name(e.AckedBy), e.ClosedAt, Name(e.ClosedBy), e.CloseResult, e.CloseCause, e.CloseOverride, checks.GetValueOrDefault(e.EpisodeId),
+                AlarmHandling.RepeatCount(raises.GetValueOrDefault(e.EpisodeId)));
         }).ToList();
     }
 
     private static RuleDto Rule(ThresholdRule r, string code) => new(r.RuleId, r.RuleKey, r.Revision, r.MeasurementId, code, r.Unit, r.Phase, AlarmService.Levels(r),
-        r.Status, r.EffectiveFrom, r.EffectiveTo, r.CreatedBy, r.CreatedAt, r.SourceDocument, r.Note, r.RevokedReason, r.ApprovedBy, r.ApprovedAt);
+        r.Status, r.EffectiveFrom, r.EffectiveTo, r.CreatedBy, r.CreatedAt, r.SourceDocument, r.Note, r.RevokedReason, r.ApprovedBy, r.ApprovedAt, Escalation(r));
+
+    /// <summary>GD-v3 4.2: cấu hình leo thang của quy tắc (chưa khai báo → mặc định).</summary>
+    internal static EscalationPolicy Escalation(ThresholdRule r) => AlarmEscalation.Normalize(r.Escalation is null ? null
+        : JsonSerializer.Deserialize<EscalationPolicy>(r.Escalation.RootElement.GetRawText(), AlarmService.Json));
 }

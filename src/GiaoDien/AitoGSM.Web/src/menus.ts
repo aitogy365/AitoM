@@ -25,10 +25,26 @@ export function menusFor(role: Role): MenuItem[] {
   return role === 'AITOGY_ADMIN' ? all : viewerOrder.map(id => all.find(m => m.id === id)!)
 }
 
+// GD-v3 1.x (hồ sơ v3 – 1.2 «Menu theo nhóm»): 4 nhóm có tiêu đề GIÁM SÁT · AN TOÀN ĐẬP · HỆ THỐNG · CÔNG CỤ; khách hàng không thấy nhóm Hệ thống.
+export type MenuGroupId = 'giam-sat' | 'an-toan-dap' | 'he-thong' | 'cong-cu'
+export const MENU_GROUPS: { id: MenuGroupId; label: MsgRef; items: string[] }[] = [
+  { id: 'giam-sat', label: msg('Giám sát'), items: ['tong-quan', 'ban-do', 'du-lieu', 'canh-bao'] },
+  { id: 'an-toan-dap', label: msg('An toàn đập'), items: ['dam-safe'] },
+  { id: 'he-thong', label: msg('Hệ thống'), items: ['ket-noi', 'cai-dat'] },
+  { id: 'cong-cu', label: msg('Công cụ'), items: ['tools'] },
+]
+/** Nhóm của một mục menu (đường dẫn «Nhóm › Dự án» ở đầu trang). */
+export const groupOf = (menuId: string) => MENU_GROUPS.find(g => g.items.includes(menuId)) ?? MENU_GROUPS[0]
+/** Chia các mục menu (đã lọc theo vai trò / dự án) thành nhóm; nhóm rỗng bị bỏ. */
+export function groupMenus<T extends { id: string }>(items: readonly T[]): { id: MenuGroupId; label: MsgRef; items: T[] }[] {
+  return MENU_GROUPS.map(g => ({ id: g.id, label: g.label, items: g.items.map(id => items.find(m => m.id === id)).filter((m): m is T => !!m) }))
+    .filter(g => g.items.length > 0)
+}
+
 /** Tên thẻ con trên đường dẫn (#/menu/the-con) – nút "← Quay lại" ghi đúng tên màn hình trước. */
 export const SUB_LABELS: Record<string, MsgRef> = {
   'bao-cao': msg('Báo cáo'), 'canh-bao': msg('Cảnh báo'), 'lich-su-canh-bao': msg('Lịch sử cảnh báo'), 'bat-thuong': msg('Duyệt bất thường'), 'lich-su': msg('Lịch sử'), 'cai-nguong': msg('Cài ngưỡng'),
-  'bao-tri': msg('Bảo trì'), 'nhap-so-lieu': msg('Nhập số liệu'), 'do-hoa': msg('Đồ họa'), '3d': msg('3D'), 'thu-vien': msg('Thư viện'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
+  'bao-tri': msg('Bảo trì'), 'nhap-so-lieu': msg('Nhập số liệu'), 'do-hoa': msg('Đồ họa'), '3d': msg('3D'), 'thu-vien': msg('Thư viện thiết bị'), 'cam-bien': msg('Cảm biến & kênh'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
   'tong-quan': msg('Tổng quan'), 'su-kien': msg('Cảnh báo & sự kiện'), 'so-do': msg('Sơ đồ'), 'phan-tich': msg('Phân tích'), 'hien-truong': msg('Hiện trường & ca trực'),
   'cau-hinh': msg('Cấu hình đập'), 'thong-bao': msg('Kênh thông báo'),
 }

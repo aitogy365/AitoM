@@ -15,66 +15,21 @@ namespace AitoGSM.Api.KetNoi;
 public static class ConnectEndpoints
 {
     /// <summary>Trực tuyến khi lần liên lạc cuối trong 3 chu kỳ đo của dự án (ít nhất 15 phút).</summary>
-    public static TimeSpan OnlineWindow(int? intervalSeconds) => TimeSpan.FromSeconds(Math.Max(900, 3 * (intervalSeconds ?? 300)));
+    public static TimeSpan OnlineWindow(int? intervalSeconds) => TongQuan.OverviewHealth.OnlineWindow(intervalSeconds);
 
     /// <summary>GD-6: khóa «Đo ngay» 60 giây theo gateway (trong tiến trình API).</summary>
     internal static readonly MeasureCooldown MeasureLock = new(TimeSpan.FromSeconds(60));
 
     public static IEndpointRouteBuilder MapConnectEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/overview/health", async (HttpContext http, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
+        // GD-v3 2.1: ?projectId= → chỉ dự án đang chọn ở khung (Tổng quan theo dự án); không có → mọi dự án được xem. Logic chung: TongQuan/OverviewHealth.
+        app.MapGet("/api/v1/overview/health", async (HttpContext http, Guid? projectId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null) return Results.Unauthorized();
+            if (projectId is { } pid && !scope.CanRead(pid)) return ApiProblem.NotFound(http);
             var now = clock.GetUtcNow();
-            var projects = (await db.Projects.AsNoTracking().OrderBy(p => p.Code).Select(p => new { p.ProjectId, p.Code, p.Name, p.MeasureIntervalSeconds }).ToListAsync(ct))
-                .Where(p => scope.CanRead(p.ProjectId)).ToList();
-            var ids = projects.Select(p => p.ProjectId).ToList();
-            var latest = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId) && v.Source == "ENG")
-                .Select(v => new { v.ProjectId, v.MeasuredAt }).ToListAsync(ct);
-            // D3 / BC B3: kênh có số thô nhưng chưa có giá trị kỹ thuật (chưa gắn cảm biến) – đếm để Tổng quan không hiện "0/0 · Bình thường"
-            var rawCh = (await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId) && v.Source != "ENG")
-                    .Select(v => new { v.ProjectId, v.MeasurementId }).ToListAsync(ct))
-                .GroupBy(v => v.ProjectId).ToDictionary(g => g.Key, g => g.Select(v => v.MeasurementId).Distinct().Count());
-            var raw = await db.LatestValues.AsNoTracking().Where(v => ids.Contains(v.ProjectId))
-                .GroupBy(v => v.ProjectId).Select(g => new { ProjectId = g.Key, Last = g.Max(v => v.MeasuredAt) }).ToDictionaryAsync(x => x.ProjectId, x => x.Last, ct);
-            var gws = scope.IsAitogy ? await db.Gateways.AsNoTracking().Where(g => ids.Contains(g.ProjectId) && g.Status == "active")
-                .Select(g => new { g.ProjectId, g.LastSeenAt, g.MqttConnectedAt, g.MqttDisconnectedAt }).ToListAsync(ct) : [];
-            var machines = scope.IsAitogy ? await (from l in db.EdgeMachineIdentities.AsNoTracking()
-                                                  join m in db.EdgeMachines.AsNoTracking() on l.MachineId equals m.MachineId
-                                                  join s in db.SourceIdentities.AsNoTracking() on l.SourceIdentityId equals s.SourceIdentityId
-                                                  where ids.Contains(s.ProjectId)
-                                                  select new { s.ProjectId, m.MachineId, m.LastSeenAt }).ToListAsync(ct) : [];
-            // Cảnh báo đang mở theo dự án – cùng nguồn với trang Cảnh báo (alm.episode ACTIVE)
-            var alarms = (await db.AlarmEpisodes.AsNoTracking().Where(e => ids.Contains(e.ProjectId) && e.Status == "ACTIVE")
-                    .Select(e => new { e.ProjectId, e.LevelRank, e.LevelCode, e.LevelLabel }).ToListAsync(ct))
-                .GroupBy(e => e.ProjectId).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.LevelRank).First());
-            var rows = projects.Select(p =>
-            {
-                var win = OnlineWindow(p.MeasureIntervalSeconds);
-                var mine = latest.Where(v => v.ProjectId == p.ProjectId).ToList();
-                var g = gws.Where(x => x.ProjectId == p.ProjectId).ToList();
-                var m = machines.Where(x => x.ProjectId == p.ProjectId).DistinctBy(x => x.MachineId).ToList();
-                var cycle = Domain.Alarms.DataFreshness.CycleSeconds(null, p.MeasureIntervalSeconds);
-                var freshN = mine.Count(v => Domain.Alarms.DataFreshness.Of(v.MeasuredAt, cycle, now) == Domain.Alarms.DataFreshness.Fresh);
-                var offN = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)) + m.Count(x => now - x.LastSeenAt > win);
-                alarms.TryGetValue(p.ProjectId, out var al);
-                // B3 (R04, S1): trạng thái tính ở máy chủ theo thứ tự ưu tiên – giao diện chỉ hiển thị
-                var unassigned = mine.Count == 0 ? rawCh.GetValueOrDefault(p.ProjectId) : 0;
-                var st = Domain.Alarms.ProjectStatus.Of(al?.LevelRank, al?.LevelCode, al?.LevelLabel, offN, mine.Count, mine.Count - freshN, unassigned);
-                return new
-                {
-                    p.ProjectId, p.Code, p.Name, intervalSeconds = p.MeasureIntervalSeconds,
-                    status = st.Status, statusLabel = st.LabelVi, statusLabelEn = st.LabelEn, statusOrder = Domain.Alarms.ProjectStatus.Order(st.Status),
-                    alarmLevel = st.AlarmLevel, alarmRank = st.AlarmRank,
-                    // Độ mới cảm biến: hàm chung DataFreshness (A1, 16/12/2026) theo tần suất dự án
-                    sensors = mine.Count, unassignedChannels = unassigned,
-                    fresh = freshN, stale = mine.Count - freshN,
-                    lastMeasuredAtUtc = raw.TryGetValue(p.ProjectId, out var last) ? last : (DateTimeOffset?)null,
-                    gateways = g.Count, gatewaysOffline = g.Count(x => !GatewayPresence.Up(x.LastSeenAt, x.MqttConnectedAt, x.MqttDisconnectedAt, now, win)),
-                    collectors = m.Count, collectorsOffline = m.Count(x => now - x.LastSeenAt > win),
-                };
-            }).ToList();
+            var rows = await TongQuan.OverviewHealth.ComputeAsync(scope, db, now, projectId, ct);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { serverTimeUtc = now, projects = rows });
         }).RequireAuthorization();

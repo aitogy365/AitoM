@@ -41,6 +41,28 @@ public sealed class ConnectApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.GetAsync("/api/v1/connect/devices")).StatusCode);
     }
 
+    /// <summary>GD-v3 2.1: Tổng quan theo dự án đang chọn (?projectId=) + bản tin trạng thái PDF tải trực tiếp; dự án không được xem → 404.</summary>
+    [PostgresFact]
+    public async Task TongQuan_TheoDuAn_VaBanTinPdf()
+    {
+        var viewer = await LoginAs(fx.Seed.Viewer);
+        var h = JsonDocument.Parse(await viewer.GetStringAsync($"/api/v1/overview/health?projectId={fx.Seed.Project}")).RootElement;
+        var rows = h.GetProperty("projects").EnumerateArray().ToList();
+        Assert.Single(rows);
+        Assert.Equal(fx.Seed.Project, rows[0].GetProperty("projectId").GetGuid());
+        Assert.True(rows[0].TryGetProperty("sensorsWithRule", out _));
+        Assert.DoesNotContain("Bình thường", rows[0].GetProperty("statusLabel").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync($"/api/v1/overview/health?projectId={fx.Seed.OtherProject}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync($"/api/v1/alarms/open?projectId={fx.Seed.OtherProject}")).StatusCode);
+
+        var pdf = await viewer.GetAsync($"/api/v1/overview/bulletin.pdf?projectId={fx.Seed.Project}");
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        var bytes = await pdf.Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
+        Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync("/api/v1/overview/bulletin.pdf?lang=en")).StatusCode);
+    }
+
     [PostgresFact]
     public async Task LuongTongQuan_MoiDuAnDuocXem_SSE()
     {

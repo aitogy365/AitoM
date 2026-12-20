@@ -166,6 +166,62 @@ public static class OverviewEndpoints
                 projectsAlarm = alarmProjects.Count, alarmProjects, alarmSensors = sensorAlarms.Take(200),
             });
         }).RequireAuthorization();
+
+        // GD-v3 2.1 (17) «Xuất bản tin trạng thái»: PDF 1 trang tải xuống trực tiếp – 5 chỉ số, danh sách cần xử lý, trạng thái từng dự án; giờ lập + người lập
+        // (lấy từ phiên đăng nhập, không do trình duyệt gửi); không gửi tự động. ?projectId= = dự án đang chọn; ?lang=en = tiếng Anh. Ghi nhật ký «overview.bulletin».
+        app.MapGet("/api/v1/overview/bulletin.pdf", async (HttpContext http, Guid? projectId, string? lang, AitoDbContext db, AitoGSM.Infrastructure.Alarms.AlarmService alarms,
+            AccessService svc, TimeProvider clock, CancellationToken ct) =>
+        {
+            var scope = await http.ScopeAsync();
+            if (scope is null) return Results.Unauthorized();
+            if (projectId is { } pid && !scope.CanRead(pid)) return ApiProblem.NotFound(http);
+            var en = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+            var now = clock.GetUtcNow();
+            var rows = await OverviewHealth.ComputeAsync(scope, db, now, projectId, ct);
+            var ids = rows.Select(r => r.ProjectId).ToList();
+            var open = await db.AlarmEpisodes.AsNoTracking().Where(e => e.ClosedAt == null && ids.Contains(e.ProjectId))
+                .OrderByDescending(e => e.LevelRank).ThenBy(e => e.LevelSince ?? e.OpenedAt).Take(200).ToListAsync(ct);
+            var dtos = await AitoGSM.Api.CanhBao.AlarmEndpoints.ToDtos(open, scope.AccountId, db, alarms, clock, ct);
+            var me = await db.Accounts.AsNoTracking().Where(a => a.AccountId == scope.AccountId).Select(a => a.DisplayName).SingleOrDefaultAsync(ct) ?? "";
+            var one = projectId is null ? null : rows.SingleOrDefault();
+            var tz = one?.Timezone ?? rows.Select(r => r.Timezone).FirstOrDefault();
+            string L(string vi, string e) => en ? e : vi;
+            var fresh = rows.Sum(r => r.Fresh);
+            var total = rows.Sum(r => r.Fresh + r.Stale);
+            var exceed = rows.Sum(r => r.AlarmSensors);
+            var off = rows.Sum(r => r.GatewaysOffline + r.CollectorsOffline);
+            var b = new AitoGSM.Domain.Reporting.StatusBulletin(
+                L("Bản tin trạng thái quan trắc", "Monitoring status bulletin"),
+                one is not null ? $"{one.Name} · {one.Code}" : L($"Tất cả dự án ({rows.Count})", $"All projects ({rows.Count})"),
+                L($"Lập lúc {AitoGSM.Domain.Reporting.StatusBulletinText.Local(now, tz)} · người lập {me}", $"Made at {AitoGSM.Domain.Reporting.StatusBulletinText.Local(now, tz)} · by {me}"),
+                [
+                    new(L("Dự án", "Projects"), rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new(L("Cảm biến có số mới", "Sensors with fresh data"), $"{fresh} / {total}"),
+                    new(L("Mất dữ liệu", "Data lost"), rows.Sum(r => r.Stale).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    new(L("Đang vượt ngưỡng", "Exceeding thresholds"), exceed.ToString(System.Globalization.CultureInfo.InvariantCulture), exceed > 0),
+                    new(L("Thiết bị mất kết nối", "Devices offline"), off.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ],
+                L("Cần xử lý ngay", "Needs action now"),
+                [L("Mức", "Level"), L("Cảm biến", "Sensor"), L("Dự án", "Project"), L("Giá trị / ngưỡng", "Value / limit"), L("Chưa tiếp nhận", "Unacknowledged")],
+                dtos.Where(a => a.AwaitingAck || a.Status == "ACTIVE").Select(a => new AitoGSM.Domain.Reporting.BulletinAlarm(
+                    en ? AitoGSM.Domain.Alarms.ProjectStatus.LevelEn(a.Level, a.LevelLabel) : a.LevelLabel, a.PointCode ?? a.MeasurementCode, a.ProjectName ?? "",
+                    $"{AitoGSM.Domain.Reporting.StatusBulletinText.Num(a.Value, a.Unit, en)} / {AitoGSM.Domain.Reporting.StatusBulletinText.Num(a.Limit, a.Unit, en)} {a.Unit}",
+                    a.AwaitingAck ? AitoGSM.Domain.Reporting.StatusBulletinText.Due(a.AckDueAt, now, en) : L("Đã tiếp nhận", "Acknowledged"),
+                    a.AwaitingAck && a.AckDueAt < now)).ToList(),
+                L("Không có hồ sơ cảnh báo nào cần xử lý.", "No alarm records need action."),
+                L("Dự án", "Projects"),
+                [L("Dự án", "Project"), L("Trạng thái", "Status"), L("Có số mới", "Fresh"), L("Lần đo cuối", "Last reading"), L("Thiết bị", "Devices")],
+                rows.OrderBy(r => r.StatusOrder).ThenBy(r => r.Code).Select(r => new AitoGSM.Domain.Reporting.BulletinProject(r.Name, r.Code, en ? r.StatusLabelEn : r.StatusLabel,
+                    r.UnassignedChannels > 0 && r.Sensors == 0 ? L($"{r.UnassignedChannels} kênh thô", $"{r.UnassignedChannels} raw ch.") : $"{r.Fresh}/{r.Fresh + r.Stale}",
+                    r.LastMeasuredAtUtc is { } t ? AitoGSM.Domain.Reporting.StatusBulletinText.Local(t, r.Timezone) : "—",
+                    $"{r.Gateways - r.GatewaysOffline + r.Collectors - r.CollectorsOffline}/{r.Gateways + r.Collectors}")).ToList(),
+                L("AitoGSM · bản tin lập theo yêu cầu, không gửi tự động · số liệu tại thời điểm lập", "AitoGSM · bulletin made on request, not sent automatically · data as at the time made"));
+            var bytes = AitoGSM.Infrastructure.BaoCao.StatusBulletinPdf.Render(b);
+            svc.Audit(scope.AccountId.ToString(), "overview.bulletin", "project", projectId, projectId, new { projects = rows.Count, alarms = b.Alarms.Count, lang = en ? "en" : "vi" }, http.TraceIdentifier);
+            await db.SaveChangesAsync(ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(bytes, "application/pdf", AitoGSM.Domain.Reporting.StatusBulletinText.FileName(now, tz, one?.Code));
+        }).RequireAuthorization();
         return app;
     }
 }

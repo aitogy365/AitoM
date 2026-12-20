@@ -538,7 +538,10 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         const double want = 124.24;
 
         // (1) tần số về trước, nhiệt độ chưa về → lượt AUTO CHỜ (không ghi kết quả rỗng); nhiệt độ về → tính đúng
-        var t1 = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(1), TimeSpan.Zero);
+        // thời điểm đo phải sau lúc lắp (ánh xạ kênh có hiệu lực từ lúc lưu) và không ở tương lai; làm tròn giây (ClickHouse lưu tới ms)
+        static DateTimeOffset NowSec() { var n = DateTimeOffset.UtcNow; return new DateTimeOffset(n.Ticks - n.Ticks % TimeSpan.TicksPerSecond, TimeSpan.Zero); }
+        await Task.Delay(1100);
+        var t1 = NowSec();
         await Ingest(Ch(lg, "1"), "frequency", t1, hz, "Hz");
         await RunEngine();
         Assert.Empty(await Current(t1));                       // mã cũ: 1 kết quả UNAVAILABLE INPUT_TEMPERATURE_MISSING, không bao giờ tính lại
@@ -548,7 +551,8 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(("VALID", want), (r1.Quality, Math.Round(r1.Value!.Value, 6)));
 
         // (2) kết quả đã lỡ ghi rỗng (tính lại khi chưa có nhiệt độ) → nhiệt độ về sau → tự tính lại thành có số
-        var t2 = t1.AddMinutes(5);
+        await Task.Delay(1100);
+        var t2 = NowSec();
         await Ingest(Ch(lg, "1"), "frequency", t2, hz, "Hz");
         using (var scope = _api!.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<EngineeringService>().RecalculateAsync(formula, t2.AddMinutes(-1), t2.AddMinutes(1), "Thử: tính khi chưa có nhiệt độ", "kiem-thu", default);

@@ -11,6 +11,10 @@ import { xayDung } from '../xay-dung.mjs'
 const DAY = dirname(fileURLToPath(import.meta.url))
 const YEU_CAU = readFileSync(join(DAY, '..', '..', '..', 'tai-lieu', 'website', 'AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md'), 'utf8')
 const MUC5 = YEU_CAU.slice(YEU_CAU.indexOf('## 5.'), YEU_CAU.indexOf('## 6.'))
+/** Chuỗi khác nguyên văn tài liệu THEO QUYẾT ĐỊNH CHỦ DỰ ÁN (ghi rõ từng chỗ). */
+const QUYET_DINH = {
+  'aitogycoltd@gmail.com': 'W-QĐ-04 – chủ dự án chốt 20/12/2026 (tài liệu ghi aitlgycoltd@gmail.com – gõ nhầm)',
+}
 
 /** Mọi chuỗi chữ trong noi-dung.mjs (đệ quy), trừ khóa bắt đầu bằng «_» (siêu dữ liệu: đường dẫn, mã). */
 function chuoi(v, out = []) {
@@ -31,8 +35,9 @@ const chuHien = h => giai(h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/
 
 test('mọi chữ trong noi-dung.mjs là NGUYÊN VĂN mục 5 của yêu cầu', () => {
   assert.ok(TAT_CA.length > 10)
-  const thieu = TAT_CA.filter(s => !MUC5.includes(s))
+  const thieu = TAT_CA.filter(s => !MUC5.includes(s) && !QUYET_DINH[s])
   assert.deepEqual(thieu, [])
+  assert.equal(ND.CHAN_TRANG.email, 'aitogycoltd@gmail.com') // W-QĐ-04
 })
 
 test('mọi chữ trong noi-dung.mjs có mặt trên trang build ra', () => {

@@ -41,11 +41,11 @@ export const TRANG_CHU = {
   ],
 }
 
-/** 5.1 Chân trang (mọi trang). Email theo W-QĐ-04 – CHỜ CHỦ DỰ ÁN xác nhận (giữ nguyên văn tài liệu). */
+/** 5.1 Chân trang (mọi trang). Email theo W-QĐ-04 (chủ dự án chốt 20/12/2026). */
 export const CHAN_TRANG = {
   hotline: 'Hotline +84 867 751 331',
   _tel: 'tel:+84867751331',
-  email: 'aitlgycoltd@gmail.com',
+  email: 'aitogycoltd@gmail.com', // W-QĐ-04 chủ dự án chốt 20/12/2026 (tài liệu ghi «aitlgycoltd» – gõ nhầm)
   diaChi: 'Aitogy Co., Ltd — Yên Mô, Ninh Bình',
   dieuKhoan: 'Điều khoản sử dụng',
   baoMat: 'Bảo mật dữ liệu',

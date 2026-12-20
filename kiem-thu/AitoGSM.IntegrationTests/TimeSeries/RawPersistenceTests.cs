@@ -138,6 +138,30 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         Assert.True(await db.ReconciliationRuns.AnyAsync(x => x.BatchesRepaired >= 1));
     }
 
+    /// <summary>
+    /// GL-HN2 (website đơ 20/12/2026): đối soát 24 giờ kiểm TỪNG lô một bằng truy vấn batch_id (cột ngoài khóa sắp xếp → quét cả bảng) – ~8 600 lô sau khi nạp
+    /// lịch sử = 8 600 lần quét ~1 triệu dòng mỗi 10 phút. Yêu cầu: đếm theo NHÓM lô (một truy vấn PG + vài truy vấn ClickHouse), chỉ bổ sung đúng lô thiếu;
+    /// raw_reading có chỉ mục phụ bloom-filter trên batch_id.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task DoiSoat_NhieuLo_DemTheoNhom_ChiBoSungLoThieu_CoChiMucBatch()
+    {
+        var b1 = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var b2 = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var b3 = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        await Svc().RunOnceAsync(100, CancellationToken.None);
+        var before = (await CountAsync(b1), await CountAsync(b2), await CountAsync(b3));
+        Assert.True(before.Item2 > 0);
+        await _ch.ExecuteAsync($"ALTER TABLE {_opts.Database}.raw_reading DELETE WHERE batch_id = toUUID('{b2}') SETTINGS mutations_sync = 2", CancellationToken.None);
+        Assert.Equal(0L, await CountAsync(b2));
+        var rc = await Svc().ReconcileAsync(TimeSpan.FromHours(1), CancellationToken.None);
+        Assert.Equal(1, rc.BatchesRepaired);
+        Assert.True(rc.BatchesChecked >= 3);
+        Assert.Equal(before, (await CountAsync(b1), await CountAsync(b2), await CountAsync(b3)));
+        var ix = await _ch.ColumnAsync($"SELECT name FROM system.data_skipping_indices WHERE database = '{_opts.Database}' AND table = 'raw_reading' AND expr = 'batch_id'", CancellationToken.None);
+        Assert.Single(ix);
+    }
+
     private async Task IngestAtAsync(string measuredAt, double hz)
     {
         var c = fx.Factory.CreateClient();

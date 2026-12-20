@@ -44,3 +44,6 @@ export const THONG_BAO_GUI = { ok: 'Đã gửi.', loi: 'Chưa gửi được.' }
  * { tep: 'og-aitogsm.jpg' }. CHỜ CHỦ DỰ ÁN cấp ảnh → null = chưa khai og:image.
  */
 export const OG_ANH = null
+
+/** Nút Zalo nổi trên di động (WEB-13) – W-QĐ-05, mặc định đề xuất zalo.me theo số hotline. CHỜ CHỦ DỰ ÁN chốt (hoặc thay bằng Zalo OA). */
+export const ZALO = 'https://zalo.me/0867751331'

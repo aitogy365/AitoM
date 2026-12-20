@@ -16,7 +16,6 @@ const SCREENS = {
   'pages/Analysis.tsx': ['du-lieu/phan-tich', 'Dữ liệu › Phân tích', 'Data › Analysis', 'all'],
   'pages/Reports.tsx': ['du-lieu/bao-cao', 'Dữ liệu › Báo cáo', 'Data › Reports', 'all'],
   'pages/TrashPage.tsx': ['cai-dat/thung-rac', 'Cài đặt › Hệ thống › Thùng rác', 'Settings › System › Trash', 'admin'],
-  'pages/OverviewRail.tsx': ['ban-do', 'Bản đồ › cột Tổng quan', 'Map › Overview column', 'all'],
   'pages/SetupLibraryView.tsx': ['cai-dat/thu-vien', 'Cài đặt › Thư viện', 'Settings › Library', 'admin'],
   'pages/AnomalyReview.tsx': ['canh-bao/bat-thuong', 'Cảnh báo › Duyệt bất thường', 'Alarms › Anomaly review', 'admin'],
   'pages/SystemPage.tsx': ['cai-dat/tai-khoan', 'Cài đặt › Hệ thống › Tài khoản', 'Settings › System › Accounts', 'admin'],

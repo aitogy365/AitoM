@@ -602,35 +602,6 @@
    ]
   },
   {
-   "id": "ui-mo-rong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Mở rộng",
-    "en": "Expand"
-   },
-   "keys": [
-    "Mở rộng",
-    "Expand"
-   ],
-   "answer": {
-    "vi": "«Mở rộng» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Expand\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Mở rộng",
-     "say": {
-      "vi": "Đây là «Mở rộng» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Expand\" (Map › Overview column)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-thu-gon-app",
    "kind": "ui",
    "role": "all",
@@ -653,35 +624,6 @@
      "say": {
       "vi": "Đây là «Thu gọn» (Khung chung (menu, thanh trên cùng)).",
       "en": "This is \"Collapse\" (App shell (menu, top bar))."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thu-gon-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Thu gọn",
-    "en": "Collapse"
-   },
-   "keys": [
-    "Thu gọn",
-    "Collapse"
-   ],
-   "answer": {
-    "vi": "«Thu gọn» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Collapse\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Thu gọn",
-     "say": {
-      "vi": "Đây là «Thu gọn» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Collapse\" (Map › Overview column)."
      }
     }
    ]
@@ -10489,6 +10431,35 @@
    ]
   },
   {
+   "id": "ui-chua-co-so-lieu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chưa có số liệu",
+    "en": "No data yet"
+   },
+   "keys": [
+    "Chưa có số liệu",
+    "No data yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có số liệu» nằm ở Bản đồ.",
+    "en": "\"No data yet\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chưa có số liệu",
+     "say": {
+      "vi": "Đây là «Chưa có số liệu» (Bản đồ).",
+      "en": "This is \"No data yet\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chua-noi-thiet-bi-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11475,6 +11446,35 @@
    ]
   },
   {
+   "id": "ui-vua-xong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "vừa xong",
+    "en": "just now"
+   },
+   "keys": [
+    "vừa xong",
+    "just now"
+   ],
+   "answer": {
+    "vi": "«vừa xong» nằm ở Bản đồ.",
+    "en": "\"just now\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "vừa xong",
+     "say": {
+      "vi": "Đây là «vừa xong» (Bản đồ).",
+      "en": "This is \"just now\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-phut-truoc-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11789,6 +11789,35 @@
      "say": {
       "vi": "Đây là «Mất dữ liệu» (Dữ liệu).",
       "en": "This is \"Missing data\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-mat-du-lieu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Mất dữ liệu",
+    "en": "Missing data"
+   },
+   "keys": [
+    "Mất dữ liệu",
+    "Missing data"
+   ],
+   "answer": {
+    "vi": "«Mất dữ liệu» nằm ở Bản đồ.",
+    "en": "\"Missing data\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Mất dữ liệu",
+     "say": {
+      "vi": "Đây là «Mất dữ liệu» (Bản đồ).",
+      "en": "This is \"Missing data\" (Map)."
      }
     }
    ]
@@ -13355,6 +13384,35 @@
      "say": {
       "vi": "Đây là «Đã tiếp nhận» (Cảnh báo).",
       "en": "This is \"Acknowledged\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-tiep-nhan-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đã tiếp nhận",
+    "en": "Acknowledged"
+   },
+   "keys": [
+    "Đã tiếp nhận",
+    "Acknowledged"
+   ],
+   "answer": {
+    "vi": "«Đã tiếp nhận» nằm ở Bản đồ.",
+    "en": "\"Acknowledged\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đã tiếp nhận",
+     "say": {
+      "vi": "Đây là «Đã tiếp nhận» (Bản đồ).",
+      "en": "This is \"Acknowledged\" (Map)."
      }
     }
    ]
@@ -18053,6 +18111,35 @@
    ]
   },
   {
+   "id": "ui-ban-ve-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Bản vẽ",
+    "en": "Drawing"
+   },
+   "keys": [
+    "Bản vẽ",
+    "Drawing"
+   ],
+   "answer": {
+    "vi": "«Bản vẽ» nằm ở Bản đồ.",
+    "en": "\"Drawing\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Bản vẽ",
+     "say": {
+      "vi": "Đây là «Bản vẽ» (Bản đồ).",
+      "en": "This is \"Drawing\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-xoa-luc-cai-dat-thung-rac",
    "kind": "ui",
    "route": "cai-dat/thung-rac",
@@ -18222,151 +18309,6 @@
      "say": {
       "vi": "Đây là «Gõ đúng tên để xác nhận» (Cài đặt › Hệ thống › Thùng rác).",
       "en": "This is \"Type the exact name to confirm:\" (Settings › System › Trash)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tong-quan-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Tổng quan",
-    "en": "Overview"
-   },
-   "keys": [
-    "Tổng quan",
-    "Overview"
-   ],
-   "answer": {
-    "vi": "«Tổng quan» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Overview\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Tổng quan",
-     "say": {
-      "vi": "Đây là «Tổng quan» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Overview\" (Map › Overview column)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-mo-tong-quan-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Mở Tổng quan",
-    "en": "Open overview"
-   },
-   "keys": [
-    "Mở Tổng quan",
-    "Open overview"
-   ],
-   "answer": {
-    "vi": "«Mở Tổng quan» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Open overview\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Mở Tổng quan",
-     "say": {
-      "vi": "Đây là «Mở Tổng quan» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Open overview\" (Map › Overview column)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-cam-bien-canh-bao-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Cảm biến cảnh báo",
-    "en": "Sensors in alarm"
-   },
-   "keys": [
-    "Cảm biến cảnh báo",
-    "Sensors in alarm"
-   ],
-   "answer": {
-    "vi": "«Cảm biến cảnh báo» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Sensors in alarm\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Cảm biến cảnh báo",
-     "say": {
-      "vi": "Đây là «Cảm biến cảnh báo» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Sensors in alarm\" (Map › Overview column)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-du-an-co-canh-bao-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Dự án có cảnh báo",
-    "en": "Projects with alarms"
-   },
-   "keys": [
-    "Dự án có cảnh báo",
-    "Projects with alarms"
-   ],
-   "answer": {
-    "vi": "«Dự án có cảnh báo» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"Projects with alarms\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Dự án có cảnh báo",
-     "say": {
-      "vi": "Đây là «Dự án có cảnh báo» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"Projects with alarms\" (Map › Overview column)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-du-lieu-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Xem dữ liệu",
-    "en": "View data"
-   },
-   "keys": [
-    "Xem dữ liệu",
-    "View data"
-   ],
-   "answer": {
-    "vi": "«Xem dữ liệu» nằm ở Bản đồ › cột Tổng quan.",
-    "en": "\"View data\" is on Map › Overview column."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Xem dữ liệu",
-     "say": {
-      "vi": "Đây là «Xem dữ liệu» (Bản đồ › cột Tổng quan).",
-      "en": "This is \"View data\" (Map › Overview column)."
      }
     }
    ]
@@ -19573,64 +19515,6 @@
    ]
   },
   {
-   "id": "ui-gia-tri-theo-thoi-gian-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Giá trị theo thời gian",
-    "en": "Values over time"
-   },
-   "keys": [
-    "Giá trị theo thời gian",
-    "Values over time"
-   ],
-   "answer": {
-    "vi": "«Giá trị theo thời gian» nằm ở Bản đồ.",
-    "en": "\"Values over time\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Giá trị theo thời gian",
-     "say": {
-      "vi": "Đây là «Giá trị theo thời gian» (Bản đồ).",
-      "en": "This is \"Values over time\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-diem-chua-co-vi-tri-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "điểm chưa có vị trí",
-    "en": "points without a location"
-   },
-   "keys": [
-    "điểm chưa có vị trí",
-    "points without a location"
-   ],
-   "answer": {
-    "vi": "«điểm chưa có vị trí» nằm ở Bản đồ.",
-    "en": "\"points without a location\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "điểm chưa có vị trí",
-     "say": {
-      "vi": "Đây là «điểm chưa có vị trí» (Bản đồ).",
-      "en": "This is \"points without a location\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-do-khoang-cach-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -19974,6 +19858,35 @@
      "say": {
       "vi": "Đây là «Xem chi tiết» (Bản đồ).",
       "en": "This is \"Details\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-du-lieu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Xem dữ liệu",
+    "en": "View data"
+   },
+   "keys": [
+    "Xem dữ liệu",
+    "View data"
+   ],
+   "answer": {
+    "vi": "«Xem dữ liệu» nằm ở Bản đồ.",
+    "en": "\"View data\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Xem dữ liệu",
+     "say": {
+      "vi": "Đây là «Xem dữ liệu» (Bản đồ).",
+      "en": "This is \"View data\" (Map)."
      }
     }
    ]
@@ -20525,6 +20438,35 @@
      "say": {
       "vi": "Đây là «Theo chiều sâu» (Bản đồ).",
       "en": "This is \"Depth view\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tong-quan-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tổng quan",
+    "en": "Overview"
+   },
+   "keys": [
+    "Tổng quan",
+    "Overview"
+   ],
+   "answer": {
+    "vi": "«Tổng quan» nằm ở Bản đồ.",
+    "en": "\"Overview\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tổng quan",
+     "say": {
+      "vi": "Đây là «Tổng quan» (Bản đồ).",
+      "en": "This is \"Overview\" (Map)."
      }
     }
    ]
@@ -21105,6 +21047,818 @@
      "say": {
       "vi": "Đây là «dự án chưa có tọa độ» (Bản đồ).",
       "en": "This is \"projects without coordinates\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lop-hien-thi-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Lớp hiển thị",
+    "en": "Layers"
+   },
+   "keys": [
+    "Lớp hiển thị",
+    "Layers"
+   ],
+   "answer": {
+    "vi": "«Lớp hiển thị» nằm ở Bản đồ.",
+    "en": "\"Layers\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Lớp hiển thị",
+     "say": {
+      "vi": "Đây là «Lớp hiển thị» (Bản đồ).",
+      "en": "This is \"Layers\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thiet-bi-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Thiết bị",
+    "en": "Devices"
+   },
+   "keys": [
+    "Thiết bị",
+    "Devices"
+   ],
+   "answer": {
+    "vi": "«Thiết bị» nằm ở Bản đồ.",
+    "en": "\"Devices\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Thiết bị",
+     "say": {
+      "vi": "Đây là «Thiết bị» (Bản đồ).",
+      "en": "This is \"Devices\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-duong-dong-muc-lun-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đường đồng mức lún",
+    "en": "Settlement contours"
+   },
+   "keys": [
+    "Đường đồng mức lún",
+    "Settlement contours"
+   ],
+   "answer": {
+    "vi": "«Đường đồng mức lún» nằm ở Bản đồ.",
+    "en": "\"Settlement contours\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đường đồng mức lún",
+     "say": {
+      "vi": "Đây là «Đường đồng mức lún» (Bản đồ).",
+      "en": "This is \"Settlement contours\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-mo-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Độ mờ",
+    "en": "Opacity"
+   },
+   "keys": [
+    "Độ mờ",
+    "Opacity"
+   ],
+   "answer": {
+    "vi": "«Độ mờ» nằm ở Bản đồ.",
+    "en": "\"Opacity\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Độ mờ",
+     "say": {
+      "vi": "Đây là «Độ mờ» (Bản đồ).",
+      "en": "This is \"Opacity\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-noi-suy-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "nội suy",
+    "en": "interpolated"
+   },
+   "keys": [
+    "nội suy",
+    "interpolated"
+   ],
+   "answer": {
+    "vi": "«nội suy» nằm ở Bản đồ.",
+    "en": "\"interpolated\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "nội suy",
+     "say": {
+      "vi": "Đây là «nội suy» (Bản đồ).",
+      "en": "This is \"interpolated\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-noi-suy-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "nội suy",
+    "en": "interpolated"
+   },
+   "keys": [
+    "nội suy",
+    "interpolated"
+   ],
+   "answer": {
+    "vi": "«nội suy» nằm ở Tools.",
+    "en": "\"interpolated\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "nội suy",
+     "say": {
+      "vi": "Đây là «nội suy» (Tools).",
+      "en": "This is \"interpolated\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tim-diem-di-toi-toa-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tìm điểm, đi tới tọa độ",
+    "en": "Find a point, go to coordinates…"
+   },
+   "keys": [
+    "Tìm điểm, đi tới tọa độ",
+    "Find a point, go to coordinates…"
+   ],
+   "answer": {
+    "vi": "«Tìm điểm, đi tới tọa độ» nằm ở Bản đồ.",
+    "en": "\"Find a point, go to coordinates…\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tìm điểm, đi tới tọa độ",
+     "say": {
+      "vi": "Đây là «Tìm điểm, đi tới tọa độ» (Bản đồ).",
+      "en": "This is \"Find a point, go to coordinates…\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phong-to-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Phóng to",
+    "en": "Zoom in"
+   },
+   "keys": [
+    "Phóng to",
+    "Zoom in"
+   ],
+   "answer": {
+    "vi": "«Phóng to» nằm ở Bản đồ.",
+    "en": "\"Zoom in\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Phóng to",
+     "say": {
+      "vi": "Đây là «Phóng to» (Bản đồ).",
+      "en": "This is \"Zoom in\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thu-nho-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Thu nhỏ",
+    "en": "Zoom out"
+   },
+   "keys": [
+    "Thu nhỏ",
+    "Zoom out"
+   ],
+   "answer": {
+    "vi": "«Thu nhỏ» nằm ở Bản đồ.",
+    "en": "\"Zoom out\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Thu nhỏ",
+     "say": {
+      "vi": "Đây là «Thu nhỏ» (Bản đồ).",
+      "en": "This is \"Zoom out\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-anh-ve-tinh-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Ảnh vệ tinh",
+    "en": "Satellite"
+   },
+   "keys": [
+    "Ảnh vệ tinh",
+    "Satellite"
+   ],
+   "answer": {
+    "vi": "«Ảnh vệ tinh» nằm ở Bản đồ.",
+    "en": "\"Satellite\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Ảnh vệ tinh",
+     "say": {
+      "vi": "Đây là «Ảnh vệ tinh» (Bản đồ).",
+      "en": "This is \"Satellite\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chu-giai-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chú giải",
+    "en": "Legend"
+   },
+   "keys": [
+    "Chú giải",
+    "Legend"
+   ],
+   "answer": {
+    "vi": "«Chú giải» nằm ở Bản đồ.",
+    "en": "\"Legend\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chú giải",
+     "say": {
+      "vi": "Đây là «Chú giải» (Bản đồ).",
+      "en": "This is \"Legend\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cum-diem-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Cụm điểm",
+    "en": "Cluster"
+   },
+   "keys": [
+    "Cụm điểm",
+    "Cluster"
+   ],
+   "answer": {
+    "vi": "«Cụm điểm» nằm ở Bản đồ.",
+    "en": "\"Cluster\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Cụm điểm",
+     "say": {
+      "vi": "Đây là «Cụm điểm» (Bản đồ).",
+      "en": "This is \"Cluster\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-tu-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "vượt từ",
+    "en": "since"
+   },
+   "keys": [
+    "vượt từ",
+    "since"
+   ],
+   "answer": {
+    "vi": "«vượt từ» nằm ở Bản đồ.",
+    "en": "\"since\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "vượt từ",
+     "say": {
+      "vi": "Đây là «vượt từ» (Bản đồ).",
+      "en": "This is \"since\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-7-ngay-qua-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "7 ngày qua",
+    "en": "Last 7 days"
+   },
+   "keys": [
+    "7 ngày qua",
+    "Last 7 days"
+   ],
+   "answer": {
+    "vi": "«7 ngày qua» nằm ở Bản đồ.",
+    "en": "\"Last 7 days\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "7 ngày qua",
+     "say": {
+      "vi": "Đây là «7 ngày qua» (Bản đồ).",
+      "en": "This is \"Last 7 days\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thang-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Thang ngưỡng",
+    "en": "Threshold scale"
+   },
+   "keys": [
+    "Thang ngưỡng",
+    "Threshold scale"
+   ],
+   "answer": {
+    "vi": "«Thang ngưỡng» nằm ở Bản đồ.",
+    "en": "\"Threshold scale\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Thang ngưỡng",
+     "say": {
+      "vi": "Đây là «Thang ngưỡng» (Bản đồ).",
+      "en": "This is \"Threshold scale\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cao-do-dau-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Cao độ đầu đo",
+    "en": "Tip elevation"
+   },
+   "keys": [
+    "Cao độ đầu đo",
+    "Tip elevation"
+   ],
+   "answer": {
+    "vi": "«Cao độ đầu đo» nằm ở Bản đồ.",
+    "en": "\"Tip elevation\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Cao độ đầu đo",
+     "say": {
+      "vi": "Đây là «Cao độ đầu đo» (Bản đồ).",
+      "en": "This is \"Tip elevation\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cot-nuoc-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Cột nước",
+    "en": "Water head"
+   },
+   "keys": [
+    "Cột nước",
+    "Water head"
+   ],
+   "answer": {
+    "vi": "«Cột nước» nằm ở Bản đồ.",
+    "en": "\"Water head\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Cột nước",
+     "say": {
+      "vi": "Đây là «Cột nước» (Bản đồ).",
+      "en": "This is \"Water head\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dung-han-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đúng hạn",
+    "en": "On time"
+   },
+   "keys": [
+    "Đúng hạn",
+    "On time"
+   ],
+   "answer": {
+    "vi": "«Đúng hạn» nằm ở Bản đồ.",
+    "en": "\"On time\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đúng hạn",
+     "say": {
+      "vi": "Đây là «Đúng hạn» (Bản đồ).",
+      "en": "This is \"On time\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tre-han-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Trễ hạn",
+    "en": "Late"
+   },
+   "keys": [
+    "Trễ hạn",
+    "Late"
+   ],
+   "answer": {
+    "vi": "«Trễ hạn» nằm ở Bản đồ.",
+    "en": "\"Late\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Trễ hạn",
+     "say": {
+      "vi": "Đây là «Trễ hạn» (Bản đồ).",
+      "en": "This is \"Late\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tiep-nhan-canh-bao-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Tiếp nhận cảnh báo",
+    "en": "Acknowledge alarm"
+   },
+   "keys": [
+    "Tiếp nhận cảnh báo",
+    "Acknowledge alarm"
+   ],
+   "answer": {
+    "vi": "«Tiếp nhận cảnh báo» nằm ở Bản đồ.",
+    "en": "\"Acknowledge alarm\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Tiếp nhận cảnh báo",
+     "say": {
+      "vi": "Đây là «Tiếp nhận cảnh báo» (Bản đồ).",
+      "en": "This is \"Acknowledge alarm\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chi-tiet-ky-thuat-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chi tiết kỹ thuật",
+    "en": "Technical details"
+   },
+   "keys": [
+    "Chi tiết kỹ thuật",
+    "Technical details"
+   ],
+   "answer": {
+    "vi": "«Chi tiết kỹ thuật» nằm ở Bản đồ.",
+    "en": "\"Technical details\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chi tiết kỹ thuật",
+     "say": {
+      "vi": "Đây là «Chi tiết kỹ thuật» (Bản đồ).",
+      "en": "This is \"Technical details\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ho-chua-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Hồ chứa",
+    "en": "Reservoir"
+   },
+   "keys": [
+    "Hồ chứa",
+    "Reservoir"
+   ],
+   "answer": {
+    "vi": "«Hồ chứa» nằm ở Bản đồ.",
+    "en": "\"Reservoir\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Hồ chứa",
+     "say": {
+      "vi": "Đây là «Hồ chứa» (Bản đồ).",
+      "en": "This is \"Reservoir\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-do-hoa-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đồ họa",
+    "en": "Drawings"
+   },
+   "keys": [
+    "Đồ họa",
+    "Drawings"
+   ],
+   "answer": {
+    "vi": "«Đồ họa» nằm ở Bản đồ.",
+    "en": "\"Drawings\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đồ họa",
+     "say": {
+      "vi": "Đây là «Đồ họa» (Bản đồ).",
+      "en": "This is \"Drawings\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-man-hinh-do-hoa-ban-ve-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Màn hình Đồ họa (bản vẽ)",
+    "en": "CAD drawing view"
+   },
+   "keys": [
+    "Màn hình Đồ họa (bản vẽ)",
+    "CAD drawing view"
+   ],
+   "answer": {
+    "vi": "«Màn hình Đồ họa (bản vẽ)» nằm ở Bản đồ.",
+    "en": "\"CAD drawing view\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Màn hình Đồ họa (bản vẽ)",
+     "say": {
+      "vi": "Đây là «Màn hình Đồ họa (bản vẽ)» (Bản đồ).",
+      "en": "This is \"CAD drawing view\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-3d-ban-sao-so-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "3D bản sao số",
+    "en": "3D digital twin"
+   },
+   "keys": [
+    "3D bản sao số",
+    "3D digital twin"
+   ],
+   "answer": {
+    "vi": "«3D bản sao số» nằm ở Bản đồ.",
+    "en": "\"3D digital twin\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "3D bản sao số",
+     "say": {
+      "vi": "Đây là «3D bản sao số» (Bản đồ).",
+      "en": "This is \"3D digital twin\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-quan-ly-camera-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Quản lý camera",
+    "en": "Manage cameras"
+   },
+   "keys": [
+    "Quản lý camera",
+    "Manage cameras"
+   ],
+   "answer": {
+    "vi": "«Quản lý camera» nằm ở Bản đồ.",
+    "en": "\"Manage cameras\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Quản lý camera",
+     "say": {
+      "vi": "Đây là «Quản lý camera» (Bản đồ).",
+      "en": "This is \"Manage cameras\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gia-tri-theo-thoi-gian-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Giá trị theo thời gian",
+    "en": "Values over time"
+   },
+   "keys": [
+    "Giá trị theo thời gian",
+    "Values over time"
+   ],
+   "answer": {
+    "vi": "«Giá trị theo thời gian» nằm ở Bản đồ.",
+    "en": "\"Values over time\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Giá trị theo thời gian",
+     "say": {
+      "vi": "Đây là «Giá trị theo thời gian» (Bản đồ).",
+      "en": "This is \"Values over time\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-chua-co-vi-tri-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "điểm chưa có vị trí",
+    "en": "points without location"
+   },
+   "keys": [
+    "điểm chưa có vị trí",
+    "points without location"
+   ],
+   "answer": {
+    "vi": "«điểm chưa có vị trí» nằm ở Bản đồ.",
+    "en": "\"points without location\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "điểm chưa có vị trí",
+     "say": {
+      "vi": "Đây là «điểm chưa có vị trí» (Bản đồ).",
+      "en": "This is \"points without location\" (Map)."
      }
     }
    ]
@@ -27398,35 +28152,6 @@
      "say": {
       "vi": "Đây là «Hàm số» (Tools).",
       "en": "This is \"Function\" (Tools)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-noi-suy-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "nội suy",
-    "en": "interpolated"
-   },
-   "keys": [
-    "nội suy",
-    "interpolated"
-   ],
-   "answer": {
-    "vi": "«nội suy» nằm ở Tools.",
-    "en": "\"interpolated\" is on Tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "nội suy",
-     "say": {
-      "vi": "Đây là «nội suy» (Tools).",
-      "en": "This is \"interpolated\" (Tools)."
      }
     }
    ]
@@ -42158,42 +42883,6 @@
    ]
   },
   {
-   "id": "ghi-chu-overviewrail",
-   "kind": "note",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Giải thích trên màn hình Bản đồ › cột Tổng quan",
-    "en": "Explanations on Map › Overview column"
-   },
-   "keys": [
-    "giai thich ban do cot tong quan",
-    "chu thich ban do cot tong quan"
-   ],
-   "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Bản đồ › cột Tổng quan:",
-    "en": "Explanations and messages shown on Map › Overview column:"
-   },
-   "steps": [
-    {
-     "vi": "Không tải được – thử lại sau.",
-     "en": "Could not load – will retry."
-    },
-    {
-     "vi": "Không có cảnh báo nào.",
-     "en": "No active alarms."
-    },
-    {
-     "vi": "… – xem vùng 500 m quanh dự án trên bản đồ",
-     "en": "… – show the 500 m area around the project on the map"
-    },
-    {
-     "vi": "… · … – xem vị trí trên bản đồ",
-     "en": "… · … – show its location on the map"
-    }
-   ]
-  },
-  {
    "id": "ghi-chu-setuplibraryview",
    "kind": "note",
    "route": "cai-dat/thu-vien",
@@ -42414,6 +43103,30 @@
     {
      "vi": "Bấm một dự án để xem cảnh báo của dự án đó.",
      "en": "Click a project to see its alarms."
+    },
+    {
+     "vi": "Chưa có bản vẽ mặt bằng dạng ảnh đã nắn và có hệ tọa độ (nắn ở Đồ họa).",
+     "en": "No georeferenced plan image with a coordinate system yet (georeference it in Drawings)."
+    },
+    {
+     "vi": "Nội suy không gian đang khóa – cần kỹ sư duyệt điều kiện kỹ thuật (QĐ-GIS04-03).",
+     "en": "Spatial interpolation is locked – requires engineer-approved technical conditions (QĐ-GIS04-03)."
+    },
+    {
+     "vi": "Đường đồng mức lún cần ≥ 4 mốc lún có số mới.",
+     "en": "Settlement contours need ≥ 4 settlement points with recent data."
+    },
+    {
+     "vi": "Máy chủ chưa có nguồn ảnh vệ tinh được phép dùng (cần tệp ảnh có giấy phép).",
+     "en": "No licensed satellite imagery installed on the server."
+    },
+    {
+     "vi": "Chưa có số liệu trong 7 ngày qua.",
+     "en": "No data in the last 7 days."
+    },
+    {
+     "vi": "Đã hồi phục – chờ đóng hồ sơ",
+     "en": "Recovered – awaiting closure"
     }
    ]
   },

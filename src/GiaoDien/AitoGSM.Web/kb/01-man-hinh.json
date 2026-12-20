@@ -23,8 +23,8 @@
         "man hinh chinh o dau"
       ],
       "answer": {
-        "vi": "Bản đồ là màn hình chính: mọi công trình, cảm biến và cảnh báo trên nền bản đồ. Cột bên phải là Tổng quan (số cảm biến, số cảnh báo, dự án có cảnh báo). Điểm nhấp nháy đỏ là đang vượt ngưỡng.",
-        "en": "The Map is the home screen: all sites, sensors and alarms on a basemap. The right column is the Overview (sensor count, alarms, projects in alarm). Blinking red points are in alarm."
+        "vi": "Bản đồ: mọi cảm biến của dự án trên nền bản đồ, màu điểm theo mức (Đỏ · Cam · Vàng · Không vượt ngưỡng · Mất dữ liệu; số trong vòng xanh là cụm điểm). Hàng nút góc phải đầu trang bật/tắt lớp Điểm đo · Thiết bị · Camera · Bản vẽ · Đường đồng mức lún. Bấm một điểm → cột phải mở ngăn chi tiết: giá trị mới nhất, mức và thời điểm vượt, thang ngưỡng, đồ thị 7 ngày, cao độ đầu đo, cột nước, thiết bị · kênh, Tiếp nhận cảnh báo, Xem dữ liệu. Tổng quan các dự án ở menu Tổng quan.",
+        "en": "Map: every sensor of the project on a basemap, coloured by level (Red · Orange · Yellow · Within thresholds · Data lost; a number in a blue circle is a cluster). The buttons at the top right toggle the Points · Devices · Camera · Drawing · Settlement contours layers. Click a point → the right column opens its detail panel: latest value, level and since when, threshold scale, 7-day chart, tip elevation, water head, device · channel, Acknowledge alarm, View data. The multi-project overview is on the Overview menu."
       },
       "steps": [
         {
@@ -32,8 +32,8 @@
           "en": "Pick a project at the top, or type a sensor code in the search box."
         },
         {
-          "vi": "Bấm một điểm để xem số đo mới nhất và biểu đồ nhanh.",
-          "en": "Click a point to see its latest value and a quick chart."
+          "vi": "Bấm một điểm để mở ngăn chi tiết ở cột phải (giá trị, thang ngưỡng, đồ thị 7 ngày).",
+          "en": "Click a point to open its detail panel in the right column (value, threshold scale, 7-day chart)."
         },
         {
           "vi": "Bấm \"Xem dữ liệu\" để mở đầy đủ số liệu của cảm biến đó.",
@@ -50,10 +50,10 @@
           }
         },
         {
-          "text": "Tổng quan",
+          "text": "Điểm đo",
           "say": {
-            "vi": "Cột Tổng quan: cảm biến, cảnh báo, dự án có cảnh báo.",
-            "en": "Overview column: sensors, alarms, projects in alarm."
+            "vi": "Hàng nút lớp: Điểm đo · Thiết bị · Camera · Bản vẽ · Đường đồng mức lún.",
+            "en": "Layer buttons: Points · Devices · Camera · Drawing · Settlement contours."
           }
         }
       ]

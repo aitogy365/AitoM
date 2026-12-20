@@ -23,6 +23,8 @@ import { ExportPanel } from './DataExport'
 
 const DataChart = lazy(() => import('../DataChart').then(m => ({ default: m.DataChart })))
 const SEL_KEY = 'aito.du-lieu.chon'
+/** GL-HN: danh sách phép đo + quy tắc cảnh báo tải lại tối đa 5 phút một lần (mỗi lần có số mới chỉ tải tổng quan, trạng thái cảnh báo, biểu đồ). */
+const HEAVY_MS = 5 * 60_000
 /** Hồ sơ giao diện v3 – 3.1 (mục 27): tối đa 6 chuỗi – chuỗi thứ 7 bị chặn kèm lời nhắc. Máy chủ nhận ≤ 12 chuỗi mỗi lần (+ đại lượng vẽ thêm). */
 const MAX_API = 12
 const MAX_EXTRA = 2
@@ -124,15 +126,24 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
     if (push) navPush(r); else navReplace(r)
   }
 
+  // GL-HN (20/12/2026): danh sách phép đo + quy tắc cảnh báo (nặng, ít đổi) chỉ tải lại khi đổi dự án hoặc sau HEAVY_MS; mỗi lần có số mới chỉ tải phần nhẹ
+  const heavyAt = useRef({ p: '', t: 0 })
   useEffect(() => {
-    Promise.all([api.dataMeasurements(project.projectId), api.overview(project.projectId).catch(() => null), api.alarmStates(project.projectId).catch(() => [] as AlarmStateItem[]),
-      api.alarmRules(project.projectId).catch(() => [] as AlarmRule[])])
+    const heavy = heavyAt.current.p !== project.projectId || Date.now() - heavyAt.current.t > HEAVY_MS || !listRef.current
+    Promise.all([heavy ? api.dataMeasurements(project.projectId) : Promise.resolve(null), api.overview(project.projectId).catch(() => null),
+      api.alarmStates(project.projectId).catch(() => [] as AlarmStateItem[]),
+      heavy ? api.alarmRules(project.projectId).catch(() => [] as AlarmRule[]) : Promise.resolve(null)])
       .then(([l0, o, a, r]) => {
-        const l = l0.filter(m => m.role !== 'INPUT') // theo cảm biến: số đọc thô đầu vào của công thức ẩn phía sau
-        setList(l); setFull(l0); setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x]))); setRules(r)
+        if (l0) {
+          heavyAt.current = { p: project.projectId, t: Date.now() }
+          const l1 = l0.filter(m => m.role !== 'INPUT') // theo cảm biến: số đọc thô đầu vào của công thức ẩn phía sau
+          setList(l1); setFull(l0); listRef.current = l1
+        }
+        if (r) setRules(r)
+        setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
+        const l = listRef.current ?? []
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
-        listRef.current = l
         if (!first.current) return // tự cập nhật: giữ nguyên lựa chọn
         first.current = false
         const w = wantRef.current; wantRef.current = null

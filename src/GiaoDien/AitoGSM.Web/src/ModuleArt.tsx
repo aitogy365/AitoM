@@ -2,6 +2,7 @@
 // Mỗi thẻ MỘT hình riêng = sơ đồ kỹ thuật cốt lõi của bài toán + ký hiệu/công thức đặc trưng; nét mảnh phẳng, nền lưới mờ; màu theo LĨNH VỰC.
 // SVG nội tuyến 240 × 140, không tải ảnh ngoài.
 import type { CSSProperties, ReactNode } from 'react'
+import { Icon } from './icons'
 
 export type ArtGroup = 'dam' | 'geo' | 'settle' | 'tank' | 'convert'
 export const GROUP_COLOR: Record<ArtGroup, string> = { dam: '#0b78a8', geo: '#2e8b57', settle: '#d0701a', tank: '#1d4f91', convert: '#b4441a' }
@@ -158,4 +159,23 @@ export function ArtCard({ kind, title, sub, onClick, badge }: { kind: string; ti
     <span className="art-name">{title}</span>
     {sub && <span className="art-sub">{sub}</span>}
   </button>
+}
+
+/**
+ * GD-v3 6.1 – thẻ danh mục Tools theo hồ sơ giao diện v3 (ảnh v3-51): chip công thức nền đen, tên, mô tả ngắn, nhãn «Đã kiểm số học …» (circle-check –
+ * bấm mở phụ lục kiểm tra), lưu ý T0x ngay trên thẻ. Phần trên là MỘT nút mở công cụ; nhãn kiểm là nút riêng (không lồng nút).
+ */
+export function ToolCard({ id, formula, title, desc, checked, note, onOpen, onChecked }: { id: string; formula: string; title: string; desc: string; checked: string
+  note?: string; onOpen: () => void; onChecked: () => void }) {
+  return <div className="tl-card" data-tool={id}>
+    <button type="button" className="tl-card-open" onClick={onOpen}>
+      <code className="tl-chip">{formula}</code>
+      <b className="tl-card-name">{title}</b>
+      <span className="tl-card-desc">{desc}</span>
+    </button>
+    <div className="tl-card-foot">
+      <button type="button" className="tl-checked" onClick={onChecked}><Icon name="CircleCheck" size={14} />{checked}</button>
+      {note && <p className="tl-card-note">{note}</p>}
+    </div>
+  </div>
 }

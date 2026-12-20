@@ -1,12 +1,13 @@
-import { boDau } from '../timnhanh'
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import type { ASeries } from '../AnalysisChart'
 import { LangContext } from '../i18n'
 import { CopyResult, SheetGrid } from './SheetGrid'
-import { ArtCard } from '../ModuleArt'
+import { ToolCard } from '../ModuleArt'
+import { Icon } from '../icons'
+import { CONG_THUC, KIEM_TRA_TONG, LUU_Y, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
-import { NavButton } from '../ui'
+import { Modal, NavButton } from '../ui'
 import type { LdEdgeIn, LdPointIn } from './LevelDiagram'
 // 04/12/2026 tối ưu tải trang: công cụ nặng là gói riêng, chỉ tải khi mở thẻ đó
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -55,23 +56,23 @@ const KEY = 'aito.tools.key'
 
 const L = {
   vi: {
-    title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel, hệ thống giải bài toán và xuất báo cáo chuẩn. Số liệu của bạn không được lưu trên máy chủ.', search: 'Tìm công cụ (tên, công thức)…', checked: 'Đã kiểm số học', noTool: 'Không có công cụ khớp.',
+    title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel → hệ thống giải → xuất báo cáo Word/PDF. Số liệu của bạn không lưu trên máy chủ.', search: 'Tìm công cụ', checked: 'Đã kiểm số học', noTool: 'Không có công cụ khớp.',
     tier: { VANG_LAI: 'Khách vãng lai', EMAIL: 'Đã mở khóa bằng email', KHACH_HANG: 'Khách hàng AitoGSM' } as Record<string, string>,
     limits: (r: number, h: number) => `tối đa ${r.toLocaleString()} dòng · ${h} lượt/giờ`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
     sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình',
-      'ds-seepage': 'Phân tích thấm – lõi Dam Safe', 'fc-seepage': 'Dự báo áp lực nước lỗ rỗng – nhiều mô hình' } as Record<string, string>,
+      'ds-seepage': 'Phân tích thấm – lõi Dam Safe', 'fc-seepage': 'Dự báo áp lực nước lỗ rỗng – nhiều mô hình', 'level-fixed': 'Phụ thuộc', 'level-free': 'Tự do – đánh giá ổn định' } as Record<string, string>,
     names: { hst: 'Chuyển vị đập (HST)', 'level-fixed': 'Bình sai lưới độ cao', 'level-free': 'Bình sai tự do lưới độ cao', 'plan-fixed': 'Bình sai lưới mặt bằng',
       'plan-free': 'Bình sai tự do lưới mặt bằng', horizontal: 'Bình sai lưới mặt bằng (2D)',
-      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo độ lún cố kết', 'tank-653': 'API 653', geoconvert: 'DWG - KMZ' } as Record<ToolId, string>,
+      hstability: 'Kiểm định ổn định mốc mặt bằng', settlement: 'Dự báo lún cố kết', 'tank-653': 'Bồn chứa API 653', geoconvert: 'Chuyển đổi tọa độ · DWG–KMZ' } as Record<ToolId, string>,
     fields: { hst: 'Đập – hồ chứa', 'level-fixed': 'Trắc địa – lún', 'level-free': 'Trắc địa – lún', 'plan-fixed': 'Trắc địa – chuyển dịch', 'plan-free': 'Trắc địa – chuyển dịch', horizontal: 'Trắc địa – chuyển dịch', hstability: 'Trắc địa – chuyển dịch',
       settlement: 'Địa kỹ thuật – nền đất yếu', 'tank-653': 'Bồn chứa – dầu khí', geoconvert: 'Trắc địa – hệ tọa độ' } as Record<ToolId, string>,
     sums: {
       hst: 'Phân tích HST: tách ảnh hưởng mực nước, mùa, thời gian, kiểm định thống kê, lần đo bất thường. Dự báo: HTT, HST động, ARX, Kalman, học máy, dầm công-xôn theo kịch bản mực nước.',
-      'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến – nhập và báo cáo như HHMaps.',
+      'level-fixed': 'Bình sai chặt chẽ theo điểm gốc, trọng số theo số trạm hoặc chiều dài; độ cao, sai số trung phương, kiểm tra sai số khép tuyến; sơ đồ lưới, kiểm tra lưới hở trước bình sai, báo cáo Word/PDF.',
       'level-free': 'Lưới tự do định vị theo các mốc chuẩn ổn định; đánh giá ổn định mốc (ổn định / lún / trồi) theo TCVN 9360:2024, độ cao, sai số, sai số khép.',
-      'plan-fixed': 'Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép (báo cáo như HHMaps).',
+      'plan-fixed': 'Góc, cạnh, phương vị theo điểm gốc; đơn vị góc tự nhận (đpg, D.MMSS, độ phút giây, gon); cải chính cạnh UTM/Gauss; tọa độ, Mx/My/Mp, tương hỗ vị trí điểm, sai số khép.',
       'plan-free': 'Lưới tự do định vị theo các mốc chuẩn, tự loại dần mốc không ổn định; đánh giá Dx/Dy/Ds theo TCVN 9399:2012, tọa độ, sai số, sai số khép góc cố định và tam giác.',
       horizontal: 'Hướng, góc, cạnh; lưới có gốc hoặc tự do, bình phương nhỏ nhất lặp; elip sai số, kiểm định χ², phát hiện sai số thô; tự tính tọa độ gần đúng.',
       hstability: 'Hai chu kỳ đo lưới mặt bằng: phép thử đồng dạng khử tịnh tiến và xoay, tìm mốc gốc dịch chuyển, véc-tơ chuyển dịch ngang từng điểm.',
@@ -113,23 +114,23 @@ const L = {
     plot: 'Sơ đồ lưới', ellScale: (k: string) => `Elip sai số phóng đại ×${k}`, vecScale: (k: string) => `Véc-tơ chuyển dịch phóng đại ×${k}`, de: 'ΔE (mm)', dn: 'ΔN (mm)', az: 'Phương vị (°)',
   },
   en: {
-    title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel; the platform solves the problem and exports a standard report. Your data is not stored on the server.', search: 'Search tools (name, formula)…', checked: 'Arithmetic checked', noTool: 'No matching tool.',
+    title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel → the platform solves it → export a Word/PDF report. Your data is not stored on the server.', search: 'Search tools', checked: 'Arithmetic checked', noTool: 'No matching tool.',
     tier: { VANG_LAI: 'Guest', EMAIL: 'Unlocked with email', KHACH_HANG: 'AitoGSM customer' } as Record<string, string>,
     limits: (r: number, h: number) => `up to ${r.toLocaleString()} rows · ${h} runs/hour`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email to export Word/Excel, process larger data and remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
     sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models',
-      'ds-seepage': 'Seepage analysis – Dam Safe core', 'fc-seepage': 'Pore pressure forecast – multiple models' } as Record<string, string>,
+      'ds-seepage': 'Seepage analysis – Dam Safe core', 'fc-seepage': 'Pore pressure forecast – multiple models', 'level-fixed': 'Dependent', 'level-free': 'Free – stability assessment' } as Record<string, string>,
     names: { hst: 'Hydrostatic Seasonal Time (HST)', 'level-fixed': 'Leveling Network Adjustment', 'level-free': 'Free Leveling Network Adjustment', 'plan-fixed': 'Geodetic Network Adjustment',
       'plan-free': 'Free Geodetic Network Adjustment', horizontal: 'Horizontal network adjustment (2D)',
-      hstability: '2D benchmark stability test', settlement: 'Consolidation Settlement', 'tank-653': 'API 653', geoconvert: 'DWG - KMZ' } as Record<ToolId, string>,
+      hstability: '2D benchmark stability test', settlement: 'Consolidation Settlement Forecast', 'tank-653': 'API 653 Tank', geoconvert: 'Coordinate Conversion · DWG–KMZ' } as Record<ToolId, string>,
     fields: { hst: 'Dams – reservoirs', 'level-fixed': 'Surveying – settlement', 'level-free': 'Surveying – settlement', 'plan-fixed': 'Surveying – displacement', 'plan-free': 'Surveying – displacement', horizontal: 'Surveying – displacement', hstability: 'Surveying – displacement',
       settlement: 'Geotechnics – soft ground', 'tank-653': 'Tanks – oil & gas', geoconvert: 'Surveying – coordinate systems' } as Record<ToolId, string>,
     sums: {
       hst: 'HST analysis: water level, seasonal and time effects, statistical tests, outliers. Forecast: HTT, dynamic HST, ARX, Kalman, ML, cantilever under a water level scenario.',
-      'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks – HHMaps-style input and report.',
+      'level-fixed': 'Rigorous adjustment on fixed points, weights by stations or length; heights, standard errors, closure checks; network diagram, open-network check before adjustment, Word/PDF report.',
       'level-free': 'Free network positioned on the stable benchmarks; benchmark stability (stable / subsidence / uplift) per TCVN 9360:2024, heights, errors, closures.',
-      'plan-fixed': 'Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures (HHMaps-style report).',
+      'plan-fixed': 'Angles, distances, azimuths on fixed points; angle unit detected automatically (packed DMS, D.MMSS, D M S, gon); UTM/Gauss reduction; coordinates, Mx/My/Mp, relative positions, closures.',
       'plan-free': 'Free network positioned on the benchmarks, unstable ones removed step by step; Dx/Dy/Ds stability per TCVN 9399:2012, coordinates, errors, fixed-angle and triangle closures.',
       horizontal: 'Directions, angles, distances; fixed or free network, iterative least squares; error ellipses, χ² test, blunder detection; approximate coordinates computed automatically.',
       hstability: 'Two epochs of a horizontal network: congruence test removing translation and rotation, locating moved references, horizontal displacement vector of each point.',
@@ -457,7 +458,7 @@ function AsaokaPlot({ r, t }: { r: any; t: Dict }) {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-// ---------------------------------------------------------------- lưới độ cao kiểu HHMaps (chủ dự án 28/11/2026)
+// ---------------------------------------------------------------- lưới độ cao (lõi theo mẫu đối chiếu 28/11/2026; bố cục GD-v3 6.2 – 20/12/2026)
 const isLn = (id: ToolId) => id === 'level-fixed' || id === 'level-free'
 const LNL = {
   vi: {
@@ -489,6 +490,18 @@ const LNL = {
     hintMm: 'Chênh cao có vẻ tính bằng mm (giá trị lớn).', toMm: 'Đổi sang mm', hintM: 'Chênh cao có vẻ tính bằng m (giá trị rất nhỏ).', toM: 'Đổi sang m',
     hintLen: 'Cột trọng số có số lẻ – có thể là chiều dài tuyến (km).', toLen: 'Tính theo chiều dài', hintSt: 'Cột trọng số toàn số nguyên nhỏ – có thể là số trạm máy.', toSt: 'Tính theo trạm đo',
     draft: 'Số liệu tự lưu nháp trong trình duyệt này (không gửi lên máy chủ).', wb: (n: number) => `Đã nhập ${n} trang tính vào các thẻ tương ứng.`,
+    // GD-v3 6.2 (hồ sơ v3 trang 54–56)
+    obsTitle: 'Chênh cao đo', pasteXl: 'Dán từ Excel', tplOpen: 'Mở tệp mẫu', colFrom: 'Từ', colTo: 'Đến', colN: 'n (trạm)', colV: 'v (mm)',
+    benchTitle: 'Điểm gốc', benchTitleFree: 'Mốc chuẩn – độ cao chu kỳ trước', addBench: 'Thêm điểm gốc', addBenchFree: 'Thêm mốc chuẩn', benchName: 'Tên điểm', add: 'Thêm', cancel: 'Hủy',
+    removeBench: 'Bỏ điểm này', badBench: 'Cần tên điểm và độ cao là số.', weight: 'Trọng số', wLen: 'Theo chiều dài (p = 1/L)', wSt: 'Theo số trạm (p = 1/n)', tol: 'Hạn sai khép',
+    moK: (u: string) => `Mo (${u})`, dofK: 'Bậc tự do', loopK: 'Tuyến khép', passK: 'Đạt', failK: 'Không đạt', loopsOf: (a: number, b: number) => `${a}/${b} tuyến đạt`, chi2: 'Kiểm định χ²',
+    ptCol: 'Điểm', hAdj: 'H bình sai (m)', hAdjMm: 'H bình sai (mm)', mH: 'mH (mm)', resEmpty: 'Bấm «Bình sai» để có độ cao sau bình sai.',
+    word: 'Xuất báo cáo Word', copy: 'Chép kết quả', copied: 'Đã chép', copyFail: 'Chưa chép được',
+    noNet: 'Sơ đồ lưới hiện khi bảng có chênh cao đo.', bigNet: (n: number) => `Lưới ${n} điểm – xem «Sơ đồ lưới (PDF)» trong Tùy chọn nâng cao.`, diagramPick: 'Bấm một điểm để tô sáng các trị đo liên quan.',
+    adv: 'Tùy chọn nâng cao – cấp lưới, đơn vị, tuyến kiểm tra khép, sơ đồ lưới PDF', detail: 'Chi tiết bình sai – trị đo, kiểm định, tuyến khép', importFile: 'Nhập tệp Excel / CSV…', tabDiagramPdf: 'Sơ đồ lưới (PDF)',
+    pasted: (n: number, skip: number) => `Đã dán ${n} dòng${skip ? ` · bỏ ${skip} dòng tiêu đề / trống` : ''}. Ô sai được tô đỏ.`, pasteNone: 'Bộ nhớ tạm không có bảng số liệu.',
+    clipErr: 'Trình duyệt chưa cho đọc bộ nhớ tạm – bấm vào một ô của bảng rồi nhấn Ctrl+V.', fileErr: 'Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.',
+    badRows: (s: string) => `Dòng cần sửa: ${s}`,
   },
   en: {
     grade: 'Network grade', closure: 'Closure tolerance', perSt: 'mm/√station', perKm: 'mm/√km', project: 'Project name', projectPh: 'HEIGHT CONTROL NETWORK',
@@ -519,6 +532,18 @@ const LNL = {
     hintMm: 'Height differences look like millimetres (large values).', toMm: 'Switch to mm', hintM: 'Height differences look like metres (very small values).', toM: 'Switch to m',
     hintLen: 'The weight column has decimals – it may be line length (km).', toLen: 'Weight by length', hintSt: 'The weight column holds small integers – it may be station counts.', toSt: 'Weight by stations',
     draft: 'Data is saved as a draft in this browser only (never sent to the server).', wb: (n: number) => `Imported ${n} sheets into the matching tabs.`,
+    // GD-v3 6.2 (UI dossier v3 pages 54–56)
+    obsTitle: 'Height differences', pasteXl: 'Paste from Excel', tplOpen: 'Open template', colFrom: 'From', colTo: 'To', colN: 'n (stations)', colV: 'v (mm)',
+    benchTitle: 'Reference points', benchTitleFree: 'Benchmarks – previous-epoch heights', addBench: 'Add reference point', addBenchFree: 'Add benchmark', benchName: 'Point name', add: 'Add', cancel: 'Cancel',
+    removeBench: 'Remove this point', badBench: 'Enter a point name and a numeric height.', weight: 'Weights', wLen: 'By length (p = 1/L)', wSt: 'By stations (p = 1/n)', tol: 'Closure tolerance',
+    moK: (u: string) => `Mo (${u})`, dofK: 'Degrees of freedom', loopK: 'Loop closure', passK: 'Passed', failK: 'Failed', loopsOf: (a: number, b: number) => `${a}/${b} routes passed`, chi2: 'χ² test',
+    ptCol: 'Point', hAdj: 'Adjusted H (m)', hAdjMm: 'Adjusted H (mm)', mH: 'mH (mm)', resEmpty: 'Click «Adjust» to get the adjusted heights.',
+    word: 'Export Word report', copy: 'Copy results', copied: 'Copied', copyFail: 'Copy failed',
+    noNet: 'The network diagram appears once height differences are entered.', bigNet: (n: number) => `Network of ${n} points – see «Network diagram (PDF)» in Advanced options.`, diagramPick: 'Click a point to highlight its observations.',
+    adv: 'Advanced options – network grade, units, closure check routes, PDF network diagram', detail: 'Adjustment details – observations, tests, closure routes', importFile: 'Import Excel / CSV file…', tabDiagramPdf: 'Network diagram (PDF)',
+    pasted: (n: number, skip: number) => `Pasted ${n} rows${skip ? ` · skipped ${skip} header / empty rows` : ''}. Invalid cells are highlighted in red.`, pasteNone: 'The clipboard holds no data table.',
+    clipErr: 'The browser does not allow reading the clipboard – click a table cell and press Ctrl+V.', fileErr: 'Cannot read the file – use .xlsx, .csv or .txt.',
+    badRows: (s: string) => `Rows to fix: ${s}`,
   },
 }
 type LnDict = typeof LNL.vi
@@ -916,7 +941,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
     {res != null && <div className="tl-panel">
       <div className="tl-ph"><h3>{t.step3}</h3><span className="grow" /><CopyResult lang={lang} /><span className="muted small">{t.export}</span>
         {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
-          title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
+          title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}><Icon name="Download" size={14} />{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       {id === 'hst' && <HstView r={res} unit={unit || '—'} t={t} />}
       {id === 'settlement' && <SettleView r={res} rows={usedRows} t={t} />}
     </div>}
@@ -932,7 +957,7 @@ function Unlock({ t, onClose, onDone, tool }: { t: Dict; onClose: () => void; on
       e.preventDefault(); setBusy(true); setErr(null)
       try { const r = await post<{ key: string }>('/register', { ...f, tool }); setKey(r.key); onDone() } catch (x) { setErr(x instanceof Error ? x.message : String(x)) } finally { setBusy(false) }
     }}>
-      <h3>🔓 {t.unlock}</h3><p className="muted small">{t.unlockHint}</p>
+      <h3>{t.unlock}</h3><p className="muted small">{t.unlockHint}</p>
       <label>{t.email}<input type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoFocus /></label>
       <div className="grid2"><label>{t.fullName}<input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
         <label>{t.phone}<input value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} inputMode="tel" /></label></div>
@@ -944,6 +969,27 @@ function Unlock({ t, onClose, onDone, tool }: { t: Dict; onClose: () => void; on
   </div>
 }
 
+/** GD-v3 6.1 – hộp «phụ lục kiểm tra» khi bấm nhãn «Đã kiểm số học» trên thẻ: kho chưa có tệp phụ lục → tóm tắt tĩnh có ghi nguồn (toolsdanhmuc.ts). */
+function CheckAppendix({ id, name, lang, onClose }: { id: string; name: string; lang: 'vi' | 'en'; onClose: () => void }) {
+  const en = lang === 'en'
+  const files = TEP_KIEM[id] ?? []; const note = LUU_Y[id]
+  return <Modal title={`${en ? 'Arithmetic check' : 'Kiểm tra số học'} ${NGAY_KIEM} – ${name}`} onClose={onClose}>
+    <div className="tl-apx">
+      <p><Icon name="CircleCheck" size={16} className="tl-apx-ok" />{en
+        ? <><b>{KIEM_TRA_TONG.congCu} tools · {KIEM_TRA_TONG.dat}/{KIEM_TRA_TONG.tong} items passed</b> in the arithmetic check appendix (results compared with independent calculations).</>
+        : <><b>{KIEM_TRA_TONG.congCu} công cụ · {KIEM_TRA_TONG.dat}/{KIEM_TRA_TONG.tong} mục đạt</b> trong phụ lục kiểm tra số học (đối chiếu với lời giải độc lập).</>}</p>
+      <p className="muted small">{en ? 'Source' : 'Nguồn'}: {NGUON_TONG[lang]}</p>
+      {note && <p className="tl-card-note">{note[lang]}</p>}
+      <h4>{en ? 'Automated test suite of this tool' : 'Bộ kiểm thử tự động của công cụ này'}</h4>
+      {files.length === 0 ? <p className="muted">{en ? 'No dedicated test file in the repository yet.' : 'Kho mã chưa có tệp kiểm thử riêng.'}</p>
+        : <table className="grid small"><thead><tr><th>{en ? 'Test file' : 'Tệp kiểm thử'}</th><th className="num">{en ? 'Test methods' : 'Số phương thức'}</th><th /></tr></thead>
+          <tbody>{files.map(f => <tr key={f.tep}><td className="mono">{f.tep}</td><td className="num">{f.ca}</td><td className="muted">{f.chung ? (en ? 'shared with a related tool' : 'dùng chung với công cụ cùng lõi') : ''}</td></tr>)}
+            <tr><td><b>{en ? 'Total' : 'Cộng'}</b></td><td className="num"><b>{tongCa(id)}</b></td><td /></tr></tbody></table>}
+      <p className="muted small">{en ? 'Source' : 'Nguồn'}: {NGUON_TEP[lang]}</p>
+    </div>
+  </Modal>
+}
+
 // ---------------------------------------------------------------- trang Tools (trong ứng dụng và công khai)
 export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null) => void }) {
   const t = useL()
@@ -951,7 +997,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   LANG = lang
   const [cat, setCat] = useState<Catalog | null>(null)
   const [unlock, setUnlock] = useState(false); const [flash, setFlash] = useState(false)
-  const [q, setQ] = useState('') // GD-6 (6.1 – 17): lọc thẻ theo tên / lĩnh vực / tóm tắt khi gõ
+  const [q, setQ] = useState('') // GD-v3 6.1 (17): lọc thẻ theo tên / công thức khi gõ
+  const [apx, setApx] = useState<ToolId | null>(null)
   const load = useCallback(async () => {
     try { const r = await fetch('/api/v1/tools/catalog', { credentials: 'same-origin', headers: headers(false) }); if (r.ok) setCat(await r.json() as Catalog) } catch { /* bỏ qua */ }
   }, [])
@@ -961,27 +1008,37 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   const fcT = FC_TEXT[lang]
   const dsT = lang === 'en' ? DS_TEXT.en : DS_TEXT.vi
   const nm = (x: ToolId) => isDs(x) ? dsT.names[x] : isFc(x) ? fcT.names[x] : t.names[x], fl = (x: ToolId) => isDs(x) ? dsT.fields[x] : isFc(x) ? fcT.fields[x] : t.fields[x], su = (x: ToolId) => isDs(x) ? dsT.sums[x] : isFc(x) ? fcT.sums[x] : t.sums[x]
+  /** Bậc dùng + mở khóa (không emoji – GD-v3 6.1). */
+  const tierBox = lim && <span className="tl-tier"><b>{t.tier[lim.tier] ?? lim.label}</b>{cat?.email ? ` · ${cat.email}` : ''}
+    {lim.tier === 'VANG_LAI' && <> · <button type="button" className="link" onClick={() => setUnlock(true)}>{t.unlock}</button></>}
+    {lim.tier === 'EMAIL' && <> · <button type="button" className="link" onClick={() => { setKey(null); void load() }}>{t.forget}</button></>}</span>
+  const head = id ? MERGED[id] ?? id : null
   return <div className="tl">
-    {id !== 'geoconvert' && <div className="tl-bar">
-      <span className="tl-free">{t.free}</span>
-      {lim && <span className="tl-tier"><b>{t.tier[lim.tier] ?? lim.label}</b>{cat?.email ? ` · ${cat.email}` : ''} · <span className="muted">{t.limits(lim.hstRows, lim.perHour)}</span></span>}
-      <span className="grow" />
-      {lim?.tier === 'VANG_LAI' && <button type="button" className="primary" onClick={() => setUnlock(true)}>🔓 {t.unlock}</button>}
-      {lim?.tier === 'EMAIL' && <button type="button" className="small" onClick={() => { setKey(null); void load() }}>{t.forget}</button>}
+    {id !== null && id !== 'geoconvert' && <div className="tl-bar">
+      <span className="tl-free">{t.free}</span>{lim && <span className="muted small">{t.limits(lim.hstRows, lim.perHour)}</span>}
+      <span className="grow" />{tierBox}
     </div>}
     {flash && <div className="alert ok">{t.unlocked}</div>}
     {id === null ? <>
-      <p className="tl-intro">{t.intro}</p>
-      <div className="tl-search"><input type="search" value={q} placeholder={t.search} aria-label={t.search} onChange={e => setQ(e.target.value)} /></div>
+      {/* GD-v3 6.1 – khung giới thiệu gộp: câu giới thiệu + giới hạn thật của bậc + ô tìm (ảnh v3-51) */}
+      <section className="tl-introbox">
+        <div className="tl-introrow"><p className="tl-intro">{t.intro}</p><span className="tl-limit">{dongGioiHan(lim, lang)}</span></div>
+        <div className="tl-introrow">
+          <label className="tl-find"><Icon name="Search" size={16} /><input type="search" value={q} placeholder={t.search} aria-label={t.search} onChange={e => setQ(e.target.value)} /></label>
+          <span className="grow" />{tierBox}
+        </div>
+      </section>
       {(() => {
-        const k = boDau(q)
-        const shown = CARDS.filter(x => !k || boDau(`${nm(x)} ${fl(x)} ${su(x)}`).includes(k))
-        return shown.length === 0 ? <p className="muted">{t.noTool}</p>
-          : <div className="art-cards">{shown.map(x => <ArtCard key={x} kind={x} title={nm(x)} sub={fl(x)} badge={`✓ ${t.checked}`} onClick={() => go(x)} />)}</div>
+        const groups = chiaNhom(CARDS).map(g => ({ ...g, ids: g.ids.filter(x => khopThe(q, x, nm(x as ToolId), lang)) })).filter(g => g.ids.length > 0)
+        return groups.length === 0 ? <p className="muted">{t.noTool}</p> : groups.map(g => <section key={g.key} className="tl-group">
+          <h3>{g.ten[lang]}</h3>
+          <div className="tl-cards">{g.ids.map(x => <ToolCard key={x} id={x} formula={CONG_THUC[x] ?? '∑'} title={nm(x as ToolId)} desc={MO_TA[x]?.[lang] ?? fl(x as ToolId)}
+            checked={`${t.checked} ${NGAY_KIEM}`} note={LUU_Y[x]?.[lang]} onOpen={() => go(x as ToolId)} onChecked={() => setApx(x as ToolId)} />)}</div>
+        </section>)
       })()}
     </> : <>
-      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}>{t.back}</button><h2>{nm(MERGED[id] ?? id)}</h2>{id !== 'geoconvert' && <span className="tl-field">{fl(MERGED[id] ?? id)}</span>}</div>
-      {id !== 'geoconvert' && <p className="muted">{su(MERGED[id] ?? id)}</p>}
+      <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}><Icon name="ArrowLeft" size={14} />{t.back.replace(/^←\s*/, '')}</button><h2>{nm(head!)}</h2>{id !== 'geoconvert' && <span className="tl-field">{fl(head!)}</span>}</div>
+      {id !== 'geoconvert' && <p className="muted">{su(head!)}</p>}
       {PAIR[id] && <div className="tabs subtabs" role="tablist">{PAIR[id]!.map(x => <button key={x} type="button" role="tab" aria-selected={x === id} className={x === id ? 'on' : ''} onClick={() => go(x)}>{t.sub[x]}</button>)}</div>}
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
         : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}
@@ -999,6 +1056,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
           tx={{ step3: t.step3, export: t.export, locked: t.locked, expert: t.expert, rows: n => t.rows(n) }} />
         : <ToolView key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />}
     </>}
+    {apx && <CheckAppendix id={apx} name={nm(apx)} lang={lang} onClose={() => setApx(null)} />}
     {unlock && <Unlock t={t} tool={id ?? ''} onClose={() => setUnlock(false)} onDone={() => { setUnlock(false); setFlash(true); void load() }} />}
   </div>
 }
@@ -1019,7 +1077,7 @@ export function PublicTools({ lang, setLang, onLogin }: { lang: 'vi' | 'en'; set
     </header>
     {!sub && <section className="tl-hero">
       <h1>{t.hero}</h1><p>{t.heroSub}</p>
-      <div className="tl-badges"><span>🔒 {t.noStore}</span><span>⚡ {t.instant}</span><span>📄 {t.standard}</span></div>
+      <div className="tl-badges"><span><Icon name="ShieldCheck" size={16} />{t.noStore}</span><span><Icon name="Gauge" size={16} />{t.instant}</span><span><Icon name="Download" size={16} />{t.standard}</span></div>
     </section>}
     <main className="tl-main"><ToolsPage tool={sub} go={id => { location.hash = id ? `#/tools/${id}` : '#/tools' }} /></main>
     <footer className="tl-foot">

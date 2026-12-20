@@ -1696,3 +1696,29 @@ tr.ms-odd td { background: var(--warn-soft); }
 .dv-snap { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; border: 2px solid #14C4B4; box-sizing: border-box; }
 .dv-snap.int { border: 0; background: linear-gradient(45deg, transparent 43%, #14C4B4 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #14C4B4 43% 57%, transparent 57%); }
 .dv-snap.near { border: 0; border-bottom: 2px solid #14C4B4; border-left: 2px solid #14C4B4; }
+
+/* === v3 Tools 6.1 Danh mục + 6.2 Bình sai lưới độ cao === */
+.tl-introbox { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tl-introrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tl-introbox .tl-intro { flex: 1 1 320px; color: var(--text); max-width: none; }
+.tl-limit { font-size: var(--fs-cap); color: var(--muted); white-space: nowrap; }
+.tl-find { position: relative; display: flex; align-items: center; flex: 0 1 320px; min-width: 200px; margin: 0; }
+.tl-find .ico { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.tl-find input { width: 100%; padding-left: 34px; }
+.tl-group h3 { margin: 18px 0 8px; font-size: var(--fs-body); color: var(--text); }
+.tl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tl-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-height: 150px; }
+.tl-card:hover, .tl-card:focus-within { border-color: var(--brand); box-shadow: 0 4px 14px rgba(16, 40, 70, .08); }
+.tl-card-open { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px 6px; flex: 1; }
+.tl-card-open:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r); }
+.tl-chip { background: #0C1E33; color: #fff; font: 600 var(--fs-cap) var(--font-mono); padding: 3px 8px; border-radius: var(--r-sm); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tl-card-name { font-size: var(--fs-body); color: var(--text); margin-top: 4px; }
+.tl-card-desc { font-size: var(--fs-cap); color: var(--muted); }
+.tl-card-foot { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tl-checked { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-cap); font-weight: 600; color: var(--ok); align-self: flex-start; }
+.tl-checked .ico { margin: 0; }
+.tl-checked:hover { text-decoration: underline; } .tl-checked:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.tl-card-note { margin: 0; font-size: var(--fs-cap); font-weight: 600; color: var(--warn); line-height: 1.35; }
+.tl-apx p { margin: 0 0 8px; } .tl-apx .tl-apx-ok { color: var(--ok); margin-right: 6px; } .tl-apx table { width: 100%; margin: 6px 0; }
+.tl-badges .ico, .tl-expert .ico { margin-right: 6px; }
+@media (max-width: 560px) { .tl-limit { white-space: normal; } }

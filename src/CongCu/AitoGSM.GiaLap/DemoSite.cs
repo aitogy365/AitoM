@@ -2,7 +2,7 @@ namespace AitoGSM.GiaLap;
 
 /// <summary>
 /// Một dự án mẫu chạy trên VPS (bộ thiết bị ảo <see cref="DemoDevice"/> dùng chung): các Huasi DCT20S, số kênh mỗi mốc, kịch bản mất kết nối.
-/// Thác Bạc (Dam Safe, 30/11/2026) và 5 lỗ khoan (04/12/2026) – cùng máy thu thập GIA-LAP-DEMO, cùng cổng 5021 (máy thu thập nhận DCT20S theo số serial).
+/// Thác Bạc (Dam Safe, 30/11/2026), 5 lỗ khoan (04/12/2026) và đập đất 150 VW (20/12/2026) – cùng máy thu thập GIA-LAP-DEMO, cùng cổng 5021 (máy thu thập nhận DCT20S theo số serial).
 /// </summary>
 public interface IDemoSite
 {
@@ -25,13 +25,14 @@ public interface IDemoSite
         for (var x = new DateTimeOffset((from.UtcTicks + p - 1) / p * p, TimeSpan.Zero); x <= to; x = x.AddTicks(p)) yield return x;
     }
 
-    public const string ThacBac = "thac-bac", LoKhoan = "lo-khoan";
+    public const string ThacBac = "thac-bac", LoKhoan = "lo-khoan", DapDat = "dap-dat";
 
     static IDemoSite Create(string kind, DateTimeOffset start, DateTimeOffset liveFrom) => kind switch
     {
         ThacBac => new ThacBacSite(new DemoModel.Scenario(start, liveFrom)),
         LoKhoan => new LoKhoanSite(new LkModel.Scenario(start, liveFrom)),
-        _ => throw new InvalidOperationException($"Không có dự án mẫu \"{kind}\" (--du-an {ThacBac} | {LoKhoan})."),
+        DapDat => new DapDatSite(new DapDatModel.Scenario(start, liveFrom)),
+        _ => throw new InvalidOperationException($"Không có dự án mẫu \"{kind}\" (--du-an {ThacBac} | {LoKhoan} | {DapDat})."),
     };
 }
 
@@ -67,4 +68,22 @@ public sealed class LoKhoanSite(LkModel.Scenario sc) : IDemoSite
     public IReadOnlyList<VwModel.Reading>? Rows(int logger, DateTimeOffset mark) =>
         LkModel.OnLogger(logger).Select(s => LkModel.Read(sc, s, mark)).Where(r => r.Hz is not null).ToList();
     public bool InOutage(int logger, DateTimeOffset now) => false;
+}
+
+
+/// <summary>Đập đất giả lập 150 cảm biến dây rung – 11 DCT20S có 4G, đo mỗi 5 phút (chủ dự án duyệt 20/12/2026).</summary>
+public sealed class DapDatSite(DapDatModel.Scenario sc) : IDemoSite
+{
+    public string Title => "Đập đất giả lập 150 VW";
+    public int Loggers => DapDatModel.Loggers;
+    public int IntervalSeconds => DapDatModel.IntervalSeconds;
+    public int SensorCount => DapDatModel.Transducers;
+    public int SignalCount => DapDatModel.Signals.Count;
+    public string OutageNote => "DL-07 – Chủ nhật đầu tháng 02–06 giờ";
+    public string LoggerSerial(int logger) => DapDatModel.LoggerSerial(logger);
+    public string LoggerName(int logger) => DapDatModel.LoggerName(logger);
+    public DateTime Local(DateTimeOffset utc) => DapDatModel.Local(utc);
+    public IReadOnlyList<VwModel.Reading>? Rows(int logger, DateTimeOffset mark) =>
+        DapDatModel.OnLogger(logger).Select(s => DapDatModel.Read(sc, s, mark)).Where(r => r.Hz is not null).ToList();
+    public bool InOutage(int logger, DateTimeOffset now) => sc.InOutage(logger, now);
 }

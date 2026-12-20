@@ -220,7 +220,7 @@ public static class DemoThietBi
                     nextLog = now + TimeSpan.FromMinutes(5);
                     var behind = devices.Max(d => (now - d.NextMark).TotalHours);
                     log.WriteLine($"{site.Local(now):dd/MM HH:mm}: đã gửi {devices.Sum(d => d.Sent)} bản tin; mốc kế tiếp chậm nhất {L(devices.Min(d => d.NextMark))}" +
-                        (behind > 1.5 ? $" (còn khoảng {behind:0} giờ số liệu chờ gửi bù)" : " – đã theo kịp, đo mỗi giờ tròn"));
+                        (behind > 1.5 ? $" (còn khoảng {behind:0} giờ số liệu chờ gửi bù)" : site.IntervalSeconds >= 3600 ? " – đã theo kịp, đo mỗi giờ tròn" : $" – đã theo kịp, đo mỗi {site.IntervalSeconds / 60} phút"));
                 }
                 await Task.Delay(1000, ct);
             }

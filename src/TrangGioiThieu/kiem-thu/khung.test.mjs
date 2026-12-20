@@ -81,8 +81,10 @@ test('màu theo bảng v3', () => {
   for (const c of ['#0C1E33', '#1667D9', '#14C4B4', '#F3F5F8', '#DCE3EC']) assert.ok(css.includes(c), c)
 })
 
-test('Dockerfile chép đủ tệp kiểm thử cần, ĐÚNG bố cục kho (lỗi build 20/12/2026: thiếu tai-lieu/ và index.html của SPA)', () => {
-  const df = readFileSync(join(import.meta.dirname, '..', '..', '..', 'trien-khai', 'docker', 'api.Dockerfile'), 'utf8')
+const DOCKERFILE = join(import.meta.dirname, '..', '..', '..', 'trien-khai', 'docker', 'api.Dockerfile')
+// Bên trong image (bước build) không có Dockerfile → bỏ qua; vẫn chạy ở CI / máy phát triển.
+test('Dockerfile chép đủ tệp kiểm thử cần, ĐÚNG bố cục kho (lỗi build 20/12/2026: thiếu tai-lieu/ và index.html của SPA)', { skip: !existsSync(DOCKERFILE) && 'không có Dockerfile (đang build trong image)' }, () => {
+  const df = readFileSync(DOCKERFILE, 'utf8')
   const web = df.slice(0, df.indexOf('AS build'))
   for (const [nguon, dich] of [['src/TrangGioiThieu/', 'src/TrangGioiThieu/'], ['src/GiaoDien/AitoGSM.Web/public/', 'src/GiaoDien/AitoGSM.Web/public/'],
     ['src/GiaoDien/AitoGSM.Web/index.html', 'src/GiaoDien/AitoGSM.Web/index.html'], ['tai-lieu/website/AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md', 'tai-lieu/website/']])

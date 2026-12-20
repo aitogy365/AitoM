@@ -185,7 +185,8 @@ public sealed class DamSafeEvents(AitoDbContext db, DamSafeNotifier notifier, Ti
                 if (ev.AlarmEpisodeId == x.e.EpisodeId && ev.ConditionActive != active)
                 {
                     ev.ConditionActive = active; ev.UpdatedAt = now;
-                    Log(ev, "CONDITION", Sys, ev.Status, ev.Status, active ? "Điều kiện vượt ngưỡng xuất hiện lại" : "Số đo đã trở lại dưới ngưỡng (điều kiện kết thúc) – sự kiện vẫn cần xử lý / đóng", null);
+                    // GD-v3 4.1/4.3: hồ sơ cảnh báo nay mở lại CHÍNH đợt cũ khi vượt lặp lại → ghi REPEAT để đếm «lần vượt lặp lại» như khi gộp đợt mới
+                    Log(ev, active ? "REPEAT" : "CONDITION", Sys, ev.Status, ev.Status, active ? "Điều kiện vượt ngưỡng xuất hiện lại (vượt lặp lại)" : "Số đo đã trở lại dưới ngưỡng (điều kiện kết thúc) – sự kiện vẫn cần xử lý / đóng", null);
                     await db.SaveChangesAsync(ct); n++;
                 }
             }

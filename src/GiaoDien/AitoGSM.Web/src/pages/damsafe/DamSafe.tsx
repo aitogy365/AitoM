@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../../icons'
 import { api, type Me, type Project } from '../../api'
-import { ds, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
+import { ds, MECH_LABEL, MECHANISMS, newKey, ROLES, type ChannelRow, type DamSummary, type EventDetail, type FieldLogRow, type ReportRow, type SafetyEvent } from '../../damsafe'
 import { msg, tx, type MsgRef } from '../../lang/tx'
 import { useSharedProject, usePreferAlarmProject } from '../../nav'
 import { ErrorBox, Ico, Modal } from '../../ui'
+import { gioGanNhat } from '../../daynoi'
+import { FieldCheckDialog, saveAlarmFieldCheck, type FieldCheckData } from '../FieldCheckForm'
+import { DsUplift } from './DsUplift'
 import { DsAnalysis, DsDiagram } from './DsAnalysis'
 import { DsConfigPanel } from './DsConfig'
 
@@ -17,7 +20,7 @@ import { DsConfigPanel } from './DsConfig'
 export type Layer = 'WORKER' | 'ENGINEER' | 'MANAGER'
 const LAYERS: [Layer, MsgRef][] = [['WORKER', msg('Công nhân')], ['ENGINEER', msg('Kỹ sư')], ['MANAGER', msg('Quản lý')]]
 const TABS: [string, MsgRef, boolean][] = [
-  ['tong-quan', msg('Tổng quan'), false], ['su-kien', msg('Cảnh báo & sự kiện'), false], ['so-do', msg('Sơ đồ'), false], ['phan-tich', msg('Phân tích'), false],
+  ['tong-quan', msg('Tổng quan'), false], ['su-kien', msg('Sự kiện'), false], ['so-do', msg('Sơ đồ'), false], ['phan-tich', msg('Phân tích'), false],
   ['hien-truong', msg('Hiện trường & ca trực'), false], ['bao-cao', msg('Báo cáo'), false], ['cau-hinh', msg('Cấu hình đập'), true], ['thong-bao', msg('Kênh thông báo'), true],
 ]
 export const ROLE_LABEL: Record<string, MsgRef> = {
@@ -26,17 +29,10 @@ export const ROLE_LABEL: Record<string, MsgRef> = {
   SEEPAGE_FLOW: msg('Lưu lượng thấm'), STRAIN: msg('Biến dạng'), NO_STRESS: msg('Biến dạng không ứng suất'), REBAR: msg('Ứng suất cốt thép'), JOINT: msg('Khe / vết nứt'),
   CONCRETE_TEMP: msg('Nhiệt độ bê tông'),
 }
-export const MECH_LABEL: Record<string, MsgRef> = {
-  SLIDING: msg('Trượt thân đập'), BASE_CONTACT_LOSS: msg('Mất tiếp xúc đáy đập'), ABNORMAL_SEEPAGE: msg('Thấm bất thường'), DRAINAGE_DEGRADATION: msg('Suy giảm thoát nước'),
-  INTERNAL_EROSION: msg('Xói ngầm'), THERMAL_CRACKING: msg('Nứt / biến dạng nhiệt'), ABUTMENT_INSTABILITY: msg('Mất ổn định vai đập'), ABNORMAL_DISPLACEMENT: msg('Chuyển vị bất thường'),
-  INSTRUMENT_FAULT: msg('Lỗi thiết bị / mất dữ liệu'), THRESHOLD: msg('Vượt ngưỡng'),
-}
+export { MECH_LABEL } // GD-v3 4.1: danh mục cơ chế chuyển sang damsafe.ts (dùng chung với Cảnh báo)
 export const STATUS_LABEL: Record<string, MsgRef> = {
   NEW: msg('Mới'), ACKNOWLEDGED: msg('Đã tiếp nhận'), INVESTIGATING: msg('Đang xác minh'), ACTION_PENDING: msg('Đang xử lý'), RESOLVED: msg('Đã xử lý'), CLOSED: msg('Đã đóng'),
   REOPENED: msg('Mở lại'), DUPLICATE_LINKED: msg('Trùng – đã gộp'), CANNOT_VERIFY: msg('Không xác minh được'),
-}
-const QUALITY: Record<string, [string, MsgRef]> = {
-  ACCEPTED: ['ok', msg('Có số liệu')], STALE: ['err', msg('Số liệu cũ')], MISSING: ['err', msg('Mất dữ liệu')], REVIEW_REQUIRED: ['warn', msg('Cần kiểm tra số liệu')],
 }
 export const lbl = (m: Record<string, MsgRef>, k: string) => m[k] ? tx(m[k]) : k
 
@@ -124,64 +120,63 @@ function NoDam({ project, admin, onCreated }: { project: Project; admin: boolean
   </section>
 }
 
-// ============================================================ OC-01 tổng quan
+// ============================================================ OC-01 tổng quan (hồ sơ giao diện v3 – 4.3)
+const LV_OF = (e: Pick<SafetyEvent, 'levelRank' | 'levelCode'>) => e.levelCode === 'RED' || (!e.levelCode && e.levelRank >= 3) ? 'lv-red'
+  : e.levelCode === 'ORANGE' || (!e.levelCode && e.levelRank === 2) ? 'lv-orange' : e.levelRank > 0 ? 'lv-yellow' : 'lv-none'
+
+/**
+ * Lưu phiếu «Ghi kiểm tra hiện trường» DÙNG CHUNG với Cảnh báo 4.1: sự kiện từ hồ sơ vượt ngưỡng → lưu vào hồ sơ cảnh báo (kèm ảnh) và ghi một dòng
+ * FIELD_CHECK vào dòng thời gian sự kiện; sự kiện khác → FIELD_CHECK + ảnh đính kèm sự kiện.
+ */
+export async function saveDsFieldCheck(pj: string, e: Pick<SafetyEvent, 'eventId' | 'alarmEpisodeId'>, unit: string | null, f: FieldCheckData, flags?: { turbidOrMaterial: boolean; sinkholeOrWetSpot: boolean }) {
+  if (e.alarmEpisodeId) await saveAlarmFieldCheck({ episodeId: e.alarmEpisodeId, unit }, f)
+  const note = [f.value != null ? tx('Số đọc cầm tay: {a} {b}', { a: f.value, b: unit ?? '' }) : '', f.note,
+    f.files.length ? (e.alarmEpisodeId ? tx('{a} ảnh lưu trong hồ sơ cảnh báo', { a: f.files.length }) : tx('{a} ảnh đính kèm', { a: f.files.length })) : ''].filter(Boolean).join(' · ')
+  await ds.act(pj, e.eventId, { type: 'FIELD_CHECK', idempotencyKey: newKey(), note: note || tx('Ghi kiểm tra hiện trường'), ...flags })
+  if (!e.alarmEpisodeId) for (const file of f.files) await ds.upload(pj, file, e.eventId)
+}
+
 function Overview({ p, d, layer, tz, go, admin }: { p: Project; d: DamSummary; layer: Layer; tz: string; go: (r: string) => void; admin: boolean }) {
   const [evs, setEvs] = useState<SafetyEvent[] | null>(null)
-  const [openEv, setOpenEv] = useState<string | null>(null) // GD-6 (4.3 – 30): Ghi kiểm tra hiện trường mở cùng phiếu với màn hình sự kiện
+  const [check, setCheck] = useState<SafetyEvent | null>(null) // 4.3 (30): cùng tên, cùng phiếu với 4.1
   const [busy, setBusy] = useState<string | null>(null)
-  const reloadEvs = () => ds.events(p.projectId, { damId: d.damId, status: 'OPEN' }).then(r => setEvs(r.rows), () => setEvs([]))
-  // GD-6 (4.3 – 29): Tiếp nhận ngay từ Tổng quan (như Cảnh báo)
-  const ack = async (e: SafetyEvent) => { setBusy(e.eventId); try { await ds.act(p.projectId, e.eventId, { type: 'ACKNOWLEDGE', idempotencyKey: newKey(), note: null }); await reloadEvs() } finally { setBusy(null) } }
-  const [mech, setMech] = useState<{ mechanism: string; location: string; status: string; plainVi: string; independentSupport: number; conflict: boolean; gaps: string[] }[] | null>(null)
-  useEffect(() => { ds.events(p.projectId, { damId: d.damId, status: 'OPEN' }).then(r => setEvs(r.rows), () => setEvs([])) }, [p.projectId, d.damId, d.openEvents])
-  useEffect(() => {
-    if (layer === 'WORKER') return
-    ds.runs(p.projectId, d.damId).then(async rs => {
-      const ev = rs.find(r => r.module === 'EVIDENCE')
-      if (!ev) { setMech([]); return }
-      const x = await ds.runDetail(p.projectId, ev.runId); setMech(x.result.assessments ?? [])
-    }, () => setMech([]))
-  }, [p.projectId, d.damId, layer, d.lastAnalysis])
-  const ok = d.sensors.filter(s => s.quality === 'ACCEPTED').length
+  const [err, setErr] = useState<unknown>(null)
+  const reloadEvs = useCallback(() => ds.events(p.projectId, { damId: d.damId, status: 'OPEN' }).then(r => setEvs(r.rows), () => setEvs([])), [p.projectId, d.damId])
+  useEffect(() => { void reloadEvs() }, [reloadEvs, d.openEvents])
+  // 4.3 (29): Tiếp nhận ngay từ Tổng quan (như Cảnh báo)
+  const ack = async (e: SafetyEvent) => { setBusy(e.eventId); try { await ds.act(p.projectId, e.eventId, { type: 'ACKNOWLEDGE', idempotencyKey: newKey(), note: null }); await reloadEvs() } catch (x) { setErr(x) } finally { setBusy(null) } }
+  const unitOf = (e: SafetyEvent) => d.sensors.find(s => s.pointId != null && s.pointId === e.pointId)?.unit ?? null
   return <>
-    <div className="kpis ds-kpis">
-      <div className="kpi"><span>{tx('Cảnh báo đang mở')}</span><b className={d.maxLevel ? 'err-text' : ''}>{d.openEvents}</b>{d.maxLevelLabel && <small>{tx('cao nhất: {a}', { a: d.maxLevelLabel })}</small>}</div>
-      <div className="kpi"><span>{tx('Chờ tiếp nhận / xác minh')}</span><b>{d.awaitingVerification}</b></div>
-      <div className="kpi"><span>{tx('Quá hạn chưa tiếp nhận')}</span><b className={d.overdue ? 'err-text' : ''}>{d.overdue}</b></div>
-      <div className="kpi"><span>{tx('Điều kiện vượt ngưỡng còn')}</span><b>{d.activeConditions}</b></div>
-      <div className="kpi"><span>{tx('Cảm biến mất / cũ dữ liệu')}</span><b className={d.dataMissing ? 'err-text' : ''}>{d.dataMissing}</b><small>{tx('{a}/{b} có số liệu mới', { a: ok, b: d.sensors.length })}</small></div>
-      <div className="kpi"><span>{tx('Phân tích gần nhất')}</span><b className="small">{fmtT(d.lastAnalysis, tz)}</b></div>
+    <div className="ds-kpi5">
+      <div className={'ds-kpi' + (d.openEvents > 0 ? ' hot' : '')}><span>{tx('Sự kiện đang mở')}</span><b className={d.openEvents ? 'err-text' : ''}>{d.openEvents}</b></div>
+      <div className="ds-kpi"><span>{tx('Quá hạn tiếp nhận')}</span><b className={d.overdue ? 'err-text' : ''}>{d.overdue}</b></div>
+      <div className="ds-kpi"><span>{tx('Điều kiện còn vượt')}</span><b>{d.activeConditions}</b></div>
+      <div className="ds-kpi"><span>{tx('Cảm biến mất / cũ số liệu')}</span><b className={d.dataMissing ? 'err-text' : ''}>{d.dataMissing} / {d.sensors.length}</b></div>
+      <div className="ds-kpi"><span>{tx('Phân tích gần nhất')}</span><b>{gioGanNhat(d.lastAnalysis, tz, Date.now(), tx('hôm nay'))}</b></div>
     </div>
+    <ErrorBox error={err} />
     {d.openEvents === 0 && <div className="alert warn small"><Ico name="info" /> {tx('Không có cảnh báo đang mở. Điều này KHÔNG có nghĩa là đập an toàn – xem tình trạng dữ liệu cảm biến bên dưới.')}</div>}
     {!d.configured && <div className="alert warn"><Ico name="info" /> {tx('Đập chưa được cấu hình: chưa gán cảm biến, mặt cắt và thông số – chưa phân tích được.')}</div>}
-    <section className="card spaced">
-      <h3><Ico name="alarm" /> {tx('Việc cần làm ngay')}</h3>
-      {evs === null ? <p className="muted">…</p> : evs.length === 0 ? <p className="muted">{tx('Không có sự kiện đang mở.')}</p> :
-        <ul className="ds-todo">{evs.slice(0, 8).map((e, i) => <li key={e.eventId}><LevelTag e={e} /> <b>{e.location}</b> – {e.titleVi}
-          <div className="small">{e.actionVi} · <span className="muted">{tx('Người nhận')}: {e.responsible ?? '—'} · {fmtT(e.createdAt, tz)} · {lbl(STATUS_LABEL, e.status)}</span></div>
-          {admin && <div className="actions ds-todo-act">
-            {(e.status === 'NEW' || e.status === 'REOPENED') && <button type="button" className={'small' + (i === 0 ? ' primary' : '')} disabled={busy === e.eventId} onClick={() => void ack(e)}><Icon name="CheckCheck" size={14} />{tx('Tiếp nhận')}</button>}
-            <button type="button" className="small" onClick={() => setOpenEv(e.eventId)}><Icon name="ClipboardPenLine" size={14} />{tx('Ghi kiểm tra hiện trường')}</button>
-          </div>}</li>)}</ul>}
-      {openEv && <EventModal p={p} id={openEv} layer={layer} tz={tz} admin={admin} onClose={() => setOpenEv(null)} onChanged={() => void reloadEvs()} />}
-      {evs && evs.length > 0 && <button className="link" onClick={() => go('dam-safe/su-kien')}>{tx('Xem tất cả sự kiện')} <Ico name="next" size={12} /></button>}
-    </section>
-    {layer !== 'WORKER' && <section className="card spaced">
-      <h3><Ico name="formula" /> {tx('Tình trạng theo cơ chế (bằng chứng)')}</h3>
-      {mech === null ? <p className="muted">…</p> : mech.length === 0 ? <p className="muted">{tx('Chưa có đánh giá bằng chứng – chạy phân tích ở thẻ Phân tích.')}</p> :
-        <div className="table-wrap"><table className="grid small"><thead><tr><th>{tx('Cơ chế')}</th><th>{tx('Vị trí')}</th><th>{tx('Bằng chứng')}</th><th>{tx('Nguồn độc lập')}</th><th>{tx('Diễn giải')}</th></tr></thead>
-          <tbody>{mech.map((m, i) => <tr key={i}><td>{lbl(MECH_LABEL, m.mechanism)}</td><td>{m.location}</td>
-            <td><span className={'tag ' + (m.status === 'SUPPORTED' ? 'err' : m.status === 'INCONCLUSIVE' ? 'warn' : m.status === 'EVIDENCE_GAP' ? 'warn' : 'ok')}>{lbl(EVIDENCE_LABEL, m.status)}</span>{m.conflict && <span className="tag warn">{tx('mâu thuẫn')}</span>}</td>
-            <td className="num">{m.independentSupport}</td><td className="small">{m.plainVi}{m.gaps.length > 0 && <div className="muted">{m.gaps.join('; ')}</div>}</td></tr>)}</tbody></table></div>}
-      <p className="muted small">{tx('Bằng chứng KHÔNG phải xác suất phá hoại. Cảnh báo ngưỡng đã duyệt chạy độc lập với các mô hình.')}</p>
-    </section>}
-    <section className="card spaced">
-      <h3><Ico name="sensor" /> {tx('Tình trạng dữ liệu cảm biến')}</h3>
-      <div className="table-wrap"><table className="grid small"><thead><tr><th>{tx('Vị trí')}</th><th>{tx('Vai trò')}</th><th>{tx('Mặt cắt')}</th><th className="num">{tx('Giá trị mới nhất')}</th><th>{tx('Lúc')}</th><th>{tx('Dữ liệu')}</th></tr></thead>
-        <tbody>{d.sensors.map(s => <tr key={s.measurementId + s.role}><td>{s.point}</td><td>{lbl(ROLE_LABEL, s.role)}</td><td>{s.section ?? '—'}</td>
-          <td className="num mono">{num(s.value, 3)} <span className="muted">{s.unit}</span></td><td>{fmtT(s.last, tz)}</td>
-          <td><span className={'tag ' + (QUALITY[s.quality]?.[0] ?? '')}>{QUALITY[s.quality] ? tx(QUALITY[s.quality][1]) : s.quality}</span></td></tr>)}</tbody></table></div>
-    </section>
+    <div className={'ds-ov' + (layer === 'WORKER' ? ' worker' : '')}>
+      {layer !== 'WORKER' && <section className="card ds-up-card"><DsUplift p={p} d={d} evs={evs ?? []} /></section>}
+      <section className="card ds-todo-card">
+        <h3>{tx('Việc cần làm ngay')}</h3>
+        {evs === null ? <p className="muted">…</p> : evs.length === 0 ? <p className="muted">{tx('Không có sự kiện đang mở.')}</p> :
+          <ul className="ds-jobs">{evs.slice(0, 8).map((e, i) => <li key={e.eventId} className={'ds-job ' + LV_OF(e)}>
+            <div className="ds-job-head"><span className={'ds-job-tag ' + LV_OF(e)}>{e.levelLabel ?? (e.levelRank > 0 ? tx('Cấp {a}', { a: e.levelRank }) : tx('Cần xác minh'))}{e.overdue ? ` · ${tx('quá hạn')}` : ''}</span>
+              <b className="mono">{e.location}</b></div>
+            <p>{e.actionVi ?? e.titleVi}</p>
+            <p className="muted small">{tx('Người nhận: {a}', { a: e.responsible ?? '—' })} · {tx('Cơ chế: {a}', { a: lbl(MECH_LABEL, e.mechanism) })}
+              {(e.repeats ?? 0) > 0 && <> · {tx('{a} lần vượt lặp lại gộp trong hồ sơ này', { a: e.repeats ?? 0 })}</>}</p>
+            {admin && <div className="actions ds-job-act">
+              {(e.status === 'NEW' || e.status === 'REOPENED') && <button type="button" className={'small' + (i === 0 ? ' primary' : '')} disabled={busy === e.eventId} onClick={() => void ack(e)}><Icon name="CheckCheck" size={14} />{tx('Tiếp nhận')}</button>}
+              <button type="button" className="small" onClick={() => setCheck(e)}><Icon name="ClipboardPenLine" size={14} />{tx('Ghi kiểm tra hiện trường')}</button>
+            </div>}</li>)}</ul>}
+        {evs && evs.length > 0 && <button className="link" onClick={() => go('dam-safe/su-kien')}>{tx('Xem tất cả sự kiện')} <Ico name="next" size={12} /></button>}
+      </section>
+    </div>
+    {check && <FieldCheckDialog title={tx('Ghi kiểm tra hiện trường · {a}', { a: check.location })} unit={unitOf(check)} onClose={() => setCheck(null)}
+      onSave={async f => { await saveDsFieldCheck(p.projectId, check, unitOf(check), f); setCheck(null); await reloadEvs() }} />}
   </>
 }
 export const EVIDENCE_LABEL: Record<string, MsgRef> = { SUPPORTED: msg('Có bằng chứng'), INCONCLUSIVE: msg('Chưa đủ kết luận'), EVIDENCE_GAP: msg('Thiếu bằng chứng'), REFUTED: msg('Không ủng hộ') }
@@ -214,6 +209,7 @@ function Events({ p, d, layer, tz, admin, onChange }: { p: Project; d: DamSummar
 function EventModal({ p, id, layer, tz, admin, onClose, onChanged }: { p: Project; id: string; layer: Layer; tz: string; admin: boolean; onClose: () => void; onChanged: () => void }) {
   const [x, setX] = useState<EventDetail | null>(null); const [err, setErr] = useState<unknown>(null)
   const [note, setNote] = useState(''); const [to, setTo] = useState(''); const [turbid, setTurbid] = useState(false); const [sink, setSink] = useState(false); const [busy, setBusy] = useState(false)
+  const [fc, setFc] = useState(false) // GD-v3 4.3: phiếu Ghi kiểm tra hiện trường dùng chung với Cảnh báo 4.1
   const load = useCallback(() => { ds.event(p.projectId, id).then(setX, setErr) }, [p.projectId, id])
   useEffect(load, [load])
   const act = async (type: string, extra: object = {}) => {
@@ -247,7 +243,7 @@ function EventModal({ p, id, layer, tz, admin, onClose, onChanged }: { p: Projec
         </div>
         <div className="actions">
           {x!.next.includes('ACKNOWLEDGED') && <button className="primary" disabled={busy} onClick={() => act('ACKNOWLEDGE')}>{tx('Đã nhận – tiếp nhận')}</button>}
-          <button disabled={busy || !note.trim()} onClick={() => act('FIELD_CHECK', { turbidOrMaterial: turbid, sinkholeOrWetSpot: sink })}>{tx('Ghi kiểm tra hiện trường')}</button>
+          <button disabled={busy} onClick={() => setFc(true)}><Icon name="ClipboardPenLine" />{tx('Ghi kiểm tra hiện trường')}</button>
           <button disabled={busy || !note.trim()} onClick={() => act('NOTE')}>{tx('Ghi chú')}</button>
           <button disabled={busy} onClick={() => act('ESCALATE')}>{tx('Chuyển cấp thông báo')}</button>
           <label className="file-btn">{tx('Tải ảnh / PDF')}<input type="file" accept="image/*,application/pdf" onChange={async ev => {
@@ -262,6 +258,8 @@ function EventModal({ p, id, layer, tz, admin, onClose, onChanged }: { p: Projec
         </div>
         <p className="muted small">{tx('Tiếp nhận KHÔNG hạ cấp cảnh báo. Đóng sự kiện không xóa điều kiện vượt ngưỡng nếu số đo vẫn vượt. Không phát lệnh vận hành – làm theo kế hoạch ứng phó đã duyệt.')}</p>
       </fieldset> : <p className="muted small">{tx('Tài khoản xem: thao tác xử lý do AITOGY thực hiện.')}</p>}
+      {fc && <FieldCheckDialog title={tx('Ghi kiểm tra hiện trường · {a}', { a: e.location })} onClose={() => setFc(false)}
+        onSave={async f => { await saveDsFieldCheck(p.projectId, e, null, f, { turbidOrMaterial: turbid, sinkholeOrWetSpot: sink }); setFc(false); load(); onChanged() }} />}
     </>}
   </Modal>
 }

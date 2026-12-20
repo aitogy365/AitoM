@@ -797,64 +797,6 @@
    ]
   },
   {
-   "id": "ui-tat-ca-du-an-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Tất cả dự án",
-    "en": "All projects"
-   },
-   "keys": [
-    "Tất cả dự án",
-    "All projects"
-   ],
-   "answer": {
-    "vi": "«Tất cả dự án» nằm ở Cài đặt › Tài khoản.",
-    "en": "\"All projects\" is on Settings › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Tất cả dự án",
-     "say": {
-      "vi": "Đây là «Tất cả dự án» (Cài đặt › Tài khoản).",
-      "en": "This is \"All projects\" (Settings › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tat-ca-du-an-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Tất cả dự án",
-    "en": "All projects"
-   },
-   "keys": [
-    "Tất cả dự án",
-    "All projects"
-   ],
-   "answer": {
-    "vi": "«Tất cả dự án» nằm ở Bản đồ.",
-    "en": "\"All projects\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Tất cả dự án",
-     "say": {
-      "vi": "Đây là «Tất cả dự án» (Bản đồ).",
-      "en": "This is \"All projects\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-menu-chinh-app",
    "kind": "ui",
    "role": "all",
@@ -1807,10 +1749,10 @@
    ]
   },
   {
-   "id": "ui-ly-do-tra-lai-canh-bao",
+   "id": "ui-ly-do-tra-lai-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Lý do trả lại",
     "en": "Reason for returning"
@@ -1820,17 +1762,17 @@
     "Reason for returning"
    ],
    "answer": {
-    "vi": "«Lý do trả lại» nằm ở Cảnh báo.",
-    "en": "\"Reason for returning\" is on Alarms."
+    "vi": "«Lý do trả lại» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reason for returning\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Lý do trả lại",
      "say": {
-      "vi": "Đây là «Lý do trả lại» (Cảnh báo).",
-      "en": "This is \"Reason for returning\" (Alarms)."
+      "vi": "Đây là «Lý do trả lại» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reason for returning\" (Alarms › Thresholds)."
      }
     }
    ]
@@ -1894,10 +1836,10 @@
    ]
   },
   {
-   "id": "ui-tra-lai-canh-bao",
+   "id": "ui-tra-lai-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Trả lại",
     "en": "Return"
@@ -1907,17 +1849,17 @@
     "Return"
    ],
    "answer": {
-    "vi": "«Trả lại» nằm ở Cảnh báo.",
-    "en": "\"Return\" is on Alarms."
+    "vi": "«Trả lại» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Return\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Trả lại",
      "say": {
-      "vi": "Đây là «Trả lại» (Cảnh báo).",
-      "en": "This is \"Return\" (Alarms)."
+      "vi": "Đây là «Trả lại» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Return\" (Alarms › Thresholds)."
      }
     }
    ]
@@ -2266,35 +2208,6 @@
      "say": {
       "vi": "Đây là «Vị trí» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Location\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-vi-tri-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Vị trí",
-    "en": "Location"
-   },
-   "keys": [
-    "Vị trí",
-    "Location"
-   ],
-   "answer": {
-    "vi": "«Vị trí» nằm ở Cảnh báo.",
-    "en": "\"Location\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Vị trí",
-     "say": {
-      "vi": "Đây là «Vị trí» (Cảnh báo).",
-      "en": "This is \"Location\" (Alarms)."
      }
     }
    ]
@@ -12883,6 +12796,64 @@
    ]
   },
   {
+   "id": "ui-dung-han-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Đúng hạn",
+    "en": "On time"
+   },
+   "keys": [
+    "Đúng hạn",
+    "On time"
+   ],
+   "answer": {
+    "vi": "«Đúng hạn» nằm ở Cảnh báo.",
+    "en": "\"On time\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Đúng hạn",
+     "say": {
+      "vi": "Đây là «Đúng hạn» (Cảnh báo).",
+      "en": "This is \"On time\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dung-han-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đúng hạn",
+    "en": "On time"
+   },
+   "keys": [
+    "Đúng hạn",
+    "On time"
+   ],
+   "answer": {
+    "vi": "«Đúng hạn» nằm ở Bản đồ.",
+    "en": "\"On time\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đúng hạn",
+     "say": {
+      "vi": "Đây là «Đúng hạn» (Bản đồ).",
+      "en": "This is \"On time\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-so-lieu-cu-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -12999,6 +12970,35 @@
    ]
   },
   {
+   "id": "ui-chi-du-an-dang-chon-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Chỉ dự án đang chọn",
+    "en": "Selected project only"
+   },
+   "keys": [
+    "Chỉ dự án đang chọn",
+    "Selected project only"
+   ],
+   "answer": {
+    "vi": "«Chỉ dự án đang chọn» nằm ở Cảnh báo.",
+    "en": "\"Selected project only\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Chỉ dự án đang chọn",
+     "say": {
+      "vi": "Đây là «Chỉ dự án đang chọn» (Cảnh báo).",
+      "en": "This is \"Selected project only\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chi-chua-tiep-nhan-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -13028,30 +13028,30 @@
    ]
   },
   {
-   "id": "ui-cai-nguong-canh-bao",
+   "id": "ui-ho-so-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
    "role": "all",
    "title": {
-    "vi": "Cài ngưỡng",
-    "en": "Thresholds"
+    "vi": "hồ sơ",
+    "en": "cases"
    },
    "keys": [
-    "Cài ngưỡng",
-    "Thresholds"
+    "hồ sơ",
+    "cases"
    ],
    "answer": {
-    "vi": "«Cài ngưỡng» nằm ở Cảnh báo.",
-    "en": "\"Thresholds\" is on Alarms."
+    "vi": "«hồ sơ» nằm ở Cảnh báo.",
+    "en": "\"cases\" is on Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "canh-bao",
-     "text": "Cài ngưỡng",
+     "text": "hồ sơ",
      "say": {
-      "vi": "Đây là «Cài ngưỡng» (Cảnh báo).",
-      "en": "This is \"Thresholds\" (Alarms)."
+      "vi": "Đây là «hồ sơ» (Cảnh báo).",
+      "en": "This is \"cases\" (Alarms)."
      }
     }
    ]
@@ -13144,122 +13144,6 @@
    ]
   },
   {
-   "id": "ui-da-tiep-nhan-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Đã tiếp nhận",
-    "en": "Acknowledged"
-   },
-   "keys": [
-    "Đã tiếp nhận",
-    "Acknowledged"
-   ],
-   "answer": {
-    "vi": "«Đã tiếp nhận» nằm ở Cảnh báo.",
-    "en": "\"Acknowledged\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Đã tiếp nhận",
-     "say": {
-      "vi": "Đây là «Đã tiếp nhận» (Cảnh báo).",
-      "en": "This is \"Acknowledged\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-da-tiep-nhan-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Đã tiếp nhận",
-    "en": "Acknowledged"
-   },
-   "keys": [
-    "Đã tiếp nhận",
-    "Acknowledged"
-   ],
-   "answer": {
-    "vi": "«Đã tiếp nhận» nằm ở Bản đồ.",
-    "en": "\"Acknowledged\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Đã tiếp nhận",
-     "say": {
-      "vi": "Đây là «Đã tiếp nhận» (Bản đồ).",
-      "en": "This is \"Acknowledged\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-tiep-nhan-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Chưa tiếp nhận",
-    "en": "Not acknowledged"
-   },
-   "keys": [
-    "Chưa tiếp nhận",
-    "Not acknowledged"
-   ],
-   "answer": {
-    "vi": "«Chưa tiếp nhận» nằm ở Cảnh báo.",
-    "en": "\"Not acknowledged\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Chưa tiếp nhận",
-     "say": {
-      "vi": "Đây là «Chưa tiếp nhận» (Cảnh báo).",
-      "en": "This is \"Not acknowledged\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-trong-han-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Trong hạn",
-    "en": "Within deadline"
-   },
-   "keys": [
-    "Trong hạn",
-    "Within deadline"
-   ],
-   "answer": {
-    "vi": "«Trong hạn» nằm ở Cảnh báo.",
-    "en": "\"Within deadline\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Trong hạn",
-     "say": {
-      "vi": "Đây là «Trong hạn» (Cảnh báo).",
-      "en": "This is \"Within deadline\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-ho-so-canh-bao-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -13289,117 +13173,30 @@
    ]
   },
   {
-   "id": "ui-dang-vuot-canh-bao",
+   "id": "ui-dong-ngan-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
    "role": "all",
    "title": {
-    "vi": "đang vượt",
-    "en": "exceeding"
+    "vi": "Đóng ngăn",
+    "en": "Close panel"
    },
    "keys": [
-    "đang vượt",
-    "exceeding"
+    "Đóng ngăn",
+    "Close panel"
    ],
    "answer": {
-    "vi": "«đang vượt» nằm ở Cảnh báo.",
-    "en": "\"exceeding\" is on Alarms."
+    "vi": "«Đóng ngăn» nằm ở Cảnh báo.",
+    "en": "\"Close panel\" is on Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "canh-bao",
-     "text": "đang vượt",
+     "text": "Đóng ngăn",
      "say": {
-      "vi": "Đây là «đang vượt» (Cảnh báo).",
-      "en": "This is \"exceeding\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-da-het-vuot-luc-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "đã hết vượt lúc",
-    "en": "cleared at"
-   },
-   "keys": [
-    "đã hết vượt lúc",
-    "cleared at"
-   ],
-   "answer": {
-    "vi": "«đã hết vượt lúc» nằm ở Cảnh báo.",
-    "en": "\"cleared at\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "đã hết vượt lúc",
-     "say": {
-      "vi": "Đây là «đã hết vượt lúc» (Cảnh báo).",
-      "en": "This is \"cleared at\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gia-tri-moi-nhat-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Giá trị mới nhất",
-    "en": "Latest value"
-   },
-   "keys": [
-    "Giá trị mới nhất",
-    "Latest value"
-   ],
-   "answer": {
-    "vi": "«Giá trị mới nhất» nằm ở Cảnh báo.",
-    "en": "\"Latest value\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Giá trị mới nhất",
-     "say": {
-      "vi": "Đây là «Giá trị mới nhất» (Cảnh báo).",
-      "en": "This is \"Latest value\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-nguong-lon-nhat-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "(ngưỡng ) · lớn nhất",
-    "en": "(threshold  ) · peak"
-   },
-   "keys": [
-    "(ngưỡng ) · lớn nhất",
-    "(threshold  ) · peak"
-   ],
-   "answer": {
-    "vi": "«(ngưỡng ) · lớn nhất» nằm ở Cảnh báo.",
-    "en": "\"(threshold  ) · peak\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "(ngưỡng ) · lớn nhất",
-     "say": {
-      "vi": "Đây là «(ngưỡng ) · lớn nhất» (Cảnh báo).",
-      "en": "This is \"(threshold  ) · peak\" (Alarms)."
+      "vi": "Đây là «Đóng ngăn» (Cảnh báo).",
+      "en": "This is \"Close panel\" (Alarms)."
      }
     }
    ]
@@ -13410,54 +13207,199 @@
    "route": "canh-bao",
    "role": "all",
    "title": {
-    "vi": "hạn tiếp nhận",
-    "en": "acknowledge by"
+    "vi": "Hạn tiếp nhận",
+    "en": "Acknowledge within"
    },
    "keys": [
-    "hạn tiếp nhận",
-    "acknowledge by"
+    "Hạn tiếp nhận",
+    "Acknowledge within"
    ],
    "answer": {
-    "vi": "«hạn tiếp nhận» nằm ở Cảnh báo.",
-    "en": "\"acknowledge by\" is on Alarms."
+    "vi": "«Hạn tiếp nhận» nằm ở Cảnh báo.",
+    "en": "\"Acknowledge within\" is on Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "canh-bao",
-     "text": "hạn tiếp nhận",
+     "text": "Hạn tiếp nhận",
      "say": {
-      "vi": "Đây là «hạn tiếp nhận» (Cảnh báo).",
-      "en": "This is \"acknowledge by\" (Alarms)."
+      "vi": "Đây là «Hạn tiếp nhận» (Cảnh báo).",
+      "en": "This is \"Acknowledge within\" (Alarms)."
      }
     }
    ]
   },
   {
-   "id": "ui-tiep-nhan-canh-bao",
+   "id": "ui-han-tiep-nhan-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Hạn tiếp nhận",
+    "en": "Acknowledge within"
+   },
+   "keys": [
+    "Hạn tiếp nhận",
+    "Acknowledge within"
+   ],
+   "answer": {
+    "vi": "«Hạn tiếp nhận» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Acknowledge within\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Hạn tiếp nhận",
+     "say": {
+      "vi": "Đây là «Hạn tiếp nhận» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Acknowledge within\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-han-cap-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
    "role": "all",
    "title": {
-    "vi": "Tiếp nhận",
-    "en": "Acknowledge"
+    "vi": "Thời hạn cấp",
+    "en": "deadline"
    },
    "keys": [
-    "Tiếp nhận",
-    "Acknowledge"
+    "Thời hạn cấp",
+    "deadline"
    ],
    "answer": {
-    "vi": "«Tiếp nhận» nằm ở Cảnh báo.",
-    "en": "\"Acknowledge\" is on Alarms."
+    "vi": "«Thời hạn cấp» nằm ở Cảnh báo.",
+    "en": "\"deadline\" is on Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "canh-bao",
-     "text": "Tiếp nhận",
+     "text": "Thời hạn cấp",
      "say": {
-      "vi": "Đây là «Tiếp nhận» (Cảnh báo).",
-      "en": "This is \"Acknowledge\" (Alarms)."
+      "vi": "Đây là «Thời hạn cấp» (Cảnh báo).",
+      "en": "This is \"deadline\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-co-che-lien-quan-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Cơ chế liên quan",
+    "en": "Related mechanism"
+   },
+   "keys": [
+    "Cơ chế liên quan",
+    "Related mechanism"
+   ],
+   "answer": {
+    "vi": "«Cơ chế liên quan» nằm ở Cảnh báo.",
+    "en": "\"Related mechanism\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Cơ chế liên quan",
+     "say": {
+      "vi": "Đây là «Cơ chế liên quan» (Cảnh báo).",
+      "en": "This is \"Related mechanism\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-lan-vuot-lap-lai-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Lần vượt lặp lại",
+    "en": "Repeat exceedances"
+   },
+   "keys": [
+    "Lần vượt lặp lại",
+    "Repeat exceedances"
+   ],
+   "answer": {
+    "vi": "«Lần vượt lặp lại» nằm ở Cảnh báo.",
+    "en": "\"Repeat exceedances\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Lần vượt lặp lại",
+     "say": {
+      "vi": "Đây là «Lần vượt lặp lại» (Cảnh báo).",
+      "en": "This is \"Repeat exceedances\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-0-lien-tuc-tren-nguong-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "0 · liên tục trên ngưỡng",
+    "en": "0 · continuously above threshold"
+   },
+   "keys": [
+    "0 · liên tục trên ngưỡng",
+    "0 · continuously above threshold"
+   ],
+   "answer": {
+    "vi": "«0 · liên tục trên ngưỡng» nằm ở Cảnh báo.",
+    "en": "\"0 · continuously above threshold\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "0 · liên tục trên ngưỡng",
+     "say": {
+      "vi": "Đây là «0 · liên tục trên ngưỡng» (Cảnh báo).",
+      "en": "This is \"0 · continuously above threshold\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dong-luc-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Đóng lúc ·",
+    "en": "Closed at  ·"
+   },
+   "keys": [
+    "Đóng lúc ·",
+    "Closed at  ·"
+   ],
+   "answer": {
+    "vi": "«Đóng lúc ·» nằm ở Cảnh báo.",
+    "en": "\"Closed at  ·\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Đóng lúc ·",
+     "say": {
+      "vi": "Đây là «Đóng lúc ·» (Cảnh báo).",
+      "en": "This is \"Closed at  ·\" (Alarms)."
      }
     }
    ]
@@ -13492,30 +13434,59 @@
    ]
   },
   {
-   "id": "ui-ly-do-dong-khi-chua-hoi-phuc-canh-bao",
+   "id": "ui-dien-bien-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
    "role": "all",
    "title": {
-    "vi": "Lý do đóng khi chưa hồi phục",
-    "en": "Reason for closing before recovery:"
+    "vi": "Diễn biến",
+    "en": "Timeline"
    },
    "keys": [
-    "Lý do đóng khi chưa hồi phục",
-    "Reason for closing before recovery:"
+    "Diễn biến",
+    "Timeline"
    ],
    "answer": {
-    "vi": "«Lý do đóng khi chưa hồi phục» nằm ở Cảnh báo.",
-    "en": "\"Reason for closing before recovery:\" is on Alarms."
+    "vi": "«Diễn biến» nằm ở Cảnh báo.",
+    "en": "\"Timeline\" is on Alarms."
    },
    "steps": [],
    "tour": [
     {
      "route": "canh-bao",
-     "text": "Lý do đóng khi chưa hồi phục",
+     "text": "Diễn biến",
      "say": {
-      "vi": "Đây là «Lý do đóng khi chưa hồi phục» (Cảnh báo).",
-      "en": "This is \"Reason for closing before recovery:\" (Alarms)."
+      "vi": "Đây là «Diễn biến» (Cảnh báo).",
+      "en": "This is \"Timeline\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tiep-nhan-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Tiếp nhận",
+    "en": "Acknowledge"
+   },
+   "keys": [
+    "Tiếp nhận",
+    "Acknowledge"
+   ],
+   "answer": {
+    "vi": "«Tiếp nhận» nằm ở Cảnh báo.",
+    "en": "\"Acknowledge\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Tiếp nhận",
+     "say": {
+      "vi": "Đây là «Tiếp nhận» (Cảnh báo).",
+      "en": "This is \"Acknowledge\" (Alarms)."
      }
     }
    ]
@@ -13637,238 +13608,6 @@
    ]
   },
   {
-   "id": "ui-kiem-tra-hien-truong-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Kiểm tra hiện trường",
-    "en": "Field inspection"
-   },
-   "keys": [
-    "Kiểm tra hiện trường",
-    "Field inspection"
-   ],
-   "answer": {
-    "vi": "«Kiểm tra hiện trường» nằm ở Cảnh báo.",
-    "en": "\"Field inspection\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Kiểm tra hiện trường",
-     "say": {
-      "vi": "Đây là «Kiểm tra hiện trường» (Cảnh báo).",
-      "en": "This is \"Field inspection\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-doc-cam-tay-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Số đọc cầm tay",
-    "en": "Handheld reading"
-   },
-   "keys": [
-    "Số đọc cầm tay",
-    "Handheld reading"
-   ],
-   "answer": {
-    "vi": "«Số đọc cầm tay» nằm ở Cảnh báo.",
-    "en": "\"Handheld reading\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Số đọc cầm tay",
-     "say": {
-      "vi": "Đây là «Số đọc cầm tay» (Cảnh báo).",
-      "en": "This is \"Handheld reading\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-nguoi-ghi-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Người ghi",
-    "en": "Recorded by"
-   },
-   "keys": [
-    "Người ghi",
-    "Recorded by"
-   ],
-   "answer": {
-    "vi": "«Người ghi» nằm ở Cảnh báo.",
-    "en": "\"Recorded by\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Người ghi",
-     "say": {
-      "vi": "Đây là «Người ghi» (Cảnh báo).",
-      "en": "This is \"Recorded by\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dien-bien-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Diễn biến",
-    "en": "Timeline"
-   },
-   "keys": [
-    "Diễn biến",
-    "Timeline"
-   ],
-   "answer": {
-    "vi": "«Diễn biến» nằm ở Cảnh báo.",
-    "en": "\"Timeline\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Diễn biến",
-     "say": {
-      "vi": "Đây là «Diễn biến» (Cảnh báo).",
-      "en": "This is \"Timeline\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-do-luc-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Đo lúc",
-    "en": "Measured at"
-   },
-   "keys": [
-    "Đo lúc",
-    "Measured at"
-   ],
-   "answer": {
-    "vi": "«Đo lúc» nằm ở Cảnh báo.",
-    "en": "\"Measured at\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Đo lúc",
-     "say": {
-      "vi": "Đây là «Đo lúc» (Cảnh báo).",
-      "en": "This is \"Measured at\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-het-vuot-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Hết vượt",
-    "en": "Cleared"
-   },
-   "keys": [
-    "Hết vượt",
-    "Cleared"
-   ],
-   "answer": {
-    "vi": "«Hết vượt» nằm ở Cảnh báo.",
-    "en": "\"Cleared\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Hết vượt",
-     "say": {
-      "vi": "Đây là «Hết vượt» (Cảnh báo).",
-      "en": "This is \"Cleared\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-quy-tac-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Quy tắc",
-    "en": "Rule"
-   },
-   "keys": [
-    "Quy tắc",
-    "Rule"
-   ],
-   "answer": {
-    "vi": "«Quy tắc» nằm ở Cảnh báo.",
-    "en": "\"Rule\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Quy tắc",
-     "say": {
-      "vi": "Đây là «Quy tắc» (Cảnh báo).",
-      "en": "This is \"Rule\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-phien-ban-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Phiên bản",
-    "en": "Revision"
-   },
-   "keys": [
-    "Phiên bản",
-    "Revision"
-   ],
-   "answer": {
-    "vi": "«Phiên bản» nằm ở Cảnh báo.",
-    "en": "\"Revision\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Phiên bản",
-     "say": {
-      "vi": "Đây là «Phiên bản» (Cảnh báo).",
-      "en": "This is \"Revision\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-dong-ho-so-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
@@ -13956,10 +13695,184 @@
    ]
   },
   {
-   "id": "ui-hieu-luc-canh-bao",
+   "id": "ui-dang-vuot-canh-bao",
    "kind": "ui",
    "route": "canh-bao",
    "role": "all",
+   "title": {
+    "vi": "Đang vượt",
+    "en": "Exceeding"
+   },
+   "keys": [
+    "Đang vượt",
+    "Exceeding"
+   ],
+   "answer": {
+    "vi": "«Đang vượt» nằm ở Cảnh báo.",
+    "en": "\"Exceeding\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Đang vượt",
+     "say": {
+      "vi": "Đây là «Đang vượt» (Cảnh báo).",
+      "en": "This is \"Exceeding\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-duyet-bat-thuong-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Duyệt bất thường",
+    "en": "Anomaly review"
+   },
+   "keys": [
+    "Duyệt bất thường",
+    "Anomaly review"
+   ],
+   "answer": {
+    "vi": "«Duyệt bất thường» nằm ở Cảnh báo.",
+    "en": "\"Anomaly review\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Duyệt bất thường",
+     "say": {
+      "vi": "Đây là «Duyệt bất thường» (Cảnh báo).",
+      "en": "This is \"Anomaly review\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-cai-nguong-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Cài ngưỡng",
+    "en": "Thresholds"
+   },
+   "keys": [
+    "Cài ngưỡng",
+    "Thresholds"
+   ],
+   "answer": {
+    "vi": "«Cài ngưỡng» nằm ở Cảnh báo.",
+    "en": "\"Thresholds\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Cài ngưỡng",
+     "say": {
+      "vi": "Đây là «Cài ngưỡng» (Cảnh báo).",
+      "en": "This is \"Thresholds\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bac-1-ngay-khi-mo-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Bậc 1 · ngay khi mở",
+    "en": "Tier 1 · on opening"
+   },
+   "keys": [
+    "Bậc 1 · ngay khi mở",
+    "Tier 1 · on opening"
+   ],
+   "answer": {
+    "vi": "«Bậc 1 · ngay khi mở» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Tier 1 · on opening\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Bậc 1 · ngay khi mở",
+     "say": {
+      "vi": "Đây là «Bậc 1 · ngay khi mở» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Tier 1 · on opening\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bac-2-qua-han-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Bậc 2 · quá hạn",
+    "en": "Tier 2 · overdue"
+   },
+   "keys": [
+    "Bậc 2 · quá hạn",
+    "Tier 2 · overdue"
+   ],
+   "answer": {
+    "vi": "«Bậc 2 · quá hạn» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Tier 2 · overdue\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Bậc 2 · quá hạn",
+     "say": {
+      "vi": "Đây là «Bậc 2 · quá hạn» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Tier 2 · overdue\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ban-nhap-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Bản nháp",
+    "en": "Draft"
+   },
+   "keys": [
+    "Bản nháp",
+    "Draft"
+   ],
+   "answer": {
+    "vi": "«Bản nháp» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Draft\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Bản nháp",
+     "say": {
+      "vi": "Đây là «Bản nháp» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Draft\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hieu-luc-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Hiệu lực",
     "en": "In force"
@@ -13969,287 +13882,113 @@
     "In force"
    ],
    "answer": {
-    "vi": "«Hiệu lực» nằm ở Cảnh báo.",
-    "en": "\"In force\" is on Alarms."
+    "vi": "«Hiệu lực» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"In force\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Hiệu lực",
      "say": {
-      "vi": "Đây là «Hiệu lực» (Cảnh báo).",
-      "en": "This is \"In force\" (Alarms)."
+      "vi": "Đây là «Hiệu lực» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"In force\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-nguong-hien-hanh-canh-bao",
+   "id": "ui-bo-thay-doi-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Ngưỡng hiện hành",
-    "en": "Current threshold"
+    "vi": "Bỏ thay đổi",
+    "en": "Discard changes"
    },
    "keys": [
-    "Ngưỡng hiện hành",
-    "Current threshold"
+    "Bỏ thay đổi",
+    "Discard changes"
    ],
    "answer": {
-    "vi": "«Ngưỡng hiện hành» nằm ở Cảnh báo.",
-    "en": "\"Current threshold\" is on Alarms."
+    "vi": "«Bỏ thay đổi» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Discard changes\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Ngưỡng hiện hành",
+     "route": "canh-bao/cai-nguong",
+     "text": "Bỏ thay đổi",
      "say": {
-      "vi": "Đây là «Ngưỡng hiện hành» (Cảnh báo).",
-      "en": "This is \"Current threshold\" (Alarms)."
+      "vi": "Đây là «Bỏ thay đổi» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Discard changes\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-ban-cho-canh-bao",
+   "id": "ui-ban-nhap-phien-ban-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Bản chờ",
-    "en": "Pending versions"
+    "vi": "Bản nháp · phiên bản",
+    "en": "Draft · revision"
    },
    "keys": [
-    "Bản chờ",
-    "Pending versions"
+    "Bản nháp · phiên bản",
+    "Draft · revision"
    ],
    "answer": {
-    "vi": "«Bản chờ» nằm ở Cảnh báo.",
-    "en": "\"Pending versions\" is on Alarms."
+    "vi": "«Bản nháp · phiên bản» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Draft · revision\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Bản chờ",
+     "route": "canh-bao/cai-nguong",
+     "text": "Bản nháp · phiên bản",
      "say": {
-      "vi": "Đây là «Bản chờ» (Cảnh báo).",
-      "en": "This is \"Pending versions\" (Alarms)."
+      "vi": "Đây là «Bản nháp · phiên bản» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Draft · revision\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-chua-cau-hinh-canh-bao",
+   "id": "ui-phien-ban-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Chưa cấu hình",
-    "en": "Not configured"
+    "vi": "· phiên bản",
+    "en": "· revision"
    },
    "keys": [
-    "Chưa cấu hình",
-    "Not configured"
+    "· phiên bản",
+    "· revision"
    ],
    "answer": {
-    "vi": "«Chưa cấu hình» nằm ở Cảnh báo.",
-    "en": "\"Not configured\" is on Alarms."
+    "vi": "«· phiên bản» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"· revision\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Chưa cấu hình",
+     "route": "canh-bao/cai-nguong",
+     "text": "· phiên bản",
      "say": {
-      "vi": "Đây là «Chưa cấu hình» (Cảnh báo).",
-      "en": "This is \"Not configured\" (Alarms)."
+      "vi": "Đây là «· phiên bản» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"· revision\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-phien-ban-tu-canh-bao",
+   "id": "ui-loai-nguong-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "· phiên bản từ",
-    "en": "· revision  from"
-   },
-   "keys": [
-    "· phiên bản từ",
-    "· revision  from"
-   ],
-   "answer": {
-    "vi": "«· phiên bản từ» nằm ở Cảnh báo.",
-    "en": "\"· revision  from\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "· phiên bản từ",
-     "say": {
-      "vi": "Đây là «· phiên bản từ» (Cảnh báo).",
-      "en": "This is \"· revision  from\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gui-phe-duyet-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Gửi phê duyệt",
-    "en": "Submit for approval"
-   },
-   "keys": [
-    "Gửi phê duyệt",
-    "Submit for approval"
-   ],
-   "answer": {
-    "vi": "«Gửi phê duyệt» nằm ở Cảnh báo.",
-    "en": "\"Submit for approval\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Gửi phê duyệt",
-     "say": {
-      "vi": "Đây là «Gửi phê duyệt» (Cảnh báo).",
-      "en": "This is \"Submit for approval\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dat-nguong-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Đặt ngưỡng",
-    "en": "Set threshold"
-   },
-   "keys": [
-    "Đặt ngưỡng",
-    "Set threshold"
-   ],
-   "answer": {
-    "vi": "«Đặt ngưỡng» nằm ở Cảnh báo.",
-    "en": "\"Set threshold\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Đặt ngưỡng",
-     "say": {
-      "vi": "Đây là «Đặt ngưỡng» (Cảnh báo).",
-      "en": "This is \"Set threshold\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-bo-nguong-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Bỏ ngưỡng",
-    "en": "Remove threshold"
-   },
-   "keys": [
-    "Bỏ ngưỡng",
-    "Remove threshold"
-   ],
-   "answer": {
-    "vi": "«Bỏ ngưỡng» nằm ở Cảnh báo.",
-    "en": "\"Remove threshold\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Bỏ ngưỡng",
-     "say": {
-      "vi": "Đây là «Bỏ ngưỡng» (Cảnh báo).",
-      "en": "This is \"Remove threshold\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-luu-nhap-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Lưu nháp",
-    "en": "Save draft"
-   },
-   "keys": [
-    "Lưu nháp",
-    "Save draft"
-   ],
-   "answer": {
-    "vi": "«Lưu nháp» nằm ở Cảnh báo.",
-    "en": "\"Save draft\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Lưu nháp",
-     "say": {
-      "vi": "Đây là «Lưu nháp» (Cảnh báo).",
-      "en": "This is \"Save draft\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-nguong-canh-bao-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Ngưỡng cảnh báo – ()",
-    "en": "Alarm threshold –  ()"
-   },
-   "keys": [
-    "Ngưỡng cảnh báo – ()",
-    "Alarm threshold –  ()"
-   ],
-   "answer": {
-    "vi": "«Ngưỡng cảnh báo – ()» nằm ở Cảnh báo.",
-    "en": "\"Alarm threshold –  ()\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Ngưỡng cảnh báo – ()",
-     "say": {
-      "vi": "Đây là «Ngưỡng cảnh báo – ()» (Cảnh báo).",
-      "en": "This is \"Alarm threshold –  ()\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-loai-nguong-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Loại ngưỡng",
     "en": "Threshold type"
@@ -14259,26 +13998,26 @@
     "Threshold type"
    ],
    "answer": {
-    "vi": "«Loại ngưỡng» nằm ở Cảnh báo.",
-    "en": "\"Threshold type\" is on Alarms."
+    "vi": "«Loại ngưỡng» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Threshold type\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Loại ngưỡng",
      "say": {
-      "vi": "Đây là «Loại ngưỡng» (Cảnh báo).",
-      "en": "This is \"Threshold type\" (Alarms)."
+      "vi": "Đây là «Loại ngưỡng» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Threshold type\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-gia-tri-tuyet-doi-canh-bao",
+   "id": "ui-gia-tri-tuyet-doi-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Giá trị tuyệt đối",
     "en": "Absolute value"
@@ -14288,26 +14027,26 @@
     "Absolute value"
    ],
    "answer": {
-    "vi": "«Giá trị tuyệt đối» nằm ở Cảnh báo.",
-    "en": "\"Absolute value\" is on Alarms."
+    "vi": "«Giá trị tuyệt đối» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Absolute value\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Giá trị tuyệt đối",
      "say": {
-      "vi": "Đây là «Giá trị tuyệt đối» (Cảnh báo).",
-      "en": "This is \"Absolute value\" (Alarms)."
+      "vi": "Đây là «Giá trị tuyệt đối» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Absolute value\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-toc-do-thay-doi-canh-bao",
+   "id": "ui-toc-do-thay-doi-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Tốc độ thay đổi",
     "en": "Rate of change"
@@ -14317,26 +14056,200 @@
     "Rate of change"
    ],
    "answer": {
-    "vi": "«Tốc độ thay đổi» nằm ở Cảnh báo.",
-    "en": "\"Rate of change\" is on Alarms."
+    "vi": "«Tốc độ thay đổi» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Rate of change\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Tốc độ thay đổi",
      "say": {
-      "vi": "Đây là «Tốc độ thay đổi» (Cảnh báo).",
-      "en": "This is \"Rate of change\" (Alarms)."
+      "vi": "Đây là «Tốc độ thay đổi» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Rate of change\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-hieu-luc-tu-canh-bao",
+   "id": "ui-theo-muc-nuoc-ho-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Theo mực nước hồ",
+    "en": "By reservoir level"
+   },
+   "keys": [
+    "Theo mực nước hồ",
+    "By reservoir level"
+   ],
+   "answer": {
+    "vi": "«Theo mực nước hồ» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"By reservoir level\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Theo mực nước hồ",
+     "say": {
+      "vi": "Đây là «Theo mực nước hồ» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"By reservoir level\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-khi-lon-hon-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Vượt khi lớn hơn",
+    "en": "Exceed when greater"
+   },
+   "keys": [
+    "Vượt khi lớn hơn",
+    "Exceed when greater"
+   ],
+   "answer": {
+    "vi": "«Vượt khi lớn hơn» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Exceed when greater\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Vượt khi lớn hơn",
+     "say": {
+      "vi": "Đây là «Vượt khi lớn hơn» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Exceed when greater\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-khi-nho-hon-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Vượt khi nhỏ hơn",
+    "en": "Exceed when less"
+   },
+   "keys": [
+    "Vượt khi nhỏ hơn",
+    "Exceed when less"
+   ],
+   "answer": {
+    "vi": "«Vượt khi nhỏ hơn» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Exceed when less\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Vượt khi nhỏ hơn",
+     "say": {
+      "vi": "Đây là «Vượt khi nhỏ hơn» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Exceed when less\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-can-cu-bat-buoc-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Căn cứ (bắt buộc)",
+    "en": "Basis (required)"
+   },
+   "keys": [
+    "Căn cứ (bắt buộc)",
+    "Basis (required)"
+   ],
+   "answer": {
+    "vi": "«Căn cứ (bắt buộc)» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Basis (required)\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Căn cứ (bắt buộc)",
+     "say": {
+      "vi": "Đây là «Căn cứ (bắt buộc)» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Basis (required)\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-can-cu-bat-buoc-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
    "role": "all",
+   "title": {
+    "vi": "Căn cứ (bắt buộc)",
+    "en": "Basis (required)"
+   },
+   "keys": [
+    "Căn cứ (bắt buộc)",
+    "Basis (required)"
+   ],
+   "answer": {
+    "vi": "«Căn cứ (bắt buộc)» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Basis (required)\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Căn cứ (bắt buộc)",
+     "say": {
+      "vi": "Đây là «Căn cứ (bắt buộc)» (Dữ liệu › Phân tích).",
+      "en": "This is \"Basis (required)\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-van-ban-dieu-bang-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Văn bản, điều, bảng",
+    "en": "Document, clause, table"
+   },
+   "keys": [
+    "Văn bản, điều, bảng",
+    "Document, clause, table"
+   ],
+   "answer": {
+    "vi": "«Văn bản, điều, bảng» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Document, clause, table\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Văn bản, điều, bảng",
+     "say": {
+      "vi": "Đây là «Văn bản, điều, bảng» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Document, clause, table\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hieu-luc-tu-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Hiệu lực từ",
     "en": "Effective from"
@@ -14346,17 +14259,17 @@
     "Effective from"
    ],
    "answer": {
-    "vi": "«Hiệu lực từ» nằm ở Cảnh báo.",
-    "en": "\"Effective from\" is on Alarms."
+    "vi": "«Hiệu lực từ» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Effective from\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Hiệu lực từ",
      "say": {
-      "vi": "Đây là «Hiệu lực từ» (Cảnh báo).",
-      "en": "This is \"Effective from\" (Alarms)."
+      "vi": "Đây là «Hiệu lực từ» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Effective from\" (Alarms › Thresholds)."
      }
     }
    ]
@@ -14391,213 +14304,416 @@
    ]
   },
   {
-   "id": "ui-vuot-khi-gia-tri-canh-bao",
+   "id": "ui-bo-nguong-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Vượt khi giá trị",
-    "en": "Exceeds when the value is"
+    "vi": "Bỏ ngưỡng",
+    "en": "Remove threshold"
    },
    "keys": [
-    "Vượt khi giá trị",
-    "Exceeds when the value is"
+    "Bỏ ngưỡng",
+    "Remove threshold"
    ],
    "answer": {
-    "vi": "«Vượt khi giá trị» nằm ở Cảnh báo.",
-    "en": "\"Exceeds when the value is\" is on Alarms."
+    "vi": "«Bỏ ngưỡng» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Remove threshold\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Vượt khi giá trị",
+     "route": "canh-bao/cai-nguong",
+     "text": "Bỏ ngưỡng",
      "say": {
-      "vi": "Đây là «Vượt khi giá trị» (Cảnh báo).",
-      "en": "This is \"Exceeds when the value is\" (Alarms)."
+      "vi": "Đây là «Bỏ ngưỡng» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Remove threshold\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-lon-hon-nguong-tren-canh-bao",
+   "id": "ui-ban-cho-duyet-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "lớn hơn ngưỡng trên",
-    "en": "above the upper limit"
+    "vi": "Bản chờ duyệt",
+    "en": "Awaiting approval"
    },
    "keys": [
-    "lớn hơn ngưỡng trên",
-    "above the upper limit"
+    "Bản chờ duyệt",
+    "Awaiting approval"
    ],
    "answer": {
-    "vi": "«lớn hơn ngưỡng trên» nằm ở Cảnh báo.",
-    "en": "\"above the upper limit\" is on Alarms."
+    "vi": "«Bản chờ duyệt» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Awaiting approval\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "lớn hơn ngưỡng trên",
+     "route": "canh-bao/cai-nguong",
+     "text": "Bản chờ duyệt",
      "say": {
-      "vi": "Đây là «lớn hơn ngưỡng trên» (Cảnh báo).",
-      "en": "This is \"above the upper limit\" (Alarms)."
+      "vi": "Đây là «Bản chờ duyệt» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Awaiting approval\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-nho-hon-nguong-duoi-canh-bao",
+   "id": "ui-gui-phe-duyet-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "nhỏ hơn ngưỡng dưới",
-    "en": "below the lower limit"
+    "vi": "Gửi phê duyệt",
+    "en": "Submit for approval"
    },
    "keys": [
-    "nhỏ hơn ngưỡng dưới",
-    "below the lower limit"
+    "Gửi phê duyệt",
+    "Submit for approval"
    ],
    "answer": {
-    "vi": "«nhỏ hơn ngưỡng dưới» nằm ở Cảnh báo.",
-    "en": "\"below the lower limit\" is on Alarms."
+    "vi": "«Gửi phê duyệt» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Submit for approval\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "nhỏ hơn ngưỡng dưới",
+     "route": "canh-bao/cai-nguong",
+     "text": "Gửi phê duyệt",
      "say": {
-      "vi": "Đây là «nhỏ hơn ngưỡng dưới» (Cảnh báo).",
-      "en": "This is \"below the lower limit\" (Alarms)."
+      "vi": "Đây là «Gửi phê duyệt» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Submit for approval\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-dung-muc-nay-canh-bao",
+   "id": "ui-gia-tri-chuan-theo-muc-nuoc-ho-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Dùng mức này",
-    "en": "Use this level"
+    "vi": "Giá trị chuẩn theo mực nước hồ",
+    "en": "Reference value by reservoir level"
    },
    "keys": [
-    "Dùng mức này",
-    "Use this level"
+    "Giá trị chuẩn theo mực nước hồ",
+    "Reference value by reservoir level"
    ],
    "answer": {
-    "vi": "«Dùng mức này» nằm ở Cảnh báo.",
-    "en": "\"Use this level\" is on Alarms."
+    "vi": "«Giá trị chuẩn theo mực nước hồ» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reference value by reservoir level\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Dùng mức này",
+     "route": "canh-bao/cai-nguong",
+     "text": "Giá trị chuẩn theo mực nước hồ",
      "say": {
-      "vi": "Đây là «Dùng mức này» (Cảnh báo).",
-      "en": "This is \"Use this level\" (Alarms)."
+      "vi": "Đây là «Giá trị chuẩn theo mực nước hồ» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reference value by reservoir level\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-nguong-tren-vuot-khi-canh-bao",
+   "id": "ui-cam-bien-muc-nuoc-ho-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Ngưỡng trên (vượt khi >)",
-    "en": "Upper limit (exceeds when >)"
+    "vi": "Cảm biến mực nước hồ",
+    "en": "Reservoir level sensor"
    },
    "keys": [
-    "Ngưỡng trên (vượt khi >)",
-    "Upper limit (exceeds when >)"
+    "Cảm biến mực nước hồ",
+    "Reservoir level sensor"
    ],
    "answer": {
-    "vi": "«Ngưỡng trên (vượt khi >)» nằm ở Cảnh báo.",
-    "en": "\"Upper limit (exceeds when >)\" is on Alarms."
+    "vi": "«Cảm biến mực nước hồ» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reservoir level sensor\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Ngưỡng trên (vượt khi >)",
+     "route": "canh-bao/cai-nguong",
+     "text": "Cảm biến mực nước hồ",
      "say": {
-      "vi": "Đây là «Ngưỡng trên (vượt khi >)» (Cảnh báo).",
-      "en": "This is \"Upper limit (exceeds when >)\" (Alarms)."
+      "vi": "Đây là «Cảm biến mực nước hồ» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reservoir level sensor\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-nguong-duoi-vuot-khi-canh-bao",
+   "id": "ui-muc-nuoc-thuong-luu-cau-hinh-dap-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Ngưỡng dưới (vượt khi <)",
-    "en": "Lower limit (exceeds when <)"
+    "vi": "Mực nước thượng lưu (cấu hình đập)",
+    "en": "Upstream level (dam configuration)"
    },
    "keys": [
-    "Ngưỡng dưới (vượt khi <)",
-    "Lower limit (exceeds when <)"
+    "Mực nước thượng lưu (cấu hình đập)",
+    "Upstream level (dam configuration)"
    ],
    "answer": {
-    "vi": "«Ngưỡng dưới (vượt khi <)» nằm ở Cảnh báo.",
-    "en": "\"Lower limit (exceeds when <)\" is on Alarms."
+    "vi": "«Mực nước thượng lưu (cấu hình đập)» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Upstream level (dam configuration)\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Ngưỡng dưới (vượt khi <)",
+     "route": "canh-bao/cai-nguong",
+     "text": "Mực nước thượng lưu (cấu hình đập)",
      "say": {
-      "vi": "Đây là «Ngưỡng dưới (vượt khi <)» (Cảnh báo).",
-      "en": "This is \"Lower limit (exceeds when <)\" (Alarms)."
+      "vi": "Đây là «Mực nước thượng lưu (cấu hình đập)» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Upstream level (dam configuration)\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-hoi-phuc-khi-canh-bao",
+   "id": "ui-muc-nuoc-ho-m-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Hồi phục khi",
-    "en": "Clears when"
+    "vi": "Mực nước hồ (m)",
+    "en": "Reservoir level (m)"
    },
    "keys": [
-    "Hồi phục khi",
-    "Clears when"
+    "Mực nước hồ (m)",
+    "Reservoir level (m)"
    ],
    "answer": {
-    "vi": "«Hồi phục khi» nằm ở Cảnh báo.",
-    "en": "\"Clears when\" is on Alarms."
+    "vi": "«Mực nước hồ (m)» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reservoir level (m)\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Hồi phục khi",
+     "route": "canh-bao/cai-nguong",
+     "text": "Mực nước hồ (m)",
      "say": {
-      "vi": "Đây là «Hồi phục khi» (Cảnh báo).",
-      "en": "This is \"Clears when\" (Alarms)."
+      "vi": "Đây là «Mực nước hồ (m)» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reservoir level (m)\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-lan-do-xac-nhan-canh-bao",
+   "id": "ui-gia-tri-chuan-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Giá trị chuẩn ()",
+    "en": "Reference value ()"
+   },
+   "keys": [
+    "Giá trị chuẩn ()",
+    "Reference value ()"
+   ],
+   "answer": {
+    "vi": "«Giá trị chuẩn ()» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reference value ()\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Giá trị chuẩn ()",
+     "say": {
+      "vi": "Đây là «Giá trị chuẩn ()» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reference value ()\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xoa-dong-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Xóa dòng",
+    "en": "Delete row"
+   },
+   "keys": [
+    "Xóa dòng",
+    "Delete row"
+   ],
+   "answer": {
+    "vi": "«Xóa dòng» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Delete row\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Xóa dòng",
+     "say": {
+      "vi": "Đây là «Xóa dòng» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Delete row\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xoa-dong-tools",
+   "kind": "ui",
+   "route": "tools",
    "role": "all",
+   "title": {
+    "vi": "Xóa dòng",
+    "en": "Delete row"
+   },
+   "keys": [
+    "Xóa dòng",
+    "Delete row"
+   ],
+   "answer": {
+    "vi": "«Xóa dòng» nằm ở Tools kỹ thuật › bảng nhập số liệu.",
+    "en": "\"Delete row\" is on Engineering tools › data grid."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Xóa dòng",
+     "say": {
+      "vi": "Đây là «Xóa dòng» (Tools kỹ thuật › bảng nhập số liệu).",
+      "en": "This is \"Delete row\" (Engineering tools › data grid)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-them-dong-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Thêm dòng",
+    "en": "Add row"
+   },
+   "keys": [
+    "Thêm dòng",
+    "Add row"
+   ],
+   "answer": {
+    "vi": "«Thêm dòng» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Add row\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Thêm dòng",
+     "say": {
+      "vi": "Đây là «Thêm dòng» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Add row\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-khi-chenh-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Vượt khi chênh ()",
+    "en": "Exceed when deviation ()"
+   },
+   "keys": [
+    "Vượt khi chênh ()",
+    "Exceed when deviation ()"
+   ],
+   "answer": {
+    "vi": "«Vượt khi chênh ()» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Exceed when deviation ()\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Vượt khi chênh ()",
+     "say": {
+      "vi": "Đây là «Vượt khi chênh ()» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Exceed when deviation ()\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-vuot-khi-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Vượt khi ()",
+    "en": "Exceed when ()"
+   },
+   "keys": [
+    "Vượt khi ()",
+    "Exceed when ()"
+   ],
+   "answer": {
+    "vi": "«Vượt khi ()» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Exceed when ()\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Vượt khi ()",
+     "say": {
+      "vi": "Đây là «Vượt khi ()» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Exceed when ()\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hoi-phuc-khi-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Hồi phục khi ()",
+    "en": "Recover when ()"
+   },
+   "keys": [
+    "Hồi phục khi ()",
+    "Recover when ()"
+   ],
+   "answer": {
+    "vi": "«Hồi phục khi ()» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Recover when ()\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Hồi phục khi ()",
+     "say": {
+      "vi": "Đây là «Hồi phục khi ()» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Recover when ()\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-lan-do-xac-nhan-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Số lần đo xác nhận",
     "en": "Confirming readings"
@@ -14607,113 +14723,316 @@
     "Confirming readings"
    ],
    "answer": {
-    "vi": "«Số lần đo xác nhận» nằm ở Cảnh báo.",
-    "en": "\"Confirming readings\" is on Alarms."
+    "vi": "«Số lần đo xác nhận» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Confirming readings\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Số lần đo xác nhận",
      "say": {
-      "vi": "Đây là «Số lần đo xác nhận» (Cảnh báo).",
-      "en": "This is \"Confirming readings\" (Alarms)."
+      "vi": "Đây là «Số lần đo xác nhận» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Confirming readings\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-vuot-lien-tuc-toi-thieu-tuy-chon-canh-bao",
+   "id": "ui-bao-ngay-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Vượt liên tục tối thiểu (tùy chọn)",
-    "en": "Minimum continuous exceedance (optional)"
+    "vi": "Báo ngay",
+    "en": "Immediate"
    },
    "keys": [
-    "Vượt liên tục tối thiểu (tùy chọn)",
-    "Minimum continuous exceedance (optional)"
+    "Báo ngay",
+    "Immediate"
    ],
    "answer": {
-    "vi": "«Vượt liên tục tối thiểu (tùy chọn)» nằm ở Cảnh báo.",
-    "en": "\"Minimum continuous exceedance (optional)\" is on Alarms."
+    "vi": "«Báo ngay» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Immediate\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Vượt liên tục tối thiểu (tùy chọn)",
+     "route": "canh-bao/cai-nguong",
+     "text": "Báo ngay",
      "say": {
-      "vi": "Đây là «Vượt liên tục tối thiểu (tùy chọn)» (Cảnh báo).",
-      "en": "This is \"Minimum continuous exceedance (optional)\" (Alarms)."
+      "vi": "Đây là «Báo ngay» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Immediate\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-bao-ngay-o-lan-vuot-dau-tien-canh-bao",
+   "id": "ui-dung-cap-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Báo ngay ở lần vượt đầu tiên",
-    "en": "Alert immediately on first exceedance"
+    "vi": "Dùng cấp",
+    "en": "Use level"
    },
    "keys": [
-    "Báo ngay ở lần vượt đầu tiên",
-    "Alert immediately on first exceedance"
+    "Dùng cấp",
+    "Use level"
    ],
    "answer": {
-    "vi": "«Báo ngay ở lần vượt đầu tiên» nằm ở Cảnh báo.",
-    "en": "\"Alert immediately on first exceedance\" is on Alarms."
+    "vi": "«Dùng cấp» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Use level\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Báo ngay ở lần vượt đầu tiên",
+     "route": "canh-bao/cai-nguong",
+     "text": "Dùng cấp",
      "say": {
-      "vi": "Đây là «Báo ngay ở lần vượt đầu tiên» (Cảnh báo).",
-      "en": "This is \"Alert immediately on first exceedance\" (Alarms)."
+      "vi": "Đây là «Dùng cấp» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Use level\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-can-cu-va-pham-vi-canh-bao",
+   "id": "ui-leo-thang-khi-qua-han-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Căn cứ và phạm vi",
-    "en": "Basis and scope"
+    "vi": "Leo thang khi quá hạn",
+    "en": "Escalation when overdue"
    },
    "keys": [
-    "Căn cứ và phạm vi",
-    "Basis and scope"
+    "Leo thang khi quá hạn",
+    "Escalation when overdue"
    ],
    "answer": {
-    "vi": "«Căn cứ và phạm vi» nằm ở Cảnh báo.",
-    "en": "\"Basis and scope\" is on Alarms."
+    "vi": "«Leo thang khi quá hạn» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Escalation when overdue\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Căn cứ và phạm vi",
+     "route": "canh-bao/cai-nguong",
+     "text": "Leo thang khi quá hạn",
      "say": {
-      "vi": "Đây là «Căn cứ và phạm vi» (Cảnh báo).",
-      "en": "This is \"Basis and scope\" (Alarms)."
+      "vi": "Đây là «Leo thang khi quá hạn» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Escalation when overdue\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-ap-cho-nhieu-cam-bien-canh-bao",
+   "id": "ui-nguoi-nhan-vd-ky-su-truc-ca-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Người nhận, vd. Kỹ sư trực ca",
+    "en": "Recipients, e.g. Duty engineer"
+   },
+   "keys": [
+    "Người nhận, vd. Kỹ sư trực ca",
+    "Recipients, e.g. Duty engineer"
+   ],
+   "answer": {
+    "vi": "«Người nhận, vd. Kỹ sư trực ca» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Recipients, e.g. Duty engineer\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Người nhận, vd. Kỹ sư trực ca",
+     "say": {
+      "vi": "Đây là «Người nhận, vd. Kỹ sư trực ca» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Recipients, e.g. Duty engineer\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nguoi-nhan-bac-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Người nhận bậc",
+    "en": "Tier  recipients"
+   },
+   "keys": [
+    "Người nhận bậc",
+    "Tier  recipients"
+   ],
+   "answer": {
+    "vi": "«Người nhận bậc» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Tier  recipients\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Người nhận bậc",
+     "say": {
+      "vi": "Đây là «Người nhận bậc» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Tier  recipients\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sau-bac-3-nhac-lai-moi-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Sau bậc 3: nhắc lại mỗi",
+    "en": "After tier 3: repeat every"
+   },
+   "keys": [
+    "Sau bậc 3: nhắc lại mỗi",
+    "After tier 3: repeat every"
+   ],
+   "answer": {
+    "vi": "«Sau bậc 3: nhắc lại mỗi» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"After tier 3: repeat every\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Sau bậc 3: nhắc lại mỗi",
+     "say": {
+      "vi": "Đây là «Sau bậc 3: nhắc lại mỗi» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"After tier 3: repeat every\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhac-lai-moi-gio-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Nhắc lại mỗi (giờ)",
+    "en": "Repeat every (hours)"
+   },
+   "keys": [
+    "Nhắc lại mỗi (giờ)",
+    "Repeat every (hours)"
+   ],
+   "answer": {
+    "vi": "«Nhắc lại mỗi (giờ)» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Repeat every (hours)\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Nhắc lại mỗi (giờ)",
+     "say": {
+      "vi": "Đây là «Nhắc lại mỗi (giờ)» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Repeat every (hours)\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gio-toi-da-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "giờ, tối đa",
+    "en": "hours, at most"
+   },
+   "keys": [
+    "giờ, tối đa",
+    "hours, at most"
+   ],
+   "answer": {
+    "vi": "«giờ, tối đa» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"hours, at most\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "giờ, tối đa",
+     "say": {
+      "vi": "Đây là «giờ, tối đa» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"hours, at most\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-lan-nhac-toi-da-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Số lần nhắc tối đa",
+    "en": "Maximum reminders"
+   },
+   "keys": [
+    "Số lần nhắc tối đa",
+    "Maximum reminders"
+   ],
+   "answer": {
+    "vi": "«Số lần nhắc tối đa» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Maximum reminders\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Số lần nhắc tối đa",
+     "say": {
+      "vi": "Đây là «Số lần nhắc tối đa» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Maximum reminders\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-tra-truoc-khi-gui-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Kiểm tra trước khi gửi",
+    "en": "Checks before submitting"
+   },
+   "keys": [
+    "Kiểm tra trước khi gửi",
+    "Checks before submitting"
+   ],
+   "answer": {
+    "vi": "«Kiểm tra trước khi gửi» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Checks before submitting\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Kiểm tra trước khi gửi",
+     "say": {
+      "vi": "Đây là «Kiểm tra trước khi gửi» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Checks before submitting\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ap-cho-nhieu-cam-bien-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Áp cho nhiều cảm biến",
     "en": "Apply to several sensors…"
@@ -14723,26 +15042,55 @@
     "Apply to several sensors…"
    ],
    "answer": {
-    "vi": "«Áp cho nhiều cảm biến» nằm ở Cảnh báo.",
-    "en": "\"Apply to several sensors…\" is on Alarms."
+    "vi": "«Áp cho nhiều cảm biến» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Apply to several sensors…\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Áp cho nhiều cảm biến",
      "say": {
-      "vi": "Đây là «Áp cho nhiều cảm biến» (Cảnh báo).",
-      "en": "This is \"Apply to several sensors…\" (Alarms)."
+      "vi": "Đây là «Áp cho nhiều cảm biến» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Apply to several sensors…\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-se-ap-cho-canh-bao",
+   "id": "ui-luu-nhap-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
+   "title": {
+    "vi": "Lưu nháp",
+    "en": "Save draft"
+   },
+   "keys": [
+    "Lưu nháp",
+    "Save draft"
+   ],
+   "answer": {
+    "vi": "«Lưu nháp» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Save draft\" is on Alarms › Thresholds."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/cai-nguong",
+     "text": "Lưu nháp",
+     "say": {
+      "vi": "Đây là «Lưu nháp» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Save draft\" (Alarms › Thresholds)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-se-ap-cho-canh-bao-cai-nguong",
+   "kind": "ui",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Sẽ áp cho",
     "en": "Will apply to:"
@@ -14752,55 +15100,55 @@
     "Will apply to:"
    ],
    "answer": {
-    "vi": "«Sẽ áp cho» nằm ở Cảnh báo.",
-    "en": "\"Will apply to:\" is on Alarms."
+    "vi": "«Sẽ áp cho» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Will apply to:\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Sẽ áp cho",
      "say": {
-      "vi": "Đây là «Sẽ áp cho» (Cảnh báo).",
-      "en": "This is \"Will apply to:\" (Alarms)."
+      "vi": "Đây là «Sẽ áp cho» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Will apply to:\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-xem-truoc-30-ngay-canh-bao",
+   "id": "ui-xem-truoc-tren-30-ngay-so-lieu-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Xem trước 30 ngày",
-    "en": "30-day preview"
+    "vi": "Xem trước trên 30 ngày số liệu",
+    "en": "Preview on 30 days of data"
    },
    "keys": [
-    "Xem trước 30 ngày",
-    "30-day preview"
+    "Xem trước trên 30 ngày số liệu",
+    "Preview on 30 days of data"
    ],
    "answer": {
-    "vi": "«Xem trước 30 ngày» nằm ở Cảnh báo.",
-    "en": "\"30-day preview\" is on Alarms."
+    "vi": "«Xem trước trên 30 ngày số liệu» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Preview on 30 days of data\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Xem trước 30 ngày",
+     "route": "canh-bao/cai-nguong",
+     "text": "Xem trước trên 30 ngày số liệu",
      "say": {
-      "vi": "Đây là «Xem trước 30 ngày» (Cảnh báo).",
-      "en": "This is \"30-day preview\" (Alarms)."
+      "vi": "Đây là «Xem trước trên 30 ngày số liệu» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Preview on 30 days of data\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-dang-tai-so-lieu-canh-bao",
+   "id": "ui-dang-tai-so-lieu-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Đang tải số liệu",
     "en": "Loading data…"
@@ -14810,113 +15158,55 @@
     "Loading data…"
    ],
    "answer": {
-    "vi": "«Đang tải số liệu» nằm ở Cảnh báo.",
-    "en": "\"Loading data…\" is on Alarms."
+    "vi": "«Đang tải số liệu» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Loading data…\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Đang tải số liệu",
      "say": {
-      "vi": "Đây là «Đang tải số liệu» (Cảnh báo).",
-      "en": "This is \"Loading data…\" (Alarms)."
+      "vi": "Đây là «Đang tải số liệu» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Loading data…\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-lan-do-vuot-canh-bao",
+   "id": "ui-hoi-phuc-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Số lần đo vượt",
-    "en": "Readings beyond"
+    "vi": "hồi phục",
+    "en": "recover"
    },
    "keys": [
-    "Số lần đo vượt",
-    "Readings beyond"
+    "hồi phục",
+    "recover"
    ],
    "answer": {
-    "vi": "«Số lần đo vượt» nằm ở Cảnh báo.",
-    "en": "\"Readings beyond\" is on Alarms."
+    "vi": "«hồi phục» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"recover\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
-     "text": "Số lần đo vượt",
+     "route": "canh-bao/cai-nguong",
+     "text": "hồi phục",
      "say": {
-      "vi": "Đây là «Số lần đo vượt» (Cảnh báo).",
-      "en": "This is \"Readings beyond\" (Alarms)."
+      "vi": "Đây là «hồi phục» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"recover\" (Alarms › Thresholds)."
      }
     }
    ]
   },
   {
-   "id": "ui-so-lan-se-bao-canh-bao",
+   "id": "ui-ly-do-canh-bao-cai-nguong",
    "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Số lần sẽ báo",
-    "en": "Alarms that would fire"
-   },
-   "keys": [
-    "Số lần sẽ báo",
-    "Alarms that would fire"
-   ],
-   "answer": {
-    "vi": "«Số lần sẽ báo» nằm ở Cảnh báo.",
-    "en": "\"Alarms that would fire\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Số lần sẽ báo",
-     "say": {
-      "vi": "Đây là «Số lần sẽ báo» (Cảnh báo).",
-      "en": "This is \"Alarms that would fire\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-lan-bao-dau-tien-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Lần báo đầu tiên",
-    "en": "First alarm at"
-   },
-   "keys": [
-    "Lần báo đầu tiên",
-    "First alarm at"
-   ],
-   "answer": {
-    "vi": "«Lần báo đầu tiên» nằm ở Cảnh báo.",
-    "en": "\"First alarm at\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Lần báo đầu tiên",
-     "say": {
-      "vi": "Đây là «Lần báo đầu tiên» (Cảnh báo).",
-      "en": "This is \"First alarm at\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ly-do-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
     "vi": "Lý do",
     "en": "Reason"
@@ -14926,17 +15216,17 @@
     "Reason"
    ],
    "answer": {
-    "vi": "«Lý do» nằm ở Cảnh báo.",
-    "en": "\"Reason\" is on Alarms."
+    "vi": "«Lý do» nằm ở Cảnh báo › Cài ngưỡng.",
+    "en": "\"Reason\" is on Alarms › Thresholds."
    },
    "steps": [],
    "tour": [
     {
-     "route": "canh-bao",
+     "route": "canh-bao/cai-nguong",
      "text": "Lý do",
      "say": {
-      "vi": "Đây là «Lý do» (Cảnh báo).",
-      "en": "This is \"Reason\" (Alarms)."
+      "vi": "Đây là «Lý do» (Cảnh báo › Cài ngưỡng).",
+      "en": "This is \"Reason\" (Alarms › Thresholds)."
      }
     }
    ]
@@ -14966,35 +15256,6 @@
      "say": {
       "vi": "Đây là «Lý do» (Cài đặt › Tài khoản).",
       "en": "This is \"Reason\" (Settings › Accounts)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-duyet-bat-thuong-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Duyệt bất thường",
-    "en": "Anomaly review"
-   },
-   "keys": [
-    "Duyệt bất thường",
-    "Anomaly review"
-   ],
-   "answer": {
-    "vi": "«Duyệt bất thường» nằm ở Cảnh báo.",
-    "en": "\"Anomaly review\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Duyệt bất thường",
-     "say": {
-      "vi": "Đây là «Duyệt bất thường» (Cảnh báo).",
-      "en": "This is \"Anomaly review\" (Alarms)."
      }
     }
    ]
@@ -16212,35 +16473,6 @@
      "say": {
       "vi": "Đây là «Căn cứ» (Dữ liệu › Phân tích).",
       "en": "This is \"Basis\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-can-cu-bat-buoc-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Căn cứ (bắt buộc)",
-    "en": "Basis (required)"
-   },
-   "keys": [
-    "Căn cứ (bắt buộc)",
-    "Basis (required)"
-   ],
-   "answer": {
-    "vi": "«Căn cứ (bắt buộc)» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Basis (required)\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Căn cứ (bắt buộc)",
-     "say": {
-      "vi": "Đây là «Căn cứ (bắt buộc)» (Dữ liệu › Phân tích).",
-      "en": "This is \"Basis (required)\" (Data › Analysis)."
      }
     }
    ]
@@ -22781,35 +23013,6 @@
    ]
   },
   {
-   "id": "ui-dung-han-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Đúng hạn",
-    "en": "On time"
-   },
-   "keys": [
-    "Đúng hạn",
-    "On time"
-   ],
-   "answer": {
-    "vi": "«Đúng hạn» nằm ở Bản đồ.",
-    "en": "\"On time\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Đúng hạn",
-     "say": {
-      "vi": "Đây là «Đúng hạn» (Bản đồ).",
-      "en": "This is \"On time\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-tre-han-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -22863,6 +23066,35 @@
      "say": {
       "vi": "Đây là «Tiếp nhận cảnh báo» (Bản đồ).",
       "en": "This is \"Acknowledge alarm\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-tiep-nhan-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Đã tiếp nhận",
+    "en": "Acknowledged"
+   },
+   "keys": [
+    "Đã tiếp nhận",
+    "Acknowledged"
+   ],
+   "answer": {
+    "vi": "«Đã tiếp nhận» nằm ở Bản đồ.",
+    "en": "\"Acknowledged\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Đã tiếp nhận",
+     "say": {
+      "vi": "Đây là «Đã tiếp nhận» (Bản đồ).",
+      "en": "This is \"Acknowledged\" (Map)."
      }
     }
    ]
@@ -43023,35 +43255,6 @@
    ]
   },
   {
-   "id": "ui-xoa-dong-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Xóa dòng",
-    "en": "Delete rows"
-   },
-   "keys": [
-    "Xóa dòng",
-    "Delete rows"
-   ],
-   "answer": {
-    "vi": "«Xóa dòng» nằm ở Tools kỹ thuật › bảng nhập số liệu.",
-    "en": "\"Delete rows\" is on Engineering tools › data grid."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Xóa dòng",
-     "say": {
-      "vi": "Đây là «Xóa dòng» (Tools kỹ thuật › bảng nhập số liệu).",
-      "en": "This is \"Delete rows\" (Engineering tools › data grid)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-hoan-tac-tools",
    "kind": "ui",
    "route": "tools",
@@ -44284,21 +44487,21 @@
    ]
   },
   {
-   "id": "ghi-chu-alarms",
+   "id": "ghi-chu-thresholdsetup",
    "kind": "note",
-   "route": "canh-bao",
-   "role": "all",
+   "route": "canh-bao/cai-nguong",
+   "role": "admin",
    "title": {
-    "vi": "Giải thích trên màn hình Cảnh báo",
-    "en": "Explanations on Alarms"
+    "vi": "Giải thích trên màn hình Cảnh báo › Cài ngưỡng",
+    "en": "Explanations on Alarms › Thresholds"
    },
    "keys": [
-    "giai thich canh bao",
-    "chu thich canh bao"
+    "giai thich canh bao cai nguong",
+    "chu thich canh bao cai nguong"
    ],
    "answer": {
-    "vi": "Các giải thích và thông báo hiển thị trên Cảnh báo:",
-    "en": "Explanations and messages shown on Alarms:"
+    "vi": "Các giải thích và thông báo hiển thị trên Cảnh báo › Cài ngưỡng:",
+    "en": "Explanations and messages shown on Alarms › Thresholds:"
    },
    "steps": [
     {
@@ -44306,60 +44509,20 @@
      "en": "Draft returned."
     },
     {
-     "vi": "Không có hồ sơ cảnh báo nào cần xử lý.",
-     "en": "No alarm records need action."
+     "vi": "Dự án chưa có cảm biến.",
+     "en": "This project has no sensors yet."
     },
     {
-     "vi": "Chưa có hồ sơ đã đóng.",
-     "en": "No closed records yet."
+     "vi": "Bậc 3 · quá hạn + 1 giờ",
+     "en": "Tier 3 · overdue + 1 h"
     },
     {
-     "vi": "Cảm biến chưa cấu hình ngưỡng sẽ không bao giờ báo vượt ngưỡng – xem cột \"Cảnh báo\" ở Tổng quan.",
-     "en": "Sensors without thresholds never raise alarms – see the \"Alarm\" column in Overview."
+     "vi": "Có thay đổi chưa lưu ở cảm biến …. Bỏ thay đổi và chuyển cảm biến?",
+     "en": "There are unsaved changes for sensor …. Discard them and switch sensor?"
     },
     {
-     "vi": "Thông tin vượt ngưỡng tự động từ số đo hợp lệ. \"Không vượt ngưỡng\" không đồng nghĩa công trình an toàn. Số liệu cũ/mất kết nối không tự đóng cảnh báo.",
-     "en": "Threshold exceedances are detected automatically from valid readings. \"Within thresholds\" does not mean the structure is safe. Stale data or lost connection never closes an alarm."
-    },
-    {
-     "vi": "Đã tiếp nhận hồ sơ ….",
-     "en": "Record … acknowledged."
-    },
-    {
-     "vi": "lên cấp sau khi tiếp nhận – cần tiếp nhận lại",
-     "en": "escalated after acknowledgement – acknowledge again"
-    },
-    {
-     "vi": "Đã lưu kiểm tra hiện trường.",
-     "en": "Field check saved."
-    },
-    {
-     "vi": "Tình trạng đầu đo, hiện trường, ảnh đã chụp…",
-     "en": "Sensor condition, site, photos taken…"
-    },
-    {
-     "vi": "Đã đóng hồ sơ ….",
-     "en": "Record … closed."
-    },
-    {
-     "vi": "Số liệu đã hồi phục lúc ….",
-     "en": "Data recovered at …."
-    },
-    {
-     "vi": "Số liệu CHƯA hồi phục dưới ngưỡng hết vượt – chỉ đóng được khi ghi rõ lý do.",
-     "en": "Data has NOT recovered below the clear level – the record can only be closed with a stated reason."
-    },
-    {
-     "vi": "Lý do đóng khi chưa hồi phục (bắt buộc)",
-     "en": "Reason for closing before recovery (required)"
-    },
-    {
-     "vi": "Đóng hồ sơ không xóa số liệu đo gốc và lịch sử. Nếu cảm biến lại lên cấp, hồ sơ tự mở lại.",
-     "en": "Closing a record does not delete raw data or history. If the sensor escalates again, the record reopens automatically."
-    },
-    {
-     "vi": "Ngưỡng do kỹ sư dự án quyết định – hệ thống không có số ngưỡng mặc định. Cảm biến chưa đặt ngưỡng hiện \"Chưa cấu hình ngưỡng\", không hiện \"Bình thường\".",
-     "en": "Thresholds are set by the project engineer – the system has no default values. Sensors without a threshold show \"No threshold configured\", never \"Normal\"."
+     "vi": "Đang hiệu lực: phiên bản … từ ….",
+     "en": "In effect: revision … since …."
     },
     {
      "vi": "Ngưỡng mới chỉ có hiệu lực khi được phê duyệt; người duyệt phải khác người lập.",
@@ -44374,8 +44537,16 @@
      "en": "Approved – threshold in force from …."
     },
     {
-     "vi": "Mỗi mức đang bật cần ít nhất ngưỡng trên hoặc ngưỡng dưới.",
-     "en": "Each enabled level needs an upper or lower limit."
+     "vi": "Ngưỡng là độ chênh của số đo so với giá trị chuẩn nội suy tuyến tính theo mực nước hồ lúc đo; ngoài bảng lấy giá trị ở đầu bảng gần nhất. Thiếu số đo mực nước hồ trong 24 giờ trước → không kết luận.",
+     "en": "Thresholds are the deviation of the reading from the reference value interpolated linearly by the reservoir level at reading time; outside the table the nearest end value is used. No reservoir reading in the previous 24 h → no conclusion."
+    },
+    {
+     "vi": "lần. Hạn không tự lùi.",
+     "en": "times. The deadline never moves later."
+    },
+    {
+     "vi": "Mỗi cấp đang bật cần ngưỡng vượt.",
+     "en": "Every enabled level needs a threshold."
     },
     {
      "vi": "Đã lưu nháp – chưa có hiệu lực.",
@@ -44386,28 +44557,44 @@
      "en": "Submitted … sensor(s) for approval."
     },
     {
-     "vi": "Khi được duyệt sẽ thành phiên bản mới; phiên bản … kết thúc tại thời điểm hiệu lực, lịch sử cảnh báo giữ nguyên.",
-     "en": "Once approved this becomes a new version; version … ends at the effective time and alarm history is kept."
+     "vi": "Cảm biến cùng loại, cùng đơn vị (…):",
+     "en": "Sensors of the same type and unit (…):"
     },
     {
-     "vi": "(điền một hoặc cả hai). Vàng < Cam < Đỏ; ngưỡng hồi phục thấp hơn ngưỡng vượt.",
-     "en": "(fill one or both). Yellow < Orange < Red; the clear limit is below the exceed limit."
+     "vi": "Với cài đặt này, 30 ngày qua: … hồ sơ mới",
+     "en": "With these settings, last 30 days: … new cases"
     },
     {
-     "vi": "Trong M lần đo gần nhất (N trong M, tùy chọn)",
-     "en": "Within the last M readings (N of M, optional)"
+     "vi": "– hồ sơ … mở từ … vẫn tiếp tục vì số liệu không xuống dưới …",
+     "en": "– hồ sơ … mở từ … vẫn tiếp tục vì số liệu không xuống dưới …"
     },
     {
-     "vi": "Căn cứ (bắt buộc – văn bản, điều, bảng)",
-     "en": "Basis (required – document, clause, table)"
+     "vi": "– hồ sơ … mở từ … vẫn tiếp tục; … lần vượt lặp lại ghi vào hồ sơ đó",
+     "en": "– hồ sơ … mở từ … vẫn tiếp tục; … lần vượt lặp lại ghi vào hồ sơ đó"
+    },
+    {
+     "vi": ", … lần vượt lặp lại ghi vào hồ sơ đó",
+     "en": ", … repeat exceedances recorded in that case"
+    },
+    {
+     "vi": "(thấp nhất …).",
+     "en": "(thấp nhất …)."
+    },
+    {
+     "vi": "(cao nhất …).",
+     "en": "(cao nhất …)."
+    },
+    {
+     "vi": "Chưa có số liệu (hoặc chưa có mực nước hồ) 30 ngày qua để áp thử.",
+     "en": "No data (or no reservoir level) in the last 30 days to test against."
     },
     {
      "vi": "Chưa có số liệu 30 ngày qua để áp thử.",
      "en": "No data in the last 30 days to test against."
     },
     {
-     "vi": "Áp thử bộ ngưỡng đang soạn lên … lần đo trong 30 ngày qua (bỏ số nghi vấn). Chỉ để tham khảo – không tạo cảnh báo.",
-     "en": "The draft threshold set applied to … readings from the last 30 days (suspect values excluded). For reference only – no alarms are created."
+     "vi": "Đồ thị 30 ngày và các đường ngưỡng",
+     "en": "30-day chart with threshold lines"
     },
     {
      "vi": "Cảm biến sẽ chuyển về \"Chưa cấu hình ngưỡng\". Cảnh báo đang mở không tự đóng.",
@@ -44816,6 +45003,66 @@
     {
      "vi": "Tệp ghi đơn vị, múi giờ và người xuất ở trang đầu.",
      "en": "The file states units, time zone and exporter on the first page."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-alarms",
+   "kind": "note",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Cảnh báo",
+    "en": "Explanations on Alarms"
+   },
+   "keys": [
+    "giai thich canh bao",
+    "chu thich canh bao"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Cảnh báo:",
+    "en": "Explanations and messages shown on Alarms:"
+   },
+   "steps": [
+    {
+     "vi": "Không có hồ sơ cảnh báo nào cần xử lý.",
+     "en": "No alarm records need action."
+    },
+    {
+     "vi": "Chưa có hồ sơ đã đóng.",
+     "en": "No closed records yet."
+    },
+    {
+     "vi": "Cảm biến chưa cấu hình ngưỡng sẽ không bao giờ báo vượt ngưỡng – xem cột \"Cảnh báo\" ở Tổng quan.",
+     "en": "Sensors without thresholds never raise alarms – see the \"Alarm\" column in Overview."
+    },
+    {
+     "vi": "Mỗi cảm biến một hồ sơ cảnh báo cho tới khi đóng. Lần vượt lặp lại trong lúc hồ sơ còn mở được ghi vào chính hồ sơ đó, không tạo cảnh báo mới. \"Không vượt ngưỡng\" không đồng nghĩa công trình an toàn.",
+     "en": "One alarm case per sensor until it is closed. Repeat exceedances while the case is open are recorded in that same case, not as new alarms. \"No exceedance\" does not mean the structure is safe."
+    },
+    {
+     "vi": "Đã tiếp nhận hồ sơ ….",
+     "en": "Record … acknowledged."
+    },
+    {
+     "vi": "Đã đóng hồ sơ ….",
+     "en": "Record … closed."
+    },
+    {
+     "vi": "Số liệu đã hồi phục lúc ….",
+     "en": "Data recovered at …."
+    },
+    {
+     "vi": "Số liệu CHƯA hồi phục dưới ngưỡng hết vượt – chỉ đóng được khi ghi rõ lý do.",
+     "en": "Data has NOT recovered below the clear level – the record can only be closed with a stated reason."
+    },
+    {
+     "vi": "Lý do đóng khi chưa hồi phục (bắt buộc)",
+     "en": "Reason for closing before recovery (required)"
+    },
+    {
+     "vi": "Đóng hồ sơ không xóa số liệu đo gốc và lịch sử. Nếu cảm biến lại lên cấp, hồ sơ tự mở lại.",
+     "en": "Closing a record does not delete raw data or history. If the sensor escalates again, the record reopens automatically."
     }
    ]
   },

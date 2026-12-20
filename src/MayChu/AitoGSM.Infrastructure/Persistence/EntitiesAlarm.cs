@@ -32,6 +32,8 @@ public sealed class ThresholdRule
     public string? Phase { get; set; }
     /// <summary>Danh sách ThresholdLevel (Domain.Alarms) dạng JSON.</summary>
     public required JsonDocument Levels { get; set; }
+    /// <summary>GD-v3 4.2 «Leo thang khi quá hạn» (EscalationPolicy – Domain.Alarms) dạng JSON; null = mặc định (3 bậc, nhắc 24 giờ, tối đa 7 lần).</summary>
+    public JsonDocument? Escalation { get; set; }
     public string? SourceDocument { get; set; }
     public required string Status { get; set; }
     public DateTimeOffset EffectiveFrom { get; set; }

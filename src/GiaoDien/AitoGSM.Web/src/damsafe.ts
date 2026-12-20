@@ -1,5 +1,6 @@
 // AitoDam Safety – lớp gọi API /damsafe (R09; QĐ chủ dự án 30/11/2026). Máy chủ trả { schemaVersion, generatedAt, data } – ở đây bóc data.
 import { http } from './api'
+import { msg, type MsgRef } from './lang/tx'
 
 type Wrap<T> = { schemaVersion: string; generatedAt: string; data: T }
 const g = async <T,>(u: string) => (await http.get<Wrap<T>>(u)).data
@@ -9,10 +10,11 @@ export interface SensorState { measurementId: string; role: string; section: str
   value: number | null; quality: 'ACCEPTED' | 'MISSING' | 'STALE' | 'REVIEW_REQUIRED'; x: number | null; y: number | null }
 export interface DamSummary { damId: string; name: string; kind: string; configRevision: number; configured: boolean; openEvents: number; maxLevel: number | null
   maxLevelLabel: string | null; activeConditions: number; awaitingVerification: number; overdue: number; dataMissing: number; sensors: SensorState[]
-  lastAnalysis: string | null; sections: { code: string; name: string; polygon: number[][]; baseElevation: number }[]; arch: boolean }
+  lastAnalysis: string | null; sections: { code: string; name: string; polygon: number[][]; baseElevation: number; drainX?: number | null; drainEfficiency?: number | null }[]; arch: boolean }
 export interface SafetyEvent { eventId: string; damId: string; source: string; mechanism: string; location: string; pointId: string | null; levelRank: number
   levelLabel: string | null; status: string; dataQuality: string; assessment: string; conditionActive: boolean; titleVi: string; messageVi: string
-  actionVi: string | null; responsible: string | null; observedAt: string; createdAt: string; updatedAt: string; dueAt: string | null; escalationLevel: number; ruleRevision: number | null }
+  actionVi: string | null; responsible: string | null; observedAt: string; createdAt: string; updatedAt: string; dueAt: string | null; escalationLevel: number; ruleRevision: number | null
+  /** GD-v3 4.3 */ alarmEpisodeId?: string | null; levelCode?: string | null; repeats?: number; overdue?: boolean; tier?: number }
 export interface EventDetail { evt: SafetyEvent & { evidence: unknown; alarmEpisodeId: string | null; ruleId: string | null; levelCode: string | null }
   actions: { actionId: string; actionType: string; actor: string; fromStatus: string | null; toStatus: string | null; note: string | null; data: unknown; at: string }[]
   deliveries: { kind: string; reason: string; status: string; error: string | null; at: string; attempt: number }[]
@@ -84,3 +86,10 @@ export const ds = {
 export const ROLES = ['RESERVOIR_UP', 'RESERVOIR_DOWN', 'AIR_TEMP', 'WATER_TEMP', 'BAROMETRIC', 'DISPLACEMENT', 'PIEZOMETER', 'DRAIN_PIEZOMETER', 'SEEPAGE_FLOW', 'STRAIN', 'NO_STRESS', 'REBAR', 'JOINT', 'CONCRETE_TEMP'] as const
 export const MECHANISMS = ['SLIDING', 'BASE_CONTACT_LOSS', 'ABNORMAL_SEEPAGE', 'DRAINAGE_DEGRADATION', 'INTERNAL_EROSION', 'THERMAL_CRACKING', 'ABUTMENT_INSTABILITY', 'ABNORMAL_DISPLACEMENT', 'INSTRUMENT_FAULT', 'THRESHOLD'] as const
 export const newKey = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
+
+/** Cơ chế an toàn đập (hiển thị) – dùng chung Dam Safe và Cảnh báo 4.1 «Cơ chế liên quan». */
+export const MECH_LABEL: Record<string, MsgRef> = {
+  SLIDING: msg('Trượt thân đập'), BASE_CONTACT_LOSS: msg('Mất tiếp xúc đáy đập'), ABNORMAL_SEEPAGE: msg('Thấm bất thường'), DRAINAGE_DEGRADATION: msg('Suy giảm thoát nước'),
+  INTERNAL_EROSION: msg('Xói ngầm'), THERMAL_CRACKING: msg('Nứt / biến dạng nhiệt'), ABUTMENT_INSTABILITY: msg('Mất ổn định vai đập'), ABNORMAL_DISPLACEMENT: msg('Chuyển vị bất thường'),
+  INSTRUMENT_FAULT: msg('Lỗi thiết bị / mất dữ liệu'), THRESHOLD: msg('Vượt ngưỡng'),
+}

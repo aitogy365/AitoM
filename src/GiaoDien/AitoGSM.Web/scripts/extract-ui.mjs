@@ -13,6 +13,7 @@ const SCREENS = {
   'pages/DataHub.tsx': ['du-lieu', 'Dữ liệu', 'Data', 'all'],
   'pages/Alarms.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'], // GD-2: menu cấp 1 cho mọi vai trò
   'pages/AlarmCenter.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'],
+  'pages/ThresholdSetup.tsx': ['canh-bao/cai-nguong', 'Cảnh báo › Cài ngưỡng', 'Alarms › Thresholds', 'admin'], // GD-v3 4.2: tách khỏi Alarms.tsx
   'pages/Analysis.tsx': ['du-lieu/phan-tich', 'Dữ liệu › Phân tích', 'Data › Analysis', 'all'],
   'pages/Reports.tsx': ['du-lieu/bao-cao', 'Dữ liệu › Báo cáo', 'Data › Reports', 'all'],
   'pages/TrashPage.tsx': ['cai-dat/thung-rac', 'Cài đặt › Hệ thống › Thùng rác', 'Settings › System › Trash', 'admin'],

@@ -289,6 +289,10 @@ services:
     restart: unless-stopped
     environment:
       Collector__ServerUrl: "https://monitoring.aitogy.vn"
+      # 20/12/2026: nạp dồn lịch sử nhiều dự án mẫu (đập đất 150 VW: 30 ngày × 5 phút) vượt 2 GB khi giữ bản đã xác nhận 7 ngày; tệp SQLite không tự co
+      # nên máy thu thập kẹt «spool đầy». Máy thu thập GIẢ LẬP: giới hạn 8 GB, giữ bản đã xác nhận 1 ngày (máy thật giữ mặc định 2 GB / 7 ngày).
+      Collector__SpoolMaxBytes: "8589934592"
+      Collector__RetentionDays: "1"
     volumes:
       - mau-may-thu-thap:/data/collector
     mem_limit: 512m   # nạp 10 tháng lịch sử: ~210 MB lúc cao điểm (27/11/2026)

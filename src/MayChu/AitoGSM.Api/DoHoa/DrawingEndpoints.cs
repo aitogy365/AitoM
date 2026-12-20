@@ -29,7 +29,8 @@ public sealed record PrintPageIn(Guid DrawingId, string? Scale, string Image, Da
 public sealed record PrintSensorIn(string Code, string? Value, string? Level);
 /// <summary>GD-v3 7.4: trả lại bản thuộc tính chờ duyệt (bắt buộc lý do).</summary>
 public sealed record MetaDecisionIn(string? Reason);
-public sealed record PrintSetIn(string? Paper, List<PrintPageIn> Pages);
+/// <summary>GD-v3 7.5: TitleBlock = ô «Khung tên, thước tỷ lệ, mũi tên Bắc» (tắt → không vẽ khung tên).</summary>
+public sealed record PrintSetIn(string? Paper, List<PrintPageIn> Pages, bool TitleBlock = true);
 
 /// <summary>
 /// Giai đoạn D – Đồ họa kiểu CAD chạy song song Bản đồ (chủ dự án 15/12/2026: "làm hoàn thiện đồ họa"):
@@ -347,7 +348,7 @@ public static class DrawingEndpoints
             }
             if (total > 120L * 1024 * 1024) return ApiProblem.Of(http, 413, "PAYLOAD_TOO_LARGE", "Tổng ảnh quá 120 MB – in ít tờ hơn.");
             var proj = await db.Projects.AsNoTracking().Where(x => x.ProjectId == projectId).Select(x => new { x.Code, x.Name }).SingleAsync(ct);
-            var bytes = DrawingSetPdf.Render(pages, r.Paper ?? "A3", $"{proj.Code} – {proj.Name}", clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)));
+            var bytes = DrawingSetPdf.Render(pages, r.Paper ?? "A3", $"{proj.Code} – {proj.Name}", clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)), r.TitleBlock);
             var scope = (await http.ScopeAsync())!;
             audit.Audit(scope.AccountId.ToString(), "drawing.print", "project", projectId, projectId, new { pages = pages.Count, paper = r.Paper ?? "A3", size = bytes.Length }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);

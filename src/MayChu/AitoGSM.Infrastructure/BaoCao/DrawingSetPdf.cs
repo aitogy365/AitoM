@@ -20,7 +20,7 @@ public static class DrawingSetPdf
     private static readonly XPdfFontOptions FontOptions = new(PdfFontEncoding.Unicode, PdfFontEmbedding.EmbedCompleteFontFile);
     private static double Pt(double mm) => mm * 72 / 25.4;
 
-    public static byte[] Render(IReadOnlyList<DrawingPrintPage> pages, string paper, string project, DateTimeOffset at)
+    public static byte[] Render(IReadOnlyList<DrawingPrintPage> pages, string paper, string project, DateTimeOffset at, bool titleBlock = true)
     {
         EmbeddedFontResolver.Ensure();
         var l = DrawingPrint.Layout(paper);
@@ -71,6 +71,7 @@ public static class DrawingSetPdf
                 }
                 for (var c = 1; c < t.Cols; c++) g.DrawLine(thin, Pt(tb0.X + c * colW), Pt(tb0.Y + DrawingPrint.TableHeadMm - 1), Pt(tb0.X + c * colW), Pt(tb0.Y + tb0.H - 1));
             }
+            if (!titleBlock) continue;
             var tb = l.TitleBlock;
             g.DrawRectangle(pen, Pt(tb.X), Pt(tb.Y), Pt(tb.W), Pt(tb.H));
             var tl = DrawingPrint.TitleLines(p.Name, p.Code, project, p.Scale, p.Kind, at, i + 1, pages.Count, p.MeasuredAt);

@@ -92,6 +92,21 @@ export function chonCamBien(sel: readonly string[], id: string, unitOf: (id: str
   return { sel: [...sel, id], loi: null }
 }
 
+/**
+ * GL-DT (chủ dự án 20/12/2026): XEM RIÊNG một cảm biến – mặc định 1 đường của đại lượng đo chính. Cảm biến đo nhiều đại lượng (nghiêng 2 trục, chuỗi nghiêng
+ * nhiều đoạn, extensometer nhiều điểm – nhiều kết quả trên CÙNG một điểm đo) → các trục của chính cảm biến đó (tối đa 6). Nhiệt độ / đại lượng khác chỉ khi bật «Vẽ thêm».
+ */
+export function xemRieng(list: readonly { measurementId: string; pointId?: string | null }[], id: string, max = TOI_DA_CHUOI): string[] {
+  const m = list.find(x => x.measurementId === id)
+  if (!m) return []
+  if (!m.pointId) return [id]
+  const g = list.filter(x => x.pointId === m.pointId).map(x => x.measurementId)
+  if (g.length <= max) return g
+  const i = g.indexOf(id)
+  const start = Math.min(Math.max(0, i - Math.floor(max / 2)), g.length - max)
+  return g.slice(start, start + max)
+}
+
 /** Lọc danh sách theo mã hoặc loại cảm biến (3.1 – 23). */
 export function khopTim(q: string, ...fields: (string | null | undefined)[]): boolean {
   const k = q.trim().toLocaleLowerCase()

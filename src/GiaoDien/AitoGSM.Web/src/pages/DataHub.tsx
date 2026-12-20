@@ -15,7 +15,7 @@ import { Icon } from '../icons'
 import { notify } from '../actions'
 import { useLive } from '../live'
 import {
-  KHOANG_GIO, chonCamBien, chuThichBieuDo, docKhoang, docKhoangNav, duongNguong, ghiDienSanBaoCao, docDienSanBaoCao, giaTriMacDinh, khoangMat, khopTim, kiemTraKhoang,
+  KHOANG_GIO, chonCamBien, xemRieng, chuThichBieuDo, docKhoang, docKhoangNav, duongNguong, ghiDienSanBaoCao, docDienSanBaoCao, giaTriMacDinh, khoangMat, khopTim, kiemTraKhoang,
   luuKhoang, mauHopLe, TOI_DA_CHUOI, type DuongNguong, type Khoang,
 } from '../dulieu'
 import { DataTable, RangeInputs } from './DataTable'
@@ -150,8 +150,10 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
         const wantM = (w?.m ?? '').split(',').filter(id => l.some(m => m.measurementId === id)).slice(0, TOI_DA_CHUOI)
         if (wantM.length) saved = wantM
         else if (w?.pt) { const ofPoint = l.filter(m => m.pointId === w.pt).slice(0, TOI_DA_CHUOI).map(m => m.measurementId); if (ofPoint.length) saved = ofPoint }
-        const ok = saved.filter(id => l.some(m => m.measurementId === id)).slice(0, TOI_DA_CHUOI)
-        const s = ok.length ? ok : l.filter(m => m.acceptedSamples > 0).slice(0, 1).map(m => m.measurementId)
+        // GL-DT: mở trang = XEM RIÊNG một cảm biến (cảm biến đã xem lần trước, hoặc cảm biến đầu tiên có số) – không khôi phục lựa chọn so sánh nhiều cảm biến;
+        // đường dẫn ghi rõ nhiều cảm biến (bấm Back / liên kết so sánh) thì giữ nguyên
+        const first0 = wantM.length ? null : saved.find(id => l.some(m => m.measurementId === id)) ?? l.find(m => m.acceptedSamples > 0)?.measurementId
+        const s = wantM.length ? wantM : first0 ? xemRieng(l, first0) : []
         setSel(s)
         sync(s, viewRef.current, false)
       }, setError)
@@ -198,6 +200,12 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
   }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const byId = (id: string) => full.find(x => x.measurementId === id)
+  /** GL-DT: bấm tên cảm biến = xem riêng cảm biến đó (1 đường; cảm biến nhiều trục → các trục của nó), bỏ đại lượng vẽ thêm. */
+  const pickOnly = (id: string) => {
+    const s = xemRieng(list ?? [], id)
+    if (!s.length) return
+    setSel(s); setExtras([]); sync(s, view, false)
+  }
   // 3.1 – 27: tối đa 6 chuỗi; khác đơn vị → trục phải, không xóa lựa chọn
   const toggle = (id: string) => {
     const r = chonCamBien(sel, id, x => byId(x)?.canonicalUnit)
@@ -281,15 +289,18 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
             {g.items.map(m => {
               const s = latest(m.measurementId); const on = sel.includes(m.measurementId); const a = al[m.measurementId]
               const dot = a?.state === 'ACTIVE' ? (a.level === 'RED' ? 'err' : 'warn') : s?.status === 'OK' ? 'ok' : s?.status === 'TRE' ? 'off' : ''
-              return <label key={m.measurementId} className={'dh3-sensor' + (on ? ' on' : '')} title={m.pointName ?? m.code}>
-                <input type="checkbox" checked={on} onChange={() => toggle(m.measurementId)} />
+              // GL-DT: bấm dòng = xem riêng; ô đánh dấu = thêm / bỏ để SO SÁNH nhiều cảm biến
+              return <div key={m.measurementId} className={'dh3-sensor' + (on ? ' on' : '')} title={m.pointName ?? m.code} role="button" tabIndex={0}
+                onClick={() => pickOnly(m.measurementId)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickOnly(m.measurementId) } }}>
+                <input type="checkbox" checked={on} aria-label={tx('So sánh')} title={tx('Đánh dấu để so sánh với cảm biến đang xem')}
+                  onClick={e => e.stopPropagation()} onChange={() => toggle(m.measurementId)} />
                 <span className={'dot ' + dot} />
                 <span className="dh3-code mono">{m.pointCode ?? m.code}</span>
                 <span className="dh3-val num">{s?.value == null ? '—' : soDo(s.value, s.unit)}</span>
-              </label>
+              </div>
             })}
           </div>)}</div>
-          <p className="muted small dh3-foot">{tx('Chọn tối đa {a} cảm biến để vẽ chung.', { a: TOI_DA_CHUOI })}</p>
+          <p className="muted small dh3-foot">{tx('Bấm tên cảm biến để xem riêng; đánh dấu ô để so sánh tối đa {a} cảm biến.', { a: TOI_DA_CHUOI })}</p>
         </aside>}
 
         {view === 'bieu-do' && <section className="dh3-main">
@@ -323,7 +334,7 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
         {view === 'bang' && <section className="dh3-main">
           {tableSensor ? <DataTable key={tableSensor + from + to} project={project.projectId} id={tableSensor} from={from} to={to} tz={tz} admin={admin}
             rangeErr={range.err} sensors={(list ?? []).map(m => ({ id: m.measurementId, label: `${m.pointCode ?? m.code} · ${typeName(m)}` }))}
-            onPick={id => { setTableId(id); if (!sel.includes(id)) { setSel([id]); sync([id], view, false) } }}
+            onPick={id => { setTableId(id); if (!sel.includes(id)) pickOnly(id) }}
             onRange={(f, t) => setCustom(f, t)} customFrom={preset === 'custom' ? khoang.from ?? '' : from} customTo={preset === 'custom' ? khoang.to ?? '' : to} />
             : <p className="muted card">{tx('Dự án chưa có cảm biến.')}</p>}
         </section>}

@@ -11462,6 +11462,64 @@
    ]
   },
   {
+   "id": "ui-so-sanh-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "So sánh",
+    "en": "Compare"
+   },
+   "keys": [
+    "So sánh",
+    "Compare"
+   ],
+   "answer": {
+    "vi": "«So sánh» nằm ở Dữ liệu.",
+    "en": "\"Compare\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "So sánh",
+     "say": {
+      "vi": "Đây là «So sánh» (Dữ liệu).",
+      "en": "This is \"Compare\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-sanh-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "So sánh",
+    "en": "Compare"
+   },
+   "keys": [
+    "So sánh",
+    "Compare"
+   ],
+   "answer": {
+    "vi": "«So sánh» nằm ở Bản đồ › phân tích không gian.",
+    "en": "\"Compare\" is on Map › spatial analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "So sánh",
+     "say": {
+      "vi": "Đây là «So sánh» (Bản đồ › phân tích không gian).",
+      "en": "This is \"Compare\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tung-lan-do-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -24661,35 +24719,6 @@
      "say": {
       "vi": "Đây là «Theo thời gian» (Bản đồ › phân tích không gian).",
       "en": "This is \"Over time\" (Map › spatial analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-sanh-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "So sánh",
-    "en": "Compare"
-   },
-   "keys": [
-    "So sánh",
-    "Compare"
-   ],
-   "answer": {
-    "vi": "«So sánh» nằm ở Bản đồ › phân tích không gian.",
-    "en": "\"Compare\" is on Map › spatial analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "So sánh",
-     "say": {
-      "vi": "Đây là «So sánh» (Bản đồ › phân tích không gian).",
-      "en": "This is \"Compare\" (Map › spatial analysis)."
      }
     }
    ]
@@ -44777,8 +44806,12 @@
      "en": "This project has no sensors yet."
     },
     {
-     "vi": "Chọn tối đa … cảm biến để vẽ chung.",
-     "en": "Select up to … sensors to plot together."
+     "vi": "Đánh dấu để so sánh với cảm biến đang xem",
+     "en": "Tick to compare with the sensor being viewed"
+    },
+    {
+     "vi": "Bấm tên cảm biến để xem riêng; đánh dấu ô để so sánh tối đa … cảm biến.",
+     "en": "Click a sensor to view it alone; tick boxes to compare up to … sensors."
     },
     {
      "vi": "Đang so sánh … cảm biến – đại lượng khác của điểm đo chỉ vẽ khi xem một cảm biến.",

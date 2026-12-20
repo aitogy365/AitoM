@@ -2104,6 +2104,8 @@ export const EN = {
   'Biểu đồ chỉ có hai trục (trái, phải) – đã có hai đơn vị {a}.': 'The chart has only two axes (left, right) – two units are already shown: {a}.',
   'Chọn thời điểm Từ và Đến.': 'Choose the From and To times.',
   'Chọn tối đa {a} cảm biến để vẽ chung.': 'Select up to {a} sensors to plot together.',
+  'Bấm tên cảm biến để xem riêng; đánh dấu ô để so sánh tối đa {a} cảm biến.': 'Click a sensor to view it alone; tick boxes to compare up to {a} sensors.',
+  'Đánh dấu để so sánh với cảm biến đang xem': 'Tick to compare with the sensor being viewed',
   'Dòng {a}–{b} / {n} · {x} thiếu · {y} nghi vấn': 'Rows {a}–{b} / {n} · {x} missing · {y} suspect',
   'Giá trị trung bình mỗi khoảng, không tính số nghi vấn.': 'Values are averages per interval, excluding suspect readings.',
   'Hiện ngưỡng': 'Show thresholds',

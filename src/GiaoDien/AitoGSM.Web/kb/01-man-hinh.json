@@ -378,8 +378,36 @@
       },
       "steps": [
         {
-          "vi": "Cài đặt › Thư viện.",
-          "en": "Settings › Library."
+          "vi": "Cài đặt › Thư viện thiết bị.",
+          "en": "Settings › Device library."
+        }
+      ]
+    },
+    {
+      "id": "man-cam-bien-kenh",
+      "kind": "screen",
+      "route": "cai-dat/cam-bien",
+      "role": "admin",
+      "title": {
+        "vi": "Cảm biến và kênh (gán cảm biến cho kênh datalogger)",
+        "en": "Sensors and channels (assign sensors to datalogger channels)"
+      },
+      "keys": [
+        "cam bien va kenh",
+        "gan cam bien cho kenh",
+        "kenh cho gan",
+        "kenh trong",
+        "bang kenh datalogger",
+        "sensors channels"
+      ],
+      "answer": {
+        "vi": "Chọn datalogger → bảng kênh K1…Kn (tín hiệu thô gần nhất, cảm biến, trạng thái Chờ gán / Trống / Chờ duyệt / Đang dùng). Bấm «Gán» ở kênh có số liệu → nhập loại, mã, hãng/model/công thức, hệ số G, R₀, T₀ → Tính thử với số đọc mới nhất → «Lưu và gửi duyệt»: kênh chuyển «Chờ duyệt» cho tới khi một quản trị khác duyệt.",
+        "en": "Pick a datalogger → channel table K1…Kn (latest raw signal, sensor, status To assign / Empty / Awaiting approval / In use). Press «Assign» on a channel with data → type, code, brand/model/formula, coefficients G, R₀, T₀ → trial calculation with the latest reading → «Save and submit for approval»: the channel shows «Awaiting approval» until another administrator approves."
+      },
+      "steps": [
+        {
+          "vi": "Cài đặt › Cảm biến & kênh, hoặc Kết nối thiết bị › Tự kiểm tra › Gán ngay.",
+          "en": "Settings › Sensors & channels, or Device connection › Self-check › Assign now."
         }
       ]
     },

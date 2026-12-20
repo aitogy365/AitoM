@@ -7,19 +7,24 @@ import { SetupLibraryView } from './SetupLibraryView'
 import { TrashPage } from './TrashPage'
 import { AssistantAdmin } from './AssistantAdmin'
 import { DataImport } from './DataImport'
+import { SensorChannels } from './SensorChannels'
 import { msg, tx, type MsgRef } from '../lang/tx'
 
 // Tái cấu trúc 26/11/2026 (QĐ chủ dự án): thẻ "Dự án" là MỘT luồng thiết lập (Dự án → Datalogger → Truyền tin → Cảm biến → Xem lại & Lưu),
 // thay các màn cũ Thiết lập, Gateway, Dự án & khách hàng, Nâng cao (trạm/thiết bị). Đường dẫn cũ tự về thẻ Dự án.
 // Cài đặt gọn 5 thẻ (chủ dự án duyệt C1–C3, 26/11/2026). Thẻ con giữ đường dẫn riêng (#/cai-dat/<id>) để liên kết từ trang khác vẫn đúng chỗ.
 type Sub = [id: string, label: MsgRef]
+// GD-v3 5.2 (hồ sơ giao diện v3, trang 48–50): 7 thẻ Dự án · Cảm biến & kênh · Thư viện thiết bị · Nhập số liệu · Bảo trì · Tài khoản · Hệ thống.
+// Cài đặt chỉ hiện với quản trị AITOGY (khách hàng không có menu này). Đường dẫn thẻ cũ giữ nguyên (thu-vien, tai-khoan, nhat-ky…).
 const TABS: { id: string; label: MsgRef; subs?: Sub[] }[] = [
   { id: '', label: msg('Dự án') },
+  { id: 'cam-bien', label: msg('Cảm biến & kênh') },
+  { id: 'thu-vien', label: msg('Thư viện thiết bị') },
   // GD-2 (hồ sơ giao diện v3 – khung 05): Cảnh báo thành menu cấp 1 (#/canh-bao) – đường dẫn cũ #/cai-dat/canh-bao… tự chuyển (menus.ts LEGACY)
   { id: 'nhap-so-lieu', label: msg('Nhập số liệu') }, // Kiến trúc R01 tầng ⓪: nhập tệp CSV trên web (15/12/2026)
   { id: 'bao-tri', label: msg('Bảo trì') },
-  { id: 'thu-vien', label: msg('Thư viện') },
-  { id: 'tai-khoan', label: msg('Hệ thống'), subs: [['tai-khoan', msg('Tài khoản')], ['nhat-ky', msg('Nhật ký tiếp nhận')], ['thung-rac', msg('Thùng rác')], ['tro-ly-ai', msg('Trợ lý AI')]] },
+  { id: 'tai-khoan', label: msg('Tài khoản') },
+  { id: 'nhat-ky', label: msg('Hệ thống'), subs: [['nhat-ky', msg('Nhật ký tiếp nhận')], ['thung-rac', msg('Thùng rác')], ['tro-ly-ai', msg('Trợ lý AI')]] },
 ]
 
 /**
@@ -38,6 +43,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {group.subs && <div className="tabs subtabs">{group.subs.map(([id, label]) =>
         <button key={id} type="button" className={cur === id ? 'on' : ''} onClick={() => to(id)}>{tx(label)}</button>)}</div>}
       {cur === '' && <ProjectSetup />}
+      {cur === 'cam-bien' && <SensorChannels />}
       {cur === 'nhap-so-lieu' && <DataImport />}
       {cur === 'bao-tri' && <MaintenancePage />}
       {cur === 'thu-vien' && <SetupLibraryView />}

@@ -381,6 +381,8 @@ export const api = {
   approveSetupChange: (id: string) => call<{ projectId: string; mqttNotes: string[]; recalculated: boolean }>('POST', `/api/v1/setup-changes/${id}/approve`),
   rejectSetupChange: (id: string, reason: string) => call<void>('POST', `/api/v1/setup-changes/${id}/reject`, { reason }),
   withdrawSetupChange: (id: string) => call<void>('DELETE', `/api/v1/setup-changes/${id}`),
+  /** GD-v3 5.2: bản thiết lập đã gửi (kênh «Chờ duyệt»). */
+  setupChangePlan: (id: string) => call<PlanBody>('GET', `/api/v1/setup-changes/${id}/plan`),
   setup: (p: string) => call<SetupDatalogger[]>('GET', `/api/v1/projects/${p}/setup`),
   transferLibrary: () => call<TransferLibrary>('GET', '/api/v1/transfer/library'),
   transfers: (p: string) => call<TransferRow[]>('GET', `/api/v1/projects/${p}/transfers`),

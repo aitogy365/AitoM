@@ -386,6 +386,91 @@
    ]
   },
   {
+   "id": "ui-diem-do-app",
+   "kind": "ui",
+   "role": "all",
+   "title": {
+    "vi": "Điểm đo",
+    "en": "Point"
+   },
+   "keys": [
+    "Điểm đo",
+    "Point"
+   ],
+   "answer": {
+    "vi": "«Điểm đo» nằm ở Khung chung (menu, thanh trên cùng).",
+    "en": "\"Point\" is on App shell (menu, top bar)."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "text": "Điểm đo",
+     "say": {
+      "vi": "Đây là «Điểm đo» (Khung chung (menu, thanh trên cùng)).",
+      "en": "This is \"Point\" (App shell (menu, top bar))."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-do-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Điểm đo",
+    "en": "Point"
+   },
+   "keys": [
+    "Điểm đo",
+    "Point"
+   ],
+   "answer": {
+    "vi": "«Điểm đo» nằm ở Bản đồ › phân tích không gian.",
+    "en": "\"Point\" is on Map › spatial analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Điểm đo",
+     "say": {
+      "vi": "Đây là «Điểm đo» (Bản đồ › phân tích không gian).",
+      "en": "This is \"Point\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-do-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Điểm đo",
+    "en": "Point"
+   },
+   "keys": [
+    "Điểm đo",
+    "Point"
+   ],
+   "answer": {
+    "vi": "«Điểm đo» nằm ở Tools.",
+    "en": "\"Point\" is on Tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Điểm đo",
+     "say": {
+      "vi": "Đây là «Điểm đo» (Tools).",
+      "en": "This is \"Point\" (Tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tim-cam-bien-diem-lenh-app",
    "kind": "ui",
    "role": "all",
@@ -1920,8 +2005,8 @@
     "Time zone"
    ],
    "answer": {
-    "vi": "«Múi giờ» nằm ở Dữ liệu.",
-    "en": "\"Time zone\" is on Data."
+    "vi": "«Múi giờ» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Time zone\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
@@ -1929,8 +2014,8 @@
      "route": "du-lieu",
      "text": "Múi giờ",
      "say": {
-      "vi": "Đây là «Múi giờ» (Dữ liệu).",
-      "en": "This is \"Time zone\" (Data)."
+      "vi": "Đây là «Múi giờ» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Time zone\" (Data › Export data)."
      }
     }
    ]
@@ -4662,35 +4747,6 @@
    ]
   },
   {
-   "id": "ui-du-lieu-do-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Dữ liệu đo",
-    "en": "Measured data"
-   },
-   "keys": [
-    "Dữ liệu đo",
-    "Measured data"
-   ],
-   "answer": {
-    "vi": "«Dữ liệu đo» nằm ở Dữ liệu.",
-    "en": "\"Measured data\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Dữ liệu đo",
-     "say": {
-      "vi": "Đây là «Dữ liệu đo» (Dữ liệu).",
-      "en": "This is \"Measured data\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-2-loai-cam-bien-cai-dat",
    "kind": "ui",
    "route": "cai-dat",
@@ -4947,35 +5003,6 @@
      "say": {
       "vi": "Đây là «Mực nước hồ» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Reservoir water level\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-muc-nuoc-ho-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Mực nước hồ",
-    "en": "Reservoir water level"
-   },
-   "keys": [
-    "Mực nước hồ",
-    "Reservoir water level"
-   ],
-   "answer": {
-    "vi": "«Mực nước hồ» nằm ở Dữ liệu.",
-    "en": "\"Reservoir water level\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Mực nước hồ",
-     "say": {
-      "vi": "Đây là «Mực nước hồ» (Dữ liệu).",
-      "en": "This is \"Reservoir water level\" (Data)."
      }
     }
    ]
@@ -6502,8 +6529,8 @@
     "Suspect"
    ],
    "answer": {
-    "vi": "«Nghi vấn» nằm ở Dữ liệu.",
-    "en": "\"Suspect\" is on Data."
+    "vi": "«Nghi vấn» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Suspect\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
@@ -6511,8 +6538,8 @@
      "route": "du-lieu",
      "text": "Nghi vấn",
      "say": {
-      "vi": "Đây là «Nghi vấn» (Dữ liệu).",
-      "en": "This is \"Suspect\" (Data)."
+      "vi": "Đây là «Nghi vấn» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Suspect\" (Data › Data table)."
      }
     }
    ]
@@ -6600,35 +6627,6 @@
      "say": {
       "vi": "Đây là «Kết nối» (Cài đặt › Thiết lập dự án).",
       "en": "This is \"Connection\" (Settings › Project setup)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ket-noi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Kết nối",
-    "en": "Connection"
-   },
-   "keys": [
-    "Kết nối",
-    "Connection"
-   ],
-   "answer": {
-    "vi": "«Kết nối» nằm ở Dữ liệu.",
-    "en": "\"Connection\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Kết nối",
-     "say": {
-      "vi": "Đây là «Kết nối» (Dữ liệu).",
-      "en": "This is \"Connection\" (Data)."
      }
     }
    ]
@@ -10373,383 +10371,6 @@
    ]
   },
   {
-   "id": "ui-hop-le-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Hợp lệ",
-    "en": "Valid"
-   },
-   "keys": [
-    "Hợp lệ",
-    "Valid"
-   ],
-   "answer": {
-    "vi": "«Hợp lệ» nằm ở Dữ liệu.",
-    "en": "\"Valid\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Hợp lệ",
-     "say": {
-      "vi": "Đây là «Hợp lệ» (Dữ liệu).",
-      "en": "This is \"Valid\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-hop-le-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Hợp lệ",
-    "en": "Valid"
-   },
-   "keys": [
-    "Hợp lệ",
-    "Valid"
-   ],
-   "answer": {
-    "vi": "«Hợp lệ» nằm ở Bản đồ.",
-    "en": "\"Valid\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Hợp lệ",
-     "say": {
-      "vi": "Đây là «Hợp lệ» (Bản đồ).",
-      "en": "This is \"Valid\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-khong-hop-le-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Không hợp lệ",
-    "en": "Invalid"
-   },
-   "keys": [
-    "Không hợp lệ",
-    "Invalid"
-   ],
-   "answer": {
-    "vi": "«Không hợp lệ» nằm ở Dữ liệu.",
-    "en": "\"Invalid\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Không hợp lệ",
-     "say": {
-      "vi": "Đây là «Không hợp lệ» (Dữ liệu).",
-      "en": "This is \"Invalid\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-khong-hop-le-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Không hợp lệ",
-    "en": "Invalid"
-   },
-   "keys": [
-    "Không hợp lệ",
-    "Invalid"
-   ],
-   "answer": {
-    "vi": "«Không hợp lệ» nằm ở Bản đồ.",
-    "en": "\"Invalid\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Không hợp lệ",
-     "say": {
-      "vi": "Đây là «Không hợp lệ» (Bản đồ).",
-      "en": "This is \"Invalid\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-da-loai-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Đã loại",
-    "en": "Rejected"
-   },
-   "keys": [
-    "Đã loại",
-    "Rejected"
-   ],
-   "answer": {
-    "vi": "«Đã loại» nằm ở Dữ liệu.",
-    "en": "\"Rejected\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Đã loại",
-     "say": {
-      "vi": "Đây là «Đã loại» (Dữ liệu).",
-      "en": "This is \"Rejected\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-da-chap-nhan-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Đã chấp nhận",
-    "en": "Accepted"
-   },
-   "keys": [
-    "Đã chấp nhận",
-    "Accepted"
-   ],
-   "answer": {
-    "vi": "«Đã chấp nhận» nằm ở Dữ liệu.",
-    "en": "\"Accepted\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Đã chấp nhận",
-     "say": {
-      "vi": "Đây là «Đã chấp nhận» (Dữ liệu).",
-      "en": "This is \"Accepted\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-co-ghi-chu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Có ghi chú",
-    "en": "Has note"
-   },
-   "keys": [
-    "Có ghi chú",
-    "Has note"
-   ],
-   "answer": {
-    "vi": "«Có ghi chú» nằm ở Dữ liệu.",
-    "en": "\"Has note\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Có ghi chú",
-     "say": {
-      "vi": "Đây là «Có ghi chú» (Dữ liệu).",
-      "en": "This is \"Has note\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tre-so-lieu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Trễ số liệu",
-    "en": "Data late"
-   },
-   "keys": [
-    "Trễ số liệu",
-    "Data late"
-   ],
-   "answer": {
-    "vi": "«Trễ số liệu» nằm ở Dữ liệu.",
-    "en": "\"Data late\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Trễ số liệu",
-     "say": {
-      "vi": "Đây là «Trễ số liệu» (Dữ liệu).",
-      "en": "This is \"Data late\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-so-lieu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa có số liệu",
-    "en": "No data yet"
-   },
-   "keys": [
-    "Chưa có số liệu",
-    "No data yet"
-   ],
-   "answer": {
-    "vi": "«Chưa có số liệu» nằm ở Dữ liệu.",
-    "en": "\"No data yet\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa có số liệu",
-     "say": {
-      "vi": "Đây là «Chưa có số liệu» (Dữ liệu).",
-      "en": "This is \"No data yet\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-so-lieu-canh-bao",
-   "kind": "ui",
-   "route": "canh-bao",
-   "role": "all",
-   "title": {
-    "vi": "Chưa có số liệu",
-    "en": "No data yet"
-   },
-   "keys": [
-    "Chưa có số liệu",
-    "No data yet"
-   ],
-   "answer": {
-    "vi": "«Chưa có số liệu» nằm ở Cảnh báo.",
-    "en": "\"No data yet\" is on Alarms."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao",
-     "text": "Chưa có số liệu",
-     "say": {
-      "vi": "Đây là «Chưa có số liệu» (Cảnh báo).",
-      "en": "This is \"No data yet\" (Alarms)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-so-lieu-ket-noi",
-   "kind": "ui",
-   "route": "ket-noi",
-   "role": "admin",
-   "title": {
-    "vi": "Chưa có số liệu",
-    "en": "No data yet"
-   },
-   "keys": [
-    "Chưa có số liệu",
-    "No data yet"
-   ],
-   "answer": {
-    "vi": "«Chưa có số liệu» nằm ở Kết nối thiết bị.",
-    "en": "\"No data yet\" is on Device connection."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ket-noi",
-     "text": "Chưa có số liệu",
-     "say": {
-      "vi": "Đây là «Chưa có số liệu» (Kết nối thiết bị).",
-      "en": "This is \"No data yet\" (Device connection)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-noi-thiet-bi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa nối thiết bị",
-    "en": "Not linked to a device"
-   },
-   "keys": [
-    "Chưa nối thiết bị",
-    "Not linked to a device"
-   ],
-   "answer": {
-    "vi": "«Chưa nối thiết bị» nằm ở Dữ liệu.",
-    "en": "\"Not linked to a device\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa nối thiết bị",
-     "say": {
-      "vi": "Đây là «Chưa nối thiết bị» (Dữ liệu).",
-      "en": "This is \"Not linked to a device\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-1-gio-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "1 giờ",
-    "en": "1 hour"
-   },
-   "keys": [
-    "1 giờ",
-    "1 hour"
-   ],
-   "answer": {
-    "vi": "«1 giờ» nằm ở Dữ liệu.",
-    "en": "\"1 hour\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "1 giờ",
-     "say": {
-      "vi": "Đây là «1 giờ» (Dữ liệu).",
-      "en": "This is \"1 hour\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-24-gio-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -10982,35 +10603,6 @@
    ]
   },
   {
-   "id": "ui-tung-lan-do-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Từng lần đo",
-    "en": "Each reading"
-   },
-   "keys": [
-    "Từng lần đo",
-    "Each reading"
-   ],
-   "answer": {
-    "vi": "«Từng lần đo» nằm ở Dữ liệu.",
-    "en": "\"Each reading\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Từng lần đo",
-     "say": {
-      "vi": "Đây là «Từng lần đo» (Dữ liệu).",
-      "en": "This is \"Each reading\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-bieu-do-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11122,6 +10714,64 @@
      "say": {
       "vi": "Đây là «Phân tích» (Bản đồ › phân tích không gian).",
       "en": "This is \"Analysis\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo",
+    "en": "Reports"
+   },
+   "keys": [
+    "Báo cáo",
+    "Reports"
+   ],
+   "answer": {
+    "vi": "«Báo cáo» nằm ở Dữ liệu.",
+    "en": "\"Reports\" is on Data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Báo cáo",
+     "say": {
+      "vi": "Đây là «Báo cáo» (Dữ liệu).",
+      "en": "This is \"Reports\" (Data)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bao-cao-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Báo cáo",
+    "en": "Reports"
+   },
+   "keys": [
+    "Báo cáo",
+    "Reports"
+   ],
+   "answer": {
+    "vi": "«Báo cáo» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Reports\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Báo cáo",
+     "say": {
+      "vi": "Đây là «Báo cáo» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Reports\" (Data › Reports)."
      }
     }
    ]
@@ -11475,151 +11125,6 @@
    ]
   },
   {
-   "id": "ui-thiet-bi-dang-ket-noi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Thiết bị đang kết nối",
-    "en": "Device connected"
-   },
-   "keys": [
-    "Thiết bị đang kết nối",
-    "Device connected"
-   ],
-   "answer": {
-    "vi": "«Thiết bị đang kết nối» nằm ở Dữ liệu.",
-    "en": "\"Device connected\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Thiết bị đang kết nối",
-     "say": {
-      "vi": "Đây là «Thiết bị đang kết nối» (Dữ liệu).",
-      "en": "This is \"Device connected\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thiet-bi-mat-lien-lac-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Thiết bị mất liên lạc",
-    "en": "Device offline"
-   },
-   "keys": [
-    "Thiết bị mất liên lạc",
-    "Device offline"
-   ],
-   "answer": {
-    "vi": "«Thiết bị mất liên lạc» nằm ở Dữ liệu.",
-    "en": "\"Device offline\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Thiết bị mất liên lạc",
-     "say": {
-      "vi": "Đây là «Thiết bị mất liên lạc» (Dữ liệu).",
-      "en": "This is \"Device offline\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thiet-bi-bao-loi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Thiết bị báo lỗi",
-    "en": "Device reports an error"
-   },
-   "keys": [
-    "Thiết bị báo lỗi",
-    "Device reports an error"
-   ],
-   "answer": {
-    "vi": "«Thiết bị báo lỗi» nằm ở Dữ liệu.",
-    "en": "\"Device reports an error\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Thiết bị báo lỗi",
-     "say": {
-      "vi": "Đây là «Thiết bị báo lỗi» (Dữ liệu).",
-      "en": "This is \"Device reports an error\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thiet-bi-chua-ket-noi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Thiết bị chưa kết nối",
-    "en": "Device not connected"
-   },
-   "keys": [
-    "Thiết bị chưa kết nối",
-    "Device not connected"
-   ],
-   "answer": {
-    "vi": "«Thiết bị chưa kết nối» nằm ở Dữ liệu.",
-    "en": "\"Device not connected\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Thiết bị chưa kết nối",
-     "say": {
-      "vi": "Đây là «Thiết bị chưa kết nối» (Dữ liệu).",
-      "en": "This is \"Device not connected\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tuan-tu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Tuần từ",
-    "en": "Week of"
-   },
-   "keys": [
-    "Tuần từ",
-    "Week of"
-   ],
-   "answer": {
-    "vi": "«Tuần từ» nằm ở Dữ liệu.",
-    "en": "\"Week of\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Tuần từ",
-     "say": {
-      "vi": "Đây là «Tuần từ» (Dữ liệu).",
-      "en": "This is \"Week of\" (Data)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-chua-co-du-an-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -11649,262 +11154,59 @@
    ]
   },
   {
-   "id": "ui-vua-xong-du-lieu",
+   "id": "ui-tham-chieu-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "vừa xong",
-    "en": "just now"
+    "vi": "Tham chiếu",
+    "en": "Reference"
    },
    "keys": [
-    "vừa xong",
-    "just now"
+    "Tham chiếu",
+    "Reference"
    ],
    "answer": {
-    "vi": "«vừa xong» nằm ở Dữ liệu.",
-    "en": "\"just now\" is on Data."
+    "vi": "«Tham chiếu» nằm ở Dữ liệu.",
+    "en": "\"Reference\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "vừa xong",
+     "text": "Tham chiếu",
      "say": {
-      "vi": "Đây là «vừa xong» (Dữ liệu).",
-      "en": "This is \"just now\" (Data)."
+      "vi": "Đây là «Tham chiếu» (Dữ liệu).",
+      "en": "This is \"Reference\" (Data)."
      }
     }
    ]
   },
   {
-   "id": "ui-phut-truoc-du-lieu",
+   "id": "ui-xuat-du-lieu-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "phút trước",
-    "en": "min ago"
+    "vi": "Xuất dữ liệu",
+    "en": "Export data"
    },
    "keys": [
-    "phút trước",
-    "min ago"
+    "Xuất dữ liệu",
+    "Export data"
    ],
    "answer": {
-    "vi": "«phút trước» nằm ở Dữ liệu.",
-    "en": "\"min ago\" is on Data."
+    "vi": "«Xuất dữ liệu» nằm ở Dữ liệu.",
+    "en": "\"Export data\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "phút trước",
+     "text": "Xuất dữ liệu",
      "say": {
-      "vi": "Đây là «phút trước» (Dữ liệu).",
-      "en": "This is \"min ago\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gio-truoc-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "giờ trước",
-    "en": "h ago"
-   },
-   "keys": [
-    "giờ trước",
-    "h ago"
-   ],
-   "answer": {
-    "vi": "«giờ trước» nằm ở Dữ liệu.",
-    "en": "\"h ago\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "giờ trước",
-     "say": {
-      "vi": "Đây là «giờ trước» (Dữ liệu).",
-      "en": "This is \"h ago\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-sanh-cam-bien-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "So sánh cảm biến",
-    "en": "Comparing  sensors"
-   },
-   "keys": [
-    "So sánh cảm biến",
-    "Comparing  sensors"
-   ],
-   "answer": {
-    "vi": "«So sánh cảm biến» nằm ở Dữ liệu.",
-    "en": "\"Comparing  sensors\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "So sánh cảm biến",
-     "say": {
-      "vi": "Đây là «So sánh cảm biến» (Dữ liệu).",
-      "en": "This is \"Comparing  sensors\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-do-moi-nhat-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Số đo mới nhất",
-    "en": "Latest sample:"
-   },
-   "keys": [
-    "Số đo mới nhất",
-    "Latest sample:"
-   ],
-   "answer": {
-    "vi": "«Số đo mới nhất» nằm ở Dữ liệu.",
-    "en": "\"Latest sample:\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Số đo mới nhất",
-     "say": {
-      "vi": "Đây là «Số đo mới nhất» (Dữ liệu).",
-      "en": "This is \"Latest sample:\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "chưa có",
-    "en": "none yet"
-   },
-   "keys": [
-    "chưa có",
-    "none yet"
-   ],
-   "answer": {
-    "vi": "«chưa có» nằm ở Dữ liệu.",
-    "en": "\"none yet\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "chưa có",
-     "say": {
-      "vi": "Đây là «chưa có» (Dữ liệu).",
-      "en": "This is \"none yet\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-co-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "chưa có",
-    "en": "none yet"
-   },
-   "keys": [
-    "chưa có",
-    "none yet"
-   ],
-   "answer": {
-    "vi": "«chưa có» nằm ở Bản đồ.",
-    "en": "\"none yet\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "chưa có",
-     "say": {
-      "vi": "Đây là «chưa có» (Bản đồ).",
-      "en": "This is \"none yet\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chon-du-an-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chọn dự án",
-    "en": "Select project"
-   },
-   "keys": [
-    "Chọn dự án",
-    "Select project"
-   ],
-   "answer": {
-    "vi": "«Chọn dự án» nằm ở Dữ liệu.",
-    "en": "\"Select project\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chọn dự án",
-     "say": {
-      "vi": "Đây là «Chọn dự án» (Dữ liệu).",
-      "en": "This is \"Select project\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gia-tri-hien-tai-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Giá trị hiện tại ·",
-    "en": "Current value ·"
-   },
-   "keys": [
-    "Giá trị hiện tại ·",
-    "Current value ·"
-   ],
-   "answer": {
-    "vi": "«Giá trị hiện tại ·» nằm ở Dữ liệu.",
-    "en": "\"Current value ·\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Giá trị hiện tại ·",
-     "say": {
-      "vi": "Đây là «Giá trị hiện tại ·» (Dữ liệu).",
-      "en": "This is \"Current value ·\" (Data)."
+      "vi": "Đây là «Xuất dữ liệu» (Dữ liệu).",
+      "en": "This is \"Export data\" (Data)."
      }
     }
    ]
@@ -11968,30 +11270,30 @@
    ]
   },
   {
-   "id": "ui-tim-loai-hoac-ma-diem-do-du-lieu",
+   "id": "ui-tim-ma-hoac-loai-cam-bien-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Tìm loại hoặc mã điểm đo",
-    "en": "Search type or point code…"
+    "vi": "Tìm mã hoặc loại cảm biến",
+    "en": "Search sensor code or type"
    },
    "keys": [
-    "Tìm loại hoặc mã điểm đo",
-    "Search type or point code…"
+    "Tìm mã hoặc loại cảm biến",
+    "Search sensor code or type"
    ],
    "answer": {
-    "vi": "«Tìm loại hoặc mã điểm đo» nằm ở Dữ liệu.",
-    "en": "\"Search type or point code…\" is on Data."
+    "vi": "«Tìm mã hoặc loại cảm biến» nằm ở Dữ liệu.",
+    "en": "\"Search sensor code or type\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Tìm loại hoặc mã điểm đo",
+     "text": "Tìm mã hoặc loại cảm biến",
      "say": {
-      "vi": "Đây là «Tìm loại hoặc mã điểm đo» (Dữ liệu).",
-      "en": "This is \"Search type or point code…\" (Data)."
+      "vi": "Đây là «Tìm mã hoặc loại cảm biến» (Dữ liệu).",
+      "en": "This is \"Search sensor code or type\" (Data)."
      }
     }
    ]
@@ -12026,88 +11328,30 @@
    ]
   },
   {
-   "id": "ui-so-sanh-du-lieu",
+   "id": "ui-tung-lan-do-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "So sánh",
-    "en": "Compare"
+    "vi": "Từng lần đo",
+    "en": "Each reading"
    },
    "keys": [
-    "So sánh",
-    "Compare"
+    "Từng lần đo",
+    "Each reading"
    ],
    "answer": {
-    "vi": "«So sánh» nằm ở Dữ liệu.",
-    "en": "\"Compare\" is on Data."
+    "vi": "«Từng lần đo» nằm ở Dữ liệu.",
+    "en": "\"Each reading\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "So sánh",
+     "text": "Từng lần đo",
      "say": {
-      "vi": "Đây là «So sánh» (Dữ liệu).",
-      "en": "This is \"Compare\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-sanh-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "So sánh",
-    "en": "Compare"
-   },
-   "keys": [
-    "So sánh",
-    "Compare"
-   ],
-   "answer": {
-    "vi": "«So sánh» nằm ở Bản đồ › phân tích không gian.",
-    "en": "\"Compare\" is on Map › spatial analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "So sánh",
-     "say": {
-      "vi": "Đây là «So sánh» (Bản đồ › phân tích không gian).",
-      "en": "This is \"Compare\" (Map › spatial analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tu-chon-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Tự chọn ()",
-    "en": "Automatic ()"
-   },
-   "keys": [
-    "Tự chọn ()",
-    "Automatic ()"
-   ],
-   "answer": {
-    "vi": "«Tự chọn ()» nằm ở Dữ liệu.",
-    "en": "\"Automatic ()\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Tự chọn ()",
-     "say": {
-      "vi": "Đây là «Tự chọn ()» (Dữ liệu).",
-      "en": "This is \"Automatic ()\" (Data)."
+      "vi": "Đây là «Từng lần đo» (Dữ liệu).",
+      "en": "This is \"Each reading\" (Data)."
      }
     }
    ]
@@ -12171,30 +11415,30 @@
    ]
   },
   {
-   "id": "ui-tham-chieu-du-lieu",
+   "id": "ui-phong-vung-chon-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Tham chiếu",
-    "en": "Reference"
+    "vi": "Phóng vùng chọn",
+    "en": "Zoom to selection"
    },
    "keys": [
-    "Tham chiếu",
-    "Reference"
+    "Phóng vùng chọn",
+    "Zoom to selection"
    ],
    "answer": {
-    "vi": "«Tham chiếu» nằm ở Dữ liệu.",
-    "en": "\"Reference\" is on Data."
+    "vi": "«Phóng vùng chọn» nằm ở Dữ liệu.",
+    "en": "\"Zoom to selection\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Tham chiếu",
+     "text": "Phóng vùng chọn",
      "say": {
-      "vi": "Đây là «Tham chiếu» (Dữ liệu).",
-      "en": "This is \"Reference\" (Data)."
+      "vi": "Đây là «Phóng vùng chọn» (Dữ liệu).",
+      "en": "This is \"Zoom to selection\" (Data)."
      }
     }
    ]
@@ -12229,320 +11473,30 @@
    ]
   },
   {
-   "id": "ui-trang-thai-du-an-du-lieu",
+   "id": "ui-hien-tai-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Trạng thái dự án",
-    "en": "Project status"
+    "vi": "Hiện tại ·",
+    "en": "Current ·"
    },
    "keys": [
-    "Trạng thái dự án",
-    "Project status"
+    "Hiện tại ·",
+    "Current ·"
    ],
    "answer": {
-    "vi": "«Trạng thái dự án» nằm ở Dữ liệu.",
-    "en": "\"Project status\" is on Data."
+    "vi": "«Hiện tại ·» nằm ở Dữ liệu.",
+    "en": "\"Current ·\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Trạng thái dự án",
+     "text": "Hiện tại ·",
      "say": {
-      "vi": "Đây là «Trạng thái dự án» (Dữ liệu).",
-      "en": "This is \"Project status\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-diem-do-dang-hoat-dong-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Điểm đo đang hoạt động",
-    "en": "Active measuring points"
-   },
-   "keys": [
-    "Điểm đo đang hoạt động",
-    "Active measuring points"
-   ],
-   "answer": {
-    "vi": "«Điểm đo đang hoạt động» nằm ở Dữ liệu.",
-    "en": "\"Active measuring points\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Điểm đo đang hoạt động",
-     "say": {
-      "vi": "Đây là «Điểm đo đang hoạt động» (Dữ liệu).",
-      "en": "This is \"Active measuring points\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-dang-truyen-du-lieu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Đang truyền dữ liệu",
-    "en": "Transmitting data"
-   },
-   "keys": [
-    "Đang truyền dữ liệu",
-    "Transmitting data"
-   ],
-   "answer": {
-    "vi": "«Đang truyền dữ liệu» nằm ở Dữ liệu.",
-    "en": "\"Transmitting data\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Đang truyền dữ liệu",
-     "say": {
-      "vi": "Đây là «Đang truyền dữ liệu» (Dữ liệu).",
-      "en": "This is \"Transmitting data\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-tre-mat-ket-noi-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Trễ / mất kết nối",
-    "en": "Late / disconnected"
-   },
-   "keys": [
-    "Trễ / mất kết nối",
-    "Late / disconnected"
-   ],
-   "answer": {
-    "vi": "«Trễ / mất kết nối» nằm ở Dữ liệu.",
-    "en": "\"Late / disconnected\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Trễ / mất kết nối",
-     "say": {
-      "vi": "Đây là «Trễ / mất kết nối» (Dữ liệu).",
-      "en": "This is \"Late / disconnected\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-vuot-nguong-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Vượt ngưỡng",
-    "en": "Above threshold"
-   },
-   "keys": [
-    "Vượt ngưỡng",
-    "Above threshold"
-   ],
-   "answer": {
-    "vi": "«Vượt ngưỡng» nằm ở Dữ liệu.",
-    "en": "\"Above threshold\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Vượt ngưỡng",
-     "say": {
-      "vi": "Đây là «Vượt ngưỡng» (Dữ liệu).",
-      "en": "This is \"Above threshold\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-can-kiem-tra-du-lieu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Cần kiểm tra dữ liệu",
-    "en": "Data needs checking"
-   },
-   "keys": [
-    "Cần kiểm tra dữ liệu",
-    "Data needs checking"
-   ],
-   "answer": {
-    "vi": "«Cần kiểm tra dữ liệu» nằm ở Dữ liệu.",
-    "en": "\"Data needs checking\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Cần kiểm tra dữ liệu",
-     "say": {
-      "vi": "Đây là «Cần kiểm tra dữ liệu» (Dữ liệu).",
-      "en": "This is \"Data needs checking\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-dat-nguong-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đặt ngưỡng",
-    "en": "No threshold"
-   },
-   "keys": [
-    "Chưa đặt ngưỡng",
-    "No threshold"
-   ],
-   "answer": {
-    "vi": "«Chưa đặt ngưỡng» nằm ở Dữ liệu.",
-    "en": "\"No threshold\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chưa đặt ngưỡng",
-     "say": {
-      "vi": "Đây là «Chưa đặt ngưỡng» (Dữ liệu).",
-      "en": "This is \"No threshold\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chua-dat-nguong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Chưa đặt ngưỡng",
-    "en": "No threshold"
-   },
-   "keys": [
-    "Chưa đặt ngưỡng",
-    "No threshold"
-   ],
-   "answer": {
-    "vi": "«Chưa đặt ngưỡng» nằm ở Bản đồ.",
-    "en": "\"No threshold\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Chưa đặt ngưỡng",
-     "say": {
-      "vi": "Đây là «Chưa đặt ngưỡng» (Bản đồ).",
-      "en": "This is \"No threshold\" (Map)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-du-lieu-trong-24-gio-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Dữ liệu trong 24 giờ",
-    "en": "Data in the last 24 hours"
-   },
-   "keys": [
-    "Dữ liệu trong 24 giờ",
-    "Data in the last 24 hours"
-   ],
-   "answer": {
-    "vi": "«Dữ liệu trong 24 giờ» nằm ở Dữ liệu.",
-    "en": "\"Data in the last 24 hours\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Dữ liệu trong 24 giờ",
-     "say": {
-      "vi": "Đây là «Dữ liệu trong 24 giờ» (Dữ liệu).",
-      "en": "This is \"Data in the last 24 hours\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-mau-nhan-duoc-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Mẫu nhận được",
-    "en": "Samples received"
-   },
-   "keys": [
-    "Mẫu nhận được",
-    "Samples received"
-   ],
-   "answer": {
-    "vi": "«Mẫu nhận được» nằm ở Dữ liệu.",
-    "en": "\"Samples received\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Mẫu nhận được",
-     "say": {
-      "vi": "Đây là «Mẫu nhận được» (Dữ liệu).",
-      "en": "This is \"Samples received\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-theo-lich-do-mau-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Theo lịch đo: mẫu",
-    "en": "Per measuring schedule:  samples"
-   },
-   "keys": [
-    "Theo lịch đo: mẫu",
-    "Per measuring schedule:  samples"
-   ],
-   "answer": {
-    "vi": "«Theo lịch đo: mẫu» nằm ở Dữ liệu.",
-    "en": "\"Per measuring schedule:  samples\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Theo lịch đo: mẫu",
-     "say": {
-      "vi": "Đây là «Theo lịch đo: mẫu» (Dữ liệu).",
-      "en": "This is \"Per measuring schedule:  samples\" (Data)."
+      "vi": "Đây là «Hiện tại ·» (Dữ liệu).",
+      "en": "This is \"Current ·\" (Data)."
      }
     }
    ]
@@ -12577,175 +11531,871 @@
    ]
   },
   {
-   "id": "ui-mau-thieu-bi-loai-du-lieu",
+   "id": "ui-thieu-nghi-van-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Mẫu thiếu / bị loại",
-    "en": "Missing / rejected samples"
+    "vi": "thiếu · nghi vấn",
+    "en": "missing ·  suspect"
    },
    "keys": [
-    "Mẫu thiếu / bị loại",
-    "Missing / rejected samples"
+    "thiếu · nghi vấn",
+    "missing ·  suspect"
    ],
    "answer": {
-    "vi": "«Mẫu thiếu / bị loại» nằm ở Dữ liệu.",
-    "en": "\"Missing / rejected samples\" is on Data."
+    "vi": "«thiếu · nghi vấn» nằm ở Dữ liệu.",
+    "en": "\"missing ·  suspect\" is on Data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Mẫu thiếu / bị loại",
+     "text": "thiếu · nghi vấn",
      "say": {
-      "vi": "Đây là «Mẫu thiếu / bị loại» (Dữ liệu).",
-      "en": "This is \"Missing / rejected samples\" (Data)."
+      "vi": "Đây là «thiếu · nghi vấn» (Dữ liệu).",
+      "en": "This is \"missing ·  suspect\" (Data)."
      }
     }
    ]
   },
   {
-   "id": "ui-xuat-du-lieu-du-lieu",
+   "id": "ui-hop-le-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Xuất dữ liệu",
-    "en": "Export data"
+    "vi": "Hợp lệ",
+    "en": "Valid"
    },
    "keys": [
-    "Xuất dữ liệu",
-    "Export data"
+    "Hợp lệ",
+    "Valid"
    ],
    "answer": {
-    "vi": "«Xuất dữ liệu» nằm ở Dữ liệu.",
-    "en": "\"Export data\" is on Data."
+    "vi": "«Hợp lệ» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Valid\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Xuất dữ liệu",
+     "text": "Hợp lệ",
      "say": {
-      "vi": "Đây là «Xuất dữ liệu» (Dữ liệu).",
-      "en": "This is \"Export data\" (Data)."
+      "vi": "Đây là «Hợp lệ» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Valid\" (Data › Data table)."
      }
     }
    ]
   },
   {
-   "id": "ui-cam-bien-du-lieu",
+   "id": "ui-hop-le-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Hợp lệ",
+    "en": "Valid"
+   },
+   "keys": [
+    "Hợp lệ",
+    "Valid"
+   ],
+   "answer": {
+    "vi": "«Hợp lệ» nằm ở Bản đồ.",
+    "en": "\"Valid\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Hợp lệ",
+     "say": {
+      "vi": "Đây là «Hợp lệ» (Bản đồ).",
+      "en": "This is \"Valid\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-hop-le-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "cảm biến ·",
-    "en": "sensor(s) ·"
+    "vi": "Không hợp lệ",
+    "en": "Invalid"
    },
    "keys": [
-    "cảm biến ·",
-    "sensor(s) ·"
+    "Không hợp lệ",
+    "Invalid"
    ],
    "answer": {
-    "vi": "«cảm biến ·» nằm ở Dữ liệu.",
-    "en": "\"sensor(s) ·\" is on Data."
+    "vi": "«Không hợp lệ» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Invalid\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "cảm biến ·",
+     "text": "Không hợp lệ",
      "say": {
-      "vi": "Đây là «cảm biến ·» (Dữ liệu).",
-      "en": "This is \"sensor(s) ·\" (Data)."
+      "vi": "Đây là «Không hợp lệ» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Invalid\" (Data › Data table)."
      }
     }
    ]
   },
   {
-   "id": "ui-dang-xuat-du-lieu",
+   "id": "ui-khong-hop-le-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Không hợp lệ",
+    "en": "Invalid"
+   },
+   "keys": [
+    "Không hợp lệ",
+    "Invalid"
+   ],
+   "answer": {
+    "vi": "«Không hợp lệ» nằm ở Bản đồ.",
+    "en": "\"Invalid\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Không hợp lệ",
+     "say": {
+      "vi": "Đây là «Không hợp lệ» (Bản đồ).",
+      "en": "This is \"Invalid\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-da-loai-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Đang xuất",
-    "en": "Exporting…"
+    "vi": "Đã loại",
+    "en": "Rejected"
    },
    "keys": [
-    "Đang xuất",
-    "Exporting…"
+    "Đã loại",
+    "Rejected"
    ],
    "answer": {
-    "vi": "«Đang xuất» nằm ở Dữ liệu.",
-    "en": "\"Exporting…\" is on Data."
+    "vi": "«Đã loại» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Rejected\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Đang xuất",
+     "text": "Đã loại",
      "say": {
-      "vi": "Đây là «Đang xuất» (Dữ liệu).",
-      "en": "This is \"Exporting…\" (Data)."
+      "vi": "Đây là «Đã loại» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Rejected\" (Data › Data table)."
      }
     }
    ]
   },
   {
-   "id": "ui-tai-xuong-du-lieu",
+   "id": "ui-da-chap-nhan-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Tải xuống",
-    "en": "Download"
+    "vi": "Đã chấp nhận",
+    "en": "Accepted"
    },
    "keys": [
-    "Tải xuống",
-    "Download"
+    "Đã chấp nhận",
+    "Accepted"
    ],
    "answer": {
-    "vi": "«Tải xuống» nằm ở Dữ liệu.",
-    "en": "\"Download\" is on Data."
+    "vi": "«Đã chấp nhận» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Accepted\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Tải xuống",
+     "text": "Đã chấp nhận",
      "say": {
-      "vi": "Đây là «Tải xuống» (Dữ liệu).",
-      "en": "This is \"Download\" (Data)."
+      "vi": "Đây là «Đã chấp nhận» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Accepted\" (Data › Data table)."
      }
     }
    ]
   },
   {
-   "id": "ui-tai-xuong-tools-geoconvert",
+   "id": "ui-co-ghi-chu-du-lieu",
    "kind": "ui",
-   "route": "tools/geoconvert",
+   "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Tải xuống",
-    "en": "Download"
+    "vi": "Có ghi chú",
+    "en": "Has note"
    },
    "keys": [
-    "Tải xuống",
-    "Download"
+    "Có ghi chú",
+    "Has note"
    ],
    "answer": {
-    "vi": "«Tải xuống» nằm ở Tools › AitoGeoConvert.",
-    "en": "\"Download\" is on Tools › AitoGeoConvert."
+    "vi": "«Có ghi chú» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Has note\" is on Data › Data table."
    },
    "steps": [],
    "tour": [
     {
-     "route": "tools/geoconvert",
-     "text": "Tải xuống",
+     "route": "du-lieu",
+     "text": "Có ghi chú",
      "say": {
-      "vi": "Đây là «Tải xuống» (Tools › AitoGeoConvert).",
-      "en": "This is \"Download\" (Tools › AitoGeoConvert)."
+      "vi": "Đây là «Có ghi chú» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Has note\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thieu-so-lieu-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Thiếu số liệu",
+    "en": "Missing data"
+   },
+   "keys": [
+    "Thiếu số liệu",
+    "Missing data"
+   ],
+   "answer": {
+    "vi": "«Thiếu số liệu» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Missing data\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Thiếu số liệu",
+     "say": {
+      "vi": "Đây là «Thiếu số liệu» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Missing data\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hien-so-doc-goc-hz-c-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Hiện số đọc gốc (Hz, °C)",
+    "en": "Show raw readings (Hz, °C)"
+   },
+   "keys": [
+    "Hiện số đọc gốc (Hz, °C)",
+    "Show raw readings (Hz, °C)"
+   ],
+   "answer": {
+    "vi": "«Hiện số đọc gốc (Hz, °C)» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Show raw readings (Hz, °C)\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Hiện số đọc gốc (Hz, °C)",
+     "say": {
+      "vi": "Đây là «Hiện số đọc gốc (Hz, °C)» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Show raw readings (Hz, °C)\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chi-dong-co-van-de-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chỉ dòng có vấn đề",
+    "en": "Only rows with issues"
+   },
+   "keys": [
+    "Chỉ dòng có vấn đề",
+    "Only rows with issues"
+   ],
+   "answer": {
+    "vi": "«Chỉ dòng có vấn đề» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Only rows with issues\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chỉ dòng có vấn đề",
+     "say": {
+      "vi": "Đây là «Chỉ dòng có vấn đề» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Only rows with issues\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-diem-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Thời điểm",
+    "en": "Time"
+   },
+   "keys": [
+    "Thời điểm",
+    "Time"
+   ],
+   "answer": {
+    "vi": "«Thời điểm» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Time\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Thời điểm",
+     "say": {
+      "vi": "Đây là «Thời điểm» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Time\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-diem-du-lieu-phan-tich",
+   "kind": "ui",
+   "route": "du-lieu/phan-tich",
+   "role": "all",
+   "title": {
+    "vi": "Thời điểm",
+    "en": "Time"
+   },
+   "keys": [
+    "Thời điểm",
+    "Time"
+   ],
+   "answer": {
+    "vi": "«Thời điểm» nằm ở Dữ liệu › Phân tích.",
+    "en": "\"Time\" is on Data › Analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/phan-tich",
+     "text": "Thời điểm",
+     "say": {
+      "vi": "Đây là «Thời điểm» (Dữ liệu › Phân tích).",
+      "en": "This is \"Time\" (Data › Analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-thoi-diem-canh-bao-bat-thuong",
+   "kind": "ui",
+   "route": "canh-bao/bat-thuong",
+   "role": "admin",
+   "title": {
+    "vi": "Thời điểm",
+    "en": "Time"
+   },
+   "keys": [
+    "Thời điểm",
+    "Time"
+   ],
+   "answer": {
+    "vi": "«Thời điểm» nằm ở Cảnh báo › Duyệt bất thường.",
+    "en": "\"Time\" is on Alarms › Anomaly review."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao/bat-thuong",
+     "text": "Thời điểm",
+     "say": {
+      "vi": "Đây là «Thời điểm» (Cảnh báo › Duyệt bất thường).",
+      "en": "This is \"Time\" (Alarms › Anomaly review)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-gia-tri-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Giá trị ()",
+    "en": "Value ()"
+   },
+   "keys": [
+    "Giá trị ()",
+    "Value ()"
+   ],
+   "answer": {
+    "vi": "«Giá trị ()» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Value ()\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Giá trị ()",
+     "say": {
+      "vi": "Đây là «Giá trị ()» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Value ()\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tan-so-hz-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Tần số (Hz)",
+    "en": "Frequency (Hz)"
+   },
+   "keys": [
+    "Tần số (Hz)",
+    "Frequency (Hz)"
+   ],
+   "answer": {
+    "vi": "«Tần số (Hz)» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Frequency (Hz)\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Tần số (Hz)",
+     "say": {
+      "vi": "Đây là «Tần số (Hz)» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Frequency (Hz)\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhiet-do-c-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Nhiệt độ (°C)",
+    "en": "Temperature (°C)"
+   },
+   "keys": [
+    "Nhiệt độ (°C)",
+    "Temperature (°C)"
+   ],
+   "answer": {
+    "vi": "«Nhiệt độ (°C)» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Temperature (°C)\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Nhiệt độ (°C)",
+     "say": {
+      "vi": "Đây là «Nhiệt độ (°C)» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Temperature (°C)\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhiet-do-c-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Nhiệt độ (°C)",
+    "en": "Temperature (°C)"
+   },
+   "keys": [
+    "Nhiệt độ (°C)",
+    "Temperature (°C)"
+   ],
+   "answer": {
+    "vi": "«Nhiệt độ (°C)» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Temperature (°C)\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Nhiệt độ (°C)",
+     "say": {
+      "vi": "Đây là «Nhiệt độ (°C)» (Tools › phân tích – dự báo).",
+      "en": "This is \"Temperature (°C)\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chat-luong-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chất lượng",
+    "en": "Quality"
+   },
+   "keys": [
+    "Chất lượng",
+    "Quality"
+   ],
+   "answer": {
+    "vi": "«Chất lượng» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Quality\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chất lượng",
+     "say": {
+      "vi": "Đây là «Chất lượng» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Quality\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chat-luong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chất lượng",
+    "en": "Quality"
+   },
+   "keys": [
+    "Chất lượng",
+    "Quality"
+   ],
+   "answer": {
+    "vi": "«Chất lượng» nằm ở Bản đồ.",
+    "en": "\"Quality\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chất lượng",
+     "say": {
+      "vi": "Đây là «Chất lượng» (Bản đồ).",
+      "en": "This is \"Quality\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loc-theo-chat-luong-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Lọc theo chất lượng",
+    "en": "Filter by quality"
+   },
+   "keys": [
+    "Lọc theo chất lượng",
+    "Filter by quality"
+   ],
+   "answer": {
+    "vi": "«Lọc theo chất lượng» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Filter by quality\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Lọc theo chất lượng",
+     "say": {
+      "vi": "Đây là «Lọc theo chất lượng» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Filter by quality\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-xet-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Xem xét",
+    "en": "Review"
+   },
+   "keys": [
+    "Xem xét",
+    "Review"
+   ],
+   "answer": {
+    "vi": "«Xem xét» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Review\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Xem xét",
+     "say": {
+      "vi": "Đây là «Xem xét» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Review\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trang-truoc-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Trang trước",
+    "en": "Previous page"
+   },
+   "keys": [
+    "Trang trước",
+    "Previous page"
+   ],
+   "answer": {
+    "vi": "«Trang trước» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Previous page\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Trang trước",
+     "say": {
+      "vi": "Đây là «Trang trước» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Previous page\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trang-truoc-cai-dat-tai-khoan",
+   "kind": "ui",
+   "route": "cai-dat/tai-khoan",
+   "role": "admin",
+   "title": {
+    "vi": "Trang trước",
+    "en": "Previous page"
+   },
+   "keys": [
+    "Trang trước",
+    "Previous page"
+   ],
+   "answer": {
+    "vi": "«Trang trước» nằm ở Cài đặt › Tài khoản.",
+    "en": "\"Previous page\" is on Settings › Accounts."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "cai-dat/tai-khoan",
+     "text": "Trang trước",
+     "say": {
+      "vi": "Đây là «Trang trước» (Cài đặt › Tài khoản).",
+      "en": "This is \"Previous page\" (Settings › Accounts)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-xem-xet-so-do-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Xem xét số đo –",
+    "en": "Review reading –"
+   },
+   "keys": [
+    "Xem xét số đo –",
+    "Review reading –"
+   ],
+   "answer": {
+    "vi": "«Xem xét số đo –» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Review reading –\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Xem xét số đo –",
+     "say": {
+      "vi": "Đây là «Xem xét số đo –» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Review reading –\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bo-quyet-dinh-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Bỏ quyết định",
+    "en": "Clear decision"
+   },
+   "keys": [
+    "Bỏ quyết định",
+    "Clear decision"
+   ],
+   "answer": {
+    "vi": "«Bỏ quyết định» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Clear decision\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Bỏ quyết định",
+     "say": {
+      "vi": "Đây là «Bỏ quyết định» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Clear decision\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chap-nhan-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Chấp nhận",
+    "en": "Accept"
+   },
+   "keys": [
+    "Chấp nhận",
+    "Accept"
+   ],
+   "answer": {
+    "vi": "«Chấp nhận» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Accept\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Chấp nhận",
+     "say": {
+      "vi": "Đây là «Chấp nhận» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Accept\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-loai-khoi-danh-gia-nguong-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Loại khỏi đánh giá ngưỡng",
+    "en": "Exclude from threshold evaluation"
+   },
+   "keys": [
+    "Loại khỏi đánh giá ngưỡng",
+    "Exclude from threshold evaluation"
+   ],
+   "answer": {
+    "vi": "«Loại khỏi đánh giá ngưỡng» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Exclude from threshold evaluation\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Loại khỏi đánh giá ngưỡng",
+     "say": {
+      "vi": "Đây là «Loại khỏi đánh giá ngưỡng» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Exclude from threshold evaluation\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ly-do-bat-buoc-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Lý do (bắt buộc)",
+    "en": "Reason (required)"
+   },
+   "keys": [
+    "Lý do (bắt buộc)",
+    "Reason (required)"
+   ],
+   "answer": {
+    "vi": "«Lý do (bắt buộc)» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Reason (required)\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Lý do (bắt buộc)",
+     "say": {
+      "vi": "Đây là «Lý do (bắt buộc)» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Reason (required)\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-anh-bieu-do-png-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Ảnh biểu đồ (PNG)",
+    "en": "Chart image (PNG)"
+   },
+   "keys": [
+    "Ảnh biểu đồ (PNG)",
+    "Chart image (PNG)"
+   ],
+   "answer": {
+    "vi": "«Ảnh biểu đồ (PNG)» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Chart image (PNG)\" is on Data › Export data."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Ảnh biểu đồ (PNG)",
+     "say": {
+      "vi": "Đây là «Ảnh biểu đồ (PNG)» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Chart image (PNG)\" (Data › Export data)."
      }
     }
    ]
@@ -12764,8 +12414,8 @@
     "Details"
    ],
    "answer": {
-    "vi": "«Nội dung» nằm ở Dữ liệu.",
-    "en": "\"Details\" is on Data."
+    "vi": "«Nội dung» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Details\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
@@ -12773,8 +12423,8 @@
      "route": "du-lieu",
      "text": "Nội dung",
      "say": {
-      "vi": "Đây là «Nội dung» (Dữ liệu).",
-      "en": "This is \"Details\" (Data)."
+      "vi": "Đây là «Nội dung» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Details\" (Data › Export data)."
      }
     }
    ]
@@ -12822,8 +12472,8 @@
     "Engineering values"
    ],
    "answer": {
-    "vi": "«Giá trị kỹ thuật» nằm ở Dữ liệu.",
-    "en": "\"Engineering values\" is on Data."
+    "vi": "«Giá trị kỹ thuật» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Engineering values\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
@@ -12831,37 +12481,8 @@
      "route": "du-lieu",
      "text": "Giá trị kỹ thuật",
      "say": {
-      "vi": "Đây là «Giá trị kỹ thuật» (Dữ liệu).",
-      "en": "This is \"Engineering values\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-doc-goc-hz-c-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Số đọc gốc (Hz, °C)",
-    "en": "Raw readings (Hz, °C)"
-   },
-   "keys": [
-    "Số đọc gốc (Hz, °C)",
-    "Raw readings (Hz, °C)"
-   ],
-   "answer": {
-    "vi": "«Số đọc gốc (Hz, °C)» nằm ở Dữ liệu.",
-    "en": "\"Raw readings (Hz, °C)\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Số đọc gốc (Hz, °C)",
-     "say": {
-      "vi": "Đây là «Số đọc gốc (Hz, °C)» (Dữ liệu).",
-      "en": "This is \"Raw readings (Hz, °C)\" (Data)."
+      "vi": "Đây là «Giá trị kỹ thuật» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Engineering values\" (Data › Export data)."
      }
     }
    ]
@@ -12880,8 +12501,8 @@
     "Quality column"
    ],
    "answer": {
-    "vi": "«Cột chất lượng» nằm ở Dữ liệu.",
-    "en": "\"Quality column\" is on Data."
+    "vi": "«Cột chất lượng» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Quality column\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
@@ -12889,8 +12510,8 @@
      "route": "du-lieu",
      "text": "Cột chất lượng",
      "say": {
-      "vi": "Đây là «Cột chất lượng» (Dữ liệu).",
-      "en": "This is \"Quality column\" (Data)."
+      "vi": "Đây là «Cột chất lượng» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Quality column\" (Data › Export data)."
      }
     }
    ]
@@ -12909,8 +12530,8 @@
     "Include rejected data"
    ],
    "answer": {
-    "vi": "«Gồm số liệu bị loại» nằm ở Dữ liệu.",
-    "en": "\"Include rejected data\" is on Data."
+    "vi": "«Gồm số liệu bị loại» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Include rejected data\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
@@ -12918,472 +12539,124 @@
      "route": "du-lieu",
      "text": "Gồm số liệu bị loại",
      "say": {
-      "vi": "Đây là «Gồm số liệu bị loại» (Dữ liệu).",
-      "en": "This is \"Include rejected data\" (Data)."
+      "vi": "Đây là «Gồm số liệu bị loại» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Include rejected data\" (Data › Export data)."
      }
     }
    ]
   },
   {
-   "id": "ui-bien-do-du-lieu",
+   "id": "ui-anh-bieu-do-dang-xem-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Biên độ",
-    "en": "Range"
+    "vi": "Ảnh biểu đồ đang xem ·",
+    "en": "Current chart image ·"
    },
    "keys": [
-    "Biên độ",
-    "Range"
+    "Ảnh biểu đồ đang xem ·",
+    "Current chart image ·"
    ],
    "answer": {
-    "vi": "«Biên độ» nằm ở Dữ liệu.",
-    "en": "\"Range\" is on Data."
+    "vi": "«Ảnh biểu đồ đang xem ·» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Current chart image ·\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Biên độ",
+     "text": "Ảnh biểu đồ đang xem ·",
      "say": {
-      "vi": "Đây là «Biên độ» (Dữ liệu).",
-      "en": "This is \"Range\" (Data)."
+      "vi": "Đây là «Ảnh biểu đồ đang xem ·» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Current chart image ·\" (Data › Export data)."
      }
     }
    ]
   },
   {
-   "id": "ui-da-quy-doi-du-lieu",
+   "id": "ui-dang-xuat-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "đã quy đổi",
-    "en": "converted"
+    "vi": "Đang xuất",
+    "en": "Exporting…"
    },
    "keys": [
-    "đã quy đổi",
-    "converted"
+    "Đang xuất",
+    "Exporting…"
    ],
    "answer": {
-    "vi": "«đã quy đổi» nằm ở Dữ liệu.",
-    "en": "\"converted\" is on Data."
+    "vi": "«Đang xuất» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Exporting…\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "đã quy đổi",
+     "text": "Đang xuất",
      "say": {
-      "vi": "Đây là «đã quy đổi» (Dữ liệu).",
-      "en": "This is \"converted\" (Data)."
+      "vi": "Đây là «Đang xuất» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Exporting…\" (Data › Export data)."
      }
     }
    ]
   },
   {
-   "id": "ui-hien-ca-so-do-goc-du-lieu",
+   "id": "ui-tai-xuong-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
    "role": "all",
    "title": {
-    "vi": "Hiện cả số đo gốc",
-    "en": "Show all raw readings"
+    "vi": "Tải xuống",
+    "en": "Download"
    },
    "keys": [
-    "Hiện cả số đo gốc",
-    "Show all raw readings"
+    "Tải xuống",
+    "Download"
    ],
    "answer": {
-    "vi": "«Hiện cả số đo gốc» nằm ở Dữ liệu.",
-    "en": "\"Show all raw readings\" is on Data."
+    "vi": "«Tải xuống» nằm ở Dữ liệu › Xuất dữ liệu.",
+    "en": "\"Download\" is on Data › Export data."
    },
    "steps": [],
    "tour": [
     {
      "route": "du-lieu",
-     "text": "Hiện cả số đo gốc",
+     "text": "Tải xuống",
      "say": {
-      "vi": "Đây là «Hiện cả số đo gốc» (Dữ liệu).",
-      "en": "This is \"Show all raw readings\" (Data)."
+      "vi": "Đây là «Tải xuống» (Dữ liệu › Xuất dữ liệu).",
+      "en": "This is \"Download\" (Data › Export data)."
      }
     }
    ]
   },
   {
-   "id": "ui-chi-dong-co-van-de-du-lieu",
+   "id": "ui-tai-xuong-tools-geoconvert",
    "kind": "ui",
-   "route": "du-lieu",
+   "route": "tools/geoconvert",
    "role": "all",
    "title": {
-    "vi": "Chỉ dòng có vấn đề",
-    "en": "Only rows with issues"
+    "vi": "Tải xuống",
+    "en": "Download"
    },
    "keys": [
-    "Chỉ dòng có vấn đề",
-    "Only rows with issues"
+    "Tải xuống",
+    "Download"
    ],
    "answer": {
-    "vi": "«Chỉ dòng có vấn đề» nằm ở Dữ liệu.",
-    "en": "\"Only rows with issues\" is on Data."
+    "vi": "«Tải xuống» nằm ở Tools › AitoGeoConvert.",
+    "en": "\"Download\" is on Tools › AitoGeoConvert."
    },
    "steps": [],
    "tour": [
     {
-     "route": "du-lieu",
-     "text": "Chỉ dòng có vấn đề",
+     "route": "tools/geoconvert",
+     "text": "Tải xuống",
      "say": {
-      "vi": "Đây là «Chỉ dòng có vấn đề» (Dữ liệu).",
-      "en": "This is \"Only rows with issues\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-gia-tri-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Giá trị ()",
-    "en": "Value ()"
-   },
-   "keys": [
-    "Giá trị ()",
-    "Value ()"
-   ],
-   "answer": {
-    "vi": "«Giá trị ()» nằm ở Dữ liệu.",
-    "en": "\"Value ()\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Giá trị ()",
-     "say": {
-      "vi": "Đây là «Giá trị ()» (Dữ liệu).",
-      "en": "This is \"Value ()\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-do-hz-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Số đo Hz",
-    "en": "Reading (Hz)"
-   },
-   "keys": [
-    "Số đo Hz",
-    "Reading (Hz)"
-   ],
-   "answer": {
-    "vi": "«Số đo Hz» nằm ở Dữ liệu.",
-    "en": "\"Reading (Hz)\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Số đo Hz",
-     "say": {
-      "vi": "Đây là «Số đo Hz» (Dữ liệu).",
-      "en": "This is \"Reading (Hz)\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-nhiet-do-c-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Nhiệt độ (°C)",
-    "en": "Temperature (°C)"
-   },
-   "keys": [
-    "Nhiệt độ (°C)",
-    "Temperature (°C)"
-   ],
-   "answer": {
-    "vi": "«Nhiệt độ (°C)» nằm ở Dữ liệu.",
-    "en": "\"Temperature (°C)\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Nhiệt độ (°C)",
-     "say": {
-      "vi": "Đây là «Nhiệt độ (°C)» (Dữ liệu).",
-      "en": "This is \"Temperature (°C)\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-nhiet-do-c-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Nhiệt độ (°C)",
-    "en": "Temperature (°C)"
-   },
-   "keys": [
-    "Nhiệt độ (°C)",
-    "Temperature (°C)"
-   ],
-   "answer": {
-    "vi": "«Nhiệt độ (°C)» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Temperature (°C)\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Nhiệt độ (°C)",
-     "say": {
-      "vi": "Đây là «Nhiệt độ (°C)» (Tools › phân tích – dự báo).",
-      "en": "This is \"Temperature (°C)\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-mau-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Số mẫu",
-    "en": "Samples"
-   },
-   "keys": [
-    "Số mẫu",
-    "Samples"
-   ],
-   "answer": {
-    "vi": "«Số mẫu» nằm ở Dữ liệu.",
-    "en": "\"Samples\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Số mẫu",
-     "say": {
-      "vi": "Đây là «Số mẫu» (Dữ liệu).",
-      "en": "This is \"Samples\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-so-mau-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Số mẫu",
-    "en": "Samples"
-   },
-   "keys": [
-    "Số mẫu",
-    "Samples"
-   ],
-   "answer": {
-    "vi": "«Số mẫu» nằm ở Tools › phân tích – dự báo.",
-    "en": "\"Samples\" is on Tools › analysis & forecast."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Số mẫu",
-     "say": {
-      "vi": "Đây là «Số mẫu» (Tools › phân tích – dự báo).",
-      "en": "This is \"Samples\" (Tools › analysis & forecast)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-xet-so-do-nay-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Xem xét số đo này",
-    "en": "Review this reading"
-   },
-   "keys": [
-    "Xem xét số đo này",
-    "Review this reading"
-   ],
-   "answer": {
-    "vi": "«Xem xét số đo này» nằm ở Dữ liệu.",
-    "en": "\"Review this reading\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Xem xét số đo này",
-     "say": {
-      "vi": "Đây là «Xem xét số đo này» (Dữ liệu).",
-      "en": "This is \"Review this reading\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-xem-xet-so-do-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Xem xét số đo –",
-    "en": "Review reading –"
-   },
-   "keys": [
-    "Xem xét số đo –",
-    "Review reading –"
-   ],
-   "answer": {
-    "vi": "«Xem xét số đo –» nằm ở Dữ liệu.",
-    "en": "\"Review reading –\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Xem xét số đo –",
-     "say": {
-      "vi": "Đây là «Xem xét số đo –» (Dữ liệu).",
-      "en": "This is \"Review reading –\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-bo-quyet-dinh-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Bỏ quyết định",
-    "en": "Clear decision"
-   },
-   "keys": [
-    "Bỏ quyết định",
-    "Clear decision"
-   ],
-   "answer": {
-    "vi": "«Bỏ quyết định» nằm ở Dữ liệu.",
-    "en": "\"Clear decision\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Bỏ quyết định",
-     "say": {
-      "vi": "Đây là «Bỏ quyết định» (Dữ liệu).",
-      "en": "This is \"Clear decision\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chap-nhan-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chấp nhận",
-    "en": "Accept"
-   },
-   "keys": [
-    "Chấp nhận",
-    "Accept"
-   ],
-   "answer": {
-    "vi": "«Chấp nhận» nằm ở Dữ liệu.",
-    "en": "\"Accept\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chấp nhận",
-     "say": {
-      "vi": "Đây là «Chấp nhận» (Dữ liệu).",
-      "en": "This is \"Accept\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-chi-ghi-chu-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Chỉ ghi chú",
-    "en": "Note only"
-   },
-   "keys": [
-    "Chỉ ghi chú",
-    "Note only"
-   ],
-   "answer": {
-    "vi": "«Chỉ ghi chú» nằm ở Dữ liệu.",
-    "en": "\"Note only\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Chỉ ghi chú",
-     "say": {
-      "vi": "Đây là «Chỉ ghi chú» (Dữ liệu).",
-      "en": "This is \"Note only\" (Data)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-ly-do-bat-buoc-du-lieu",
-   "kind": "ui",
-   "route": "du-lieu",
-   "role": "all",
-   "title": {
-    "vi": "Lý do (bắt buộc)",
-    "en": "Reason (required)"
-   },
-   "keys": [
-    "Lý do (bắt buộc)",
-    "Reason (required)"
-   ],
-   "answer": {
-    "vi": "«Lý do (bắt buộc)» nằm ở Dữ liệu.",
-    "en": "\"Reason (required)\" is on Data."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu",
-     "text": "Lý do (bắt buộc)",
-     "say": {
-      "vi": "Đây là «Lý do (bắt buộc)» (Dữ liệu).",
-      "en": "This is \"Reason (required)\" (Data)."
+      "vi": "Đây là «Tải xuống» (Tools › AitoGeoConvert).",
+      "en": "This is \"Download\" (Tools › AitoGeoConvert)."
      }
     }
    ]
@@ -13413,6 +12686,64 @@
      "say": {
       "vi": "Đây là «Số liệu cũ» (Cảnh báo).",
       "en": "This is \"Stale data\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-so-lieu-canh-bao",
+   "kind": "ui",
+   "route": "canh-bao",
+   "role": "all",
+   "title": {
+    "vi": "Chưa có số liệu",
+    "en": "No data yet"
+   },
+   "keys": [
+    "Chưa có số liệu",
+    "No data yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có số liệu» nằm ở Cảnh báo.",
+    "en": "\"No data yet\" is on Alarms."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "canh-bao",
+     "text": "Chưa có số liệu",
+     "say": {
+      "vi": "Đây là «Chưa có số liệu» (Cảnh báo).",
+      "en": "This is \"No data yet\" (Alarms)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-so-lieu-ket-noi",
+   "kind": "ui",
+   "route": "ket-noi",
+   "role": "admin",
+   "title": {
+    "vi": "Chưa có số liệu",
+    "en": "No data yet"
+   },
+   "keys": [
+    "Chưa có số liệu",
+    "No data yet"
+   ],
+   "answer": {
+    "vi": "«Chưa có số liệu» nằm ở Kết nối thiết bị.",
+    "en": "\"No data yet\" is on Device connection."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ket-noi",
+     "text": "Chưa có số liệu",
+     "say": {
+      "vi": "Đây là «Chưa có số liệu» (Kết nối thiết bị).",
+      "en": "This is \"No data yet\" (Device connection)."
      }
     }
    ]
@@ -16259,64 +15590,6 @@
    ]
   },
   {
-   "id": "ui-thoi-diem-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "Thời điểm",
-    "en": "Time"
-   },
-   "keys": [
-    "Thời điểm",
-    "Time"
-   ],
-   "answer": {
-    "vi": "«Thời điểm» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"Time\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "Thời điểm",
-     "say": {
-      "vi": "Đây là «Thời điểm» (Dữ liệu › Phân tích).",
-      "en": "This is \"Time\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-thoi-diem-canh-bao-bat-thuong",
-   "kind": "ui",
-   "route": "canh-bao/bat-thuong",
-   "role": "admin",
-   "title": {
-    "vi": "Thời điểm",
-    "en": "Time"
-   },
-   "keys": [
-    "Thời điểm",
-    "Time"
-   ],
-   "answer": {
-    "vi": "«Thời điểm» nằm ở Cảnh báo › Duyệt bất thường.",
-    "en": "\"Time\" is on Alarms › Anomaly review."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "canh-bao/bat-thuong",
-     "text": "Thời điểm",
-     "say": {
-      "vi": "Đây là «Thời điểm» (Cảnh báo › Duyệt bất thường).",
-      "en": "This is \"Time\" (Alarms › Anomaly review)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-muc-thay-doi-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
@@ -17470,35 +16743,6 @@
      "say": {
       "vi": "Đây là «Bản nháp và phê duyệt» (Dữ liệu › Báo cáo).",
       "en": "This is \"Drafts and approval\" (Data › Reports)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-bao-cao-du-lieu-bao-cao",
-   "kind": "ui",
-   "route": "du-lieu/bao-cao",
-   "role": "all",
-   "title": {
-    "vi": "Báo cáo",
-    "en": "Reports"
-   },
-   "keys": [
-    "Báo cáo",
-    "Reports"
-   ],
-   "answer": {
-    "vi": "«Báo cáo» nằm ở Dữ liệu › Báo cáo.",
-    "en": "\"Reports\" is on Data › Reports."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/bao-cao",
-     "text": "Báo cáo",
-     "say": {
-      "vi": "Đây là «Báo cáo» (Dữ liệu › Báo cáo).",
-      "en": "This is \"Reports\" (Data › Reports)."
      }
     }
    ]
@@ -21012,35 +20256,6 @@
    ]
   },
   {
-   "id": "ui-trang-truoc-cai-dat-tai-khoan",
-   "kind": "ui",
-   "route": "cai-dat/tai-khoan",
-   "role": "admin",
-   "title": {
-    "vi": "Trang trước",
-    "en": "Previous page"
-   },
-   "keys": [
-    "Trang trước",
-    "Previous page"
-   ],
-   "answer": {
-    "vi": "«Trang trước» nằm ở Cài đặt › Tài khoản.",
-    "en": "\"Previous page\" is on Settings › Accounts."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "cai-dat/tai-khoan",
-     "text": "Trang trước",
-     "say": {
-      "vi": "Đây là «Trang trước» (Cài đặt › Tài khoản).",
-      "en": "This is \"Previous page\" (Settings › Accounts)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-trang-dong-cai-dat-tai-khoan",
    "kind": "ui",
    "route": "cai-dat/tai-khoan",
@@ -22011,35 +21226,6 @@
    ]
   },
   {
-   "id": "ui-chat-luong-ban-do",
-   "kind": "ui",
-   "route": "ban-do",
-   "role": "all",
-   "title": {
-    "vi": "Chất lượng",
-    "en": "Quality"
-   },
-   "keys": [
-    "Chất lượng",
-    "Quality"
-   ],
-   "answer": {
-    "vi": "«Chất lượng» nằm ở Bản đồ.",
-    "en": "\"Quality\" is on Map."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "ban-do",
-     "text": "Chất lượng",
-     "say": {
-      "vi": "Đây là «Chất lượng» (Bản đồ).",
-      "en": "This is \"Quality\" (Map)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-do-moi-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -22707,6 +21893,35 @@
    ]
   },
   {
+   "id": "ui-chua-dat-nguong-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đặt ngưỡng",
+    "en": "No threshold set"
+   },
+   "keys": [
+    "Chưa đặt ngưỡng",
+    "No threshold set"
+   ],
+   "answer": {
+    "vi": "«Chưa đặt ngưỡng» nằm ở Bản đồ.",
+    "en": "\"No threshold set\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "Chưa đặt ngưỡng",
+     "say": {
+      "vi": "Đây là «Chưa đặt ngưỡng» (Bản đồ).",
+      "en": "This is \"No threshold set\" (Map)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-dang-ket-noi-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -22818,6 +22033,35 @@
      "say": {
       "vi": "Đây là «Không có» (Bản đồ).",
       "en": "This is \"None\" (Map)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-co-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "chưa có",
+    "en": "not available"
+   },
+   "keys": [
+    "chưa có",
+    "not available"
+   ],
+   "answer": {
+    "vi": "«chưa có» nằm ở Bản đồ.",
+    "en": "\"not available\" is on Map."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "chưa có",
+     "say": {
+      "vi": "Đây là «chưa có» (Bản đồ).",
+      "en": "This is \"not available\" (Map)."
      }
     }
    ]
@@ -24326,6 +23570,35 @@
      "say": {
       "vi": "Đây là «Theo thời gian» (Bản đồ › phân tích không gian).",
       "en": "This is \"Over time\" (Map › spatial analysis)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-sanh-ban-do",
+   "kind": "ui",
+   "route": "ban-do",
+   "role": "all",
+   "title": {
+    "vi": "So sánh",
+    "en": "Compare"
+   },
+   "keys": [
+    "So sánh",
+    "Compare"
+   ],
+   "answer": {
+    "vi": "«So sánh» nằm ở Bản đồ › phân tích không gian.",
+    "en": "\"Compare\" is on Map › spatial analysis."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "ban-do",
+     "text": "So sánh",
+     "say": {
+      "vi": "Đây là «So sánh» (Bản đồ › phân tích không gian).",
+      "en": "This is \"Compare\" (Map › spatial analysis)."
      }
     }
    ]
@@ -33925,6 +33198,35 @@
      "say": {
       "vi": "Đây là «Gốc dự báo» (Tools › phân tích – dự báo).",
       "en": "This is \"Forecast origin\" (Tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-mau-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Số mẫu",
+    "en": "Samples"
+   },
+   "keys": [
+    "Số mẫu",
+    "Samples"
+   ],
+   "answer": {
+    "vi": "«Số mẫu» nằm ở Tools › phân tích – dự báo.",
+    "en": "\"Samples\" is on Tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Số mẫu",
+     "say": {
+      "vi": "Đây là «Số mẫu» (Tools › phân tích – dự báo).",
+      "en": "This is \"Samples\" (Tools › analysis & forecast)."
      }
     }
    ]
@@ -44438,22 +43740,6 @@
    },
    "steps": [
     {
-     "vi": "Biểu đồ đã có … chuỗi (tối đa) – bỏ đánh dấu một chuỗi trước khi thêm.",
-     "en": "The chart already has … series (maximum) – untick one before adding another."
-    },
-    {
-     "vi": "Chọn một cảm biến ở cột «Dữ liệu đo».",
-     "en": "Select a sensor in the «Measured data» column."
-    },
-    {
-     "vi": "Đổi dự án ở ô «Dự án» trên thanh trên cùng.",
-     "en": "Change the project in the «Project» box on the top bar."
-    },
-    {
-     "vi": "Giá trị hiện tại của cảm biến được chọn",
-     "en": "Current value of the selected sensor"
-    },
-    {
      "vi": "Không có cảm biến nào đang vượt ngưỡng.",
      "en": "No sensor is exceeding a threshold."
     },
@@ -44462,108 +43748,48 @@
      "en": "No sensor has lost data."
     },
     {
+     "vi": "Không có cảm biến khớp tìm kiếm.",
+     "en": "No sensor matches the search."
+    },
+    {
      "vi": "Dự án chưa có cảm biến.",
      "en": "This project has no sensors yet."
     },
     {
-     "vi": "Tích để so sánh cùng loại (tối đa …)",
-     "en": "Tick to compare same-type sensors (up to …)"
+     "vi": "Chọn tối đa … cảm biến để vẽ chung.",
+     "en": "Select up to … sensors to plot together."
     },
     {
-     "vi": "Phân tích từng cảm biến – bỏ bớt lựa chọn so sánh",
-     "en": "Analysis is per sensor – clear the comparison selection"
+     "vi": "Đang so sánh … cảm biến – đại lượng khác của điểm đo chỉ vẽ khi xem một cảm biến.",
+     "en": "Comparing … sensors – other quantities of the point are plotted only when viewing one sensor."
     },
     {
-     "vi": "Thời điểm \"Từ\" phải trước \"Đến\".",
-     "en": "\"From\" must be before \"To\"."
+     "vi": "Phóng vùng chọn – kéo vùng trên biểu đồ; nháy đúp về toàn khoảng",
+     "en": "Zoom to selection – drag an area on the chart; double-click to show the full range"
     },
     {
-     "vi": "Đang so sánh … cảm biến – đại lượng thêm chỉ vẽ khi xem một cảm biến.",
-     "en": "Comparing … sensors – extra quantities are plotted when viewing one sensor."
-    },
-    {
-     "vi": "Các mô hình tính toán và dự báo sẽ được bổ sung vào mục Phân tích ở giai đoạn sau. Hiện có phân tích xu thế và bất thường như dưới đây.",
-     "en": "Calculation and forecast models will be added to Analysis in a later phase. Trend and anomaly analysis is available below."
+     "vi": "Đánh dấu cảm biến ở danh sách bên trái để vẽ biểu đồ.",
+     "en": "Tick sensors in the list on the left to plot them."
     },
     {
      "vi": "Kết luận các mục cần xem xét ở",
      "en": "Conclude items to review in"
     },
     {
-     "vi": "Có số đo trong 3 chu kỳ đo gần nhất",
-     "en": "Has a sample within the last 3 measuring intervals"
+     "vi": "Đánh dấu cảm biến ở thẻ Biểu đồ để phân tích.",
+     "en": "Tick a sensor on the Chart tab to analyse it."
     },
     {
-     "vi": "Quá 3 chu kỳ đo chưa có số mới",
-     "en": "No new sample for more than 3 measuring intervals"
-    },
-    {
-     "vi": "Có ngưỡng nhưng chưa đủ số liệu hợp lệ / mới để kết luận",
-     "en": "Has thresholds but not enough valid / recent data to conclude"
-    },
-    {
-     "vi": "Thiếu so với lịch đo … · bị loại (cách ly) …",
-     "en": "Missing vs schedule … · rejected (quarantined) …"
-    },
-    {
-     "vi": "Excel (.xlsx) – mỗi cảm biến một trang",
-     "en": "Excel (.xlsx) – one sheet per sensor"
-    },
-    {
-     "vi": "CSV – dấu chấm thập phân, cho phần mềm khác",
-     "en": "CSV – decimal point, for other software"
-    },
-    {
-     "vi": "Ảnh biểu đồ (PNG): dùng nút ảnh ở góc phải biểu đồ.",
-     "en": "Chart image (PNG): use the image button at the top right of the chart."
-    },
-    {
-     "vi": "Không có số đo hợp lệ trong khoảng này.",
-     "en": "No valid readings in this range."
+     "vi": "Không đọc được thống kê.",
+     "en": "Statistics could not be read."
     },
     {
      "vi": "Không có số đo trong khoảng này.",
      "en": "No readings in this range."
     },
     {
-     "vi": "Đang vẽ … mốc gần nhất. Chọn xem theo Giờ/Ngày/Tuần để thấy trọn khoảng.",
-     "en": "Plotting the latest … points. View by Hour/Day/Week to see the whole period."
-    },
-    {
-     "vi": "Đường vẽ là giá trị trung bình mỗi khoảng; nhỏ nhất/lớn nhất xem ở Bảng.",
-     "en": "The line is the average of each interval; min/max are in the Table."
-    },
-    {
-     "vi": "Mới nhất ở trên – cuộn xuống để xem tiếp. Đã tải … dòng.",
-     "en": "Newest first – scroll down for more. … rows loaded."
-    },
-    {
-     "vi": "Giá trị tại mốc: mỗi mốc … một số đo gần mốc nhất.",
-     "en": "Values at marks: one reading nearest each … mark."
-    },
-    {
-     "vi": "Hết dữ liệu trong khoảng.",
-     "en": "End of data for this period."
-    },
-    {
-     "vi": "Đã lưu xem xét – số gốc giữ nguyên.",
-     "en": "Review saved – original value kept."
-    },
-    {
-     "vi": "Đã bỏ quyết định xem xét.",
-     "en": "Review decision cleared."
-    },
-    {
-     "vi": "Số bị loại không vẽ, không vào thống kê và mặc định không xuất; số gốc vẫn lưu nguyên.",
-     "en": "Rejected readings are not plotted, excluded from statistics and not exported by default; the original value is kept."
-    },
-    {
-     "vi": "Số nghi vấn được chấp nhận sẽ tính như số hợp lệ.",
-     "en": "An accepted suspect reading counts as valid."
-    },
-    {
-     "vi": "Chỉ lưu ghi chú, không đổi chất lượng.",
-     "en": "Only saves the note; quality is unchanged."
+     "vi": "Đang vẽ … mốc gần nhất. Chọn Trung bình giờ / ngày để thấy trọn khoảng.",
+     "en": "Plotting the latest … points. Choose Hourly / Daily average to see the full range."
     }
    ]
   },
@@ -44660,6 +43886,102 @@
     {
      "vi": "Tích các bằng chứng đã có. Hệ thống tự xếp loại; thiếu kiểm tra QA hoặc đối chiếu độc lập thì vẫn là \"Cần xác minh\".",
      "en": "Tick the evidence you have. The system classifies automatically; without QA and independent cross-checking it stays \"To verify\"."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-datatable",
+   "kind": "note",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Dữ liệu › Bảng số liệu",
+    "en": "Explanations on Data › Data table"
+   },
+   "keys": [
+    "giai thich du lieu bang so lieu",
+    "chu thich du lieu bang so lieu"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Dữ liệu › Bảng số liệu:",
+    "en": "Explanations and messages shown on Data › Data table:"
+   },
+   "steps": [
+    {
+     "vi": "Không có số đo trong khoảng này.",
+     "en": "No readings in this range."
+    },
+    {
+     "vi": "Đã tải … dòng mới nhất – thu hẹp khoảng để xem đủ.",
+     "en": "Loaded the latest … rows – narrow the range to see all."
+    },
+    {
+     "vi": "Đã lưu xem xét – số gốc giữ nguyên.",
+     "en": "Review saved – original value kept."
+    },
+    {
+     "vi": "Đã bỏ quyết định xem xét.",
+     "en": "Review decision cleared."
+    },
+    {
+     "vi": "Số bị loại không vẽ, không vào thống kê và đánh giá ngưỡng, mặc định không xuất; số gốc vẫn lưu nguyên.",
+     "en": "Excluded readings are not plotted, not used in statistics or threshold evaluation and not exported by default; the original value is kept."
+    },
+    {
+     "vi": "Số nghi vấn được chấp nhận sẽ tính như số hợp lệ.",
+     "en": "An accepted suspect reading counts as valid."
+    },
+    {
+     "vi": "Chỉ lưu ghi chú, không đổi chất lượng.",
+     "en": "Only saves the note; quality is unchanged."
+    },
+    {
+     "vi": "Lưu người duyệt và giờ duyệt; không xóa số gốc.",
+     "en": "The reviewer and review time are saved; the original value is not deleted."
+    }
+   ]
+  },
+  {
+   "id": "ghi-chu-dataexport",
+   "kind": "note",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Giải thích trên màn hình Dữ liệu › Xuất dữ liệu",
+    "en": "Explanations on Data › Export data"
+   },
+   "keys": [
+    "giai thich du lieu xuat du lieu",
+    "chu thich du lieu xuat du lieu"
+   ],
+   "answer": {
+    "vi": "Các giải thích và thông báo hiển thị trên Dữ liệu › Xuất dữ liệu:",
+    "en": "Explanations and messages shown on Data › Export data:"
+   },
+   "steps": [
+    {
+     "vi": "Biểu đồ chưa sẵn sàng – mở thẻ Biểu đồ rồi thử lại.",
+     "en": "The chart is not ready – open the Chart tab and try again."
+    },
+    {
+     "vi": "Excel (.xlsx) – mỗi cảm biến một trang",
+     "en": "Excel (.xlsx) – one sheet per sensor"
+    },
+    {
+     "vi": "CSV – dấu chấm thập phân, cho phần mềm khác",
+     "en": "CSV – decimal point, for other software"
+    },
+    {
+     "vi": "Mở thẻ Biểu đồ để xuất ảnh.",
+     "en": "Open the Chart tab to export an image."
+    },
+    {
+     "vi": "Số đọc gốc và hệ số hiệu chuẩn",
+     "en": "Raw readings and calibration factors"
+    },
+    {
+     "vi": "Tệp ghi đơn vị, múi giờ và người xuất ở trang đầu.",
+     "en": "The file states units, time zone and exporter on the first page."
     }
    ]
   },

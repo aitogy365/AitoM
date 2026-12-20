@@ -11,6 +11,8 @@ const SCREENS = {
   'pages/ProjectSetup.tsx': ['cai-dat', 'Cài đặt › Thiết lập dự án', 'Settings › Project setup', 'admin'],
   'pages/Maintenance.tsx': ['cai-dat/bao-tri', 'Cài đặt › Bảo trì', 'Settings › Maintenance', 'admin'],
   'pages/DataHub.tsx': ['du-lieu', 'Dữ liệu', 'Data', 'all'],
+  'pages/DataTable.tsx': ['du-lieu', 'Dữ liệu › Bảng số liệu', 'Data › Data table', 'all'], // GD-v3 3.2
+  'pages/DataExport.tsx': ['du-lieu', 'Dữ liệu › Xuất dữ liệu', 'Data › Export data', 'all'], // GD-v3 3.2
   'pages/Alarms.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'], // GD-2: menu cấp 1 cho mọi vai trò
   'pages/AlarmCenter.tsx': ['canh-bao', 'Cảnh báo', 'Alarms', 'all'],
   'pages/Analysis.tsx': ['du-lieu/phan-tich', 'Dữ liệu › Phân tích', 'Data › Analysis', 'all'],

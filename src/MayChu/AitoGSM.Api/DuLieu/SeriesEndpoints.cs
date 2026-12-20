@@ -13,16 +13,19 @@ using Microsoft.EntityFrameworkCore;
 namespace AitoGSM.Api.Data;
 
 /// <summary>AtMarkSeconds: chu kỳ đo khi cột số đo gốc đang lọc "giá trị tại mốc" (null = mọi số đo).</summary>
-public sealed record SeriesColumn(Guid MeasurementId, string Label, string Unit, bool Engineering, int? AtMarkSeconds = null);
+/// <summary>GD-v3 3.2: CycleSeconds = chu kỳ đo theo lịch (thiết bị đang nối → tần suất dự án → 300 s) – giao diện sinh dòng «Thiếu số liệu»;
+/// Source = «model thiết bị · kênh» đang nối (cột Nguồn).</summary>
+public sealed record SeriesColumn(Guid MeasurementId, string Label, string Unit, bool Engineering, int? AtMarkSeconds = null, int? CycleSeconds = null, string? Source = null);
 public sealed record SeriesCell(double? Avg, double? Min, double? Max, int N, int Bad, string? Quality, IReadOnlyList<RawInputDto>? Inputs,
-    string? Review = null, string? ReviewNote = null);
+    string? Review = null, string? ReviewNote = null, string? Reason = null);
 /// <summary>GD-5 (3.2) «Xem xét từng số» – Chấp nhận / Loại / Ghi chú một lần đo.</summary>
 public sealed record ReadingReviewRequest(Guid MeasurementId, DateTimeOffset MeasuredAt, string Decision, string? Note);
 public sealed record ReadingReviewDto(Guid MeasurementId, DateTimeOffset MeasuredAt, string Decision, string? Note, Guid ReviewedBy, string? ReviewedByName, DateTimeOffset ReviewedAt);
 public sealed record SeriesRowDto(DateTimeOffset T, IReadOnlyList<SeriesCell?> Cells);
 public sealed record SeriesPageDto(string Timezone, string Resolution, IReadOnlyList<SeriesColumn> Columns, IReadOnlyList<SeriesRowDto> Rows, DateTimeOffset? NextBefore);
+/// <summary>GD-v3 3.1: N = số hợp lệ (không gồm nghi vấn); Suspect = nghi vấn; Expected = số mốc theo lịch đo; Missing = mốc không có số đo.</summary>
 public sealed record SeriesSummaryDto(Guid MeasurementId, string Label, string Unit, bool Engineering, int N, int Bad, double? Min, double? Max, double? Avg,
-    double? First, DateTimeOffset? FirstAt, double? Last, DateTimeOffset? LastAt);
+    double? First, DateTimeOffset? FirstAt, double? Last, DateTimeOffset? LastAt, int Suspect = 0, int Expected = 0, int Missing = 0, int? CycleSeconds = null);
 
 /// <summary>
 /// Trang Dữ liệu (tái cấu trúc 25/11 – chủ dự án chốt): bảng mới nhất trước, cuộn tự tải tiếp (phân trang theo mốc thời gian);
@@ -45,7 +48,7 @@ public static class SeriesEndpoints
             if (fail is not null) return fail;
             var r = (res ?? DataSeriesQueries.Raw).ToUpperInvariant();
             if (!DataSeriesQueries.Resolutions.Contains(r)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Xem theo: RAW, HOUR, DAY hoặc WEEK.");
-            var n = Math.Clamp(limit ?? 200, 1, 2000);
+            var n = Math.Clamp(limit ?? 200, 1, MaxPage); // GD-v3 3.1: biểu đồ 30 ngày từng lần đo cần > 2 000 mốc
             var b = before is { } bb && bb < to ? bb : to;
             try
             {
@@ -74,7 +77,7 @@ public static class SeriesEndpoints
                     IReadOnlyList<RawInputDto>? inputs = x.InputIds is { Length: > 0 } ii
                         ? ii.Where(raw.ContainsKey).Select(i => new RawInputDto(raw[i].RawNumber, raw[i].SourceUnit)).OrderBy(i => i.Unit is "°C" ? 1 : 0).ToList() : null;
                     var rv = r == DataSeriesQueries.Raw ? reviews.GetValueOrDefault((p.Col.MeasurementId, Utc(x.T))) : null;
-                    return new SeriesCell(x.Avg, x.Min, x.Max, x.N, x.Bad, x.Quality, inputs, rv?.Decision, rv?.Note);
+                    return new SeriesCell(x.Avg, x.Min, x.Max, x.N, x.Bad, x.Quality, inputs, rv?.Decision, rv?.Note, r == DataSeriesQueries.Raw ? x.Reason : null);
                 }).ToList())).ToList();
                 http.Response.Headers.CacheControl = "no-store";
                 return Results.Ok(new SeriesPageDto(ctx.Timezone, r, ctx.Columns, outRows, cutoff is { } cc ? Utc(cc) : null));
@@ -120,23 +123,25 @@ public static class SeriesEndpoints
                     if (rows.Count >= ExportMaxRows) { truncated = true; rows = rows.Take(ExportMaxRows).ToList(); }
                     if (!withRejected) rows = rows.Where(x => x.Quality is not ("REJECTED" or "INVALID")).ToList();
                     Dictionary<string, RawInputValue> rawIn = [];
+                    Dictionary<DateTime, string> calAt = [];
                     if (withRaw && r == DataSeriesQueries.Raw && c.Engineering)
                     {
                         var sids = rows.SelectMany(x => x.InputIds ?? []).Distinct().ToList();
                         if (sids.Count > 0) rawIn = await eng.RawBySamplesAsync(projectId, sids, from, to, ct);
+                        calAt = await CalibrationTextsAsync(db, q, projectId, c.MeasurementId, from, to, ct);
                     }
                     double? Input(SeriesRow x, bool temp) => (x.InputIds ?? []).Where(rawIn.ContainsKey).Select(i => rawIn[i])
                         .FirstOrDefault(v => (v.SourceUnit is "°C" or "C") == temp)?.RawNumber;
                     var header = new List<string> { $"Thời điểm ({zoneId})", r == DataSeriesQueries.Raw ? $"Giá trị ({c.Unit})" : $"Trung bình ({c.Unit})" };
                     if (r != DataSeriesQueries.Raw) header.AddRange(["Nhỏ nhất", "Lớn nhất", "Số mẫu"]);
-                    if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) header.AddRange(["Số đọc gốc", "Nhiệt độ (°C)"]);
+                    if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) header.AddRange(["Số đọc gốc", "Nhiệt độ (°C)", "Hệ số hiệu chuẩn tại thời điểm đo"]);
                     if (withQ) header.Add("Chất lượng");
                     var data = rows.OrderBy(x => x.T).Select(x =>
                     {
                         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(x.T, DateTimeKind.Utc), zone);
                         var cells = new List<object?> { local, x.Avg };
                         if (r != DataSeriesQueries.Raw) cells.AddRange([x.Min, x.Max, (double)x.N]);
-                        if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) cells.AddRange([Input(x, false), Input(x, true)]);
+                        if (withRaw && r == DataSeriesQueries.Raw && c.Engineering) cells.AddRange([Input(x, false), Input(x, true), calAt.GetValueOrDefault(x.T)]);
                         if (withQ) cells.Add(x.Quality ?? (x.Bad > 0 ? $"{x.Bad} không hợp lệ" : "Hợp lệ"));
                         return cells.ToArray();
                     }).ToList();
@@ -168,14 +173,15 @@ public static class SeriesEndpoints
                 new { format = fmt, res = r, measurements = ctx.Columns.Select(c => c.MeasurementId), from, to, tz = zoneId, raw = withRaw, quality = withQ, rejected = withRejected, rows = total, truncated },
                 http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
-            var name = $"{project.Code}_{from:yyyyMMdd}-{to:yyyyMMdd}.{fmt}".Replace(' ', '_');
+            // GD-v3 3.2: tên tệp theo giờ của múi giờ chọn (mặc định giờ dự án), không theo UTC
+            var name = $"{project.Code}_{TimeZoneInfo.ConvertTime(from, zone):yyyyMMdd-HHmm}_{TimeZoneInfo.ConvertTime(to, zone):yyyyMMdd-HHmm}.{fmt}".Replace(' ', '_');
             return fmt == "xlsx"
                 ? Results.File(OfficeReportRenderer.DataWorkbook(sheets), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name)
                 : Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8", name);
         });
 
         g.MapGet("/projects/{projectId:guid}/data/summary", async (HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
-            bool? all, AitoDbContext db, DataSeriesQueries q, CancellationToken ct) =>
+            bool? all, AitoDbContext db, DataSeriesQueries q, TimeProvider clock, CancellationToken ct) =>
         {
             var (ctx, fail) = await PrepareAsync(http, projectId, ids, from, to, db, ct, all == true);
             if (fail is not null) return fail;
@@ -186,8 +192,11 @@ public static class SeriesEndpoints
                 foreach (var c in ctx!.Columns)
                 {
                     var s = await q.SummaryAsync(projectId, c.MeasurementId, c.Engineering, from, to, ct, ctx.Marks.GetValueOrDefault(c.MeasurementId), Overlay(reviews, c.MeasurementId));
+                    // GD-v3 3.1: «Mẫu hợp lệ x / y – n thiếu · n nghi vấn» – y theo lịch đo (chu kỳ đo), tính từ lúc cảm biến được nối
+                    var expected = SeriesSchedule.Expected(from, to, c.CycleSeconds ?? 0, clock.GetUtcNow(), ctx.ActiveFrom.TryGetValue(c.MeasurementId, out var af) ? af : null);
+                    var missing = SeriesSchedule.Missing(expected, s.N + s.Bad + s.Suspect);
                     list.Add(new(c.MeasurementId, c.Label, c.Unit, c.Engineering, s.N, s.Bad, s.Min, s.Max, s.Avg, s.First,
-                        s.FirstAt is { } fa ? Utc(fa) : null, s.Last, s.LastAt is { } la ? Utc(la) : null));
+                        s.FirstAt is { } fa ? Utc(fa) : null, s.Last, s.LastAt is { } la ? Utc(la) : null, s.Suspect, expected, missing, c.CycleSeconds));
                 }
                 return Results.Ok(list);
             }
@@ -198,9 +207,44 @@ public static class SeriesEndpoints
 
     /// <summary>Số dòng tối đa mỗi cảm biến trong một lần xuất (GD-5).</summary>
     public const int ExportMaxRows = 200_000;
+    /// <summary>Số mốc tối đa mỗi trang chuỗi (GD-v3 3.1: 30 ngày × chu kỳ 5 phút = 8 640 mốc vẽ trọn).</summary>
+    public const int MaxPage = 10_000;
+
+    /// <summary>GD-v3 3.2 (mục 42): mốc → chuỗi hệ số hiệu chuẩn + zero mà lõi tính đã dùng (theo calibration_id / zero_id của kết quả kỹ thuật).</summary>
+    private static async Task<Dictionary<DateTime, string>> CalibrationTextsAsync(AitoDbContext db, DataSeriesQueries q, Guid projectId, Guid measurementId,
+        DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    {
+        var refs = await q.CalibrationRefsAsync(projectId, measurementId, from, to, ct);
+        static Guid? G(string? s) => Guid.TryParse(s, out var g) && g != Guid.Empty ? g : null;
+        var calIds = refs.Select(x => G(x.CalibrationId)).OfType<Guid>().Distinct().ToList();
+        var zeroIds = refs.Select(x => G(x.ZeroId)).OfType<Guid>().Distinct().ToList();
+        if (calIds.Count == 0 && zeroIds.Count == 0) return [];
+        var cals = await db.CalibrationVersions.AsNoTracking().Where(x => calIds.Contains(x.CalibrationId))
+            .Select(x => new { x.CalibrationId, x.CertificateNo, x.Coefficients }).ToListAsync(ct);
+        var zeros = await db.ZeroReadings.AsNoTracking().Where(x => zeroIds.Contains(x.ZeroId))
+            .Select(x => new { x.ZeroId, x.R0Digit, x.T0Celsius }).ToListAsync(ct);
+        static IEnumerable<KeyValuePair<string, double>> Coef(System.Text.Json.JsonDocument d) =>
+            d.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object ? []
+            : d.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Number)
+                .Select(p => new KeyValuePair<string, double>(p.Name, p.Value.GetDouble())).ToList();
+        var text = new Dictionary<(Guid?, Guid?), string>();
+        var res = new Dictionary<DateTime, string>();
+        foreach (var x in refs)
+        {
+            var key = (G(x.CalibrationId), G(x.ZeroId));
+            if (!text.TryGetValue(key, out var t))
+            {
+                var cal = cals.FirstOrDefault(c => c.CalibrationId == key.Item1);
+                var zero = zeros.FirstOrDefault(z => z.ZeroId == key.Item2);
+                text[key] = t = SeriesSchedule.CalibrationText(cal?.CertificateNo, cal is null ? [] : Coef(cal.Coefficients), zero?.R0Digit, zero?.T0Celsius);
+            }
+            if (t.Length > 0) res[x.T] = t;
+        }
+        return res;
+    }
     private static string CsvCell(string v) => v.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
 
-    private sealed record Ctx(string Timezone, IReadOnlyList<SeriesColumn> Columns, Dictionary<Guid, MarkSpec> Marks);
+    private sealed record Ctx(string Timezone, IReadOnlyList<SeriesColumn> Columns, Dictionary<Guid, MarkSpec> Marks, Dictionary<Guid, DateTimeOffset> ActiveFrom);
 
     private static async Task<(Ctx? Ctx, IResult? Fail)> PrepareAsync(HttpContext http, Guid projectId, string ids, DateTimeOffset from, DateTimeOffset to,
         AitoDbContext db, CancellationToken ct, bool all = false)
@@ -211,8 +255,8 @@ public static class SeriesEndpoints
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty).Distinct().ToList();
         if (list.Count is 0 or > MaxSensors || list.Contains(Guid.Empty))
             return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", $"Chọn 1–{MaxSensors} cảm biến."));
-        if (from >= to || to - from > TimeSpan.FromDays(400))
-            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ (tối đa 400 ngày)."));
+        if (from >= to || to - from > SeriesSchedule.MaxRange) // GD-v3 3.1 (mục 41): tối đa 10 năm
+            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ (tối đa 10 năm)."));
         var meas = await (from m in db.Measurements.AsNoTracking()
                           join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId
                           join p in db.MonitoringPoints.AsNoTracking() on m.PointId equals p.PointId into pj
@@ -225,10 +269,33 @@ public static class SeriesEndpoints
         var tz = await db.Projects.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.Timezone).SingleAsync(ct);
         // Kết quả kỹ thuật đã là giá trị tại mốc (lõi tính chọn); số đo gốc lọc tại mốc khi thiết bị có chu kỳ đo, trừ khi xem "cả số đo gốc".
         var marks = all ? [] : await MarkSpecs.ForAsync(db, list.Where(id => !outputs.Contains(id)).ToList(), DateTimeOffset.UtcNow, ct);
+        // GD-v3 3.2: chu kỳ đo + nguồn (thiết bị · kênh) theo phép đo nối kênh – kết quả kỹ thuật lấy theo số đọc đầu vào chính
+        var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
+        Guid LinkOf(Guid id) => roles.PrimaryOf.TryGetValue(id, out var prim) ? prim : id;
+        var linkIds = list.Select(LinkOf).Distinct().ToList();
+        var now = DateTimeOffset.UtcNow;
+        var cycles = await MarkSpecs.CycleSecondsAsync(db, linkIds, now, ct);
+        var links = await (from mv in db.SourceMappingVersions.AsNoTracking()
+                           join c in db.PhysicalChannels.AsNoTracking() on mv.ChannelId equals c.ChannelId
+                           join d in db.Dataloggers.AsNoTracking() on c.DataloggerId equals d.DataloggerId
+                           where linkIds.Contains(mv.MeasurementId) && mv.SupersededAt == null
+                           select new { mv.MeasurementId, mv.EffectiveFrom, mv.EffectiveTo, c.ChannelCode, d.ModelCode, d.SerialNumber }).ToListAsync(ct);
+        string? SourceOf(Guid id)
+        {
+            var l = links.Where(x => x.MeasurementId == LinkOf(id) && (x.EffectiveTo == null || x.EffectiveTo > now)).OrderByDescending(x => x.EffectiveFrom).FirstOrDefault();
+            return l is null ? null : $"{(string.IsNullOrWhiteSpace(l.ModelCode) ? l.SerialNumber : l.ModelCode)} · {l.ChannelCode}";
+        }
+        var active = new Dictionary<Guid, DateTimeOffset>();
+        foreach (var id in list)
+        {
+            var mine = links.Where(x => x.MeasurementId == LinkOf(id)).ToList();
+            if (mine.Count > 0) active[id] = mine.Min(x => x.EffectiveFrom);
+        }
         var cols = list.Select(id => meas.Single(m => m.MeasurementId == id))
             .Select(m => new SeriesColumn(m.MeasurementId, m.Point ?? m.Code, m.CanonicalUnit, outputs.Contains(m.MeasurementId),
-                marks.TryGetValue(m.MeasurementId, out var mk) ? mk.PeriodSeconds : null)).ToList();
-        return (new Ctx(tz, cols, marks), null);
+                marks.TryGetValue(m.MeasurementId, out var mk) ? mk.PeriodSeconds : null,
+                cycles.TryGetValue(LinkOf(m.MeasurementId), out var cy) ? cy : null, SourceOf(m.MeasurementId))).ToList();
+        return (new Ctx(tz, cols, marks, active), null);
     }
 
     private static DateTimeOffset Utc(DateTime t) => new(DateTime.SpecifyKind(t, DateTimeKind.Utc));

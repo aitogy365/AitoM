@@ -13,7 +13,9 @@ public sealed record SeriesRow(
     [property: JsonPropertyName("n")] int N,
     [property: JsonPropertyName("bad")] int Bad,
     [property: JsonPropertyName("quality")] string? Quality,
-    [property: JsonPropertyName("ids")] string[]? InputIds);
+    [property: JsonPropertyName("ids")] string[]? InputIds,
+    /// <summary>GD-v3 3.2: lý do nghi vấn (số đo gốc: quality_source; kết quả kỹ thuật: reason) – chỉ ở chế độ từng lần đo.</summary>
+    [property: JsonPropertyName("reason")] string? Reason = null);
 
 /// <summary>GD-5 (3.2) «Xem xét từng số»: mốc thời gian (UTC) các lần đo bị Loại / được Chấp nhận – áp lên chất lượng khi đọc, số gốc giữ nguyên.</summary>
 public sealed record ReviewOverlay(IReadOnlyCollection<DateTimeOffset> Rejected, IReadOnlyCollection<DateTimeOffset> Accepted)
@@ -32,7 +34,15 @@ public sealed record SeriesSummary(
     [property: JsonPropertyName("first")] double? First,
     [property: JsonPropertyName("first_at")] DateTime? FirstAt,
     [property: JsonPropertyName("last")] double? Last,
-    [property: JsonPropertyName("last_at")] DateTime? LastAt);
+    [property: JsonPropertyName("last_at")] DateTime? LastAt,
+    /// <summary>GD-v3 3.1: số đo nghi vấn (không vào thống kê, không tính là hỏng).</summary>
+    [property: JsonPropertyName("suspect")] int Suspect = 0);
+
+/// <summary>GD-v3 3.2 (mục 42): bản hiệu chuẩn / zero mà lõi tính đã dùng cho một kết quả kỹ thuật.</summary>
+public sealed record CalibrationRef(
+    [property: JsonPropertyName("t")] DateTime T,
+    [property: JsonPropertyName("cal")] string? CalibrationId,
+    [property: JsonPropertyName("zero")] string? ZeroId);
 
 /// <summary>
 /// Chuỗi số liệu cho trang Dữ liệu (tái cấu trúc 25/11, chủ dự án chốt): mới nhất trước, phân trang theo mốc thời gian,
@@ -49,15 +59,16 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
     /// <summary>Nguồn (measured_at, value, quality, ids) đã khử trùng: kết quả kỹ thuật bản tính mới nhất, hoặc số đo thô mỗi mẫu một dòng.</summary>
     private string Source(bool engineering, MarkSpec? mark = null) => engineering
         ? $"""
-          SELECT measured_at, r.1 AS value, r.2 AS quality, r.3 AS ids FROM (
-            SELECT measured_at, argMax(tuple(value, quality, arrayMap(x -> toString(x), input_sample_ids)), computed_at) AS r
+          SELECT measured_at, r.1 AS value, r.2 AS quality, r.3 AS ids, r.4 AS reason FROM (
+            SELECT measured_at, argMax(tuple(value, quality, arrayMap(x -> toString(x), input_sample_ids), reason), computed_at) AS r
             FROM {ch.Database}.engineering_result
             WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
             GROUP BY measured_at)
           """
         : $"""
-          SELECT measured_at, value, quality, ids FROM (
+          SELECT measured_at, value, quality, ids, reason FROM (
             SELECT measured_at, raw_number AS value, if(quality_source IS NULL, 'VALID', 'SUSPECT') AS quality, CAST([], 'Array(String)') AS ids,
+                   CAST(quality_source, 'Nullable(String)') AS reason,
                    server_received_at AS rcv, {Analytics.AnalyticsService.ManualKey} AS mk
             FROM {ch.Database}.raw_reading
             WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
@@ -66,9 +77,9 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
           """ is var raw && mark is null ? raw
         // QĐ 25/11 – giá trị tại mốc: mỗi mốc chu kỳ (giờ dự án) một số đo gần mốc nhất; bằng nhau → số sớm hơn. Số đo gốc vẫn xem được (all=true).
         : $"""
-          SELECT r.1 AS measured_at, r.2 AS value, r.3 AS quality, CAST([], 'Array(String)') AS ids FROM (
+          SELECT r.1 AS measured_at, r.2 AS value, r.3 AS quality, CAST([], 'Array(String)') AS ids, r.4 AS reason FROM (
             SELECT intDiv(toUnixTimestamp64Milli(measured_at) + {"{off:Int64}"} + intDiv({"{pm:Int64}"}, 2), {"{pm:Int64}"}) AS mk,
-                   argMin(tuple(measured_at, value, quality), tuple(abs(toUnixTimestamp64Milli(measured_at) + {"{off:Int64}"} - mk * {"{pm:Int64}"}), measured_at)) AS r
+                   argMin(tuple(measured_at, value, quality, reason), tuple(abs(toUnixTimestamp64Milli(measured_at) + {"{off:Int64}"} - mk * {"{pm:Int64}"}), measured_at)) AS r
             FROM ({raw}) GROUP BY mk)
           """;
 
@@ -76,7 +87,7 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
     private string Reviewed(bool engineering, MarkSpec? mark, ReviewOverlay? rv) => rv is null || rv.IsEmpty ? Source(engineering, mark) : $"""
         SELECT measured_at, value,
                multiIf(has({"{rj:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'REJECTED',
-                       quality = 'SUSPECT' AND has({"{ac:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'VALID', quality) AS quality, ids
+                       quality = 'SUSPECT' AND has({"{ac:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'VALID', quality) AS quality, ids, reason
         FROM ({Source(engineering, mark)})
         """;
 
@@ -111,15 +122,17 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
         p["param_c"] = T(before); p["param_n"] = limit.ToString(CultureInfo.InvariantCulture);
         var sql = res == Raw
             ? $"""
-              SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality IN ('INVALID', 'REJECTED')) AS bad, quality, ids
+              SELECT measured_at AS t, value AS avg, value AS min, value AS max, toInt32(1) AS n, toInt32(quality IN ('INVALID', 'REJECTED')) AS bad, quality, ids, reason
               FROM ({Reviewed(engineering, mark, review)})
               WHERE measured_at < {"{c:DateTime64(3, 'UTC')}"}
               ORDER BY measured_at DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """
             : $"""
               SELECT bucket AS t, avgIf(value, ok) AS avg, minIf(value, ok) AS min, maxIf(value, ok) AS max,
-                     toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids
-              FROM (SELECT {Bucket(res)} AS bucket, value, (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED')) AS ok FROM ({Reviewed(engineering, mark, review)}))
+                     toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok AND NOT susp)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids,
+                     CAST(NULL, 'Nullable(String)') AS reason
+              FROM (SELECT {Bucket(res)} AS bucket, value, quality = 'SUSPECT' AS susp,
+                           (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review)}))
               WHERE bucket < {"{c:DateTime64(3, 'UTC')}"}
               GROUP BY bucket ORDER BY bucket DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """;
@@ -130,15 +143,31 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
         MarkSpec? mark = null, ReviewOverlay? review = null)
     {
         var sql = $"""
-            SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok)) AS bad, minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
+            SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok AND NOT susp)) AS bad, toInt32(countIf(susp)) AS suspect,
+                   minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
                    argMinIf(value, measured_at, ok) AS first, if(countIf(ok) = 0, NULL, minIf(measured_at, ok)) AS first_at,
                    argMaxIf(value, measured_at, ok) AS last, if(countIf(ok) = 0, NULL, maxIf(measured_at, ok)) AS last_at
-            FROM (SELECT measured_at, value, (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED')) AS ok FROM ({Reviewed(engineering, mark, review)}))
+            FROM (SELECT measured_at, value, quality = 'SUSPECT' AS susp,
+                         (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review)}))
             FORMAT JSONEachRow
             """;
         var p = P(project, measurement, from, to, "UTC");
         AddMark(p, mark); AddReview(p, review);
         return (await Rows<SeriesSummary>(sql, p, ct)).Single();
+    }
+
+    /// <summary>GD-v3 3.2 (mục 42): bản hiệu chuẩn / zero của từng kết quả kỹ thuật (bản tính mới nhất mỗi mốc) – để xuất «hệ số hiệu chuẩn tại thời điểm đo».</summary>
+    public Task<List<CalibrationRef>> CalibrationRefsAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    {
+        var sql = $"""
+            SELECT measured_at AS t, toString(r.1) AS cal, toString(r.2) AS zero FROM (
+              SELECT measured_at, argMax(tuple(calibration_id, zero_id), computed_at) AS r
+              FROM {ch.Database}.engineering_result
+              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
+              GROUP BY measured_at)
+            FORMAT JSONEachRow
+            """;
+        return Rows<CalibrationRef>(sql, P(project, measurement, from, to, "UTC"), ct);
     }
 
     private async Task<List<R>> Rows<R>(string sql, Dictionary<string, string> p, CancellationToken ct)

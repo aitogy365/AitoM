@@ -1,6 +1,6 @@
 // Khung HTML chung của trang giới thiệu (AITOGY-GSM-WEB-R01 – WEB-01): đầu trang, chân trang, vỏ tài liệu.
 // HTML thuần sinh lúc build – không framework, không script nội tuyến (CSP của Nginx: script-src 'self').
-import { ANH, DUONG_APP, LOGO } from './cau-hinh.mjs'
+import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN } from './cau-hinh.mjs'
 import { CHAN_TRANG as C } from './noi-dung.mjs'
 
 /** Thoát ký tự HTML cho chữ và giá trị thuộc tính. */
@@ -43,6 +43,18 @@ export function anhManHinh(khoa) {
   return `<figure class="anh-man-hinh${a.co ? '' : ' cho'}">${hinh}${nhan}</figure>`
 }
 
+/** URL tuyệt đối chuẩn (canonical) của một đường dẫn công khai – luôn có gạch cuối như máy chủ trả về. */
+export const urlChuan = duong => TEN_MIEN + (duong === '/' ? '/' : duong.replace(/\/?$/, '/'))
+
+/** WEB-07: canonical + Open Graph cho trang được lập chỉ mục. og:image chỉ khi có ảnh thật 1200×630 (cau-hinh.mjs → OG_ANH). */
+function theSeo(t) {
+  const u = urlChuan(t.duong)
+  const og = [['og:type', 'website'], ['og:locale', 'vi_VN'], ['og:site_name', 'AitoGSM'], ['og:title', t.tieuDe], ['og:description', t.moTa ?? ''], ['og:url', u]]
+  if (OG_ANH) og.push(['og:image', `${TEN_MIEN}/anh/${OG_ANH.tep}`], ['og:image:width', '1200'], ['og:image:height', '630'])
+  return `<link rel="canonical" href="${u}">\n` + og.map(([k, v]) => `<meta property="${k}" content="${e(v)}">`).join('\n')
+    + `\n<meta name="twitter:card" content="${OG_ANH ? 'summary_large_image' : 'summary'}">`
+}
+
 /**
  * Vỏ một trang.
  * @param {{ duong: string, tieuDe: string, moTa?: string, than: string, dauThem?: string, chuyenHuong?: boolean, script?: string[] }} t
@@ -55,7 +67,7 @@ export function trangHtml(t) {
 <meta charset="utf-8">
 ${t.chuyenHuong ? '<script src="/js/chuyen-huong.js"></script>\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(t.tieuDe)}</title>
-${t.moTa ? `<meta name="description" content="${e(t.moTa)}">\n` : ''}<meta name="robots" content="noindex">
+${t.moTa ? `<meta name="description" content="${e(t.moTa)}">\n` : ''}${t.chiMuc ? theSeo(t) : '<meta name="robots" content="noindex">'}
 <link rel="icon" type="image/svg+xml" href="/anh/${LOGO.ten}">
 <link rel="stylesheet" href="/css/trang.css">
 ${t.dauThem ?? ''}${js}

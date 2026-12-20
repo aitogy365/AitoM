@@ -505,6 +505,64 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
     /// Công thức gộp nhiều dây (25/11): Load Cell 3 dây (trung bình – Geokon 4900), Settlement có cảm biến chuẩn (Geokon 4650: ví dụ hãng 0,416 m),
     /// Inclinometer chuỗi 3 đoạn cộng dồn từ đáy (Geokon 6300 Eq.4); đổi tên cảm biến giữ đúng tên kết quả của tín hiệu chính.
     /// </summary>
+    /// <summary>
+    /// GL-SP (sự cố VPS 20/12/2026): tần số và nhiệt độ của CÙNG một mốc về hai lô cách nhau ~1 phút → lõi tính đã tính ngay khi có tần số
+    /// (thiếu nhiệt độ → UNAVAILABLE INPUT_TEMPERATURE_MISSING) và không bao giờ tính lại (1 137 mốc rỗng ở dự án đập đất).
+    /// Yêu cầu: (1) công thức có bù nhiệt CHỜ nhiệt độ đi kèm (≤ CompanionWait) rồi mới tính; (2) kết quả rỗng vì thiếu đầu vào được TỰ TÍNH LẠI khi đầu vào về.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task NhietDoVeMuon_ChoRoiTinh_KetQuaRongDuocTinhLai()
+    {
+        var a = await User(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers", new AddDataloggerRequest("GEOSITER_VWRTU_R03", "VWRTU-TRE-1", "Trạm nhiệt độ về muộn", null))));
+        var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var lg = Logger(await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup")), dlId);
+        await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers/{dlId}/sensors", Install("PZT-01", "VW_PIEZOMETER", "PRESSURE", "kPa", "GEOKON_LINEAR", "SN-PZT-1", 0, 700,
+            Sig("", Ch(lg, "1"), 400, 500, 600, new() { ["G"] = -0.155, ["K"] = 0.12 }, r0: 8800, t0: 25)))));
+        Guid output, formula;
+        using (var scope = _api!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var f = await (from x in db.Formulas join m in db.Measurements on x.OutputMeasurementId equals m.MeasurementId
+                           join pt in db.MonitoringPoints on m.PointId equals pt.PointId
+                           where pt.ProjectId == p && pt.Code == "PZT-01" && x.SupersededAt == null select x).SingleAsync();
+            (output, formula) = (f.OutputMeasurementId, f.FormulaId);
+        }
+        async Task<List<EngineeringRow>> Current(DateTimeOffset at)
+        {
+            using var s = _api!.Services.CreateScope();
+            return await s.ServiceProvider.GetRequiredService<EngineeringQueries>().CurrentAsync(p, output, at, at.AddSeconds(1), 10, default);
+        }
+        var hz = Math.Sqrt(8000 * 1000.0);   // R1 = 8000 → P = −0,155·(8000 − 8800) + 0,12·(27 − 25) = 124,24 kPa
+        const double want = 124.24;
+
+        // (1) tần số về trước, nhiệt độ chưa về → lượt AUTO CHỜ (không ghi kết quả rỗng); nhiệt độ về → tính đúng
+        var t1 = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(1), TimeSpan.Zero);
+        await Ingest(Ch(lg, "1"), "frequency", t1, hz, "Hz");
+        await RunEngine();
+        Assert.Empty(await Current(t1));                       // mã cũ: 1 kết quả UNAVAILABLE INPUT_TEMPERATURE_MISSING, không bao giờ tính lại
+        await Ingest(Ch(lg, "1"), "temperature", t1, 27, "°C");
+        await RunEngine();
+        var r1 = Assert.Single(await Current(t1));
+        Assert.Equal(("VALID", want), (r1.Quality, Math.Round(r1.Value!.Value, 6)));
+
+        // (2) kết quả đã lỡ ghi rỗng (tính lại khi chưa có nhiệt độ) → nhiệt độ về sau → tự tính lại thành có số
+        var t2 = t1.AddMinutes(5);
+        await Ingest(Ch(lg, "1"), "frequency", t2, hz, "Hz");
+        using (var scope = _api!.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<EngineeringService>().RecalculateAsync(formula, t2.AddMinutes(-1), t2.AddMinutes(1), "Thử: tính khi chưa có nhiệt độ", "kiem-thu", default);
+        var empty = Assert.Single(await Current(t2));
+        Assert.Equal(("UNAVAILABLE", "INPUT_TEMPERATURE_MISSING"), (empty.Quality, empty.Reason));
+        await Ingest(Ch(lg, "1"), "temperature", t2, 27, "°C");
+        using (var scope = _api!.Services.CreateScope())
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<EngineeringService>().RepairMissingInputsAsync(p, t1.AddHours(-1), "Thử: nhiệt độ về muộn", "kiem-thu", default));
+        var fixedRow = Assert.Single(await Current(t2));
+        Assert.Equal(("VALID", want, 2), (fixedRow.Quality, Math.Round(fixedRow.Value!.Value, 6), fixedRow.Versions));
+        using (var scope = _api!.Services.CreateScope())   // chạy lại: không còn gì để sửa
+            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<EngineeringService>().RepairMissingInputsAsync(p, t1.AddHours(-1), "Thử lần 2", "kiem-thu", default));
+    }
+
     [ClickHouseFact]
     public async Task CongThucGop_LoadCell_LunChuan_IpiCongDon()
     {

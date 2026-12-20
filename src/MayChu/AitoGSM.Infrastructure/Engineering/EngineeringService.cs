@@ -22,6 +22,11 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
     public const int AutoBatch = 5000;
     public const int MaxRecalcSamples = 100_000;
     public static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(5);
+    /// <summary>GL-SP: chờ đầu vào đi kèm (nhiệt độ, khí áp, dây phụ) về muộn tối đa ngần này kể từ khi số đo chính được lưu.</summary>
+    public static readonly TimeSpan CompanionWait = TimeSpan.FromMinutes(10);
+    /// <summary>GL-SP: khoảng thời gian đo mà vòng tự chữa xét lại kết quả rỗng vì thiếu đầu vào.</summary>
+    public static readonly TimeSpan RepairWindow = TimeSpan.FromDays(2);
+    private static readonly string[] MissingInputReasons = ["INPUT_TEMPERATURE_MISSING", "INPUT_BAROMETER_MISSING", "INPUT_EXTRA_MISSING"];
     public static readonly JsonSerializerOptions ParamJson = new(JsonSerializerDefaults.Web);
 
     /// <summary>Một lượt AUTO cho mọi công thức đã duyệt. Trả số kết quả đã ghi.</summary>
@@ -45,12 +50,76 @@ public sealed class EngineeringService(AitoDbContext db, EngineeringQueries q, T
                 todo = [.. plan.Selected];
                 next = MarkSelection.NextWatermark(rows, r => r.PersistedAt, plan.HoldFromPersisted);
             }
+            else if (todo.Count > 0)
+            {
+                // không chia mốc: bỏ số đo đã có kết quả (lượt trước giữ watermark lại vì có số đo chờ đầu vào đi kèm)
+                var tmin = new DateTimeOffset(DateTime.SpecifyKind(todo.Min(r => r.MeasuredAt), DateTimeKind.Utc));
+                var tmax = new DateTimeOffset(DateTime.SpecifyKind(todo.Max(r => r.MeasuredAt), DateTimeKind.Utc));
+                var done = (await q.CurrentAsync(f.ProjectId, f.OutputMeasurementId, tmin, tmax.AddMilliseconds(1), MaxRecalcSamples, ct)).Select(e => e.MeasuredAt).ToHashSet();
+                todo = [.. todo.Where(r => !done.Contains(r.MeasuredAt))];
+            }
+            // GL-SP: chưa đủ đầu vào đi kèm (nhiệt độ về lô sau…) → chờ tối đa CompanionWait; watermark dừng trước số đo đang chờ
+            var (ready, hold) = await SplitWaitingAsync(f, todo, ct);
+            todo = ready;
+            if (hold is { } h)
+            {
+                var cap = h.AddMilliseconds(-1);
+                next = next is { } n0 && n0 < cap ? n0 : cap > after.UtcDateTime ? cap : null;
+            }
             if (todo.Count > 0) total += (await ExecuteAsync(f, todo, "AUTO", null, null, null, null, ct)).ResultCount;
             if (next is not { } nm) continue; // mọi số đo mới đều thuộc mốc còn chờ → lượt sau xét lại
             var newMark = new DateTimeOffset(DateTime.SpecifyKind(nm, DateTimeKind.Utc));
             if (wm is null) db.FormulaWatermarks.Add(new FormulaWatermark { FormulaId = f.FormulaId, LastPersistedAt = newMark });
             else wm.LastPersistedAt = newMark;
             await db.SaveChangesAsync(ct);
+        }
+        return total;
+    }
+
+    private async Task<(List<EngineInputRow> Ready, DateTime? HoldFrom)> SplitWaitingAsync(FormulaVersion f, List<EngineInputRow> rows, CancellationToken ct)
+    {
+        if (rows.Count == 0) return (rows, null);
+        var needs = CompanionInputs.Needed(JsonSerializer.Deserialize<FormulaParameters>(f.Parameters.RootElement.GetRawText(), ParamJson)!, f.TemperatureMeasurementId);
+        if (needs.Count == 0) return (rows, null);
+        var have = await PresentAsync(f.ProjectId, needs, rows, ct);
+        return CompanionInputs.Split(rows, have, clock.GetUtcNow() - CompanionWait);
+    }
+
+    private async Task<List<HashSet<DateTime>>> PresentAsync(Guid project, List<Guid> measurements, List<EngineInputRow> rows, CancellationToken ct)
+    {
+        var tmin = new DateTimeOffset(DateTime.SpecifyKind(rows.Min(r => r.MeasuredAt), DateTimeKind.Utc));
+        var tmax = new DateTimeOffset(DateTime.SpecifyKind(rows.Max(r => r.MeasuredAt), DateTimeKind.Utc));
+        var have = new List<HashSet<DateTime>>();
+        foreach (var m in measurements) have.Add((await q.InputsByTimeAsync(project, m, tmin, tmax, MaxRecalcSamples, ct)).Select(x => x.MeasuredAt).ToHashSet());
+        return have;
+    }
+
+    /// <summary>
+    /// GL-SP – tự chữa: kết quả hiện hành UNAVAILABLE vì THIẾU ĐẦU VÀO ĐI KÈM (nhiệt độ / khí áp / dây phụ) mà nay đầu vào đã có → tính lại đúng những thời điểm đó
+    /// (lần tính RECALC mới, bản cũ giữ nguyên – REQ-ENG-013). Trả số kết quả có giá trị đã ghi.
+    /// </summary>
+    public async Task<int> RepairMissingInputsAsync(Guid? projectId, DateTimeOffset from, string reason, string actor, CancellationToken ct)
+    {
+        var formulas = await db.Formulas.AsNoTracking().Where(f => f.Status == ApprovalStatuses.Approved && f.SupersededAt == null && (projectId == null || f.ProjectId == projectId))
+            .ToListAsync(ct);
+        var to = clock.GetUtcNow();
+        var total = 0;
+        foreach (var f in formulas)
+        {
+            var needs = CompanionInputs.Needed(JsonSerializer.Deserialize<FormulaParameters>(f.Parameters.RootElement.GetRawText(), ParamJson)!, f.TemperatureMeasurementId);
+            if (needs.Count == 0) continue;
+            var bad = (await q.CurrentAsync(f.ProjectId, f.OutputMeasurementId, from, to, MaxRecalcSamples, ct))
+                .Where(e => e.Quality == ResultQuality.Unavailable && e.Reason is { } r && MissingInputReasons.Any(m => r.StartsWith(m, StringComparison.Ordinal)))
+                .Select(e => e.MeasuredAt).ToHashSet();
+            if (bad.Count == 0) continue;
+            var lo = new DateTimeOffset(DateTime.SpecifyKind(bad.Min(), DateTimeKind.Utc)); var hi = new DateTimeOffset(DateTime.SpecifyKind(bad.Max(), DateTimeKind.Utc));
+            var rows = (await q.InputsByTimeAsync(f.ProjectId, f.FrequencyMeasurementId, lo, hi, MaxRecalcSamples, ct))
+                .Where(r => bad.Contains(r.MeasuredAt)).GroupBy(r => r.MeasuredAt).Select(g => g.First()).ToList();
+            if (rows.Count == 0) continue;
+            var have = await PresentAsync(f.ProjectId, needs, rows, ct);
+            rows = [.. rows.Where(r => have.All(h => h.Contains(r.MeasuredAt)))];   // chỉ tính lại khi đầu vào đã đủ – không tạo lần tính rỗng lặp lại
+            if (rows.Count == 0) continue;
+            total += (await ExecuteAsync(f, rows, "RECALC", lo, hi.AddMilliseconds(1), reason, actor, ct)).ResultCount;
         }
         return total;
     }

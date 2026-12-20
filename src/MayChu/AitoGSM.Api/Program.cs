@@ -111,6 +111,8 @@ if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.PurgeProjectCli.Command)
     return await AitoGSM.Api.ThietLap.PurgeProjectCli.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.ImportProjectCli.Command)
     return await AitoGSM.Api.ThietLap.ImportProjectCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.KyThuat.RepairInputsCli.Command)
+    return await AitoGSM.Api.KyThuat.RepairInputsCli.RunAsync(app.Services, args);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();

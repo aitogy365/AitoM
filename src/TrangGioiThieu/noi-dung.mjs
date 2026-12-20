@@ -1,0 +1,53 @@
+// Chữ hiển thị của trang giới thiệu – NGUYÊN VĂN mục 5 của AITOGY-GSM-WEB-R01 (tai-lieu/website/…v1_0.md).
+// Không tự thêm lời hứa, con số, tên khách hàng. Kiểm thử kiem-thu/noi-dung.test.mjs đối chiếu từng chuỗi ở đây với mục 5
+// (khóa bắt đầu bằng «_» là siêu dữ liệu – đường dẫn, mã – không phải chữ hiển thị).
+
+/** 5.1 Trang chủ / */
+export const TRANG_CHU = {
+  cauChinh: 'Biết sớm. Quyết đúng. Có bằng chứng.',
+  cauPhu: 'AitoGSM — nền tảng quan trắc công trình trên web của AITOGY: một website cho cả hệ thống quan trắc.',
+  cta: ['Dùng thử Tools miễn phí', 'Đặt lịch xem trình diễn', 'Gửi danh sách thiết bị'],
+  khoi: [
+    {
+      tieuDe: 'Mở một màn hình, biết cả công trình.',
+      cau: ['Tổng quan và Bản đồ tô màu từng điểm đo theo mức cảnh báo.',
+        'Cảm biến quá 3 chu kỳ không có số mới được đánh dấu «Trễ / mất kết nối», không lẫn vào số liệu bình thường.'],
+      _anh: 'tong-quan',
+    },
+    {
+      tieuDe: 'Không cảnh báo nào rơi vào im lặng.',
+      cau: ['Mỗi cảnh báo có người tiếp nhận và hạn xử lý; quá hạn thì tự chuyển bậc.', 'Sự kiện an toàn đập gửi qua Email và Telegram.'],
+      _anh: 'canh-bao',
+    },
+    {
+      tieuDe: 'Giữ thiết bị đã mua, bỏ việc chép số.',
+      cau: ['AitoGSM đọc trực tiếp ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU, Seneca Z-8AI và tính theo đúng phiếu hiệu chuẩn của hãng.',
+        'Số liệu tự về, không chép tay sang Excel.'],
+      _anh: 'du-lieu',
+    },
+    {
+      tieuDe: 'Báo cáo kỳ xong ngay trên website.',
+      cau: ['Chọn kỳ, chọn điểm, xem trước rồi xuất PDF hoặc Word, tiếng Việt, tiếng Anh hoặc song ngữ.',
+        'Bản nháp có người duyệt trước khi phát hành; số liệu gốc không bao giờ bị xóa.'],
+      _anh: 'bao-cao',
+    },
+  ],
+  /** Dòng máy cho dải «Thiết bị tương thích» rút gọn – lấy từ Khối 3. */
+  dongMay: ['ACE ADL-200A', 'Huasi DCT20S', 'Geositer VW-RTU', 'Seneca Z-8AI'],
+  aitogy: [
+    'AitoGSM do AITOGY — đơn vị khảo sát và quan trắc công trình tại Việt Nam và Lào — xây dựng và vận hành.',
+    'Đội ngũ kỹ sư địa kỹ thuật, trắc địa và địa vật lý của chúng tôi dùng chính nền tảng này trong các hợp đồng quan trắc.',
+    'Anh chị làm việc trực tiếp với kỹ sư, bằng tiếng Việt.',
+  ],
+}
+
+/** 5.1 Chân trang (mọi trang). Email theo W-QĐ-04 (chủ dự án chốt 20/12/2026). */
+export const CHAN_TRANG = {
+  hotline: 'Hotline +84 867 751 331',
+  _tel: 'tel:+84867751331',
+  email: 'aitogycoltd@gmail.com', // W-QĐ-04 chủ dự án chốt 20/12/2026 (tài liệu ghi «aitlgycoltd» – gõ nhầm)
+  diaChi: 'Aitogy Co., Ltd — Yên Mô, Ninh Bình',
+  dieuKhoan: 'Điều khoản sử dụng',
+  baoMat: 'Bảo mật dữ liệu',
+  banQuyen: '© 2026 Aitogy Co., Ltd',
+}

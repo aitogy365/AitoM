@@ -1,6 +1,7 @@
 // Khung HTML chung của trang giới thiệu (AITOGY-GSM-WEB-R01 – WEB-01): đầu trang, chân trang, vỏ tài liệu.
 // HTML thuần sinh lúc build – không framework, không script nội tuyến (CSP của Nginx: script-src 'self').
-import { DUONG_APP, LOGO } from './cau-hinh.mjs'
+import { ANH, DUONG_APP, LOGO } from './cau-hinh.mjs'
+import { CHAN_TRANG as C } from './noi-dung.mjs'
 
 /** Thoát ký tự HTML cho chữ và giá trị thuộc tính. */
 export const e = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -17,7 +18,29 @@ function dauTrang(duong) {
 }
 
 function chanTrang() {
-  return `<footer class="chan"><div class="bao"><div class="dong"><span>© 2026 Aitogy Co., Ltd</span></div></div></footer>`
+  const g = '<span aria-hidden="true">·</span>'
+  return `<footer class="chan"><div class="bao"><p class="dong">
+<a href="${C._tel}">${e(C.hotline)}</a>${g}
+<a href="mailto:${e(C.email)}">${e(C.email)}</a>${g}
+<span>${e(C.diaChi)}</span>${g}
+<a href="/dieu-khoan">${e(C.dieuKhoan)}</a>${g}
+<a href="/bao-mat">${e(C.baoMat)}</a>${g}
+<span>${e(C.banQuyen)}</span>
+</p></div></footer>`
+}
+
+/**
+ * Ảnh màn hình THẬT của AitoGSM (mục 4: ảnh từ dự án giả lập luôn kèm nhãn «Dữ liệu thử»; không dùng cảnh AI).
+ * Tệp WebP đặt ở tai-nguyen/anh/ và khai báo kích thước trong cau-hinh.mjs → ANH. Chưa có tệp → ô giữ chỗ cùng tỉ lệ (CHỜ CHỦ DỰ ÁN cấp ảnh).
+ */
+export function anhManHinh(khoa) {
+  const a = ANH[khoa]
+  if (!a) throw new Error(`Chưa khai báo ảnh «${khoa}» trong cau-hinh.mjs`)
+  const nhan = '<span class="nhan-du-lieu-thu">Dữ liệu thử</span>'
+  const hinh = a.co
+    ? `<img src="/anh/${a.tep}" width="${a.rong}" height="${a.cao}" alt="${e(a.alt)}" loading="lazy" decoding="async">`
+    : `<span class="anh-cho" role="img" aria-label="${e(a.alt)}"></span>`
+  return `<figure class="anh-man-hinh${a.co ? '' : ' cho'}">${hinh}${nhan}</figure>`
 }
 
 /**

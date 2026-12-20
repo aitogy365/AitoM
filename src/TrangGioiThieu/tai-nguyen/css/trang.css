@@ -42,7 +42,43 @@ h3 { font-size: 20px; margin: 0 0 8px; }
 /* Chân trang */
 .chan { background: var(--dam); color: #C9D4E3; padding: 28px 0; font-size: 14px; }
 .chan a { color: #C9D4E3; }
-.chan .dong { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.chan .dong { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; }
+
+/* WEB-02 – Trang chủ */
+p, li, h1, h2, h3 { overflow-wrap: anywhere; }
+.hero { background: linear-gradient(160deg, var(--dam) 0%, #12345A 100%); color: var(--trang); padding: 56px 0; }
+.hero h1 { color: var(--trang); }
+.hero-luoi { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; }
+.cau-phu { font-size: 19px; color: #DCE6F2; margin: 0 0 24px; }
+.nhom-nut { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.hero .nut:not(.chinh) { background: transparent; color: var(--trang); border-color: #7FA3D1; }
+.hero .nut:not(.chinh):hover { background: rgba(255, 255, 255, .08); }
+
+.anh-man-hinh { position: relative; margin: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--vien); background: var(--trang);
+  box-shadow: 0 8px 28px rgba(12, 30, 51, .14); }
+.anh-man-hinh img { display: block; width: 100%; }
+.anh-cho { display: block; width: 100%; aspect-ratio: 16 / 10; background: repeating-linear-gradient(135deg, #EEF2F7 0 14px, #E5EBF2 14px 28px); }
+.nhan-du-lieu-thu { position: absolute; top: 10px; left: 10px; background: var(--dam); color: var(--trang); font-size: 12px; font-weight: 600;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ngoc); }
+
+.loi-ich { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 24px 0; }
+.loi-ich + .loi-ich { border-top: 1px solid var(--vien); }
+.loi-ich.dao .loi-ich-chu { order: 2; }
+.loi-ich-chu p { margin: 0 0 10px; }
+
+.dai-thiet-bi { text-align: center; }
+.dai-thiet-bi h2 a { color: var(--dam); text-decoration: none; border-bottom: 2px solid var(--ngoc); }
+.dong-may { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.dong-may li { border: 1px solid var(--vien); border-radius: var(--r); padding: 10px 18px; font-weight: 600; color: var(--dam); background: var(--nen); }
+.khoi-tools { text-align: center; }
+.khoi-tools .nhom-nut { justify-content: center; }
+.khoi-aitogy > * { max-width: 820px; }
+
+@media (max-width: 860px) {
+  .hero-luoi, .loi-ich { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .loi-ich.dao .loi-ich-chu { order: 0; }
+  .hero { padding: 36px 0; }
+}
 
 @media (max-width: 640px) {
   h1 { font-size: 30px; }

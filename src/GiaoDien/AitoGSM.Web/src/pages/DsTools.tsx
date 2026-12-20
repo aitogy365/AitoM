@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
 import { isoVn, parseWith, resolveOrder } from '../ngay'
-import { CANH_BAO_TAM } from './toolsdanhmuc'
 
 /**
  * Tools – nhóm "Đập – hồ chứa" dùng LÕI Dam Safe với số liệu nhập tay (chủ dự án 30/11/2026: mỗi lõi một thẻ, đưa lại HST với lõi HST-2).
@@ -242,8 +241,6 @@ function StabForm({ t, lang, busy, run, clear }: FormProps) {
     setWd({ on: true, f: '1000; 200; -3000', n1: '0.5; 0; 0.866', n2: '-0.3; 0.6; 0.74', a: '100; 80', cphi: '50; 40; 50; 40', fs: '1.5' }); clear()
   }
   return <>
-    {/* WEB-09: cảnh báo trung tính – gỡ cùng PR với WEB-10 (sửa T01) */}
-    <p className="tl-card-note" role="note">{CANH_BAO_TAM['ds-stability'][lang === 'en' ? 'en' : 'vi']}</p>
     <h3>{t.step1}</h3>
     <div className="fc-grid2"><div><h4>{t.section}</h4><SheetGrid id="ds-poly" lang={lang} cols={xyCols} rows={poly} setRows={r => { setPoly(r); clear() }} minRows={6} /></div>
       <div><h4>{t.preview}</h4>{pts.length >= 3 ? <SvgChart c={{ title: '', kind: 'xy', xName: 'x (m)', yName: 'y (m)', unit: 'm', equal: true, series: [{ label: t.section, points: [...pts, pts[0]].map(p => [p.x, p.y]) }] }} /> : <p className="muted small">—</p>}</div></div>

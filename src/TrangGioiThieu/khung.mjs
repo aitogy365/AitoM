@@ -1,6 +1,6 @@
 // Khung HTML chung của trang giới thiệu (AITOGY-GSM-WEB-R01 – WEB-01): đầu trang, chân trang, vỏ tài liệu.
 // HTML thuần sinh lúc build – không framework, không script nội tuyến (CSP của Nginx: script-src 'self').
-import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN } from './cau-hinh.mjs'
+import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN, ZALO } from './cau-hinh.mjs'
 import { CHAN_TRANG as C } from './noi-dung.mjs'
 
 /** Thoát ký tự HTML cho chữ và giá trị thuộc tính. */
@@ -15,6 +15,14 @@ function dauTrang(duong) {
 <a class="thuong-hieu" href="/"><img class="logo" src="/anh/${LOGO.ten}" alt="" width="${LOGO.rong}" height="${LOGO.cao}"><span>Aito<b>GSM</b></span></a>
 <nav class="menu" aria-label="Menu chính">${menu}<a class="nut dang-nhap" href="${DUONG_APP}">Đăng nhập</a></nav>
 </div></header>`
+}
+
+/** WEB-13: nút gọi hotline + Zalo cố định góc phải dưới (chỉ hiện trên di động – CSS), có aria-label, không che nội dung (body chừa đáy). */
+function nutNoi() {
+  return `<div class="nut-noi">
+<a class="nut-tron goi" href="${C._tel}" aria-label="${e(C.hotline)}" data-su-kien="bam_hotline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>
+<a class="nut-tron zalo" href="${e(ZALO)}" aria-label="Zalo" data-su-kien="bam_zalo" target="_blank" rel="noopener">Zalo</a>
+</div>`
 }
 
 function chanTrang() {
@@ -89,6 +97,7 @@ ${dauTrang(t.duong)}
 ${t.than}
 </main>
 ${chanTrang()}
+${nutNoi()}
 </body>
 </html>
 `

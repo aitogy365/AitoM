@@ -26,13 +26,14 @@ dotnet test kiem-thu/AitoGSM.IntegrationTests                             # cầ
 ```
 
 - Test tích hợp chạy với PostgreSQL/PostGIS và ClickHouse **thật** (`PostgresFixture` tạo CSDL riêng cho mỗi lớp test). Máy phát triển thường không có Docker → test tích hợp chỉ thật sự chạy trên CI.
+- Ca test cần duyệt hai người (quy tắc tách nhiệm vụ chỉ bật khi ≥ 2 quản trị): `fx.Seed.Admin2` **không** có sẵn trong CSDL – bật bằng `SetAdmin2(true)` rồi `finally SetAdmin2(false)` (mẫu trong `SetupApiTests`, `ReportApiTests`).
 - Migration (EF Core, đặt tên `MA_MUC_00N_TenTiengViet`, vd. `GD2_001_XuLyCanhBao`):
   ```bash
   cd src/MayChu
   dotnet ef migrations add <Ten> -p AitoGSM.Infrastructure -s AitoGSM.Api -o Persistence/Migrations
   dotnet ef migrations script <TuMigration> <DenMigration> --idempotent -p AitoGSM.Infrastructure -s AitoGSM.Api -o <tệp.sql>
   ```
-  CI chặn nếu mô hình có thay đổi chưa sinh migration. Schema `alm` và `geo` **không** có quyền mặc định cho vai trò `aito_app` → bảng mới ở hai schema này phải có `GRANT … TO aito_app` trong migration (test `SchemaGrantTests` kiểm).
+  CI chặn nếu mô hình có thay đổi chưa sinh migration. Schema `alm`, `geo` và `ana` **không** có quyền mặc định cho vai trò `aito_app` → bảng mới ở các schema này phải có `GRANT … TO aito_app` trong migration (khối `DO $$ … IF EXISTS (… rolname = 'aito_app')`; test `SchemaGrantTests` kiểm `alm`/`geo`). Khi nhiều nhánh làm song song, chỉ sinh migration một lần sau khi gộp (snapshot mô hình xung đột).
 
 Giao diện (`src/GiaoDien/AitoGSM.Web`, React + TypeScript + Vite):
 
@@ -60,9 +61,10 @@ CI (`.github/workflows/kiem-thu.yml`) chỉ chạy khi **push lên main** hoặc
 - `App.tsx`: khung (menu trái theo `menus.ts`, ô chọn dự án dùng chung, Tìm nhanh Ctrl+K, chuông, định tuyến hash `#/menu/the-con`). Dự án đang chọn dùng chung qua `nav.ts` (`useSharedProject`, sự kiện `aito-project`); đường dẫn cũ chuyển tiếp qua `LEGACY` trong `menus.ts`.
 - `api.ts`: kiểu dữ liệu + lời gọi API. Thành phần dùng chung: `ui.tsx` (Modal, SortTh, NumField), `actions.tsx` (`notify` kèm Hoàn tác, `askConfirm`/`askText` thay cho confirm/prompt, xóa vào Thùng rác), `icons.tsx` (Lucide nét 1,75 – **nhập từng biểu tượng** vào `ICON_SET`, không `import *`), `so.ts` (`soDo(giá trị, đơn vị)` – độ phân giải theo đơn vị, không dùng 3 số lẻ cố định).
 - Chuyển ngữ: mọi chữ tiếng Việt hiển thị trong `.tsx` phải qua `tx('…')`/`msg('…')` và có bản dịch trong `src/lang/en.ts` (khóa được kiểm kiểu – thiếu bản dịch thì `tsc` báo lỗi). Một số trang có từ điển vi/en riêng (danh sách `CO_TU_DIEN_RIENG` trong `scripts/kiem-chuyen-ngu.mjs`). Dữ liệu không hiển thị chứa chữ Việt: thêm chú thích `i18n-bo-qua` trên dòng.
-- Bộ tri thức Trợ lý `kb/*.json` + `scripts/extract-ui.mjs` (tự trích nhãn giao diện theo bảng tệp → màn hình). Đổi menu / đường dẫn màn hình phải sửa cả hai, nếu không `build-kb` trong CI báo lỗi.
+- Đầu trang dùng chung (`khungui.tsx`): khung vẽ đường dẫn «Nhóm › Dự án» + tiêu đề; trang đặt nút lệnh bên phải bằng `<PageActions>…</PageActions>`, đổi tiêu đề bằng `<PageTitle title=… />`; nhãn trạng thái kèm biểu tượng bằng `<TrangThai status level>` (không chỉ dùng màu). Nút phẳng theo hồ sơ v3: `primary` = lệnh chính (mỗi vùng tối đa một), mặc định = lệnh phụ, `link`, `danger` (Xóa… luôn hỏi lại).
+- Bộ tri thức Trợ lý `kb/*.json` + `scripts/extract-ui.mjs` (tự trích nhãn giao diện theo bảng tệp → màn hình). Đổi menu / đường dẫn màn hình / thêm trang phải sửa cả hai, nếu không `build-kb` trong CI báo lỗi. `kb/90-giao-dien.json` và `public/assist-kb.json` là tệp **sinh ra** khi build – xung đột khi gộp thì lấy một bên rồi `npm run build` lại.
 - Logic thuần tách ra tệp `.ts` có test cùng tên (`canhbao.ts`, `bang.ts`, `nguong.ts`, `toado.ts`, `kyhieu.tsx`…).
 
 **Triển khai** – `trien-khai/`: Docker Compose (`compose/compose.kiem-thu.yaml`, `compose.chinh-thuc.yaml`), Mosquitto (dynamic-security, `log_dest topic`), Nginx, sao lưu. Tập lệnh vận hành VPS ở `trien-khai/van-hanh/` (cài vào `/opt/aitomonitoring/van-hanh/`): `sao-luu-truoc-trien-khai.sh <commit>`, `doi-tag.sh <commit> [--thu-nhan]` (chỉ cho triển khai commit có CI `dotnet` + `web` xanh; `--thu-nhan` khi phần thu nhận/cảnh báo thay đổi). Migration trên VPS áp bằng script idempotent. Môi trường: kiểm thử `monitoring.aitogy.vn` (thư mục `/opt/aitomonitoring/kiem-thu`).
 
-Tài liệu yêu cầu đã duyệt nằm ở `tai-lieu/` (vd. `tai-lieu/giao-dien-v3/KE-HOACH.md`); quy ước đặt tên thư mục/mã theo tiếng Việt không dấu.
+Hồ sơ duyệt giao diện (PDF: «ảnh sạch» mockup + «ảnh đánh số» + bảng «từng cú click») là chuẩn cho bố cục, nhãn, biểu tượng, màu – **phải mở xem ảnh mockup**, không chỉ đọc phần chữ (logo từng bị sót vì chỉ có trong ảnh). Khung «Lệnh trên màn hình này» trong mockup là chú thích của hồ sơ, không phải phần giao diện. Tài liệu yêu cầu đã duyệt nằm ở `tai-lieu/` (vd. `tai-lieu/giao-dien-v3/KE-HOACH.md`); quy ước đặt tên thư mục/mã theo tiếng Việt không dấu.

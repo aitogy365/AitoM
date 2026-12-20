@@ -26,3 +26,9 @@ export const ANH = {
 
 /** Liên kết «hồ sơ năng lực» ở khối AITOGY (WEB-02) – CHỜ CHỦ DỰ ÁN cấp địa chỉ; null = chưa hiện liên kết. */
 export const HO_SO_NANG_LUC = null
+
+/**
+ * Câu cam kết phản hồi trên trang Dịch vụ (W-QĐ-06; mặc định đề xuất: báo nhận trong 4 giờ làm việc, báo giá sơ bộ trong 2 ngày làm việc).
+ * CHỜ CHỦ DỰ ÁN duyệt câu chữ → null = chưa hiện.
+ */
+export const CAM_KET_PHAN_HOI = null

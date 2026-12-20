@@ -100,3 +100,12 @@ p, li, h1, h2, h3 { overflow-wrap: anywhere; }
 .duong-truyen h3::before { content: "(" counter(dt) ") "; color: var(--xanh); }
 .duong-truyen p { margin: 0; }
 .khoi-cuoi > * { max-width: 820px; }
+.hai-cot { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.the { border: 1px solid var(--vien); border-top: 4px solid var(--xanh); border-radius: var(--r); padding: 20px 22px; background: var(--trang); }
+.the p { margin: 0 0 8px; }
+.quy-trinh { list-style: none; counter-reset: qt; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.quy-trinh li { counter-increment: qt; background: var(--trang); border: 1px solid var(--vien); border-radius: var(--r); padding: 14px 16px; font-weight: 600; color: var(--dam); }
+.quy-trinh li::before { content: counter(qt); display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--xanh); color: var(--trang);
+  align-items: center; justify-content: center; margin-right: 8px; font-size: 14px; }
+.cam-ket { color: var(--phu); font-size: 15px; }
+.the h2 { font-size: 22px; }

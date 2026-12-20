@@ -2,6 +2,7 @@
 import { MENU } from './khung.mjs'
 import { trangChu } from './trang-chu.mjs'
 import { trangThietBi } from './thiet-bi.mjs'
+import { trangDichVu } from './dich-vu.mjs'
 // Nội dung chữ lấy NGUYÊN VĂN mục 5 của yêu cầu – đặt trong noi-dung.mjs, không viết chữ trực tiếp ở đây.
 
 /** @type {{ duong: string, tieuDe: string, moTa?: string, than: () => string, chuyenHuong?: boolean, script?: string[] }[]} */
@@ -10,6 +11,8 @@ export const TRANG = [
   { duong: '/', tieuDe: 'AitoGSM', than: trangChu, chuyenHuong: true },
   // WEB-03: mục 5.2; tiêu đề theo mục 5.6
   { duong: '/thiet-bi', tieuDe: 'Thiết bị tương thích AitoGSM', than: trangThietBi, menu: 'Thiết bị tương thích' },
+  // WEB-04: mục 5.3
+  { duong: '/dich-vu', tieuDe: 'Dịch vụ và chi phí — AitoGSM', than: trangDichVu, menu: 'Dịch vụ và chi phí' },
 ]
 
 // Thanh menu theo thứ tự danh mục

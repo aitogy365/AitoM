@@ -1,3 +1,4 @@
+using AitoGSM.Domain;
 using System.Text.Json;
 using AitoGSM.Domain.DamSafe;
 using AitoGSM.Domain.DamSafe.Fem;
@@ -148,7 +149,7 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
             var baseB = sec.Polygon.Where(p => Math.Abs(p[1]) < 1e-9).Select(p => p[0]).DefaultIfEmpty(0).Max();
             var hu = up?.Points[^1].V - sec.BaseElevation; var hd = down?.Points[^1].V - sec.BaseElevation;
             var meas = heads.Where(h => h.B.Section == sec.Code && h.B.Role == DamRoles.Piezometer && h.B.X is not null && (h.B.Y ?? 0) < 0.5 && h.H is not null)
-                .Select(h => (h.B.X!.Value, 9.81 * Math.Max(0, h.H!.Value - sec.BaseElevation))).ToList();
+                .Select(h => (h.B.X!.Value, HangSo.GammaW * Math.Max(0, h.H!.Value - sec.BaseElevation))).ToList();
             object result; string st;
             if (hu is null) { st = ResultStatus.InsufficientData; result = new { reason = "Thiếu mực nước thượng lưu" }; }
             else
@@ -159,7 +160,7 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
                 Seepage.UpliftResult? mz = null; List<(double X, double U)>? mpts = null;
                 if (meas.Count >= 1)
                 {
-                    mpts = [(0, 9.81 * hu.Value), .. meas.OrderBy(m => m.Item1), (baseB, 9.81 * Math.Max(0, hd ?? 0))];
+                    mpts = [(0, HangSo.GammaW * hu.Value), .. meas.OrderBy(m => m.Item1), (baseB, HangSo.GammaW * Math.Max(0, hd ?? 0))];
                     mz = Seepage.UpliftHorizontal(mpts, baseB);
                 }
                 st = mz is null ? ResultStatus.Provisional : ResultStatus.Valid;
@@ -205,7 +206,7 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
                 await SaveAsync(c, DsModules.Drain, Loc(s), ResultStatus.InsufficientData, SeepageVersion, new { reason = "Cần mực nước thượng + hạ lưu và cao độ đầu đo hàng thoát nước" }, null, now, actor, ct);
                 continue;
             }
-            var rows = s.Points.Select(p => (p.T, up: Align.Nearest(up.Points, p.T, 1), dn: Align.Nearest(down.Points, p.T, 1), hd: b.TipElevation!.Value + p.V!.Value / 9.81))
+            var rows = s.Points.Select(p => (p.T, up: Align.Nearest(up.Points, p.T, 1), dn: Align.Nearest(down.Points, p.T, 1), hd: b.TipElevation!.Value + p.V!.Value / HangSo.GammaW))
                 .Where(x => x.up is not null && x.dn is not null).Select(x => (x.T, x.up!.Value, x.hd, x.dn!.Value)).ToList();
             var di = Seepage.DrainEffectiveness(rows);
             var id = await SaveAsync(c, DsModules.Drain, Loc(s), di.Status, SeepageVersion, new { point = Loc(s), di }, rows.FirstOrDefault().T, s.Last, actor, ct,

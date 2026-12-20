@@ -134,7 +134,7 @@ public static partial class ToolsEndpoints
             tables.Add(new(Lx.T("Cột nước tổng từ áp lực đầu đo", "Total head from piezometer pressure"),
                 [Lx.T("Đầu đo", "Piezometer"), Lx.T("Áp lực đo (kPa)", "Pressure (kPa)"), Lx.T("Áp lực dư (kPa)", "Gauge (kPa)"), Lx.T("Cao độ đầu đo z (m)", "Tip elevation z (m)"),
                  "u/γw (m)", Lx.T("Cột nước tổng h (m)", "Total head h (m)"), Lx.T("Vùng thủy lực", "Hydraulic zone"), Lx.T("Ghi chú", "Note")], rows, [1, 2, 3, 4, 5]));
-            defs.Add(Lx.T("h = z + u/γw (γw = 9,81 kN/m³); cảm biến áp suất tuyệt đối trừ áp suất khí quyển đồng thời", "h = z + u/γw (γw = 9.81 kN/m³); absolute sensors minus simultaneous atmospheric pressure"));
+            defs.Add(Lx.T($"h = z + u/γw (γw = {AitoGSM.Domain.HangSo.GammaW.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} kN/m³); cảm biến áp suất tuyệt đối trừ áp suất khí quyển đồng thời", $"h = z + u/γw (γw = {AitoGSM.Domain.HangSo.GammaW.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} kN/m³); absolute sensors minus simultaneous atmospheric pressure")); // WEB-11: theo hằng số chung
         }
         if (r.Pairs is { Count: > 0 } prs)
         {

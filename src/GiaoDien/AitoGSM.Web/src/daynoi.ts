@@ -2,8 +2,9 @@
 // Logic thuần (không phụ thuộc giao diện) để kiểm thử: áp lực ở gót / chân theo mực nước, đường thiết kế có hàng thoát nước
 // (hạ lưu + 1/3 chênh tại hàng thoát nước), nội suy đường thực đo, hiệu quả thoát nước, chữ «hh:mm hôm nay».
 
-/** Trọng lượng riêng của nước (kN/m³) – 1 m cột nước = 9,81 kPa. */
-export const GAMMA_W = 9.81
+/** Trọng lượng riêng của nước (kN/m³) – WEB-11: hằng số chung (hangso.ts). */
+import { GAMMA_W } from './hangso'
+export { GAMMA_W }
 
 /** Áp lực nước (kPa) ứng với cột nước h (m) trên cao độ đáy; mực nước dưới đáy → 0. */
 export const apLuc = (mucNuoc: number | null | undefined, caoDoDay: number): number | null =>

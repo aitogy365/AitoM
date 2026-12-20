@@ -5,6 +5,7 @@ import { api, type AlarmItem, type AlarmRule } from '../../api'
 import { Icon } from '../../icons'
 import { soDo } from '../../so'
 import { headOf } from '../../dohoa'
+import { GAMMA_W } from '../../hangso'
 import { conLai, quaHan } from '../../canhbao'
 import { gioPhut, lyTrinh, mucCua, phutTruoc, soNhom, type Muc } from '../../bobanve'
 import type { Dict } from './tudien'
@@ -93,7 +94,7 @@ export function DhSensorProps({ L, lang, project, p, sheet, live, alarm, rule, t
       <Row k={L.value} v={main ? <span className={'dv-v ' + muc}>{soDo(main.value, unit)} {unit ?? ''}</span> : '—'} mono />
       <Row k={L.at} v={main ? `${gioPhut(main.measuredAtUtc, tz)} · ${phutTruoc(main.measuredAtUtc, now, lang === 'en' ? 'en' : 'vi')}` : '—'} />
       {g === 'MCN' && tip != null && <Row k={L.headElev} v={`${soNhom(tip, 2)} m`} mono />}
-      {g === 'MCN' && kpa != null && <Row k={L.column} v={`${soNhom(kpa / 9.80665, 2)} m`} mono />}
+      {g === 'MCN' && kpa != null && <Row k={L.column} v={`${soNhom(kpa / GAMMA_W, 2)} m`} mono />}
       {g === 'MCN' && head != null && <Row k={L.piezo} v={`${soNhom(head, 2)} m`} mono />}
       {lvl && limit != null && <Row k={L.thr(lvlName(lvl.rank))} v={`${soDo(limit, rule?.unit ?? unit)} ${rule?.unit ?? unit ?? ''}`} mono />}
       {g === 'MCD' && <Row k={L.chainage} v={lyTrinh(p.x + (sheet.xOriginM ?? 0), 0)} mono />}

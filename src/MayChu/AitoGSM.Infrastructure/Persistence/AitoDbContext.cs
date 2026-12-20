@@ -64,6 +64,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<AnalysisRun> AnalysisRuns => Set<AnalysisRun>();
     public DbSet<AnomalyCase> AnomalyCases => Set<AnomalyCase>();
     public DbSet<AnomalyReview> AnomalyReviews => Set<AnomalyReview>();
+    public DbSet<AnalysisConclusion> AnalysisConclusions => Set<AnalysisConclusion>();
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<MaintenanceEvidence> MaintenanceEvidence => Set<MaintenanceEvidence>();
@@ -545,6 +546,18 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
                 "classification IN ('CAN_XAC_MINH','LOI_THIET_BI','DAO_DONG_BINH_THUONG','UNG_XU_THAT_GIAI_THICH_DUOC','UNG_XU_THAT_CHUA_GIAI_THICH_DUOC')"));
             e.HasKey(x => x.ReviewId);
             e.HasIndex(x => new { x.CaseId, x.ReviewedAt });
+        });
+        b.Entity<AnalysisConclusion>(e => // GD-v3 3.3: kỹ sư chọn 1/4 loại kết luận của phiên phân tích
+        {
+            e.ToTable("analysis_conclusion", "ana", t => t.HasCheckConstraint("ck_conclusion_class",
+                "classification IN ('LOI_THIET_BI','DAO_DONG_BINH_THUONG','CAN_XAC_MINH','UNG_XU_THAT')"));
+            e.HasKey(x => x.ConclusionId);
+            e.Property(x => x.Classification).HasMaxLength(32);
+            e.Property(x => x.SuggestedText).HasMaxLength(4000);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.Property(x => x.ChosenBy).HasMaxLength(64);
+            e.HasIndex(x => new { x.RunId, x.ChosenAt });
+            e.HasIndex(x => new { x.ProjectId, x.ChosenAt });
         });
 
         // ---------------- Menu 13 Bảo trì R01 (schema mnt)

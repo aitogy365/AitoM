@@ -258,6 +258,9 @@ public sealed class ReportDraft
     public Guid? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? RejectReason { get; set; }
+    /// <summary>GD-v3 3.3: bước «Kiểm tra» của trình tự ký Lập › Kiểm tra › Phê duyệt (null = chưa kiểm tra).</summary>
+    public Guid? CheckedBy { get; set; }
+    public DateTimeOffset? CheckedAt { get; set; }
 }
 
 /// <summary>GD-4 (hồ sơ giao diện v3 – 5.2): «Lưu và gửi duyệt» thiết lập dự án (datalogger, kênh, cảm biến, hệ số). Bản thiết lập nằm ở «Chờ duyệt»,

@@ -66,3 +66,20 @@ export const THIET_BI = {
   ngoaiDanhSach: ['Thiết bị của anh chị không có trong danh sách?', 'Gửi tài liệu giao thức để kỹ sư AITOGY đánh giá khả năng kết nối.'],
   nutGui: 'Gửi tài liệu thiết bị',
 }
+
+/** 5.3 Trang /dich-vu. Cam kết phản hồi theo W-QĐ-06 – CHỜ CHỦ DỰ ÁN (chưa hiện). */
+export const DICH_VU = {
+  moTrang: 'Anh chị chọn một trong hai cách dùng AitoGSM.',
+  truongHop: [
+    { ten: 'Trường hợp 1 — Thuê AITOGY trọn gói',
+      cau: ['AITOGY cung cấp thiết bị, lắp đặt, vận hành quan trắc và lập báo cáo.',
+        'Xem trên web không tính phí — tài khoản xem cho chủ đầu tư và ban quản lý nằm trong dịch vụ.'] },
+    { ten: 'Trường hợp 2 — Anh chị tự lắp thiết bị',
+      cau: ['đơn vị đã có thiết bị và tự vận hành, chỉ đưa dữ liệu lên AitoGSM để theo dõi, cảnh báo và báo cáo.',
+        'Trường hợp này tính phí sử dụng nền tảng.'] },
+  ],
+  quyTrinh: ['Tiếp nhận nhu cầu và danh sách thiết bị', 'Đề xuất cấu hình và báo giá', 'Lắp đặt, kết nối, nghiệm thu kênh đo',
+    'Vận hành, theo dõi, cảnh báo', 'Báo cáo kỳ và bàn giao hồ sơ'],
+  gia: 'Mỗi công trình khác nhau về số kênh, điều kiện hiện trường và phạm vi công việc, vì vậy AITOGY báo giá theo từng công trình.',
+  nutBaoGia: 'Nhận báo giá dịch vụ',
+}

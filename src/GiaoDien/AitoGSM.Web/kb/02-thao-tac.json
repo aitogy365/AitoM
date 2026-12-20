@@ -332,13 +332,13 @@
         "permission"
       ],
       "answer": {
-        "vi": "Cài đặt › Hệ thống › Tài khoản: tạo tài khoản (quản trị AITOGY hoặc khách hàng chỉ xem), cấp quyền theo dự án, đặt lại mật khẩu (mật khẩu tạm hiện một lần), khóa/mở tài khoản.",
-        "en": "Settings › System › Accounts: create admin or viewer accounts, grant per-project access, reset passwords (temporary password shown once)."
+        "vi": "Cài đặt › Tài khoản: tạo tài khoản (quản trị AITOGY hoặc khách hàng chỉ xem), cấp quyền theo dự án, đặt lại mật khẩu (mật khẩu tạm hiện một lần), khóa/mở tài khoản.",
+        "en": "Settings › Accounts: create admin or viewer accounts, grant per-project access, reset passwords (temporary password shown once)."
       },
       "steps": [
         {
-          "vi": "Cài đặt › Hệ thống › Tài khoản → Tạo tài khoản → chọn vai trò, dự án được xem.",
-          "en": "Settings › System › Accounts → Create → role, projects."
+          "vi": "Cài đặt › Tài khoản → Tạo tài khoản → chọn vai trò, dự án được xem.",
+          "en": "Settings › Accounts → Create → role, projects."
         }
       ]
     },

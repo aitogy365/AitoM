@@ -67,9 +67,9 @@ const VIA_M300 = [ACE, Z8]
 const NIL = '00000000-0000-0000-0000-000000000000'
 /** Thiết bị tự gửi qua mạng TCP tới máy thu thập (B2): cổng nhận mặc định + múi giờ đồng hồ mặc định (Geositer: giờ Bắc Kinh UTC+8 cố định). */
 const PUSH: Record<string, { port: number; tz: string }> = { GEOSITER_VWRTU_R03: { port: 5020, tz: 'Asia/Shanghai' }, HUASI_DCT20S_R02: { port: 5021, tz: '' } }
-const OTHER = 'OTHER'
+export const OTHER = 'OTHER'
 /** Tiền tố tên gợi ý theo loại cảm biến. */
-const PREFIX: Record<string, string> = { VW_PIEZOMETER: 'PZ-', VW_EARTH_PRESSURE: 'EP-', VW_STRAIN: 'SG-', VW_CRACKMETER: 'JM-', VW_SETTLEMENT: 'SC-', VW_SETTLEMENT_REF: 'SC-',
+export const PREFIX: Record<string, string> = { VW_PIEZOMETER: 'PZ-', VW_EARTH_PRESSURE: 'EP-', VW_STRAIN: 'SG-', VW_CRACKMETER: 'JM-', VW_SETTLEMENT: 'SC-', VW_SETTLEMENT_REF: 'SC-',
   VW_LOAD_CELL: 'LC-', VW_REBAR: 'RB-', VW_TILTMETER: 'TM-', VW_INCLINOMETER: 'IPI-', VW_TEMPERATURE: 'TE-', MA_WATER_LEVEL: 'WL-', VW_EXTENSOMETER: 'EX-' }
 /** ETHERNET: Z-8AI qua bộ chuyển Z-KEY (Modbus TCP) – máy thu thập đọc qua mạng (26/11/2026). */
 type ConnKind = 'USR_M300' | 'USR_M100' | 'COLLECTOR' | 'ETHERNET'
@@ -79,18 +79,18 @@ const M100 = 'USR-M100'
 /** locked: đang nối qua gateway WECON (gác lại 26/11) – luồng này giữ nguyên kết nối, không sửa. */
 interface WConn { kind: ConnKind; gatewayKey: string; port: string; slaveId: string; baud: string; parity: string; stopBits: string; machineId: string; locked?: string
   listenPort: string; clockTz: string; host: string; tcpPort: string }
-interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string
+export interface WSig { code: string; label: string; role: string; kind: string; channel: string; coef: Record<string, string>; r0: string; t0: string; dir: string; y: string; o: string; r: string
   /** Tờ phiếu + bảng Check (29/11/2026). */
   chk?: SheetState }
-interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
+export interface WSensor { key: string; pointId: string | null; name: string; serial: string; brand: string; model: string; type: string; quantity: string; unit: string; method: string
   lo: string; hi: string; lat: string; lon: string; elev: string; tp: string; sigs: WSig[]; value?: string; reason?: string | null
   /** Đại lượng quan trắc theo bảng thuật ngữ (tn.docx 04/12/2026) – '' = chưa chọn. */
   term: string }
-interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
-interface WGateway { key: string; gatewayId: string | null; name: string; model: string; row?: GatewayRow }
-interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
+export interface WLogger { key: string; dataloggerId: string | null; profileCode: string; serial: string; conn: WConn; channels: { code: string; kind: string; channelId?: string }[]; sensors: WSensor[] }
+export interface WGateway { key: string; gatewayId: string | null; name: string; model: string; row?: GatewayRow }
+export interface WTransfer { protocol: string; agency: string; format: string; provinceCode: string; facilityCode: string; stationCode: string; host: string; port: string; remotePath: string
   url: string; authMode: string; username: string; secret: string; emailTo: string; separator: string }
-interface WProject { projectId: string | null; customerId: string; newCustomer: string; name: string; code: string; timezone: string; description: string; address: string
+export interface WProject { projectId: string | null; customerId: string; newCustomer: string; name: string; code: string; timezone: string; description: string; address: string
   lat: string; lon: string; interval: number; effectiveFrom: string }
 
 let seq = 0
@@ -109,30 +109,30 @@ const defaultConn = (profile: string): WConn => ({ kind: profile === ACE ? 'USR_
   listenPort: PUSH[profile] ? String(PUSH[profile].port) : '', clockTz: PUSH[profile]?.tz ?? '', host: '', tcpPort: '502' })
 
 // ---- Hãng → Model → Công thức (thư viện)
-const modelOf = (lib: SetupLibraryData, brand: string, model: string) => lib.brands.find(b => b.code === brand)?.models.find(m => m.code === model)
-function typesFor(lib: SetupLibraryData, brand: string, model: string, allowed: LibSensorType[]): LibSensorType[] {
+export const modelOf = (lib: SetupLibraryData, brand: string, model: string) => lib.brands.find(b => b.code === brand)?.models.find(m => m.code === model)
+export function typesFor(lib: SetupLibraryData, brand: string, model: string, allowed: LibSensorType[]): LibSensorType[] {
   if (brand === OTHER || !brand) return allowed
   const m = modelOf(lib, brand, model)
   return m ? allowed.filter(t => m.sensorTypes.includes(t.code)) : []
 }
-function methodsFor(lib: SetupLibraryData, brand: string, model: string, t: LibSensorType): LibMethod[] {
+export function methodsFor(lib: SetupLibraryData, brand: string, model: string, t: LibSensorType): LibMethod[] {
   if (brand === OTHER || !brand) return t.methods.filter(m => !m.brand)
   const md = modelOf(lib, brand, model)
   return md ? md.methods.map(c => t.methods.find(m => m.code === c)).filter((m): m is LibMethod => !!m) : []
 }
-function fieldsOf(t: LibSensorType, quantity: string, method: LibMethod): LibMethodField[] {
+export function fieldsOf(t: LibSensorType, quantity: string, method: LibMethod): LibMethodField[] {
   const q = t.quantities.find(x => x.code === quantity)
   return [...method.fields, ...(q?.extraFields && !(q.nativeMethods ?? []).includes(method.code) ? q.extraFields : [])]
 }
 /** Loại cảm biến lắp được vào datalogger (theo loại kênh của nó). */
-const typesForLogger = (lib: SetupLibraryData, l: WLogger) => lib.sensorTypes.filter(t => t.signals.every(s => l.channels.some(c => fits(s.kind, c.kind, l.profileCode))))
+export const typesForLogger = (lib: SetupLibraryData, l: WLogger) => lib.sensorTypes.filter(t => t.signals.every(s => l.channels.some(c => fits(s.kind, c.kind, l.profileCode))))
 /** Suy hãng/model từ loại + công thức (cảm biến đang có). */
 function brandOf(lib: SetupLibraryData, type: string, method: string): { brand: string; model: string } {
   for (const b of lib.brands) for (const m of b.models) if (m.sensorTypes.includes(type) && m.methods.includes(method)) return { brand: b.code, model: m.code }
   return { brand: OTHER, model: '' }
 }
 
-function newSensor(lib: SetupLibraryData, l: WLogger, brand: string, model: string, typeCode: string, name: string, channels: string[]): WSensor | null {
+export function newSensor(lib: SetupLibraryData, l: WLogger, brand: string, model: string, typeCode: string, name: string, channels: string[]): WSensor | null {
   const allowed = typesForLogger(lib, l)
   const t = allowed.find(x => x.code === typeCode) ?? typesFor(lib, brand, model, allowed)[0]
   if (!t) return null
@@ -182,6 +182,73 @@ function waiting(lib: SetupLibraryData, s: WSensor): boolean {
   return s.sigs.some(g => g.role !== 'AUX' && (f.some(x => x.required && !(g.coef[x.name] ?? '').trim()) || (m.requiresZero && !g.r0.trim())))
 }
 
+
+/** Trạng thái thiết lập đang chạy của một dự án (dùng chung: trình thiết lập + Cài đặt › Cảm biến & kênh, GD-v3 5.2). */
+export interface PlanState { p: WProject; tr: WTransfer; gws: WGateway[]; loggers: WLogger[]; setup: SetupDatalogger[]; gwRows: GatewayRow[] }
+export async function loadPlanState(projectId: string, lib: SetupLibraryData, ms: CollectorMachine[]): Promise<PlanState> {
+  const [projects, setup, gwRows, transfers, checks] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
+    api.calibrationChecks(projectId).catch(() => [] as StoredSheetCheck[])])
+  const pr = projects.find(x => x.projectId === projectId)
+  const p: WProject = pr ? { projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
+    lat: s2(pr.latitude), lon: s2(pr.longitude), effectiveFrom: '', interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) }
+    : { projectId, customerId: '', newCustomer: '', name: '', code: '', timezone: 'Asia/Ho_Chi_Minh', description: '', address: '', lat: '', lon: '', interval: 3600, effectiveFrom: '' }
+  const m300 = gwRows.filter(g => g.model === 'USR-M300' || g.model === M100).map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, model: g.model, row: g }))
+  const dest = transfers[0]
+  const tpOf = new Map((dest?.enabled ? dest.items : []).map(i => [i.sensor, i.parameterCode]))
+  const tr: WTransfer = !dest?.enabled ? emptyTransfer : { protocol: dest.protocol, agency: dest.agency, format: dest.format, provinceCode: dest.provinceCode, facilityCode: dest.facilityCode,
+    stationCode: dest.items[0]?.stationCode ?? '', host: dest.host ?? '', port: s2(dest.port), remotePath: dest.remotePath ?? '', url: dest.url ?? '', authMode: dest.authMode ?? 'NONE',
+    username: dest.username ?? '', secret: dest.secret ?? '', emailTo: dest.emailTo ?? '', separator: dest.separator }
+  const loggers = setup.map((x: SetupDatalogger): WLogger => {
+    const c = x.connection ?? {}
+    const gw = m300.find(g => g.gatewayId === c.gatewayId)
+    const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
+    const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : PUSH[x.profileCode ?? '']
+      ? { ...defaultConn(x.profileCode ?? ''), listenPort: c.listenPort != null ? String(c.listenPort) : String(PUSH[x.profileCode ?? ''].port), clockTz: x.clockTimezone ?? '' }
+      : c.via === 'COLLECTOR' && c.host ? { ...defaultConn(''), kind: 'ETHERNET', host: String(c.host), tcpPort: String(c.tcpPort ?? 502), slaveId: String(c.unitId ?? 1) }
+      : c.via === 'COLLECTOR'
+      ? { ...defaultConn(''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
+        parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: gw.model === M100 ? 'USR_M100' : 'USR_M300', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
+      : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
+        parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
+    // datalogger đã lưu: hiện đúng máy thu thập đang gán (theo danh tính trong cấu hình kết nối)
+    const sid = typeof c.sourceIdentityId === 'string' ? c.sourceIdentityId : ''
+    const owner = sid && !conn.locked && !isGw(conn.kind) ? ms.find(m => m.identities?.includes(sid)) : undefined
+    if (owner) conn.machineId = owner.machineId
+    return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial?.startsWith('CHUA-CO-') ? '' : x.serial, conn, // mã tạm = chưa có serial (BUG-2)
+      channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '', channelId: ch.channelId })).sort((a, b) => chNum(a.code) - chNum(b.code)),
+      sensors: x.sensors.map(s => withChecks(fromExisting(lib, s, tpOf.get(s.name) ?? ''), checks)) }
+  })
+  return { p, tr, gws: m300, loggers, setup, gwRows }
+}
+
+
+/** Bản thiết lập gửi máy chủ (Lưu / Lưu và gửi duyệt) – dùng chung trình thiết lập và Cảm biến & kênh (GD-v3 5.2). */
+export function planBodyOf(lib: SetupLibraryData, p: WProject, tr: WTransfer, gws: WGateway[], loggers: WLogger[]): PlanBody {
+  const transferOn = tr.protocol !== ''
+  return {
+    project: { projectId: p.projectId, customerId: p.customerId === 'NEW' ? null : p.customerId || null, newCustomerName: p.customerId === 'NEW' ? p.newCustomer.trim() : null,
+      name: p.name.trim(), code: p.code.trim() || null, timezone: p.timezone, description: p.description.trim() || null, address: p.address.trim() || null,
+      latitude: num(p.lat), longitude: num(p.lon), measureIntervalSeconds: p.interval,
+      effectiveFrom: !p.projectId && p.effectiveFrom ? new Date(p.effectiveFrom + 'T00:00:00').toISOString() : null },
+    transfer: transferOn ? { agency: tr.agency.trim(), protocol: tr.protocol, format: tr.format, provinceCode: tr.provinceCode.trim(), facilityCode: tr.facilityCode.trim(),
+      stationCode: tr.stationCode.trim(), host: tr.host.trim() || null, port: num(tr.port), remotePath: tr.remotePath.trim() || null, url: tr.url.trim() || null, authMode: tr.authMode,
+      username: tr.username.trim() || null, secret: tr.secret || null, emailTo: tr.emailTo.trim() || null, separator: tr.separator } : null,
+    gateways: gws.map(g => ({ key: g.key, gatewayId: g.gatewayId, name: g.name.trim(), model: g.model })),
+    dataloggers: loggers.map(l => ({
+      dataloggerId: l.dataloggerId, profileCode: l.profileCode, serial: l.serial.trim(),
+      connection: l.conn.locked ? null : isGw(l.conn.kind) ? (l.conn.gatewayKey ? { kind: l.conn.kind === 'USR_M100' ? 'USR_M100' : 'USR_M300', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
+        parity: l.conn.parity, stopBits: num(l.conn.stopBits), machineId: null } : null)
+        : l.conn.kind === 'ETHERNET' ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: num(l.conn.slaveId), baudRate: null, parity: null, stopBits: null,
+          machineId: l.conn.machineId || null, host: l.conn.host.trim() || null, tcpPort: num(l.conn.tcpPort) }
+        : PUSH[l.profileCode] ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: null, baudRate: null, parity: null, stopBits: null, machineId: l.conn.machineId || null,
+          listenPort: num(l.conn.listenPort), clockTimezone: l.conn.clockTz }
+        : { kind: 'COLLECTOR', gatewayKey: null, port: l.conn.port.trim() || null, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud), parity: l.conn.parity,
+          stopBits: num(l.conn.stopBits), machineId: l.conn.machineId || null },
+      sensors: l.sensors.map(s => sensorBody(lib, s)),
+    })),
+  }
+}
+
 // ======================================================================= trình hướng dẫn
 const STEPS = [msg('Dự án'), msg('Datalogger'), msg('Truyền tin'), msg('Cảm biến'), msg('Xem lại & Lưu')]
 
@@ -218,38 +285,9 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
       const ms = await api.collectorMachines(projectId ?? NIL).catch(() => [] as CollectorMachine[])
       setMachines(ms)
       if (!projectId) { setReady(true); return }
-      const [projects, setup, gwRows, transfers, d, checks] = await Promise.all([api.projects(), api.setup(projectId), api.gateways(projectId), api.transfers(projectId),
-        api.discoveries(projectId).catch(() => [] as Discovery[]), api.calibrationChecks(projectId).catch(() => [] as StoredSheetCheck[])])
-      const pr = projects.find(x => x.projectId === projectId)
-      if (pr) setP({ projectId, customerId: pr.customerId, newCustomer: '', name: pr.name, code: pr.code, timezone: pr.timezone, description: pr.description ?? '', address: pr.address ?? '',
-        lat: s2(pr.latitude), lon: s2(pr.longitude), effectiveFrom: '', interval: pr.measureIntervalSeconds ?? Math.max(...setup.map(x => Number(x.connection?.pollSeconds ?? 0)), 300) })
-      const m300 = gwRows.filter(g => g.model === 'USR-M300' || g.model === M100).map((g): WGateway => ({ key: key(), gatewayId: g.gatewayId, name: g.name, model: g.model, row: g }))
-      setGws(m300)
-      const dest = transfers[0]
-      const tpOf = new Map((dest?.enabled ? dest.items : []).map(i => [i.sensor, i.parameterCode]))
-      if (dest?.enabled) setTr({ protocol: dest.protocol, agency: dest.agency, format: dest.format, provinceCode: dest.provinceCode, facilityCode: dest.facilityCode,
-        stationCode: dest.items[0]?.stationCode ?? '', host: dest.host ?? '', port: s2(dest.port), remotePath: dest.remotePath ?? '', url: dest.url ?? '', authMode: dest.authMode ?? 'NONE',
-        username: dest.username ?? '', secret: dest.secret ?? '', emailTo: dest.emailTo ?? '', separator: dest.separator })
-      setLoggers(setup.map((x: SetupDatalogger): WLogger => {
-        const c = x.connection ?? {}
-        const gw = m300.find(g => g.gatewayId === c.gatewayId)
-        const wecon = !gw && c.via === 'WECON' ? gwRows.find(g => g.gatewayId === c.gatewayId) : undefined
-        const conn: WConn = wecon ? { ...defaultConn(x.profileCode ?? ''), locked: `WECON ${wecon.code} · ${String(c.port ?? '')}` } : PUSH[x.profileCode ?? '']
-          ? { ...defaultConn(x.profileCode ?? ''), listenPort: c.listenPort != null ? String(c.listenPort) : String(PUSH[x.profileCode ?? ''].port), clockTz: x.clockTimezone ?? '' }
-          : c.via === 'COLLECTOR' && c.host ? { ...defaultConn(''), kind: 'ETHERNET', host: String(c.host), tcpPort: String(c.tcpPort ?? 502), slaveId: String(c.unitId ?? 1) }
-          : c.via === 'COLLECTOR'
-          ? { ...defaultConn(''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
-            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) } : gw ? { ...defaultConn(ACE), kind: gw.model === M100 ? 'USR_M100' : 'USR_M300', gatewayKey: gw.key, port: String(c.port ?? 'COM1'), slaveId: String(c.slaveId ?? 1), baud: String(c.baudRate ?? 38400) }
-          : { ...defaultConn(x.profileCode ?? ''), port: String(c.port ?? ''), slaveId: String(c.unitId ?? 1), baud: String(c.baudRate ?? 38400),
-            parity: String(c.parity ?? 'None').toUpperCase(), stopBits: String(c.stopBits ?? 1) }
-        // datalogger đã lưu: hiện đúng máy thu thập đang gán (theo danh tính trong cấu hình kết nối)
-        const sid = typeof c.sourceIdentityId === 'string' ? c.sourceIdentityId : ''
-        const owner = sid && !conn.locked && !isGw(conn.kind) ? ms.find(m => m.identities?.includes(sid)) : undefined
-        if (owner) conn.machineId = owner.machineId
-        return { key: key(), dataloggerId: x.dataloggerId, profileCode: x.profileCode ?? '', serial: x.serial?.startsWith('CHUA-CO-') ? '' : x.serial, conn, // mã tạm = chưa có serial (BUG-2)
-          channels: x.channels.filter(ch => !ch.legacy).map(ch => ({ code: ch.code, kind: ch.kind ?? '', channelId: ch.channelId })).sort((a, b) => chNum(a.code) - chNum(b.code)),
-          sensors: x.sensors.map(s => withChecks(fromExisting(l, s, tpOf.get(s.name) ?? ''), checks)) }
-      }))
+      const [st, d] = await Promise.all([loadPlanState(projectId, l, ms), api.discoveries(projectId).catch(() => [] as Discovery[])])
+      setP(st.p); setGws(st.gws); setTr(st.tr); setLoggers(st.loggers)
+      const m300 = st.gws
       setDisc(d)
       // GD-6 (5.1) «Gán ngay» từ trang Kết nối: gateway|cổng|ID|serial → mở bước Datalogger, chọn hoặc thêm đúng datalogger
       const gan = readNav('cai-dat')?.gan
@@ -280,28 +318,7 @@ function Wizard({ projectId, customers, onClose, onSaved }: { projectId: string 
   const save = async (stay = false, submit = false) => {
     setBusy(true); setError(null)
     try {
-      const body: PlanBody = {
-        project: { projectId: p.projectId, customerId: p.customerId === 'NEW' ? null : p.customerId || null, newCustomerName: p.customerId === 'NEW' ? p.newCustomer.trim() : null,
-          name: p.name.trim(), code: p.code.trim() || null, timezone: p.timezone, description: p.description.trim() || null, address: p.address.trim() || null,
-          latitude: num(p.lat), longitude: num(p.lon), measureIntervalSeconds: p.interval,
-          effectiveFrom: !p.projectId && p.effectiveFrom ? new Date(p.effectiveFrom + 'T00:00:00').toISOString() : null },
-        transfer: transferOn ? { agency: tr.agency.trim(), protocol: tr.protocol, format: tr.format, provinceCode: tr.provinceCode.trim(), facilityCode: tr.facilityCode.trim(),
-          stationCode: tr.stationCode.trim(), host: tr.host.trim() || null, port: num(tr.port), remotePath: tr.remotePath.trim() || null, url: tr.url.trim() || null, authMode: tr.authMode,
-          username: tr.username.trim() || null, secret: tr.secret || null, emailTo: tr.emailTo.trim() || null, separator: tr.separator } : null,
-        gateways: gws.map(g => ({ key: g.key, gatewayId: g.gatewayId, name: g.name.trim(), model: g.model })),
-        dataloggers: loggers.map(l => ({
-          dataloggerId: l.dataloggerId, profileCode: l.profileCode, serial: l.serial.trim(),
-          connection: l.conn.locked ? null : isGw(l.conn.kind) ? (l.conn.gatewayKey ? { kind: l.conn.kind === 'USR_M100' ? 'USR_M100' : 'USR_M300', gatewayKey: l.conn.gatewayKey, port: l.conn.port, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud),
-            parity: l.conn.parity, stopBits: num(l.conn.stopBits), machineId: null } : null)
-            : l.conn.kind === 'ETHERNET' ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: num(l.conn.slaveId), baudRate: null, parity: null, stopBits: null,
-              machineId: l.conn.machineId || null, host: l.conn.host.trim() || null, tcpPort: num(l.conn.tcpPort) }
-            : PUSH[l.profileCode] ? { kind: 'COLLECTOR', gatewayKey: null, port: null, slaveId: null, baudRate: null, parity: null, stopBits: null, machineId: l.conn.machineId || null,
-              listenPort: num(l.conn.listenPort), clockTimezone: l.conn.clockTz }
-            : { kind: 'COLLECTOR', gatewayKey: null, port: l.conn.port.trim() || null, slaveId: num(l.conn.slaveId), baudRate: num(l.conn.baud), parity: l.conn.parity,
-              stopBits: num(l.conn.stopBits), machineId: l.conn.machineId || null },
-          sensors: l.sensors.map(s => sensorBody(lib!, s)),
-        })),
-      }
+      const body = planBodyOf(lib!, p, tr, gws, loggers)
       if (submit) { // GD-4 (5.2): «Lưu và gửi duyệt» – chưa áp vào dự án
         await api.submitPlan(body); notify(tx('Đã gửi duyệt – thiết lập ở trạng thái «Chờ duyệt», chưa áp vào dự án.')); setPendingTick(t => t + 1); return
       }
@@ -401,7 +418,7 @@ function wizardTips(step: number, p: WProject, loggers: WLogger[], lib: SetupLib
   return out
 }
 
-function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
+export function sensorBody(lib: SetupLibraryData, s: WSensor): PlanSensorBody {
   const t = lib.sensorTypes.find(x => x.code === s.type)!
   const m = t.methods.find(x => x.code === s.method) ?? t.methods[0]
   const f = fieldsOf(t, s.quantity, m)

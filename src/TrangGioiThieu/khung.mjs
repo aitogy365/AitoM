@@ -20,7 +20,7 @@ function dauTrang(duong) {
 function chanTrang() {
   const g = '<span aria-hidden="true">·</span>'
   return `<footer class="chan"><div class="bao"><p class="dong">
-<a href="${C._tel}">${e(C.hotline)}</a>${g}
+<a href="${C._tel}" data-su-kien="bam_hotline">${e(C.hotline)}</a>${g}
 <a href="mailto:${e(C.email)}">${e(C.email)}</a>${g}
 <span>${e(C.diaChi)}</span>${g}
 <a href="/dieu-khoan">${e(C.dieuKhoan)}</a>${g}
@@ -56,11 +56,22 @@ function theSeo(t) {
 }
 
 /**
- * Vỏ một trang.
+ * WEB-08: script Umami (W-QĐ-02 – mặc định đề xuất «Umami tự cài», CHỜ CHỦ DỰ ÁN chốt). Chỉ chèn khi build có AITO_UMAMI_SRC + AITO_UMAMI_ID.
+ * Bắt buộc CÙNG tên miền (đường dẫn bắt đầu bằng «/», vd. /thong-ke/script.js qua Nginx) – CSP hiện tại script-src 'self', không cần banner cookie.
+ */
+function theUmami() {
+  const src = process.env.AITO_UMAMI_SRC, id = process.env.AITO_UMAMI_ID
+  if (!src || !id) return ''
+  if (!/^\/[^/]/.test(src)) throw new Error('AITO_UMAMI_SRC phải là đường dẫn cùng tên miền (bắt đầu bằng «/») – CSP script-src self')
+  return `\n<script defer src="${e(src)}" data-website-id="${e(id)}"></script>`
+}
+
+/**
+ * Vỏ một trang. Mọi trang nạp js/do-luong.js (WEB-08) – defer, lỗi không chặn hiển thị.
  * @param {{ duong: string, tieuDe: string, moTa?: string, than: string, dauThem?: string, chuyenHuong?: boolean, script?: string[] }} t
  */
 export function trangHtml(t) {
-  const js = (t.script ?? []).map(s => `<script src="${s}" defer></script>`).join('\n')
+  const js = ['/js/do-luong.js', ...(t.script ?? [])].map(s => `<script src="${s}" defer></script>`).join('\n') + theUmami()
   return `<!doctype html>
 <html lang="vi">
 <head>

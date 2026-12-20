@@ -1,5 +1,6 @@
 import { chepKhungKetQua } from '../chepketqua'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Icon } from '../icons'
 import { cleanNum, fold, readTextFile, readXlsx, smartPaste, splitCells, toCsv, toNum, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
 
 /**
@@ -30,7 +31,7 @@ const T = {
 
 interface Pos { r: number; c: number }
 
-export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview, onCells, jumpTo }: {
+export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minRows = 15, example, sheetHint, onWorkbook, autoWidth, preview, onCells, jumpTo, bar = true, hlRows }: {
   id: string; cols: ColSpec[]; rows: string[][]; setRows: (r: string[][]) => void; lang: string
   /** Lỗi theo ô: khóa "r-c" → lý do (tô đỏ + chú thích). */
   issues?: Map<string, string>
@@ -50,6 +51,10 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   onCells?: (cells: string[][]) => string[][] | null
   /** Nhảy tới ô (kiểm tra trước bình sai – 03/12/2026): đổi n để nhảy lại cùng ô. */
   jumpTo?: { r: number; c: number; n: number }
+  /** GD-v3 6.2: false = ẩn thanh lệnh (nơi gọi tự đặt «Dán từ Excel» / «Mở tệp mẫu» trên tiêu đề khung); Ctrl+V, kéo thả tệp vẫn dùng được. */
+  bar?: boolean
+  /** GD-v3 6.2: dòng tô sáng (trị đo liên quan điểm đang chọn trên sơ đồ lưới). */
+  hlRows?: ReadonlySet<number>
 }) {
   const L = lang === 'en' ? T.en : T.vi
   const [extra, setExtra] = useState(0)
@@ -201,28 +206,28 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) void importFile(f) }}
     onCopy={e => { if (selCount > 1) { e.preventDefault(); e.clipboardData.setData('text/plain', selText()); setInfo(L.copied(selCount)) } }}
     onCut={e => { if (selCount > 1) { e.preventDefault(); e.clipboardData.setData('text/plain', selText()); clearSel() } }}>
-    <div className="sg-bar">
+    {bar && <div className="sg-bar">
       <button type="button" className="small" onClick={async () => {
         try { const txt = await navigator.clipboard.readText(); if (!pasteText(txt, focus ?? { r: rows.length, c: 0 })) pasteText(txt + '\n', focus ?? { r: rows.length, c: 0 }) } catch { setInfo(L.clipErr) }
-      }}>📋 {L.paste}</button>
-      <button type="button" className="small" onClick={() => fileRef.current?.click()}>📂 {L.file}</button>
+      }}><Icon name="ClipboardPaste" size={14} />{L.paste}</button>
+      <button type="button" className="small" onClick={() => fileRef.current?.click()}><Icon name="Folder" size={14} />{L.file}</button>
       <input ref={fileRef} type="file" accept=".xlsx,.csv,.txt,.tsv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = '' }} />
-      <button type="button" className="small" onClick={() => download(toCsv(cols.map(c => c.label), example ?? []), `mau-${id}.csv`)}>⬇ {L.template}</button>
-      <button type="button" className="small" disabled={rows.length === 0} onClick={() => download(toCsv(cols.map(c => c.label), rows), `so-lieu-${id}.csv`)}>⇩ {L.export}</button>
+      <button type="button" className="small" onClick={() => download(toCsv(cols.map(c => c.label), example ?? []), `mau-${id}.csv`)}><Icon name="FileSpreadsheet" size={14} />{L.template}</button>
+      <button type="button" className="small" disabled={rows.length === 0} onClick={() => download(toCsv(cols.map(c => c.label), rows), `so-lieu-${id}.csv`)}><Icon name="Download" size={14} />{L.export}</button>
       <span className="sg-sep" />
       <button type="button" className="small" onClick={insertRow}>{L.insert}</button>
       <button type="button" className="small" disabled={!sel} onClick={deleteRows}>{L.del}</button>
-      <button type="button" className="small" disabled={past.current.length === 0} onClick={undo} title="Ctrl+Z">↶ {L.undo}</button>
-      <button type="button" className="small" disabled={future.current.length === 0} onClick={redo} title="Ctrl+Y">↷ {L.redo}</button>
+      <button type="button" className="small" disabled={past.current.length === 0} onClick={undo} title="Ctrl+Z">{L.undo}</button>
+      <button type="button" className="small" disabled={future.current.length === 0} onClick={redo} title="Ctrl+Y">{L.redo}</button>
       <span className="grow" />
       <button type="button" className="small danger" disabled={rows.length === 0} onClick={() => { commit([]); setInfo('') }}>{L.clear}</button>
-    </div>
+    </div>}
     {info && <div className="sg-info" role="status">{info}</div>}
     {suggest && <datalist id={listId}>{suggest.slice(0, 2000).map(s => <option key={s} value={s} />)}</datalist>}
     <div className="sg-wrap" ref={wrapRef}>
       <table className="sg-table">
         <thead><tr><th className="sg-n">#</th>{cols.map((c, j) => <th key={c.key + j} className={c.kind !== 'text' ? 'num' : ''}>{c.label}</th>)}{preview && <th className="sg-pv">{preview.label}</th>}</tr></thead>
-        <tbody>{Array.from({ length: n }, (_, r) => <tr key={r} className={focus?.r === r ? 'sg-cur' : ''}>
+        <tbody>{Array.from({ length: n }, (_, r) => <tr key={r} className={(focus?.r === r ? 'sg-cur' : '') + (hlRows?.has(r) ? ' sg-hl' : '')}>
           <td className="sg-n" onMouseDown={e => { e.preventDefault(); setAnchor({ r, c: 0 }); setFocus({ r, c: width - 1 }) }}>{r + 1}</td>
           {cols.map((col, c) => {
             const bad = issues?.get(`${r}-${c}`)
@@ -252,5 +257,5 @@ export function CopyResult({ lang }: { lang: string }) {
   return <button ref={ref} type="button" className="small" onClick={async () => {
     const p = ref.current?.closest('.tl-panel'); const r = p ? await chepKhungKetQua(p) : false
     setOk(r); setTimeout(() => setOk(null), 2000)
-  }}>📋 {ok === true ? (en ? 'Copied' : 'Đã chép') : ok === false ? (en ? 'Copy failed' : 'Chưa chép được') : (en ? 'Copy results' : 'Chép kết quả')}</button>
+  }}><Icon name="Copy" size={14} />{ok === true ? (en ? 'Copied' : 'Đã chép') : ok === false ? (en ? 'Copy failed' : 'Chưa chép được') : (en ? 'Copy results' : 'Chép kết quả')}</button>
 }

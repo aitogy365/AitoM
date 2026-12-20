@@ -5,6 +5,8 @@ import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
 import { CONG_THUC, KIEM_TRA_TONG, LUU_Y, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
+import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
+import { mauLuoiDoCao, taoXlsx } from './xlsxghi'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
 import { Modal, NavButton } from '../ui'
@@ -21,7 +23,7 @@ const GeoConvertTool = lazyNamed(() => import('./GeoConvertTool').then(m => m.Ge
 const LevelDiagram = lazyNamed(() => import('./LevelDiagram').then(m => m.LevelDiagram))
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 
-import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
+import { fold, mapCells, readTextFile, readXlsx, smartPaste, toNum, type ColSpec, type SheetData } from './sheet'
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
 import { NetTests, testIndex, vClass } from './NetTests'
@@ -45,11 +47,12 @@ const IDS: ToolId[] = [...DS_IDS, 'level-fixed', 'level-free', 'plan-fixed', 'pl
 // 03/12/2026 (chủ dự án: "Thấm và áp lực đẩy nổi" trùng "Áp lực nước lỗ rỗng", ưu tiên giữ Dam Safe): fc-seepage thành thẻ con của ds-seepage
 const MERGED: Partial<Record<ToolId, ToolId>> = { 'fc-dam': 'hst', 'fc-embankment': 'settlement', 'fc-seepage': 'ds-seepage' }
 const PAIR: Partial<Record<ToolId, [ToolId, ToolId]>> = { hst: ['hst', 'fc-dam'], 'fc-dam': ['hst', 'fc-dam'], settlement: ['settlement', 'fc-embankment'], 'fc-embankment': ['settlement', 'fc-embankment'],
-  'ds-seepage': ['ds-seepage', 'fc-seepage'], 'fc-seepage': ['ds-seepage', 'fc-seepage'] }
+  'ds-seepage': ['ds-seepage', 'fc-seepage'], 'fc-seepage': ['ds-seepage', 'fc-seepage'], 'level-fixed': ['level-fixed', 'level-free'], 'level-free': ['level-fixed', 'level-free'] }
 const CARDS = IDS.filter(x => !MERGED[x])
 const isFc = (id: ToolId): id is FcId => (FC_IDS as string[]).includes(id)
 const isDs = (id: ToolId): id is DsId => (DS_IDS as readonly string[]).includes(id)
-const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free' }
+// GD-v3 6.2: hai thẻ độ cao = MỘT trang hai thẻ con (Phụ thuộc / Tự do – đánh giá ổn định); #/tools/level-fixed, level-free giữ nguyên, #/tools/level chuyển tiếp
+const LEGACY: Record<string, ToolId> = { horizontal: 'plan-fixed', hstability: 'plan-free', level: 'level-fixed', leveling: 'level-fixed' }
 /** Ngôn ngữ gửi máy chủ (thông báo lỗi, nhận xét, báo cáo theo VI/EN – 28/11/2026); cập nhật mỗi lần ToolsPage vẽ. */
 let LANG: 'vi' | 'en' = 'vi'
 const KEY = 'aito.tools.key'
@@ -573,10 +576,32 @@ function sampleLn(free: boolean) {
   return { bench, obs }
 }
 
+/** GD-v3 6.2 – sơ đồ lưới (ảnh v3-54): bố trí tất định (luoidocao.ts), điểm gốc ▲, bấm điểm → tô sáng trị đo liên quan. */
+function LvDiagram({ names, obs, fixed, pick, onPick, hl, L2 }: { names: string[]; obs: { i: number; f: string; to: string }[]; fixed: Set<string>; pick: string | null
+  onPick: (p: string | null) => void; hl: Set<number>; L2: LnDict }) {
+  const key = names.join('|') + '#' + obs.map(o => o.f + '>' + o.to).join('|') + '#' + [...fixed].join('|')
+  const pos = useMemo(() => names.length > SO_DO_TOI_DA ? [] : boTriSoDo(names, obs.map(o => [o.f, o.to] as [string, string]), fixed), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (names.length === 0) return <p className="muted small lv-empty">{L2.noNet}</p>
+  if (names.length > SO_DO_TOI_DA) return <p className="muted small lv-empty">{L2.bigNet(names.length)}</p>
+  const W = 600, H = 300, P = 36
+  const at = new Map(pos.map(p => [p.name, { x: P + p.x * (W - 2 * P), y: P + p.y * (H - 2 * P), fixed: p.fixed }]))
+  return <figure className="lv-net">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L2.tabDiagram}>
+      {obs.map(o => { const a = at.get(o.f), b = at.get(o.to); return a && b ? <line key={o.i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={'lv-e' + (hl.has(o.i) ? ' on' : '')} /> : null })}
+      {[...at.entries()].map(([n, p]) => <g key={n} className={'lv-p' + (pick === n ? ' on' : '')} onClick={() => onPick(pick === n ? null : n)} role="button" tabIndex={0}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(pick === n ? null : n) } }} aria-label={n} aria-pressed={pick === n}>
+        <circle cx={p.x} cy={p.y} r={14} className="lv-hit" />
+        {p.fixed ? <polygon points={`${p.x},${p.y - 10} ${p.x - 9},${p.y + 6} ${p.x + 9},${p.y + 6}`} className="lv-fix" /> : <circle cx={p.x} cy={p.y} r={6} className="lv-pt" />}
+        <text x={p.x + 10} y={p.y - 10} className="lv-lbl">{n}</text></g>)}
+    </svg>
+    <figcaption className="muted small">{L2.diagramPick}</figcaption>
+  </figure>
+}
+
 function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | null; onUnlock: () => void; t: Dict; lang: string }) {
   const L2: LnDict = lang === 'en' ? LNL.en : LNL.vi
+  const lg: 'vi' | 'en' = lang === 'en' ? 'en' : 'vi'
   const free = id === 'level-free'
-  const [tab, setTab] = useState<'bench' | 'obs' | 'routes' | 'diagram'>('bench')
   // bản nháp trong trình duyệt (chỉ người dùng này thấy; không lưu máy chủ) – mở lại trang không mất số liệu đang nhập
   const DRAFT = `aito.tools.${id}.draft`
   const draft0 = useMemo(() => { try { return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as { bench: string[][]; obs: string[][]; routes: string[][] } | null } catch { return null } }, [DRAFT])
@@ -585,30 +610,37 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ bench, obs: obsRows, routes })) } catch { /* trình duyệt chặn lưu – bỏ qua */ } }, 400)
     return () => window.clearTimeout(h)
   }, [DRAFT, bench, obsRows, routes])
-  const [wbInfo, setWbInfo] = useState('')
-  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 's1' : 'g3'); const [coef, setCoef] = useState(gradeCoef(free ? 's1' : 'g3', true, false)!); const [mount, setMount] = useState(false)
-  const [byStation, setByStation] = useState(true); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
+  const [info, setInfo] = useState('')
+  // GD-v3 6.2: mặc định theo mockup – phụ thuộc: trọng số theo chiều dài, hạn sai 20·√L (độ cao hạng IV, bằng phẳng); tự do giữ theo trạm, đo lún cấp 1
+  const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 's1' : 'g4'); const [coef, setCoef] = useState(gradeCoef(free ? 's1' : 'g4', free, false)!); const [mount, setMount] = useState(false)
+  const [byStation, setByStation] = useState(free); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
   const [hIn, setHIn] = useState<'m' | 'mm'>('m'); const [dhIn, setDhIn] = useState<'m' | 'mm'>('m')
   const [hOut, setHOut] = useState<'m' | 'mm'>('m'); const [hDec, setHDec] = useState(4); const [dhOut, setDhOut] = useState<'m' | 'mm'>('m'); const [dhDec, setDhDec] = useState(4); const [errDec, setErrDec] = useState(2)
   const [chk, setChk] = useState(true); const [autoRoutes, setAutoRoutes] = useState(true); const [sortName, setSortName] = useState(true); const [maxPts, setMaxPts] = useState('30')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [adv, setAdv] = useState(false); const [advTab, setAdvTab] = useState<'routes' | 'diagram'>('routes')
+  const [pick, setPick] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false); const [addP, setAddP] = useState(''); const [addH, setAddH] = useState(''); const [addErr, setAddErr] = useState('')
+  const [flashBench, setFlashBench] = useState<number | null>(null)
+  const [copied, setCopied] = useState<boolean | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const routeCols = Math.max(10, ...routes.map(r => r.length + 1))
-  const pick = (g: string) => { setGrade(g); const c = gradeCoef(g, byStation, mount); if (c) setCoef(c) }
+  const pickGrade = (g: string) => { setGrade(g); const c = gradeCoef(g, byStation, mount); if (c) setCoef(c) }
   // cấp đo lún chỉ có hệ số theo trạm – sang Chiều dài thì về Tùy chọn (giữ số đang có)
   const setMode = (st: boolean) => { setByStation(st); const c = gradeCoef(grade, st, mount); if (c) setCoef(c); else if (grade !== 'custom') setGrade('custom') }
   const setTerrain = (m: boolean) => { setMount(m); const c = gradeCoef(grade, byStation, m); if (c) setCoef(c) }
   const sample = () => {
     const s = sampleLn(free)
-    setBench(s.bench); setObsRows(s.obs); setRoutes([]); setMode(true); setHIn('m'); setDhIn('m'); setRes(null); setErr(null)
+    setBench(s.bench); setObsRows(s.obs.map(r => r.slice(0, 4))); setRoutes([]); setMode(true); setHIn('m'); setDhIn('m'); setRes(null); setErr(null)
     setName(free ? 'LƯỚI QUAN TRẮC LÚN – CHU KỲ 2 (MẪU)' : 'LƯỚI KHỐNG CHẾ ĐỘ CAO (MẪU)')
-    // mẫu = lưới trong báo cáo HHMaps (chỉ tiêu khép 0,3√n / 2√n của báo cáo) – giữ đúng số của mẫu nên để Tùy chọn
+    // mẫu = lưới trong báo cáo đối chiếu (chỉ tiêu khép 0,3√n / 2√n của báo cáo) – giữ đúng số của mẫu nên để Tùy chọn
     if (free) { setGrade('custom'); setCoef('0.3'); setStab('0.9') } else { setGrade('custom'); setCoef('2') }
   }
   /** Kiểm tra ngay khi nhập: lỗi theo ô (tô đỏ + lý do) và tóm tắt lưới (liên thông, điểm treo, số trị đo thừa). */
   const parsed = useMemo(() => {
     const ib = new Map<string, string>(), io = new Map<string, string>(), ir = new Map<string, string>()
     const filled = (r: string[]) => r.some(v => (v ?? '').trim() !== '')
-    const o = obsRows.map((r, i) => ({ i, f: (r[0] ?? '').trim(), to: (r[1] ?? '').trim(), dh: toNum(r[2] ?? ''), w: toNum(r[3] ?? ''), raw: r })).filter(x => filled(x.raw))
+    const o = obsRows.map((r, i) => ({ i, f: (r[0] ?? '').trim(), to: (r[1] ?? '').trim(), dh: toNum(r[2] ?? ''), w: toNum(r[3] ?? ''), raw: r.slice(0, 4) })).filter(x => filled(x.raw))
     const names = new Set<string>(); const deg = new Map<string, number>(); const pairs = new Map<string, number>()
     for (const x of o) {
       if (!x.f) io.set(`${x.i}-0`, L2.iName)
@@ -649,8 +681,9 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     const okBench = b.filter(x => x.p && Number.isFinite(x.h))
     const dhs = okObs.map(x => Math.abs(x.dh)).sort((p, q) => p - q); const med = dhs.length ? dhs[Math.floor(dhs.length / 2)] : 0
     const ws = okObs.map(x => x.w)
+    const badRows = [...new Set([...io.keys()].map(k => Number(k.split('-')[0]) + 1))].sort((p, q) => p - q)
     return {
-      ib, io, ir, names: [...names].sort(), comps, hanging, unknown, redundancy: okObs.length - unknown,
+      ib, io, ir, names: [...names].sort(), comps, hanging, unknown, redundancy: okObs.length - unknown, badRows,
       benchMissing: [...benchNames].filter(n => names.size > 0 && !names.has(n)),
       bench: okBench, obs: okObs, errorCount: ib.size + io.size + [...ir.values()].length,
       hintDh: dhs.length >= 3 ? (dhIn === 'm' && med > 20 ? 'mm' : dhIn === 'mm' && med < 0.05 ? 'm' : '') : '',
@@ -660,13 +693,13 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const benchCols: ColSpec[] = [
     { key: 'p', label: L2.pt, kind: 'text', aliases: /(ten )?diem|^moc|point|^name|^ma /}, { key: 'h', label: `${L2.h} (${hIn})`, kind: 'num', aliases: /do cao|^h\b|^h ?\(|height|cao do|^h$/ },
     { key: 'n', label: L2.note, kind: 'text', aliases: /ghi chu|note/ }]
+  // GD-v3 6.2: bảng «Chênh cao đo» đúng cột mockup # · Từ · Đến · Δh (m) · L (km) · v (mm) – v là cột chỉ đọc điền sau khi bình sai
   const obsCols: ColSpec[] = [
-    { key: 'f', label: L2.from, kind: 'text', aliases: /diem (dau|truoc)|^tu\b|from|^diem 1$|start/ }, { key: 't', label: L2.to, kind: 'text', aliases: /diem (cuoi|sau)|^den\b|^to\b|^diem 2$|end/ },
-    { key: 'dh', label: `${L2.dh} (${dhIn})`, kind: 'num', aliases: /tri do|chenh cao|^dh|delta|observed|height diff/ },
-    { key: 'w', label: byStation ? L2.nSt : L2.lenKm, kind: 'num', aliases: /tram|chieu dai|^n\b|\(n\)|length|^l\b|^l ?\(|km|station|dist/ },
-    { key: 'n', label: L2.note, kind: 'text', aliases: /ghi chu|note/ }]
+    { key: 'f', label: L2.colFrom, kind: 'text', aliases: /diem (dau|truoc)|^tu\b|from|^diem 1$|start/ }, { key: 't', label: L2.colTo, kind: 'text', aliases: /diem (cuoi|sau)|^den\b|^to\b|^diem 2$|end/ },
+    { key: 'dh', label: `Δh (${dhIn})`, kind: 'num', aliases: /tri do|chenh cao|^dh|^δh|delta|observed|height diff/ },
+    { key: 'w', label: byStation ? L2.colN : 'L (km)', kind: 'num', aliases: /tram|chieu dai|^n\b|\(n\)|length|^l\b|^l ?\(|km|station|dist/ }]
   const routeColsSpec: ColSpec[] = Array.from({ length: routeCols }, (_, k) => ({ key: 'p' + k, label: L2.ptk(k + 1), kind: 'text' as const }))
-  /** Tệp Excel nhiều trang: trang có tên giống thẻ nào thì vào thẻ đó. */
+  /** Tệp Excel nhiều trang: trang có tên giống bảng nào thì vào bảng đó (tệp mẫu: «Chênh cao đo» + «Điểm gốc»). */
   const onWorkbook = (sheets: SheetData[]) => {
     const put = (re: RegExp) => sheets.find(x => re.test(fold(x.name)))
     const sb = put(/do cao goc|diem goc|moc|bench|reference/), so = put(/chenh cao|so lieu do|tri do|observ|height diff/), sr = put(/tuyen|route|khep/)
@@ -674,10 +707,41 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     let n = 0
     const toRows = (cells: string[][], cs: ColSpec[], auto = false) => { n++; return auto ? cells : mapCells(cells, cs).rows }
     if (sb) setBench(toRows(sb.cells, benchCols)); if (so) setObsRows(toRows(so.cells, obsCols)); if (sr) setRoutes(toRows(sr.cells, routeColsSpec, true))
-    setWbInfo(L2.wb(n)); setRes(null)
+    setInfo(L2.wb(n)); setRes(null)
     return true
   }
-  // dữ liệu sơ đồ lưới: lấy thẳng từ hai bảng hiện có (không nhập lại)
+  /** «Dán từ Excel» (19): đọc bộ nhớ tạm → nhận cột theo tiêu đề / vị trí → thay bảng; ô sai tô đỏ, dòng lỗi liệt kê dưới bảng. */
+  const pasteText = (text: string) => {
+    const r = smartPaste(text, obsCols)
+    if (r.rows.length === 0) { setInfo(L2.pasteNone); return }
+    setObsRows(r.rows); setRes(null); setInfo(L2.pasted(r.rows.length, r.skipped))
+  }
+  const pasteXl = async () => { try { pasteText(await navigator.clipboard.readText()) } catch { setInfo(L2.clipErr) } }
+  const importFile = async (f: File) => {
+    try {
+      if (/\.xlsx$/i.test(f.name)) {
+        const sheets = (await readXlsx(f)).filter(s => s.cells.length > 0)
+        if (sheets.length === 0) throw new Error('empty')
+        if (sheets.length > 1 && onWorkbook(sheets)) return
+        const pickS = sheets.find(s => /chenh cao|so lieu do|tri do|observ/.test(fold(s.name))) ?? sheets[0]
+        const rows = mapCells(pickS.cells, obsCols).rows; setObsRows(rows); setRes(null); setInfo(L2.pasted(rows.length, 0))
+      } else pasteText(await readTextFile(f))
+    } catch { setInfo(L2.fileErr) }
+  }
+  /** «Mở tệp mẫu» (20): tệp .xlsx thật, hai trang (Chênh cao đo · Điểm gốc) – nhập lại được bằng kéo thả / Nhập tệp. */
+  const openTpl = () => {
+    const blob = new Blob([taoXlsx(mauLuoiDoCao(lg)) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = lg === 'en' ? 'levelling-network-template.xlsx' : 'mau-binh-sai-luoi-do-cao.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000)
+  }
+  /** «Thêm điểm gốc» (27): tên + H; chip có nút bỏ. */
+  const addBench = () => {
+    const d = docDiemGoc(addP, addH)
+    if (!d) { setAddErr(L2.badBench); return }
+    setBench([...bench.filter(r => (r[0] ?? '').trim() !== '' || (r[1] ?? '').trim() !== ''), [d.p, String(d.h), '']]); setRes(null)
+    setAddP(''); setAddH(''); setAddErr(''); setAddOpen(false)
+  }
+  const removeBench = (i: number) => { setBench(bench.filter((_, k) => k !== i)); setRes(null) }
+  // dữ liệu sơ đồ lưới PDF (Tùy chọn nâng cao): lấy thẳng từ hai bảng hiện có (không nhập lại)
   const ldPoints = useMemo<LdPointIn[]>(() => parsed.bench.map(x => ({ id: x.p, code: x.p, fixed: true, h: hIn === 'mm' ? x.h / 1000 : x.h })), [parsed.bench, hIn])
   const ldEdges = useMemo<LdEdgeIn[]>(() => parsed.obs.map((x, i) => ({ id: `d${i + 1}`, from: x.f, to: x.to, deltaH: dhIn === 'mm' ? x.dh / 1000 : x.dh,
     stations: byStation ? x.w : null, lengthM: byStation ? null : x.w * 1000 })), [parsed.obs, dhIn, byStation])
@@ -687,7 +751,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     benchmarks: parsed.bench.map(x => ({ point: x.p, h: x.h })), observations: parsed.obs.map(x => ({ from: x.f, to: x.to, dh: x.dh, ...(byStation ? { stations: x.w } : { lengthKm: x.w }) })), // KT3
     routes: routes.map(r => r.map(x => x.trim()).filter(Boolean)).filter(r => r.length >= 2),
   })
-  // ---- kiểm tra trước bình sai (03/12/2026): máy chủ trả phần không đạt + vị trí → hỏi người dùng bình sai phần đạt hay quay lại sửa
+  // ---- kiểm tra trước bình sai (03/12/2026, quy tắc «lưới hở vẫn bình sai»): máy chủ trả phần không đạt + vị trí → hỏi người dùng bình sai phần đạt hay quay lại sửa
   const [screen, setScreen] = useState<NetScreen | null>(null); const [showCheck, setShowCheck] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [jump, setJump] = useState<{ tab: string; r: number; c: number; n: number } | null>(null)
@@ -696,10 +760,13 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     : ref.table === 'bench' ? (parsed.bench[ref.row] ? { tab: 'bench', label: L2.tabBench, row: parsed.bench[ref.row].i } : null) : null
   const marks = useMemo(() => issueCells(screen, rowOf), [screen]) // eslint-disable-line react-hooks/exhaustive-deps
   const merge = (a: Map<string, string>, b?: Map<string, string>) => b ? new Map([...b, ...a]) : a
-  const goto = (t: string, r: number) => { setTab(t as typeof tab); setJump({ tab: t, r, c: 0, n: Date.now() }) }
+  const goto = (tb: string, r: number) => {
+    if (tb === 'bench') { setFlashBench(r); window.setTimeout(() => setFlashBench(null), 2500); return }
+    setJump({ tab: tb, r, c: 0, n: Date.now() })
+  }
   const solve = async (accept = accepted) => {
-    if (parsed.obs.length === 0) { setErr(L2.noObs); setTab('obs'); return }
-    if (parsed.bench.length === 0) { setErr(L2.noBench); setTab('bench'); return }
+    if (parsed.obs.length === 0) { setErr(L2.noObs); return }
+    if (parsed.bench.length === 0) { setErr(L2.noBench); setAddOpen(true); return }
     setBusy(true); setErr(null)
     try { setRes(await post(`/${id}`, body(accept))); setShowCheck(false) }
     catch (e) {
@@ -715,130 +782,173 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   }
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } if (res != null) void solve() }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const fmtH = (m: number) => hOut === 'mm' ? (m * 1000).toFixed(hDec) : m.toFixed(hDec)
-  const fmtD = (m: number) => { const t = dhOut === 'mm' ? (m * 1000).toFixed(dhDec) : m.toFixed(dhDec); return /^-[0.]+$/.test(t) ? t.slice(1) : t } // không in "-0.0000"
-  const e2 = (v: number) => v.toFixed(errDec)
+  const fmtH = (m: number) => hOut === 'mm' ? soTheo(m * 1000, hDec, lg) : soTheo(m, hDec, lg)
+  const fmtD = (m: number) => dhOut === 'mm' ? soTheo(m * 1000, dhDec, lg) : soTheo(m, dhDec, lg)
+  const e2 = (v: number) => soTheo(v, errDec, lg)
   const radio = <T extends string>(v: T, cur: T, set: (x: T) => void, label: string) =>
     <label className="ln-radio"><input type="radio" checked={v === cur} onChange={() => set(v)} />{label}</label>
   /* eslint-disable @typescript-eslint/no-explicit-any -- kết quả máy chủ hiển thị trực tiếp */
   const tix = testIndex(res?.tests)   // kiểm định Baarda theo dòng – tô đỏ số hiệu chỉnh
   const pts = res ? (sortName ? [...res.points] : res.points).filter((p: any) => !p.benchmark) : []
-  return <div className="tl-tool">
-    <div className="tl-panel ln-panel">
-      <div className="ln-top">
-        <label>{L2.grade}<select value={grade} onChange={e => pick(e.target.value)}>{GRADES.map(g => <option key={g.key} value={g.key} disabled={!byStation && g.flat == null}>{L2[g.key]}</option>)}<option value="custom">{L2.custom}</option></select></label>
-        <label>{L2.closure}<span className="ln-unit"><input className="num" value={coef} onChange={e => { setCoef(e.target.value); setGrade('custom') }} inputMode="decimal" />{byStation ? L2.perSt : L2.perKm}</span></label>
-        {!byStation && <label>{L2.terrain}<select value={mount ? 'm' : 'f'} onChange={e => setTerrain(e.target.value === 'm')}><option value="f">{L2.flat}</option><option value="m">{L2.mount}</option></select></label>}
-        <label className="ln-name">{L2.project}<input value={name} onChange={e => setName(e.target.value)} placeholder={L2.projectPh} maxLength={120} /></label>
-        <span className="grow" /><button type="button" onClick={sample}>{L2.sample}</button>
-      </div>
-      <div className="ln-body">
-        <aside className="ln-side">
-          <fieldset><legend>{L2.method}</legend><b className="ln-mode">{free ? L2.free : L2.dep}</b>
-            {free && <>
-              <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L2.autoDatum}</label>
-              <label>{L2.stab}<span className="ln-unit"><input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" />mm</span></label>
-              <select value="" onChange={e => { if (e.target.value) setStab(sOfClass(+e.target.value).toFixed(1)) }} aria-label={L2.fromClass}>
-                <option value="">{L2.fromClass}…</option>{[1, 2, 3].map(c => <option key={c} value={c}>{L2.cls(c, sOfClass(c).toFixed(1))}</option>)}</select>
-            </>}
-          </fieldset>
-          <fieldset><legend>{L2.ss}</legend>{radio<'s' | 'l'>('s', byStation ? 's' : 'l', () => setMode(true), L2.station)}{radio<'s' | 'l'>('l', byStation ? 's' : 'l', () => setMode(false), L2.length)}</fieldset>
-          <fieldset><legend>{L2.inUnits}</legend>
-            <div className="ln-row"><span>{L2.hIn}</span>{radio('m', hIn, setHIn, 'm')}{radio('mm', hIn, setHIn, 'mm')}</div>
-            <div className="ln-row"><span>{L2.dhIn}</span>{radio('m', dhIn, setDhIn, 'm')}{radio('mm', dhIn, setDhIn, 'mm')}</div></fieldset>
-          <fieldset><legend>{L2.outFmt}</legend>
-            <div className="ln-row"><span>{L2.hOut}</span>{radio('m', hOut, setHOut, 'm')}{radio('mm', hOut, setHOut, 'mm')}<select value={hDec} onChange={e => setHDec(+e.target.value)} aria-label={L2.hOut}>{[2, 3, 4, 5].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div>
-            <div className="ln-row"><span>{L2.dhOut}</span>{radio('m', dhOut, setDhOut, 'm')}{radio('mm', dhOut, setDhOut, 'mm')}<select value={dhDec} onChange={e => setDhDec(+e.target.value)} aria-label={L2.dhOut}>{[2, 3, 4, 5].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div>
-            <div className="ln-row"><span>{L2.errOut}</span><b>mm</b><select value={errDec} onChange={e => setErrDec(+e.target.value)} aria-label={L2.errOut}>{[1, 2, 3].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div></fieldset>
-          <label className="check"><input type="checkbox" checked={chk} onChange={e => setChk(e.target.checked)} />{L2.chkInvalid}</label>
-          <label className="check"><input type="checkbox" checked={autoRoutes} onChange={e => setAutoRoutes(e.target.checked)} />{L2.autoRoutes}</label>
-          <label className="check"><input type="checkbox" checked={sortName} onChange={e => setSortName(e.target.checked)} />{L2.sortName}</label>
-          <label className="ln-inline">{L2.maxPts}<input className="num" value={maxPts} onChange={e => setMaxPts(e.target.value)} inputMode="numeric" /></label>
-        </aside>
-        <section className="ln-main">
-          <div className="ln-tabs" role="tablist">{([['bench', 'H ' + L2.tabBench, parsed.bench.length, parsed.ib.size], ['obs', '⊿ ' + L2.tabObs, parsed.obs.length, parsed.io.size],
-            ['routes', '〰 ' + L2.tabRoutes, routes.filter(r => r.some(Boolean)).length, parsed.ir.size], ['diagram', '◇ ' + L2.tabDiagram, 0, 0]] as const).map(([k, label, cnt, bad]) =>
-            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}
-              {cnt > 0 && <span className="ln-count">{cnt}</span>}{bad > 0 && <span className="ln-bad" title={L2.errCells(bad)}>!</span>}</button>)}</div>
-          <p className="muted small">{tab === 'bench' ? (free ? L2.benchHintFree : L2.benchHintDep) : tab === 'routes' ? L2.routesHint : tab === 'diagram' ? L2.diagramHint : L2.pasteTip}
-            {/* GD-6 (6.2 – 20): tải tệp CSV mẫu đúng cột Từ · Đến · Δh · L (hoặc số trạm) */}
-            {' '}<button type="button" className="small" onClick={() => {
-              const csv = '﻿' + (lang === 'en' ? 'From,To,dh (m),L (km) or stations\n' : 'Từ,Đến,Δh (m),L (km) hoặc số trạm\n') + 'A,P1,0.5123,1.20\nP1,P2,0.7296,0.80\nP2,B,-0.4121,1.50\n'
-              const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = u; a.download = 'mau-binh-sai-luoi-do-cao.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000)
-            }}>📄 {lang === 'en' ? 'Template file' : 'Mở tệp mẫu'}</button></p>
+  const vMap = useMemo(() => vTheoDong(res?.residuals as SoHieuChinh[] | undefined, parsed.obs), [res, parsed.obs])
+  const hl = useMemo(() => triDoLienQuan(pick, parsed.obs), [pick, parsed.obs])
+  const loop = ketLuanTuyen(res?.routes)
+  const locked = !cat?.tier.office
+  const fixedSet = useMemo(() => new Set(parsed.bench.map(x => x.p)), [parsed.bench])
+  const copyRes = async () => {
+    try { await navigator.clipboard.writeText(ketQuaTsv(pts, [L2.ptCol, L2.hAdj, L2.mH], hDec, errDec)); setCopied(true) } catch { setCopied(false) }
+    window.setTimeout(() => setCopied(null), 2000)
+  }
+  const benchList = bench.map((r, i) => ({ i, p: (r[0] ?? '').trim(), h: toNum(r[1] ?? '') })).filter(x => x.p !== '' || Number.isFinite(x.h))
+  return <div className="tl-tool lv">
+    <div className="lv-grid">
+      <section className="lv-left">
+        <div className="tl-panel lv-card">
+          <div className="lv-head"><h3>{L2.obsTitle}</h3><span className="grow" />
+            <button type="button" onClick={() => void pasteXl()}><Icon name="ClipboardPaste" />{L2.pasteXl}</button>
+            <button type="button" onClick={openTpl}><Icon name="FileSpreadsheet" />{L2.tplOpen}</button></div>
           {(parsed.hintDh || parsed.hintW) && <div className="ln-hints">
-            {parsed.hintDh === 'mm' && <span>💡 {L2.hintMm} <button type="button" className="small" onClick={() => setDhIn('mm')}>{L2.toMm}</button></span>}
-            {parsed.hintDh === 'm' && <span>💡 {L2.hintM} <button type="button" className="small" onClick={() => setDhIn('m')}>{L2.toM}</button></span>}
-            {parsed.hintW === 'len' && <span>💡 {L2.hintLen} <button type="button" className="small" onClick={() => setMode(false)}>{L2.toLen}</button></span>}
-            {parsed.hintW === 'st' && <span>💡 {L2.hintSt} <button type="button" className="small" onClick={() => setMode(true)}>{L2.toSt}</button></span>}
+            {parsed.hintDh === 'mm' && <span><Icon name="Info" size={14} />{L2.hintMm} <button type="button" className="small" onClick={() => setDhIn('mm')}>{L2.toMm}</button></span>}
+            {parsed.hintDh === 'm' && <span><Icon name="Info" size={14} />{L2.hintM} <button type="button" className="small" onClick={() => setDhIn('m')}>{L2.toM}</button></span>}
+            {parsed.hintW === 'len' && <span><Icon name="Info" size={14} />{L2.hintLen} <button type="button" className="small" onClick={() => setMode(false)}>{L2.toLen}</button></span>}
+            {parsed.hintW === 'st' && <span><Icon name="Info" size={14} />{L2.hintSt} <button type="button" className="small" onClick={() => setMode(true)}>{L2.toSt}</button></span>}
           </div>}
-          {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
-          {tab === 'bench' && <SheetGrid id="b" lang={lang} cols={benchCols} rows={bench} setRows={r => { setBench(r); setRes(null) }} issues={merge(parsed.ib, marks.get('bench'))} suggest={parsed.names} jumpTo={jump?.tab === 'bench' ? jump : undefined}
-            example={[['MC1', '5.00000', ''], ['MC2', '5.16158', '']]} sheetHint={/do cao goc|diem goc|moc|bench/} onWorkbook={onWorkbook} />}
-          {tab === 'obs' && <SheetGrid id="o" lang={lang} cols={obsCols} rows={obsRows} setRows={r => { setObsRows(r); setRes(null) }} issues={merge(parsed.io, marks.get('obs'))} suggest={parsed.names} minRows={25} jumpTo={jump?.tab === 'obs' ? jump : undefined}
-            example={[['MC1', 'N01', '0.77462', '3', ''], ['N01', 'N02', '-0.04681', '1', '']]} sheetHint={/chenh cao|so lieu do|tri do|observ/} onWorkbook={onWorkbook} />}
-          {tab === 'routes' && <SheetGrid id="r" lang={lang} cols={routeColsSpec} rows={routes} setRows={r => { setRoutes(r); setRes(null) }} issues={parsed.ir} suggest={parsed.names} autoWidth
-            example={[['N01', 'N02', 'N06', 'N05', 'N01'], ['MC1', 'N01', 'N05', 'N04', 'MC2']]} sheetHint={/tuyen|route|khep/} onWorkbook={onWorkbook} />}
-          {tab === 'diagram' && <LevelDiagram lang={lang === 'en' ? 'en' : 'vi'} title={name.trim() ? name.trim() : L2.diagramTitle} points={ldPoints} edges={ldEdges} byStation={byStation} />}
-          {parsed.names.length > 0 && tab !== 'diagram' && <div className="ln-summary">
-            <span>{L2.sumPts(parsed.names.length)}</span><span>{L2.sumBench(parsed.bench.length)}</span><span>{L2.sumObs(parsed.obs.length)}</span><span>{L2.sumNew(parsed.unknown)}</span>
+          {info && <div className="sg-info" role="status">{info}</div>}
+          <SheetGrid id="o" bar={false} lang={lang} cols={obsCols} rows={obsRows} setRows={r => { setObsRows(r); setRes(null) }} issues={merge(parsed.io, marks.get('obs'))} suggest={parsed.names} minRows={8}
+            jumpTo={jump?.tab === 'obs' ? jump : undefined} hlRows={hl} preview={{ label: L2.colV, value: r => vMap.has(r) ? soTheo(vMap.get(r)!, 1, lg) : '' }}
+            example={[['A', 'P1', '0.5135', '1.2'], ['P1', 'P2', '0.7298', '0.8']]} sheetHint={/chenh cao|so lieu do|tri do|observ/} onWorkbook={onWorkbook} />
+          {parsed.names.length > 0 && <div className="ln-summary">
+            <span>{L2.sumPts(parsed.names.length)}</span><span>{L2.sumObs(parsed.obs.length)}</span><span>{L2.sumNew(parsed.unknown)}</span>
             <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L2.sumRed(parsed.redundancy)}</span>
-            <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? '✓ ' + L2.connOk : '⚠ ' + L2.connBad(parsed.comps)}</span>
+            <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? L2.connOk : L2.connBad(parsed.comps)}</span>
             {parsed.hanging.length > 0 && <span className="warn">{L2.hang(parsed.hanging.slice(0, 8).join(', ') + (parsed.hanging.length > 8 ? '…' : ''))}</span>}
             {parsed.benchMissing.length > 0 && <span className="bad">{L2.benchMissing(parsed.benchMissing.join(', '))}</span>}
-            {parsed.errorCount > 0 && <span className="bad">⚠ {L2.errCells(parsed.errorCount)}</span>}
+            {parsed.badRows.length > 0 && <span className="bad">{L2.badRows(parsed.badRows.slice(0, 12).join(', ') + (parsed.badRows.length > 12 ? '…' : ''))}</span>}
           </div>}
-          <p className="muted small">💾 {L2.draft}</p>
-          <div className="tl-solve"><span className="muted small">{t.rows(parsed.obs.length)}</span><button type="button" className="primary" disabled={busy || parsed.obs.length === 0} onClick={() => void solve()}>{busy ? L2.solving : L2.solve}</button></div>
+        </div>
+        <div className="lv-params">
+          <h3>{free ? L2.benchTitleFree : L2.benchTitle}</h3>
+          <div className="lv-chips">
+            {benchList.map(x => { const bad = parsed.ib.get(`${x.i}-0`) ?? parsed.ib.get(`${x.i}-1`) ?? marks.get('bench')?.get(`${x.i}-0`)
+              return <span key={x.i} className={'lv-chip' + (bad ? ' bad' : '') + (flashBench === x.i ? ' flash' : '')} title={bad}>
+                <b>{x.p || '?'}</b> · {Number.isFinite(x.h) ? (hIn === 'mm' ? `${soTheo(x.h, 1, lg)} mm` : `${soTheo(x.h, 4, lg)} m`) : '?'}
+                <button type="button" className="lv-chip-x" aria-label={L2.removeBench} title={L2.removeBench} onClick={() => removeBench(x.i)}><Icon name="X" size={14} /></button></span> })}
+            {!addOpen ? <button type="button" className="lv-add" onClick={() => setAddOpen(true)}><Icon name="Plus" />{free ? L2.addBenchFree : L2.addBench}</button>
+              : <form className="lv-addform" onSubmit={e => { e.preventDefault(); addBench() }}>
+                <input value={addP} onChange={e => setAddP(e.target.value)} placeholder={L2.benchName} aria-label={L2.benchName} list="dl-o" autoFocus />
+                <input className="num" value={addH} onChange={e => setAddH(e.target.value)} placeholder={`H (${hIn})`} aria-label={`H (${hIn})`} inputMode="decimal" />
+                <button type="submit" className="primary">{L2.add}</button><button type="button" onClick={() => { setAddOpen(false); setAddErr('') }}>{L2.cancel}</button>
+                {addErr && <span className="err-text small">{addErr}</span>}</form>}
+          </div>
+          <div className="lv-row2">
+            <label>{L2.weight}<select value={byStation ? 'n' : 'l'} onChange={e => setMode(e.target.value === 'n')}><option value="l">{L2.wLen}</option><option value="n">{L2.wSt}</option></select></label>
+            <label>{L2.tol}<span className="lv-unit"><input className="num" value={coef} onChange={e => { setCoef(e.target.value); setGrade('custom') }} inputMode="decimal" aria-label={L2.tol} />{byStation ? '·√n mm' : '·√L mm'}</span></label>
+            {free && <label>{L2.stab}<span className="lv-unit"><input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" aria-label={L2.stab} />mm</span></label>}
+          </div>
+          {free && <div className="lv-row2 lv-free">
+            <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L2.autoDatum}</label>
+            <select value="" onChange={e => { if (e.target.value) setStab(sOfClass(+e.target.value).toFixed(1)) }} aria-label={L2.fromClass}>
+              <option value="">{L2.fromClass}…</option>{[1, 2, 3].map(c => <option key={c} value={c}>{L2.cls(c, sOfClass(c).toFixed(1))}</option>)}</select>
+          </div>}
+          <div className="lv-solve"><button type="button" className="primary" disabled={busy || parsed.obs.length === 0} onClick={() => void solve()}><Icon name="Play" />{busy ? L2.solving : L2.solve}</button>
+            <span className="muted small">{t.rows(parsed.obs.length)}</span></div>
           {screen && showCheck && <NetCheck lang={lang} screen={screen} rowOf={rowOf} busy={busy} onGoto={goto}
             onAccept={() => { setAccepted(true); void solve(true) }} onBack={() => { setShowCheck(false); const f = screen.issues[0]?.refs.map(rowOf).find(Boolean); if (f) goto(f.tab, f.row) }} />}
-          {screen && !showCheck && !res && <div className="alert warn">⚠ {L2.checkPending(screen.issues.length)} <button type="button" className="small" onClick={() => setShowCheck(true)}>{L2.checkOpen}</button></div>}
+          {screen && !showCheck && !res && <div className="alert warn">{L2.checkPending(screen.issues.length)} <button type="button" className="small" onClick={() => setShowCheck(true)}>{L2.checkOpen}</button></div>}
           {err && <div className="alert err">{err}</div>}
-        </section>
-      </div>
+          <details className="lv-adv" open={adv} onToggle={e => setAdv((e.currentTarget as HTMLDetailsElement).open)}>
+            <summary>{L2.adv}</summary>
+            {adv && <div className="lv-adv-body">
+              <div className="lv-row2">
+                <label>{L2.grade}<select value={grade} onChange={e => pickGrade(e.target.value)}>{GRADES.map(g => <option key={g.key} value={g.key} disabled={!byStation && g.flat == null}>{L2[g.key]}</option>)}<option value="custom">{L2.custom}</option></select></label>
+                {!byStation && <label>{L2.terrain}<select value={mount ? 'm' : 'f'} onChange={e => setTerrain(e.target.value === 'm')}><option value="f">{L2.flat}</option><option value="m">{L2.mount}</option></select></label>}
+                <label className="lv-wide">{L2.project}<input value={name} onChange={e => setName(e.target.value)} placeholder={L2.projectPh} maxLength={120} /></label>
+              </div>
+              <div className="lv-row2 ln-side">
+                <fieldset><legend>{L2.inUnits}</legend>
+                  <div className="ln-row"><span>{L2.hIn}</span>{radio('m', hIn, setHIn, 'm')}{radio('mm', hIn, setHIn, 'mm')}</div>
+                  <div className="ln-row"><span>{L2.dhIn}</span>{radio('m', dhIn, setDhIn, 'm')}{radio('mm', dhIn, setDhIn, 'mm')}</div></fieldset>
+                <fieldset><legend>{L2.outFmt}</legend>
+                  <div className="ln-row"><span>{L2.hOut}</span>{radio('m', hOut, setHOut, 'm')}{radio('mm', hOut, setHOut, 'mm')}<select value={hDec} onChange={e => setHDec(+e.target.value)} aria-label={L2.hOut}>{[2, 3, 4, 5].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div>
+                  <div className="ln-row"><span>{L2.dhOut}</span>{radio('m', dhOut, setDhOut, 'm')}{radio('mm', dhOut, setDhOut, 'mm')}<select value={dhDec} onChange={e => setDhDec(+e.target.value)} aria-label={L2.dhOut}>{[2, 3, 4, 5].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div>
+                  <div className="ln-row"><span>{L2.errOut}</span><b>mm</b><select value={errDec} onChange={e => setErrDec(+e.target.value)} aria-label={L2.errOut}>{[1, 2, 3].map(d => <option key={d} value={d}>{(0).toFixed(d)}</option>)}</select></div></fieldset>
+                <div className="lv-checks">
+                  <label className="check"><input type="checkbox" checked={chk} onChange={e => setChk(e.target.checked)} />{L2.chkInvalid}</label>
+                  <label className="check"><input type="checkbox" checked={autoRoutes} onChange={e => setAutoRoutes(e.target.checked)} />{L2.autoRoutes}</label>
+                  <label className="check"><input type="checkbox" checked={sortName} onChange={e => setSortName(e.target.checked)} />{L2.sortName}</label>
+                  <label className="ln-inline">{L2.maxPts}<input className="num" value={maxPts} onChange={e => setMaxPts(e.target.value)} inputMode="numeric" /></label>
+                </div>
+              </div>
+              <div className="lv-row2">
+                <button type="button" onClick={() => fileRef.current?.click()}><Icon name="Folder" />{L2.importFile}</button>
+                <input ref={fileRef} type="file" accept=".xlsx,.csv,.txt,.tsv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = '' }} />
+                <button type="button" onClick={sample}>{L2.sample}</button>
+              </div>
+              <div className="ln-tabs" role="tablist">{([['routes', L2.tabRoutes], ['diagram', L2.tabDiagramPdf]] as const).map(([k, label]) =>
+                <button key={k} type="button" role="tab" aria-selected={advTab === k} className={advTab === k ? 'on' : ''} onClick={() => setAdvTab(k)}>{label}
+                  {k === 'routes' && parsed.ir.size > 0 && <span className="ln-bad" title={L2.errCells(parsed.ir.size)}>!</span>}</button>)}</div>
+              <p className="muted small">{advTab === 'routes' ? L2.routesHint : L2.diagramHint}</p>
+              {advTab === 'routes' && <SheetGrid id="r" lang={lang} cols={routeColsSpec} rows={routes} setRows={r => { setRoutes(r); setRes(null) }} issues={parsed.ir} suggest={parsed.names} autoWidth minRows={5}
+                example={[['A', 'P1', 'P2', 'A'], ['A', 'P1', 'D']]} sheetHint={/tuyen|route|khep/} onWorkbook={onWorkbook} />}
+              {advTab === 'diagram' && <LevelDiagram lang={lg} title={name.trim() ? name.trim() : L2.diagramTitle} points={ldPoints} edges={ldEdges} byStation={byStation} />}
+            </div>}
+          </details>
+          <p className="muted small">{L2.draft}</p>
+        </div>
+      </section>
+      <section className="lv-right">
+        <div className="lv-kpis">
+          <div className="lv-kpi"><span>{L2.moK(donViMo(res ? res.byStation : byStation, lg))}</span><b>{res ? e2(res.mo) : '—'}</b></div>
+          <div className="lv-kpi"><span>{L2.dofK}</span><b>{res ? String(res.dof) : '—'}</b></div>
+          <div className={'lv-kpi' + (loop ? (loop.ok ? ' ok' : ' err') : '')}><span>{L2.loopK}</span><b>{loop ? (loop.ok ? L2.passK : L2.failK) : '—'}</b>
+            {loop && <small>{L2.loopsOf(loop.dat, loop.tong)}</small>}</div>
+        </div>
+        <div className="tl-panel lv-diagram"><LvDiagram names={parsed.names} obs={parsed.obs} fixed={fixedSet} pick={pick} onPick={setPick} hl={hl} L2={L2} /></div>
+        <div className="tl-panel lv-res">
+          <table className="grid small"><thead><tr><th>{L2.ptCol}</th><th className="num">{hOut === 'mm' ? L2.hAdjMm : L2.hAdj}</th><th className="num">{L2.mH}</th></tr></thead>
+            <tbody>{pts.length === 0 ? <tr><td colSpan={3} className="muted">{L2.resEmpty}</td></tr>
+              : pts.map((p: any) => <tr key={p.point} className={pick === p.point ? 'on' : ''} onClick={() => setPick(pick === p.point ? null : p.point)}><td className="mono"><b>{p.point}</b></td><td className="num mono">{fmtH(p.hm)}</td><td className="num">{e2(p.sigmaMm)}</td></tr>)}</tbody></table>
+        </div>
+        <div className="lv-actions">
+          <button type="button" className="primary" disabled={busy || !res} onClick={() => void exp('docx')} title={locked ? t.locked : undefined}><Icon name="Download" />{L2.word}</button>
+          <button type="button" disabled={busy || !res} onClick={() => void exp('pdf')}><Icon name="Download" />PDF</button>
+          <button type="button" disabled={!res || pts.length === 0} onClick={() => void copyRes()}><Icon name="Copy" />{copied === true ? L2.copied : copied === false ? L2.copyFail : L2.copy}</button>
+        </div>
+        {res?.free && <div className="tl-panel"><h4>{L2.stabT}</h4>
+          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th></tr></thead>
+            <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{fmtH(s.hm)}</td>
+              <td className="num"><b>{soTheo(s.devMm, 2, lg)}</b></td><td className="num">{e2(s.sigmaMm)}</td>
+              <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : 'err')}>{s.status}</span></td></tr>)}</tbody></table></div>
+          <p className="muted small">{L2.smax(soTheo(res.stabilityMm, 2, lg))}</p>
+          {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</div>}
+        {res && <details className="tl-panel lv-detail"><summary>{L2.detail}</summary>
+          <div className="lv-detail-bar"><span className="muted small">{t.export}</span>
+            <button type="button" className="small" disabled={busy} onClick={() => void exp('xlsx')} title={locked ? t.locked : undefined}><Icon name="Download" size={14} />Excel</button></div>
+          <div className="tl-kpis">
+            {res.maxH && <div className="tl-kpi"><span>{L2.maxH}</span><b>{e2(res.maxH.sigmaMm)} mm · {res.maxH.point}</b></div>}
+            {res.minH && <div className="tl-kpi"><span>{L2.minH}</span><b>{e2(res.minH.sigmaMm)} mm · {res.minH.point}</b></div>}
+            {res.free && <div className={'tl-kpi ' + (res.unstable > 0 ? 'err' : 'ok')}><span>{L2.stable}</span><b>{res.stable} / {res.unstable}</b></div>}
+            {res.global && <div className={'tl-kpi ' + (res.global.ok ? 'ok' : 'err')}><span>{L2.chi2}</span><b>{res.global.ok ? L2.passK : L2.failK}</b></div>}
+          </div>
+          <h4>{L2.obsT}</h4>
+          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.p1}</th><th>{L2.p2}</th><th className="num">{L2.obsV} ({dhOut})</th><th className="num">{L2.shc} ({dhOut})</th>
+            <th className="num">{L2.adj} ({dhOut})</th><th className="num">{L2.sstp}</th><th className="num">{res.byStation ? L2.nSt : L2.lenKm}</th></tr></thead>
+            <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
+              <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
+          <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
+          {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
+            <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
+              <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>
+              <tbody>{res.routes.map((x: any) => <tr key={x.index} className={x.ok ? '' : 'tl-bad'}><td>{x.index}</td><td className="mono small ln-route">{x.points.join(' → ')}
+                {x.suspects.length > 0 && <div className="err-text">{L2.check}: {x.suspects.join('; ')}</div>}{x.note && <div className="muted">{x.note}</div>}</td>
+                <td className="num">{x.segments}</td><td className="num">{res.byStation ? Math.round(x.sumWeight) : soTheo(x.sumWeight, 3, lg)}</td>
+                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">±{soTheo(x.limitMm, 2, lg)}</td>
+                <td>{x.whMm == null ? null : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
+          {res.warnings.length > 0 && <div className="tl-notes"><h4>{L2.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
+        </details>}
+        <p className="tl-expert"><Icon name="TriangleAlert" size={14} />{t.expert}</p>
+      </section>
     </div>
-    {res && <div className="tl-panel">
-      <div className="tl-ph"><h3>{t.step3}</h3><span className="grow" /><span className="muted small">{t.export}</span>
-        {['pdf', 'docx', 'xlsx'].map(f => <button key={f} type="button" className={f === 'pdf' ? 'primary small' : 'small'} disabled={busy} onClick={() => void exp(f)}
-          title={f !== 'pdf' && !cat?.tier.office ? t.locked : undefined}>{f !== 'pdf' && !cat?.tier.office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}
-        {/* GD-6 (6.2 – 36): chép bảng kết quả (điểm, H bình sai, mH) vào bộ nhớ tạm – dán thẳng vào Excel */}
-        <button type="button" className="small" onClick={() => void navigator.clipboard?.writeText([`${L2.pt}\t${L2.h} (${hOut})\t${L2.sigmaTp}`, ...pts.map((p: any) => `${p.point}\t${fmtH(p.hm)}\t${e2(p.sigmaMm)}`)].join('\n'))}>
-          📋 {lang === 'en' ? 'Copy results' : 'Chép kết quả'}</button></div>
-      <Kpis items={[
-        [L2.mo, `${e2(res.mo)} ${res.byStation ? 'mm/tr' : 'mm/√km'}`],
-        ...(res.maxH ? [[L2.maxH, `${e2(res.maxH.sigmaMm)} mm · ${res.maxH.point}`] as [string, string]] : []),
-        ...(res.minH ? [[L2.minH, `${e2(res.minH.sigmaMm)} mm · ${res.minH.point}`] as [string, string]] : []),
-        ...(res.free ? [[L2.stable, `${res.stable} / ${res.unstable}`, res.unstable > 0 ? 'err' : 'ok'] as [string, string, string]] : []),
-        [L2.routesOk, `${res.routes.filter((x: any) => x.ok).length} / ${res.routes.length}`, res.routes.some((x: any) => !x.ok) ? 'err' : 'ok'],
-        ...(res.global ? [[lang === 'en' ? 'χ² test' : 'Kiểm định χ²', res.global.ok ? (lang === 'en' ? 'Passed' : 'Đạt') : (lang === 'en' ? 'Failed' : 'Không đạt'), res.global.ok ? 'ok' : 'err'] as [string, string, string]] : []),
-      ]} />
-      {res.free && <><h4>{L2.stabT}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th></tr></thead>
-          <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{fmtH(s.hm)}</td>
-            <td className="num"><b>{s.devMm.toFixed(2)}</b></td><td className="num">{e2(s.sigmaMm)}</td>
-            <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : 'err')}>{s.status}</span></td></tr>)}</tbody></table></div>
-        <p className="muted small">{L2.smax(res.stabilityMm.toFixed(2))}</p>
-        {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</>}
-      <h4>{L2.heightsT}</h4>
-      <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.sigmaTp}</th></tr></thead>
-        <tbody>{pts.map((p: any, i: number) => <tr key={p.point}><td>{i + 1}</td><td className="mono">{p.point}</td><td className="num mono">{fmtH(p.hm)}</td><td className="num">{e2(p.sigmaMm)}</td></tr>)}</tbody></table></div>
-      <h4>{L2.obsT}</h4>
-      <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.p1}</th><th>{L2.p2}</th><th className="num">{L2.obsV} ({dhOut})</th><th className="num">{L2.shc} ({dhOut})</th>
-        <th className="num">{L2.adj} ({dhOut})</th><th className="num">{L2.sstp}</th><th className="num">{res.byStation ? L2.nSt : L2.lenKm}</th></tr></thead>
-        <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
-          <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
-      <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
-      {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
-          <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>
-          <tbody>{res.routes.map((x: any) => <tr key={x.index} className={x.ok ? '' : 'tl-bad'}><td>{x.index}</td><td className="mono small ln-route">{x.points.join(' → ')}
-            {x.suspects.length > 0 && <div className="err-text">{L2.check}: {x.suspects.join('; ')}</div>}{x.note && <div className="muted">{x.note}</div>}</td>
-            <td className="num">{x.segments}</td><td className="num">{res.byStation ? Math.round(x.sumWeight) : x.sumWeight.toFixed(3)}</td>
-            <td className="num"><b>{x.whMm == null ? '—' : x.whMm.toFixed(2)}</b></td><td className="num">±{x.limitMm.toFixed(2)}</td>
-            <td>{x.whMm == null ? null : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
-      {res.warnings.length > 0 && <div className="tl-notes"><h4>{L2.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
-      <p className="tl-expert">▲ {t.expert}</p>
-    </div>}
   </div>
   /* eslint-enable @typescript-eslint/no-explicit-any */
 }
@@ -1012,7 +1122,8 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
   const tierBox = lim && <span className="tl-tier"><b>{t.tier[lim.tier] ?? lim.label}</b>{cat?.email ? ` · ${cat.email}` : ''}
     {lim.tier === 'VANG_LAI' && <> · <button type="button" className="link" onClick={() => setUnlock(true)}>{t.unlock}</button></>}
     {lim.tier === 'EMAIL' && <> · <button type="button" className="link" onClick={() => { setKey(null); void load() }}>{t.forget}</button></>}</span>
-  const head = id ? MERGED[id] ?? id : null
+  // GD-v3 6.2: hai thẻ độ cao cùng MỘT trang «Bình sai lưới độ cao»
+  const head = id && isLn(id) ? 'level-fixed' : id ? MERGED[id] ?? id : null
   return <div className="tl">
     {id !== null && id !== 'geoconvert' && <div className="tl-bar">
       <span className="tl-free">{t.free}</span>{lim && <span className="muted small">{t.limits(lim.hstRows, lim.perHour)}</span>}
@@ -1038,7 +1149,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
       })()}
     </> : <>
       <div className="tl-head"><button type="button" className="small" onClick={() => go(null)}><Icon name="ArrowLeft" size={14} />{t.back.replace(/^←\s*/, '')}</button><h2>{nm(head!)}</h2>{id !== 'geoconvert' && <span className="tl-field">{fl(head!)}</span>}</div>
-      {id !== 'geoconvert' && <p className="muted">{su(head!)}</p>}
+      {id !== 'geoconvert' && !isLn(id) && <p className="muted">{su(head!)}</p>}
       {PAIR[id] && <div className="tabs subtabs" role="tablist">{PAIR[id]!.map(x => <button key={x} type="button" role="tab" aria-selected={x === id} className={x === id ? 'on' : ''} onClick={() => go(x)}>{t.sub[x]}</button>)}</div>}
       {isLn(id) ? <LevelNetTool key={id} id={id} cat={cat} onUnlock={() => setUnlock(true)} t={t} lang={lang} />
         : id === 'plan-fixed' || id === 'plan-free' ? <PlanNetTool key={id} id={id} office={!!cat?.tier.office} onUnlock={() => setUnlock(true)} lang={lang}

@@ -43,14 +43,24 @@ public sealed class EngineeringQueries(ClickHouseClient ch, TimeProvider? clock 
 {
     private static readonly JsonSerializerOptions Json = new();
 
-    /// <summary>Raw mới của một phép đo theo persisted_at (worker AUTO). Chỉ lấy bản đã "lắng" (persisted_at ≤ đến) để không bỏ sót chèn đồng thời.</summary>
-    public Task<List<EngineInputRow>> InputsAfterAsync(Guid project, Guid measurement, DateTimeOffset afterPersisted, DateTimeOffset settledBefore, int limit, CancellationToken ct) =>
-        Rows<EngineInputRow>($"""
+    /// <summary>
+    /// Raw mới của một phép đo theo persisted_at (worker AUTO). Chỉ lấy bản đã "lắng" (persisted_at ≤ đến) để không bỏ sót chèn đồng thời.
+    /// QM-04: cận dưới measured_at theo <see cref="ArrivalWindow"/> (35 ngày trước «đến», lùi về số đo gửi bù cũ hơn nếu có) → cắt phân vùng, kết quả không đổi.
+    /// </summary>
+    public Task<List<EngineInputRow>> InputsAfterAsync(Guid project, Guid measurement, DateTimeOffset afterPersisted, DateTimeOffset settledBefore, int limit, CancellationToken ct)
+    {
+        var table = $"{ch.Database}.raw_reading";
+        var arrival = $"project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}";
+        var p = P(project, measurement, afterPersisted, settledBefore, limit);
+        p["param_lo"] = ArrivalWindow.Lo(settledBefore);
+        return Rows<EngineInputRow>($"""
             SELECT toString(sample_id) AS sample_id, measured_at, raw_kind, raw_number, quality_source, persisted_at
-            FROM {ch.Database}.raw_reading
-            WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}
+            FROM {table}
+            WHERE {arrival}
+              AND {ArrivalWindow.Bound(table, arrival)}
             ORDER BY persisted_at, sample_id LIMIT 1 BY sample_id LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
-            """, P(project, measurement, afterPersisted, settledBefore, limit), ct);
+            """, p, ct);
+    }
 
     /// <summary>
     /// GL-HN: số mẫu thô đã lưu + thời điểm đo mới nhất theo phép đo của một dự án – đọc theo khóa sắp xếp (project_id, measurement_id, measured_at), không quét

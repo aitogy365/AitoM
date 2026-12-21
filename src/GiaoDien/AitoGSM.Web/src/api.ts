@@ -440,6 +440,8 @@ export const api = {
   geoImportConfirm: (p: string, b: string) => call<{ batchId: string; created: number; errors: string[] }>('POST', `/api/v1/projects/${p}/map/imports/${b}/confirm`),
   geoImportDiscard: (p: string, b: string) => call<void>('POST', `/api/v1/projects/${p}/map/imports/${b}/discard`),
   login: (email: string, password: string, code?: string, trustDevice = false) => call<void>('POST', '/api/v1/auth/login', { email, password, code: code || null, trustDevice }),
+  /** WEB-16: tài khoản demo công khai (404 khi máy chủ tắt demo). */
+  demoAccount: () => call<unknown>('GET', '/api/v1/auth/demo'),
   forgetDevice: () => call<void>('POST', '/api/v1/auth/trusted-device/forget'),
   mfaSetup: () => call<{ secretBase32: string; otpAuthUri: string; issuer: string }>('POST', '/api/v1/me/mfa/setup'),
   mfaEnable: (code: string) => call<{ recoveryCodes: string[]; note: string }>('POST', '/api/v1/me/mfa/enable', { code }),

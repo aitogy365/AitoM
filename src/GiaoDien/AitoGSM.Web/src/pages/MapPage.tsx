@@ -1,5 +1,6 @@
 import { soDo } from '../so'
 import { docToaDo, khoangCachM } from '../toado'
+import { NHAN_DIEM_LAYOUT } from '../bando-nhan'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -346,7 +347,7 @@ export function MapPage({ me }: { me: Me }) {
           layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } })
         // 2.2: mã điểm LUÔN hiện đầy đủ (mọi mức phóng, cho phép chồng nhãn)
         map.addLayer({ id: 'diem-ma', type: 'symbol', source: 'doi-tuong', filter: ['!', ['has', 'point_count']],
-          layout: { 'text-field': ['case', ['has', 'vlabel'], ['concat', ['get', 'code'], '\n', ['get', 'vlabel']], ['has', 'stackLabel'], ['get', 'stackLabel'], ['get', 'code']], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-allow-overlap': true, 'text-ignore-placement': true },
+          layout: NHAN_DIEM_LAYOUT, // WEB-17: chống nhãn đè nhau, ưu tiên điểm cảnh báo (bando-nhan.ts)
           paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 2 } })
       }
       // AitoCamera R04: lớp Camera (vị trí riêng hoặc theo điểm đo liên kết) – bấm để xem ảnh mới nhất

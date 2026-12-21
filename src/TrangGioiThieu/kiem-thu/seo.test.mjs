@@ -62,7 +62,7 @@ test('sitemap.xml liệt kê đúng các trang công khai (URL tuyệt đối c�
   const s = doc('sitemap.xml')
   assert.match(s, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/)
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
-  assert.deepEqual(locs, CONG_KHAI.map(url))
+  assert.deepEqual(locs, [...CONG_KHAI.map(url), ...CONG_KHAI.map(d => url('/en' + (d === '/' ? '' : d)))]) // WEB-12: kèm bản EN
 })
 
 test('robots.txt: cho phép trang công khai, Disallow /app/ và /api/, khai sitemap', () => {

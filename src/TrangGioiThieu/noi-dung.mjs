@@ -1,17 +1,18 @@
-// Chữ hiển thị của trang giới thiệu – NGUYÊN VĂN mục 5 của AITOGY-GSM-WEB-R01 (tai-lieu/website/…v1_0.md).
+// Chữ hiển thị của trang giới thiệu – NGUYÊN VĂN mục 5 của AITOGY-GSM-WEB-R01 (tai-lieu/website/…v1_0.md), đã sửa theo yêu cầu
+// 21/12/2026 (tai-lieu/website/SUA-GIAO-DIEN-2112.md – WEB-15).
 // Không tự thêm lời hứa, con số, tên khách hàng. Kiểm thử kiem-thu/noi-dung.test.mjs đối chiếu từng chuỗi ở đây với mục 5
 // (khóa bắt đầu bằng «_» là siêu dữ liệu – đường dẫn, mã – không phải chữ hiển thị).
 
 /** 5.1 Trang chủ / */
 export const TRANG_CHU = {
-  cauChinh: 'Biết sớm. Quyết đúng. Có bằng chứng.',
-  cauPhu: 'AitoGSM — nền tảng quan trắc công trình trên web của AITOGY: một website cho cả hệ thống quan trắc.',
+  cauChinh: 'Biết sớm, Quyết định đúng và Vận hành an toàn',
+  cauPhu: 'AitoGSM - Nền tảng quan trắc công trình trên website của Aitogy Co.,Ltd',
   cta: ['Dùng thử Tools miễn phí', 'Đặt lịch xem trình diễn', 'Gửi danh sách thiết bị'],
   khoi: [
     {
       tieuDe: 'Mở một màn hình, biết cả công trình.',
-      cau: ['Tổng quan và Bản đồ tô màu từng điểm đo theo mức cảnh báo.',
-        'Cảm biến quá 3 chu kỳ không có số mới được đánh dấu «Trễ / mất kết nối», không lẫn vào số liệu bình thường.'],
+      cau: ['Tổng quan và Bản đồ từng điểm đo theo mức cảnh báo.',
+        'Cảm biến quá 3 chu kỳ không có số liệu được đánh dấu «Trễ / mất kết nối», không lẫn vào số liệu bình thường.'],
       _anh: 'tong-quan',
     },
     {
@@ -20,9 +21,9 @@ export const TRANG_CHU = {
       _anh: 'canh-bao',
     },
     {
-      tieuDe: 'Giữ thiết bị đã mua, bỏ việc chép số.',
-      cau: ['AitoGSM đọc trực tiếp ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU, Seneca Z-8AI và tính theo đúng phiếu hiệu chuẩn của hãng.',
-        'Số liệu tự về, không chép tay sang Excel.'],
+      tieuDe: 'Giữ thiết bị đã mua, bỏ việc đo ghi thủ công.',
+      cau: ['AitoGSM đọc trực tiếp tín hiệu Dây rung và Analog của tất cả các hãng trên toàn cầu.',
+        'Số liệu tự về, không ghi chép thủ công.'],
       _anh: 'du-lieu',
     },
     {
@@ -32,12 +33,13 @@ export const TRANG_CHU = {
       _anh: 'bao-cao',
     },
   ],
-  /** Dòng máy cho dải «Thiết bị tương thích» rút gọn – lấy từ Khối 3. */
-  dongMay: ['ACE ADL-200A', 'Huasi DCT20S', 'Geositer VW-RTU', 'Seneca Z-8AI'],
+  /** Dải tương thích (Màn hình 6 – 21/12/2026: thay 4 dòng máy bằng hai loại tín hiệu). */
+  tuongThich: { tieuDe: 'Tương thích với tín hiệu Dây rung và Analog trên toàn cầu', loai: ['Dây rung', 'Analog'] },
+  /** Khối AITOGY (Màn hình 7). */
+  aitogyTieuDe: 'AITOGY CO.,LTD',
   aitogy: [
-    'AitoGSM do AITOGY — đơn vị khảo sát và quan trắc công trình tại Việt Nam và Lào — xây dựng và vận hành.',
+    'AitoGSM do AITOGY — Đơn vị khảo sát và quan trắc công trình tại Việt Nam — xây dựng và vận hành.',
     'Đội ngũ kỹ sư địa kỹ thuật, trắc địa và địa vật lý của chúng tôi dùng chính nền tảng này trong các hợp đồng quan trắc.',
-    'Anh chị làm việc trực tiếp với kỹ sư, bằng tiếng Việt.',
   ],
 }
 
@@ -53,30 +55,28 @@ export const CHAN_TRANG = {
 }
 
 /**
- * 5.2 Trang /thiet-bi. Bảng «Đang phát triển» (mục 3) CHƯA CÓ nội dung ở mục 5.2 → chưa hiện (CHỜ CHỦ DỰ ÁN).
- * Lưu ý: câu «Tất cả các hãng trên toàn cầu» lệch với mục 4 («chỉ nói đúng danh sách») – giữ nguyên văn, CHỜ CHỦ DỰ ÁN quyết.
+ * 5.2 Trang /thiet-bi – sửa theo yêu cầu 21/12/2026 (quý khách; bỏ dòng «Cảm biến | Tất cả các hãng…»; Gateway 4G không có dòng mô tả).
  */
 export const THIET_BI = {
-  moTrang: ['Thiết bị anh chị đang có nhiều khả năng dùng được ngay.', 'AitoGSM được thiết kế để đọc nhiều hãng datalogger trên cùng một website.'],
-  daKetNoi: { thietBi: 'Tất cả các cảm biến dây rung và Analog.', camBienNhan: 'Cảm biến', camBien: 'Tất cả các hãng trên toàn cầu.' },
+  moTrang: ['Thiết bị quý khách đang có, nhiều khả năng dùng được ngay.', 'AitoGSM được thiết kế để đọc nhiều hãng thiết bị trên cùng một website.'],
+  daKetNoi: { thietBi: 'Tất cả các cảm biến dây rung và Analog.' },
   duongTruyen: [
-    { ten: 'Máy thu thập AitoGSM tại công trường', mo: 'máy tính Windows đọc RS-485, tự cài dịch vụ, tự chạy lại sau mất điện, đệm số liệu khi mất mạng' },
-    { ten: 'Gateway 4G', mo: 'gửi MQTT có mã hóa về máy chủ' },
+    { ten: 'Máy thu thập AitoGSM tại công trường', mo: 'Máy tính Windows đọc RS-485, tự cài dịch vụ, tự chạy lại sau mất điện, đệm số liệu khi mất mạng', _icon: 'may-tinh' },
+    { ten: 'Gateway 4G', _icon: 'song' },
   ],
-  ngoaiDanhSach: ['Thiết bị của anh chị không có trong danh sách?', 'Gửi tài liệu giao thức để kỹ sư AITOGY đánh giá khả năng kết nối.'],
+  ngoaiDanhSach: ['Thiết bị của quý khách không có trong danh sách?', 'Gửi tài liệu để kỹ sư AITOGY đánh giá khả năng kết nối.'],
   nutGui: 'Gửi tài liệu thiết bị',
 }
 
 /** 5.3 Trang /dich-vu. Cam kết phản hồi theo W-QĐ-06 – CHỜ CHỦ DỰ ÁN (chưa hiện). */
 export const DICH_VU = {
-  moTrang: 'Anh chị chọn một trong hai cách dùng AitoGSM.',
+  moTrang: 'Quý khách chọn một trong hai cách dùng AitoGSM.',
   truongHop: [
-    { ten: 'Trường hợp 1 — Thuê AITOGY trọn gói',
+    { ten: 'Cách 1 — Thuê AITOGY trọn gói', _icon: 'goi',
       cau: ['AITOGY cung cấp thiết bị, lắp đặt, vận hành quan trắc và lập báo cáo.',
         'Xem trên web không tính phí — tài khoản xem cho chủ đầu tư và ban quản lý nằm trong dịch vụ.'] },
-    { ten: 'Trường hợp 2 — Anh chị tự lắp thiết bị',
-      cau: ['đơn vị đã có thiết bị và tự vận hành, chỉ đưa dữ liệu lên AitoGSM để theo dõi, cảnh báo và báo cáo.',
-        'Trường hợp này tính phí sử dụng nền tảng.'] },
+    { ten: 'Cách 2 — Quý khách tự lắp thiết bị', _icon: 'co-le',
+      cau: ['Đơn vị đã có thiết bị và tự vận hành, chỉ đưa dữ liệu lên AitoGSM để theo dõi, cảnh báo và báo cáo.'] },
   ],
   quyTrinh: ['Tiếp nhận nhu cầu và danh sách thiết bị', 'Đề xuất cấu hình và báo giá', 'Lắp đặt, kết nối, nghiệm thu kênh đo',
     'Vận hành, theo dõi, cảnh báo', 'Báo cáo kỳ và bàn giao hồ sơ'],
@@ -113,9 +113,9 @@ export const META = {
   '/': { title: 'AitoGSM — Nền tảng quan trắc công trình trên web',
     description: 'Theo dõi đập, hồ chứa và công trình trên một website: dữ liệu tự về, cảnh báo có người nhận, báo cáo kỳ PDF/Word. Của AITOGY, Việt Nam.' },
   '/thiet-bi': { title: 'Thiết bị tương thích AitoGSM',
-    description: 'AitoGSM đọc ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU, Seneca Z-8AI; truyền qua máy thu thập RS-485 hoặc gateway 4G.' },
+    description: 'AitoGSM đọc tín hiệu dây rung và Analog của tất cả các hãng; truyền qua máy thu thập RS-485 hoặc gateway 4G.' },
   '/dich-vu': { title: 'Dịch vụ và chi phí — AitoGSM',
-    description: 'Thuê AITOGY lắp đặt và quan trắc: xem web không tính phí. Tự lắp thiết bị: tính phí nền tảng. Báo giá theo công trình.' },
+    description: 'Thuê AITOGY trọn gói: xem web không tính phí. Hoặc tự lắp thiết bị và đưa dữ liệu lên AitoGSM. Báo giá theo từng công trình.' },
   '/lien-he': { title: 'Liên hệ AITOGY — Đặt lịch trình diễn AitoGSM',
     description: 'Đặt lịch xem trình diễn hoặc gửi danh sách thiết bị để nhận báo giá. Hotline +84 867 751 331.' },
 }

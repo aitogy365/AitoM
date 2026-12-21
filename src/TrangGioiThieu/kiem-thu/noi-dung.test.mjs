@@ -10,7 +10,10 @@ import { xayDung } from '../xay-dung.mjs'
 
 const DAY = dirname(fileURLToPath(import.meta.url))
 const YEU_CAU = readFileSync(join(DAY, '..', '..', '..', 'tai-lieu', 'website', 'AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md'), 'utf8')
-const MUC5 = YEU_CAU.slice(YEU_CAU.indexOf('## 5.'), YEU_CAU.indexOf('## 6.'))
+// WEB-15: chữ đã sửa theo yêu cầu 21/12/2026 lấy nguyên văn tai-lieu/website/SUA-GIAO-DIEN-2112.md (mục A + C)
+const SUA_2112 = readFileSync(join(DAY, '..', '..', '..', 'tai-lieu', 'website', 'SUA-GIAO-DIEN-2112.md'), 'utf8')
+const MUC5 = [YEU_CAU.slice(YEU_CAU.indexOf('## 5.'), YEU_CAU.indexOf('## 6.')),
+  SUA_2112.slice(SUA_2112.indexOf('## A.'), SUA_2112.indexOf('## B.')), SUA_2112.slice(SUA_2112.indexOf('## C.'))].join('\n')
 /** Chuỗi khác nguyên văn tài liệu THEO QUYẾT ĐỊNH CHỦ DỰ ÁN (ghi rõ từng chỗ). */
 const QUYET_DINH = {
   'aitogycoltd@gmail.com': 'W-QĐ-04 – chủ dự án chốt 20/12/2026 (tài liệu ghi aitlgycoltd@gmail.com – gõ nhầm)',
@@ -35,7 +38,7 @@ const giai = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/
 const TRANG_HTML = Object.fromEntries(html(OUT).map(p => [p.slice(OUT.length + 1).replace(/\\/g, '/'), readFileSync(p, 'utf8')]))
 const chuHien = h => giai(h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ')
 
-test('mọi chữ trong noi-dung.mjs là NGUYÊN VĂN mục 5 của yêu cầu', () => {
+test('mọi chữ trong noi-dung.mjs là NGUYÊN VĂN mục 5 của R01 hoặc yêu cầu sửa 21/12/2026', () => {
   assert.ok(TAT_CA.length > 10)
   const thieu = TAT_CA.filter(s => !MUC5.includes(s) && !QUYET_DINH[s])
   assert.deepEqual(thieu, [])

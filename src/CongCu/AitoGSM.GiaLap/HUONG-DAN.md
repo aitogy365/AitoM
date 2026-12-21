@@ -363,3 +363,9 @@ docker logs --tail 30 aitomonitoring-kiem-thu-mau-dd-thiet-bi-1
 ```
 
 **Làm lại từ đầu:** đưa dự án `GIALAP-DAP-DAT` vào Thùng rác, rồi xóa volume `mau-dd-thiet-bi`. **Không** xóa volume `mau-may-thu-thap`, vì đó là máy thu thập dùng chung.
+
+---
+
+# Thử tải 1000 cảm biến (QM-15)
+
+Lệnh `thu-tai-dang-ky`, `xuat-du-an-thu-tai` và `thu-tai --che-do thuong-xuyen|gui-bu|lich-su` đóng vai máy thu thập ảo `THU-TAI-GIALAP`, gửi số liệu của 1000 cảm biến / 100 gateway qua đường tiếp nhận chính thức rồi đo tốc độ, 429, độ trễ và thời gian truy vấn. Chỉ dùng cho dự án mã `GIALAP…`. Đích mặc định `http://localhost:8080`; máy chủ `*.aitogy.vn` bị chặn trừ khi chủ dự án cho phép từng lần (`--cho-phep-may-chu-that`). Hướng dẫn đầy đủ: `tai-lieu/quy-mo/QM-15-THU-TAI.md`.

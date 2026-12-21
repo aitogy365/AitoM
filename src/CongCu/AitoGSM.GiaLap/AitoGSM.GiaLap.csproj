@@ -11,6 +11,10 @@
     <RootNamespace>AitoGSM.GiaLap</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <!-- QM-15 thử tải: hợp đồng tiếp nhận dùng chung (canonical-reading-batch, cấu hình máy thu thập) – như máy thu thập thật; vẫn không tham chiếu mã máy chủ -->
+    <ProjectReference Include="..\..\DungChung\AitoGSM.Contracts\AitoGSM.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="AitoGSM.Collector.Tests" />
     <InternalsVisibleTo Include="AitoGSM.UnitTests" />
   </ItemGroup>

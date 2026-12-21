@@ -376,37 +376,50 @@ public static class OfficeReportRenderer
             var wb = doc.AddWorkbookPart();
             wb.Workbook = new Workbook(new Sheets());
             var styles = wb.AddNewPart<WorkbookStylesPart>();
-            styles.Stylesheet = new Stylesheet(
-                new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = "dd/mm/yyyy hh:mm:ss" }, new NumberingFormat { NumberFormatId = 165, FormatCode = "General" }) { Count = 2 },
-                new Fonts(new Font(new FontSize { Val = RS.Body }, new FontName { Val = RS.FamilyText }),
-                    new Font(new Bold(), new FontSize { Val = RS.Body }, new Color { Rgb = "FF" + RS.HeadText }, new FontName { Val = RS.FamilyText }),
-                    new Font(new FontSize { Val = RS.Body - 1 }, new FontName { Val = RS.FamilyMono })) { Count = 3 },
-                new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 }),
-                    new Fill(new PatternFill(new ForegroundColor { Rgb = "FF" + RS.Navy }) { PatternType = PatternValues.Solid })) { Count = 3 },
-                new Borders(new Border()) { Count = 1 },
-                new CellFormats(new CellFormat(), new CellFormat { FontId = 1, FillId = 2, ApplyFont = true, ApplyFill = true },
-                    new CellFormat { NumberFormatId = 164, FontId = 2, ApplyNumberFormat = true, ApplyFont = true },
-                    new CellFormat { NumberFormatId = 165, FontId = 2, ApplyNumberFormat = true, ApplyFont = true }) { Count = 4 }); // số đo giữ nguyên giá trị gốc (không làm tròn)
+            styles.Stylesheet = DataStylesheet();
             uint sheetId = 0;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (name, info, header, rows) in sheets)
             {
-                var clean = new string(name.Select(c => "[]:*?/\\".Contains(c) ? ' ' : c).ToArray()).Trim();
-                if (clean.Length > 28) clean = clean[..28];
-                if (clean.Length == 0) clean = "Sheet";
-                var n = clean; var k = 2; while (!names.Add(n)) n = $"{clean[..Math.Min(clean.Length, 25)]} {k++}";
+                var n = DataSheetName(name, names);
                 var ws = wb.AddNewPart<WorksheetPart>();
                 var data = new SheetData();
                 ws.Worksheet = new Worksheet(data);
                 wb.Workbook.Sheets!.Append(new Sheet { Id = wb.GetIdOfPart(ws), SheetId = ++sheetId, Name = n });
                 foreach (var line in info) Row(data, [Str(line)]);
                 Row(data, header.Select(h => Str(h, 1)).ToArray());
-                foreach (var r in rows) Row(data, r.Select(v => v switch { double d => Num(d), DateTime t => Date(t), null => Empty(), _ => Str(v.ToString() ?? "") }).ToArray());
+                foreach (var r in rows) Row(data, r.Select(DataCell).ToArray());
             }
             wb.Workbook.Save();
         }
         return ms.ToArray();
     }
+
+    /// <summary>Kiểu ô sổ Xuất dữ liệu – dùng chung cho bản dựng trong bộ nhớ và bản ghi luồng (<see cref="DataWorkbookWriter"/>, QM-12).</summary>
+    internal static Stylesheet DataStylesheet() => new(
+        new NumberingFormats(new NumberingFormat { NumberFormatId = 164, FormatCode = "dd/mm/yyyy hh:mm:ss" }, new NumberingFormat { NumberFormatId = 165, FormatCode = "General" }) { Count = 2 },
+        new Fonts(new Font(new FontSize { Val = RS.Body }, new FontName { Val = RS.FamilyText }),
+            new Font(new Bold(), new FontSize { Val = RS.Body }, new Color { Rgb = "FF" + RS.HeadText }, new FontName { Val = RS.FamilyText }),
+            new Font(new FontSize { Val = RS.Body - 1 }, new FontName { Val = RS.FamilyMono })) { Count = 3 },
+        new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 }),
+            new Fill(new PatternFill(new ForegroundColor { Rgb = "FF" + RS.Navy }) { PatternType = PatternValues.Solid })) { Count = 3 },
+        new Borders(new Border()) { Count = 1 },
+        new CellFormats(new CellFormat(), new CellFormat { FontId = 1, FillId = 2, ApplyFont = true, ApplyFill = true },
+            new CellFormat { NumberFormatId = 164, FontId = 2, ApplyNumberFormat = true, ApplyFont = true },
+            new CellFormat { NumberFormatId = 165, FontId = 2, ApplyNumberFormat = true, ApplyFont = true }) { Count = 4 }); // số đo giữ nguyên giá trị gốc (không làm tròn)
+
+    /// <summary>Tên trang hợp lệ (bỏ ký tự cấm, ≤ 28 ký tự, không trùng – trùng thì thêm « 2», « 3»…).</summary>
+    internal static string DataSheetName(string name, HashSet<string> names)
+    {
+        var clean = new string(name.Select(c => "[]:*?/\\".Contains(c) ? ' ' : c).ToArray()).Trim();
+        if (clean.Length > 28) clean = clean[..28];
+        if (clean.Length == 0) clean = "Sheet";
+        var n = clean; var k = 2; while (!names.Add(n)) n = $"{clean[..Math.Min(clean.Length, 25)]} {k++}";
+        return n;
+    }
+
+    internal static Cell DataStr(string s, uint style = 0) => Str(s, style);
+    internal static Cell DataCell(object? v) => v switch { double d => Num(d), DateTime t => Date(t), null => Empty(), _ => Str(v.ToString() ?? "") };
 
     private static void Row(SheetData sh, Cell[] cells) => sh.Append(new Row(cells));
     /// <summary>Chuỗi luôn là inline string → Excel không bao giờ diễn giải thành công thức (=, +, -, @).</summary>

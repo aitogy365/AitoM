@@ -38,6 +38,35 @@ public sealed record SeriesSummary(
     /// <summary>GD-v3 3.1: số đo nghi vấn (không vào thống kê, không tính là hỏng).</summary>
     [property: JsonPropertyName("suspect")] int Suspect = 0);
 
+/// <summary>QM-12: thống kê trước khi xuất – xem <see cref="DataSeriesQueries.ExportStatsAsync"/>.</summary>
+public sealed record ExportStats(
+    [property: JsonPropertyName("n")] int N,
+    [property: JsonPropertyName("kept")] int Kept,
+    [property: JsonPropertyName("start")] DateTime Start);
+
+/// <summary>QM-12: chia khoảng [Start, To) thành các cửa sổ thời gian liên tiếp ~<c>perWindow</c> dòng – mỗi cửa sổ một truy vấn nhỏ, ghi xong mới đọc tiếp.</summary>
+public static class ExportWindows
+{
+    public static IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> Split(DateTimeOffset start, DateTimeOffset to, int rows, int perWindow)
+    {
+        var k = rows <= perWindow || perWindow <= 0 ? 1 : (rows + perWindow - 1) / perWindow;
+        var a = start.ToUniversalTime(); var b = to.ToUniversalTime();
+        var stepMs = Math.Max(1L, (long)Math.Ceiling((b - a).TotalMilliseconds / k));
+        var list = new List<(DateTimeOffset, DateTimeOffset)>();
+        var cur = a;
+        while (cur < b)
+        {
+            // biên cửa sổ tròn mili giây (độ phân giải measured_at), cửa sổ cuối luôn kết thúc đúng tại «to»
+            var next = new DateTimeOffset((cur.AddMilliseconds(stepMs).UtcTicks / TimeSpan.TicksPerMillisecond) * TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
+            if (next >= b || list.Count == k - 1) next = b;
+            list.Add((cur, next));
+            cur = next;
+        }
+        if (list.Count == 0) list.Add((a, b));
+        return list;
+    }
+}
+
 /// <summary>GD-v3 3.2 (mục 42): bản hiệu chuẩn / zero mà lõi tính đã dùng cho một kết quả kỹ thuật.</summary>
 public sealed record CalibrationRef(
     [property: JsonPropertyName("t")] DateTime T,
@@ -174,6 +203,30 @@ public sealed class DataSeriesQueries(ClickHouseClient ch, LongRangeOptions? lon
         return (await Rows<SeriesSummary>(sql, p, ct)).Single();
     }
 
+    /// <summary>
+    /// QM-12 (xuất theo luồng): trước khi ghi tệp cần biết số dòng (dòng đầu tệp ghi «n dòng», nhật ký ghi số dòng) mà không dựng hết trong bộ nhớ.
+    /// Trong <paramref name="max"/> dòng MỚI NHẤT (như phân trang cũ): N = số dòng, Kept = số dòng không bị Loại/không hợp lệ, Start = mốc cũ nhất được lấy.
+    /// </summary>
+    public async Task<ExportStats> ExportStatsAsync(Guid project, Guid measurement, bool engineering, string res, string tz, DateTimeOffset from, DateTimeOffset to,
+        int max, CancellationToken ct, ReviewOverlay? review = null)
+    {
+        var p = P(project, measurement, from, to, tz);
+        var current = SeriesSource.UseCurrent(longRange, engineering, res, from, to);
+        AddReview(p, review); AddCurrent(p, current);
+        p["param_n"] = max.ToString(CultureInfo.InvariantCulture);
+        var inner = res == Raw
+            ? $"SELECT measured_at AS t, quality FROM ({Reviewed(engineering, null, review)}) ORDER BY t DESC LIMIT {"{n:UInt32}"}"
+            : $"""
+              SELECT bucket AS t, CAST(NULL, 'Nullable(String)') AS quality FROM (SELECT {Bucket(res)} AS bucket FROM ({Reviewed(engineering, null, review, current)}))
+              GROUP BY bucket ORDER BY t DESC LIMIT {"{n:UInt32}"}
+              """;
+        var sql = $"""
+            SELECT toInt32(count()) AS n, toInt32(countIf(ifNull(quality, '') NOT IN ('REJECTED', 'INVALID'))) AS kept, min(t) AS start
+            FROM ({inner}) FORMAT JSONEachRow
+            """;
+        return (await Rows<ExportStats>(sql, p, ct)).Single();
+    }
+
     /// <summary>GD-v3 3.2 (mục 42): bản hiệu chuẩn / zero của từng kết quả kỹ thuật (bản tính mới nhất mỗi mốc) – để xuất «hệ số hiệu chuẩn tại thời điểm đo».</summary>
     public Task<List<CalibrationRef>> CalibrationRefsAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
     {
@@ -188,10 +241,12 @@ public sealed class DataSeriesQueries(ClickHouseClient ch, LongRangeOptions? lon
         return Rows<CalibrationRef>(sql, P(project, measurement, from, to, "UTC"), ct);
     }
 
+    /// <summary>QM-12: giải mã từng dòng khi đọc luồng – không giữ thêm cả chuỗi phản hồi.</summary>
     private async Task<List<R>> Rows<R>(string sql, Dictionary<string, string> p, CancellationToken ct)
     {
-        var text = await ch.QueryAsync(sql, p, ct);
-        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<R>(l, Json)!).ToList();
+        var list = new List<R>();
+        await foreach (var r in ch.QueryRowsAsync<R>(sql, p, ct, Json)) list.Add(r);
+        return list;
     }
 
     private static string T(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);

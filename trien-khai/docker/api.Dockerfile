@@ -16,7 +16,8 @@ WORKDIR /trang
 COPY src/TrangGioiThieu/ /trang/src/TrangGioiThieu/
 COPY src/GiaoDien/AitoGSM.Web/public/ /trang/src/GiaoDien/AitoGSM.Web/public/
 COPY src/GiaoDien/AitoGSM.Web/index.html /trang/src/GiaoDien/AitoGSM.Web/index.html
-COPY tai-lieu/website/AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md /trang/tai-lieu/website/
+# 21/12/2026: chep MOI tai lieu .md cua website (build c5fc166 hong vi thieu SUA-GIAO-DIEN-2112.md ma test doc).
+COPY tai-lieu/website/*.md /trang/tai-lieu/website/
 RUN cd /trang/src/TrangGioiThieu && node --test "kiem-thu/*.test.mjs" && node xay-dung.mjs /trang/dist
 
 FROM mcr.microsoft.com/dotnet/sdk@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build

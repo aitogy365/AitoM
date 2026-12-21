@@ -18,6 +18,7 @@ import {
   KHOANG_GIO, chonCamBien, xemRieng, chuThichBieuDo, docKhoang, docKhoangNav, duongNguong, ghiDienSanBaoCao, docDienSanBaoCao, giaTriMacDinh, khoangMat, khopTim, kiemTraKhoang,
   luuKhoang, mauHopLe, TOI_DA_CHUOI, type DuongNguong, type Khoang,
 } from '../dulieu'
+import { bangTra, khoaBieuDo } from '../dulieu-hieunang'
 import { DataTable, RangeInputs } from './DataTable'
 import { ExportPanel } from './DataExport'
 
@@ -142,17 +143,18 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
         if (r) setRules(r)
         setOv(o); setAl(Object.fromEntries(a.map(x => [x.measurementId, x])))
         const l = listRef.current ?? []
+        const lIds = new Set(l.map(m => m.measurementId)) // QM-06: tra bằng Set thay vì l.some cho từng id
         let saved: string[] = []
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) ?? '[]') as string[] } catch { /* bỏ qua */ }
         if (!first.current) return // tự cập nhật: giữ nguyên lựa chọn
         first.current = false
         const w = wantRef.current; wantRef.current = null
-        const wantM = (w?.m ?? '').split(',').filter(id => l.some(m => m.measurementId === id)).slice(0, TOI_DA_CHUOI)
+        const wantM = (w?.m ?? '').split(',').filter(id => lIds.has(id)).slice(0, TOI_DA_CHUOI)
         if (wantM.length) saved = wantM
         else if (w?.pt) { const ofPoint = l.filter(m => m.pointId === w.pt).slice(0, TOI_DA_CHUOI).map(m => m.measurementId); if (ofPoint.length) saved = ofPoint }
         // GL-DT: mở trang = XEM RIÊNG một cảm biến (cảm biến đã xem lần trước, hoặc cảm biến đầu tiên có số) – không khôi phục lựa chọn so sánh nhiều cảm biến;
         // đường dẫn ghi rõ nhiều cảm biến (bấm Back / liên kết so sánh) thì giữ nguyên
-        const first0 = wantM.length ? null : saved.find(id => l.some(m => m.measurementId === id)) ?? l.find(m => m.acceptedSamples > 0)?.measurementId
+        const first0 = wantM.length ? null : saved.find(id => lIds.has(id)) ?? l.find(m => m.acceptedSamples > 0)?.measurementId
         const s = wantM.length ? wantM : first0 ? xemRieng(l, first0) : []
         setSel(s)
         sync(s, viewRef.current, false)
@@ -199,7 +201,11 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
     if (preset !== 'custom' && view === 'bieu-do' && list) setTick(t => t + 1)
   }, [autoOk]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const byId = (id: string) => full.find(x => x.measurementId === id)
+  // QM-06: bảng tra theo measurementId (1000 cảm biến – không find từng dòng / chip / bộ lọc)
+  const fullMap = useMemo(() => bangTra(full, x => x.measurementId), [full])
+  const listMap = useMemo(() => bangTra(list, x => x.measurementId), [list])
+  const ovMap = useMemo(() => bangTra(ov?.sensors, x => x.measurementId), [ov])
+  const byId = (id: string) => fullMap.get(id)
   /** GL-DT: bấm tên cảm biến = xem riêng cảm biến đó (1 đường; cảm biến nhiều trục → các trục của nó), bỏ đại lượng vẽ thêm. */
   const pickOnly = (id: string) => {
     const s = xemRieng(list ?? [], id)
@@ -215,17 +221,19 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
   const pickView = (v: View) => { if (v === view) return; setView(v); sync(sel, v, true) }
   const [chip, setChip] = useState<'all' | 'alarm' | 'lost'>('all')
   const isAlarm = (id: string) => al[id]?.state === 'ACTIVE'
-  const isLost = (id: string) => ov?.sensors.find(x => x.measurementId === id)?.status === 'TRE'
+  const isLost = (id: string) => ovMap.get(id)?.status === 'TRE'
   const shown = useMemo(() => (list ?? [])
     .filter(m => khopTim(q, m.code, m.pointCode, m.pointName, typeName(m), groupName(m)))
     .filter(m => chip === 'all' || (chip === 'alarm' ? isAlarm(m.measurementId) : isLost(m.measurementId)))
     .sort((x, y) => (x.pointCode ?? x.code).localeCompare(y.pointCode ?? y.code, undefined, { numeric: true })),
-  [list, q, chip, al, ov]) // eslint-disable-line react-hooks/exhaustive-deps
-  const latest = (id: string) => ov?.sensors.find(s => s.measurementId === id)
+  [list, q, chip, al, ovMap]) // eslint-disable-line react-hooks/exhaustive-deps
+  const latest = (id: string) => ovMap.get(id)
   const label = (id: string) => { const m = byId(id); return m ? (m.pointCode ?? m.code) : id }
-  const primary = list?.find(m => m.measurementId === sel[0])
+  const primary = sel[0] ? listMap.get(sel[0]) : undefined
   const from = range.from.toISOString(), to = range.err ? from : range.to.toISOString()
   const args = { project: project.projectId, ids: sel, from, to, res: resPick, tz }
+  // QM-06: khóa theo danh tính lựa chọn – khoảng có sẵn trượt theo số mới (from/to đổi) KHÔNG dựng lại biểu đồ / ô thống kê, chỉ tải lại im lặng
+  const chartKey = khoaBieuDo({ ...args, preset, extras })
 
   // «Vẽ thêm đại lượng» (3.1 – 43): đại lượng khác của điểm đo (khi xem một cảm biến) + mực nước hồ + lượng mưa của dự án; tối đa 2
   const extraOptions = useMemo(() => {
@@ -256,7 +264,7 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
     const d = docDienSanBaoCao(project.projectId, false)
     return d ? { presetMeasurements: d.ids, presetFrom: d.from, presetTo: d.to } : {}
   }, [view, project.projectId])
-  const tableSensor = tableId && list?.some(m => m.measurementId === tableId) ? tableId : sel[0] ?? null
+  const tableSensor = tableId && listMap.has(tableId) ? tableId : sel[0] ?? null
   const exportIds = view === 'bang' ? (tableSensor ? [tableSensor] : []) : sel
 
   return (
@@ -323,9 +331,9 @@ function Workspace({ project, me, admin, initial, want }: { project: Project; me
             <ChartSettings value={chartSet} onChange={setChartSet} open={chartSetOpen} onOpenChange={setChartSetOpen} />
           </div>
           {sel.length === 0 ? <p className="muted card">{tx('Đánh dấu cảm biến ở danh sách bên trái để vẽ biểu đồ.')}</p> : !range.err && <>
-            {primary && <StatTiles key={'s' + JSON.stringify(args)} {...args} id={primary.measurementId} code={label(primary.measurementId)}
+            {primary && <StatTiles key={'s' + khoaBieuDo({ ...args, preset, extras: [] })} {...args} id={primary.measurementId} code={label(primary.measurementId)}
               now={latest(primary.measurementId)} alarm={isAlarm(primary.measurementId)} />}
-            <ChartView key={JSON.stringify(args) + extras.join(',')} {...args} extras={extras} reservoirIds={reservoirIds} thresholds={thresholds}
+            <ChartView key={chartKey} {...args} extras={extras} reservoirIds={reservoirIds} thresholds={thresholds}
               meta={id => { const m = byId(id); return m ? { name: qtyName(m, primary), code: m.pointCode ?? m.code } : { name: '', code: id } }}
               settings={chartSet} zoom={zoom} onPng={onPng} />
           </>}
@@ -361,7 +369,12 @@ interface ViewArgs { project: string; ids: string[]; from: string; to: string; r
 function StatTiles({ project, id, from, to, code, now, alarm }: ViewArgs & { id: string; code: string; now?: OverviewData['sensors'][number]; alarm: boolean }) {
   const [s, setS] = useState<SeriesSummary | null>(null)
   const [error, setError] = useState<unknown>(null)
-  useEffect(() => { api.dataSummary(project, [id], from, to).then(r => setS(r[0] ?? null), setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // QM-06: khóa (danh tính) đổi → thành phần dựng mới; khoảng có sẵn trượt (from/to đổi) → tải lại im lặng, giữ số cũ tới khi có số mới
+  useEffect(() => {
+    let live = true
+    api.dataSummary(project, [id], from, to).then(r => { if (live) { setS(r[0] ?? null); setError(null) } }, e => { if (live) setError(e) })
+    return () => { live = false }
+  }, [from, to]) // eslint-disable-line react-hooks/exhaustive-deps
   const unit = s?.unit ?? now?.unit ?? ''
   const m = s ? mauHopLe(s) : null
   return <div className="dh3-stats">
@@ -384,8 +397,14 @@ function ChartView({ project, ids, from, to, res, tz, extras, reservoirIds, thre
   const [page, setPage] = useState<SeriesPage | null>(null)
   const [error, setError] = useState<unknown>(null)
   const all = [...ids, ...extras].slice(0, MAX_API)
-  useEffect(() => { api.dataSeries(project, all, from, to, res, null, CHART_POINTS).then(setPage, setError) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const rangeObj = useMemo(() => ({ from, to }), [from, to])
+  // QM-06: lần đầu hiện «Đang tải…»; khoảng có sẵn trượt theo số mới (from/to đổi) → tải lại im lặng, biểu đồ cập nhật tại chỗ (giữ mức phóng)
+  const [shown, setShown] = useState({ from, to })
+  useEffect(() => {
+    let live = true
+    api.dataSeries(project, all, from, to, res, null, CHART_POINTS).then(p => { if (live) { setPage(p); setShown({ from, to }); setError(null) } }, e => { if (live) setError(e) })
+    return () => { live = false }
+  }, [from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rangeObj = useMemo(() => ({ from: shown.from, to: shown.to }), [shown])
   const series = useMemo<DSeries[]>(() => {
     if (!page) return []
     const asc = [...page.rows].reverse()

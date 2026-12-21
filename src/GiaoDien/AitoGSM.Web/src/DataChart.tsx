@@ -7,6 +7,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { tx } from './lang/tx'
 import { soDo, soLocale, tzNhan } from './so'
 import { ngayGio, nhanNghiVan, type DuongNguong } from './dulieu'
+import { giuVungPhong, sapTangDan } from './dulieu-hieunang'
 import { DARK as PD, LIGHT as PL, useDarkScheme } from './palette'
 
 const fv = (u: string) => (v: unknown) => typeof v === 'number' ? soDo(v, u) : String(v ?? '—') // GD-1: số theo độ phân giải đơn vị của chuỗi
@@ -24,6 +25,8 @@ const DARK = { s: [...PD.series, ...MORE_D], water: '#3cc4b4', susp: PD.lvOrange
   major: 'rgba(227,233,238,0.11)', minor: 'rgba(227,233,238,0.05)', frame: '#3a4650', bg: '#1b232b' }
 const EXTRA_COLORS = ['#7a5af8', '#0e9f6e', '#d97706', '#db2777']
 const LEVEL = (p: typeof PL, code: string) => code === 'RED' ? p.lvRed : code === 'ORANGE' ? p.lvOrange : p.lvYellow
+
+type ZoomEv = { start?: number; end?: number; startValue?: number | string; endValue?: number | string }
 
 export interface DataChartProps {
   series: DSeries[]; tz: string; settings: DSettings; range: { from: string; to: string }
@@ -45,12 +48,30 @@ export function DataChart({ series, tz, settings, range, thresholds = [], zoom =
   const chartRef = useRef<echarts.ECharts | null>(null)
   const ready = useRef(onReady); ready.current = onReady
   const dark = useDarkScheme()
+  const bgRef = useRef(LIGHT.bg)
+  /** Khoảng trục thời gian đang vẽ (ms) – để giữ vùng phóng khi khoảng trượt theo số mới. */
+  const shownRef = useRef<{ from: number; to: number } | null>(null)
+  /** Vùng phóng người dùng đang xem (theo sự kiện datazoom: phần trăm hoặc mốc thời gian). */
+  const zoomRef = useRef<ZoomEv | null>(null)
+  // QM-06: khởi tạo biểu đồ MỘT lần; dữ liệu / cài đặt / giao diện sáng-tối đổi → setOption tại chỗ (không dispose, không nháy, giữ mức phóng)
   useEffect(() => {
     if (!el.current) return
-    const c = dark ? DARK : LIGHT
-    const pal = dark ? PD : PL
     const chart = echarts.init(el.current, undefined, { renderer: 'canvas' })
     chartRef.current = chart
+    chart.on('datazoom', (e) => { const x = e as ZoomEv & { batch?: ZoomEv[] }; const b = x.batch?.[0] ?? x; zoomRef.current = { start: b.start, end: b.end, startValue: b.startValue, endValue: b.endValue } })
+    // nháy đúp: về toàn khoảng (đặt lại vùng phóng – không dùng «restore» vì restore quay về option của lần vẽ đầu)
+    chart.getZr().on('dblclick', () => chart.dispatchAction({ type: 'dataZoom', start: 0, end: 100 }))
+    ready.current?.(() => chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: bgRef.current, excludeComponents: ['toolbox', 'dataZoom'] }))
+    const ro = new ResizeObserver(() => chart.resize())
+    ro.observe(el.current)
+    return () => { ro.disconnect(); ready.current?.(null); chartRef.current = null; shownRef.current = null; zoomRef.current = null; chart.dispose() }
+  }, [])
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    const c = dark ? DARK : LIGHT
+    const pal = dark ? PD : PL
+    bgRef.current = c.bg
     // trục: đơn vị chuỗi chính thứ nhất (trái) → đơn vị thứ hai (phải) → đại lượng vẽ thêm / mực nước hồ (phải, lệch dần)
     const axes: { key: string; name: string; unit: string; reservoir: boolean; right: boolean; offset: number }[] = []
     let rightN = 0
@@ -79,7 +100,7 @@ export function DataChart({ series, tz, settings, range, thresholds = [], zoom =
       const yAxisIndex = axisOf(s)
       const side = axes[yAxisIndex].right ? tx('trục phải') : tx('trục trái')
       const color = s.role === 'reservoir' ? c.water : s.role === 'extra' ? EXTRA_COLORS[ei++ % EXTRA_COLORS.length] : c.s[mi++ % c.s.length]
-      const pts = [...s.points].sort((a, b) => a.t.localeCompare(b.t))
+      const pts = sapTangDan(s.points) // máy chủ đã trả đúng thứ tự → không sao chép / sắp lại; lệch → sắp theo epoch
       const gapEnds = new Set(s.gaps.map(g => new Date(g.to).getTime()))
       const line: [number, number | null][] = []
       for (const p of pts) {
@@ -92,7 +113,8 @@ export function DataChart({ series, tz, settings, range, thresholds = [], zoom =
       const name = `${s.label} (${s.unit}, ${side})${smooth ? ` – ${tx('đã làm trơn')}` : ''}`
       legend.push(name)
       const many = line.length > 150
-      out.push({ tooltip: { valueFormatter: fv(s.unit) }, name, type: 'line', yAxisIndex, smooth: smooth ? 0.35 : false, connectNulls: false,
+      // QM-06: lttb – nhiều điểm hơn số điểm ảnh thì rút gọn khi vẽ (giữ đỉnh/đáy, khoảng trống null vẫn để trống)
+      out.push({ tooltip: { valueFormatter: fv(s.unit) }, name, type: 'line', yAxisIndex, sampling: 'lttb', smooth: smooth ? 0.35 : false, connectNulls: false,
         showSymbol: (s.role !== 'reservoir' && settings.dots) || line.filter(x => x[1] != null).length <= 1, symbol: 'circle', symbolSize: many ? 3 : 5,
         lineStyle: { width: s.role === 'reservoir' ? 1.4 : settings.width, color, type: s.role === 'main' ? 'solid' : 'dashed' },
         itemStyle: { color, borderColor: color }, emphasis: { focus: 'series' },
@@ -114,15 +136,24 @@ export function DataChart({ series, tz, settings, range, thresholds = [], zoom =
         data: [[new Date(range.from).getTime(), th.value], [new Date(range.to).getTime(), th.value]] })
     }
     const rightW = 30 + axes.filter(a => a.right).reduce((m, a) => Math.max(m, a.offset + 62), 0)
+    const first = shownRef.current == null
+    // đang phóng → nhớ vùng đang xem theo mốc thời gian của khoảng cũ (dataZoom lưu theo phần trăm, khoảng trượt sẽ làm lệch vùng)
+    const z = first ? null : zoomRef.current
+    const keep = !z ? null : z.startValue != null && z.endValue != null ? { startValue: +z.startValue, endValue: +z.endValue } : giuVungPhong(shownRef.current!, z.start, z.end)
+    const xFrom = new Date(range.from).getTime(), xTo = new Date(range.to).getTime()
+    shownRef.current = { from: xFrom, to: xTo }
     chart.setOption({
       animation: false, backgroundColor: 'transparent',
       grid: { left: 64, right: axes.some(a => a.right) ? Math.max(64, rightW) : 24, top: 44, bottom: 36, show: false },
       legend: { type: 'scroll', top: 4, left: 4, right: 4, data: legend, textStyle: { color: c.text }, itemWidth: 18, itemHeight: 10 },
-      // phóng vùng chọn: dùng chức năng dataZoom của toolbox nhưng ẩn biểu tượng (nút phóng nằm ngoài biểu đồ – hồ sơ v3)
-      toolbox: { show: true, left: -200, top: -200, itemSize: 0, showTitle: false, feature: { dataZoom: { yAxisIndex: 'none' }, restore: {} } },
+      // phóng vùng chọn: dùng chức năng dataZoom của toolbox nhưng ẩn biểu tượng (nút phóng nằm ngoài biểu đồ – hồ sơ v3); chỉ đặt ở lần vẽ đầu (giữ vùng phóng)
+      ...(first ? {
+        toolbox: { show: true, left: -200, top: -200, itemSize: 0, showTitle: false, feature: { dataZoom: { yAxisIndex: 'none' } } },
+        dataZoom: [{ type: 'inside', filterMode: 'none', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false }],
+      } : {}),
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { formatter: (p: { axisDimension: string; value: number }) => p.axisDimension === 'x' ? ngayGio(new Date(p.value), tz) : soDo(p.value, axes[0]?.unit) } },
         valueFormatter: fv(axes[0]?.unit ?? '') },
-      xAxis: { type: 'time', name: tzNhan(tz), nameLocation: 'end', nameTextStyle: { color: c.axis }, min: new Date(range.from).getTime(), max: new Date(range.to).getTime(),
+      xAxis: { type: 'time', name: tzNhan(tz), nameLocation: 'end', nameTextStyle: { color: c.axis }, min: xFrom, max: xTo,
         axisLabel: { color: c.axis, formatter: (v: number) => fmtAxis(v), hideOverlap: true }, axisLine: { lineStyle: { color: c.frame } },
         splitLine: { show: true, lineStyle: { color: c.major } } },
       yAxis: axes.map((a, i) => ({
@@ -130,15 +161,9 @@ export function DataChart({ series, tz, settings, range, thresholds = [], zoom =
         axisLabel: { color: a.reservoir ? c.water : c.axis, formatter: (v: number) => v.toLocaleString(soLocale(), { maximumFractionDigits: 3 }) },
         axisLine: { show: true, lineStyle: { color: a.reservoir ? c.water : c.frame } },
         splitLine: { show: i === 0, lineStyle: { color: c.major } }, minorTick: { show: i === 0, splitNumber: 5 }, minorSplitLine: { show: i === 0, lineStyle: { color: c.minor } } })),
-      dataZoom: [{ type: 'inside', filterMode: 'none', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false }],
       series: out,
-    })
-    // nháy đúp: về toàn khoảng
-    chart.getZr().on('dblclick', () => chart.dispatchAction({ type: 'restore' }))
-    ready.current?.(() => chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: c.bg, excludeComponents: ['toolbox', 'dataZoom'] }))
-    const ro = new ResizeObserver(() => chart.resize())
-    ro.observe(el.current)
-    return () => { ro.disconnect(); ready.current?.(null); chartRef.current = null; chart.dispose() }
+    }, { replaceMerge: ['series', 'yAxis'] }) // chuỗi / trục giá trị thay hẳn; chú giải (bật/tắt chuỗi) và vùng phóng giữ nguyên
+    if (keep) chart.dispatchAction({ type: 'dataZoom', startValue: keep.startValue, endValue: keep.endValue })
   }, [series, tz, dark, settings, range, thresholds])
   // bật/tắt phóng vùng chọn (nút zoom-in ngoài biểu đồ) – không vẽ lại biểu đồ
   useEffect(() => {

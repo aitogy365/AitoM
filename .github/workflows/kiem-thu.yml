@@ -118,3 +118,5 @@ jobs:
         run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh trien-khai/luu-tru/*.sh  # QM-14: kịch bản lưu trữ (không tự chạy)
       - name: Kiểm thử Mosquitto (VH1)
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
+      - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
+        run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh

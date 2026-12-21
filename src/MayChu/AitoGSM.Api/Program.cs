@@ -117,6 +117,8 @@ if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.ImportProjectCli.Command)
     return await AitoGSM.Api.ThietLap.ImportProjectCli.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == AitoGSM.Api.KyThuat.RepairInputsCli.Command)
     return await AitoGSM.Api.KyThuat.RepairInputsCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.Data.CurrentBackfillCli.Command) // QM-11 nạp ngược bảng phụ engineering_current
+    return await AitoGSM.Api.Data.CurrentBackfillCli.RunAsync(app.Services, args);
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();

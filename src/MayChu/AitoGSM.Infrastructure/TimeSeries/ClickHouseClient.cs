@@ -65,6 +65,44 @@ public sealed class ClickHouseClient(HttpClient http, ClickHouseOptions options)
         return await SendAsync(req, ct);
     }
 
+    /// <summary>
+    /// QM-12: truy vấn đọc như <see cref="QueryAsync"/> nhưng đọc phản hồi THEO LUỒNG (ResponseHeadersRead + ReadAsStreamAsync), trả từng dòng
+    /// JSONEachRow đã giải mã – không giữ cả chuỗi phản hồi (trước: ReadAsString rồi Split = nhân đôi bộ nhớ). ClickHouse báo lỗi giữa chừng
+    /// (vd. vượt giới hạn RAM sau khi đã gửi một phần) bằng dòng «Code: …» hoặc JSON hỏng → <see cref="ClickHouseException"/>.
+    /// </summary>
+    public async IAsyncEnumerable<T> QueryRowsAsync<T>(string sql, IReadOnlyDictionary<string, string> parameters,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct, JsonSerializerOptions? json = null)
+    {
+        if (string.IsNullOrWhiteSpace(options.Url)) throw new ClickHouseException("ClickHouse chưa được cấu hình.");
+        var settings = new Dictionary<string, string>(parameters) { ["readonly"] = "2", ["max_execution_time"] = "20", ["date_time_output_format"] = "iso" };
+        using var req = Request(sql, settings, null);
+        HttpResponseMessage resp;
+        try { resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        { throw new ClickHouseException("ClickHouse không sẵn sàng.", ex); }
+        using (resp)
+        {
+            if (!resp.IsSuccessStatusCode)
+                throw new ClickHouseException($"ClickHouse trả {(int)resp.StatusCode}: {Truncate(await resp.Content.ReadAsStringAsync(ct))}");
+            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            while (true)
+            {
+                string? line;
+                try { line = await reader.ReadLineAsync(ct); }
+                catch (Exception ex) when (ex is IOException or HttpRequestException) { throw new ClickHouseException("ClickHouse ngắt luồng giữa chừng.", ex); }
+                if (line is null) yield break;
+                if (line.Length == 0) continue;
+                if (!line.StartsWith('{'))
+                    throw new ClickHouseException($"ClickHouse lỗi giữa chừng: {Truncate(line)}");
+                T row;
+                try { row = JsonSerializer.Deserialize<T>(line, json)!; }
+                catch (JsonException ex) { throw new ClickHouseException($"ClickHouse trả dòng hỏng: {Truncate(line)}", ex); }
+                yield return row;
+            }
+        }
+    }
+
     /// <summary>INSERT … FORMAT JSONEachRow với mã chống trùng chèn (insert_deduplication_token).</summary>
     public Task InsertJsonEachRowAsync(string table, IEnumerable<object> rows, string dedupToken, CancellationToken ct)
     {

@@ -39,7 +39,7 @@ public sealed record RawInputValue(
     [property: JsonPropertyName("source_unit")] string SourceUnit);
 
 /// <summary>Truy vấn ClickHouse cho lõi tính toán (tham số hóa, readonly). Phạm vi dự án do lớp gọi kiểm.</summary>
-public sealed class EngineeringQueries(ClickHouseClient ch)
+public sealed class EngineeringQueries(ClickHouseClient ch, TimeProvider? clock = null)
 {
     private static readonly JsonSerializerOptions Json = new();
 
@@ -55,12 +55,59 @@ public sealed class EngineeringQueries(ClickHouseClient ch)
     /// <summary>
     /// GL-HN: số mẫu thô đã lưu + thời điểm đo mới nhất theo phép đo của một dự án – đọc theo khóa sắp xếp (project_id, measurement_id, measured_at), không quét
     /// sổ mẫu PostgreSQL (0,6 s / 2,7 triệu dòng mỗi lần mở trang Dữ liệu, 20/12/2026).
+    /// QM-16 (quy mô 1000 cảm biến, ~100 triệu dòng/năm): con số là TỔNG lịch sử nên vẫn phải đọc mọi dòng của dự án → đệm 60 s theo (CSDL ClickHouse, dự án);
+    /// nhiều người / nhiều tab / tự tải lại trong 60 s dùng chung MỘT lần đếm (kể cả đang chạy dở). Lỗi không đệm – lần sau hỏi lại (lớp gọi rơi về PostgreSQL).
     /// </summary>
-    public Task<List<RawCountRow>> RawCountsAsync(Guid project, CancellationToken ct) =>
-        Rows<RawCountRow>($"""
+    public Task<List<RawCountRow>> RawCountsAsync(Guid project, CancellationToken ct)
+    {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        var key = (ch.Database, project);
+        if (RawCountCache.TryGetValue(key, out var hit) && hit.Expires > now && !hit.Task.IsFaulted && !hit.Task.IsCanceled)
+            return hit.Task.WaitAsync(ct);
+        foreach (var old in RawCountCache.Where(x => x.Value.Expires <= now).ToList()) RawCountCache.TryRemove(old); // dọn mục hết hạn – bộ đệm không phình
+        // Đếm KHÔNG gắn ct của người gọi đầu: một người đóng trang không làm hỏng lần đếm người khác đang chờ (giới hạn bởi max_execution_time 20 s).
+        var entry = new RawCountEntry(RawCountsUncachedAsync(project, null, null, CancellationToken.None), now + RawCountTtl);
+        entry = RawCountCache.AddOrUpdate(key, entry, (_, cur) => cur.Expires > now && !cur.Task.IsFaulted && !cur.Task.IsCanceled ? cur : entry);
+        _ = entry.Task.ContinueWith(t => RawCountCache.TryRemove(new KeyValuePair<(string, Guid), RawCountEntry>(key, entry)),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return entry.Task.WaitAsync(ct);
+    }
+
+    /// <summary>
+    /// QM-16: số mẫu thô theo phép đo trong [from, to) theo thời điểm đo (Tổng quan – 24 giờ qua). Lọc measured_at → chỉ đọc phân vùng tháng liên quan
+    /// (PARTITION BY toYYYYMM(measured_at)) và các granule của dự án; không đệm (khoảng trượt theo giờ hiện tại).
+    /// </summary>
+    public Task<List<RawCountRow>> RawCountsAsync(Guid project, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
+        RawCountsUncachedAsync(project, from, to, ct);
+
+    /// <summary>
+    /// QM-16: bỏ số đếm đệm của các dự án vừa có raw mới (RawPersistenceService gọi sau khi chèn lô, CÙNG tiến trình). Tiến trình API tách riêng
+    /// (thu-nhan chạy riêng) không nhận được → con số trễ tối đa 60 s.
+    /// </summary>
+    public static void ForgetRawCounts(string database, IEnumerable<Guid> projects)
+    {
+        foreach (var p in projects.Distinct()) RawCountCache.TryRemove((database, p), out _);
+    }
+
+    private static readonly TimeSpan RawCountTtl = TimeSpan.FromSeconds(60);
+    private sealed record RawCountEntry(Task<List<RawCountRow>> Task, DateTimeOffset Expires);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Db, Guid Project), RawCountEntry> RawCountCache = new();
+
+    private Task<List<RawCountRow>> RawCountsUncachedAsync(Guid project, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
+    {
+        var p = new Dictionary<string, string> { ["param_p"] = project.ToString() };
+        var range = "";
+        if (from is { } a && to is { } b)
+        {
+            range = $" AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}";
+            p["param_a"] = a.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+            p["param_b"] = b.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        }
+        return Rows<RawCountRow>($"""
             SELECT toString(measurement_id) AS mid, count() AS n, max(measured_at) AS last
-            FROM {ch.Database}.raw_reading WHERE project_id = {"{p:UUID}"} GROUP BY measurement_id FORMAT JSONEachRow
-            """, new Dictionary<string, string> { ["param_p"] = project.ToString() }, ct);
+            FROM {ch.Database}.raw_reading WHERE project_id = {"{p:UUID}"}{range} GROUP BY measurement_id FORMAT JSONEachRow
+            """, p, ct);
+    }
 
     /// <summary>Raw theo khoảng thời gian đo (tính lại; ghép nhiệt độ cùng thời điểm).</summary>
     public Task<List<EngineInputRow>> InputsByTimeAsync(Guid project, Guid measurement, DateTimeOffset from, DateTimeOffset to, int limit, CancellationToken ct) =>

@@ -28,7 +28,7 @@ public static class OverviewEndpoints
     public static IEndpointRouteBuilder MapOverviewEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/v1/projects/{projectId:guid}/overview", async (HttpContext http, Guid projectId, AitoDbContext db, SpatialValueQueries values,
-            TimeProvider clock, CancellationToken ct) =>
+            EngineeringQueries eq, TimeProvider clock, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
@@ -80,11 +80,7 @@ public static class OverviewEndpoints
                               from pt in pj.DefaultIfEmpty()
                               where m.ProjectId == projectId
                               select new { m.MeasurementId, m.Code, Point = pt == null ? null : pt.Code, q.CanonicalUnit }).ToListAsync(ct);
-            var links = await (from mv in db.SourceMappingVersions.AsNoTracking()
-                               join c in db.PhysicalChannels.AsNoTracking() on mv.ChannelId equals c.ChannelId
-                               join d in db.Dataloggers.AsNoTracking() on c.DataloggerId equals d.DataloggerId
-                               where mv.SupersededAt == null && (mv.EffectiveTo == null || mv.EffectiveTo > now)
-                               select new { mv.MeasurementId, c.ChannelCode, d.DataloggerId, d.SerialNumber }).ToListAsync(ct);
+            var links = await OverviewCounts.LinksQuery(db, projectId, now).ToListAsync(ct); // QM-16: chỉ ánh xạ của phép đo thuộc dự án
             var linkOf = links.GroupBy(l => l.MeasurementId).ToDictionary(g => g.Key, g => g.First());
             // Hiển thị theo cảm biến (QĐ 24/11/2026): ẩn số đọc thô đầu vào; cảm biến có công thức hiện GIÁ TRỊ KỸ THUẬT.
             var roles = await AitoGSM.Infrastructure.Setup.SensorRoleMap.LoadAsync(db, projectId, ct);
@@ -115,8 +111,8 @@ public static class OverviewEndpoints
 
             // Dữ liệu 24 giờ (trang Dữ liệu – cột Trạng thái dự án, chủ dự án 27/11/2026)
             var since = now.AddHours(-24);
-            var got = await db.IngestSamples.AsNoTracking().Where(s => s.ProjectId == projectId && s.MeasuredAt >= since && s.MeasuredAt < now)
-                .GroupBy(s => s.Status).Select(g => new { g.Key, N = g.LongCount() }).ToListAsync(ct);
+            // QM-16: ACCEPTED đếm trên ClickHouse (dự án + khoảng đo), không có → PostgreSQL theo chỉ mục phép đo; không đọc heap sổ mẫu để lấy status
+            var (acc, qua) = await OverviewCounts.SamplesAsync(db, eq, projectId, since, now, ct);
             var plan = await (from mv in db.SourceMappingVersions.AsNoTracking()
                               join m in db.Measurements.AsNoTracking() on mv.MeasurementId equals m.MeasurementId
                               join c in db.PhysicalChannels.AsNoTracking() on mv.ChannelId equals c.ChannelId
@@ -129,8 +125,6 @@ public static class OverviewEndpoints
                 var b = x.EffectiveTo is { } e && e < now ? e : now;
                 return b > a ? (long)((b - a).TotalSeconds / AitoGSM.Api.BanDo.PointHealth.PollOf(x.ConnectionConfig)) : 0;
             });
-            var acc = got.Where(g => g.Key == "ACCEPTED").Sum(g => g.N);
-            var qua = got.Where(g => g.Key == "QUARANTINED").Sum(g => g.N);
 
             return Results.Ok(new OverviewDto(projectId, project.Code, project.Name, project.Timezone, now,
                 devOut.Count(d => d.Status == "OK"), devOut.Count(d => d.Status != "OK"),

@@ -2,7 +2,7 @@
 // Có window.umami (script Umami cùng tên miền) → umami.track(tên); không có → chỉ ghi vào window.aitoSuKien để kiểm trong môi trường dev.
 // Mọi lời gọi bọc try/catch: script đo lường lỗi KHÔNG chặn hiển thị trang. Lưu UTM vào localStorage «aito.utm» để biểu mẫu Liên hệ đọc lại.
 (function (w) {
-  var SU_KIEN = ['xem_trang', 'bam_dung_thu_tools', 'bam_dat_lich', 'gui_form_trinh_dien', 'gui_form_bao_gia', 'bam_hotline', 'bam_zalo', 'mo_khoa_tools']
+  var SU_KIEN = ['xem_trang', 'bam_dung_thu_tools', 'bam_dat_lich', 'gui_form_trinh_dien', 'gui_form_bao_gia', 'bam_hotline', 'bam_zalo', 'mo_khoa_tools', 'bam_demo']
   var TEN_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']
   w.aitoSuKien = w.aitoSuKien || []
 

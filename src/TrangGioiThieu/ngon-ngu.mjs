@@ -1,5 +1,5 @@
-// WEB-12 (AITOGY-GSM-WEB-R01): ngữ cảnh ngôn ngữ khi dựng trang. Tiếng Việt trước; bản EN chỉ sinh khi chủ dự án đã cấp ĐỦ lời EN
-// (noi-dung.en.mjs) – không tự dịch. Khóa bắt đầu bằng «_» là siêu dữ liệu (đường dẫn, mã), giữ nguyên giữa hai ngôn ngữ.
+// WEB-12 (AITOGY-GSM-WEB-R01): ngữ cảnh ngôn ngữ khi dựng trang. Tiếng Việt trước; bản EN chỉ sinh khi ĐỦ lời EN
+// (noi-dung.en.mjs – 21/12/2026 chủ dự án giao tự dịch). Khóa bắt đầu bằng «_» là siêu dữ liệu (đường dẫn, mã), giữ nguyên giữa hai ngôn ngữ.
 import * as NOI_DUNG from './noi-dung.mjs'
 import { NHAN } from './nhan-giao-dien.mjs'
 import { EN } from './noi-dung.en.mjs'

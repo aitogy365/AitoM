@@ -1,5 +1,5 @@
 // WEB-12 (AITOGY-GSM-WEB-R01 mục 0 + 2): bản tiếng Anh các trang công khai – lời EN DO CHỦ DỰ ÁN CẤP (noi-dung.en.mjs).
-// Chưa đủ lời EN → không sinh trang /en/ nào, không hiện nút chuyển ngôn ngữ (không tự dịch). Đủ lời → sinh /en/…, lang="en", hreflang hai chiều.
+// Chủ dự án giao tự dịch (21/12/2026). Chưa đủ lời EN → không sinh trang /en/ nào, không hiện nút chuyển ngôn ngữ. Đủ lời → sinh /en/…, lang="en", hreflang hai chiều.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, mkdtempSync } from 'node:fs'
@@ -12,19 +12,37 @@ import { NHAN } from '../nhan-giao-dien.mjs'
 
 const CONG_KHAI = TRANG.filter(t => t.chiMuc).map(t => t.duong)
 
-test('khuôn EN có ĐÚNG các khóa của bản VI (để chủ dự án điền), hiện chưa có lời → chưa đủ', () => {
+test('bản EN (noi-dung.en.mjs) có ĐÚNG các khóa của bản VI và ĐỦ lời (chủ dự án giao tự dịch 21/12/2026)', () => {
   const vi = { ...Object.fromEntries(Object.entries(VI)), NHAN }
   assert.deepEqual(khuonRong(EN), khuonRong(vi))
-  assert.equal(enDayDu(EN), false)
-  assert.ok(choThieu(EN).length > 20)
+  assert.deepEqual(choThieu(EN), [])
+  assert.equal(enDayDu(EN), true)
 })
 
-test('chưa đủ lời EN: không sinh /en/, không có nút chuyển ngôn ngữ, không có hreflang', () => {
+test('chưa đủ lời EN (thiếu dù một chuỗi): không sinh /en/, không có nút chuyển ngôn ngữ, không có hreflang', () => {
+  const thieu = structuredClone(EN); thieu.NHAN.guiLoi = ''
   const out = mkdtempSync(join(tmpdir(), 'trang-en0-'))
-  xayDung(out)
+  xayDung(out, { en: thieu })
   assert.equal(existsSync(join(out, 'en')), false)
   const h = readFileSync(join(out, 'index.html'), 'utf8')
   assert.doesNotMatch(h, /hreflang|lang-switch|href="\/en\//)
+})
+
+test('bản EN thật: sinh /en/…, không còn chữ tiếng Việt có dấu trong phần hiển thị, meta đúng độ dài', () => {
+  const out = mkdtempSync(join(tmpdir(), 'trang-en2-'))
+  xayDung(out)
+  const daus = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i
+  for (const d of CONG_KHAI) {
+    const f = join(out, 'en', tepCua(d))
+    assert.ok(existsSync(f), `thiếu /en${d}`)
+    const h = readFileSync(f, 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '')
+    const m = h.match(daus)
+    assert.equal(m, null, `/en${d} còn chữ Việt quanh: ${m && h.slice(Math.max(0, m.index - 60), m.index + 60)}`)
+  }
+  for (const [d, { title, description }] of Object.entries(EN.META)) {
+    assert.ok(title.length <= 60, `${d} title ${title.length}`)
+    assert.ok(description.length <= 160, `${d} description ${description.length}`)
+  }
 })
 
 /** Bộ lời EN GIẢ chỉ để kiểm cơ chế (mỗi chuỗi = «EN:» + khóa) – không phải bản dịch, không phát hành. */

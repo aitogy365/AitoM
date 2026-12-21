@@ -34,7 +34,7 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
         _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
         {
             ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
-            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
+            ["Engineering:WorkerEnabled"] = "false", ["Recalc:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
         });
     }
 

@@ -34,7 +34,7 @@ public sealed class Rs485PathApiTests(PostgresFixture fx) : IClassFixture<Postgr
         _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
         {
             ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
-            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
+            ["Engineering:WorkerEnabled"] = "false", ["Recalc:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false",
         });
     }
 

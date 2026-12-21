@@ -8,6 +8,7 @@ using AitoGSM.Api.TruyenDuLieu;
 using AitoGSM.Domain.Gateway;
 using AitoGSM.Domain.Setup;
 using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Engineering;
 using AitoGSM.Infrastructure.Gateway;
 using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.Setup;
@@ -124,10 +125,12 @@ public static class ProjectPlanEndpoints
                 var notes = new List<string>();
                 foreach (var (user, pw, topicBase, m100) in provision)
                     if (await (m100 ? mqtt.ProvisionAsync(user, pw, GatewayService.M100Acls(topicBase), ct) : mqtt.ProvisionAsync(user, pw, topicBase, ct)) is { } note) notes.Add(note);
-                var recalculated = true;
-                if (recalc.Count > 0)
-                    try { await svc.RecalculateAsync(recalc, actor, ct); } catch (ClickHouseException) { recalculated = false; }
-                return Results.Ok(new { projectId, mqttNotes = notes, recalculated });
+                if (recalc.Count == 0) return Results.Ok(new { projectId, mqttNotes = notes, recalculated = true });
+                // QM-13: tính lại chạy NỀN (worker thu-nhan) – trả 202 + mã tác vụ; tiến độ: GET /projects/{p}/recalc-jobs/{jobId}
+                var queued = await http.RequestServices.GetRequiredService<RecalcJobService>()
+                    .EnqueueAsync(recalc, actor, RecalcJobService.DefaultReason, http.TraceIdentifier, ct);
+                return Results.Accepted($"/api/v1/projects/{projectId}/recalc-jobs?active=true",
+                    new { projectId, mqttNotes = notes, recalculated = false, recalcQueued = queued.Count > 0, recalcJobIds = queued.Select(j => j.JobId) });
             }
             catch (SetupValidationException ex) { return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chưa lưu được – kiểm tra các mục được báo.", ex.Errors); }
             catch (ClickHouseException) { return ApiProblem.Of(http, 503, "TIMESERIES_UNAVAILABLE", "Kho chuỗi thời gian chưa sẵn sàng – thử lại sau."); }

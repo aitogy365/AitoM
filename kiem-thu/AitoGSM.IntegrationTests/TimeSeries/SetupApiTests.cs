@@ -42,7 +42,7 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         _api = new AitoApiFactory(fx.ConnectionString, new Dictionary<string, string>
         {
             ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
-            ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false", ["Trash:BackupDir"] = BackupDir,
+            ["Engineering:WorkerEnabled"] = "false", ["Recalc:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false", ["Trash:AutoPurge"] = "false", ["Trash:BackupDir"] = BackupDir,
         });
     }
 
@@ -135,6 +135,10 @@ public sealed class SetupApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
     {
         await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(1));
         using var scope = _api!.Services.CreateScope();
+        // QM-13: sửa hệ số chỉ XẾP tính lại nền → chạy hết hàng đợi ở đây (thay worker thu-nhan) để kiểm thử tất định
+        var jobs = scope.ServiceProvider.GetRequiredService<RecalcJobService>();
+        var runner = scope.ServiceProvider.GetRequiredService<IRecalcChunkRunner>();
+        while (await jobs.RunNextAsync("kiem-thu", runner, default)) { }
         await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
     }
 

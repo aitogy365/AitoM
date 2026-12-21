@@ -346,6 +346,9 @@ export interface ReportDraft { draftId: string; title: string; periodLabel: stri
   approvedBy: string | null; approvedByName: string | null; approvedAt: string | null; rejectReason: string | null; canApprove: boolean
   checkedBy?: string | null; checkedByName?: string | null; checkedAt?: string | null; canSubmit?: boolean; canCheck?: boolean; canReject?: boolean; step?: number }
 
+/** WEB-06: thư đến từ hộp Gmail (chỉ đọc). */
+export interface ThuDenItem { thuDenId: string; receivedAt: string; fromName: string | null; fromAddress: string; subject: string; hasAttachments: boolean; snippet: string | null }
+
 export const api = {
   gateways: (p: string) => call<GatewayRow[]>('GET', `/api/v1/projects/${p}/gateways`),
   /** model: WECON-H-AG (mặc định) | USR-M300 – mật khẩu MQTT lưu, luôn xem được với AITOGY. */
@@ -448,6 +451,8 @@ export const api = {
   logout: () => call<void>('POST', '/api/v1/auth/logout'),
   me: () => call<Me>('GET', '/api/v1/me'),
   projects: () => call<Project[]>('GET', '/api/v1/projects'),
+  // WEB-06: thư đến hộp Gmail (quản trị AITOGY)
+  thuDen: (take = 50) => call<ThuDenItem[]>('GET', `/api/v1/thu-den?take=${take}`),
   // GD-3 (khung 12): Tìm nhanh – chỉ dữ liệu được phép xem
   search: (q: string) => call<import('./timnhanh').KetQua>('GET', `/api/v1/search?q=${encodeURIComponent(q)}`),
   /** C1 (R04): nhật ký thao tác – chỉ quản trị AITOGY; A1: mã commit đang chạy. */

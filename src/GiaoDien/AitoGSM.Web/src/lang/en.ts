@@ -2283,6 +2283,15 @@ export const EN = {
   '{a} ảnh lưu trong hồ sơ cảnh báo': '{a} photos stored in the alarm case',
   '{a} ảnh đính kèm': '{a} photos attached',
   'Điều kiện còn vượt': 'Conditions still exceeded',
+  'Thư đến': 'Inbox',
+  'Nhận lúc': 'Received',
+  'Người gửi': 'Sender',
+  'Tiêu đề': 'Subject',
+  'Đính kèm': 'Attachments',
+  'Có': 'Yes',
+  'Chưa có thư nào.': 'No mail yet.',
+  'Tải lại': 'Reload',
+  'Thư gửi tới hộp Gmail của hệ thống (chỉ đọc). Hệ thống không đánh dấu đã đọc, không xóa và không trả lời thư trên Gmail.': 'Mail sent to the system Gmail inbox (read-only). The system does not mark mail as read, delete it, or reply to it in Gmail.',
 } as const satisfies Record<string, string>
 
 export type Msg = keyof typeof EN

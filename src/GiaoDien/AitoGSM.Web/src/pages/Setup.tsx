@@ -5,6 +5,7 @@ import { SystemPage } from './SystemPage'
 import { IngestLog } from './IngestLog'
 import { SetupLibraryView } from './SetupLibraryView'
 import { TrashPage } from './TrashPage'
+import { ThuDenPage } from './ThuDen'
 import { AssistantAdmin } from './AssistantAdmin'
 import { DataImport } from './DataImport'
 import { SensorChannels } from './SensorChannels'
@@ -24,7 +25,7 @@ const TABS: { id: string; label: MsgRef; subs?: Sub[] }[] = [
   { id: 'nhap-so-lieu', label: msg('Nhập số liệu') }, // Kiến trúc R01 tầng ⓪: nhập tệp CSV trên web (15/12/2026)
   { id: 'bao-tri', label: msg('Bảo trì') },
   { id: 'tai-khoan', label: msg('Tài khoản') },
-  { id: 'nhat-ky', label: msg('Hệ thống'), subs: [['nhat-ky', msg('Nhật ký tiếp nhận')], ['thung-rac', msg('Thùng rác')], ['tro-ly-ai', msg('Trợ lý AI')]] },
+  { id: 'nhat-ky', label: msg('Hệ thống'), subs: [['nhat-ky', msg('Nhật ký tiếp nhận')], ['thu-den', msg('Thư đến')], ['thung-rac', msg('Thùng rác')], ['tro-ly-ai', msg('Trợ lý AI')]] },
 ]
 
 /**
@@ -48,6 +49,7 @@ export function Setup({ me, tab, go }: { me: Me; tab?: string; go: (r: string) =
       {cur === 'bao-tri' && <MaintenancePage />}
       {cur === 'thu-vien' && <SetupLibraryView />}
       {cur === 'nhat-ky' && <IngestLog />}
+      {cur === 'thu-den' && <ThuDenPage />}
       {cur === 'thung-rac' && <TrashPage />}
       {cur === 'tai-khoan' && <SystemPage me={me} />}
       {cur === 'tro-ly-ai' && <AssistantAdmin />}

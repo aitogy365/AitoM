@@ -44,7 +44,7 @@ export function groupMenus<T extends { id: string }>(items: readonly T[]): { id:
 /** Tên thẻ con trên đường dẫn (#/menu/the-con) – nút "← Quay lại" ghi đúng tên màn hình trước. */
 export const SUB_LABELS: Record<string, MsgRef> = {
   'bao-cao': msg('Báo cáo'), 'canh-bao': msg('Cảnh báo'), 'lich-su-canh-bao': msg('Lịch sử cảnh báo'), 'bat-thuong': msg('Duyệt bất thường'), 'lich-su': msg('Lịch sử'), 'cai-nguong': msg('Cài ngưỡng'),
-  'bao-tri': msg('Bảo trì'), 'nhap-so-lieu': msg('Nhập số liệu'), 'do-hoa': msg('Đồ họa'), '3d': msg('3D'), 'thu-vien': msg('Thư viện thiết bị'), 'cam-bien': msg('Cảm biến & kênh'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
+  'bao-tri': msg('Bảo trì'), 'nhap-so-lieu': msg('Nhập số liệu'), 'do-hoa': msg('Đồ họa'), '3d': msg('3D'), 'thu-vien': msg('Thư viện thiết bị'), 'cam-bien': msg('Cảm biến & kênh'), 'tai-khoan': msg('Tài khoản'), 'nhat-ky': msg('Nhật ký tiếp nhận'), 'thu-den': msg('Thư đến'), 'thung-rac': msg('Thùng rác'), 'tro-ly-ai': msg('Trợ lý AI'),
   'tong-quan': msg('Tổng quan'), 'su-kien': msg('Cảnh báo & sự kiện'), 'so-do': msg('Sơ đồ'), 'phan-tich': msg('Phân tích'), 'hien-truong': msg('Hiện trường & ca trực'),
   'cau-hinh': msg('Cấu hình đập'), 'thong-bao': msg('Kênh thông báo'),
 }

@@ -48,3 +48,9 @@ export const ZALO_QR = { url: 'https://zaloapp.com/qr/p/1m2vbpaybygyn', tep: 'za
 
 /** Nút Zalo nổi trên di động (WEB-13) – mở cùng danh thiếp với mã QR (không phụ thuộc quyền «tìm bằng số điện thoại»). */
 export const ZALO = ZALO_QR.url
+
+/**
+ * WEB-16: nút «Vào xem demo» – mở trang Đăng nhập của ứng dụng với tài khoản demo điền sẵn (email + mật khẩu demo công khai,
+ * quyết định chủ dự án 21/12/2026; máy chủ cấp qua GET /api/v1/auth/demo, chỉ xem dự án giả lập).
+ */
+export const DEMO_URL = '/app/?demo=1'

@@ -5,6 +5,7 @@ using AitoGSM.Infrastructure.Ingestion;
 using AitoGSM.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AitoGSM.Infrastructure.Access;
 
@@ -14,8 +15,14 @@ public sealed record IssuedCredential(Guid SourceIdentityId, string Token);
 /// Tài khoản, phạm vi quyền, cấp/thu hồi quyền dự án và danh tính máy (ICD-06 §3–4, §6; HN-08; HN-10).
 /// Phạm vi luôn đọc lại từ CSDL ở mỗi yêu cầu → thu hồi có hiệu lực ngay (ICD06-T05).
 /// </summary>
-public sealed class AccessService(AitoDbContext db, TimeProvider clock)
+public sealed class AccessService(AitoDbContext db, TimeProvider clock, IOptions<DemoOptions> demo)
 {
+    /// <summary>WEB-16: tài khoản demo công khai (mật khẩu đã công khai → không khóa khi nhập sai, chặn tự đổi mật khẩu/MFA).</summary>
+    public bool IsDemo(Account a) => demo.Value.IsDemoEmail(a.Email);
+
+    public async Task<bool> IsDemoAsync(Guid accountId, CancellationToken ct) =>
+        demo.Value.Enabled && await FindActiveAsync(accountId, ct) is { } a && IsDemo(a);
+
     private static readonly PasswordHasher<Account> Hasher = new();
     private static readonly string DummyHash = Hasher.HashPassword(new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer }, "khong-dung");
 
@@ -39,6 +46,9 @@ public sealed class AccessService(AitoDbContext db, TimeProvider clock)
         var result = Hasher.VerifyHashedPassword(acc ?? new Account { Email = "x", DisplayName = "x", PasswordHash = "", Role = Roles.CustomerViewer },
             acc?.PasswordHash ?? DummyHash, password);
         if (acc is null || acc.Status != "active") return null;
+
+        // WEB-16: tài khoản demo – mật khẩu công khai, khóa tạm chỉ giúp người lạ phá demo → không đếm sai, không khóa.
+        if (IsDemo(acc)) return result == PasswordVerificationResult.Failed ? null : acc;
 
         var now = clock.GetUtcNow();
         if (acc.LockoutUntil is { } until && until > now) return null;

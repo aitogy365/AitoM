@@ -1,4 +1,4 @@
-// WEB-12 (AITOGY-GSM-WEB-R01): bản TIẾNG ANH các trang công khai. Ngày 21/12/2026 chủ dự án giao «tự dịch sang tiếng Anh luôn» →
+// WEB-12 (AITOGY-GSM-WEB-R01): bản TIẾNG ANH (WEB-15 21/12/2026: cập nhật theo nội dung VI đã sửa) các trang công khai. Ngày 21/12/2026 chủ dự án giao «tự dịch sang tiếng Anh luôn» →
 // lời EN dưới đây do phiên AI dịch từ bản VI (noi-dung.mjs + nhan-giao-dien.mjs), cùng khóa, cùng thứ tự. Đổi chữ VI thì sửa cả bản này
 // (kiem-thu/tieng-anh.test.mjs kiểm khuôn khóa trùng nhau và đủ lời). Khóa «_…» là siêu dữ liệu, giữ nguyên.
 export const EN = {
@@ -16,6 +16,7 @@ export const EN = {
     truongHop: [
       {
         ten: 'Option 1 — AITOGY full service',
+        _icon: 'goi',
         cau: [
           'AITOGY supplies the instruments, installs them, operates the monitoring and prepares the reports.',
           'Web viewing is free of charge — viewer accounts for the owner and the project management unit are included in the service.'
@@ -23,9 +24,9 @@ export const EN = {
       },
       {
         ten: 'Option 2 — You install your own instruments',
+        _icon: 'co-le',
         cau: [
-          'for organisations that already own instruments and operate them themselves, and only send data to AitoGSM for tracking, alarms and reports.',
-          'In this case a platform usage fee applies.'
+          'For organisations that already own instruments and operate them themselves, and only send data to AitoGSM for tracking, alarms and reports.'
         ]
       }
     ],
@@ -92,11 +93,11 @@ export const EN = {
     },
     '/thiet-bi': {
       title: 'AitoGSM compatible instruments',
-      description: 'AitoGSM reads ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU and Seneca Z-8AI, via an RS-485 site data collector or a 4G gateway.'
+      description: 'AitoGSM reads vibrating wire and analog signals from all manufacturers, via an RS-485 site data collector or a 4G gateway.'
     },
     '/dich-vu': {
       title: 'Services and pricing — AitoGSM',
-      description: 'Hire AITOGY to install and monitor: web viewing is free. Install your own instruments: a platform fee applies. Quoted per project.'
+      description: 'Hire AITOGY for a full service: web viewing is free. Or install your own instruments and send data to AitoGSM. Quoted per project.'
     },
     '/lien-he': {
       title: 'Contact AITOGY — Book an AitoGSM demo',
@@ -110,32 +111,31 @@ export const EN = {
   THIET_BI: {
     moTrang: [
       'The instruments you already have can most likely be used straight away.',
-      'AitoGSM is designed to read many datalogger brands on one website.'
+      'AitoGSM is designed to read many instrument brands on one website.'
     ],
     daKetNoi: {
-      thietBi: 'All vibrating wire and analog sensors.',
-      camBienNhan: 'Sensors',
-      camBien: 'All manufacturers worldwide.'
+      thietBi: 'All vibrating wire and analog sensors.'
     },
     duongTruyen: [
       {
         ten: 'AitoGSM site data collector',
-        mo: 'a Windows PC reading RS-485, installs itself as a service, restarts automatically after power loss and buffers data when the network is down'
+        mo: 'A Windows PC reading RS-485, installs itself as a service, restarts automatically after power loss and buffers data when the network is down',
+        _icon: 'may-tinh'
       },
       {
         ten: '4G gateway',
-        mo: 'sends encrypted MQTT to the server'
+        _icon: 'song'
       }
     ],
     ngoaiDanhSach: [
       'Your instrument is not on the list?',
-      'Send us its protocol documentation and AITOGY engineers will assess whether it can be connected.'
+      'Send us its documentation and AITOGY engineers will assess whether it can be connected.'
     ],
     nutGui: 'Send instrument documents'
   },
   TRANG_CHU: {
-    cauChinh: 'Know early. Decide right. With evidence.',
-    cauPhu: 'AitoGSM — AITOGY’s web-based structural monitoring platform: one website for your entire monitoring system.',
+    cauChinh: 'Know early, decide right and operate safely',
+    cauPhu: 'AitoGSM - The web-based structural monitoring platform of Aitogy Co.,Ltd',
     cta: [
       'Try Tools for free',
       'Book a demo',
@@ -145,8 +145,8 @@ export const EN = {
       {
         tieuDe: 'Open one screen, see the whole structure.',
         cau: [
-          'The Overview and Map colour every monitoring point by alarm level.',
-          'Sensors with no new reading for more than 3 cycles are flagged «Late / disconnected» and never mixed with normal data.'
+          'The Overview and Map show every monitoring point by alarm level.',
+          'Sensors with no data for more than 3 cycles are flagged «Late / disconnected» and never mixed with normal data.'
         ],
         _anh: 'tong-quan'
       },
@@ -159,10 +159,10 @@ export const EN = {
         _anh: 'canh-bao'
       },
       {
-        tieuDe: 'Keep the instruments you bought, stop copying numbers.',
+        tieuDe: 'Keep the instruments you bought, stop manual reading and recording.',
         cau: [
-          'AitoGSM reads ACE ADL-200A, Huasi DCT20S, Geositer VW-RTU and Seneca Z-8AI directly and computes using each manufacturer’s calibration sheet.',
-          'Data arrives automatically — no more hand-copying into Excel.'
+          'AitoGSM directly reads vibrating wire and analog signals from all manufacturers worldwide.',
+          'Data arrives automatically — no manual recording.'
         ],
         _anh: 'du-lieu'
       },
@@ -175,16 +175,17 @@ export const EN = {
         _anh: 'bao-cao'
       }
     ],
-    dongMay: [
-      'ACE ADL-200A',
-      'Huasi DCT20S',
-      'Geositer VW-RTU',
-      'Seneca Z-8AI'
-    ],
+    tuongThich: {
+      tieuDe: 'Compatible with vibrating wire and analog signals worldwide',
+      loai: [
+        'Vibrating wire',
+        'Analog'
+      ]
+    },
+    aitogyTieuDe: 'AITOGY CO.,LTD',
     aitogy: [
-      'AitoGSM is built and operated by AITOGY — a survey and structural monitoring company working in Vietnam and Laos.',
-      'Our geotechnical, surveying and geophysical engineers use this same platform on our own monitoring contracts.',
-      'You work directly with engineers.'
+      'AitoGSM is built and operated by AITOGY — a survey and structural monitoring company in Vietnam.',
+      'Our geotechnical, surveying and geophysical engineers use this same platform on our own monitoring contracts.'
     ]
   },
   NHAN: {
@@ -209,6 +210,10 @@ export const EN = {
     guiLoi: 'Could not send.',
     zaloQr: 'Scan to chat with AITOGY engineers on Zalo',
     zaloMo: 'Chat on Zalo',
-    zaloAnh: 'AITOGY Zalo QR code'
+    zaloAnh: 'AITOGY Zalo QR code',
+    chanKhamPha: 'Explore',
+    demoTieuDe: 'Demo account',
+    demoMoTa: 'See AitoGSM running on a simulated project: an earth dam with 150 vibrating wire sensors. The demo email and password are on the Sign in page.',
+    demoNut: 'Open the demo'
   }
 }

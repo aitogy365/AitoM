@@ -3,6 +3,7 @@
 // WEB-12: chữ lấy theo ngôn ngữ đang dựng (ngon-ngu.mjs) – bản VI là mặc định.
 import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN, ZALO, ZALO_QR } from './cau-hinh.mjs'
 import { lk, nd, ngon } from './ngon-ngu.mjs'
+import { bieuTuong } from './bieu-tuong.mjs'
 
 /** Thoát ký tự HTML cho chữ và giá trị thuộc tính. */
 export const e = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -35,18 +36,36 @@ function nutNoi() {
 </div>`
 }
 
+/** WEB-15 (21/12/2026 – «thiết kế chân trang lại cho cân đối, đẹp»): 4 cột thương hiệu · khám phá · liên hệ · Zalo + dải dưới © / pháp lý. */
 function chanTrang() {
-  const C = nd().CHAN_TRANG
-  const g = '<span aria-hidden="true">·</span>'
-  return `<footer class="chan"><div class="bao"><p class="dong">
-<a href="${C._tel}" data-su-kien="bam_hotline">${e(C.hotline)}</a>${g}
-<a href="mailto:${e(C.email)}">${e(C.email)}</a>${g}
-<span>${e(C.diaChi)}</span>${g}
-<a href="${lk('/dieu-khoan')}">${e(C.dieuKhoan)}</a>${g}
-<a href="${lk('/bao-mat')}">${e(C.baoMat)}</a>${g}
+  const C = nd().CHAN_TRANG, N = nd().NHAN, T = nd().TRANG_CHU
+  const kham = [[lk('/thiet-bi'), N.thietBi], [lk('/dich-vu'), N.dichVu], [lk('/lien-he'), N.lienHe], [`${DUONG_APP}#/tools`, N.toolsMienPhi], [DUONG_APP, N.dangNhap]]
+  return `<footer class="chan"><div class="bao">
+<div class="chan-luoi">
+<div class="chan-cot chan-thuong-hieu">
+<a class="thuong-hieu" href="${lk('/')}"><img class="logo" src="/anh/${LOGO.ten}" alt="" width="${LOGO.rong}" height="${LOGO.cao}" loading="lazy"><span>Aito<b>GSM</b></span></a>
+<p>${e(T.cauPhu)}</p>
+</div>
+<div class="chan-cot">
+<h2 class="chan-tieu-de">${e(N.chanKhamPha)}</h2>
+<ul class="chan-ds">${kham.map(([h, t]) => `<li><a href="${h}">${e(t)}</a></li>`).join('')}</ul>
+</div>
+<div class="chan-cot">
+<h2 class="chan-tieu-de">${e(N.lienHe)}</h2>
+<ul class="chan-ds chan-lien-he">
+<li>${bieuTuong('dien-thoai', 'bt bt-nho')}<a href="${C._tel}" data-su-kien="bam_hotline">${e(C.hotline)}</a></li>
+<li>${bieuTuong('thu', 'bt bt-nho')}<a href="mailto:${e(C.email)}">${e(C.email)}</a></li>
+<li>${bieuTuong('ghim', 'bt bt-nho')}<span>${e(C.diaChi)}</span></li>
+</ul>
+</div>
+<div class="chan-cot chan-zalo">
+${qrZalo(104)}
+</div>
+</div>
+<div class="chan-duoi">
 <span>${e(C.banQuyen)}</span>
-</p>
-${qrZalo(96)}
+<span class="chan-phap-ly"><a href="${lk('/dieu-khoan')}">${e(C.dieuKhoan)}</a><span aria-hidden="true">·</span><a href="${lk('/bao-mat')}">${e(C.baoMat)}</a></span>
+</div>
 </div></footer>`
 }
 

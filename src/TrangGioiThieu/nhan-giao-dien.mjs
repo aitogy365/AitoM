@@ -25,4 +25,10 @@ export const NHAN = {
   zaloQr: 'Quét mã để nhắn Zalo cho kỹ sư AITOGY',
   zaloMo: 'Nhắn Zalo',
   zaloAnh: 'Mã QR Zalo của AITOGY',
+  /** WEB-15: tiêu đề cột chân trang. */
+  chanKhamPha: 'Khám phá',
+  /** WEB-16: khối tài khoản demo (trang chủ). */
+  demoTieuDe: 'Tài khoản demo',
+  demoMoTa: 'Xem AitoGSM chạy với dự án giả lập: đập đất 150 cảm biến dây rung. Email và mật khẩu demo có sẵn trên trang Đăng nhập.',
+  demoNut: 'Vào xem demo',
 }

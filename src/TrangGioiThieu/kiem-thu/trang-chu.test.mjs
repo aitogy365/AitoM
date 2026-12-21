@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { xayDung } from '../xay-dung.mjs'
 import { TRANG_CHU, CHAN_TRANG } from '../noi-dung.mjs'
+import { ANH } from '../cau-hinh.mjs'
 
 const OUT = mkdtempSync(join(tmpdir(), 'trang-tc-'))
 xayDung(OUT)
@@ -27,20 +28,22 @@ test('hero: câu chính là h1, câu phụ, 3 nút CTA đúng nhãn và đích',
   assert.match(main, new RegExp(`<a class="nut" href="/lien-he\\?loai=thiet-bi"[^>]*>${thietBi}</a>`))
 })
 
-test('4 khối lợi ích: tiêu đề h3 + 2 câu + 1 ảnh màn hình kèm nhãn «Dữ liệu thử»', () => {
+test('4 khối lợi ích: tiêu đề h3 + 2 câu; ảnh màn hình (khi đã có ảnh thật) luôn kèm nhãn «Dữ liệu thử»', () => {
   assert.equal(TRANG_CHU.khoi.length, 4)
   for (const k of TRANG_CHU.khoi) {
     assert.match(main, new RegExp(`<h3>${k.tieuDe}</h3>`))
     assert.equal(k.cau.length, 2)
     k.cau.forEach(viTri)
   }
-  // hero + 4 khối = 5 ảnh, mỗi ảnh đều mang nhãn «Dữ liệu thử» (ảnh chụp từ dự án giả lập)
-  assert.equal((main.match(/<figure class="anh-man-hinh/g) ?? []).length, 5)
-  assert.equal((main.match(/<span class="nhan-du-lieu-thu">Dữ liệu thử<\/span>/g) ?? []).length, 5)
+  // WEB-15: chỉ hiện ảnh đã có thật (cau-hinh.mjs ANH.co); mỗi ảnh đều mang nhãn «Dữ liệu thử» (ảnh chụp từ dự án giả lập)
+  const coAnh = Object.values(ANH).filter(a => a.co).length
+  assert.equal((main.match(/<figure class="anh-man-hinh/g) ?? []).length, coAnh)
+  assert.equal((main.match(/<span class="nhan-du-lieu-thu">Dữ liệu thử<\/span>/g) ?? []).length, coAnh)
 })
 
-test('dải «Thiết bị tương thích» rút gọn: 4 dòng máy, liên kết /thiet-bi', () => {
-  for (const m of ['ACE ADL-200A', 'Huasi DCT20S', 'Geositer VW-RTU', 'Seneca Z-8AI']) assert.match(main, new RegExp(`<li>${m}</li>`))
+test('dải tương thích (WEB-15): tiêu đề + 2 loại tín hiệu, liên kết /thiet-bi', () => {
+  assert.ok(main.includes(TRANG_CHU.tuongThich.tieuDe))
+  for (const l of TRANG_CHU.tuongThich.loai) assert.match(main, new RegExp(`<h3>${l}</h3>`))
 })
 
 test('khối Tools: nút «Dùng thử Tools» trỏ /app/#/tools', () => {

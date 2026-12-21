@@ -10,7 +10,7 @@ import { xayDung, TRANG, tepCua } from '../xay-dung.mjs'
 const OUT = mkdtempSync(join(tmpdir(), 'trang-dl-'))
 xayDung(OUT)
 const doc = p => readFileSync(join(OUT, p), 'utf8')
-const SU_KIEN = ['xem_trang', 'bam_dung_thu_tools', 'bam_dat_lich', 'gui_form_trinh_dien', 'gui_form_bao_gia', 'bam_hotline', 'bam_zalo', 'mo_khoa_tools']
+const SU_KIEN = ['xem_trang', 'bam_dung_thu_tools', 'bam_dat_lich', 'gui_form_trinh_dien', 'gui_form_bao_gia', 'bam_hotline', 'bam_zalo', 'mo_khoa_tools', 'bam_demo'] // WEB-16: nút «Vào xem demo»
 
 /** Chạy đúng tệp js/do-luong.js phát hành với window giả. */
 function chay({ search = '', store = {}, umami } = {}) {

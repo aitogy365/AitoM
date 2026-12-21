@@ -12,6 +12,7 @@ import type { AlarmItem, Project } from './api'
 import { setTxLang, tx } from './lang/tx'
 import { AskHost, ContextMenuHost, UndoHost } from './actions'
 import { Icon, MENU_ICONS } from './icons'
+import { coYeuCauDemo, docTaiKhoanDemo, type TaiKhoanDemo } from './demo'
 import { chuaXem, dauTrang, gioMuiGio, locDuAn as locDuAnTen } from './khung'
 import { PageHeadProvider, TrangThai, useActionsSlot } from './khungui'
 import { ErrorBox, Ico, Modal } from './ui'
@@ -115,6 +116,18 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
   const [needCode, setNeedCode] = useState(false)
   const [code, setCode] = useState('')
   const [trust, setTrust] = useState(false)
+  // WEB-16: tài khoản demo công khai – hiện ô demo; mở từ nút «Vào xem demo» (?demo=1) thì điền sẵn
+  const [demo, setDemo] = useState<TaiKhoanDemo | null>(null)
+  useEffect(() => {
+    let huy = false
+    api.demoAccount().then(x => {
+      const d = docTaiKhoanDemo(x)
+      if (huy || !d) return
+      setDemo(d)
+      if (coYeuCauDemo(window.location.search)) { setEmail(d.email); setPassword(d.password) }
+    }, () => undefined)
+    return () => { huy = true }
+  }, [])
   return (
     <div className="login-wrap">
       <form className="login card" onSubmit={async e => {
@@ -135,6 +148,13 @@ function Login({ lang, setLang, onDone }: { lang: Lang; setLang: (l: Lang) => vo
         {needCode && trust && <p className="muted small">{t('trustDeviceHint')}</p>}
         <ErrorBox error={error} />
         <button type="submit" className="primary wide" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
+        {demo && <div className="login-demo">
+          <b><Icon name="Play" size={16} />{tx('Tài khoản demo')}</b>
+          <span className="muted small">{tx('Xem dự án giả lập: đập đất 150 cảm biến dây rung.')}</span>
+          <span className="mono small">Email: {demo.email}</span>
+          <span className="mono small">{t('password')}: {demo.password}</span>
+          <button type="button" onClick={() => { setEmail(demo.email); setPassword(demo.password) }}>{tx('Điền tài khoản demo')}</button>
+        </div>}
         <a className="login-tools" href="#/tools">{tx('Dùng thử công cụ tính toán quan trắc miễn phí')} →</a>
         <Producer login />
       </form>

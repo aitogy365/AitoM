@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANH_BAO_TAM, chiaNhom, CONG_THUC, dongGioiHan, khopThe, MO_TA, NGAY_KIEM, NHOM_THE, soNghin, TEP_KIEM, tongCa } from './toolsdanhmuc'
+import { chiaNhom, CONG_THUC, dongGioiHan, khopThe, MO_TA, NGAY_KIEM, NHOM_THE, soNghin, TEP_KIEM, tongCa } from './toolsdanhmuc'
 
 // Mã nguồn giao diện Tools công khai đọc qua Vite (?raw)
 const RAW = import.meta.glob(['./Tools.tsx', './DsTools.tsx', './toolsdanhmuc.ts', '../ModuleArt.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
@@ -39,11 +39,11 @@ describe('GD-v3 6.1 – danh mục Tools theo hồ sơ v3 trang 51–53', () => 
     }
     expect(NGAY_KIEM).toBe('16/12/2026')
   })
-  it('WEB-09: riêng Ổn định đập trọng lực có dòng cảnh báo trung tính (gỡ cùng PR với WEB-10)', () => {
-    expect(Object.keys(CANH_BAO_TAM)).toEqual(['ds-stability'])
-    expect(CANH_BAO_TAM['ds-stability'].vi).toBe('Phiên bản đang hoàn thiện kiểm tra trường hợp hợp lực ngoài đáy móng; kết quả trường hợp này cần kỹ sư thẩm tra.')
-    expect(RAW['./Tools.tsx']).toContain('CANH_BAO_TAM[x]?.[lang]')
-    expect(RAW['./DsTools.tsx']).toContain("CANH_BAO_TAM['ds-stability']")
+  it('WEB-10: đã sửa T01 → gỡ dòng cảnh báo trung tính của Ổn định đập trọng lực (cùng PR)', () => {
+    for (const [f, src] of Object.entries(RAW)) {
+      expect(src, f).not.toContain('Phiên bản đang hoàn thiện kiểm tra trường hợp hợp lực ngoài đáy móng')
+      expect(src, f).not.toContain('CANH_BAO_TAM')
+    }
   })
   it('tìm theo tên (không dấu) và theo công thức', () => {
     expect(khopThe('binh sai', 'level-fixed', 'Bình sai lưới độ cao', 'vi')).toBe(true)

@@ -1,5 +1,5 @@
 // GD-v3 6.1 – Danh mục Tools (hồ sơ giao diện v3, trang 51–53). WEB-09: bỏ ghi chú nội bộ trên thẻ.
-// Logic thuần (không React): 3 nhóm theo lĩnh vực đúng thứ tự mockup, chip công thức, mô tả ngắn, cảnh báo tạm, tóm tắt bộ kiểm thử, lọc theo tên / công thức,
+// Logic thuần (không React): 3 nhóm theo lĩnh vực đúng thứ tự mockup, chip công thức, mô tả ngắn, tóm tắt bộ kiểm thử, lọc theo tên / công thức,
 // dòng giới hạn «Miễn phí · tối đa … dòng · … lượt/giờ» lấy từ giới hạn thật máy chủ trả về (/api/v1/tools/catalog → ToolLimits).
 import { boDau } from '../timnhanh'
 
@@ -40,14 +40,8 @@ export const MO_TA: Record<string, Song> = {
 /**
  * WEB-09 (AITOGY-GSM-WEB-R01): ghi chú nội bộ T01/T02/T03 của phụ lục kiểm tra đã chuyển khỏi giao diện công khai sang
  * tai-lieu/website/GHI-CHU-NOI-BO-TOOLS-T01-T03.md. Trang công khai chỉ giữ nhãn «Đã kiểm số học 16/12/2026».
- * Riêng Ổn định đập trọng lực: dòng cảnh báo trung tính cho tới khi WEB-10 (sửa T01) được merge – gỡ dòng này trong cùng PR với WEB-10.
+ * WEB-10: đã sửa T01 (hợp lực ngoài đáy móng → KHÔNG HỢP LỆ) → gỡ dòng cảnh báo tạm của Ổn định đập trọng lực.
  */
-export const CANH_BAO_TAM: Record<string, Song> = {
-  'ds-stability': {
-    vi: 'Phiên bản đang hoàn thiện kiểm tra trường hợp hợp lực ngoài đáy móng; kết quả trường hợp này cần kỹ sư thẩm tra.',
-    en: 'This version is still completing the check for a resultant outside the base; results in that case need engineer review.', // bản EN tạm – chờ chủ dự án duyệt (WEB-12)
-  },
-}
 
 /** Ngày kiểm tra số học in trên nhãn thẻ. */
 export const NGAY_KIEM = '16/12/2026'

@@ -154,12 +154,15 @@ public static class Stability
                 forces, H, Vdown, U, N, double.NaN, Req(c), null, double.NaN, double.NaN, false, crack, double.NaN, double.NaN, double.NaN, double.NaN, notes);
 
         var e = B / 2 - xr;
-        var inMiddle = Math.Abs(e) <= B / 6 + 1e-9;
-        double sh, st, lc;
-        if (inMiddle) { sh = N / B * (1 - 6 * e / B); st = N / B * (1 + 6 * e / B); lc = B; }
-        else if (xr > 0 && xr < B / 2) { lc = Math.Min(B, 3 * xr); st = 2 * N / lc; sh = 0; }
-        else if (xr >= B / 2 && xr < B) { lc = Math.Min(B, 3 * (B - xr)); sh = 2 * N / lc; st = 0; }
-        else { lc = 0; sh = st = double.NaN; notes.Add(Lx.T("Hợp lực nằm ngoài đáy – lật.", "The resultant falls outside the base – overturning.")); }
+        var bc = BaseContact(B, N, xr);
+        var (inMiddle, lc, sh, st) = (bc.InMiddleThird, bc.CompressedLength, bc.SigmaHeel, bc.SigmaToe);
+        // WEB-10 (AITOGY-GSM-WEB-R01, lỗi T01 phụ lục 16/12/2026): hợp lực ngoài đáy móng (|e| ≥ B/2 – vùng nén tính ra ≤ 0) trước đây vẫn trả VALID.
+        // Nay: KHÔNG HỢP LỆ, không phát hành hệ số trượt; vẫn trả bảng lực + vị trí hợp lực để kỹ sư kiểm tra. [CHỜ KỸ SƯ] xác nhận câu chữ + ngưỡng biên.
+        if (!bc.Valid)
+            return new(c.Code, ResultStatus.ModelInvalid,
+                Lx.T($"Hợp lực nằm ngoài đáy móng (độ lệch tâm |e| = {Math.Abs(e):0.###} m ≥ B/2 = {B / 2:0.###} m, vùng nén = 0) – mặt cắt mất ổn định lật; kết quả KHÔNG HỢP LỆ, không dùng hệ số trượt. Cần kỹ sư kiểm tra lại hình học và tải trọng.",
+                    $"The resultant falls outside the base (eccentricity |e| = {Math.Abs(e):0.###} m ≥ B/2 = {B / 2:0.###} m, compressed length = 0) – the section overturns; result NOT VALID, no sliding factor. An engineer must re-check geometry and loads."),
+                forces, H, Vdown, U, N, double.NaN, Req(c), null, xr, e, false, crack, 0, double.NaN, double.NaN, double.NaN, notes);
         var tanPhi = Math.Tan(c.FrictionDeg * Math.PI / 180);
         var T = Math.Abs(H);
         var fs = T > 1e-9 ? (c.CohesionKpa * lc + N * tanPhi) / T : double.PositiveInfinity;
@@ -170,6 +173,19 @@ public static class Stability
         if (measured) notes.Add(Lx.T("Đẩy nổi theo phân bố THỰC ĐO (nội suy giữa các đầu đo – có nhãn INTERPOLATED).", "Uplift from the MEASURED distribution (interpolated between piezometers – labelled INTERPOLATED)."));
         else notes.Add(c.DrainX is not null ? Lx.T($"Đẩy nổi thiết kế có hàng thoát nước tại x = {c.DrainX:0.##} m, hiệu quả E = {c.DrainEfficiency:0.##} (kỹ sư nhập).", $"Design uplift with a drain line at x = {c.DrainX:0.##} m, efficiency E = {c.DrainEfficiency:0.##} (engineer input).") : Lx.T("Đẩy nổi thiết kế tuyến tính (không kể thoát nước).", "Linear design uplift (drains ignored)."));
         return new(c.Code, ResultStatus.Valid, null, forces, H, Vdown, U, N, fs, req, req is { } r ? fs >= r : null, xr, e, inMiddle, crack, lc, sh, st, otr, notes);
+    }
+
+    /// <summary>Tiếp xúc đáy theo vị trí hợp lực xr (tính từ mũi hạ lưu): lõi giữa → phân bố hình thang; ngoài lõi → tam giác, vùng nén 3·xr
+    /// (phía mũi) hoặc 3·(B − xr) (phía gót); ngoài đáy hoặc đúng mép (|e| ≥ B/2) → vùng nén = 0.</summary>
+    public sealed record Contact(bool InMiddleThird, double CompressedLength, double SigmaHeel, double SigmaToe, bool Valid);
+
+    public static Contact BaseContact(double B, double N, double xr)
+    {
+        var e = B / 2 - xr;
+        if (Math.Abs(e) <= B / 6 + 1e-9) return new(true, B, N / B * (1 - 6 * e / B), N / B * (1 + 6 * e / B), true);
+        if (xr > 0 && xr < B / 2) { var lc = Math.Min(B, 3 * xr); return new(false, lc, 0, 2 * N / lc, true); }
+        if (xr >= B / 2 && xr < B) { var lc = Math.Min(B, 3 * (B - xr)); return new(false, lc, 2 * N / lc, 0, true); }
+        return new(false, 0, double.NaN, double.NaN, false); // WEB-10 (T01): ngoài đáy / đúng mép → KHÔNG HỢP LỆ
     }
 
     private static double? Req(LoadCase c) => double.IsFinite(c.RequiredSlidingFs) && c.RequiredSlidingFs > 0 ? c.RequiredSlidingFs : null;

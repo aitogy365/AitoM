@@ -144,6 +144,7 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
                   : present.Count == 0 ? $"batch:{batchId}"
                   : $"batch:{batchId}:bu:{missingHash}";
         await ch.InsertJsonEachRowAsync("raw_reading", missing.Select(r => r.Json), token, ct);
+        EngineeringQueries.ForgetRawCounts(ch.Database, missing.Select(r => r.Latest.ProjectId)); // QM-16: số đếm trang Dữ liệu đệm 60 s → đếm lại ngay
 
         var after = await PresentSampleIdsAsync(batchId, ct);
         if (rows.Any(r => !after.Contains(r.SampleId)))

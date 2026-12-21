@@ -2,6 +2,7 @@
 // Không JS vẫn gửi được (API trả 303 về /lien-he/?gui=ok|loi); có JS (js/lien-he.js) thì gửi bằng fetch, giữ người dùng trên trang.
 import { e } from './khung.mjs'
 import { lk, nd } from './ngon-ngu.mjs'
+import { ZALO_QR } from './cau-hinh.mjs'
 
 const API = '/api/v1/cong-khai/lien-he'
 const TOI_DA = 5 * 1024 * 1024
@@ -62,5 +63,13 @@ ${o('b-don-vi', 'don_vi', bDonVi, 'text', ' maxlength="200" autocomplete="organi
 ${o('b-loi-nhan', 'loi_nhan', bLoiNhan, 'textarea')}
 ${chanForm(B)}
 </form>
+</div></section>
+<section class="khoi khoi-zalo"><div class="bao">
+<div class="the zalo-lien-he">
+<h2>${e(N.zaloMo)}</h2>
+<img src="/anh/${ZALO_QR.tep}" width="${ZALO_QR.canh / 2}" height="${ZALO_QR.canh / 2}" alt="${e(N.zaloAnh)}" loading="lazy" decoding="async">
+<p>${e(N.zaloQr)}</p>
+<p class="nhom-nut"><a class="nut" href="${e(ZALO_QR.url)}" data-su-kien="bam_zalo" target="_blank" rel="noopener">${e(N.zaloMo)}</a></p>
+</div>
 </div></section>`
 }

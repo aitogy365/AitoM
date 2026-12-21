@@ -1,7 +1,7 @@
 // Khung HTML chung của trang giới thiệu (AITOGY-GSM-WEB-R01 – WEB-01): đầu trang, chân trang, vỏ tài liệu.
 // HTML thuần sinh lúc build – không framework, không script nội tuyến (CSP của Nginx: script-src 'self').
 // WEB-12: chữ lấy theo ngôn ngữ đang dựng (ngon-ngu.mjs) – bản VI là mặc định.
-import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN, ZALO } from './cau-hinh.mjs'
+import { ANH, DUONG_APP, LOGO, OG_ANH, TEN_MIEN, ZALO, ZALO_QR } from './cau-hinh.mjs'
 import { lk, nd, ngon } from './ngon-ngu.mjs'
 
 /** Thoát ký tự HTML cho chữ và giá trị thuộc tính. */
@@ -45,7 +45,17 @@ function chanTrang() {
 <a href="${lk('/dieu-khoan')}">${e(C.dieuKhoan)}</a>${g}
 <a href="${lk('/bao-mat')}">${e(C.baoMat)}</a>${g}
 <span>${e(C.banQuyen)}</span>
-</p></div></footer>`
+</p>
+${qrZalo(96)}
+</div></footer>`
+}
+
+/** WEB-14: mã QR Zalo cá nhân (bấm vào cũng mở danh thiếp). Ở chân trang chỉ hiện trên máy tính (CSS). */
+export function qrZalo(canh, chu = true) {
+  const N = nd().NHAN
+  return `<a class="zalo-qr" href="${e(ZALO_QR.url)}" data-su-kien="bam_zalo" target="_blank" rel="noopener">`
+    + `<img src="/anh/${ZALO_QR.tep}" width="${canh}" height="${canh}" alt="${e(N.zaloAnh)}" loading="lazy" decoding="async">`
+    + (chu ? `<span>${e(N.zaloQr)}</span>` : '') + '</a>'
 }
 
 /**

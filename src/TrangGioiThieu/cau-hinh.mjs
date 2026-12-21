@@ -40,5 +40,11 @@ export const CAM_KET_PHAN_HOI = null
  */
 export const OG_ANH = null
 
-/** Nút Zalo nổi trên di động (WEB-13) – W-QĐ-05, mặc định đề xuất zalo.me theo số hotline. CHỜ CHỦ DỰ ÁN chốt (hoặc thay bằng Zalo OA). */
-export const ZALO = 'https://zalo.me/0867751331'
+/**
+ * WEB-14: mã QR Zalo CÁ NHÂN (danh thiếp Zalo «Aitogy», chủ dự án gửi 21/12/2026 – W-QĐ-05 chốt Zalo cá nhân).
+ * url = nội dung giải mã từ ảnh gốc; tep = ảnh đã cắt + đen trắng (tai-nguyen/anh/), canh = cạnh ảnh (px).
+ */
+export const ZALO_QR = { url: 'https://zaloapp.com/qr/p/1m2vbpaybygyn', tep: 'zalo-qr.png', canh: 320 }
+
+/** Nút Zalo nổi trên di động (WEB-13) – mở cùng danh thiếp với mã QR (không phụ thuộc quyền «tìm bằng số điện thoại»). */
+export const ZALO = ZALO_QR.url

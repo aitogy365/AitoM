@@ -135,7 +135,18 @@ p, li, h1, h2, h3 { overflow-wrap: anywhere; }
 .nut-tron.goi { background: var(--xanh); }
 .nut-tron.zalo { background: #0068FF; }
 .nut-tron svg { width: 24px; height: 24px; }
+
+/* WEB-14 – mã QR Zalo: chân trang (chỉ máy tính) + khung trên trang Liên hệ */
+.chan .bao { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; }
+.chan .dong { flex: 1 1 420px; }
+.zalo-qr { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.zalo-qr img { background: #fff; padding: 6px; border-radius: 8px; image-rendering: pixelated; }
+.chan .zalo-qr span { max-width: 170px; font-size: 13px; line-height: 1.4; }
+.zalo-lien-he { max-width: 420px; text-align: center; }
+.zalo-lien-he img { display: block; margin: 4px auto 10px; border: 1px solid var(--vien); border-radius: 8px; padding: 8px; background: #fff; image-rendering: pixelated; }
+.zalo-lien-he .nhom-nut { justify-content: center; }
 @media (max-width: 640px) {
+  .chan .zalo-qr { display: none; }
   .nut-noi { display: flex; flex-direction: column; gap: 10px; position: fixed; right: 14px; bottom: 16px; z-index: 50; }
   body { padding-bottom: 84px; }
 }

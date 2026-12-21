@@ -1,0 +1,56 @@
+# QM-14 – Cấu hình PostgreSQL GỢI Ý cho máy 16 GB RAM (phương án A: một máy, PG được ~6 GB; nếu máy CSDL riêng có thể nâng
+# shared_buffers lên 25 % RAM). CHƯA ÁP. Cách áp như postgresql.4gb.conf.mau. Compose: postgis: { mem_limit: 6g }
+# Tài liệu: tai-lieu/quy-mo/QM-14-LUU-TRU-DAI-HAN.md mục 5 và 7.
+
+# --- bộ nhớ
+shared_buffers = 4GB
+effective_cache_size = 10GB
+work_mem = 16MB
+maintenance_work_mem = 1GB
+autovacuum_work_mem = 256MB
+max_connections = 100
+huge_pages = try
+jit = off
+
+# --- song song
+max_worker_processes = 8
+max_parallel_workers = 4
+max_parallel_workers_per_gather = 2
+max_parallel_maintenance_workers = 2
+
+# --- WAL / checkpoint
+wal_buffers = 64MB
+max_wal_size = 8GB
+min_wal_size = 1GB
+checkpoint_timeout = 15min
+checkpoint_completion_target = 0.9
+wal_compression = zstd
+
+# --- đĩa NVMe
+random_page_cost = 1.1
+effective_io_concurrency = 200
+
+# --- autovacuum
+autovacuum_max_workers = 4
+autovacuum_vacuum_scale_factor = 0.02
+autovacuum_analyze_scale_factor = 0.01
+autovacuum_vacuum_insert_scale_factor = 0.02
+autovacuum_vacuum_cost_limit = 2000
+
+# --- an toàn vận hành
+idle_in_transaction_session_timeout = 10min
+temp_file_limit = 20GB
+
+# --- nhật ký
+log_min_duration_statement = 500ms
+log_autovacuum_min_duration = 10s
+log_lock_waits = on
+log_temp_files = 10MB
+track_io_timing = on
+
+# --- sao lưu WAL liên tục (pgBackRest)
+wal_level = replica
+archive_mode = on
+archive_command = 'pgbackrest --stanza=aito archive-push %p'
+archive_timeout = 60s
+max_wal_senders = 3

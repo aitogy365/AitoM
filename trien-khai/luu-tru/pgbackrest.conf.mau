@@ -1,0 +1,45 @@
+# QM-14 – Cấu hình pgBackRest MẪU (không chứa bí mật). CHƯA CÀI. Bản thật đặt trong container PG tại /etc/pgbackrest/pgbackrest.conf (chỉ đọc).
+# Bí mật (khóa kho S3, mật khẩu mã hóa) KHÔNG ghi ở đây – nạp qua biến môi trường từ pgbackrest.env (mẫu: pgbackrest.env.mau), quyền 600, chỉ trên VPS.
+# Hai kho: repo1 = volume riêng trên VPS (khôi phục nhanh); repo2 = lưu trữ đối tượng NGOÀI VPS, mã hóa AES-256.
+# Tài liệu: tai-lieu/quy-mo/QM-14-LUU-TRU-DAI-HAN.md mục 6.
+#
+# Lịch đề xuất (cron/systemd trên VPS, chạy `docker compose exec -T postgis pgbackrest …`):
+#   CN 02:30   pgbackrest --stanza=aito --repo=1 --type=full backup ; pgbackrest --stanza=aito --repo=2 --type=full backup
+#   T2–T7 02:30 pgbackrest --stanza=aito --repo=1 --type=diff backup ; pgbackrest --stanza=aito --repo=2 --type=diff backup
+#   hằng giờ   pgbackrest --stanza=aito check   (cảnh báo nếu lỗi lưu trữ WAL)
+#   hằng tháng diễn tập: pgbackrest --stanza=aito --repo=2 --type=time "--target=<giờ>" --pg1-path=/tmp/khoi-phuc restore  (vào thư mục tạm, KHÔNG đè dữ liệu đang chạy)
+
+[global]
+# --- kho 1: trên VPS (volume pg_sao_luu)
+repo1-path=/var/lib/pgbackrest
+repo1-retention-full=2
+repo1-retention-diff=7
+
+# --- kho 2: ngoài VPS (S3 tương thích). Điền nhà cung cấp khi chủ dự án chọn; khóa lấy từ biến môi trường:
+#     PGBACKREST_REPO2_S3_KEY, PGBACKREST_REPO2_S3_KEY_SECRET, PGBACKREST_REPO2_CIPHER_PASS
+repo2-type=s3
+repo2-path=/aitogsm/pg
+repo2-s3-bucket=<TEN-BUCKET>
+repo2-s3-endpoint=<may-chu-s3.vi-du>
+repo2-s3-region=<vung>
+repo2-s3-uri-style=path
+repo2-cipher-type=aes-256-cbc
+repo2-retention-full=4
+repo2-retention-diff=14
+
+# --- hiệu năng / an toàn
+compress-type=zst
+compress-level=3
+process-max=2
+start-fast=y
+archive-async=y
+spool-path=/var/spool/pgbackrest
+archive-push-queue-max=4GiB
+log-level-console=info
+log-level-file=detail
+log-path=/var/log/pgbackrest
+
+[aito]
+pg1-path=/var/lib/postgresql/data
+pg1-port=5432
+pg1-user=postgres

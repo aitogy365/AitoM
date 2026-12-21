@@ -294,7 +294,7 @@ public static class EngineeringEndpoints
                 var rows = await q.CurrentAsync(projectId, measurementId, f, t, Math.Clamp(limit ?? 1000, 1, 5000), ct);
                 // Kèm số đo gốc đầu vào (mA, Hz, nhiệt độ…) của từng kết quả – bảng số liệu hiện thêm cột "Số đo gốc".
                 var ids = rows.SelectMany(r => r.InputIds ?? []).Distinct().ToList();
-                var raw = ids.Count == 0 ? [] : await q.RawBySamplesAsync(projectId, ids, f, t, ct);
+                var raw = ids.Count == 0 ? [] : await q.RawBySamplesAsync(projectId, await AitoGSM.Infrastructure.Engineering.FormulaInputs.MeasurementsAsync(db, measurementId, ct), ids, f, t, ct);
                 return Results.Ok(new EngineeringReadingsDto(measurementId, tz, f, t, rows.Select(r => new EngineeringReadingDto(
                     new DateTimeOffset(DateTime.SpecifyKind(r.MeasuredAt, DateTimeKind.Utc)), r.Value, r.Unit, r.Quality, r.Reason, r.RunId, r.Method,
                     new DateTimeOffset(DateTime.SpecifyKind(r.ComputedAt, DateTimeKind.Utc)), r.Versions,

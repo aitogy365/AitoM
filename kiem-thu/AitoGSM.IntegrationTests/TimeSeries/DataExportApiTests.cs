@@ -37,6 +37,7 @@ public sealed class DataExportApiTests(PostgresFixture fx) : IClassFixture<Postg
         {
             ["ClickHouse:Url"] = _opts.Url!, ["ClickHouse:Database"] = _opts.Database, ["ClickHouse:User"] = _opts.User, ["ClickHouse:Password"] = _opts.Password ?? "",
             ["Engineering:WorkerEnabled"] = "false", ["Alarms:WorkerEnabled"] = "false",
+            ["TimeSeries:ExportWindowRows"] = "2", // QM-12: cửa sổ rất nhỏ để kiểm việc ghi luồng qua nhiều cửa sổ
         });
     }
 
@@ -103,5 +104,36 @@ public sealed class DataExportApiTests(PostgresFixture fx) : IClassFixture<Postg
         using var scope = _api!.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
         Assert.True(await db.AuditEvents.CountAsync(l => l.Action == "data.export" && l.ProjectId == fx.Seed.Project) >= 2); // ghi nhật ký người xuất
+    }
+
+    [ClickHouseFact] // QM-12: ghi theo luồng qua nhiều cửa sổ thời gian – đủ dòng, đúng thứ tự cũ → mới, số dòng ở đầu tệp khớp, Excel cùng nội dung
+    public async Task XuatTheoLuong_NhieuCuaSo_DuDong_DungThuTu()
+    {
+        var a = await User(fx.Seed.Admin);
+        var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+        var values = Enumerable.Range(0, 7).Select(i => 3100.25 + i).ToList();
+        for (var i = 0; i < values.Count; i++) await Ingest(t0.AddMinutes(i * 7), values[i]);
+        var url = $"/api/v1/projects/{fx.Seed.Project}/data/export?ids={fx.Seed.Measurement}&from={Uri.EscapeDataString(t0.AddMinutes(-1).ToString("O"))}&to={Uri.EscapeDataString(t0.AddMinutes(60).ToString("O"))}";
+        string csv = "";
+        for (var i = 0; i < 40; i++)
+        {
+            var x = await a.GetAsync(url + "&format=csv");
+            csv = Encoding.UTF8.GetString(await x.Content.ReadAsByteArrayAsync()); // GetString giữ BOM (ReadAsString bỏ BOM)
+            if (x.IsSuccessStatusCode && csv.Contains("3106.25")) break;
+            await Task.Delay(500);
+        }
+        var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
+        var data = lines.Where(l => !l.StartsWith('#') && !l.StartsWith("﻿#") && !l.StartsWith("sensor,")).ToList();
+        Assert.Equal(7, data.Count);
+        for (var i = 0; i < values.Count; i++) Assert.Contains(values[i].ToString("R", System.Globalization.CultureInfo.InvariantCulture), data[i]); // cũ → mới
+        Assert.Contains(lines, l => l.StartsWith("# Xuất lúc", StringComparison.Ordinal) && l.Contains("· 7 dòng"));
+        Assert.StartsWith("﻿", csv); // vẫn có BOM UTF-8 như trước
+
+        var xl = await a.GetAsync(url + "&format=xlsx");
+        Assert.Equal(HttpStatusCode.OK, xl.StatusCode);
+        using var doc = SpreadsheetDocument.Open(new MemoryStream(await xl.Content.ReadAsByteArrayAsync()), false);
+        var sheet = doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Single();
+        var rows = ((WorksheetPart)doc.WorkbookPart.GetPartById(sheet.Id!)).Worksheet.Descendants<Row>().ToList();
+        Assert.Equal(3 + 1 + 7, rows.Count);
     }
 }

@@ -157,10 +157,31 @@ public sealed class EngineeringQueries(ClickHouseClient ch, TimeProvider? clock 
             """, p, ct);
     }
 
-    /// <summary>Số đo gốc theo mã mẫu (đầu vào của các kết quả kỹ thuật) trong khoảng thời gian đo – một dòng mỗi mẫu.</summary>
-    public async Task<Dictionary<string, RawInputValue>> RawBySamplesAsync(Guid project, IReadOnlyCollection<string> sampleIds, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    /// <summary>
+    /// Số đo gốc theo mã mẫu (đầu vào của các kết quả kỹ thuật) trong khoảng thời gian đo – một dòng mỗi mẫu.
+    /// QM-12: biết phép đo đầu vào (<paramref name="inputMeasurements"/> – <see cref="Engineering.FormulaInputs"/>) → MỘT truy vấn theo khóa sắp xếp
+    /// (project_id, measurement_id, measured_at), đọc theo luồng, giữ lại các mẫu được hỏi. Trước đây lọc sample_id (cột thứ 4 của khóa) theo nhóm 300 mã
+    /// → ~1 300 truy vấn mỗi cảm biến khi xuất 200 000 dòng, mỗi truy vấn quét cả dự án trong khoảng. Danh sách phép đo rỗng → cách cũ (dự phòng).
+    /// </summary>
+    public async Task<Dictionary<string, RawInputValue>> RawBySamplesAsync(Guid project, IReadOnlyCollection<Guid> inputMeasurements, IReadOnlyCollection<string> sampleIds,
+        DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
     {
         var result = new Dictionary<string, RawInputValue>();
+        if (inputMeasurements.Count > 0)
+        {
+            var wanted = sampleIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var pm = P(project, Guid.Empty, from.AddMinutes(-10), to.AddMinutes(10), 0);
+            pm["param_ms"] = "[" + string.Join(",", inputMeasurements.Distinct().Select(m => $"'{m}'")) + "]";
+            await foreach (var r in ch.QueryRowsAsync<RawInputValue>($"""
+                SELECT toString(sample_id) AS sid, raw_number, source_unit
+                FROM {ch.Database}.raw_reading
+                WHERE project_id = {"{p:UUID}"} AND measurement_id IN {"{ms:Array(UUID)}"}
+                  AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at <= {"{b:DateTime64(3, 'UTC')}"}
+                FORMAT JSONEachRow
+                """, pm, ct, Json))
+                if (wanted.Contains(r.SampleId)) result.TryAdd(r.SampleId, r);
+            return result;
+        }
         // Tham số ClickHouse đi trên URL → chia nhóm 300 mã (~12 KB) mỗi lần.
         foreach (var chunk in sampleIds.Chunk(300))
         {

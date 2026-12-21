@@ -206,6 +206,9 @@ export const EN = {
     dieuKhoanTieuDe: 'Terms of use — AitoGSM',
     baoMatTieuDe: 'Data privacy — AitoGSM',
     guiOk: 'Sent.',
-    guiLoi: 'Could not send.'
+    guiLoi: 'Could not send.',
+    zaloQr: 'Scan to chat with AITOGY engineers on Zalo',
+    zaloMo: 'Chat on Zalo',
+    zaloAnh: 'AITOGY Zalo QR code'
   }
 }

@@ -7030,6 +7030,71 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ThuDen", b =>
+                {
+                    b.Property<Guid>("ThuDenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("thu_den_id");
+
+                    b.Property<string>("BodyText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("body_text");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.Property<string>("FromAddress")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("from_address");
+
+                    b.Property<string>("FromName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("from_name");
+
+                    b.Property<string>("GmailMessageId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("gmail_message_id");
+
+                    b.Property<string>("GmailThreadId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("gmail_thread_id");
+
+                    b.Property<bool>("HasAttachments")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_attachments");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("subject");
+
+                    b.HasKey("ThuDenId")
+                        .HasName("pk_thu_den");
+
+                    b.HasIndex("GmailMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_thu_den_gmail_message_id");
+
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("ix_thu_den_received_at");
+
+                    b.ToTable("thu_den", "crm");
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ToolLead", b =>
                 {
                     b.Property<Guid>("LeadId")

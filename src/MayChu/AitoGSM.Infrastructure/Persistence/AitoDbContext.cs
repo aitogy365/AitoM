@@ -103,6 +103,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<SafetyEventAction> SafetyEventActions => Set<SafetyEventAction>();
     public DbSet<NotifyChannel> NotifyChannels => Set<NotifyChannel>();
     public DbSet<Lead> Leads => Set<Lead>(); // WEB-05: khách liên hệ (crm.lead)
+    public DbSet<ThuDen> ThuDens => Set<ThuDen>(); // WEB-06: thư đến từ hộp Gmail (crm.thu_den)
     public DbSet<NotifyDelivery> NotifyDeliveries => Set<NotifyDelivery>();
     public DbSet<DsReport> DsReports => Set<DsReport>();
     public DbSet<FieldLog> FieldLogs => Set<FieldLog>();
@@ -1167,6 +1168,20 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.Property(x => x.EmailStatus).HasMaxLength(20);
             e.Property(x => x.TelegramStatus).HasMaxLength(20);
             e.Property(x => x.NotifyError).HasMaxLength(1000);
+            e.HasIndex(x => x.ReceivedAt);
+        });
+
+        b.Entity<ThuDen>(e =>
+        {
+            e.ToTable("thu_den", "crm");
+            e.HasKey(x => x.ThuDenId);
+            e.Property(x => x.GmailMessageId).HasMaxLength(64);
+            e.Property(x => x.GmailThreadId).HasMaxLength(64);
+            e.Property(x => x.FromAddress).HasMaxLength(320);
+            e.Property(x => x.FromName).HasMaxLength(200);
+            e.Property(x => x.Subject).HasMaxLength(300);
+            e.Property(x => x.BodyText).HasMaxLength(4000);
+            e.HasIndex(x => x.GmailMessageId).IsUnique();
             e.HasIndex(x => x.ReceivedAt);
         });
     }

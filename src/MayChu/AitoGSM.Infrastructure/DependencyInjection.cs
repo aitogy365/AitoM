@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<Access.AccessService>();
         services.AddScoped<CongKhai.LeadService>(); // WEB-05: khách liên hệ từ trang công khai
         services.AddHttpClient(CongKhai.LeadService.TelegramClient);
+        if (config.GetValue("Gmail:Enabled", false)) services.AddHostedService<Mail.ThuDenGmailWorker>(); // WEB-06: đọc thư hộp Gmail (mặc định tắt)
         services.AddSingleton<Access.MfaService>();
         services.AddScoped<Edge.EdgeService>();
 

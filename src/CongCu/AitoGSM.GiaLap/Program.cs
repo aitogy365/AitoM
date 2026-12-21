@@ -33,6 +33,19 @@ if (args.Length > 0 && args[0] == "camera-gia-lap")
     return await CameraGiaLap.RunAsync(new CameraGiaLap.Config(int.Parse(A("--http", "80")), int.Parse(A("--rtsp", "554")), A("--tai-khoan", "aito"),
         A("--mat-khau", "AitoSim-2026"), A("--ten", "Camera gia lap")), cc.Token);
 }
+// QM-15 (21/12/2026): bộ THỬ TẢI 1000 cảm biến – thu-tai-dang-ky | xuat-du-an-thu-tai | thu-tai --che-do thuong-xuyen|gui-bu|lich-su (tai-lieu/quy-mo/QM-15-THU-TAI.md)
+if (args.Length > 0 && ThuTaiOptions.Lenh.Contains(args[0]))
+{
+    var tt = ThuTaiOptions.Parse(args, Environment.GetEnvironmentVariable);
+    if (tt is null) { Console.WriteLine(ThuTaiOptions.Help); return 1; }
+    using var tc = new CancellationTokenSource(); Console.CancelKeyPress += (_, e) => { e.Cancel = true; tc.Cancel(); };
+    try { return await ThuTai.RunAsync(tt, tc.Token); }
+    catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or JsonException)
+    {
+        Console.ForegroundColor = ConsoleColor.Red; Console.WriteLine("Lỗi: " + e.Message); Console.ResetColor();
+        return 2;
+    }
+}
 var o = Options.Parse(args);
 if (o is null) { Console.WriteLine(Options.Help); return 1; }
 using var cts = new CancellationTokenSource();
@@ -98,6 +111,8 @@ namespace AitoGSM.GiaLap
               aito-gia-lap kiem-tra-dap-dat   [--may-chu …] [--bat-dau 2026-11-20]
             Chung:
               aito-gia-lap bao-cao      [--lan <thư mục lần chạy>]   (mặc định: lần chạy mới nhất)
+            Thử tải 1000 cảm biến (QM-15, chỉ dự án GIALAP…, mặc định http://localhost:8080 – xem tai-lieu/quy-mo/QM-15-THU-TAI.md):
+              aito-gia-lap thu-tai-dang-ky | xuat-du-an-thu-tai | thu-tai --che-do thuong-xuyen|gui-bu|lich-su   ("aito-gia-lap thu-tai --help" xem tham số)
 
               --thu-muc <đường dẫn>   nơi lưu du-an.json và các lần chạy (mặc định %USERPROFILE%\aito-gia-lap)
             Xem HUONG-DAN.md cạnh chương trình.

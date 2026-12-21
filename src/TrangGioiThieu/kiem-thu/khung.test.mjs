@@ -2,7 +2,7 @@
 // Chạy: node --test "kiem-thu/*.test.mjs"   (không cần thư viện ngoài)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync, statSync, mkdtempSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, statSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import vm from 'node:vm'
@@ -87,7 +87,12 @@ test('Dockerfile chép đủ tệp kiểm thử cần, ĐÚNG bố cục kho (l�
   const df = readFileSync(DOCKERFILE, 'utf8')
   const web = df.slice(0, df.indexOf('AS build'))
   for (const [nguon, dich] of [['src/TrangGioiThieu/', 'src/TrangGioiThieu/'], ['src/GiaoDien/AitoGSM.Web/public/', 'src/GiaoDien/AitoGSM.Web/public/'],
-    ['src/GiaoDien/AitoGSM.Web/index.html', 'src/GiaoDien/AitoGSM.Web/index.html'], ['tai-lieu/website/AITOGY_GSM_WEB_R01_YeuCau_GiaoClaudeCode_v1_0.md', 'tai-lieu/website/']])
-    assert.match(web, new RegExp(`COPY ${nguon.replace(/[.]/g, '\.')} /trang/${dich.replace(/[.]/g, '\.')}\n`), nguon)
+    ['src/GiaoDien/AitoGSM.Web/index.html', 'src/GiaoDien/AitoGSM.Web/index.html'], ['tai-lieu/website/*.md', 'tai-lieu/website/']])
+    assert.match(web, new RegExp(`COPY ${nguon.replace(/[.*]/g, '\\$&')} /trang/${dich.replace(/[.*]/g, '\\$&')}\n`), nguon)
   assert.match(web, /RUN cd \/trang\/src\/TrangGioiThieu && node --test "kiem-thu\/\*\.test\.mjs" && node xay-dung\.mjs \/trang\/dist/)
+  // Build 21/12/2026 hỏng vì test đọc tài liệu mới (SUA-GIAO-DIEN-2112.md) chưa được chép: mọi tài liệu test đọc phải là tai-lieu/website/*.md
+  const docTaiLieu = readdirSync(import.meta.dirname).filter(f => f.endsWith('.test.mjs'))
+    .flatMap(f => [...readFileSync(join(import.meta.dirname, f), 'utf8').matchAll(/'tai-lieu', ('[^)]+)\)/g)].map(m => m[1]))
+  assert.ok(docTaiLieu.length >= 2)
+  for (const d of docTaiLieu) assert.match(d, /^'website', '[^'\/]+\.md'$/, d)
 })

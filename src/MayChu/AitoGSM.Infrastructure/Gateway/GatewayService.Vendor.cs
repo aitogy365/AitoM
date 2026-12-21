@@ -88,6 +88,7 @@ public sealed partial class GatewayService
             EffectiveFrom = now, RecordedAt = now, ChangeReason = "Thiết bị chung (MQTT/HTTP của hãng) – tự tạo", ChangedBy = $"gateway:{g.Code}",
         });
         await db.SaveChangesAsync(ct);
+        cache.Invalidate($"dl:{g.GatewayId:N}"); // QM-07: datalogger mới – bỏ danh sách đã đệm
         return d;
     }
 
@@ -212,6 +213,7 @@ public sealed partial class GatewayService
                 db.PhysicalChannels.Add(ch);
                 await db.SaveChangesAsync(ct);
                 channels.Add(ch);
+                cache.Invalidate($"ch:{logger.DataloggerId:N}"); // QM-07
                 Diag(g, "VENDOR_CHANNEL_CREATED", logger.SerialNumber, new { channel = s.Channel, field = s.Field });
             }
             var map = await MappingAsync(g, logger, ch, s.Dimension, s.Unit, s.At, now, ct);

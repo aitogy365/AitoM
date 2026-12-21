@@ -284,4 +284,39 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(1, await db.AlarmEvaluations.CountAsync(e => e.MeasurementId == b));
         Assert.Equal(0, await svc.RunAsync(default));                       // hết hàng đợi
     }
+
+    /// <summary>
+    /// QM-04: chỉ mục minmax persisted_at/computed_at đã tạo + dựng (tệp chạy một lần ghi vào schema_version); đọc theo thời điểm lưu có cận measured_at 35 ngày
+    /// nhưng số đo GỬI BÙ đo cách đây 400 ngày (lưu bây giờ) vẫn được đọc – không mất số liệu. (Tính lại 400 ngày trước ở ca QM-02 phía trên đi cùng đường này.)
+    /// </summary>
+    [ClickHouseFact]
+    public async Task ChiMucThoiDiem_DaTao_SoDoGuiBuCuHonCuaSo_VanDoc()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        var q = scope.ServiceProvider.GetRequiredService<EngineeringQueries>();
+        var idx = await ch.ColumnAsync($"SELECT name FROM system.data_skipping_indices WHERE database = '{_opts.Database}' ORDER BY name", default);
+        Assert.Contains("ix_persisted_at", idx);
+        Assert.Contains("ix_computed_at", idx);
+        var versions = await ch.ColumnAsync($"SELECT version FROM {_opts.Database}.schema_version", default);
+        Assert.Contains("007_raw_reading_materialize_ix_persisted_at", versions);
+        Assert.Contains("008_engineering_result_materialize_ix_computed_at", versions);
+        await new ClickHouseSchema(ch).EnsureAsync(default); // chạy lại: không lỗi, không ghi trùng phiên bản chạy-một-lần
+        Assert.Single(await ch.ColumnAsync($"SELECT version FROM {_opts.Database}.schema_version WHERE version = '007_raw_reading_materialize_ix_persisted_at'", default));
+
+        var m = Guid.CreateVersion7();
+        var now = DateTimeOffset.UtcNow;
+        string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var (at, id) in new[] { (now.AddDays(-400), "cu"), (now.AddMinutes(-1), "moi") })
+            await ch.ExecuteAsync($"""
+                INSERT INTO {_opts.Database}.raw_reading (project_id, sample_id, source_identity_id, signal_source_id, measurement_id, source_sample_id, measured_at,
+                  raw_kind, raw_number, source_unit, source_timestamp_quality, payload_hash, batch_id, schema_version, server_received_at, persisted_at)
+                VALUES (toUUID('{fx.Seed.Project}'), generateUUIDv4(), generateUUIDv4(), generateUUIDv4(), toUUID('{m}'), '{id}', toDateTime64('{T(at)}', 3, 'UTC'),
+                  'number', 1.0, 'Hz', 'SOURCE_CLOCK', repeat('0', 64), generateUUIDv4(), '1.0.0', toDateTime64('{T(now)}', 3, 'UTC'), toDateTime64('{T(now.AddSeconds(-10))}', 3, 'UTC'))
+                """, default);
+        var rows = await q.InputsAfterAsync(fx.Seed.Project, m, now.AddMinutes(-1), now, 100, default);
+        Assert.Equal(2, rows.Count);                                          // cả số đo gửi bù 400 ngày trước
+        Assert.Contains(rows, r => r.MeasuredAt < now.UtcDateTime.AddDays(-399));
+        Assert.Empty(await q.InputsAfterAsync(fx.Seed.Project, m, now, now.AddSeconds(1), 100, default)); // sau mốc: không còn gì
+    }
 }

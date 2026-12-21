@@ -1,6 +1,7 @@
 // GD-v3 3.1 / 3.2 (hồ sơ giao diện v3, trang 24–31): logic thuần của màn hình Dữ liệu – khoảng thời gian, chọn cảm biến, thống kê, bảng số liệu, xuất.
 import { tx } from './lang/tx'
 import { soDo } from './so'
+import { dinhDangGio } from './dulieu-hieunang'
 
 // ------------------------------------------------------------------ khoảng thời gian (3.1 – 37…41)
 export type Khoang = '24h' | '7d' | '30d' | '1y' | 'custom'
@@ -43,7 +44,7 @@ export function giaTriMacDinh(k: Khoang): 'RAW' | 'DAY' { return k === '1y' ? 'D
 
 // ------------------------------------------------------------------ giờ theo múi giờ dự án
 function parts(ms: number, tz: string) {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+  const f = dinhDangGio(tz) // QM-06: dùng lại bộ định dạng theo múi giờ
   const o: Record<string, string> = {}
   for (const p of f.formatToParts(new Date(ms))) o[p.type] = p.value
   return { y: o.year, mo: o.month, d: o.day, h: o.hour === '24' ? '00' : o.hour, mi: o.minute, s: o.second }

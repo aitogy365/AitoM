@@ -32,6 +32,12 @@ public sealed record RawCountRow(
     [property: JsonPropertyName("n")] long Count,
     [property: JsonPropertyName("last")] DateTime Last);
 
+/// <summary>QM-09: phép đo có số thô mới – persisted_at lớn nhất trong khoảng hỏi.</summary>
+public sealed record FreshInputRow(
+    [property: JsonPropertyName("p")] Guid ProjectId,
+    [property: JsonPropertyName("m")] Guid MeasurementId,
+    [property: JsonPropertyName("last")] DateTime LastPersistedAt);
+
 /// <summary>Số đo gốc (mA, Hz, °C…) làm đầu vào của kết quả kỹ thuật – để bảng số liệu hiện kèm.</summary>
 public sealed record RawInputValue(
     [property: JsonPropertyName("sid")] string SampleId,
@@ -51,6 +57,21 @@ public sealed class EngineeringQueries(ClickHouseClient ch, TimeProvider? clock 
             WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}
             ORDER BY persisted_at, sample_id LIMIT 1 BY sample_id LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
             """, P(project, measurement, afterPersisted, settledBefore, limit), ct);
+
+    /// <summary>
+    /// QM-09 (quy mô 1000 cảm biến): MỘT truy vấn cho cả lượt AUTO – các (dự án, phép đo) có số thô lưu trong (afterPersisted, settledBefore] kèm persisted_at
+    /// lớn nhất, thay cho mỗi công thức một lượt hỏi InputsAfterAsync. Lọc theo persisted_at (chỉ mục phụ minmax ix_persisted_at – schema 005).
+    /// </summary>
+    public async Task<Dictionary<(Guid Project, Guid Measurement), DateTime>> FreshInputsAsync(DateTimeOffset afterPersisted, DateTimeOffset settledBefore, CancellationToken ct)
+    {
+        var rows = await Rows<FreshInputRow>($"""
+            SELECT toString(project_id) AS p, toString(measurement_id) AS m, max(persisted_at) AS last
+            FROM {ch.Database}.raw_reading
+            WHERE persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}
+            GROUP BY project_id, measurement_id FORMAT JSONEachRow
+            """, P(Guid.Empty, Guid.Empty, afterPersisted, settledBefore, 0), ct);
+        return rows.ToDictionary(r => (r.ProjectId, r.MeasurementId), r => DateTime.SpecifyKind(r.LastPersistedAt, DateTimeKind.Utc));
+    }
 
     /// <summary>
     /// GL-HN: số mẫu thô đã lưu + thời điểm đo mới nhất theo phép đo của một dự án – đọc theo khóa sắp xếp (project_id, measurement_id, measured_at), không quét

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync, mkdtempSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { tmpdir } from 'node:os'
 import { xayDung } from '../xay-dung.mjs'
 import { NHAN_MUC_3 } from '../noi-dung.mjs'
@@ -23,12 +23,12 @@ for (const [duong, ten] of [['dieu-khoan', 'Điều khoản sử dụng'], ['bao
   })
 }
 
-test('mọi biểu mẫu trên mọi trang đều liên kết đến /bao-mat', () => {
+test('mọi biểu mẫu trên mọi trang đều liên kết đến /bao-mat (bản EN: /en/bao-mat)', () => {
   const html = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? html(p) : f.endsWith('.html') ? [p] : [] })
   let soForm = 0
   for (const p of html(OUT)) {
     const h = readFileSync(p, 'utf8')
-    for (const m of h.matchAll(/<form[\s\S]*?<\/form>/g)) { soForm++; assert.match(m[0], /<a href="\/bao-mat">/, p) }
+    for (const m of h.matchAll(/<form[\s\S]*?<\/form>/g)) { soForm++; assert.match(m[0], /^en[\\/]/.test(relative(OUT, p)) ? /<a href="\/en\/bao-mat">/ : /<a href="\/bao-mat">/, p) }
   }
   assert.ok(soForm >= 2)
 })

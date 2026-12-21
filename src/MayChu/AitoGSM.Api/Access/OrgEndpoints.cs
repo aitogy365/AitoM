@@ -184,7 +184,7 @@ public static class OrgEndpoints
             await db.SaveChangesAsync(ct);
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc)); // giữ phiên hiện tại
             return Results.NoContent();
-        });
+        }).DenyDemo();
 
         g.MapPut("/me/language", async (HttpContext http, LanguageRequest req, AitoDbContext db, CancellationToken ct) =>
         {

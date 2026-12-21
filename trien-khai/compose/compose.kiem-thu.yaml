@@ -163,6 +163,10 @@ services:
       Web__LeadEmailTo: ${WEB_LEAD_EMAIL_TO:-}
       Web__TelegramBotToken: ${WEB_TELEGRAM_TOKEN:-}
       Web__TelegramChatId: ${WEB_TELEGRAM_CHAT_ID:-}
+      # WEB-16 (21/12/2026): tài khoản demo CÔNG KHAI (chỉ xem dự án giả lập) – trống = tắt demo. Tạo/đồng bộ: docker compose run --rm api tai-khoan-demo
+      Demo__Email: ${DEMO_EMAIL:-}
+      Demo__Password: ${DEMO_PASSWORD:-}
+      Demo__ProjectCode: ${DEMO_PROJECT_CODE:-}
       # AitoCamera R04 (30/11/2026): máy chủ video MediaMTX nội bộ + bí mật chung API ↔ MediaMTX (sinh trên VPS vào .env: openssl rand -hex 32).
       Camera__MediaMtxApi: "http://mediamtx:9997"
       Camera__RelayHost: "api"

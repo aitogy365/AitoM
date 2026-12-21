@@ -22,18 +22,17 @@ test('mở trang: 2 câu nguyên văn', () => {
   for (const c of T.moTrang) assert.ok(main.includes(c), c)
 })
 
-test('bảng «Đã kết nối và kiểm chứng» đúng nguyên văn', () => {
-  const bang = main.slice(main.indexOf('<table'), main.indexOf('</table>'))
-  assert.match(bang, /<caption>Đã kết nối và kiểm chứng<\/caption>/)
-  assert.ok(bang.includes(T.daKetNoi.thietBi))
-  assert.match(bang, new RegExp(`<th scope="row">${T.daKetNoi.camBienNhan}</th><td>${T.daKetNoi.camBien}</td>`))
+test('thẻ «Đã kết nối và kiểm chứng» đúng nguyên văn (WEB-15 thay bảng)', () => {
+  const the = main.slice(main.indexOf('class="the-kiem-chung"'))
+  assert.match(the, /<h2>Đã kết nối và kiểm chứng<\/h2>/)
+  assert.ok(the.includes(T.daKetNoi.thietBi))
 })
 
-test('khối «2 đường truyền dữ liệu»: (1) máy thu thập RS-485, (2) gateway 4G MQTT', () => {
+test('khối «2 đường truyền dữ liệu»: (1) máy thu thập RS-485, (2) gateway 4G', () => {
   assert.match(main, /<h2>2 đường truyền dữ liệu<\/h2>/)
   const ol = main.slice(main.indexOf('<ol class="duong-truyen">'), main.indexOf('</ol>'))
   assert.equal((ol.match(/<li>/g) ?? []).length, 2)
-  for (const d of T.duongTruyen) assert.ok(ol.includes(d.ten) && ol.includes(d.mo), d.ten)
+  for (const d of T.duongTruyen) assert.ok(ol.includes(d.ten) && (!d.mo || ol.includes(d.mo)), d.ten)
 })
 
 test('khối «Thiết bị ngoài danh sách» + nút gửi tài liệu trỏ /lien-he?loai=thiet-bi', () => {

@@ -19,7 +19,7 @@ test('mọi trang có khối nút nổi: tel:+84867751331 và Zalo (W-QĐ-05), c
     assert.match(k, /<a class="nut-tron goi" href="tel:\+84867751331" aria-label="[^"]+" data-su-kien="bam_hotline">/)
     assert.match(k, new RegExp(`<a class="nut-tron zalo" href="${ZALO.replace(/[.]/g, '\\.')}" aria-label="[^"]+" data-su-kien="bam_zalo" target="_blank" rel="noopener">`))
   }
-  assert.equal(ZALO, 'https://zalo.me/0867751331')
+  assert.equal(ZALO, 'https://zaloapp.com/qr/p/1m2vbpaybygyn') // WEB-14: W-QĐ-05 chốt Zalo cá nhân – cùng danh thiếp với mã QR
 })
 
 test('CSS: chỉ hiện trên di động, cố định góc phải dưới, chừa chỗ để không che nội dung', () => {

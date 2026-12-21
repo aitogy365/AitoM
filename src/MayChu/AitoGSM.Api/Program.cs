@@ -105,6 +105,10 @@ var app = builder.Build();
 
 if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.CanhBao.DemoThresholdCli.Command) // WEB-17 ngưỡng mẫu cho dự án giả lập
+    return await AitoGSM.Api.CanhBao.DemoThresholdCli.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == DemoAccountCli.Command) // WEB-16 tài khoản demo công khai
+    return await DemoAccountCli.RunAsync(app.Services);
 if (args.Length > 0 && args[0] == ResetMfaCli.Command)
     return await ResetMfaCli.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == AitoGSM.Api.ThietLap.PurgeProjectCli.Command)
@@ -152,6 +156,7 @@ AitoGSM.Api.DoHoa.DrawingEndpoints.MapDrawingEndpoints(app); // Giai đoạn D: 
 AitoGSM.Api.NhapTep.SourceFileEndpoints.MapSourceFileEndpoints(app); // Kiến trúc R01 tầng ①: kho tệp gốc
 AitoGSM.Api.DoHoa.Scene3dEndpoints.MapScene3dEndpoints(app); // 3D bản sao số – bước 3D-1
 app.MapUserEndpoints();
+app.MapDemoAccountEndpoints(); // WEB-16
 app.MapConfigEndpoints();
 app.MapOrgEndpoints();
 app.MapEdgeEndpoints();

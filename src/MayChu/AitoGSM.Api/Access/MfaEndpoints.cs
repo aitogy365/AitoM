@@ -51,7 +51,7 @@ public static class MfaEndpoints
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new MfaSetupDto(Totp.Base32(secret), Totp.OtpAuthUri(MfaService.Issuer, acc.Email, secret), MfaService.Issuer));
-        });
+        }).DenyDemo();
 
         g.MapPost("/me/mfa/enable", async (HttpContext http, MfaCodeRequest r, AitoDbContext db, MfaService mfa, AccessService svc, CancellationToken ct) =>
         {
@@ -68,7 +68,7 @@ public static class MfaEndpoints
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc)); // giữ phiên hiện tại, nay đã qua MFA
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new MfaRecoveryDto(codes, OneTime));
-        });
+        }).DenyDemo();
 
         g.MapPost("/me/mfa/recovery-codes", async (HttpContext http, MfaCodeRequest r, AitoDbContext db, MfaService mfa, AccessService svc, CancellationToken ct) =>
         {
@@ -83,7 +83,7 @@ public static class MfaEndpoints
             await db.SaveChangesAsync(ct);
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new MfaRecoveryDto(codes, OneTime));
-        });
+        }).DenyDemo();
 
         // Tự tắt: chỉ khi KHÔNG bị bắt buộc (khách hàng). Cần mật khẩu + mã.
         g.MapPost("/me/mfa/disable", async (HttpContext http, MfaDisableRequest r, AitoDbContext db, MfaService mfa, AccessService svc, CancellationToken ct) =>
@@ -99,7 +99,7 @@ public static class MfaEndpoints
             await db.SaveChangesAsync(ct);
             await http.SignInAsync(UserAuth.Scheme, UserAuth.Principal(acc));
             return Results.NoContent();
-        });
+        }).DenyDemo();
 
         // AITOGY đặt lại MFA cho tài khoản KHÁC (mất điện thoại) – có lý do, đăng xuất mọi phiên của tài khoản đó.
         g.MapPost("/accounts/{id:guid}/mfa/reset", async (HttpContext http, Guid id, ReasonRequest r, AitoDbContext db, AccessService svc, CancellationToken ct) =>

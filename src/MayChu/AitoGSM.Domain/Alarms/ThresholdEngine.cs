@@ -247,6 +247,9 @@ public sealed class EpisodeState
     [JsonPropertyName("samples")] public List<RateSample> Samples { get; set; } = [];
     [JsonPropertyName("cal")] public Guid? SampleCalibrationId { get; set; }
     [JsonPropertyName("zero")] public Guid? SampleZeroId { get; set; }
+    /// <summary>QM-02 – con trỏ hàng đợi trong nhóm cùng mốc (kết quả kỹ thuật): xem <see cref="AlarmQueue"/>. Chỉ dùng khi <see cref="QueueTs"/> = mốc hiện tại.</summary>
+    [JsonPropertyName("qts")] public DateTime? QueueTs { get; set; }
+    [JsonPropertyName("qat")] public DateTime? QueueMeasuredAt { get; set; }
 }
 
 public sealed record Transition(int FromRank, int ToRank);

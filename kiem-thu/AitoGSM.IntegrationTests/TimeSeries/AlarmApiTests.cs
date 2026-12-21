@@ -201,4 +201,87 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(b0.AddMilliseconds((n - 1) / 3), st[busy]); // đi hết, kể cả nhóm 3 dòng bị LIMIT cắt ở lượt đầu
         Assert.Equal(b0.AddDays(-1), st[stale]);
     }
+
+    /// <summary>
+    /// QM-02 (21/12/2026, quy mô 1000 cảm biến): tính lại 12 000 kết quả cũ của cảm biến A (một lần tính → CÙNG computed_at, lớn hơn lô 5000)
+    /// ghi TRƯỚC một số đo mới vượt ngưỡng của cảm biến B. Trước đây: lượt đầu chỉ đọc 5000 dòng của A (B xếp hàng sau) và 7000 dòng còn lại
+    /// của A bị bỏ qua vì mốc nhảy qua cả nhóm computed_at. Nay: B được đánh giá + mở hồ sơ NGAY lượt đầu; lịch sử A đi dần, đủ 12 000, không trùng,
+    /// chỉ ghi lịch sử (không mở hồ sơ, không thông báo cho A). Ngưỡng 100 là DỮ LIỆU THỬ.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task TinhLaiHangNghinDong_SoDoMoiCamBienKhac_DanhGiaNgayLuotDau_LichSuDuKhongTrung()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        var now = DateTimeOffset.UtcNow;
+        var ms = TimeSpan.TicksPerMillisecond;
+        DateTimeOffset Ms(DateTimeOffset d) => new(d.UtcDateTime.Ticks / ms * ms, TimeSpan.Zero);
+        var sensor = Guid.CreateVersion7();
+        Guid a = Guid.CreateVersion7(), b = Guid.CreateVersion7(), f = Guid.CreateVersion7(), fa = Guid.CreateVersion7(), fb = Guid.CreateVersion7();
+        db.PhysicalSensors.Add(new PhysicalSensor { SensorId = sensor, Manufacturer = "HANG-THU", ModelCode = "VW", SerialNumber = $"QM02-{Guid.NewGuid():N}" });
+        foreach (var (m, c) in new[] { (a, "A"), (b, "B"), (f, "F") })
+            db.Measurements.Add(new Measurement { MeasurementId = m, ProjectId = fx.Seed.Project, QuantityId = fx.Seed.Quantity, Code = $"QM02-{c}-{Guid.NewGuid():N}"[..20] });
+        await db.SaveChangesAsync();
+        ThresholdLevel[] lv = [new("YELLOW", 1, "Vàng", ThresholdKinds.Absolute, [new(">", 100)])];
+        foreach (var (m, fid) in new[] { (a, fa), (b, fb) })
+        {
+            db.Formulas.Add(new FormulaVersion
+            {
+                FormulaId = fid, ProjectId = fx.Seed.Project, OutputMeasurementId = m, SensorId = sensor, Method = "LINEAR", FrequencyMeasurementId = f,
+                Parameters = JsonDocument.Parse("{}"), EffectiveFrom = now.AddDays(-500), RecordedAt = now, Status = ApprovalStatuses.Approved, CreatedBy = "kiem-thu",
+            });
+            db.ThresholdRules.Add(new ThresholdRule
+            {
+                RuleId = Guid.CreateVersion7(), RuleKey = Guid.CreateVersion7(), Revision = 1, ProjectId = fx.Seed.Project, MeasurementId = m, Unit = "mm",
+                Levels = JsonSerializer.SerializeToDocument(lv, AlarmService.Json), Status = AlarmRuleStatuses.Active,
+                EffectiveFrom = now.AddDays(-500), CreatedBy = "kiem-thu", CreatedAt = now.AddDays(-500),
+            });
+            db.AlarmStates.Add(new AlarmMeasurementState
+            {
+                MeasurementId = m, ProjectId = fx.Seed.Project, Tracker = JsonDocument.Parse("{}"), Watermark = Ms(now.AddMinutes(-10)),
+                LastLiveMeasuredAt = Ms(now.AddMinutes(-5)), UpdatedAt = now,
+            });
+        }
+        await db.SaveChangesAsync();
+        const int n = 12_000;
+        var recalcAt = Ms(now.AddMinutes(-2));
+        var bAt = Ms(now.AddMinutes(-1));
+        string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        const string Cols = "project_id, measurement_id, measured_at, run_id, formula_id, method, value, unit, quality, qa_rule_version, input_sample_ids, engine_version, computed_at";
+        await ch.ExecuteAsync($"""
+            INSERT INTO {_opts.Database}.engineering_result ({Cols})
+            SELECT toUUID('{fx.Seed.Project}'), toUUID('{a}'), toDateTime64('{T(Ms(now.AddDays(-400)))}', 3, 'UTC') + toIntervalMinute(number), toUUID('{Guid.CreateVersion7()}'),
+              toUUID('{fa}'), 'LINEAR', 500.0, 'mm', 'VALID', '1', [], 'test', toDateTime64('{T(recalcAt)}', 3, 'UTC')
+            FROM numbers({n})
+            """, default);
+        await ch.ExecuteAsync($"""
+            INSERT INTO {_opts.Database}.engineering_result ({Cols})
+            VALUES (toUUID('{fx.Seed.Project}'), toUUID('{b}'), toDateTime64('{T(bAt)}', 3, 'UTC'), toUUID('{Guid.CreateVersion7()}'), toUUID('{fb}'), 'LINEAR', 150.0, 'mm', 'VALID', '1', [], 'test',
+              toDateTime64('{T(bAt)}', 3, 'UTC'))
+            """, default);
+        await Task.Delay(2500); // vượt mốc an toàn 2 s của bộ đánh giá
+
+        var svc = scope.ServiceProvider.GetRequiredService<AlarmService>();
+        await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var sb = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == b);
+        Assert.Equal(bAt, sb.LastLiveMeasuredAt);
+        Assert.NotNull(sb.OpenEpisodeId);                                   // B mở hồ sơ Vàng ngay lượt đầu
+        Assert.Equal(1, await db.AlarmNotifications.CountAsync(x => x.EpisodeId == sb.OpenEpisodeId));
+        Assert.True(await db.AlarmEvaluations.CountAsync(e => e.MeasurementId == a) <= AlarmService.BatchLimit); // lịch sử A có hạn mức mỗi lượt
+
+        for (var i = 0; i < 5; i++) await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var ea = db.AlarmEvaluations.AsNoTracking().Where(e => e.MeasurementId == a);
+        Assert.Equal(n, await ea.CountAsync());                             // không sót (kể cả phần vượt lô của nhóm cùng computed_at)
+        Assert.Equal(n, await ea.Select(e => e.ReadingKey).Distinct().CountAsync()); // không trùng
+        Assert.True(await ea.AllAsync(e => e.HistoricalOnly));             // tính lại lịch sử chỉ ghi lịch sử
+        var sa = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == a);
+        Assert.Null(sa.OpenEpisodeId);
+        Assert.Equal(Ms(now.AddMinutes(-5)), sa.LastLiveMeasuredAt);        // trạng thái hiện hành của A không đổi
+        Assert.Equal(recalcAt, sa.Watermark);
+        Assert.Equal(1, await db.AlarmEvaluations.CountAsync(e => e.MeasurementId == b));
+        Assert.Equal(0, await svc.RunAsync(default));                       // hết hàng đợi
+    }
 }

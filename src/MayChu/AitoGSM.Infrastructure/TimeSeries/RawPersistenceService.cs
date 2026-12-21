@@ -33,16 +33,25 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
             RETURNING *").AsNoTracking().ToListAsync(ct);
 
         int done = 0, retried = 0, failed = 0;
-        foreach (var job in jobs)
+        if (jobs.Count == 0) return new OutboxRunResult(0, 0, 0, 0);
+        // QM-08 (21/12/2026): gom nhiều lô vào MỘT INSERT ClickHouse (≤ 50 000 dòng, ≤ 500 lô) thay cho một INSERT mỗi lô – gửi bù hàng chục
+        // nghìn lô không còn tạo hàng chục nghìn part («Too many parts»); số lượt hỏi PostgreSQL / ClickHouse tính theo NHÓM, không theo lô.
+        var byBatch = jobs.GroupBy(j => j.BatchId).ToDictionary(g => g.Key, g => g.ToList());
+        var counts = await AcceptedCountsAsync(byBatch.Keys.ToList(), ct);
+        var order = jobs.Select(j => j.BatchId).Distinct().Select(b => (b, counts.GetValueOrDefault(b))).ToList();
+        foreach (var group in OutboxBatching.Chunk(order))
         {
-            try
+            HashSet<Guid> ok;
+            try { ok = await PersistGroupAsync(group, counts, ct); }
+            catch (ClickHouseException) { ok = []; } // cả nhóm thử lại; lô nào thực ra đã vào sẽ được nhận ra ở lượt sau (đếm trước khi chèn)
+            var okJobs = group.Where(ok.Contains).SelectMany(b => byBatch[b]).Select(j => j.JobId).ToArray();
+            if (okJobs.Length > 0)
             {
-                await PersistBatchAsync(job.BatchId, ct);
                 await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"UPDATE ingest.outbox SET status = 'DONE', leased_until = NULL WHERE job_id = {job.JobId}", ct);
-                done++;
+                    $"UPDATE ingest.outbox SET status = 'DONE', leased_until = NULL WHERE job_id = ANY({okJobs})", ct);
+                done += okJobs.Length;
             }
-            catch (Exception ex) when (ex is ClickHouseException or OutboxVerificationException)
+            foreach (var job in group.Where(b => !ok.Contains(b)).SelectMany(b => byBatch[b]))
             {
                 var exhausted = retry.Exhausted(job.Attempts);
                 var next = clock.GetUtcNow() + retry.NextDelay(job.Attempts, Random.Shared.NextDouble());
@@ -54,6 +63,61 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
             }
         }
         return new OutboxRunResult(jobs.Count, done, retried, failed);
+    }
+
+    /// <summary>Số mẫu ACCEPTED theo lô – một truy vấn cho cả nhóm.</summary>
+    private async Task<Dictionary<Guid, int>> AcceptedCountsAsync(IReadOnlyList<Guid> batches, CancellationToken ct)
+    {
+        var d = new Dictionary<Guid, int>();
+        foreach (var chunk in batches.Chunk(2000))
+        {
+            var ids = chunk.ToList();
+            foreach (var x in await db.IngestSamples.AsNoTracking().Where(s => ids.Contains(s.BatchId) && s.Status == ReadingStatuses.Accepted)
+                         .GroupBy(s => s.BatchId).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct))
+                d[x.Key] = x.N;
+        }
+        return d;
+    }
+
+    /// <summary>
+    /// QM-08: đưa một nhóm lô sang ClickHouse, trả về các lô ĐÃ CHẮC CHẮN đủ mẫu (đếm lại sau khi chèn) – chỉ các lô này được đánh DONE.
+    ///  - lô không có mẫu ACCEPTED → xong ngay (như cũ);
+    ///  - lô đã đủ trong ClickHouse (lần trước chèn được nhưng chưa kịp DONE) → xong, không chèn lại;
+    ///  - lô CHƯA có mẫu nào → gom vào MỘT INSERT, mã chống trùng theo tập lô (<see cref="OutboxBatching.Token"/>), dòng xếp tất định
+    ///    (gửi lại đúng nhóm → cùng khối → ClickHouse bỏ qua);
+    ///  - lô có MỘT PHẦN (vd. INSERT trước lỗi giữa chừng) → đường bổ sung từng lô như cũ (chỉ chèn đúng mẫu thiếu) – không bao giờ chèn trùng.
+    /// </summary>
+    private async Task<HashSet<Guid>> PersistGroupAsync(IReadOnlyList<Guid> group, IReadOnlyDictionary<Guid, int> expected, CancellationToken ct)
+    {
+        var ok = group.Where(b => expected.GetValueOrDefault(b) == 0).ToHashSet();
+        var rest = group.Where(b => !ok.Contains(b)).ToList();
+        if (rest.Count == 0) return ok;
+        var present = await PresentCountsAsync(rest, ct);
+        var fresh = new List<Guid>();
+        foreach (var b in rest)
+        {
+            var have = present.GetValueOrDefault(b);
+            if (have >= expected[b]) ok.Add(b);
+            else if (have == 0) fresh.Add(b);
+            else
+            {
+                try { await PersistBatchAsync(b, ct); ok.Add(b); }
+                catch (Exception ex) when (ex is ClickHouseException or OutboxVerificationException) { }
+            }
+        }
+        if (fresh.Count == 0) return ok;
+
+        var rows = await BuildRowsAsync(fresh, ct);
+        var all = fresh.OrderBy(b => b.ToString(), StringComparer.Ordinal)
+            .SelectMany(b => rows.GetValueOrDefault(b, []).OrderBy(r => r.SampleId.ToString(), StringComparer.Ordinal)).ToList();
+        await ch.InsertJsonEachRowAsync("raw_reading", all.Select(r => r.Json), OutboxBatching.Token(fresh), ct);
+        var after = await PresentCountsAsync(fresh, ct);
+        var verified = fresh.Where(b => after.GetValueOrDefault(b) >= rows.GetValueOrDefault(b, []).Count).ToList();
+        ok.UnionWith(verified); // lô còn thiếu sau khi chèn → không DONE, thử lại (lượt sau đi đường bổ sung từng lô)
+        // Kiến trúc R01 tầng ③: giá trị hiện thời (bảng phái sinh – lỗi không làm hỏng lô; dựng lại được từ kho gốc)
+        try { await LatestValueWriter.UpsertAsync(db, verified.SelectMany(b => rows[b]).Select(r => r.Latest), clock.GetUtcNow(), ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { _ = ex; }
+        return ok;
     }
 
     /// <summary>
@@ -151,12 +215,28 @@ public sealed class RawPersistenceService(AitoDbContext db, ClickHouseClient ch,
 
     private sealed record Row(Guid SampleId, object Json, LatestPoint Latest);
 
-    private async Task<List<Row>> BuildRowsAsync(Guid batchId, CancellationToken ct)
+    private async Task<List<Row>> BuildRowsAsync(Guid batchId, CancellationToken ct) =>
+        (await BuildRowsAsync([batchId], ct)).GetValueOrDefault(batchId, []);
+
+    /// <summary>QM-08: dựng dòng ClickHouse cho nhiều lô – 2 truy vấn PostgreSQL cho cả nhóm (journal + sổ mẫu) thay cho 2 truy vấn mỗi lô.</summary>
+    private async Task<Dictionary<Guid, List<Row>>> BuildRowsAsync(IReadOnlyList<Guid> batchIds, CancellationToken ct)
     {
-        var journal = await db.IngestBatchJournals.AsNoTracking().SingleAsync(j => j.BatchId == batchId, ct);
+        var ids = batchIds.ToList();
+        var journals = await db.IngestBatchJournals.AsNoTracking().Where(j => ids.Contains(j.BatchId)).ToDictionaryAsync(j => j.BatchId, ct);
+        var samples = (await db.IngestSamples.AsNoTracking().Where(s => ids.Contains(s.BatchId) && s.Status == ReadingStatuses.Accepted).ToListAsync(ct))
+            .GroupBy(s => s.BatchId).ToDictionary(g => g.Key, g => g.ToList());
+        var result = new Dictionary<Guid, List<Row>>();
+        foreach (var (id, list) in samples)
+        {
+            if (!journals.TryGetValue(id, out var journal)) throw new InvalidOperationException($"Lô {id}: có mẫu ACCEPTED nhưng không có journal.");
+            result[id] = Rows(id, journal, list);
+        }
+        return result;
+    }
+
+    private static List<Row> Rows(Guid batchId, IngestBatchJournal journal, List<IngestSample> samples)
+    {
         var batch = journal.Payload.Deserialize<CanonicalReadingBatch>(Web)!;
-        var samples = await db.IngestSamples.AsNoTracking()
-            .Where(s => s.BatchId == batchId && s.Status == ReadingStatuses.Accepted).ToListAsync(ct);
         var byKey = batch.Readings.GroupBy(r => (r.SourceSampleId, r.SignalSourceId, r.MeasurementId)).ToDictionary(g => g.Key, g => g.First());
 
         return samples.Select(s =>

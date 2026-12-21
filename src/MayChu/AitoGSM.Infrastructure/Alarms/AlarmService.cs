@@ -367,27 +367,30 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
     /// <summary>
     /// Luồng SỐ ĐO MỚI (QM-02): kết quả kỹ thuật sau mốc + con trỏ của phép đo và có measured_at sau cận <see cref="AlarmQueue.LiveAfter"/>
     /// (mới hơn số đo trực tiếp cuối, còn trong hạn độ mới) – hàng triệu dòng tính lại lịch sử không lọt vào đây.
+    /// QM-04: thêm cận hằng số {lvmin} = cận nhỏ nhất của nhóm để ClickHouse cắt phân vùng (cận theo từng phép đo là biểu thức mảng, không cắt được).
     /// </summary>
+    public static string LiveSql(string database) => $"""
+        SELECT {EngCols}
+        FROM {database}.engineering_result
+        WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+          AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
+          AND measured_at > {"{lvmin:DateTime64(3, 'UTC')}"} AND measured_at > {Of("lv")}
+        ORDER BY measurement_id, measured_at, computed_at LIMIT {AlarmQueue.LivePerMeasurement} BY mid LIMIT {AlarmQueue.LiveTotal} FORMAT JSONEachRow
+        """;
+
     private async Task<List<Row>> FetchLiveAsync(List<AlarmMeasurementState> group, Dictionary<Guid, int> polls, DateTimeOffset now, DateTimeOffset upTo, CancellationToken ct)
     {
+        var lv = group.Select(s => AlarmQueue.LiveAfter(s.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime,
+            DataFreshness.MaxAge(polls.GetValueOrDefault(s.MeasurementId, DefaultPollSeconds)))).ToList();
         var p = new Dictionary<string, string>
         {
             ["param_ids"] = Arr(group.Select(s => s.MeasurementId.ToString())),
             ["param_w"] = Arr(group.Select(s => T(s.Watermark))),
             ["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor))),
-            ["param_lv"] = Arr(group.Select(s => T(AlarmQueue.LiveAfter(s.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime,
-                DataFreshness.MaxAge(polls.GetValueOrDefault(s.MeasurementId, DefaultPollSeconds)))))),
+            ["param_lv"] = Arr(lv.Select(T)), ["param_lvmin"] = T(lv.Min()),
             ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo),
         };
-        var sql = $"""
-            SELECT {EngCols}
-            FROM {ch.Database}.engineering_result
-            WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
-              AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
-              AND measured_at > {Of("lv")}
-            ORDER BY measurement_id, measured_at, computed_at LIMIT {AlarmQueue.LivePerMeasurement} BY mid LIMIT {AlarmQueue.LiveTotal} FORMAT JSONEachRow
-            """;
-        return Parse(await ch.QueryAsync(sql, p, ct));
+        return Parse(await ch.QueryAsync(LiveSql(ch.Database), p, ct));
     }
 
     /// <summary>
@@ -395,41 +398,51 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
     /// QM-02: tối đa <see cref="AlarmQueue.BacklogPerMeasurement"/> dòng mỗi phép đo (LIMIT … BY), rồi xếp VÒNG TRÒN theo thứ hạng trong phép đo,
     /// tối đa <see cref="AlarmQueue.BacklogTotal"/> dòng mỗi lượt – phép đo tồn hàng triệu dòng (tính lại) không chiếm cả lượt của phép đo khác.
     /// Kết quả kỹ thuật lọc thêm con trỏ trong nhóm cùng computed_at (một lần tính lại ghi cùng computed_at, có thể lớn hơn lô).
+    /// QM-04: cận dưới measured_at theo <see cref="ArrivalWindow"/> (35 ngày, lùi về số đo gửi bù/tính lại cũ hơn nếu có) – không quét toàn lịch sử.
     /// </summary>
+    public static string BacklogSql(string src, string database)
+    {
+        string table, arrival, cols, order;
+        if (src == "ENG")
+        {
+            (table, cols) = ($"{database}.engineering_result", EngCols);
+            arrival = $"""
+                measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
+                """;
+            order = "measurement_id, computed_at, measured_at";
+        }
+        else
+        {
+            (table, cols) = ($"{database}.raw_reading", RawCols);
+            arrival = $"""
+                measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND persisted_at > {Of("w")} AND raw_kind = 'number'
+                """;
+            order = "measurement_id, persisted_at, measured_at";
+        }
+        return $"""
+            SELECT k, mid, measured_at, v, u, q, tq, cal, zero, rcv, ts
+            FROM (SELECT *, row_number() OVER (PARTITION BY mid ORDER BY ts, measured_at) AS rn FROM (
+                SELECT {cols}
+                FROM {table}
+                WHERE {arrival}
+                  AND {ArrivalWindow.Bound(table, arrival)}
+                ORDER BY {order} LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid))
+            ORDER BY rn, ts, mid LIMIT {AlarmQueue.BacklogTotal} FORMAT JSONEachRow
+            """;
+    }
+
     private async Task<List<Row>> FetchBacklogAsync(string src, List<AlarmMeasurementState> group, DateTimeOffset upTo, CancellationToken ct)
     {
         var p = new Dictionary<string, string>
         {
             ["param_ids"] = Arr(group.Select(s => s.MeasurementId.ToString())),
             ["param_w"] = Arr(group.Select(s => T(s.Watermark))),
-            ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo),
+            ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo), ["param_lo"] = ArrivalWindow.Lo(upTo),
         };
-        string inner;
-        if (src == "ENG")
-        {
-            p["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor)));
-            inner = $"""
-                SELECT {EngCols}
-                FROM {ch.Database}.engineering_result
-                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
-                  AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
-                ORDER BY measurement_id, computed_at, measured_at LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid
-                """;
-        }
-        else
-            inner = $"""
-                SELECT {RawCols}
-                FROM {ch.Database}.raw_reading
-                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
-                  AND persisted_at > {Of("w")} AND raw_kind = 'number'
-                ORDER BY measurement_id, persisted_at, measured_at LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid
-                """;
-        var sql = $"""
-            SELECT k, mid, measured_at, v, u, q, tq, cal, zero, rcv, ts
-            FROM (SELECT *, row_number() OVER (PARTITION BY mid ORDER BY ts, measured_at) AS rn FROM ({inner}))
-            ORDER BY rn, ts, mid LIMIT {AlarmQueue.BacklogTotal} FORMAT JSONEachRow
-            """;
-        return Parse(await ch.QueryAsync(sql, p, ct));
+        if (src == "ENG") p["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor)));
+        return Parse(await ch.QueryAsync(BacklogSql(src, ch.Database), p, ct));
     }
     /// <summary>Chu kỳ xét độ mới của từng phép đo (thiết bị → dự án → 300 s) – dùng chung với Bản đồ/Tổng quan (A1, 16/12/2026).</summary>
     public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.CycleSecondsAsync(db, measurements, clock.GetUtcNow(), ct);

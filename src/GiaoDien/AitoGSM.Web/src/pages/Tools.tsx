@@ -997,7 +997,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const clear = () => { setRows([]); setRes(null); setErr(null) }
   const body = (): unknown => {
     if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: parsed.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: Math.round(num(step) || 0), asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
+    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: num(step) || 0, asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
@@ -1039,7 +1039,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
         {id === 'settlement' && <>
           <label>{t.start}<input value={start} onChange={e => setStart(e.target.value)} placeholder="dd/mm/yyyy" /></label>
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
-          <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="numeric" /></label>
+          <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="decimal" /></label>
           <label>{t.asaFrom}<input value={asaFrom} onChange={e => setAsaFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
         </>}
       </div>

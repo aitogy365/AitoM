@@ -41,7 +41,7 @@ public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = nu
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
     double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true);
 public sealed record SettleRowIn(DateOnly Date, double S);
-public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, string? Name = null,
+public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, string? Name = null,
     DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
 
@@ -288,7 +288,7 @@ public static partial class ToolsEndpoints
 
     private static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 
-    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, Math.Clamp(r.AsaokaStepDays, 0, 3650), r.AsaokaFrom, r.AsaokaResample);
+    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, double.IsFinite(r.AsaokaStepDays) ? Math.Clamp(r.AsaokaStepDays, 0, 3650) : 0, r.AsaokaFrom, r.AsaokaResample);
 
     private static (HstOptions, HstResult) SolveHstRaw(HstIn r)
     {

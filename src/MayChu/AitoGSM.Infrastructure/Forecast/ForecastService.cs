@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AitoGSM.Infrastructure.Forecast;
 
-public sealed record AsaokaRequest(Guid MeasurementId, Guid? LoadEventId, DateTimeOffset? From, DateTimeOffset? To, double StepDays, double ToleranceDays = 0.5,
+public sealed record AsaokaRequest(Guid MeasurementId, Guid? LoadEventId, DateTimeOffset? From, DateTimeOffset? To, double StepDays, double? ToleranceDays = null,
     int MinPairs = 5, bool Resample = false, double Alpha = 0.05, int MaxH = 5, AcceptanceCriteria? Acceptance = null);
 
 /// <summary>Chuỗi lún đã chuẩn hóa (mm, + xuống) dùng cho mô hình + nguồn gốc (vai trò, mốc, đơn vị, số điểm bị loại).</summary>
@@ -130,7 +130,7 @@ public sealed class ForecastService(AitoDbContext db, AnalyticsService analytics
         var mv = new ModelVersion
         {
             ModelId = Guid.CreateVersion7(), ProjectId = projectId, Problem = ProblemEmbankment, Algorithm = "ASAOKA", AlgorithmVersion = Asaoka.AlgorithmVersion,
-            MeasurementId = r.MeasurementId, WindowFrom = from, WindowTo = to, LoadEventId = r.LoadEventId, Params = JsonSerializer.SerializeToDocument(new { p.StepDays, p.ToleranceDays, p.MinPairs, p.Resample, p.Alpha, r.MaxH }, Json),
+            MeasurementId = r.MeasurementId, WindowFrom = from, WindowTo = to, LoadEventId = r.LoadEventId, Params = JsonSerializer.SerializeToDocument(new { p.StepDays, ToleranceDays = p.Tau, p.MinPairs, p.Resample, p.Alpha, r.MaxH }, Json),
             DataCutoff = cutoff, InputFingerprint = s.Fingerprint, Result = JsonSerializer.SerializeToDocument(result, Json),
             Acceptance = r.Acceptance is null ? null : JsonSerializer.SerializeToDocument(r.Acceptance, Json),
             ValidStatus = status, ApprovalStatus = ApprovalStatuses.Draft, CreatedBy = actor, CreatedAt = cutoff,

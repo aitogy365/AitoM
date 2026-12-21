@@ -5,8 +5,17 @@ namespace AitoGSM.Domain.Forecast;
 /// <summary>
 /// Tham số Asaoka (QĐ-G1-01): Δt (ngày); τ dung sai ghép lần đo vào nút lưới (ngày, &lt; Δt/2); số cặp tối thiểu; Resample = cho phép nội suy
 /// tại nút thiếu (phải bật rõ, có cờ); α cho khoảng tin cậy β1 (QĐ-G1-02). Đây là tham số THỐNG KÊ, không phải ngưỡng an toàn.
+/// ToleranceDays = null (người dùng không đặt) → τ tự co theo bước: τ = min(0,5; 0,45·Δt) (QM-03: số liệu đo hằng ngày Δt = 1 ngày chạy được);
+/// người dùng tự đặt τ thì giữ nguyên giá trị và vẫn phải τ &lt; Δt/2.
 /// </summary>
-public sealed record AsaokaParams(double StepDays, double ToleranceDays = 0.5, int MinPairs = 5, bool Resample = false, double Alpha = 0.05);
+public sealed record AsaokaParams(double StepDays, double? ToleranceDays = null, int MinPairs = 5, bool Resample = false, double Alpha = 0.05)
+{
+    /// <summary>τ mặc định khi người dùng không đặt: min(0,5; 0,45·Δt) ngày – luôn &lt; Δt/2.</summary>
+    public static double AutoTolerance(double stepDays) => Math.Min(0.5, 0.45 * stepDays);
+
+    /// <summary>τ dùng thực tế (ngày): giá trị người dùng đặt, hoặc τ tự co theo Δt.</summary>
+    public double Tau => ToleranceDays ?? AutoTolerance(StepDays);
+}
 
 /// <summary>Nút lưới t_k = t_a + kΔt. S = null: không có lần đo thật trong ±τ (và không tái lấy mẫu).</summary>
 public sealed record AsaokaNode(int K, DateTimeOffset T, double? S, DateTimeOffset? MeasuredAt, bool Resampled);
@@ -71,11 +80,11 @@ public static class Asaoka
         // trùng thời điểm: giữ bản xuất hiện sau cùng (dịch vụ đã sắp bản mới nhất sau cùng), gắn cờ
         var dups = all.GroupBy(o => o.T).Where(g => g.Count() > 1).ToList();
         if (dups.Count > 0) warn.Add(new(ForecastCodes.DuplicateTime, Lx.T($"{dups.Count} thời điểm có nhiều hơn một giá trị – dùng giá trị mới nhất.", $"{dups.Count} timestamps have more than one value – the latest is used.")));
-        var obs = all.GroupBy(o => o.T).Select(g => g.Last()).Where(o => o.T >= ta.AddDays(-p.ToleranceDays) && o.T <= tb.AddDays(p.ToleranceDays)).OrderBy(o => o.T).ToList();
+        var obs = all.GroupBy(o => o.T).Select(g => g.Last()).Where(o => o.T >= ta.AddDays(-p.Tau) && o.T <= tb.AddDays(p.Tau)).OrderBy(o => o.T).ToList();
         var nodes = new List<AsaokaNode>();
         if (obs.Count == 0) return (nodes, warn);
         var t0 = obs[0].T;
-        var n = (int)Math.Floor((tb - t0).TotalDays / p.StepDays + p.ToleranceDays / p.StepDays + 1e-9);
+        var n = (int)Math.Floor((tb - t0).TotalDays / p.StepDays + p.Tau / p.StepDays + 1e-9);
         for (var k = 0; k <= n; k++)
         {
             var tk = t0.AddDays(k * p.StepDays);
@@ -83,7 +92,7 @@ public static class Asaoka
             foreach (var o in obs)
             {
                 var d = Math.Abs((o.T - tk).TotalDays);
-                if (d <= p.ToleranceDays + 1e-9 && d < bestD) { best = o; bestD = d; }
+                if (d <= p.Tau + 1e-9 && d < bestD) { best = o; bestD = d; }
             }
             if (best is not null) { nodes.Add(new AsaokaNode(k, tk, best.V, best.T, false)); continue; }
             if (p.Resample)
@@ -99,8 +108,8 @@ public static class Asaoka
             nodes.Add(new AsaokaNode(k, tk, null, null, false));
         }
         var rs = nodes.Count(x => x.Resampled);
-        if (rs > 0) warn.Add(new(ForecastCodes.IrregularInterval, Lx.T($"{rs} nút lưới không có lần đo thật trong ±{p.ToleranceDays:0.##} ngày – đã NỘI SUY tuyến tính (chế độ tái lấy mẫu). Giá trị nội suy không phải số đo gốc.",
-            $"{rs} grid nodes had no real reading within ±{p.ToleranceDays:0.##} days – linearly INTERPOLATED (resampling mode). Interpolated values are not original readings.")));
+        if (rs > 0) warn.Add(new(ForecastCodes.IrregularInterval, Lx.T($"{rs} nút lưới không có lần đo thật trong ±{p.Tau:0.##} ngày – đã NỘI SUY tuyến tính (chế độ tái lấy mẫu). Giá trị nội suy không phải số đo gốc.",
+            $"{rs} grid nodes had no real reading within ±{p.Tau:0.##} days – linearly INTERPOLATED (resampling mode). Interpolated values are not original readings.")));
         else if (nodes.Any(x => x.S is null))
             warn.Add(new(ForecastCodes.IrregularInterval, Lx.T($"{nodes.Count(x => x.S is null)} nút lưới không có lần đo thật – chuỗi cặp bị cắt tại đó (không nội suy).",
                 $"{nodes.Count(x => x.S is null)} grid nodes have no real reading – the pair chain is broken there (no interpolation).")));
@@ -108,18 +117,22 @@ public static class Asaoka
     }
 
     /// <summary>Gợi ý Δt: bội của khoảng đo trung vị, sắp theo số cặp đo thật giảm dần (chỉ là gợi ý – người dùng chọn).</summary>
-    public static IReadOnlyList<AsaokaStepOption> SuggestSteps(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, double toleranceDays = 0.5, int minPairs = 5)
+    public static IReadOnlyList<AsaokaStepOption> SuggestSteps(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, double? toleranceDays = null, int minPairs = 5)
     {
         var t = series.Where(o => o.V is { } v && double.IsFinite(v) && o.T >= ta && o.T <= tb).Select(o => o.T).Distinct().OrderBy(x => x).ToList();
         if (t.Count < 3) return [];
         var gaps = t.Zip(t.Skip(1)).Select(z => (z.Second - z.First).TotalDays).Order().ToList();
         var med = gaps[gaps.Count / 2];
-        var baseStep = Math.Max(Math.Round(med), 2 * toleranceDays + 0.01);
+        // bước gốc = trung vị khoảng đo: ≥ 1 ngày làm tròn ngày; dưới 1 ngày giữ bước thực (lõi hỗ trợ Δt không nguyên)
+        var baseStep = med >= 1 ? Math.Round(med) : Math.Round(med, 6);
+        // τ do người dùng đặt: bước phải > 2τ (như cũ); τ tự co (null) luôn < Δt/2 nên không đẩy bước lên
+        if (toleranceDays is { } tau) baseStep = Math.Max(baseStep, 2 * tau + 0.01);
+        if (!(baseStep > 0)) return [];
         var res = new List<AsaokaStepOption>();
         foreach (var m in new[] { 1, 2, 3, 4, 5, 6, 8, 10, 12 })
         {
-            var step = Math.Round(baseStep * m, 2);
-            if (step <= 2 * toleranceDays) continue;
+            var step = Math.Round(baseStep * m, 6);
+            if (step <= 2 * (toleranceDays ?? AsaokaParams.AutoTolerance(step))) continue;
             var (nodes, _) = Grid(series, ta, tb, new AsaokaParams(step, toleranceDays, minPairs));
             var pairs = nodes.Zip(nodes.Skip(1)).Count(z => z.First.S is not null && z.Second.S is not null);
             if (pairs >= minPairs) res.Add(new AsaokaStepOption(step, pairs, nodes.Count));
@@ -335,7 +348,7 @@ public static class Asaoka
     private static void Check(AsaokaParams p)
     {
         if (!(p.StepDays > 0) || !double.IsFinite(p.StepDays)) throw new ForecastException(ForecastCodes.StepInvalid, Lx.T("Bước thời gian Δt phải dương.", "The time step Δt must be positive."));
-        if (!(p.ToleranceDays >= 0) || p.ToleranceDays >= p.StepDays / 2) throw new ForecastException(ForecastCodes.StepInvalid, Lx.T("Dung sai ghép τ phải nhỏ hơn Δt/2.", "The matching tolerance τ must be less than Δt/2."));
+        if (!(p.Tau >= 0) || p.Tau >= p.StepDays / 2) throw new ForecastException(ForecastCodes.StepInvalid, Lx.T("Dung sai ghép τ phải nhỏ hơn Δt/2.", "The matching tolerance τ must be less than Δt/2."));
         if (p.MinPairs < 3) throw new ForecastException(ForecastCodes.StepInvalid, Lx.T("Số cặp tối thiểu phải ≥ 3.", "The minimum number of pairs must be ≥ 3."));
         if (!(p.Alpha > 0 && p.Alpha < 0.5)) throw new ForecastException(ForecastCodes.StepInvalid, Lx.T("α phải trong (0; 0,5).", "α must be in (0; 0.5)."));
     }

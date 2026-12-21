@@ -5,13 +5,13 @@ public sealed record SettleRow(DateOnly Date, double S);
 
 /// <summary>
 /// Start: ngày bắt đầu cố kết (kết thúc gia tải) – mặc định lần đo đầu. DrainageM: chiều dài đường thấm H_dr (m) – cần cho Cv và Terzaghi.
-/// AsaokaStepDays: bước thời gian Δt của Asaoka (0 = tự chọn).
+/// AsaokaStepDays: bước thời gian Δt của Asaoka, ngày, cho phép số thực (0 = tự chọn theo gợi ý, không làm tròn về số nguyên – QM-03).
 /// </summary>
 /// <remarks>
 /// Asaoka R02 (QĐ Q-04, 28/11/2026 – dùng chung lõi <see cref="AitoGSM.Domain.Forecast.Asaoka"/>): AsaokaFrom = đầu cửa sổ Asaoka
 /// (giai đoạn giữ tải; trống = giữa chuỗi số liệu – giai đoạn cuối cố kết); AsaokaResample = cho phép nội suy tại nút thiếu (có cờ).
 /// </remarks>
-public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, int AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
+public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
 
 public sealed record SettlePoint(DateOnly Date, double S);
 public sealed record XY(double X, double Y);
@@ -22,7 +22,7 @@ public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, doub
     public string Code { get; init; } = "";
 }
 public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
-    double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, int AsaokaStep, IReadOnlyList<string> Notes)
+    double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, double AsaokaStep, IReadOnlyList<string> Notes)
 {
     /// <summary>Asaoka R02: đầu cửa sổ, số nút nội suy (0 = chỉ cặp đo thật), cận khoảng tin cậy 95 % của β1, mã cảnh báo.</summary>
     public DateOnly? AsaokaFrom { get; init; }
@@ -118,7 +118,7 @@ public static class SettlementForecast
         if (step <= 0)
         {
             var sug = AitoGSM.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date));
-            step = sug.Count > 0 ? (int)Math.Round(sug[0].StepDays) : Math.Max(1, (int)Math.Round((last.Date.DayNumber - asaFrom.DayNumber) / 15.0));
+            step = sug.Count > 0 ? sug[0].StepDays : Math.Max(1, Math.Round((last.Date.DayNumber - asaFrom.DayNumber) / 15.0));
         }
         List<XY> pairs = [];
         double? b0 = null, b1 = null, b1lo = null, b1hi = null; var resampled = 0; List<string> codes = [];
@@ -142,9 +142,9 @@ public static class SettlementForecast
             var t90 = AitoGSM.Domain.Forecast.Asaoka.TimeToRatio(fa, 0.9);
             var oneStepRmse = Math.Sqrt(fa.Pairs.Average(q => q.Residual * q.Residual));
             methods.Add(new SettleMethod("Asaoka", true, sult, fa.Ratio, cv, t90 is { } d9 ? DateOnly.FromDateTime(d9.UtcDateTime) : null, fa.R2, oneStepRmse,
-                Lx.T($"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step} ngày, cửa sổ từ {asaFrom:dd/MM/yyyy}: {fa.Pairs.Count} cặp" + (resampled > 0 ? $" ({resampled} nút NỘI SUY)" : " đo thật")
+                Lx.T($"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step:0.###} ngày, cửa sổ từ {asaFrom:dd/MM/yyyy}: {fa.Pairs.Count} cặp" + (resampled > 0 ? $" ({resampled} nút NỘI SUY)" : " đo thật")
                         + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE của hồi quy cặp; dự báo neo tại lần đo {tn:dd/MM/yyyy}; cột \"cố kết\" = tỷ lệ S_n/S∞ theo mô hình",
-                     $"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step} days, window from {asaFrom:yyyy-MM-dd}: {fa.Pairs.Count} pairs" + (resampled > 0 ? $" ({resampled} INTERPOLATED nodes)" : " of real readings")
+                     $"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step:0.###} days, window from {asaFrom:yyyy-MM-dd}: {fa.Pairs.Count} pairs" + (resampled > 0 ? $" ({resampled} INTERPOLATED nodes)" : " of real readings")
                         + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE of the pair regression; forecast anchored at the {tn:yyyy-MM-dd} reading; \"consolidation\" column = model ratio S_n/S∞")
                 + (cv is { } c ? Lx.T($"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm (tham khảo – chưa đối chiếu bản gốc Asaoka 1978)", $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/year (reference only – not yet checked against Asaoka 1978)")
                                : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)")),

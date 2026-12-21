@@ -97,10 +97,21 @@ public sealed class EngineeringCurrentTests
         Assert.Throws<ArgumentException>(() => EngineeringCurrentBackfill.InsertSql("aito", "20261"));
     }
 
+    [Fact] // QM-19: triển khai VPS 21/12/2026 – tài khoản aito_app (allow_databases = aitomonitoring) bị 403 khi đọc system.parts
+    public async Task NapNguoc_LietKeThang_KhongDungBangHeThong()
+    {
+        var fake = new FakeClickHouse { Respond = s => s.Contains("DISTINCT _partition_id") ? "202611\n202612\n" : "" };
+        var parts = await new EngineeringCurrentBackfill(fake.Client()).PartitionsAsync(CancellationToken.None);
+        Assert.Equal(["202611", "202612"], parts);
+        var sql = Assert.Single(fake.Calls).Sql;
+        Assert.DoesNotContain("system.", sql);
+        Assert.Contains("FROM aito.engineering_result", sql);
+    }
+
     [Fact]
     public async Task NapNguoc_ChiMotThang_VaTatCaThang()
     {
-        var fake = new FakeClickHouse { Respond = s => s.Contains("system.parts") ? "202611\n202612\n" : s.Contains("uniq(") ? "5\n" : "" };
+        var fake = new FakeClickHouse { Respond = s => s.Contains("DISTINCT _partition_id") ? "202611\n202612\n" : s.Contains("uniq(") ? "5\n" : "" };
         var b = new EngineeringCurrentBackfill(fake.Client());
         var log = new List<string>();
         var n = await b.RunAsync("202612", log.Add, CancellationToken.None);

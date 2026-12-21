@@ -42,9 +42,10 @@ public sealed partial class EngineeringCurrentBackfill(ClickHouseClient ch)
              + $"SELECT project_id, measurement_id, measured_at, computed_at, value, quality FROM {db}.engineering_result WHERE _partition_id = '{partition}'";
     }
 
-    /// <summary>Các phân vùng tháng đang có của engineering_result (tăng dần).</summary>
+    /// <summary>Các phân vùng tháng đang có của engineering_result (tăng dần). QM-19: đọc cột ảo _partition_id của chính bảng – KHÔNG dùng
+    /// system.parts (tài khoản ứng dụng aito_app chỉ được allow_databases = CSDL ứng dụng → 403 khi triển khai VPS 21/12/2026).</summary>
     public Task<IReadOnlyList<string>> PartitionsAsync(CancellationToken ct) =>
-        ch.ColumnAsync($"SELECT DISTINCT partition_id FROM system.parts WHERE database = '{ch.Database}' AND table = 'engineering_result' AND active ORDER BY partition_id", ct);
+        ch.ColumnAsync($"SELECT DISTINCT _partition_id FROM {ch.Database}.engineering_result ORDER BY _partition_id", ct);
 
     /// <summary>Nạp một tháng (<paramref name="onlyPartition"/> = YYYYMM) hoặc mọi tháng. Trả số tháng đã nạp.</summary>
     public async Task<int> RunAsync(string? onlyPartition, Action<string> log, CancellationToken ct)

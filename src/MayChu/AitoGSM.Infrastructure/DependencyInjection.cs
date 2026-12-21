@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.DataSeriesQueries>();
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
+        services.AddScoped<Engineering.RecalcJobService>(); // QM-13: hàng đợi tính lại nền (API xếp việc, thu-nhan chạy)
+        services.AddSingleton<Engineering.IRecalcChunkRunner, Engineering.EngineRecalcChunkRunner>();
         services.AddScoped<Setup.SensorSetupService>();
         services.AddScoped<Setup.DiscoveryService>();
         // Truyền dữ liệu về cơ quan quản lý (TT 17/2021 Phụ lục III; TT 64/2025)
@@ -99,6 +101,8 @@ public static class DependencyInjection
             services.AddHostedService<TimeSeries.RawPersistenceWorker>();
             // G3: tính tự động kết quả kỹ thuật (tắt riêng bằng Engineering:WorkerEnabled=false)
             if (config.GetValue("Engineering:WorkerEnabled", true)) services.AddHostedService<Engineering.EngineeringWorker>();
+            // QM-13: tính lại sau khi sửa hệ số / zero – chạy nền, không trong yêu cầu HTTP (tắt riêng bằng Recalc:WorkerEnabled=false)
+            if (config.GetValue("Recalc:WorkerEnabled", true)) services.AddHostedService<Engineering.RecalcJobWorker>();
             // ALM-R01: đánh giá vượt ngưỡng (tắt riêng bằng Alarms:WorkerEnabled=false)
             if (config.GetValue("Alarms:WorkerEnabled", true)) services.AddHostedService<Alarms.AlarmWorker>();
             if (config.GetValue("Transfer:WorkerEnabled", true)) services.AddHostedService<Transfer.TransferWorker>();

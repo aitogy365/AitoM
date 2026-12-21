@@ -41,6 +41,7 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
     public DbSet<FormulaVersion> Formulas => Set<FormulaVersion>();
     public DbSet<CalculationRun> CalculationRuns => Set<CalculationRun>();
     public DbSet<FormulaWatermark> FormulaWatermarks => Set<FormulaWatermark>();
+    public DbSet<RecalcJob> RecalcJobs => Set<RecalcJob>(); // QM-13
     public DbSet<LocalCrs> LocalCrs => Set<LocalCrs>();
     public DbSet<GeometryVersion> GeometryVersions => Set<GeometryVersion>();
     public DbSet<DepthPosition> DepthPositions => Set<DepthPosition>();
@@ -633,6 +634,27 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
             e.ToTable("formula_watermark", "eng");
             e.HasKey(x => x.FormulaId);
             e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaId).OnDelete(DeleteBehavior.Restrict);
+        });
+        // QM-13: hàng đợi tính lại nền. Dữ liệu phụ (không phải số gốc) → xóa công thức/dự án vĩnh viễn thì xóa theo (CASCADE), không chặn Thùng rác.
+        b.Entity<RecalcJob>(e =>
+        {
+            e.ToTable("recalc_job", "eng", t =>
+            {
+                t.HasCheckConstraint("ck_recalc_job_status", "status IN ('QUEUED','RUNNING','DONE','FAILED')");
+                t.HasCheckConstraint("ck_recalc_job_range", "to_time > from_time");
+                t.HasCheckConstraint("ck_recalc_job_chunks", "chunk_done >= 0 AND chunk_done <= chunk_count");
+            });
+            e.HasKey(x => x.JobId);
+            e.Property(x => x.Status).HasMaxLength(10);
+            e.Property(x => x.Reason).HasMaxLength(500);
+            e.Property(x => x.RequestedBy).HasMaxLength(100);
+            e.Property(x => x.WorkerId).HasMaxLength(200);
+            e.Property(x => x.Error).HasMaxLength(1000);
+            e.HasIndex(x => new { x.Status, x.NextAttemptAt }); // worker lấy việc
+            e.HasIndex(x => new { x.ProjectId, x.CreatedAt });  // màn hình / GET trạng thái
+            e.HasIndex(x => x.FormulaId);
+            e.HasOne<FormulaVersion>().WithMany().HasForeignKey(x => x.FormulaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         });
         // ---------- GIS-W1 (schema geo) ----------
         b.Entity<LocalCrs>(e =>

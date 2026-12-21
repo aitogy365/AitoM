@@ -2,6 +2,7 @@ using AitoGSM.Api.Access;
 using AitoGSM.Domain.Engineering;
 using AitoGSM.Domain.Setup;
 using AitoGSM.Infrastructure.Access;
+using AitoGSM.Infrastructure.Engineering;
 using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.Setup;
 using AitoGSM.Infrastructure.TimeSeries;
@@ -115,16 +116,17 @@ public static class SetupEndpoints
         });
 
         g.MapPut("/projects/{projectId:guid}/setup/sensors/{pointId:guid}", async (HttpContext http, Guid projectId, Guid pointId, UpdateSensorRequest r, AitoDbContext db,
-            SensorSetupService svc, CancellationToken ct) =>
+            SensorSetupService svc, RecalcJobService jobs, CancellationToken ct) =>
         {
             if (await Admin(http, db, projectId) is { } d) return d;
             return await Run(http, async () =>
             {
                 var recalc = await svc.UpdateAsync(projectId, pointId, r, Actor(http), ct);
-                if (recalc.Count > 0)
-                    try { await svc.RecalculateAsync(recalc, Actor(http), ct); }
-                    catch (ClickHouseException) { return Results.Ok(new { saved = true, recalculated = false }); }
-                return Results.Ok(new { saved = true, recalculated = recalc.Count > 0 });
+                if (recalc.Count == 0) return Results.Ok(new { saved = true, recalculated = false });
+                // QM-13: tính lại chạy NỀN (worker thu-nhan) – trả 202 + mã tác vụ; tiến độ: GET /projects/{p}/recalc-jobs/{jobId}
+                var queued = await jobs.EnqueueAsync(recalc, Actor(http), RecalcJobService.DefaultReason, http.TraceIdentifier, ct);
+                return Results.Accepted($"/api/v1/projects/{projectId}/recalc-jobs?active=true",
+                    new { saved = true, recalculated = false, recalcQueued = queued.Count > 0, recalcJobIds = queued.Select(j => j.JobId) });
             });
         });
 

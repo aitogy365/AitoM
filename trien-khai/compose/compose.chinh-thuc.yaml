@@ -140,6 +140,8 @@ services:
       Mqtt__PublicUrl: "ssl://mqtt.aitogy.vn:8883"
       # AR2: API chỉ phục vụ web + gửi lệnh; thu nhận chạy ở dịch vụ thu-nhan
       Acquisition__Mode: "Api"
+      # QM-11: đồ thị khoảng dài đọc bảng phụ engineering_current – CHỈ đổi "true" sau khi chạy xong lệnh nap-nguoc-hien-hanh
+      TimeSeries__LongRange__UseCurrentTable: "false"
       # AitoGeoConvert R02 (29/11/2026): API chỉ nhận tệp + điều phối; xử lý nặng ở container geoconvert-worker (RAM/CPU riêng).
       GeoConvert__Worker: "external"
       GeoConvert__Root: "/var/lib/aitomonitoring/geoconvert"

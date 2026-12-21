@@ -42,7 +42,10 @@ public static class DependencyInjection
         services.AddScoped<TimeSeries.LatestValueRebuild>();
         services.AddScoped<TimeSeries.DataQueryService>();
         services.AddScoped<TimeSeries.EngineeringQueries>();
+        // QM-11: bảng phụ engineering_current cho khoảng dài – mặc định TẮT tới khi nạp ngược xong (TimeSeries__LongRange__UseCurrentTable=true)
+        services.AddSingleton(config.GetSection("TimeSeries:LongRange").Get<TimeSeries.LongRangeOptions>() ?? new TimeSeries.LongRangeOptions());
         services.AddScoped<TimeSeries.DataSeriesQueries>();
+        services.AddScoped<TimeSeries.EngineeringCurrentBackfill>();
         services.AddScoped<TimeSeries.SpatialValueQueries>();
         services.AddScoped<Engineering.EngineeringService>();
         services.AddScoped<Setup.SensorSetupService>();

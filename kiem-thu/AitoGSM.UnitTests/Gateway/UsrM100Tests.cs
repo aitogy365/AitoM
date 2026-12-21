@@ -106,13 +106,15 @@ public sealed class UsrM100Tests
         return (s, sent);
     }
 
+    // QM-17: khoảng im lặng 1 000 ms (trước 300 ms). Các mẩu cách nhau 40 ms; máy CI 2 nhân tải nặng từng trễ > 260 ms giữa hai mẩu
+    // → phiên dừng sớm còn 1 dòng (CI PR #64 hỏng 2 lần liên tiếp). Ý kiểm giữ nguyên: dừng khi im lặng ≥ gap, KHÔNG chờ hết thời gian chờ.
     [Fact] // có trả lời: gom đủ các mẩu, dừng khi im lặng ≥ gap (không chờ hết thời gian chờ)
     public async Task TraoDoi_DungKhiImLang()
     {
         var (s, sent) = Session(_ => "<<!01,01,MES:01,1,26/11/26,10:05:02,0000240000;\r\n<<!01,01,MES:01,5,26/11/26,10:05:02,0000003000;\r\n", 4);
-        var r = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1), 5_000, 300, CancellationToken.None);
+        var r = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1), 10_000, 1_000, CancellationToken.None);
         Assert.Equal(2, r.Lines.Count);
-        Assert.InRange(r.Ms, 300, 3_000);
+        Assert.InRange(r.Ms, 1_000, 6_000);
         Assert.Equal([">>?1,1,MEA;\r"], sent);
     }
 

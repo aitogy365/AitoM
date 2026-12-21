@@ -55,6 +55,15 @@ public sealed class ClickHouseArrivalWindowTests
     public void LuongSoDoMoi_CoCanDuoiHangSoDeCatPhanVung() =>
         Assert.Contains("measured_at > {lvmin:DateTime64(3, 'UTC')}", AlarmService.LiveSql("aito"));
 
+    /// <summary>Lỗi CI QM-02 (21/12/2026): lọc thô «computed_at &gt; mốc nhỏ nhất» loại mất nhóm cùng mốc đang có con trỏ → phải «&gt;=».</summary>
+    [Fact]
+    public void KetQuaKyThuat_LocThoTheoMocNhoNhat_LaLonHonHoacBang()
+    {
+        Assert.Contains("computed_at >= {f:DateTime64(3, 'UTC')}", AlarmService.BacklogSql("ENG", "aito"));
+        Assert.Contains("computed_at >= {f:DateTime64(3, 'UTC')}", AlarmService.LiveSql("aito"));
+        Assert.DoesNotContain("computed_at > {f:", AlarmService.BacklogSql("ENG", "aito"));
+    }
+
     [Fact]
     public void Lo_La35NgayTruocMocDen() =>
         Assert.Equal("2026-11-16 03:00:00.000", ArrivalWindow.Lo(new DateTimeOffset(2026, 12, 21, 3, 0, 0, TimeSpan.Zero)));

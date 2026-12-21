@@ -372,7 +372,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
     public static string LiveSql(string database) => $"""
         SELECT {EngCols}
         FROM {database}.engineering_result
-        WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+        WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
           AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
           AND measured_at > {"{lvmin:DateTime64(3, 'UTC')}"} AND measured_at > {Of("lv")}
         ORDER BY measurement_id, measured_at, computed_at LIMIT {AlarmQueue.LivePerMeasurement} BY mid LIMIT {AlarmQueue.LiveTotal} FORMAT JSONEachRow
@@ -407,7 +407,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         {
             (table, cols) = ($"{database}.engineering_result", EngCols);
             arrival = $"""
-                measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+                measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
                   AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
                 """;
             order = "measurement_id, computed_at, measured_at";

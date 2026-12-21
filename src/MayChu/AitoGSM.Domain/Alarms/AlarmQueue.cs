@@ -48,6 +48,12 @@ public static class AlarmQueue
     public static bool After(DateTime ts, DateTime measuredAt, DateTime watermark, DateTime? cursorMeasuredAt) =>
         ts > watermark || (ts == watermark && cursorMeasuredAt is { } c && measuredAt > c);
 
+    /// <summary>
+    /// Điều kiện lọc thô chung (cắt khoảng đọc) theo mốc NHỎ NHẤT của nhóm phép đo. Phải là «≥»: phép đo có con trỏ trong nhóm cùng mốc còn dòng
+    /// computed_at = mốc chưa xử lý (lỗi CI 21/12/2026: «&gt;» loại mất cả nhóm → tính lại &gt; 5000 dòng dừng ở lô đầu).
+    /// </summary>
+    public static bool InPrefilter(DateTime ts, DateTime minWatermark) => ts >= minWatermark;
+
     /// <summary>Con trỏ lưu kèm trạng thái chỉ có hiệu lực khi cùng mốc hiện tại; khác mốc (hoặc đã xong cả nhóm) → null.</summary>
     public static QueueCursor? CursorFor(DateTime watermark, QueueCursor? stored) =>
         stored is { MeasuredAt: not null } c && c.Ts == watermark ? c : null;

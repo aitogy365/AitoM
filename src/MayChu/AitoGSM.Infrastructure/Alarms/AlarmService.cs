@@ -382,7 +382,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         var sql = $"""
             SELECT {EngCols}
             FROM {ch.Database}.engineering_result
-            WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+            WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
               AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
               AND measured_at > {Of("lv")}
             ORDER BY measurement_id, measured_at, computed_at LIMIT {AlarmQueue.LivePerMeasurement} BY mid LIMIT {AlarmQueue.LiveTotal} FORMAT JSONEachRow
@@ -411,7 +411,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             inner = $"""
                 SELECT {EngCols}
                 FROM {ch.Database}.engineering_result
-                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
                   AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
                 ORDER BY measurement_id, computed_at, measured_at LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid
                 """;

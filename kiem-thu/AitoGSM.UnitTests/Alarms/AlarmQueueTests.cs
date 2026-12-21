@@ -23,16 +23,18 @@ public sealed class AlarmQueueTests
         public readonly Dictionary<Guid, (DateTime W, QueueCursor? C, DateTime? LastLive)> State = [];
         public readonly Dictionary<string, int> Evaluated = [];          // khóa → số lần đánh giá (phải = 1)
         public readonly List<(int Round, string Key)> Order = [];
+        /// <summary>Điều kiện lọc thô chung của câu truy vấn: computed_at so với mốc NHỎ NHẤT của nhóm (lỗi CI 21/12: dùng «&gt;» loại mất nhóm cùng mốc đang có con trỏ).</summary>
+        private DateTime MinW => State.Values.Min(s => s.W);
 
         /// <summary>Luồng SỐ ĐO MỚI (ưu tiên): mirror câu Live của AlarmService.</summary>
         public List<R> Live(DateTime upTo) => Rows
-            .Where(r => r.Ts <= upTo && AlarmQueue.After(r.Ts, r.MeasuredAt, State[r.Mid].W, AlarmQueue.CursorFor(State[r.Mid].W, State[r.Mid].C)?.MeasuredAt)
+            .Where(r => r.Ts <= upTo && AlarmQueue.InPrefilter(r.Ts, MinW) && AlarmQueue.After(r.Ts, r.MeasuredAt, State[r.Mid].W, AlarmQueue.CursorFor(State[r.Mid].W, State[r.Mid].C)?.MeasuredAt)
                         && r.MeasuredAt > AlarmQueue.LiveAfter(State[r.Mid].LastLive, Now, Stale))
             .OrderBy(r => r.MeasuredAt).GroupBy(r => r.Mid).SelectMany(g => g.Take(AlarmQueue.LivePerMeasurement)).Take(AlarmQueue.LiveTotal).ToList();
 
         /// <summary>Luồng hàng đợi (mọi số đo sau con trỏ, gồm tính lại lịch sử): LIMIT K BY phép đo rồi xếp vòng tròn theo thứ hạng trong phép đo.</summary>
         public List<R> Backlog(DateTime upTo) => Rows
-            .Where(r => r.Ts <= upTo && AlarmQueue.After(r.Ts, r.MeasuredAt, State[r.Mid].W, AlarmQueue.CursorFor(State[r.Mid].W, State[r.Mid].C)?.MeasuredAt))
+            .Where(r => r.Ts <= upTo && AlarmQueue.InPrefilter(r.Ts, MinW) && AlarmQueue.After(r.Ts, r.MeasuredAt, State[r.Mid].W, AlarmQueue.CursorFor(State[r.Mid].W, State[r.Mid].C)?.MeasuredAt))
             .GroupBy(r => r.Mid)
             .SelectMany(g => g.OrderBy(r => r.Ts).ThenBy(r => r.MeasuredAt).Take(AlarmQueue.BacklogPerMeasurement).Select((r, i) => (r, rn: i + 1)))
             .OrderBy(x => x.rn).ThenBy(x => x.r.Ts).Take(AlarmQueue.BacklogTotal).Select(x => x.r).ToList();

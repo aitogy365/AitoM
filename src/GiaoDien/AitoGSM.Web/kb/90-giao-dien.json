@@ -87,6 +87,60 @@
    ]
   },
   {
+   "id": "ui-tai-khoan-demo-app",
+   "kind": "ui",
+   "role": "all",
+   "title": {
+    "vi": "Tài khoản demo",
+    "en": "Demo account"
+   },
+   "keys": [
+    "Tài khoản demo",
+    "Demo account"
+   ],
+   "answer": {
+    "vi": "«Tài khoản demo» nằm ở Khung chung (menu, thanh trên cùng).",
+    "en": "\"Demo account\" is on App shell (menu, top bar)."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "text": "Tài khoản demo",
+     "say": {
+      "vi": "Đây là «Tài khoản demo» (Khung chung (menu, thanh trên cùng)).",
+      "en": "This is \"Demo account\" (App shell (menu, top bar))."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dien-tai-khoan-demo-app",
+   "kind": "ui",
+   "role": "all",
+   "title": {
+    "vi": "Điền tài khoản demo",
+    "en": "Fill in the demo account"
+   },
+   "keys": [
+    "Điền tài khoản demo",
+    "Fill in the demo account"
+   ],
+   "answer": {
+    "vi": "«Điền tài khoản demo» nằm ở Khung chung (menu, thanh trên cùng).",
+    "en": "\"Fill in the demo account\" is on App shell (menu, top bar)."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "text": "Điền tài khoản demo",
+     "say": {
+      "vi": "Đây là «Điền tài khoản demo» (Khung chung (menu, thanh trên cùng)).",
+      "en": "This is \"Fill in the demo account\" (App shell (menu, top bar))."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-tro-ly-app",
    "kind": "ui",
    "role": "all",
@@ -44058,6 +44112,10 @@
     "en": "Explanations and messages shown on App shell (menu, top bar):"
    },
    "steps": [
+    {
+     "vi": "Xem dự án giả lập: đập đất 150 cảm biến dây rung.",
+     "en": "View the simulated project: an earth dam with 150 vibrating wire sensors."
+    },
     {
      "vi": "Dùng thử công cụ tính toán quan trắc miễn phí",
      "en": "Try the free monitoring calculation tools"

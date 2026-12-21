@@ -63,21 +63,41 @@ public sealed class EventBell
     internal NpgsqlDataSource? Source => _source;
 }
 
-/// <summary>Giữ một kết nối LISTEN các kênh của <see cref="EventBell"/>; mất kết nối thì nối lại sau 5 s (trong lúc đó worker chạy theo vòng quét).</summary>
-public sealed class EventBellListener(EventBell bell, ProjectEventHub hub, ILogger<EventBellListener> log) : BackgroundService
+/// <summary>
+/// Giữ một kết nối LISTEN các kênh của <see cref="EventBell"/>; mất kết nối thì nối lại sau 5 s (trong lúc đó worker chạy theo vòng quét).
+/// QM-10: sự kiện SSE đi qua <see cref="ProjectEventGate"/> – «value» tối đa 1 lần / dự án / giây (sự kiện cuối phát ở cuối cửa sổ), «alarm» đi ngay.
+/// </summary>
+public sealed class EventBellListener(EventBell bell, ProjectEventHub hub, TimeProvider clock, ILogger<EventBellListener> log) : BackgroundService
 {
+    private readonly ProjectEventGate _gate = new(hub);
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        if (bell.Source is null) return;
+        if (bell.Source is not { } source) return;
+        var flusher = FlushLoopAsync(ct);
+        try { await ListenAsync(source, ct); }
+        finally { await flusher; }
+    }
+
+    /// <summary>Xả sự kiện «value» đã gộp khi hết cửa sổ – để sự kiện cuối của một đợt không bị mất.</summary>
+    private async Task FlushLoopAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(ProjectEventGate.FlushInterval, clock);
+        try { while (await timer.WaitForNextTickAsync(ct)) _gate.Flush(clock.GetUtcNow()); }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task ListenAsync(NpgsqlDataSource source, CancellationToken ct)
+    {
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await using var conn = await bell.Source.OpenConnectionAsync(ct);
+                await using var conn = await source.OpenConnectionAsync(ct);
                 conn.Notification += (_, e) =>
                 {
-                    if (e.Channel == EventBell.Value) hub.Publish(new ProjectEvent("value", Guid.TryParse(e.Payload, out var p) ? p : null));
-                    else if (e.Channel == EventBell.AlarmChanged) hub.Publish(new ProjectEvent("alarm", Guid.TryParse(e.Payload, out var p) ? p : null));
+                    if (e.Channel == EventBell.Value) _gate.Accept(new ProjectEvent(ProjectEventGate.ValueKind, Guid.TryParse(e.Payload, out var p) ? p : null), clock.GetUtcNow());
+                    else if (e.Channel == EventBell.AlarmChanged) _gate.Accept(new ProjectEvent("alarm", Guid.TryParse(e.Payload, out var p) ? p : null), clock.GetUtcNow());
                     else bell.Signal(e.Channel);
                 };
                 foreach (var c in EventBell.Channels)

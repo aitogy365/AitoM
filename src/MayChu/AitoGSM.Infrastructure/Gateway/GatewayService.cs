@@ -23,7 +23,8 @@ public sealed record GatewayResult(GatewayResultKind Kind, IReadOnlyList<string>
 /// IngestionService SẴN CÓ (chống trùng theo batchId = f(messageId), sổ mẫu, outbox, lõi tính, cảnh báo) → cập nhật sức khỏe.
 /// Không có đường xử lý song song; kênh GOOD chưa nối → tự tạo chuỗi số đọc thô (tự dò, QĐ 24/11/2026); kênh lỗi → không gửi số (không thay bằng 0).
 /// </summary>
-public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log, MqttSecret secret)
+public sealed partial class GatewayService(AitoDbContext db, IngestionService ingestion, IConfiguration cfg, TimeProvider clock, ILogger<GatewayService> log, MqttSecret secret,
+    GatewayLookupCache cache)
 {
     public const string Adapter = "WECON_HAG_R03";
     public const string Via = "WECON";
@@ -240,8 +241,48 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
 
     public async Task<List<Datalogger>> LoggersAsync(Persistence.Gateway g, CancellationToken ct)
     {
-        var all = await db.Dataloggers.AsNoTracking().Where(d => d.Transport == Via && d.ConnectionConfig != null).ToListAsync(ct);
-        return all.Where(d => Str(d.ConnectionConfig!.RootElement, "gatewayId") == g.GatewayId.ToString()).OrderBy(d => Int(d.ConnectionConfig!.RootElement, "slaveId")).ToList();
+        // QM-07: lọc gatewayId ngay trong SQL (connection_config->>'gatewayId') thay cho tải MỌI datalogger WECON rồi lọc JSON trong bộ nhớ;
+        // vẫn lọc lại bằng Str() cho chắc (cùng quy tắc so sánh như cũ).
+        var id = g.GatewayId.ToString();
+        var rows = await db.Dataloggers.AsNoTracking()
+            .Where(d => d.Transport == Via && d.ConnectionConfig != null && d.ConnectionConfig.RootElement.GetProperty("gatewayId").GetString() == id).ToListAsync(ct);
+        return rows.Where(d => Str(d.ConnectionConfig!.RootElement, "gatewayId") == id).OrderBy(d => Int(d.ConnectionConfig!.RootElement, "slaveId")).ToList();
+    }
+
+    // ======================================================================= QM-07 – tra cứu có đệm (chỉ đọc)
+    /// <summary>Datalogger của gateway qua bộ đệm ngắn hạn (chỉ đọc – đường thu nhận). Thiết lập/cấu hình gửi gateway dùng <see cref="LoggersAsync"/>.</summary>
+    private Task<List<Datalogger>> CachedLoggersAsync(Persistence.Gateway g, CancellationToken ct) =>
+        cache.GetAsync($"dl:{g.GatewayId:N}", () => LoggersAsync(g, ct));
+
+    /// <summary>Kênh vật lý của datalogger (AsNoTracking, chỉ đọc) qua bộ đệm ngắn hạn.</summary>
+    private Task<List<PhysicalChannel>> CachedChannelsAsync(Guid dataloggerId, CancellationToken ct) =>
+        cache.GetAsync($"ch:{dataloggerId:N}", () => db.PhysicalChannels.AsNoTracking().Where(c => c.DataloggerId == dataloggerId).ToListAsync(ct));
+
+    /// <summary>Danh tính nguồn của gateway – chỉ dùng SourceIdentityId/ProjectId (không đổi theo thời gian) nên đệm an toàn.</summary>
+    private Task<SourceIdentity> CachedIdentityAsync(Persistence.Gateway g, CancellationToken ct) =>
+        cache.GetAsync($"si:{g.SourceIdentityId:N}", () => db.SourceIdentities.AsNoTracking().SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct));
+
+    private Task<string> CachedProjectCodeAsync(Guid projectId, CancellationToken ct) =>
+        cache.GetAsync($"pj:{projectId:N}", () => db.Projects.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.Code).SingleAsync(ct));
+
+    /// <summary>
+    /// QM-07: nạp MỘT lần mọi ánh xạ hiện hành (kênh, thứ nguyên) của các kênh một thiết bị tại thời điểm <paramref name="at"/> – thay cho một truy vấn
+    /// nối 4 bảng mỗi kênh. Không đệm qua bản tin (ánh xạ đổi khi lắp/thay cảm biến; dùng bản cũ sẽ làm số đọc bị cách ly SOURCE_NOT_MAPPED).
+    /// </summary>
+    private async Task<Dictionary<(Guid ChannelId, string Dimension), MapRef>> PreloadMapsAsync(Persistence.Gateway g, IReadOnlyCollection<Guid> channelIds, DateTimeOffset at, CancellationToken ct)
+    {
+        if (channelIds.Count == 0) return [];
+        var ids = channelIds.Select(x => (Guid?)x).ToList(); // channel_id có thể null (ánh xạ không qua kênh)
+        var rows = await (from mv in db.SourceMappingVersions
+                          join me in db.Measurements on mv.MeasurementId equals me.MeasurementId
+                          join q in db.QuantityDefinitions on me.QuantityId equals q.QuantityId
+                          join s in db.SignalSources on mv.SignalSourceId equals s.SignalSourceId
+                          where ids.Contains(mv.ChannelId) && s.SourceIdentityId == g.SourceIdentityId && mv.SupersededAt == null
+                                && mv.EffectiveFrom <= at && (mv.EffectiveTo == null || mv.EffectiveTo > at)
+                          select new { mv.ChannelId, q.Dimension, mv.SignalSourceId, mv.MeasurementId, mv.Revision }).AsNoTracking().ToListAsync(ct);
+        // cùng quy tắc với MappingAsync: nhiều bản thì lấy Revision lớn nhất
+        return rows.GroupBy(x => (ChannelId: x.ChannelId!.Value, x.Dimension))
+            .ToDictionary(x => x.Key, x => x.OrderByDescending(r => r.Revision).Select(r => new MapRef(r.SignalSourceId, r.MeasurementId, r.Revision)).First());
     }
 
     public Task<Persistence.Gateway?> ByIdentityAsync(Guid sourceIdentityId, CancellationToken ct) =>
@@ -255,14 +296,14 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
     public async Task<GatewayResult> ProcessTelemetryAsync(Persistence.Gateway g, JsonElement payload, string transport, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var identity = await db.SourceIdentities.SingleAsync(s => s.SourceIdentityId == g.SourceIdentityId, ct);
+        var identity = await CachedIdentityAsync(g, ct); // QM-07: đệm (chỉ đọc)
         var clean = GatewayEnvelopeParser.StripSecret(payload);
         var (env, errors) = GatewayEnvelopeParser.Parse(payload);
-        var project = await db.Projects.AsNoTracking().SingleAsync(p => p.ProjectId == g.ProjectId, ct);
+        var projectCode = await CachedProjectCodeAsync(g.ProjectId, ct);
         if (env is not null)
         {
             if (env.GatewayId != g.Code) errors = [$"gatewayId {env.GatewayId} không khớp gateway của mã kết nối ({g.Code})"];
-            else if (env.ProjectId != project.Code) errors = [$"projectId {env.ProjectId} không khớp dự án {project.Code}"];
+            else if (env.ProjectId != projectCode) errors = [$"projectId {env.ProjectId} không khớp dự án {projectCode}"];
         }
         var artifactNew = await StoreArtifactAsync(identity, g, clean, env, errors, now, ct);
         if (errors.Count > 0)
@@ -280,7 +321,7 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         else if (env.Sequence > st.LastSequence) { st.LastSequence = env.Sequence; st.LastMessageAt = env.Timestamp; st.UpdatedAt = now; }
 
         // thiết bị → datalogger theo slaveId; kênh GOOD → số đọc mA/V
-        var loggers = await LoggersAsync(g, ct);
+        var loggers = await CachedLoggersAsync(g, ct);
         var readings = new List<CanonicalReading>();
         var health = new JsonObject();
         foreach (var dev in env.Devices)
@@ -299,7 +340,8 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
                 : new JsonObject { ["code"] = dev.ErrorCode ?? "COMM_ERROR", ["error"] = dev.ErrorCode ?? "Gateway báo lỗi đọc Z-8AI", ["at"] = env.Timestamp.ToString("O") };
             var states = new JsonArray();
             var suspect = (dev.Status is { } stt && (stt & 0xE000) != 0) || dev.Errors is > 0;
-            var channels = await db.PhysicalChannels.Where(c => c.DataloggerId == d.DataloggerId).ToListAsync(ct);
+            var channels = await CachedChannelsAsync(d.DataloggerId, ct);
+            var maps = await PreloadMapsAsync(g, channels.Select(x => x.ChannelId).ToList(), env.Timestamp, ct); // QM-07: 1 truy vấn / thiết bị
             foreach (var c in dev.Channels)
             {
                 var state = c.Quality;
@@ -314,7 +356,7 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
                 if (conv.Value is not { } value) continue;
                 var ch = channels.FirstOrDefault(x => x.ChannelCode == c.Channel.ToString());
                 if (ch is null) continue; // kênh đã bị xóa khỏi datalogger – không nhận số
-                var map = await MappingAsync(g, d, ch, conv.Dimension, conv.Unit, env.Timestamp, now, ct);
+                var map = maps.TryGetValue((ch.ChannelId, conv.Dimension), out var known) ? known : await MappingAsync(g, d, ch, conv.Dimension, conv.Unit, env.Timestamp, now, ct);
                 var notes = new List<string>();
                 if (suspect) notes.Add($"DEV_STATUS_{dev.Status ?? 0:X4}_ERR_{dev.Errors ?? 0:X4}");
                 if (conv.Note is not null) notes.Add(conv.Note);
@@ -378,7 +420,8 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         var temp = (Str(cfg, "temperatureSensor") ?? "THERMISTOR_3K").ToUpperInvariant();
         double D(string k, double def) => cfg.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var x) ? x : def;
         var (ta, tb, tc) = (D("thermistorA", AceAdl200a.ThA), D("thermistorB", AceAdl200a.ThB), D("thermistorC", AceAdl200a.ThC));
-        var channels = await db.PhysicalChannels.Where(c => c.DataloggerId == d.DataloggerId).ToListAsync(ct);
+        var channels = await CachedChannelsAsync(d.DataloggerId, ct);
+        var maps = await PreloadMapsAsync(g, channels.Select(x => x.ChannelId).ToList(), env.Timestamp, ct); // QM-07: 1 truy vấn / thiết bị
         // chỉ lấy đại lượng đã khai (mặc định Hz + °C); khác → giữ trong bản tin gốc, không tạo chuỗi số liệu
         var wanted = cfg.TryGetProperty("dimensions", out var dv) && dv.ValueKind == JsonValueKind.Array
             ? dv.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToHashSet()
@@ -393,7 +436,7 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
             if (v is null) continue;
             var ch = channels.FirstOrDefault(x => x.ChannelCode == r.Channel.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (ch is null) continue; // kênh đã bị xóa khỏi datalogger
-            var map = await MappingAsync(g, d, ch, v.Dimension, v.Unit, env.Timestamp, now, ct);
+            var map = maps.TryGetValue((ch.ChannelId, v.Dimension), out var known) ? known : await MappingAsync(g, d, ch, v.Dimension, v.Unit, env.Timestamp, now, ct);
             readings.Add(new CanonicalReading($"{env.MessageId}/{dev.DeviceId}/ch{r.Channel}/{v.Dimension}", map.SignalSourceId, map.MeasurementId, env.Timestamp,
                 new RawValue(RawValue.KindNumber, v.Value), v.Unit, SourceTimestampQualities.SourceClock, env.Sequence, ch.ChannelId, d.DataloggerId,
                 MappingRevision: map.Revision));

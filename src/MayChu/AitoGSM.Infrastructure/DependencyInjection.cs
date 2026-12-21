@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<Transfer.TransferService>();
         services.AddScoped<Setup.TrashService>();
         services.AddScoped<Gateway.GatewayService>();
+        // QM-07: bộ đệm tra cứu ngắn hạn cho đường thu nhận gateway (danh tính, mã dự án, datalogger, kênh)
+        services.AddSingleton(sp => new Gateway.GatewayLookupCache(sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IConfiguration>()));
         services.AddSingleton<Gateway.MqttSecret>(); // C2 (R04): mã hóa mật khẩu MQTT khi lưu
         services.AddHostedService<Gateway.MqttSecretMigration>();
         // AR2 (R04, 19/12/2026): Acquisition:Mode = InProcess (mặc định – như cũ) | Api (chỉ web) | Worker (tiến trình «thu-nhan»)

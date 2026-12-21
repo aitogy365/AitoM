@@ -115,7 +115,9 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                         .WithTopicFilter("aitomonitoring/v1/+/+/+/heartbeat", MqttQualityOfServiceLevel.AtLeastOnce)
                         .WithTopicFilter("aitomonitoring/v1/+/+/+/status", MqttQualityOfServiceLevel.AtLeastOnce)
                         // USR-M100 (QĐ 26/11, khôi phục 15/12/2026): byte thô từ RS-485 của từng cổng + bản tin "will" khi M100 mất kết nối
-                        .WithTopicFilter("aitomonitoring/v1/+/+/+/+/up", MqttQualityOfServiceLevel.AtLeastOnce)
+                        // QM-07: «/up» nhận QoS 0 – không nằm trong cửa sổ max_inflight (20 bản tin QoS 1 chưa ACK) nên phản hồi ADL không phải
+                        // chờ sau hàng đợi telemetry; byte thô chỉ có ích ngay lúc hỏi (mất kết nối giữa lượt thì lượt hỏi đằng nào cũng hết giờ chờ).
+                        .WithTopicFilter("aitomonitoring/v1/+/+/+/+/up", MqttQualityOfServiceLevel.AtMostOnce)
                         .WithTopicFilter("aitomonitoring/v1/+/+/+/will", MqttQualityOfServiceLevel.AtLeastOnce)
                         // QĐ 15/12/2026 (G1): gateway GENERIC gửi bản tin của hãng (JSON / CSV / key=value) vào …/data
                         .WithTopicFilter("aitomonitoring/v1/+/+/+/data", MqttQualityOfServiceLevel.AtLeastOnce)
@@ -168,26 +170,52 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             else log.LogWarning("MQTT: lệnh nội bộ không hợp lệ / chưa có bộ xử lý");
             return;
         }
+        // QM-07: từ đây mọi việc chạm CSDL đều đẩy sang làn của gateway (KeyedSerialDispatcher) – bộ xử lý MQTTnet (một luồng, tuần tự)
+        // trả về ngay, bản tin QoS 1 chỉ được ACK sau khi làn xử lý xong (AutoAcknowledge = false → AcknowledgeAsync).
         if (topic == MosquittoLog.NoticeTopic)
         {
-            await PresenceAsync(Encoding.UTF8.GetString(body));
+            var text = Encoding.UTF8.GetString(body);
+            _lanes.Enqueue("$presence", () => PresenceAsync(text)); // QoS 0, giữ thứ tự sự kiện kết nối / ngắt
             return;
         }
         if (_customTopics.TryGetValue(topic, out var customGatewayId))
         {
-            await DeliverAsync(e, generation, topic, body, () => VendorAsync(customGatewayId, null, topic, body));
+            Dispatch(e, generation, $"gw:{customGatewayId:N}", topic, body, () => VendorAsync(customGatewayId, null, topic, body));
             return;
         }
         var parts = topic.Split('/');
-        if ((parts.Length == 7 && parts[6] == "up") || (parts.Length == 6 && parts[5] == "will"))
+        if (parts.Length == 7 && parts[6] == "up")
         {
+            // phản hồi ADL cho bộ hỏi USR-M100: chỉ ghép byte vào bộ đệm trong bộ nhớ – xử lý ngay, không chờ làn nào
             if (_raw is { } h)
                 try { await h(topic, body); } catch (Exception ex) { log.LogWarning(ex, "MQTT: lỗi xử lý byte thô {Topic}", topic); }
             return;
         }
         if (parts.Length != 6) return;
-        if (parts[5] == "data") { await DeliverAsync(e, generation, topic, body, () => VendorAsync(null, parts, topic, body)); return; }
-        await DeliverAsync(e, generation, topic, body, () => GatewayAsync(parts, topic, body));
+        var lane = string.Join('/', parts, 0, 5); // aitomonitoring/v1/{dự án}/{trạm}/{gateway}
+        if (parts[5] == "will")
+        {
+            // «will» ghi CSDL (sự kiện mất kết nối) → vào làn gateway; lỗi chỉ ghi nhật ký rồi ACK như trước
+            Dispatch(e, generation, lane, topic, body, async () =>
+            {
+                if (_raw is { } h)
+                    try { await h(topic, body); } catch (Exception ex) { log.LogWarning(ex, "MQTT: lỗi xử lý byte thô {Topic}", topic); }
+                return MqttDelivery.Ack;
+            });
+            return;
+        }
+        if (parts[5] == "data") { Dispatch(e, generation, lane, topic, body, () => VendorAsync(null, parts, topic, body)); return; }
+        Dispatch(e, generation, lane, topic, body, () => GatewayAsync(parts, topic, body));
+    }
+
+    // ======================================================================= QM-07 – làn theo gateway
+    private readonly KeyedSerialDispatcher _lanes = new(Math.Clamp(cfg.GetValue("Mqtt:MaxParallel", 8), 1, 64), log);
+
+    /// <summary>Đưa bản tin QoS 1 vào làn của gateway: thứ tự trong cùng gateway giữ nguyên, gateway khác chạy song song; ACK sau khi xử lý.</summary>
+    private void Dispatch(MqttApplicationMessageReceivedEventArgs e, int generation, string lane, string topic, byte[] body, Func<Task<MqttDelivery>> handle)
+    {
+        e.AutoAcknowledge = false;
+        _lanes.Enqueue(lane, () => DeliverAsync(e, generation, topic, body, handle));
     }
 
     /// <summary>telemetry / heartbeat / status của gateway JSON (WECON/M300 …) – trả cách trả lời môi giới (QM-01).</summary>
@@ -214,6 +242,9 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
     /// </summary>
     private async Task DeliverAsync(MqttApplicationMessageReceivedEventArgs e, int generation, string topic, byte[] body, Func<Task<MqttDelivery>> handle)
     {
+        // QM-07: bản tin của kết nối cũ, hoặc đang chờ ngắt để giao lại → bỏ qua, KHÔNG ACK (môi giới sẽ giao lại sau khi nối lại; xử lý tiếp
+        // chỉ làm đảo thứ tự so với bản tin đã lỗi trước nó)
+        if (generation != Volatile.Read(ref _generation) || _gate.ReconnectRequested) return;
         MqttDelivery d;
         string reason = "Kho dữ liệu tạm không sẵn sàng";
         try { d = await handle(); }
@@ -229,16 +260,25 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             case MqttDelivery.Ack:
                 _gate.Succeeded();
                 _gate.Forget(topic, body);
+                await AckAsync(e, topic);
                 break;
             case MqttDelivery.Quarantine:
                 await QuarantineAsync(topic, body, reason);
                 _gate.Forget(topic, body);
+                await AckAsync(e, topic);
                 break;
             default:
                 e.AutoAcknowledge = false; // không PUBACK – môi giới giữ bản tin (phiên bền)
                 if (generation == Volatile.Read(ref _generation)) _gate.RequestReconnect();
                 break;
         }
+    }
+
+    /// <summary>PUBACK hoãn (QM-07). Kết nối đã đổi/mất → không gửi được: môi giới giao lại, chống trùng theo messageId/batchId lo phần còn lại.</summary>
+    private async Task AckAsync(MqttApplicationMessageReceivedEventArgs e, string topic)
+    {
+        try { await e.AcknowledgeAsync(CancellationToken.None); }
+        catch (Exception ex) { log.LogDebug(ex, "MQTT: không gửi được PUBACK cho {Topic} (kết nối đã đổi) – môi giới sẽ giao lại", topic); }
     }
 
     private async Task QuarantineAsync(string topic, byte[] body, string reason)

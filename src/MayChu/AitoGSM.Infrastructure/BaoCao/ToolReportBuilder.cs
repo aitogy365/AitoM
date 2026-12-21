@@ -394,7 +394,7 @@ public static partial class ToolReportBuilder
             (L("Lần đo cuối", "Last reading"), $"{D(r.Last)} – S = {N(r.SLast, 1)} mm (ΔS = {N(r.SLast - r.S0, 1)} mm)"),
             (L("Số lần đo sau t = 0 dùng để khớp", "Readings after t = 0 used for fitting"), I(r.Used)),
             (L("Chiều dài đường thấm H_dr", "Drainage path length H_dr"), o.DrainageM is { } h ? $"{N(h, 2)} m" : L("Không nhập (không khớp Terzaghi, không tính Cv)", "Not entered (no Terzaghi fit, no Cv)")),
-            (L("Asaoka: bước Δt / cửa sổ", "Asaoka: step Δt / window"), $"{r.AsaokaStep} {L("ngày", "days")} / " + (r.AsaokaFrom is { } af ? $"{D(af)} → {D(r.Last)}" : "—") + (o.AsaokaResample ? L(" (cho phép nội suy nút thiếu)", " (missing nodes interpolated)") : ""))));
+            (L("Asaoka: bước Δt / cửa sổ", "Asaoka: step Δt / window"), $"{r.AsaokaStep.ToString("0.###", Cu)} {L("ngày", "days")} / " + (r.AsaokaFrom is { } af ? $"{D(af)} → {D(r.Last)}" : "—") + (o.AsaokaResample ? L(" (cho phép nội suy nút thiếu)", " (missing nodes interpolated)") : ""))));
 
         // ---- 2. cơ sở tính toán
         var basis = Sec("CO_SO", L("2. Cơ sở tính toán", "2. Calculation basis"),
@@ -453,7 +453,7 @@ public static partial class ToolReportBuilder
             asaBlocks.Add(Kv((L("Hàm số nội suy", "Fitted function"), $"S(k) = {N(b0, 3)} + {N(b1, 5)}·S(k−1)"),
                 ("β₀ (mm)", N(b0, 4)), ("β₁", $"{N(b1, 5)}   [{N(r.AsaokaB1Lo, 5)}; {N(r.AsaokaB1Hi, 5)}] (95 %)"),
                 ("S∞ = β₀/(1 − β₁)", $"{N(asa.Ultimate, 1)} ± {N(r.AsaokaSInfSigma, 1)} mm"),
-                (L("Δt / số cặp", "Δt / pairs"), $"{r.AsaokaStep} {L("ngày", "days")} / {I(r.AsaokaRows.Count)}" + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "")),
+                (L("Δt / số cặp", "Δt / pairs"), $"{r.AsaokaStep.ToString("0.###", Cu)} {L("ngày", "days")} / {I(r.AsaokaRows.Count)}" + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "")),
                 (L("R² / độ lệch chuẩn phần dư σ", "R² / residual standard deviation σ"), $"{N(r.AsaokaR2, 4)} / {N(r.AsaokaSigma, 3)} mm"),
                 ("Durbin–Watson", N(r.AsaokaDurbinWatson, 2)),
                 (L("Tỷ lệ S_n/S∞ theo mô hình", "Model ratio S_n/S∞"), Pc(asa.DegreeNow)),

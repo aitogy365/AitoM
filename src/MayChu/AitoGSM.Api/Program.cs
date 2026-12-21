@@ -105,6 +105,8 @@ var app = builder.Build();
 
 if (args.Length > 0 && args[0] == BootstrapAdmin.Command)
     return await BootstrapAdmin.RunAsync(app.Services, args);
+if (args.Length > 0 && args[0] == AitoGSM.Api.CanhBao.DemoThresholdCli.Command) // WEB-17 ngưỡng mẫu cho dự án giả lập
+    return await AitoGSM.Api.CanhBao.DemoThresholdCli.RunAsync(app.Services, args);
 if (args.Length > 0 && args[0] == DemoAccountCli.Command) // WEB-16 tài khoản demo công khai
     return await DemoAccountCli.RunAsync(app.Services);
 if (args.Length > 0 && args[0] == ResetMfaCli.Command)

@@ -79,10 +79,14 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         var host = cfg["Mqtt:Host"] ?? "mosquitto"; var port = cfg.GetValue("Mqtt:Port", 1883);
         while (!ct.IsCancellationRequested)
         {
+            var retry = TimeSpan.FromSeconds(15);
             try
             {
+                // QM-01: mỗi kết nối một «thế hệ» – bộ xử lý của kết nối cũ (còn chạy nốt hàng đợi nội bộ) không được kích hoạt ngắt kết nối mới.
+                var generation = Interlocked.Increment(ref _generation);
+                _gate.ClearRequest();
                 _client = _factory.CreateMqttClient();
-                _client.ApplicationMessageReceivedAsync += OnMessage;
+                _client.ApplicationMessageReceivedAsync += e => OnMessage(e, generation);
                 // AR2: tiến trình thu nhận dùng Client ID CỐ ĐỊNH + phiên bền (clean session = false) → môi giới giữ bản tin QoS 1 trong lúc
                 // «thu-nhan» khởi động lại; tiến trình API (chỉ lệnh) không đăng ký số liệu nên dùng phiên sạch.
                 var clientId = _mode switch
@@ -123,17 +127,27 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                     for (var tick = 0; _client.IsConnected && !ct.IsCancellationRequested; tick++)
                     {
                         if (tick % 12 == 0) await RefreshCustomTopicsAsync(ct); // topic tùy chỉnh của gateway GENERIC: mỗi phút (thêm/sửa trên website)
-                        await Task.Delay(TimeSpan.FromSeconds(5), ct);
+                        if (await _gate.WaitAsync(TimeSpan.FromSeconds(5), ct)) break; // QM-01: kho tạm lỗi → thức dậy ngay
+                    }
+                    if (_gate.ReconnectRequested)
+                    {
+                        // QM-01: MQTTnet KHÔNG nhận lại bản tin chưa ACK khi vẫn giữ kết nối; đủ 20 bản tin chưa ACK (max_inflight_messages) thì
+                        // môi giới ngừng giao → luồng đứng, hàng đợi đầy thì Mosquitto bỏ bản tin. Ngắt chủ động (phiên bền, clean session = false):
+                        // môi giới giữ bản tin chưa ACK + hàng đợi và giao lại (cờ DUP) khi nối lại; chống trùng theo messageId/batchId như cũ.
+                        retry = _gate.TakeBackoff();
+                        log.LogWarning("MQTT gateway (QM-01): kho dữ liệu tạm lỗi – ngắt để môi giới giao lại các bản tin chưa ACK, nối lại sau {Seconds} s", retry.TotalSeconds);
+                        try { await _client.DisconnectAsync(new MqttClientDisconnectOptionsBuilder().Build(), CancellationToken.None); }
+                        catch (Exception ex) { log.LogDebug(ex, "MQTT gateway: ngắt kết nối chủ động lỗi (bỏ qua)"); }
                     }
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning(ex, "MQTT gateway: mất kết nối, thử lại sau 15 s"); }
-            try { await Task.Delay(TimeSpan.FromSeconds(15), ct); } catch (OperationCanceledException) { return; }
+            try { await Task.Delay(retry, ct); } catch (OperationCanceledException) { return; }
         }
     }
 
-    private async Task OnMessage(MqttApplicationMessageReceivedEventArgs e)
+    private async Task OnMessage(MqttApplicationMessageReceivedEventArgs e, int generation)
     {
         var topic = e.ApplicationMessage.Topic;
         var body = e.ApplicationMessage.PayloadSegment.ToArray();
@@ -161,7 +175,7 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         }
         if (_customTopics.TryGetValue(topic, out var customGatewayId))
         {
-            await VendorAsync(customGatewayId, null, topic, body);
+            await DeliverAsync(e, generation, topic, body, () => VendorAsync(customGatewayId, null, topic, body));
             return;
         }
         var parts = topic.Split('/');
@@ -172,22 +186,69 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
             return;
         }
         if (parts.Length != 6) return;
-        if (parts[5] == "data") { await VendorAsync(null, parts, topic, body); return; }
-        try
+        if (parts[5] == "data") { await DeliverAsync(e, generation, topic, body, () => VendorAsync(null, parts, topic, body)); return; }
+        await DeliverAsync(e, generation, topic, body, () => GatewayAsync(parts, topic, body));
+    }
+
+    /// <summary>telemetry / heartbeat / status của gateway JSON (WECON/M300 …) – trả cách trả lời môi giới (QM-01).</summary>
+    private async Task<MqttDelivery> GatewayAsync(string[] parts, string topic, byte[] body)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
+        var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
+        if (g is null || g.StationCode != parts[3]) { log.LogWarning("MQTT: chủ đề {Topic} không thuộc gateway đã đăng ký – bỏ qua (ghi nhật ký)", topic); return MqttDelivery.Ack; }
+        using var doc = JsonDocument.Parse(body); // không phải JSON → JsonException → khu cách ly (QM-01)
+        if (parts[5] == "telemetry")
+            return MqttDeliveryPolicy.ForResult((await svc.ProcessTelemetryAsync(g, doc.RootElement, "MQTT", CancellationToken.None)).Kind);
+        await svc.ProcessHeartbeatAsync(g, doc.RootElement, "MQTT", CancellationToken.None);
+        return MqttDelivery.Ack;
+    }
+
+    // ======================================================================= QM-01 – ACK / cách ly / giao lại
+    private readonly MqttRedeliveryGate _gate = new();
+    private int _generation;
+
+    /// <summary>
+    /// QM-01 (quy tắc C1): chỉ PUBACK khi bản tin đã ghi bền (hoặc hỏng vĩnh viễn và đã vào khu cách ly). Kho tạm lỗi → không ACK + yêu cầu vòng
+    /// kết nối ngắt rồi nối lại có giãn cách (5 s → 120 s) để môi giới giao lại; lỗi lạ lặp lại ≥ 3 lần trên cùng bản tin → cách ly rồi ACK.
+    /// </summary>
+    private async Task DeliverAsync(MqttApplicationMessageReceivedEventArgs e, int generation, string topic, byte[] body, Func<Task<MqttDelivery>> handle)
+    {
+        MqttDelivery d;
+        string reason = "Kho dữ liệu tạm không sẵn sàng";
+        try { d = await handle(); }
+        catch (Exception ex)
         {
-            await using var scope = scopes.CreateAsyncScope();
-            var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
-            var g = await svc.ByTopicAsync(parts[2], parts[4], CancellationToken.None);
-            if (g is null || g.StationCode != parts[3]) { log.LogWarning("MQTT: chủ đề {Topic} không thuộc gateway đã đăng ký – bỏ qua (ghi nhật ký)", topic); return; }
-            using var doc = JsonDocument.Parse(body);
-            if (parts[5] == "telemetry")
-            {
-                var r = await svc.ProcessTelemetryAsync(g, doc.RootElement, "MQTT", CancellationToken.None);
-                if (r.Kind == GatewayResultKind.Unavailable) throw new InvalidOperationException("Kho dữ liệu tạm không sẵn sàng"); // không ACK → môi giới giao lại (QoS 1)
-            }
-            else await svc.ProcessHeartbeatAsync(g, doc.RootElement, "MQTT", CancellationToken.None);
+            var known = MqttDeliveryPolicy.IsTransient(ex) || MqttDeliveryPolicy.IsMalformed(ex);
+            d = MqttDeliveryPolicy.ForError(ex, known ? 1 : _gate.CountFailure(topic, body));
+            reason = $"{ex.GetType().Name}: {ex.Message}";
+            if (d == MqttDelivery.Redeliver) log.LogWarning(ex, "MQTT (QM-01): lỗi xử lý {Topic} – không ACK, môi giới sẽ giao lại", topic);
         }
-        catch (JsonException ex) { log.LogWarning(ex, "MQTT: bản tin không phải JSON trên {Topic}", topic); }
+        switch (d)
+        {
+            case MqttDelivery.Ack:
+                _gate.Succeeded();
+                _gate.Forget(topic, body);
+                break;
+            case MqttDelivery.Quarantine:
+                await QuarantineAsync(topic, body, reason);
+                _gate.Forget(topic, body);
+                break;
+            default:
+                e.AutoAcknowledge = false; // không PUBACK – môi giới giữ bản tin (phiên bền)
+                if (generation == Volatile.Read(ref _generation)) _gate.RequestReconnect();
+                break;
+        }
+    }
+
+    private async Task QuarantineAsync(string topic, byte[] body, string reason)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var line = MqttQuarantine.Line(topic, body, reason, now);
+        if (await MqttQuarantine.AppendAsync(cfg["Mqtt:QuarantineDir"], line, now))
+            log.LogWarning("MQTT (QM-01): bản tin hỏng trên {Topic} ({Size} byte) – đã vào khu cách ly {Dir}, ACK: {Reason}", topic, body.Length, cfg["Mqtt:QuarantineDir"], reason);
+        else // chưa cấu hình thư mục cách ly / ghi lỗi → nhật ký là bản lưu duy nhất: ghi đủ bản gốc (base64)
+            log.LogWarning("MQTT (QM-01): bản tin hỏng trên {Topic} – cách ly vào nhật ký, ACK: {QuarantineLine}", topic, line);
     }
 
     // ======================================================================= N2 – gateway trực tuyến theo môi giới
@@ -243,8 +304,8 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
     // ======================================================================= G1 – bản tin của hãng (gateway GENERIC)
     private readonly ConcurrentDictionary<string, Guid> _customTopics = new(StringComparer.Ordinal);
 
-    /// <summary>Bản tin hãng: qua "{topicBase}/data" (parts) hoặc topic tùy chỉnh (gatewayId). Kho tạm lỗi → ném để môi giới giao lại (QoS 1, không ACK).</summary>
-    private async Task VendorAsync(Guid? gatewayId, string[]? parts, string topic, byte[] body)
+    /// <summary>Bản tin hãng: qua "{topicBase}/data" (parts) hoặc topic tùy chỉnh (gatewayId). Kho tạm lỗi → Redeliver (QoS 1, không ACK – QM-01).</summary>
+    private async Task<MqttDelivery> VendorAsync(Guid? gatewayId, string[]? parts, string topic, byte[] body)
     {
         await using var scope = scopes.CreateAsyncScope();
         var svc = scope.ServiceProvider.GetRequiredService<GatewayService>();
@@ -255,11 +316,11 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         if (g is null || g.Model != AitoGSM.Domain.Gateway.VendorGateway.Model || (parts is not null && g.StationCode != parts[3]))
         {
             log.LogWarning("MQTT: chủ đề {Topic} không thuộc gateway GENERIC đã đăng ký – bỏ qua", topic);
-            return;
+            return MqttDelivery.Ack;
         }
         var r = await svc.ProcessVendorAsync(g, body, "MQTT", CancellationToken.None);
-        if (r.Kind == GatewayResultKind.Unavailable) throw new InvalidOperationException("Kho dữ liệu tạm không sẵn sàng");
         if (r.Status == "QUARANTINED") log.LogInformation("MQTT {Gateway}: bản tin vào khu cách ly – {Errors}", g.Code, string.Join("; ", r.Errors.Take(3)));
+        return MqttDeliveryPolicy.ForResult(r.Kind);
     }
 
     /// <summary>Đăng ký nhận topic tùy chỉnh (firmware cố định topic – QĐ 15/12/2026). Topic phải duy nhất; trùng giữa 2 gateway → bỏ cả hai, ghi log.</summary>

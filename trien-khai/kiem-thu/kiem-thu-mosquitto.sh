@@ -13,6 +13,15 @@
 #  T4  unhealthy lần 1 → chỉ ghi cảnh báo; unhealthy lần 2 liên tiếp → «docker restart»; healthy trở lại → xóa bộ đếm.
 #  T5  giám sát không bao giờ dùng «docker kill».
 #  T6  bộ hẹn giờ chạy sau khởi động và định kỳ ≤ 5 phút.
+#
+# QM-01 (21/12/2026, quy mô 1000 cảm biến – quy tắc C1 «không mất số liệu đo gốc»): mosquitto.conf phải giữ được hàng đợi bản tin
+# QoS 1 của tiến trình thu-nhan trong lúc thu-nhan / PostgreSQL dừng. Mặc định Mosquitto chỉ giữ 1000 bản tin/client (vượt thì BỎ)
+# và chỉ ghi đĩa mỗi 1800 s (môi giới sập giữa chừng → mất tới 30 phút hàng đợi).
+#  T7a persistence true (phiên bền + hàng đợi sống qua khởi động lại môi giới)
+#  T7b max_queued_messages = 0 (không giới hạn số bản tin) hoặc ≥ 200000
+#  T7c max_queued_bytes có giới hạn (0 < x ≤ 1 GiB – hàng đợi nằm trong RAM của Mosquitto)
+#  T7d autosave_interval trong (0; 60] giây + autosave_on_changes false (để autosave_interval tính bằng giây)
+#  T7e giữ nguyên bảo mật: allow_anonymous false + dynamic-security + TLS 8883
 set -uo pipefail
 
 GOC="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -93,6 +102,18 @@ else
   kiem "T6a hẹn giờ chạy sau khởi động" 'grep -qE "^OnBootSec=" "$HEN_GIO"'
   kiem "T6b chu kỳ ≤ 5 phút" 'v=$(sed -n "s/^OnUnitActiveSec=\([0-9]*\)min$/\1/p" "$HEN_GIO"); [ -n "$v" ] && [ "$v" -le 5 ]'
 fi
+
+# ---------- T7 (QM-01) ----------
+CONF="$GOC/trien-khai/mosquitto/mosquitto.conf"
+gia_tri() { khong_chu_thich "$CONF" | sed -n "s/^[[:space:]]*$1[[:space:]][[:space:]]*\([^[:space:]]*\).*$/\1/p" | tail -n 1; }
+kiem "T7a persistence true" '[ "$(gia_tri persistence)" = true ]'
+kiem "T7b max_queued_messages = 0 hoặc ≥ 200000" 'v=$(gia_tri max_queued_messages); [ -n "$v" ] && { [ "$v" -eq 0 ] || [ "$v" -ge 200000 ]; }'
+kiem "T7c max_queued_bytes có giới hạn (0 < x ≤ 1 GiB)" 'v=$(gia_tri max_queued_bytes); [ -n "$v" ] && [ "$v" -gt 0 ] && [ "$v" -le 1073741824 ]'
+kiem "T7d autosave_interval trong (0; 60] giây" 'v=$(gia_tri autosave_interval); [ -n "$v" ] && [ "$v" -gt 0 ] && [ "$v" -le 60 ]'
+kiem "T7d autosave_on_changes false" '[ "$(gia_tri autosave_on_changes)" = false ]'
+kiem "T7e giữ bảo mật: allow_anonymous false" '[ "$(gia_tri allow_anonymous)" = false ]'
+kiem "T7e giữ bảo mật: dynamic-security" 'khong_chu_thich "$CONF" | grep -qE "^plugin[[:space:]]+/usr/lib/mosquitto_dynamic_security\.so$"'
+kiem "T7e giữ bảo mật: TLS 8883" 'khong_chu_thich "$CONF" | grep -qE "^listener[[:space:]]+8883$" && [ -n "$(gia_tri certfile)" ] && [ -n "$(gia_tri keyfile)" ]'
 
 echo "---- Tổng: $DAT đạt, $HONG hỏng"
 [ "$HONG" -eq 0 ]

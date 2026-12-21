@@ -50,14 +50,24 @@ public sealed record CalibrationRef(
 /// (SANFR NFR-PERF-02/03, AC-08; G5-GAP-06). Cảm biến có công thức → giá trị kỹ thuật hiện hành; không có → số đo.
 /// Số đo INVALID và số bị Loại khi xem xét (REJECTED) không vào TB/min/max nhưng được đếm (Bad).
 /// </summary>
-public sealed class DataSeriesQueries(ClickHouseClient ch)
+public sealed class DataSeriesQueries(ClickHouseClient ch, LongRangeOptions? longRange = null)
 {
     public const string Raw = "RAW", Hour = "HOUR", Day = "DAY", Week = "WEEK";
     public static readonly string[] Resolutions = [Raw, Hour, Day, Week];
     private static readonly JsonSerializerOptions Json = new();
 
-    /// <summary>Nguồn (measured_at, value, quality, ids) đã khử trùng: kết quả kỹ thuật bản tính mới nhất, hoặc số đo thô mỗi mẫu một dòng.</summary>
-    private string Source(bool engineering, MarkSpec? mark = null) => engineering
+    /// <summary>
+    /// Nguồn (measured_at, value, quality, ids) đã khử trùng: kết quả kỹ thuật bản tính mới nhất, hoặc số đo thô mỗi mẫu một dòng.
+    /// QM-11: <paramref name="current"/> = đọc bảng phụ engineering_current FINAL (một dòng mỗi thời điểm đo, bản tính mới nhất) thay vì argMax GROUP BY
+    /// trên engineering_result – cùng ngữ nghĩa «hiện hành», ít dòng/cột hơn và không cần bảng băm cho hàng triệu thời điểm đo.
+    /// </summary>
+    private string Source(bool engineering, MarkSpec? mark = null, bool current = false) => engineering && current
+        ? $"""
+          SELECT measured_at, value, quality, CAST([], 'Array(String)') AS ids, CAST(NULL, 'Nullable(String)') AS reason
+          FROM {ch.Database}.engineering_current FINAL
+          WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{a:DateTime64(3, 'UTC')}"} AND measured_at < {"{b:DateTime64(3, 'UTC')}"}
+          """
+        : engineering
         ? $"""
           SELECT measured_at, r.1 AS value, r.2 AS quality, r.3 AS ids, r.4 AS reason FROM (
             SELECT measured_at, argMax(tuple(value, quality, arrayMap(x -> toString(x), input_sample_ids), reason), computed_at) AS r
@@ -84,12 +94,18 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
           """;
 
     /// <summary>Áp quyết định xem xét: Loại → REJECTED; Chấp nhận số nghi vấn → VALID (cùng quy tắc ReadingReviewRules.Apply).</summary>
-    private string Reviewed(bool engineering, MarkSpec? mark, ReviewOverlay? rv) => rv is null || rv.IsEmpty ? Source(engineering, mark) : $"""
+    private string Reviewed(bool engineering, MarkSpec? mark, ReviewOverlay? rv, bool current = false) => rv is null || rv.IsEmpty ? Source(engineering, mark, current) : $"""
         SELECT measured_at, value,
                multiIf(has({"{rj:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'REJECTED',
                        quality = 'SUSPECT' AND has({"{ac:Array(DateTime64(3, 'UTC'))}"}, measured_at), 'VALID', quality) AS quality, ids, reason
-        FROM ({Source(engineering, mark)})
+        FROM ({Source(engineering, mark, current)})
         """;
+
+    /// <summary>QM-11: FINAL chỉ gộp trong từng phân vùng tháng – đúng vì khóa (…, measured_at) luôn nằm trọn trong một phân vùng toYYYYMM(measured_at).</summary>
+    private static void AddCurrent(Dictionary<string, string> p, bool current)
+    {
+        if (current) p["do_not_merge_across_partitions_select_final"] = "1";
+    }
 
     private static void AddReview(Dictionary<string, string> p, ReviewOverlay? rv)
     {
@@ -118,7 +134,8 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
         DateTimeOffset before, int limit, CancellationToken ct, MarkSpec? mark = null, ReviewOverlay? review = null)
     {
         var p = P(project, measurement, from, to, tz);
-        AddMark(p, mark); AddReview(p, review);
+        var current = SeriesSource.UseCurrent(longRange, engineering, res, from, to);
+        AddMark(p, mark); AddReview(p, review); AddCurrent(p, current);
         p["param_c"] = T(before); p["param_n"] = limit.ToString(CultureInfo.InvariantCulture);
         var sql = res == Raw
             ? $"""
@@ -132,7 +149,7 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
                      toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok AND NOT susp)) AS bad, CAST(NULL, 'Nullable(String)') AS quality, CAST([], 'Array(String)') AS ids,
                      CAST(NULL, 'Nullable(String)') AS reason
               FROM (SELECT {Bucket(res)} AS bucket, value, quality = 'SUSPECT' AS susp,
-                           (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review)}))
+                           (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review, current)}))
               WHERE bucket < {"{c:DateTime64(3, 'UTC')}"}
               GROUP BY bucket ORDER BY bucket DESC LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
               """;
@@ -142,17 +159,18 @@ public sealed class DataSeriesQueries(ClickHouseClient ch)
     public async Task<SeriesSummary> SummaryAsync(Guid project, Guid measurement, bool engineering, DateTimeOffset from, DateTimeOffset to, CancellationToken ct,
         MarkSpec? mark = null, ReviewOverlay? review = null)
     {
+        var current = SeriesSource.UseCurrent(longRange, engineering, null, from, to); // QM-11: tóm tắt chỉ cần value/quality
         var sql = $"""
             SELECT toInt32(countIf(ok)) AS n, toInt32(countIf(NOT ok AND NOT susp)) AS bad, toInt32(countIf(susp)) AS suspect,
                    minIf(value, ok) AS min, maxIf(value, ok) AS max, avgIf(value, ok) AS avg,
                    argMinIf(value, measured_at, ok) AS first, if(countIf(ok) = 0, NULL, minIf(measured_at, ok)) AS first_at,
                    argMaxIf(value, measured_at, ok) AS last, if(countIf(ok) = 0, NULL, maxIf(measured_at, ok)) AS last_at
             FROM (SELECT measured_at, value, quality = 'SUSPECT' AS susp,
-                         (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review)}))
+                         (value IS NOT NULL AND quality NOT IN ('INVALID', 'REJECTED', 'SUSPECT')) AS ok FROM ({Reviewed(engineering, mark, review, current)}))
             FORMAT JSONEachRow
             """;
         var p = P(project, measurement, from, to, "UTC");
-        AddMark(p, mark); AddReview(p, review);
+        AddMark(p, mark); AddReview(p, review); AddCurrent(p, current);
         return (await Rows<SeriesSummary>(sql, p, ct)).Single();
     }
 

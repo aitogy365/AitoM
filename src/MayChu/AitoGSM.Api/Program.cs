@@ -166,6 +166,7 @@ app.MapSetupEndpoints();
 app.MapConnectionCheckEndpoints();
 AitoGSM.Api.Tools.ToolsEndpoints.MapToolsEndpoints(app); // Tools công khai – không cần đăng nhập (27/11/2026)
 AitoGSM.Api.CongKhai.LeadEndpoints.MapLeadEndpoints(app); // WEB-05: khách liên hệ từ trang công khai /lien-he – không cần đăng nhập
+AitoGSM.Api.Mail.ThuDenEndpoints.MapThuDenEndpoints(app); // WEB-06: thư đến hộp Gmail – chỉ quản trị AITOGY
 AitoGSM.Api.Tools.ToolsEndpoints.MapFcToolsEndpoints(app); // 5 module phân tích – dự báo trong Tools (28/11/2026)
 AitoGSM.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe trong Tools – nhập tay (30/11/2026)
 AitoGSM.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AitoGSM.Domain.Alarms;
+using AitoGSM.Infrastructure.Alarms;
 using AitoGSM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,9 +44,7 @@ public static class PointHealth
         var projectCycle = await db.Projects.AsNoTracking().Where(p => p.ProjectId == projectId).Select(p => p.MeasureIntervalSeconds).FirstOrDefaultAsync(ct);
 
         var midList = mids.Where(x => x is not null).Select(x => x!.Value).ToList();
-        var lastEval = await db.AlarmEvaluations.AsNoTracking().Where(e => midList.Contains(e.MeasurementId) && e.MeasuredAt <= at)
-            .GroupBy(e => e.MeasurementId).Select(g => g.OrderByDescending(e => e.MeasuredAt).ThenByDescending(e => e.EvaluatedAt).Select(e => new { e.MeasurementId, e.MeasuredAt, e.Quality }).First())
-            .ToListAsync(ct);
+        var lastEval = await LastEvaluationQueries.LastAsync(db, midList, at, ct); // QM-05: LATERAL … LIMIT 1, không ROW_NUMBER toàn bảng
 
         foreach (var pid in pids)
         {

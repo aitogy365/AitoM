@@ -115,6 +115,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Kiểm tra cú pháp kịch bản vận hành
-        run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh
+        run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh trien-khai/luu-tru/*.sh  # QM-14: kịch bản lưu trữ (không tự chạy)
       - name: Kiểm thử Mosquitto (VH1)
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh

@@ -173,6 +173,7 @@ AitoGSM.Api.Tools.ToolsEndpoints.MapFcToolsEndpoints(app); // 5 module phân tí
 AitoGSM.Api.Tools.ToolsEndpoints.MapDsToolsEndpoints(app); // lõi Dam Safe trong Tools – nhập tay (30/11/2026)
 AitoGSM.Api.Tools.ToolsEndpoints.MapDiagramToolsEndpoints(app); // sơ đồ lưới độ cao – dựng tự động một tờ, xuất PDF/SVG (03/12/2026, SRS sdl.md R01)
 app.MapProjectPlanEndpoints();
+app.MapRecalcJobEndpoints(); // QM-13: trạng thái tính lại nền
 app.MapTrashEndpoints();
 app.MapAuditLogEndpoints(); // C1 (R04): màn hình nhật ký; A1: mã commit
 app.MapGatewayEndpoints();

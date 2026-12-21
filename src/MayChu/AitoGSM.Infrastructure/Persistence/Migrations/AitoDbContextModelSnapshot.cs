@@ -5715,6 +5715,115 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.ToTable("reading_review", "ingest");
                 });
 
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.RecalcJob", b =>
+                {
+                    b.Property<Guid>("JobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<int>("ChunkCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_count");
+
+                    b.Property<int>("ChunkDone")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_done");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer")
+                        .HasColumnName("failures");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<Guid>("FormulaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("formula_id");
+
+                    b.Property<DateTimeOffset>("FromTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("from_time");
+
+                    b.Property<DateTimeOffset?>("HeartbeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("heartbeat_at");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("requested_by");
+
+                    b.Property<int>("SkippedChunks")
+                        .HasColumnType("integer")
+                        .HasColumnName("skipped_chunks");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("ToTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("to_time");
+
+                    b.Property<string>("WorkerId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("worker_id");
+
+                    b.HasKey("JobId")
+                        .HasName("pk_recalc_job");
+
+                    b.HasIndex("FormulaId")
+                        .HasDatabaseName("ix_recalc_job_formula_id");
+
+                    b.HasIndex("ProjectId", "CreatedAt")
+                        .HasDatabaseName("ix_recalc_job_project_id_created_at");
+
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_recalc_job_status_next_attempt_at");
+
+                    b.ToTable("recalc_job", "eng", t =>
+                        {
+                            t.HasCheckConstraint("ck_recalc_job_chunks", "chunk_done >= 0 AND chunk_done <= chunk_count");
+
+                            t.HasCheckConstraint("ck_recalc_job_range", "to_time > from_time");
+
+                            t.HasCheckConstraint("ck_recalc_job_status", "status IN ('QUEUED','RUNNING','DONE','FAILED')");
+                        });
+                });
+
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ReconciliationRun", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -8870,6 +8979,23 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_reading_review_measurements_measurement_id");
+                });
+
+            modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.RecalcJob", b =>
+                {
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.FormulaVersion", null)
+                        .WithMany()
+                        .HasForeignKey("FormulaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recalc_job_formula_version_formula_id");
+
+                    b.HasOne("AitoGSM.Infrastructure.Persistence.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recalc_job_project_project_id");
                 });
 
             modelBuilder.Entity("AitoGSM.Infrastructure.Persistence.ReportDraft", b =>

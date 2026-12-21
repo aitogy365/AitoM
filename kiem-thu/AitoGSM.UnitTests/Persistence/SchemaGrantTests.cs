@@ -9,7 +9,7 @@ namespace AitoGSM.UnitTests.Persistence;
 /// </summary>
 public sealed partial class SchemaGrantTests
 {
-    private static readonly string[] NoDefaultGrant = ["alm", "geo", "crm"]; // crm: WEB-05 khách liên hệ (schema mới, không có quyền mặc định)
+    private static readonly string[] NoDefaultGrant = ["alm", "geo", "crm", "eng"]; // crm: WEB-05 khách liên hệ (schema mới); eng: QM-13 (eng không có ALTER DEFAULT PRIVILEGES)
 
     [GeneratedRegex(@"CreateTable\(\s*name:\s*""(?<t>\w+)"",\s*schema:\s*""(?<s>\w+)""")]
     private static partial Regex CreateRx();

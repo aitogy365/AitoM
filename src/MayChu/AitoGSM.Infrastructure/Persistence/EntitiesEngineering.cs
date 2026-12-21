@@ -156,3 +156,32 @@ public sealed class FormulaWatermark
     public Guid FormulaId { get; set; }
     public DateTimeOffset LastPersistedAt { get; set; }
 }
+
+/// <summary>
+/// QM-13: tác vụ tính lại NỀN sau khi đính chính hệ số / zero (thay cho tính đồng bộ trong yêu cầu HTTP). Một tác vụ = một công thức × khoảng [from, to),
+/// chạy từng khúc 30 ngày (<see cref="AitoGSM.Domain.Engineering.RecalcPlan"/>); <see cref="ChunkDone"/> = số khúc đã xong → khởi động lại chạy tiếp từ đó.
+/// </summary>
+public sealed class RecalcJob
+{
+    public Guid JobId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid FormulaId { get; set; }
+    public DateTimeOffset FromTime { get; set; }
+    public DateTimeOffset ToTime { get; set; }
+    public int ChunkCount { get; set; }
+    public int ChunkDone { get; set; }
+    public required string Status { get; set; }
+    public required string Reason { get; set; }
+    public required string RequestedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+    public DateTimeOffset? HeartbeatAt { get; set; }
+    public DateTimeOffset NextAttemptAt { get; set; }
+    public string? WorkerId { get; set; }
+    /// <summary>Số lần kho chuỗi thời gian lỗi liên tiếp (thử lại có giãn cách; quá RecalcPlan.MaxFailures → FAILED).</summary>
+    public int Failures { get; set; }
+    /// <summary>Khúc bị lõi tính từ chối (vd. vượt số mẫu tối đa) – ghi lại, tác vụ vẫn chạy tiếp như vòng đồng bộ cũ.</summary>
+    public int SkippedChunks { get; set; }
+    public string? Error { get; set; }
+}

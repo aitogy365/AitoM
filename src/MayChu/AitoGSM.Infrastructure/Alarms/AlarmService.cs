@@ -19,7 +19,8 @@ namespace AitoGSM.Infrastructure.Alarms;
 public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProvider clock)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    public const int BatchLimit = 5000;
+    /// <summary>Hạn mức hàng đợi mỗi phép đo mỗi lượt (QM-02: <see cref="AlarmQueue.BacklogPerMeasurement"/>; tổng mỗi lượt <see cref="AlarmQueue.BacklogTotal"/>).</summary>
+    public const int BatchLimit = AlarmQueue.BacklogPerMeasurement;
     /// <summary>Mốc mặc định khi chưa biết chu kỳ đọc (giây).</summary>
     public const int DefaultPollSeconds = 300;
     private const long AdvisoryLock = 0x41_4C_4D_31; // "ALM1" – một tiến trình đánh giá tại một thời điểm (ALM-TC-040)
@@ -39,53 +40,126 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         [property: JsonPropertyName("rcv")] DateTime Received,
         [property: JsonPropertyName("ts")] DateTime Ts);
 
-    /// <summary>Một lượt: trả số phiên đánh giá đã ghi.</summary>
+    /// <summary>
+    /// Một lượt: trả số phiên đánh giá đã ghi. QM-02 (21/12/2026): hai giai đoạn, mỗi giai đoạn một giao dịch giữ khóa tư vấn –
+    /// ① SỐ ĐO MỚI của các phép đo qua công thức (chỉ số đo có thể đổi trạng thái hiện hành, <see cref="AlarmQueue.IsLive"/>) được đánh giá
+    /// và ghi NGAY, không đứng sau hàng đợi tính lại; ② HÀNG ĐỢI (gửi bù, tính lại lịch sử, số đo gốc) có hạn mức mỗi phép đo / mỗi lượt,
+    /// chia vòng tròn giữa các phép đo, dời mốc + con trỏ. Mỗi phép đo ghi xong thì xả bộ theo dõi EF (không tích lũy cả lượt).
+    /// </summary>
     public async Task<int> RunAsync(CancellationToken ct)
     {
         if (!db.Database.IsNpgsql()) return 0;
         await EnsureStatesAsync(ct);
         var states = await db.AlarmStates.AsNoTracking().ToListAsync(ct);
         if (states.Count == 0) return 0;
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var got = await db.Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock({AdvisoryLock}) AS \"Value\"").SingleAsync(ct);
-        if (!got) return 0;
 
         var engOutputs = (await db.Formulas.AsNoTracking().Where(f => f.Status == ApprovalStatuses.Approved && f.SupersededAt == null)
             .Select(f => f.OutputMeasurementId).ToListAsync(ct)).ToHashSet();
         var now = clock.GetUtcNow();
         var upTo = now.AddSeconds(-2); // chừa độ trễ ghi ClickHouse
-        var total = 0;
-        foreach (var (src, group) in states.GroupBy(s => engOutputs.Contains(s.MeasurementId) ? "ENG" : "RAW").Select(g => (g.Key, g.ToList())))
+        var polls = await PollSecondsAsync(states.Select(s => s.MeasurementId).ToList(), ct);
+        var eng = states.Where(s => engOutputs.Contains(s.MeasurementId)).ToList();
+        var raw = states.Where(s => !engOutputs.Contains(s.MeasurementId)).ToList();
+
+        var live = 0;
+        if (eng.Count > 0)
         {
-            var rows = await FetchAsync(src, group, upTo, ct);
+            if (await LivePhaseAsync(eng, polls, now, upTo, ct) is not { } n) return 0; // tiến trình khác đang đánh giá
+            live = n;
+        }
+        return live + await BacklogPhaseAsync(eng, raw, polls, now, upTo, ct);
+    }
+
+    private async Task<bool> LockAsync(CancellationToken ct) =>
+        await db.Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock({AdvisoryLock}) AS \"Value\"").SingleAsync(ct);
+
+    /// <summary>Giai đoạn ①: số đo mới (kết quả kỹ thuật) – không dời mốc; hàng đợi đọc lại sau sẽ bỏ qua theo khóa đã đánh giá.</summary>
+    private async Task<int?> LivePhaseAsync(List<AlarmMeasurementState> eng, Dictionary<Guid, int> polls, DateTimeOffset now, DateTimeOffset upTo, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!await LockAsync(ct)) return null;
+        var rows = await FetchLiveAsync(eng, polls, now, upTo, ct);
+        var total = 0;
+        foreach (var g in rows.GroupBy(r => r.MeasurementId))
+        {
+            var st = await db.AlarmStates.SingleAsync(s => s.MeasurementId == g.Key, ct);
+            total += await ProcessAsync(st, "ENG", [.. g], polls.GetValueOrDefault(g.Key, DefaultPollSeconds), now, ct);
+            st.UpdatedAt = now;
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        }
+        await tx.CommitAsync(ct);
+        return total;
+    }
+
+    /// <summary>Giai đoạn ②: hàng đợi theo mốc (persisted_at / computed_at) – hạn mức, vòng tròn, con trỏ trong nhóm cùng mốc (ENG).</summary>
+    private async Task<int> BacklogPhaseAsync(List<AlarmMeasurementState> eng, List<AlarmMeasurementState> raw, Dictionary<Guid, int> polls,
+        DateTimeOffset now, DateTimeOffset upTo, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!await LockAsync(ct)) return 0;
+        var total = 0;
+        foreach (var (src, group) in new[] { ("ENG", eng), ("RAW", raw) })
+        {
+            if (group.Count == 0) continue;
+            var rows = await FetchBacklogAsync(src, group, upTo, ct);
             if (rows.Count == 0) continue;
-            var polls = await PollSecondsAsync(group.Select(s => s.MeasurementId).ToList(), ct);
+            var counts = rows.GroupBy(r => r.MeasurementId).ToDictionary(g => g.Key, g => g.Count());
+            var max = counts.Values.Max();
             // QĐ 25/11 – giá trị tại mốc: số đo gốc (phép đo không qua công thức) chỉ đánh giá MỘT số đo mỗi mốc chu kỳ; kết quả kỹ thuật đã chọn tại lõi tính.
             var specs = src == "RAW" ? await MarkSpecs.ForAsync(db, group.Select(s => s.MeasurementId).ToList(), now, ct) : [];
             foreach (var g in rows.GroupBy(r => r.MeasurementId))
             {
+                var cut = AlarmQueue.Truncated(counts[g.Key], max, rows.Count, AlarmQueue.BacklogPerMeasurement, AlarmQueue.BacklogTotal);
+                var poll = polls.GetValueOrDefault(g.Key, DefaultPollSeconds);
                 var st = await db.AlarmStates.SingleAsync(s => s.MeasurementId == g.Key, ct);
-                var mine = g.Where(r => Utc(r.Ts) > st.Watermark).ToList();
-                if (mine.Count == 0) continue;
-                DateTime? next = mine.Max(r => Utc(r.Ts));
-                var todo = mine;
-                if (specs.TryGetValue(g.Key, out var spec))
+                if (src == "ENG")
                 {
-                    var plan = await PlanMarksAsync(st, spec, mine, upTo, ct);
-                    todo = [.. plan.Selected];
-                    next = MarkSelection.NextWatermark(mine, r => Utc(r.Ts), plan.HoldFromPersisted);
+                    var plan = AlarmQueue.PlanBacklog(g.ToList(), r => Utc(r.Ts), r => Utc(r.MeasuredAt), cut);
+                    if (plan.Process.Count > 0) total += await ProcessAsync(st, src, [.. plan.Process], poll, now, ct);
+                    if (plan.Next is { } nx) SetCursor(st, nx);
                 }
-                if (todo.Count > 0) total += await ProcessAsync(st, src, todo, polls.GetValueOrDefault(g.Key, DefaultPollSeconds), now, ct);
-                if (next is not { } nw) continue; // mọi số đo mới thuộc mốc còn chờ → lượt sau xét lại
-                st.Watermark = new DateTimeOffset(Utc(nw));
+                else
+                {
+                    var mine = AlarmQueue.DropCutGroup(g.Where(r => Utc(r.Ts) > st.Watermark).ToList(), r => Utc(r.Ts), cut).ToList();
+                    if (mine.Count == 0) { db.ChangeTracker.Clear(); continue; }
+                    DateTime? next = mine.Max(r => Utc(r.Ts));
+                    var todo = mine;
+                    if (specs.TryGetValue(g.Key, out var spec))
+                    {
+                        var mp = await PlanMarksAsync(st, spec, mine, upTo, ct);
+                        todo = [.. mp.Selected];
+                        next = MarkSelection.NextWatermark(mine, r => Utc(r.Ts), mp.HoldFromPersisted);
+                    }
+                    if (todo.Count > 0) total += await ProcessAsync(st, src, todo, poll, now, ct);
+                    if (next is { } nw) st.Watermark = new DateTimeOffset(Utc(nw)); // null: mọi số đo mới thuộc mốc còn chờ → lượt sau xét lại
+                }
                 st.UpdatedAt = now;
                 await db.SaveChangesAsync(ct);
+                db.ChangeTracker.Clear();
             }
         }
         await tx.CommitAsync(ct);
         return total;
     }
 
+    private static EpisodeState TrackerOf(AlarmMeasurementState st) => JsonSerializer.Deserialize<EpisodeState>(st.Tracker.RootElement.GetRawText(), Json) ?? new EpisodeState();
+
+    /// <summary>Con trỏ trong nhóm mốc hiện tại của trạng thái (ENG) – null khi cả nhóm mốc đã xong.</summary>
+    private static DateTime? CursorOf(AlarmMeasurementState st)
+    {
+        var t = TrackerOf(st);
+        return AlarmQueue.CursorFor(st.Watermark.UtcDateTime, t.QueueTs is { } q ? new QueueCursor(Utc(q), t.QueueMeasuredAt is { } m ? Utc(m) : null) : null)?.MeasuredAt;
+    }
+
+    private static void SetCursor(AlarmMeasurementState st, QueueCursor c)
+    {
+        st.Watermark = new DateTimeOffset(Utc(c.Ts));
+        var t = TrackerOf(st);
+        t.QueueTs = c.MeasuredAt is null ? null : Utc(c.Ts);
+        t.QueueMeasuredAt = c.MeasuredAt;
+        st.Tracker = JsonSerializer.SerializeToDocument(t, Json);
+    }
     /// <summary>
     /// Mọi phép đo có quy tắc ngưỡng đang hiệu lực phải có trạng thái theo dõi – kể cả quy tắc tạo từ Cài đặt › Thiết lập (lắp cảm biến kèm 3 ngưỡng)
     /// hoặc khôi phục từ Thùng rác (trước 25/11 hai đường này không tạo trạng thái → không bao giờ được đánh giá). Mốc bắt đầu: 15 phút trước,
@@ -117,14 +191,22 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         var staleAfter = DataFreshness.MaxAge(pollSeconds);
         var reservoirCache = new Dictionary<Guid, List<(DateTimeOffset T, double V)>>();
         var n = 0;
+        const int version = 1;
+        static string KeyOf(string src, Row r) => src == "ENG" ? $"{r.Key}|{Utc(r.MeasuredAt):O}" : r.Key;
+        // QM-02: kiểm gửi lặp / đọc lặp giữa hai luồng theo LÔ – một truy vấn cho cả lô thay vì một truy vấn mỗi số đo (ALM-TC-019)
+        var ruleIds = rules.Select(x => x.RuleId).ToList();
+        var keys = rows.Select(r => KeyOf(src, r)).Distinct().ToList();
+        var seen = ruleIds.Count == 0 ? [] : (await db.AlarmEvaluations.AsNoTracking()
+                .Where(e => ruleIds.Contains(e.RuleId) && keys.Contains(e.ReadingKey) && e.ResultVersion == version)
+                .Select(e => new { e.RuleId, e.ReadingKey }).ToListAsync(ct))
+            .Select(e => (e.RuleId, e.ReadingKey)).ToHashSet();
         foreach (var r in rows.OrderBy(r => r.MeasuredAt).ThenBy(r => r.Ts))
         {
             var measuredAt = new DateTimeOffset(Utc(r.MeasuredAt));
             var rule = rules.LastOrDefault(x => x.EffectiveFrom <= measuredAt && (x.EffectiveTo is null || x.EffectiveTo > measuredAt));
             if (rule is null) continue; // không có quy tắc hiệu lực tại thời điểm đo → NOT_CONFIGURED (không lưu phiên)
-            const int version = 1;
-            var key = src == "ENG" ? $"{r.Key}|{measuredAt.UtcDateTime:O}" : r.Key;
-            if (await db.AlarmEvaluations.AnyAsync(e => e.RuleId == rule.RuleId && e.ReadingKey == key && e.ResultVersion == version, ct)) continue; // gửi lặp (ALM-TC-019)
+            var key = KeyOf(src, r);
+            if (!seen.Add((rule.RuleId, key))) continue; // gửi lặp / đã đánh giá ở luồng kia (ALM-TC-019)
             var input = new AlarmInput(key, version, measuredAt, new DateTimeOffset(Utc(r.Received)), r.Value, r.Unit,
                 src == "ENG" ? (r.Quality ?? "UNKNOWN") : r.Quality is null ? "VALID" : "SUSPECT",
                 src == "ENG" || r.TimestampQuality is SourceTimestampQualities.SourceClock or SourceTimestampQualities.EdgeAssigned or SourceTimestampQualities.ManualRecorded,
@@ -143,7 +225,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             var verdict = ThresholdEngine.Evaluate(input, rule.Unit, levels, baseline, prev, tracker.Samples, reservoir); // TT1: tốc độ theo cửa sổ
 
             // Gửi bù: số đo cũ hơn số đo trực tiếp đã xử lý, hoặc đã quá hạn độ mới lúc nhận → chỉ ghi lịch sử (ALM-SRS-21, ALM-TC-025).
-            var historical = (st.LastLiveMeasuredAt is { } last && measuredAt <= last) || now - measuredAt > staleAfter;
+            var historical = !AlarmQueue.IsLive(measuredAt.UtcDateTime, st.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime, staleAfter);
             db.AlarmEvaluations.Add(new AlarmEvaluation
             {
                 EvaluationId = Guid.CreateVersion7(), ProjectId = st.ProjectId, MeasurementId = st.MeasurementId, RuleId = rule.RuleId, RuleRevision = rule.Revision,
@@ -265,46 +347,90 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
 
     private sealed record ReservoirRow([property: JsonPropertyName("t")] DateTime T, [property: JsonPropertyName("v")] double? V);
 
+    private static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+    private static string T(DateTime d) => d.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+    private static string Arr(IEnumerable<string> xs) => "[" + string.Join(",", xs.Select(x => $"'{x}'")) + "]";
+    /// <summary>Giá trị riêng của phép đo trong tham số mảng (theo vị trí của measurement_id trong {ids}).</summary>
+    private static string Of(string param) => $"arrayElement({{{param}:Array(DateTime64(3, 'UTC'))}}, indexOf({{ids:Array(UUID)}}, measurement_id))";
+
+    private static List<Row> Parse(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
+
+    private const string EngCols = """
+        toString(run_id) AS k, toString(measurement_id) AS mid, measured_at, value AS v, unit AS u, quality AS q, '' AS tq,
+        toString(calibration_id) AS cal, toString(zero_id) AS zero, computed_at AS rcv, computed_at AS ts
+        """;
+    private const string RawCols = """
+        toString(sample_id) AS k, toString(measurement_id) AS mid, measured_at, raw_number AS v, source_unit AS u, quality_source AS q,
+        source_timestamp_quality AS tq, '' AS cal, '' AS zero, server_received_at AS rcv, persisted_at AS ts
+        """;
+
     /// <summary>
-    /// Số đo mới của từng phép đo – mỗi phép đo so với MỐC CỦA CHÍNH NÓ. Trước 27/11/2026 lấy từ mốc nhỏ nhất của cả nhóm:
-    /// một phép đo không còn số mới giữ mốc cũ → mọi lượt đọc lại đúng {BatchLimit} dòng đầu (đã xử lý) → bộ đánh giá đứng yên khi tồn quá {BatchLimit} dòng
-    /// (dự án mẫu nạp 10 tháng bắt được). Lô đầy: bỏ nhóm (thời điểm, phép đo) cuối vì có thể bị LIMIT cắt giữa – lượt sau đọc trọn.
+    /// Luồng SỐ ĐO MỚI (QM-02): kết quả kỹ thuật sau mốc + con trỏ của phép đo và có measured_at sau cận <see cref="AlarmQueue.LiveAfter"/>
+    /// (mới hơn số đo trực tiếp cuối, còn trong hạn độ mới) – hàng triệu dòng tính lại lịch sử không lọt vào đây.
     /// </summary>
-    private async Task<List<Row>> FetchAsync(string src, List<AlarmMeasurementState> group, DateTimeOffset upTo, CancellationToken ct)
+    private async Task<List<Row>> FetchLiveAsync(List<AlarmMeasurementState> group, Dictionary<Guid, int> polls, DateTimeOffset now, DateTimeOffset upTo, CancellationToken ct)
     {
-        static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
         var p = new Dictionary<string, string>
         {
-            ["param_ids"] = "[" + string.Join(",", group.Select(s => $"'{s.MeasurementId}'")) + "]",
-            ["param_w"] = "[" + string.Join(",", group.Select(s => $"'{T(s.Watermark)}'")) + "]",
+            ["param_ids"] = Arr(group.Select(s => s.MeasurementId.ToString())),
+            ["param_w"] = Arr(group.Select(s => T(s.Watermark))),
+            ["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor))),
+            ["param_lv"] = Arr(group.Select(s => T(AlarmQueue.LiveAfter(s.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime,
+                DataFreshness.MaxAge(polls.GetValueOrDefault(s.MeasurementId, DefaultPollSeconds)))))),
             ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo),
         };
-        const string Mine = "arrayElement({w:Array(DateTime64(3, 'UTC'))}, indexOf({ids:Array(UUID)}, measurement_id))";
-        var sql = src == "ENG"
-            ? $"""
-              SELECT toString(run_id) AS k, toString(measurement_id) AS mid, measured_at, value AS v, unit AS u, quality AS q, '' AS tq,
-                     toString(calibration_id) AS cal, toString(zero_id) AS zero, computed_at AS rcv, computed_at AS ts
-              FROM {ch.Database}.engineering_result
-              WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at > {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
-                AND computed_at > {Mine}
-              ORDER BY computed_at, measurement_id, measured_at LIMIT {BatchLimit} FORMAT JSONEachRow
-              """
-            : $"""
-              SELECT toString(sample_id) AS k, toString(measurement_id) AS mid, measured_at, raw_number AS v, source_unit AS u, quality_source AS q,
-                     source_timestamp_quality AS tq, '' AS cal, '' AS zero, server_received_at AS rcv, persisted_at AS ts
-              FROM {ch.Database}.raw_reading
-              WHERE measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
-                AND persisted_at > {Mine} AND raw_kind = 'number'
-              ORDER BY persisted_at, measurement_id, measured_at LIMIT {BatchLimit} FORMAT JSONEachRow
-              """;
-        var text = await ch.QueryAsync(sql, p, ct);
-        var rows = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
-        if (rows.Count < BatchLimit) return rows;
-        var tail = rows[^1];
-        var kept = rows.Where(r => !(r.MeasurementId == tail.MeasurementId && r.Ts == tail.Ts)).ToList();
-        return kept.Count > 0 ? kept : rows;
+        var sql = $"""
+            SELECT {EngCols}
+            FROM {ch.Database}.engineering_result
+            WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+              AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
+              AND measured_at > {Of("lv")}
+            ORDER BY measurement_id, measured_at, computed_at LIMIT {AlarmQueue.LivePerMeasurement} BY mid LIMIT {AlarmQueue.LiveTotal} FORMAT JSONEachRow
+            """;
+        return Parse(await ch.QueryAsync(sql, p, ct));
     }
 
+    /// <summary>
+    /// Luồng HÀNG ĐỢI – số đo mới được lưu của từng phép đo, so với MỐC CỦA CHÍNH NÓ (lỗi 27/11/2026: mốc chung nhỏ nhất làm bộ đánh giá đứng yên).
+    /// QM-02: tối đa <see cref="AlarmQueue.BacklogPerMeasurement"/> dòng mỗi phép đo (LIMIT … BY), rồi xếp VÒNG TRÒN theo thứ hạng trong phép đo,
+    /// tối đa <see cref="AlarmQueue.BacklogTotal"/> dòng mỗi lượt – phép đo tồn hàng triệu dòng (tính lại) không chiếm cả lượt của phép đo khác.
+    /// Kết quả kỹ thuật lọc thêm con trỏ trong nhóm cùng computed_at (một lần tính lại ghi cùng computed_at, có thể lớn hơn lô).
+    /// </summary>
+    private async Task<List<Row>> FetchBacklogAsync(string src, List<AlarmMeasurementState> group, DateTimeOffset upTo, CancellationToken ct)
+    {
+        var p = new Dictionary<string, string>
+        {
+            ["param_ids"] = Arr(group.Select(s => s.MeasurementId.ToString())),
+            ["param_w"] = Arr(group.Select(s => T(s.Watermark))),
+            ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo),
+        };
+        string inner;
+        if (src == "ENG")
+        {
+            p["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor)));
+            inner = $"""
+                SELECT {EngCols}
+                FROM {ch.Database}.engineering_result
+                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND computed_at >= {"{f:DateTime64(3, 'UTC')}"} AND computed_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND (computed_at > {Of("w")} OR (computed_at = {Of("w")} AND measured_at > {Of("c")}))
+                ORDER BY measurement_id, computed_at, measured_at LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid
+                """;
+        }
+        else
+            inner = $"""
+                SELECT {RawCols}
+                FROM {ch.Database}.raw_reading
+                WHERE measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND persisted_at > {Of("w")} AND raw_kind = 'number'
+                ORDER BY measurement_id, persisted_at, measured_at LIMIT {AlarmQueue.BacklogPerMeasurement} BY mid
+                """;
+        var sql = $"""
+            SELECT k, mid, measured_at, v, u, q, tq, cal, zero, rcv, ts
+            FROM (SELECT *, row_number() OVER (PARTITION BY mid ORDER BY ts, measured_at) AS rn FROM ({inner}))
+            ORDER BY rn, ts, mid LIMIT {AlarmQueue.BacklogTotal} FORMAT JSONEachRow
+            """;
+        return Parse(await ch.QueryAsync(sql, p, ct));
+    }
     /// <summary>Chu kỳ xét độ mới của từng phép đo (thiết bị → dự án → 300 s) – dùng chung với Bản đồ/Tổng quan (A1, 16/12/2026).</summary>
     public Task<Dictionary<Guid, int>> PollSecondsAsync(List<Guid> measurements, CancellationToken ct) => MarkSpecs.CycleSecondsAsync(db, measurements, clock.GetUtcNow(), ct);
 

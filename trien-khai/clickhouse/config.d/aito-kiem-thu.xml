@@ -13,4 +13,14 @@
     <text_log remove="1"/>
     <asynchronous_metric_log remove="1"/>
     <metric_log remove="1"/>
+    <!-- QM-18 (21/12/2026): dọn VPS thấy processors_profile_log 3,5 GiB + query_log 3,4 GiB + part_log 248 MiB
+         + opentelemetry_span_log 47 MiB (≈ 7,2 GiB, gấp ~20 lần số liệu đo). Tắt hẳn log chẩn đoán không dùng; log còn
+         giữ để chẩn đoán chỉ lưu 7 ngày (ClickHouse tự đổi tên bảng cũ thành *_0 rồi tạo bảng mới có TTL khi cấu hình đổi). -->
+    <processors_profile_log remove="1"/>
+    <opentelemetry_span_log remove="1"/>
+    <query_metric_log remove="1"/>
+    <query_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></query_log>
+    <part_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></part_log>
+    <asynchronous_insert_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></asynchronous_insert_log>
+    <error_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></error_log>
 </clickhouse>

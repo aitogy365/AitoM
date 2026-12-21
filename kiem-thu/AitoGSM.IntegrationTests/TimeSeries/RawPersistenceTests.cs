@@ -209,4 +209,67 @@ public sealed class RawPersistenceTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal("Hz", lv.Unit);
         Assert.Equal(new DateTimeOffset(2026, 11, 26, 2, 0, 0, TimeSpan.Zero), lv.MeasuredAt);
     }
+
+    // ======================================================================= QM-08 – gộp INSERT
+    private ClickHouseClient Broken() => new(new HttpClient { Timeout = TimeSpan.FromSeconds(3) },
+        new ClickHouseOptions { Url = "http://127.0.0.1:1", Database = _opts?.Database ?? "khong_co" });
+
+    private async Task<Guid> IngestQuarantinedOnlyAsync()
+    {
+        var c = fx.Factory.CreateClient();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fx.Seed.Token);
+        var batch = Guid.NewGuid();
+        var body = $$"""
+        {"schemaVersion":"1.0.0","batchId":"{{batch}}","sourceIdentityId":"{{fx.Seed.Identity}}","projectId":"{{fx.Seed.Project}}",
+         "sentAt":"2026-11-23T07:00:00Z","readings":[
+          {"sourceSampleId":"q-{{Guid.NewGuid():N}}","signalSourceId":"{{fx.Seed.Source}}","measurementId":"{{fx.Seed.Measurement}}",
+           "measuredAt":"2026-11-23T06:59:00.123Z","rawValue":{"kind":"number","number":1},"sourceUnit":"kPa","sourceTimestampQuality":"SOURCE_CLOCK"}]}
+        """;
+        var r = await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"));
+        Assert.Equal(System.Net.HttpStatusCode.Accepted, r.StatusCode);
+        return batch;
+    }
+
+    /// <summary>
+    /// QM-08 (chỉ cần PostgreSQL): ClickHouse lỗi giữa nhóm → KHÔNG lô nào có mẫu bị đánh DONE (thử lại sau); lô chỉ có mẫu cách ly vẫn DONE ngay
+    /// (không cần ClickHouse) như trước khi gộp.
+    /// </summary>
+    [PostgresFact]
+    public async Task GopInsert_ClickHouseLoi_KhongDanhDauDoneLoChuaVao_LoKhongCoMauVanXong()
+    {
+        var b1 = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var b2 = await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}");
+        var q = await IngestQuarantinedOnlyAsync();
+        var r = await Svc(Broken()).RunOnceAsync(1000, CancellationToken.None);
+        Assert.True(r.Retried >= 2);
+        await using var db = fx.CreateDb();
+        var jobs = await db.IngestOutbox.AsNoTracking().Where(o => o.BatchId == b1 || o.BatchId == b2 || o.BatchId == q).ToListAsync();
+        Assert.All(jobs.Where(j => j.BatchId == q), j => Assert.Equal("DONE", j.Status)); // lô chỉ có mẫu cách ly: tiếp nhận không tạo job, có thì DONE
+        Assert.Equal(2, jobs.Count(j => j.BatchId != q));
+        Assert.All(jobs.Where(j => j.BatchId != q), j => { Assert.Equal("PENDING", j.Status); Assert.True(j.NextAttemptAt > DateTimeOffset.UtcNow); Assert.Null(j.LeasedUntil); });
+    }
+
+    /// <summary>
+    /// QM-08: nhiều lô trong một lượt → MỘT INSERT (số part hoạt động tăng tối đa 1), mọi lô DONE và đủ mẫu; chạy lại cả nhóm (PENDING) không nhân bản.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task GopInsert_NhieuLo_MotPart_KhongNhanBan()
+    {
+        var batches = new List<Guid>();
+        for (var i = 0; i < 12; i++) batches.Add(await IngestAsync($"a-{Guid.NewGuid():N}", $"b-{Guid.NewGuid():N}"));
+        var parts = $"SELECT count() FROM system.parts WHERE database = '{_opts.Database}' AND table = 'raw_reading' AND active";
+        var before = await _ch.ScalarLongAsync(parts, CancellationToken.None);
+        var r = await Svc().RunOnceAsync(1000, CancellationToken.None);
+        Assert.True(r.Done >= 12);
+        Assert.True(await _ch.ScalarLongAsync(parts, CancellationToken.None) - before <= 1, "Nhiều lô phải vào MỘT lệnh INSERT (một part)");
+        foreach (var b in batches) Assert.Equal(1, await CountAsync(b));
+        await using (var db = fx.CreateDb())
+        {
+            Assert.All(await db.IngestOutbox.AsNoTracking().Where(o => batches.Contains(o.BatchId)).ToListAsync(), j => Assert.Equal("DONE", j.Status));
+            var ids = batches.ToArray();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE ingest.outbox SET status='PENDING', next_attempt_at=now() WHERE batch_id = ANY({ids})");
+        }
+        await Svc().RunOnceAsync(1000, CancellationToken.None);
+        foreach (var b in batches) Assert.Equal(1, await CountAsync(b));
+    }
 }

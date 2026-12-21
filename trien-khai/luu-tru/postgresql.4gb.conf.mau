@@ -1,0 +1,52 @@
+# QM-14 – Cấu hình PostgreSQL GỢI Ý cho VPS 4 GB RAM chạy CHUNG (PG + ClickHouse + các tiến trình AitoGSM). CHƯA ÁP.
+# Chỉ ghi các dòng khác mặc định. Áp: chép thành /etc/postgresql/aito.conf trong container (gắn chỉ đọc) và thêm vào lệnh chạy
+#   command: ["postgres", "-c", "config_file=/var/lib/postgresql/data/postgresql.conf", "-c", "include=/etc/postgresql/aito.conf"]
+# hoặc ALTER SYSTEM từng dòng. shared_buffers / wal_level / archive_mode cần KHỞI ĐỘNG LẠI PG (cửa sổ bảo trì).
+# Kèm giới hạn RAM container trong compose:  postgis: { mem_limit: 1280m }
+# Tài liệu: tai-lieu/quy-mo/QM-14-LUU-TRU-DAI-HAN.md mục 5.
+
+# --- bộ nhớ
+shared_buffers = 320MB
+effective_cache_size = 1GB
+work_mem = 4MB
+maintenance_work_mem = 128MB
+autovacuum_work_mem = 64MB
+max_connections = 60
+huge_pages = off
+jit = off
+
+# --- WAL / checkpoint
+wal_buffers = 16MB
+max_wal_size = 2GB
+min_wal_size = 256MB
+checkpoint_timeout = 15min
+checkpoint_completion_target = 0.9
+wal_compression = zstd
+
+# --- đĩa SSD
+random_page_cost = 1.1
+effective_io_concurrency = 200
+
+# --- autovacuum (bảng lớn vacuum sớm)
+autovacuum_max_workers = 2
+autovacuum_vacuum_scale_factor = 0.05
+autovacuum_analyze_scale_factor = 0.02
+autovacuum_vacuum_insert_scale_factor = 0.05
+
+# --- an toàn vận hành
+idle_in_transaction_session_timeout = 10min
+temp_file_limit = 4GB
+
+# --- nhật ký
+log_min_duration_statement = 1s
+log_autovacuum_min_duration = 10s
+log_lock_waits = on
+log_temp_files = 10MB
+track_io_timing = on
+
+# --- sao lưu WAL liên tục (BẬT SAU khi đã cài pgBackRest + stanza-create – xem pgbackrest.conf.mau)
+# wal_level = replica
+# archive_mode = on
+# archive_command = 'pgbackrest --stanza=aito archive-push %p'
+# archive_timeout = 60s
+# max_wal_senders = 3

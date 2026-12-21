@@ -154,22 +154,39 @@ public sealed class StreamingExportTests
         Assert.Equal(a.WorkbookPart.WorkbookStylesPart!.Stylesheet.OuterXml, b.WorkbookPart.WorkbookStylesPart!.Stylesheet.OuterXml);
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(b)); // gói hợp lệ theo lược đồ OpenXML
     }
+}
+
+/// <summary>
+/// Đo bộ nhớ là đo TOÀN TIẾN TRÌNH → chạy riêng, KHÔNG song song với test khác (trước đây chập chờn 1/3 lần khi chạy cả bộ).
+/// xUnit chạy các bộ DisableParallelization sau khi các bộ song song đã xong.
+/// </summary>
+[CollectionDefinition(nameof(DoBoNhoKhongSongSong), DisableParallelization = true)]
+public sealed class DoBoNhoKhongSongSong;
+
+[Collection(nameof(DoBoNhoKhongSongSong))]
+public sealed class StreamingExportMemoryTests
+{
+    /// <summary>Bộ nhớ còn giữ sau GC (lấy nhỏ nhất của vài lần đo để bỏ nhiễu tạm thời).</summary>
+    private static long Retained() => Enumerable.Range(0, 3).Min(_ => GC.GetTotalMemory(forceFullCollection: true));
 
     [Fact]
     public void Excel_GhiLuong_BoNhoKhongTangTheoSoDong()
     {
-        var before = GC.GetTotalMemory(true);
-        long peak = 0;
+        // So bộ nhớ còn giữ sau N = 20 000 dòng với sau 10N = 200 000 dòng của CÙNG một trang đang ghi:
+        // bản dựng DOM cũ giữ mọi ô → tăng thêm hàng trăm MB; ghi luồng chỉ giữ bộ đệm nén → gần như không đổi.
+        long atN = 0, at10N = 0;
         using (var w = new DataWorkbookWriter(new WriteOnlyStream(Stream.Null), 1))
         {
             w.BeginSheet("VW-01", ["a", "b", "c"], ["Thời điểm", "Giá trị", "Số đọc gốc", "Nhiệt độ", "Hệ số", "Chất lượng"]);
             for (var i = 0; i < 200_000; i++)
             {
                 w.WriteRow([new DateTime(2026, 1, 1).AddMinutes(i), i * 0.001, 2500.0 + i, 25.1, "GF=0.0123 · R0=8000", "Hợp lệ"]);
-                if (i % 50_000 == 49_999) peak = Math.Max(peak, GC.GetTotalMemory(true) - before);
+                if (i == 19_999) atN = Retained();
             }
+            at10N = Retained();
+            GC.KeepAlive(w);
         }
-        // bản dựng DOM cũ: 200 000 dòng × 6 ô ≈ hàng trăm MB; ghi luồng: vài MB (bộ đệm nén)
-        Assert.True(peak < 32L * 1024 * 1024, $"bộ nhớ tăng {peak / 1024 / 1024} MB");
+        var growth = at10N - atN; // 180 000 dòng thêm
+        Assert.True(growth < 32L * 1024 * 1024, $"bộ nhớ còn giữ tăng {growth / 1024 / 1024} MB khi ghi thêm 180 000 dòng");
     }
 }

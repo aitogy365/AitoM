@@ -204,8 +204,29 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         {
             var measuredAt = new DateTimeOffset(Utc(r.MeasuredAt));
             var rule = rules.LastOrDefault(x => x.EffectiveFrom <= measuredAt && (x.EffectiveTo is null || x.EffectiveTo > measuredAt));
-            if (rule is null) continue; // không có quy tắc hiệu lực tại thời điểm đo → NOT_CONFIGURED (không lưu phiên)
             var key = KeyOf(src, r);
+            if (rule is null)
+            {
+                // RS-02: quy tắc đã thu hồi / hết hiệu lực mà hồ sơ còn mở → số đo trực tiếp đầu tiên sau đó kết thúc hồ sơ (hết vượt, chờ đóng như thường);
+                // trước đây hồ sơ giữ ACTIVE mãi vì không còn quy tắc nào để hồi phục.
+                if (episode is not null && tracker.OpenRank > 0 && AlarmQueue.IsLive(measuredAt.UtcDateTime, st.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime, staleAfter)
+                    && !rules.Any(x => x.EffectiveTo is null || x.EffectiveTo > measuredAt))
+                {
+                    var revision = await db.ThresholdRules.AsNoTracking().Where(x => x.RuleId == episode.RuleId).Select(x => x.Revision).FirstOrDefaultAsync(ct);
+                    episode.TransitionCount++;
+                    db.AlarmTransitions.Add(new AlarmTransition
+                    {
+                        TransitionId = Guid.CreateVersion7(), EpisodeId = episode.EpisodeId, Seq = episode.TransitionCount, FromRank = tracker.OpenRank, ToRank = 0,
+                        FromLevel = episode.LevelCode, ToLevel = null, ChangedAt = measuredAt, DetectedAt = now, CauseReadingKey = "RULE_REMOVED|" + key,
+                        RuleId = episode.RuleId, RuleRevision = revision, Value = r.Value, Limit = null,
+                    });
+                    episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key;
+                    st.OpenEpisodeId = null; st.LastLiveMeasuredAt = measuredAt;
+                    tracker = new EpisodeState();
+                    episode = null;
+                }
+                continue; // không có quy tắc hiệu lực tại thời điểm đo → NOT_CONFIGURED (không lưu phiên)
+            }
             if (!seen.Add((rule.RuleId, key))) continue; // gửi lặp / đã đánh giá ở luồng kia (ALM-TC-019)
             var input = new AlarmInput(key, version, measuredAt, new DateTimeOffset(Utc(r.Received)), r.Value, r.Unit,
                 src == "ENG" ? (r.Quality ?? "UNKNOWN") : r.Quality is null ? "VALID" : "SUSPECT",

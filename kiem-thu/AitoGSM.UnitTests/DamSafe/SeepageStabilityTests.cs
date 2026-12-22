@@ -70,6 +70,24 @@ public sealed class SeepageStabilityTests
         Assert.True(Seepage.NormalizeFlow(drift).TrendPerYear > 0.02);
     }
 
+    [Fact] // TL-02 (22/12/2026): cột nước TĂNG DẦN theo năm + lưu lượng tăng 5 %/năm ở cùng cột nước → phải tách được cả n lẫn xu thế (khớp đồng thời)
+    public void TL02_HeadRisingOverYears_TrendNotAbsorbedIntoExponent()
+    {
+        var t0 = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var data = Enumerable.Range(0, 183).Select(i =>
+        {
+            var y = 10.0 * i / 365.2425; // 10 ngày/lần, 5 năm
+            var dh = 40 + 6 * Math.Sin(2 * Math.PI * y) + 3 * y; // mực nước hồ dâng dần
+            return (t0.AddDays(10 * i), 0.8 * Math.Pow(dh, 1.5) * Math.Pow(1.05, y), dh);
+        }).ToList();
+        var r = Seepage.NormalizeFlow(data);
+        Assert.Equal(1.5, r.N, 6);          // bản cũ: 1,96
+        Assert.Equal(0.8, r.C, 6);
+        Assert.Equal(Math.Log(1.05), r.TrendPerYear, 6); // bản cũ: ≈ 0,0094 (0,94 %/năm)
+        // phần dư = thay đổi ở cùng cột nước (gồm cả xu thế) – tăng tuyến tính theo năm
+        Assert.Equal(r.Residual[^1] - r.Residual[0], Math.Log(1.05) * 10.0 * 182 / 365.2425, 6);
+    }
+
     [Fact] // SP-06: chỉ số giảm cột nước suy giảm ở CÙNG mực nước hồ
     public void DrainIndex_DetectsDegradationAtSameLevel()
     {

@@ -5,6 +5,9 @@
 # dừng hỏi số liệu). Chỉ thêm --thu-nhan khi commit có thay đổi ở phần thu nhận (Gateway/, Ingestion/, TimeSeries/, Alarms/, Engineering/…).
 # 04/12/2026: đưa vào kho mã; bản cũ chỉ "up -d api" → damsafe-worker và geoconvert-worker vẫn chạy image cũ (d828251) nhiều ngày.
 set -euo pipefail
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
 h=${1:?thiếu mã commit}
 THU_NHAN=0; [ "${2:-}" = "--thu-nhan" ] && THU_NHAN=1
 [[ "$h" =~ ^[0-9a-f]{7}$ ]] || { echo "mã commit không hợp lệ: $h" >&2; exit 2; }
@@ -22,7 +25,7 @@ for job in dotnet web; do
   [ "$c" = success ] || { echo "TỪ CHỐI: CI job '$job' của $h = $c (phải success)" >&2; exit 5; }
 done
 echo "CI của $h: dotnet + web xanh – cho phép triển khai"
-cd "${AITO_DIR:-/opt/aitomonitoring/kiem-thu}"   # AITO_DIR chỉ cho kiểm thử (RS-16)
+cd "${AITO_DIR:-/opt/aitomonitoring/$MT}"   # AITO_DIR chỉ cho kiểm thử (RS-16)
 old=$(grep '^API_TAG=' .env | cut -d= -f2)
 sed -i "s/^API_TAG=.*/API_TAG=$h/" .env
 echo "API_TAG $old -> $(grep '^API_TAG=' .env | cut -d= -f2)"
@@ -49,17 +52,17 @@ khoe() { # $1 = container, $2 = số lần thử (5 s/lần)
   return 1
 }
 loi=0
-khoe aitomonitoring-kiem-thu-api-1 30 || loi=1
-if [ "$THU_NHAN" = 1 ]; then khoe aitomonitoring-kiem-thu-thu-nhan-1 40 && echo "thu-nhan: healthy" || loi=1; fi
+khoe aitomonitoring-$MT-api-1 30 || loi=1
+if [ "$THU_NHAN" = 1 ]; then khoe aitomonitoring-$MT-thu-nhan-1 40 && echo "thu-nhan: healthy" || loi=1; fi
 if [ "$loi" = 1 ]; then
   echo "LỖI: bản $h không khỏe – QUAY LẠI API_TAG=$old, API_TAG_THU_NHAN=$old_tn" >&2
-  docker logs --since 5m aitomonitoring-kiem-thu-api-1 2>&1 | grep -iE "fail|error|exception" | grep -v libgssapi | tail -10 >&2 || true
+  docker logs --since 5m aitomonitoring-$MT-api-1 2>&1 | grep -iE "fail|error|exception" | grep -v libgssapi | tail -10 >&2 || true
   sed -i "s/^API_TAG=.*/API_TAG=$old/" .env
   sed -i "s/^API_TAG_THU_NHAN=.*/API_TAG_THU_NHAN=$old_tn/" .env
   docker compose up -d $SERVICES >>/tmp/doi-tag.log 2>&1 || { tail -20 /tmp/doi-tag.log >&2; echo "LỖI: khởi động lại bản cũ cũng thất bại – kiểm tra ngay" >&2; }
   exit 6
 fi
-for s in $SERVICES; do docker ps --filter "name=aitomonitoring-kiem-thu-$s-1" --format '{{.Names}}: {{.Image}} {{.Status}}'; done
+for s in $SERVICES; do docker ps --filter "name=aitomonitoring-$MT-$s-1" --format '{{.Names}}: {{.Image}} {{.Status}}'; done
 curl -s -o /dev/null -w 'GET / -> %{http_code}\n' http://127.0.0.1:8080/
 curl -s -o /dev/null -w 'GET /api/v1/projects (chua dang nhap) -> %{http_code}\n' http://127.0.0.1:8080/api/v1/projects
-docker logs --since 3m aitomonitoring-kiem-thu-api-1 2>&1 | grep -iE "fail|error|exception" | grep -v libgssapi | head -5 || true
+docker logs --since 3m aitomonitoring-$MT-api-1 2>&1 | grep -iE "fail|error|exception" | grep -v libgssapi | head -5 || true

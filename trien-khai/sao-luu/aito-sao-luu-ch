@@ -5,9 +5,12 @@
 # Mỗi tệp được ClickHouse ĐẾM LẠI số dòng ngay trong tệp vừa xuất; bảng kê manifest-<thời điểm>.tsv ghi (bảng, tháng, số dòng, SHA-256).
 # Chạy: /usr/local/sbin/aito-sao-luu-ch (timer 02:45 hằng ngày). Không cần dừng dịch vụ.
 set -euo pipefail
-D=${AITO_SAO_LUU_CH_DIR:-/var/backups/aitomonitoring/ch}   # biến chỉ dùng cho kiểm thử (RS-14)
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
+D=${AITO_SAO_LUU_CH_DIR:-$SL/ch}   # biến chỉ dùng cho kiểm thử (RS-14)
 DB=aitomonitoring
-C=aitomonitoring-kiem-thu-clickhouse-1
+C=aitomonitoring-$MT-clickhouse-1
 U=/var/lib/clickhouse/user_files/aito_sao_luu
 install -d -m 750 -o root -g aitodeploy "$D"
 # KHÔNG dùng -i: trong vòng `while read` lệnh có -i sẽ đọc mất phần còn lại của danh sách (lỗi phát hiện ở diễn tập 25/11)

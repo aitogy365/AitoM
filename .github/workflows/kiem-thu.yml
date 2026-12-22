@@ -120,6 +120,8 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
       - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
+      - name: Kịch bản vận hành theo môi trường (RS-25)
+        run: bash trien-khai/kiem-thu/kiem-thu-moi-truong.sh
       - name: Sao lưu ClickHouse báo lỗi đúng (RS-14)
         run: bash trien-khai/kiem-thu/kiem-thu-sao-luu-ch.sh
       - name: Dọn đĩa khi không có giả lập (RS-15)

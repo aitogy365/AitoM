@@ -125,6 +125,31 @@
         "vi": "Khi chọn «Cạnh nghiêng», ô «Hệ số chiết quang k» (mặc định 0,13) được gửi lên máy chủ và dùng cho cả cột xem trước «Cạnh ngang (m)». Công thức (độ cao trung bình cạnh): D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R, R = 6 371 km; chỉ có Δh thì D = √(S² − Δh²). Cột xem trước và kết quả bình sai dùng cùng một công thức nên trùng nhau.",
         "en": "With slope distances, the 'Refraction coefficient k' box (default 0.13) is sent to the server and used by the 'Horizontal (m)' preview: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R; with Δh only, D = √(S² − Δh²)."
       }
+    },
+    {
+      "id": "net-chon-don-vi-goc",
+      "kind": "task",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Phải chọn đơn vị góc khi máy chưa chắc (độ hay gon)",
+        "en": "Choose the angle unit when detection is not certain (degrees or gon)"
+      },
+      "keys": [
+        "chua chac don vi goc",
+        "chon don vi goc",
+        "don vi goc nhap",
+        "gon hay do",
+        "57.6318 gon",
+        "so thap phan la do hay gon",
+        "khong binh sai duoc don vi goc",
+        "angle unit not certain",
+        "gon or degrees"
+      ],
+      "answer": {
+        "vi": "Ở «Đơn vị góc nhập», chế độ «Tự động» chỉ tự quyết khi chắc chắn: có ký hiệu ° ′ ″ hoặc khoảng trắng (độ phút giây tách), số liền ≥ 5 chữ số (đpg), hoặc ≥ 8 giá trị kiểu D.MMSS. Cột số thập phân thường (vd. 57.6318) có thể là độ thập phân hoặc gon nên máy báo «chưa chắc» và không cho bình sai cho tới khi bạn chọn rõ đơn vị (Độ thập phân / Gon / D.MMSS…) cho cột Góc đo, Phương vị và góc thiên đỉnh Z. Lựa chọn được lưu nháp cùng số liệu.",
+        "en": "'Automatic' only decides when certain (symbols, packed ≥ 5-digit numbers, or ≥ 8 D.MMSS values). Plain decimals (e.g. 57.6318) may be degrees or gon, so the adjustment is blocked until you pick the unit explicitly for angles, azimuths and zenith angles."
+      }
     }
   ]
 }

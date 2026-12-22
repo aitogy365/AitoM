@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
-import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
+import { detectAngleUnit, fmtDms, fmtDmsSp, needsUnitPick, parseAngle, type AngMode, type AngUnit } from './angle'
 import { CLASSES, horizontalFromSlope, preClosures, samplePn } from './plannet'
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 import { NetTests, testIndex, vClass } from './NetTests'
@@ -21,8 +21,8 @@ const PN = {
     surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
     azKind: 'Phương vị đo là', azGeo: 'Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ', azGrid: 'Phương vị tọa độ (lưới)',
     angIn: 'Đơn vị góc nhập', angAuto: 'Tự động', uDpg: 'đpg liền (DDDMMSS.ss)', uDmmss: 'D.MMSS (máy tính)', uDms: 'Độ phút giây tách', uDeg: 'Độ thập phân', uGon: 'Gon (grad)',
-    forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – kiểm tra cột "Giá trị hiểu"',
-    why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường', none: 'chưa có số liệu' } as Record<string, string>,
+    forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai', pickUnit: (s: string) => `Chưa chắc đơn vị góc của cột ${s} (số thập phân có thể là độ hoặc gon) – chọn đơn vị ở mục «Đơn vị góc nhập» rồi bình sai.`,
+    why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường – có thể là độ hoặc gon', none: 'chưa có số liệu' } as Record<string, string>,
     outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
     autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
     checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách',
@@ -66,8 +66,8 @@ const PN = {
     surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
     azKind: 'Measured azimuths are', azGeo: 'Geodetic (astronomic, gyro, GNSS) – convergence applied', azGrid: 'Grid azimuths',
     angIn: 'Input angle unit', angAuto: 'Automatic', uDpg: 'packed DDDMMSS.ss', uDmmss: 'D.MMSS (calculator)', uDms: 'Separate D M S', uDeg: 'Decimal degrees', uGon: 'Gon (grad)',
-    forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – check the "Read as" column',
-    why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals', none: 'no data yet' } as Record<string, string>,
+    forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – choose the unit on the left before adjusting', pickUnit: (s: string) => `The angle unit of the ${s} column is not certain (decimals may be degrees or gon) – choose the unit under «Input angle unit», then adjust.`,
+    why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals – degrees or gon', none: 'no data yet' } as Record<string, string>,
     outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
     autoDatum: 'Remove unstable benchmarks from positioning step by step',
     checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list',
@@ -120,16 +120,17 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const free = id === 'plan-free'
   const [tab, setTab] = useState<'xy' | 'ang' | 'dist' | 'az'>('xy')
   const DRAFT = `aito.tools.${id}.draft`
-  type Draft = { xy: string[][]; ang: string[][]; dist: string[][]; az: string[][]; slope?: boolean }
+  type Draft = { xy: string[][]; ang: string[][]; dist: string[][]; az: string[][]; slope?: boolean; angMode?: AngMode; azMode?: AngMode }
   const d0 = useMemo(() => { try { return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null } catch { return null } }, [DRAFT])
   const [xy, setXy] = useState<string[][]>(d0?.xy ?? []); const [ang, setAng] = useState<string[][]>(d0?.ang ?? [])
   const [dist, setDist] = useState<string[][]>(d0?.dist ?? []); const [az, setAz] = useState<string[][]>(d0?.az ?? [])
   /** Cạnh nghiêng: bảng cạnh thêm cột Z và Δh (đầu, cuối, S, Z, Δh, σ, ghi chú); cạnh ngang: (đầu, cuối, D, σ, ghi chú). */
   const [slope, setSlope] = useState<boolean>(d0?.slope ?? false)
+  const [angMode, setAngMode] = useState<AngMode>(d0?.angMode ?? 'auto'); const [azMode, setAzMode] = useState<AngMode>(d0?.azMode ?? 'auto')
   useEffect(() => {
-    const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ xy, ang, dist, az, slope })) } catch { /* trình duyệt chặn lưu */ } }, 400)
+    const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ xy, ang, dist, az, slope, angMode, azMode })) } catch { /* trình duyệt chặn lưu */ } }, 400)
     return () => window.clearTimeout(h)
-  }, [DRAFT, xy, ang, dist, az, slope])
+  }, [DRAFT, xy, ang, dist, az, slope, angMode, azMode])
   const pickSlope = (v: boolean) => {
     if (v === slope) return
     // đổi bố cục cột nhưng giữ số liệu: ngang → nghiêng chèn 2 cột Z, Δh trống; nghiêng → ngang bỏ Z, Δh
@@ -141,7 +142,6 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
   const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
   const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
-  const [angMode, setAngMode] = useState<AngMode>('auto'); const [azMode, setAzMode] = useState<AngMode>('auto')
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
   const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true)
   const [wbInfo, setWbInfo] = useState(''); const [all, setAll] = useState(false)
@@ -163,6 +163,9 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   // góc thiên đỉnh: cùng máy đo với góc bằng – tự nhận riêng nếu cột Z có số liệu, không thì theo đơn vị góc đo
   const zDet = useMemo(() => detectAngleUnit(slope ? dist.map(r => r[3] ?? '') : []), [dist, slope])
   const zUnit: AngUnit = angMode === 'auto' ? (zDet.why !== 'none' ? zDet.unit : angUnit) : angMode
+  /** TL-17: cột góc máy chưa chắc đơn vị (vd. số thập phân – độ hay gon) → bắt chọn đơn vị trước khi bình sai. */
+  const mustPick = [needsUnitPick(angMode, angDet) && L.forAng, needsUnitPick(azMode, azDet) && L.forAz, slope && needsUnitPick(angMode, zDet) && L.zen]
+    .filter((x): x is string => !!x)
   /** Hệ số chiết quang k (TL-18): gửi lên máy chủ và dùng cho cột xem trước "Cạnh ngang" – cùng công thức với máy chủ. */
   const [refK, setRefK] = useState('0.13')
   const kVal = (() => { const v = toNum(refK); return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.13 })()
@@ -308,6 +311,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const goto = (t: string, r: number) => { setTab(t as typeof tab); setJump({ tab: t, r, c: 0, n: Date.now() }) }
   const solve = async (accept = accepted) => {
     if (nObs === 0) { setErr(L.noObs); setTab('ang'); return }
+    if (mustPick.length > 0) { setErr(L.pickUnit(mustPick.join(', '))); return }
     setBusy(true); setErr(null)
     try { setRes(await api.post(`/${id}`, body(accept))); setAll(false); setShowCheck(false) }
     catch (e) {
@@ -423,6 +427,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? '✓ ' + L.connOk : '⚠ ' + L.connBad(parsed.comps)}</span>
             {parsed.need.map(s => <span key={s} className="bad">{s}</span>)}
             {parsed.errorCount > 0 && <span className="bad">⚠ {L.errCells(parsed.errorCount)}</span>}
+            {mustPick.length > 0 && <span className="bad">⚠ {L.pickUnit(mustPick.join(', '))}</span>}
           </div>}
           {(pre.tri.length > 0 || pre.station.length > 0) && <div className="ln-summary pn-pre"><b>{L.pre}:</b>
             {pre.tri.length > 0 && <span className={pre.tri.every(x => Math.abs(x.w) <= x.lim) ? 'ok' : 'bad'}>{L.preTri(pre.tri.filter(x => Math.abs(x.w) <= x.lim).length, pre.tri.length)}

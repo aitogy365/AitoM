@@ -60,7 +60,9 @@ export interface AngDetect { unit: AngUnit; sure: boolean; why: 'symbols' | 'pac
 /**
  * Tự nhận đơn vị của một cột góc. Thứ tự: có ký hiệu/khoảng trắng → dms; phần nguyên ≥ 5 chữ số (hoặc có số 0 đứng đầu) và phút, giây hợp lệ → dpg;
  * mọi giá trị đọc được kiểu D.MMSS (phần lẻ ≥ 4 chữ số, phút, giây < 60) → dmmss; có giá trị trong [360, 400) → gon; còn lại → độ thập phân.
- * sure = false khi chỉ có ít giá trị hoặc nhiều cách hiểu cùng hợp lệ (giao diện nhắc người dùng kiểm tra).
+ * sure = false khi chỉ có ít giá trị hoặc nhiều cách hiểu cùng hợp lệ – giao diện BẮT người dùng chọn đơn vị trước khi bình sai (TL-17, xem needsUnitPick).
+ * TL-17: số thập phân thường luôn chưa chắc (cột gon toàn giá trị < 360, vd. 57.6318 gon, không phân biệt được với độ thập phân);
+ * D.MMSS chỉ chắc khi ≥ 8 giá trị (cột gon/độ ngẫu nhiên có "phút, giây" < 60 ở cả 8 giá trị: xác suất ≈ 0,36⁸ < 0,03 %).
  */
 export function detectAngleUnit(values: string[]): AngDetect {
   const v = values.map(x => (x ?? '').replace(/[  ]/g, ' ').trim()).filter(x => x !== '')
@@ -78,10 +80,15 @@ export function detectAngleUnit(values: string[]): AngDetect {
   const fracLen = nums.map(x => (NUM.exec(x)![2] ?? '').length)
   const vals = nums.map(num).sort((p, q) => p - q); const maxVal = vals[Math.max(0, vals.length - 1 - Math.floor(vals.length * 0.1))] // bỏ 10 % lớn nhất (ô gõ sai)
   if (maxVal < 360 && fracLen.filter(l => l >= 4).length >= Math.ceil(nums.length * 0.6) && okAll('dmmss'))
-    return { unit: 'dmmss', sure: nums.length >= 4, why: 'calc' }
+    return { unit: 'dmmss', sure: nums.length >= 8, why: 'calc' }
   if (maxVal >= 360 && maxVal < 400 && okAll('gon')) return { unit: 'gon', sure: false, why: 'gon' }
   if (maxVal >= 360 && okAll('dpg')) return { unit: 'dpg', sure: false, why: 'packed' }
-  return { unit: 'deg', sure: nums.length >= 3, why: 'decimal' }
+  return { unit: 'deg', sure: false, why: 'decimal' }
+}
+
+/** TL-17: đang để "Tự động" mà máy chưa chắc đơn vị (có số liệu) → phải chọn đơn vị rõ ràng trước khi bình sai. */
+export function needsUnitPick(mode: AngMode, det: AngDetect): boolean {
+  return mode === 'auto' && det.why !== 'none' && !det.sure
 }
 
 /** Góc ra chuỗi 51°52′07.17″. */

@@ -36726,35 +36726,6 @@
    ]
   },
   {
-   "id": "ui-so-thap-phan-thuong-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "số thập phân thường",
-    "en": "plain decimals"
-   },
-   "keys": [
-    "số thập phân thường",
-    "plain decimals"
-   ],
-   "answer": {
-    "vi": "«số thập phân thường» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"plain decimals\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "số thập phân thường",
-     "say": {
-      "vi": "Đây là «số thập phân thường» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"plain decimals\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-chua-co-so-lieu-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -46197,8 +46168,8 @@
      "en": "Geodetic (astronomic, gyro, GNSS) – convergence applied"
     },
     {
-     "vi": "chưa chắc – kiểm tra cột \"Giá trị hiểu\"",
-     "en": "not certain – check the \"Read as\" column"
+     "vi": "chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai",
+     "en": "not certain – choose the unit on the left before adjusting"
     },
     {
      "vi": "có ký hiệu ° ′ ″ hoặc khoảng trắng",
@@ -46211,6 +46182,10 @@
     {
      "vi": "phần lẻ ≥ 4 chữ số, phút giây < 60",
      "en": "≥ 4 decimals, minutes/seconds < 60"
+    },
+    {
+     "vi": "số thập phân thường – có thể là độ hoặc gon",
+     "en": "plain decimals – degrees or gon"
     },
     {
      "vi": "TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.",

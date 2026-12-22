@@ -124,4 +124,52 @@ public sealed class FemTests
         Assert.InRange(a.CrownRadialDisplacementM / b.CrownRadialDisplacementM, 0.85, 1.15);
         Assert.Equal(-b.LeftAbutmentThrustN.X, b.RightAbutmentThrustN.X, 0);
     }
+
+    // TL-10: vòm mẫu của công cụ (R 100, nửa góc 50°, cao 60, dày 10/4, nước 55 m, có trọng lượng bản thân)
+    private static readonly ArchDam.Geometry SampleArch = new(100, 50, 60, 10, 4);
+    private static readonly ArchDam.Material SampleConcrete = new(25e9, 0.2, 24000, 1e-5);
+
+    [Fact] // TL-10: ứng suất vòng / kéo đứng "lớn nhất" dùng để đánh giá không được phụ thuộc lưới (góc ngàm kỳ dị bị loại)
+    public void TL10_Arch_StressExtrema_AreMeshIndependent()
+    {
+        var a = ArchDam.Solve(SampleArch, SampleConcrete, new(24, 3, 12), 55, 0, true);
+        var b = ArchDam.Solve(SampleArch, SampleConcrete, new(32, 4, 16), 55, 0, true);
+        Assert.Equal(ResultStatus.Valid, a.Status); Assert.Equal(ResultStatus.Valid, b.Status);
+        Assert.InRange(a.MaxHoopCompressionPa / b.MaxHoopCompressionPa, 0.95, 1.05);
+        Assert.InRange(a.MaxVerticalTensionPa / b.MaxVerticalTensionPa, 0.90, 1.10);
+        // đỉnh tại góc ngàm (kỳ dị) vẫn tăng khi chia mịn – được tách riêng, lớn hơn giá trị đánh giá
+        Assert.True(b.BoundaryPeak.VerticalTensionPa > a.BoundaryPeak.VerticalTensionPa);
+        Assert.True(b.BoundaryPeak.VerticalTensionPa > b.MaxVerticalTensionPa);
+    }
+
+    [Fact] // TL-10: công cụ chạy HAI cấp lưới, báo chênh lệch; vòm mẫu hội tụ (≤ 10 %) → VALID
+    public void TL10_Arch_SolveChecked_ReportsMeshDifference()
+    {
+        var c = ArchDam.SolveChecked(SampleArch, SampleConcrete, 55, 0, true);
+        Assert.Equal(ResultStatus.Valid, c.Fine.Status);
+        Assert.True(c.Converged);
+        Assert.Equal(5, c.Diffs.Count);
+        Assert.InRange(c.MaxRelative, 0, ArchDam.MeshTolerance);
+        Assert.Equal(c.Diffs.Max(d => d.Relative), c.MaxRelative, 12);
+        Assert.Equal(ArchDam.FineMesh, c.Fine.MeshUsed); Assert.Equal(ArchDam.CoarseMesh, c.Coarse.MeshUsed);
+    }
+
+    [Fact] // TL-10: lưới thô quá → chênh > 10 % → REVIEW_REQUIRED kèm lý do, không phát hành như VALID
+    public void TL10_Arch_SolveChecked_FlagsUnconvergedMesh()
+    {
+        var c = ArchDam.SolveChecked(SampleArch, SampleConcrete, 55, 0, true, new(6, 1, 3), new(24, 3, 12));
+        Assert.False(c.Converged);
+        Assert.True(c.MaxRelative > ArchDam.MeshTolerance);
+        Assert.Equal(ResultStatus.ReviewRequired, c.Fine.Status);
+        Assert.Contains("lưới", c.Fine.Reason);
+    }
+
+    [Fact] // TL-10: quy ước dấu u_r: âm = về hạ lưu (tâm cong), dương = về thượng lưu – chữ mô tả không kèm dấu âm
+    public void TL10_Arch_RadialSignConvention()
+    {
+        var r = ArchDam.Solve(SampleArch, SampleConcrete, new(16, 2, 8), 55, 0, false);
+        Assert.True(r.CrownTopRadialM < 0);
+        Assert.Equal("về hạ lưu", ArchDam.RadialDirection(r.CrownTopRadialM));
+        Assert.Equal("về thượng lưu", ArchDam.RadialDirection(0.002));
+    }
 }

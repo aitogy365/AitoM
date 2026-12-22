@@ -7,6 +7,16 @@
   { "q": "trị đo không kiểm tra được MDB vô cùng", "want": "net-baarda" },
   { "q": "elip sai số a b là gì", "want": "net-elip-sai-so" },
   { "q": "góc hội tụ kinh tuyến phương vị GNSS", "want": "net-cai-chinh-chuan" },
-  { "q": "cải chính hướng dây cung", "want": "net-cai-chinh-chuan" }
+  { "q": "cải chính hướng dây cung", "want": "net-cai-chinh-chuan" },
+  { "q": "hệ số chiết quang k nhập ở đâu", "want": "net-chiet-quang-k" },
+  { "q": "cột cạnh ngang xem trước khác kết quả bình sai", "want": "net-chiet-quang-k" },
+  { "q": "chưa chắc đơn vị góc không bình sai được", "want": "net-chon-don-vi-goc" },
+  { "q": "góc nhập bằng gon nhưng máy hiểu là độ", "want": "net-chon-don-vi-goc" },
+  { "q": "cột T và F trong bảng ổn định mốc là gì", "want": "net-on-dinh-thong-ke" },
+  { "q": "mốc dịch chuyển có ý nghĩa thống kê nhưng Ds nhỏ hơn tiêu chuẩn", "want": "net-on-dinh-thong-ke" },
+  { "q": "sai số cạnh dạng căn bậc hai a b", "want": "net-sai-so-canh-geoid" },
+  { "q": "nhập dị thường độ cao geoid N ở đâu", "want": "net-sai-so-canh-geoid" },
+  { "q": "nhập hướng đo theo vòng ở đâu", "want": "net-huong-do-vong" },
+  { "q": "ẩn định hướng z của vòng đo là gì", "want": "net-huong-do-vong" }
  ]
 }

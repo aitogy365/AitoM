@@ -250,13 +250,15 @@ public static partial class ToolReportBuilder
             (L("Số lượng cạnh đo", "Number of measured distances"), I(r.Distances)),
             (L("Số phương vị đo", "Number of measured azimuths"), I(r.AzimuthCount)),
             (L("Sai số trung phương đo góc", "Angle standard error"), F(r.SigmaAngleSec, 2) + "″"),
-            (L("Sai số trung phương đo cạnh", "Distance standard error"), $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
+            (L("Sai số trung phương đo cạnh", "Distance standard error"), r.DistQuadratic ? $"√({Inv(r.DistAMm)}² + ({Inv(r.DistBPpm)}ppm·D)²) (mm)" : $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
             (L("Loại cạnh đo", "Distance type"), r.Slope
                 ? L($"Cạnh nghiêng – quy về cạnh ngang (theo góc thiên đỉnh: độ cong Trái Đất, chiết quang k = {Inv(r.RefractionK)}; theo chênh cao: √(S² − Δh²))",
                     $"Slope – reduced to horizontal (zenith angle: earth curvature, refraction k = {Inv(r.RefractionK)}; height difference: √(S² − Δh²))")
                 : L("Cạnh ngang", "Horizontal")),
         };
+        if (r.DirectionCount > 0) info.Insert(3, (L("Số lượng hướng đo (số vòng)", "Number of directions (sets)"), $"{I(r.DirectionCount)} ({I(r.SetCount)})"));
         if (r.AzimuthCount > 0) info.Add((L("Sai số trung phương đo phương vị", "Azimuth standard error"), F(r.SigmaAzSec, 2) + "″"));
+        if (r.GeoidN != 0 && r.Surface == "ellipsoid") info.Add((L("Dị thường độ cao N (h = H + N)", "Geoid undulation N (h = H + N)"), F(r.GeoidN, 3) + " m"));
         info.Add((L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do – định vị theo các điểm có tọa độ", "Free – positioned on the points with coordinates") : L("Phụ thuộc", "Dependent")));
         if (r.K0 > 0) info.Add((L("Hệ tọa độ", "Coordinate system"), r.Projection switch
         {
@@ -294,12 +296,18 @@ public static partial class ToolReportBuilder
                 L("a, b: bán trục lớn, nhỏ của elip sai số chuẩn (1σ); elip 95 % = 2,4477 × elip chuẩn.", "a, b: semi-major / semi-minor axes of the standard (1σ) error ellipse; 95 % ellipse = 2.4477 × standard."))));
         if (r.Free)
         {
+            // TL-16: chế độ chuẩn có kiểm định thống kê – thêm σDs, T, F(95 %)
             var blocks = new List<Block>
             {
-                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
+                r.Congruence is null
+                ? new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
                     [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4],
                     L("D = tọa độ sau bình sai − tọa độ khởi tính (chu kỳ trước); Ds = √(Dx² + Dy²). Cột \"Định vị\" đánh dấu x: mốc dùng để định vị lưới tự do.",
-                      "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network.")),
+                      "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network."))
+                : new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", "σDs(m)", "T", "F(95 %)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), M(s.SigmaDs), F(s.TStat, 2), F(s.FCrit, 2), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4, 5, 6, 7],
+                    L($"D = tọa độ sau bình sai − tọa độ chu kỳ trước; Ds = √(Dx² + Dy²); σDs – sai số trung phương của Ds theo phương dịch chuyển (gồm sai số tọa độ chu kỳ trước {F(r.Congruence.PrevSigmaMm, 1)} mm). T = dᵀQ⁻¹d / (2·Mo²) so với F(95 %; 2, {r.Dof}): T > F – dịch chuyển có ý nghĩa thống kê; mốc thuộc nhóm đã qua kiểm định tương thích toàn cục được coi là ổn định. Tiêu chuẩn Ds là tiêu chí phụ.",
+                      $"D = adjusted − previous-epoch coordinates; Ds = √(Dx² + Dy²); σDs – standard deviation of Ds along the movement (incl. previous-epoch accuracy {F(r.Congruence.PrevSigmaMm, 1)} mm). T = dᵀQ⁻¹d / (2·Mo²) vs F(95 %; 2, {r.Dof}): T > F – significant movement; members of the congruent group are stable. The Ds criterion is secondary.")),
                 Para(L($"Tiêu chuẩn đánh giá ổn định Ds: {F(r.StabilityMm, 1)} (mm)", $"Stability criterion Ds: {F(r.StabilityMm, 1)} (mm)")),
             };
             blocks.AddRange(r.Steps.Select(Para));
@@ -328,6 +336,12 @@ public static partial class ToolReportBuilder
             sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
                 [.. r.AngleRes.Select(x => new object?[] { Stt(x.Index), x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
+        if (r.DirRes is { Count: > 0 } dr)
+            sections.Add(Sec("HUONG", L("Bảng trị đo, số hiệu chỉnh và trị bình sai hướng", "Directions: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Trạm đo", "Station"), L("Điểm ngắm", "Target"), L("Vòng", "Set"), L("Hướng đo (° ′ ″)", "Observed (° ′ ″)"), L("Cải chính hướng (″)", "Arc-to-chord (″)"), "SHC(″)", L("Hướng sau BS (° ′ ″)", "Adjusted (° ′ ″)"), L("Định hướng z (° ′ ″)", "Orientation z (° ′ ″)")],
+                [.. dr.Select(x => new object?[] { Stt(x.Index), x.Station, x.Target, x.Set, DmsSp(x.ObsDeg, sd), F(x.CorrSec, sd + 1), S(x.VSec), DmsSp(x.AdjDeg, sd), DmsSp(x.OrientDeg, sd) })], [4, 5, 6, 7, 8],
+                L("Mỗi vòng hướng (trạm, vòng) có một ẩn định hướng z: hướng = phương vị − z (mô hình Gauss–Markov, ẩn định hướng khử theo Schreiber). Hướng sau BS = hướng đo + cải chính hướng + SHC.",
+                  "Each direction set (station, set) has one orientation unknown z: direction = azimuth − z (Gauss–Markov, orientation eliminated by Schreiber reduction). Adjusted = observed + arc-to-chord + correction."))));
         if (r.DistRes.Count > 0 && r.Slope)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh nghiêng (m)", "Slope (m)"), L("Cải chính nghiêng", "Slope corr."), L("Cải chính Elip", "Ellipsoid corr."), r.Projection == "hn72" && r.Standard ? L("Cải chính Gauss", "Projection corr.") : L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],

@@ -30607,6 +30607,35 @@
    ]
   },
   {
+   "id": "ui-tram-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Trạm đo",
+    "en": "Stations"
+   },
+   "keys": [
+    "Trạm đo",
+    "Stations"
+   ],
+   "answer": {
+    "vi": "«Trạm đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Stations\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Trạm đo",
+     "say": {
+      "vi": "Đây là «Trạm đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Stations\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chieu-dai-tools",
    "kind": "ui",
    "route": "tools",
@@ -36291,6 +36320,35 @@
    ]
   },
   {
+   "id": "ui-ss-huong-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "SS hướng (″)",
+    "en": "Direction (″)"
+   },
+   "keys": [
+    "SS hướng (″)",
+    "Direction (″)"
+   ],
+   "answer": {
+    "vi": "«SS hướng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Direction (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "SS hướng (″)",
+     "say": {
+      "vi": "Đây là «SS hướng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Direction (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-cai-chinh-canh-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36460,6 +36518,64 @@
      "say": {
       "vi": "Đây là «Độ cao TB khu đo (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Mean site height (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-di-thuong-do-cao-n-m-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dị thường độ cao N (m)",
+    "en": "Geoid undulation N (m)"
+   },
+   "keys": [
+    "Dị thường độ cao N (m)",
+    "Geoid undulation N (m)"
+   ],
+   "answer": {
+    "vi": "«Dị thường độ cao N (m)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Geoid undulation N (m)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dị thường độ cao N (m)",
+     "say": {
+      "vi": "Đây là «Dị thường độ cao N (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Geoid undulation N (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-sai-so-canh-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dạng sai số cạnh",
+    "en": "Distance error form"
+   },
+   "keys": [
+    "Dạng sai số cạnh",
+    "Distance error form"
+   ],
+   "answer": {
+    "vi": "«Dạng sai số cạnh» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Distance error form\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dạng sai số cạnh",
+     "say": {
+      "vi": "Đây là «Dạng sai số cạnh» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Distance error form\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -36726,35 +36842,6 @@
    ]
   },
   {
-   "id": "ui-so-thap-phan-thuong-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "số thập phân thường",
-    "en": "plain decimals"
-   },
-   "keys": [
-    "số thập phân thường",
-    "plain decimals"
-   ],
-   "answer": {
-    "vi": "«số thập phân thường» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"plain decimals\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "số thập phân thường",
-     "say": {
-      "vi": "Đây là «số thập phân thường» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"plain decimals\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-chua-co-so-lieu-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36871,6 +36958,35 @@
    ]
   },
   {
+   "id": "ui-ss-toa-do-chu-ky-truoc-mm-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "SS tọa độ chu kỳ trước (mm)",
+    "en": "Previous-epoch coord. std. (mm)"
+   },
+   "keys": [
+    "SS tọa độ chu kỳ trước (mm)",
+    "Previous-epoch coord. std. (mm)"
+   ],
+   "answer": {
+    "vi": "«SS tọa độ chu kỳ trước (mm)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Previous-epoch coord. std. (mm)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "SS tọa độ chu kỳ trước (mm)",
+     "say": {
+      "vi": "Đây là «SS tọa độ chu kỳ trước (mm)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Previous-epoch coord. std. (mm)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-toa-do-goc-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36953,6 +37069,151 @@
      "say": {
       "vi": "Đây là «Phương vị đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Azimuths\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng đo",
+    "en": "Directions"
+   },
+   "keys": [
+    "Hướng đo",
+    "Directions"
+   ],
+   "answer": {
+    "vi": "«Hướng đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Directions\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng đo",
+     "say": {
+      "vi": "Đây là «Hướng đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Directions\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-ngam-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Điểm ngắm",
+    "en": "Target"
+   },
+   "keys": [
+    "Điểm ngắm",
+    "Target"
+   ],
+   "answer": {
+    "vi": "«Điểm ngắm» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Target\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Điểm ngắm",
+     "say": {
+      "vi": "Đây là «Điểm ngắm» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Target\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sai-so-rieng-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Sai số riêng (″)",
+    "en": "Own std. (″)"
+   },
+   "keys": [
+    "Sai số riêng (″)",
+    "Own std. (″)"
+   ],
+   "answer": {
+    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Sai số riêng (″)",
+     "say": {
+      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dinh-huong-z-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Định hướng z",
+    "en": "Orientation z"
+   },
+   "keys": [
+    "Định hướng z",
+    "Orientation z"
+   ],
+   "answer": {
+    "vi": "«Định hướng z» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Orientation z\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Định hướng z",
+     "say": {
+      "vi": "Đây là «Định hướng z» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Orientation z\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-sau-bs-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng sau BS",
+    "en": "Adjusted"
+   },
+   "keys": [
+    "Hướng sau BS",
+    "Adjusted"
+   ],
+   "answer": {
+    "vi": "«Hướng sau BS» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Adjusted\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng sau BS",
+     "say": {
+      "vi": "Đây là «Hướng sau BS» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Adjusted\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -37127,35 +37388,6 @@
      "say": {
       "vi": "Đây là «Góc bằng» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Horizontal angle\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-sai-so-rieng-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "Sai số riêng (″)",
-    "en": "Own std. (″)"
-   },
-   "keys": [
-    "Sai số riêng (″)",
-    "Own std. (″)"
-   ],
-   "answer": {
-    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "Sai số riêng (″)",
-     "say": {
-      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -38287,6 +38519,35 @@
      "say": {
       "vi": "Đây là «Cạnh ngang (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Horizontal (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-he-so-chiet-quang-k-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hệ số chiết quang k",
+    "en": "Refraction coefficient k"
+   },
+   "keys": [
+    "Hệ số chiết quang k",
+    "Refraction coefficient k"
+   ],
+   "answer": {
+    "vi": "«Hệ số chiết quang k» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Refraction coefficient k\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hệ số chiết quang k",
+     "say": {
+      "vi": "Đây là «Hệ số chiết quang k» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Refraction coefficient k\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -46164,12 +46425,20 @@
      "en": "Free – positioned on approximate points"
     },
     {
+     "vi": "Để trống = mβ/√2.",
+     "en": "Empty = mβ/√2."
+    },
+    {
+     "vi": "Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.",
+     "en": "Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height."
+    },
+    {
      "vi": "Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ",
      "en": "Geodetic (astronomic, gyro, GNSS) – convergence applied"
     },
     {
-     "vi": "chưa chắc – kiểm tra cột \"Giá trị hiểu\"",
-     "en": "not certain – check the \"Read as\" column"
+     "vi": "chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai",
+     "en": "not certain – choose the unit on the left before adjusting"
     },
     {
      "vi": "có ký hiệu ° ′ ″ hoặc khoảng trắng",
@@ -46184,6 +46453,10 @@
      "en": "≥ 4 decimals, minutes/seconds < 60"
     },
     {
+     "vi": "số thập phân thường – có thể là độ hoặc gon",
+     "en": "plain decimals – degrees or gon"
+    },
+    {
      "vi": "TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.",
      "en": "TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm."
     },
@@ -46192,8 +46465,24 @@
      "en": "Remove unstable benchmarks from positioning step by step"
     },
     {
+     "vi": "Sai số trung phương mỗi thành phần X, Y của tọa độ chu kỳ trước; 0 = coi như không sai số.",
+     "en": "Standard deviation of each X, Y component of the previous-epoch coordinates; 0 = treated as error-free."
+    },
+    {
      "vi": "Tọa độ gần đúng / chu kỳ trước",
      "en": "Approximate / previous coordinates"
+    },
+    {
+     "vi": "Bảng trị đo, số hiệu chỉnh và trị bình sai hướng",
+     "en": "Directions: observed, corrections, adjusted"
+    },
+    {
+     "vi": "Vòng chỉ có 1 hướng – không dùng được",
+     "en": "Set with a single direction – unusable"
+    },
+    {
+     "vi": "Số đọc bàn độ ngang theo vòng đo: mỗi (trạm, vòng) có một ẩn định hướng – các góc suy từ cùng vòng không bị coi là độc lập. Vòng trống = 1; mỗi vòng ≥ 2 hướng.",
+     "en": "Horizontal circle readings per set: each (station, set) has one orientation unknown – angles from the same set are not treated as independent. Empty set = 1; each set needs ≥ 2 directions."
     },
     {
      "vi": "Điểm gốc cố định. X – hướng Bắc, Y – hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m).",
@@ -46264,8 +46553,8 @@
      "en": "Network accuracy assessment"
     },
     {
-     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).",
-     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²)."
+     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (độ cong Trái Đất và chiết quang, k mặc định 0,13); Δh: D = √(S² − Δh²).",
+     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (earth curvature and refraction, k default 0.13); Δh: D = √(S² − Δh²)."
     },
     {
      "vi": "Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột \"Cạnh ngang\" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.",

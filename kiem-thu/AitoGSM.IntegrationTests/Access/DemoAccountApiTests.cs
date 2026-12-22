@@ -117,6 +117,33 @@ public sealed class DemoAccountApiTests(PostgresFixture fx) : IClassFixture<Post
         Assert.Equal(HttpStatusCode.NoContent, (await Login(Client(f), DemoPassword)).StatusCode); // mật khẩu vẫn nguyên
     }
 
+    /// <summary>
+    /// RS-05: mật khẩu demo công khai (GET /api/v1/auth/demo) → ai cũng đăng nhập được. Các thao tác GHI mà tài khoản xem vẫn làm được
+    /// (tiếp nhận cảnh báo – dừng nhắc lặp; chạy phân tích 400 ngày – phình CSDL/tốn CPU; dựng báo cáo nháp / báo cáo Dam Safe không giới hạn)
+    /// phải bị chặn với tài khoản demo.
+    /// </summary>
+    [PostgresFact]
+    public async Task Demo_KhongGhiDuoc_TiepNhanCanhBao_PhanTich_BaoCao()
+    {
+        await using var f = await WithDemo(DemoFactory());
+        var c = Client(f);
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(c, DemoPassword)).StatusCode);
+        var p = fx.Seed.Project;
+        foreach (var (url, body) in new (string, object?)[]
+        {
+            ($"/api/v1/alarms/{Guid.NewGuid()}/ack", null),
+            ($"/api/v1/projects/{p}/analytics/runs", new { measurementId = fx.Seed.Measurement, from = DateTimeOffset.UtcNow.AddDays(-400), to = DateTimeOffset.UtcNow }),
+            ($"/api/v1/analytics/runs/{Guid.NewGuid()}/conclusion", new { classification = "SENSOR_FAULT" }),
+            ($"/api/v1/projects/{p}/reports/drafts", new { }),
+            ($"/api/v1/projects/{p}/damsafe/reports", new { }),
+        })
+        {
+            var r = await c.SendAsync(Write(HttpMethod.Post, url, body));
+            Assert.True(r.StatusCode == HttpStatusCode.Forbidden, $"{url}: {(int)r.StatusCode} {await r.Content.ReadAsStringAsync()}");
+            Assert.Equal("DEMO_READONLY", JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
+        }
+    }
+
     [PostgresFact]
     public async Task TaiKhoanThuong_VanBiKhoaKhiSaiNhieuLan()
     {

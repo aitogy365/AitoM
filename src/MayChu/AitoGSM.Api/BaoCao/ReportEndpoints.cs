@@ -146,7 +146,7 @@ public static class ReportEndpoints
                 new { fmt, period = d.Period.Label, cutoff = frozen.Request.Cutoff, status = draft.Status }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/v1/report-drafts/{draft.DraftId}", new { draft.DraftId, draft.Status });
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
 
         g.MapGet("/projects/{projectId:guid}/reports/drafts", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
         {

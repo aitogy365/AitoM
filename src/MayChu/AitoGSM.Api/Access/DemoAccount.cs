@@ -27,13 +27,16 @@ public static class DemoAccountEndpoints
         return app;
     }
 
-    /// <summary>Chặn tài khoản demo tự đổi mật khẩu / bật-tắt MFA (403 DEMO_READONLY) – để demo luôn vào được.</summary>
+    /// <summary>
+    /// Chặn tài khoản demo (403 DEMO_READONLY): tự đổi mật khẩu / bật-tắt MFA (để demo luôn vào được) và – RS-05 – các thao tác ghi mà tài khoản xem
+    /// thường được phép (tiếp nhận cảnh báo, chạy phân tích, dựng báo cáo): mật khẩu demo công khai, ai cũng đăng nhập được.
+    /// </summary>
     public static RouteHandlerBuilder DenyDemo(this RouteHandlerBuilder b) => b.AddEndpointFilter(async (ctx, next) =>
     {
         var http = ctx.HttpContext;
         if (http.User.Identity?.IsAuthenticated == true
             && await http.RequestServices.GetRequiredService<AccessService>().IsDemoAsync(http.User.AccountId(), http.RequestAborted))
-            return ApiProblem.Of(http, 403, "DEMO_READONLY", "Tài khoản demo chỉ dùng để xem – không đổi mật khẩu hay bảo mật.");
+            return ApiProblem.Of(http, 403, "DEMO_READONLY", "Tài khoản demo chỉ dùng để xem – không thay đổi được dữ liệu, mật khẩu hay bảo mật.");
         return await next(ctx);
     });
 }

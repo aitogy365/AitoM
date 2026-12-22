@@ -24,4 +24,26 @@ public sealed class PlaneReportTests
         Assert.Contains("1/2", text); // độ nghiêng ≈ 1/2 212
         Assert.True(PdfReportRenderer.Render(doc, false, false, true).Length > 1000);
     }
+
+    /// <summary>TL-21: báo cáo ghi hệ trục (X Bắc – VN-2000), σ độ nghiêng/hướng và kỳ đo chung dùng cho mặt phẳng.</summary>
+    [Fact]
+    public void TL21_Plane_HeTrucXBac_SaiSo_KyChung()
+    {
+        var result = new
+        {
+            rows = Array.Empty<object>(), differential = Array.Empty<object>(), history = Array.Empty<object>(),
+            planeEpoch = new DateTimeOffset(2026, 3, 11, 0, 0, 0, TimeSpan.FromHours(7)), planeExcluded = new[] { "M5" },
+            plane = new { n = 6, a = 23.475, b = 0.370833, c = 0.258333, tiltRad = 0.000452, tiltDeg = 0.025894, tiltRatio = 0.000452, directionDeg = 34.862196, sigma = 0.817347,
+                maxValue = 50.5, maxPoint = "M6", meanValue = 37.183333, sigmaTiltRatio = 0.0000431, sigmaDirectionDeg = 5.43, xNorth = true },
+        };
+        var doc = ToolReportBuilder.FcSpatial(result, "Công trình thử", DateTimeOffset.UtcNow, null);
+        var text = string.Join("\n", doc.Sections.SelectMany(s => s.Blocks).Select(b => b switch
+        {
+            ParagraphBlock p => p.Text, KeyValueBlock kv => string.Join("\n", kv.Rows.Select(r => r.Key + ": " + r.Value)), _ => "",
+        }));
+        Assert.Contains("Theo trục X (Bắc)", text);
+        Assert.Contains("± 5,4°", text);
+        Assert.Contains("11/03/2026", text);
+        Assert.Contains("M5", text);
+    }
 }

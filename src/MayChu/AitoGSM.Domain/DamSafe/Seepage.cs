@@ -118,22 +118,36 @@ public static class Seepage
     public sealed record FlowFit(double C, double N, int Count, double R2, double[] Residual, double TrendPerYear, string Status, string? Reason);
 
     /// <summary>
-    /// Q ≈ C·ΔHⁿ khớp trên log (ΔH &gt; 0, Q &gt; 0): log Q = log C + n·log ΔH; phần dư log (≈ % lệch so với quan hệ), xu thế phần dư theo năm
-    /// (lưu lượng TĂNG ở CÙNG cột nước → dấu hiệu cần xem xét). Q tăng cùng H KHÔNG phải bằng chứng xói ngầm (R07.2 T04).
+    /// Q ≈ C·ΔHⁿ·e^(β·t) khớp ĐỒNG THỜI trên log (ΔH &gt; 0, Q &gt; 0): ln Q = ln C + n·ln ΔH + β·t (t = năm kể từ lần đo đầu, QR Householder).
+    /// β = xu thế lưu lượng ở CÙNG cột nước (TrendPerYear, ln/năm → (e^β − 1)·100 %/năm) – lưu lượng TĂNG ở cùng cột nước → dấu hiệu cần xem xét.
+    /// Phần dư = ln Q − (ln C + n·ln ΔH): thay đổi ở cùng cột nước theo thời gian (gồm cả xu thế). Q tăng cùng H KHÔNG phải bằng chứng xói ngầm (R07.2 T04).
+    /// TL-02 (22/12/2026): bản cũ khớp ln Q theo ln ΔH TRƯỚC rồi mới hồi quy phần dư theo thời gian → khi mực nước hồ dâng dần qua các năm,
+    /// phần tăng thật bị hút vào số mũ n (n thật 1,5 → 1,96; xu thế 4,98 → 0,94 %/năm – bỏ sót dấu hiệu xói ngầm).
     /// </summary>
     public static FlowFit NormalizeFlow(IReadOnlyList<(DateTimeOffset T, double Q, double DeltaH)> data, int minPoints = 12)
     {
         var p = data.Where(d => d.Q > 0 && d.DeltaH > 0 && double.IsFinite(d.Q) && double.IsFinite(d.DeltaH)).OrderBy(d => d.T).ToList();
         if (p.Count < minPoints) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.InsufficientData, Lx.T($"Cần ≥ {minPoints} cặp Q, ΔH dương; có {p.Count}", $"At least {minPoints} positive Q, ΔH pairs are needed; got {p.Count}"));
         var lx = p.Select(d => Math.Log(d.DeltaH)).ToArray(); var ly = p.Select(d => Math.Log(d.Q)).ToArray();
-        double mx = lx.Average(), my = ly.Average(), sxx = lx.Sum(v => (v - mx) * (v - mx));
-        if (sxx < 1e-10) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.NotApplicable, Lx.T("Cột nước gần như không đổi – không tách được ảnh hưởng ΔH", "The head is almost constant – the ΔH effect cannot be separated"));
-        var n = lx.Zip(ly).Sum(z => (z.First - mx) * (z.Second - my)) / sxx; var c0 = my - n * mx;
-        var res = lx.Zip(ly).Select(z => z.Second - (c0 + n * z.First)).ToArray();
-        double sst = ly.Sum(v => (v - my) * (v - my)), sse = res.Sum(v => v * v);
         var years = p.Select(d => (d.T - p[0].T).TotalDays / 365.2425).ToArray();
-        var trend = Slope(years, res);
-        return new(Math.Exp(c0), n, p.Count, sst > 0 ? 1 - sse / sst : double.NaN, res, trend, ResultStatus.Valid, null);
+        double mx = lx.Average(), my = ly.Average(), mt = years.Average(), sxx = lx.Sum(v => (v - mx) * (v - mx)), stt = years.Sum(v => (v - mt) * (v - mt));
+        if (sxx < 1e-10) return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.NotApplicable, Lx.T("Cột nước gần như không đổi – không tách được ảnh hưởng ΔH", "The head is almost constant – the ΔH effect cannot be separated"));
+        double c0, n, beta;
+        if (stt < 1e-12) { n = lx.Zip(ly).Sum(z => (z.First - mx) * (z.Second - my)) / sxx; c0 = my - n * mx; beta = double.NaN; } // mọi lần đo cùng thời điểm
+        else
+        {
+            // biến đã trừ trung bình (điều kiện số tốt), rồi khôi phục hệ số tự do
+            var a = new double[p.Count, 2]; var l = new double[p.Count];
+            for (var i = 0; i < p.Count; i++) { a[i, 0] = lx[i] - mx; a[i, 1] = years[i] - mt; l[i] = ly[i] - my; }
+            LsqResult fit;
+            try { fit = LinAlg.LeastSquares(a, l); }
+            catch (ToolException) { return new(double.NaN, double.NaN, p.Count, double.NaN, [], double.NaN, ResultStatus.NotApplicable, Lx.T("Cột nước thay đổi cùng nhịp với thời gian – không tách được ảnh hưởng ΔH và xu thế", "The head changes in step with time – the ΔH effect and the trend cannot be separated")); }
+            n = fit.X[0]; beta = fit.X[1]; c0 = my - n * mx - beta * mt;
+        }
+        var res = lx.Zip(ly).Select(z => z.Second - (c0 + n * z.First)).ToArray();
+        var full = double.IsNaN(beta) ? res : [.. res.Select((r, i) => r - beta * years[i])];
+        double sst = ly.Sum(v => (v - my) * (v - my)), sse = full.Sum(v => v * v);
+        return new(Math.Exp(c0), n, p.Count, sst > 0 ? 1 - sse / sst : double.NaN, res, beta, ResultStatus.Valid, null);
     }
 
     internal static double Slope(IReadOnlyList<double> x, IReadOnlyList<double> y)

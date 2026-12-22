@@ -39,6 +39,7 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         ["pollSeconds"] = 60, ["publishSeconds"] = 60, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 600,
         ["retryCount"] = 3, ["backoffSeconds"] = new JsonArray(2, 5, 10), ["recoveryHoldSeconds"] = 300, ["queueMax"] = 500,
         ["modbusTimeoutMs"] = 500, ["modbusRetry"] = 2,
+        [IngestTokenKey] = NewIngestToken(), // RS-04: token riêng – gateway phải gửi kèm (không chỉ nhận diện bằng mã)
         ["profiles"] = new JsonArray(
             new JsonObject { ["id"] = "P1", ["network"] = "ETHERNET", ["protocol"] = "MQTT", ["priority"] = 1, ["enabled"] = true },
             new JsonObject { ["id"] = "P2", ["network"] = "4G", ["protocol"] = "MQTT", ["priority"] = 2, ["enabled"] = true },
@@ -54,7 +55,30 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
     {
         ["pollSeconds"] = AceAdl200a.MinPollSeconds, ["heartbeatSeconds"] = 300, ["configCheckSeconds"] = 60, ["queueMax"] = 5000,
         ["modbusTimeoutMs"] = 1000, ["modbusRetry"] = 2, ["aceMeasureTimeoutMs"] = AceMeasureTimeoutDefault, ["aceGapMs"] = AceGapDefault,
+        [IngestTokenKey] = NewIngestToken(), // RS-04
     };
+
+    /// <summary>
+    /// RS-04: token gateway trong yêu cầu – «Authorization: Bearer …» (ưu tiên), «X-Aito-Gateway-Token», hoặc ?token= (WECON Lua: GET đơn giản
+    /// không đặt được header). Rỗng / sai kiểu → null.
+    /// </summary>
+    public static string? GatewayTokenFrom(string? authorization, string? header, string? query)
+    {
+        if (authorization?.Trim() is { Length: > 7 } a && a.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) && a[7..].Trim() is { Length: > 0 } b) return b;
+        if (header?.Trim() is { Length: > 0 } h) return h;
+        if (query?.Trim() is { Length: > 0 } q) return q;
+        return null;
+    }
+
+    /// <summary>RS-04: gateway tạo trước khi có token → sinh token khi quản trị mở cấu hình / tải chương trình (để cài vào thiết bị). Trả true nếu vừa sinh.</summary>
+    public static bool EnsureIngestToken(Persistence.Gateway g)
+    {
+        if (g.Model == UsrM100.Model || g.Model == VendorGateway.Model || Str(g.Config.RootElement, IngestTokenKey) is { Length: > 0 }) return false;
+        var o = JsonNode.Parse(g.Config.RootElement.GetRawText())!.AsObject();
+        o[IngestTokenKey] = NewIngestToken();
+        g.Config = JsonSerializer.SerializeToDocument(o);
+        return true;
+    }
 
     /// <summary>Cấu hình mặc định USR-M100 (QĐ 26/11): chỉ ACE ADL-200A – chu kỳ đo ≥ 5 phút, thời gian chờ ACE; máy chủ tự hỏi nên không có đường truyền/chu kỳ gửi.</summary>
     public static JsonObject DefaultM100Config() => new()

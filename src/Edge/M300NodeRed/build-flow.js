@@ -1,5 +1,5 @@
 // Dựng tệp chương trình Node-RED cho USR-M300 từ lõi aito-m300-engine.js.
-// Chạy: node src/Edge/M300NodeRed/build-flow.js  → ghi aito-m300-flow.json (mẫu, giữ chỗ __AITO_GATEWAY_ID__ / __AITO_SERVER__).
+// Chạy: node src/Edge/M300NodeRed/build-flow.js  → ghi aito-m300-flow.json (mẫu, giữ chỗ __AITO_GATEWAY_ID__ / __AITO_SERVER__ / __AITO_GATEWAY_TOKEN__).
 // Website (Cài đặt › Dự án › Truyền tin › "Tải chương trình Node-RED") thay giữ chỗ bằng mã gateway + địa chỉ máy chủ của dự án.
 'use strict';
 const fs = require('fs');
@@ -20,8 +20,9 @@ const ids = {
 
 const nodes = [
   { id: TAB, type: 'tab', label: 'AitoGSM – USR-M300', disabled: false,
-    info: 'AitoGSM: đo ADL-200A / Z-8AI đúng mốc chu kỳ dự án, gửi HTTPS có xác nhận, đệm tệp khi mất mạng. Mã gateway và máy chủ ở biến môi trường của tab.',
-    env: [{ name: 'AITO_GATEWAY_ID', value: '__AITO_GATEWAY_ID__', type: 'str' }, { name: 'AITO_SERVER', value: '__AITO_SERVER__', type: 'str' }] },
+    info: 'AitoGSM: đo ADL-200A / Z-8AI đúng mốc chu kỳ dự án, gửi HTTPS có xác nhận, đệm tệp khi mất mạng. Mã gateway, máy chủ và token gateway ở biến môi trường của tab.',
+    env: [{ name: 'AITO_GATEWAY_ID', value: '__AITO_GATEWAY_ID__', type: 'str' }, { name: 'AITO_SERVER', value: '__AITO_SERVER__', type: 'str' },
+      { name: 'AITO_GATEWAY_TOKEN', value: '__AITO_GATEWAY_TOKEN__', type: 'str' }] }, // RS-04: token riêng của gateway
 
   { id: ids.note1, type: 'comment', name: '① Kéo 2 nút "serial config" của M300: COM1 và COM2 – 8 bit dữ liệu, không parity, 1 stop bit, baud theo website (ADL-200A: 38400). Nối nút "Cấu hình cổng (1 lần)" vào cả hai.',
     info: '', ...at(380, 40), wires: [] },
@@ -50,7 +51,7 @@ const nodes = [
   { id: ids.catchHttp, type: 'catch', name: 'lỗi HTTPS', scope: [ids.http], uncaught: false, ...at(980, 620), wires: [[ids.httpErr]] },
 
   { id: ids.eng, type: 'function', name: 'AitoGSM M300', outputs: 5, timeout: 0, noerr: 0, initialize: engine
-      + "\ncontext.set('engine', createEngine({ gatewayId: env.get('AITO_GATEWAY_ID'), server: env.get('AITO_SERVER') }));\n",
+      + "\ncontext.set('engine', createEngine({ gatewayId: env.get('AITO_GATEWAY_ID'), server: env.get('AITO_SERVER'), token: env.get('AITO_GATEWAY_TOKEN') }));\n",
     finalize: '', libs: [],
     func: "const e = context.get('engine');\nconst o = e.handle(msg);\nconst s = e.state;\n"
       + "node.status({ fill: s.cfg ? (s.queue.length > 0 ? 'yellow' : 'green') : 'red', shape: 'dot', text: (s.cfg ? 'cấu hình v' + s.cfgVersion : 'chưa có cấu hình') + ' · chờ gửi ' + s.queue.length });\n"

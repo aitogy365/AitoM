@@ -100,6 +100,14 @@ export function docSaiSoTruoc(s: string): number | null {
   return Number.isFinite(v) && v >= 0 ? v : null
 }
 
+/** TL-14: dòng nêu giả thiết σ0 tiên nghiệm (máy chủ: SigmaPrioriMm = hệ số sai số khép / 2) – rỗng khi chế độ cũ (σ0 = 0). */
+export function giaThietS0(s0: number | null | undefined, byStation: boolean, lang: 'vi' | 'en'): string {
+  if (s0 == null || !(s0 > 0)) return ''
+  return lang === 'en'
+    ? `Assumption: a-priori σ0 = closure coefficient / 2 = ${soTheo(s0, 2, lang)} ${byStation ? 'mm/√station' : 'mm/√km'} (closure tolerance = 2 × standard error).`
+    : `Giả thiết: σ0 tiên nghiệm = hệ số sai số khép / 2 = ${soTheo(s0, 2, lang)} ${byStation ? 'mm/√trạm' : 'mm/√km'} (hạn sai khép = 2 × sai số trung phương).`
+}
+
 /** Chip điểm gốc «A · 100,0000 m». */
 export const nhanDiemGoc = (p: string, hM: number, lang: 'vi' | 'en') => `${p} · ${soTheo(hM, 4, lang)} m`
 

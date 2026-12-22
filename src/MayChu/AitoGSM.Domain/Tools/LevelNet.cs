@@ -92,6 +92,15 @@ public static class LevelNet
             : Lx.T("Bình sai phụ thuộc cần ít nhất 1 điểm gốc.", "A dependent adjustment needs at least 1 fixed point."));
         var benchSet = bench.ToDictionary(b => b.Point, b => b.HM);
         if (o.CheckInvalid) warnings.AddRange(Check(obs, benchSet, o));
+        // TL-14 (thấp): số trạm / chiều dài gần 0 so với các trị đo khác → trọng số gần vô hạn, trị đo gần như không được kiểm tra (r ≈ 0, MDB = ∞)
+        {
+            var ws = obs.Select(b => b.Weight).OrderBy(x => x).ToList();
+            var med = ws[ws.Count / 2];
+            var tiny = obs.Select((b, i) => (b, i)).Where(x => x.b.Weight < 1e-3 * med).ToList();
+            if (tiny.Count > 0)
+                warnings.Add(Lx.T($"{(o.ByStation ? "Số trạm" : "Chiều dài")} rất nhỏ so với các chênh cao khác (trung vị {med:0.###}): {string.Join(", ", tiny.Take(6).Select(x => $"{x.i + 1} ({x.b.From}→{x.b.To}, {x.b.Weight:g3})"))}{(tiny.Count > 6 ? ", …" : "")} – trọng số gần vô hạn, trị đo gần như không được kiểm tra (số thừa r ≈ 0, MDB = ∞); kiểm tra đơn vị / số liệu.",
+                    $"{(o.ByStation ? "Station count" : "Length")} very small compared with the other height differences (median {med:0.###}): {string.Join(", ", tiny.Take(6).Select(x => $"{x.i + 1} ({x.b.From}→{x.b.To}, {x.b.Weight:g3})"))}{(tiny.Count > 6 ? ", …" : "")} – near-infinite weight, the observation is practically unchecked (redundancy r ≈ 0, MDB = ∞); check units / data."));
+        }
 
         // ---------------- bình sai: phụ thuộc – ẩn = điểm mới; tự do – ẩn = mọi điểm trừ một mốc neo tạm (sau đó định vị theo mốc ổn định)
         var anchor = o.Free ? bench[0].Point : null;
@@ -231,6 +240,8 @@ public static class LevelNet
         if (!o.Legacy)
         {
             s0 = o.ClosureCoef / 2;
+            steps.Add(Lx.T($"Giả thiết: σ0 tiên nghiệm = hệ số sai số khép / 2 = {s0:0.00}{(o.ByStation ? " mm/√trạm" : " mm/√km")} (hạn sai khép coi bằng 2 lần sai số trung phương – QCVN 11:2008, TCVN 9364:2012); dùng cho kiểm định χ², w và MDB.",
+                $"Assumption: a-priori σ0 = closure coefficient / 2 = {s0:0.00}{(o.ByStation ? " mm/√station" : " mm/√km")} (closure tolerance taken as 2 × standard error – QCVN 11:2008, TCVN 9364:2012); used for the χ², w and MDB tests."));
             double sumR = 0;
             for (var i = 0; i < n; i++)
             {
@@ -250,9 +261,18 @@ public static class LevelNet
             if (global.Stat > global.Hi)
                 warnings.Add(Lx.T($"Kiểm định toàn cục χ² không đạt: hệ số phương sai {global.Variance:0.00} > 1 – sai số đo thực tế lớn hơn cấp hạng đã chọn hoặc có sai số thô.",
                     $"Global χ² test failed: variance factor {global.Variance:0.00} > 1 – the actual accuracy is worse than the selected grade or there is a blunder."));
-            foreach (var t in tests.Where(t => t.Outlier).OrderByDescending(t => Math.Abs(t.W)).Take(5))
-                warnings.Add(Lx.T($"Nghi sai số thô (Baarda, |w| > 3,29): {t.Label} – w = {t.W:0.00}, số thừa r = {t.R:0.00}.",
-                    $"Suspected blunder (Baarda, |w| > 3.29): {t.Label} – w = {t.W:0.00}, redundancy r = {t.R:0.00}."));
+            // TL-14 (M2): đo tìm từng bước (Baarda) – mỗi lần chỉ kết luận MỘT trị đo (|w| lớn nhất); các trị đo khác vượt 3,29 thường do ảnh hưởng lan
+            var over = tests.Where(t => t.Outlier).OrderByDescending(t => Math.Abs(t.W)).ThenBy(t => t.Index).ToList();
+            if (over.Count > 0)
+            {
+                var top = over[0];
+                foreach (var t in over.Skip(1)) tests[t.Index] = t with { Outlier = false, Spill = true };
+                warnings.Add(Lx.T($"Nghi sai số thô (Baarda, |w| lớn nhất > 3,29): {top.Label} – w = {top.W:0.00}, số thừa r = {top.R:0.00}. Kiểm tra / loại trị đo này rồi bình sai lại (mỗi lần chỉ loại một trị đo).",
+                    $"Suspected blunder (Baarda, largest |w| > 3.29): {top.Label} – w = {top.W:0.00}, redundancy r = {top.R:0.00}. Check / remove this observation and adjust again (one observation at a time)."));
+                if (over.Count > 1)
+                    warnings.Add(Lx.T($"{over.Count - 1} trị đo khác cũng có |w| > 3,29 ({string.Join(", ", over.Skip(1).Take(6).Select(t => t.Index + 1))}{(over.Count > 7 ? ", …" : "")}) – có thể do ảnh hưởng lan từ chênh cao {top.Index + 1}; xem lại sau khi xử lý trị đo đó.",
+                        $"{over.Count - 1} other observations also have |w| > 3.29 ({string.Join(", ", over.Skip(1).Take(6).Select(t => t.Index + 1))}{(over.Count > 7 ? ", …" : "")}) – possibly spill-over from height difference {top.Index + 1}; re-check after handling it."));
+            }
         }
         // thành quả: phụ thuộc – điểm mới; tự do – mọi điểm (mốc chuẩn ở bảng ổn định, vẫn liệt kê để dùng làm gốc chu kỳ sau)
         var newPts = pts.Where(p => !p.Benchmark).ToList();
@@ -344,11 +364,14 @@ public static class LevelNet
                 var fw = obs.Where(b => b.From == p1 && b.To == p2).ToList();
                 var bw = obs.Where(b => b.From == p2 && b.To == p1).ToList();
                 if (fw.Count == 0 && bw.Count == 0) { note = Lx.T($"không có chênh cao đo giữa {p1} và {p2}", $"no measured height difference between {p1} and {p2}"); break; }
-                // ưu tiên trị đo thuận (đúng chiều tuyến); có cả hai chiều mà không ưu tiên → trung bình
-                double dh; double ww;
-                if (fw.Count > 0 && (o.PreferForward || bw.Count == 0)) { dh = fw[0].DhM; ww = fw[0].Weight; }
-                else if (fw.Count == 0) { dh = -bw[0].DhM; ww = bw[0].Weight; }
-                else { dh = (fw[0].DhM - bw[0].DhM) / 2; ww = (fw[0].Weight + bw[0].Weight) / 2; }
+                // ưu tiên trị đo thuận (đúng chiều tuyến); có cả hai chiều mà không ưu tiên → dùng cả hai.
+                // TL-14 (M3): đoạn đo nhiều lần → trung bình trọng số p = 1/w của MỌI lần đo được chọn (trước đây chỉ lấy lần đầu); trọng số tương đương 1/Σp.
+                var use = fw.Count > 0 && (o.PreferForward || bw.Count == 0) ? fw.Select(b => (Dh: b.DhM, b.Weight))
+                    : fw.Count == 0 ? bw.Select(b => (Dh: -b.DhM, b.Weight))
+                    : fw.Select(b => (Dh: b.DhM, b.Weight)).Concat(bw.Select(b => (Dh: -b.DhM, b.Weight)));
+                double sp = 0, spd = 0;
+                foreach (var (d, wt) in use) { sp += 1 / wt; spd += d / wt; }
+                double dh = spd / sp, ww = 1 / sp;
                 sum += dh; w += ww;
                 segs.Add($"{p1} → {p2}");
             }

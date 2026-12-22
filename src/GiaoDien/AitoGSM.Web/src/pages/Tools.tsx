@@ -6,7 +6,7 @@ import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
 import { CONG_THUC, KIEM_TRA_TONG, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
-import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, docSaiSoTruoc, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
+import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, docSaiSoTruoc, giaThietS0, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
 import { mauLuoiDoCao, taoXlsx } from './xlsxghi'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
@@ -951,6 +951,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
               <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
           <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
+          {giaThietS0(res.sigmaPrioriMm, res.byStation, lg) && <p className="muted small">{giaThietS0(res.sigmaPrioriMm, res.byStation, lg)}</p>}
           {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
             <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
               <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>

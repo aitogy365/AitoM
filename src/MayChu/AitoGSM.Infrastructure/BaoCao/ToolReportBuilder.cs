@@ -58,7 +58,7 @@ public static partial class ToolReportBuilder
             var x = t[k]; if (x.Outlier) bad++;
             var u = x.Kind is "DIST" or "DH" ? "mm" : "″";
             rows.Add([Stt(k + 1), x.Label, F(x.V, 2) + u, F(x.Sigma, 2) + u, F(x.R, 3), F(x.W, 2), double.IsFinite(x.Mdb) ? F(x.Mdb, 1) + u : "—",
-                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
+                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.Spill ? L("CÓ THỂ DO ẢNH HƯỞNG LAN", "POSSIBLE SPILL-OVER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
         }
         kv.Add((L("Số trị đo nghi sai số thô", "Suspected blunders"), I(bad)));
         return Sec("KIEM_DINH", L("Kiểm định thống kê (chuẩn quốc tế)", "Statistical testing (international practice)"), Kv([.. kv]),

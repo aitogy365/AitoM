@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boTriSoDo, docDiemGoc, docSaiSoTruoc, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, nhanDiemGoc, soTheo, triDoLienQuan, vTheoDong, type ObsDong } from './luoidocao'
+import { boTriSoDo, docDiemGoc, docSaiSoTruoc, giaThietS0, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, nhanDiemGoc, soTheo, triDoLienQuan, vTheoDong, type ObsDong } from './luoidocao'
 
 // bộ kiểm tra số học 16/12 (hồ sơ v3 trang 56): 7 trị đo, gốc A, D; dòng 2 của bảng để trống (i = chỉ số dòng bảng)
 const OBS: ObsDong[] = [{ i: 0, f: 'A', to: 'P1' }, { i: 1, f: 'P1', to: 'P2' }, { i: 3, f: 'P2', to: 'D' }, { i: 4, f: 'A', to: 'P2' },
@@ -23,6 +23,11 @@ describe('GD-v3 6.2 – bố cục bình sai lưới độ cao (lõi tính toán
     expect(ketLuanTuyen([{ ok: true, whMm: 1 }, { ok: false, whMm: 50 }])).toEqual({ ok: false, dat: 1, tong: 2 })
     expect(ketLuanTuyen([{ ok: false, whMm: null }])).toBeNull()
     expect(ketLuanTuyen([])).toBeNull()
+  })
+  it('TL-14: nêu giả thiết σ0 tiên nghiệm = hệ số sai số khép / 2', () => {
+    expect(giaThietS0(1.5, true, 'vi')).toBe('Giả thiết: σ0 tiên nghiệm = hệ số sai số khép / 2 = 1,50 mm/√trạm (hạn sai khép = 2 × sai số trung phương).')
+    expect(giaThietS0(2, false, 'en')).toBe('Assumption: a-priori σ0 = closure coefficient / 2 = 2.00 mm/√km (closure tolerance = 2 × standard error).')
+    expect(giaThietS0(0, true, 'vi')).toBe('')
   })
   it('TL-13: cột «T / F tới hạn» và sai số chu kỳ trước (trống = cùng độ chính xác chu kỳ này)', () => {
     expect(tTrenF(22.781, 10.128, 'vi')).toBe('22,78 / 10,13')

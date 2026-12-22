@@ -26,8 +26,11 @@ public sealed record PnOptions(bool Free = false, double SigmaAngleSec = 5, doub
 // góc hội tụ kinh tuyến + cải chính hướng (cần phép chiếu). Legacy = true: cách tính cũ (R = 6 371 km, không cải chính hướng, không kiểm định) – chỉ để
 // đối chiếu số liệu HHMaps. Xem AitoMap docs/van-de-binh-sai/SUA_LOI_BINH_SAI.md.
 
-/// <summary>Kiểm định một trị đo (Baarda): R số thừa, W = v / (σ·√r), Mdb = 4,13·σ/√r (α0 = 0,1 %, β0 = 80 %). Kind: ANGLE · DIST · AZIMUTH · DH.</summary>
-public sealed record ObsTest(string Kind, string Label, int Index, double V, double Sigma, double R, double W, double Mdb, bool Outlier);
+/// <summary>
+/// Kiểm định một trị đo (Baarda): R số thừa, W = v / (σ·√r), Mdb = 4,13·σ/√r (α0 = 0,1 %, β0 = 80 %). Kind: ANGLE · DIST · AZIMUTH · DH.
+/// Spill (TL-14, lưới độ cao): |w| &gt; 3,29 nhưng không phải trị đo |w| lớn nhất – có thể do ảnh hưởng lan (đo tìm từng bước chỉ kết luận một trị đo mỗi lần).
+/// </summary>
+public sealed record ObsTest(string Kind, string Label, int Index, double V, double Sigma, double R, double W, double Mdb, bool Outlier, bool Spill = false);
 /// <summary>Kiểm định toàn cục χ² = Σ(v/σ)², khoảng chấp nhận 95 % [Lo; Hi], Variance = χ²/bậc tự do.</summary>
 public sealed record GlobalTest(double Stat, double Lo, double Hi, double Variance, bool Ok);
 

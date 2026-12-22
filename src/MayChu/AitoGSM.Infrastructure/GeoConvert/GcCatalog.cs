@@ -55,15 +55,26 @@ public sealed class GcCatalog(AitoDbContext db)
         {
             if (custom is null) return (null, GcErrors.CrsUndefined, "Chưa khai tham số hệ tọa độ tùy chỉnh");
             if (custom.CentralMeridian is < 90 or > 125 || custom.ScaleFactor is < 0.99 or > 1.01) return (null, GcErrors.CrsParameterUnverified, "Kinh tuyến trục hoặc hệ số tỷ lệ ngoài phạm vi hợp lý");
+            // TL-24: chọn tỉnh theo bảng kinh tuyến trục (TT 973/2001/TT-TCĐC) – chỉ cho VN-2000, L0/k0/FE/FN phải đúng bảng
+            ProvinceMeridian? prov = null;
+            if (!string.IsNullOrWhiteSpace(custom.Province))
+            {
+                if (Vn2000Meridians.ValidateCustom(custom.Province, custom.Base, custom.CentralMeridian, custom.ScaleFactor, custom.FalseEasting, custom.FalseNorthing, custom.LatitudeOrigin) is { } perr)
+                    return (null, GcErrors.CrsParameterUnverified, perr);
+                prov = Vn2000Meridians.Find(custom.Province);
+            }
             var baseId = custom.Base == "WGS84" ? "EPSG:4326" : "EPSG:4756";
             var b = await ResolveAsync(baseId, null, ct);
             if (b.Crs is null) return b;
-            var name = custom.Name ?? FormattableString.Invariant($"{(custom.Base == "WGS84" ? "WGS 84" : "VN-2000")} / TM L0={custom.CentralMeridian}° k0={custom.ScaleFactor}");
+            var name = custom.Name ?? (prov is not null ? Vn2000Meridians.CrsName(prov)
+                : FormattableString.Invariant($"{(custom.Base == "WGS84" ? "WGS 84" : "VN-2000")} / TM L0={custom.CentralMeridian}° k0={custom.ScaleFactor}"));
             var def = b.Crs with
             {
                 Id = "CUSTOM", Name = name, Projection = "tmerc", CentralMeridian = custom.CentralMeridian, LatitudeOrigin = custom.LatitudeOrigin, ScaleFactor = custom.ScaleFactor,
                 FalseEasting = custom.FalseEasting, FalseNorthing = custom.FalseNorthing, AxisOrder = "E,N", LinearUnit = "m",
-                ParameterSource = $"Người dùng khai phép chiếu; datum {b.Crs.Datum} theo {baseId} (PROJ)", VerifiedStatus = CrsVerified.UserDeclared,
+                ParameterSource = prov is not null
+                    ? $"Kinh tuyến trục {prov.Dms} – {prov.Province} theo {Vn2000Meridians.Source}; datum {b.Crs.Datum} theo {baseId} (PROJ)"
+                    : $"Người dùng khai phép chiếu; datum {b.Crs.Datum} theo {baseId} (PROJ)", VerifiedStatus = CrsVerified.UserDeclared,
             };
             return (def with { Proj4 = Proj4.ToProj4(def) }, null, null);
         }

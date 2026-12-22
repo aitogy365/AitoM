@@ -36958,6 +36958,64 @@
    ]
   },
   {
+   "id": "ui-khong-ghi-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "— không ghi —",
+    "en": "— not stated —"
+   },
+   "keys": [
+    "— không ghi —",
+    "— not stated —"
+   ],
+   "answer": {
+    "vi": "«— không ghi —» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"— not stated —\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "— không ghi —",
+     "say": {
+      "vi": "Đây là «— không ghi —» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"— not stated —\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kinh-tuyen-truc-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Kinh tuyến trục",
+    "en": "Central meridian"
+   },
+   "keys": [
+    "Kinh tuyến trục",
+    "Central meridian"
+   ],
+   "answer": {
+    "vi": "«Kinh tuyến trục» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Central meridian\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Kinh tuyến trục",
+     "say": {
+      "vi": "Đây là «Kinh tuyến trục» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Central meridian\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-cai-chinh-canh-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -42236,6 +42294,64 @@
    ]
   },
   {
+   "id": "ui-tinh-kinh-tuyen-truc-tools-geoconvert",
+   "kind": "ui",
+   "route": "tools/geoconvert",
+   "role": "all",
+   "title": {
+    "vi": "Tỉnh – kinh tuyến trục",
+    "en": "Province – central meridian"
+   },
+   "keys": [
+    "Tỉnh – kinh tuyến trục",
+    "Province – central meridian"
+   ],
+   "answer": {
+    "vi": "«Tỉnh – kinh tuyến trục» nằm ở Tools kỹ thuật › AitoGeoConvert.",
+    "en": "\"Province – central meridian\" is on Engineering tools › AitoGeoConvert."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/geoconvert",
+     "text": "Tỉnh – kinh tuyến trục",
+     "say": {
+      "vi": "Đây là «Tỉnh – kinh tuyến trục» (Tools kỹ thuật › AitoGeoConvert).",
+      "en": "This is \"Province – central meridian\" (Engineering tools › AitoGeoConvert)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhap-tay-tools-geoconvert",
+   "kind": "ui",
+   "route": "tools/geoconvert",
+   "role": "all",
+   "title": {
+    "vi": "— nhập tay —",
+    "en": "— enter manually —"
+   },
+   "keys": [
+    "— nhập tay —",
+    "— enter manually —"
+   ],
+   "answer": {
+    "vi": "«— nhập tay —» nằm ở Tools kỹ thuật › AitoGeoConvert.",
+    "en": "\"— enter manually —\" is on Engineering tools › AitoGeoConvert."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/geoconvert",
+     "text": "— nhập tay —",
+     "say": {
+      "vi": "Đây là «— nhập tay —» (Tools kỹ thuật › AitoGeoConvert).",
+      "en": "This is \"— enter manually —\" (Engineering tools › AitoGeoConvert)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-phep-chuyen-datum-tools-geoconvert",
    "kind": "ui",
    "route": "tools/geoconvert",
@@ -47058,6 +47174,14 @@
      "en": "Empty = mβ/√2."
     },
     {
+     "vi": "Tỉnh – kinh tuyến trục (ghi vào báo cáo)",
+     "en": "Province – central meridian (shown in the report)"
+    },
+    {
+     "vi": "Tên tỉnh theo văn bản năm 2001 (trước sắp xếp tỉnh 2025). Chỉ ghi vào kết quả và báo cáo – cải chính cạnh tính theo khoảng cách tới kinh tuyến trục (Y − 500 000).",
+     "en": "Province names as in the 2001 circular (before the 2025 merger). Recorded in the result and report only – the reduction uses the distance to the central meridian (Y − 500,000)."
+    },
+    {
      "vi": "Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.",
      "en": "Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height."
     },
@@ -47504,6 +47628,10 @@
     {
      "vi": "VN-2000 ↔ WGS 84, UTM, múi 3°/6°, kinh tuyến trục tùy chỉnh",
      "en": "VN-2000 ↔ WGS 84, UTM, 3°/6° zones, custom central meridian"
+    },
+    {
+     "vi": "Tên tỉnh theo văn bản năm 2001 (trước sắp xếp tỉnh 2025)",
+     "en": "Province names as in the 2001 circular (before the 2025 merger)"
     },
     {
      "vi": "Hệ của tọa độ kết quả (để xuất KML / kinh-vĩ độ)",

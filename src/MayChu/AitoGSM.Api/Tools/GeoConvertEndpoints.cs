@@ -49,6 +49,7 @@ public static class GeoConvertEndpoints
             crs = await cat.ListAsync(ct),
             datumOperations = DatumOperations.All.Select(o => new { o.Id, o.Name, o.Datum, o.Default, o.AccuracyM, areaOfUse = o.ExtentName, bbox = new[] { o.West, o.South, o.East, o.North }, o.Note }),
             datumSource = DatumOperations.Source,
+            meridians = ToolsEndpoints.MeridianTable(),   // TL-24: kinh tuyến trục VN-2000 theo tỉnh (TT 973/2001/TT-TCĐC)
         }));
         g.MapPost("/geoconvert/crs/validate", async (GcValidateIn r, GcCatalog cat, CancellationToken ct) =>
         {

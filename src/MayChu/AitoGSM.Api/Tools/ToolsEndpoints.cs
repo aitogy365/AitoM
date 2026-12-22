@@ -3,6 +3,7 @@ using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using AitoGSM.Api.Access;
+using AitoGSM.Domain.GeoConvert;
 using AitoGSM.Domain.Tools;
 using AitoGSM.Infrastructure.BaoCao;
 using AitoGSM.Infrastructure.Persistence;
@@ -35,7 +36,9 @@ public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnD
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
     bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false, bool AzimuthGeodetic = true, double PrevSigmaMm = 0,
-    bool DistQuadratic = false, double GeoidN = 0, List<PnDirection>? Directions = null, double SigmaDirSec = 0);
+    bool DistQuadratic = false, double GeoidN = 0, List<PnDirection>? Directions = null, double SigmaDirSec = 0, string? Province = null);
+// TL-24: Province – tỉnh chọn từ bảng kinh tuyến trục VN-2000 (Thông tư 973/2001/TT-TCĐC) khi Projection = utm3; chỉ để ghi vào báo cáo
+// (cải chính cạnh tính theo khoảng cách tới kinh tuyến trục Y − 500 000, không đổi theo tỉnh).
 /// <summary>API 653 (rút gọn 04/12/2026 – 2 thẻ): Points – lún quanh chân thành (đường cosin tối ưu; ElevUnit m | mm, góc trống = chia đều từ StartAngleDeg);
 /// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
@@ -132,6 +135,8 @@ public static partial class ToolsEndpoints
             return Results.Ok(new { tier = Localized(lim), email = lead?.Email, tools = Catalog });
         });
 
+        // TL-24: bảng kinh tuyến trục VN-2000 theo tỉnh (Thông tư 973/2001/TT-TCĐC, múi 3°, k0 = 0,9999) – chỉ các dòng đã đối chiếu
+        g.MapGet("/vn2000-meridians", (HttpContext http) => { UseLang(http); return Results.Ok(MeridianTable()); });
         g.MapPost("/hst", (HttpContext http, HstIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "hst", ct, lim => { Check(r.Rows?.Count ?? 0, x => x.HstRows, Readings, lim); return Results.Ok(SolveHst(r)); }));
         g.MapPost("/level-fixed", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
@@ -139,9 +144,9 @@ public static partial class ToolsEndpoints
         g.MapPost("/level-free", (HttpContext http, LnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "level-free", ct, lim => { Check(r.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim); return Results.Json(SolveLn(r, true), ToolJson.Options); }));
         g.MapPost("/plan-fixed", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "plan-fixed", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Json(SolvePn(r, false), ToolJson.Options); }));
+            Run(http, db, rl, clock, "plan-fixed", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); PnProvince(r); return Results.Json(SolvePn(r, false), ToolJson.Options); }));
         g.MapPost("/plan-free", (HttpContext http, PnIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
-            Run(http, db, rl, clock, "plan-free", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); return Results.Json(SolvePn(r, true), ToolJson.Options); }));
+            Run(http, db, rl, clock, "plan-free", ct, lim => { Check(PnCount(r), x => x.HzObs, Observations, lim); PnProvince(r); return Results.Json(SolvePn(r, true), ToolJson.Options); }));
         g.MapPost("/tank-653", (HttpContext http, TkIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
             Run(http, db, rl, clock, "tank-653", ct, lim => { Check(TkCount(r), x => x.HstRows, Readings, lim); return Results.Ok(SolveTk(r)); }));
         g.MapPost("/settlement", (HttpContext http, SettleIn r, AitoDbContext db, ToolsRateLimiter rl, TimeProvider clock, CancellationToken ct) =>
@@ -182,7 +187,7 @@ public static partial class ToolsEndpoints
                     case LnIn ln: Check(ln.Observations?.Count ?? 0, x => x.LevelObs, Observations, lim);
                         doc = ToolReportBuilder.LevelNet(SolveLn(ln, tool == "level-free"), LnFmt(ln), ln.Name ?? "", ln.Grade, now, promo); break;
                     case PnIn pn: Check(PnCount(pn), x => x.HzObs, Observations, lim);
-                        doc = ToolReportBuilder.PlanNet(SolvePn(pn, tool == "plan-free"), new PlanNetFormat(pn.SecDec, pn.MDec), pn.Name ?? "", pn.Grade, now, promo); break;
+                        doc = ToolReportBuilder.PlanNet(SolvePn(pn, tool == "plan-free"), new PlanNetFormat(pn.SecDec, pn.MDec), pn.Name ?? "", pn.Grade, now, promo, PnProvince(pn)); break;
                     case TkIn tk: Check(TkCount(tk), x => x.HstRows, Readings, lim);
                         doc = ToolReportBuilder.Tank653(SolveTk(tk), tk.Name ?? "", now, promo); break;
                     case SettleIn st: Check(st.Rows?.Count ?? 0, x => x.SettleRows, Readings, lim);
@@ -306,6 +311,20 @@ public static partial class ToolsEndpoints
                 PrevSigmaMm: r.PrevSigmaMm is { } ps && double.IsFinite(ps) && ps >= 0 ? ps : null)); // TL-13: sai số độ cao chu kỳ trước (trống = cùng độ chính xác chu kỳ này)
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
     private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0) + (r.Directions?.Count ?? 0);
+    /// <summary>TL-24: tỉnh (bảng kinh tuyến trục TT 973) chỉ có nghĩa với VN-2000 múi 3°; tỉnh không có trong bảng / chưa xác minh → báo lỗi, không đoán.</summary>
+    private static ProvinceMeridian? PnProvince(PnIn r)
+    {
+        if (string.IsNullOrWhiteSpace(r.Province) || !string.Equals(r.Projection, "utm3", StringComparison.OrdinalIgnoreCase)) return null;
+        var p = Vn2000Meridians.Find(r.Province);
+        if (Vn2000Meridians.Validate(r.Province, p?.Decimal ?? 0, Vn2000Meridians.ScaleFactor) is { } err) throw new ToolException(err);
+        return p;
+    }
+    internal static object MeridianTable() => new
+    {
+        source = Lx.T(Vn2000Meridians.Source, Vn2000Meridians.SourceEn), scaleFactor = Vn2000Meridians.ScaleFactor,
+        falseEasting = Vn2000Meridians.FalseEasting, falseNorthing = Vn2000Meridians.FalseNorthing,
+        rows = Vn2000Meridians.Selectable.Select(x => new { no = x.No, province = x.Province, degrees = x.Degrees, minutes = x.Minutes, centralMeridian = x.Decimal, dms = x.Dms }),
+    };
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,

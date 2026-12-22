@@ -284,7 +284,7 @@ services:
   # Kéo RTSP từ cổng chuyển tiếp nội bộ của API (20000–20063, chỉ mạng docker) khi có người xem; không chuyển mã, không ghi hình.
   mediamtx:
     logging: *ghi-log
-    image: bluenviron/mediamtx:1.21.3
+    image: bluenviron/mediamtx@sha256:59e43552f3be43695b70c19424dc2a42fcec18075f88d91561a24ac5d70a586c   # 1.21.3 – RS-24 ghim digest (QĐ-05), tra 22/12/2026
     restart: unless-stopped
     depends_on: [api]
     volumes:

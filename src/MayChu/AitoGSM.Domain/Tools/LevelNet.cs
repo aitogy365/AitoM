@@ -355,14 +355,16 @@ public static class LevelNet
     private static List<LnRouteCheck> Routes(List<List<string>> routes, List<LnObs> obs, Dictionary<string, double> bench, LnOptions o)
     {
         var list = new List<(List<string> Pts, int Seg, double W, double? Wh, double Lim, string? Note, List<string> Segs, string Kind)>();
+        // TL-15: tra trị đo theo cặp điểm (từ điển) thay cho quét toàn bộ trị đo ở mỗi đoạn tuyến
+        var byPair = obs.GroupBy(b => (b.From, b.To)).ToDictionary(g => g.Key, g => g.ToList());
         foreach (var r in routes)
         {
             double sum = 0, w = 0; string? note = null; var segs = new List<string>();
             for (var i = 0; i + 1 < r.Count; i++)
             {
                 var (p1, p2) = (r[i], r[i + 1]);
-                var fw = obs.Where(b => b.From == p1 && b.To == p2).ToList();
-                var bw = obs.Where(b => b.From == p2 && b.To == p1).ToList();
+                var fw = byPair.GetValueOrDefault((p1, p2)) ?? [];
+                var bw = byPair.GetValueOrDefault((p2, p1)) ?? [];
                 if (fw.Count == 0 && bw.Count == 0) { note = Lx.T($"không có chênh cao đo giữa {p1} và {p2}", $"no measured height difference between {p1} and {p2}"); break; }
                 // ưu tiên trị đo thuận (đúng chiều tuyến); có cả hai chiều mà không ưu tiên → dùng cả hai.
                 // TL-14 (M3): đoạn đo nhiều lần → trung bình trọng số p = 1/w của MỌI lần đo được chọn (trước đây chỉ lấy lần đầu); trọng số tương đương 1/Σp.
@@ -438,16 +440,65 @@ public static class LevelNet
             return path;
         }
         var routes = new List<List<string>>(); var seen = new HashSet<string>();
-        // vòng khép: mỗi cạnh (a,b) – đường ngắn nhất a→b không qua chính cạnh đó; bỏ vòng trùng (cùng tập điểm)
+        // TL-15 (M1): trước đây mỗi trị đo chạy Dijkstra toàn lưới (O(trị đo² …), 10 000 điểm mất 7,7 s). Nay đồ thị chỉ số nguyên, cạnh = cặp điểm (gộp đo lặp):
+        // (1) cây khung BFS; mỗi cạnh NGOÀI cây (= một vòng độc lập) đóng bằng đường ngắn nhất (theo số đoạn) không qua chính cạnh đó – BFS có giới hạn
+        //     maxPoints đoạn, dừng ngay khi tới đích; (2) cạnh trong cây chưa nằm trong vòng nào → tìm thêm như (1); bỏ vòng trùng (cùng tập điểm).
+        var id = new Dictionary<string, int>(); var nm = new List<string>();
+        int Id(string s) { if (!id.TryGetValue(s, out var k)) { k = nm.Count; id[s] = k; nm.Add(s); } return k; }
+        var pairOf = new Dictionary<(int, int), int>(); var ea = new List<int>(); var eb = new List<int>();
         foreach (var b in obs)
         {
-            var p = Path(b.To, b.From, b.From, b.To);
-            if (p is null) continue;
-            var loop = new List<string> { b.From }; loop.AddRange(p);
-            if (loop.Count - 1 > maxPoints || loop.Count < 4) continue;
-            var key = string.Join("|", loop.Skip(1).OrderBy(x => x, StringComparer.Ordinal));
-            if (seen.Add(key)) routes.Add(loop);
+            int a = Id(b.From), c = Id(b.To); var key = a < c ? (a, c) : (c, a);
+            if (pairOf.ContainsKey(key)) continue;
+            pairOf[key] = ea.Count; ea.Add(a); eb.Add(c);   // chiều của lần đo đầu tiên (giữ hướng tuyến như trước)
         }
+        int nv = nm.Count, ne = ea.Count;
+        var g = new List<(int V, int E)>[nv];
+        for (var i = 0; i < nv; i++) g[i] = [];
+        for (var e = 0; e < ne; e++) { g[ea[e]].Add((eb[e], e)); g[eb[e]].Add((ea[e], e)); }
+        var inTree = new bool[ne]; var reached = new bool[nv];
+        for (var s0 = 0; s0 < nv; s0++)
+        {
+            if (reached[s0]) continue;
+            var q0 = new Queue<int>(); q0.Enqueue(s0); reached[s0] = true;
+            while (q0.Count > 0) { var v = q0.Dequeue(); foreach (var (w, e) in g[v]) if (!reached[w]) { reached[w] = true; inTree[e] = true; q0.Enqueue(w); } }
+        }
+        var stamp = new int[nv]; var hop = new int[nv]; var prevV = new int[nv]; var prevE = new int[nv]; var cur = 0;
+        var queue = new int[nv];
+        // đường ngắn nhất s → t (số đoạn ≤ limit) không đi qua cạnh skip; trả về các đỉnh s … t và các cạnh
+        List<int>? Bfs(int s, int t, int skip, int limit, List<int> edges)
+        {
+            cur++; int head = 0, tail = 0; queue[tail++] = s; stamp[s] = cur; hop[s] = 0;
+            while (head < tail)
+            {
+                var v = queue[head++];
+                if (v == t) break;
+                if (hop[v] >= limit) continue;
+                foreach (var (w, e) in g[v])
+                {
+                    if (e == skip || stamp[w] == cur) continue;
+                    stamp[w] = cur; hop[w] = hop[v] + 1; prevV[w] = v; prevE[w] = e; queue[tail++] = w;
+                }
+            }
+            if (stamp[t] != cur) return null;
+            var path = new List<int> { t }; edges.Clear();
+            while (path[^1] != s) { edges.Add(prevE[path[^1]]); path.Add(prevV[path[^1]]); }
+            path.Reverse();
+            return path;
+        }
+        var covered = new bool[ne]; var pe = new List<int>();
+        void Close(int e)
+        {
+            // vòng: Từ → Đến → … → Từ (đường từ Đến về Từ không qua cạnh e) – tối đa maxPoints điểm khác nhau = maxPoints đoạn
+            var p = Bfs(eb[e], ea[e], e, maxPoints - 1, pe);
+            if (p is null || p.Count + 1 < 4) return;
+            var loop = new List<string>(p.Count + 1) { nm[ea[e]] }; loop.AddRange(p.Select(x => nm[x]));
+            var key = string.Join("|", loop.Skip(1).OrderBy(x => x, StringComparer.Ordinal));
+            if (!seen.Add(key)) return;
+            routes.Add(loop); covered[e] = true; foreach (var x in pe) covered[x] = true;
+        }
+        for (var e = 0; e < ne; e++) if (!inTree[e]) Close(e);
+        for (var e = 0; e < ne; e++) if (!covered[e]) Close(e);
         var bl = bench.Keys.OrderBy(x => x, NameOrder.Instance).ToList();
         for (var i = 0; i + 1 < bl.Count; i++)
             if (Path(bl[i], bl[i + 1]) is { } pp && pp.Count - 1 <= maxPoints) routes.Add(pp);

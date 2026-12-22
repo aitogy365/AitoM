@@ -6,7 +6,7 @@ import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
 import { CONG_THUC, KIEM_TRA_TONG, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
-import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
+import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, docSaiSoTruoc, giaThietS0, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
 import { mauLuoiDoCao, taoXlsx } from './xlsxghi'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
@@ -484,9 +484,12 @@ const LNL = {
     badNum: 'số không hợp lệ', noObs: 'Chưa có chênh cao đo.', noBench: 'Chưa có độ cao gốc.',
     mo: 'Mo – SSTP trọng số đơn vị', maxH: 'SSTP độ cao lớn nhất', minH: 'SSTP độ cao nhỏ nhất', stable: 'Mốc ổn định / không ổn định', routesOk: 'Tuyến khép đạt',
     stabT: 'Bảng phân tích độ ổn định mốc cơ sở', dev: 'Độ lệch (mm)', sigma: 'Sai số (mm)', result: 'Kết quả phân tích', smax: (s: string) => `Tiêu chuẩn đánh giá độ ổn định: Smax = ${s} (mm)`,
+    sigDev: 'σ độ lệch (mm)', tf: 'T / F tới hạn', fTest: 'Kiểm định F', moved: 'Dịch chuyển có ý nghĩa', notMoved: 'Chưa đủ căn cứ', prevSig: 'SSTP độ cao chu kỳ trước', prevSigPh: 'như chu kỳ này',
+    prevSigTip: 'Sai số trung phương độ cao mốc chuẩn ở chu kỳ trước (mm). Để trống: coi chu kỳ trước đo cùng độ chính xác chu kỳ này. Nhập 0: coi độ cao chu kỳ trước không sai số.',
+    fNote: 'Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024). Kiểm định F: T = δ²/σδ² so với F tới hạn (α = 0,05), σδ gồm sai số chu kỳ này và chu kỳ trước; các bước kiểm định đồng dạng ở danh sách dưới.',
     heightsT: 'Bảng thành quả độ cao sau bình sai', sigmaTp: 'Sai số TP (mm)', obsT: 'Bảng trị đo, số hiệu chỉnh, trị bình sai chênh cao', p1: 'Điểm đầu', p2: 'Điểm cuối',
     obsV: 'Trị đo', shc: 'SHC', adj: 'Trị BS', sstp: 'SSTP (mm)', routesT: 'Kết quả kiểm tra sai số khép', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Đạt', over: 'Vượt hạn', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
+    ok: 'Đạt', over: 'Vượt hạn', cmp: 'So sánh chu kỳ', cmpTip: 'Tuyến nối hai mốc chuẩn: W là chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt.', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
     iName: 'Thiếu tên điểm', iNum: 'Không phải số', iDup: 'Trùng tên với dòng khác', iNotObs: 'Điểm này không có trong chênh cao đo', iSame: 'Điểm trước và điểm sau trùng nhau',
     iW: 'Phải là số dương', iWInt: 'Số trạm máy thường là số nguyên – kiểm tra lại (hoặc chọn "Chiều dài")', iNoNet: 'Điểm không có trong chênh cao đo',
     iNoLink: (a: string, b: string) => `Không có chênh cao đo giữa ${a} và ${b}`, iDupObs: 'Đoạn đo lặp lại (cùng hai điểm) – vẫn dùng cả hai',
@@ -526,9 +529,12 @@ const LNL = {
     badNum: 'invalid number', noObs: 'No height differences entered.', noBench: 'No reference heights entered.',
     mo: 'Mo – std. error of unit weight', maxH: 'Largest height std. error', minH: 'Smallest height std. error', stable: 'Stable / unstable benchmarks', routesOk: 'Routes within tolerance',
     stabT: 'Benchmark stability analysis', dev: 'Deviation (mm)', sigma: 'Std. error (mm)', result: 'Result', smax: (s: string) => `Stability criterion: Smax = ${s} (mm)`,
+    sigDev: 'σ deviation (mm)', tf: 'T / critical F', fTest: 'F test', moved: 'Significant movement', notMoved: 'Not significant', prevSig: 'Previous-epoch height std. error', prevSigPh: 'same as this epoch',
+    prevSigTip: 'Standard error of the benchmark heights in the previous epoch (mm). Empty: the previous epoch is assumed as precise as this one. Enter 0: previous-epoch heights are treated as error-free.',
+    fNote: 'Result by the S criterion (TCVN 9360:2024). F test: T = δ²/σδ² against critical F (α = 0.05), σδ includes this and the previous epoch\'s errors; the congruence test steps are listed below.',
     heightsT: 'Adjusted heights', sigmaTp: 'Std. error (mm)', obsT: 'Observations, corrections and adjusted height differences', p1: 'From', p2: 'To',
     obsV: 'Observed', shc: 'Corr.', adj: 'Adjusted', sstp: 'Std. err. (mm)', routesT: 'Closure checks', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Passed', over: 'Exceeded', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
+    ok: 'Passed', over: 'Exceeded', cmp: 'Epoch comparison', cmpTip: 'Route between two benchmarks: W is the difference from the previous-epoch heights (includes benchmark movement) – no pass / fail.', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
     iName: 'Missing point name', iNum: 'Not a number', iDup: 'Duplicate name', iNotObs: 'This point is not in the height differences', iSame: 'From and to point are the same',
     iW: 'Must be a positive number', iWInt: 'Station counts are usually integers – check (or choose "Length")', iNoNet: 'Point not in the height differences',
     iNoLink: (a: string, b: string) => `No measured height difference between ${a} and ${b}`, iDupObs: 'Repeated segment (same two points) – both are used',
@@ -616,7 +622,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const [info, setInfo] = useState('')
   // GD-v3 6.2: mặc định theo mockup – phụ thuộc: trọng số theo chiều dài, hạn sai 20·√L (độ cao hạng IV, bằng phẳng); tự do giữ theo trạm, đo lún cấp 1
   const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 's1' : 'g4'); const [coef, setCoef] = useState(gradeCoef(free ? 's1' : 'g4', free, false)!); const [mount, setMount] = useState(false)
-  const [byStation, setByStation] = useState(free); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
+  const [byStation, setByStation] = useState(free); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('')
   const [hIn, setHIn] = useState<'m' | 'mm'>('m'); const [dhIn, setDhIn] = useState<'m' | 'mm'>('m')
   const [hOut, setHOut] = useState<'m' | 'mm'>('m'); const [hDec, setHDec] = useState(4); const [dhOut, setDhOut] = useState<'m' | 'mm'>('m'); const [dhDec, setDhDec] = useState(4); const [errDec, setErrDec] = useState(2)
   const [chk, setChk] = useState(true); const [autoRoutes, setAutoRoutes] = useState(true); const [sortName, setSortName] = useState(true); const [maxPts, setMaxPts] = useState('30')
@@ -750,6 +756,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     stations: byStation ? x.w : null, lengthM: byStation ? null : x.w * 1000 })), [parsed.obs, dhIn, byStation])
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
+    prevSigmaMm: free ? docSaiSoTruoc(prevSig) : null, // TL-13
     checkInvalid: chk, preferForward: true, hUnit: hIn, dhUnit: dhIn, resHUnit: hOut, resHDec: hDec, resDhUnit: dhOut, resDhDec: dhDec, resErrDec: errDec,
     benchmarks: parsed.bench.map(x => ({ point: x.p, h: x.h })), observations: parsed.obs.map(x => ({ from: x.f, to: x.to, dh: x.dh, ...(byStation ? { stations: x.w } : { lengthKm: x.w }) })), // KT3
     routes: routes.map(r => r.map(x => x.trim()).filter(Boolean)).filter(r => r.length >= 2),
@@ -847,6 +854,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             <label>{L2.weight}<select value={byStation ? 'n' : 'l'} onChange={e => setMode(e.target.value === 'n')}><option value="l">{L2.wLen}</option><option value="n">{L2.wSt}</option></select></label>
             <label>{L2.tol}<span className="lv-unit"><input className="num" value={coef} onChange={e => { setCoef(e.target.value); setGrade('custom') }} inputMode="decimal" aria-label={L2.tol} />{byStation ? '·√n mm' : '·√L mm'}</span></label>
             {free && <label>{L2.stab}<span className="lv-unit"><input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" aria-label={L2.stab} />mm</span></label>}
+            {free && <label title={L2.prevSigTip}>{L2.prevSig}<span className="lv-unit"><input className="num" value={prevSig} onChange={e => { setPrevSig(e.target.value); setRes(null) }} inputMode="decimal" aria-label={L2.prevSig} placeholder={L2.prevSigPh} />mm</span></label>}
           </div>
           {free && <div className="lv-row2 lv-free">
             <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L2.autoDatum}</label>
@@ -918,11 +926,15 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
           <button type="button" disabled={!res || pts.length === 0} onClick={() => void copyRes()}><Icon name="Copy" />{copied === true ? L2.copied : copied === false ? L2.copyFail : L2.copy}</button>
         </div>
         {res?.free && <div className="tl-panel"><h4>{L2.stabT}</h4>
-          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th></tr></thead>
+          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th>
+              <th className="num">{L2.sigDev}</th><th className="num">{L2.tf}</th><th>{L2.fTest}</th></tr></thead>
             <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{fmtH(s.hm)}</td>
               <td className="num"><b>{soTheo(s.devMm, 2, lg)}</b></td><td className="num">{e2(s.sigmaMm)}</td>
-              <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : 'err')}>{s.status}</span></td></tr>)}</tbody></table></div>
+              <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : s.code === 'UNRESOLVED' ? 'warn' : 'err')}>{s.status}</span></td>
+              <td className="num">{s.sigmaDevMm == null ? '—' : e2(s.sigmaDevMm)}</td><td className="num">{tTrenF(s.t, s.fCrit, lg)}</td>
+              <td>{s.moved == null ? '—' : <span className={'tag ' + (s.moved ? 'err' : 'ok')}>{s.moved ? L2.moved : L2.notMoved}</span>}</td></tr>)}</tbody></table></div>
           <p className="muted small">{L2.smax(soTheo(res.stabilityMm, 2, lg))}</p>
+          <p className="muted small">{L2.fNote}</p>
           {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</div>}
         {res && <details className="tl-panel lv-detail"><summary>{L2.detail}</summary>
           <div className="lv-detail-bar"><span className="muted small">{t.export}</span>
@@ -939,14 +951,16 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
               <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
           <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
+          {giaThietS0(res.sigmaPrioriMm, res.byStation, lg) && <p className="muted small">{giaThietS0(res.sigmaPrioriMm, res.byStation, lg)}</p>}
           {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
             <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
               <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>
               <tbody>{res.routes.map((x: any) => <tr key={x.index} className={x.ok ? '' : 'tl-bad'}><td>{x.index}</td><td className="mono small ln-route">{x.points.join(' → ')}
                 {x.suspects.length > 0 && <div className="err-text">{L2.check}: {x.suspects.join('; ')}</div>}{x.note && <div className="muted">{x.note}</div>}</td>
                 <td className="num">{x.segments}</td><td className="num">{res.byStation ? Math.round(x.sumWeight) : soTheo(x.sumWeight, 3, lg)}</td>
-                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">±{soTheo(x.limitMm, 2, lg)}</td>
-                <td>{x.whMm == null ? null : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
+                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">{x.kind === 'COMPARE' ? '—' : `±${soTheo(x.limitMm, 2, lg)}`}</td>
+                <td>{x.whMm == null ? null : x.kind === 'COMPARE' ? <span className="tag" title={L2.cmpTip}>{L2.cmp}</span>
+                  : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
           {res.warnings.length > 0 && <div className="tl-notes"><h4>{L2.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
         </details>}
         <p className="tl-expert"><Icon name="TriangleAlert" size={14} />{t.expert}</p>

@@ -58,7 +58,7 @@ public static partial class ToolReportBuilder
             var x = t[k]; if (x.Outlier) bad++;
             var u = x.Kind is "DIST" or "DH" ? "mm" : "″";
             rows.Add([Stt(k + 1), x.Label, F(x.V, 2) + u, F(x.Sigma, 2) + u, F(x.R, 3), F(x.W, 2), double.IsFinite(x.Mdb) ? F(x.Mdb, 1) + u : "—",
-                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
+                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.Spill ? L("CÓ THỂ DO ẢNH HƯỞNG LAN", "POSSIBLE SPILL-OVER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
         }
         kv.Add((L("Số trị đo nghi sai số thô", "Suspected blunders"), I(bad)));
         return Sec("KIEM_DINH", L("Kiểm định thống kê (chuẩn quốc tế)", "Statistical testing (international practice)"), Kv([.. kv]),
@@ -161,9 +161,13 @@ public static partial class ToolReportBuilder
         {
             var blocks = new List<Block>
             {
-                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result")],
-                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
-                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi.", "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift.")),
+                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result"),
+                        L("σ độ lệch (mm)", "σ deviation (mm)"), "T", L("F tới hạn", "Critical F"), L("Kiểm định F", "F test")],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status,
+                        s.SigmaDevMm is { } sd ? F(sd, f.ErrDec) : "—", s.T is { } t ? F(t, 2) : "—", s.FCrit is { } fc ? F(fc, 2) : "—",
+                        s.Moved is null ? "—" : s.Moved.Value ? L("Dịch chuyển có ý nghĩa", "Significant movement") : L("Chưa đủ căn cứ dịch chuyển", "No significant movement") })], [2, 3, 4, 6, 7, 8],
+                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi. Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024); kiểm định F: T = δ²/σδ² so với F(1 − α; 1, f), σδ gồm sai số chu kỳ này và chu kỳ trước.",
+                      "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift. Result by the S criterion (TCVN 9360:2024); F test: T = δ²/σδ² against F(1 − α; 1, f), σδ includes this and the previous epoch's errors.")),
                 Para(L($"Tiêu chuẩn đánh giá độ ổn định: Smax = {F(r.StabilityMm, 2)} (mm)", $"Stability criterion: Smax = {F(r.StabilityMm, 2)} (mm)")),
             };
             blocks.AddRange(r.Steps.Select(Para));
@@ -192,7 +196,8 @@ public static partial class ToolReportBuilder
         if (r.Routes.Count > 0)
         {
             var rb = new List<Block>();
-            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
+            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(r.Free ? L("Các tuyến kiểm tra do hệ thống tự tạo: vòng khép cơ bản (kiểm tra hạn sai) và tuyến nối các mốc chuẩn (chỉ so sánh chu kỳ).", "Check routes generated automatically: basic loops (tolerance check) and routes between benchmarks (epoch comparison only).")
+                : L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
             foreach (var x in r.Routes)
             {
                 rb.Add(Para($"{x.Index}. {L("Tuyến", "Route")}: {string.Join(" → ", x.Points)}"));
@@ -201,7 +206,9 @@ public static partial class ToolReportBuilder
                     (L("a. Số đoạn đo", "a. Number of segments"), $"N = {x.Segments}"),
                     (r.ByStation ? L("b. Tổng số trạm đo", "b. Total stations") : L("b. Tổng chiều dài", "b. Total length"), r.ByStation ? $"[N] = {F(x.SumWeight, 0)}" : $"[L] = {F(x.SumWeight, 3)} km"),
                     (L("c. Sai số khép độ cao", "c. Height closure"), x.WhMm is { } wh ? $"Wh = {F(wh, 2)} (mm)" : x.Note ?? "—"),
-                    (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
+                    x.Kind == "COMPARE"
+                        ? (L("d. Đánh giá", "d. Assessment"), L("So sánh chu kỳ – không đánh giá đạt / không đạt (độ cao mốc chuẩn là của chu kỳ trước)", "Epoch comparison – no pass / fail (benchmark heights are from the previous epoch)"))
+                        : (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
                 };
                 rb.Add(Kv([.. rows]));
                 if (x.Suspects.Count > 0)

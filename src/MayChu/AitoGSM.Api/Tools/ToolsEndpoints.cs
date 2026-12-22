@@ -26,7 +26,7 @@ public sealed record LnBenchIn(string Point, double H);
 public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmarks = null, List<List<string>>? Routes = null, bool ByStation = true,
     double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true, bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true,
     bool PreferForward = true, string HUnit = "m", string DhUnit = "m", string? Grade = null, string? Name = null,
-    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2, bool AcceptPartial = false);
+    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2, bool AcceptPartial = false, double? PrevSigmaMm = null);
 /// <summary>
 /// Lưới mặt bằng kiểu HHMaps (28/11/2026). Góc/phương vị: độ thập phân (giao diện tự đổi từ đpg, D.MMSS, DMS, gon). Projection: none · hn72 · utm3 · utm6;
 /// Surface: none · ellipsoid · height. Định dạng kết quả (SecDec, MDec) chỉ dùng cho báo cáo.
@@ -302,7 +302,8 @@ public static partial class ToolsEndpoints
         LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Measure))],
             [.. (r.Benchmarks ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Point)).Select(b => new LnBenchmark(b.Point, b.H * Unit(r.HUnit)))],
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
-            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial));
+            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial,
+                PrevSigmaMm: r.PrevSigmaMm is { } ps && double.IsFinite(ps) && ps >= 0 ? ps : null)); // TL-13: sai số độ cao chu kỳ trước (trống = cùng độ chính xác chu kỳ này)
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
     private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0) + (r.Directions?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>

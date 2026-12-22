@@ -381,6 +381,33 @@
       ]
     },
     {
+      "id": "td-lun-kiem-dinh-f-moc-chuan",
+      "kind": "concept",
+      "role": "all",
+      "title": {
+        "vi": "Kiểm định F ổn định mốc chuẩn và tuyến «so sánh chu kỳ» (bình sai lưới độ cao tự do)",
+        "en": "F test of benchmark stability and «epoch comparison» routes (free levelling network)"
+      },
+      "keys": [
+        "kiem dinh f",
+        "t f toi han",
+        "kiem dinh dong dang",
+        "so sanh chu ky",
+        "sai so chu ky truoc",
+        "sstp do cao chu ky truoc",
+        "khong phan dinh duoc",
+        "hai moc lech nhau",
+        "tuyen noi hai moc chuan"
+      ],
+      "answer": {
+        "vi": "Trang Bình sai lưới độ cao – Tự do đánh giá mốc chuẩn theo hai cách song song. (1) Tiêu chuẩn S theo TCVN 9360:2024: mốc lệch quá S so với độ cao chu kỳ trước bị loại khỏi định vị. (2) Kiểm định thống kê F: độ lệch δ của từng mốc được so với sai số của chính nó σδ (gồm sai số chu kỳ này và chu kỳ trước) – cột «T / F tới hạn»; T lớn hơn F tới hạn là dịch chuyển có ý nghĩa. Phép thử đồng dạng trên cả tập mốc loại dần mốc làm T giảm nhiều nhất. Ô «SSTP độ cao chu kỳ trước» để trống thì coi chu kỳ trước đo cùng độ chính xác chu kỳ này; nhập 0 thì coi độ cao chu kỳ trước không sai số. Khi chỉ còn 2 mốc lệch nhau, độ lệch luôn là ±x nên không phân định được mốc nào dịch chuyển – cần bổ sung mốc. Tuyến nối hai mốc chuẩn trong lưới tự do chỉ là «so sánh chu kỳ» (W gồm cả chuyển dịch của mốc), không đánh giá đạt / không đạt; chất lượng đo kiểm bằng vòng khép kín.",
+        "en": "The free levelling network checks benchmarks two ways: the TCVN 9360:2024 S criterion and a statistical F test (column «T / critical F», σδ includes both epochs). Leave «Previous-epoch height std. error» empty to assume the same precision as this epoch, 0 for error-free. With only 2 marks left the deviation is ±x and cannot be resolved. Routes between two benchmarks are epoch comparisons only, not pass/fail."
+      },
+      "related": [
+        "td-lun-on-dinh-moc"
+      ]
+    },
+    {
       "id": "td-lun-tinh-toan",
       "kind": "concept",
       "role": "all",

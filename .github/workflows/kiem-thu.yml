@@ -115,7 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Kiểm tra cú pháp kịch bản vận hành
-        run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh trien-khai/luu-tru/*.sh  # QM-14: kịch bản lưu trữ (không tự chạy)
+        run: bash -n trien-khai/mosquitto/*.sh trien-khai/kiem-thu/*.sh trien-khai/luu-tru/*.sh trien-khai/van-hanh/*.sh  # QM-14: kịch bản lưu trữ (không tự chạy)
       - name: Kiểm thử Mosquitto (VH1)
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
       - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
@@ -124,3 +124,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-sao-luu-ch.sh
       - name: Dọn đĩa khi không có giả lập (RS-15)
         run: bash trien-khai/kiem-thu/kiem-thu-don-dep.sh
+      - name: Kịch bản triển khai VPS (RS-16)
+        run: bash trien-khai/kiem-thu/kiem-thu-van-hanh.sh

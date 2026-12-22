@@ -21,7 +21,8 @@ public sealed record PnAzimuth(string From, string To, double ValueDeg, double? 
 /// </summary>
 public sealed record PnOptions(bool Free = false, double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1,
     string Projection = "none", string Surface = "none", double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true,
-    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false, double PrevSigmaMm = 0);
+// TL-16 (22/12/2026): PrevSigmaMm – sai số trung phương mỗi thành phần tọa độ chu kỳ trước (mm, 0 = coi như không sai số), dùng trong kiểm định ổn định mốc.
 // 11/12/2026 (chủ dự án – chuẩn quốc tế và Việt Nam, sửa từ AitoMap): AzimuthGeodetic – phương vị đo là phương vị trắc địa (thiên văn / con quay / GNSS) → cộng
 // góc hội tụ kinh tuyến + cải chính hướng (cần phép chiếu). Legacy = true: cách tính cũ (R = 6 371 km, không cải chính hướng, không kiểm định) – chỉ để
 // đối chiếu số liệu HHMaps. Xem AitoMap docs/van-de-binh-sai/SUA_LOI_BINH_SAI.md.
@@ -34,7 +35,17 @@ public sealed record GlobalTest(double Stat, double Lo, double Hi, double Varian
 /// <summary>Tọa độ bình sai và sai số vị trí (m). Known: điểm có trong bảng tọa độ (gốc / gần đúng).</summary>
 public sealed record PnCoord(string Point, double X, double Y, double Mx, double My, double Mp, bool Known, double Ea = 0, double Eb = 0, double Eaz = 0);
 /// <summary>Độ lệch (m) giữa tọa độ bình sai tự do và tọa độ chu kỳ trước. Code: STABLE · UNSTABLE. InDatum: dùng định vị lưới.</summary>
-public sealed record PnStability(string Point, double X0, double Y0, double Dx, double Dy, double Ds, bool Stable, bool InDatum, string Code, string Status);
+/// <remarks>
+/// TL-16 (chế độ chuẩn): SigmaDs – sai số trung phương của Ds theo phương dịch chuyển (m); TStat = d_iᵀQ_ii⁺d_i / (h·Mo²) so với FCrit = F(1 − α; h, f), α = 5 %;
+/// Significant – dịch chuyển có ý nghĩa thống kê (mốc thuộc nhóm đã qua kiểm định tương thích toàn cục thì không). Code: STABLE · UNSTABLE (có ý nghĩa và vượt Ds) ·
+/// SIGNIFICANT (có ý nghĩa, Ds trong tiêu chuẩn) · OVER_LIMIT (vượt tiêu chuẩn Ds TCVN – tiêu chí phụ – nhưng chưa có ý nghĩa thống kê).
+/// </remarks>
+public sealed record PnStability(string Point, double X0, double Y0, double Dx, double Dy, double Ds, bool Stable, bool InDatum, string Code, string Status,
+    double SigmaDs = 0, double TStat = 0, double FCrit = 0, bool Significant = false);
+/// <summary>Một bước kiểm định tương thích toàn cục (Pelzer): nhóm mốc, Ω = dᵀQ_d⁺d (″²·cofactor), h = hạng, T = Ω / (h·Mo²), FCrit = F(1 − α; h, f); Removed – mốc bị loại sau bước này.</summary>
+public sealed record PnCongruenceStep(IReadOnlyList<string> Group, double Omega, int H, double T, double FCrit, bool Pass, string? Removed);
+/// <summary>Kiểm định tương thích (ổn định) nhóm mốc lưới tự do; Found = tìm được nhóm ≥ 2 mốc tương thích.</summary>
+public sealed record PnCongruence(double PrevSigmaMm, double Alpha, IReadOnlyList<PnCongruenceStep> Steps, bool Found);
 /// <summary>Tương hỗ vị trí điểm: S, ms (m), 1/T (làm tròn trăm), phương vị (độ), mα (″).</summary>
 public sealed record PnRelative(string From, string To, double S, double Ms, double RelInv, double AzDeg, double MaSec);
 public sealed record PnAngleRes(int Index, string Left, string Mid, string Right, double ObsDeg, double VSec, double AdjDeg, double SigmaSec, double CorrSec = 0);
@@ -50,7 +61,8 @@ public sealed record PnResult(bool Free, string Projection, double K0, string Su
     PnCoord? WeakPoint, PnCoord? BestPoint, PnRelative? WeakSide, PnRelative? BestSide, PnRelative? WeakAz, PnRelative? BestAz,
     IReadOnlyList<PnAngleRes> AngleRes, IReadOnlyList<PnDistRes> DistRes, IReadOnlyList<PnAzimuthRes> AzimuthRes, IReadOnlyList<PnClosure> Closures,
     IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps, bool Slope = false, double RefractionK = 0.13,
-    bool Standard = false, bool AzimuthGeodetic = false, string Ellipsoid = "", GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null);
+    bool Standard = false, bool AzimuthGeodetic = false, string Ellipsoid = "", GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null,
+    PnCongruence? Congruence = null);
 
 /// <summary>
 /// Bình sai lưới khống chế mặt bằng theo mẫu HHMaps 2019 (chủ dự án 28/11/2026) – góc, cạnh, phương vị; bình sai gián tiếp chặt chẽ lặp Gauss–Newton
@@ -208,6 +220,7 @@ public static class PlanNet
         if (!(o.SigmaAngleSec > 0)) throw new ToolException(Lx.T("Sai số đo góc mβ phải dương.", "The angle standard deviation mβ must be positive."));
         if (!(o.DistAMm > 0) || o.DistBPpm < 0) throw new ToolException(Lx.T("Sai số đo cạnh: a phải dương, b không âm.", "Distance standard deviation: a must be positive, b non-negative."));
         if (azIn.Count > 0 && !(o.SigmaAzSec > 0)) throw new ToolException(Lx.T("Sai số phương vị phải dương.", "The azimuth standard deviation must be positive."));
+        if (o.Free && (!double.IsFinite(o.PrevSigmaMm) || o.PrevSigmaMm < 0)) throw new ToolException(Lx.T("Sai số tọa độ chu kỳ trước không được âm.", "The previous-epoch coordinate accuracy must not be negative."));
         if (o.Free && !(o.StabilityMm > 0)) throw new ToolException(Lx.T("Tiêu chuẩn ổn định Ds phải dương.", "The stability criterion Ds must be positive."));
         var k0 = K0Of(o.Projection);
         var proj = k0 > 0 ? o.Projection.ToLowerInvariant() : "none";
@@ -435,21 +448,60 @@ public static class PlanNet
         }
         var excluded = new List<string>();
         Solution sol;
+        // TL-16 (chế độ chuẩn): kiểm định tương thích toàn cục (Pelzer) chọn nhóm mốc ổn định trước, tiêu chuẩn Ds (TCVN 9399:2012) là tiêu chí phụ
+        var stdFree = o.Free && std2;
+        var benches = o.Free ? known.Keys.Where(col.ContainsKey).OrderBy(x => x, NameOrder.Instance).ToList() : [];
+        var kdef = azs.Count > 0 ? 2 : 3;
+        var cPrev = Sq(o.PrevSigmaMm / mb);
+        PnCongruence? congr = null; Solution? pre = null;
+        if (stdFree && benches.Count >= 2)
+        {
+            pre = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches);
+            var (dB, qB, gB) = BenchState(pre, benches, known, col, kdef, cPrev, datum);
+            var (grp, cs, found) = NetCongruence.Find(benches, dB, qB, gB, pre.Pvv / dof, dof, o.AutoDatum);
+            congr = new PnCongruence(o.PrevSigmaMm, NetCongruence.Alpha, cs, found);
+            foreach (var c in cs)
+                steps.Add(Lx.T($"Kiểm định tương thích nhóm {string.Join(", ", c.Group)}: Ω = {c.Omega:0.000}, h = {c.H}, T = Ω/(h·Mo²) = {c.T:0.000} {(c.Pass ? "≤" : ">")} F(95 %; {c.H}, {dof}) = {c.FCrit:0.000}"
+                        + (c.Pass ? " – nhóm ổn định." : c.Removed is null ? " – không đạt." : $" – không đạt, loại {c.Removed} (đóng góp lớn nhất)."),
+                    $"Congruence test of {string.Join(", ", c.Group)}: Ω = {c.Omega:0.000}, h = {c.H}, T = Ω/(h·Mo²) = {c.T:0.000} {(c.Pass ? "≤" : ">")} F(95 %; {c.H}, {dof}) = {c.FCrit:0.000}"
+                        + (c.Pass ? " – stable group." : c.Removed is null ? " – failed." : $" – failed, {c.Removed} removed (largest contribution).")));
+            if (!found)
+                warnings.Add(o.AutoDatum
+                    ? Lx.T("Kiểm định tương thích: không tìm được nhóm ≥ 2 mốc ổn định – định vị theo toàn bộ mốc; kiểm tra tọa độ chu kỳ trước, sai số khai báo hoặc số liệu đo.",
+                        "Congruence test: no stable group of ≥ 2 benchmarks found – positioned on all benchmarks; check the previous-epoch coordinates, declared accuracy or observations.")
+                    : Lx.T("Kiểm định tương thích toàn cục các mốc định vị không đạt – có mốc dịch chuyển; bật «Tự loại dần mốc không ổn định» hoặc xem cột T.",
+                        "The global congruence test of the positioning benchmarks failed – some benchmark moved; enable automatic removal or see the T column."));
+            else if (o.AutoDatum && grp.Count < benches.Count)
+            {
+                excluded.AddRange(benches.Where((_, i) => !grp.Contains(i)));
+                datum = [.. grp.Select(i => benches[i])];
+                pre = null;
+            }
+        }
+        var startDatum = datum.ToList();
         while (true)
         {
-            sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0);
+            sol = pre ?? Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0, o.Free ? benches : null);
+            pre = null;
             if (!o.Free || !o.AutoDatum) break;
             var dev = datum.Select(p => (p, ds: Math.Sqrt(Sq(sol.Coord[p].X - known[p].X) + Sq(sol.Coord[p].Y - known[p].Y)))).ToList();
             var worst = dev.OrderByDescending(z => z.ds).First();
             if (worst.ds * 1000 <= o.StabilityMm) break;
             if (datum.Count <= 2)
             {
-                steps.Add(Lx.T($"Còn {datum.Count} mốc định vị mà vẫn có Ds > {o.StabilityMm} mm – không tìm được nhóm mốc ổn định; định vị lại theo toàn bộ {known.Count} mốc như ban đầu.",
-                    $"{datum.Count} positioning benchmarks left and Ds still > {o.StabilityMm} mm – no stable group found; positioning again on all {known.Count} benchmarks."));
-                warnings.Add(Lx.T("Không tìm được nhóm mốc chuẩn ổn định: kết quả định vị theo toàn bộ mốc – kiểm tra lại tọa độ chu kỳ trước hoặc số liệu đo.",
-                    "No stable benchmark group found: the result is positioned on all benchmarks – check the previous-epoch coordinates or the observations."));
-                datum = known.Keys.OrderBy(x => x, NameOrder.Instance).ToList(); excluded.Clear();
-                sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0);
+                var back = startDatum.Count == known.Count;
+                steps.Add(back
+                    ? Lx.T($"Còn {datum.Count} mốc định vị mà vẫn có Ds > {o.StabilityMm} mm – không tìm được nhóm mốc ổn định; định vị lại theo toàn bộ {known.Count} mốc như ban đầu.",
+                        $"{datum.Count} positioning benchmarks left and Ds still > {o.StabilityMm} mm – no stable group found; positioning again on all {known.Count} benchmarks.")
+                    : Lx.T($"Còn {datum.Count} mốc định vị mà vẫn có Ds > {o.StabilityMm} mm – định vị lại theo nhóm tương thích thống kê ({string.Join(", ", startDatum)}).",
+                        $"{datum.Count} positioning benchmarks left and Ds still > {o.StabilityMm} mm – positioning again on the statistically congruent group ({string.Join(", ", startDatum)})."));
+                warnings.Add(back
+                    ? Lx.T("Không tìm được nhóm mốc chuẩn ổn định: kết quả định vị theo toàn bộ mốc – kiểm tra lại tọa độ chu kỳ trước hoặc số liệu đo.",
+                        "No stable benchmark group found: the result is positioned on all benchmarks – check the previous-epoch coordinates or the observations.")
+                    : Lx.T("Không có nhóm mốc nào đạt tiêu chuẩn Ds: kết quả định vị theo nhóm tương thích thống kê – kiểm tra lại tọa độ chu kỳ trước hoặc số liệu đo.",
+                        "No benchmark group satisfies the Ds criterion: the result is positioned on the statistically congruent group – check the previous-epoch coordinates or the observations."));
+                datum = startDatum.ToList(); excluded.Clear(); excluded.AddRange(benches.Where(b => !datum.Contains(b)));
+                sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches);
                 break;
             }
             steps.Add(Lx.T($"Định vị theo {datum.Count} mốc ({string.Join(", ", datum)}): {worst.p} lệch Ds = {worst.ds * 1000:0.0} mm > {o.StabilityMm} mm → loại {worst.p} khỏi nhóm định vị.",
@@ -479,13 +531,50 @@ public static class PlanNet
 
         var stab = new List<PnStability>();
         if (o.Free)
+        {
+            // TL-16: kiểm định từng mốc trong định vị cuối – T_i ~ F(h_i, f), σ_Ds theo phương dịch chuyển; mốc thuộc nhóm đã qua kiểm định toàn cục → không có ý nghĩa
+            var pt = new Dictionary<string, (double sds, double t, double fc)>();
+            HashSet<string> congruent = [];
+            if (stdFree && congr is not null)
+            {
+                var last = congr.Steps[^1];
+                if (last.Pass) congruent = [.. last.Group.Where(datum.Contains)];
+                var (dB, qB, _) = BenchState(sol, benches, known, col, kdef, cPrev, datum);
+                var s0 = sol.Pvv / dof;
+                for (var i = 0; i < benches.Count; i++)
+                {
+                    double[] di = [dB[2 * i], dB[2 * i + 1]];
+                    var qi = new double[2, 2] { { qB[2 * i, 2 * i], qB[2 * i, 2 * i + 1] }, { qB[2 * i + 1, 2 * i], qB[2 * i + 1, 2 * i + 1] } };
+                    var (om, h) = NetCongruence.QuadPinv(qi, di);
+                    var t = h > 0 && s0 > 0 ? om / (h * s0) : 0;
+                    var fc = h > 0 ? Dist.FUpper(NetCongruence.Alpha, h, dof) : double.NaN;
+                    var len = Math.Sqrt(di[0] * di[0] + di[1] * di[1]);
+                    double ux = len > 0 ? di[0] / len : Math.Sqrt(0.5), uy = len > 0 ? di[1] / len : Math.Sqrt(0.5);
+                    var sds = Math.Sqrt(Math.Max(0, s0 * (ux * ux * qi[0, 0] + 2 * ux * uy * qi[0, 1] + uy * uy * qi[1, 1]))) / 1000;
+                    pt[benches[i]] = (sds, t, fc);
+                }
+            }
             foreach (var p in known.Keys.OrderBy(x => x, NameOrder.Instance))
             {
                 double dx = coord[p].X - known[p].X, dy = coord[p].Y - known[p].Y, ds = Math.Sqrt(dx * dx + dy * dy);
                 var ok = ds * 1000 <= o.StabilityMm + 1e-9;
-                stab.Add(new PnStability(p, known[p].X, known[p].Y, dx, dy, ds, ok, datum.Contains(p), ok ? "STABLE" : "UNSTABLE",
-                    ok ? Lx.T("Ổn định", "Stable") : Lx.T("Không ổn định", "Unstable")));
+                if (!pt.TryGetValue(p, out var tp))
+                {
+                    stab.Add(new PnStability(p, known[p].X, known[p].Y, dx, dy, ds, ok, datum.Contains(p), ok ? "STABLE" : "UNSTABLE",
+                        ok ? Lx.T("Ổn định", "Stable") : Lx.T("Không ổn định", "Unstable")));
+                    continue;
+                }
+                var sig = !congruent.Contains(p) && tp.t > tp.fc;
+                var (code, status) = (sig, ok) switch
+                {
+                    (false, true) => ("STABLE", Lx.T("Ổn định", "Stable")),
+                    (true, false) => ("UNSTABLE", Lx.T("Không ổn định", "Unstable")),
+                    (true, true) => ("SIGNIFICANT", Lx.T("Không ổn định – dịch chuyển có ý nghĩa thống kê (Ds trong tiêu chuẩn)", "Unstable – statistically significant movement (Ds within the criterion)")),
+                    _ => ("OVER_LIMIT", Lx.T("Không ổn định – vượt tiêu chuẩn Ds (chưa có ý nghĩa thống kê)", "Unstable – exceeds the Ds criterion (not statistically significant)")),
+                };
+                stab.Add(new PnStability(p, known[p].X, known[p].Y, dx, dy, ds, code == "STABLE", datum.Contains(p), code, status, tp.sds, tp.t, tp.fc, sig));
             }
+        }
 
         // ---------------- tương hỗ vị trí điểm
         var pairs = new HashSet<(string, string)>();
@@ -607,7 +696,41 @@ public static class PlanNet
         return new PnResult(o.Free, proj, k0, surface, o.MeanHeightM, o.SurfaceHeightM, known.Count, newPts.Count, angles.Count, dists.Count, azs.Count,
             mb, o.DistAMm, o.DistBPpm, o.SigmaAzSec, initial, outPts, stab, o.StabilityMm, stab.Count(s => s.Stable), stab.Count(s => !s.Stable),
             rel, mo, dof, sol.Iterations, weakP, bestP, weakS, bestS, weakA, bestA, angRes, distRes, azRes, closures, warnings, steps, o.Slope, o.RefractionK,
-            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests);
+            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests, congr);
+    }
+
+    /// <summary>
+    /// TL-16: trạng thái các mốc trong định vị hiện tại – d (mm, 2k), Q (2k × 2k, mm²/″²) gồm cả sai số tọa độ chu kỳ trước đã biến đổi S sang nhóm định vị
+    /// (cPrev = (σ_trước / mβ)²), Gk – cơ sở hạch (tịnh tiến; xoay quanh trọng tâm các mốc, đơn vị km).
+    /// </summary>
+    private static (double[] D, double[,] Q, double[,] G) BenchState(Solution s, List<string> benches, Dictionary<string, (double X, double Y)> known,
+        Dictionary<string, int> col, int kd, double cPrev, List<string> datum)
+    {
+        var k = benches.Count; var m = 2 * k;
+        var d = new double[m]; var q = new double[m, m]; var g = new double[m, kd];
+        double cx = benches.Average(b => s.Coord[b].X), cy = benches.Average(b => s.Coord[b].Y);
+        for (var i = 0; i < k; i++)
+        {
+            var b = benches[i];
+            d[2 * i] = (s.Coord[b].X - known[b].X) * 1000; d[2 * i + 1] = (s.Coord[b].Y - known[b].Y) * 1000;
+            g[2 * i, 0] = 1; g[2 * i + 1, 1] = 1;
+            if (kd == 3) { g[2 * i, 2] = -(s.Coord[b].Y - cy) / 1000; g[2 * i + 1, 2] = (s.Coord[b].X - cx) / 1000; }
+            for (var j = 0; j < k; j++)
+                for (var a = 0; a < 2; a++)
+                    for (var c = 0; c < 2; c++)
+                    {
+                        var v = s.Q(col[b] + a, col[benches[j]] + c);
+                        q[2 * i + a, 2 * j + c] = double.IsFinite(v) ? v : 0;
+                    }
+        }
+        if (cPrev > 0)
+        {
+            var mask = benches.Select(datum.Contains).ToArray();
+            var sm = NetCongruence.SMatrix(g, mask);
+            for (var i = 0; i < m; i++)
+                for (var j = 0; j < m; j++) { double acc = 0; for (var t = 0; t < m; t++) acc += sm[i, t] * sm[j, t]; q[i, j] += cPrev * acc; }
+        }
+        return (d, q, g);
     }
 
     private static double Sq(double x) => x * x;
@@ -638,7 +761,7 @@ public static class PlanNet
     /// </summary>
     private static Solution Solve(Dictionary<string, (double X, double Y)> start, Dictionary<string, (double X, double Y)> known, Dictionary<string, int> col, int u,
         List<PnAngle> angles, List<PnDist> dists, List<PnAzimuth> azs, List<(double obs, double? ce, double? cp, double red)> red,
-        double[] sigA, double[] sigD, double[] sigZ, double mb, List<string>? datum, bool hasAz)
+        double[] sigA, double[] sigD, double[] sigZ, double mb, List<string>? datum, bool hasAz, IReadOnlyList<string>? linkAll = null)
     {
         var coord = new Dictionary<string, (double X, double Y)>(start);
         int n = angles.Count + dists.Count + azs.Count;
@@ -658,6 +781,7 @@ public static class PlanNet
         foreach (var g in dists) Link(g.From, g.To);
         foreach (var g in azs) Link(g.From, g.To);
         if (datum is not null) Link([.. datum]);
+        if (linkAll is not null) Link([.. linkAll]);   // TL-16: Q đủ giữa mọi cặp mốc (kiểm định ổn định)
         var env = new EnvelopeSpd(u / 2, 2, edges);
 
         var rows = new List<(int c, double v)>[n];

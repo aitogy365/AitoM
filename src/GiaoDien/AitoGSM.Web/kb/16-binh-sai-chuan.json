@@ -150,6 +150,32 @@
         "vi": "Ở «Đơn vị góc nhập», chế độ «Tự động» chỉ tự quyết khi chắc chắn: có ký hiệu ° ′ ″ hoặc khoảng trắng (độ phút giây tách), số liền ≥ 5 chữ số (đpg), hoặc ≥ 8 giá trị kiểu D.MMSS. Cột số thập phân thường (vd. 57.6318) có thể là độ thập phân hoặc gon nên máy báo «chưa chắc» và không cho bình sai cho tới khi bạn chọn rõ đơn vị (Độ thập phân / Gon / D.MMSS…) cho cột Góc đo, Phương vị và góc thiên đỉnh Z. Lựa chọn được lưu nháp cùng số liệu.",
         "en": "'Automatic' only decides when certain (symbols, packed ≥ 5-digit numbers, or ≥ 8 D.MMSS values). Plain decimals (e.g. 57.6318) may be degrees or gon, so the adjustment is blocked until you pick the unit explicitly for angles, azimuths and zenith angles."
       }
+    },
+    {
+      "id": "net-on-dinh-thong-ke",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Đánh giá ổn định mốc lưới mặt bằng tự do bằng kiểm định thống kê (σDs, T, F)",
+        "en": "Statistical stability test of free-network benchmarks (σDs, T, F)"
+      },
+      "keys": [
+        "on dinh moc thong ke",
+        "kiem dinh tuong thich",
+        "pelzer",
+        "sigma ds",
+        "cot t f",
+        "y nghia thong ke",
+        "ss toa do chu ky truoc",
+        "moc dich chuyen co y nghia",
+        "congruence test",
+        "significant movement"
+      ],
+      "answer": {
+        "vi": "Ở lưới mặt bằng tự do, AitoGSM không chỉ so Ds với tiêu chuẩn (mm) mà kiểm định thống kê: (1) kiểm định tương thích toàn cục nhóm mốc định vị Ω = dᵀQ⁺d, T = Ω/(h·Mo²) so với F(95 %; h, f) – không đạt thì loại dần mốc đóng góp lớn nhất rồi kiểm định lại (Pelzer); (2) từng mốc T = dᵀQ⁻¹d/(2·Mo²) so với F(95 %; 2, f), kèm σDs – sai số trung phương của Ds theo phương dịch chuyển. Mốc ổn định khi không có ý nghĩa thống kê VÀ Ds ≤ tiêu chuẩn (tiêu chí phụ TCVN). Kết quả «Không ổn định – dịch chuyển có ý nghĩa thống kê» nghĩa là Ds nhỏ hơn tiêu chuẩn nhưng vượt độ chính xác lưới; «vượt tiêu chuẩn Ds (chưa có ý nghĩa thống kê)» nghĩa là lưới chưa đủ chính xác để khẳng định. Ô «SS tọa độ chu kỳ trước (mm)» khai sai số tọa độ chu kỳ trước để σDs và T tính đủ cả hai chu kỳ.",
+        "en": "Free networks: global congruence test (Pelzer, T = Ω/(h·Mo²) vs F) with step-by-step removal, per-benchmark T vs F(95 %; 2, f) and σDs; the Ds criterion is secondary. 'Previous-epoch coord. std.' adds the previous epoch accuracy."
+      }
     }
   ]
 }

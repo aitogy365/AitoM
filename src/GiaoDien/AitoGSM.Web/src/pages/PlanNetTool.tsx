@@ -25,6 +25,9 @@ const PN = {
     why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường – có thể là độ hoặc gon', none: 'chưa có số liệu' } as Record<string, string>,
     outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
     autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
+    prevSig: 'SS tọa độ chu kỳ trước (mm)', prevSigHint: 'Sai số trung phương mỗi thành phần X, Y của tọa độ chu kỳ trước; 0 = coi như không sai số.',
+    sigDs: 'σDs (m)', tStat: 'T', fCrit: 'F (95 %)',
+    stabTestHint: (f: number) => `Kiểm định thống kê: nhóm mốc định vị qua kiểm định tương thích toàn cục (Pelzer, loại dần mốc đóng góp lớn nhất); từng mốc T = dᵀQ⁻¹d / (2·Mo²) so với F(95 %; 2, ${f}) – T > F: dịch chuyển có ý nghĩa thống kê. Tiêu chuẩn Ds là tiêu chí phụ: mốc ổn định khi không có ý nghĩa thống kê VÀ Ds ≤ tiêu chuẩn.`,
     checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách',
     projHint: (km: number) => `Tọa độ dạng VN-2000 cách kinh tuyến trục ≈ ${km} km – cạnh đo mặt đất cần cải chính về mặt chiếu, chọn`,
     tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo',
@@ -70,6 +73,9 @@ const PN = {
     why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals – degrees or gon', none: 'no data yet' } as Record<string, string>,
     outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
     autoDatum: 'Remove unstable benchmarks from positioning step by step',
+    prevSig: 'Previous-epoch coord. std. (mm)', prevSigHint: 'Standard deviation of each X, Y component of the previous-epoch coordinates; 0 = treated as error-free.',
+    sigDs: 'σDs (m)', tStat: 'T', fCrit: 'F (95 %)',
+    stabTestHint: (f: number) => `Statistical test: the positioning group passes the global congruence test (Pelzer, removing the largest contributor step by step); each benchmark T = dᵀQ⁻¹d / (2·Mo²) vs F(95 %; 2, ${f}) – T > F: significant movement. The Ds criterion is secondary: stable when not significant AND Ds ≤ criterion.`,
     checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list',
     projHint: (km: number) => `VN-2000-like coordinates ≈ ${km} km from the central meridian – ground distances need reduction to the projection, choose`,
     tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths',
@@ -143,7 +149,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
   const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
-  const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true)
+  const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('0')
   const [wbInfo, setWbInfo] = useState(''); const [all, setAll] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
   const pickCls = (k: string) => { setCls(k); const c = CLASSES.find(x => x.key === k); if (c) setMb(String(c.mb)) }
@@ -283,7 +289,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
     sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
-    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
+    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, prevSigmaMm: Math.max(0, toNum(prevSig) || 0), secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
     angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
     distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope, refractionK: kVal,
@@ -375,6 +381,8 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
               <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L.autoDatum}</label>
               <label>{L.stab}<input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" /></label>
               <small className="muted">{L.stabHint}</small>
+              <label>{L.prevSig}<input className="num" value={prevSig} onChange={e => { setPrevSig(e.target.value); setRes(null) }} inputMode="decimal" /></label>
+              <small className="muted">{L.prevSigHint}</small>
             </>}
           </fieldset>
           <fieldset><legend>{L.acc}</legend>
@@ -459,10 +467,11 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
       ] as [string, string, string][]).map(([k, v, c]) => <div key={k} className={'tl-kpi ' + c}><span>{k}</span><b>{v}</b></div>)}</div>
       {plot(plotPts, parsed.links, vec)}
       {free && <><h4>{L.stabT}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">Dx (m)</th><th className="num">Dy (m)</th><th className="num">Ds (m)</th><th>{L.result}</th><th>{L.inDatum}</th></tr></thead>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">Dx (m)</th><th className="num">Dy (m)</th><th className="num">Ds (m)</th>{res.congruence && <><th className="num">{L.sigDs}</th><th className="num">{L.tStat}</th><th className="num">{L.fCrit}</th></>}<th>{L.result}</th><th>{L.inDatum}</th></tr></thead>
           <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{M(s.dx)}</td><td className="num mono">{M(s.dy)}</td>
-            <td className="num mono"><b>{M(s.ds)}</b></td><td><span className={'tag ' + (s.stable ? 'ok' : 'err')}>{s.status}</span></td><td>{s.inDatum ? '✓' : '—'}</td></tr>)}</tbody></table></div>
+            <td className="num mono"><b>{M(s.ds)}</b></td>{res.congruence && <><td className="num mono">{M(s.sigmaDs)}</td><td className={'num mono' + (s.significant ? ' bad' : '')}>{s.tStat.toFixed(2)}</td><td className="num mono">{s.fCrit.toFixed(2)}</td></>}<td><span className={'tag ' + (s.stable ? 'ok' : 'err')}>{s.status}</span></td><td>{s.inDatum ? '✓' : '—'}</td></tr>)}</tbody></table></div>
         <p className="muted small">{L.stabCrit(res.stabilityMm.toFixed(1))}</p>
+        {res.congruence && <p className="muted small">{L.stabTestHint(res.dof)}</p>}
         {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</>}
       <h4>{L.coordT}</h4>
       <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">X (m)</th><th className="num">Y (m)</th><th className="num">Mx (m)</th><th className="num">My (m)</th><th className="num">Mp (m)</th>

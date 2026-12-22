@@ -11,6 +11,8 @@
   { "q": "hệ số chiết quang k nhập ở đâu", "want": "net-chiet-quang-k" },
   { "q": "cột cạnh ngang xem trước khác kết quả bình sai", "want": "net-chiet-quang-k" },
   { "q": "chưa chắc đơn vị góc không bình sai được", "want": "net-chon-don-vi-goc" },
-  { "q": "góc nhập bằng gon nhưng máy hiểu là độ", "want": "net-chon-don-vi-goc" }
+  { "q": "góc nhập bằng gon nhưng máy hiểu là độ", "want": "net-chon-don-vi-goc" },
+  { "q": "cột T và F trong bảng ổn định mốc là gì", "want": "net-on-dinh-thong-ke" },
+  { "q": "mốc dịch chuyển có ý nghĩa thống kê nhưng Ds nhỏ hơn tiêu chuẩn", "want": "net-on-dinh-thong-ke" }
  ]
 }

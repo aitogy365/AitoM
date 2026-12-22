@@ -367,12 +367,14 @@ public sealed class DamSafeAnalysis(AitoDbContext db, DamSafeData data, DamSafeE
         var now = clock.GetUtcNow(); var up = Role(c, DamRoles.ReservoirUp);
         var temps = c.Cfg.Instruments.Where(b => b.Role == DamRoles.ConcreteTemp).Select(b => c.Series[b.MeasurementId]).Where(s => s.Points.Count > 0).Select(s => s.Points[^1].V!.Value).ToList();
         var wl = up is null ? 0 : Math.Max(0, up.Points[^1].V!.Value - a.BaseElevation);
-        var r = ArchDam.Solve(new(a.ExtradosRadius, a.HalfAngleDeg, a.Height, a.ThicknessBase, a.ThicknessCrest), new(a.EGpa * 1e9, a.Poisson, a.UnitWeight * 1000, a.AlphaPerC),
-            new(16, 2, 8), wl, 0, true);
+        // TL-10: hai cấp lưới; chênh > 10 % → REVIEW_REQUIRED (không phát hành như VALID)
+        var ck = ArchDam.SolveChecked(new(a.ExtradosRadius, a.HalfAngleDeg, a.Height, a.ThicknessBase, a.ThicknessCrest), new(a.EGpa * 1e9, a.Poisson, a.UnitWeight * 1000, a.AlphaPerC),
+            wl, 0, true);
+        var r = ck.Fine;
         var id = await SaveAsync(c, DsModules.Arch3D, "vom", r.Status, FemVersion,
             new { waterDepth = wl, crownRadialMm = r.CrownRadialDisplacementM * 1000, crownTopRadialMm = r.CrownTopRadialM * 1000, hoopCompressionMPa = r.MaxHoopCompressionPa / 1e6,
                 hoopTensionMPa = r.MaxHoopTensionPa / 1e6, verticalTensionMPa = r.MaxVerticalTensionPa / 1e6, leftThrustKN = Kn(r.LeftAbutmentThrustN), rightThrustKN = Kn(r.RightAbutmentThrustN),
-                r.Status, r.Reason, solver = r.Info, surface = new { points = r.Points, radialMm = r.RadialDisp.Select(v => v * 1000) },
+                r.Status, r.Reason, solver = r.Info, meshCheck = new { ck.Converged, ck.MaxRelative, ck.Diffs }, surface = new { points = r.Points, radialMm = r.RadialDisp.Select(v => v * 1000) },
                 concreteTemps = temps.Count, note = "Nhiệt chưa đưa vào mô hình vòm (cần trường nhiệt 3D đã kiểm chứng – R07.3 TC-01)" },
             null, now, actor, ct);
         if (r.Status != ResultStatus.Valid) return;

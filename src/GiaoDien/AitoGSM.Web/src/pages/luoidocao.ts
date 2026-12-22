@@ -70,9 +70,12 @@ export function vTheoDong(res: readonly SoHieuChinh[] | null | undefined, obs: r
   return out
 }
 
-/** Ô «Tuyến khép»: đạt khi mọi tuyến đạt; null khi không có tuyến kiểm tra. */
-export function ketLuanTuyen(routes: readonly { ok: boolean; whMm?: number | null }[] | null | undefined): { ok: boolean; dat: number; tong: number } | null {
-  const r = (routes ?? []).filter(x => x.whMm !== null)
+/**
+ * Ô «Tuyến khép»: đạt khi mọi tuyến đạt; null khi không có tuyến kiểm tra.
+ * TL-12: tuyến kind = 'COMPARE' (lưới tự do, nối hai mốc chuẩn – so sánh chu kỳ) không tính vào kết luận.
+ */
+export function ketLuanTuyen(routes: readonly { ok: boolean; whMm?: number | null; kind?: string }[] | null | undefined): { ok: boolean; dat: number; tong: number } | null {
+  const r = (routes ?? []).filter(x => x.whMm !== null && x.kind !== 'COMPARE')
   if (r.length === 0) return null
   const dat = r.filter(x => x.ok).length
   return { ok: dat === r.length, dat, tong: r.length }
@@ -83,6 +86,26 @@ export function soTheo(v: number | null | undefined, dp: number, lang: 'vi' | 'e
   if (v == null || !Number.isFinite(v)) return '—'
   const s = v.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', { minimumFractionDigits: dp, maximumFractionDigits: dp, useGrouping: false })
   return /^[-−][0.,]+$/.test(s) ? s.slice(1) : s
+}
+
+/** TL-13: cột «T / F tới hạn» của bảng ổn định mốc (kiểm định F từng mốc). */
+export const tTrenF = (t: number | null | undefined, f: number | null | undefined, lang: 'vi' | 'en') =>
+  t == null || f == null || !Number.isFinite(t) || !Number.isFinite(f) ? '—' : `${soTheo(t, 2, lang)} / ${soTheo(f, 2, lang)}`
+
+/** TL-13: ô «SSTP độ cao chu kỳ trước (mm)» – trống: null (máy chủ coi chu kỳ trước cùng độ chính xác chu kỳ này); số âm / không hợp lệ: null. */
+export function docSaiSoTruoc(s: string): number | null {
+  const t = s.trim().replace(/\s/g, '').replace(',', '.')
+  if (t === '') return null
+  const v = Number(t)
+  return Number.isFinite(v) && v >= 0 ? v : null
+}
+
+/** TL-14: dòng nêu giả thiết σ0 tiên nghiệm (máy chủ: SigmaPrioriMm = hệ số sai số khép / 2) – rỗng khi chế độ cũ (σ0 = 0). */
+export function giaThietS0(s0: number | null | undefined, byStation: boolean, lang: 'vi' | 'en'): string {
+  if (s0 == null || !(s0 > 0)) return ''
+  return lang === 'en'
+    ? `Assumption: a-priori σ0 = closure coefficient / 2 = ${soTheo(s0, 2, lang)} ${byStation ? 'mm/√station' : 'mm/√km'} (closure tolerance = 2 × standard error).`
+    : `Giả thiết: σ0 tiên nghiệm = hệ số sai số khép / 2 = ${soTheo(s0, 2, lang)} ${byStation ? 'mm/√trạm' : 'mm/√km'} (hạn sai khép = 2 × sai số trung phương).`
 }
 
 /** Chip điểm gốc «A · 100,0000 m». */

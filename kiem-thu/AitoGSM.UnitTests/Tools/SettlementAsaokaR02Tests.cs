@@ -47,7 +47,7 @@ public sealed class SettlementAsaokaR02Tests
         var r = SettlementForecast.Forecast(Tc01(), new SettleOptions());
         Assert.Equal(D0.AddDays(150), r.AsaokaFrom);
         Assert.Equal(10, r.AsaokaStep); // gợi ý Δt theo số cặp đo thật nhiều nhất
-        Assert.Contains("cửa sổ từ 31/05/2026", r.Methods.Single(m => m.Code == "ASAOKA").Detail);
+        Assert.Contains("từ 31/05/2026", r.Methods.Single(m => m.Code == "ASAOKA").Detail);
     }
 
     [Fact]

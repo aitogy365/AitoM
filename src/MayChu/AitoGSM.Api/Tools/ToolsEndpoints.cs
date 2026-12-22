@@ -26,7 +26,7 @@ public sealed record LnBenchIn(string Point, double H);
 public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmarks = null, List<List<string>>? Routes = null, bool ByStation = true,
     double ClosureCoef = 2, double StabilityMm = 1, bool AutoDatum = true, bool AutoRoutes = true, int MaxRoutePoints = 30, bool CheckInvalid = true,
     bool PreferForward = true, string HUnit = "m", string DhUnit = "m", string? Grade = null, string? Name = null,
-    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2, bool AcceptPartial = false);
+    string ResHUnit = "m", int ResHDec = 4, string ResDhUnit = "m", int ResDhDec = 4, int ResErrDec = 2, bool AcceptPartial = false, double? PrevSigmaMm = null);
 /// <summary>
 /// Lưới mặt bằng kiểu HHMaps (28/11/2026). Góc/phương vị: độ thập phân (giao diện tự đổi từ đpg, D.MMSS, DMS, gon). Projection: none · hn72 · utm3 · utm6;
 /// Surface: none · ellipsoid · height. Định dạng kết quả (SecDec, MDec) chỉ dùng cho báo cáo.
@@ -34,15 +34,16 @@ public sealed record LnIn(List<LnObsIn> Observations, List<LnBenchIn>? Benchmark
 public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnDist>? Distances, List<PnAzimuth>? Azimuths = null,
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
-    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false, bool AzimuthGeodetic = true);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false, bool AzimuthGeodetic = true, double PrevSigmaMm = 0,
+    bool DistQuadratic = false, double GeoidN = 0, List<PnDirection>? Directions = null, double SigmaDirSec = 0);
 /// <summary>API 653 (rút gọn 04/12/2026 – 2 thẻ): Points – lún quanh chân thành (đường cosin tối ưu; ElevUnit m | mm, góc trống = chia đều từ StartAngleDeg);
 /// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
-    double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true);
+    double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true, double SigmaMm = 2.0);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, string? Name = null,
-    DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
+    DateOnly? AsaokaFrom = null, bool AsaokaResample = false, DateOnly? HyperFrom = null, DateOnly? HyperTo = null);
 public sealed record RegisterIn(string Email, string? Name, string? Organization, string? Phone, bool Consent, string? Tool);
 
 /// <summary>Giới hạn theo bậc (chủ dự án 27/11/2026 – miễn phí 3 bậc).</summary>
@@ -288,7 +289,7 @@ public static partial class ToolsEndpoints
 
     private static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 
-    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, double.IsFinite(r.AsaokaStepDays) ? Math.Clamp(r.AsaokaStepDays, 0, 3650) : 0, r.AsaokaFrom, r.AsaokaResample);
+    private static SettleOptions SOpt(SettleIn r) => new(r.Start, r.DrainageM, double.IsFinite(r.AsaokaStepDays) ? Math.Clamp(r.AsaokaStepDays, 0, 3650) : 0, r.AsaokaFrom, r.AsaokaResample, r.HyperFrom, r.HyperTo);
 
     private static (HstOptions, HstResult) SolveHstRaw(HstIn r)
     {
@@ -301,13 +302,15 @@ public static partial class ToolsEndpoints
         LevelNet.Adjust([.. (r.Observations ?? []).Select(x => new LnObs(x.From, x.To, x.Dh * Unit(r.DhUnit), x.Measure))],
             [.. (r.Benchmarks ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Point)).Select(b => new LnBenchmark(b.Point, b.H * Unit(r.HUnit)))],
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
-            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial));
+            new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial,
+                PrevSigmaMm: r.PrevSigmaMm is { } ps && double.IsFinite(ps) && ps >= 0 ? ps : null)); // TL-13: sai số độ cao chu kỳ trước (trống = cùng độ chính xác chu kỳ này)
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
-    private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0);
+    private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0) + (r.Directions?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
-                r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial, AzimuthGeodetic: r.AzimuthGeodetic));
+                r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial, AzimuthGeodetic: r.AzimuthGeodetic, PrevSigmaMm: r.PrevSigmaMm,
+                DistQuadratic: r.DistQuadratic, GeoidN: r.GeoidN, SigmaDirSec: r.SigmaDirSec), r.Directions);
     private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Coords?.Count ?? 0);
     private static TkOut SolveTk(TkIn r)
     {
@@ -316,7 +319,7 @@ public static partial class ToolsEndpoints
         var k = Unit(r.ElevUnit);
         var settle = r.Points is { Count: > 0 } p
             ? Tank653.Evaluate([.. p.Select(x => x with { ElevM = x.ElevM * k, InitialM = x.InitialM * k })],
-                new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise))
+                new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise, r.SigmaMm > 0 ? r.SigmaMm : 2.0))
             : null;
         var tilt = r.Coords is { Count: > 0 } c
             ? TankTilt.Evaluate(c, new TkTiltOptions(r.HeightM > 0 ? r.HeightM : null, r.DiameterM > 0 ? r.DiameterM : null, r.BaseZ, r.Criterion, r.CustomN, r.Method, r.XNorth))

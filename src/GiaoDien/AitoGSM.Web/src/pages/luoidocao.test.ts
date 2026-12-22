@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boTriSoDo, docDiemGoc, donViMo, ketLuanTuyen, ketQuaTsv, nhanDiemGoc, soTheo, triDoLienQuan, vTheoDong, type ObsDong } from './luoidocao'
+import { boTriSoDo, docDiemGoc, docSaiSoTruoc, giaThietS0, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, nhanDiemGoc, soTheo, triDoLienQuan, vTheoDong, type ObsDong } from './luoidocao'
 
 // bộ kiểm tra số học 16/12 (hồ sơ v3 trang 56): 7 trị đo, gốc A, D; dòng 2 của bảng để trống (i = chỉ số dòng bảng)
 const OBS: ObsDong[] = [{ i: 0, f: 'A', to: 'P1' }, { i: 1, f: 'P1', to: 'P2' }, { i: 3, f: 'P2', to: 'D' }, { i: 4, f: 'A', to: 'P2' },
@@ -23,6 +23,23 @@ describe('GD-v3 6.2 – bố cục bình sai lưới độ cao (lõi tính toán
     expect(ketLuanTuyen([{ ok: true, whMm: 1 }, { ok: false, whMm: 50 }])).toEqual({ ok: false, dat: 1, tong: 2 })
     expect(ketLuanTuyen([{ ok: false, whMm: null }])).toBeNull()
     expect(ketLuanTuyen([])).toBeNull()
+  })
+  it('TL-14: nêu giả thiết σ0 tiên nghiệm = hệ số sai số khép / 2', () => {
+    expect(giaThietS0(1.5, true, 'vi')).toBe('Giả thiết: σ0 tiên nghiệm = hệ số sai số khép / 2 = 1,50 mm/√trạm (hạn sai khép = 2 × sai số trung phương).')
+    expect(giaThietS0(2, false, 'en')).toBe('Assumption: a-priori σ0 = closure coefficient / 2 = 2.00 mm/√km (closure tolerance = 2 × standard error).')
+    expect(giaThietS0(0, true, 'vi')).toBe('')
+  })
+  it('TL-13: cột «T / F tới hạn» và sai số chu kỳ trước (trống = cùng độ chính xác chu kỳ này)', () => {
+    expect(tTrenF(22.781, 10.128, 'vi')).toBe('22,78 / 10,13')
+    expect(tTrenF(22.781, 10.128, 'en')).toBe('22.78 / 10.13')
+    expect(tTrenF(null, 10.1, 'vi')).toBe('—')
+    expect(docSaiSoTruoc('')).toBeNull(); expect(docSaiSoTruoc('  ')).toBeNull()
+    expect(docSaiSoTruoc('0,5')).toBe(0.5); expect(docSaiSoTruoc('0')).toBe(0)
+    expect(docSaiSoTruoc('-1')).toBeNull(); expect(docSaiSoTruoc('abc')).toBeNull()
+  })
+  it('TL-12: lưới tự do – tuyến so sánh chu kỳ (nối hai mốc chuẩn) không tính vào kết luận đạt / không đạt', () => {
+    expect(ketLuanTuyen([{ ok: true, whMm: 0.4, kind: 'LOOP' }, { ok: true, whMm: 3, kind: 'COMPARE' }])).toEqual({ ok: true, dat: 1, tong: 1 })
+    expect(ketLuanTuyen([{ ok: true, whMm: 3, kind: 'COMPARE' }])).toBeNull()
   })
   it('số theo ngôn ngữ (VI dấu phẩy), không in «-0,0»', () => {
     expect(soTheo(100.51223, 4, 'vi')).toBe('100,5122'); expect(soTheo(100.51223, 4, 'en')).toBe('100.5122')

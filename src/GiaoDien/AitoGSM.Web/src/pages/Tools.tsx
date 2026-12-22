@@ -6,7 +6,7 @@ import { CopyResult, SheetGrid } from './SheetGrid'
 import { ToolCard } from '../ModuleArt'
 import { Icon } from '../icons'
 import { CONG_THUC, KIEM_TRA_TONG, MO_TA, NGAY_KIEM, NGUON_TEP, NGUON_TONG, TEP_KIEM, chiaNhom, dongGioiHan, khopThe, tongCa } from './toolsdanhmuc'
-import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
+import { SO_DO_TOI_DA, boTriSoDo, docDiemGoc, docSaiSoTruoc, giaThietS0, tTrenF, donViMo, ketLuanTuyen, ketQuaTsv, soTheo, triDoLienQuan, vTheoDong, type SoHieuChinh } from './luoidocao'
 import { mauLuoiDoCao, taoXlsx } from './xlsxghi'
 import { FcTool, FC_IDS, FC_TEXT, type FcId } from './FcTool'
 import { DsTool, DS_IDS, DS_TEXT, type DsId } from './DsTools'
@@ -103,7 +103,7 @@ const L = {
     heights: 'Độ cao sau bình sai', point: 'Điểm', height: 'Độ cao (m)', sd: 'σ (mm)', obs: 'Trị đo & phép thử sai số thô', from: 'Từ', to: 'Đến', dh: 'Chênh cao (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Nghi sai số thô', spill: 'Vượt tới hạn – có thể do ảnh hưởng lan', fixedPt: 'Gốc', dof: 'Bậc tự do',
     datum: 'Mốc ổn định', unstable: 'Mốc gốc bị loại', steps: 'Các bước kiểm định', disp: 'Chuyển dịch (mm)', test: 'T', crit: 'F tới hạn', status: 'Kết luận', none: 'Không',
-    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
+    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', hypFrom: 'Hyperbol: đầu đoạn thẳng (trống = tự dò U 60–90 %)', hypTo: 'Hyperbol: cuối đoạn thẳng (trống = tự dò)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
     over100: '> 100 năm', expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.',
     email: 'Email', fullName: 'Họ tên', org: 'Đơn vị / công ty', phone: 'Điện thoại', consent: 'Tôi đồng ý để Aitogy Co.,Ltd liên hệ qua thông tin này. Số liệu tính toán không được lưu.',
     send: 'Mở khóa', cancel: 'Đóng', unlocked: 'Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.', forget: 'Đăng xuất email',
@@ -161,7 +161,7 @@ const L = {
     heights: 'Adjusted heights', point: 'Point', height: 'Height (m)', sd: 'σ (mm)', obs: 'Observations & blunder test', from: 'From', to: 'To', dh: 'Δh (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Suspected blunder', spill: 'Over critical – may be spill-over', fixedPt: 'Fixed', dof: 'Degrees of freedom',
     datum: 'Stable benchmarks', unstable: 'Excluded benchmarks', steps: 'Test steps', disp: 'Displacement (mm)', test: 'T', crit: 'Critical F', status: 'Conclusion', none: 'None',
-    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Chart 3 – Asaoka: S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
+    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', hypFrom: 'Hyperbolic: straight segment start (empty = auto U 60–90 %)', hypTo: 'Hyperbolic: straight segment end (empty = auto)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Chart 3 – Asaoka: S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
     over100: '> 100 years', expert: 'Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions.',
     email: 'Email', fullName: 'Full name', org: 'Organisation / company', phone: 'Phone', consent: 'I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored.',
     send: 'Unlock', cancel: 'Close', unlocked: 'Unlocked – you can export Word/Excel and process larger data.', forget: 'Forget email',
@@ -323,18 +323,18 @@ const tagOf = (code: string) => code === 'STABLE' ? 'ok' : code === 'MOVED' || c
 
 const SL = {
   vi: {
-    kU: 'Độ cố kết hiện tại (Hyperbol)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
+    kU: 'Tỷ lệ ΔS/ΔS∞ hiện tại (Hyperbol, theo mô hình)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
     ch4: 'Đồ thị 4 – Độ cố kết U theo thời gian', coef: 'Hệ số và hàm số nội suy', ttu: 'Thời điểm đạt các mức cố kết', fc: 'Dự báo theo mốc thời gian', calc: 'Bảng số liệu nhập và bảng tính',
     pairs: 'Bảng cặp Asaoka', milestone: 'Mốc', date: 'Ngày', fn: 'Hàm số', na: 'Không áp dụng', points: 'Điểm đo', line: 'Hồi quy', days: 'ngày', ratio: 'S/S∞',
-    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
-    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm',
+    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t trên đoạn thẳng (U ≈ 60–90 %), ΔS∞ = 0,82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – khớp hàm mũ trên thời điểm đo thật, khoảng tin cậy hồ sơ; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
+    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm', classic: 'Hồi quy cặp cổ điển (đối chiếu)', seg: 'Đoạn thẳng', segAuto: 'tự dò U 60–90 %', segManual: 'chọn tay', corr: 'hệ số hiệu chỉnh Tan & Chew', raw: 'chưa hiệu chỉnh', eqB1: 'β₁ tương đương', profile: 'hợp lý hồ sơ',
   },
   en: {
-    kU: 'Current degree of consolidation (hyperbolic)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
+    kU: 'Current ratio ΔS/ΔS∞ (hyperbolic, model)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
     ch4: 'Chart 4 – Degree of consolidation U versus time', coef: 'Coefficients and fitted functions', ttu: 'Time to reach degrees of consolidation', fc: 'Forecast at milestones', calc: 'Input data and calculation table',
     pairs: 'Asaoka pairs', milestone: 'Milestone', date: 'Date', fn: 'Function', na: 'Not applicable', points: 'Readings', line: 'Regression', days: 'days', ratio: 'S/S∞',
-    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
-    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year',
+    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t on the straight segment (U ≈ 60–90 %), ΔS∞ = 0.82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – exponential fitted on the real reading times, profile confidence interval; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
+    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year', classic: 'Classic pair regression (comparison)', seg: 'Straight segment', segAuto: 'auto U 60–90 %', segManual: 'manual', corr: 'Tan & Chew correction factor', raw: 'uncorrected', eqB1: 'Equivalent β₁', profile: 'profile likelihood',
   },
 }
 const pc = (v: number | null | undefined) => v == null ? '—' : `${n3(v * 100, 1)} %`
@@ -355,7 +355,7 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
   return <>
     {/* E1 (R04): không hiện "độ lún cuối trung bình" – xem từng phương pháp ở bảng bên dưới */}
     <Kpis items={[[t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
-      [s.kU, pc(hyp?.degreeNow), hyp?.degreeNow != null && hyp.degreeNow < 0.6 ? 'warn' : ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
+      [s.kU, pc(hyp?.degreeNow), ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
     <p className="muted small">{s.basis}</p>
     <h4>{s.ch1}</h4>
     <Chart series={series} yNames={{ mm: t.settle }} />
@@ -371,18 +371,21 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
         <tr><th>{s.fn}</th><td className="mono">t/ΔS = {n3(r.hyperAlpha, 4)} + {n3(r.hyperBeta, 6)}·t</td></tr>
         <tr><th>α · β</th><td className="mono">{n3(r.hyperAlpha, 5)} {s.days}/mm · {n3(r.hyperBeta, 7)} 1/mm</td></tr>
         <tr><th>R² (t/ΔS) · R² (S) · RMSE</th><td className="mono">{n3(r.hyperR2Lin, 4)} · {n3(hyp.r2, 4)} · {n3(hyp.rmseMm, 2)} mm</td></tr>
-        <tr><th>ΔS∞ = 1/β · S∞</th><td className="mono">{n3(1 / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm</td></tr>
+        <tr><th>{s.seg}</th><td className="mono">{r.hyperSegmentFrom ? dmy(r.hyperSegmentFrom) : '—'} → {r.hyperSegmentTo ? dmy(r.hyperSegmentTo) : '—'} · {r.hyperSegmentCount} · {r.hyperSegmentAuto ? s.segAuto : s.segManual}</td></tr>
+        <tr><th>ΔS∞ = R_f/β · S∞</th><td className="mono">R_f = {n3(r.hyperCorrection, 2)} ({s.corr}) · {n3(r.hyperCorrection / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm · 1/β = {n3(1 / r.hyperBeta, 1)} ({s.raw})</td></tr>
         <tr><th>U · t₉₀</th><td className="mono">{pc(hyp.degreeNow)} · {dd(hyp.t90, hyp)}</td></tr></tbody></table> : <p className="muted small">{hyp?.detail}</p>}</section>
-      <section><h5>Asaoka</h5>{asa?.ok && r.asaokaB0 != null ? <table className="grid small"><tbody>
-        <tr><th>{s.fn}</th><td className="mono">S(k) = {n3(r.asaokaB0, 3)} + {n3(r.asaokaB1, 5)}·S(k−1)</td></tr>
-        <tr><th>β₁ (95 %)</th><td className="mono">{n3(r.asaokaB1, 5)} [{n3(r.asaokaB1Lo, 5)}; {n3(r.asaokaB1Hi, 5)}]</td></tr>
-        <tr><th>S∞</th><td className="mono">{n3(asa.ultimate, 1)} ± {n3(r.asaokaSInfSigma, 1)} mm</td></tr>
-        <tr><th>Δt · R² · σ · DW</th><td className="mono">{r.asaokaStep} {s.days} · {n3(r.asaokaR2, 4)} · {n3(r.asaokaSigma, 3)} mm · {n3(r.asaokaDurbinWatson, 2)}</td></tr>
+      <section><h5>Asaoka</h5>{asa?.ok && r.asaokaLambda != null ? <table className="grid small"><tbody>
+        <tr><th>{s.fn}</th><td className="mono">S(t) = {n3(asa.ultimate, 1)} − {n3(r.asaokaAmplitude, 2)}·e^(−{n3(r.asaokaLambda, 6)}·(t − t_a)){r.asaokaOrigin ? <>, t_a = {dmy(r.asaokaOrigin)}</> : null}</td></tr>
+        <tr><th>S∞ (95 %, {s.profile})</th><td className="mono">{n3(asa.ultimate, 1)} [{n3(r.asaokaSInfLo, 1)}; {n3(r.asaokaSInfHi, 1)}] mm</td></tr>
+        <tr><th>{s.eqB1} (Δt = {r.asaokaStep} {s.days})</th><td className="mono">{n3(Math.exp(-r.asaokaLambda * r.asaokaStep), 5)}</td></tr>
+        <tr><th>R² · RMSE · σ</th><td className="mono">{n3(asa.r2, 4)} · {n3(asa.rmseMm, 2)} mm · {n3(r.asaokaExpSigma, 2)} mm</td></tr>
+        <tr><th>{s.classic}</th><td className="mono">{r.asaokaB0 != null && r.asaokaB1 != null ? <>S(k) = {n3(r.asaokaB0, 3)} + {n3(r.asaokaB1, 5)}·S(k−1) · β₁ [{n3(r.asaokaB1Lo, 5)}; {n3(r.asaokaB1Hi, 5)}] · S∞ = {r.asaokaClassicSInf == null ? '—' : n3(r.asaokaClassicSInf, 1)} · DW {n3(r.asaokaDurbinWatson, 2)}</> : '—'}</td></tr>
         <tr><th>{s.ratio} · 90 % · Cv</th><td className="mono">{pc(asa.degreeNow)} · {dd(asa.t90, asa)} · {asa.cvM2PerYear == null ? '—' : `${n3(asa.cvM2PerYear, 3)} ${s.cvU}`}</td></tr></tbody></table> : <p className="muted small">{asa?.detail}</p>}</section>
       <section><h5>{ter?.method}</h5>{terz ? <table className="grid small"><tbody>
         <tr><th>{s.fn}</th><td className="mono">S = {n3(r.s0, 1)} + {n3(r.terzAmplitude, 2)}·U(Tv), Tv = Cv·t/H²</td></tr>
-        <tr><th>Cv · H</th><td className="mono">{n3(r.terzCv, 4)} {s.cvU} · {n3(r.drainageM, 2)} m</td></tr>
-        <tr><th>S∞ · R² · RMSE</th><td className="mono">{n3(ter.ultimate, 1)} mm · {n3(ter.r2, 4)} · {n3(ter.rmseMm, 2)} mm</td></tr>
+        <tr><th>Cv (95 %) · H</th><td className="mono">{n3(r.terzCv, 4)} [{n3(r.terzCvLo, 4)}; {n3(r.terzCvHi, 4)}] {s.cvU} · {n3(r.drainageM, 2)} m</td></tr>
+        <tr><th>S∞ (95 %, {s.profile})</th><td className="mono">{n3(ter.ultimate, 1)} [{n3(r.terzSInfLo, 1)}; {n3(r.terzSInfHi, 1)}] mm</td></tr>
+        <tr><th>R² · RMSE</th><td className="mono">{n3(ter.r2, 4)} · {n3(ter.rmseMm, 2)} mm</td></tr>
         <tr><th>U · t₉₀</th><td className="mono">{pc(ter.degreeNow)} · {dd(ter.t90, ter)}</td></tr></tbody></table> : <p className="muted small">{ter?.detail}</p>}</section>
     </div>
 
@@ -484,9 +487,12 @@ const LNL = {
     badNum: 'số không hợp lệ', noObs: 'Chưa có chênh cao đo.', noBench: 'Chưa có độ cao gốc.',
     mo: 'Mo – SSTP trọng số đơn vị', maxH: 'SSTP độ cao lớn nhất', minH: 'SSTP độ cao nhỏ nhất', stable: 'Mốc ổn định / không ổn định', routesOk: 'Tuyến khép đạt',
     stabT: 'Bảng phân tích độ ổn định mốc cơ sở', dev: 'Độ lệch (mm)', sigma: 'Sai số (mm)', result: 'Kết quả phân tích', smax: (s: string) => `Tiêu chuẩn đánh giá độ ổn định: Smax = ${s} (mm)`,
+    sigDev: 'σ độ lệch (mm)', tf: 'T / F tới hạn', fTest: 'Kiểm định F', moved: 'Dịch chuyển có ý nghĩa', notMoved: 'Chưa đủ căn cứ', prevSig: 'SSTP độ cao chu kỳ trước', prevSigPh: 'như chu kỳ này',
+    prevSigTip: 'Sai số trung phương độ cao mốc chuẩn ở chu kỳ trước (mm). Để trống: coi chu kỳ trước đo cùng độ chính xác chu kỳ này. Nhập 0: coi độ cao chu kỳ trước không sai số.',
+    fNote: 'Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024). Kiểm định F: T = δ²/σδ² so với F tới hạn (α = 0,05), σδ gồm sai số chu kỳ này và chu kỳ trước; các bước kiểm định đồng dạng ở danh sách dưới.',
     heightsT: 'Bảng thành quả độ cao sau bình sai', sigmaTp: 'Sai số TP (mm)', obsT: 'Bảng trị đo, số hiệu chỉnh, trị bình sai chênh cao', p1: 'Điểm đầu', p2: 'Điểm cuối',
     obsV: 'Trị đo', shc: 'SHC', adj: 'Trị BS', sstp: 'SSTP (mm)', routesT: 'Kết quả kiểm tra sai số khép', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Đạt', over: 'Vượt hạn', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
+    ok: 'Đạt', over: 'Vượt hạn', cmp: 'So sánh chu kỳ', cmpTip: 'Tuyến nối hai mốc chuẩn: W là chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt.', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
     iName: 'Thiếu tên điểm', iNum: 'Không phải số', iDup: 'Trùng tên với dòng khác', iNotObs: 'Điểm này không có trong chênh cao đo', iSame: 'Điểm trước và điểm sau trùng nhau',
     iW: 'Phải là số dương', iWInt: 'Số trạm máy thường là số nguyên – kiểm tra lại (hoặc chọn "Chiều dài")', iNoNet: 'Điểm không có trong chênh cao đo',
     iNoLink: (a: string, b: string) => `Không có chênh cao đo giữa ${a} và ${b}`, iDupObs: 'Đoạn đo lặp lại (cùng hai điểm) – vẫn dùng cả hai',
@@ -526,9 +532,12 @@ const LNL = {
     badNum: 'invalid number', noObs: 'No height differences entered.', noBench: 'No reference heights entered.',
     mo: 'Mo – std. error of unit weight', maxH: 'Largest height std. error', minH: 'Smallest height std. error', stable: 'Stable / unstable benchmarks', routesOk: 'Routes within tolerance',
     stabT: 'Benchmark stability analysis', dev: 'Deviation (mm)', sigma: 'Std. error (mm)', result: 'Result', smax: (s: string) => `Stability criterion: Smax = ${s} (mm)`,
+    sigDev: 'σ deviation (mm)', tf: 'T / critical F', fTest: 'F test', moved: 'Significant movement', notMoved: 'Not significant', prevSig: 'Previous-epoch height std. error', prevSigPh: 'same as this epoch',
+    prevSigTip: 'Standard error of the benchmark heights in the previous epoch (mm). Empty: the previous epoch is assumed as precise as this one. Enter 0: previous-epoch heights are treated as error-free.',
+    fNote: 'Result by the S criterion (TCVN 9360:2024). F test: T = δ²/σδ² against critical F (α = 0.05), σδ includes this and the previous epoch\'s errors; the congruence test steps are listed below.',
     heightsT: 'Adjusted heights', sigmaTp: 'Std. error (mm)', obsT: 'Observations, corrections and adjusted height differences', p1: 'From', p2: 'To',
     obsV: 'Observed', shc: 'Corr.', adj: 'Adjusted', sstp: 'Std. err. (mm)', routesT: 'Closure checks', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Passed', over: 'Exceeded', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
+    ok: 'Passed', over: 'Exceeded', cmp: 'Epoch comparison', cmpTip: 'Route between two benchmarks: W is the difference from the previous-epoch heights (includes benchmark movement) – no pass / fail.', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
     iName: 'Missing point name', iNum: 'Not a number', iDup: 'Duplicate name', iNotObs: 'This point is not in the height differences', iSame: 'From and to point are the same',
     iW: 'Must be a positive number', iWInt: 'Station counts are usually integers – check (or choose "Length")', iNoNet: 'Point not in the height differences',
     iNoLink: (a: string, b: string) => `No measured height difference between ${a} and ${b}`, iDupObs: 'Repeated segment (same two points) – both are used',
@@ -616,7 +625,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
   const [info, setInfo] = useState('')
   // GD-v3 6.2: mặc định theo mockup – phụ thuộc: trọng số theo chiều dài, hạn sai 20·√L (độ cao hạng IV, bằng phẳng); tự do giữ theo trạm, đo lún cấp 1
   const [name, setName] = useState(''); const [grade, setGrade] = useState(free ? 's1' : 'g4'); const [coef, setCoef] = useState(gradeCoef(free ? 's1' : 'g4', free, false)!); const [mount, setMount] = useState(false)
-  const [byStation, setByStation] = useState(free); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true)
+  const [byStation, setByStation] = useState(free); const [stab, setStab] = useState('0.9'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('')
   const [hIn, setHIn] = useState<'m' | 'mm'>('m'); const [dhIn, setDhIn] = useState<'m' | 'mm'>('m')
   const [hOut, setHOut] = useState<'m' | 'mm'>('m'); const [hDec, setHDec] = useState(4); const [dhOut, setDhOut] = useState<'m' | 'mm'>('m'); const [dhDec, setDhDec] = useState(4); const [errDec, setErrDec] = useState(2)
   const [chk, setChk] = useState(true); const [autoRoutes, setAutoRoutes] = useState(true); const [sortName, setSortName] = useState(true); const [maxPts, setMaxPts] = useState('30')
@@ -750,6 +759,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
     stations: byStation ? x.w : null, lengthM: byStation ? null : x.w * 1000 })), [parsed.obs, dhIn, byStation])
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: GRADES.some(g => g.key === grade) ? `${L2[grade as GradeKey]} (${byStation ? 'TCVN 9364:2012' : `QCVN 11:2008/BTNMT, ${(mount ? L2.mount : L2.flat).toLowerCase()}`})` : null, byStation, closureCoef: num(coef), stabilityMm: num(stab), autoDatum, autoRoutes, maxRoutePoints: Math.round(num(maxPts) || 30),
+    prevSigmaMm: free ? docSaiSoTruoc(prevSig) : null, // TL-13
     checkInvalid: chk, preferForward: true, hUnit: hIn, dhUnit: dhIn, resHUnit: hOut, resHDec: hDec, resDhUnit: dhOut, resDhDec: dhDec, resErrDec: errDec,
     benchmarks: parsed.bench.map(x => ({ point: x.p, h: x.h })), observations: parsed.obs.map(x => ({ from: x.f, to: x.to, dh: x.dh, ...(byStation ? { stations: x.w } : { lengthKm: x.w }) })), // KT3
     routes: routes.map(r => r.map(x => x.trim()).filter(Boolean)).filter(r => r.length >= 2),
@@ -847,6 +857,7 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             <label>{L2.weight}<select value={byStation ? 'n' : 'l'} onChange={e => setMode(e.target.value === 'n')}><option value="l">{L2.wLen}</option><option value="n">{L2.wSt}</option></select></label>
             <label>{L2.tol}<span className="lv-unit"><input className="num" value={coef} onChange={e => { setCoef(e.target.value); setGrade('custom') }} inputMode="decimal" aria-label={L2.tol} />{byStation ? '·√n mm' : '·√L mm'}</span></label>
             {free && <label>{L2.stab}<span className="lv-unit"><input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" aria-label={L2.stab} />mm</span></label>}
+            {free && <label title={L2.prevSigTip}>{L2.prevSig}<span className="lv-unit"><input className="num" value={prevSig} onChange={e => { setPrevSig(e.target.value); setRes(null) }} inputMode="decimal" aria-label={L2.prevSig} placeholder={L2.prevSigPh} />mm</span></label>}
           </div>
           {free && <div className="lv-row2 lv-free">
             <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L2.autoDatum}</label>
@@ -918,11 +929,15 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
           <button type="button" disabled={!res || pts.length === 0} onClick={() => void copyRes()}><Icon name="Copy" />{copied === true ? L2.copied : copied === false ? L2.copyFail : L2.copy}</button>
         </div>
         {res?.free && <div className="tl-panel"><h4>{L2.stabT}</h4>
-          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th></tr></thead>
+          <div className="scroll"><table className="grid small"><thead><tr><th>{L2.stt}</th><th>{L2.pt}</th><th className="num">{L2.h} ({hOut})</th><th className="num">{L2.dev}</th><th className="num">{L2.sigma}</th><th>{L2.result}</th>
+              <th className="num">{L2.sigDev}</th><th className="num">{L2.tf}</th><th>{L2.fTest}</th></tr></thead>
             <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{fmtH(s.hm)}</td>
               <td className="num"><b>{soTheo(s.devMm, 2, lg)}</b></td><td className="num">{e2(s.sigmaMm)}</td>
-              <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : 'err')}>{s.status}</span></td></tr>)}</tbody></table></div>
+              <td><span className={'tag ' + (s.code === 'STABLE' ? 'ok' : s.code === 'UNRESOLVED' ? 'warn' : 'err')}>{s.status}</span></td>
+              <td className="num">{s.sigmaDevMm == null ? '—' : e2(s.sigmaDevMm)}</td><td className="num">{tTrenF(s.t, s.fCrit, lg)}</td>
+              <td>{s.moved == null ? '—' : <span className={'tag ' + (s.moved ? 'err' : 'ok')}>{s.moved ? L2.moved : L2.notMoved}</span>}</td></tr>)}</tbody></table></div>
           <p className="muted small">{L2.smax(soTheo(res.stabilityMm, 2, lg))}</p>
+          <p className="muted small">{L2.fNote}</p>
           {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</div>}
         {res && <details className="tl-panel lv-detail"><summary>{L2.detail}</summary>
           <div className="lv-detail-bar"><span className="muted small">{t.export}</span>
@@ -939,14 +954,16 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
             <tbody>{res.residuals.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtD(x.dhM)}</td>
               <td className={vClass(tix.get(`DH:${x.index}`))}>{fmtD(x.vm)}</td><td className="num mono">{fmtD(x.adjM)}</td><td className="num">{e2(x.sigmaMm)}</td><td className="num">{x.weight}</td></tr>)}</tbody></table></div>
           <NetTests lang={lang} global={res.global} tests={res.tests} dof={res.dof} />
+          {giaThietS0(res.sigmaPrioriMm, res.byStation, lg) && <p className="muted small">{giaThietS0(res.sigmaPrioriMm, res.byStation, lg)}</p>}
           {res.routes.length > 0 && <><h4>{L2.routesT}{res.routesGenerated ? ` · ${L2.generated}` : ''}</h4>
             <div className="scroll"><table className="grid small"><thead><tr><th>{L2.route}</th><th /><th className="num">{L2.segs}</th><th className="num">{res.byStation ? L2.sumW : L2.sumL}</th>
               <th className="num">{L2.wh}</th><th className="num">{L2.whgh}</th><th /></tr></thead>
               <tbody>{res.routes.map((x: any) => <tr key={x.index} className={x.ok ? '' : 'tl-bad'}><td>{x.index}</td><td className="mono small ln-route">{x.points.join(' → ')}
                 {x.suspects.length > 0 && <div className="err-text">{L2.check}: {x.suspects.join('; ')}</div>}{x.note && <div className="muted">{x.note}</div>}</td>
                 <td className="num">{x.segments}</td><td className="num">{res.byStation ? Math.round(x.sumWeight) : soTheo(x.sumWeight, 3, lg)}</td>
-                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">±{soTheo(x.limitMm, 2, lg)}</td>
-                <td>{x.whMm == null ? null : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
+                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">{x.kind === 'COMPARE' ? '—' : `±${soTheo(x.limitMm, 2, lg)}`}</td>
+                <td>{x.whMm == null ? null : x.kind === 'COMPARE' ? <span className="tag" title={L2.cmpTip}>{L2.cmp}</span>
+                  : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
           {res.warnings.length > 0 && <div className="tl-notes"><h4>{L2.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
         </details>}
         <p className="tl-expert"><Icon name="TriangleAlert" size={14} />{t.expert}</p>
@@ -962,7 +979,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const [rows, setRows] = useState<string[][]>([])
   const [name, setName] = useState(''); const [unit, setUnit] = useState('mm')
   const [hdeg, setHdeg] = useState(4); const [harm, setHarm] = useState(2); const [tlin, setTlin] = useState(true); const [tlog, setTlog] = useState(true)
-  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
+  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [hypFrom, setHypFrom] = useState(''); const [hypTo, setHypTo] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
   const [dateMode, setDateMode] = useState<DateMode>('auto')
@@ -997,7 +1014,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const clear = () => { setRows([]); setRes(null); setErr(null) }
   const body = (): unknown => {
     if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: parsed.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: num(step) || 0, asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
+    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: num(step) || 0, asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, hyperFrom: hypFrom ? isoDate(hypFrom, det.order) : null, hyperTo: hypTo ? isoDate(hypTo, det.order) : null, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
@@ -1041,6 +1058,8 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
           <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="decimal" /></label>
           <label>{t.asaFrom}<input value={asaFrom} onChange={e => setAsaFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
+          <label>{t.hypFrom}<input value={hypFrom} onChange={e => setHypFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
+          <label>{t.hypTo}<input value={hypTo} onChange={e => setHypTo(e.target.value)} placeholder="dd/mm/yyyy" /></label>
         </>}
       </div>
       {id === 'hst' && <>

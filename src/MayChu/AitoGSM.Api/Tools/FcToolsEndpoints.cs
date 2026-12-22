@@ -17,7 +17,7 @@ public sealed record FcModelIn(string Module, string Algorithm, string Target, L
 public sealed record FcMarkIn(string Code, double? X = null, double? Y = null, double? Offset = null);
 public sealed record FcReadingIn(string Code, DateTimeOffset T, double V);
 public sealed record FcSpatialIn(List<FcMarkIn> Marks, List<FcReadingIn> Readings, string Kind = "SETTLEMENT", DateTimeOffset? BaseEpoch = null, DateTimeOffset? At = null,
-    double RateDays = 30, string? Name = null);
+    double RateDays = 30, string? Name = null, bool XNorth = true);
 public sealed record FcGradientIn(FcSeriesIn A, FcSeriesIn B, double L, string? Name = null);
 public sealed record FcLagIn(FcSeriesIn Y, FcSeriesIn X, int MaxLagDays = 30);
 
@@ -287,18 +287,28 @@ public static partial class ToolsEndpoints
             marks.TryGetValue(kv.Key, out var mk);
             return new { code = kv.Key, x = mk?.X, y = mk?.Y, offset = mk?.Offset, at = last.T == default ? (DateTimeOffset?)null : last.T, value = last.T == default ? (double?)null : last.S, ratePerDay = rate };
         }).OrderBy(x => x.code).ToList();
-        var pv = rows.Where(x => x.x is not null && x.y is not null && x.value is not null).Select(x => new PointValue(x.code, x.x!.Value, x.y!.Value, x.value!.Value)).ToList();
-        object? plane = null;
-        try { if (pv.Count >= 3) plane = Spatial.Plane(pv); else notes.Add(L2("Cần ≥ 3 mốc có tọa độ x/y cho mặt phẳng nghiêng.", "≥ 3 marks with x/y are needed for the tilt plane.")); } catch (ForecastException e) { notes.Add(e.Message); }
-        var diffs = Spatial.Differential(pv).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();
+        // TL-21: mặt phẳng + lún lệch dùng MỘT kỳ đo chung (không trộn lần đo cuối của từng mốc ở các kỳ khác nhau)
+        var withXy = series.Where(kv => marks.TryGetValue(kv.Key, out var mk) && mk.X is not null && mk.Y is not null)
+            .ToDictionary(kv => kv.Key, kv => (IReadOnlyList<(DateTimeOffset T, double S)>)kv.Value);
+        var ep = Spatial.CommonEpoch(withXy, r.At);
+        var pv = ep is null ? [] : ep.Values.Select(v => new PointValue(v.Code, marks[v.Code].X!.Value, marks[v.Code].Y!.Value, v.Value)).ToList();
+        if (ep is not null && (ep.Mixed || ep.Chosen))
+            notes.Add(L2($"Mặt phẳng lún và lún lệch tính ở kỳ đo chung {ep.At.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)} ({pv.Count} mốc)" + (ep.Chosen ? " do người dùng chọn" : " – kỳ muộn nhất có đủ mốc đo (các mốc có ngày đo cuối khác nhau, không trộn kỳ)")
+                + (ep.Missing.Count > 0 ? $"; loại mốc không đo ở kỳ này: {string.Join(", ", ep.Missing)}." : "."),
+                $"Settlement plane and differential settlement use the common epoch {ep.At.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)} ({pv.Count} marks)" + (ep.Chosen ? " chosen by the user" : " – the latest epoch with enough marks measured (marks have different last survey dates; epochs are not mixed)")
+                + (ep.Missing.Count > 0 ? $"; marks not measured at this epoch excluded: {string.Join(", ", ep.Missing)}." : ".")));
+        PlaneFit? plane = null;
+        try { if (pv.Count >= 3) plane = Spatial.Plane(pv, r.XNorth); else notes.Add(L2("Cần ≥ 3 mốc có tọa độ x/y đo cùng một kỳ cho mặt phẳng nghiêng.", "≥ 3 marks with x/y measured at the same epoch are needed for the tilt plane.")); } catch (ForecastException e) { notes.Add(e.Message); }
+        if (plane is not null) notes.AddRange(plane.Notes);
+        var diffs = Spatial.Differential(pv, null, plane).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();   // TL-22: + β = Δs/L − ω
         var vals = rows.Where(x => x.value is not null).ToList();
         return new
         {
-            at, rows, notes, plane, differential = diffs,
+            at, rows, notes, plane, differential = diffs, planeEpoch = ep?.At, planeExcluded = ep?.Missing, xNorth = r.XNorth,
             history = series.Select(kv => new { code = kv.Key, points = kv.Value.Select(p => new { t = p.T, v = p.S }) }),
             summary = new { count = vals.Count, max = vals.MaxBy(x => x.value), mean = vals.Count > 0 ? vals.Average(x => x.value) : null },
-            caution = L2("Độ dốc dây cung ≠ biến dạng góc kết cấu; lún trung bình không đại diện toàn công trình; không nội suy bề mặt khi thiếu điểm.",
-                "The chord slope is not a structural angular distortion; the mean does not represent the whole structure; no surface is interpolated with too few points."),
+            caution = L2("Độ dốc dây cung Δs/L còn chứa nghiêng cứng; biến dạng góc β = Δs/L − ω đã trừ nghiêng cứng ω của mặt phẳng lún (cần ≥ 3 mốc không thẳng hàng) – so β với giới hạn biến dạng góc của kết cấu; lún trung bình không đại diện toàn công trình; không nội suy bề mặt khi thiếu điểm.",
+                "The chord slope Δs/L still contains rigid tilt; the angular distortion β = Δs/L − ω removes the rigid tilt ω of the settlement plane (needs ≥ 3 non-collinear marks) – compare β with the structure's angular distortion limit; the mean does not represent the whole structure; no surface is interpolated with too few points."),
         };
     }
 

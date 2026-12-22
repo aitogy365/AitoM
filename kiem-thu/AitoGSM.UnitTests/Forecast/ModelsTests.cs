@@ -30,6 +30,84 @@ public sealed class ModelsTests
         Assert.Equal(0, f.Sigma!.Value, 6);
     }
 
+    /// <summary>TL-21: dán tọa độ VN-2000 (X Bắc, Y Đông) với xNorth = true → hướng lún giống hệt khi nhập (Đông, Bắc); trước đây bị lật thành 90° − az.</summary>
+    [Fact]
+    public void TL21_MatPhang_XBac_HuongKhongLat()
+    {
+        var en = new[] { (0.0, 0.0), (30, 0), (0, 40), (30, 40), (15, 20) }.Select((p, i) => new PointValue($"M{i}", p.Item1, p.Item2, 10 + 2 * p.Item1 - p.Item2)).ToList();
+        var az = Spatial.Plane(en).DirectionDeg;                                              // x Đông, y Bắc
+        var vn = en.Select(p => p with { X = p.Y + 2_345_000, Y = p.X + 567_000 }).ToList(); // X Bắc, Y Đông (cỡ VN-2000)
+        var f = Spatial.Plane(vn, xNorth: true);
+        Assert.Equal(az, f.DirectionDeg, 6);
+        Assert.True(f.XNorth);
+        Assert.Equal(Math.Atan(Math.Sqrt(5) / 1000) * 180 / Math.PI, f.TiltDeg, 9);
+    }
+
+    /// <summary>TL-21: σ độ nghiêng và σ hướng lan truyền từ Qxx: lưới đối xứng 5 mốc (Q_bb = Q_cc = 1/100, Q_bc = 0) → σ_g = σ/10, σ_hướng = σ/(10·g) rad.</summary>
+    [Fact]
+    public void TL21_MatPhang_SaiSoDoNghiengVaHuong()
+    {
+        var f = Spatial.Plane([new("A", 0, 0, 10), new("B", 10, 0, 15), new("C", 0, 10, 7), new("D", 10, 10, 12), new("E", 5, 5, 11)]);
+        Assert.Equal(0.5, f.B, 9); Assert.Equal(-0.3, f.C, 9);
+        var s = f.Sigma!.Value; var g = Math.Sqrt(0.5 * 0.5 + 0.3 * 0.3);
+        Assert.Equal(s / 10 / 1000, f.SigmaTiltRatio!.Value, 12);
+        Assert.Equal(s / 10 / g * 180 / Math.PI, f.SigmaDirectionDeg!.Value, 9);
+        Assert.NotNull(f.TiltSignificant);
+        var three = Spatial.Plane([new("A", 0, 0, 10), new("B", 10, 0, 15), new("C", 0, 10, 7)]);
+        Assert.Null(three.SigmaTiltRatio); Assert.Null(three.SigmaDirectionDeg);       // không có độ dư
+    }
+
+    private static readonly DateTimeOffset E1 = new(2026, 1, 10, 0, 0, 0, TimeSpan.FromHours(7)), E2 = E1.AddDays(30), E3 = E1.AddDays(60);
+    private static Dictionary<string, IReadOnlyList<(DateTimeOffset T, double S)>> Sr(params (string Code, (DateTimeOffset T, double S)[] Pts)[] m) =>
+        m.ToDictionary(x => x.Code, x => (IReadOnlyList<(DateTimeOffset T, double S)>)x.Pts);
+
+    /// <summary>TL-21: mặt phẳng / lún lệch dùng MỘT kỳ chung, không trộn lần đo cuối của từng mốc ở các kỳ khác nhau.</summary>
+    [Fact]
+    public void TL21_KyChung_KhongTronKy()
+    {
+        // M5 mất ở kỳ 3 → kỳ 3 còn 4/5 mốc (≥ 80 %) → dùng kỳ 3, M5 bị loại (không lấy số kỳ 2 của M5)
+        var s = Sr(("M1", [(E1, 1), (E2, 2), (E3, 3)]), ("M2", [(E1, 1), (E2, 2), (E3, 3)]), ("M3", [(E1, 1), (E2, 2), (E3, 3)]),
+                   ("M4", [(E1, 1), (E2, 2), (E3, 3)]), ("M5", [(E1, 1), (E2, 20)]));
+        var p = Spatial.CommonEpoch(s)!;
+        Assert.Equal(E3, p.At);
+        Assert.Equal(["M1", "M2", "M3", "M4"], p.Values.Select(v => v.Code).Order());
+        Assert.All(p.Values, v => Assert.Equal(3, v.Value));
+        Assert.Equal(["M5"], p.Missing);
+        Assert.True(p.Mixed);
+        // kỳ 3 chỉ có 2/5 mốc → lùi về kỳ 2 (đủ 5 mốc)
+        var s2 = Sr(("M1", [(E1, 1), (E2, 2), (E3, 3)]), ("M2", [(E1, 1), (E2, 2), (E3, 3)]), ("M3", [(E1, 1), (E2, 2)]), ("M4", [(E1, 1), (E2, 2)]), ("M5", [(E1, 1), (E2, 2)]));
+        var q = Spatial.CommonEpoch(s2)!;
+        Assert.Equal(E2, q.At); Assert.Equal(5, q.Values.Count); Assert.Empty(q.Missing);
+        // người dùng chọn kỳ 1
+        var u = Spatial.CommonEpoch(s2, E1)!;
+        Assert.Equal(E1, u.At); Assert.All(u.Values, v => Assert.Equal(1, v.Value));
+        // mọi mốc đo cùng kỳ → không trộn kỳ
+        Assert.False(Spatial.CommonEpoch(Sr(("A", [(E1, 1), (E2, 2)]), ("B", [(E1, 1), (E2, 2)]), ("C", [(E1, 1), (E2, 2)])))!.Mixed);
+    }
+
+    /// <summary>TL-22: biến dạng góc β = Δs/L − ω, ω – nghiêng cứng của mặt phẳng lún dọc cặp mốc. Lún nghiêng phẳng thuần → β = 0 mọi cặp;
+    /// mốc lún cục bộ thêm → β khác 0 ở các cặp chứa mốc đó; không có mặt phẳng → β = null.</summary>
+    [Fact]
+    public void TL22_BienDangGoc_TruNghiengCung()
+    {
+        var xy = new[] { (0.0, 0.0), (30, 0), (0, 40), (30, 40), (15, 20) };
+        var rigid = xy.Select((p, i) => new PointValue($"M{i}", p.Item1, p.Item2, 10 + 2 * p.Item1 - p.Item2)).ToList();
+        var pr = Spatial.Plane(rigid);
+        var d = Spatial.Differential(rigid, plane: pr);
+        Assert.All(d, x => { Assert.NotEqual(0, x.Slope); Assert.Equal(0, x.AngularDistortion!.Value, 12); });
+        var bump = rigid.Select(p => p.Point == "M4" ? p with { Value = p.Value + 6 } : p).ToList();
+        var pb = Spatial.Plane(bump);
+        var db = Spatial.Differential(bump, plane: pb);
+        foreach (var x in db)
+        {
+            var pa = bump.Single(p => p.Point == x.A); var pc = bump.Single(p => p.Point == x.B);
+            var omega = (pb.B * (pa.X - pc.X) + pb.C * (pa.Y - pc.Y)) / 1000 / x.L;
+            Assert.Equal(x.Slope - omega, x.AngularDistortion!.Value, 12);
+        }
+        Assert.True(db.Where(x => x.A == "M4" || x.B == "M4").All(x => Math.Abs(x.AngularDistortion!.Value) > 1e-6));
+        Assert.Null(Spatial.Differential(bump)[0].AngularDistortion);
+    }
+
     [Fact]
     public void MatPhang_ThangHang_LunDeu()
     {

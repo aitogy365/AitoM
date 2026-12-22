@@ -328,7 +328,7 @@ function SettleResult({ res, L }: { res: any; L: TkDict }) {
       [L.kVerdict, L.verdict[res.verdict] ?? res.verdict, res.verdict === 'PASS' ? 'ok' : res.verdict === 'FAIL' ? 'err' : 'warn'],
       [L.kR2, c.removed.length ? `${c.r2All.toFixed(3)} → ${c.r2.toFixed(3)}` : c.r2.toFixed(3), c.valid ? 'ok' : 'warn'],
       [L.kSi, `${f1(res.maxAbsSiMm)} / ${f1(Math.min(...res.points.map((p: any) => p.smaxMm)))} mm`, res.shellOver ? 'err' : 'ok'],
-      [L.kTilt, `${(c.ampM * 1000).toFixed(1)} mm · ${rt(c.tilt)} · ${c.lowDirDeg.toFixed(0)}°`, ''],
+      [L.kTilt, `${pm(c.ampM * 1000, c.sigmaAmpM == null ? null : c.sigmaAmpM * 1000)} mm · ${rt(c.tilt)} · ${c.lowDirDeg.toFixed(0)}°`, ''],
     ] as [string, string, string][]).map(([kk, v, cl]) => <div key={kk} className={'tl-kpi ' + cl}><span>{kk}</span><b>{v}</b></div>)}</div>
     <p className="small">{L.cos(mmRes ? `${(c.a0M * 1000).toFixed(1)} mm` : `${c.a0M.toFixed(4)} m`, (c.ampM * 1000).toFixed(1), c.lowDirDeg.toFixed(1), rt(c.tilt))}</p>
     <h4>{L.chart}</h4>

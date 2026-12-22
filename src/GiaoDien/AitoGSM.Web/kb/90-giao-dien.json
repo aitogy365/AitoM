@@ -22197,6 +22197,35 @@
    ]
   },
   {
+   "id": "ui-chua-du-can-cu-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đủ căn cứ",
+    "en": "Insufficient evidence"
+   },
+   "keys": [
+    "Chưa đủ căn cứ",
+    "Insufficient evidence"
+   ],
+   "answer": {
+    "vi": "«Chưa đủ căn cứ» nằm ở Tools kỹ thuật.",
+    "en": "\"Insufficient evidence\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Chưa đủ căn cứ",
+     "say": {
+      "vi": "Đây là «Chưa đủ căn cứ» (Tools kỹ thuật).",
+      "en": "This is \"Insufficient evidence\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chua-co-he-canh-bao-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -29650,35 +29679,6 @@
    ]
   },
   {
-   "id": "ui-do-co-ket-hien-tai-hyperbol-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Độ cố kết hiện tại (Hyperbol)",
-    "en": "Current degree of consolidation (hyperbolic)"
-   },
-   "keys": [
-    "Độ cố kết hiện tại (Hyperbol)",
-    "Current degree of consolidation (hyperbolic)"
-   ],
-   "answer": {
-    "vi": "«Độ cố kết hiện tại (Hyperbol)» nằm ở Tools kỹ thuật.",
-    "en": "\"Current degree of consolidation (hyperbolic)\" is on Engineering tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Độ cố kết hiện tại (Hyperbol)",
-     "say": {
-      "vi": "Đây là «Độ cố kết hiện tại (Hyperbol)» (Tools kỹ thuật).",
-      "en": "This is \"Current degree of consolidation (hyperbolic)\" (Engineering tools)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-lan-do-cuoi-tools",
    "kind": "ui",
    "route": "tools",
@@ -29964,6 +29964,238 @@
      "say": {
       "vi": "Đây là «S lớn nhất» (Tools kỹ thuật).",
       "en": "This is \"max S\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hoi-quy-cap-co-dien-doi-chieu-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hồi quy cặp cổ điển (đối chiếu)",
+    "en": "Classic pair regression (comparison)"
+   },
+   "keys": [
+    "Hồi quy cặp cổ điển (đối chiếu)",
+    "Classic pair regression (comparison)"
+   ],
+   "answer": {
+    "vi": "«Hồi quy cặp cổ điển (đối chiếu)» nằm ở Tools kỹ thuật.",
+    "en": "\"Classic pair regression (comparison)\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hồi quy cặp cổ điển (đối chiếu)",
+     "say": {
+      "vi": "Đây là «Hồi quy cặp cổ điển (đối chiếu)» (Tools kỹ thuật).",
+      "en": "This is \"Classic pair regression (comparison)\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-doan-thang-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đoạn thẳng",
+    "en": "Straight segment"
+   },
+   "keys": [
+    "Đoạn thẳng",
+    "Straight segment"
+   ],
+   "answer": {
+    "vi": "«Đoạn thẳng» nằm ở Tools kỹ thuật.",
+    "en": "\"Straight segment\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đoạn thẳng",
+     "say": {
+      "vi": "Đây là «Đoạn thẳng» (Tools kỹ thuật).",
+      "en": "This is \"Straight segment\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tu-do-u-60-90-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "tự dò U 60–90 %",
+    "en": "auto U 60–90 %"
+   },
+   "keys": [
+    "tự dò U 60–90 %",
+    "auto U 60–90 %"
+   ],
+   "answer": {
+    "vi": "«tự dò U 60–90 %» nằm ở Tools kỹ thuật.",
+    "en": "\"auto U 60–90 %\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "tự dò U 60–90 %",
+     "say": {
+      "vi": "Đây là «tự dò U 60–90 %» (Tools kỹ thuật).",
+      "en": "This is \"auto U 60–90 %\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-tay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "chọn tay",
+    "en": "manual"
+   },
+   "keys": [
+    "chọn tay",
+    "manual"
+   ],
+   "answer": {
+    "vi": "«chọn tay» nằm ở Tools kỹ thuật.",
+    "en": "\"manual\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "chọn tay",
+     "say": {
+      "vi": "Đây là «chọn tay» (Tools kỹ thuật).",
+      "en": "This is \"manual\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-he-so-hieu-chinh-tan-chew-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "hệ số hiệu chỉnh Tan & Chew",
+    "en": "Tan & Chew correction factor"
+   },
+   "keys": [
+    "hệ số hiệu chỉnh Tan & Chew",
+    "Tan & Chew correction factor"
+   ],
+   "answer": {
+    "vi": "«hệ số hiệu chỉnh Tan & Chew» nằm ở Tools kỹ thuật.",
+    "en": "\"Tan & Chew correction factor\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "hệ số hiệu chỉnh Tan & Chew",
+     "say": {
+      "vi": "Đây là «hệ số hiệu chỉnh Tan & Chew» (Tools kỹ thuật).",
+      "en": "This is \"Tan & Chew correction factor\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-hieu-chinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "chưa hiệu chỉnh",
+    "en": "uncorrected"
+   },
+   "keys": [
+    "chưa hiệu chỉnh",
+    "uncorrected"
+   ],
+   "answer": {
+    "vi": "«chưa hiệu chỉnh» nằm ở Tools kỹ thuật.",
+    "en": "\"uncorrected\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "chưa hiệu chỉnh",
+     "say": {
+      "vi": "Đây là «chưa hiệu chỉnh» (Tools kỹ thuật).",
+      "en": "This is \"uncorrected\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tuong-duong-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "β₁ tương đương",
+    "en": "Equivalent β₁"
+   },
+   "keys": [
+    "β₁ tương đương",
+    "Equivalent β₁"
+   ],
+   "answer": {
+    "vi": "«β₁ tương đương» nằm ở Tools kỹ thuật.",
+    "en": "\"Equivalent β₁\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "β₁ tương đương",
+     "say": {
+      "vi": "Đây là «β₁ tương đương» (Tools kỹ thuật).",
+      "en": "This is \"Equivalent β₁\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hop-ly-ho-so-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "hợp lý hồ sơ",
+    "en": "profile likelihood"
+   },
+   "keys": [
+    "hợp lý hồ sơ",
+    "profile likelihood"
+   ],
+   "answer": {
+    "vi": "«hợp lý hồ sơ» nằm ở Tools kỹ thuật.",
+    "en": "\"profile likelihood\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "hợp lý hồ sơ",
+     "say": {
+      "vi": "Đây là «hợp lý hồ sơ» (Tools kỹ thuật).",
+      "en": "This is \"profile likelihood\" (Engineering tools)."
      }
     }
    ]
@@ -30602,6 +30834,35 @@
      "say": {
       "vi": "Đây là «Trạm đo» (Tools kỹ thuật).",
       "en": "This is \"Stations\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tram-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Trạm đo",
+    "en": "Stations"
+   },
+   "keys": [
+    "Trạm đo",
+    "Stations"
+   ],
+   "answer": {
+    "vi": "«Trạm đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Stations\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Trạm đo",
+     "say": {
+      "vi": "Đây là «Trạm đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Stations\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -31767,6 +32028,151 @@
    ]
   },
   {
+   "id": "ui-t-f-toi-han-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "T / F tới hạn",
+    "en": "T / critical F"
+   },
+   "keys": [
+    "T / F tới hạn",
+    "T / critical F"
+   ],
+   "answer": {
+    "vi": "«T / F tới hạn» nằm ở Tools kỹ thuật.",
+    "en": "\"T / critical F\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "T / F tới hạn",
+     "say": {
+      "vi": "Đây là «T / F tới hạn» (Tools kỹ thuật).",
+      "en": "This is \"T / critical F\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-dinh-f-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm định F",
+    "en": "F test"
+   },
+   "keys": [
+    "Kiểm định F",
+    "F test"
+   ],
+   "answer": {
+    "vi": "«Kiểm định F» nằm ở Tools kỹ thuật.",
+    "en": "\"F test\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kiểm định F",
+     "say": {
+      "vi": "Đây là «Kiểm định F» (Tools kỹ thuật).",
+      "en": "This is \"F test\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dich-chuyen-co-y-nghia-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dịch chuyển có ý nghĩa",
+    "en": "Significant movement"
+   },
+   "keys": [
+    "Dịch chuyển có ý nghĩa",
+    "Significant movement"
+   ],
+   "answer": {
+    "vi": "«Dịch chuyển có ý nghĩa» nằm ở Tools kỹ thuật.",
+    "en": "\"Significant movement\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dịch chuyển có ý nghĩa",
+     "say": {
+      "vi": "Đây là «Dịch chuyển có ý nghĩa» (Tools kỹ thuật).",
+      "en": "This is \"Significant movement\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sstp-do-cao-chu-ky-truoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "SSTP độ cao chu kỳ trước",
+    "en": "Previous-epoch height std. error"
+   },
+   "keys": [
+    "SSTP độ cao chu kỳ trước",
+    "Previous-epoch height std. error"
+   ],
+   "answer": {
+    "vi": "«SSTP độ cao chu kỳ trước» nằm ở Tools kỹ thuật.",
+    "en": "\"Previous-epoch height std. error\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "SSTP độ cao chu kỳ trước",
+     "say": {
+      "vi": "Đây là «SSTP độ cao chu kỳ trước» (Tools kỹ thuật).",
+      "en": "This is \"Previous-epoch height std. error\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhu-chu-ky-nay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "như chu kỳ này",
+    "en": "same as this epoch"
+   },
+   "keys": [
+    "như chu kỳ này",
+    "same as this epoch"
+   ],
+   "answer": {
+    "vi": "«như chu kỳ này» nằm ở Tools kỹ thuật.",
+    "en": "\"same as this epoch\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "như chu kỳ này",
+     "say": {
+      "vi": "Đây là «như chu kỳ này» (Tools kỹ thuật).",
+      "en": "This is \"same as this epoch\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-sai-so-tp-mm-tools",
    "kind": "ui",
    "route": "tools",
@@ -32052,6 +32458,35 @@
      "say": {
       "vi": "Đây là «Vượt hạn» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Exceeded\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-sanh-chu-ky-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "So sánh chu kỳ",
+    "en": "Epoch comparison"
+   },
+   "keys": [
+    "So sánh chu kỳ",
+    "Epoch comparison"
+   ],
+   "answer": {
+    "vi": "«So sánh chu kỳ» nằm ở Tools kỹ thuật.",
+    "en": "\"Epoch comparison\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "So sánh chu kỳ",
+     "say": {
+      "vi": "Đây là «So sánh chu kỳ» (Tools kỹ thuật).",
+      "en": "This is \"Epoch comparison\" (Engineering tools)."
      }
     }
    ]
@@ -35566,6 +36001,209 @@
    ]
   },
   {
+   "id": "ui-he-truc-toa-do-moc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hệ trục tọa độ mốc",
+    "en": "Mark coordinate axes"
+   },
+   "keys": [
+    "Hệ trục tọa độ mốc",
+    "Mark coordinate axes"
+   ],
+   "answer": {
+    "vi": "«Hệ trục tọa độ mốc» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Mark coordinate axes\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hệ trục tọa độ mốc",
+     "say": {
+      "vi": "Đây là «Hệ trục tọa độ mốc» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Mark coordinate axes\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-x-huong-bac-y-huong-dong-vn-2000-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "X hướng Bắc, Y hướng Đông (VN-2000)",
+    "en": "X North, Y East (VN-2000)"
+   },
+   "keys": [
+    "X hướng Bắc, Y hướng Đông (VN-2000)",
+    "X North, Y East (VN-2000)"
+   ],
+   "answer": {
+    "vi": "«X hướng Bắc, Y hướng Đông (VN-2000)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"X North, Y East (VN-2000)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "X hướng Bắc, Y hướng Đông (VN-2000)",
+     "say": {
+      "vi": "Đây là «X hướng Bắc, Y hướng Đông (VN-2000)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"X North, Y East (VN-2000)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-x-bac-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục X (Bắc)",
+    "en": "Along X (North)"
+   },
+   "keys": [
+    "Theo trục X (Bắc)",
+    "Along X (North)"
+   ],
+   "answer": {
+    "vi": "«Theo trục X (Bắc)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Along X (North)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục X (Bắc)",
+     "say": {
+      "vi": "Đây là «Theo trục X (Bắc)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Along X (North)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-y-dong-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục Y (Đông)",
+    "en": "Along Y (East)"
+   },
+   "keys": [
+    "Theo trục Y (Đông)",
+    "Along Y (East)"
+   ],
+   "answer": {
+    "vi": "«Theo trục Y (Đông)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Along Y (East)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục Y (Đông)",
+     "say": {
+      "vi": "Đây là «Theo trục Y (Đông)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Along Y (East)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bien-dang-goc-lon-nhat-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Biến dạng góc lớn nhất β",
+    "en": "Largest angular distortion β"
+   },
+   "keys": [
+    "Biến dạng góc lớn nhất β",
+    "Largest angular distortion β"
+   ],
+   "answer": {
+    "vi": "«Biến dạng góc lớn nhất β» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Largest angular distortion β\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Biến dạng góc lớn nhất β",
+     "say": {
+      "vi": "Đây là «Biến dạng góc lớn nhất β» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Largest angular distortion β\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ky-tinh-mat-phang-va-lun-lech-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kỳ tính mặt phẳng và lún lệch",
+    "en": "Epoch for plane and differential settlement"
+   },
+   "keys": [
+    "Kỳ tính mặt phẳng và lún lệch",
+    "Epoch for plane and differential settlement"
+   ],
+   "answer": {
+    "vi": "«Kỳ tính mặt phẳng và lún lệch» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Epoch for plane and differential settlement\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kỳ tính mặt phẳng và lún lệch",
+     "say": {
+      "vi": "Đây là «Kỳ tính mặt phẳng và lún lệch» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Epoch for plane and differential settlement\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ky-do-chung-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kỳ đo chung",
+    "en": "Common epoch"
+   },
+   "keys": [
+    "Kỳ đo chung",
+    "Common epoch"
+   ],
+   "answer": {
+    "vi": "«Kỳ đo chung» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Common epoch\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kỳ đo chung",
+     "say": {
+      "vi": "Đây là «Kỳ đo chung» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Common epoch\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-moc-a-tools",
    "kind": "ui",
    "route": "tools",
@@ -36291,6 +36929,35 @@
    ]
   },
   {
+   "id": "ui-ss-huong-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "SS hướng (″)",
+    "en": "Direction (″)"
+   },
+   "keys": [
+    "SS hướng (″)",
+    "Direction (″)"
+   ],
+   "answer": {
+    "vi": "«SS hướng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Direction (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "SS hướng (″)",
+     "say": {
+      "vi": "Đây là «SS hướng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Direction (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-cai-chinh-canh-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36460,6 +37127,64 @@
      "say": {
       "vi": "Đây là «Độ cao TB khu đo (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Mean site height (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-di-thuong-do-cao-n-m-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dị thường độ cao N (m)",
+    "en": "Geoid undulation N (m)"
+   },
+   "keys": [
+    "Dị thường độ cao N (m)",
+    "Geoid undulation N (m)"
+   ],
+   "answer": {
+    "vi": "«Dị thường độ cao N (m)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Geoid undulation N (m)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dị thường độ cao N (m)",
+     "say": {
+      "vi": "Đây là «Dị thường độ cao N (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Geoid undulation N (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-sai-so-canh-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dạng sai số cạnh",
+    "en": "Distance error form"
+   },
+   "keys": [
+    "Dạng sai số cạnh",
+    "Distance error form"
+   ],
+   "answer": {
+    "vi": "«Dạng sai số cạnh» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Distance error form\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dạng sai số cạnh",
+     "say": {
+      "vi": "Đây là «Dạng sai số cạnh» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Distance error form\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -36726,35 +37451,6 @@
    ]
   },
   {
-   "id": "ui-so-thap-phan-thuong-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "số thập phân thường",
-    "en": "plain decimals"
-   },
-   "keys": [
-    "số thập phân thường",
-    "plain decimals"
-   ],
-   "answer": {
-    "vi": "«số thập phân thường» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"plain decimals\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "số thập phân thường",
-     "say": {
-      "vi": "Đây là «số thập phân thường» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"plain decimals\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-chua-co-so-lieu-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36871,6 +37567,35 @@
    ]
   },
   {
+   "id": "ui-ss-toa-do-chu-ky-truoc-mm-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "SS tọa độ chu kỳ trước (mm)",
+    "en": "Previous-epoch coord. std. (mm)"
+   },
+   "keys": [
+    "SS tọa độ chu kỳ trước (mm)",
+    "Previous-epoch coord. std. (mm)"
+   ],
+   "answer": {
+    "vi": "«SS tọa độ chu kỳ trước (mm)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Previous-epoch coord. std. (mm)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "SS tọa độ chu kỳ trước (mm)",
+     "say": {
+      "vi": "Đây là «SS tọa độ chu kỳ trước (mm)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Previous-epoch coord. std. (mm)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-toa-do-goc-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -36953,6 +37678,151 @@
      "say": {
       "vi": "Đây là «Phương vị đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Azimuths\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng đo",
+    "en": "Directions"
+   },
+   "keys": [
+    "Hướng đo",
+    "Directions"
+   ],
+   "answer": {
+    "vi": "«Hướng đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Directions\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng đo",
+     "say": {
+      "vi": "Đây là «Hướng đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Directions\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-ngam-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Điểm ngắm",
+    "en": "Target"
+   },
+   "keys": [
+    "Điểm ngắm",
+    "Target"
+   ],
+   "answer": {
+    "vi": "«Điểm ngắm» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Target\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Điểm ngắm",
+     "say": {
+      "vi": "Đây là «Điểm ngắm» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Target\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sai-so-rieng-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Sai số riêng (″)",
+    "en": "Own std. (″)"
+   },
+   "keys": [
+    "Sai số riêng (″)",
+    "Own std. (″)"
+   ],
+   "answer": {
+    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Sai số riêng (″)",
+     "say": {
+      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dinh-huong-z-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Định hướng z",
+    "en": "Orientation z"
+   },
+   "keys": [
+    "Định hướng z",
+    "Orientation z"
+   ],
+   "answer": {
+    "vi": "«Định hướng z» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Orientation z\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Định hướng z",
+     "say": {
+      "vi": "Đây là «Định hướng z» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Orientation z\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-sau-bs-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng sau BS",
+    "en": "Adjusted"
+   },
+   "keys": [
+    "Hướng sau BS",
+    "Adjusted"
+   ],
+   "answer": {
+    "vi": "«Hướng sau BS» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Adjusted\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng sau BS",
+     "say": {
+      "vi": "Đây là «Hướng sau BS» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Adjusted\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -37127,35 +37997,6 @@
      "say": {
       "vi": "Đây là «Góc bằng» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Horizontal angle\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-sai-so-rieng-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "Sai số riêng (″)",
-    "en": "Own std. (″)"
-   },
-   "keys": [
-    "Sai số riêng (″)",
-    "Own std. (″)"
-   ],
-   "answer": {
-    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "Sai số riêng (″)",
-     "say": {
-      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -38287,6 +39128,35 @@
      "say": {
       "vi": "Đây là «Cạnh ngang (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Horizontal (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-he-so-chiet-quang-k-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hệ số chiết quang k",
+    "en": "Refraction coefficient k"
+   },
+   "keys": [
+    "Hệ số chiết quang k",
+    "Refraction coefficient k"
+   ],
+   "answer": {
+    "vi": "«Hệ số chiết quang k» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Refraction coefficient k\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hệ số chiết quang k",
+     "say": {
+      "vi": "Đây là «Hệ số chiết quang k» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Refraction coefficient k\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -45936,6 +46806,14 @@
      "en": "Asaoka window start (load-holding stage; empty = middle of the record)"
     },
     {
+     "vi": "Hyperbol: đầu đoạn thẳng (trống = tự dò U 60–90 %)",
+     "en": "Hyperbolic: straight segment start (empty = auto U 60–90 %)"
+    },
+    {
+     "vi": "Hyperbol: cuối đoạn thẳng (trống = tự dò)",
+     "en": "Hyperbolic: straight segment end (empty = auto)"
+    },
+    {
      "vi": "Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)",
      "en": "Asaoka: allow interpolation at missing nodes (flagged – not original readings)"
     },
@@ -45980,6 +46858,10 @@
      "en": "Adjusted coordinates and error ellipses"
     },
     {
+     "vi": "Tỷ lệ ΔS/ΔS∞ hiện tại (Hyperbol, theo mô hình)",
+     "en": "Current ratio ΔS/ΔS∞ (hyperbolic, model)"
+    },
+    {
      "vi": "Đồ thị 1 – Độ lún theo thời gian",
      "en": "Chart 1 – Settlement versus time"
     },
@@ -45990,10 +46872,6 @@
     {
      "vi": "Đồ thị 4 – Độ cố kết U theo thời gian",
      "en": "Chart 4 – Degree of consolidation U versus time"
-    },
-    {
-     "vi": "Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.",
-     "en": "Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞."
     },
     {
      "vi": "Kiểm tra chênh cao không hợp lệ, điểm treo",
@@ -46040,12 +46918,24 @@
      "en": "Benchmark stability analysis"
     },
     {
+     "vi": "Sai số trung phương độ cao mốc chuẩn ở chu kỳ trước (mm). Để trống: coi chu kỳ trước đo cùng độ chính xác chu kỳ này. Nhập 0: coi độ cao chu kỳ trước không sai số.",
+     "en": "Standard error of the benchmark heights in the previous epoch (mm). Empty: the previous epoch is assumed as precise as this one. Enter 0: previous-epoch heights are treated as error-free."
+    },
+    {
+     "vi": "Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024). Kiểm định F: T = δ²/σδ² so với F tới hạn (α = 0,05), σδ gồm sai số chu kỳ này và chu kỳ trước; các bước kiểm định đồng dạng ở danh sách dưới.",
+     "en": "Result by the S criterion (TCVN 9360:2024). F test: T = δ²/σδ² against critical F (α = 0.05), σδ includes this and the previous epoch's errors; the congruence test steps are listed below."
+    },
+    {
      "vi": "Bảng thành quả độ cao sau bình sai",
      "en": "Adjusted heights"
     },
     {
      "vi": "Bảng trị đo, số hiệu chỉnh, trị bình sai chênh cao",
      "en": "Observations, corrections and adjusted height differences"
+    },
+    {
+     "vi": "Tuyến nối hai mốc chuẩn: W là chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt.",
+     "en": "Route between two benchmarks: W is the difference from the previous-epoch heights (includes benchmark movement) – no pass / fail."
     },
     {
      "vi": "Điểm này không có trong chênh cao đo",
@@ -46164,12 +47054,20 @@
      "en": "Free – positioned on approximate points"
     },
     {
+     "vi": "Để trống = mβ/√2.",
+     "en": "Empty = mβ/√2."
+    },
+    {
+     "vi": "Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.",
+     "en": "Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height."
+    },
+    {
      "vi": "Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ",
      "en": "Geodetic (astronomic, gyro, GNSS) – convergence applied"
     },
     {
-     "vi": "chưa chắc – kiểm tra cột \"Giá trị hiểu\"",
-     "en": "not certain – check the \"Read as\" column"
+     "vi": "chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai",
+     "en": "not certain – choose the unit on the left before adjusting"
     },
     {
      "vi": "có ký hiệu ° ′ ″ hoặc khoảng trắng",
@@ -46184,6 +47082,10 @@
      "en": "≥ 4 decimals, minutes/seconds < 60"
     },
     {
+     "vi": "số thập phân thường – có thể là độ hoặc gon",
+     "en": "plain decimals – degrees or gon"
+    },
+    {
      "vi": "TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.",
      "en": "TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm."
     },
@@ -46192,8 +47094,24 @@
      "en": "Remove unstable benchmarks from positioning step by step"
     },
     {
+     "vi": "Sai số trung phương mỗi thành phần X, Y của tọa độ chu kỳ trước; 0 = coi như không sai số.",
+     "en": "Standard deviation of each X, Y component of the previous-epoch coordinates; 0 = treated as error-free."
+    },
+    {
      "vi": "Tọa độ gần đúng / chu kỳ trước",
      "en": "Approximate / previous coordinates"
+    },
+    {
+     "vi": "Bảng trị đo, số hiệu chỉnh và trị bình sai hướng",
+     "en": "Directions: observed, corrections, adjusted"
+    },
+    {
+     "vi": "Vòng chỉ có 1 hướng – không dùng được",
+     "en": "Set with a single direction – unusable"
+    },
+    {
+     "vi": "Số đọc bàn độ ngang theo vòng đo: mỗi (trạm, vòng) có một ẩn định hướng – các góc suy từ cùng vòng không bị coi là độc lập. Vòng trống = 1; mỗi vòng ≥ 2 hướng.",
+     "en": "Horizontal circle readings per set: each (station, set) has one orientation unknown – angles from the same set are not treated as independent. Empty set = 1; each set needs ≥ 2 directions."
     },
     {
      "vi": "Điểm gốc cố định. X – hướng Bắc, Y – hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m).",
@@ -46264,8 +47182,8 @@
      "en": "Network accuracy assessment"
     },
     {
-     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).",
-     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²)."
+     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (độ cong Trái Đất và chiết quang, k mặc định 0,13); Δh: D = √(S² − Δh²).",
+     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (earth curvature and refraction, k default 0.13); Δh: D = √(S² − Δh²)."
     },
     {
      "vi": "Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột \"Cạnh ngang\" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.",
@@ -46514,6 +47432,22 @@
     {
      "vi": "Lún lệch lớn nhất (độ dốc dây cung)",
      "en": "Largest differential settlement (chord slope)"
+    },
+    {
+     "vi": "x hướng Đông, y hướng Bắc (E, N)",
+     "en": "x East, y North (E, N)"
+    },
+    {
+     "vi": "s: độ lún (mm); X, Y: tọa độ mốc (m) – X hướng Bắc, Y hướng Đông (VN-2000)",
+     "en": "s: settlement (mm); X, Y: mark coordinates (m) – X North, Y East (VN-2000)"
+    },
+    {
+     "vi": "Biến dạng góc β = Δs/L − ω",
+     "en": "Angular distortion β = Δs/L − ω"
+    },
+    {
+     "vi": "Tự động – kỳ muộn nhất có đủ mốc đo",
+     "en": "Automatic – latest epoch with enough marks"
     },
     {
      "vi": "Để lại email (miễn phí) để xuất Word/Excel",

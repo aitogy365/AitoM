@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
-import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
-import { CLASSES, preClosures, samplePn } from './plannet'
+import { detectAngleUnit, fmtDms, fmtDmsSp, needsUnitPick, parseAngle, type AngMode, type AngUnit } from './angle'
+import { CLASSES, horizontalFromSlope, preClosures, samplePn } from './plannet'
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 import { NetTests, testIndex, vClass } from './NetTests'
 
@@ -16,18 +16,26 @@ const PN = {
   vi: {
     project: 'Tên công trình', projectPh: 'LƯỚI KHỐNG CHẾ MẶT BẰNG', sample: 'Số liệu mẫu', cls: 'Cấp chính xác (TCVN 9398:2012 Bảng 2)', custom: 'Tùy chọn',
     c1: 'Cấp 1 – mβ 3″, cạnh 1/25 000', c2: 'Cấp 2 – mβ 5″, cạnh 1/10 000', c3: 'Cấp 3 – mβ 10″, cạnh 1/5 000', c4: 'Cấp 4 – mβ 30″, cạnh 1/2 000',
-    method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)',
+    method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)', mr: 'SS hướng (″)', mrHint: 'Để trống = mβ/√2.',
     red: 'Cải chính cạnh', rNone: 'Không hiệu chỉnh', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
+    geoidN: 'Dị thường độ cao N (m)', geoidHint: 'Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.',
+    dForm: 'Dạng sai số cạnh', dLin: 'a + b·D', dQuad: '√(a² + (b·D)²)',
     azKind: 'Phương vị đo là', azGeo: 'Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ', azGrid: 'Phương vị tọa độ (lưới)',
     angIn: 'Đơn vị góc nhập', angAuto: 'Tự động', uDpg: 'đpg liền (DDDMMSS.ss)', uDmmss: 'D.MMSS (máy tính)', uDms: 'Độ phút giây tách', uDeg: 'Độ thập phân', uGon: 'Gon (grad)',
-    forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – kiểm tra cột "Giá trị hiểu"',
-    why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường', none: 'chưa có số liệu' } as Record<string, string>,
+    forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai', pickUnit: (s: string) => `Chưa chắc đơn vị góc của cột ${s} (số thập phân có thể là độ hoặc gon) – chọn đơn vị ở mục «Đơn vị góc nhập» rồi bình sai.`,
+    why: { symbols: 'có ký hiệu ° ′ ″ hoặc khoảng trắng', packed: 'số liền ≥ 5 chữ số, phút giây < 60', calc: 'phần lẻ ≥ 4 chữ số, phút giây < 60', gon: 'có giá trị 360–400', decimal: 'số thập phân thường – có thể là độ hoặc gon', none: 'chưa có số liệu' } as Record<string, string>,
     outFmt: 'Định dạng kết quả', secDec: 'Giây lẻ', mDec: 'Mét lẻ', stab: 'Tiêu chuẩn ổn định Ds (mm)', stabHint: 'TCVN 9399:2012 PL C: mốc ổn định khi độ lệch ≤ t·M (t = 3). HHMaps mặc định 5 mm.',
     autoDatum: 'Tự loại dần mốc không ổn định khỏi định vị',
+    prevSig: 'SS tọa độ chu kỳ trước (mm)', prevSigHint: 'Sai số trung phương mỗi thành phần X, Y của tọa độ chu kỳ trước; 0 = coi như không sai số.',
+    sigDs: 'σDs (m)', tStat: 'T', fCrit: 'F (95 %)',
+    stabTestHint: (f: number) => `Kiểm định thống kê: nhóm mốc định vị qua kiểm định tương thích toàn cục (Pelzer, loại dần mốc đóng góp lớn nhất); từng mốc T = dᵀQ⁻¹d / (2·Mo²) so với F(95 %; 2, ${f}) – T > F: dịch chuyển có ý nghĩa thống kê. Tiêu chuẩn Ds là tiêu chí phụ: mốc ổn định khi không có ý nghĩa thống kê VÀ Ds ≤ tiêu chuẩn.`,
     checkPending: (n: number) => `${n} vấn đề kiểm tra trước bình sai – ô cần xem được tô đỏ.`, checkOpen: 'Xem danh sách',
     projHint: (km: number) => `Tọa độ dạng VN-2000 cách kinh tuyến trục ≈ ${km} km – cạnh đo mặt đất cần cải chính về mặt chiếu, chọn`,
-    tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo',
+    tabXy: 'Tọa độ gốc', tabXyFree: 'Tọa độ gần đúng / chu kỳ trước', tabAng: 'Góc đo', tabDist: 'Cạnh đo', tabAz: 'Phương vị đo', tabDir: 'Hướng đo', forDir: 'Hướng',
+    station: 'Trạm đo', target: 'Điểm ngắm', dirV: 'Hướng', dirSet: 'Vòng', sDir: 'Sai số riêng (″)', orient: 'Định hướng z', adjR: 'Hướng sau BS',
+    dirT: 'Bảng trị đo, số hiệu chỉnh và trị bình sai hướng', sumDir: (n: number, k: number) => `${n} hướng (${k} vòng)`, iSet1: 'Vòng chỉ có 1 hướng – không dùng được',
+    hintDir: 'Số đọc bàn độ ngang theo vòng đo: mỗi (trạm, vòng) có một ẩn định hướng – các góc suy từ cùng vòng không bị coi là độc lập. Vòng trống = 1; mỗi vòng ≥ 2 hướng.',
     pt: 'Tên điểm', x: 'Tọa độ X (m)', y: 'Tọa độ Y (m)', note: 'Ghi chú', left: 'Điểm trái', mid: 'Điểm giữa', right: 'Điểm phải', ang: 'Góc bằng', sAng: 'Sai số riêng (″)',
     from: 'Điểm đầu', to: 'Điểm cuối', dist: 'Cạnh đo (m)', sDist: 'Sai số riêng (mm)', az: 'Góc phương vị', sAz: 'Sai số riêng (″)', seen: 'Giá trị hiểu',
     hintXyDep: 'Điểm gốc cố định. X – hướng Bắc, Y – hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m).',
@@ -52,7 +60,7 @@ const PN = {
     lim: 'Giới hạn (″)', ok: 'Đạt', over: 'Vượt hạn', fixedOk: 'Phù hợp', fixedBad: 'Lệch – xem ổn định mốc', warnT: 'Lưu ý về số liệu', steps: 'Định vị lưới',
     stable: 'Ổn định', unstable: 'Không ổn định', showAll: (n: number) => `Hiện cả ${n} dòng`, accT: 'Kết quả đánh giá độ chính xác lưới', dof: 'Bậc tự do',
     dKind: 'Loại cạnh đo', kH: 'Cạnh ngang', kS: 'Cạnh nghiêng (máy tự quy về ngang)', zen: 'Góc thiên đỉnh Z', dhL: 'Chênh cao Δh (m)', distS: 'Cạnh nghiêng (m)', hzPrev: 'Cạnh ngang (m)',
-    kSHint: 'Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).',
+    kSHint: 'Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (độ cong Trái Đất và chiết quang, k mặc định 0,13); Δh: D = √(S² − Δh²).', refK: 'Hệ số chiết quang k',
     hintDistS: 'Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột "Cạnh ngang" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.',
     iZdh: 'Cần góc thiên đỉnh Z hoặc chênh cao Δh', iZ: 'Z phải trong khoảng (0°, 180°)', iDh: 'Δh phải nhỏ hơn cạnh nghiêng', slopeC: 'Cải chính nghiêng',
     ellA: 'Elip a (m)', ellB: 'Elip b (m)', ellAz: 'PV trục lớn', ellHint: 'Elip sai số 1σ (a – bán trục lớn, b – bán trục nhỏ; a² + b² = Mp²). Elip 95 %: nhân a, b với 2,4477.',
@@ -61,18 +69,26 @@ const PN = {
   en: {
     project: 'Project name', projectPh: 'HORIZONTAL CONTROL NETWORK', sample: 'Sample data', cls: 'Accuracy class (TCVN 9398:2012 Table 2)', custom: 'Custom',
     c1: 'Class 1 – mβ 3″, distance 1/25,000', c2: 'Class 2 – mβ 5″, distance 1/10,000', c3: 'Class 3 – mβ 10″, distance 1/5,000', c4: 'Class 4 – mβ 30″, distance 1/2,000',
-    method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)',
+    method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)', mr: 'Direction (″)', mrHint: 'Empty = mβ/√2.',
     red: 'Distance reduction', rNone: 'None', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
+    geoidN: 'Geoid undulation N (m)', geoidHint: 'Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height.',
+    dForm: 'Distance error form', dLin: 'a + b·D', dQuad: '√(a² + (b·D)²)',
     azKind: 'Measured azimuths are', azGeo: 'Geodetic (astronomic, gyro, GNSS) – convergence applied', azGrid: 'Grid azimuths',
     angIn: 'Input angle unit', angAuto: 'Automatic', uDpg: 'packed DDDMMSS.ss', uDmmss: 'D.MMSS (calculator)', uDms: 'Separate D M S', uDeg: 'Decimal degrees', uGon: 'Gon (grad)',
-    forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – check the "Read as" column',
-    why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals', none: 'no data yet' } as Record<string, string>,
+    forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – choose the unit on the left before adjusting', pickUnit: (s: string) => `The angle unit of the ${s} column is not certain (decimals may be degrees or gon) – choose the unit under «Input angle unit», then adjust.`,
+    why: { symbols: 'has ° ′ ″ symbols or spaces', packed: 'packed numbers ≥ 5 digits, minutes/seconds < 60', calc: '≥ 4 decimals, minutes/seconds < 60', gon: 'values between 360 and 400', decimal: 'plain decimals – degrees or gon', none: 'no data yet' } as Record<string, string>,
     outFmt: 'Result format', secDec: 'Second decimals', mDec: 'Metre decimals', stab: 'Stability criterion Ds (mm)', stabHint: 'TCVN 9399:2012 App. C: stable when the deviation ≤ t·M (t = 3). HHMaps default 5 mm.',
     autoDatum: 'Remove unstable benchmarks from positioning step by step',
+    prevSig: 'Previous-epoch coord. std. (mm)', prevSigHint: 'Standard deviation of each X, Y component of the previous-epoch coordinates; 0 = treated as error-free.',
+    sigDs: 'σDs (m)', tStat: 'T', fCrit: 'F (95 %)',
+    stabTestHint: (f: number) => `Statistical test: the positioning group passes the global congruence test (Pelzer, removing the largest contributor step by step); each benchmark T = dᵀQ⁻¹d / (2·Mo²) vs F(95 %; 2, ${f}) – T > F: significant movement. The Ds criterion is secondary: stable when not significant AND Ds ≤ criterion.`,
     checkPending: (n: number) => `${n} pre-adjustment issues – cells to check are highlighted.`, checkOpen: 'Show list',
     projHint: (km: number) => `VN-2000-like coordinates ≈ ${km} km from the central meridian – ground distances need reduction to the projection, choose`,
-    tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths',
+    tabXy: 'Fixed coordinates', tabXyFree: 'Approximate / previous coordinates', tabAng: 'Angles', tabDist: 'Distances', tabAz: 'Azimuths', tabDir: 'Directions', forDir: 'Directions',
+    station: 'Station', target: 'Target', dirV: 'Direction', dirSet: 'Set', sDir: 'Own std. (″)', orient: 'Orientation z', adjR: 'Adjusted',
+    dirT: 'Directions: observed, corrections, adjusted', sumDir: (n: number, k: number) => `${n} directions (${k} sets)`, iSet1: 'Set with a single direction – unusable',
+    hintDir: 'Horizontal circle readings per set: each (station, set) has one orientation unknown – angles from the same set are not treated as independent. Empty set = 1; each set needs ≥ 2 directions.',
     pt: 'Point', x: 'X (m)', y: 'Y (m)', note: 'Note', left: 'Left point', mid: 'Middle point', right: 'Right point', ang: 'Horizontal angle', sAng: 'Own std. (″)',
     from: 'From', to: 'To', dist: 'Distance (m)', sDist: 'Own std. (mm)', az: 'Azimuth', sAz: 'Own std. (″)', seen: 'Read as',
     hintXyDep: 'Fixed points. X – North, Y – East (VN-2000: X ≈ 1,000,000 – 2,600,000 m).',
@@ -97,7 +113,7 @@ const PN = {
     lim: 'Limit (″)', ok: 'Passed', over: 'Exceeded', fixedOk: 'Consistent', fixedBad: 'Deviates – see stability', warnT: 'Data notes', steps: 'Network positioning',
     stable: 'Stable', unstable: 'Unstable', showAll: (n: number) => `Show all ${n} rows`, accT: 'Network accuracy assessment', dof: 'Degrees of freedom',
     dKind: 'Distance type', kH: 'Horizontal', kS: 'Slope (reduced to horizontal)', zen: 'Zenith angle Z', dhL: 'Height diff. Δh (m)', distS: 'Slope distance (m)', hzPrev: 'Horizontal (m)',
-    kSHint: 'Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²).',
+    kSHint: 'Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (earth curvature and refraction, k default 0.13); Δh: D = √(S² − Δh²).', refK: 'Refraction coefficient k',
     hintDistS: 'Measured slope distances (m) with Z or Δh – the "Horizontal" column is the value used. Own std. empty = a + b·ppm.',
     iZdh: 'A zenith angle Z or a height difference Δh is needed', iZ: 'Z must be within (0°, 180°)', iDh: 'Δh must be smaller than the slope distance', slopeC: 'Slope corr.',
     ellA: 'Ellipse a (m)', ellB: 'Ellipse b (m)', ellAz: 'Major axis az.', ellHint: '1σ error ellipse (a – semi-major, b – semi-minor axis; a² + b² = Mp²). 95 % ellipse: multiply a, b by 2.4477.',
@@ -118,18 +134,21 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
 }) {
   const L: PnDict = lang === 'en' ? PN.en : PN.vi
   const free = id === 'plan-free'
-  const [tab, setTab] = useState<'xy' | 'ang' | 'dist' | 'az'>('xy')
+  const [tab, setTab] = useState<'xy' | 'ang' | 'dist' | 'az' | 'dir'>('xy')
   const DRAFT = `aito.tools.${id}.draft`
-  type Draft = { xy: string[][]; ang: string[][]; dist: string[][]; az: string[][]; slope?: boolean }
+  type Draft = { xy: string[][]; ang: string[][]; dist: string[][]; az: string[][]; dir?: string[][]; slope?: boolean; angMode?: AngMode; azMode?: AngMode; dirMode?: AngMode }
   const d0 = useMemo(() => { try { return JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null } catch { return null } }, [DRAFT])
   const [xy, setXy] = useState<string[][]>(d0?.xy ?? []); const [ang, setAng] = useState<string[][]>(d0?.ang ?? [])
   const [dist, setDist] = useState<string[][]>(d0?.dist ?? []); const [az, setAz] = useState<string[][]>(d0?.az ?? [])
+  /** TL-19: hướng đo theo vòng (trạm, điểm ngắm, hướng, vòng, σ, ghi chú). */
+  const [dir, setDir] = useState<string[][]>(d0?.dir ?? []); const [dirMode, setDirMode] = useState<AngMode>(d0?.dirMode ?? 'auto')
   /** Cạnh nghiêng: bảng cạnh thêm cột Z và Δh (đầu, cuối, S, Z, Δh, σ, ghi chú); cạnh ngang: (đầu, cuối, D, σ, ghi chú). */
   const [slope, setSlope] = useState<boolean>(d0?.slope ?? false)
+  const [angMode, setAngMode] = useState<AngMode>(d0?.angMode ?? 'auto'); const [azMode, setAzMode] = useState<AngMode>(d0?.azMode ?? 'auto')
   useEffect(() => {
-    const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ xy, ang, dist, az, slope })) } catch { /* trình duyệt chặn lưu */ } }, 400)
+    const h = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ xy, ang, dist, az, dir, slope, angMode, azMode, dirMode })) } catch { /* trình duyệt chặn lưu */ } }, 400)
     return () => window.clearTimeout(h)
-  }, [DRAFT, xy, ang, dist, az, slope])
+  }, [DRAFT, xy, ang, dist, az, dir, slope, angMode, azMode, dirMode])
   const pickSlope = (v: boolean) => {
     if (v === slope) return
     // đổi bố cục cột nhưng giữ số liệu: ngang → nghiêng chèn 2 cột Z, Δh trống; nghiêng → ngang bỏ Z, Δh
@@ -137,20 +156,19 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     setSlope(v); setRes(null)
   }
   const [name, setName] = useState(''); const [cls, setCls] = useState('c2')
-  const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1')
+  const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1'); const [mr, setMr] = useState('')
   const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
-  const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
+  const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0'); const [geoidN, setGeoidN] = useState('0'); const [dQuad, setDQuad] = useState(false)
   const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
-  const [angMode, setAngMode] = useState<AngMode>('auto'); const [azMode, setAzMode] = useState<AngMode>('auto')
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
-  const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true)
+  const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('0')
   const [wbInfo, setWbInfo] = useState(''); const [all, setAll] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [res, setRes] = useState<any>(null) // eslint-disable-line @typescript-eslint/no-explicit-any
   const pickCls = (k: string) => { setCls(k); const c = CLASSES.find(x => x.key === k); if (c) setMb(String(c.mb)) }
 
   const sample = () => {
     const s = samplePn(free)
-    setXy(s.xy); setAng(s.ang); setDist(s.dist); setAz(s.az); setSlope(false); setAngMode('auto'); setAzMode('auto'); setRes(null); setErr(null)
+    setXy(s.xy); setAng(s.ang); setDist(s.dist); setAz(s.az); setDir([]); setSlope(false); setAngMode('auto'); setAzMode('auto'); setRes(null); setErr(null)
     setName(free ? 'LƯỚI CƠ SỞ QUAN TRẮC CHUYỂN DỊCH – CHU KỲ 2 (MẪU)' : 'LƯỚI KHỐNG CHẾ MẶT BẰNG THI CÔNG (MẪU)')
     pickCls('c1'); setDa('2'); setDb('2'); setProj('none'); setSurf('none'); setTab('ang')
   }
@@ -160,15 +178,17 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const azDet = useMemo(() => detectAngleUnit(az.map(r => r[2] ?? '')), [az])
   const angUnit: AngUnit = angMode === 'auto' ? angDet.unit : angMode
   const azUnit: AngUnit = azMode === 'auto' ? azDet.unit : azMode
+  const dirDet = useMemo(() => detectAngleUnit(dir.map(r => r[2] ?? '')), [dir])
+  const dirUnit: AngUnit = dirMode === 'auto' ? dirDet.unit : dirMode
   // góc thiên đỉnh: cùng máy đo với góc bằng – tự nhận riêng nếu cột Z có số liệu, không thì theo đơn vị góc đo
   const zDet = useMemo(() => detectAngleUnit(slope ? dist.map(r => r[3] ?? '') : []), [dist, slope])
   const zUnit: AngUnit = angMode === 'auto' ? (zDet.why !== 'none' ? zDet.unit : angUnit) : angMode
-  /** Cạnh ngang từ cạnh nghiêng (như máy chủ): Z → Y − A·X·Y, A = (1 − k/2)/R; Δh → √(S² − Δh²). */
-  const horiz = (S: number, zDeg: number | null, dh: number | null) => {
-    if (zDeg != null) { const z = zDeg * Math.PI / 180; const X = S * Math.cos(z), Y = S * Math.abs(Math.sin(z)); return Y - (1 - 0.13 / 2) / 6371000 * X * Y }
-    if (dh != null) return Math.sqrt(S * S - dh * dh)
-    return S
-  }
+  /** TL-17: cột góc máy chưa chắc đơn vị (vd. số thập phân – độ hay gon) → bắt chọn đơn vị trước khi bình sai. */
+  const mustPick = [needsUnitPick(angMode, angDet) && L.forAng, needsUnitPick(azMode, azDet) && L.forAz, needsUnitPick(dirMode, dirDet) && L.forDir, slope && needsUnitPick(angMode, zDet) && L.zen]
+    .filter((x): x is string => !!x)
+  /** Hệ số chiết quang k (TL-18): gửi lên máy chủ và dùng cho cột xem trước "Cạnh ngang" – cùng công thức với máy chủ. */
+  const [refK, setRefK] = useState('0.13')
+  const kVal = (() => { const v = toNum(refK); return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.13 })()
 
   const parsed = useMemo(() => {
     const filled = (r: string[]) => r.some(v => (v ?? '').trim() !== '')
@@ -213,11 +233,24 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
       const s = optS(raw[3], `${i}-3`, iz)
       return { i, f, t, v: p.deg, s, ok: !!(f && t && f !== t && !p.err && !Number.isNaN(s)) }
     })
+    const ir = new Map<string, string>()
+    const dirs0 = dir.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
+      const st = nm(raw[0]), t = nm(raw[1]); const p = parseAngle(raw[2] ?? '', dirUnit); const set = nm(raw[3]) || '1'
+      if (!st) ir.set(`${i}-0`, L.iName); if (!t) ir.set(`${i}-1`, L.iName); if (st && st === t) ir.set(`${i}-1`, L.iSame)
+      if (p.err) ir.set(`${i}-2`, L.iAng[p.err])
+      const s = optS(raw[4], `${i}-4`, ir)
+      return { i, st, t, v: p.deg, set, s, ok: !!(st && t && st !== t && !p.err && !Number.isNaN(s)) }
+    })
+    const setCount = new Map<string, number>(); dirs0.filter(x => x.ok).forEach(x => setCount.set(x.st + '\u0000' + x.set, (setCount.get(x.st + '\u0000' + x.set) ?? 0) + 1))
+    dirs0.forEach(x => { if (x.ok && (setCount.get(x.st + '\u0000' + x.set) ?? 0) < 2) ir.set(`${x.i}-3`, L.iSet1) })
+    const okR = dirs0.filter(x => x.ok && (setCount.get(x.st + '\u0000' + x.set) ?? 0) >= 2)
+    const nSets = new Set(okR.map(x => x.st + '\u0000' + x.set)).size
     const okA = angles.filter(x => x.ok), okD = dists.filter(x => x.ok), okZ = azs.filter(x => x.ok)
     const names = new Set<string>(); const links: [string, string][] = []
     okA.forEach(a => { names.add(a.l); names.add(a.m); names.add(a.r); links.push([a.m, a.l], [a.m, a.r]) })
     okD.forEach(d => { names.add(d.f); names.add(d.t); links.push([d.f, d.t]) })
     okZ.forEach(d => { names.add(d.f); names.add(d.t); links.push([d.f, d.t]) })
+    okR.forEach(d => { names.add(d.st); names.add(d.t); links.push([d.st, d.t]) })
     const seen = new Set<string>()
     const pts = xy.map((r, i) => ({ i, raw: r })).filter(x => filled(x.raw)).map(({ i, raw }) => {
       const p = nm(raw[0]), X = toNum(raw[1] ?? ''), Y = toNum(raw[2] ?? '')
@@ -238,16 +271,16 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     const newPts = [...names].filter(n => !okP.some(p => p.p === n)).length
     const unknown = free ? names.size : newPts
     const defect = free ? (okZ.length > 0 ? 2 : 3) : 0
-    const redundancy = okA.length + okD.length + okZ.length - 2 * unknown + defect
+    const redundancy = okA.length + okD.length + okZ.length + okR.length - nSets - 2 * unknown + defect
     const need: string[] = []
     if (!free && known === 0) need.push(L.needXy)
     if (!free && known === 1 && okZ.length === 0) need.push(L.needAz)
     if (free && known < 2) need.push(L.needXyFree)
     if ((free || known < 2) && okD.length === 0 && names.size > 0) need.push(L.needDist)
     const pre = okA.length > 0 ? preClosures(okA.map(a => ({ l: a.l, m: a.m, r: a.r, v: a.v, s: a.s ?? (toNum(mb) || 5) }))) : { station: [], tri: [] }
-    return { ix, ia, id2, iz, okA, okD, okZ, okP, names: [...names].sort(), links, comps, known, newPts, redundancy, need, swapped, pre,
-      errorCount: ix.size + ia.size + id2.size + iz.size }
-  }, [xy, ang, dist, az, angUnit, azUnit, zUnit, slope, L, free, mb])
+    return { ix, ia, id2, iz, ir, okA, okD, okZ, okR, nSets, okP, names: [...names].sort(), links, comps, known, newPts, redundancy, need, swapped, pre,
+      errorCount: ix.size + ia.size + id2.size + iz.size + ir.size }
+  }, [xy, ang, dist, az, dir, angUnit, azUnit, dirUnit, zUnit, slope, L, free, mb])
 
   const ptCols: ColSpec[] = [
     { key: 'p', label: L.pt, kind: 'text', aliases: /ten diem|^diem$|point|^name|^ma |^moc/ },
@@ -269,13 +302,18 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     { key: 'v', label: `${L.az} (${azUnit === 'dpg' ? 'đpg' : azUnit === 'gon' ? 'gon' : '°'})`, kind: 'angle', aliases: /phuong vi|pv|azimuth|bearing/ },
     { key: 's', label: L.sAz, kind: 'num', optional: true, aliases: /sai so|sigma|std/ }]
 
+  const dirCols: ColSpec[] = [
+    { key: 'st', label: L.station, kind: 'text', aliases: /tram( do| may)?|station|^at$|^st\b/ }, { key: 't', label: L.target, kind: 'text', aliases: /diem ngam|^ngam|target|^to\b|^bs\b|^fs\b/ },
+    { key: 'v', label: `${L.dirV} (${dirUnit === 'dpg' ? 'đpg' : dirUnit === 'gon' ? 'gon' : '°'})`, kind: 'angle', aliases: /^huong|so doc|direction|reading|^hz\b/ },
+    { key: 'k', label: L.dirSet, kind: 'text', optional: true, aliases: /^vong|^set\b|^lan do/ },
+    { key: 's', label: L.sDir, kind: 'num', optional: true, aliases: /sai so|sigma|std/ }, { key: 'n', label: L.note, kind: 'text', aliases: /ghi chu|note/ }]
   const onWorkbook = (sheets: SheetData[]) => {
     const put = (re: RegExp) => sheets.find(x => re.test(fold(x.name)))
-    const sx = put(/toa do|goc|xy|coord|point|diem/), sa = put(/goc do|angle|^goc/), sd = put(/canh|dist/), sz = put(/phuong vi|azim/)
-    if (!sa && !sd && !sz) return false
+    const sx = put(/toa do|goc|xy|coord|point|diem/), sa = put(/goc do|angle|^goc/), sd = put(/canh|dist/), sz = put(/phuong vi|azim/), sr = put(/^huong|direction/)
+    if (!sa && !sd && !sz && !sr) return false
     let n = 0
     const to = (cells: string[][], cs: ColSpec[]) => { n++; return mapCells(cells, cs).rows }
-    if (sx && sx !== sa) setXy(to(sx.cells, ptCols)); if (sa) setAng(to(sa.cells, angCols)); if (sd) setDist(to(sd.cells, distCols)); if (sz) setAz(to(sz.cells, azCols))
+    if (sx && sx !== sa) setXy(to(sx.cells, ptCols)); if (sa) setAng(to(sa.cells, angCols)); if (sd) setDist(to(sd.cells, distCols)); if (sz) setAz(to(sz.cells, azCols)); if (sr) setDir(to(sr.cells, dirCols))
     setWbInfo(L.wb(n)); setRes(null)
     return true
   }
@@ -283,13 +321,14 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
     sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
-    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
+    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', distQuadratic: dQuad, geoidN: surf === 'ellipsoid' ? toNum(geoidN) || 0 : 0, meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, prevSigmaMm: Math.max(0, toNum(prevSig) || 0), secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
     angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
-    distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope,
+    distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope, refractionK: kVal,
     azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
+    directions: parsed.okR.map(d => ({ station: d.st, target: d.t, valueDeg: d.v, sigmaSec: d.s, set: d.set })), sigmaDirSec: toNum(mr) > 0 ? toNum(mr) : 0,
   })
-  const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length
+  const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length + parsed.okR.length
   /** Tọa độ dạng VN-2000 (X 0,5–2,7 triệu, Y 50–950 nghìn): khoảng cách tới kinh tuyến trục (km) – xa thì cần cải chính cạnh. */
   const farCm = useMemo(() => {
     const ps = parsed.okP; if (ps.length === 0 || !ps.every(p => p.X > 5e5 && p.X < 2.7e6 && p.Y > 5e4 && p.Y < 9.5e5)) return 0
@@ -299,9 +338,9 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [screen, setScreen] = useState<NetScreen | null>(null); const [showCheck, setShowCheck] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [jump, setJump] = useState<{ tab: string; r: number; c: number; n: number } | null>(null)
-  useEffect(() => { setAccepted(false); setScreen(null); setShowCheck(false) }, [xy, ang, dist, az])
+  useEffect(() => { setAccepted(false); setScreen(null); setShowCheck(false) }, [xy, ang, dist, az, dir])
   const rowOf = (ref: NetRef) => {
-    const m = { angle: ['ang', L.tabAng, parsed.okA], dist: ['dist', L.tabDist, parsed.okD], az: ['az', L.tabAz, parsed.okZ], coord: ['xy', free ? L.tabXyFree : L.tabXy, parsed.okP] } as const
+    const m = { angle: ['ang', L.tabAng, parsed.okA], dist: ['dist', L.tabDist, parsed.okD], az: ['az', L.tabAz, parsed.okZ], dir: ['dir', L.tabDir, parsed.okR], coord: ['xy', free ? L.tabXyFree : L.tabXy, parsed.okP] } as const
     const t = m[ref.table as keyof typeof m]; if (!t) return null
     const it = (t[2] as readonly { i: number }[])[ref.row]
     return it ? { tab: t[0] as string, label: t[1] as string, row: it.i } : null
@@ -311,6 +350,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const goto = (t: string, r: number) => { setTab(t as typeof tab); setJump({ tab: t, r, c: 0, n: Date.now() }) }
   const solve = async (accept = accepted) => {
     if (nObs === 0) { setErr(L.noObs); setTab('ang'); return }
+    if (mustPick.length > 0) { setErr(L.pickUnit(mustPick.join(', '))); return }
     setBusy(true); setErr(null)
     try { setRes(await api.post(`/${id}`, body(accept))); setAll(false); setShowCheck(false) }
     catch (e) {
@@ -345,8 +385,9 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     let z: number | null = null, dh: number | null = null
     if (zr) { const pz = parseAngle(zr, zUnit); if (pz.err || !(pz.deg > 0 && pz.deg < 180)) return '✗'; z = pz.deg }
     else if (hr) { dh = toNum(hr); if (!Number.isFinite(dh) || Math.abs(dh) >= S) return '✗' } else return undefined
-    return horiz(S, z, dh).toFixed(4)
+    return horizontalFromSlope(S, z, dh, kVal).toFixed(4)
   }
+  const dirPrev = (r: number) => { const v = dir[r]?.[2]; if (!v?.trim()) return undefined; const p = parseAngle(v, dirUnit); return p.err ? '✗' : fmtDms(p.deg, 2) }
   const azPrev = (r: number) => { const v = az[r]?.[2]; if (!v?.trim()) return undefined; const p = parseAngle(v, azUnit); return p.err ? '✗' : fmtDms(p.deg, 2) }
   const pre = parsed.pre
   const worst = <T extends { w: number; lim: number }>(xs: T[]) => xs.reduce<T | null>((a, b) => !a || Math.abs(b.w) / b.lim > Math.abs(a.w) / a.lim ? b : a, null)
@@ -374,19 +415,23 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
               <label className="check"><input type="checkbox" checked={autoDatum} onChange={e => setAutoDatum(e.target.checked)} />{L.autoDatum}</label>
               <label>{L.stab}<input className="num" value={stab} onChange={e => setStab(e.target.value)} inputMode="decimal" /></label>
               <small className="muted">{L.stabHint}</small>
+              <label>{L.prevSig}<input className="num" value={prevSig} onChange={e => { setPrevSig(e.target.value); setRes(null) }} inputMode="decimal" /></label>
+              <small className="muted">{L.prevSigHint}</small>
             </>}
           </fieldset>
           <fieldset><legend>{L.acc}</legend>
             <label className="ln-inline">{L.mb}<input className="num" value={mb} onChange={e => { setMb(e.target.value); setCls('custom') }} inputMode="decimal" /></label>
             <label className="ln-inline">{L.ma}<input className="num" value={da} onChange={e => setDa(e.target.value)} inputMode="decimal" /></label>
             <label className="ln-inline">{L.mbppm}<input className="num" value={db} onChange={e => setDb(e.target.value)} inputMode="decimal" /></label>
+            <div className="ln-row"><span>{L.dForm}</span><select value={dQuad ? 'q' : 'l'} onChange={e => { setDQuad(e.target.value === 'q'); setRes(null) }} aria-label={L.dForm}><option value="l">{L.dLin}</option><option value="q">{L.dQuad}</option></select></div>
             <label className="ln-inline">{L.maz}<input className="num" value={mz} onChange={e => setMz(e.target.value)} inputMode="decimal" /></label>
+            <label className="ln-inline" title={L.mrHint}>{L.mr}<input className="num" value={mr} onChange={e => { setMr(e.target.value); setRes(null) }} inputMode="decimal" placeholder={(toNum(mb) / Math.SQRT2 || 0).toFixed(2)} /></label>
           </fieldset>
           <fieldset><legend>{L.dKind}</legend>
             {radio<'h' | 's'>('h', slope ? 's' : 'h', v => pickSlope(v === 's'), L.kH)}{radio<'h' | 's'>('s', slope ? 's' : 'h', v => pickSlope(v === 's'), L.kS)}
-            {slope && <small className="muted">{L.kSHint}</small>}
+            {slope && <><label className="ln-inline">{L.refK}<input className="num" value={refK} onChange={e => { setRefK(e.target.value); setRes(null) }} inputMode="decimal" /></label><small className="muted">{L.kSHint}</small></>}
           </fieldset>
-          <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}</fieldset>
+          <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}{unitSel(dirMode, setDirMode, dirDet, L.forDir)}</fieldset>
           <fieldset><legend>{L.red}</legend>
             {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}
             {proj === 'none' && farCm > 20 && <div className="ln-hints"><span>💡 {L.projHint(Math.round(farCm))} <button type="button" className="small" onClick={() => setProj('utm3')}>{L.rUtm3}</button></span></div>}</fieldset>
@@ -395,6 +440,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             {radio('none', surf, setSurf, L.sNone)}{radio('ellipsoid', surf, setSurf, L.sEll)}{radio('height', surf, setSurf, L.sH)}
             {surf === 'height' && <input className="num" value={h0} onChange={e => setH0(e.target.value)} inputMode="decimal" aria-label={L.sH} />}
             {surf !== 'none' && <label className="ln-inline">{L.hMean}<input className="num" value={hMean} onChange={e => setHMean(e.target.value)} inputMode="decimal" /></label>}
+            {surf === 'ellipsoid' && <><label className="ln-inline">{L.geoidN}<input className="num" value={geoidN} onChange={e => { setGeoidN(e.target.value); setRes(null) }} inputMode="decimal" /></label><small className="muted">{L.geoidHint}</small></>}
           </fieldset>
           <fieldset><legend>{L.outFmt}</legend>
             <div className="ln-row"><span>{L.secDec}</span><select value={secDec} onChange={e => setSecDec(+e.target.value)} aria-label={L.secDec}>{[1, 2, 3].map(d => <option key={d} value={d}>{(0).toFixed(d)}″</option>)}</select></div>
@@ -403,10 +449,10 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
         </aside>
         <section className="ln-main">
           <div className="ln-tabs" role="tablist">{([['xy', 'XY ' + (free ? L.tabXyFree : L.tabXy), parsed.okP.length, parsed.ix.size], ['ang', '∠ ' + L.tabAng, parsed.okA.length, parsed.ia.size],
-            ['dist', '↔ ' + L.tabDist, parsed.okD.length, parsed.id2.size], ['az', '↗ ' + L.tabAz, parsed.okZ.length, parsed.iz.size]] as const).map(([k, label, cnt, bad]) =>
+            ['dist', '↔ ' + L.tabDist, parsed.okD.length, parsed.id2.size], ['az', '↗ ' + L.tabAz, parsed.okZ.length, parsed.iz.size], ['dir', '⊙ ' + L.tabDir, parsed.okR.length, parsed.ir.size]] as const).map(([k, label, cnt, bad]) =>
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}
               {cnt > 0 && <span className="ln-count">{cnt}</span>}{bad > 0 && <span className="ln-bad" title={L.errCells(bad)}>!</span>}</button>)}</div>
-          <p className="muted small">{tab === 'xy' ? (free ? L.hintXyFree : L.hintXyDep) : tab === 'ang' ? L.hintAng : tab === 'dist' ? (slope ? L.hintDistS : L.hintDist) : L.hintAz}</p>
+          <p className="muted small">{tab === 'xy' ? (free ? L.hintXyFree : L.hintXyDep) : tab === 'ang' ? L.hintAng : tab === 'dist' ? (slope ? L.hintDistS : L.hintDist) : tab === 'dir' ? L.hintDir : L.hintAz}</p>
           {parsed.swapped && tab === 'xy' && <div className="ln-hints"><span>💡 {L.swapHint} <button type="button" className="small" onClick={() => setXy(xy.map(r => [r[0], r[2], r[1], ...r.slice(3)]))}>{L.swap}</button></span></div>}
           {wbInfo && <div className="sg-info" role="status">{wbInfo}</div>}
           {tab === 'xy' && <SheetGrid id="x" lang={lang} cols={ptCols} rows={xy} setRows={r => { setXy(r); setRes(null) }} issues={merge(parsed.ix, marks.get('xy'))} suggest={parsed.names} jumpTo={jump?.tab === 'xy' ? jump : undefined}
@@ -419,13 +465,17 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             sheetHint={/canh|dist/} onWorkbook={onWorkbook} preview={slope ? { label: L.hzPrev, value: hzPrev } : undefined} />}
           {tab === 'az' && <SheetGrid id="z" lang={lang} cols={azCols} rows={az} setRows={r => { setAz(r); setRes(null) }} issues={merge(parsed.iz, marks.get('az'))} suggest={parsed.names} minRows={8} jumpTo={jump?.tab === 'az' ? jump : undefined}
             example={[['TC1', 'TC3', '430659.00', '']]} sheetHint={/phuong vi|azim/} onWorkbook={onWorkbook} preview={{ label: L.seen, value: azPrev }} />}
+          {tab === 'dir' && <SheetGrid id="r" lang={lang} cols={dirCols} rows={dir} setRows={r => { setDir(r); setRes(null) }} issues={merge(parsed.ir, marks.get('dir'))} suggest={parsed.names} minRows={20} jumpTo={jump?.tab === 'dir' ? jump : undefined}
+            example={[['TC1', 'TC2', '0000000.00', '1', '', ''], ['TC1', 'TC3', '515207.17', '1', '', '']]} sheetHint={/huong|direction/} onWorkbook={onWorkbook} preview={{ label: L.seen, value: dirPrev }} />}
           {parsed.names.length > 0 && <div className="ln-summary">
             <span>{L.sumPts(parsed.names.length)}</span><span>{L.sumKnown(parsed.known)}</span><span>{L.sumNew(parsed.newPts)}</span>
             <span>{L.sumObs(parsed.okA.length, parsed.okD.length, parsed.okZ.length)}</span>
+            {parsed.okR.length > 0 && <span>{L.sumDir(parsed.okR.length, parsed.nSets)}</span>}
             <span className={parsed.redundancy > 0 ? '' : 'bad'}>{L.sumRed(parsed.redundancy)}</span>
             <span className={parsed.comps <= 1 ? 'ok' : 'warn'}>{parsed.comps <= 1 ? '✓ ' + L.connOk : '⚠ ' + L.connBad(parsed.comps)}</span>
             {parsed.need.map(s => <span key={s} className="bad">{s}</span>)}
             {parsed.errorCount > 0 && <span className="bad">⚠ {L.errCells(parsed.errorCount)}</span>}
+            {mustPick.length > 0 && <span className="bad">⚠ {L.pickUnit(mustPick.join(', '))}</span>}
           </div>}
           {(pre.tri.length > 0 || pre.station.length > 0) && <div className="ln-summary pn-pre"><b>{L.pre}:</b>
             {pre.tri.length > 0 && <span className={pre.tri.every(x => Math.abs(x.w) <= x.lim) ? 'ok' : 'bad'}>{L.preTri(pre.tri.filter(x => Math.abs(x.w) <= x.lim).length, pre.tri.length)}
@@ -457,10 +507,11 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
       ] as [string, string, string][]).map(([k, v, c]) => <div key={k} className={'tl-kpi ' + c}><span>{k}</span><b>{v}</b></div>)}</div>
       {plot(plotPts, parsed.links, vec)}
       {free && <><h4>{L.stabT}</h4>
-        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">Dx (m)</th><th className="num">Dy (m)</th><th className="num">Ds (m)</th><th>{L.result}</th><th>{L.inDatum}</th></tr></thead>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">Dx (m)</th><th className="num">Dy (m)</th><th className="num">Ds (m)</th>{res.congruence && <><th className="num">{L.sigDs}</th><th className="num">{L.tStat}</th><th className="num">{L.fCrit}</th></>}<th>{L.result}</th><th>{L.inDatum}</th></tr></thead>
           <tbody>{res.stability.map((s: any, i: number) => <tr key={s.point}><td>{i + 1}</td><td className="mono">{s.point}</td><td className="num mono">{M(s.dx)}</td><td className="num mono">{M(s.dy)}</td>
-            <td className="num mono"><b>{M(s.ds)}</b></td><td><span className={'tag ' + (s.stable ? 'ok' : 'err')}>{s.status}</span></td><td>{s.inDatum ? '✓' : '—'}</td></tr>)}</tbody></table></div>
+            <td className="num mono"><b>{M(s.ds)}</b></td>{res.congruence && <><td className="num mono">{M(s.sigmaDs)}</td><td className={'num mono' + (s.significant ? ' bad' : '')}>{s.tStat.toFixed(2)}</td><td className="num mono">{s.fCrit.toFixed(2)}</td></>}<td><span className={'tag ' + (s.stable ? 'ok' : 'err')}>{s.status}</span></td><td>{s.inDatum ? '✓' : '—'}</td></tr>)}</tbody></table></div>
         <p className="muted small">{L.stabCrit(res.stabilityMm.toFixed(1))}</p>
+        {res.congruence && <p className="muted small">{L.stabTestHint(res.dof)}</p>}
         {res.steps.length > 0 && <ol className="tl-steps">{res.steps.map((s: string) => <li key={s}>{s}</li>)}</ol>}</>}
       <h4>{L.coordT}</h4>
       <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.pt}</th><th className="num">X (m)</th><th className="num">Y (m)</th><th className="num">Mx (m)</th><th className="num">My (m)</th><th className="num">Mp (m)</th>
@@ -490,6 +541,10 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           <tbody>{res.distRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{M(x.obsM)}</td>
             {res.slope && <td className="num mono">{x.corrSlope == null ? '-----' : M(x.corrSlope)}</td>}<td className="num mono">{x.corrEll == null ? '-----' : M(x.corrEll)}</td><td className="num mono">{x.corrProj == null ? '-----' : M(x.corrProj)}</td>
             <td className={vClass(tix.get(`DIST:${x.index}`))}>{M(x.vm)}</td><td className="num mono">{M(x.adjM)}</td></tr>)}</tbody></table></div></>}
+      {res.dirRes?.length > 0 && <><h4>{L.dirT}</h4>
+        <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.station}</th><th>{L.target}</th><th>{L.dirSet}</th><th className="num">{L.dirV}</th>{res.standard && <th className="num">{L.dirC}</th>}<th className="num">{L.shc}</th><th className="num">{L.adjR}</th><th className="num">{L.orient}</th></tr></thead>
+          <tbody>{res.dirRes.map((x: any, i: number) => <tr key={i}><td>{x.index}</td><td className="mono">{x.station}</td><td className="mono">{x.target}</td><td className="mono">{x.set}</td><td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td>
+            {res.standard && <td className="num mono">{S(x.corrSec)}</td>}<td className={vClass(tix.get(`DIR:${i + 1}`))}>{S(x.vSec)}</td><td className="num mono">{fmtDmsSp(x.adjDeg, secDec)}</td><td className="num mono">{fmtDmsSp(x.orientDeg, secDec)}</td></tr>)}</tbody></table></div></>}
       {res.azimuthRes.length > 0 && <><h4>{L.azT}</h4>
         <div className="scroll"><table className="grid small"><thead><tr><th>#</th><th>{L.from}</th><th>{L.to}</th><th className="num">{L.az}</th>{res.standard && res.azimuthGeodetic && <><th className="num">{L.conv}</th><th className="num">{L.dirC}</th></>}<th className="num">{L.shc}</th><th className="num">{L.adjZ}</th></tr></thead>
           <tbody>{res.azimuthRes.map((x: any) => <tr key={x.index}><td>{x.index}</td><td className="mono">{x.from}</td><td className="mono">{x.to}</td><td className="num mono">{fmtDmsSp(x.obsDeg, secDec)}</td>

@@ -58,7 +58,7 @@ public static partial class ToolReportBuilder
             var x = t[k]; if (x.Outlier) bad++;
             var u = x.Kind is "DIST" or "DH" ? "mm" : "″";
             rows.Add([Stt(k + 1), x.Label, F(x.V, 2) + u, F(x.Sigma, 2) + u, F(x.R, 3), F(x.W, 2), double.IsFinite(x.Mdb) ? F(x.Mdb, 1) + u : "—",
-                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
+                x.Outlier ? L("NGHI SAI SỐ THÔ", "SUSPECTED BLUNDER") : x.Spill ? L("CÓ THỂ DO ẢNH HƯỞNG LAN", "POSSIBLE SPILL-OVER") : x.R < 0.1 ? L("Ít được kiểm tra", "Poorly controlled") : L("Đạt", "Passed")]);
         }
         kv.Add((L("Số trị đo nghi sai số thô", "Suspected blunders"), I(bad)));
         return Sec("KIEM_DINH", L("Kiểm định thống kê (chuẩn quốc tế)", "Statistical testing (international practice)"), Kv([.. kv]),
@@ -161,9 +161,13 @@ public static partial class ToolReportBuilder
         {
             var blocks = new List<Block>
             {
-                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result")],
-                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
-                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi.", "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift.")),
+                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result"),
+                        L("σ độ lệch (mm)", "σ deviation (mm)"), "T", L("F tới hạn", "Critical F"), L("Kiểm định F", "F test")],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status,
+                        s.SigmaDevMm is { } sd ? F(sd, f.ErrDec) : "—", s.T is { } t ? F(t, 2) : "—", s.FCrit is { } fc ? F(fc, 2) : "—",
+                        s.Moved is null ? "—" : s.Moved.Value ? L("Dịch chuyển có ý nghĩa", "Significant movement") : L("Chưa đủ căn cứ dịch chuyển", "No significant movement") })], [2, 3, 4, 6, 7, 8],
+                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi. Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024); kiểm định F: T = δ²/σδ² so với F(1 − α; 1, f), σδ gồm sai số chu kỳ này và chu kỳ trước.",
+                      "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift. Result by the S criterion (TCVN 9360:2024); F test: T = δ²/σδ² against F(1 − α; 1, f), σδ includes this and the previous epoch's errors.")),
                 Para(L($"Tiêu chuẩn đánh giá độ ổn định: Smax = {F(r.StabilityMm, 2)} (mm)", $"Stability criterion: Smax = {F(r.StabilityMm, 2)} (mm)")),
             };
             blocks.AddRange(r.Steps.Select(Para));
@@ -192,7 +196,8 @@ public static partial class ToolReportBuilder
         if (r.Routes.Count > 0)
         {
             var rb = new List<Block>();
-            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
+            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(r.Free ? L("Các tuyến kiểm tra do hệ thống tự tạo: vòng khép cơ bản (kiểm tra hạn sai) và tuyến nối các mốc chuẩn (chỉ so sánh chu kỳ).", "Check routes generated automatically: basic loops (tolerance check) and routes between benchmarks (epoch comparison only).")
+                : L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
             foreach (var x in r.Routes)
             {
                 rb.Add(Para($"{x.Index}. {L("Tuyến", "Route")}: {string.Join(" → ", x.Points)}"));
@@ -201,7 +206,9 @@ public static partial class ToolReportBuilder
                     (L("a. Số đoạn đo", "a. Number of segments"), $"N = {x.Segments}"),
                     (r.ByStation ? L("b. Tổng số trạm đo", "b. Total stations") : L("b. Tổng chiều dài", "b. Total length"), r.ByStation ? $"[N] = {F(x.SumWeight, 0)}" : $"[L] = {F(x.SumWeight, 3)} km"),
                     (L("c. Sai số khép độ cao", "c. Height closure"), x.WhMm is { } wh ? $"Wh = {F(wh, 2)} (mm)" : x.Note ?? "—"),
-                    (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
+                    x.Kind == "COMPARE"
+                        ? (L("d. Đánh giá", "d. Assessment"), L("So sánh chu kỳ – không đánh giá đạt / không đạt (độ cao mốc chuẩn là của chu kỳ trước)", "Epoch comparison – no pass / fail (benchmark heights are from the previous epoch)"))
+                        : (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
                 };
                 rb.Add(Kv([.. rows]));
                 if (x.Suspects.Count > 0)
@@ -250,13 +257,15 @@ public static partial class ToolReportBuilder
             (L("Số lượng cạnh đo", "Number of measured distances"), I(r.Distances)),
             (L("Số phương vị đo", "Number of measured azimuths"), I(r.AzimuthCount)),
             (L("Sai số trung phương đo góc", "Angle standard error"), F(r.SigmaAngleSec, 2) + "″"),
-            (L("Sai số trung phương đo cạnh", "Distance standard error"), $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
+            (L("Sai số trung phương đo cạnh", "Distance standard error"), r.DistQuadratic ? $"√({Inv(r.DistAMm)}² + ({Inv(r.DistBPpm)}ppm·D)²) (mm)" : $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
             (L("Loại cạnh đo", "Distance type"), r.Slope
                 ? L($"Cạnh nghiêng – quy về cạnh ngang (theo góc thiên đỉnh: độ cong Trái Đất, chiết quang k = {Inv(r.RefractionK)}; theo chênh cao: √(S² − Δh²))",
                     $"Slope – reduced to horizontal (zenith angle: earth curvature, refraction k = {Inv(r.RefractionK)}; height difference: √(S² − Δh²))")
                 : L("Cạnh ngang", "Horizontal")),
         };
+        if (r.DirectionCount > 0) info.Insert(3, (L("Số lượng hướng đo (số vòng)", "Number of directions (sets)"), $"{I(r.DirectionCount)} ({I(r.SetCount)})"));
         if (r.AzimuthCount > 0) info.Add((L("Sai số trung phương đo phương vị", "Azimuth standard error"), F(r.SigmaAzSec, 2) + "″"));
+        if (r.GeoidN != 0 && r.Surface == "ellipsoid") info.Add((L("Dị thường độ cao N (h = H + N)", "Geoid undulation N (h = H + N)"), F(r.GeoidN, 3) + " m"));
         info.Add((L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do – định vị theo các điểm có tọa độ", "Free – positioned on the points with coordinates") : L("Phụ thuộc", "Dependent")));
         if (r.K0 > 0) info.Add((L("Hệ tọa độ", "Coordinate system"), r.Projection switch
         {
@@ -294,12 +303,18 @@ public static partial class ToolReportBuilder
                 L("a, b: bán trục lớn, nhỏ của elip sai số chuẩn (1σ); elip 95 % = 2,4477 × elip chuẩn.", "a, b: semi-major / semi-minor axes of the standard (1σ) error ellipse; 95 % ellipse = 2.4477 × standard."))));
         if (r.Free)
         {
+            // TL-16: chế độ chuẩn có kiểm định thống kê – thêm σDs, T, F(95 %)
             var blocks = new List<Block>
             {
-                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
+                r.Congruence is null
+                ? new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
                     [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4],
                     L("D = tọa độ sau bình sai − tọa độ khởi tính (chu kỳ trước); Ds = √(Dx² + Dy²). Cột \"Định vị\" đánh dấu x: mốc dùng để định vị lưới tự do.",
-                      "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network.")),
+                      "D = adjusted − initial (previous epoch) coordinates; Ds = √(Dx² + Dy²). \"Positioning\" marked x: benchmarks used to position the free network."))
+                : new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), "Dx(m)", "Dy(m)", "Ds(m)", "σDs(m)", "T", "F(95 %)", L("Kết quả phân tích", "Result"), L("Định vị", "Positioning")],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, M(s.Dx), M(s.Dy), M(s.Ds), M(s.SigmaDs), F(s.TStat, 2), F(s.FCrit, 2), s.Status, s.InDatum ? "x" : "" })], [2, 3, 4, 5, 6, 7],
+                    L($"D = tọa độ sau bình sai − tọa độ chu kỳ trước; Ds = √(Dx² + Dy²); σDs – sai số trung phương của Ds theo phương dịch chuyển (gồm sai số tọa độ chu kỳ trước {F(r.Congruence.PrevSigmaMm, 1)} mm). T = dᵀQ⁻¹d / (2·Mo²) so với F(95 %; 2, {r.Dof}): T > F – dịch chuyển có ý nghĩa thống kê; mốc thuộc nhóm đã qua kiểm định tương thích toàn cục được coi là ổn định. Tiêu chuẩn Ds là tiêu chí phụ.",
+                      $"D = adjusted − previous-epoch coordinates; Ds = √(Dx² + Dy²); σDs – standard deviation of Ds along the movement (incl. previous-epoch accuracy {F(r.Congruence.PrevSigmaMm, 1)} mm). T = dᵀQ⁻¹d / (2·Mo²) vs F(95 %; 2, {r.Dof}): T > F – significant movement; members of the congruent group are stable. The Ds criterion is secondary.")),
                 Para(L($"Tiêu chuẩn đánh giá ổn định Ds: {F(r.StabilityMm, 1)} (mm)", $"Stability criterion Ds: {F(r.StabilityMm, 1)} (mm)")),
             };
             blocks.AddRange(r.Steps.Select(Para));
@@ -328,6 +343,12 @@ public static partial class ToolReportBuilder
             sections.Add(Sec("GOC", L("Bảng trị đo, số hiệu chỉnh và trị bình sai góc", "Angles: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Đỉnh trái", "Left"), L("Đỉnh giữa", "Middle"), L("Đỉnh phải", "Right"), L("Góc đo (° ′ ″)", "Observed (° ′ ″)"), "SHC(″)", L("Góc sau BS (° ′ ″)", "Adjusted (° ′ ″)")],
                 [.. r.AngleRes.Select(x => new object?[] { Stt(x.Index), x.Left, x.Mid, x.Right, DmsSp(x.ObsDeg, sd), S(x.VSec), DmsSp(x.AdjDeg, sd) })], [4, 5, 6])));
+        if (r.DirRes is { Count: > 0 } dr)
+            sections.Add(Sec("HUONG", L("Bảng trị đo, số hiệu chỉnh và trị bình sai hướng", "Directions: observed, corrections and adjusted values"), new TableBlock(null,
+                [L("Số TT", "No."), L("Trạm đo", "Station"), L("Điểm ngắm", "Target"), L("Vòng", "Set"), L("Hướng đo (° ′ ″)", "Observed (° ′ ″)"), L("Cải chính hướng (″)", "Arc-to-chord (″)"), "SHC(″)", L("Hướng sau BS (° ′ ″)", "Adjusted (° ′ ″)"), L("Định hướng z (° ′ ″)", "Orientation z (° ′ ″)")],
+                [.. dr.Select(x => new object?[] { Stt(x.Index), x.Station, x.Target, x.Set, DmsSp(x.ObsDeg, sd), F(x.CorrSec, sd + 1), S(x.VSec), DmsSp(x.AdjDeg, sd), DmsSp(x.OrientDeg, sd) })], [4, 5, 6, 7, 8],
+                L("Mỗi vòng hướng (trạm, vòng) có một ẩn định hướng z: hướng = phương vị − z (mô hình Gauss–Markov, ẩn định hướng khử theo Schreiber). Hướng sau BS = hướng đo + cải chính hướng + SHC.",
+                  "Each direction set (station, set) has one orientation unknown z: direction = azimuth − z (Gauss–Markov, orientation eliminated by Schreiber reduction). Adjusted = observed + arc-to-chord + correction."))));
         if (r.DistRes.Count > 0 && r.Slope)
             sections.Add(Sec("CANH", L("Bảng trị đo, số hiệu chỉnh và trị bình sai cạnh", "Distances: observed, corrections and adjusted values"), new TableBlock(null,
                 [L("Số TT", "No."), L("Điểm đầu", "From"), L("Điểm cuối", "To"), L("Cạnh nghiêng (m)", "Slope (m)"), L("Cải chính nghiêng", "Slope corr."), L("Cải chính Elip", "Ellipsoid corr."), r.Projection == "hn72" && r.Standard ? L("Cải chính Gauss", "Projection corr.") : L("Cải chính UTM", "Projection corr."), "SHC(m)", L("Cạnh BS (m)", "Adjusted (m)")],
@@ -400,12 +421,22 @@ public static partial class ToolReportBuilder
         var basis = Sec("CO_SO", L("2. Cơ sở tính toán", "2. Calculation basis"),
             Para(L("Quy ước: S – độ lún đo (mm, lún xuống dương); t – thời gian kể từ bắt đầu cố kết (ngày); ΔS = S − S₀. Độ cố kết U = (S − S₀)/(S∞ − S₀).",
                    "Convention: S – measured settlement (mm, downward positive); t – time since consolidation start (days); ΔS = S − S₀. Degree of consolidation U = (S − S₀)/(S∞ − S₀).")),
-            Para(L("Phương pháp Hyperbol (Tan và cs.): t/ΔS = α + β·t (hồi quy tuyến tính bình phương nhỏ nhất) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; thời điểm đạt U: t_U = α·U/[β·(1 − U)].",
-                   "Hyperbolic method (Tan et al.): t/ΔS = α + β·t (linear least squares) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; time to U: t_U = α·U/[β·(1 − U)].")),
-            Para(L("Phương pháp Asaoka (1978): các lần đo cách đều Δt, S(k) = β₀ + β₁·S(k−1) ⇒ S∞ = β₀/(1 − β₁) (giao với đường 45°); dự báo Ŝ(t) = S∞ + β₁^((t − t_n)/Δt)·(S_n − S∞) neo tại lần đo cuối của cửa sổ; khoảng tin cậy 95 % của β₁ và sai số S∞ từ ma trận hiệp phương sai; Cv = −4H²·ln β₁/(π²·Δt) chỉ để tham khảo.",
-                   "Asaoka method (1978): readings at equal Δt, S(k) = β₀ + β₁·S(k−1) ⇒ S∞ = β₀/(1 − β₁) (intersection with the 45° line); forecast Ŝ(t) = S∞ + β₁^((t − t_n)/Δt)·(S_n − S∞) anchored at the last reading of the window; 95 % confidence interval of β₁ and S∞ error from the covariance matrix; Cv = −4H²·ln β₁/(π²·Δt) for reference only.")),
-            Para(L("Lời giải cố kết một chiều Terzaghi: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; khớp hai tham số A (= ΔS∞) và C_v bằng bình phương nhỏ nhất (dò log C_v + chia vàng).",
-                   "Terzaghi one-dimensional consolidation: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; two parameters A (= ΔS∞) and C_v fitted by least squares (log C_v search + golden section).")));
+            Para(L("Phương pháp Hyperbol (Tan & Chew 1996): t/ΔS = α + β·t chỉ khớp trên ĐOẠN THẲNG của đồ thị t/ΔS – t (ứng với U ≈ 60–90 %; tự dò lặp theo U, kiểm tra độ cong, hoặc chọn tay); "
+                   + "độ dốc đoạn thẳng lớn hơn 1/ΔS∞ thật nên ΔS∞ = R_f/β với hệ số hiệu chỉnh R_f ≈ 0,82 (lời giải Terzaghi); S∞ = S₀ + R_f/β. Sau lần đo cuối dự báo theo hyperbol có tiệm cận đã hiệu chỉnh, nối liên tục tại lần đo cuối.",
+                   "Hyperbolic method (Tan & Chew 1996): t/ΔS = α + β·t fitted only on the STRAIGHT SEGMENT of the t/ΔS – t plot (U ≈ 60–90 %; auto-detected iteratively with a curvature check, or chosen manually); "
+                   + "the slope of the segment exceeds the true 1/ΔS∞, so ΔS∞ = R_f/β with the correction factor R_f ≈ 0.82 (Terzaghi solution); S∞ = S₀ + R_f/β. After the last reading the forecast follows a hyperbola with the corrected asymptote, continuous at the last reading.")),
+            Para(L("Phương pháp Asaoka (1978): mô hình bậc 1 S(k) = β₀ + β₁·S(k−1) tương đương hàm mũ liên tục S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt), β₀ = S∞·(1 − β₁). "
+                   + "Ước lượng chính: khớp S(t) bằng bình phương nhỏ nhất phi tuyến trên thời điểm đo thật của cửa sổ (không cần Δt đều, không chệch do sai số đo ở S(k−1)); "
+                   + "khoảng tin cậy 95 % của S∞ và λ theo hợp lý hồ sơ; khoảng rộng hơn ±25 % độ lún cố kết ⇒ không công bố. Đồ thị S(k) theo S(k−1) (hồi quy cặp, Δt chọn theo tín hiệu/nhiễu) chỉ để đối chiếu. "
+                   + "Dự báo Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n)) neo tại lần đo cuối; Cv = 4H²·λ/π² chỉ để tham khảo.",
+                   "Asaoka method (1978): the first-order model S(k) = β₀ + β₁·S(k−1) is equivalent to the continuous exponential S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt), β₀ = S∞·(1 − β₁). "
+                   + "Main estimate: S(t) fitted by non-linear least squares on the real reading times of the window (no equal Δt needed, no bias from measurement error in S(k−1)); "
+                   + "95 % confidence intervals of S∞ and λ by profile likelihood; an interval wider than ±25 % of the consolidation settlement ⇒ not reported. The S(k) versus S(k−1) plot (pair regression, Δt chosen by signal-to-noise) is for comparison only. "
+                   + "Forecast Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n)) anchored at the last reading; Cv = 4H²·λ/π² for reference only.")),
+            Para(L("Lời giải cố kết một chiều Terzaghi: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; khớp hai tham số A (= ΔS∞) và C_v bằng bình phương nhỏ nhất (dò log C_v + chia vàng); "
+                   + "khoảng tin cậy 95 % của C_v và S∞ theo hợp lý hồ sơ; không công bố khi khoảng ở mức 99,9 % không đóng (giai đoạn đầu: lún ∝ √t, chỉ xác định được S∞·√C_v) hoặc S∞ rộng hơn ±25 % ΔS∞.",
+                   "Terzaghi one-dimensional consolidation: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; two parameters A (= ΔS∞) and C_v fitted by least squares (log C_v search + golden section); "
+                   + "95 % confidence intervals of C_v and S∞ by profile likelihood; not reported when the 99.9 % interval is open (early stage: settlement ∝ √t, only S∞·√C_v is determined) or S∞ is wider than ±25 % of ΔS∞.")));
 
         // ---- 3. số liệu nhập + bảng tính
         var cols = new List<string> { L("TT", "No."), L("Ngày đo", "Date"), "t (" + L("ngày", "days") + ")", "S (mm)", "ΔS (mm)", "t/ΔS (" + L("ngày/mm", "days/mm") + ")",
@@ -427,9 +458,13 @@ public static partial class ToolReportBuilder
         if (hyp is { Ok: true } && r.HyperAlpha is { } a && r.HyperBeta is { } b)
         {
             hypBlocks.Add(Kv((L("Hàm số nội suy", "Fitted function"), $"t/ΔS = {N(a, 4)} + {N(b, 6)}·t   ⇒   S(t) = {N(r.S0, 1)} + t/({N(a, 4)} + {N(b, 6)}·t)"),
+                (L("Đoạn thẳng đã khớp", "Fitted straight segment"), (r.HyperSegmentFrom is { } sf ? D(sf) : "—") + " → " + (r.HyperSegmentTo is { } st ? D(st) : "—")
+                    + $" ({I(r.HyperSegmentCount)} {L("lần đo", "readings")}, " + (r.HyperSegmentAuto ? L("tự dò theo U ≈ 60–90 %", "auto-detected at U ≈ 60–90 %") : L("chọn tay", "chosen manually")) + ")"),
                 ("α (" + L("ngày/mm", "days/mm") + ")", N(a, 5)), ("β (1/mm)", N(b, 7)),
-                (L("R² đường thẳng t/ΔS – t", "R² of the t/ΔS – t line"), N(r.HyperR2Lin, 4)), (L("R² / RMSE theo độ lún", "R² / RMSE on settlement"), $"{N(hyp.R2, 4)} / {N(hyp.RmseMm, 2)} mm"),
-                ("ΔS∞ = 1/β", $"{N(1 / b, 1)} mm"), ("S∞", $"{N(hyp.Ultimate, 1)} mm"), (L("Độ cố kết hiện tại U", "Current degree of consolidation U"), Pc(hyp.DegreeNow)),
+                (L("R² đường thẳng t/ΔS – t (trên đoạn)", "R² of the t/ΔS – t line (segment)"), N(r.HyperR2Lin, 4)), (L("R² / RMSE theo độ lún (trên đoạn)", "R² / RMSE on settlement (segment)"), $"{N(hyp.R2, 4)} / {N(hyp.RmseMm, 2)} mm"),
+                ("1/β " + L("(chưa hiệu chỉnh)", "(uncorrected)"), $"{N(1 / b, 1)} mm"),
+                ($"ΔS∞ = R_f/β, R_f = {N(r.HyperCorrection, 2)} (Tan & Chew 1996)", $"{N(r.HyperCorrection is { } rf ? rf / b : null, 1)} mm"), ("S∞", $"{N(hyp.Ultimate, 1)} mm"),
+                (L("Tỷ lệ ΔS/ΔS∞ hiện tại (theo mô hình)", "Current ratio ΔS/ΔS∞ (model)"), Pc(hyp.DegreeNow)),
                 (L("Thời điểm đạt U = 90 %", "Time to U = 90 %"), Dd(hyp.T90, true, hyp.DegreeNow))));
             var hp = r.HyperPoints;
             if (hp.Count > 0)
@@ -448,23 +483,30 @@ public static partial class ToolReportBuilder
 
         // ---- 5. Asaoka
         var asaBlocks = new List<Block>();
-        if (asa is { Ok: true } && r.AsaokaB0 is { } b0 && r.AsaokaB1 is { } b1)
+        if (asa is { Ok: true } && r.AsaokaLambda is { } lam)
         {
-            asaBlocks.Add(Kv((L("Hàm số nội suy", "Fitted function"), $"S(k) = {N(b0, 3)} + {N(b1, 5)}·S(k−1)"),
-                ("β₀ (mm)", N(b0, 4)), ("β₁", $"{N(b1, 5)}   [{N(r.AsaokaB1Lo, 5)}; {N(r.AsaokaB1Hi, 5)}] (95 %)"),
-                ("S∞ = β₀/(1 − β₁)", $"{N(asa.Ultimate, 1)} ± {N(r.AsaokaSInfSigma, 1)} mm"),
-                (L("Δt / số cặp", "Δt / pairs"), $"{r.AsaokaStep.ToString("0.###", Cu)} {L("ngày", "days")} / {I(r.AsaokaRows.Count)}" + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "")),
-                (L("R² / độ lệch chuẩn phần dư σ", "R² / residual standard deviation σ"), $"{N(r.AsaokaR2, 4)} / {N(r.AsaokaSigma, 3)} mm"),
-                ("Durbin–Watson", N(r.AsaokaDurbinWatson, 2)),
+            var eqB1 = Math.Exp(-lam * r.AsaokaStep);
+            asaBlocks.Add(Kv((L("Hàm số nội suy (ước lượng chính)", "Fitted function (main estimate)"), $"S(t) = {N(asa.Ultimate, 1)} − {N(r.AsaokaAmplitude, 2)}·e^(−{N(lam, 6)}·(t − t_a)), t_a = {(r.AsaokaOrigin is { } ao ? D(ao) : "—")}"),
+                ("S∞ (95 %)", $"{N(asa.Ultimate, 1)} mm   [{N(r.AsaokaSInfLo, 1)}; {N(r.AsaokaSInfHi, 1)}] ({L("hợp lý hồ sơ", "profile likelihood")})"),
+                ("λ (1/" + L("ngày", "day") + ")", $"{N(lam, 6)}   [{N(r.AsaokaLambdaLo, 6)}; {N(r.AsaokaLambdaHi, 6)}]"),
+                (L($"β₁ tương đương (Δt = {r.AsaokaStep.ToString("0.###", Cu)} ngày)", $"Equivalent β₁ (Δt = {r.AsaokaStep.ToString("0.###", Cu)} days)"), N(eqB1, 5)),
+                (L("R² / RMSE / σ của đường mũ", "R² / RMSE / σ of the exponential"), $"{N(asa.R2, 4)} / {N(asa.RmseMm, 2)} mm / {N(r.AsaokaExpSigma, 2)} mm"),
+                (L("Hồi quy cặp cổ điển (đối chiếu)", "Classic pair regression (comparison)"), r.AsaokaB0 is { } cb0 && r.AsaokaB1 is { } cb1
+                    ? $"S(k) = {N(cb0, 3)} + {N(cb1, 5)}·S(k−1); β₁ [{N(r.AsaokaB1Lo, 5)}; {N(r.AsaokaB1Hi, 5)}]; S∞ = {N(r.AsaokaClassicSInf, 1)} mm; {I(r.AsaokaRows.Count)} {L("cặp", "pairs")}"
+                      + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "") + $"; R² {N(r.AsaokaR2, 4)}; DW {N(r.AsaokaDurbinWatson, 2)}"
+                    : L("không dựng được (không đủ cặp cách đều Δt)", "not available (not enough pairs at equal Δt)")),
                 (L("Tỷ lệ S_n/S∞ theo mô hình", "Model ratio S_n/S∞"), Pc(asa.DegreeNow)),
                 (L("Thời điểm đạt 90 % S∞", "Time to 90 % of S∞"), Dd(asa.T90, true, asa.DegreeNow)),
                 ("Cv (" + L("m²/năm, tham khảo", "m²/year, reference") + ")", N(asa.CvM2PerYear, 3))));
+        }
+        if (asa is { Ok: true } && r.AsaokaB0 is { } b0 && r.AsaokaB1 is { } b1)
+        {
             asaBlocks.Add(new TableBlock(L("Bảng cặp Asaoka", "Asaoka pairs"), ["k", L("Ngày S(k−1)", "Date S(k−1)"), L("Ngày S(k)", "Date S(k)"), "S(k−1) (mm)", "S(k) (mm)", L("S(k) tính (mm)", "S(k) fitted (mm)"), L("Phần dư (mm)", "Residual (mm)"), L("Ghi chú", "Note")],
                 [.. r.AsaokaRows.Select(q => new object?[] { (double)q.K, D(q.DPrev), D(q.D), q.SPrev, q.S, q.Fit, q.Residual, q.Resampled ? L("nội suy", "interpolated") : "" })], [0, 3, 4, 5, 6]));
             var xs = r.AsaokaRows.SelectMany(q => new[] { q.SPrev, q.S }).ToList();
             if (xs.Count > 0)
             {
-                double lo = xs.Min(), hi = xs.Max(); var sinf = asa.Ultimate;
+                double lo = xs.Min(), hi = xs.Max(); var sinf = r.AsaokaClassicSInf;
                 if (sinf is { } si && si > hi && si < hi + 3 * (hi - lo + 1)) hi = si;
                 asaBlocks.Add(new ChartBlock(L("Đồ thị 3 – Phương pháp Asaoka: S(k) theo S(k−1)", "Chart 3 – Asaoka method: S(k) versus S(k−1)"), "mm", L("Cặp đo", "Pairs"),
                     [.. r.AsaokaRows.Select(q => ChartPoint.Num(q.SPrev, q.S))],
@@ -484,21 +526,22 @@ public static partial class ToolReportBuilder
         var terSec = Sec("TERZAGHI", L("6. Khớp lời giải cố kết Terzaghi", "6. Terzaghi consolidation fit"),
             ter is { Ok: true } && r.TerzCv is { } cv && r.TerzAmplitude is { } amp
                 ? Kv((L("Hàm số nội suy", "Fitted function"), $"S(t) = {N(r.S0, 1)} + {N(amp, 2)}·U(T_v), T_v = {N(cv, 4)}·t/(365,25·{N(r.DrainageM ?? 0, 2)}²)"),
-                    ("C_v", $"{N(cv, 4)} m²/{L("năm", "year")}"), ("A = ΔS∞", $"{N(amp, 1)} mm"), ("S∞", $"{N(ter.Ultimate, 1)} mm"),
+                    ("C_v (95 %)", $"{N(cv, 4)} m²/{L("năm", "year")}   [{N(r.TerzCvLo, 4)}; {N(r.TerzCvHi, 4)}]"), ("A = ΔS∞", $"{N(amp, 1)} mm"),
+                    ("S∞ (95 %)", $"{N(ter.Ultimate, 1)} mm   [{N(r.TerzSInfLo, 1)}; {N(r.TerzSInfHi, 1)}] ({L("hợp lý hồ sơ", "profile likelihood")})"),
                     (L("R² / RMSE", "R² / RMSE"), $"{N(ter.R2, 4)} / {N(ter.RmseMm, 2)} mm"), (L("Độ cố kết hiện tại U", "Current degree of consolidation U"), Pc(ter.DegreeNow)),
                     (L("Thời điểm đạt U = 90 % (T_v = 0,848)", "Time to U = 90 % (T_v = 0.848)"), Dd(ter.T90, true, ter.DegreeNow)))
                 : new ParagraphBlock($"{ter?.Method}: {ter?.Detail}", "note"));
 
         // ---- 7. tổng hợp, dự báo, đồ thị
         var methods = new TableBlock(L("Bảng 7.1 – So sánh các phương pháp", "Table 7.1 – Method comparison"),
-            [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
-            [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
-                m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 5, 6],
+            [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("Sai số chuẩn σ S∞ (mm)", "Standard error σ S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
+            [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.Ok ? m.UltimateSigma : null, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
+                m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 4, 6, 7],
             // E1 (R04, 16/12/2026): không in S∞ trung bình – các phương pháp khác giả thiết, mỗi phương pháp đọc riêng theo điều kiện áp dụng.
             L($"Chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Điều kiện áp dụng: Hyperbol – chuỗi lún dưới tải không đổi, đã qua giai đoạn đầu; "
-              + "Asaoka – giai đoạn giữ tải, các lần đo cách đều thời gian (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
+              + "Asaoka – giai đoạn giữ tải, lún đã vào giai đoạn tắt dần dạng mũ (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
               $"Spread between methods {N(r.SpreadPct, 1)} %. Conditions of use: Hyperbolic – settlement under constant load, past the initial stage; "
-              + "Asaoka – load-holding stage, equally spaced readings (U is the model ratio S_n/S∞); Terzaghi – one-dimensional consolidation, drainage path length required."));
+              + "Asaoka – load-holding stage, settlement already in the exponential decay stage (U is the model ratio S_n/S∞); Terzaghi – one-dimensional consolidation, drainage path length required."));
         var ttu = new TableBlock(L("Bảng 7.2 – Thời điểm đạt các mức cố kết", "Table 7.2 – Time to reach degrees of consolidation"),
             ["U", "Hyperbol", "Asaoka (S/S∞)", "Terzaghi"],
             [.. r.TimeToU.Select(x => new object?[] { $"{N(x.U * 100, 0)} %", Dd(x.Hyp, hyp?.Ok == true, null), Dd(x.Asa, asa?.Ok == true, null), Dd(x.Terz, hasTerz, null) })], [],
@@ -582,14 +625,15 @@ public static partial class ToolReportBuilder
             (L("Nghiêng phẳng", "Planar tilt"), $"{L("biên độ", "amplitude")} {N(c.AmpM * 1000, 1)} mm · {L("độ nghiêng", "tilt")} 2A/D = {(c.Tilt > 0 ? $"1/{N(1 / c.Tilt, 0)}" : "0")} · {L("điểm thấp nhất ở góc", "lowest point at")} {N(c.LowDirDeg, 1)}°"),
             (L("Hệ số xác định R²", "Coefficient of determination R²"), c.Removed.Count > 0 ? $"{N(c.R2All, 3)} → {N(c.R2, 3)}" : N(c.R2, 3)),
             (L("Điểm dùng khớp / bỏ", "Points used / removed"), $"{I(c.Used)} / {(c.Removed.Count == 0 ? "0" : string.Join(", ", c.Removed))}"),
-            (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? L("Có", "Yes") : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
+            (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? (c.R2 < 0.9 ? L("Có – bồn không nghiêng đáng kể, R² không áp dụng làm ngưỡng", "Yes – no significant tilt, R² not applied as a gate") : L("Có", "Yes"))
+                : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
         var table = new TableBlock(null,
             [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
              mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
             [.. r.Points.Select(x => new object?[] { Stt(x.Index), x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
                 x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
-            L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
-              "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
+            L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − [Ui−1·(θi+1 − θi) + Ui+1·(θi − θi−1)]/(θi+1 − θi−1) (nội suy theo cung giữa hai điểm kề; chia đều = Ui − ½(Ui−1 + Ui+1)); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
+              "Ui = measured − tilt plane (cosine curve); Si = Ui − [Ui−1·(θi+1 − θi) + Ui+1·(θi − θi−1)]/(θi+1 − θi−1) (arc-length interpolation between the adjacent points; equal spacing = Ui − ½(Ui−1 + Ui+1)); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
         double Sc(double m) => mm ? m * 1000 : m;
         var curve = Enumerable.Range(0, 73).Select(k => k * 5.0).Select(a => ChartPoint.Num(a, Sc(c.A0M + c.BM * Math.Cos(a * Math.PI / 180) + c.CM * Math.Sin(a * Math.PI / 180)))).ToList();
         var ch1 = new ChartBlock(L("Cao độ đo và mặt nghiêng (đường cosin tối ưu)", "Measured values and tilt plane (optimum cosine curve)"), mm ? "mm" : "m", mm ? L("Độ lún đo", "Measured settlement") : L("Cao độ đo", "Measured elevation"),

@@ -44,6 +44,8 @@ const FC = {
     marks: 'Mốc', reads: 'Số đo mốc', epochs: 'Ngày đo từng kỳ (tiêu đề cột của bảng)', epoch1: 'Ngày đo (trống = hôm nay)', sCol: 'Độ lún (mm)', zCol: 'Cao độ (m)', oneEpoch: 'Một kỳ đo: tính lún lệch, mặt phẳng lún. Muốn dự báo theo thời gian, bấm "+ Thêm kỳ" và nhập độ lún các kỳ.', epoch: 'Kỳ', addEp: '+ Thêm kỳ', delEp: '− Bớt kỳ cuối', wideHint: 'Mỗi dòng một mốc: Mốc | tọa độ | độ lún. Nhiều kỳ: mỗi kỳ thêm một cột độ lún (ngày đo ở tiêu đề). Dán từ Excel có dòng tiêu đề là các ngày đo → tự nhận các kỳ.', badEp: 'Ngày kỳ chưa đọc được', mark: 'Mốc', x: 'x (m)', y: 'y (m)', off: 'Cách mép hố (m)', kind: 'Số đo là', elev: 'Cao độ (m) – lún = Z gốc − Z', settle: 'Độ lún (mm, xuống là dương)',
     spatial: 'Phân tích không gian', spRun: 'Phân tích lún theo mốc',
     rows: 'Lún theo mốc', rate: 'Tốc độ (mm/ngày)', at: 'Ngày', plane: 'Mặt phẳng lún', conclT: 'Kết quả dự báo – tóm tắt dễ hiểu', eqT: 'Phương trình mô hình (hệ số đã khớp):', tilt: 'Độ nghiêng', dir: 'Hướng lún nhiều hơn', eqUnits: 's: độ lún (mm); x, y: tọa độ mốc (m) – x hướng Đông, y hướng Bắc', compass: ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'], perM: 'mm mỗi mét', alongX: 'Theo trục x (Đông)', alongY: 'Theo trục y (Bắc)', diff: 'Lún lệch lớn nhất (độ dốc dây cung)',
+    axes: 'Hệ trục tọa độ mốc', axN: 'X hướng Bắc, Y hướng Đông (VN-2000)', axE: 'x hướng Đông, y hướng Bắc (E, N)', eqUnitsN: 's: độ lún (mm); X, Y: tọa độ mốc (m) – X hướng Bắc, Y hướng Đông (VN-2000)',
+    alongXN: 'Theo trục X (Bắc)', alongYE: 'Theo trục Y (Đông)', beta: 'Biến dạng góc β = Δs/L − ω', kBeta: 'Biến dạng góc lớn nhất β', planeEp: 'Kỳ tính mặt phẳng và lún lệch', planeAuto: 'Tự động – kỳ muộn nhất có đủ mốc đo', epUsed: 'Kỳ đo chung',
     a: 'Mốc A', b: 'Mốc B', l: 'L (m)', dd: 'Lún lệch (mm)', slope: 'Độ dốc', method: 'Phương pháp',
 
     fcMark: 'Dự báo cho mốc', pick: 'Chọn mốc', sample: 'Số liệu mẫu', clear: 'Xóa', export: 'Xuất báo cáo', locked: 'Để lại email (miễn phí) để xuất Word/Excel',
@@ -82,6 +84,8 @@ const FC = {
     marks: 'Marks', reads: 'Mark readings', epochs: 'Survey date of each epoch (column headers)', epoch1: 'Survey date (empty = today)', sCol: 'Settlement (mm)', zCol: 'Elevation (m)', oneEpoch: 'One epoch: differential settlement and settlement plane. To forecast over time, click "+ Add epoch" and enter each epoch.', epoch: 'Epoch', addEp: '+ Add epoch', delEp: '− Remove last epoch', wideHint: 'One row per mark: Mark | coordinates | settlement. Several epochs: one settlement column per epoch (survey date in the header). Paste from Excel with a header row of survey dates → epochs are detected automatically.', badEp: 'Epoch date not readable', mark: 'Mark', x: 'x (m)', y: 'y (m)', off: 'Offset from edge (m)', kind: 'Readings are', elev: 'Elevation (m) – settlement = Z base − Z', settle: 'Settlement (mm, down positive)',
     spatial: 'Spatial analysis', spRun: 'Analyse settlement by mark',
     rows: 'Settlement by mark', rate: 'Rate (mm/day)', at: 'Date', plane: 'Settlement plane', conclT: 'Forecast result – plain summary', eqT: 'Model equation (fitted coefficients):', tilt: 'Tilt', dir: 'Direction of greater settlement', eqUnits: 's: settlement (mm); x, y: mark coordinates (m) – x East, y North', compass: ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'], perM: 'mm per metre', alongX: 'Along x (East)', alongY: 'Along y (North)', diff: 'Largest differential settlement (chord slope)',
+    axes: 'Mark coordinate axes', axN: 'X North, Y East (VN-2000)', axE: 'x East, y North (E, N)', eqUnitsN: 's: settlement (mm); X, Y: mark coordinates (m) – X North, Y East (VN-2000)',
+    alongXN: 'Along X (North)', alongYE: 'Along Y (East)', beta: 'Angular distortion β = Δs/L − ω', kBeta: 'Largest angular distortion β', planeEp: 'Epoch for plane and differential settlement', planeAuto: 'Automatic – latest epoch with enough marks', epUsed: 'Common epoch',
     a: 'Mark A', b: 'Mark B', l: 'L (m)', dd: 'Differential (mm)', slope: 'Slope', method: 'Method',
 
     fcMark: 'Forecast for mark', pick: 'Pick a mark', sample: 'Sample data', clear: 'Clear', export: 'Export report', locked: 'Leave an email (free) to export Word/Excel',
@@ -169,6 +173,8 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const [rows, setRows] = useState<string[][]>([])
   const [wide, setWide] = useState<string[][]>([]); const [epochs, setEpochs] = useState<string[]>([''])
   const [kind, setKind] = useState('SETTLEMENT')
+  const [xNorth, setXNorth] = useState(true)   // TL-21: mặc định hệ VN-2000 (X Bắc, Y Đông) – ghi rõ trên ô chọn
+  const [planeAt, setPlaneAt] = useState('')    // '' = tự động chọn kỳ chung
   const [dateMode, setDateMode] = useState<DateMode>('auto')
   const dateCells = useMemo(() => spatial ? epochs : rows.map(r => r[0] ?? ''), [spatial, epochs, rows])
   const det = useMemo(() => resolveOrder(dateMode, dateCells), [dateMode, dateCells])
@@ -249,7 +255,8 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     const mk = wide.filter(r => (r[0] ?? '').trim()).map(r => id === 'fc-structure' ? { code: r[0].trim(), x: toNum(r[1] ?? ''), y: toNum(r[2] ?? '') } : { code: r[0].trim(), offset: toNum(r[1] ?? '') })
       .map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' && !Number.isFinite(v) ? null : v])))
     const codes = [...new Set(rd.map(x => x.code))]
-    return { issues, rd, mk, codes, badEpochs }
+    const epIso = [...new Set(et.filter((x): x is string => !!x))]
+    return { issues, rd, mk, codes, badEpochs, epIso }
   }, [wide, epochs, id, t, det.order, fixedN])
 
   // ---- chuỗi mục tiêu + điều khiển cho mô hình
@@ -284,7 +291,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const runSpatial = async () => {
     setBusy(true); setErr(null); setSpRes(null)
     try {
-      const b = { marks: spParsed.mk, readings: spParsed.rd, kind, name: name || undefined }
+      const b = { marks: spParsed.mk, readings: spParsed.rd, kind, name: name || undefined, xNorth: spatial ? xNorth : undefined, at: spatial && planeAt && spParsed.epIso.includes(planeAt) ? planeAt : undefined }
       setSpRes(await api.post<Any>('/fc/spatial', b)); setLastSp(b)
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
@@ -325,6 +332,9 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <h4>{t.reads}</h4>
         <p className="muted small">{t.wideHint}</p>
         <label className="fc-inline">{t.kind}<select value={kind} onChange={e => setKind(e.target.value)}><option value="ELEVATION">{t.elev}</option><option value="SETTLEMENT">{t.settle}</option></select></label>
+        {id === 'fc-structure' && <label className="fc-inline">{t.axes}<select value={xNorth ? 'N' : 'E'} onChange={e => { setXNorth(e.target.value === 'N'); setSpRes(null) }}><option value="N">{t.axN}</option><option value="E">{t.axE}</option></select></label>}
+        {id === 'fc-structure' && spParsed.epIso.length > 1 && <label className="fc-inline">{t.planeEp}<select value={planeAt} onChange={e => { setPlaneAt(e.target.value); setSpRes(null) }}>
+          <option value="">{t.planeAuto}</option>{spParsed.epIso.map(d => <option key={d} value={d}>{dmy(d)}</option>)}</select></label>}
         <fieldset className="fc-epochs"><legend>{t.epochs}</legend>
           {epochs.map((d, j) => <label key={j} className={spParsed.badEpochs.includes(j) ? 'bad' : ''}>{epochs.length === 1 ? t.epoch1 : `${t.epoch} ${j + 1}`}
             <input value={d} placeholder="dd/mm/yyyy" onChange={e => { const v = e.target.value; setEpochs(x => x.map((y, k) => k === j ? v : y)); setSpRes(null); setRes(null) }} /></label>)}
@@ -343,7 +353,9 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <Kp k={t.kMarks} v={String(spRes.summary.count)} />
         <Kp k={t.kMax} v={spRes.summary.max ? `${n3(spRes.summary.max.value, 1)} mm` : '—'} sub={spRes.summary.max?.code} cls="warn" />
         <Kp k={t.kMean} v={spRes.summary.mean != null ? `${n3(spRes.summary.mean, 1)} mm` : '—'} />
-        {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir}: ${cmp(spRes.plane.directionDeg)} (${n3(spRes.plane.directionDeg, 0)}°)`} />}
+        {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir}: ${cmp(spRes.plane.directionDeg)} (${n3(spRes.plane.directionDeg, 0)}°)${spRes.planeEpoch ? ` · ${t.epUsed} ${dmy(spRes.planeEpoch)}` : ''}`} />}
+        {(() => { const b = spRes.differential.filter((d: Any) => d.angularDistortion != null).sort((p: Any, q: Any) => Math.abs(q.angularDistortion) - Math.abs(p.angularDistortion))[0]
+          return b && Math.abs(b.angularDistortion) > 1e-12 ? <Kp k={t.kBeta} v={`1/${n3(1 / Math.abs(b.angularDistortion), 0)}`} sub={`${b.a} – ${b.b}`} /> : null })()}
         {spRes.differential[0] && <Kp k={t.kDiffMax} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.differential[0].slope)), 0)}`} sub={`${spRes.differential[0].a} – ${spRes.differential[0].b}`} />}
       </div>
       <div className="fc-res">
@@ -351,17 +363,17 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
           <th>{t.at}</th><th className="num">{t.settle}</th><th className="num">{t.rate}</th></tr></thead>
           <tbody>{spRes.rows.map((r: Any) => <tr key={r.code}><td className="mono">{r.code}</td>{id === 'fc-structure' ? <><td className="num">{n3(r.x, 2)}</td><td className="num">{n3(r.y, 2)}</td></> : <td className="num">{n3(r.offset, 1)}</td>}
             <td className="mono">{r.at ? dmy(r.at) : '—'}</td><td className="num">{n3(r.value, 1)}</td><td className="num">{n3(r.ratePerDay, 3)}</td></tr>)}</tbody></table></div></section>
-        {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th></tr></thead>
+        {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th><th className="num">{t.beta}</th></tr></thead>
           <tbody>{spRes.differential.slice(0, 15).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
-            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td></tr>)}</tbody></table></div></section>}
+            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td><td className="num">{d.angularDistortion == null ? '—' : Math.abs(d.angularDistortion) < 1e-12 ? '0' : `1/${n3(1 / Math.abs(d.angularDistortion), 0)}`}</td></tr>)}</tbody></table></div></section>}
       </div>
       {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}</th></tr></thead><tbody>
-        <tr><td colSpan={2}><b className="mono">s = {n3(spRes.plane.a, 3)} {spRes.plane.b < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.b), 4)}·x {spRes.plane.c < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.c), 4)}·y</b>
-          <div className="muted small">{t.eqUnits}</div></td></tr>
-        <tr><td>{t.alongX}</td><td className="num">{spRes.plane.b >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.b), 3)} {t.perM}</td></tr>
-        <tr><td>{t.alongY}</td><td className="num">{spRes.plane.c >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.c), 3)} {t.perM}</td></tr>
-        <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°</td></tr>
-        <tr><td>{t.dir}</td><td className="num">{cmp(spRes.plane.directionDeg)} · {n3(spRes.plane.directionDeg, 1)}°</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
+        <tr><td colSpan={2}><b className="mono">s = {n3(spRes.plane.a, 3)} {spRes.plane.b < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.b), 4)}·{spRes.plane.xNorth ? 'X' : 'x'} {spRes.plane.c < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.c), 4)}·{spRes.plane.xNorth ? 'Y' : 'y'}</b>
+          <div className="muted small">{spRes.plane.xNorth ? t.eqUnitsN : t.eqUnits}</div></td></tr>
+        <tr><td>{spRes.plane.xNorth ? t.alongXN : t.alongX}</td><td className="num">{spRes.plane.b >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.b), 3)} {t.perM}</td></tr>
+        <tr><td>{spRes.plane.xNorth ? t.alongYE : t.alongY}</td><td className="num">{spRes.plane.c >= 0 ? '+' : '−'}{n3(Math.abs(spRes.plane.c), 3)} {t.perM}</td></tr>
+        <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°{spRes.plane.sigmaTiltRatio != null && ` · ${n3(spRes.plane.tiltRatio * 1000, 3)} ± ${n3(spRes.plane.sigmaTiltRatio * 1000, 3)} ${t.perM}`}</td></tr>
+        <tr><td>{t.dir}</td><td className="num">{cmp(spRes.plane.directionDeg)} · {n3(spRes.plane.directionDeg, 1)}°{spRes.plane.sigmaDirectionDeg != null && ` ± ${n3(spRes.plane.sigmaDirectionDeg, 1)}°`}</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
       <h4>{t.hist}</h4>
       <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ mm: t.settle }} series={spRes.history.slice(0, 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>
       <div className="tl-notes"><h4>{t.notes}</h4><ul>{[...spRes.notes, spRes.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul><p className="tl-expert">▲ {tx.expert}</p></div>

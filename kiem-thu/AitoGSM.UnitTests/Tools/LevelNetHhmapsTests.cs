@@ -100,9 +100,15 @@ public sealed class LevelNetHhmapsTests(ITestOutputHelper log)
             Assert.InRange(Math.Abs(s.SigmaMm * Kb - e.SigmaMm), 0, 0.0055);
         }
         Assert.Equal((3, 1), (r.Stable, r.Unstable));
-        // tuyến 29, 32 vượt hạn vì MC1 lún → nêu đoạn đo chung của các tuyến vượt hạn
-        Assert.Contains(r.Routes[28].Suspects, x => x.Contains("MC1 → N1-A9"));
-        Assert.Contains(r.Routes[31].Suspects, x => x.Contains("N1-A9 → MC1"));
+        // tuyến 29, 32 nối hai mốc chuẩn: HHMaps báo «vượt hạn» vì MC1 lún – đó là chuyển dịch thật của mốc, không phải sai số đo.
+        // TL-12 (22/12/2026): lưới tự do chỉ so sánh chu kỳ (W vẫn khớp số HHMaps), không kết luận đạt / không đạt, không nêu đoạn nghi ngờ.
+        foreach (var k in new[] { 28, 29, 30, 31 })
+        {
+            Assert.Equal("COMPARE", r.Routes[k].Kind);
+            Assert.True(r.Routes[k].Ok);
+            Assert.Empty(r.Routes[k].Suspects);
+        }
+        Assert.All(r.Routes.Take(28), x => Assert.Equal("LOOP", x.Kind));
     }
 
     /// <summary>Phụ lục G TCVN 9360:2024: 3 mốc, mỗi chu kỳ bình sai tự do định vị theo độ cao chu kỳ 0, S = 0,9 mm.</summary>

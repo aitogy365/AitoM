@@ -95,6 +95,12 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                     AcquisitionModes.Api => $"aito-api-lenh-{Environment.MachineName}",
                     _ => $"aito-api-{Environment.MachineName}",
                 };
+                if (ReceivesData)
+                {
+                    // RS-09: nạp bảng topic tùy chỉnh TRƯỚC khi kết nối – phiên bền: môi giới giao ngay các bản tin đang giữ sau CONNACK
+                    if (await LoadCustomTopicsAsync(ct) is { } pre) ApplyCustomTopics(pre);
+                    _customSubscribed.Clear(); // kết nối mới: đăng ký lại toàn bộ topic tùy chỉnh ở lượt làm mới đầu tiên
+                }
                 var opts = new MqttClientOptionsBuilder().WithTcpServer(host, port).WithClientId(clientId)
                     .WithCredentials(cfg["Mqtt:Username"], cfg["Mqtt:Password"]).WithCleanSession(!ReceivesData).WithKeepAlivePeriod(TimeSpan.FromSeconds(30)).Build();
                 await _client.ConnectAsync(opts, ct);
@@ -125,7 +131,6 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                     log.LogInformation("MQTT gateway: đã kết nối {Host}:{Port}", host, port);
                     await SubscribePresenceAsync(ct);
                     await PublishAllConfigsAsync(ct);
-                    _customTopics.Clear();
                     for (var tick = 0; _client.IsConnected && !ct.IsCancellationRequested; tick++)
                     {
                         if (tick % 12 == 0) await RefreshCustomTopicsAsync(ct); // topic tùy chỉnh của gateway GENERIC: mỗi phút (thêm/sửa trên website)
@@ -181,6 +186,17 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         if (_customTopics.TryGetValue(topic, out var customGatewayId))
         {
             Dispatch(e, generation, $"gw:{customGatewayId:N}", topic, body, () => VendorAsync(customGatewayId, null, topic, body));
+            return;
+        }
+        if (!MqttTopicRouting.IsStandard(topic))
+        {
+            // RS-09: topic lạ – bảng topic tùy chỉnh chưa nạp (vừa khởi động / CSDL lỗi) → KHÔNG ACK, nối lại để môi giới giao lại; đã nạp → bỏ như trước
+            if (MqttTopicRouting.Unrecognized(_customLoaded) == MqttDelivery.Redeliver)
+            {
+                e.AutoAcknowledge = false;
+                if (generation == Volatile.Read(ref _generation)) _gate.RequestReconnect();
+                log.LogWarning("MQTT (RS-09): bản tin trên {Topic} khi bảng topic tùy chỉnh chưa nạp – không ACK, môi giới sẽ giao lại", topic);
+            }
             return;
         }
         var parts = topic.Split('/');
@@ -363,8 +379,12 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
         return MqttDeliveryPolicy.ForResult(r.Kind);
     }
 
-    /// <summary>Đăng ký nhận topic tùy chỉnh (firmware cố định topic – QĐ 15/12/2026). Topic phải duy nhất; trùng giữa 2 gateway → bỏ cả hai, ghi log.</summary>
-    private async Task RefreshCustomTopicsAsync(CancellationToken ct)
+    /// <summary>RS-09: các topic đã đăng ký trên kết nối hiện tại (chỉ dùng trong vòng kết nối – một luồng).</summary>
+    private readonly HashSet<string> _customSubscribed = new(StringComparer.Ordinal);
+    private volatile bool _customLoaded;
+
+    /// <summary>Bảng topic tùy chỉnh từ CSDL (QĐ 15/12/2026: firmware cố định topic). Topic trùng giữa 2 gateway → bỏ cả hai, ghi log. Lỗi → null (giữ bảng cũ).</summary>
+    private async Task<Dictionary<string, Guid>?> LoadCustomTopicsAsync(CancellationToken ct)
     {
         try
         {
@@ -374,22 +394,41 @@ public sealed class MqttGatewayBridge(IServiceScopeFactory scopes, IConfiguratio
                 .Select(x => (Topic: GatewayService.CustomTopicOf(x.Gateway), x.Gateway.GatewayId)).Where(x => !string.IsNullOrWhiteSpace(x.Topic))
                 .GroupBy(x => x.Topic!).ToList();
             foreach (var dup in want.Where(x => x.Count() > 1)) log.LogWarning("MQTT: topic tùy chỉnh {Topic} trùng ở {Count} gateway – không nhận", dup.Key, dup.Count());
-            var map = want.Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single().GatewayId, StringComparer.Ordinal);
-            foreach (var old in _customTopics.Keys.Where(k => !map.ContainsKey(k)).ToList())
+            return want.Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single().GatewayId, StringComparer.Ordinal);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không nạp được bảng topic tùy chỉnh"); return null; }
+    }
+
+    /// <summary>Áp bảng topic → gateway (bỏ topic đã gỡ, thêm/đổi topic mới); từ đây topic lạ mới được ACK để bỏ.</summary>
+    private void ApplyCustomTopics(Dictionary<string, Guid> map)
+    {
+        foreach (var old in _customTopics.Keys.Where(k => !map.ContainsKey(k)).ToList()) _customTopics.TryRemove(old, out _);
+        foreach (var kv in map) _customTopics[kv.Key] = kv.Value;
+        _customLoaded = true;
+    }
+
+    /// <summary>Làm mới bảng + đăng ký/hủy đăng ký topic tùy chỉnh trên kết nối hiện tại (thêm/sửa trên website).</summary>
+    private async Task RefreshCustomTopicsAsync(CancellationToken ct)
+    {
+        if (await LoadCustomTopicsAsync(ct) is not { } map) return;
+        ApplyCustomTopics(map); // áp TRƯỚC khi đăng ký: bản tin tới ngay sau SUBSCRIBE đã nhận diện được
+        try
+        {
+            foreach (var old in _customSubscribed.Where(k => !map.ContainsKey(k)).ToList())
             {
-                _customTopics.TryRemove(old, out _);
                 await _client!.UnsubscribeAsync(old, ct);
+                _customSubscribed.Remove(old);
             }
-            var add = map.Where(kv => !_customTopics.ContainsKey(kv.Key)).ToList();
+            var add = map.Keys.Where(k => !_customSubscribed.Contains(k)).ToList();
             if (add.Count > 0)
             {
                 var b = _factory.CreateSubscribeOptionsBuilder();
-                foreach (var kv in add) b = b.WithTopicFilter(kv.Key, MqttQualityOfServiceLevel.AtLeastOnce);
+                foreach (var t in add) b = b.WithTopicFilter(t, MqttQualityOfServiceLevel.AtLeastOnce);
                 await _client!.SubscribeAsync(b.Build(), ct);
+                foreach (var t in add) _customSubscribed.Add(t);
             }
-            foreach (var kv in map) _customTopics[kv.Key] = kv.Value;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không cập nhật được topic tùy chỉnh"); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "MQTT: không cập nhật được đăng ký topic tùy chỉnh"); }
     }
 
     private async Task PublishAllConfigsAsync(CancellationToken ct)

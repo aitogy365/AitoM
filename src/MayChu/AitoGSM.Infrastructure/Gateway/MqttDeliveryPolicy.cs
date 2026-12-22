@@ -161,3 +161,20 @@ public static class MqttQuarantine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 }
+
+/// <summary>
+/// RS-09 (rà soát 22/12/2026, quy tắc C1): nhận diện topic trên cầu nối MQTT. Topic chuẩn nhận diện được không cần bảng topic tùy chỉnh;
+/// topic lạ (topic tùy chỉnh của gateway GENERIC) chỉ được ACK để bỏ khi bảng topic tùy chỉnh ĐÃ nạp – chưa nạp (vừa khởi động lại / CSDL lỗi)
+/// thì KHÔNG ACK, môi giới giữ bản tin (phiên bền) và giao lại sau khi nối lại.
+/// </summary>
+public static class MqttTopicRouting
+{
+    public static bool IsStandard(string topic)
+    {
+        var p = topic.Split('/');
+        if (p.Length < 6 || p[0] != "aitomonitoring" || p[1] != "v1") return false;
+        return p.Length == 6 ? p[5] is "telemetry" or "heartbeat" or "status" or "will" or "data" : p.Length == 7 && p[6] == "up";
+    }
+
+    public static MqttDelivery Unrecognized(bool customTopicsLoaded) => customTopicsLoaded ? MqttDelivery.Ack : MqttDelivery.Redeliver;
+}

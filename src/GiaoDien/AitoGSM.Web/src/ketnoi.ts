@@ -1,4 +1,5 @@
 // GD-v3 5.1 – Kết nối thiết bị: logic thuần (thanh 4 bước, phiếu chép / in không kèm mật khẩu, tóm tắt kênh cho «Tự kiểm tra») – test ketnoi.test.ts.
+import { coSo } from './coso'
 import { coSoLieu, khoaKenh, soKenh, type KenhVao } from './kenh'
 
 /** Thanh 4 bước: Chọn thiết bị · Phiếu cài đặt · Tự kiểm tra · Gán cảm biến. */
@@ -37,14 +38,14 @@ export function phieuChu(title: string, groups: readonly NhomPhieu[]): string {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Tờ in riêng (In phiếu / Thông số cho kỹ thuật viên): tài liệu HTML độc lập, chỉ có phiếu – KHÔNG kèm mật khẩu. */
-/** RS-21: định dạng ở public/phieu-in.css (CSP style-src 'self' chặn <style> nội tuyến trong iframe srcdoc). */
+/** RS-21: định dạng ở public/phieu-in.css (qua coSo – SPA chạy dưới /app/) (CSP style-src 'self' chặn <style> nội tuyến trong iframe srcdoc). */
 export function phieuHtml(title: string, groups: readonly NhomPhieu[], foot?: string, lang = 'vi'): string {
   const body = groups.map(g => {
     const rows = g.rows.filter(r => !r.secret)
     if (rows.length === 0) return ''
     return `<h2>${esc(g.title)}</h2><table>${rows.map(r => `<tr><th>${esc(r.label)}</th><td><code>${esc(r.value)}</code>${r.hint ? `<div class="h">${esc(r.hint)}</div>` : ''}</td></tr>`).join('')}</table>`
   }).join('')
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="/phieu-in.css"></head><body><h1>${esc(title)}</h1>${body}${foot ? `<p class="f">${esc(foot)}</p>` : ''}</body></html>`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(coSo('phieu-in.css'))}"></head><body><h1>${esc(title)}</h1>${body}${foot ? `<p class="f">${esc(foot)}</p>` : ''}</body></html>`
 }
 
 /** Tóm tắt kênh của các datalogger đi qua một thiết bị truyền tin – cho «Tự kiểm tra» (Có số liệu / Gán cảm biến) và «Gán ngay». */

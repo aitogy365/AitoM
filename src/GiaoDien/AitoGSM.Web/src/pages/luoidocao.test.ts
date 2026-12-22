@@ -24,6 +24,10 @@ describe('GD-v3 6.2 – bố cục bình sai lưới độ cao (lõi tính toán
     expect(ketLuanTuyen([{ ok: false, whMm: null }])).toBeNull()
     expect(ketLuanTuyen([])).toBeNull()
   })
+  it('TL-12: lưới tự do – tuyến so sánh chu kỳ (nối hai mốc chuẩn) không tính vào kết luận đạt / không đạt', () => {
+    expect(ketLuanTuyen([{ ok: true, whMm: 0.4, kind: 'LOOP' }, { ok: true, whMm: 3, kind: 'COMPARE' }])).toEqual({ ok: true, dat: 1, tong: 1 })
+    expect(ketLuanTuyen([{ ok: true, whMm: 3, kind: 'COMPARE' }])).toBeNull()
+  })
   it('số theo ngôn ngữ (VI dấu phẩy), không in «-0,0»', () => {
     expect(soTheo(100.51223, 4, 'vi')).toBe('100,5122'); expect(soTheo(100.51223, 4, 'en')).toBe('100.5122')
     expect(soTheo(-0.04, 1, 'vi')).toBe('0,0'); expect(soTheo(-1.27, 1, 'vi')).toBe('-1,3')

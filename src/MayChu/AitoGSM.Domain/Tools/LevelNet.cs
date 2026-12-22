@@ -19,8 +19,10 @@ public sealed record LnPoint(string Point, double HM, double SigmaMm, bool Bench
 public sealed record LnResidual(int Index, string From, string To, double DhM, double VM, double AdjM, double SigmaMm, double Weight);
 /// <summary>Code: STABLE · SUBSIDENCE (lún) · UPLIFT (trồi). InDatum: dùng định vị lưới.</summary>
 public sealed record LnStability(string Point, double HM, double DevMm, double SigmaMm, string Code, string Status, bool InDatum);
+/// <summary>Kind: LOOP – vòng khép kín · FIXED – tuyến phụ thuộc nối hai điểm gốc cố định (lưới phụ thuộc) · COMPARE – lưới tự do, tuyến nối hai mốc chuẩn:
+/// W = chênh lệch so với độ cao chu kỳ trước, chỉ để so sánh chu kỳ, KHÔNG kết luận đạt / không đạt (TL-12) · OPEN – tuyến hở không tính được khép.</summary>
 public sealed record LnRouteCheck(int Index, IReadOnlyList<string> Points, int Segments, double SumWeight, double? WhMm, double LimitMm, bool Ok,
-    IReadOnlyList<string> Suspects, string? Note);
+    IReadOnlyList<string> Suspects, string? Note, string Kind = "LOOP");
 public sealed record LnResult(bool Free, bool ByStation, int Benchmarks, int NewPoints, int Observations, double ClosureCoef,
     IReadOnlyList<LnBenchmark> Initial, IReadOnlyList<LnStability> Stability, double StabilityMm, IReadOnlyList<LnPoint> Points,
     IReadOnlyList<LnResidual> Residuals, double Mo, int Dof, LnPoint? MaxH, LnPoint? MinH, LnResidual? MaxDh, LnResidual? MinDh,
@@ -223,7 +225,7 @@ public static class LevelNet
     // ------------------------------------------------------------------ tuyến khép
     private static List<LnRouteCheck> Routes(List<List<string>> routes, List<LnObs> obs, Dictionary<string, double> bench, LnOptions o)
     {
-        var list = new List<(List<string> Pts, int Seg, double W, double? Wh, double Lim, string? Note, List<string> Segs)>();
+        var list = new List<(List<string> Pts, int Seg, double W, double? Wh, double Lim, string? Note, List<string> Segs, string Kind)>();
         foreach (var r in routes)
         {
             double sum = 0, w = 0; string? note = null; var segs = new List<string>();
@@ -241,30 +243,38 @@ public static class LevelNet
                 sum += dh; w += ww;
                 segs.Add($"{p1} → {p2}");
             }
-            double? wh = null;
+            double? wh = null; var kind = "OPEN";
             if (note is null)
             {
                 var closed = r[0] == r[^1];
-                if (closed) wh = sum * 1000;
-                else if (bench.TryGetValue(r[0], out var h0) && bench.TryGetValue(r[^1], out var h1)) wh = (sum - (h1 - h0)) * 1000;
+                if (closed) { wh = sum * 1000; kind = "LOOP"; }
+                else if (bench.TryGetValue(r[0], out var h0) && bench.TryGetValue(r[^1], out var h1))
+                {
+                    wh = (sum - (h1 - h0)) * 1000;
+                    // TL-12: lưới tự do – độ cao mốc chuẩn là của CHU KỲ TRƯỚC, không phải giá trị không sai số; W gồm cả chuyển dịch thật của mốc
+                    // → chỉ là so sánh chu kỳ, không dùng để kết luận chất lượng đo (chất lượng đo kiểm bằng vòng khép kín).
+                    kind = o.Free ? "COMPARE" : "FIXED";
+                    if (o.Free) note = Lx.T("so sánh chu kỳ: W = chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt",
+                        "epoch comparison: W = difference from the previous-epoch heights (includes benchmark movement) – no pass / fail");
+                }
                 else note = Lx.T("tuyến hở, hai đầu không phải điểm gốc – không tính được sai số khép", "open route whose ends are not reference points – no closure computed");
             }
-            list.Add((r, r.Count - 1, w, wh, o.ClosureCoef * Math.Sqrt(w), note, segs));
+            list.Add((r, r.Count - 1, w, wh, o.ClosureCoef * Math.Sqrt(w), note, segs, kind));
         }
-        // đoạn đo nghi ngờ: xuất hiện ở ≥ 2 tuyến vượt hạn
-        var bad = list.Where(x => x.Wh is { } v && Math.Abs(v) > x.Lim).ToList();
+        // đoạn đo nghi ngờ: xuất hiện ở ≥ 2 tuyến vượt hạn (tuyến so sánh chu kỳ không tính)
+        var bad = list.Where(x => x.Kind != "COMPARE" && x.Wh is { } v && Math.Abs(v) > x.Lim).ToList();
         string Key(string s) { var p = s.Split(" → "); return string.CompareOrdinal(p[0], p[1]) < 0 ? p[0] + "|" + p[1] : p[1] + "|" + p[0]; }
         var counts = bad.SelectMany(x => x.Segs.Select(Key).Distinct()).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
         return list.Select((x, i) =>
         {
-            var ok = x.Wh is not { } v || Math.Abs(v) <= x.Lim;
+            var ok = x.Kind == "COMPARE" || x.Wh is not { } v || Math.Abs(v) <= x.Lim;
             var sus = ok ? [] : x.Segs.Where(s => counts.GetValueOrDefault(Key(s)) >= 2)
                 .Select(s => Lx.T($"Đoạn: {s}, lần xuất hiện: {counts[Key(s)]}", $"Segment: {s}, occurrences: {counts[Key(s)]}")).ToList();
-            return new LnRouteCheck(i + 1, x.Pts, x.Seg, x.W, x.Wh, x.Lim, ok, sus, x.Note);
+            return new LnRouteCheck(i + 1, x.Pts, x.Seg, x.W, x.Wh, x.Lim, ok, sus, x.Note, x.Kind);
         }).ToList();
     }
 
-    /// <summary>Tự tạo tuyến kiểm tra: các vòng khép cơ bản (cây khung theo số trạm) + đường nối các điểm gốc liên tiếp; mỗi tuyến ≤ maxPoints điểm.</summary>
+    /// <summary>Tự tạo tuyến kiểm tra: các vòng khép cơ bản (cây khung theo số trạm) + đường nối các điểm gốc liên tiếp (lưới tự do: chỉ so sánh chu kỳ); mỗi tuyến ≤ maxPoints điểm.</summary>
     private static List<List<string>> AutoRoutes(List<LnObs> obs, Dictionary<string, double> bench, int maxPoints)
     {
         var adj = new Dictionary<string, List<(string To, double W)>>();

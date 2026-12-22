@@ -70,9 +70,12 @@ export function vTheoDong(res: readonly SoHieuChinh[] | null | undefined, obs: r
   return out
 }
 
-/** Ô «Tuyến khép»: đạt khi mọi tuyến đạt; null khi không có tuyến kiểm tra. */
-export function ketLuanTuyen(routes: readonly { ok: boolean; whMm?: number | null }[] | null | undefined): { ok: boolean; dat: number; tong: number } | null {
-  const r = (routes ?? []).filter(x => x.whMm !== null)
+/**
+ * Ô «Tuyến khép»: đạt khi mọi tuyến đạt; null khi không có tuyến kiểm tra.
+ * TL-12: tuyến kind = 'COMPARE' (lưới tự do, nối hai mốc chuẩn – so sánh chu kỳ) không tính vào kết luận.
+ */
+export function ketLuanTuyen(routes: readonly { ok: boolean; whMm?: number | null; kind?: string }[] | null | undefined): { ok: boolean; dat: number; tong: number } | null {
+  const r = (routes ?? []).filter(x => x.whMm !== null && x.kind !== 'COMPARE')
   if (r.length === 0) return null
   const dat = r.filter(x => x.ok).length
   return { ok: dat === r.length, dat, tong: r.length }

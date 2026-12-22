@@ -486,7 +486,7 @@ const LNL = {
     stabT: 'Bảng phân tích độ ổn định mốc cơ sở', dev: 'Độ lệch (mm)', sigma: 'Sai số (mm)', result: 'Kết quả phân tích', smax: (s: string) => `Tiêu chuẩn đánh giá độ ổn định: Smax = ${s} (mm)`,
     heightsT: 'Bảng thành quả độ cao sau bình sai', sigmaTp: 'Sai số TP (mm)', obsT: 'Bảng trị đo, số hiệu chỉnh, trị bình sai chênh cao', p1: 'Điểm đầu', p2: 'Điểm cuối',
     obsV: 'Trị đo', shc: 'SHC', adj: 'Trị BS', sstp: 'SSTP (mm)', routesT: 'Kết quả kiểm tra sai số khép', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Đạt', over: 'Vượt hạn', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
+    ok: 'Đạt', over: 'Vượt hạn', cmp: 'So sánh chu kỳ', cmpTip: 'Tuyến nối hai mốc chuẩn: W là chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt.', check: 'Kiểm tra', warnT: 'Lưu ý về số liệu', generated: 'Tuyến do hệ thống tự tạo', steps: 'Định vị lưới',
     iName: 'Thiếu tên điểm', iNum: 'Không phải số', iDup: 'Trùng tên với dòng khác', iNotObs: 'Điểm này không có trong chênh cao đo', iSame: 'Điểm trước và điểm sau trùng nhau',
     iW: 'Phải là số dương', iWInt: 'Số trạm máy thường là số nguyên – kiểm tra lại (hoặc chọn "Chiều dài")', iNoNet: 'Điểm không có trong chênh cao đo',
     iNoLink: (a: string, b: string) => `Không có chênh cao đo giữa ${a} và ${b}`, iDupObs: 'Đoạn đo lặp lại (cùng hai điểm) – vẫn dùng cả hai',
@@ -528,7 +528,7 @@ const LNL = {
     stabT: 'Benchmark stability analysis', dev: 'Deviation (mm)', sigma: 'Std. error (mm)', result: 'Result', smax: (s: string) => `Stability criterion: Smax = ${s} (mm)`,
     heightsT: 'Adjusted heights', sigmaTp: 'Std. error (mm)', obsT: 'Observations, corrections and adjusted height differences', p1: 'From', p2: 'To',
     obsV: 'Observed', shc: 'Corr.', adj: 'Adjusted', sstp: 'Std. err. (mm)', routesT: 'Closure checks', segs: 'N', sumW: '[N]', sumL: '[L] km', wh: 'Wh (mm)', whgh: 'Wh(gh) (mm)',
-    ok: 'Passed', over: 'Exceeded', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
+    ok: 'Passed', over: 'Exceeded', cmp: 'Epoch comparison', cmpTip: 'Route between two benchmarks: W is the difference from the previous-epoch heights (includes benchmark movement) – no pass / fail.', check: 'Check', warnT: 'Data notes', generated: 'Routes generated automatically', steps: 'Network positioning',
     iName: 'Missing point name', iNum: 'Not a number', iDup: 'Duplicate name', iNotObs: 'This point is not in the height differences', iSame: 'From and to point are the same',
     iW: 'Must be a positive number', iWInt: 'Station counts are usually integers – check (or choose "Length")', iNoNet: 'Point not in the height differences',
     iNoLink: (a: string, b: string) => `No measured height difference between ${a} and ${b}`, iDupObs: 'Repeated segment (same two points) – both are used',
@@ -945,8 +945,9 @@ function LevelNetTool({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog
               <tbody>{res.routes.map((x: any) => <tr key={x.index} className={x.ok ? '' : 'tl-bad'}><td>{x.index}</td><td className="mono small ln-route">{x.points.join(' → ')}
                 {x.suspects.length > 0 && <div className="err-text">{L2.check}: {x.suspects.join('; ')}</div>}{x.note && <div className="muted">{x.note}</div>}</td>
                 <td className="num">{x.segments}</td><td className="num">{res.byStation ? Math.round(x.sumWeight) : soTheo(x.sumWeight, 3, lg)}</td>
-                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">±{soTheo(x.limitMm, 2, lg)}</td>
-                <td>{x.whMm == null ? null : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
+                <td className="num"><b>{x.whMm == null ? '—' : soTheo(x.whMm, 2, lg)}</b></td><td className="num">{x.kind === 'COMPARE' ? '—' : `±${soTheo(x.limitMm, 2, lg)}`}</td>
+                <td>{x.whMm == null ? null : x.kind === 'COMPARE' ? <span className="tag" title={L2.cmpTip}>{L2.cmp}</span>
+                  : <span className={'tag ' + (x.ok ? 'ok' : 'err')}>{x.ok ? L2.ok : L2.over}</span>}</td></tr>)}</tbody></table></div></>}
           {res.warnings.length > 0 && <div className="tl-notes"><h4>{L2.warnT}</h4><ul>{res.warnings.map((w: string) => <li key={w}>{w}</li>)}</ul></div>}
         </details>}
         <p className="tl-expert"><Icon name="TriangleAlert" size={14} />{t.expert}</p>

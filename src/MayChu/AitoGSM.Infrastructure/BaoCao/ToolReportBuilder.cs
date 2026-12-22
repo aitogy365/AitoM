@@ -192,7 +192,8 @@ public static partial class ToolReportBuilder
         if (r.Routes.Count > 0)
         {
             var rb = new List<Block>();
-            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
+            if (r.RoutesGenerated) rb.Add(new ParagraphBlock(r.Free ? L("Các tuyến kiểm tra do hệ thống tự tạo: vòng khép cơ bản (kiểm tra hạn sai) và tuyến nối các mốc chuẩn (chỉ so sánh chu kỳ).", "Check routes generated automatically: basic loops (tolerance check) and routes between benchmarks (epoch comparison only).")
+                : L("Các tuyến kiểm tra do hệ thống tự tạo (vòng khép cơ bản và tuyến nối các điểm gốc).", "Check routes generated automatically (basic loops and routes between reference points)."), "note"));
             foreach (var x in r.Routes)
             {
                 rb.Add(Para($"{x.Index}. {L("Tuyến", "Route")}: {string.Join(" → ", x.Points)}"));
@@ -201,7 +202,9 @@ public static partial class ToolReportBuilder
                     (L("a. Số đoạn đo", "a. Number of segments"), $"N = {x.Segments}"),
                     (r.ByStation ? L("b. Tổng số trạm đo", "b. Total stations") : L("b. Tổng chiều dài", "b. Total length"), r.ByStation ? $"[N] = {F(x.SumWeight, 0)}" : $"[L] = {F(x.SumWeight, 3)} km"),
                     (L("c. Sai số khép độ cao", "c. Height closure"), x.WhMm is { } wh ? $"Wh = {F(wh, 2)} (mm)" : x.Note ?? "—"),
-                    (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
+                    x.Kind == "COMPARE"
+                        ? (L("d. Đánh giá", "d. Assessment"), L("So sánh chu kỳ – không đánh giá đạt / không đạt (độ cao mốc chuẩn là của chu kỳ trước)", "Epoch comparison – no pass / fail (benchmark heights are from the previous epoch)"))
+                        : (L("d. Sai số khép giới hạn", "d. Closure tolerance"), $"Wh(gh) = ±{F(x.LimitMm, 2)} (mm)" + (x.WhMm is null ? "" : x.Ok ? L(" – Đạt", " – Passed") : L(" – VƯỢT HẠN", " – EXCEEDED"))),
                 };
                 rb.Add(Kv([.. rows]));
                 if (x.Suspects.Count > 0)

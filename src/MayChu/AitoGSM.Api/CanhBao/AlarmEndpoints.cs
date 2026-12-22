@@ -240,7 +240,7 @@ public static class AlarmEndpoints
             svc.Audit(scope.AccountId.ToString(), "alarm.ack", "alarm_episode", id, e.ProjectId, new { e.LevelCode, overdue = e.AckDueAt < now }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
 
         // Ghi kiểm tra hiện trường (AITOGY): số đọc cầm tay + ghi chú vào diễn biến hồ sơ.
         g.MapPost("/alarms/{id:guid}/field-checks", async (HttpContext http, Guid id, FieldCheckRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>

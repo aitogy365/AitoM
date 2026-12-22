@@ -296,7 +296,7 @@ public static class DamSafeEndpoints
                 var x = await rep.GenerateAsync(projectId, r, await ActorName(http, db, ct), ct);
                 return Ok(new { x.ReportId, x.Version, x.Scope, x.Layer, x.Format, x.Sha256, x.GeneratedAt });
             });
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
         g.MapGet("/projects/{projectId:guid}/damsafe/dams/{damId:guid}/reports", async (HttpContext http, Guid projectId, Guid damId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;

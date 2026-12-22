@@ -35,7 +35,7 @@ public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnD
     double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1, string Projection = "none", string Surface = "none",
     double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true, string? Grade = null, string? Name = null, int SecDec = 2, int MDec = 3,
     bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = false, bool AzimuthGeodetic = true, double PrevSigmaMm = 0,
-    bool DistQuadratic = false, double GeoidN = 0);
+    bool DistQuadratic = false, double GeoidN = 0, List<PnDirection>? Directions = null, double SigmaDirSec = 0);
 /// <summary>API 653 (rút gọn 04/12/2026 – 2 thẻ): Points – lún quanh chân thành (đường cosin tối ưu; ElevUnit m | mm, góc trống = chia đều từ StartAngleDeg);
 /// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
@@ -304,12 +304,12 @@ public static partial class ToolsEndpoints
             r.Routes is { Count: > 0 } rt ? [.. rt.Select(x => new LnRoute(x ?? []))] : null,
             new LnOptions(free, r.ByStation, r.ClosureCoef, r.StabilityMm, r.AutoDatum, r.AutoRoutes, Math.Clamp(r.MaxRoutePoints, 3, 200), r.CheckInvalid, r.PreferForward, r.AcceptPartial));
     private static LevelNetFormat LnFmt(LnIn r) => new(r.ResHUnit == "mm", Math.Clamp(r.ResHDec, 0, 6), r.ResDhUnit == "mm", Math.Clamp(r.ResDhDec, 0, 6), Math.Clamp(r.ResErrDec, 0, 4));
-    private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0);
+    private static int PnCount(PnIn r) => (r.Angles?.Count ?? 0) + (r.Distances?.Count ?? 0) + (r.Azimuths?.Count ?? 0) + (r.Directions?.Count ?? 0);
     private static PnResult SolvePn(PnIn r, bool free) =>
         PlanNet.Adjust(r.Points ?? [], r.Angles ?? [], r.Distances ?? [], r.Azimuths ?? [],
             new PnOptions(free, r.SigmaAngleSec, r.DistAMm, r.DistBPpm, r.SigmaAzSec, r.Projection ?? "none", r.Surface ?? "none", r.MeanHeightM, r.SurfaceHeightM, r.StabilityMm, r.AutoDatum,
                 r.Slope, Math.Clamp(r.RefractionK, 0, 1), r.AcceptPartial, AzimuthGeodetic: r.AzimuthGeodetic, PrevSigmaMm: r.PrevSigmaMm,
-                DistQuadratic: r.DistQuadratic, GeoidN: r.GeoidN));
+                DistQuadratic: r.DistQuadratic, GeoidN: r.GeoidN, SigmaDirSec: r.SigmaDirSec), r.Directions);
     private static int TkCount(TkIn r) => (r.Points?.Count ?? 0) + (r.Coords?.Count ?? 0);
     private static TkOut SolveTk(TkIn r)
     {

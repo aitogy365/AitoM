@@ -3,7 +3,7 @@ import { useState } from 'react'
 // Kiểm định thống kê sau bình sai (chủ dự án 15/12/2026 – cập nhật từ AitoMap: "bình sai lưới hiện tại trên AitoGSM thiếu và sai").
 // Lõi (PlanNet / LevelNet, chế độ CHUẨN) đã tính χ² toàn cục 95 % và Baarda từng trị đo (r, w = v/(σ√r), |w| > 3,29, MDB = 4,13·σ/√r);
 // trước đây giao diện không hiện, còn tô đỏ số hiệu chỉnh theo |v| > 3σ (không dùng số thừa). Giờ tô đỏ đúng theo Baarda.
-export type ObsTest = { kind: 'ANGLE' | 'DIST' | 'AZIMUTH' | 'DH'; label: string; index: number; v: number; sigma: number; r: number; w: number; mdb: number | string; outlier: boolean }
+export type ObsTest = { kind: 'ANGLE' | 'DIST' | 'AZIMUTH' | 'DH' | 'DIR'; label: string; index: number; v: number; sigma: number; r: number; w: number; mdb: number | string; outlier: boolean }
 export type GlobalTest = { stat: number; lo: number; hi: number; variance: number; ok: boolean }
 
 const TXT = {
@@ -23,7 +23,7 @@ const TXT = {
   },
 }
 
-const unit = (k: ObsTest['kind']) => k === 'ANGLE' || k === 'AZIMUTH' ? '″' : 'mm'
+const unit = (k: ObsTest['kind']) => k === 'ANGLE' || k === 'AZIMUTH' || k === 'DIR' ? '″' : 'mm'
 const unchecked = (t: ObsTest) => t.r <= 1e-6
 const fmtMdb = (m: number | string) => typeof m === 'number' && Number.isFinite(m) ? m.toFixed(2) : '∞'
 

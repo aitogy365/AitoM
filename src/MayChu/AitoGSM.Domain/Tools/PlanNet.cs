@@ -11,6 +11,12 @@ public sealed record PnAngle(string Left, string Mid, string Right, double Value
 public sealed record PnDist(string From, string To, double ValueM, double? SigmaMm = null, double? ZenithDeg = null, double? DhM = null);
 /// <summary>Phương vị đo From→To (độ thập phân). SigmaSec: sai số riêng (″), trống = mα chung.</summary>
 public sealed record PnAzimuth(string From, string To, double ValueDeg, double? SigmaSec = null);
+/// <summary>
+/// TL-19 (22/12/2026): hướng đo tại trạm Station tới Target trong vòng đo Set (số đọc bàn độ ngang, độ thập phân). Mỗi (trạm, vòng) có MỘT ẩn định hướng z:
+/// r = α − z (mô hình Gauss–Markov chuẩn – góc suy từ cùng một vòng hướng tương quan ρ ≈ −0,5, không coi là độc lập). SigmaSec: sai số riêng (″),
+/// trống = <see cref="PnOptions.SigmaDirSec"/> hoặc mβ/√2.
+/// </summary>
+public sealed record PnDirection(string Station, string Target, double ValueDeg, double? SigmaSec = null, string Set = "1");
 
 /// <summary>
 /// Projection: none · hn72 (Gauss, k0 = 1) · utm3 (VN-2000 múi 3°, k0 = 0,9999) · utm6 (VN-2000 múi 6°, k0 = 0,9996) – cải chính cạnh về mặt phẳng chiếu.
@@ -22,7 +28,8 @@ public sealed record PnAzimuth(string From, string To, double ValueDeg, double? 
 public sealed record PnOptions(bool Free = false, double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1,
     string Projection = "none", string Surface = "none", double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true,
     bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false, double PrevSigmaMm = 0,
-    bool DistQuadratic = false, double GeoidN = 0);
+    bool DistQuadratic = false, double GeoidN = 0, double SigmaDirSec = 0);
+// TL-19: SigmaDirSec – sai số trung phương một hướng (″); 0 = mβ/√2 (góc = hiệu hai hướng).
 // Rà soát 22/12/2026 (mục THẤP): DistQuadratic – sai số cạnh √(a² + (b·D)²) thay cho a + b·D; GeoidN – dị thường độ cao N (m): quy cạnh về ellipsoid
 // theo độ cao trắc địa h = H + N (H – độ cao thường / thủy chuẩn nhập vào); chỉ chế độ chuẩn.
 // TL-16 (22/12/2026): PrevSigmaMm – sai số trung phương mỗi thành phần tọa độ chu kỳ trước (mm, 0 = coi như không sai số), dùng trong kiểm định ổn định mốc.
@@ -54,6 +61,8 @@ public sealed record PnRelative(string From, string To, double S, double Ms, dou
 public sealed record PnAngleRes(int Index, string Left, string Mid, string Right, double ObsDeg, double VSec, double AdjDeg, double SigmaSec, double CorrSec = 0);
 /// <summary>CorrSlope: cải chính nghiêng về cạnh ngang (m); CorrEll / CorrProj: số cải chính về mặt chiếu (m); null = không hiệu chỉnh. V (m) là số hiệu chỉnh bình sai.</summary>
 public sealed record PnDistRes(int Index, string From, string To, double ObsM, double? CorrEll, double? CorrProj, double VM, double AdjM, double SigmaMm, double? CorrSlope = null);
+/// <summary>TL-19: hướng – trị đo, cải chính hướng (″), số hiệu chỉnh (″), trị bình sai (đã trừ định hướng: số đọc), định hướng z của vòng (độ).</summary>
+public sealed record PnDirRes(int Index, string Station, string Target, string Set, double ObsDeg, double CorrSec, double VSec, double AdjDeg, double SigmaSec, double OrientDeg);
 public sealed record PnAzimuthRes(int Index, string From, string To, double ObsDeg, double VSec, double AdjDeg, double SigmaSec, double ConvSec = 0, double CorrSec = 0);
 /// <summary>Kind: STATION (khép vòng tại điểm) · TRIANGLE · FIXED (khép góc cố định giữa các điểm có tọa độ). Points: với FIXED theo thứ tự trái–giữa–phải.</summary>
 public sealed record PnClosure(string Kind, IReadOnlyList<string> Points, double WSec, double LimitSec, bool Ok);
@@ -65,7 +74,8 @@ public sealed record PnResult(bool Free, string Projection, double K0, string Su
     IReadOnlyList<PnAngleRes> AngleRes, IReadOnlyList<PnDistRes> DistRes, IReadOnlyList<PnAzimuthRes> AzimuthRes, IReadOnlyList<PnClosure> Closures,
     IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps, bool Slope = false, double RefractionK = 0.13,
     bool Standard = false, bool AzimuthGeodetic = false, string Ellipsoid = "", GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null,
-    PnCongruence? Congruence = null, bool DistQuadratic = false, double GeoidN = 0);
+    PnCongruence? Congruence = null, bool DistQuadratic = false, double GeoidN = 0,
+    IReadOnlyList<PnDirRes>? DirRes = null, int DirectionCount = 0, int SetCount = 0);
 
 /// <summary>
 /// Bình sai lưới khống chế mặt bằng theo mẫu HHMaps 2019 (chủ dự án 28/11/2026) – góc, cạnh, phương vị; bình sai gián tiếp chặt chẽ lặp Gauss–Newton
@@ -218,7 +228,8 @@ public static class PlanNet
         return d.ValueM;
     }
 
-    public static PnResult Adjust(IReadOnlyList<PnPoint> pointsIn, IReadOnlyList<PnAngle> anglesIn, IReadOnlyList<PnDist> distsIn, IReadOnlyList<PnAzimuth> azIn, PnOptions o)
+    public static PnResult Adjust(IReadOnlyList<PnPoint> pointsIn, IReadOnlyList<PnAngle> anglesIn, IReadOnlyList<PnDist> distsIn, IReadOnlyList<PnAzimuth> azIn, PnOptions o,
+        IReadOnlyList<PnDirection>? dirIn = null)
     {
         if (!(o.SigmaAngleSec > 0)) throw new ToolException(Lx.T("Sai số đo góc mβ phải dương.", "The angle standard deviation mβ must be positive."));
         if (!(o.DistAMm > 0) || o.DistBPpm < 0) throw new ToolException(Lx.T("Sai số đo cạnh: a phải dương, b không âm.", "Distance standard deviation: a must be positive, b non-negative."));
@@ -274,9 +285,34 @@ public static class PlanNet
             if (d.SigmaSec is { } s && !(s > 0)) throw new ToolException(Lx.T($"Phương vị {i + 1}: sai số riêng phải dương.", $"Azimuth {i + 1}: its own standard deviation must be positive."));
             azs.Add(new PnAzimuth(f, t, d.ValueDeg, d.SigmaSec));
         }
-        if (angles.Count + dists.Count + azs.Count == 0) throw new ToolException(Lx.T("Chưa có trị đo (góc, cạnh, phương vị).", "No observations (angles, distances, azimuths)."));
+        // ---- TL-19: hướng đo theo vòng
+        if (!double.IsFinite(o.SigmaDirSec) || o.SigmaDirSec < 0) throw new ToolException(Lx.T("Sai số hướng không được âm.", "The direction standard deviation must not be negative."));
+        var dirs = new List<PnDirection>(); var dirRow = new List<int>(); var preWarn = new List<string>();
+        for (var i = 0; i < (dirIn?.Count ?? 0); i++)
+        {
+            var d = dirIn![i];
+            string st = N(d.Station), tg = N(d.Target), sk = N(d.Set) is { Length: > 0 } x ? x : "1";
+            if (st.Length == 0 || tg.Length == 0) throw new ToolException(Lx.T($"Hướng {i + 1}: thiếu tên điểm.", $"Direction {i + 1}: missing point name."));
+            if (st == tg) throw new ToolException(Lx.T($"Hướng {i + 1}: trạm đo và điểm ngắm trùng nhau ({st}).", $"Direction {i + 1}: station and target are the same ({st})."));
+            if (!double.IsFinite(d.ValueDeg) || d.ValueDeg < 0 || d.ValueDeg >= 360) throw new ToolException(Lx.T($"Hướng {i + 1} ({st}→{tg}): giá trị phải trong [0°, 360°).", $"Direction {i + 1} ({st}→{tg}): value must be in [0°, 360°)."));
+            if (d.SigmaSec is { } s && !(s > 0)) throw new ToolException(Lx.T($"Hướng {i + 1}: sai số riêng phải dương.", $"Direction {i + 1}: its own standard deviation must be positive."));
+            if (dirs.Any(q => q.Station == st && q.Set == sk && q.Target == tg))
+                throw new ToolException(Lx.T($"Hướng {i + 1}: vòng {sk} tại trạm {st} ngắm {tg} hai lần.", $"Direction {i + 1}: set {sk} at station {st} sights {tg} twice."));
+            dirs.Add(new PnDirection(st, tg, d.ValueDeg, d.SigmaSec, sk)); dirRow.Add(i);
+        }
+        void DropShortSets()
+        {
+            foreach (var g in dirs.GroupBy(d => (d.Station, d.Set)).Where(g => g.Count() < 2).ToList())
+            {
+                preWarn.Add(Lx.T($"Vòng hướng {g.Key.Set} tại trạm {g.Key.Station} chỉ có 1 hướng – không có trị đo thừa nào (ẩn định hướng hấp thụ hết), bỏ qua.",
+                    $"Direction set {g.Key.Set} at station {g.Key.Station} has only 1 direction – no redundancy (absorbed by the orientation unknown), skipped."));
+                for (var k = dirs.Count - 1; k >= 0; k--) if (dirs[k].Station == g.Key.Station && dirs[k].Set == g.Key.Set) { dirs.RemoveAt(k); dirRow.RemoveAt(k); }
+            }
+        }
+        DropShortSets();
+        if (angles.Count + dists.Count + azs.Count + dirs.Count == 0) throw new ToolException(Lx.T("Chưa có trị đo (góc, hướng, cạnh, phương vị).", "No observations (angles, directions, distances, azimuths)."));
         var names = angles.SelectMany(a => new[] { a.Left, a.Mid, a.Right }).Concat(dists.SelectMany(d => new[] { d.From, d.To }))
-            .Concat(azs.SelectMany(d => new[] { d.From, d.To })).Distinct().OrderBy(x => x, NameOrder.Instance).ToList();
+            .Concat(azs.SelectMany(d => new[] { d.From, d.To })).Concat(dirs.SelectMany(d => new[] { d.Station, d.Target })).Distinct().OrderBy(x => x, NameOrder.Instance).ToList();
         var known = new Dictionary<string, (double X, double Y)>();
         var initial = new List<PnPoint>();
         foreach (var p in pointsIn)
@@ -295,10 +331,28 @@ public static class PlanNet
         var warnings = new List<string>(); var steps = new List<string>();
         // 03/12/2026 (chủ dự án): kiểm tra điều kiện trước – phần không đạt (điểm gốc thừa, lưới hở, điểm thiếu trị đo) được tách ra, chỉ rõ dòng;
         // người dùng xác nhận (AcceptPartial) thì bình sai phần đạt, không thì trả danh sách vị trí cần sửa
-        var set = new PnSet { A = angles, D = dists, Z = azs, Names = names };
+        // TL-19: kiểm tra trước bình sai dùng góc suy từ vòng hướng (hướng đầu vòng → từng hướng) – chỉ cho liên thông / tọa độ gần đúng / khép;
+        // vị trí lỗi trỏ về dòng bảng hướng ("dir")
+        var nA0 = angles.Count;
+        var derived0 = DerivedAngles(dirs, out var derivedRows0); var dirRow0 = dirRow.ToList();
+        var set = new PnSet { A = [.. angles, .. derived0], D = dists, Z = azs, Names = names };
         var screen = Screen(set, known, initial, pointsIn, o);
-        angles = set.A; dists = set.D; azs = set.Z; names = set.Names;
+        angles = [.. set.A.Where((_, k) => set.Ai[k] < nA0)]; dists = set.D; azs = set.Z; names = set.Names;
+        if (dirs.Count > 0)
+        {
+            var keepN = names.ToHashSet();
+            for (var k = dirs.Count - 1; k >= 0; k--) if (!keepN.Contains(dirs[k].Station) || !keepN.Contains(dirs[k].Target)) { dirs.RemoveAt(k); dirRow.RemoveAt(k); }
+            DropShortSets();
+            var keptDerived = set.Ai.Count(k => k >= nA0);
+            screen = screen with
+            {
+                ObsTotal = screen.ObsTotal - derived0.Count + (dirIn?.Count ?? 0), ObsKept = screen.ObsKept - keptDerived + dirs.Count,
+                Issues = [.. screen.Issues.Select(x => x with { Refs = [.. x.Refs.SelectMany(r => r.Table == "angle" && r.Row >= nA0
+                    ? derivedRows0[r.Row - nA0].Select(z => new NetRef("dir", dirRow0[z])) : [r]).Distinct()] })],
+            };
+        }
         if (screen.Issues.Count > 0 && !o.AcceptPartial) throw new NetNeedsConfirmException(screen);
+        warnings.AddRange(preWarn);
         warnings.AddRange(screen.Issues.Select(x => x.Message));
 
         if (!o.Free)
@@ -358,11 +412,13 @@ public static class PlanNet
                 steps.Add(Lx.T($"Độ cao {hh.Count} điểm suy từ đo cao lượng giác theo cạnh nghiêng, quy về độ cao TB khu đo; mỗi cạnh quy về mặt chiếu theo độ cao trung bình của chính cạnh đó.",
                     $"Heights of {hh.Count} points derived by trigonometric levelling along the slope distances, shifted to the mean site height; each line is reduced at its own mean height."));
         }
-        var coord = Provisional(names, known, angles, hDists, azs, out var computed);
+        var dirAng = DerivedAngles(dirs, out _);
+        var coord = Provisional(names, known, [.. angles, .. dirAng], hDists, azs, out var computed);
         if (computed.Count > 0 && !o.Free) steps.Add(Lx.T($"Tọa độ gần đúng tự tính cho {computed.Count} điểm mới.", $"Approximate coordinates computed for {computed.Count} new points."));
         var distRed = new List<(double obs, double? ce, double? cp, double red)>();
         var angCorr = new double[angles.Count]; var azConv = new double[azs.Count]; var azCorr = new double[azs.Count];   // giây
         var angC = angles.ToList(); var azC = azs.ToList();   // trị đo đã quy về mặt chiếu (đưa vào bình sai)
+        var dirCorr = new double[dirs.Count]; var dirC = dirs.ToList();   // TL-19: hướng + cải chính hướng (dây cung)
         void Reduce(Dictionary<string, (double X, double Y)> c)
         {
             distRed.Clear();
@@ -394,6 +450,11 @@ public static class PlanNet
                     var g = angles[i];
                     angCorr[i] = geo.DirCorrSec(c[g.Mid], c[g.Right]) - geo.DirCorrSec(c[g.Mid], c[g.Left]);
                     angC[i] = g with { ValueDeg = Norm360(g.ValueDeg + angCorr[i] / 3600) };
+                }
+                for (var i = 0; i < dirs.Count; i++)
+                {
+                    dirCorr[i] = geo.DirCorrSec(c[dirs[i].Station], c[dirs[i].Target]);
+                    dirC[i] = dirs[i] with { ValueDeg = Norm360(dirs[i].ValueDeg + dirCorr[i] / 3600) };
                 }
                 if (azGeo)
                     for (var i = 0; i < azs.Count; i++)
@@ -430,16 +491,20 @@ public static class PlanNet
             ? Math.Sqrt(Sq(o.DistAMm) + Sq(o.DistBPpm * distRed[i].red / 1000))   // √(a² + (b·D)²)
             : o.DistAMm + o.DistBPpm * distRed[i].red / 1000)).ToArray();
         var sigZ = azs.Select(a => a.SigmaSec ?? o.SigmaAzSec).ToArray();
+        var sigR = dirs.Select(d => d.SigmaSec ?? (o.SigmaDirSec > 0 ? o.SigmaDirSec : mb / Math.Sqrt(2))).ToArray();
+        var setKeys = dirs.Select(d => (d.Station, d.Set)).Distinct().ToList();
+        var setOf = dirs.Select(d => setKeys.IndexOf((d.Station, d.Set))).ToArray();
+        var rb = dirs.Count > 0 ? new DirBlock(dirC, setOf, setKeys.Count, sigR) : null;
 
         var fixedSet = o.Free ? new HashSet<string>() : known.Keys.ToHashSet();
         var unknown = names.Where(x => !fixedSet.Contains(x)).ToList();
         if (unknown.Count == 0) throw new ToolException(Lx.T("Không có điểm cần xác định tọa độ.", "There is no point whose coordinates need to be determined."));
         var col = unknown.Select((x, i) => (x, i)).ToDictionary(t => t.x, t => 2 * t.i);
-        int u = 2 * unknown.Count, n = angles.Count + dists.Count + azs.Count;
+        int u = 2 * unknown.Count, n = angles.Count + dists.Count + azs.Count + dirs.Count;
         var defect = o.Free ? (azs.Count > 0 ? 2 : 3) : 0;
-        var dof = n - u + defect;
-        if (dof <= 0) throw new ToolException(Lx.T($"Lưới không có trị đo thừa ({n} trị đo, {u} ẩn{(o.Free ? $", thiếu hạng {defect}" : "")}) – cần đo thêm.",
-            $"The network has no redundant observations ({n} observations, {u} unknowns{(o.Free ? $", datum defect {defect}" : "")}) – more measurements are needed."));
+        var dof = n - u - setKeys.Count + defect;   // TL-19: mỗi vòng hướng thêm một ẩn định hướng
+        if (dof <= 0) throw new ToolException(Lx.T($"Lưới không có trị đo thừa ({n} trị đo, {u + setKeys.Count} ẩn{(o.Free ? $", thiếu hạng {defect}" : "")}) – cần đo thêm.",
+            $"The network has no redundant observations ({n} observations, {u + setKeys.Count} unknowns{(o.Free ? $", datum defect {defect}" : "")}) – more measurements are needed."));
 
         var datum = o.Free ? known.Keys.OrderBy(x => x, NameOrder.Instance).ToList() : [];
         // chế độ chuẩn: cải chính tính từ toạ độ gần đúng → bình sai → tính lại theo toạ độ bình sai tới khi ổn định (≤ 0,01 mm / 0,0001″)
@@ -447,13 +512,14 @@ public static class PlanNet
         {
             for (var pass = 0; pass < 4; pass++)
             {
-                var s0 = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0);
-                var oldRed = distRed.ToList(); var oldA = (double[])angCorr.Clone(); var oldZ = (double[])azCorr.Clone(); var oldC = (double[])azConv.Clone();
+                var s0 = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0, rb: rb);
+                var oldRed = distRed.ToList(); var oldA = (double[])angCorr.Clone(); var oldZ = (double[])azCorr.Clone(); var oldC = (double[])azConv.Clone(); var oldR = (double[])dirCorr.Clone();
                 Reduce(s0.Coord); coord = s0.Coord;
                 double ch = 0;
                 for (var i = 0; i < distRed.Count; i++) ch = Math.Max(ch, Math.Abs(distRed[i].red - oldRed[i].red) * 1e5);
                 for (var i = 0; i < angCorr.Length; i++) ch = Math.Max(ch, Math.Abs(angCorr[i] - oldA[i]) * 1e4);
                 for (var i = 0; i < azCorr.Length; i++) ch = Math.Max(ch, Math.Abs(azCorr[i] + azConv[i] - oldZ[i] - oldC[i]) * 1e4);
+                for (var i = 0; i < dirCorr.Length; i++) ch = Math.Max(ch, Math.Abs(dirCorr[i] - oldR[i]) * 1e4);
                 if (ch <= 1) break;
             }
         }
@@ -467,7 +533,7 @@ public static class PlanNet
         PnCongruence? congr = null; Solution? pre = null;
         if (stdFree && benches.Count >= 2)
         {
-            pre = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches);
+            pre = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches, rb: rb);
             var (dB, qB, gB) = BenchState(pre, benches, known, col, kdef, cPrev, datum);
             var (grp, cs, found) = NetCongruence.Find(benches, dB, qB, gB, pre.Pvv / dof, dof, o.AutoDatum);
             congr = new PnCongruence(o.PrevSigmaMm, NetCongruence.Alpha, cs, found);
@@ -492,7 +558,7 @@ public static class PlanNet
         var startDatum = datum.ToList();
         while (true)
         {
-            sol = pre ?? Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0, o.Free ? benches : null);
+            sol = pre ?? Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, o.Free ? datum : null, azs.Count > 0, o.Free ? benches : null, rb: rb);
             pre = null;
             if (!o.Free || !o.AutoDatum) break;
             var dev = datum.Select(p => (p, ds: Math.Sqrt(Sq(sol.Coord[p].X - known[p].X) + Sq(sol.Coord[p].Y - known[p].Y)))).ToList();
@@ -512,7 +578,7 @@ public static class PlanNet
                     : Lx.T("Không có nhóm mốc nào đạt tiêu chuẩn Ds: kết quả định vị theo nhóm tương thích thống kê – kiểm tra lại tọa độ chu kỳ trước hoặc số liệu đo.",
                         "No benchmark group satisfies the Ds criterion: the result is positioned on the statistically congruent group – check the previous-epoch coordinates or the observations."));
                 datum = startDatum.ToList(); excluded.Clear(); excluded.AddRange(benches.Where(b => !datum.Contains(b)));
-                sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches);
+                sol = Solve(coord, known, col, u, angC, dists, azC, distRed, sigA, sigD, sigZ, mb, datum, azs.Count > 0, benches, rb: rb);
                 break;
             }
             steps.Add(Lx.T($"Định vị theo {datum.Count} mốc ({string.Join(", ", datum)}): {worst.p} lệch Ds = {worst.ds * 1000:0.0} mm > {o.StabilityMm} mm → loại {worst.p} khỏi nhóm định vị.",
@@ -593,6 +659,7 @@ public static class PlanNet
         foreach (var a in angles) { Pair(a.Mid, a.Left); Pair(a.Mid, a.Right); }
         foreach (var d in dists) Pair(d.From, d.To);
         foreach (var d in azs) Pair(d.From, d.To);
+        foreach (var d in dirs) Pair(d.Station, d.Target);
         var fromOrder = outPts.Select(p => p.Point).Concat(names.Where(x => !outPts.Any(p => p.Point == x))).ToList();
         var rel = new List<PnRelative>();
         foreach (var a in fromOrder)
@@ -631,14 +698,20 @@ public static class PlanNet
         var azRes = azs.Select((d, i) => new PnAzimuthRes(i + 1, d.From, d.To, d.ValueDeg, sol.V[angles.Count + dists.Count + i],
             Norm360(azC[i].ValueDeg + sol.V[angles.Count + dists.Count + i] / 3600), sigZ[i], azConv[i], azCorr[i])).ToList();
 
-        // ---------------- kiểm tra sai số khép
-        var closures = Closures(angC, sigA, known, mb);
+        var o0 = angles.Count + dists.Count + azs.Count;
+        var dirRes = dirs.Select((d, i) => new PnDirRes(dirRow[i] + 1, d.Station, d.Target, d.Set, d.ValueDeg, dirCorr[i], sol.V[o0 + i],
+            Norm360(dirC[i].ValueDeg + sol.V[o0 + i] / 3600), sigR[i], sol.Orient[setOf[i]])).ToList();
+
+        // ---------------- kiểm tra sai số khép (góc đo + góc suy từ vòng hướng đã cải chính)
+        var dirAngC = DerivedAngles(dirC, out _);
+        var closures = Closures([.. angC, .. dirAngC], [.. sigA, .. dirAngC.Select(_ => mb)], known, mb);
         if (closures.Any(c => !c.Ok && c.Kind != "FIXED"))
             warnings.Add(Lx.T($"{closures.Count(c => !c.Ok && c.Kind != "FIXED")} sai số khép góc vượt giới hạn 2·m·√n – kiểm tra số liệu đo góc.",
                 $"{closures.Count(c => !c.Ok && c.Kind != "FIXED")} angle closures exceed the 2·m·√n limit – check the angle data."));
         string ObsLabel(int i) => i < angles.Count ? Lx.T($"góc {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})", $"angle {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})")
             : i < angles.Count + dists.Count ? Lx.T($"cạnh {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})", $"distance {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})")
-            : Lx.T($"phương vị {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})", $"azimuth {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})");
+            : i < o0 ? Lx.T($"phương vị {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})", $"azimuth {i - angles.Count - dists.Count + 1} ({azs[i - angles.Count - dists.Count].From}–{azs[i - angles.Count - dists.Count].To})")
+            : Lx.T($"hướng {dirRow[i - o0] + 1} ({dirs[i - o0].Station}→{dirs[i - o0].Target}, vòng {dirs[i - o0].Set})", $"direction {dirRow[i - o0] + 1} ({dirs[i - o0].Station}→{dirs[i - o0].Target}, set {dirs[i - o0].Set})");
         GlobalTest? global = null; var tests = new List<ObsTest>();
         if (std2)
         {
@@ -651,6 +724,15 @@ public static class PlanNet
             }
             int nA = angles.Count, nD = dists.Count;
             double sumR = 0;
+            // TL-19: tổng theo vòng S_k = Σ p·a, P_k = Σ p (p = mβ²/σ²)
+            var setS = new Dictionary<int, double>[setKeys.Count]; var setP = new double[setKeys.Count];
+            for (var k = 0; k < setKeys.Count; k++) setS[k] = [];
+            for (var i = 0; i < dirs.Count; i++)
+            {
+                var r = new List<(int c, double v)>(); AddAz(r, dirs[i].Station, dirs[i].Target, 1);
+                var pw = Sq(mb / sigR[i]); setP[setOf[i]] += pw;
+                foreach (var (c, v) in r) setS[setOf[i]][c] = setS[setOf[i]].GetValueOrDefault(c) + pw * v;
+            }
             for (var i = 0; i < n; i++)
             {
                 var r = new List<(int c, double v)>(); double sg;
@@ -663,14 +745,25 @@ public static class PlanNet
                     if (col.TryGetValue(g.From, out var cf)) { r.Add((cf, -dx / d)); r.Add((cf + 1, -dy / d)); }
                     sg = sigD[i - nA];
                 }
-                else { AddAz(r, azs[i - nA - nD].From, azs[i - nA - nD].To, 1); sg = sigZ[i - nA - nD]; }
+                else if (i < o0) { AddAz(r, azs[i - nA - nD].From, azs[i - nA - nD].To, 1); sg = sigZ[i - nA - nD]; }
+                else { AddAz(r, dirs[i - o0].Station, dirs[i - o0].Target, 1); sg = sigR[i - o0]; }
                 double aqa = 0;
-                foreach (var x in r) foreach (var y in r) aqa += x.v * y.v * q(x.c, y.c);
+                if (i >= o0)
+                {
+                    var k = setOf[i - o0];
+                    var at = new Dictionary<int, double>();
+                    foreach (var (c, v) in r) at[c] = at.GetValueOrDefault(c) + v;
+                    foreach (var (c, v) in setS[k]) at[c] = at.GetValueOrDefault(c) - v / setP[k];
+                    foreach (var x in at) foreach (var y in at) aqa += x.Value * y.Value * q(x.Key, y.Key);
+                    aqa += 1 / setP[k];
+                }
+                else
+                    foreach (var x in r) foreach (var y in r) aqa += x.v * y.v * q(x.c, y.c);
                 var rr = Math.Clamp(1 - aqa * Sq(mb / sg), 0.0, 1.0);
                 sumR += rr;
                 var w = rr > 1e-6 ? sol.V[i] / (sg * Math.Sqrt(rr)) : 0;
                 var mdb = rr > 1e-6 ? BaardaDelta * sg / Math.Sqrt(rr) : double.PositiveInfinity;
-                tests.Add(new ObsTest(i < nA ? "ANGLE" : i < nA + nD ? "DIST" : "AZIMUTH", ObsLabel(i), i, sol.V[i], sg, rr, w, mdb, Math.Abs(w) > BaardaW));
+                tests.Add(new ObsTest(i < nA ? "ANGLE" : i < nA + nD ? "DIST" : i < o0 ? "AZIMUTH" : "DIR", ObsLabel(i), i, sol.V[i], sg, rr, w, mdb, Math.Abs(w) > BaardaW));
             }
             var stat = sol.Pvv / (mb * mb);
             double lo = Chi2Inv(0.025, dof), hi = Chi2Inv(0.975, dof);
@@ -690,13 +783,14 @@ public static class PlanNet
         }
         else if (mo > 2 * mb) warnings.Add(Lx.T($"Mo = {mo:0.00}″ lớn hơn 2 lần sai số đo góc khai báo ({mb}″) – độ chính xác đo thực tế kém hơn khai báo hoặc có sai số thô.",
             $"Mo = {mo:0.00}″ exceeds twice the declared angle accuracy ({mb}″) – the actual accuracy is worse than declared or there is a blunder."));
-        var weakRes = Enumerable.Range(0, n).Select(i => (i, w: Math.Abs(sol.V[i]) / (i < angles.Count ? sigA[i] : i < angles.Count + dists.Count ? sigD[i - angles.Count] : sigZ[i - angles.Count - dists.Count]))).OrderByDescending(z => z.w).First();
+        var weakRes = Enumerable.Range(0, n).Select(i => (i, w: Math.Abs(sol.V[i]) / (i < angles.Count ? sigA[i] : i < angles.Count + dists.Count ? sigD[i - angles.Count] : i < o0 ? sigZ[i - angles.Count - dists.Count] : sigR[i - o0]))).OrderByDescending(z => z.w).First();
         if (!std2 && weakRes.w > 3 * Math.Max(1, mo / mb))
         {
             var i = weakRes.i;
             var label = i < angles.Count ? Lx.T($"góc {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})", $"angle {i + 1} ({angles[i].Left}–{angles[i].Mid}–{angles[i].Right})")
                 : i < angles.Count + dists.Count ? Lx.T($"cạnh {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})", $"distance {i - angles.Count + 1} ({dists[i - angles.Count].From}–{dists[i - angles.Count].To})")
-                : Lx.T($"phương vị {i - angles.Count - dists.Count + 1}", $"azimuth {i - angles.Count - dists.Count + 1}");
+                : i < o0 ? Lx.T($"phương vị {i - angles.Count - dists.Count + 1}", $"azimuth {i - angles.Count - dists.Count + 1}")
+                : Lx.T($"hướng {dirRow[i - o0] + 1}", $"direction {dirRow[i - o0] + 1}");
             warnings.Add(Lx.T($"Số hiệu chỉnh lớn nhất ở {label}: |v| = {weakRes.w:0.0}·σ – nghi sai số thô, kiểm tra lại trị đo này.",
                 $"Largest correction at {label}: |v| = {weakRes.w:0.0}·σ – suspected blunder, check this observation."));
         }
@@ -707,7 +801,8 @@ public static class PlanNet
         return new PnResult(o.Free, proj, k0, surface, o.MeanHeightM, o.SurfaceHeightM, known.Count, newPts.Count, angles.Count, dists.Count, azs.Count,
             mb, o.DistAMm, o.DistBPpm, o.SigmaAzSec, initial, outPts, stab, o.StabilityMm, stab.Count(s => s.Stable), stab.Count(s => !s.Stable),
             rel, mo, dof, sol.Iterations, weakP, bestP, weakS, bestS, weakA, bestA, angRes, distRes, azRes, closures, warnings, steps, o.Slope, o.RefractionK,
-            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests, congr, o.DistQuadratic, std2 ? o.GeoidN : 0);
+            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests, congr, o.DistQuadratic, std2 ? o.GeoidN : 0,
+            dirRes, dirs.Count, setKeys.Count);
     }
 
     /// <summary>
@@ -763,7 +858,30 @@ public static class PlanNet
     }
 
     /// <summary>Q(i, j): phần tử ma trận hiệp trọng số của ẩn (mm²) – chỉ cần cho cặp ẩn cùng điểm hoặc hai điểm có trị đo chung.</summary>
-    private sealed record Solution(Dictionary<string, (double X, double Y)> Coord, Func<int, int, double> Q, double[] V, double Pvv, int Iterations);
+    private sealed record Solution(Dictionary<string, (double X, double Y)> Coord, Func<int, int, double> Q, double[] V, double Pvv, int Iterations, double[] Orient);
+
+    /// <summary>TL-19: khối hướng đưa vào bình sai – R (đã cải chính), vòng của từng hướng, số vòng, σ (″).</summary>
+    private sealed class DirBlock(List<PnDirection> r, int[] setOf, int nSets, double[] sig)
+    {
+        public List<PnDirection> R { get; } = r; public int[] SetOf { get; } = setOf; public int NSets { get; } = nSets; public double[] Sig { get; } = sig;
+    }
+
+    /// <summary>TL-19: góc suy từ vòng hướng (hướng đầu vòng → từng hướng còn lại) – chỉ dùng cho kiểm tra trước bình sai, tọa độ gần đúng và sai số khép;
+    /// rows[k] – chỉ số các hướng (trong danh sách) tạo nên góc k.</summary>
+    private static List<PnAngle> DerivedAngles(List<PnDirection> dirs, out List<List<int>> rows)
+    {
+        var res = new List<PnAngle>(); rows = [];
+        foreach (var g in dirs.Select((d, i) => (d, i)).GroupBy(t => (t.d.Station, t.d.Set)))
+        {
+            var l = g.ToList();
+            for (var j = 1; j < l.Count; j++)
+            {
+                res.Add(new PnAngle(l[0].d.Target, g.Key.Station, l[j].d.Target, Norm360(l[j].d.ValueDeg - l[0].d.ValueDeg)));
+                rows.Add([l[0].i, l[j].i]);
+            }
+        }
+        return res;
+    }
 
     /// <summary>
     /// Bình sai lặp Gauss–Newton. Hệ phương trình chuẩn thưa giải bằng Cholesky trong bao (<see cref="EnvelopeSpd"/>) – lưới hàng nghìn điểm vẫn nhanh.
@@ -772,11 +890,27 @@ public static class PlanNet
     /// </summary>
     private static Solution Solve(Dictionary<string, (double X, double Y)> start, Dictionary<string, (double X, double Y)> known, Dictionary<string, int> col, int u,
         List<PnAngle> angles, List<PnDist> dists, List<PnAzimuth> azs, List<(double obs, double? ce, double? cp, double red)> red,
-        double[] sigA, double[] sigD, double[] sigZ, double mb, List<string>? datum, bool hasAz, IReadOnlyList<string>? linkAll = null)
+        double[] sigA, double[] sigD, double[] sigZ, double mb, List<string>? datum, bool hasAz, IReadOnlyList<string>? linkAll = null, DirBlock? rb = null)
     {
         var coord = new Dictionary<string, (double X, double Y)>(start);
-        int n = angles.Count + dists.Count + azs.Count;
+        var nR = rb?.R.Count ?? 0; var o0 = angles.Count + dists.Count + azs.Count;
+        int n = o0 + nR;
         var p = new double[n];
+        for (var i = 0; i < nR; i++) p[o0 + i] = Sq(mb / rb!.Sig[i]);
+        var sets = rb is null ? [] : Enumerable.Range(0, rb.NSets).Select(k => Enumerable.Range(0, nR).Where(i => rb.SetOf[i] == k).ToArray()).ToArray();
+        var orient = new double[rb?.NSets ?? 0];
+        // TL-19: định hướng z_k (độ) theo tọa độ hiện tại = trung bình trọng số của (α − r) trong vòng (ước lượng bình phương nhỏ nhất khi biết tọa độ)
+        void Orient()
+        {
+            for (var k = 0; k < orient.Length; k++)
+            {
+                var i0 = sets[k][0]; var g0 = rb!.R[i0];
+                var refz = Az(coord[g0.Station], coord[g0.Target]) - g0.ValueDeg;
+                double sw = 0, sz = 0;
+                foreach (var i in sets[k]) { var g = rb.R[i]; var pw = p[o0 + i]; sw += pw; sz += pw * Wrap180(Az(coord[g.Station], coord[g.Target]) - g.ValueDeg - refz); }
+                orient[k] = Norm360(refz + sz / sw);
+            }
+        }
         for (var i = 0; i < angles.Count; i++) p[i] = Sq(mb / sigA[i]);
         for (var i = 0; i < dists.Count; i++) p[angles.Count + i] = Sq(mb / sigD[i]);
         for (var i = 0; i < azs.Count; i++) p[angles.Count + dists.Count + i] = Sq(mb / sigZ[i]);
@@ -791,6 +925,7 @@ public static class PlanNet
         foreach (var g in angles) Link(g.Left, g.Mid, g.Right);
         foreach (var g in dists) Link(g.From, g.To);
         foreach (var g in azs) Link(g.From, g.To);
+        foreach (var k in sets) Link([rb!.R[k[0]].Station, .. k.Select(i => rb.R[i].Target)]);   // khử ẩn định hướng làm đầy cả vòng
         if (datum is not null) Link([.. datum]);
         if (linkAll is not null) Link([.. linkAll]);   // TL-16: Q đủ giữa mọi cặp mốc (kiểm định ổn định)
         var env = new EnvelopeSpd(u / 2, 2, edges);
@@ -837,6 +972,16 @@ public static class PlanNet
                 AzRow(r, g.From, g.To, 1);
                 l[r] = Wrap180(g.ValueDeg - Az(coord[g.From], coord[g.To])) * 3600;
             }
+            if (rb is not null)
+            {
+                Orient();
+                for (var i = 0; i < nR; i++)
+                {
+                    var g = rb.R[i]; var r = o0 + i;
+                    AzRow(r, g.Station, g.Target, 1);
+                    l[r] = Wrap180(g.ValueDeg - (Az(coord[g.Station], coord[g.Target]) - orient[rb.SetOf[i]])) * 3600;
+                }
+            }
             env.Clear();
             var nv = new double[u]; var diag = new double[u];
             var cc = new int[12]; var vv = new double[12];
@@ -855,6 +1000,23 @@ public static class PlanNet
                     nv[cc[a]] += vv[a] * p[i] * l[i];
                     diag[cc[a]] += vv[a] * p[i] * vv[a];
                     for (var b = 0; b <= a; b++) if (vv[b] != 0) env.Add(cc[a], cc[b], vv[a] * p[i] * vv[b]);
+                }
+            }
+            // TL-19: khử ẩn định hướng (Schreiber): N −= S·Sᵀ/P, n −= S·L/P với S = Σ p·a, L = Σ p·l, P = Σ p trên mỗi vòng
+            foreach (var k in sets)
+            {
+                var sv = new Dictionary<int, double>(); double pk = 0, lk = 0;
+                foreach (var i in k)
+                {
+                    var r = o0 + i; pk += p[r]; lk += p[r] * l[r];
+                    foreach (var (c, cv) in rows[r]) sv[c] = sv.GetValueOrDefault(c) + p[r] * cv;
+                }
+                var sc = sv.Where(kv => kv.Value != 0).ToArray();
+                for (var a = 0; a < sc.Length; a++)
+                {
+                    nv[sc[a].Key] -= sc[a].Value * lk / pk;
+                    diag[sc[a].Key] -= sc[a].Value * sc[a].Value / pk;
+                    for (var b = 0; b <= a; b++) env.Add(sc[a].Key, sc[b].Key, -sc[a].Value * sc[b].Value / pk);
                 }
             }
             if (datum is not null)
@@ -946,8 +1108,13 @@ public static class PlanNet
             v[angles.Count + i] = (Math.Sqrt(dx * dx + dy * dy) - red[i].red) * 1000;
         }
         for (var i = 0; i < azs.Count; i++) v[angles.Count + dists.Count + i] = Wrap180(Az(coord[azs[i].From], coord[azs[i].To]) - azs[i].ValueDeg) * 3600;
+        if (rb is not null)
+        {
+            Orient();
+            for (var i = 0; i < nR; i++) { var g = rb.R[i]; v[o0 + i] = Wrap180(Az(coord[g.Station], coord[g.Target]) - orient[rb.SetOf[i]] - g.ValueDeg) * 3600; }
+        }
         double pvv = 0; for (var i = 0; i < n; i++) pvv += p[i] * v[i] * v[i];
-        return new Solution(coord, q, v, pvv, it);
+        return new Solution(coord, q, v, pvv, it, orient);
     }
 
     // ------------------------------------------------------------------ sai số khép góc

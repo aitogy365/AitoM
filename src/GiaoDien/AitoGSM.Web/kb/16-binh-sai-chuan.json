@@ -202,6 +202,33 @@
         "vi": "«Dạng sai số cạnh» chọn a + b·D (cộng thẳng, mặc định) hoặc √(a² + (b·D)²) (cộng bình phương theo lý lịch máy). Khi quy cạnh «Về mặt: Mặt ellipsoid», nhập «Dị thường độ cao N (m)» để dùng độ cao trắc địa h = H + N thay cho độ cao thủy chuẩn H; N lấy từ mô hình geoid tại khu đo, để 0 nếu độ cao nhập đã là độ cao trên ellipsoid. Khi chọn phép chiếu (cải chính cạnh), tọa độ Y phải trong khoảng 0–1 000 000 m: nếu Y kèm số hiệu múi (vd. 18 577 440) máy báo lỗi – bỏ số hiệu múi (577 440) rồi bình sai.",
         "en": "Distance error form: a + b·D or √(a² + (b·D)²). For ellipsoid reduction enter the geoid undulation N (h = H + N). With a projection, Y must be within 0–1,000,000 m: remove a zone prefix such as 18 577 440 → 577 440."
       }
+    },
+    {
+      "id": "net-huong-do-vong",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Nhập hướng đo theo vòng – ẩn định hướng cho mỗi trạm, mỗi vòng",
+        "en": "Direction observations by set – one orientation unknown per station set"
+      },
+      "keys": [
+        "huong do",
+        "the huong do",
+        "vong do",
+        "so doc ban do",
+        "an dinh huong",
+        "dinh huong z",
+        "goc tuong quan",
+        "phuong phap huong",
+        "direction set",
+        "orientation unknown",
+        "circle reading"
+      ],
+      "answer": {
+        "vi": "Thẻ «Hướng đo» nhận số đọc bàn độ ngang theo vòng: mỗi dòng gồm Trạm đo, Điểm ngắm, Hướng, Vòng (trống = 1) và sai số riêng. Mỗi (trạm, vòng) có một ẩn định hướng z: hướng = phương vị − z – đây là mô hình chuẩn; khác với nhập góc, các góc suy từ cùng một vòng hướng tương quan (ρ ≈ −0,5) nên không bị coi là độc lập, Mo, số thừa r và w Baarda không bị lệch. Mỗi vòng cần ít nhất 2 hướng. «SS hướng (″)» để trống = mβ/√2. Kết quả có bảng hướng (số hiệu chỉnh, hướng sau bình sai, định hướng z của vòng). Có thể nhập cả góc và hướng trong cùng một lưới.",
+        "en": "The 'Directions' tab takes horizontal circle readings per set (station, target, direction, set, own std.). Each (station, set) has one orientation unknown z, so angles from the same set are not treated as independent. Each set needs ≥ 2 directions; empty direction std. = mβ/√2."
+      }
     }
   ]
 }

@@ -30607,6 +30607,35 @@
    ]
   },
   {
+   "id": "ui-tram-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Trạm đo",
+    "en": "Stations"
+   },
+   "keys": [
+    "Trạm đo",
+    "Stations"
+   ],
+   "answer": {
+    "vi": "«Trạm đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Stations\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Trạm đo",
+     "say": {
+      "vi": "Đây là «Trạm đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Stations\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chieu-dai-tools",
    "kind": "ui",
    "route": "tools",
@@ -36291,6 +36320,35 @@
    ]
   },
   {
+   "id": "ui-ss-huong-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "SS hướng (″)",
+    "en": "Direction (″)"
+   },
+   "keys": [
+    "SS hướng (″)",
+    "Direction (″)"
+   ],
+   "answer": {
+    "vi": "«SS hướng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Direction (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "SS hướng (″)",
+     "say": {
+      "vi": "Đây là «SS hướng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Direction (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-cai-chinh-canh-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -37016,6 +37074,151 @@
    ]
   },
   {
+   "id": "ui-huong-do-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng đo",
+    "en": "Directions"
+   },
+   "keys": [
+    "Hướng đo",
+    "Directions"
+   ],
+   "answer": {
+    "vi": "«Hướng đo» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Directions\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng đo",
+     "say": {
+      "vi": "Đây là «Hướng đo» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Directions\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-diem-ngam-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Điểm ngắm",
+    "en": "Target"
+   },
+   "keys": [
+    "Điểm ngắm",
+    "Target"
+   ],
+   "answer": {
+    "vi": "«Điểm ngắm» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Target\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Điểm ngắm",
+     "say": {
+      "vi": "Đây là «Điểm ngắm» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Target\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sai-so-rieng-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Sai số riêng (″)",
+    "en": "Own std. (″)"
+   },
+   "keys": [
+    "Sai số riêng (″)",
+    "Own std. (″)"
+   ],
+   "answer": {
+    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Sai số riêng (″)",
+     "say": {
+      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dinh-huong-z-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Định hướng z",
+    "en": "Orientation z"
+   },
+   "keys": [
+    "Định hướng z",
+    "Orientation z"
+   ],
+   "answer": {
+    "vi": "«Định hướng z» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Orientation z\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Định hướng z",
+     "say": {
+      "vi": "Đây là «Định hướng z» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Orientation z\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-huong-sau-bs-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hướng sau BS",
+    "en": "Adjusted"
+   },
+   "keys": [
+    "Hướng sau BS",
+    "Adjusted"
+   ],
+   "answer": {
+    "vi": "«Hướng sau BS» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Adjusted\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hướng sau BS",
+     "say": {
+      "vi": "Đây là «Hướng sau BS» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Adjusted\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-toa-do-x-m-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -37185,35 +37388,6 @@
      "say": {
       "vi": "Đây là «Góc bằng» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Horizontal angle\" (Engineering tools › Horizontal network)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-sai-so-rieng-tools-plan-fixed",
-   "kind": "ui",
-   "route": "tools/plan-fixed",
-   "role": "all",
-   "title": {
-    "vi": "Sai số riêng (″)",
-    "en": "Own std. (″)"
-   },
-   "keys": [
-    "Sai số riêng (″)",
-    "Own std. (″)"
-   ],
-   "answer": {
-    "vi": "«Sai số riêng (″)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
-    "en": "\"Own std. (″)\" is on Engineering tools › Horizontal network."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools/plan-fixed",
-     "text": "Sai số riêng (″)",
-     "say": {
-      "vi": "Đây là «Sai số riêng (″)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
-      "en": "This is \"Own std. (″)\" (Engineering tools › Horizontal network)."
      }
     }
    ]
@@ -46251,6 +46425,10 @@
      "en": "Free – positioned on approximate points"
     },
     {
+     "vi": "Để trống = mβ/√2.",
+     "en": "Empty = mβ/√2."
+    },
+    {
      "vi": "Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.",
      "en": "Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height."
     },
@@ -46293,6 +46471,18 @@
     {
      "vi": "Tọa độ gần đúng / chu kỳ trước",
      "en": "Approximate / previous coordinates"
+    },
+    {
+     "vi": "Bảng trị đo, số hiệu chỉnh và trị bình sai hướng",
+     "en": "Directions: observed, corrections, adjusted"
+    },
+    {
+     "vi": "Vòng chỉ có 1 hướng – không dùng được",
+     "en": "Set with a single direction – unusable"
+    },
+    {
+     "vi": "Số đọc bàn độ ngang theo vòng đo: mỗi (trạm, vòng) có một ẩn định hướng – các góc suy từ cùng vòng không bị coi là độc lập. Vòng trống = 1; mỗi vòng ≥ 2 hướng.",
+     "en": "Horizontal circle readings per set: each (station, set) has one orientation unknown – angles from the same set are not treated as independent. Empty set = 1; each set needs ≥ 2 directions."
     },
     {
      "vi": "Điểm gốc cố định. X – hướng Bắc, Y – hướng Đông (VN-2000: X ≈ 1 000 000 – 2 600 000 m).",

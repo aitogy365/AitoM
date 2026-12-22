@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using AitoGSM.Domain.DamSafe;
 
 namespace AitoGSM.Domain.Alarms;
@@ -19,7 +20,10 @@ public sealed record EscalationPolicy(
     [property: JsonPropertyName("repeatHours")] int RepeatHours = 24,
     [property: JsonPropertyName("repeatMax")] int RepeatMax = 7);
 
-public static class AlarmEscalation
+/// <summary>RS-26: một lượt gửi leo thang đã tới hạn – bậc (1–3), lần nhắc lại sau bậc 3 (0 = lượt chính), kênh ngoài (EMAIL / TELEGRAM / CALL / SMS).</summary>
+public sealed record EscalationSend(int Tier, int Reminder, string Channel);
+
+public static partial class AlarmEscalation
 {
     public static readonly string[] Channels = ["IN_APP", "EMAIL", "TELEGRAM", "CALL", "SMS"];
 
@@ -67,4 +71,40 @@ public static class AlarmEscalation
         if (now < t3 || p.RepeatHours <= 0) return 0;
         return Math.Min(p.RepeatMax, (int)Math.Floor((now - t3).TotalHours / p.RepeatHours));
     }
+
+    /// <summary>
+    /// RS-26: các lượt gửi ra NGOÀI ứng dụng đã tới hạn tại <paramref name="now"/>: bậc đã bắt đầu (<see cref="TierStart"/>) × kênh của bậc (bỏ IN_APP –
+    /// đã có chuông trong ứng dụng); sau bậc 3 thêm các lần nhắc lại (<see cref="RemindersDue"/>) tới kênh của bậc 3. Lớp gọi chống gửi trùng theo khóa.
+    /// </summary>
+    public static List<EscalationSend> Due(EscalationPolicy p, DateTimeOffset levelSince, DateTimeOffset? due, DateTimeOffset now)
+    {
+        var n = Normalize(p);
+        var list = new List<EscalationSend>();
+        foreach (var t in n.Tiers)
+            if (TierStart(t.Tier, levelSince, due) is { } s && s <= now)
+                foreach (var c in t.Channels.Where(c => c != "IN_APP").Distinct()) list.Add(new(t.Tier, 0, c));
+        if (due is { } d && n.Tiers.FirstOrDefault(t => t.Tier == 3) is { } t3)
+            for (var r = 1; r <= RemindersDue(d, now, n); r++)
+                foreach (var c in t3.Channels.Where(c => c != "IN_APP").Distinct()) list.Add(new(3, r, c));
+        return list;
+    }
+
+    /// <summary>
+    /// RS-26: địa chỉ nhận của một kênh lấy từ ô «người nhận» của bậc (chữ tự do ≤ 200 ký tự): EMAIL = các địa chỉ thư; TELEGRAM = mã chat số
+    /// (≥ 6 chữ số, có thể âm) hoặc @tên_kênh. Tên người / chức danh bỏ qua (lớp gọi dùng kênh thông báo của dự án khi không có địa chỉ).
+    /// </summary>
+    public static List<string> Targets(string? recipients, string channel)
+    {
+        if (string.IsNullOrWhiteSpace(recipients)) return [];
+        var tokens = recipients.Split((char[])[',', ';', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        return channel switch
+        {
+            "EMAIL" => [.. tokens.Where(t => Email().IsMatch(t)).Distinct(StringComparer.OrdinalIgnoreCase)],
+            "TELEGRAM" => [.. tokens.Where(t => Telegram().IsMatch(t)).Distinct()],
+            _ => [],
+        };
+    }
+
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")] private static partial Regex Email();
+    [GeneratedRegex(@"^(-?\d{6,}|@[A-Za-z][A-Za-z0-9_]{4,})$")] private static partial Regex Telegram();
 }

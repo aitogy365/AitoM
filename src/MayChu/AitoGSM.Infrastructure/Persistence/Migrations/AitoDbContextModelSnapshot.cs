@@ -485,6 +485,10 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("notification_id");
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasColumnType("text")
@@ -498,14 +502,39 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("episode_id");
 
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_attempt_at");
+
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
+
+                    b.Property<int>("Reminder")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminder");
 
                     b.Property<string>("State")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("state");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("")
+                        .HasColumnName("target");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier");
 
                     b.Property<Guid>("TransitionId")
                         .HasColumnType("uuid")
@@ -514,9 +543,9 @@ namespace AitoGSM.Infrastructure.Persistence.Migrations
                     b.HasKey("NotificationId")
                         .HasName("pk_notification");
 
-                    b.HasIndex("TransitionId", "Channel")
+                    b.HasIndex("TransitionId", "Channel", "Tier", "Reminder", "Target")
                         .IsUnique()
-                        .HasDatabaseName("ix_notification_transition_id_channel");
+                        .HasDatabaseName("ix_notification_transition_id_channel_tier_reminder_target");
 
                     b.ToTable("notification", "alm");
                 });

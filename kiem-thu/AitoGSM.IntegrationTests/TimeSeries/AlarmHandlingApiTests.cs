@@ -11,6 +11,7 @@ using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.Infrastructure.TimeSeries;
 using AitoGSM.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AitoGSM.IntegrationTests.TimeSeries;
@@ -100,7 +101,8 @@ public sealed class AlarmHandlingApiTests(PostgresFixture fx) : IClassFixture<Po
         ThresholdLevel[] lv = [new("YELLOW", 1, "Vàng", ThresholdKinds.Absolute, [new(">", 100)], AckMinutes: 1440),
                                new("RED", 2, "Đỏ", ThresholdKinds.Absolute, [new(">", 200)], Immediate: true, AckMinutes: 30)];
         var rule = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/alarm-rules",
-            new CreateRuleRequest(fx.Seed.Measurement, [.. lv], now.AddHours(-1), null, "TÀI LIỆU THỬ – KHÔNG VẬN HÀNH", null))));
+            new CreateRuleRequest(fx.Seed.Measurement, [.. lv], now.AddHours(-1), null, "TÀI LIỆU THỬ – KHÔNG VẬN HÀNH", null,
+                Escalation: new EscalationPolicy([new(1, "truc-ban@vi-du.vn", ["IN_APP", "EMAIL"]), new(2, "-1001234567890", ["TELEGRAM"]), new(3, null, ["CALL"])])))));
 
         var t1 = now.AddMinutes(-3); await Ingest(t1, 250); await Evaluate(t1);
         var ep = (await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!.Single().EpisodeId;
@@ -112,6 +114,19 @@ public sealed class AlarmHandlingApiTests(PostgresFixture fx) : IClassFixture<Po
         Assert.Contains((await v.GetFromJsonAsync<List<AlarmDto>>("/api/v1/alarms/open"))!, x => x.EpisodeId == ep);
         Assert.DoesNotContain((await o.GetFromJsonAsync<List<AlarmDto>>("/api/v1/alarms/open"))!, x => x.EpisodeId == ep);
 
+        // RS-26: leo thang bậc 1 gửi EMAIL tới người nhận của bậc ngay khi mở (CI không cấu hình SMTP → FAILED kèm lý do, KHÔNG im lặng);
+        // lượt sau không gửi trùng / không thử lại trước 5 phút; bậc 2 (TELEGRAM) chưa tới hạn
+        async Task<List<AlarmNotification>> Esc()
+        {
+            using var sc = _api!.Services.CreateScope();
+            await sc.ServiceProvider.GetRequiredService<AlarmEscalationService>().RunAsync(default);
+            return await sc.ServiceProvider.GetRequiredService<AitoDbContext>().AlarmNotifications.AsNoTracking().Where(n => n.EpisodeId == ep && n.Channel != "IN_APP").ToListAsync();
+        }
+        var e1 = Assert.Single(await Esc());
+        Assert.Equal(("EMAIL", 1, 0, "truc-ban@vi-du.vn", "FAILED", 1), (e1.Channel, e1.Tier, e1.Reminder, e1.Target, e1.State, e1.Attempts));
+        Assert.Contains("Smtp", e1.Error);
+        Assert.Equal(1, Assert.Single(await Esc()).Attempts);
+
         // Tiếp nhận: người ngoài không thấy; khách hàng được tiếp nhận (ghi người + giờ, dừng nhắc lặp)
         Assert.Equal(HttpStatusCode.NotFound, (await o.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/ack"))).StatusCode);
         await Ok(await v.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/ack")));
@@ -120,6 +135,7 @@ public sealed class AlarmHandlingApiTests(PostgresFixture fx) : IClassFixture<Po
         Assert.NotNull(d1.AckedAt);
         Assert.False(string.IsNullOrWhiteSpace(d1.AckedBy));
         await Ok(await v.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/ack"))); // bấm lại: không lỗi, giữ người tiếp nhận đầu
+        Assert.Single(await Esc()); // RS-26: đã tiếp nhận → dừng leo thang
 
         // Ghi kiểm tra hiện trường: chỉ AITOGY; lưu vào diễn biến hồ sơ
         Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/field-checks", new FieldCheckRequest(now, 251.2, "Hz", "Đọc cầm tay")))).StatusCode);

@@ -532,7 +532,10 @@ public sealed class AitoDbContext(DbContextOptions<AitoDbContext> options) : DbC
         {
             e.ToTable("notification", "alm");
             e.HasKey(x => x.NotificationId);
-            e.HasIndex(x => new { x.TransitionId, x.Channel }).IsUnique(); // không gửi trùng (ALM-SRS-45)
+            // không gửi trùng (ALM-SRS-45); RS-26: mỗi (bậc, lần nhắc, địa chỉ) của một lần lên cấp một dòng
+            e.HasIndex(x => new { x.TransitionId, x.Channel, x.Tier, x.Reminder, x.Target }).IsUnique();
+            e.Property(x => x.Target).HasMaxLength(200).HasDefaultValue("");
+            e.Property(x => x.Error).HasMaxLength(500);
         });
 
         // ---------------- Analytics & QA R01 (schema ana)

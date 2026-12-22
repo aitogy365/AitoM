@@ -137,10 +137,15 @@ public sealed class Hexa3D
         var inv = new double[n, n]; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) inv[i, j] = m[i, n + j]; return inv;
     }
 
-    public sealed record Solution(double[] U, double[][] ElementStress, double[] Reaction, SolveInfo Info);
+    public sealed record Solution(double[] U, double[][] ElementStress, double[] Reaction, SolveInfo Info)
+    {
+        /// <summary>Ứng suất tại các điểm mẫu (tọa độ tự nhiên) theo phần tử: [phần tử][điểm][σx σy σz τxy τyz τzx]; null khi không yêu cầu.</summary>
+        public double[][][]? SampleStress { get; init; }
+    }
 
-    /// <summary>Giải: dT theo phần tử (°C, null = 0), tải nút ngoài (3·nút), các bậc tự do cố định (= 0).</summary>
-    public Solution Solve(double[]? elemDt, double[] nodalLoads, ISet<int> fixedDofs, double tol = 1e-10)
+    /// <summary>Giải: dT theo phần tử (°C, null = 0), tải nút ngoài (3·nút), các bậc tự do cố định (= 0).
+    /// <paramref name="samples"/>: theo từng phần tử, các điểm (ξ, η, ζ) cần ứng suất thêm ngoài tâm phần tử (vd. η = ±1 – mặt phần tử) – TL-10.</summary>
+    public Solution Solve(double[]? elemDt, double[] nodalLoads, ISet<int> fixedDofs, double tol = 1e-10, Func<int, IReadOnlyList<(double Xi, double Et, double Ze)>>? samples = null)
     {
         var ndof = 3 * Nodes.Length; var k = new SparseBuilder(ndof); var f = (double[])nodalLoads.Clone();
         var cache = new (double[,] K, double[] F, double[,] X, double[] Xf)[Elems.Length];
@@ -159,6 +164,7 @@ public sealed class Hexa3D
         // phản lực = nội lực phần tử tại bậc tự do cố định − tải ngoài
         var reac = new double[ndof];
         var stress = new double[Elems.Length][]; var D = Dmat();
+        var sampled = samples is null ? null : new double[Elems.Length][][];
         for (var e = 0; e < Elems.Length; e++)
         {
             var el = Elems[e]; var (Ke, Fe, X, Xf) = cache[e];
@@ -172,14 +178,20 @@ public sealed class Hexa3D
             var full = new double[33]; Array.Copy(ue, full, 24);
             for (var i = 0; i < 9; i++) { double s = 0; for (var j = 0; j < 24; j++) s += X[i, j] * ue[j]; full[24 + i] = Xf[i] - s; }
             var (jinv0, det0) = Jac(el, DN(0, 0, 0));
-            var b = Bmat(el, 0, 0, 0, jinv0, det0, out _);
-            var eps = new double[6]; for (var r = 0; r < 6; r++) for (var q = 0; q < 33; q++) eps[r] += b[r, q] * full[q];
-            var e0 = Alpha * (elemDt?[e] ?? 0); for (var r = 0; r < 3; r++) eps[r] -= e0;
-            var sg = new double[6]; for (var r = 0; r < 6; r++) for (var c = 0; c < 6; c++) sg[r] += D[r, c] * eps[c];
-            stress[e] = sg; // σx σy σz τxy τyz τzx
+            var e0 = Alpha * (elemDt?[e] ?? 0);
+            double[] StressAt(double xi, double et, double ze)
+            {
+                var b = Bmat(el, xi, et, ze, jinv0, det0, out _);
+                var eps = new double[6]; for (var r = 0; r < 6; r++) for (var q = 0; q < 33; q++) eps[r] += b[r, q] * full[q];
+                for (var r = 0; r < 3; r++) eps[r] -= e0;
+                var sg = new double[6]; for (var r = 0; r < 6; r++) for (var c = 0; c < 6; c++) sg[r] += D[r, c] * eps[c];
+                return sg;
+            }
+            stress[e] = StressAt(0, 0, 0); // σx σy σz τxy τyz τzx
+            if (sampled is not null) sampled[e] = [.. samples!(e).Select(p => StressAt(p.Xi, p.Et, p.Ze))];
         }
         for (var i = 0; i < ndof; i++) if (fixedDofs.Contains(i)) reac[i] -= nodalLoads[i];
-        return new(u, stress, reac, info);
+        return new(u, stress, reac, info) { SampleStress = sampled };
     }
 
     /// <summary>Tải nút tương thích của áp lực p (dương = ép VÀO khối) trên mặt tứ giác 4 nút (thứ tự quanh mặt, pháp tuyến theo quy tắc bàn tay phải hướng RA khối).</summary>
@@ -211,9 +223,65 @@ public static class ArchDam
     public sealed record Geometry(double ExtradosRadius, double HalfAngleDeg, double Height, double ThicknessBase, double ThicknessCrest);
     public sealed record Mesh(int Arc = 16, int Through = 2, int Up = 8);
     public sealed record Material(double EPa, double Poisson, double UnitWeight, double AlphaPerC);
+    /// <summary>
+    /// Kết quả. Quy ước dấu (TL-10): chuyển vị hướng tâm u_r dương = RA XA tâm cong = về THƯỢNG LƯU; âm = về HẠ LƯU. Ứng suất dương = kéo.
+    /// Ứng suất vòng / đứng lớn nhất lấy trên MẶT thượng lưu và hạ lưu (η = ±1 của phần tử), BỎ dải sát biên ngàm (vai θ/8, đáy H/8):
+    /// tại góc ngàm cứng ứng suất kỳ dị – giá trị "lớn nhất" ở đó tăng mãi khi chia lưới mịn, không dùng để đánh giá.
+    /// Giá trị đỉnh trong dải ngàm vẫn trả về (<see cref="BoundaryPeak"/>) để tham khảo.
+    /// </summary>
     public sealed record Result(double CrownRadialDisplacementM, double CrownTopRadialM, double MaxHoopCompressionPa, double MaxHoopTensionPa,
         double MaxVerticalTensionPa, (double X, double Y, double Z) LeftAbutmentThrustN, (double X, double Y, double Z) RightAbutmentThrustN,
-        double BaseReactionZ, SolveInfo Info, string Status, string? Reason, double[][] Points, double[] RadialDisp);
+        double BaseReactionZ, SolveInfo Info, string Status, string? Reason, double[][] Points, double[] RadialDisp)
+    {
+        /// <summary>Ứng suất đỉnh trong dải sát biên ngàm (phụ thuộc lưới – chỉ tham khảo): nén vòng, kéo vòng, kéo đứng (Pa).</summary>
+        public (double HoopCompressionPa, double HoopTensionPa, double VerticalTensionPa) BoundaryPeak { get; init; }
+        public Mesh? MeshUsed { get; init; }
+    }
+
+    /// <summary>Phần dải sát biên ngàm bị loại khi lấy cực trị ứng suất: góc θ·f tính từ mỗi vai, chiều cao H·f từ đáy (TL-10).</summary>
+    public const double FixedBandFraction = 0.125;
+    /// <summary>Ngưỡng chênh lệch giữa hai cấp lưới để cảnh báo chưa hội tụ (TL-10).</summary>
+    public const double MeshTolerance = 0.10;
+    /// <summary>Hai cấp lưới mặc định của công cụ công khai (lưới mịn = lưới thô × 4/3 theo cung và chiều cao; ~1–2 s bản Release).</summary>
+    public static readonly Mesh CoarseMesh = new(24, 3, 12), FineMesh = new(32, 3, 16);
+
+    /// <summary>Hướng của chuyển vị hướng tâm u_r (quy ước: âm = về hạ lưu / tâm cong, dương = về thượng lưu) – dùng kèm độ lớn |u_r| (TL-10).</summary>
+    public static string RadialDirection(double urM) => urM < 0 ? Lx.T("về hạ lưu", "downstream") : urM > 0 ? Lx.T("về thượng lưu", "upstream") : Lx.T("không dịch chuyển", "no movement");
+
+    public sealed record MeshDiff(string Key, double Coarse, double Fine, double Relative);
+    /// <summary>Kết quả có kiểm tra hội tụ lưới: kết quả chính = lưới mịn; <see cref="Converged"/> = mọi chênh lệch ≤ <see cref="MeshTolerance"/>.</summary>
+    public sealed record Checked(Result Fine, Result Coarse, IReadOnlyList<MeshDiff> Diffs, double MaxRelative, bool Converged);
+
+    /// <summary>Giải ở hai cấp lưới và so sánh chuyển vị đỉnh vòm, ứng suất vòng/đứng (ngoài dải ngàm). Chênh &gt; 10 % → REVIEW_REQUIRED.</summary>
+    public static Checked SolveChecked(Geometry g, Material mat, double waterLevel, double deltaT, bool selfWeight, Mesh? coarse = null, Mesh? fine = null, double gammaW = HangSo.GammaWNm3)
+    {
+        var c = Solve(g, mat, coarse ?? CoarseMesh, waterLevel, deltaT, selfWeight, gammaW);
+        if (c.Status != ResultStatus.Valid) return new(c, c, [], double.NaN, false);
+        var f = Solve(g, mat, fine ?? FineMesh, waterLevel, deltaT, selfWeight, gammaW);
+        if (f.Status != ResultStatus.Valid) return new(f, c, [], double.NaN, false);
+        // mẫu số có sàn để giá trị gần 0 không làm chênh lệch tương đối bùng nổ: chuyển vị ≥ 10 % chuyển vị đỉnh vòm lớn nhất (≥ 0,1 mm);
+        // ứng suất ≥ ½ ứng suất lớn nhất, kẹp trong [0,05; 1] MPa (sai khác < 0,1 MPa ở vùng kéo nhỏ không có ý nghĩa so với cường độ kéo bê tông)
+        var dScale = Math.Max(1e-4, Math.Max(Math.Abs(f.CrownTopRadialM), Math.Abs(f.CrownRadialDisplacementM)) * 0.1);
+        var sMax = Math.Max(Math.Abs(f.MaxHoopCompressionPa), Math.Max(f.MaxHoopTensionPa, f.MaxVerticalTensionPa));
+        var sScale = Math.Clamp(0.5 * sMax, 5e4, 1e6);
+        static MeshDiff D(string k, double a, double b, double floor) => new(k, a, b, Math.Abs(b - a) / Math.Max(Math.Abs(b), floor));
+        List<MeshDiff> diffs =
+        [
+            D("crownTop", c.CrownTopRadialM, f.CrownTopRadialM, dScale),
+            D("crownMid", c.CrownRadialDisplacementM, f.CrownRadialDisplacementM, dScale),
+            D("hoopCompression", c.MaxHoopCompressionPa, f.MaxHoopCompressionPa, sScale),
+            D("hoopTension", c.MaxHoopTensionPa, f.MaxHoopTensionPa, sScale),
+            D("verticalTension", c.MaxVerticalTensionPa, f.MaxVerticalTensionPa, sScale),
+        ];
+        var max = diffs.Max(d => d.Relative); var ok = max <= MeshTolerance;
+        var fr = ok ? f : f with
+        {
+            Status = ResultStatus.ReviewRequired,
+            Reason = Lx.T($"Kết quả thay đổi {max * 100:0} % giữa hai cấp lưới (> {MeshTolerance * 100:0} %) – chưa hội tụ lưới, cần kỹ sư xem xét / chia lưới mịn hơn. ",
+                $"Results change by {max * 100:0} % between the two mesh levels (> {MeshTolerance * 100:0} %) – not mesh-converged; engineering review / finer mesh needed. ") + f.Reason,
+        };
+        return new(fr, c, diffs, max, ok);
+    }
 
     public static Result Solve(Geometry g, Material mat, Mesh mesh, double waterLevel, double deltaT, bool selfWeight, double gammaW = HangSo.GammaWNm3)
     {
@@ -249,20 +317,57 @@ public static class ArchDam
         for (var j = 0; j <= nt; j++) for (var i = 0; i <= na; i++) bottom.Add(Id(i, j, 0));
         foreach (var n in left.Concat(right).Concat(bottom)) { fixedD.Add(3 * n); fixedD.Add(3 * n + 1); fixedD.Add(3 * n + 2); }
         double[]? dts = deltaT != 0 ? [.. Enumerable.Repeat(deltaT, elems.Count)] : null;
-        var sol = hx.Solve(dts, loads, fixedD);
+        // Ứng suất trên MẶT thượng lưu (η = +1 ở j = nt − 1) và hạ lưu (η = −1 ở j = 0) tại tâm mặt mỗi phần tử (TL-10)
+        int ElemOf(int i, int j, int k) => (k * nt + j) * na + i;
+        var sol = hx.Solve(dts, loads, fixedD, samples: e => (e / na % nt) switch
+        {
+            0 when nt == 1 => [(0, -1, 0), (0, 1, 0)],
+            0 => [(0, -1, 0)],
+            var jj when jj == nt - 1 => [(0, 1, 0)],
+            _ => [],
+        });
         if (!sol.Info.Converged) return Fail(Lx.T("Bộ giải 3D không hội tụ – không phát hành kết quả (R07.3 T13)", "The 3D solver did not converge – no result issued (R07.3 T13)"), sol.Info);
         double Ur(int n) { var p = nodes[n]; var r = Math.Sqrt(p[0] * p[0] + p[1] * p[1]); return (sol.U[3 * n] * p[0] + sol.U[3 * n + 1] * p[1]) / r; }
         var mid = na / 2; var kc = nz / 2;
-        // ứng suất vòng / đứng theo phần tử (đổi sang trụ tại tâm phần tử)
-        double hoopMinC = 0, hoopMaxT = 0, vertMaxT = 0;
-        for (var e = 0; e < elems.Count; e++)
+        // hoop[f][k, i], vert[f][k, i]: f = 0 hạ lưu, 1 thượng lưu; φ, z tại tâm mặt phần tử
+        var hoopF = new[] { new double[nz, na], new double[nz, na] }; var vertF = new[] { new double[nz, na], new double[nz, na] };
+        for (var k = 0; k < nz; k++) for (var i = 0; i < na; i++)
         {
-            var c = new double[3]; foreach (var n in elems[e]) for (var d = 0; d < 3; d++) c[d] += nodes[n][d] / 8;
-            var ph = Math.Atan2(c[0], c[1]); double s = Math.Sin(ph), co = Math.Cos(ph);
-            var sg = sol.ElementStress[e]; // σx σy σz τxy
-            // phương vòng t̂ = (cos φ, −sin φ, 0)
-            var hoop = sg[0] * co * co + sg[1] * s * s - 2 * sg[3] * s * co;
-            hoopMinC = Math.Min(hoopMinC, hoop); hoopMaxT = Math.Max(hoopMaxT, hoop); vertMaxT = Math.Max(vertMaxT, sg[2]);
+            var ph = -th + 2 * th * (i + 0.5) / na; double s = Math.Sin(ph), co = Math.Cos(ph);
+            for (var f = 0; f < 2; f++)
+            {
+                var e = ElemOf(i, f == 0 ? 0 : nt - 1, k);
+                var sg = sol.SampleStress![e][nt == 1 ? f : 0]; // σx σy σz τxy
+                hoopF[f][k, i] = sg[0] * co * co + sg[1] * s * s - 2 * sg[3] * s * co; // phương vòng t̂ = (cos φ, −sin φ, 0)
+                vertF[f][k, i] = sg[2];
+            }
+        }
+        // Cực trị đánh giá (TL-10): nội suy song tuyến tính giá trị tâm mặt tại LƯỚI ĐIỂM CHUẨN theo vị trí vật lý (φ, z) – cùng vị trí ở mọi cấp lưới
+        // nên so sánh được – phủ vùng NGOÀI dải ngàm (vai θ·f, đáy H·f). Đỉnh trong dải ngàm (kỳ dị) chỉ để tham khảo.
+        var bandPhi = th * FixedBandFraction; var bandZ = g.Height * FixedBandFraction;
+        double Interp(double[,] v, double phi, double z)
+        {
+            var u = Math.Clamp((phi + th) / (2 * th) * na - 0.5, 0, na - 1); var w = Math.Clamp(z / g.Height * nz - 0.5, 0, nz - 1);
+            int i0 = Math.Min((int)u, na - 2 < 0 ? 0 : na - 2), k0 = Math.Min((int)w, nz - 2 < 0 ? 0 : nz - 2);
+            int i1 = Math.Min(i0 + 1, na - 1), k1 = Math.Min(k0 + 1, nz - 1); double a = u - i0, b = w - k0;
+            return (1 - a) * (1 - b) * v[k0, i0] + a * (1 - b) * v[k0, i1] + (1 - a) * b * v[k1, i0] + a * b * v[k1, i1];
+        }
+        double hoopMinC = 0, hoopMaxT = 0, vertMaxT = 0, bHoopC = 0, bHoopT = 0, bVertT = 0;
+        const int PhiPts = 32, ZPts = 16;
+        for (var a = 0; a <= PhiPts; a++) for (var b = 0; b <= ZPts; b++)
+        {
+            var phi = -(th - bandPhi) + 2 * (th - bandPhi) * a / PhiPts; var z = bandZ + (g.Height - bandZ) * b / ZPts;
+            for (var f = 0; f < 2; f++)
+            {
+                var hp = Interp(hoopF[f], phi, z); var vt = Interp(vertF[f], phi, z);
+                hoopMinC = Math.Min(hoopMinC, hp); hoopMaxT = Math.Max(hoopMaxT, hp); vertMaxT = Math.Max(vertMaxT, vt);
+            }
+        }
+        for (var k = 0; k < nz; k++) for (var i = 0; i < na; i++)
+        {
+            var phc = -th + 2 * th * (i + 0.5) / na; var zc = g.Height * (k + 0.5) / nz;
+            if (!(th - Math.Abs(phc) < bandPhi || zc < bandZ)) continue;
+            for (var f = 0; f < 2; f++) { bHoopC = Math.Min(bHoopC, hoopF[f][k, i]); bHoopT = Math.Max(bHoopT, hoopF[f][k, i]); bVertT = Math.Max(bVertT, vertF[f][k, i]); }
         }
         (double, double, double) Sum(IEnumerable<int> ns) { double x = 0, y = 0, z = 0; foreach (var n in ns) { x += sol.Reaction[3 * n]; y += sol.Reaction[3 * n + 1]; z += sol.Reaction[3 * n + 2]; } return (x, y, z); }
         var lt = Sum(left.Where(n => !bottom.Contains(n))); var rt = Sum(right.Where(n => !bottom.Contains(n)));
@@ -271,7 +376,7 @@ public static class ArchDam
         for (var k = 0; k <= nz; k++) for (var i = 0; i <= na; i++) { var n = Id(i, nt, k); pts.Add(nodes[n]); rd.Add(Ur(n)); }
         return new(Ur(Id(mid, nt, kc)), Ur(Id(mid, nt, nz)), hoopMinC, hoopMaxT, vertMaxT, lt, rt, bz, sol.Info, ResultStatus.Valid,
             Lx.T("Giả thiết nền và vai cứng (ngàm) – chuyển vị thực tế lớn hơn khi nền biến dạng; dùng để so sánh xu thế và lực đẩy vai, không thay thẩm định thiết kế.", "Rigid (fixed) foundation and abutments assumed – real displacements are larger with a deformable foundation; use for trends and abutment thrust, not as a design review."),
-            [.. pts], [.. rd]);
+            [.. pts], [.. rd]) { BoundaryPeak = (bHoopC, bHoopT, bVertT), MeshUsed = mesh };
     }
 
     private static Result Fail(string why, SolveInfo? info = null) =>

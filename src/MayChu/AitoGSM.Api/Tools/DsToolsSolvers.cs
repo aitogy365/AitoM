@@ -417,6 +417,14 @@ public static partial class ToolsEndpoints
         return Out("ds-thermal", Lx.T("Khe và biến dạng nhiệt – lõi Dam Safe", "Joints and thermal strain – Dam Safe core"), status, inputs, kpis, eq, defs, summary, tables, charts, notes);
     }
 
+    /// <summary>Khóa đại lượng kiểm tra hội tụ lưới vòm 3D (TL-10) → chữ theo ngôn ngữ.</summary>
+    private static string MeshKey(string key) => key switch
+    {
+        "crownTop" => Lx.T("u_r đỉnh vòm (mm)", "Crown top u_r (mm)"), "crownMid" => Lx.T("u_r giữa chiều cao (mm)", "Mid-height u_r (mm)"),
+        "hoopCompression" => Lx.T("Nén vòng lớn nhất (MPa)", "Max hoop compression (MPa)"), "hoopTension" => Lx.T("Kéo vòng lớn nhất (MPa)", "Max hoop tension (MPa)"),
+        "verticalTension" => Lx.T("Kéo đứng lớn nhất (MPa)", "Max vertical tension (MPa)"), _ => key,
+    };
+
     /// <summary>Mã phân loại khe (lõi) → chữ theo ngôn ngữ.</summary>
     private static string JointClass(string code) => code switch
     {
@@ -434,32 +442,45 @@ public static partial class ToolsEndpoints
         {
             if (!(r.ExtradosRadius > 0 && r.HalfAngleDeg is > 0 and < 90 && r.Height > 0 && r.ThicknessBase > 0 && r.ThicknessCrest > 0))
                 throw new ToolException(Lx.T("Nhập hình học vòm: bán kính mặt thượng lưu, nửa góc ở tâm (0–90°), chiều cao, bề dày chân và đỉnh.", "Enter arch geometry: extrados radius, half central angle (0–90°), height, base and crest thickness."));
-            var a = ArchDam.Solve(new ArchDam.Geometry(r.ExtradosRadius, r.HalfAngleDeg, r.Height, r.ThicknessBase, r.ThicknessCrest), new ArchDam.Material(r.EGpa * 1e9, r.Poisson, r.UnitWeight * 1000, r.AlphaPerC),
-                new ArchDam.Mesh(16, 2, 8), Math.Clamp(r.WaterDepth, 0, r.Height), r.DeltaT, r.SelfWeight);
+            // TL-10: giải hai cấp lưới, kết quả = lưới mịn, báo chênh lệch; > 10 % → REVIEW_REQUIRED
+            var ck = ArchDam.SolveChecked(new ArchDam.Geometry(r.ExtradosRadius, r.HalfAngleDeg, r.Height, r.ThicknessBase, r.ThicknessCrest), new ArchDam.Material(r.EGpa * 1e9, r.Poisson, r.UnitWeight * 1000, r.AlphaPerC),
+                Math.Clamp(r.WaterDepth, 0, r.Height), r.DeltaT, r.SelfWeight);
+            var a = ck.Fine; ArchDam.Mesh mc = ArchDam.CoarseMesh, mf = ArchDam.FineMesh;
             List<string[]> inputsA =
             [
                 [Lx.T("Vòm", "Arch"), Lx.T($"R thượng lưu {Fm(r.ExtradosRadius, 1)} m, nửa góc {Fm(r.HalfAngleDeg, 1)}°, cao {Fm(r.Height, 1)} m, dày chân/đỉnh {Fm(r.ThicknessBase, 1)}/{Fm(r.ThicknessCrest, 1)} m",
                     $"extrados R {Fm(r.ExtradosRadius, 1)} m, half angle {Fm(r.HalfAngleDeg, 1)}°, height {Fm(r.Height, 1)} m, thickness base/crest {Fm(r.ThicknessBase, 1)}/{Fm(r.ThicknessCrest, 1)} m")],
                 [Lx.T("Vật liệu", "Material"), $"E = {Fm(r.EGpa, 1)} GPa, ν = {Fm(r.Poisson, 2)}, γ = {Fm(r.UnitWeight, 1)} kN/m³, α = {r.AlphaPerC:0.0e+0}/°C"],
                 [Lx.T("Tải", "Loads"), Lx.T($"nước sâu {Fm(r.WaterDepth, 1)} m, ΔT = {Fm(r.DeltaT, 1)} °C, trọng lượng bản thân {(r.SelfWeight ? "có" : "không")}", $"water depth {Fm(r.WaterDepth, 1)} m, ΔT = {Fm(r.DeltaT, 1)} °C, self-weight {(r.SelfWeight ? "yes" : "no")}")],
-                [Lx.T("Lưới", "Mesh"), Lx.T("phần tử khối 8 nút (mode không tương thích Wilson–Taylor): 16 cung × 2 chiều dày × 8 tầng", "8-node hexahedra (Wilson–Taylor incompatible modes): 16 arc × 2 through × 8 lifts")],
+                [Lx.T("Lưới", "Mesh"), Lx.T($"phần tử khối 8 nút (mode không tương thích Wilson–Taylor), hai cấp: {mc.Arc} × {mc.Through} × {mc.Up} và {mf.Arc} × {mf.Through} × {mf.Up} (cung × chiều dày × tầng)",
+                    $"8-node hexahedra (Wilson–Taylor incompatible modes), two levels: {mc.Arc} × {mc.Through} × {mc.Up} and {mf.Arc} × {mf.Through} × {mf.Up} (arc × through × lifts)")],
             ];
-            if (a.Status == ResultStatus.Valid)
+            if (a.Status is ResultStatus.Valid or ResultStatus.ReviewRequired)
             {
-                kpis.Add(new(Lx.T("Chuyển vị hướng tâm đỉnh vòm", "Crown radial displacement"), $"{Fm(a.CrownTopRadialM * 1000, 2)} mm"));
+                kpis.Add(new(Lx.T("Chuyển vị hướng tâm đỉnh vòm (u_r)", "Crown radial displacement (u_r)"), $"{Fm(a.CrownTopRadialM * 1000, 2)} mm"));
+                kpis.Add(new(Lx.T("Chênh lệch giữa hai cấp lưới", "Difference between mesh levels"), $"{Fm(ck.MaxRelative * 100, 1)} %", ck.Converged ? "ok" : "warn"));
                 kpis.Add(new(Lx.T("Nén vòng lớn nhất", "Max hoop compression"), $"{Fm(a.MaxHoopCompressionPa / 1e6, 2)} MPa"));
                 kpis.Add(new(Lx.T("Kéo vòng / kéo đứng lớn nhất", "Max hoop / vertical tension"), $"{Fm(a.MaxHoopTensionPa / 1e6, 2)} / {Fm(a.MaxVerticalTensionPa / 1e6, 2)} MPa", Math.Max(a.MaxHoopTensionPa, a.MaxVerticalTensionPa) / 1e6 > 1.5 ? "warn" : ""));
-                summary.Add(Lx.T($"Đỉnh vòm (giữa nhịp) dịch chuyển về hạ lưu {Fm(a.CrownTopRadialM * 1000, 2)} mm; tại giữa chiều cao {Fm(a.CrownRadialDisplacementM * 1000, 2)} mm.", $"Crown top moves downstream {Fm(a.CrownTopRadialM * 1000, 2)} mm; at mid-height {Fm(a.CrownRadialDisplacementM * 1000, 2)} mm."));
+                summary.Add(Lx.T($"Đỉnh vòm (giữa nhịp) dịch chuyển {ArchDam.RadialDirection(a.CrownTopRadialM)} {Fm(Math.Abs(a.CrownTopRadialM) * 1000, 2)} mm (u_r = {Fm(a.CrownTopRadialM * 1000, 2)} mm); tại giữa chiều cao {ArchDam.RadialDirection(a.CrownRadialDisplacementM)} {Fm(Math.Abs(a.CrownRadialDisplacementM) * 1000, 2)} mm.",
+                    $"Crown top (mid-span) moves {ArchDam.RadialDirection(a.CrownTopRadialM)} {Fm(Math.Abs(a.CrownTopRadialM) * 1000, 2)} mm (u_r = {Fm(a.CrownTopRadialM * 1000, 2)} mm); at mid-height {ArchDam.RadialDirection(a.CrownRadialDisplacementM)} {Fm(Math.Abs(a.CrownRadialDisplacementM) * 1000, 2)} mm."));
+                summary.Add(ck.Converged
+                    ? Lx.T($"Hội tụ lưới: chuyển vị và ứng suất thay đổi tối đa {Fm(ck.MaxRelative * 100, 1)} % giữa hai cấp lưới (≤ {Fm(ArchDam.MeshTolerance * 100, 0)} %).", $"Mesh convergence: displacements and stresses change by at most {Fm(ck.MaxRelative * 100, 1)} % between the two mesh levels (≤ {Fm(ArchDam.MeshTolerance * 100, 0)} %).")
+                    : Lx.T($"CHƯA hội tụ lưới: kết quả thay đổi {Fm(ck.MaxRelative * 100, 1)} % giữa hai cấp lưới (> {Fm(ArchDam.MeshTolerance * 100, 0)} %) – cần kỹ sư xem xét trước khi dùng.", $"NOT mesh-converged: results change by {Fm(ck.MaxRelative * 100, 1)} % between the two mesh levels (> {Fm(ArchDam.MeshTolerance * 100, 0)} %) – engineering review needed."));
                 summary.Add(Lx.T($"Ứng suất vòng: nén lớn nhất {Fm(a.MaxHoopCompressionPa / 1e6, 2)} MPa, kéo lớn nhất {Fm(a.MaxHoopTensionPa / 1e6, 2)} MPa; kéo đứng lớn nhất {Fm(a.MaxVerticalTensionPa / 1e6, 2)} MPa – so với cường độ cho phép của bê tông.",
                     $"Hoop stress: max compression {Fm(a.MaxHoopCompressionPa / 1e6, 2)} MPa, max tension {Fm(a.MaxHoopTensionPa / 1e6, 2)} MPa; max vertical tension {Fm(a.MaxVerticalTensionPa / 1e6, 2)} MPa – compare with allowable concrete strengths."));
                 summary.Add(Lx.T($"Lực đẩy vòm lên vai trái ({Fm(a.LeftAbutmentThrustN.X / 1e3, 0)}; {Fm(a.LeftAbutmentThrustN.Y / 1e3, 0)}; {Fm(a.LeftAbutmentThrustN.Z / 1e3, 0)}) kN, vai phải ({Fm(a.RightAbutmentThrustN.X / 1e3, 0)}; {Fm(a.RightAbutmentThrustN.Y / 1e3, 0)}; {Fm(a.RightAbutmentThrustN.Z / 1e3, 0)}) kN – dùng cho kiểm tra khối nêm vai (thẻ Ổn định).",
                     $"Arch thrust on the left abutment ({Fm(a.LeftAbutmentThrustN.X / 1e3, 0)}; {Fm(a.LeftAbutmentThrustN.Y / 1e3, 0)}; {Fm(a.LeftAbutmentThrustN.Z / 1e3, 0)}) kN, right ({Fm(a.RightAbutmentThrustN.X / 1e3, 0)}; {Fm(a.RightAbutmentThrustN.Y / 1e3, 0)}; {Fm(a.RightAbutmentThrustN.Z / 1e3, 0)}) kN – use in the abutment wedge check."));
-                tables.Add(new(Lx.T("Chuyển vị hướng tâm mặt hạ lưu theo vị trí", "Radial displacement of the downstream face"), ["x (m)", "y (m)", "z (m)", Lx.T("Chuyển vị (mm)", "Displacement (mm)")],
+                tables.Add(new(Lx.T("Kiểm tra hội tụ lưới", "Mesh convergence check"), [Lx.T("Đại lượng", "Quantity"), Lx.T("Lưới thô", "Coarse mesh"), Lx.T("Lưới mịn", "Fine mesh"), Lx.T("Chênh lệch (%)", "Difference (%)")],
+                    [.. ck.Diffs.Select(d => new object?[] { MeshKey(d.Key), d.Key.StartsWith("crown", StringComparison.Ordinal) ? d.Coarse * 1000 : d.Coarse / 1e6, d.Key.StartsWith("crown", StringComparison.Ordinal) ? d.Fine * 1000 : d.Fine / 1e6, d.Relative * 100 })], [1, 2, 3]));
+                tables.Add(new(Lx.T("Chuyển vị hướng tâm mặt thượng lưu theo vị trí (u_r < 0: về hạ lưu)", "Radial displacement of the upstream face (u_r < 0: downstream)"), ["x (m)", "y (m)", "z (m)", Lx.T("u_r (mm)", "u_r (mm)")],
                     [.. a.Points.Select((p, i) => new object?[] { p[0], p[1], p[2], a.RadialDisp[i] * 1000 })], [0, 1, 2, 3]));
                 tables.Add(new(Lx.T("Lời giải", "Solver"), [Lx.T("Số vòng lặp", "Iterations"), Lx.T("Phần dư tương đối", "Relative residual"), Lx.T("Hội tụ", "Converged")],
                     [[(double)a.Info.Iterations, a.Info.RelativeResidual, a.Info.Converged ? Lx.T("có", "yes") : Lx.T("KHÔNG", "NO")]], [0, 1]));
+                defs.Add(Lx.T("u_r: chuyển vị hướng tâm, âm = về hạ lưu (phía tâm cong), dương = về thượng lưu; ứng suất dương = kéo, âm = nén", "u_r: radial displacement, negative = downstream (towards the centre of curvature), positive = upstream; stress positive = tension, negative = compression"));
+                defs.Add(Lx.T($"Ứng suất vòng / đứng lớn nhất: trên mặt thượng và hạ lưu, tại lưới điểm chuẩn NGOÀI dải sát ngàm (vai {Fm(ArchDam.FixedBandFraction * r.HalfAngleDeg, 1)}°, đáy {Fm(ArchDam.FixedBandFraction * r.Height, 1)} m). Tại góc ngàm cứng ứng suất kỳ dị, tăng khi chia lưới mịn: đỉnh ở đó (nén vòng {Fm(a.BoundaryPeak.HoopCompressionPa / 1e6, 2)}, kéo đứng {Fm(a.BoundaryPeak.VerticalTensionPa / 1e6, 2)} MPa) chỉ để tham khảo.",
+                    $"Max hoop / vertical stresses: on the upstream and downstream faces, at standard points OUTSIDE the band next to the fixed boundary (abutments {Fm(ArchDam.FixedBandFraction * r.HalfAngleDeg, 1)}°, base {Fm(ArchDam.FixedBandFraction * r.Height, 1)} m). At the rigid fixed corner the stress is singular and grows with mesh refinement: the peak there (hoop compression {Fm(a.BoundaryPeak.HoopCompressionPa / 1e6, 2)}, vertical tension {Fm(a.BoundaryPeak.VerticalTensionPa / 1e6, 2)} MPa) is for reference only."));
             }
-            else notes.Add(a.Reason ?? "");
+            if (a.Status != ResultStatus.Valid) notes.Add(a.Reason ?? "");
             notes.Add(Lx.T("FEM vòm 3D (USACE EM 1110-2-2201, USBR Design of Arch Dams): móng ngàm cứng, đàn hồi tuyến tính – hỗ trợ đánh giá, không thay phân tích thiết kế (trial-load / FEM có nền đàn hồi).",
                 "3D arch FEM: rigid fixed foundation, linear elastic – supports assessment, not a design analysis."));
             return Out("ds-fem", Lx.T("FEM đập vòm 3D – lõi Dam Safe", "3D arch dam FEM – Dam Safe core"), a.Status, inputsA, kpis, null, defs, summary, tables, charts, notes);

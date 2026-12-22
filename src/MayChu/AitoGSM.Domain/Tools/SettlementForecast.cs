@@ -64,6 +64,11 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public IReadOnlyList<AsaokaRow> AsaokaRows { get; init; } = [];
     public double? TerzCv { get; init; }
     public double? TerzAmplitude { get; init; }
+    /// <summary>TL-08: khoảng tin cậy 95 % theo hợp lý hồ sơ của Cv (m²/năm) và S∞ (mm) của Terzaghi (null = không đóng trong miền dò).</summary>
+    public double? TerzCvLo { get; init; }
+    public double? TerzCvHi { get; init; }
+    public double? TerzSInfLo { get; init; }
+    public double? TerzSInfHi { get; init; }
     public double? DrainageM { get; init; }
     public IReadOnlyList<SettleCalcRow> Table { get; init; } = [];
     public IReadOnlyList<SettleMilestone> Milestones { get; init; } = [];
@@ -106,7 +111,7 @@ public static class SettlementForecast
         var notes = new List<string>();
         AitoGSM.Domain.Forecast.HyperbolicSettlement.Result? hyp = null;
         AitoGSM.Domain.Forecast.AsaokaFit? asa = null; AitoGSM.Domain.Forecast.AsaokaExpFit? asaExp = null; double asaTn = 0, asaSn = 0;
-        double? terzCv = null, terzAmp = null;
+        double? terzCv = null, terzAmp = null, terzCvLo = null, terzCvHi = null, terzSLo = null, terzSHi = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
             Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
         double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
@@ -227,45 +232,69 @@ public static class SettlementForecast
             methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message.TrimEnd('.')}.", $"Not applicable: {e.Message.TrimEnd('.')}."), []) { Code = "ASAOKA" });
         }
 
-        // 3. Terzaghi: S(t) = S0 + A·U(Cv·t/H²)
+        // 3. Terzaghi: S(t) = S0 + A·U(Cv·t/H²) – TL-08 (rà soát 22/12/2026): khả năng nhận dạng xét bằng KHOẢNG TIN CẬY HỒ SƠ của Cv và S∞
+        //    (không dùng Tv của chính Cv vừa khớp – tự kiểm vòng tròn): khoảng không đóng trong miền dò hoặc S∞ rộng hơn ±25 % ΔS∞ ⇒ không công bố.
         if (o.DrainageM is { } hdr)
         {
             double H2 = hdr * hdr;
-            (double Sse, double A) FitA(double cvDay)
+            var tz = used.Select(r => (T: (double)Dt(r.Date), Y: r.S - s0)).ToArray();
+            // g = log10(Cv m²/năm); với g cố định A giải tuyến tính
+            (double Sse, double A) FitA(double g)
             {
+                var cvDay = Math.Pow(10, g) / 365.25;
                 double su = 0, uu = 0;
-                foreach (var r in used) { var u = U(cvDay * Dt(r.Date) / H2); su += u * (r.S - s0); uu += u * u; }
+                foreach (var (t, y) in tz) { var u = U(cvDay * t / H2); su += u * y; uu += u * u; }
                 var amp = uu > 0 ? su / uu : 0;
                 double sse = 0;
-                foreach (var r in used) { var e = s0 + amp * U(cvDay * Dt(r.Date) / H2) - r.S; sse += e * e; }
+                foreach (var (t, y) in tz) { var e = amp * U(cvDay * t / H2) - y; sse += e * e; }
                 return (sse, amp);
             }
-            // dò log10(Cv m²/năm) ∈ [−4; 4]
-            double best = 0, bestSse = double.MaxValue;
-            for (var g = -4.0; g <= 4.0 + 1e-9; g += 0.05) { var (sse, _) = FitA(Math.Pow(10, g) / 365.25); if (sse < bestSse) { bestSse = sse; best = g; } }
-            double lo = best - 0.05, hi = best + 0.05; const double gr = 0.6180339887498949;
-            for (var i = 0; i < 60; i++)
-            {
-                double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
-                if (FitA(Math.Pow(10, x1) / 365.25).Sse < FitA(Math.Pow(10, x2) / 365.25).Sse) hi = x2; else lo = x1;
-            }
-            var cvYear = Math.Pow(10, (lo + hi) / 2); var cvDay2 = cvYear / 365.25;
-            var amp = FitA(cvDay2).A;
-            if (amp > 0 && (lo + hi) / 2 is > -3.95 and < 3.95)
+            // SSE hồ sơ với A cố định: tối ưu g (dò + chia vàng)
+            double SseAt(double g, double amp) { var cvDay = Math.Pow(10, g) / 365.25; double sse = 0; foreach (var (t, y) in tz) { var e = amp * U(cvDay * t / H2) - y; sse += e * e; } return sse; }
+            const double GLo = -4, GHi = 4;
+            var gBest = MinGolden(g => FitA(g).Sse, GLo, GHi, 160);
+            var cvYear = Math.Pow(10, gBest); var cvDay2 = cvYear / 365.25;
+            var (sseMin, amp) = FitA(gBest);
+            var n = tz.Length; var dof = n - 2;
+            if (amp > 0 && gBest is > GLo + 0.05 and < GHi - 0.05 && dof >= 2)
             {
                 var sult = s0 + amp;
-                if (cvDay2 * span / H2 >= 0.2) { terzCv = cvYear; terzAmp = amp; }
                 double F(double t) => s0 + amp * U(cvDay2 * Math.Max(0, t) / H2);
                 var t90 = 0.848 * H2 / cvDay2;
                 var tvEnd = cvDay2 * span / H2;
-                // Tv &lt; 0,2: đường lún ≈ √t → chỉ xác định được S_cuối·√Cv, không tách riêng được (bài toán suy biến)
-                var weak = tvEnd < 0.2;
-                methods.Add(new SettleMethod(TerzName, !weak, weak ? null : sult, weak ? null : (last.S - s0) / amp, weak ? null : cvYear, weak ? null : Day(start, t90), R2(F), Rmse(F),
-                    weak ? Lx.T($"Số liệu mới ở giai đoạn đầu cố kết (Tv cuối ≈ {tvEnd:0.00} < 0,2): lún tỉ lệ √t nên Cv và độ lún cuối không tách riêng được – cần quan trắc thêm.",
-                                $"The data covers only the early consolidation stage (final Tv ≈ {tvEnd:0.00} < 0.2): settlement ∝ √t, so Cv and the final settlement cannot be separated – keep monitoring.")
-                         : Lx.T($"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/năm, Tv cuối = {tvEnd:0.00}",
-                                $"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/year, final Tv = {tvEnd:0.00}"),
-                    weak ? [] : Curve(F, Math.Max(horizon, Math.Min(t90 * 1.2, span * 20)))) { Code = "TERZAGHI" });
+                var tq = Dist.StudentTQuantile(0.975, dof);
+                var sst = tz.Sum(q => q.Y * q.Y);
+                var cut = sseMin * (1 + tq * tq / dof) + 1e-12 * Math.Max(1, sst);
+                // khoảng của Cv: SSE(g) đã tối ưu A ≤ ngưỡng
+                double? gUp = ScanBound(g => FitA(g).Sse, gBest, GHi, cut), gDn = ScanBound(g => FitA(g).Sse, gBest, GLo, cut);
+                // khoảng của S∞: SSE hồ sơ theo A (tối ưu g)
+                double ProfA(double a) => SseAt(MinGolden(g => SseAt(g, a), GLo, GHi, 80), a);
+                var range = tz.Max(q => Math.Abs(q.Y)) + 1e-9;
+                double? aUp = DoubleBound(ProfA, amp, +1, cut, Math.Max(1e-3 * amp, 1e-6), 20 * range), aDn = DoubleBound(ProfA, amp, -1, cut, Math.Max(1e-3 * amp, 1e-6), amp);
+                double? cvLo = gDn is { } gq1 ? Math.Pow(10, gq1) : null, cvHi = gUp is { } gq2 ? Math.Pow(10, gq2) : null;
+                double? sLo = aDn is { } aq1 ? s0 + aq1 : null, sHi = aUp is { } aq2 ? s0 + aq2 : null;
+                terzCvLo = cvLo; terzCvHi = cvHi; terzSLo = sLo; terzSHi = sHi;
+                // nhận dạng: khoảng hồ sơ ở mức tin cậy 99,9 % cũng phải ĐÓNG. Giai đoạn đầu (lún ∝ √t) mặt SSE là một thung lũng phẳng
+                // S∞·√Cv = hằng số – ở mức 95 % khoảng vẫn "đóng" do nhiễu ngẫu nhiên khoảng 5 % số lần (kiểm thử Monte Carlo); mức 99,9 % giảm còn ≈ 0,1 %.
+                var tq3 = Dist.StudentTQuantile(1 - IdentAlpha / 2, dof);
+                var cut3 = sseMin * (1 + tq3 * tq3 / dof) + 1e-12 * Math.Max(1, sst);
+                var closed = sHi is not null && cvLo is not null && DoubleBound(ProfA, amp, +1, cut3, Math.Max(1e-3 * amp, 1e-6), 20 * range) is not null && ScanBound(g => FitA(g).Sse, gBest, GLo, cut3) is not null;
+                string? why = null;
+                if (sLo is null || sHi is null || cvLo is null || cvHi is null || !closed)
+                    why = Lx.T($"Khoảng tin cậy của S∞ và Cv không đóng trong miền dò (S∞ ∈ [{sLo:0.#}; {(sHi is null ? "∞" : $"{sHi:0.#}")}] mm ở mức 95 %; mức 99,9 % {(closed ? "đóng" : "không đóng")})",
+                               $"The confidence intervals of S∞ and Cv are open within the search range (S∞ ∈ [{sLo:0.#}; {(sHi is null ? "∞" : $"{sHi:0.#}")}] mm at 95 %; {(closed ? "closed" : "open")} at 99.9 %)");
+                else if ((sHi.Value - sLo.Value) / 2 / amp > MaxCiHalfWidthRatio)
+                    why = Lx.T($"Khoảng tin cậy 95 % của S∞ [{sLo:0.#}; {sHi:0.#}] mm rộng ±{(sHi.Value - sLo.Value) / 2 / amp * 100:0} % độ lún cố kết (> ±{MaxCiHalfWidthRatio * 100:0} %)",
+                               $"The 95 % confidence interval of S∞ [{sLo:0.#}; {sHi:0.#}] mm is ±{(sHi.Value - sLo.Value) / 2 / amp * 100:0} % of the consolidation settlement (> ±{MaxCiHalfWidthRatio * 100:0} %)");
+                var ciText = Lx.T($"Cv ∈ [{cvLo:0.###}; {cvHi:0.###}] m²/năm, S∞ ∈ [{sLo:0.#}; {sHi:0.#}] mm (khoảng tin cậy 95 %, hợp lý hồ sơ)",
+                                  $"Cv ∈ [{cvLo:0.###}; {cvHi:0.###}] m²/year, S∞ ∈ [{sLo:0.#}; {sHi:0.#}] mm (95 % confidence interval, profile likelihood)");
+                if (why is null) { terzCv = cvYear; terzAmp = amp; }
+                methods.Add(new SettleMethod(TerzName, why is null, why is null ? sult : null, why is null ? (last.S - s0) / amp : null, why is null ? cvYear : null, why is null ? Day(start, t90) : null, R2(F), Rmse(F),
+                    why is not null
+                        ? Lx.T($"{why}: Cv và độ lún cuối không tách riêng được với số liệu hiện có (thường do số liệu còn ở giai đoạn đầu cố kết – lún tỉ lệ √t) – cần quan trắc thêm. Ước lượng tốt nhất Cv = {cvYear:0.###} m²/năm, S∞ = {sult:0.#} mm (không công bố).",
+                               $"{why}: Cv and the final settlement cannot be separated with the current data (usually early-stage data – settlement ∝ √t) – keep monitoring. Best estimate Cv = {cvYear:0.###} m²/year, S∞ = {sult:0.#} mm (not reported).")
+                        : Lx.T($"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/năm, Tv cuối = {tvEnd:0.00}; ", $"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/year, final Tv = {tvEnd:0.00}; ") + ciText,
+                    why is null ? Curve(F, Math.Max(horizon, Math.Min(t90 * 1.2, span * 20))) : []) { Code = "TERZAGHI" });
             }
             else methods.Add(new SettleMethod(TerzName, false, null, null, null, null, null, null, Lx.T("Không khớp được (Cv ra ngoài khoảng hợp lý 10⁻⁴–10⁴ m²/năm) – số liệu không theo dạng cố kết một chiều.",
                 "No fit (Cv outside the plausible range 10⁻⁴–10⁴ m²/year) – the data does not follow one-dimensional consolidation."), []) { Code = "TERZAGHI" });
@@ -326,7 +355,7 @@ public static class SettlementForecast
             AsaokaLambda = asaExp?.Lambda, AsaokaLambdaLo = asaExp?.LambdaLo, AsaokaLambdaHi = asaExp?.LambdaHi, AsaokaAmplitude = asaExp?.A,
             AsaokaOrigin = asaExp is null ? null : win[0].Date, AsaokaExpSigma = asaExp?.Sigma, AsaokaClassicSInf = clsSInf,
             AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
-            TerzCv = terzCv, TerzAmplitude = terzAmp, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
+            TerzCv = terzCv, TerzAmplitude = terzAmp, TerzCvLo = terzCvLo, TerzCvHi = terzCvHi, TerzSInfLo = terzSLo, TerzSInfHi = terzSHi, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
         };
     }
 
@@ -335,6 +364,9 @@ public static class SettlementForecast
     /// xác định độ lún cuối cùng – phương pháp "không áp dụng" thay vì công bố một con số kém tin cậy. Tham số THỐNG KÊ, không phải ngưỡng an toàn.
     /// </summary>
     public const double MaxCiHalfWidthRatio = 0.25;
+
+    /// <summary>TL-08: mức ý nghĩa dùng để xét khoảng hồ sơ có ĐÓNG hay không (nhận dạng được) – 0,001 (99,9 %), chặt hơn khoảng 95 % được báo cáo.</summary>
+    public const double IdentAlpha = 0.001;
 
     /// <summary>Khoảng tin cậy [lo; hi] của S∞ quá rộng so với ΔS∞ ⇒ ToolException.</summary>
     internal static void CheckPrecision(double dsInf, double lo, double hi)
@@ -366,6 +398,45 @@ public static class SettlementForecast
 
     private static string HyperName => Lx.T("Hyperbol", "Hyperbolic");
     private static string TerzName => Lx.T("Terzaghi (khớp Cv)", "Terzaghi (Cv fit)");
+
+    /// <summary>Cực tiểu f trên [lo; hi]: dò lưới rồi chia vàng quanh ô tốt nhất.</summary>
+    private static double MinGolden(Func<double, double> f, double lo, double hi, int grid)
+    {
+        int bi = 0; var bv = double.MaxValue;
+        for (var i = 0; i <= grid; i++) { var v = f(lo + (hi - lo) * i / grid); if (v < bv) { bv = v; bi = i; } }
+        double a = lo + (hi - lo) * Math.Max(0, bi - 1) / grid, b = lo + (hi - lo) * Math.Min(grid, bi + 1) / grid;
+        const double gr = 0.6180339887498949;
+        for (var k = 0; k < 70; k++) { double x1 = b - gr * (b - a), x2 = a + gr * (b - a); if (f(x1) < f(x2)) b = x2; else a = x1; }
+        var m = (a + b) / 2;
+        return f(m) <= bv ? m : lo + (hi - lo) * bi / grid;
+    }
+
+    /// <summary>Cận khoảng hồ sơ: dò từ x0 về phía edge tới khi f &gt; cut rồi chia đôi; chạm edge ⇒ null (khoảng không đóng).</summary>
+    private static double? ScanBound(Func<double, double> f, double x0, double edge, double cut)
+    {
+        const int steps = 400; var h = (edge - x0) / steps; var inside = x0;
+        for (var i = 1; i <= steps; i++)
+        {
+            var x = x0 + h * i;
+            if (f(x) > cut) { var outside = x; for (var k = 0; k < 50; k++) { var m = (inside + outside) / 2; if (f(m) > cut) outside = m; else inside = m; } return (inside + outside) / 2; }
+            inside = x;
+        }
+        return null;
+    }
+
+    /// <summary>Cận khoảng hồ sơ theo hướng dir: bước nhân đôi từ step0 tới khi f &gt; cut (quá maxDist ⇒ null), rồi chia đôi.</summary>
+    private static double? DoubleBound(Func<double, double> f, double x0, int dir, double cut, double step0, double maxDist)
+    {
+        double inside = x0, d = step0;
+        while (true)
+        {
+            var x = x0 + dir * Math.Min(d, maxDist);
+            if (f(x) > cut) { var outside = x; for (var k = 0; k < 50; k++) { var m = (inside + outside) / 2; if (f(m) > cut) outside = m; else inside = m; } return (inside + outside) / 2; }
+            inside = x;
+            if (d >= maxDist) return null;
+            d *= 2;
+        }
+    }
 
     /// <summary>Ngày sau mốc bắt đầu t ngày; xa hơn 100 năm → null (hiển thị "> 100 năm").</summary>
     private static DateOnly? Day(DateOnly start, double t) => double.IsFinite(t) && t >= 0 && t <= 36525 ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)) : null;

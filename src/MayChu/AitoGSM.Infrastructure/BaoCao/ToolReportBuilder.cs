@@ -412,8 +412,10 @@ public static partial class ToolReportBuilder
                    + "Main estimate: S(t) fitted by non-linear least squares on the real reading times of the window (no equal Δt needed, no bias from measurement error in S(k−1)); "
                    + "95 % confidence intervals of S∞ and λ by profile likelihood; an interval wider than ±25 % of the consolidation settlement ⇒ not reported. The S(k) versus S(k−1) plot (pair regression, Δt chosen by signal-to-noise) is for comparison only. "
                    + "Forecast Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n)) anchored at the last reading; Cv = 4H²·λ/π² for reference only.")),
-            Para(L("Lời giải cố kết một chiều Terzaghi: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; khớp hai tham số A (= ΔS∞) và C_v bằng bình phương nhỏ nhất (dò log C_v + chia vàng).",
-                   "Terzaghi one-dimensional consolidation: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; two parameters A (= ΔS∞) and C_v fitted by least squares (log C_v search + golden section).")));
+            Para(L("Lời giải cố kết một chiều Terzaghi: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; khớp hai tham số A (= ΔS∞) và C_v bằng bình phương nhỏ nhất (dò log C_v + chia vàng); "
+                   + "khoảng tin cậy 95 % của C_v và S∞ theo hợp lý hồ sơ; không công bố khi khoảng ở mức 99,9 % không đóng (giai đoạn đầu: lún ∝ √t, chỉ xác định được S∞·√C_v) hoặc S∞ rộng hơn ±25 % ΔS∞.",
+                   "Terzaghi one-dimensional consolidation: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; two parameters A (= ΔS∞) and C_v fitted by least squares (log C_v search + golden section); "
+                   + "95 % confidence intervals of C_v and S∞ by profile likelihood; not reported when the 99.9 % interval is open (early stage: settlement ∝ √t, only S∞·√C_v is determined) or S∞ is wider than ±25 % of ΔS∞.")));
 
         // ---- 3. số liệu nhập + bảng tính
         var cols = new List<string> { L("TT", "No."), L("Ngày đo", "Date"), "t (" + L("ngày", "days") + ")", "S (mm)", "ΔS (mm)", "t/ΔS (" + L("ngày/mm", "days/mm") + ")",
@@ -503,7 +505,8 @@ public static partial class ToolReportBuilder
         var terSec = Sec("TERZAGHI", L("6. Khớp lời giải cố kết Terzaghi", "6. Terzaghi consolidation fit"),
             ter is { Ok: true } && r.TerzCv is { } cv && r.TerzAmplitude is { } amp
                 ? Kv((L("Hàm số nội suy", "Fitted function"), $"S(t) = {N(r.S0, 1)} + {N(amp, 2)}·U(T_v), T_v = {N(cv, 4)}·t/(365,25·{N(r.DrainageM ?? 0, 2)}²)"),
-                    ("C_v", $"{N(cv, 4)} m²/{L("năm", "year")}"), ("A = ΔS∞", $"{N(amp, 1)} mm"), ("S∞", $"{N(ter.Ultimate, 1)} mm"),
+                    ("C_v (95 %)", $"{N(cv, 4)} m²/{L("năm", "year")}   [{N(r.TerzCvLo, 4)}; {N(r.TerzCvHi, 4)}]"), ("A = ΔS∞", $"{N(amp, 1)} mm"),
+                    ("S∞ (95 %)", $"{N(ter.Ultimate, 1)} mm   [{N(r.TerzSInfLo, 1)}; {N(r.TerzSInfHi, 1)}] ({L("hợp lý hồ sơ", "profile likelihood")})"),
                     (L("R² / RMSE", "R² / RMSE"), $"{N(ter.R2, 4)} / {N(ter.RmseMm, 2)} mm"), (L("Độ cố kết hiện tại U", "Current degree of consolidation U"), Pc(ter.DegreeNow)),
                     (L("Thời điểm đạt U = 90 % (T_v = 0,848)", "Time to U = 90 % (T_v = 0.848)"), Dd(ter.T90, true, ter.DegreeNow)))
                 : new ParagraphBlock($"{ter?.Method}: {ter?.Detail}", "note"));

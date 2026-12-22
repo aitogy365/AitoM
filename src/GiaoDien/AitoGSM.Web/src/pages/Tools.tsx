@@ -383,8 +383,9 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
         <tr><th>{s.ratio} · 90 % · Cv</th><td className="mono">{pc(asa.degreeNow)} · {dd(asa.t90, asa)} · {asa.cvM2PerYear == null ? '—' : `${n3(asa.cvM2PerYear, 3)} ${s.cvU}`}</td></tr></tbody></table> : <p className="muted small">{asa?.detail}</p>}</section>
       <section><h5>{ter?.method}</h5>{terz ? <table className="grid small"><tbody>
         <tr><th>{s.fn}</th><td className="mono">S = {n3(r.s0, 1)} + {n3(r.terzAmplitude, 2)}·U(Tv), Tv = Cv·t/H²</td></tr>
-        <tr><th>Cv · H</th><td className="mono">{n3(r.terzCv, 4)} {s.cvU} · {n3(r.drainageM, 2)} m</td></tr>
-        <tr><th>S∞ · R² · RMSE</th><td className="mono">{n3(ter.ultimate, 1)} mm · {n3(ter.r2, 4)} · {n3(ter.rmseMm, 2)} mm</td></tr>
+        <tr><th>Cv (95 %) · H</th><td className="mono">{n3(r.terzCv, 4)} [{n3(r.terzCvLo, 4)}; {n3(r.terzCvHi, 4)}] {s.cvU} · {n3(r.drainageM, 2)} m</td></tr>
+        <tr><th>S∞ (95 %, {s.profile})</th><td className="mono">{n3(ter.ultimate, 1)} [{n3(r.terzSInfLo, 1)}; {n3(r.terzSInfHi, 1)}] mm</td></tr>
+        <tr><th>R² · RMSE</th><td className="mono">{n3(ter.r2, 4)} · {n3(ter.rmseMm, 2)} mm</td></tr>
         <tr><th>U · t₉₀</th><td className="mono">{pc(ter.degreeNow)} · {dd(ter.t90, ter)}</td></tr></tbody></table> : <p className="muted small">{ter?.detail}</p>}</section>
     </div>
 

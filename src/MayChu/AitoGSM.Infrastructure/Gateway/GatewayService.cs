@@ -275,12 +275,12 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
 
     // ======================================================================= QM-07 – tra cứu có đệm (chỉ đọc)
     /// <summary>Datalogger của gateway qua bộ đệm ngắn hạn (chỉ đọc – đường thu nhận). Thiết lập/cấu hình gửi gateway dùng <see cref="LoggersAsync"/>.</summary>
-    private Task<List<Datalogger>> CachedLoggersAsync(Persistence.Gateway g, CancellationToken ct) =>
-        cache.GetAsync($"dl:{g.GatewayId:N}", () => LoggersAsync(g, ct));
+    private Task<List<Datalogger>> CachedLoggersAsync(Persistence.Gateway g, CancellationToken ct, Func<List<Datalogger>, bool>? stale = null) =>
+        cache.GetAsync($"dl:{g.GatewayId:N}", () => LoggersAsync(g, ct), stale ?? (_ => false));
 
     /// <summary>Kênh vật lý của datalogger (AsNoTracking, chỉ đọc) qua bộ đệm ngắn hạn.</summary>
-    private Task<List<PhysicalChannel>> CachedChannelsAsync(Guid dataloggerId, CancellationToken ct) =>
-        cache.GetAsync($"ch:{dataloggerId:N}", () => db.PhysicalChannels.AsNoTracking().Where(c => c.DataloggerId == dataloggerId).ToListAsync(ct));
+    private Task<List<PhysicalChannel>> CachedChannelsAsync(Guid dataloggerId, CancellationToken ct, Func<List<PhysicalChannel>, bool>? stale = null) =>
+        cache.GetAsync($"ch:{dataloggerId:N}", () => db.PhysicalChannels.AsNoTracking().Where(c => c.DataloggerId == dataloggerId).ToListAsync(ct), stale ?? (_ => false));
 
     /// <summary>Danh tính nguồn của gateway – chỉ dùng SourceIdentityId/ProjectId (không đổi theo thời gian) nên đệm an toàn.</summary>
     private Task<SourceIdentity> CachedIdentityAsync(Persistence.Gateway g, CancellationToken ct) =>
@@ -345,7 +345,9 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
         else if (env.Sequence > st.LastSequence) { st.LastSequence = env.Sequence; st.LastMessageAt = env.Timestamp; st.UpdatedAt = now; }
 
         // thiết bị → datalogger theo slaveId; kênh GOOD → số đọc mA/V
-        var loggers = await CachedLoggersAsync(g, ct);
+        // RS-22: thiết bị trong bản tin chưa có trong bản đệm (datalogger vừa thêm ở tiến trình API) → nạp lại ngay, không bỏ số đọc 30 s
+        var loggers = await CachedLoggersAsync(g, ct, l => env.Devices.Any(dev => !l.Any(x => x.SerialNumber == dev.DeviceId)
+            && (dev.DeviceType == AceAdl200a.DeviceType || !l.Any(x => Int(x.ConnectionConfig!.RootElement, "slaveId") == dev.SlaveId))));
         var readings = new List<CanonicalReading>();
         var health = new JsonObject();
         foreach (var dev in env.Devices)
@@ -364,7 +366,8 @@ public sealed partial class GatewayService(AitoDbContext db, IngestionService in
                 : new JsonObject { ["code"] = dev.ErrorCode ?? "COMM_ERROR", ["error"] = dev.ErrorCode ?? "Gateway báo lỗi đọc Z-8AI", ["at"] = env.Timestamp.ToString("O") };
             var states = new JsonArray();
             var suspect = (dev.Status is { } stt && (stt & 0xE000) != 0) || dev.Errors is > 0;
-            var channels = await CachedChannelsAsync(d.DataloggerId, ct);
+            var channels = await CachedChannelsAsync(d.DataloggerId, ct, // RS-22: kênh vừa thêm chưa có trong bản đệm → nạp lại ngay
+                cs => dev.Channels.Any(c => c.Quality == GwQualities.Good && !cs.Any(x => x.ChannelCode == c.Channel.ToString())));
             var maps = await PreloadMapsAsync(g, channels.Select(x => x.ChannelId).ToList(), env.Timestamp, ct); // QM-07: 1 truy vấn / thiết bị
             foreach (var c in dev.Channels)
             {

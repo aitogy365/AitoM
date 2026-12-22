@@ -39,4 +39,32 @@ public sealed class GatewayLookupCacheTests
         await c.GetAsync("k", () => Task.FromResult(++loads));
         Assert.Equal(2, loads);
     }
+
+    /// <summary>
+    /// RS-22: datalogger / kênh vừa thêm ở tiến trình API – bản đệm (≤ 30 s) chưa có → trước: số đọc bị bỏ mà bản tin vẫn ACK, gửi lại cùng messageId
+    /// thì bị coi là trùng → mất hẳn. Nay: bản đệm «thiếu» thì nạp lại ngay (mỗi khóa tối đa 1 lần / 5 s – gateway khai sai lâu dài không hỏi CSDL mọi bản tin).
+    /// </summary>
+    [Fact]
+    public async Task BanDemThieu_NapLaiNgay_GioiHanTanSuat()
+    {
+        var clock = new Clock();
+        var c = new GatewayLookupCache(clock, TimeSpan.FromSeconds(30));
+        var db = new List<string> { "Z8-1" };
+        var loads = 0;
+        Task<List<string>> Load() { loads++; return Task.FromResult(db.ToList()); }
+
+        Assert.Single(await c.GetAsync("dl:G", Load));
+        db.Add("ADL-2");                                   // thêm datalogger ở tiến trình khác
+        var got = await c.GetAsync("dl:G", Load, v => !v.Contains("ADL-2"));
+        Assert.Contains("ADL-2", got);                     // không chờ hết 30 s
+        Assert.Equal(2, loads);
+
+        // thiết bị chưa khai thật sự: nạp lại tối đa 1 lần / 5 s
+        await c.GetAsync("dl:G", Load, v => !v.Contains("KHONG-CO"));
+        await c.GetAsync("dl:G", Load, v => !v.Contains("KHONG-CO"));
+        Assert.Equal(2, loads);
+        clock.Now += TimeSpan.FromSeconds(6);
+        await c.GetAsync("dl:G", Load, v => !v.Contains("KHONG-CO"));
+        Assert.Equal(3, loads);
+    }
 }

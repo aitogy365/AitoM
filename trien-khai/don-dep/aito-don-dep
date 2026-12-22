@@ -2,7 +2,7 @@
 # Dọn dẹp VPS AitoGSM – chạy tự động hằng ngày qua aito-don-dep.timer (chủ dự án duyệt 29/11/2026).
 # Không đụng dữ liệu CSDL, volume Docker, sao lưu (/var/backups/aitomonitoring), ảnh sdk/certbot/node.
 # $1 = "xem" (chỉ in danh sách) | "don" (in rồi xóa). Mặc định: xem.
-# Giữ: ảnh API đang chạy + 2 bản mới nhất khác; ảnh giả lập đang chạy; 3 thư mục mã nguồn và 3 gói /tmp/src-*.tgz mới nhất;
+# Giữ: ảnh API đang chạy + 2 bản mới nhất khác; ảnh giả lập đang chạy (không chạy giả lập → giữ mọi ảnh giả lập); 3 thư mục mã nguồn và 3 gói /tmp/src-*.tgz mới nhất;
 #      bộ nhớ đệm build ≤ 2 GB.
 set -euo pipefail
 MODE=${1:-xem}
@@ -15,17 +15,21 @@ if pgrep -f 'docker(-buildx)? (build|buildx build)|docker compose (build|up)|dot
 fi
 
 cur_api=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-kiem-thu-api-1 | sed 's/.*://')
-cur_sim=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-kiem-thu-mau-thiet-bi-1 | sed 's/.*://')
+# RS-15: container giả lập là TÙY CHỌN (profile «mau»; môi trường chính thức không có – AR1). Trước: thiếu container → set -e dừng TRƯỚC mọi bước dọn.
+cur_sim=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-kiem-thu-mau-thiet-bi-1 2>/dev/null | sed 's/.*://' || true)
 [[ "$cur_api" =~ $HEX ]] || { echo "Không xác định được ảnh API đang chạy – dừng"; exit 1; }
-[[ "$cur_sim" =~ $HEX ]] || { echo "Không xác định được ảnh giả lập đang chạy – dừng"; exit 1; }
-echo "Ảnh API đang chạy: $cur_api · giả lập: $cur_sim"
+[[ "$cur_sim" =~ $HEX ]] || cur_sim=""
+echo "Ảnh API đang chạy: $cur_api · giả lập: ${cur_sim:-không chạy (giữ nguyên mọi ảnh giả lập)}"
 
 # 1. ảnh API: giữ 3 mới nhất (luôn gồm bản đang chạy)
 mapfile -t api_all < <(docker images aitomonitoring/api --format '{{.CreatedAt}}|{{.Tag}}' | sort -r | cut -d'|' -f2)
 keep_api=("${api_all[@]:0:3}"); [[ " ${keep_api[*]} " == *" $cur_api "* ]] || keep_api+=("$cur_api")
 del_api=(); for t in "${api_all[@]}"; do [[ "$t" =~ $HEX ]] || continue; [[ " ${keep_api[*]} " == *" $t "* ]] || del_api+=("$t"); done
 # 2. ảnh giả lập: chỉ giữ bản đang chạy
-del_sim=(); for t in $(docker images aitomonitoring/gia-lap-mau --format '{{.Tag}}'); do [[ "$t" =~ $HEX ]] || continue; [ "$t" = "$cur_sim" ] || del_sim+=("$t"); done
+del_sim=()
+if [ -n "$cur_sim" ]; then   # giả lập không chạy → không biết bản nào cần giữ → không xóa ảnh giả lập nào
+  for t in $(docker images aitomonitoring/gia-lap-mau --format '{{.Tag}}'); do [[ "$t" =~ $HEX ]] || continue; [ "$t" = "$cur_sim" ] || del_sim+=("$t"); done
+fi
 # 3. thư mục mã nguồn: giữ 3 mới nhất (+ thư mục -ket-qua tương ứng)
 mapfile -t src_all < <(cd /opt/aitomonitoring/src && ls -1dt -- */ | sed 's#/$##' | grep -E '^[0-9a-f]{7}$' || true)
 del_src=("${src_all[@]:3}")
